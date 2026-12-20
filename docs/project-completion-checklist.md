@@ -1,3 +1,11 @@
+### 第三类专属编号 320｜第三阶段 — 嵌套 AnalyzeUrl URL-option JS 与 bodyJs 的解析后 baseUrl 传递
+
+- 日期：2026-12-21；基于 main `ff5cfa4a649178610aeaa12edcee04727ded64de`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `AnalyzeUrl.analyzeUrl()` 先解析初始 URL 并更新实例 `baseUrl`，之后才执行 URL-option `js`；响应返回后执行 `bodyJs` 时也继续使用该更新后的 `baseUrl`。本地 `LegadoUrlResolver` 已产出解析后的 baseUrl，但 Java AJAX adapter 只把 script/result 传给 nested evaluator，runtime 因而回退到当前外层 rule baseUrl。跨域 URL-option 脚本会观察到错误的 baseUrl。
+- 修复：引入带可选 baseUrl 的 nested evaluator ABI；adapter 将 `resolved.baseUrl`（缺省时回退请求传入 baseUrl）同时传给 URL-js 与 bodyJs；Prepared 请求保存同一脚本上下文 baseUrl。递归 AJAX 与批量脚本回传队列也保留该字段，仍在原 Rhino owner thread/Context 执行；URL 模板脚本仍使用 AnalyzeUrl 初始化阶段的原始 baseUrl。
+- 回归源码：adapter 回归断言跨域 URL-js/bodyJs 获得 resolver 更新后的 baseUrl；现有 runtime/adapter 集成夹具同步传递该上下文。未运行测试/编译。
+- 边界：生产 composition roots 的 `sourceAjaxHostCall` 仍关闭；不启用生产 nested AJAX，不通过任何 PoC-3 gate。未运行 Gradle/JUnit/CI/APK/设备/真实书源验证。
+
 ### 第三类专属编号 319｜第三阶段 — 嵌套 AnalyzeUrl 默认绑定与递归 helper scope parity
 
 - 日期：2026-12-21；基于 main `fdb2adfcdeb3b45670bfd622a9b196b290254247`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

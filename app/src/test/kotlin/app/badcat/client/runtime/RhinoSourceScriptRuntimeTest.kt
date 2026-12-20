@@ -448,26 +448,26 @@ class RhinoSourceScriptRuntimeTest {
                     requestedSource,
                     baseUrl,
                     raw,
-                    evaluateUrlJs = { script, result ->
+                    evaluateUrlJs = { script, result, scriptBaseUrl ->
                         events += "url-js"
                         assertEquals(callbackThreadId, Thread.currentThread().id)
                         assertSame(callbackContext, Context.getCurrentContext())
-                        evaluateNested(script, result)?.toString()
+                        evaluateNested(script, result, scriptBaseUrl)?.toString()
                     },
-                    evaluateBodyJs = { script, result ->
+                    evaluateBodyJs = { script, result, scriptBaseUrl ->
                         events += "body-js"
                         assertEquals(callbackThreadId, Thread.currentThread().id)
                         assertSame(callbackContext, Context.getCurrentContext())
-                        evaluateNested(script, result).toString()
+                        evaluateNested(script, result, scriptBaseUrl).toString()
                     },
                 )
                 val response = executeTransport { adapter.executeTransport(prepared) }
                 assertSame(callbackContext, Context.getCurrentContext())
-                adapter.complete(prepared, response) { script, result ->
+                adapter.complete(prepared, response) { script, result, scriptBaseUrl ->
                     events += "body-js"
                     assertEquals(callbackThreadId, Thread.currentThread().id)
                     assertSame(callbackContext, Context.getCurrentContext())
-                    evaluateNested(script, result).toString()
+                    evaluateNested(script, result, scriptBaseUrl).toString()
                 }
             },
             onSourceEvaluationLockRequested = { requestedId ->
@@ -667,17 +667,17 @@ class RhinoSourceScriptRuntimeTest {
                 callbackThreadId = Thread.currentThread().id
                 callbackContext = Context.getCurrentContext()
 
-                val evaluateUrlStage: (String, String) -> String = { nestedScript, nestedResult ->
+                val evaluateUrlStage: (String, String, String?) -> String = { nestedScript, nestedResult, scriptBaseUrl ->
                     nestedThreadIds += Thread.currentThread().id
                     nestedContexts += Context.getCurrentContext()
                     events += "url-js"
-                    evaluateNested(nestedScript, nestedResult)?.toString() ?: nestedResult
+                    evaluateNested(nestedScript, nestedResult, scriptBaseUrl)?.toString() ?: nestedResult
                 }
-                val evaluateBodyStage: (String, String) -> String = { nestedScript, nestedResult ->
+                val evaluateBodyStage: (String, String, String?) -> String = { nestedScript, nestedResult, scriptBaseUrl ->
                     nestedThreadIds += Thread.currentThread().id
                     nestedContexts += Context.getCurrentContext()
                     events += "body-js"
-                    evaluateNested(nestedScript, nestedResult).toString()
+                    evaluateNested(nestedScript, nestedResult, scriptBaseUrl).toString()
                 }
                 val prepared = adapter.prepare(
                     requestedSource,
@@ -774,16 +774,16 @@ class RhinoSourceScriptRuntimeTest {
                     requestedSource,
                     baseUrl,
                     raw,
-                    evaluateUrlJs = { script, result ->
-                        evaluateNested(script, result)?.toString() ?: result
+                    evaluateUrlJs = { script, result, scriptBaseUrl ->
+                        evaluateNested(script, result, scriptBaseUrl)?.toString() ?: result
                     },
-                    evaluateBodyJs = { script, result ->
-                        evaluateNested(script, result).toString()
+                    evaluateBodyJs = { script, result, scriptBaseUrl ->
+                        evaluateNested(script, result, scriptBaseUrl).toString()
                     },
                 )
                 val response = executeTransport { adapter.executeTransport(prepared) }
-                adapter.complete(prepared, response) { script, result ->
-                    evaluateNested(script, result).toString()
+                adapter.complete(prepared, response) { script, result, scriptBaseUrl ->
+                    evaluateNested(script, result, scriptBaseUrl).toString()
                 }
             },
         )

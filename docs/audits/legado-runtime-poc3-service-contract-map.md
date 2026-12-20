@@ -1200,3 +1200,12 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned `AnalyzeUrl.get/put` are request-local: with no `extraParams`, `ruleData` or `chapter`, `get` returns an empty string and `put` returns its value without writing source variables. The helper facade now scopes this behavior with a reentrant thread-local depth guard; outside nested AnalyzeUrl evaluation, its existing source-variable get/put behavior is unchanged. Added runtime regressions for recursive nested AJAX, default bindings and request-local get/put.
 - Corrected all `SourceAjaxHostCall` test lambdas to the current nine-parameter callback ABI. The added tests and corrected sources are not compiled or executed.
 - Production composition roots still leave `sourceAjaxHostCall` unset. No PoC-3 gate is passed; the Java binding is still a source-aware helper facade, not proof of full request-local AnalyzeUrl object/API parity. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.
+
+
+## 24.51 Nested AnalyzeUrl script-stage baseUrl parity (2026-12-21; record 320; source + regressions added, not run)
+
+- Pinned `AnalyzeUrl.analyzeUrl()` resolves the initial URL, updates the instance `baseUrl` from that URL, and only then evaluates URL-option `js`. The later `bodyJs` evaluation uses the same updated instance baseUrl. Embedded URL templates are evaluated earlier during `replaceKeyPageJs()` and therefore retain the constructor/original baseUrl.
+- The local resolver already returns `LegadoResolvedUrl.baseUrl`, but `LegadoJavaAjaxRequestAdapter` previously dropped it when invoking the nested evaluator. Runtime nested scripts consequently fell back to `currentRuleBaseUrl`, which is wrong for an absolute cross-origin URL.
+- The adapter now supplies the resolved baseUrl to URL-js and bodyJs; the prepared request retains it across transport. The nested evaluator callback carries an optional baseUrl, including recursive Java helper calls and batch worker-to-owner-thread script dispatch. Embedded URL-template callbacks explicitly use the original host baseUrl.
+- Added adapter-level assertions and updated the runtime/adapter integration callback contracts.
+- Source and regression files only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved.

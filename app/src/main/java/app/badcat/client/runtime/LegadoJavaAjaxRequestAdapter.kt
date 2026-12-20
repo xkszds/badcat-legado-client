@@ -28,6 +28,7 @@ internal data class PreparedLegadoJavaAjaxRequest(
     val webJs: String?,
     val webViewDelayTimeMillis: Long,
     val webView: Boolean,
+    val scriptBaseUrl: String?,
 )
 
 /**
@@ -47,8 +48,8 @@ class LegadoJavaAjaxRequestAdapter(
         source: BookSource,
         baseUrl: String,
         urlAndOptions: String,
-        evaluateUrlJs: ((script: String, result: String) -> String?)? = null,
-        evaluateBodyJs: ((script: String, result: String) -> String)? = null,
+        evaluateUrlJs: ((script: String, result: String, baseUrl: String?) -> String?)? = null,
+        evaluateBodyJs: ((script: String, result: String, baseUrl: String?) -> String)? = null,
         callTimeoutMillis: Long? = null,
         useWebView: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
@@ -73,7 +74,7 @@ class LegadoJavaAjaxRequestAdapter(
             // Pinned AnalyzeUrl replaces the URL only when evalJS returns non-null.
             // It does not trim or reject blank results here; URL construction owns
             // any subsequent invalid-URL failure.
-            val transformed = evaluator(urlJs, resolved.url)
+            val transformed = evaluator(urlJs, resolved.url, resolved.baseUrl ?: baseUrl)
             if (transformed != null) {
                 resolved = resolved.copy(url = transformed, urlForScript = transformed)
             }
@@ -102,6 +103,7 @@ class LegadoJavaAjaxRequestAdapter(
             webJs = resolved.webJs,
             webViewDelayTimeMillis = resolved.webViewDelayTimeMillis,
             webView = resolved.webView && useWebView && resolved.type == null,
+            scriptBaseUrl = resolved.baseUrl ?: baseUrl,
         )
     }
 
@@ -134,7 +136,7 @@ class LegadoJavaAjaxRequestAdapter(
     ): String {
         val script = prepared.bodyJs ?: return response.body
         val evaluator = evaluateBodyJs ?: throw unsupportedScriptOption("bodyJs")
-        return evaluator(script, response.body)
+        return evaluator(script, response.body, prepared.scriptBaseUrl)
     }
 
     suspend fun execute(
@@ -167,7 +169,7 @@ internal fun createLegadoJavaAjaxHostCall(
     adapter: LegadoJavaAjaxRequestAdapter,
 ): SourceAjaxHostCall = { source, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, skipRateLimit, isTest, evaluateNested, executeTransport ->
     val embeddedEvaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
-        EngineResult.Success(evaluateNested(script, null))
+        EngineResult.Success(evaluateNested(script, null, baseUrl))
     }
     val expandedUrlAndOptions = when (val expanded = runBlocking {
         LegadoEmbeddedUrlTemplate.resolve(
@@ -181,11 +183,11 @@ internal fun createLegadoJavaAjaxHostCall(
         is EngineResult.Failure -> throw RhinoHostFailure(expanded.code, expanded.message, expanded.cause)
         is EngineResult.Success -> expanded.value
     }
-    val evaluateUrlJs: (String, String) -> String? = { script, result ->
-        evaluateNested(script, result)?.toString()
+    val evaluateUrlJs: (String, String, String?) -> String? = { script, result, scriptBaseUrl ->
+        evaluateNested(script, result, scriptBaseUrl)?.toString()
     }
-    val evaluateBodyJs: (String, String) -> String = { script, result ->
-        evaluateNested(script, result)?.toString() ?: "null"
+    val evaluateBodyJs: (String, String, String?) -> String = { script, result, scriptBaseUrl ->
+        evaluateNested(script, result, scriptBaseUrl)?.toString() ?: "null"
     }
     val sourceHeaders = sourceBase?.let { active ->
         runScriptWithContext(active.getSourceNavigationContext()) { active.getHeaderMap(true) }

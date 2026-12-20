@@ -222,7 +222,8 @@ class LegadoJavaAjaxRequestAdapterTest {
             source(),
             source().baseUrl,
             """/search,{"js":"return result + '&v=2'"}""",
-            evaluateUrlJs = { script, result ->
+            evaluateUrlJs = { script, result, scriptBaseUrl ->
+                assertEquals("https://ajax.example", scriptBaseUrl)
                 events += "url-js:$script:$result"
                 result + "&v=2"
             },
@@ -237,6 +238,30 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
+    fun urlOptionAndBodyJsReceiveTheBaseUrlUpdatedByAnalyzeUrl() = runBlocking {
+        val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
+        val observedBaseUrls = mutableListOf<String?>()
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """https://cdn.example/search,{"js":"return result","bodyJs":"return result"}""",
+            evaluateUrlJs = { _, result, baseUrl ->
+                observedBaseUrls += baseUrl
+                result
+            },
+            evaluateBodyJs = { _, result, baseUrl ->
+                observedBaseUrls += baseUrl
+                result
+            },
+        )
+
+        val response = adapter.executeTransport(prepared)
+        adapter.complete(prepared, response)
+
+        assertEquals(listOf("https://cdn.example", "https://cdn.example"), observedBaseUrls)
+    }
+
+    @Test
     fun urlJsNullResultPreservesTheOriginalResolvedUrl() = runBlocking {
         val client = RecordingClient()
         val adapter = LegadoJavaAjaxRequestAdapter(client)
@@ -244,7 +269,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             source(),
             source().baseUrl,
             """/search,{"js":"return null"}""",
-            evaluateUrlJs = { _, result ->
+            evaluateUrlJs = { _, result, _ ->
                 assertEquals("https://ajax.example/search", result)
                 null
             },
@@ -264,7 +289,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             source(),
             source().baseUrl,
             """/search,{"js":"return result"}""",
-            evaluateUrlJs = { _, _ -> scriptResult },
+            evaluateUrlJs = { _, _, _ -> scriptResult },
         )
 
         assertEquals(scriptResult, prepared.request.url)
@@ -285,13 +310,16 @@ class LegadoJavaAjaxRequestAdapterTest {
             source(),
             source().baseUrl,
             """/search,{"bodyJs":"return result.trim()"}""",
-            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+            evaluateBodyJs = { _, _, scriptBaseUrl ->
+                assertEquals("https://ajax.example", scriptBaseUrl)
+                "evaluator-availability-probe"
+            },
         )
 
         assertTrue(client.requests.isEmpty())
         val response = adapter.executeTransport(prepared)
         assertEquals(1, client.requests.size)
-        val body = adapter.complete(prepared, response) { _, result ->
+        val body = adapter.complete(prepared, response) { _, result, _ ->
             events += "body-js:$result"
             result.trim()
         }
@@ -310,7 +338,7 @@ class LegadoJavaAjaxRequestAdapterTest {
                 source(),
                 source().baseUrl,
                 """/search,{"js":"throw new Error('bad url')"}""",
-                evaluateUrlJs = { _, _ ->
+                evaluateUrlJs = { _, _, _ ->
                     throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "url js failed")
                 },
             )
@@ -330,7 +358,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             source(),
             source().baseUrl,
             """/search,{"bodyJs":"throw new Error('bad body')"}""",
-            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+            evaluateBodyJs = { _, _, _ -> "evaluator-availability-probe" },
         )
         val response = adapter.executeTransport(prepared)
         val error = runCatching {
@@ -359,14 +387,14 @@ class LegadoJavaAjaxRequestAdapterTest {
             source(),
             source().baseUrl,
             """/search,{"bodyJs":"return result.toUpperCase()"}""",
-            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+            evaluateBodyJs = { _, _, _ -> "evaluator-availability-probe" },
         )
 
         val response = adapter.executeTransport(prepared)
         assertEquals(503, response.statusCode)
         assertEquals("Service Unavailable", response.statusMessage)
         assertEquals("service unavailable", response.body)
-        val body = adapter.complete(prepared, response) { _, result -> result.uppercase() }
+        val body = adapter.complete(prepared, response) { _, result, _ -> result.uppercase() }
 
         assertEquals("SERVICE UNAVAILABLE", body)
         assertEquals(1, client.requests.size)

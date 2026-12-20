@@ -79,6 +79,7 @@ private fun sourceConnectFailureResponse(baseUrl: String, url: String, error: Ex
 private data class RhinoNestedBatchScriptTask(
     val script: String,
     val scriptResult: Any?,
+    val baseUrl: String?,
     val completion: CompletableFuture<Any?> = CompletableFuture(),
 )
 
@@ -145,6 +146,12 @@ private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
     return null
 }
 
+internal fun interface NestedAnalyzeUrlEvaluator {
+    fun evaluate(script: String, result: Any?, baseUrl: String?): Any?
+    operator fun invoke(script: String, result: Any?): Any? = evaluate(script, result, null)
+    operator fun invoke(script: String, result: Any?, baseUrl: String?): Any? = evaluate(script, result, baseUrl)
+}
+
 typealias SourceAjaxHostCall = (
     source: BookSource,
     sourceBase: BaseSource?,
@@ -153,7 +160,7 @@ typealias SourceAjaxHostCall = (
     callTimeoutMillis: Long?,
     skipRateLimit: Boolean,
     isTest: Boolean,
-    evaluateNested: (script: String, result: Any?) -> Any?,
+    evaluateNested: NestedAnalyzeUrlEvaluator,
     executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse,
 ) -> SourceHttpResponse
 
@@ -557,14 +564,14 @@ class RhinoSourceScriptRuntime(
                         fun evaluateNestedAnalyzeUrlScript(
                             nestedScript: String,
                             nestedResult: Any?,
-                            baseUrl: String = currentRuleBaseUrl,
+                            baseUrl: String? = null,
                         ): Any? {
                             return when (val nested = evaluateAnalyzeUrlNested(
                                 nestedScript,
                                 key = null,
                                 page = null,
                                 result = nestedResult?.toString(),
-                                baseUrl = baseUrl,
+                                baseUrl = baseUrl ?: currentRuleBaseUrl,
                             )) {
                                 is EngineResult.Success -> nested.value
                                 is EngineResult.Failure -> throw RhinoHostFailure(
@@ -869,8 +876,8 @@ class RhinoSourceScriptRuntime(
                                     null,
                                     false,
                                     false,
-                                    { nestedScript, nestedResult ->
-                                        evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult)
+                                    NestedAnalyzeUrlEvaluator { nestedScript, nestedResult, nestedBaseUrl ->
+                                        evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult, nestedBaseUrl)
                                     },
                                     { request -> httpBridge.execute(request) },
                                 ).body
@@ -1130,8 +1137,8 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
-                    val nestedEvaluate: (String, Any?) -> Any? = { nestedScript, nestedResult ->
-                        evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult)
+                    val nestedEvaluate = NestedAnalyzeUrlEvaluator { nestedScript, nestedResult, nestedBaseUrl ->
+                        evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult, nestedBaseUrl)
                     }
                     val nestedTransport: (suspend () -> SourceHttpResponse) -> SourceHttpResponse =
                         { request -> httpBridge.execute(request) }
@@ -1154,11 +1161,11 @@ class RhinoSourceScriptRuntime(
                                 val ownerThread = Thread.currentThread()
                                 val pendingScripts = LinkedBlockingQueue<RhinoNestedBatchScriptTask>()
                                 val terminalFailure = AtomicReference<Throwable?>(null)
-                                val dispatchNestedEvaluation: (String, Any?) -> Any? = { script, scriptResult ->
+                                val dispatchNestedEvaluation = NestedAnalyzeUrlEvaluator { script, scriptResult, scriptBaseUrl ->
                                     if (Thread.currentThread() === ownerThread) {
-                                        nestedEvaluate(script, scriptResult)
+                                        nestedEvaluate(script, scriptResult, scriptBaseUrl)
                                     } else {
-                                        val task = RhinoNestedBatchScriptTask(script, scriptResult)
+                                        val task = RhinoNestedBatchScriptTask(script, scriptResult, scriptBaseUrl)
                                         synchronized(pendingScripts) {
                                             terminalFailure.get()?.let { throw it }
                                             pendingScripts.offer(task)
@@ -1203,7 +1210,7 @@ class RhinoSourceScriptRuntime(
                                                     }
                                                 } ?: continue
                                                 try {
-                                                    task.completion.complete(nestedEvaluate(task.script, task.scriptResult))
+                                                    task.completion.complete(nestedEvaluate(task.script, task.scriptResult, task.baseUrl))
                                                 } catch (failure: Throwable) {
                                                     task.completion.completeExceptionally(failure)
                                                     if (failure is CancellationException) throw failure
