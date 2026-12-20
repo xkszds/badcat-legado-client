@@ -289,4 +289,37 @@ class SharedGlideUrlLoaderIntegrationTest {
     private fun onePixelPng(): ByteArray = java.util.Base64.getDecoder().decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=",
     )
+    @Test
+    fun mangaGlideDiskCacheIdentityIncludesBookAndResolvedSourceSnapshot() {
+        val loader = SharedGlideUrlModelLoader()
+        val source = LegadoBookSource(
+            bookSourceUrl = "https://reader.example/",
+            bookSourceName = "reader",
+        )
+        val bookA = LegadoBook(
+            bookUrl = "https://reader.example/book/a",
+            origin = source.bookSourceUrl,
+            name = "A",
+        )
+        val bookB = LegadoBook(
+            bookUrl = "https://reader.example/book/b",
+            origin = source.bookSourceUrl,
+            name = "B",
+        )
+        val url = GlideUrl("https://images.example/shared-page.png")
+        MangaImageContext.install(bookA, source)
+        val keyA = loader.buildLoadData(
+            url, 100, 100,
+            Options().set(SharedGlideUrlModelLoader.mangaOption, true),
+        ).sourceKey
+        MangaImageContext.install(bookB, source)
+        val keyB = loader.buildLoadData(
+            url, 100, 100,
+            Options().set(SharedGlideUrlModelLoader.mangaOption, true),
+        ).sourceKey
+        MangaImageContext.clear(bookB.bookUrl)
+
+        assertNotEquals("Book-specific decode context must not share a disk entry", keyA, keyB)
+    }
+
 }
