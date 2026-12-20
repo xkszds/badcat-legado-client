@@ -365,7 +365,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         )
         val response = adapter.executeTransport(prepared)
         val error = runCatching {
-            adapter.complete(prepared, response) { _, _ ->
+            adapter.complete(prepared, response) { _, _, _ ->
                 throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "body js failed")
             }
         }.exceptionOrNull()
