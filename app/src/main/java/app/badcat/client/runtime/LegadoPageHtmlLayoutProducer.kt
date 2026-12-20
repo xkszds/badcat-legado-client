@@ -64,13 +64,14 @@ internal object LegadoPageHtmlLayoutProducer {
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
         highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
         externalStylesheets: Map<String, String> = emptyMap(),
+        cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
     ): Result {
         require(chapterStartUtf16 >= 0 && paragraphNumber >= 0)
         require(topPx.isFinite() && topPx >= 0f)
         require(lineWidthPx > 0 && visibleWidthPx > 0)
         require(reviewIconScalePercent > 0)
         val parsed = parsedOverride ?: LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx, externalStylesheets,
+            html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx, externalStylesheets, cssTypefaces,
         )
         parsed.unsupportedReason?.let { reason ->
             return incomplete(emptyList(), chapterStartUtf16, topPx, reason)

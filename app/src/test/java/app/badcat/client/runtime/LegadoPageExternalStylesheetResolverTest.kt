@@ -65,4 +65,38 @@ class LegadoPageExternalStylesheetResolverTest {
         assertNull(LegadoPageExternalStylesheetResolver.findCssImports("""@import "broken.css""""))
     }
 
+
+    @Test
+    fun inlineStylesheetKeysAreStableAndDistinct() {
+        val css = "@import 'theme.css'; .reader { color: red; }"
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css),
+        )
+        assertEquals(
+            false,
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css) ==
+                LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css + " "),
+        )
+    }
+
+    @Test
+    fun fontFaceUrlsAreResolvedAgainstTheirStylesheetBase() {
+        val css = """@font-face { font-family: "Reader"; src: url("../fonts/reader.ttf") format("truetype"); }"""
+        val resolved = LegadoPageExternalStylesheetResolver.absolutizeFontFaceUrls(
+            css, "https://cdn.example.test/css/theme.css",
+        )
+        assertEquals(true, resolved.contains("https://cdn.example.test/fonts/reader.ttf"))
+    }
+
+
+    @Test
+    fun fontFaceScannerIgnoresAtRuleTextInsideQuotedCssContent() {
+        val css = """.label::after { content: "@font-face { not a font rule }"; }
+            @font-face { font-family: "Reader"; src: url("reader.ttf"); }"""
+        val blocks = LegadoPageExternalStylesheetResolver.findFontFaceBlocks(css)
+        assertEquals(1, blocks?.size)
+        assertEquals(true, blocks?.single()?.body?.contains("font-family:"))
+    }
+
 }

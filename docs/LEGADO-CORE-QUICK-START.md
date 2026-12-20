@@ -1,3 +1,10 @@
+## 1864 — Resolve embedded CSS imports and source-provided @font-face before native pagination (SOURCE + REGRESSIONS ADDED)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5fcab3a7ecc2fb74ec29e8d800347f2a8071a975`。
+- Embedded `<style>` `@import` statements now use the same bounded recursive `AnalyzeUrl` request context as linked stylesheets. Inline stylesheet content is keyed by a stable SHA-256 identity, preserving original document order and source-map offsets; print styles are skipped and unsupported media/syntax fail closed.
+- Added source-provided `@font-face` resolution before pagination measurement. Relative font URLs are resolved against the stylesheet response URL; font bytes use the actual BookSource/Book/BookChapter request context and a bounded response stream (4 MiB per font, 8 MiB aggregate, 16 faces, 15-second request timeout). Loaded typefaces are carried in the immutable layout input and applied by the native Spanned measurement/draw path, with request fencing and a bounded source/book/resource/face cache. Missing, malformed or unsupported font resources keep the WebView fallback rather than publishing incorrectly measured native pages.
+- Added regressions for inline stylesheet identity/import expansion inputs, relative font URL resolution, @font-face descriptor parsing and URL alternatives, custom Typeface spans and original source-map preservation. No CI/workflow/APK/device/server action.
+
 ## 1863 — Expand linked-stylesheet @import rules through the same Legado request context (SOURCE + UNIT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main ee3dfdd83a8e015328670ccfe345a1ab7a8ddb9e。

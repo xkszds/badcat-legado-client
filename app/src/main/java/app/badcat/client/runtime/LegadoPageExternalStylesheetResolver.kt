@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
@@ -62,10 +63,9 @@ internal object LegadoPageExternalStylesheetResolver {
         htmlDocuments: Iterable<String>,
         isRequestCurrent: () -> Boolean,
     ): Map<String, String>? {
-        val hrefs = extractStylesheetHrefs(htmlDocuments) ?: return null
-        if (hrefs.isEmpty()) return emptyMap()
+        val documents = htmlDocuments.toList()
+        val hrefs = extractStylesheetHrefs(documents) ?: return null
         val baseUrl = models.chapter.baseUrl.ifBlank { models.chapter.url }
-        if (baseUrl.isBlank()) return null
         val stylesheets = LinkedHashMap<String, String>()
         val cache = LinkedHashMap<String, String>()
         val budget = FetchBudget()
@@ -83,8 +83,209 @@ internal object LegadoPageExternalStylesheetResolver {
             ) ?: return null
             stylesheets[href] = css
         }
+        val stylePattern = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
+        for (document in documents) {
+            for (match in stylePattern.findAll(document)) {
+                if (!isRequestCurrent()) return null
+                val rawCss = match.groupValues[1]
+                if (rawCss.length > MAX_STYLESHEET_CHARS) return null
+                budget.chars += rawCss.length
+                if (budget.chars > MAX_TOTAL_STYLESHEET_CHARS) return null
+                val openingTag = match.value.substringBefore('>')
+                val media = parseAttributes(openingTag)["media"].orEmpty().trim().lowercase()
+                val key = inlineStylesheetKey(rawCss)
+                if (media == "print") {
+                    stylesheets[key] = ""
+                    continue
+                }
+                if (media.isNotBlank() && media !in setOf("all", "screen")) return null
+                val expanded = expandCssImports(
+                    css = rawCss,
+                    baseUrl = baseUrl,
+                    models = models,
+                    isRequestCurrent = isRequestCurrent,
+                    depth = 0,
+                    visiting = LinkedHashSet(),
+                    cache = cache,
+                    budget = budget,
+                ) ?: return null
+                stylesheets[key] = absolutizeFontFaceUrls(expanded, baseUrl)
+            }
+        }
         if (!isRequestCurrent()) return null
         return java.util.Collections.unmodifiableMap(LinkedHashMap(stylesheets))
+    }
+
+    internal fun inlineStylesheetKey(css: String): String =
+        "badcat-inline-style:" + java.security.MessageDigest.getInstance("SHA-256")
+            .digest(css.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    internal data class CssFontFaceBlock(
+        val start: Int,
+        val openBrace: Int,
+        val closeBrace: Int,
+        val body: String,
+    )
+
+    internal fun findFontFaceBlocks(css: String): List<CssFontFaceBlock>? {
+        val blocks = ArrayList<CssFontFaceBlock>()
+        val token = "@font-face"
+        var index = 0
+        var braceDepth = 0
+        var quote: Char? = null
+        var escaped = false
+        var comment = false
+        while (index < css.length) {
+            val char = css[index]
+            if (comment) {
+                if (char == '*' && css.getOrNull(index + 1) == '/') {
+                    comment = false
+                    index += 2
+                } else index++
+                continue
+            }
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                index++
+                continue
+            }
+            if (char == '/' && css.getOrNull(index + 1) == '*') {
+                comment = true
+                index += 2
+                continue
+            }
+            if (char == '"' || char == '\'') {
+                quote = char
+                index++
+                continue
+            }
+            if (braceDepth == 0 && css.regionMatches(index, token, 0, token.length, ignoreCase = true) &&
+                css.getOrNull(index + token.length)?.let { it.isLetterOrDigit() || it == '-' || it == '_' } != true
+            ) {
+                val start = index
+                index += token.length
+                while (index < css.length && css[index].isWhitespace()) index++
+                if (css.getOrNull(index) != '{') return null
+                val openBrace = index
+                var cursor = openBrace + 1
+                var bodyQuote: Char? = null
+                var bodyEscaped = false
+                var bodyComment = false
+                var closeBrace = -1
+                while (cursor < css.length) {
+                    val current = css[cursor]
+                    if (bodyComment) {
+                        if (current == '*' && css.getOrNull(cursor + 1) == '/') {
+                            bodyComment = false
+                            cursor += 2
+                        } else cursor++
+                        continue
+                    }
+                    if (bodyQuote != null) {
+                        if (bodyEscaped) bodyEscaped = false
+                        else when (current) {
+                            '\\' -> bodyEscaped = true
+                            bodyQuote -> bodyQuote = null
+                        }
+                        cursor++
+                        continue
+                    }
+                    if (current == '/' && css.getOrNull(cursor + 1) == '*') {
+                        bodyComment = true
+                        cursor += 2
+                        continue
+                    }
+                    if (current == '"' || current == '\'') {
+                        bodyQuote = current
+                        cursor++
+                        continue
+                    }
+                    if (current == '{') return null
+                    if (current == '}') {
+                        closeBrace = cursor
+                        break
+                    }
+                    cursor++
+                }
+                if (closeBrace < 0 || bodyQuote != null || bodyComment) return null
+                blocks += CssFontFaceBlock(
+                    start = start,
+                    openBrace = openBrace,
+                    closeBrace = closeBrace,
+                    body = css.substring(openBrace + 1, closeBrace),
+                )
+                index = closeBrace + 1
+                continue
+            }
+            when (char) {
+                '{' -> braceDepth++
+                '}' -> if (braceDepth > 0) braceDepth-- else return null
+            }
+            index++
+        }
+        if (quote != null || comment || braceDepth != 0) return null
+        return blocks
+    }
+
+    internal fun absolutizeFontFaceUrls(css: String, baseUrl: String): String {
+        if (baseUrl.isBlank()) return css
+        val blocks = findFontFaceBlocks(css) ?: return css
+        val urlPattern = Regex("""(?is)url\(\s*(?:"([^"]+)"|'([^']+)'|([^)]+?))\s*\)""")
+        val output = StringBuilder(css.length)
+        var cursor = 0
+        for (block in blocks) {
+            output.append(css, cursor, block.openBrace + 1)
+            val rewrittenBody = urlPattern.replace(block.body) { match ->
+                val raw = (1..3).firstNotNullOfOrNull { match.groups[it]?.value?.trim() }.orEmpty()
+                val absolute = runCatching { java.net.URI(baseUrl).resolve(raw).toString() }.getOrDefault(raw)
+                "url(\\"" + absolute.replace("\\\\", "\\\\\\\\").replace("\\"", "\\\\\\"") + "\\")"
+            }
+            output.append(rewrittenBody).append('}')
+            cursor = block.closeBrace + 1
+        }
+        output.append(css.substring(cursor))
+        return output.toString()
+    }
+
+    private suspend fun expandCssImports(
+        css: String,
+        baseUrl: String,
+        models: LegadoPageLayoutModels,
+        isRequestCurrent: () -> Boolean,
+        depth: Int,
+        visiting: MutableSet<String>,
+        cache: MutableMap<String, String>,
+        budget: FetchBudget,
+    ): String? {
+        if (!isRequestCurrent() || depth > MAX_IMPORT_DEPTH) return null
+        val imports = findCssImports(css) ?: return null
+        if (imports.isEmpty()) return css
+        val expanded = StringBuilder(css.length)
+        var cursor = 0
+        for (import in imports) {
+            expanded.append(css, cursor, import.start)
+            if (import.href.isNotBlank()) {
+                val importedCss = fetchStylesheet(
+                    href = import.href,
+                    baseUrl = baseUrl,
+                    models = models,
+                    isRequestCurrent = isRequestCurrent,
+                    depth = depth + 1,
+                    visiting = visiting,
+                    cache = cache,
+                    budget = budget,
+                ) ?: return null
+                expanded.append(importedCss)
+            }
+            cursor = import.end
+        }
+        expanded.append(css.substring(cursor))
+        return expanded.toString()
     }
 
     internal fun findCssImports(css: String): List<CssImport>? {
@@ -212,15 +413,21 @@ internal object LegadoPageExternalStylesheetResolver {
         budget: FetchBudget,
     ): String? {
         if (depth > MAX_IMPORT_DEPTH || !isRequestCurrent()) return null
-        val request = AnalyzeUrl(
-            mUrl = href,
-            baseUrl = baseUrl,
-            source = models.source,
-            ruleData = models.book,
-            chapter = models.chapter,
-            readTimeout = REQUEST_TIMEOUT_MILLIS,
-            callTimeout = REQUEST_TIMEOUT_MILLIS,
-        )
+        val request = try {
+            AnalyzeUrl(
+                mUrl = href,
+                baseUrl = baseUrl,
+                source = models.source,
+                ruleData = models.book,
+                chapter = models.chapter,
+                readTimeout = REQUEST_TIMEOUT_MILLIS,
+                callTimeout = REQUEST_TIMEOUT_MILLIS,
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return null
+        }
         val requestUrl = request.url
         cache[requestUrl]?.let { return it }
         if (!visiting.add(requestUrl)) return null
@@ -232,43 +439,29 @@ internal object LegadoPageExternalStylesheetResolver {
                         request.getStrResponseAwait(useWebView = false)
                     }
                 }
+            } catch (_: TimeoutCancellationException) {
+                return null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 return null
             }
             if (!isRequestCurrent() || !response.isSuccessful()) return null
-            val css = response.body.orEmpty()
-            if (css.length > MAX_STYLESHEET_CHARS) return null
-            budget.chars += css.length
+            val rawCss = response.body.orEmpty()
+            if (rawCss.length > MAX_STYLESHEET_CHARS) return null
+            budget.chars += rawCss.length
             if (budget.chars > MAX_TOTAL_STYLESHEET_CHARS) return null
-            val imports = findCssImports(css) ?: return null
-            if (imports.isEmpty()) {
-                cache[requestUrl] = css
-                cache[response.url] = css
-                return css
-            }
-            val expanded = StringBuilder(css.length)
-            var cursor = 0
-            for (import in imports) {
-                expanded.append(css, cursor, import.start)
-                if (import.href.isNotBlank()) {
-                    val importedCss = fetchStylesheet(
-                        href = import.href,
-                        baseUrl = response.url,
-                        models = models,
-                        isRequestCurrent = isRequestCurrent,
-                        depth = depth + 1,
-                        visiting = visiting,
-                        cache = cache,
-                        budget = budget,
-                    ) ?: return null
-                    expanded.append(importedCss)
-                }
-                cursor = import.end
-            }
-            expanded.append(css.substring(cursor))
-            val result = expanded.toString()
+            val css = absolutizeFontFaceUrls(rawCss, response.url)
+            val result = expandCssImports(
+                css = css,
+                baseUrl = response.url,
+                models = models,
+                isRequestCurrent = isRequestCurrent,
+                depth = depth,
+                visiting = visiting,
+                cache = cache,
+                budget = budget,
+            ) ?: return null
             cache[requestUrl] = result
             cache[response.url] = result
             return result

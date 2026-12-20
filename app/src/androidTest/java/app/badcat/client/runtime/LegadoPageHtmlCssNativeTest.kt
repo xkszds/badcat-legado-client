@@ -119,4 +119,36 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(html.indexOf("External"), parsed.sourceLayoutMap?.layoutToSource(start))
     }
 
+
+    @Test
+    fun inlineStyleImportsAndFontFaceUseResolvedResourcesWithoutChangingSourceOffsets() {
+        val rawCss = """
+            @import "reader-theme.css";
+            @font-face { font-family: "Reader Fixture"; src: url("fixture.ttf"); }
+            p { font-family: "Reader Fixture"; font-weight: bold; color: #ff0000; }
+        """.trimIndent()
+        val html = "<style>$rawCss</style><p>Font sample</p>"
+        val font = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+        val expandedCss = rawCss.replace("""@import "reader-theme.css";""", "")
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            externalStylesheets = mapOf(
+                LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss) to expandedCss,
+            ),
+            cssTypefaces = mapOf(
+                LegadoPageCssFontResolver.fontFaceKey("Reader Fixture", 400, false) to font,
+                LegadoPageCssFontResolver.fontFaceKey("Reader Fixture", 700, false) to font,
+            ),
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("Font sample", parsed.spanned.toString().trim())
+        val start = parsed.spanned.toString().indexOf("Font sample")
+        val paint = TextPaint()
+        parsed.spanned.getSpans(start, start + "Font sample".length, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(paint) }
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+        assertEquals(html.indexOf("Font sample"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
 }

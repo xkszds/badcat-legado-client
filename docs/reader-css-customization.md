@@ -42,3 +42,10 @@ Enter the selector in the selector field and declarations (without braces) in th
 
 
 Imported profiles preserve an explicit Boolean enabled flag; if that field is absent, the profile defaults to disabled to avoid unexpectedly activating incomplete backup data. Import also rejects fields whose JSON types are incorrect instead of coercing numbers or text into names, selectors, CSS declarations, enabled states, or rule collections.
+
+
+## Source-provided CSS resources in the native reader
+
+When the chapter's original HTML is measured by the native Canvas reader, embedded `<style>` imports and linked stylesheet imports are resolved in document order through the same Legado `AnalyzeUrl` request context (BookSource, Book and BookChapter). Relative font URLs in `@font-face` are resolved against the stylesheet response URL. Successfully loaded fonts are attached to the immutable layout input and used by the native Spanned text measurement and drawing path; the selected family/weight/italic variant is resolved before pagination so line breaks are measured with the same Typeface that is drawn.
+
+Font loading is bounded to 16 faces, 4 MiB per font, 8 MiB aggregate and a 15-second request timeout. A small source/book/resource/face cache avoids repeated downloads. The native path accepts font formats supported by Android's `Typeface.Builder`; local-only declarations, malformed rules, unsupported formats or failed resources keep the existing WebView fallback rather than publishing pages with substituted metrics. User-created CSS profiles remain a separate local styling layer and do not gain permission to fetch external resources.

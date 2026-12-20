@@ -42,9 +42,10 @@ internal object LegadoPageHtmlSpannedParser {
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
         visibleWidthPx: Int = 1,
         externalStylesheets: Map<String, String> = emptyMap(),
+        cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
     ): Parsed {
-        val normalized = normalizeHtmlCss(html, density, externalStylesheets)
-        val spanned = parseNormalized(normalized.html, density, imageSizes, visibleWidthPx)
+        val normalized = normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces)
+        val spanned = parseNormalized(normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces)
         return Parsed(spanned, createSourceLayoutMap(html, spanned), normalized.unsupportedReason)
     }
 
@@ -54,8 +55,10 @@ internal object LegadoPageHtmlSpannedParser {
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
         visibleWidthPx: Int = 1,
         externalStylesheets: Map<String, String> = emptyMap(),
+        cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
     ): Spanned = parseNormalized(
-        normalizeHtmlCss(html, density, externalStylesheets).html, density, imageSizes, visibleWidthPx,
+        normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces).html,
+        density, imageSizes, visibleWidthPx, cssTypefaces,
     )
 
     private fun parseNormalized(
@@ -63,6 +66,7 @@ internal object LegadoPageHtmlSpannedParser {
         density: Float,
         imageSizes: Map<String, LegadoPageImageSize>,
         visibleWidthPx: Int,
+        cssTypefaces: Map<String, android.graphics.Typeface>,
     ): Spanned {
         require(density.isFinite() && density > 0f)
         require(visibleWidthPx > 0)
@@ -78,7 +82,7 @@ internal object LegadoPageHtmlSpannedParser {
                 )
             }
         }
-        return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density))
+        return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density, cssTypefaces))
     }
 
     internal class ButtonSpan(
@@ -128,7 +132,10 @@ internal object LegadoPageHtmlSpannedParser {
         ) = Unit
     }
 
-    private class TagHandler(private val density: Float) : Html.TagHandler {
+    private class TagHandler(
+        private val density: Float,
+        private val cssTypefaces: Map<String, android.graphics.Typeface>,
+    ) : Html.TagHandler {
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
         private val syntheticStarts = HashMap<String, ArrayDeque<Int>>()
@@ -162,8 +169,8 @@ internal object LegadoPageHtmlSpannedParser {
                 if (opening) starts.addLast(output.length)
                 else if (starts.isNotEmpty()) {
                     val start = starts.removeLast()
-                    val spec = LegadoPageHtmlSpannedParser.decodeCssSpanTag(tag)?.let { LegadoPageHtmlSpannedParser.parseCssSpanSpec(it, density) }
-                    if (spec != null && output.length > start) LegadoPageHtmlSpannedParser.applyCssSpanSpec(output, start, output.length, spec)
+                    val spec = LegadoPageHtmlSpannedParser.decodeCssSpanTag(tag)?.let { LegadoPageHtmlSpannedParser.parseCssSpanSpec(it, density, cssTypefaces) }
+                    if (spec != null && output.length > start) LegadoPageHtmlSpannedParser.applyCssSpanSpec(output, start, output.length, spec, cssTypefaces)
                     if (starts.isEmpty()) cssStarts.remove(tag)
                 }
                 return
@@ -555,6 +562,7 @@ internal object LegadoPageHtmlSpannedParser {
         html: String,
         density: Float,
         externalStylesheets: Map<String, String>,
+        cssTypefaces: Map<String, android.graphics.Typeface>,
     ): NormalizedHtml {
         val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
         var unsupportedReason: String? = null
@@ -563,8 +571,13 @@ internal object LegadoPageHtmlSpannedParser {
         cssResourcePattern.findAll(html).forEach { match ->
             val block = match.value
             if (block.startsWith("<style", ignoreCase = true)) {
-                Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
-                    .find(block)?.groupValues?.get(1)?.let(cssParts::add)
+                val rawCss = Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
+                    .find(block)?.groupValues?.get(1)
+                if (rawCss != null) {
+                    cssParts += externalStylesheets[
+                        LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss)
+                    ] ?: rawCss
+                }
             } else if (LegadoPageExternalStylesheetResolver.isStylesheetLink(block)) {
                 val href = LegadoPageExternalStylesheetResolver.stylesheetHref(block)
                 val css = href?.let(externalStylesheets::get)
@@ -575,12 +588,17 @@ internal object LegadoPageHtmlSpannedParser {
         val rawCssText = cssParts.joinToString("\n")
         val (cssText, commentsComplete) = stripCssComments(rawCssText)
         if (!commentsComplete) unsupportedReason = unsupportedReason ?: "html-css-comment-syntax-unsupported"
-        if (Regex("""(?is)@(?:font-face|import|media|supports)\b""").containsMatchIn(cssText)) {
+        val (cssWithoutFontFaces, fontFacesComplete) = stripCssFontFaceRules(cssText)
+        if (!fontFacesComplete) {
+            unsupportedReason = unsupportedReason ?: "html-css-font-face-unsupported"
+        }
+        if (Regex("""(?is)@(?:import|media|supports)\b""").containsMatchIn(cssWithoutFontFaces)) {
             unsupportedReason = unsupportedReason ?: "html-css-at-rule-unsupported"
         }
+        val effectiveCssText = cssWithoutFontFaces
         val rules = ArrayList<CssRule>()
         var order = 0
-        val (ruleBlocks, rulesComplete) = parseCssRuleBlocks(cssText)
+        val (ruleBlocks, rulesComplete) = parseCssRuleBlocks(effectiveCssText)
         if (!rulesComplete) unsupportedReason = unsupportedReason ?: "html-css-rule-syntax-unsupported"
         ruleBlocks.forEach { block ->
             if (block.selectorText.startsWith("@")) {
@@ -640,7 +658,7 @@ internal object LegadoPageHtmlSpannedParser {
             val styleValue = merged.filterKeys { it != "content" }.entries.joinToString("; ") { (property, declaration) ->
                 property + ": " + declaration.value + if (declaration.important) " !important" else ""
             }
-            val wrapper = styleValue.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density) }
+            val wrapper = styleValue.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }
             if (styleValue.isNotBlank() && wrapper == null) {
                 unsupportedReason = unsupportedReason ?: "html-css-pseudo-style-unsupported"
                 return null
@@ -720,7 +738,7 @@ internal object LegadoPageHtmlSpannedParser {
                 parentCounter.add(element)
                 val styledTag = applyCssRulesToTag(tag, rules, ancestors, element)
                 val styleValue = attribute(styledTag, "style")?.let(::decodeEntities)
-                val wrapper = styleValue?.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density) }
+                val wrapper = styleValue?.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }
                 if (styleValue != null && styleValue.isNotBlank() && wrapper == null) {
                     unsupportedReason = unsupportedReason ?: "html-css-property-unsupported"
                 }
@@ -755,10 +773,23 @@ internal object LegadoPageHtmlSpannedParser {
     )
 
     private class CssTypefaceSpan(
-        private val family: String?, private val bold: Boolean?, private val italic: Boolean?,
+        private val family: String?,
+        private val bold: Boolean?,
+        private val italic: Boolean?,
+        private val cssTypefaces: Map<String, android.graphics.Typeface>,
     ) : MetricAffectingSpan() {
         private fun apply(paint: TextPaint) {
-            val base = family?.let { Typeface.create(it, Typeface.NORMAL) } ?: paint.typeface ?: Typeface.DEFAULT
+            val resolvedCustom = family?.let { name ->
+                LegadoPageCssFontResolver.resolveTypeface(
+                    name, if (bold == true) 700 else 400, italic == true, cssTypefaces,
+                )
+            }
+            if (resolvedCustom != null) {
+                paint.typeface = resolvedCustom
+                return
+            }
+            val base = family?.let { Typeface.create(it, Typeface.NORMAL) }
+                ?: paint.typeface ?: Typeface.DEFAULT
             val existing = base.style
             val isBold = bold ?: (existing and Typeface.BOLD != 0)
             val isItalic = italic ?: (existing and Typeface.ITALIC != 0)
@@ -785,7 +816,11 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
     }
 
-    private fun parseCssSpanSpec(source: String, density: Float): CssSpanSpec? {
+    private fun parseCssSpanSpec(
+        source: String,
+        density: Float,
+        cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
+    ): CssSpanSpec? {
         var color: Int? = null
         var background: Int? = null
         var family: String? = null
@@ -809,7 +844,9 @@ internal object LegadoPageHtmlSpannedParser {
                         "sans-serif-condensed", "sans-serif-light", "sans-serif-medium",
                         "sans-serif-black", "casual", "serif-monospace" -> candidate
                         "system-ui" -> "sans-serif"
-                        else -> return null
+                        else -> candidate.takeIf { family ->
+                            cssTypefaces.keys.any { it.startsWith("$family|") }
+                        } ?: return null
                     }
                 }
                 "font-weight" -> bold = when (value.lowercase()) {
@@ -939,8 +976,12 @@ internal object LegadoPageHtmlSpannedParser {
     private fun syntheticTagName(elementIndex: Int, pseudoElement: String): String =
         "$SYNTHETIC_TAG_PREFIX$elementIndex-$pseudoElement"
 
-    private fun cssSpanTag(style: String, density: Float): String? {
-        if (parseCssSpanSpec(style, density) == null) return null
+    private fun cssSpanTag(
+        style: String,
+        density: Float,
+        cssTypefaces: Map<String, android.graphics.Typeface>,
+    ): String? {
+        if (parseCssSpanSpec(style, density, cssTypefaces) == null) return null
         val hex = style.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
         return CSS_SPAN_TAG_PREFIX + hex
     }
@@ -955,15 +996,34 @@ internal object LegadoPageHtmlSpannedParser {
         return String(bytes, Charsets.UTF_8)
     }
 
+    private fun stripCssFontFaceRules(css: String): Pair<String, Boolean> {
+        val blocks = LegadoPageExternalStylesheetResolver.findFontFaceBlocks(css) ?: return css to false
+        if (blocks.isEmpty()) return css to true
+        val output = StringBuilder(css.length)
+        var cursor = 0
+        for (block in blocks) {
+            output.append(css, cursor, block.start)
+            cursor = block.closeBrace + 1
+        }
+        output.append(css.substring(cursor))
+        return output.toString() to true
+    }
+
     private fun removeStyleAttribute(tag: String): String =
         Regex("""(?is)\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""").replaceFirst(tag, "")
 
-    private fun applyCssSpanSpec(output: Editable, start: Int, end: Int, spec: CssSpanSpec) {
+    private fun applyCssSpanSpec(
+        output: Editable,
+        start: Int,
+        end: Int,
+        spec: CssSpanSpec,
+        cssTypefaces: Map<String, android.graphics.Typeface>,
+    ) {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         spec.color?.let { output.setSpan(ForegroundColorSpan(it), start, end, flags) }
         spec.backgroundColor?.let { output.setSpan(BackgroundColorSpan(it), start, end, flags) }
         if (spec.fontFamily != null || spec.bold != null || spec.italic != null) {
-            output.setSpan(CssTypefaceSpan(spec.fontFamily, spec.bold, spec.italic), start, end, flags)
+            output.setSpan(CssTypefaceSpan(spec.fontFamily, spec.bold, spec.italic, cssTypefaces), start, end, flags)
         }
         if (spec.absoluteSizePx != null || spec.relativeSize != null) {
             output.setSpan(CssFontSizeSpan(spec.absoluteSizePx, spec.relativeSize), start, end, flags)

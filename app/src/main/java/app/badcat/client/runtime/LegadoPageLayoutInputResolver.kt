@@ -66,6 +66,11 @@ internal object LegadoPageLayoutInputResolver {
             htmlDocuments = models.content.textList,
             isRequestCurrent = isRequestCurrent,
         ) ?: return null
+        val cssTypefaces = LegadoPageCssFontResolver.resolve(
+            models = models,
+            stylesheetContents = externalStylesheets.values,
+            isRequestCurrent = isRequestCurrent,
+        ) ?: return null
 
         val sizes = LinkedHashMap<String, LegadoPageImageSize>()
         if (resolvedStyle.enableImage || resolvedStyle.showTitleImage) {
@@ -98,6 +103,7 @@ internal object LegadoPageLayoutInputResolver {
             reviews = reviews,
             imageSizes = sizes,
             externalStylesheets = externalStylesheets,
+            cssTypefaces = cssTypefaces,
         )
     }
 
