@@ -1,3 +1,9 @@
+## 1862 — Remove stale fallback that blocked successfully loaded external stylesheets (SOURCE + EXISTING REGRESSION; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 578dfbe262c9d5af28494e1aa1dd11ee05e52dfb。
+- Final call-chain review found the old unconditional `html-external-stylesheet-unsupported` gate still rejected every linked stylesheet after the new resolver had successfully fetched it. Removed that stale gate; a linked stylesheet now reaches the native CSS cascade when its source-context response is present, and still fails closed when the resource is missing.
+- The external CSS Android regression already asserts the resolved color span and original HTML source offset. Tests NOT EXECUTED; Android/JUnit compilation and authenticated source fixtures remain unverified. No CI/workflow/APK/device action.
+
 ## 1861 — Load linked chapter stylesheets through the pinned Legado source request context (SOURCE + TESTS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main bf0bf3011dac7330db3d463f69eb7c05e179674d。

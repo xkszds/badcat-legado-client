@@ -575,10 +575,6 @@ internal object LegadoPageHtmlSpannedParser {
         val rawCssText = cssParts.joinToString("\n")
         val (cssText, commentsComplete) = stripCssComments(rawCssText)
         if (!commentsComplete) unsupportedReason = unsupportedReason ?: "html-css-comment-syntax-unsupported"
-        val linksStylesheet = Regex("""(?is)<link\b[^>]*>""").findAll(html).any { match ->
-            attribute(match.value, "rel")?.split(Regex("""\s+"""))?.any { it.equals("stylesheet", true) } == true
-        }
-        if (linksStylesheet) unsupportedReason = "html-external-stylesheet-unsupported"
         if (Regex("""(?is)@(?:font-face|import|media|supports)\b""").containsMatchIn(cssText)) {
             unsupportedReason = unsupportedReason ?: "html-css-at-rule-unsupported"
         }
