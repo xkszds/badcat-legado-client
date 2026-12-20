@@ -63,7 +63,7 @@ object SourceRequestFactory {
         serverId = resolved.serverId,
         type = resolved.type,
         dnsIp = resolved.dnsIp,
-        webView = resolved.webView && useWebView,
+        webView = resolved.webView && useWebView && resolved.type == null,
         allowWebView = allowWebView,
         headerMapOverride = headerMapOverride,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,

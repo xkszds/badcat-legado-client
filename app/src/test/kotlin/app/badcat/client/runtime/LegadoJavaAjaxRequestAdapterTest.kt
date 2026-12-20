@@ -169,6 +169,20 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
+    fun binaryTypeTakesPrecedenceOverTheWebViewFlag() {
+        val prepared = LegadoJavaAjaxRequestAdapter(RecordingClient()).prepare(
+            source(),
+            source().baseUrl,
+            """/image,{"method":"HEAD","type":"base64","webView":true}""",
+            useWebView = true,
+        )
+
+        assertEquals("base64", prepared.request.type)
+        assertFalse(prepared.request.webView)
+        assertEquals("GET", prepared.request.method)
+    }
+
+    @Test
     fun binaryTypeIsForwardedAndUsesUpstreamHeadToGetNormalization() {
         val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
         val prepared = adapter.prepare(
