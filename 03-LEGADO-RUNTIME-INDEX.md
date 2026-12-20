@@ -1,3 +1,10 @@
+## 1894 — 将书源身份与图片解码模式纳入 Glide 磁盘缓存键（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `62a0c280ead2723d513e3539b8d63be03db6e375`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：SharedGlideUrlModelLoader 的 `sourceOriginOption` 和 `mangaOption` 使用 Glide memory-only Option，但 fetcher 的 source key 仅为 `ObjectKey(model)`。同 URL 在不同书源下可能走不同 ReadingEngine 请求/图片解密路径，磁盘数据缓存却仍共享同一键。
+- 修复：新增稳定的 `SharedGlideUrlCacheKey`，保留 GlideUrl 自身 URL/headers 摘要，并把 sourceOrigin 的 null/非 null、UTF-8 长度和值，以及 manga 解码模式纳入磁盘 key；请求 fetcher 继续使用同一份已解析 options，避免缓存身份与实际 transport 分叉。
+- 新增 Android regression，验证同 URL 不同 sourceOrigin、同 source 不同 manga mode 得到不同 source key。测试、编译、API 28/35 和真实跨书源图片 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1893 — 高亮邻接间距不再压缩图片列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `813d90d6b8e20e3d74e1725033be33f1407f8676`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

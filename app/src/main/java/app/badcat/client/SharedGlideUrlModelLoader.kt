@@ -13,6 +13,7 @@ import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.HttpException
 import com.bumptech.glide.load.Options
+import com.bumptech.glide.load.Key
 import com.bumptech.glide.load.data.DataFetcher
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.ModelLoader
@@ -38,6 +39,9 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -59,21 +63,47 @@ internal class SharedGlideUrlModelLoader : ModelLoader<GlideUrl, InputStream> {
         width: Int,
         height: Int,
         options: Options,
-    ): ModelLoader.LoadData<InputStream> = ModelLoader.LoadData(
-        ObjectKey(model),
-        SharedGlideUrlDataFetcher(
-            model = model,
-            loadOnlyWifi = options.get(loadOnlyWifiOption) ?: false,
-            sourceOrigin = options.get(sourceOriginOption),
-            manga = options.get(mangaOption) ?: false,
-        ),
-    )
+    ): ModelLoader.LoadData<InputStream> {
+        val sourceOrigin = options.get(sourceOriginOption)
+        val manga = options.get(mangaOption) ?: false
+        return ModelLoader.LoadData(
+            SharedGlideUrlCacheKey(model, sourceOrigin, manga),
+            SharedGlideUrlDataFetcher(
+                model = model,
+                loadOnlyWifi = options.get(loadOnlyWifiOption) ?: false,
+                sourceOrigin = sourceOrigin,
+                manga = manga,
+            ),
+        )
+    }
 
     class Factory : ModelLoaderFactory<GlideUrl, InputStream> {
         override fun build(multiFactory: MultiModelLoaderFactory): ModelLoader<GlideUrl, InputStream> =
             SharedGlideUrlModelLoader()
 
         override fun teardown() = Unit
+    }
+}
+
+/**
+ * sourceOrigin and manga are memory-only Glide options, but both alter the bytes
+ * returned by this loader. Include them in the disk source key as well as the
+ * in-memory EngineKey so a URL fetched for one source cannot satisfy another.
+ */
+private data class SharedGlideUrlCacheKey(
+    val model: GlideUrl,
+    val sourceOrigin: String?,
+    val manga: Boolean,
+) : Key {
+    override fun updateDiskCacheKey(messageDigest: MessageDigest) {
+        model.updateDiskCacheKey(messageDigest)
+        val originBytes = sourceOrigin?.toByteArray(StandardCharsets.UTF_8)
+        messageDigest.update(if (originBytes == null) 0.toByte() else 1.toByte())
+        if (originBytes != null) {
+            messageDigest.update(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(originBytes.size).array())
+            messageDigest.update(originBytes)
+        }
+        messageDigest.update(if (manga) 1.toByte() else 0.toByte())
     }
 }
 

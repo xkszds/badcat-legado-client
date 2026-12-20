@@ -17,6 +17,7 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestRateLimiter
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.Options
 import io.legado.app.help.config.AppConfig
 import io.legado.app.data.entities.Book as LegadoBook
 import io.legado.app.data.entities.BookSource as LegadoBookSource
@@ -29,6 +30,7 @@ import okhttp3.Response
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +41,30 @@ import kotlinx.coroutines.runBlocking
 
 @RunWith(AndroidJUnit4::class)
 class SharedGlideUrlLoaderIntegrationTest {
+
+
+    @Test
+    fun sourceOriginAndMangaModeArePartOfGlideDiskCacheIdentity() {
+        val loader = SharedGlideUrlModelLoader()
+        val url = GlideUrl("https://images.example/same-url.png")
+        val sourceA = loader.buildLoadData(
+            url, 100, 100,
+            Options().set(SharedGlideUrlModelLoader.sourceOriginOption, "source-a"),
+        ).sourceKey
+        val sourceB = loader.buildLoadData(
+            url, 100, 100,
+            Options().set(SharedGlideUrlModelLoader.sourceOriginOption, "source-b"),
+        ).sourceKey
+        val manga = loader.buildLoadData(
+            url, 100, 100,
+            Options()
+                .set(SharedGlideUrlModelLoader.sourceOriginOption, "source-a")
+                .set(SharedGlideUrlModelLoader.mangaOption, true),
+        ).sourceKey
+
+        assertNotEquals("Different book sources must not share a disk cache entry", sourceA, sourceB)
+        assertNotEquals("Manga decode mode changes the bytes and must use a separate entry", sourceA, manga)
+    }
 
     @Test
     fun glideUrlUsesSharedOwnedResponseAndPreservesAnalyzeUrlHeaders() {
