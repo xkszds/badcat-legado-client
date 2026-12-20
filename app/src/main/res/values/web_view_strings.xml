@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loading">加载中</string>
+    <string name="refresh">刷新</string>
+    <string name="action_save">保存</string>
+    <string name="jump_to_another_app">跳转到其他应用</string>
+    <string name="confirm">确认</string>
+    <string name="open_in_browser">在浏览器中打开</string>
+    <string name="copy_url">复制链接</string>
+    <string name="full_screen">全屏</string>
+    <string name="show_web_log">显示网页日志</string>
+</resources>
