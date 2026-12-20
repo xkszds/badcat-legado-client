@@ -3376,10 +3376,25 @@ class LegadoCoreRoomPersistenceTest {
                 .copy(name = "After")
             store.saveBookBlocking(runtime.toLegadoBook())
 
-            val persisted = store.bookBlocking("runtime-update-book")!!
+            var persisted = store.bookBlocking("runtime-update-book")!!
             assertEquals("After", persisted.name)
+
+            // The suspend save path must use the same stored baseline semantics.
+            store.saveBook(persisted.toRuntimeBook().copy(name = "After suspend").toLegadoBook())
+            persisted = store.bookBlocking("runtime-update-book")!!
+            assertEquals("After suspend", persisted.name)
+
+            // TOC replacement also rewrites the parent Book snapshot.
+            store.replaceBookAndChaptersBlocking(
+                persisted.toRuntimeBook().copy(name = "After replace").toLegadoBook(),
+                emptyList(),
+                "runtime-update-book",
+            )
+            persisted = store.bookBlocking("runtime-update-book")!!
+            assertEquals("After replace", persisted.name)
+
             val wire = JsonParser.parseString(persisted.rawJson).asJsonObject
-            assertEquals("After", wire.get("name").asString)
+            assertEquals("After replace", wire.get("name").asString)
             assertTrue(wire.getAsJsonObject("futureBookField").get("keep").asBoolean)
             assertFalse(wire.has("latestChapterTime"))
             assertFalse(wire.has("lastCheckTime"))
