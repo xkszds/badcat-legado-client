@@ -296,4 +296,23 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.substring(detachStart, detachEnd).contains("clearImageRequests()"))
     }
 
+
+    @Test
+    fun svgFallbackIsRegisteredBeforeDecodeAndDeduplicatedPerImage() {
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val requestStart = view.indexOf("private fun requestImage(")
+        val targetStart = view.indexOf("val target = object : CustomTarget<Bitmap>()", requestStart)
+        assertTrue(requestStart >= 0 && targetStart > requestStart)
+        val requestSetup = view.substring(requestStart, targetStart)
+        assertTrue(requestSetup.contains("url in imageFallbackJobs"))
+        val failedStart = view.indexOf("override fun onLoadFailed")
+        val clearedStart = view.indexOf("override fun onLoadCleared", failedStart)
+        assertTrue(failedStart >= 0 && clearedStart > failedStart)
+        val failed = view.substring(failedStart, clearedStart)
+        assertTrue(failed.contains("launch(start = CoroutineStart.LAZY)"))
+        assertTrue(failed.indexOf("imageFallbackJobs[url] = fallback") < failed.indexOf("fallback.start()"))
+        assertTrue(failed.contains("if (imageFallbackJobs[url] === fallback) imageFallbackJobs.remove(url)"))
+        assertFalse(failed.contains("imageFallbackJobs.remove(url)\n"))
+    }
+
 }

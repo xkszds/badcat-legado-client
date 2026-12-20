@@ -1,3 +1,10 @@
+## 1890 — 去重 SVG 回退任务并保护跨章节同 URL 的任务所有权（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `2c84a49f14cca9d9347f9c955665635d06f49014`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 根因：Glide 失败后启动的 SVG 解码任务没有在请求入口去重；滚动/预取再次遇到同一图片时会重复发起 Glide。任务完成/取消时按 URL 无条件删除 map 项，还可能误删新章节同 URL 的新任务，导致新任务脱离章节清理集合。
+- 修复：请求入口将已登记的 SVG fallback 视为同一 URL 的在途请求；fallback 使用 LAZY 启动，先登记后运行；finally 仅在 map 仍指向自身 Job 时移除，保证取消、异常、成功均收尾且旧章节不能移除新章节任务。
+- 新增 contract regression 覆盖 fallback 去重、先登记后启动和 Job 身份保护。测试、编译、API 28/35 和真实 SVG 章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1889 — 保留普通翻页间的图片缓存并限定完整清理生命周期（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `9897dacad923ef7f8d690b78eaa2c074af023a73`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。

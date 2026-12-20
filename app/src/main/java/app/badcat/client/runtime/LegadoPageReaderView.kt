@@ -26,6 +26,7 @@ import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -1186,7 +1187,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private fun requestImage(column: LegadoPageImageColumn) {
         val url = column.source
-        if (url in targets || bitmaps[url] != null || sourceId.isBlank()) return
+        if (url in targets || url in imageFallbackJobs || bitmaps[url] != null || sourceId.isBlank()) return
         val imageSize = column.imageSize
         // Capture the book-scoped file and measured dimensions before creating the
         // asynchronous target; both belong to this exact immutable image column.
@@ -1222,31 +1223,38 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (targets[url] === this) targets.remove(url)
                 val svgFile = cachedFile?.takeIf { it.isFile && it.extension.equals("svg", true) }
                     ?: return
-                val fallback = imageDecodeScope.launch {
-                    val bitmap = withContext(Dispatchers.IO) {
-                        // HTML/local image placeholders may legitimately have no measured
-                        // dimensions. Match ImageProvider.getImageSize by reading the cached
-                        // SVG's intrinsic size instead of dereferencing a nullable snapshot.
-                        val intrinsicSize = SvgUtils.getSize(svgFile.absolutePath)
-                            ?.takeIf { it.width > 0 && it.height > 0 }
-                            ?: return@withContext null
-                        val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
-                        val targetHeight = imageSize?.heightPx
-                        SvgUtils.createBitmap(
-                            svgFile.absolutePath,
-                            targetWidth,
-                            targetHeight,
-                        )
+                lateinit var fallback: Job
+                fallback = imageDecodeScope.launch(start = CoroutineStart.LAZY) {
+                    try {
+                        val bitmap = withContext(Dispatchers.IO) {
+                            // HTML/local image placeholders may legitimately have no measured
+                            // dimensions. Match ImageProvider.getImageSize by reading the cached
+                            // SVG's intrinsic size instead of dereferencing a nullable snapshot.
+                            val intrinsicSize = SvgUtils.getSize(svgFile.absolutePath)
+                                ?.takeIf { it.width > 0 && it.height > 0 }
+                                ?: return@withContext null
+                            val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
+                            val targetHeight = imageSize?.heightPx
+                            SvgUtils.createBitmap(
+                                svgFile.absolutePath,
+                                targetWidth,
+                                targetHeight,
+                            )
+                        }
+                        if (requestGeneration != imageRequestGeneration || chapter == null) return@launch
+                        if (bitmap != null) {
+                            bitmaps.put(url, bitmap)
+                            invalidateSimulationBitmaps()
+                            invalidate()
+                        }
+                    } finally {
+                        // A canceled previous chapter may finish after a new chapter
+                        // has already scheduled the same URL. Never remove its job entry.
+                        if (imageFallbackJobs[url] === fallback) imageFallbackJobs.remove(url)
                     }
-                    if (requestGeneration != imageRequestGeneration || chapter == null) return@launch
-                    if (bitmap != null) {
-                        bitmaps.put(url, bitmap)
-                        invalidateSimulationBitmaps()
-                        invalidate()
-                    }
-                    imageFallbackJobs.remove(url)
                 }
                 imageFallbackJobs[url] = fallback
+                fallback.start()
             }
 
             override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
