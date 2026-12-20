@@ -1,3 +1,12 @@
+## Current project structure — 2026-12-20 (governance note; does not consume a task number)
+
+- Task classification uses the five fixed categories and dual numbering (global original number + category-local number). The authoritative category list, counts and reconciliation gaps are in `docs/task-registers/README.md`.
+- Third-category Legado Runtime has one unified six-phase development sequence in `AGENTS.md`: (1) official models/lossless serialization; (2) AnalyzeRule/AnalyzeUrl; (3) Rhino extensions/BaseSource/JS lifecycle; (4) search → detail → TOC → content; (5) batch content/cache tokens/persistence; (6) Badcat app integration and complete acceptance.
+- The previous six special checks are integrated into phase 3 (nested Rhino execution, app Mutex, Java Helper ABI) and phase 4 (nested java.ajax, Typed Error, unified request policy, cancellation-reason priority). They are not a second six-phase plan.
+- First-layer validation starts only after the complete third-category source migration and explicit authorization. The separate eight-category full acceptance follows only after first-layer completion and its own authorization.
+- Keep category 2 reader product work separate from category 3 engine work. The independent native pagination migration recorded from 1637 onward has its own closure groups; its “third-stage” label is not core roadmap phase 3.
+- Latest global record remains 1901. This status note does not change any historical or category-local record number, and it does not claim all scanned history has been source-verified.
+
 ## 1901 — 修正 text-indent 原生投影的正则转义（SOURCE REVIEW FIX; REGRESSION ALREADY PRESENT; NOT RUN）
 
 - 日期：2026-12-20；基于 main `50921a85d06b0b7258236aee702465d1eebafda2`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
