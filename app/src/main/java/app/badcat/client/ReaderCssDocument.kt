@@ -159,7 +159,7 @@ internal object ReaderCssDocument {
                     val property = declaration.substringBefore(':').trim().lowercase()
                     val value = declaration.substringAfter(':', "").trim()
                     property !in supported || (property == "text-indent" &&
-                        !Regex("""^-?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&
+                        !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&
                         value.toFloatOrNull() != 0f)
                 }) return null
                 val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->

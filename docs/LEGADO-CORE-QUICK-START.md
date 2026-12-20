@@ -1,3 +1,9 @@
+## 1901 — 修正 text-indent 原生投影的正则转义（SOURCE REVIEW FIX; REGRESSION ALREADY PRESENT; NOT RUN）
+
+- 日期：2026-12-20；基于 main `50921a85d06b0b7258236aee702465d1eebafda2`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复查发现：1900 的 native CSS profile 值校验正则在 Kotlin raw string 中多转义了一层，导致合法的 `12px/9pt` 也会被拒绝，虽然 Spanned parser 已具备对应测量实现。
+- 修复：将小数点转义改为正则所需的单层转义；既有 JVM regression 已直接断言 `text-indent: 12px` 通过、`2em` 拒绝。未运行测试/编译/API 28/35/真实章节 E2E；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1900 — 原生分页接通绝对单位 text-indent（SOURCE + ANDROID/JVM REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `a2aab4eb97694034fa8a18d746302facf41fa051`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
