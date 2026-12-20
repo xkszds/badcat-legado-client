@@ -275,4 +275,25 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(coordinator.contains("titleHighlights = mappedHighlights.filter"))
         assertTrue(coordinator.contains("titleParagraphEdges + bodyParagraphEdges"))
     }
+
+    @Test
+    fun ordinaryPageNavigationRetainsImageCacheAndPendingRequests() {
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val setPageStart = view.indexOf("private fun setPage(")
+        val setPageEnd = view.indexOf("\n    fun setReadAloudPosition", setPageStart)
+        assertTrue(setPageStart >= 0 && setPageEnd > setPageStart)
+        val setPage = view.substring(setPageStart, setPageEnd)
+        assertFalse(setPage.contains("clearImageRequests()"))
+        assertTrue(view.contains("private val bitmaps = object : LruCache<String, Bitmap>"))
+        assertTrue(view.contains("private fun clearImageRequests()"))
+        val clearChapterStart = view.indexOf("fun clearChapter()")
+        val clearChapterEnd = view.indexOf("\n    fun showPage(", clearChapterStart)
+        assertTrue(clearChapterStart >= 0 && clearChapterEnd > clearChapterStart)
+        assertTrue(view.substring(clearChapterStart, clearChapterEnd).contains("clearImageRequests()"))
+        val detachStart = view.indexOf("override fun onDetachedFromWindow()")
+        val detachEnd = view.indexOf("\n    private fun hitTest", detachStart)
+        assertTrue(detachStart >= 0 && detachEnd > detachStart)
+        assertTrue(view.substring(detachStart, detachEnd).contains("clearImageRequests()"))
+    }
+
 }

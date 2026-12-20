@@ -245,7 +245,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         dispatchPageChanged()
     }
 
-    private fun setPage(index: Int, notifyHost: Boolean, clearImages: Boolean = true): Boolean {
+    private fun setPage(index: Int, notifyHost: Boolean): Boolean {
         val pages = chapter?.pages ?: return false
         if (pageTurnAnimator != null || pageDragging) return false
         if (index !in pages.indices || index == pageIndex) return false
@@ -255,7 +255,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             val pageHeight = scrollPageHeightPx()
             if (pageHeight > 0f) scrollOffsetPx = LegadoPageScrollGeometry.pageOffset(index, scrollPageHeights())
         }
-        if (clearImages) clearImageRequests()
         requestVisiblePageImages()
         updateAccessibilityDescription()
         invalidate()
@@ -544,7 +543,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageDragging = false
         invalidateSimulationBitmaps()
         if (target != null) {
-            setPage(target, notifyHost = true, clearImages = false)
+            setPage(target, notifyHost = true)
         } else {
             requestVisiblePageImages()
             invalidate()

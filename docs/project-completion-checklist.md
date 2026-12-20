@@ -1,3 +1,10 @@
+## 1889 — 保留普通翻页间的图片缓存并限定完整清理生命周期（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `9897dacad923ef7f8d690b78eaa2c074af023a73`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 根因：普通分页调用 `setPage()` 时默认执行 `clearImageRequests()`，同时递增请求代次、取消所有未完成图片请求并清空 8 MiB LRU；因此已解码图片在翻页后无法复用，跨页图片和预取请求也会被无谓取消。
+- 修复：移除普通页面导航对整组图片资源的清理；当前章节内的请求继续受同一 request generation 管理，LRU 继续跨页复用。完整清理仍保留在 `clearChapter()` 和 `onDetachedFromWindow()`，章节身份/生命周期边界不变。
+- 新增 contract regression，约束普通 `setPage` 不清空缓存/请求，同时章节清理和 View detach 仍执行完整清理。测试、编译、API 28/35 和真实图片章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1888 — 闭合 Glide 成功图片的资源所有权与 View 生命周期（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `291fbdb6bd7b1c4ac40a80cd3dfed55bfa5bf590`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
