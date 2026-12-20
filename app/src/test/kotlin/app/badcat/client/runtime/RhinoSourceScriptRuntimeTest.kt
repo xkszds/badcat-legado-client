@@ -72,6 +72,8 @@ class RhinoSourceScriptRuntimeTest {
         val runtime = RhinoSourceScriptRuntime(
             sourceHttpRequestForJsoup = { requestSource, baseUrl, method, url, body, headers, timeoutMillis ->
                 assertNull("Transport worker must not inherit the active Rhino Context", Context.getCurrentContext())
+                val userAgent = headers.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value.orEmpty()
+                val acceptEncoding = headers.entries.firstOrNull { it.key.equals("Accept-Encoding", ignoreCase = true) }?.value.orEmpty()
                 requests += listOf(
                     requestSource.id,
                     baseUrl,
@@ -80,6 +82,8 @@ class RhinoSourceScriptRuntimeTest {
                     body.orEmpty(),
                     headers["X-Request"].orEmpty(),
                     headers.containsKey(io.legado.app.help.http.CookieManager.cookieJarHeader).toString(),
+                    userAgent,
+                    acceptEncoding,
                     timeoutMillis.toString(),
                 ).joinToString("|")
                 SourceHttpResponse(
@@ -104,17 +108,19 @@ class RhinoSourceScriptRuntimeTest {
                 [
                   java.get('https://jsoup-host.example/get', '{"X-Request":"get"}', 123).body(),
                   java.head('https://jsoup-host.example/head', '{"X-Request":"head"}').body(),
-                  java.post('https://jsoup-host.example/post', 'payload', '{"X-Request":"post"}', 456).body()
+                  java.post('https://jsoup-host.example/post', 'payload', '{"X-Request":"post"}', 456).body(),
+                  java.get('https://jsoup-host.example/custom', '{"X-Request":"custom","user-agent":"custom-agent","accept-encoding":"identity"}', 789).body()
                 ].join('|')
             """.trimIndent(),
         )
         assertTrue("Expected shared Jsoup transport result, got $ordinaryResult", ordinaryResult is EngineResult.Success)
-        assertEquals("GET:|HEAD:|POST:payload", (ordinaryResult as EngineResult.Success).value)
+        assertEquals("GET:|HEAD:|POST:payload|GET:", (ordinaryResult as EngineResult.Success).value)
         assertEquals(
             listOf(
-                "$ordinaryId|${ordinary.baseUrl}|GET|https://jsoup-host.example/get||get|true|123",
-                "$ordinaryId|${ordinary.baseUrl}|HEAD|https://jsoup-host.example/head||head|true|30000",
-                "$ordinaryId|${ordinary.baseUrl}|POST|https://jsoup-host.example/post|payload|post|true|456",
+                "$ordinaryId|${ordinary.baseUrl}|GET|https://jsoup-host.example/get||get|true|${org.jsoup.helper.HttpConnection.DEFAULT_UA}|gzip|123",
+                "$ordinaryId|${ordinary.baseUrl}|HEAD|https://jsoup-host.example/head||head|true|${org.jsoup.helper.HttpConnection.DEFAULT_UA}|gzip|30000",
+                "$ordinaryId|${ordinary.baseUrl}|POST|https://jsoup-host.example/post|payload|post|true|${org.jsoup.helper.HttpConnection.DEFAULT_UA}|gzip|456",
+                "$ordinaryId|${ordinary.baseUrl}|GET|https://jsoup-host.example/custom||custom|true|custom-agent|identity|789",
             ),
             requests.toList(),
         )
@@ -132,6 +138,7 @@ class RhinoSourceScriptRuntimeTest {
         assertTrue("Expected pure-JS source to delegate Jsoup helpers, got $pureJsResult", pureJsResult is EngineResult.Success)
         assertEquals("GET:", (pureJsResult as EngineResult.Success).value)
         assertTrue(requests.last().startsWith("$jsId|${pureJs.baseUrl}|GET|https://jsoup-pure.example/get||"))
+        assertTrue(requests.last().endsWith("|${org.jsoup.helper.HttpConnection.DEFAULT_UA}|gzip|30000"))
         runtime.clearSourceState(ordinaryId)
         runtime.clearSourceState(jsId)
     }

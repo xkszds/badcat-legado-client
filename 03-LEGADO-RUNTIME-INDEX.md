@@ -1,3 +1,11 @@
+## 第三类专属编号 280｜第三阶段 — 对齐 pinned Jsoup 默认请求头
+
+- 日期：2026-12-21；基于 main `d2ac4867049078b91599efef0d0bc414957c1b82`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 对照 `HttpConnection.Request` 构造器：每次 `Jsoup.connect()` 默认带 `Accept-Encoding: gzip` 与 `HttpConnection.DEFAULT_UA`；随后 `headers(Map)` 以大小写不敏感方式替换同名默认头。此前共享 transport 接线只转发书源传入的 headers，导致无自定义 UA 时落到 OkHttp 默认 UA，且缺少 Jsoup 默认头。
+- 修复：BaseSource 的共享 Jsoup callback 先注入 Jsoup 默认请求头，再按大小写不敏感规则覆盖用户传入值，最后保留 CookieStore marker；普通源与纯 JS 源继续走同一 RhinoSyncHttpBridge/SourceRequestClient。
+- 回归源码：扩展普通源 GET/HEAD/POST 与纯 JS GET 测试，检查默认 UA/gzip 以及小写自定义 `user-agent`/`accept-encoding` 对默认值的覆盖。
+- 边界：不改变普通 AnalyzeUrl 请求头策略，不引入第二 HTTP client。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 279｜第三阶段 — 将 pinned BaseSource 的 Jsoup 网络 helper 接入共享 transport
 
 - 日期：2026-12-21；基于 main `9b532df43beb1367b81bf0e178f029de621e3a13`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

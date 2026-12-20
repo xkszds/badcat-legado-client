@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 pinned Jsoup 默认请求头语义修复（未验证）
+
+- 固定 Jsoup 1.23.2 的 `HttpConnection.Request` 默认请求头为 `Accept-Encoding: gzip` 与 `HttpConnection.DEFAULT_UA`；`headers(Map)` 对同名头执行大小写不敏感覆盖。
+- BaseSource 的共享 Jsoup 请求桥现先注入这两个默认值，再应用书源显式 headers，并保留 CookieStore marker；避免无显式 UA 时发送 OkHttp 默认 UA。回归源码覆盖普通源 GET/HEAD/POST、纯 JS GET 以及小写自定义头覆盖。
+- 测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器，未修改 workflow、原始 APK 或原始数据。
+
 ## 2026-12-21 — 第三类第三阶段 pinned BaseSource Jsoup helper 共享 transport 接线（未验证）
 
 - 发现正常源的 pinned BaseSource/JsExtensions.get/head/post 仍直接走 Jsoup.connect，绕过现有 SourceRequestClient 与 RhinoSyncHttpBridge；纯 JS runtime 绑定也继承该路径。

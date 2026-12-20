@@ -54,7 +54,19 @@ internal class SourceNavigationBoundBaseSource(
             "POST" -> original.post(url, body.orEmpty(), headers, timeout)
             else -> error("Unsupported Jsoup method: $method")
         }
-        val requestHeaders = parseJsRequestHeaders(headers).toMutableMap()
+        // Match Jsoup 1.23.2 HttpConnection.Request defaults before applying
+        // the caller's headers: gzip plus the pinned desktop User-Agent. Jsoup's
+        // headers(Map) replaces names case-insensitively, so do the same here
+        // rather than leaking OkHttp's own User-Agent or sending duplicate keys.
+        val requestHeaders = linkedMapOf(
+            "Accept-Encoding" to "gzip",
+            "User-Agent" to org.jsoup.helper.HttpConnection.DEFAULT_UA,
+        )
+        parseJsRequestHeaders(headers).forEach { (name, value) ->
+            requestHeaders.keys.firstOrNull { it.equals(name, ignoreCase = true) }
+                ?.let(requestHeaders::remove)
+            requestHeaders[name] = value
+        }
         if (original.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
         return callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
             .toJsoupConnectionResponse()
