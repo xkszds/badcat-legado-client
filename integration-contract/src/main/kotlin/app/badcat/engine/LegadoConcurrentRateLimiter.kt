@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 class LegadoConcurrentRateLimiter(
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val wait: suspend (Long) -> Unit = { delay(it) },
+    private val blockingWait: (Long) -> Unit = { Thread.sleep(it) },
 ) : SourceRequestRateLimiter {
 
     override fun updateConcurrentRate(sourceKey: String, concurrentRate: String) {
@@ -24,6 +25,16 @@ class LegadoConcurrentRateLimiter(
             val waitTime = fetchStart(sourceKey, concurrentRate)
             if (waitTime <= 0L) return
             wait(waitTime)
+        }
+    }
+
+    /** Match upstream ConcurrentRateLimiter.getConcurrentRecordBlocking(). */
+    override fun acquireBlocking(sourceKey: String, concurrentRate: String?) {
+        if (sourceKey.isBlank() || concurrentRate.isNullOrEmpty() || concurrentRate == "0") return
+        while (true) {
+            val waitTime = fetchStart(sourceKey, concurrentRate)
+            if (waitTime <= 0L) return
+            blockingWait(waitTime)
         }
     }
 

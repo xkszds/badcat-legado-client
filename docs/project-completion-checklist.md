@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段源限流器阻塞/批次预留契约补齐（未验证）
+
+- 对齐 pinned `ConcurrentRateLimiter`：增加共享同一 source-key 记录的同步阻塞等待，以及批次单次预留接口；批内 java.ajax 请求仍单独执行 per-source admission。
+- 新增阻塞窗口滚动、批次预留 + nested request 双重 admission、阻塞批次路径回归源码。
+- 不接入第五项 `BatchContentContext` 生命周期，不开放 nested Rhino 生产回调；测试/编译 NOT RUN。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-21 — 第三类第三阶段 nested java.ajax 应用层门禁回归补充（未验证）
 
 - 新增一项 runtime-level seam regression，将真实 `RhinoSourceScriptRuntime`、`LegadoJavaAjaxRequestAdapter` 与 fake request client 串联，覆盖 URL-js → transport → bodyJs 顺序、同一 Rhino caller thread/Context、source-global 跨阶段状态、外层 lexical/result 隔离和 source Mutex 仅获取一次。

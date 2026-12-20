@@ -1,3 +1,11 @@
+## 第三类专属编号 277｜第三阶段 — 补齐源限流器阻塞等待与批次预留契约
+
+- 日期：2026-12-21；基于 main `bee14405a96cf926f46717a4dd3739b30a9c6463`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照上游 `ConcurrentRateLimiter`：除可取消的 suspend 等待外，还公开同步阻塞等待；批量正文流程先为整批预留一个书源频率名额，批内由书源发出的每个 AnalyzeUrl 请求仍独立限流。
+- 修复：`SourceRequestRateLimiter` 增加 `reserveBatch` / `reserveBatchBlocking` 契约，默认复用同一 source-key 记录；增加 `acquireBlocking`，具体 Legado limiter 使用 Thread.sleep 等待并与 suspend 路径共享同一原子记录，不另建计数器。
+- 新增回归源码：阻塞等待直到窗口滚动；批次预留与批内请求分别消耗名额；阻塞批次预留与阻塞请求共享同一 source 记录。
+- 边界：只补齐限流器契约与行为，不接入 `BatchContentContext` 或提前实现第五项批量正文生命周期；`ajaxAll(skipRateLimit)` 仍只允许在对应重载显式绕过。测试/编译 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 275｜第三阶段 — 修正 java.ajax URL-option js 返回值语义
 
 - 日期：2026-12-21；基于 main `2587da136d39ad4e54638379f0865d3393190b09`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

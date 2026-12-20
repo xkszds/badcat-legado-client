@@ -92,6 +92,21 @@ fun Throwable.isAnalyzeUrlInitializationFailure(): Boolean {
 fun interface SourceRequestRateLimiter {
     suspend fun acquire(sourceKey: String, concurrentRate: String?)
 
+    /**
+     * Reserve the batch's own source slot. Requests made from inside the batch
+     * still call [acquire] independently, matching Legado's batch + nested-request policy.
+     */
+    suspend fun reserveBatch(sourceKey: String, concurrentRate: String?) =
+        acquire(sourceKey, concurrentRate)
+
+    /** Pinned synchronous counterpart; concrete hosts may provide a true blocking wait. */
+    fun acquireBlocking(sourceKey: String, concurrentRate: String?) {
+        kotlinx.coroutines.runBlocking { acquire(sourceKey, concurrentRate) }
+    }
+
+    fun reserveBatchBlocking(sourceKey: String, concurrentRate: String?) =
+        acquireBlocking(sourceKey, concurrentRate)
+
     /** Mirrors BaseSource.putConcurrent(); custom limiters may opt into live updates. */
     fun updateConcurrentRate(sourceKey: String, concurrentRate: String) = Unit
 }
