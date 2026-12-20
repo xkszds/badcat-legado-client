@@ -1175,3 +1175,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The runtime registry only visits currently live `RhinoSourceScriptRuntime` instances. A persisted SharedPreferences login header/info record can outlive the runtime that wrote it, so deleting a source must not rely on a live runtime existing to clear durable credentials.
 - `SourceHelp.deleteBookSourceKeys` now clears `SharedPreferencesSourceLoginSessionStore` directly for each successfully removed source key, then continues invalidating every live runtime. This covers durable and in-memory state independently and idempotently.
 - The deletion contract regression now checks both the direct durable-store clear and the per-runtime store clear. Tests/compile/CI NOT RUN.
+
+
+### 24.48 Durable source JS key/value cleanup without a live Rhino runtime (2026-12-21; record 316; source + regression updated, not run)
+
+- `SharedPreferencesSourceScriptKeyValueStore` persists `java.getString/putString` values in a sourceId-partitioned preference file. The weak runtime registry cannot clear this durable data when no runtime instance is alive.
+- `SourceHelp.deleteBookSourceKeys` now directly clears the sourceId partition through `SharedPreferencesSourceScriptKeyValueStore(appCtx)`, independently of subsequent live-runtime cleanup. Shared ACache and app external-cache files are deliberately not globally cleared because they are not source-owned stores.
+- The deletion contract regression locks the direct durable key/value clear alongside durable login and live-runtime invalidation. Tests/compile/CI NOT RUN.

@@ -7,6 +7,7 @@ import app.badcat.engine.LegadoUpstreamBookSource
 import app.badcat.client.storage.toRuntimeBookSource
 import app.badcat.client.runtime.RhinoSourceRuntimeRegistry
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
+import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
 import io.legado.app.constant.SourceType
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.BookSource
@@ -108,6 +109,12 @@ object SourceHelp {
         sourceKeys.forEach { key ->
             try {
                 clearSharedGlobalStateBySourceKey(BookSource::class.java, key)
+            } catch (error: Throwable) {
+                recordCleanupFailure(error)
+            }
+            try {
+                // Source JS key/value state is durable and can outlive every runtime instance.
+                SharedPreferencesSourceScriptKeyValueStore(appCtx).clearSource(key)
             } catch (error: Throwable) {
                 recordCleanupFailure(error)
             }

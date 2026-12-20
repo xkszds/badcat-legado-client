@@ -19,6 +19,7 @@ class SourceCatalogDeletionLifecycleContractTest {
         assertTrue(sourceHelp.contains("fun deleteBookSource(key: String): Boolean"))
         assertTrue(sourceHelp.contains("RhinoSourceRuntimeRegistry.clearSourceStateBlocking(key)"))
         assertTrue(sourceHelp.contains("clearSharedGlobalStateBySourceKey(BookSource::class.java, key)"))
+        assertTrue(sourceHelp.contains("SharedPreferencesSourceScriptKeyValueStore(appCtx).clearSource(key)"))
         assertTrue(sourceHelp.contains("SharedPreferencesSourceLoginSessionStore(appCtx).clearSource(key)"))
         assertTrue(runtime.contains("sourceLoginSessionStore.clearSource(sourceId)"))
     }

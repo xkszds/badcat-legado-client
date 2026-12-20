@@ -1,3 +1,10 @@
+### 第三类专属编号 316｜第三阶段 — 无活动 runtime 时清除持久化 JS 键值状态
+
+- 日期：2026-12-21；基于 main `6de7a21aca78100ed3366eacacda5252ea4713d6`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`RhinoSourceRuntimeRegistry` 只能清理仍存活 runtime 注入的 `SourceScriptKeyValueStore`。实际生产 `SharedPreferencesSourceScriptKeyValueStore` 将 `java.getString/putString` 状态持久化到 app-private preferences；当写入它的 runtime 已销毁时，删除书源仍会遗留 durable JS state。
+- 修复：`SourceHelp.deleteBookSourceKeys` 在删除成功后直接调用 `SharedPreferencesSourceScriptKeyValueStore(appCtx).clearSource(key)`，随后清理持久登录会话和所有存活 runtime。此存储有明确 sourceId 分区；共享 ACache 与 app 外部缓存文件不是 source-owned，不在删除时全局清空。
+- 回归：扩展删除生命周期契约测试，锁定无活动 runtime 时 SourceHelp 直接清除持久 JS key/value 和登录会话，并保留活动 runtime 清理。测试/编译/CI 未运行。
+
 ### 第三类专属编号 315｜第三阶段 — 确保无活动 Rhino runtime 时也清除持久登录会话
 
 - 日期：2026-12-21；基于 main `23effad9235c12c7c971393b50b4b165073752a1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
