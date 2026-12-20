@@ -62,6 +62,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -1188,21 +1189,19 @@ class RhinoSourceScriptRuntime(
                                         }
                                     }
                                 }
-                                runBlocking(sourceBase.getSourceNavigationContext()) {
+                                val ownerContext = sourceBase.getSourceNavigationContext()
+                                    .minusKey(ContinuationInterceptor)
+                                runBlocking(ownerContext) {
                                     val semaphore = Semaphore(AppConfig.threadCount.coerceAtLeast(1))
                                     coroutineScope {
                                         val responses = arrayOfNulls<SourceHttpResponse>(urlList.size)
                                         val requests = urlList.mapIndexed { index, url ->
                                             async(Dispatchers.IO) {
-                                                try {
-                                                    semaphore.withPermit {
-                                                        responses[index] = hostCall(
-                                                            source, sourceBase, currentRuleBaseUrl, url, callTimeoutMillis,
-                                                            skipRateLimit, isTest, dispatchNestedEvaluation, nestedTransport,
-                                                        )
-                                                    }
-                                                } finally {
-                                                    // Completion is observed by the owner-thread pump below.
+                                                semaphore.withPermit {
+                                                    responses[index] = hostCall(
+                                                        source, sourceBase, currentRuleBaseUrl, url, callTimeoutMillis,
+                                                        skipRateLimit, isTest, dispatchNestedEvaluation, nestedTransport,
+                                                    )
                                                 }
                                             }
                                         }
