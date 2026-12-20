@@ -194,8 +194,11 @@ class RhinoSourceScriptRuntime(
         baseUrl: String,
         urlAndOptions: String,
         callTimeoutMillis: Long,
-    ) -> String = { source, baseUrl, urlAndOptions, _ ->
-        sourceAjax(source, baseUrl, urlAndOptions)
+    ) -> String = { _, _, _, _ ->
+        throw RhinoHostFailure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "java.ajax callTimeout transport is not connected",
+        )
     },
     private val sourceGet: suspend (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ -> throw UnsupportedOperationException("java.get is not connected to the source HTTP transport") },
     private val sourceHttpRequest: suspend (source: BookSource, baseUrl: String, method: String, url: String, body: String?, headers: Map<String, String>) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers ->

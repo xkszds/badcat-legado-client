@@ -1709,6 +1709,29 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun javaAjaxExplicitCallTimeoutFailsClosedWithoutTimeoutTransport() = runBlocking {
+        val source = BookSource(
+            id = "https://ajax-timeout-unavailable.example/",
+            name = "AJAX timeout unavailable",
+            baseUrl = "https://ajax-timeout-unavailable.example/",
+        )
+        var noTimeoutCalls = 0
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjax = { _, _, _ ->
+                noTimeoutCalls++
+                "must-not-ignore-timeout"
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.ajax('/chapter', 1234)")
+
+        assertTrue("Expected fail-closed timeout error, got $result", result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (result as EngineResult.Failure).code)
+        assertEquals("A timeout must never be silently dropped", 0, noTimeoutCalls)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun nestedHostTimeoutWrappedByRhinoBecomesRuleTimeout() = runBlocking {
         val source = BookSource(
             id = "https://nested-timeout-ajax.example/",
