@@ -1135,7 +1135,7 @@ class RhinoSourceScriptRuntime(
                             )
                         }
                     }
-                    val nestedTransport: suspend (suspend () -> SourceHttpResponse) -> SourceHttpResponse =
+                    val nestedTransport: (suspend () -> SourceHttpResponse) -> SourceHttpResponse =
                         { request -> httpBridge.execute(request) }
                     val nestedAjaxRequest = sourceAjaxHostCall?.let { hostCall ->
                         SourceNestedAjaxRequest { sourceBase, urlAndOptions, callTimeoutMillis ->
