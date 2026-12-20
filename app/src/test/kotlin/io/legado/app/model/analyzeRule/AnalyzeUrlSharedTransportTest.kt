@@ -127,16 +127,31 @@ class AnalyzeUrlSharedTransportTest {
                 )
             }
         }
-        installEmptyCookieStore()
-        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> })
+        val limiterCalls = java.util.concurrent.atomic.AtomicInteger()
+        CookieStore.install(object : CookieStoreBackend {
+            override fun getCookie(url: String): String = "session=stored"
+            override fun getPersistentCookie(url: String): String = "session=stored"
+            override fun getSessionCookie(url: String): String = ""
+            override fun saveResponseCookies(url: String, cookies: List<Cookie>) = Unit
+            override fun removeCookieKey(url: String, key: String) = Unit
+            override fun setCookie(url: String, cookie: String) = Unit
+            override fun replaceCookie(url: String, cookie: String) = Unit
+            override fun removeForUrl(url: String) = Unit
+            override fun clearPersistentCookies() = Unit
+        })
+        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> limiterCalls.incrementAndGet() })
         val analyze = AnalyzeUrl(
-            """https://reader.example/upload, {"method":"POST","body":"{\"avatar\":\"fileRequest\",\"caption\":\"hello\"}"}""",
+            """https://reader.example/upload, {"method":"POST","headers":{"X-Option":"must-not-be-sent"},"body":"{\"avatar\":\"fileRequest\",\"caption\":\"hello\"}"}""",
+            headerMapF = mapOf("Referer" to "https://reader.example/source", "Cookie" to "session=explicit"),
         )
         val response = analyze.upload("cover.bin", byteArrayOf(1, 2, 3), "application/octet-stream")
 
         assertEquals("uploaded", response.body)
+        assertEquals("upload must bypass the ordinary source rate limiter", 0, limiterCalls.get())
         val request = captured.single()
         assertEquals("POST", request.method)
+        assertTrue(request.headers.isEmpty())
+        assertTrue(!request.useCookieJar)
         assertNull(request.body)
         assertEquals(2, request.multipartParts.size)
         val upload = request.multipartParts.first()

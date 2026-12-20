@@ -443,13 +443,33 @@ class AnalyzeUrl(
                 else -> SourceMultipartPart(name, value = value.toString())
             }
         }
-        val multipartRequest = request().copy(
+        // Pinned AnalyzeUrl.upload() calls getClient().newCallStrResponse directly:
+        // unlike ordinary request methods it does not call setCookie(), add headerMap,
+        // or enter the source concurrency limiter. Keep only source proxy metadata
+        // needed by getClient(), plus URL-level transport options (timeout/redirect/DNS).
+        val proxyOnlyHeaders = sourceHeaders["proxy"]?.let { mapOf("proxy" to it) }.orEmpty()
+        val uploadResolved = requireNotNull(resolved).copy(
             method = "POST",
+            headers = emptyMap(),
             body = null,
-            multipartParts = parts,
-            multipartType = type,
         )
-        AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
+        val multipartRequest = when (val result = SourceRequestFactory.create(
+            source = engineSource(),
+            resolved = uploadResolved,
+            useWebView = false,
+            headerMapOverride = true,
+            headerMap = proxyOnlyHeaders,
+            callTimeoutMillis = callTimeout,
+        )) {
+            is EngineResult.Success -> result.value.copy(
+                headers = emptyMap(),
+                useCookieJar = false,
+                body = null,
+                multipartParts = parts,
+                multipartType = type,
+            )
+            is EngineResult.Failure -> throw result.cause ?: IllegalArgumentException(result.message)
+        }
         return http().newCallStrResponse(multipartRequest, retry)
     }
 

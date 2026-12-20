@@ -1,3 +1,9 @@
+## 2026-12-20 — 第三类第二阶段 AnalyzeUrl multipart upload 上游边界修复（未验证）
+
+- 固定上游 AnalyzeUrl.upload() 直接使用 getClient().newCallStrResponse，不执行普通请求的 Cookie/headerMap 注入和 source 并发限流。当前适配器此前错误复用普通 request()。
+- 已改为继续走唯一共享 SourceRequestFactory/SourceRequestClient，仅保留 source proxy 与 URL transport options，关闭 CookieStore/cookie jar、清空请求 headers、跳过限流；保留 multipart 字段与文件数据。新增上传请求边界回归。
+- 测试/编译尚未运行；本记录不是兼容通过或阶段完成证明。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-20 — 第三类第一阶段针对性验证前的编译阻塞修复（未验证）
 
 - 检查必读清单后确认当前 main 为 `d6a4b8159f75b95474b5e2b6065bf725f8a932c5`，第三类专属索引最新为 265；本次修复另记第三类专属 266，不写入全局登记簿。
