@@ -24,6 +24,7 @@ internal data class PreparedLegadoJavaAjaxRequest(
     val bodyJs: String?,
     val concurrentRate: String?,
     val shouldAcquireRateLimit: Boolean,
+    val skipRateLimit: Boolean,
     val webJs: String?,
     val webViewDelayTimeMillis: Long,
     val webView: Boolean,
@@ -51,6 +52,7 @@ class LegadoJavaAjaxRequestAdapter(
         callTimeoutMillis: Long? = null,
         useWebView: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
+        skipRateLimit: Boolean = false,
     ): PreparedLegadoJavaAjaxRequest {
         var resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
             is EngineResult.Failure -> throw RhinoHostFailure(parsed.code, parsed.message, parsed.cause)
@@ -96,6 +98,7 @@ class LegadoJavaAjaxRequestAdapter(
             bodyJs = resolved.bodyJs,
             concurrentRate = source.concurrentRate,
             shouldAcquireRateLimit = !bypassRateLimitForDataUri,
+            skipRateLimit = skipRateLimit,
             webJs = resolved.webJs,
             webViewDelayTimeMillis = resolved.webViewDelayTimeMillis,
             webView = resolved.webView && useWebView && resolved.type == null,
@@ -103,7 +106,7 @@ class LegadoJavaAjaxRequestAdapter(
     }
 
     internal suspend fun acquireRateLimit(prepared: PreparedLegadoJavaAjaxRequest) {
-        if (prepared.shouldAcquireRateLimit) {
+        if (prepared.shouldAcquireRateLimit && !prepared.skipRateLimit) {
             requestRateLimiter.acquire(prepared.request.sourceId, prepared.concurrentRate)
         }
     }
@@ -156,13 +159,13 @@ class LegadoJavaAjaxRequestAdapter(
 }
 
 
-/** Builds the opt-in java.ajax host bridge. Embedded URL expressions and URL-option
- * js/bodyJs stages run through the active Rhino scope. WebView requests use the pinned
- * BackstageWebView owner; ordinary requests stay on SourceRequestClient.
+/** Builds the opt-in java.ajax host bridge. Nested URL expressions and URL-option
+ * js/bodyJs stages run through the active Rhino scope. WebView requests use pinned
+ * BackstageWebView; ordinary requests stay on SourceRequestClient.
  */
 internal fun createLegadoJavaAjaxHostCall(
     adapter: LegadoJavaAjaxRequestAdapter,
-): SourceAjaxHostCall = { source, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, evaluateNested, executeTransport ->
+): SourceAjaxHostCall = { source, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, skipRateLimit, isTest, evaluateNested, executeTransport ->
     val embeddedEvaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
         EngineResult.Success(evaluateNested(script, null))
     }
@@ -196,34 +199,80 @@ internal fun createLegadoJavaAjaxHostCall(
         callTimeoutMillis = callTimeoutMillis,
         useWebView = true,
         sourceHeaders = sourceHeaders,
+        skipRateLimit = skipRateLimit,
     )
-    val response = if (prepared.webView) {
-        val activeSource = sourceBase ?: throw RhinoHostFailure(
-            EngineErrorCode.UNSUPPORTED_RULE,
-            "java.ajax webView requires the source-bound BaseSource host",
-        )
-        val webResponse = runBlocking(activeSource.getSourceNavigationContext()) {
-            adapter.acquireRateLimit(prepared)
-            BackstageWebView(
-                url = prepared.request.url,
-                tag = activeSource.getTag(),
-                headerMap = HashMap(prepared.request.headers),
-                javaScript = prepared.webJs,
-                delayTime = prepared.webViewDelayTimeMillis,
-                timeout = prepared.request.timeoutMillis,
-                source = activeSource,
-            ).getStrResponse()
+    val startedAt = System.currentTimeMillis()
+    try {
+        val response = when {
+            prepared.webView -> {
+                val activeSource = sourceBase ?: throw RhinoHostFailure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "java.ajax webView requires the source-bound BaseSource host",
+                )
+                if (prepared.request.method == "POST") {
+                    val postResponse = executeTransport { adapter.executeTransport(prepared) }
+                    if (prepared.request.followRedirects == false && postResponse.statusCode in 300..399) {
+                        postResponse
+                    } else {
+                        val webResponse = runBlocking(activeSource.getSourceNavigationContext()) {
+                            BackstageWebView(
+                                url = postResponse.finalUrl,
+                                html = postResponse.body,
+                                tag = activeSource.getTag(),
+                                headerMap = HashMap(prepared.request.headers),
+                                javaScript = prepared.webJs,
+                                delayTime = prepared.webViewDelayTimeMillis,
+                                timeout = prepared.request.timeoutMillis,
+                                source = activeSource,
+                            ).getStrResponse()
+                        }
+                        SourceHttpResponse(statusCode = webResponse.code, finalUrl = webResponse.url, body = webResponse.body)
+                    }
+                } else {
+                    val webResponse = runBlocking(activeSource.getSourceNavigationContext()) {
+                        adapter.acquireRateLimit(prepared)
+                        BackstageWebView(
+                            url = prepared.request.url,
+                            tag = activeSource.getTag(),
+                            headerMap = HashMap(prepared.request.headers),
+                            javaScript = prepared.webJs,
+                            delayTime = prepared.webViewDelayTimeMillis,
+                            timeout = prepared.request.timeoutMillis,
+                            source = activeSource,
+                        ).getStrResponse()
+                    }
+                    SourceHttpResponse(statusCode = webResponse.code, finalUrl = webResponse.url, body = webResponse.body)
+                }
+            }
+            prepared.request.type != null -> executeTransport { adapter.executeTransport(prepared) }
+            else -> {
+                val raw = executeTransport { adapter.executeTransport(prepared) }
+                raw.copy(body = adapter.complete(prepared, raw, evaluateBodyJs))
+            }
         }
-        if (webResponse.body.length > LegadoJavaAjaxRequestAdapter.MAX_RESPONSE_CHARS) {
-            throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "java.ajax WebView response exceeds the size limit")
+        return@SourceAjaxHostCall if (prepared.request.type != null) {
+            response.copy(callTime = 0)
+        } else {
+            response.copy(callTime = (System.currentTimeMillis() - startedAt).toInt())
         }
+    } catch (error: Throwable) {
+        if (!isTest || prepared.request.type != null || error is kotlinx.coroutines.CancellationException) throw error
         SourceHttpResponse(
-            statusCode = webResponse.code,
-            finalUrl = webResponse.url,
-            body = webResponse.body,
+            statusCode = 0,
+            finalUrl = prepared.request.url,
+            body = error.message ?: error.toString(),
+            callTime = analyzeUrlTestErrorCode(error),
         )
-    } else {
-        executeTransport { adapter.executeTransport(prepared) }
     }
-    adapter.complete(prepared, response, evaluateBodyJs)
+}
+
+private fun analyzeUrlTestErrorCode(error: Throwable): Int = when (error) {
+    is java.net.SocketTimeoutException -> -2
+    is java.net.UnknownHostException -> -3
+    is java.net.ConnectException -> -4
+    is java.net.SocketException -> -5
+    is javax.net.ssl.SSLException -> -6
+    is java.io.InterruptedIOException ->
+        if (error.message?.contains("timeout", ignoreCase = true) == true) -1 else -7
+    else -> -7
 }

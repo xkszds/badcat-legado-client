@@ -44,6 +44,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -1109,32 +1115,49 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
+                    val nestedEvaluate: (String, String?) -> Any? = { nestedScript, nestedResult ->
+                        when (val nested = evaluateAnalyzeUrlNested(
+                            nestedScript,
+                            key = null,
+                            page = null,
+                            result = nestedResult,
+                            baseUrl = currentRuleBaseUrl,
+                        )) {
+                            is EngineResult.Success -> nested.value
+                            is EngineResult.Failure -> throw RhinoHostFailure(
+                                nested.code,
+                                nested.message,
+                                nested.cause,
+                            )
+                        }
+                    }
+                    val nestedTransport: suspend (suspend () -> SourceHttpResponse) -> SourceHttpResponse =
+                        { request -> httpBridge.execute(request) }
                     val nestedAjaxRequest = sourceAjaxHostCall?.let { hostCall ->
                         SourceNestedAjaxRequest { sourceBase, urlAndOptions, callTimeoutMillis ->
                             hostCall(
-                                source,
-                                sourceBase,
-                                currentRuleBaseUrl,
-                                urlAndOptions,
-                                callTimeoutMillis,
-                                { nestedScript, nestedResult ->
-                                    when (val nested = evaluateAnalyzeUrlNested(
-                                        nestedScript,
-                                        key = null,
-                                        page = null,
-                                        result = nestedResult,
-                                        baseUrl = currentRuleBaseUrl,
-                                    )) {
-                                        is EngineResult.Success -> nested.value
-                                        is EngineResult.Failure -> throw RhinoHostFailure(
-                                            nested.code,
-                                            nested.message,
-                                            nested.cause,
-                                        )
-                                    }
-                                },
-                                { request -> httpBridge.execute(request) },
-                            )
+                                source, sourceBase, currentRuleBaseUrl, urlAndOptions, callTimeoutMillis,
+                                false, false, nestedEvaluate, nestedTransport,
+                            ).body
+                        }
+                    }
+                    val nestedAjaxBatchRequest = sourceAjaxHostCall?.let { hostCall ->
+                        SourceNestedAjaxBatchRequest { sourceBase, urlList, skipRateLimit, callTimeoutMillis, isTest ->
+                            runBlocking(sourceBase.getSourceNavigationContext()) {
+                                val semaphore = Semaphore(AppConfig.threadCount.coerceAtLeast(1))
+                                coroutineScope {
+                                    urlList.map { url ->
+                                        async(Dispatchers.IO) {
+                                            semaphore.withPermit {
+                                                hostCall(
+                                                    source, sourceBase, currentRuleBaseUrl, url, callTimeoutMillis,
+                                                    skipRateLimit, isTest, nestedEvaluate, nestedTransport,
+                                                ).toStrResponse()
+                                            }
+                                        }
+                                    }.awaitAll().toTypedArray()
+                                }
+                            }
                         }
                     }
                     activeBaseSourceBinding = sourceBridge.getPinnedSourceForRuntime(
@@ -1152,6 +1175,7 @@ class RhinoSourceScriptRuntime(
                             }
                         },
                         sourceNestedAjaxRequest = nestedAjaxRequest,
+                        sourceNestedAjaxBatchRequest = nestedAjaxBatchRequest,
                     )
                     val pinnedBookSource = sourceBridge.getPinnedBookSource()
                     sharedScope = pinnedSourceSharedScope(

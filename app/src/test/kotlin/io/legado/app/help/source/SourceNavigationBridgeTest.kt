@@ -34,6 +34,49 @@ class SourceNavigationBridgeTest {
     }
 
     @Test
+    fun ajaxAllAndAjaxTestAllUseTheSourceBoundBatchHostAndPreserveOrderAndFlags() {
+        val original = BookSource(
+            bookSourceUrl = "https://nested-batch.example/source.json",
+            bookSourceName = "Nested batch fixture",
+        )
+        var receivedSource: io.legado.app.data.entities.BaseSource? = null
+        val bound = SourceNavigationBoundBaseSource(
+            original = original,
+            navigationContext = EmptyCoroutineContext,
+            sourceNestedAjaxBatchRequest = SourceNestedAjaxBatchRequest { source, urls, skipRateLimit, callTimeoutMillis, isTest ->
+                receivedSource = source
+                assertEquals(listOf("/a", "/b"), urls.toList())
+                assertEquals(true, skipRateLimit)
+                assertEquals(null, callTimeoutMillis)
+                assertEquals(false, isTest)
+                urls.map { url ->
+                    SourceHttpResponse(statusCode = 200, finalUrl = url, body = url).toStrResponse()
+                }.toTypedArray()
+            },
+        )
+
+        val responses = bound.ajaxAll(arrayOf("/a", "/b"), true)
+        assertSame(bound, receivedSource)
+        assertEquals(listOf("/a", "/b"), responses.map { it.body })
+
+        lateinit var testBound: SourceNavigationBoundBaseSource
+        testBound = SourceNavigationBoundBaseSource(
+            original = original,
+            navigationContext = EmptyCoroutineContext,
+            sourceNestedAjaxBatchRequest = SourceNestedAjaxBatchRequest { source, urls, skipRateLimit, callTimeoutMillis, isTest ->
+                assertSame(testBound, source)
+                assertEquals(1_234L, callTimeoutMillis)
+                assertEquals(true, isTest)
+                assertEquals(false, skipRateLimit)
+                urls.map { url ->
+                    SourceHttpResponse(statusCode = 200, finalUrl = url, body = "test:$url").toStrResponse()
+                }.toTypedArray()
+            },
+        )
+        assertEquals(listOf("test:/c"), testBound.ajaxTestAll(arrayOf("/c"), 1_234).map { it.body })
+    }
+
+    @Test
     fun pinnedJsoupHelpersThrowHttpStatusExceptionForNonSuccessfulHttpResponses() {
         val url = "https://status.example/missing"
         val source = BookSource(bookSourceUrl = "https://status.example/source.json", bookSourceName = "HTTP status fixture")

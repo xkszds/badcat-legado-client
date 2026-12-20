@@ -343,12 +343,14 @@ class RhinoSourceLoginExtensions(
     internal fun getPinnedSourceForRuntime(
         sourceJsoupRequest: SourceJsoupRequest,
         sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
+        sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
     ): BaseSource? =
         activePinnedSourceModel?.withSourceNavigationContext(
             activeSourceNavigationContext ?: EmptyCoroutineContext,
             currentBatchContextProvider,
             sourceJsoupRequest,
             sourceNestedAjaxRequest,
+            sourceNestedAjaxBatchRequest,
         )
 
     /** In this engine contract, BookSource.id carries bookSourceUrl; baseUrl is only the request base. */

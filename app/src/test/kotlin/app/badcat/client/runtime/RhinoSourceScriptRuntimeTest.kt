@@ -363,10 +363,12 @@ class RhinoSourceScriptRuntimeTest {
         var callbackThreadId = -1L
         var callbackContext: Context? = null
         val runtime = RhinoSourceScriptRuntime(
-            sourceAjaxHostCall = { requestedSource, sourceBase, baseUrl, raw, callTimeoutMillis, evaluateNested, _ ->
+            sourceAjaxHostCall = { requestedSource, sourceBase, baseUrl, raw, callTimeoutMillis, skipRateLimit, isTest, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(null, sourceBase)
                 assertEquals(null, callTimeoutMillis)
+                assertEquals(false, skipRateLimit)
+                assertEquals(false, isTest)
                 assertEquals(source.baseUrl, baseUrl)
                 assertEquals("/nested", raw)
                 callbackThreadId = Thread.currentThread().id

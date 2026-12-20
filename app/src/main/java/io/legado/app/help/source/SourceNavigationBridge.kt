@@ -5,6 +5,7 @@ import app.badcat.client.runtime.toJsoupConnectionResponse
 import app.badcat.engine.SourceHttpResponse
 import com.script.rhino.runScriptWithContext
 import io.legado.app.data.entities.BaseSource
+import io.legado.app.help.http.StrResponse
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.http.CookieManager.cookieJarHeader
 import io.legado.app.help.parseJsRequestHeaders
@@ -26,6 +27,16 @@ internal fun interface SourceNestedAjaxRequest {
     fun execute(source: BaseSource, urlAndOptions: String, callTimeoutMillis: Long?): String?
 }
 
+internal fun interface SourceNestedAjaxBatchRequest {
+    fun execute(
+        source: BaseSource,
+        urlList: Array<String>,
+        skipRateLimit: Boolean,
+        callTimeoutMillis: Long?,
+        isTest: Boolean,
+    ): Array<StrResponse>
+}
+
 /** Implemented only by the request-context-bound source view when a nested host is installed. */
 internal interface SourceNestedAjaxHost {
     val hasNestedAjaxHost: Boolean
@@ -42,6 +53,7 @@ internal class SourceNavigationBoundBaseSource(
     private val batchContextProvider: (() -> BatchContentContext?)? = null,
     private val sourceJsoupRequest: SourceJsoupRequest? = null,
     private val sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
+    private val sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
 ) : BaseSource by original, SourceNestedAjaxHost {
 
     override val hasNestedAjaxHost: Boolean
@@ -116,6 +128,27 @@ internal class SourceNavigationBoundBaseSource(
         executeJsoupRequest("POST", urlStr, body, headers, timeout)
 
     @JavascriptInterface
+    override fun ajaxAll(urlList: Array<String>): Array<StrResponse> = ajaxAll(urlList, false)
+
+    @JavascriptInterface
+    override fun ajaxAll(urlList: Array<String>, skipRateLimit: Boolean): Array<StrResponse> =
+        sourceNestedAjaxBatchRequest?.execute(this, urlList, skipRateLimit, null, false)
+            ?: original.ajaxAll(urlList, skipRateLimit)
+
+    @JavascriptInterface
+    override fun ajaxTestAll(urlList: Array<String>, timeout: Int): Array<StrResponse> =
+        ajaxTestAll(urlList, timeout, false)
+
+    @JavascriptInterface
+    override fun ajaxTestAll(
+        urlList: Array<String>,
+        timeout: Int,
+        skipRateLimit: Boolean,
+    ): Array<StrResponse> =
+        sourceNestedAjaxBatchRequest?.execute(this, urlList, skipRateLimit, timeout.toLong(), true)
+            ?: original.ajaxTestAll(urlList, timeout, skipRateLimit)
+
+    @JavascriptInterface
     override fun login() = runScriptWithContext(navigationContext) { original.login() }
 
     @JavascriptInterface
@@ -142,13 +175,15 @@ internal fun BaseSource.withSourceNavigationContext(
     batchContextProvider: (() -> BatchContentContext?)? = null,
     sourceJsoupRequest: SourceJsoupRequest? = null,
     sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
+    sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
 ): BaseSource {
     if (context[SuppressSourceNavigation] == null &&
         batchContextProvider == null &&
         sourceJsoupRequest == null &&
-        sourceNestedAjaxRequest == null
+        sourceNestedAjaxRequest == null &&
+        sourceNestedAjaxBatchRequest == null
     ) return this
     return SourceNavigationBoundBaseSource(
-        this, context, batchContextProvider, sourceJsoupRequest, sourceNestedAjaxRequest,
+        this, context, batchContextProvider, sourceJsoupRequest, sourceNestedAjaxRequest, sourceNestedAjaxBatchRequest,
     )
 }
