@@ -2150,12 +2150,15 @@ class LegadoRoomBookSourceCatalog(
   legadoRoomCatalogMutex.withLock {
    try {
     migrateLegacyOnce()
-    val entity=db.bookSources().get(sourceId)
-    val raw=db.bookSourceRaw().get(sourceId)
-    check((entity == null) == (raw == null)) {
-     "BookSource typed/raw identity differs for $sourceId; refusing a partial model"
+    val snapshot=db.withTransaction {
+     val entity=db.bookSources().get(sourceId)
+     val raw=db.bookSourceRaw().get(sourceId)
+     check((entity == null) == (raw == null)) {
+      "BookSource typed/raw identity differs for $sourceId; refusing a partial model"
+     }
+     if(entity == null) null else checkedBookSourceEntity(entity,raw!!.rawJson).rawJson
     }
-    EngineResult.Success(if(entity == null) null else checkedBookSourceEntity(entity,raw!!.rawJson).rawJson)
+    EngineResult.Success(snapshot)
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to read book source '$sourceId'",e) }
   }
  }

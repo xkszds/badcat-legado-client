@@ -65,8 +65,9 @@ class LegadoCoreRoomContractTest {
             catalog.contains("room.rawJson(sourceId)"),
         )
         assertTrue(
-            "The Room lookup must validate the selected typed/raw pair",
-            roomCatalog.contains("checkedBookSourceEntity(entity,raw!!.rawJson).rawJson"),
+            "The Room lookup must read and validate the selected typed/raw pair in one transaction",
+            roomCatalog.contains("db.withTransaction") &&
+                roomCatalog.contains("checkedBookSourceEntity(entity,raw!!.rawJson).rawJson"),
         )
     }
 

@@ -1,7 +1,7 @@
 ## 第三类专属编号 263｜全局登记暂缓 — 单书源 raw snapshot 查询
 
 - 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8cca7b3fea0fe4709144ee62e92e868d6f5a7f6e`。
-- `SourceHelp.getSource(key)` 原先调用 `catalog.all()` 扫描并验证全部书源。改为按 key 读取一个已验证的 Room raw snapshot，经 catalog mutex/迁移和 typed/raw identity 检查后映射为真实 runtime BookSource。
+- `SourceHelp.getSource(key)` 原先调用 `catalog.all()` 扫描并验证全部书源。改为按 key 读取一个已验证的 Room raw snapshot，在 catalog mutex/迁移与单个 Room transaction 内完成 typed/raw identity 检查后映射为真实 runtime BookSource。
 - 新增 source-contract 与 Room instrumentation regression：只读目标 source、隔离无关坏行、目标 typed/raw 不一致 fail closed。测试 NOT RUN。
 - 第三类第一阶段继续进行；只更新第三类专属索引，未新增全局编号或修改总登记簿。
 

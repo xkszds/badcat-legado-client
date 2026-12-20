@@ -3576,7 +3576,7 @@
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8cca7b3fea0fe4709144ee62e92e868d6f5a7f6e`。
 - 根因：`SourceHelp.getSource(key)` 为读取一个书源调用 `catalog.all()`，导致整个书源表及所有 typed/raw 配对都被扫描、解码和校验；一个无关书源的损坏快照也会阻断当前有效书源的读取，并使每次脚本/规则入口产生 O(N) 读取成本。
-- 修复：在 Room catalog 增加按 sourceId 的单行 raw JSON 查询，复用迁移入口、catalog mutex 和 `checkedBookSourceEntity` typed/raw 一致性检查；经 `FileBookSourceCatalog` facade 暴露给 `SourceHelp.getSource`。只校验请求书源，不绕过该行完整性检查，不创建第二个数据所有者。
+- 修复：在 Room catalog 增加按 sourceId 的单行 raw JSON 查询，复用迁移入口、catalog mutex，并在同一 Room transaction 内读取和执行 `checkedBookSourceEntity` typed/raw 一致性检查；经 `FileBookSourceCatalog` facade 暴露给 `SourceHelp.getSource`。只校验请求书源，不绕过该行完整性检查，不创建第二个数据所有者。
 - 回归源码：新增 source-contract 检查，锁定 SourceHelp 不再调用 `catalog.all()`；新增 Room instrumentation 回归，证明目标书源快照可读且同表无关损坏书源不会阻断它，而目标书源 typed/raw 不一致仍返回失败。测试未运行。
 - 阶段：第三类统一六阶段第 1 阶段（官方模型、无损快照与持久化入口）；本条仅关闭单书源运行时读取路径的扫描/隔离缺口，不代表第一阶段完成。
 - 登记边界：只新增第三类专属编号 263；全局编号暂缓，未修改总登记簿/总必读清单。
