@@ -1,3 +1,8 @@
+## 2026-12-21 — 同步第二类阅读器登记 1901
+
+- 将第二类专属编号 358／全局登记 1901 的 text-indent 正则转义修正同步到 `02-READER-INDEX.md`。源码修复已在当前 main；既有 JVM regression 覆盖合法 `12px/9pt` 与拒绝 `2em`。
+- 本次仅补齐索引，不改动阅读器源码或测试；Gradle/JUnit/Android 编译、API 28/35、真实章节 E2E 均未运行，未启动 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 BottomWebViewDialog 通用 UI owner 迁移（未验证）
 
 - 恢复 pinned BottomWebViewDialog 类及 ThemeOverlay 样式，接回 JsExtensions.showBrowser / SourceLoginJsExtensions 现有调用点；复用 dialog_web_view 布局和 WebViewPool。

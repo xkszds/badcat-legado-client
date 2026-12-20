@@ -1,3 +1,10 @@
+## 原生 Canvas 阅读器当前状态（2026-12-21；源码已接通，验证未完成）
+
+- 第二类阅读器的真实调用链已从章节正文与固定阅读会话进入 `LegadoPageReaderLayoutCoordinator`，生成带章节页索引、UTF-16/source-layout 映射的测量页，并由 `LegadoPageReaderView` 负责 Canvas 绘制、翻页、连续滚动、仿真卷页及阅读进度/朗读位置同步；双页组合器已接入页面模型。
+- 图片请求使用书籍/书源上下文、请求代次和 View 生命周期管理；HTML Spanned 路径已接入外部样式表、字体资源、伪元素内容/计数器及绝对单位 `text-indent`。第二类记录 1892–1901 已补齐图片回退、HTML 图片输入、CSS 计数器和 text-indent 投影等具体差异。
+- 这不等于完整 Legado 阅读器逐项等价：不支持的 HTML/CSS/布局盒语义仍必须 fail-closed 到既有 WebView；完整 HighlightSpacing/HTML span/ZhLayout 上游边界及真实 EPUB/PDF/MOBI 文件覆盖仍需继续逐项核对。
+- 记录 1892–1901 对应的测试源码并不代表验证通过。当前未确认本轮 Gradle/JUnit、Android 编译、API 28/35、真实章节 E2E、CI 或 APK 结果；不得据此宣称已验收或可发布。
+
 ## Chapter redirect destination cycle guard (2026-11-17)
 
 - Integrated the redirect-destination regression into the active implementation without replacing its current cache, script-runtime, or existing chapter tests.

@@ -11,6 +11,21 @@
 ## 历史记录迁移
 以下记录此前错误地放在第三类索引中，现按原编号和原文迁入第二类。迁移不改变源码、提交、测试执行状态或完成状态。
 
+## 1901 — 修正 text-indent 原生投影的正则转义
+
+**原始标题：** 修正 text-indent 原生投影的正则转义（SOURCE REVIEW FIX; REGRESSION ALREADY PRESENT; NOT RUN）
+
+- 日期：2026-12-20；基于 main `50921a85d06b0b7258236aee702465d1eebafda2`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复查发现：1900 的 native CSS profile 值校验正则在 Kotlin raw string 中多转义了一层，导致合法的 `12px/9pt` 也会被拒绝，虽然 Spanned parser 已具备对应测量实现。
+- 修复：将小数点转义改为正则所需的单层转义；既有 JVM regression 已直接断言 `text-indent: 12px` 通过、`2em` 拒绝。未运行测试/编译/API 28/35/真实章节 E2E；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
+
+## 待核对边界
+
+- 601–1901 中未在现存来源找到逐条正文的编号保持空白，不推断为历史上绝对不存在。
+- 1897–1901 已纳入本次顺序核对，不再作为提前预分类；以上编号依次分配。
+- 来源中的重复全局编号以一个全局号归档，重复标题及各自内容均保留并注明，不重复分配类别专属编号。
+
 ## 1900 — 原生分页接通绝对单位 text-indent（SOURCE + ANDROID/JVM REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `a2aab4eb97694034fa8a18d746302facf41fa051`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
