@@ -2449,3 +2449,6 @@
 - Added a separate transformed layoutCursor: ordinary text advances by its measured UTF-16 length, every inline or standalone image advances by one, and the synthetic block newline advances by one. Source matching still uses the original sourceCursor; image click/source metadata remains unchanged.
 - Replaced the standalone-image regression with a two-image case asserting both measured chapter positions, click metadata, source-to-layout conversion, total layout length and producer cursor. Test source UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. Existing UI is unchanged.
 - Remaining independent-image work is not declared complete: HTML Spanned image spans, title-image orchestration and request-fenced live reader publication remain open.
+
+
+- **AnalyzeRule/AnalyzeUrl Phase 2 parity audit (2026-12-20, record 1715):** Full function-body comparison against pinned `330e606c` found no new standalone production mismatch beyond recorded transport adaptations. Nested `java.ajax` URL-option scripts/WebView remain an explicit open compatibility gap carried to core Phase 3; removing the gate before same-thread nested Rhino evaluation and re-entrancy/cancellation tests would deadlock or violate scope ownership. No validation was run.
