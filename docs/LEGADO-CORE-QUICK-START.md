@@ -1,3 +1,10 @@
+### 第三类专属编号 299｜第三阶段 — 修复视频播放列表绕过媒体 URL/header resolver 的调用链
+
+- 日期：2026-12-21；基于 main `eacd6abceaeecd64c05496670deb3d11081d609d`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：新接入的 JSON playlist 通过 `ExoPlayerHelper.getMediaSource` 创建 `MediaItem` 时，虽然编码了 source headers，但原方法仍使用裸 `DefaultDataSource.Factory(sharedNetworkDataSourceFactory())`，没有经过 `resolveDataSpec`，导致 playlist URL 的 header payload 不会被解包，source Referer/User-Agent/Cookie 等会丢失或变成错误 URI。
+- 修复：playlist 现在与单 URL 使用同一 `resolvingDataSourceFactory(context.applicationContext)`，统一经过 cache、`ResolvingDataSource`、header JSON 解包及共享 `SourceRequestClient`；每个 playlist item 使用 `createMediaItem(uri, headers)`。
+- 回归：新增 `ExoPlayerHelperTest.playlistMediaSourceUsesTheSameHeaderResolvingTransportAsSingleItems`，锁定 playlist data source resolver 与 per-item header payload 两个真实调用点；既有 `resolveDataSpec` 测试覆盖 URL/header 解包与 DataSpec 元数据保留。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
 ### 第三类专属编号 298｜第三阶段 — 补齐视频播放列表、进度恢复与系统媒体控制
 
 - 日期：2026-12-21；基于 main `9fc72d2471246c3d86bce096283537dd78e0710b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -24,7 +24,7 @@ import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 
 /**
- * Single-URL source video playback on the shared Media3/SourceRequestClient stack.
+ * Source video playback, including JSON URL playlists, on the shared Media3/SourceRequestClient stack.
  * Float mode uses Android PiP; it never creates a second HTTP client or cookie owner.
  */
 @UnstableApi

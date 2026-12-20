@@ -1090,3 +1090,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - `ExoPlayerHelper.getMediaSource(context, url, headers)` now applies the same source header payload to every URL in a JSON playlist; `SourceVideoPlayerActivity` uses that playlist when present and falls back to the single-URL MediaItem path otherwise.
 - Activity progress is isolated by a SHA-256 key over source identity and URL; it persists media-window index and position and clears at end-of-playback. `MediaSessionCompat` exposes playback state/metadata and play/pause/seek/skip callbacks.
 - The app still uses one `ExoPlayerHelper`/`SharedTransportHttpDataSource`/`SourceRequestClient` stack. PiP remains the float adaptation. Upstream foreground overlay service, notification, full episode/rule resolution and GSY gesture/effect surface remain outstanding. Tests/build not run.
+
+### 24.37 Video playlist header resolver (record 299; source + regression added, not run)
+
+- `ExoPlayerHelper.getMediaSource()` previously built a raw `DefaultDataSource.Factory`, bypassing the `ResolvingDataSource` that strips the `🚧` URL/header payload. The playlist's source headers were therefore not applied even though each `MediaItem` used `createMediaItem()`.
+- The playlist now uses the same `resolvingDataSourceFactory(applicationContext)` as the regular player stack, so every playlist item is decoded, cached and transported through the shared `SourceRequestClient` with its source headers intact.
+- Added a source contract regression tying the playlist method to the resolver and header-bearing MediaItem; existing `resolveDataSpec` tests cover the payload decode. Tests/build not run.

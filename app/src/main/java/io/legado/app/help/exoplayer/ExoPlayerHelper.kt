@@ -148,10 +148,9 @@ object ExoPlayerHelper {
         headers: Map<String, String> = emptyMap(),
     ): MediaSource? {
         val uris = GSON.fromJsonArray<String>(url).getOrNull() ?: return null
-        val dataSourceFactory = DefaultDataSource.Factory(
-            context.applicationContext,
-            sharedNetworkDataSourceFactory(),
-        )
+        // Playlist MediaItems carry the same encoded source headers as single-URL
+        // playback, so they must pass through the same resolver/cache/transport chain.
+        val dataSourceFactory = resolvingDataSourceFactory(context.applicationContext)
         val mediaSourceBuilder = ConcatenatingMediaSource2.Builder()
         uris.forEach { uri ->
             mediaSourceBuilder.add(

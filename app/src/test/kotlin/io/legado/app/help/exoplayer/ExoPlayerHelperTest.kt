@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.media3.datasource.DataSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import java.io.File
 import org.junit.Test
 
 class ExoPlayerHelperTest {
@@ -55,10 +57,23 @@ class ExoPlayerHelperTest {
     }
 
     @Test
+    fun playlistMediaSourceUsesTheSameHeaderResolvingTransportAsSingleItems() {
+        val source = projectFile("src/main/java/io/legado/app/help/exoplayer/ExoPlayerHelper.kt").readText()
+        val playlistMethod = source.substringAfter("fun getMediaSource(").substringBefore("\n    }\n}")
+
+        assertTrue(playlistMethod.contains("resolvingDataSourceFactory(context.applicationContext)"))
+        assertTrue(playlistMethod.contains("createMediaSource(createMediaItem(uri, headers))"))
+    }
+
+    @Test
     fun malformedHeaderJsonStillStripsDelimiter() {
         val spec = DataSpec(Uri.parse("https://media.example/audio🚧not-json"))
         val resolved = ExoPlayerHelper.resolveDataSpec(spec)
         assertEquals(Uri.parse("https://media.example/audio"), resolved.uri)
         assertEquals(emptyMap<String, String>(), resolved.httpRequestHeaders)
     }
+
+    private fun projectFile(path: String): File =
+        listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
 }

@@ -396,3 +396,8 @@ Last updated: 2026-11-15
 
 - Media3 playback now supports JSON URL playlists with per-item source headers, source+URL-scoped progress restore/save, and MediaSessionCompat transport controls. PiP remains the float adaptation.
 - The upstream foreground overlay/notification service, full video rule/episode resolution and GSY gesture/effect layer are still not migrated. Tests/build/CI/device validation has not run.
+
+
+## Third-category record 299 — video playlist headers (unverified)
+
+- JSON playlist items now use the same ResolvingDataSource/cache/shared SourceRequestClient path as single URLs, ensuring encoded source headers are decoded and applied per item. Source contract regression added; tests/build/CI/device validation not run.

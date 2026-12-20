@@ -1,3 +1,7 @@
+## 2026-12-21 — 第三类第三阶段：视频 playlist header resolver 调用链（专属登记 299；未验证）
+
+- 修复 JSON playlist 的裸 DataSource 绕过 ResolvingDataSource 问题；每个播放项现在通过共享 cache/resolver/SourceRequestClient，正确解包并应用 source headers。
+- 新增 playlist factory source-contract regression；已有 resolveDataSpec tests 覆盖 header payload 解码。测试/编译/模拟器/CI 未运行。
 ## 2026-12-21 — 第三类第三阶段：视频播放列表/进度/系统媒体控制（专属登记 298；未验证）
 
 - Media3 视频入口现在识别 JSON URL 列表，并对每个播放项使用相同 source headers；单 URL 保留原路径。
