@@ -2388,13 +2388,13 @@
 
 # Legado core quick start
 
-> **【历史术语警告｜防止任务跑偏】** 旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 等，只是旧架构审计或旧验证工作流标签，不是当前开发阶段编号，也不是当前数字任务记录号。不得因看到这些词就切换阶段、恢复旧门禁或暂停当前主线。当前开发顺序只按 AGENTS.md 的六阶段；第三类任务只按 03-LEGADO-RUNTIME-INDEX.md 的数字记录顺序推进。数字编号（例如 1051）是任务记录，不得改称 Stage-0。历史条目的待办/阻断状态不得覆盖 main 后续记录。
+> **【任务阶段消歧｜必须先执行】** 项目是用户定义的五大类；第三类内部有六项固定顺序，详见 AGENTS.md。用户说“第三类第三阶段/第三类第 3 项”时，固定指第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期，绝不是分页迁移。分页迁移是独立工作流；只有用户明确说分页/阅读器分页或当前任务记录明确要求时才进入。不得根据最近聊天上下文、最近改过的文件或分页索引记录自行改义。旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 仅是历史标签，不是当前任务编号。数字记录状态以 main 最新索引为准。
 
 > 最近更新：2026-12-20。每次开始和写入前都从 GitHub 实时读取 main HEAD；本文件不固定分支 SHA。
 
 ## 每次必读顺序
 
-1. AGENTS.md：持久规则、六阶段顺序、授权边界。
+1. AGENTS.md：五大类分类、第三类六项固定顺序、阶段消歧规则和授权边界。
 2. 本文件：当前基线和唯一下一步。
 3. docs/project-completion-checklist.md：快速状态摘要和最新记录。
 4. 03-LEGADO-RUNTIME-INDEX.md：第三类范围、分册规则和最新记录。
@@ -2405,7 +2405,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
-- 最新第三类分页记录：1895。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 最新第三类总索引记录：1902（第三类第 1 项：官方模型/无损序列化中的 BookSource 双向映射，第一项仍进行中；该记录不代表第一项整体完成）。独立分页迁移的最新记录为 1901（text-indent 正则复核）；分页记录不能替代第三类六项顺序状态。
 - 1895 固定漫画 Glide 请求创建时的 Book/BookSource snapshot，并将 bookUrl/source key 纳入磁盘缓存身份；修复重复 onDetachedFromWindow 编译级声明，合并图片/模拟页/review bitmap 清理。回归已添加，未运行。
 - 1894 修复 Glide 磁盘缓存忽略 sourceOrigin/manga 解码身份的问题：将书源身份和解码模式纳入稳定缓存键，避免跨书源错误复用图片；Android regression 已添加，未运行.
 - 1893 修复高亮邻接时图片列被横向压缩的问题：相邻 ImageColumn 按最大 before inset 整体平移并保留原始宽度，避免重复高亮累积缩窄；Android regression 已添加，未运行。
@@ -2419,13 +2419,13 @@
 - 外部样式表、内嵌 @import、来源 @font-face/custom font 请求已接入真实书源上下文；相关 authenticated fixtures/API 28/35 仍未验证。支持的用户 CSS 已接入 all-HTML native Spanned 流程；不支持的布局/容器规则和混合/纯文本章节仍保留 WebView。
 - 尚未闭合：高级 CSS counters/quotes 伪元素与更多布局属性；mixed/plain-text 用户 CSS；本地 EPUB/MOBI/PDF/SVG 实际解码端到端；标题图片/custom-font raster parity；ZhLayout metric/padding；完整 HighlightSpacing 组合；API 28/35 和真实章节端到端验收。
 
-## 当前核心第三阶段状态（本轮启动）
+## 第三类第 3 项状态（仅在前置顺序允许时继续）
 
-- 本轮执行的是六阶段顺序中的 Phase 3：Rhino 扩展 API、BaseSource 与 JS 生命周期；独立原生分页迁移的同名 Phase 3 仍按其自身闭环清单推进，不与本阶段混记。
+- 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。按六项顺序，只有第 1、2 项闭合后才能正常进入第 3 项；若前置项仍未闭合，先补齐前置项，除非用户明确改变顺序。
 - 已有实现包括真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新及跨 runtime source-global 清理。
 - 本轮新增 BaseSource.getKey()/baseUrl 语义修复。仍需逐项闭合 Java Helper ABI、BaseSource 服务回调、source snapshot/作用域失效、并发与取消边界，以及 nested AJAX 的六项 PoC-3 gate；未执行验证的测试继续标记 NOT RUN。
 
-## 六阶段顺序
+## 第三类六项固定顺序
 
 1. 官方模型与无损序列化。
 2. AnalyzeRule / AnalyzeUrl 真实执行。
@@ -2434,7 +2434,7 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 独立原生分页迁移的下一步（record 1895 后；与核心六阶段 Phase 3 分开）
+## 独立原生分页迁移状态（与第三类六项顺序完全分开；不可用于解释“第三类第三阶段”）
 
 继续第三类原生分页真实闭环，按依赖顺序推进：
 1. 图片/标题图片：1886–1895 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期、普通翻页缓存复用和书源作用域磁盘缓存身份；继续核对尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map；漫画请求已绑定创建时的 Book/BookSource，仍需真实章节端到端验证。
@@ -2446,6 +2446,7 @@
 
 ## 执行边界
 
+- 用户说“第三类第三阶段”时必须先映射为六项顺序第 3 项 Rhino/BaseSource/JS 生命周期；不允许因分页迁移记录或聊天上下文切换为原生分页。若前两项未闭合，先完成前置项。
 - 原始 APK 和原始本地数据只读，不覆盖、不迁移、不修改；不访问服务器、不使用 SSH 服务器。
 - 第三阶段全部闭合前，不启动第一层 CI 或八大类完整验收；不修改 workflow、不触发 CI、不构建 APK，除非用户明确授权。
 - 每次写入前重新读取 main HEAD/tree 和目标文件；单一 main、fast-forward、force=false、expected_sha 精确匹配；提交信息使用 [skip ci]。

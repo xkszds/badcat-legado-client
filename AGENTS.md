@@ -52,12 +52,14 @@ These instructions are persistent requirements for all future work on this repos
 不得为图方便调换这六项顺序。前五项覆盖 Legado 运行时/引擎能力，第六项是最终 UI 集成与完整验收；它们全部属于第三类任务顺序，不是独立的项目分类或另一套阶段体系。 Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
 - The user's first-layer scope is limited to implemented-function/contract tests, pinned Rhino dependency verification, restricted Rhino host tests, and third-category app unit tests. The current `.github/workflows/legado-stage1-tests.yml` additionally runs Room KSP/schema export and Android Room instrumentation; do not trigger it as a first-layer-only run unless those extra checks are explicitly authorized or a genuinely scoped execution path is available. Do not modify the workflow to narrow it without authorization.
 
-## 第三类分页迁移任务的阶段标记（用户确认）
+## 第三类六项顺序与分页迁移的强制消歧（优先级高于聊天上下文）
 
-- `03-LEGADO-RUNTIME-INDEX.md` 中 1637 号及之后记录使用的“第三阶段”是第三类内部分页/页面布局迁移任务的工作标记，涉及 TextChapterLayout、HTML/图片/标题/段落列、实测分页、阅读器发布和请求隔离。
-- 该标记用于识别当前第三类分页迁移任务，不代表新增一套“Legado 核心阶段”，也不能据此改写第三类六项既定顺序。不得把第三类六项顺序与该分页任务标记混为两套互相竞争的项目路线。
-- 用户在当前分页迁移上下文中说“第三阶段”时，按 `03-LEGADO-RUNTIME-INDEX.md` 最新记录继续分页迁移；不得擅自切换到其他任务。
-- 分页迁移仍须完成最新 runtime-index 记录要求的六组闭环，接入真实阅读器并完成获准验证；只有辅助类存在不算完成。
+- 用户说“第三类第三阶段”“第三类第 3 项”或“按第三类六项顺序的第三阶段”时，唯一含义是上方六项顺序中的**第 3 项：Rhino 扩展 API、BaseSource 与 JS 生命周期**。不得解释为分页迁移，不得因为最近聊天曾讨论阅读器/分页、索引中出现“第三阶段”字样或存在 1637+ 历史记录而改道。
+- 第三类六项顺序的编号是任务主序号：1 官方模型/无损序列化；2 AnalyzeRule/AnalyzeUrl；3 Rhino 扩展 API/BaseSource/JS 生命周期；4 搜索-详情-目录-正文统一执行链；5 批量正文/缓存 token/持久化；6 坏坏猫 UI 集成与完整验收。
+- “第三类分页迁移”是独立的阅读器/页面布局工作流。其历史记录中出现的“第三阶段”仅是该工作流自己的标签，**不能作为用户说“第三类第三阶段”时的默认解释**。只有用户明确说“分页迁移/原生分页/阅读器分页”，或当前任务记录明确要求处理分页迁移时，才进入该工作流。
+- 不得用“当前聊天上下文”“最近一次碰过的代码”“索引里最新的分页记录”推断用户的“第三类第三阶段”指分页。必须先映射到第三类六项顺序，再核对前置项状态、当前任务记录和固定上游。
+- 六项严格按顺序推进。若前置项未闭合，继续补齐前置项的未完成内容；不得以第三项的名称为由跳过第一、二项，也不得把分页迁移的工作量算作第三项完成。
+- 分页迁移记录仍保留在 `03-LEGADO-RUNTIME-INDEX.md`，但必须标注为独立分页迁移工作流，不得与第三类六项任务状态互相覆盖。
 
 ## Compatibility workstreams
 Track these as separate workstreams and verify each with fixtures and tests:
