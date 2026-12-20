@@ -437,7 +437,7 @@ class RhinoSourceScriptRuntimeTest {
         var callbackThreadId = -1L
         var callbackContext: Context? = null
         val runtime = RhinoSourceScriptRuntime(
-            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, executeTransport ->
+            sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, executeTransport ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
                 assertTrue(raw.startsWith("/nested,"))
@@ -512,7 +512,7 @@ class RhinoSourceScriptRuntimeTest {
                 jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
             )
             val runtime = RhinoSourceScriptRuntime(
-                sourceAjaxHostCall = { _, _, _, evaluateNested, _ ->
+                sourceAjaxHostCall = { _, _, _, _, _, _, _, evaluateNested, _ ->
                     evaluateNested(
                         "let nestedLocal = 'child'; " +
                             "result + ':' + typeof callerLexical + ':' + nestedLocal + ':' + nestedSharedHelper()",
@@ -534,6 +534,99 @@ class RhinoSourceScriptRuntimeTest {
             )
             runtime.clearSourceState(source.id)
         }
+    }
+
+    @Test
+    fun nestedAnalyzeUrlBindingsMatchPinnedDefaultsAcrossRecursiveAjaxAndDoNotLeakOuterArguments() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-analyze-url-defaults.example/",
+            name = "Nested AnalyzeUrl default bindings",
+            baseUrl = "https://nested-analyze-url-defaults.example/",
+        )
+        val calls = CopyOnWriteArrayList<String>()
+        val defaultBindings =
+            "typeof callerExtra + '|' + String(speakText) + '|' + String(speakSpeed) + '|' + " +
+                "String(page) + '|' + String(key) + '|' + String(infoMap) + '|' + typeof book + '|' +
+                "typeof sourceUrl + '|' + typeof sourceId + '|' + typeof sourceName + '|' + typeof sourceApi"
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, _ ->
+                assertEquals(source.id, requestedSource.id)
+                assertEquals(source.baseUrl, baseUrl)
+                calls += raw
+                val nestedValue = if (raw == "/outer") {
+                    evaluateNested(
+                        "java.ajax('/inner') + '|' + result + '|' + $defaultBindings",
+                        "outer-result",
+                    )
+                } else {
+                    evaluateNested(
+                        "result + '|' + $defaultBindings",
+                        "inner-result",
+                    )
+                }
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = baseUrl,
+                    body = nestedValue.toString(),
+                )
+            },
+        )
+
+        val result = runtime.evaluate(
+            source,
+            "java.ajax('/outer')",
+            mapOf(
+                "callerExtra" to "outer-secret",
+                "speakText" to "outer-speech",
+                "speakSpeed" to 17,
+                "page" to "88",
+                "key" to "outer-key",
+                "infoMap" to mapOf("outer" to "secret"),
+                "sourceUrl" to "outer-source-url",
+                "sourceId" to "outer-source-id",
+                "sourceName" to "outer-source-name",
+                "sourceApi" to "outer-source-api",
+            ),
+        )
+
+        assertTrue("Expected recursive nested AJAX success, got $result", result is EngineResult.Success)
+        val pinnedDefaults = "undefined|null|null|null|null|null|object|undefined|undefined|undefined|undefined"
+        assertEquals(
+            "inner-result|$pinnedDefaults|outer-result|$pinnedDefaults",
+            (result as EngineResult.Success).value,
+        )
+        assertEquals(listOf("/outer", "/inner"), calls)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun nestedAnalyzeUrlGetPutUseRequestLocalDefaultsInsteadOfSourceStore() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-analyze-url-get-put.example/",
+            name = "Nested AnalyzeUrl get put defaults",
+            baseUrl = "https://nested-analyze-url-get-put.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, _ ->
+                assertEquals(source.id, requestedSource.id)
+                assertEquals("/nested", raw)
+                val nestedValue = evaluateNested(
+                    "java.put('request-only', 'written') + '|' + java.get('request-only')",
+                    "response-body",
+                )
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = baseUrl,
+                    body = nestedValue.toString(),
+                )
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.ajax('/nested')")
+
+        assertTrue("Expected nested AnalyzeUrl helper evaluation, got $result", result is EngineResult.Success)
+        assertEquals("written|", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
     }
 
     @Test
@@ -567,7 +660,7 @@ class RhinoSourceScriptRuntimeTest {
         val nestedContexts = CopyOnWriteArrayList<Context?>()
         val runtime = RhinoSourceScriptRuntime(
             timeoutMillis = 4_000L,
-            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, executeTransport ->
+            sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, executeTransport ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
                 assertTrue(raw.contains("\"js\""))
@@ -676,7 +769,7 @@ class RhinoSourceScriptRuntimeTest {
         val adapter = LegadoJavaAjaxRequestAdapter(client)
         val runtime = RhinoSourceScriptRuntime(
             timeoutMillis = 4_000L,
-            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, executeTransport ->
+            sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, executeTransport ->
                 val prepared = adapter.prepare(
                     requestedSource,
                     baseUrl,
@@ -1485,7 +1578,7 @@ text + re.test('aa}}')"""
         val transportCancelled = CompletableDeferred<Unit>()
         val runtime = RhinoSourceScriptRuntime(
             timeoutMillis = 5_000L,
-            sourceAjaxHostCall = { _, _, _, _, executeTransport ->
+            sourceAjaxHostCall = { _, _, _, _, _, _, _, _, executeTransport ->
                 executeTransport {
                     transportStarted.complete(Unit)
                     try {
@@ -1533,7 +1626,7 @@ text + re.test('aa}}')"""
                 assertEquals(source.id, requestedSourceId)
                 lockRequests.incrementAndGet()
             },
-            sourceAjaxHostCall = { requestedSource, baseUrl, _, callTimeoutMillis, evaluateNested, _ ->
+            sourceAjaxHostCall = { requestedSource, _, baseUrl, _, callTimeoutMillis, _, _, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(nestedBaseUrl, baseUrl)
                 assertEquals(1_234L, callTimeoutMillis)

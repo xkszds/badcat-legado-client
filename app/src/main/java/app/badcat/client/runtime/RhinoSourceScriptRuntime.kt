@@ -503,31 +503,27 @@ class RhinoSourceScriptRuntime(
                                 val childScope = ScriptBindings().apply {
                                     chainTo(sharedScope, sourceSharedGlobal)
                                 }
-                                linkedSetOf("speakText", "speakSpeed").forEach { name ->
-                                    if (scope.has(name, scope)) childScope[name] = scope.get(name, scope)
-                                }
-                                // java.connect creates a fresh AnalyzeUrl without ruleData.
-                                childScope["book"] = null
-                                childScope["infoMap"] = emptyMap<String, Any?>()
-                                // AnalyzeUrl.evalJS binds its own JsExtensions helper object as java.
-                                // Reuse the complete source-aware helper facade here; source/sourceApi
-                                // below remain the real pinned BaseSource view.
+                                // Match pinned AnalyzeUrl.evalJS: only constructor-provided
+                                // request context is injected; caller bindings and source-only
+                                // aliases are not inherited into this child scope.
                                 childScope["java"] = connectJavaBridge
-                                childScope["source"] = activeSourceBinding
-                                childScope["sourceApi"] = activeSourceBinding
+                                childScope["baseUrl"] = baseUrl
                                 childScope["cookie"] = activeCookieBinding ?: connectCookieBridge
                                 childScope["cache"] = io.legado.app.help.CacheManager
-                                childScope["baseUrl"] = baseUrl
-                                childScope["key"] = key
                                 childScope["page"] = page
+                                childScope["key"] = key
+                                childScope["speakText"] = null
+                                childScope["speakSpeed"] = null
+                                childScope["book"] = null
+                                childScope["source"] = activeSourceBinding
                                 childScope["result"] = result
-                                childScope["sourceUrl"] = source.id
-                                childScope["sourceId"] = source.id
-                                childScope["sourceName"] = source.name
-                                val rawValue = RhinoScriptEngine.evalNested(
-                                    RhinoRegexCompatibility.normalize(nestedScript),
-                                    childScope,
-                                )
+                                childScope["infoMap"] = null
+                                val rawValue = connectJavaBridge.withNestedAnalyzeUrlBinding {
+                                    RhinoScriptEngine.evalNested(
+                                        RhinoRegexCompatibility.normalize(nestedScript),
+                                        childScope,
+                                    )
+                                }
                                 val unwrapped = RhinoScriptEngine.unwrapReturnValue(rawValue)
                                 val normalized = if (unwrapped is Scriptable) {
                                     val context = Context.getCurrentContext()
@@ -555,6 +551,27 @@ class RhinoSourceScriptRuntime(
                                         error,
                                     )
                                 }
+                            }
+                        }
+
+                        fun evaluateNestedAnalyzeUrlScript(
+                            nestedScript: String,
+                            nestedResult: Any?,
+                            baseUrl: String = currentRuleBaseUrl,
+                        ): Any? {
+                            return when (val nested = evaluateAnalyzeUrlNested(
+                                nestedScript,
+                                key = null,
+                                page = null,
+                                result = nestedResult?.toString(),
+                                baseUrl = baseUrl,
+                            )) {
+                                is EngineResult.Success -> nested.value
+                                is EngineResult.Failure -> throw RhinoHostFailure(
+                                    nested.code,
+                                    nested.message,
+                                    nested.cause,
+                                )
                             }
                         }
 
@@ -853,29 +870,7 @@ class RhinoSourceScriptRuntime(
                                     false,
                                     false,
                                     { nestedScript, nestedResult ->
-                                        // Match AnalyzeUrl.evalJS: each stage gets a fresh
-                                        // binding scope chained only to this source's jsLib/crypto
-                                        // shared scope. Never expose the caller's lexical VarScope.
-                                        val childScope = ScriptBindings().apply {
-                                            chainTo(sharedScope, sourceSharedGlobal)
-                                        }
-                                        val inheritedBindings = linkedSetOf(
-                                            "java", "cookie", "source", "sourceApi", "cache", "page", "key",
-                                            "speakText", "speakSpeed", "book", "infoMap",
-                                        ).apply {
-                                            addAll(bindings.keys)
-                                        }
-                                        inheritedBindings.forEach { name ->
-                                            if (name != "result" && name != "baseUrl" && scope.has(name, scope)) {
-                                                childScope[name] = scope.get(name, scope)
-                                            }
-                                        }
-                                        childScope["baseUrl"] = currentRuleBaseUrl
-                                        childScope["result"] = nestedResult
-                                        RhinoScriptEngine.evalNested(
-                                            RhinoRegexCompatibility.normalize(nestedScript),
-                                            childScope,
-                                        )
+                                        evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult)
                                     },
                                     { request -> httpBridge.execute(request) },
                                 ).body
@@ -1136,20 +1131,7 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
                     val nestedEvaluate: (String, Any?) -> Any? = { nestedScript, nestedResult ->
-                        when (val nested = evaluateAnalyzeUrlNested(
-                            nestedScript,
-                            key = null,
-                            page = null,
-                            result = nestedResult?.toString(),
-                            baseUrl = currentRuleBaseUrl,
-                        )) {
-                            is EngineResult.Success -> nested.value
-                            is EngineResult.Failure -> throw RhinoHostFailure(
-                                nested.code,
-                                nested.message,
-                                nested.cause,
-                            )
-                        }
+                        evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult)
                     }
                     val nestedTransport: (suspend () -> SourceHttpResponse) -> SourceHttpResponse =
                         { request -> httpBridge.execute(request) }

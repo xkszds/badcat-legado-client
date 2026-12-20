@@ -179,6 +179,7 @@ class RhinoSafeSourceJavaExtensions(
         },
     private val sourceRawJson: String? = null,
 ) : JsEncodeUtils {
+    private val nestedAnalyzeUrlBindingDepth = ThreadLocal.withInitial { 0 }
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
     private val fontExtensions by lazy {
         RhinoSourceFontExtensions(
@@ -423,6 +424,21 @@ class RhinoSafeSourceJavaExtensions(
     private fun activeSourceContext(): RhinoSourceLoginExtensions =
         sourceContextProvider()
             ?: throw IllegalStateException("BaseSource context is not active")
+
+    /** Run nested AnalyzeUrl JavaScript with its request-local get/put behavior. */
+    internal fun <T> withNestedAnalyzeUrlBinding(block: () -> T): T {
+        val previousDepth = nestedAnalyzeUrlBindingDepth.get()
+        nestedAnalyzeUrlBindingDepth.set(previousDepth + 1)
+        return try {
+            block()
+        } finally {
+            if (previousDepth == 0) nestedAnalyzeUrlBindingDepth.remove()
+            else nestedAnalyzeUrlBindingDepth.set(previousDepth)
+        }
+    }
+
+    private fun isNestedAnalyzeUrlBinding(): Boolean =
+        nestedAnalyzeUrlBindingDepth.get() > 0
 
     private fun effectiveSourceKey(): String = sourceContextProvider()?.getKey() ?: sourceKey
     fun getKey(): String = effectiveSourceKey()
@@ -778,7 +794,8 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /** BaseSource.get(key): reads the source-scoped value written by BaseSource.put(key, value). */
-    fun get(key: String): String = activeSourceContext().get(key)
+    fun get(key: String): String =
+        if (isNestedAnalyzeUrlBinding()) "" else activeSourceContext().get(key)
 
     private fun detectFileCharset(bytes: ByteArray): String {
         val sample = ByteArrayOutputStream()
@@ -992,7 +1009,15 @@ class RhinoSafeSourceJavaExtensions(
             parseJsRequestHeaders(headers)
         }
 
-    fun put(key: String, value: String): String = activeSourceContext().put(key, value)
+    fun put(key: String, value: String): String {
+        if (isNestedAnalyzeUrlBinding()) {
+            if (key == "bookName" || key == "title") {
+                log("≡变量 $key 在特定情况下会被覆盖，建议使用其他键名")
+            }
+            return value
+        }
+        return activeSourceContext().put(key, value)
+    }
 
     /** Pinned JsExtensions timestamp overload. */
     fun timeFormat(timestamp: Long): String =

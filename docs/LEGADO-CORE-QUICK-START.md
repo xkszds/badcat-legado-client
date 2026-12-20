@@ -1,11 +1,19 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：318（nested AnalyzeUrl Java helper binding correction；NOT RUN）。本次修复嵌套 URL-option JS 把 java 错绑为 BaseSource/JsSourceEngine、导致缺少 AnalyzeUrl selector/helper API 的调用链问题；生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
+- 最新第三类专属记录：319（nested AnalyzeUrl 默认绑定、递归 helper scope 与 request-local get/put；SOURCE + REGRESSION ADDED; NOT RUN）。记录 318 已将嵌套 java 绑定切换到 source-aware helper facade；记录 319 继续修正 speakText/speakSpeed/infoMap 默认值、移除 caller/source-only bindings、统一递归 AJAX 的 child-scope builder，并让嵌套 AnalyzeUrl get/put 保持请求局部语义。生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 319｜第三阶段 — 嵌套 AnalyzeUrl 默认绑定与递归 helper scope parity
+
+- 日期：2026-12-21；基于 main `fdb2adfcdeb3b45670bfd622a9b196b290254247`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 318 修正了嵌套 java helper facade，但 child scope 仍从 caller 继承 speakText/speakSpeed、以空 map 代替 null 注入 infoMap，并暴露 sourceUrl/sourceId/sourceName/sourceApi 等非 pinned 字段；递归 ajaxRequest fallback 还保留另一套会复制 caller bindings 的 child-scope builder。嵌套 java.get/put 也错误复用了 source KV 语义。
+- 修复：按 pinned AnalyzeUrl.evalJS 默认值建立唯一 child-scope builder；caller bindings 与 source-only aliases 不进入嵌套 scope；主 host 和递归 helper ajaxRequest 共用 evaluator。通过可重入 ThreadLocal 将嵌套 java.get/put 切换为 pinned request-local 默认行为，离开嵌套 scope 后恢复 source KV 行为。
+- 回归源码：新增递归 nested AJAX、默认 null binding、caller binding isolation、request-local get/put 测试；修正所有旧式 5/6 参数 SourceAjaxHostCall lambda 到当前九参数 ABI。
+- 边界：生产 roots 的 sourceAjaxHostCall 仍关闭；Java 绑定仍是 source-aware helper facade，不宣称完整 AnalyzeUrl request object ABI；PoC-3 六项门禁未通过。测试/编译/CI 未运行。
 
 ### 第三类专属编号 318｜第三阶段 — 嵌套 AnalyzeUrl 脚本绑定完整 Java helper
 

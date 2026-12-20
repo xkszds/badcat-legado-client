@@ -1,3 +1,17 @@
+### 第三类专属编号 319｜第三阶段 — 嵌套 AnalyzeUrl 默认绑定与递归 helper scope parity
+
+- 日期：2026-12-21；基于 main `fdb2adfcdeb3b45670bfd622a9b196b290254247`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 318 修正了嵌套 java helper facade，但 child scope 仍从 caller 继承 speakText/speakSpeed、以空 map 代替 null 注入 infoMap，并暴露 sourceUrl/sourceId/sourceName/sourceApi 等非 pinned 字段；递归 ajaxRequest fallback 还保留另一套会复制 caller bindings 的 child-scope builder。嵌套 java.get/put 也错误复用了 source KV 语义。
+- 修复：按 pinned AnalyzeUrl.evalJS 默认值建立唯一 child-scope builder；caller bindings 与 source-only aliases 不进入嵌套 scope；主 host 和递归 helper ajaxRequest 共用 evaluator。通过可重入 ThreadLocal 将嵌套 java.get/put 切换为 pinned request-local 默认行为，离开嵌套 scope 后恢复 source KV 行为。
+- 回归源码：新增递归 nested AJAX、默认 null binding、caller binding isolation、request-local get/put 测试；修正所有旧式 5/6 参数 SourceAjaxHostCall lambda 到当前九参数 ABI。
+- 边界：生产 roots 的 sourceAjaxHostCall 仍关闭；Java 绑定仍是 source-aware helper facade，不宣称完整 AnalyzeUrl request object ABI；PoC-3 六项门禁未通过。测试/编译/CI 未运行。
+
+### 第三类专属编号 318｜第三阶段 — 嵌套 AnalyzeUrl 脚本绑定完整 Java helper
+
+- 日期：2026-12-21；基于 main `b1866c7a6326a4ddc6d6f51065360de987ef0c26`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：嵌套 AnalyzeUrl scope 的 java 改用 source-aware RhinoSafeSourceJavaExtensions helper facade，source/sourceApi 保留 pinned BaseSource view；补充嵌套 java.getString(rule, content) 的 runtime 回归源码。
+- 边界：不代表 AnalyzeUrl request-local get/put 语义或 PoC-3 六项门禁已闭合。测试/编译/CI 未运行，生产 nested AJAX 仍关闭。
+
 ### 第三类专属编号 317｜第三阶段 — 校正 Rhino 浏览器/验证/字体宿主的过期阻塞说明
 
 - 日期：2026-12-21；基于 main b6be695553058e32c7214c1804eb52de89443b13；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
