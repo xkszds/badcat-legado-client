@@ -26,6 +26,15 @@ class SourceExternalUrlPolicyTest {
     }
 
     @Test
+    fun matchesPinnedOpenUrlOnlineImportSchemeDispatchExactly() {
+        assertTrue(SourceExternalUrlPolicy.isPinnedOnlineImportUri("legado://import/rssSource?src=https://example.com/rss.json"))
+        assertTrue(SourceExternalUrlPolicy.isPinnedOnlineImportUri("yuedu://import/theme?src=https://example.com/theme.json"))
+        assertFalse(SourceExternalUrlPolicy.isPinnedOnlineImportUri("LEGADO://import/rssSource?src=https://example.com/rss.json"))
+        assertFalse(SourceExternalUrlPolicy.isPinnedOnlineImportUri("YueDu://import/theme?src=https://example.com/theme.json"))
+        assertFalse(SourceExternalUrlPolicy.isPinnedOnlineImportUri("https://example.com/book"))
+    }
+
+    @Test
     fun parsesPinnedBookSourceOnlineImportLinks() {
         val encoded = "https%3A%2F%2Fexample.com%2Fsources.json"
         assertEquals("https://example.com/sources.json",

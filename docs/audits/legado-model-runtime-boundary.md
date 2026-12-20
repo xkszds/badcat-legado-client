@@ -458,3 +458,11 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - `RhinoSafeSourceJavaExtensions` now dispatches batch calls through the source-bound host only when installed; the existing non-opt-in fallback remains and production `sourceAjaxHostCall` stays disabled pending all PoC-3 gates.
 - Batch URL/body JS is pumped back to the calling Rhino thread and active Context while IO transports remain concurrent; the batch bridge strips only the ContinuationInterceptor from the inherited navigation context so runBlocking cannot migrate the Rhino owner loop to another dispatcher.
 - Regression source covers Java ajaxAll/ajaxTestAll dispatch, ordering, skipRateLimit, test timeout, source identity and callback retention across source/navigation refresh. Tests/compile remain unexecuted.
+
+
+## 308 — Restore pinned java.openUrl online-import dispatch (2026-12-21)
+
+- The pinned JsExtensions.openUrl sends lowercase legado:// and yuedu:// URIs directly to OnLineImportActivity with the URI as Intent.data. The migrated host previously routed every URL through SourceOpenUrlConfirmActivity, which prevented source scripts from reaching existing RSS/theme/bookshelf/read-config import paths.
+- The production SharedPreferencesRhinoSourceHostCapabilities.openUrl now uses the exact case-sensitive startsWith scheme policy and launches the existing OnLineImportActivity for those URIs. All other external URLs retain the confirmation activity and MIME type forwarding.
+- Added policy and host-to-importer source contract regressions. Tests/compile NOT RUN.
+- Category boundary: openVideoPlayer bridge API belongs to third-category item 3; the actual video overlay/GSY/episode rule surface belongs to fifth-category PPRule and is not a third-category blocker.

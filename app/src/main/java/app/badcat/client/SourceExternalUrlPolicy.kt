@@ -6,6 +6,10 @@ import java.nio.charset.StandardCharsets
 
 /** External URL schemes allowed from untrusted source scripts after user confirmation. */
 internal object SourceExternalUrlPolicy {
+    /** Match pinned JsExtensions.openUrl's case-sensitive URI dispatch. */
+    fun isPinnedOnlineImportUri(rawUrl: String): Boolean =
+        rawUrl.startsWith("legado://") || rawUrl.startsWith("yuedu://")
+
     /** Pinned Legado online book-source import URI. */
     fun bookSourceImportUrl(rawUrl: String): String? =
         onlineImportUrl(rawUrl, expectedPath = "/bookSource", legacyHost = "booksource")

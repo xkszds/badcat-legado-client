@@ -2,12 +2,12 @@
 
 第三类 Legado 运行时迁移与第一层验证边界摘要。此文件只保留第三类范围、当前源码记录和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — third-category record 307
+## Current status — third-category record 308
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- Third-category item 3 remains active: Rhino Java helper ABI, source-bound BaseSource, nested scope ownership, request lifecycle and cancellation. Record 307 routes `java.ajaxAll/ajaxTestAll` through the installed source-bound nested batch host and retains that host across source/navigation refreshes.
-- Batch URL/body JavaScript is dispatched back to the owning Rhino caller thread while HTTP transport remains concurrent on IO workers. The production `sourceAjaxHostCall` callback remains disabled; all PoC-3 gates must pass before production activation.
-- Source and regression changes are recorded through third-category record 307. Do not infer a test/compile/CI pass from source presence.
+- Third-category item 3 remains active: Rhino Java helper ABI, source-bound BaseSource, nested scope ownership, request lifecycle and cancellation. Record 307 routes `java.ajaxAll/ajaxTestAll` through the installed source-bound nested batch host and retains that host across source/navigation refreshes. Record 308 restores pinned `java.openUrl` dispatch for `legado://` / `yuedu://` through the existing online importer while preserving external URL confirmation.
+- Batch URL/body JavaScript is dispatched back to the owning Rhino caller thread while HTTP transport remains concurrent on IO workers. The production `sourceAjaxHostCall` callback remains disabled; all PoC-3 gates must pass before production activation. Video overlay/GSY/episode-selection parity belongs to fifth-category PPRule, not third-category item 3.
+- Source and regression changes are recorded through third-category record 308. Do not infer a test/compile/CI pass from source presence.
 
 ## Unintended push-triggered CI runs — 2026-12-21
 

@@ -1,11 +1,20 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：307（source + regression added；NOT RUN）。生产 `sourceAjaxHostCall` 仍保持 fail-closed；PoC-3 六项门禁没有通过证据，不能提前启用。
-- 已知未闭合上游差异：当前 source-aware Media3 视频入口支持播放列表、进度恢复、MediaSession 与 PiP，但尚未迁移 pinned `VideoPlayService` 的系统悬浮窗/前台通知、完整选集/播放规则和 GSY 手势特效；不得宣称视频播放器与上游完全等价。
+- 最新第三类专属记录：308（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
+- 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 308｜第三阶段 — 恢复 java.openUrl 的 pinned legado/yuedu 在线导入分发
+
+- 日期：2026-12-21；基于 main `63b6ee9696cfcc1aaacf2c5b432cfcc07c7a1142`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `JsExtensions.openUrl` 对 `legado://` / `yuedu://` URI 直接启动 `OnLineImportActivity` 并传递 data URI；当前 host 却把所有链接统一送入外部 URL 确认页，导致书源脚本通过 openUrl 触发 RSS、主题、书架、朗读配置等其他在线导入类型时无法进入既有导入分发器。
+- 修复：`SourceExternalUrlPolicy.isPinnedOnlineImportUri` 精确复现上游大小写敏感的 startsWith 规则；真实 `SharedPreferencesRhinoSourceHostCapabilities.openUrl` 对这两类 URI 直接启动现有 `OnLineImportActivity` 并设置原始 Uri data；其他 URI 仍走 `SourceOpenUrlConfirmActivity`，保留外部链接确认边界及 MIME type。
+- 调用链回归：新增策略测试覆盖 legado/yuedu、大小写和外部 URL；新增 host→OnLineImportActivity→intent.data/src/path 的 source contract，确保不是仅增加未接线 helper。既有 importer 已处理 bookSource、replaceRule、rssSource、theme、bookshelf、readConfig 等真实路径。
+- 范围边界：第三类第 3 项仅负责 Rhino Java helper 的 openUrl ABI/路由；视频 overlay/GSY/选集等播放器规则属于第五类 PPRule，不得作为第三类第 3 项阻塞或重复计数。当前 source-aware Media3/PiP host 已保留。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/模拟器；未构建 APK、未访问服务器/真实书源，未修改 workflow、原始 APK 或原始数据。
 
 ### 第三类专属编号 307｜第三阶段 — 接通 java.ajaxAll/ajaxTestAll 的 source-bound nested batch host 并保留 pinned host 生命周期
 

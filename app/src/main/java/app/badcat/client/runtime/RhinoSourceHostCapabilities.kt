@@ -455,6 +455,17 @@ class SharedPreferencesRhinoSourceHostCapabilities(
     }
 
     override fun openUrl(url: String, mimeType: String?) {
+        if (app.badcat.client.SourceExternalUrlPolicy.isPinnedOnlineImportUri(url)) {
+            appContext.startActivity(
+                android.content.Intent(
+                    appContext,
+                    io.legado.app.ui.association.OnLineImportActivity::class.java,
+                )
+                    .setData(android.net.Uri.parse(url))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            return
+        }
         appContext.startActivity(
             android.content.Intent(appContext, app.badcat.client.SourceOpenUrlConfirmActivity::class.java)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
