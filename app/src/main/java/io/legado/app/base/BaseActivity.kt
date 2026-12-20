@@ -33,6 +33,7 @@ import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.source.SourceVerificationUiHost
 import io.legado.app.help.source.SourceVerificationUiHostRegistry
 import io.legado.app.ui.association.VerificationCodeActivity
+import io.legado.app.ui.browser.WebViewActivity
 import io.legado.app.help.config.ThemeConfig
 import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.lib.theme.backgroundColor
@@ -351,9 +352,24 @@ internal class ActivitySourceVerificationUiHost(
         html: String?,
         verificationResultKey: String?,
     ) {
-        throw NoStackTraceException(
-            "Source verification in-app browser UI is not connected"
-        )
+        runOnUiThreadAndWait {
+            if (activity.isFinishing || activity.isDestroyed) {
+                throw NoStackTraceException("Source verification Activity is no longer active")
+            }
+            activity.startActivity(
+                Intent(activity, WebViewActivity::class.java).apply {
+                    putExtra("url", url)
+                    putExtra("title", title)
+                    putExtra("sourceOrigin", source.getKey())
+                    putExtra("sourceName", source.getTag())
+                    putExtra("sourceType", source.getSourceType())
+                    putExtra("sourceVerificationEnable", saveResult)
+                    putExtra("refetchAfterSuccess", refetchAfterSuccess)
+                    putExtra("html", html)
+                    putExtra("verificationResultKey", verificationResultKey)
+                }
+            )
+        }
     }
 
     private fun runOnUiThreadAndWait(block: () -> Unit) {

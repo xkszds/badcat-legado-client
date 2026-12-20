@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段书源验证浏览器 Activity 接线（未验证）
+
+- 迁移 pinned WebViewActivity/WebViewModel 和布局、菜单、刷新图标；BaseActivity openBrowser 启动 Activity 并透传 source、URL、title、save/refetch/html/attempt key；Manifest 注册。
+- 新增 browser host Intent、Activity attach/checkResult、Model 双结果回传路径测试。
+- 独立 BottomWebViewDialog 与通用 rule webView UI 仍是不同入口，不混为已完成。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 AnalyzeUrl 非 2xx 响应语义修复（未验证）
 
 - java.ajax 对 HTTP 4xx/5xx 保留真实响应状态、状态文本和正文，不再误判为 transport NETWORK failure；bodyJs 仍在单次请求后执行。

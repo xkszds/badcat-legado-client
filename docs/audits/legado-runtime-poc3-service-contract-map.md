@@ -1041,3 +1041,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - `BaseActivity` now installs an Activity-owned host in `onResume` and clears that exact host in `onPause`. The host dispatches to the main thread, launches the existing `VerificationCodeActivity` with image URL, source identity/type and attempt key, waits for dispatch completion, and propagates launch errors.
 - Browser verification remains explicitly unsupported and fail-closed; this change does not claim `startBrowser`, `startBrowserAwait` or `BottomWebViewDialog` parity.
 - Added source-contract and registry lifecycle regression coverage. Tests/compile NOT RUN; no CI, workflow, APK, server or original-app/data action.
+
+
+## 24.30 Source verification browser Activity integration
+
+- The source-verification host now launches the pinned `WebViewActivity` on the Activity UI thread and forwards source origin/name/type, URL/title, HTML preload, save-result flag, refetch policy, and verification attempt key.
+- `WebViewActivity` owns the attempt attachment/finish callback; `WebViewModel` returns either refetched HTML or current WebView DOM through `SourceVerificationHelp.setResult`. Manifest registration is explicit.
+- This is the source-verification browser path only. The independent `BottomWebViewDialog` and generic rule `webView()` UI remain separate.

@@ -67,6 +67,30 @@ class SourceVerificationUiHostLifecycleTest {
             "putExtra(\"sourceType\", source.getSourceType())",
             "putExtra(\"verificationResultKey\", verificationResultKey)",
         ).forEach { assertTrue("Missing captcha host contract: $it", source.contains(it)) }
-        assertTrue(source.contains("Source verification in-app browser UI is not connected"))
+        assertTrue(source.contains("Intent(activity, WebViewActivity::class.java)"))
+        listOf(
+            "putExtra(\"url\", url)",
+            "putExtra(\"title\", title)",
+            "putExtra(\"sourceOrigin\", source.getKey())",
+            "putExtra(\"sourceName\", source.getTag())",
+            "putExtra(\"sourceType\", source.getSourceType())",
+            "putExtra(\"sourceVerificationEnable\", saveResult)",
+            "putExtra(\"refetchAfterSuccess\", refetchAfterSuccess)",
+            "putExtra(\"html\", html)",
+            "putExtra(\"verificationResultKey\", verificationResultKey)",
+        ).forEach { assertTrue("Missing browser host contract: $it", source.contains(it)) }
     }
+    @Test
+    fun browserActivityOwnsAndReturnsTheVerificationAttempt() {
+        val activity = File("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
+        val model = File("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+
+        assertTrue(activity.contains("SourceVerificationHelp.attachVerificationUi"))
+        assertTrue(activity.contains("SourceVerificationHelp.checkResult"))
+        assertTrue(model.contains("SourceVerificationHelp.setResult(verificationResultKey, html ?: \"\", baseUrl)"))
+        assertTrue(model.contains("SourceVerificationHelp.setResult(verificationResultKey, html ?: \"\", webView.url ?: \"\")"))
+        assertTrue(manifest.contains("io.legado.app.ui.browser.WebViewActivity"))
+    }
+
 }

@@ -1,3 +1,12 @@
+## 第三类专属编号 292｜第三阶段 — 接通书源验证的真实浏览器 Activity
+
+- 日期：2026-12-21；基于 main `ea2aab291a8805740880bfdd64d9d9ad20dc92ed`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 现状差异：验证码 Activity 已接入 attempt-key 生命周期，但 `SourceVerificationUiHost.openBrowser()` 仍 fail-closed；pinned 上游使用 `WebViewActivity + WebViewModel`，负责加载 URL/HTML、源请求头、WebJsExtensions、CookieStore、保存验证结果及 refetch/DOM 两种回传方式。
+- 修复：迁移 pinned `WebViewActivity`、`WebViewModel`、Activity 布局、菜单和刷新图标；注册 Manifest；BaseActivity host 在 UI 线程启动 WebViewActivity，并传递 URL/title/source key/name/type/saveResult/refetchAfterSuccess/html/verificationResultKey。Activity attach/finish 与 Model.setResult 继续使用 SourceVerificationHelp 现有 attempt-key 状态机。
+- 回归源码：更新 host intent 契约测试，新增 Activity attach/checkResult、Model 双回传路径及 Manifest 注册检查。
+- 边界：此项接通书源验证浏览器 Activity；独立 `BottomWebViewDialog` / 通用 rule `webView()` UI 不在本次声称范围内。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 291｜第三阶段 — 对齐 AnalyzeUrl 的非 2xx 响应语义
 
 - 日期：2026-12-21；基于 main `83837cac3b368981f698eb373daafaef494e7ceb`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

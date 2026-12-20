@@ -55,6 +55,11 @@
             android:name="io.legado.app.ui.association.VerificationCodeActivity"
             android:exported="false"
             android:theme="@style/AppTheme.Transparent" />
+        <activity
+            android:name="io.legado.app.ui.browser.WebViewActivity"
+            android:configChanges="locale|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout"
+            android:exported="false"
+            android:launchMode="standard" />
         <activity android:name=".MyActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".LayoutSettingsActivity" android:exported="false" />
