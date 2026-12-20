@@ -1,3 +1,7 @@
+## 2026-12-21 — 第三类第三阶段：双 composition root request adapter parity（专属登记 301；未验证）
+
+- 两生产根统一通过 createLegadoJavaAjaxRequestAdapter 创建 java.ajax adapter，保留 raw 与 login-session-wrapped transport wrapper 差异，共用 request construction 与 limiter policy。
+- 新增 SourceRequestPolicyCompositionParityTest 比较两 wrapper 的完整 SourceHttpRequest（timeout/callTimeout/redirect/retry/body/header）。生产 nested host callback 仍默认关闭；PoC-3 六门禁未运行。
 ## 2026-12-21 — 第三类第三阶段：恢复 nested AJAX PoC-3 生产启用门禁（专属登记 300；未验证）
 
 - 撤回未经 PoC-3 六项门禁验证的 production callback 注入；两个生产 composition roots 默认保持 sourceAjaxHostCall=null，真实 BaseSource callback 仅由显式 opt-in runtime 测试使用。

@@ -1103,3 +1103,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The gateway integration regression explicitly constructs an opt-in RhinoSourceScriptRuntime to exercise nested URL-js/bodyJs and timeout. A separate default-factory regression asserts nested URL-js/bodyJs fail closed before any transport request. This preserves the project gate: no production activation until all six deterministic PoC-3 gates are run and pass under authorized validation.
 - Both production roots now construct their adapter through createLegadoJavaAjaxRequestAdapter; the source contract regression asserts this shared policy seam and that neither root enables the callback. An app parity regression is added separately with record 301.
 - Source/test/doc changes only; no Gradle/JUnit/CI/APK/device/server validation has run.
+
+### 24.39 Dual-root request adapter parity (record 301; source + regression added, not run)
+
+- Both production composition roots create the Java AJAX adapter through the same createLegadoJavaAjaxRequestAdapter factory while retaining their intended raw vs login-session-wrapped SourceRequestClient. This keeps request construction independent of transport wrapper and shares the same request-rate limiter.
+- SourceRequestPolicyCompositionParityTest compares the resulting SourceHttpRequest for the same source/options/callTimeout and locks method, body, headers, timeout, redirects and retries. The composition-root contract test also verifies both roots use the helper.
+- Production sourceAjaxHostCall remains unset until all six PoC-3 gates pass. No tests/build/CI/device validation has run.

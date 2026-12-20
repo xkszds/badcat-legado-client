@@ -95,3 +95,7 @@ Do not add unrelated tests, start full acceptance early, change workflow trigger
 ## PoC-3 nested AJAX production gate (2026-12-21)
 
 - Source changes 295–300 add the opt-in nested BaseSource AJAX seam and test coverage. Production factories remain fail-closed until all six deterministic gates pass; no new validation/CI result is claimed since the last recorded run.
+
+## Dual-root request adapter parity (2026-12-21)
+
+- Both production roots now share the same adapter factory; a parity regression was authored for raw vs login-session-wrapped clients. Production nested AJAX callback remains disabled until the six PoC-3 gates pass. No validation/CI result is claimed.

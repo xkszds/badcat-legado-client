@@ -1,3 +1,9 @@
+### 第三类专属编号 301｜第三阶段 — 固定双 composition root request adapter parity
+
+- 日期：2026-12-21；基于 main 30a874d645dc6af9e414654aa48123b43e355c64；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 将 BadcatSourceHttpGatewayFactory 与 BadcatReadingEngineFactory 的 java.ajax adapter 创建统一到 createLegadoJavaAjaxRequestAdapter；两者分别使用原始 SourceRequestClient 与 SourceLoginSessionRequestClient 包装客户端，但 request preparation 共用同一实现和 limiter policy。
+- 新增 SourceRequestPolicyCompositionParityTest，以两个不同 transport client wrapper 对同一 BookSource/URL option/显式 callTimeout 构造请求，断言完整 SourceHttpRequest 相等，并逐项锁定 callTimeout、read timeout、redirect、retry、body 与 header。
+- 本记录不启用 production nested URL-js/bodyJs host callback；两根默认 sourceAjaxHostCall 仍为 null，待 PoC-3 六项门禁验证通过后另行授权启用。测试未运行。
 ### 第三类专属编号 300｜第三阶段 — 恢复 nested AJAX 的 PoC-3 生产启用门禁并统一双根 request adapter
 
 - 日期：2026-12-21；基于 main 67d565785c5aa171c96bc9efd45019fd11392f49。

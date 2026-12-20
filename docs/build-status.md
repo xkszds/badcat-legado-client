@@ -406,3 +406,7 @@ Last updated: 2026-11-15
 
 - Both production composition roots deliberately leave sourceAjaxHostCall unset until all six PoC-3 gates pass. The nested BaseSource callback remains available only to explicit opt-in test runtimes. Default factory regression asserts fail-closed/no network request.
 - Both roots use the same Java AJAX adapter factory. No validation/CI/build has run.
+
+## Third-category record 301 — dual-root adapter parity (unverified)
+
+- Both production roots use the same Java AJAX adapter factory. A parity regression compares complete prepared requests across raw and login-session-wrapped clients. Nested host callback remains production-disabled pending PoC-3 gate execution.
