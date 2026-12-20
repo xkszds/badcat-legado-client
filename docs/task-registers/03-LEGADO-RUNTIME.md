@@ -3582,6 +3582,21 @@
 - 登记边界：只新增第三类专属编号 263；全局编号暂缓，未修改总登记簿/总必读清单。
 - 状态：源码、回归源码和第三类专属登记已提交；未执行 Gradle/JUnit/Android instrumentation、CI、APK 或服务器操作。
 
+
+### 第三类专属编号 264｜全局登记暂缓（按用户要求）
+
+**任务：** Preserve dynamic-default projection snapshots when mapping runtime Book and SearchBook into lossless upstream models
+
+- 日期：2026-12-20；阶段：第三类统一六阶段第 1 阶段（官方模型与无损序列化）；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 起始 main HEAD：`40cf9d826cfa071ed31a491cb706158968d3fc8d`。
+- 发现：`Book.toLegadoBook(rawJson)` 与 `SearchBook.toLegadoSearchBook(rawJson)` 直接构造 projection，没有调用已有的 `withBookProjectionSnapshot` / `withSearchBookProjectionSnapshot`。当原始 JSON 未包含上游动态默认字段（Book 的 `latestChapterTime`、`lastCheckTime`、`durChapterTime`，SearchBook 的 `time`）时，`encodeLossless` 会重新解码 raw JSON 并以新的当前时间作为基线，可能把无修改的旧运行时值误判为编辑，改写原始 wire 文档。
+- 允许文件：`app/src/main/java/app/badcat/client/storage/LegadoRuntimeModelMapper.kt`、`app/src/test/kotlin/app/badcat/client/storage/LegadoRuntimeModelMapperTest.kt`、本专属登记簿、`03-LEGADO-RUNTIME-INDEX.md`、`docs/LEGADO-CORE-QUICK-START.md`。
+- 实施：两个 mapper 均通过现有 snapshot helper 记录当前 typed projection；新增回归覆盖原始文本 no-op 精确保留、编辑已知字段后保留未来字段，并确认未提供的动态默认字段不会被无意写入。
+- 风险与边界：不改变上游模型字段、默认值、Book/Chapter/SearchBook 身份语义或 Room 单一数据所有者；不改变 BookChapter、schema/migration、Reader/UI、Phase 2 AnalyzeRule/AnalyzeUrl。
+- 验收：源码与回归测试完成并静态复核；Gradle/JUnit、CI、APK、服务器和设备验证均不在本次授权内。未获验证授权前保持 NOT RUN / NOT VERIFIED，不得据此宣布第一阶段完成。
+- 登记边界：只新增第三类专属编号 264；全局登记暂缓，不修改总登记簿、总必读清单或全局编号计数。
+- 状态：REGISTERED / IN PROGRESS。
+
 ## 待核对边界
 
 - 601–1003：范围级摘要与审计明确提及的单条登记分开统计；未找到具体登记的编号留空。
