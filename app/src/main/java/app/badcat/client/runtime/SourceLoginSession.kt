@@ -345,6 +345,7 @@ class RhinoSourceLoginExtensions(
 
     /** Runtime-only source view that routes blocking Jsoup helpers through shared HTTP transport. */
     @JvmSynthetic
+    @Synchronized
     internal fun getPinnedSourceForRuntime(
         sourceJsoupRequest: SourceJsoupRequest,
         sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
