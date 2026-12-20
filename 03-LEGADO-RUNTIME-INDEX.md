@@ -1,3 +1,8 @@
+## 第三类专属编号 285 补记 — host preference 接线校正
+
+- `SharedPreferencesRhinoSourceHostCapabilities.threadCount()` 直接读取已安装的 `AppConfig.threadCount`；移除旧的 `SharedPreferencesSourceHttpSettings` 运行时字段，避免保留错误的独立偏好源。
+- 同步更新服务契约矩阵中 worker-count 偏好源的描述：现在使用 `PreferKey.threadCount`，旧值仅在目标键不存在时迁移。
+
 ## 第三类专属编号 285｜第三阶段 — 将线程数与 User-Agent 设置接回 Legado 偏好源
 
 - 日期：2026-12-21；基于 main `4e6eccbecbd85009a686d230916b456f3b938ded`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段 AppConfig worker-count host 接线补记
+
+- SharedPreferencesRhinoSourceHostCapabilities.threadCount 直接读取 AppConfig.threadCount，移除旧 custom settings 字段；服务契约矩阵已同步。
+- 旧 legado_http_settings 值仅在 PreferKey 目标键不存在时迁移。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 Legado threadCount/User-Agent 偏好源对齐（未验证）
 
 - AppConfig.threadCount 读写 PreferKey.threadCount（默认 32），userAgent 读写 PreferKey.userAgent 并按 Cronet_Main_Version 回退；Rhino batch host 使用 AppConfig.threadCount。

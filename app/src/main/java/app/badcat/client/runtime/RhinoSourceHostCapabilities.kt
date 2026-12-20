@@ -158,20 +158,18 @@ interface RhinoSourceHostCapabilities {
 }
 
 
-/** Reads the same configurable worker-count preference used by Legado AppConfig.threadCount. */
+/** Reads the pinned Legado AppConfig.threadCount preference. */
 class SharedPreferencesRhinoSourceHostCapabilities(
     context: android.content.Context,
 ) : RhinoSourceHostCapabilities {
     private val appContext = context.applicationContext
-    private val settings = SharedPreferencesSourceHttpSettings(appContext)
-
     init {
         io.legado.app.constant.AppConst.install(appContext)
         io.legado.app.help.config.AppConfig.install(appContext)
     }
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    override fun threadCount(): Int = appConfig.threadCount
+    override fun threadCount(): Int = io.legado.app.help.config.AppConfig.threadCount
 
     /**
      * Explore-kind results are not cached by the current Badcat Explore service.
