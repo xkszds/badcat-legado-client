@@ -5,6 +5,7 @@ import io.legado.app.data.appDb
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUpstreamBookSource
 import app.badcat.client.storage.toRuntimeBookSource
+import app.badcat.client.runtime.RhinoSourceRuntimeRegistry
 import io.legado.app.constant.SourceType
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.BookSource
@@ -92,12 +93,34 @@ object SourceHelp {
         val sourceKeys = keys.filter(String::isNotBlank).distinct()
         if (sourceKeys.isEmpty()) return
         runCatalog { catalog.removeAll(sourceKeys) }
+        var cleanupFailure: Throwable? = null
+        fun recordCleanupFailure(error: Throwable) {
+            val previous = cleanupFailure
+            if (previous == null) cleanupFailure = error else previous.addSuppressed(error)
+        }
         try {
             SourceConfig.removeSources(sourceKeys)
-        } finally {
-            sourceKeys.forEach { clearSharedGlobalStateBySourceKey(BookSource::class.java, it) }
-            AppCacheManager.clearSourceVariables()
+        } catch (error: Throwable) {
+            recordCleanupFailure(error)
         }
+        sourceKeys.forEach { key ->
+            try {
+                clearSharedGlobalStateBySourceKey(BookSource::class.java, key)
+            } catch (error: Throwable) {
+                recordCleanupFailure(error)
+            }
+            try {
+                RhinoSourceRuntimeRegistry.clearSourceStateBlocking(key)
+            } catch (error: Throwable) {
+                recordCleanupFailure(error)
+            }
+        }
+        try {
+            AppCacheManager.clearSourceVariables()
+        } catch (error: Throwable) {
+            recordCleanupFailure(error)
+        }
+        cleanupFailure?.let { throw it }
     }
 
     fun deleteBookSource(key: String) {

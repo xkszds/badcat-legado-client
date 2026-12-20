@@ -1244,6 +1244,28 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun sourceDeletionInvalidatesEveryLiveRhinoRuntimeInstance() = runBlocking {
+        val store = InMemorySourceScriptKeyValueStore
+        val source = BookSource(
+            id = "https://runtime-registry-cleanup.example/",
+            name = "Runtime registry cleanup",
+            baseUrl = "https://runtime-registry-cleanup.example/",
+        )
+        val firstRuntime = RhinoSourceScriptRuntime(sourceKeyValueStore = store)
+        val secondRuntime = RhinoSourceScriptRuntime(sourceKeyValueStore = store)
+
+        val written = firstRuntime.evaluate(source, "java.putString('session', 'persisted')")
+        val beforeDelete = secondRuntime.evaluate(source, "java.getVariable('session')")
+        assertEquals("persisted", (written as EngineResult.Success).value)
+        assertEquals("persisted", (beforeDelete as EngineResult.Success).value)
+
+        RhinoSourceRuntimeRegistry.clearSourceStateBlocking(source.id)
+
+        val afterDelete = secondRuntime.evaluate(source, "java.getVariable('session')")
+        assertEquals("", (afterDelete as EngineResult.Success).value)
+    }
+
+    @Test
     fun isolatesSafeJavaStorageBetweenBookSources() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val first = BookSource("https://safe-first.example/", "First", "https://safe-first.example/")

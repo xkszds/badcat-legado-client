@@ -1,11 +1,19 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：311（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
+- 最新第三类专属记录：312（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 312｜第三阶段 — 将书源删除接入所有活动 Rhino runtime 的状态清理
+
+- 日期：2026-12-21；基于 main `f7fd1b9e26eacde68bbae12fe97784c603a05563`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`RhinoSourceScriptRuntime.clearSourceState(sourceId)` 已清理 source-scoped Java/source/cache bridges、键值、文件缓存和登录会话，但全仓没有生产调用点；`SourceHelp.deleteBookSourceKeys` 只清理 SharedJsScope 与 AppCacheManager，长生命周期 runtime 仍可能保留已删除书源的内存桥接及持久状态。
+- 修复：新增弱引用 `RhinoSourceRuntimeRegistry`，每个 runtime 初始化时登记；书源删除路径在删除后遍历所有存活 runtime，逐个执行既有 `clearSourceState`。清理错误聚合后回报，同时保证继续清理其他 source key 和 AppCacheManager 变量，不因单个清理失败跳过剩余项。
+- 调用链回归：新增跨 runtime 实例的持久变量写入/读取/删除测试，以及 SourceHelp.deleteBookSourceKeys 到 registry 的真实调用点契约。弱引用避免 registry 延长 runtime 生命周期；RSS 删除仍使用其独立 RssSource 清理路径。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/模拟器；未构建 APK、未访问服务器/真实书源，未修改 workflow、原始 APK 或原始数据。
 
 ### 第三类专属编号 311｜第三阶段 — 收紧 URL 确认页导出边界，防止伪造书源管理操作
 

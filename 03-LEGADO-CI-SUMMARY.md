@@ -2,12 +2,12 @@
 
 第三类 Legado 运行时迁移与第一层验证边界摘要。此文件只保留第三类范围、当前源码记录和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — third-category record 311
+## Current status — third-category record 312
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- Third-category item 3 remains active: Rhino Java helper ABI, source-bound BaseSource, nested scope ownership, request lifecycle and cancellation. Record 307 routes `java.ajaxAll/ajaxTestAll` through the installed source-bound nested batch host and retains that host across source/navigation refreshes. Record 308 restores pinned `java.openUrl` online-import dispatch; record 309 forwards source identity/name/type into the confirmation flow and reconnects disable/delete actions; record 310 makes `java.cacheContent` call the active typed BatchContentContext directly; record 311 makes the source-aware URL confirmation activity internal-only so external apps cannot spoof source-management extras.
+- Third-category item 3 remains active: Rhino Java helper ABI, source-bound BaseSource, nested scope ownership, request lifecycle and cancellation. Record 307 routes `java.ajaxAll/ajaxTestAll` through the installed source-bound nested batch host and retains that host across source/navigation refreshes. Record 308 restores pinned `java.openUrl` online-import dispatch; record 309 forwards source identity/name/type into the confirmation flow and reconnects disable/delete actions; record 310 makes `java.cacheContent` call the active typed BatchContentContext directly; record 311 makes the source-aware URL confirmation activity internal-only so external apps cannot spoof source-management extras; record 312 wires BookSource deletion into every live Rhino runtime's source-state cleanup.
 - Batch URL/body JavaScript is dispatched back to the owning Rhino caller thread while HTTP transport remains concurrent on IO workers. The production `sourceAjaxHostCall` callback remains disabled; all PoC-3 gates must pass before production activation. Video overlay/GSY/episode-selection parity belongs to fifth-category PPRule, not third-category item 3. Actual batch-context injection/persistence remains third-category item 5.
-- Source and regression changes are recorded through third-category record 311. Do not infer a test/compile/CI pass from source presence.
+- Source and regression changes are recorded through third-category record 312. Do not infer a test/compile/CI pass from source presence.
 
 ## Unintended push-triggered CI runs — 2026-12-21
 

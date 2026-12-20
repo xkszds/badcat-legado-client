@@ -489,3 +489,10 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - The source-aware confirmation UI accepts sourceOrigin/sourceType and can disable/delete the corresponding source. Leaving this Activity exported with an external legado/yuedu VIEW filter would allow another app to forge those extras and invoke source-management actions.
 - SourceOpenUrlConfirmActivity is now non-exported and its duplicate deep-link filter is removed. The exported OnLineImportActivity remains the sole legado/yuedu VIEW handler; the internal host explicitly launches the confirmation Activity for ordinary external URLs.
 - Added a manifest/host source contract regression. Manifest merge, tests and compilation NOT RUN.
+
+
+## 312 — Connect BookSource deletion to all live Rhino runtime state owners (2026-12-21)
+
+- `RhinoSourceScriptRuntime.clearSourceState` already cleared per-source bridges, key/value state, source-private file cache and login-session state, but no production call site invoked it. `SourceHelp.deleteBookSourceKeys` previously invalidated SharedJsScope/AppCacheManager only, leaving long-lived runtime instances able to retain deleted-source state.
+- Added a weak-reference `RhinoSourceRuntimeRegistry`; each runtime registers at construction. The actual BookSource deletion path now invokes cleanup on every live runtime. Cleanup continues across runtime/source-key failures and still clears AppCacheManager variables before propagating aggregated errors.
+- Added cross-runtime persistent-state invalidation and SourceHelp call-site contract regressions. RSS source deletion remains on its separate RssSource lifecycle path. Tests/compile NOT RUN.

@@ -310,6 +310,7 @@ class RhinoSourceScriptRuntime(
     private val cacheExtensions = ConcurrentHashMap<String, RhinoSourceCacheExtensions>()
 
     init {
+        RhinoSourceRuntimeRegistry.register(this)
         RhinoWrapFactory.register(io.legado.app.data.entities.BookSource::class.java, NativeBaseSource.factory)
         RhinoWrapFactory.register(SourceNavigationBoundBaseSource::class.java, NativeBaseSource.factory)
     }
@@ -1549,5 +1550,41 @@ class RhinoSourceScriptRuntime(
 
         val BINDING_NAME = Regex("[A-Za-z_$][A-Za-z0-9_$]{0,63}")
         val sourceLocks = ConcurrentHashMap<String, Mutex>()
+    }
+}
+
+
+/** Process-wide weak registry so source deletion invalidates every live runtime instance. */
+internal object RhinoSourceRuntimeRegistry {
+    private val lock = Any()
+    private val runtimes = mutableListOf<java.lang.ref.WeakReference<RhinoSourceScriptRuntime>>()
+
+    fun register(runtime: RhinoSourceScriptRuntime) {
+        synchronized(lock) {
+            val live = runtimes.mapNotNull { it.get() }.filterNot { it === runtime }
+            runtimes.clear()
+            live.forEach { runtimes += java.lang.ref.WeakReference(it) }
+            runtimes += java.lang.ref.WeakReference(runtime)
+        }
+    }
+
+    fun clearSourceStateBlocking(sourceId: String) {
+        if (sourceId.isBlank()) return
+        val targets = synchronized(lock) {
+            val live = runtimes.mapNotNull { it.get() }
+            runtimes.removeAll { it.get() == null }
+            live
+        }
+        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+            var failure: Throwable? = null
+            targets.forEach { runtime ->
+                try {
+                    runtime.clearSourceState(sourceId)
+                } catch (error: Throwable) {
+                    if (failure == null) failure = error else failure?.addSuppressed(error)
+                }
+            }
+            failure?.let { throw it }
+        }
     }
 }
