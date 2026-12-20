@@ -510,3 +510,10 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - The earlier record 312 established the `SourceHelp.deleteBookSourceKeys` → weak live-runtime registry invalidation path. A later call-site audit found the temporary `SourceCatalogActivity` delete button still called the Room catalog directly; record 314 routes that actual UI action through `SourceHelp.deleteBookSource`, so it now shares the same cleanup owner.
 - Record 315 closes the no-live-runtime case: `SourceHelp` clears the durable `SharedPreferencesSourceLoginSessionStore` directly for every successfully removed source key, then clears any still-live runtime instances. Runtime registry cleanup is therefore not the sole owner of durable credential invalidation.
 - The UI keeps the pinned domain-global CookieStore bucket intact; deletion removes source-owned login/session/script state, not shared-domain cookies, favorites or reading progress. Source and contract regression were added; tests/compile/CI NOT RUN.
+
+
+## Third-category record 316 — durable JS key/value cleanup
+
+- BookSource deletion now clears the sourceId-partitioned `SharedPreferencesSourceScriptKeyValueStore` directly from `SourceHelp`, so persisted `java.getString/putString` values do not survive merely because their original Rhino runtime has already been collected.
+- This is separate from live-runtime registry cleanup. Shared ACache and app external-cache files remain untouched because their current owners are global/app-cache scoped, not sourceId-owned.
+- Source contract regression added; tests/compile/CI NOT RUN.
