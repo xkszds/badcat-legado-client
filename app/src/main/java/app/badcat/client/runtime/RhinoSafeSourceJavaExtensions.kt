@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.source.shouldSuppressSourceNavigation
+import io.legado.app.help.source.SourceNestedAjaxHost
 import io.legado.app.help.JsEncodeUtils
 import io.legado.app.help.parseJsRequestHeaders
 
@@ -868,6 +869,9 @@ class RhinoSafeSourceJavaExtensions(
     ): Array<RhinoSourceHttpResponse> {
         require(timeoutMillis >= 0) { "ajaxTestAll timeout must not be negative" }
         val normalizedUrls = parseBatchUrls(urls, "java.ajaxTestAll")
+        nestedAjaxBatchHost()?.takeIf { it.hasNestedAjaxBatchHost }?.let {
+            return it.executeNestedAjaxBatch(normalizedUrls.toTypedArray(), skipRateLimit, timeoutMillis, true)
+        }
         val request = if (skipRateLimit) httpRequestWithTimeoutSkipRateLimit else httpRequestWithTimeout
         return executeBatchRequests(normalizedUrls) { url ->
             try {
@@ -898,11 +902,17 @@ class RhinoSafeSourceJavaExtensions(
 
     private fun executeAjaxAll(urls: Any?, skipRateLimit: Boolean): Array<RhinoSourceHttpResponse> {
         val normalizedUrls = parseBatchUrls(urls, "java.ajaxAll")
+        nestedAjaxBatchHost()?.takeIf { it.hasNestedAjaxBatchHost }?.let {
+            return it.executeNestedAjaxBatch(normalizedUrls.toTypedArray(), skipRateLimit, null, false)
+        }
         val request = if (skipRateLimit) httpRequestSkipRateLimit else httpRequest
         return executeBatchRequests(normalizedUrls) { url ->
             request("GET", url, null, emptyMap()).toStrResponse()
         }
     }
+
+    private fun nestedAjaxBatchHost(): SourceNestedAjaxHost? =
+        getSource() as? SourceNestedAjaxHost
 
     private fun parseBatchUrls(urls: Any?, methodName: String): List<String> {
         val values = when (urls) {
