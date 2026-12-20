@@ -66,13 +66,24 @@ internal class SharedGlideUrlModelLoader : ModelLoader<GlideUrl, InputStream> {
     ): ModelLoader.LoadData<InputStream> {
         val sourceOrigin = options.get(sourceOriginOption)
         val manga = options.get(mangaOption) ?: false
+        // Manga decode scripts can depend on the actual Book as well as its source.
+        // Snapshot once when Glide builds this request so a later reader switch cannot
+        // change either the bytes or the disk-cache identity of an in-flight request.
+        val mangaContext = if (manga) MangaImageContext.snapshot() else null
         return ModelLoader.LoadData(
-            SharedGlideUrlCacheKey(model, sourceOrigin, manga),
+            SharedGlideUrlCacheKey(
+                model = model,
+                sourceOrigin = sourceOrigin,
+                manga = manga,
+                mangaBookUrl = mangaContext?.book?.bookUrl,
+                mangaSourceId = mangaContext?.bookSource?.getKey(),
+            ),
             SharedGlideUrlDataFetcher(
                 model = model,
                 loadOnlyWifi = options.get(loadOnlyWifiOption) ?: false,
                 sourceOrigin = sourceOrigin,
                 manga = manga,
+                mangaContext = mangaContext,
             ),
         )
     }
@@ -94,16 +105,24 @@ private data class SharedGlideUrlCacheKey(
     val model: GlideUrl,
     val sourceOrigin: String?,
     val manga: Boolean,
+    val mangaBookUrl: String?,
+    val mangaSourceId: String?,
 ) : Key {
     override fun updateDiskCacheKey(messageDigest: MessageDigest) {
         model.updateDiskCacheKey(messageDigest)
-        val originBytes = sourceOrigin?.toByteArray(StandardCharsets.UTF_8)
-        messageDigest.update(if (originBytes == null) 0.toByte() else 1.toByte())
-        if (originBytes != null) {
-            messageDigest.update(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(originBytes.size).array())
-            messageDigest.update(originBytes)
-        }
+        updateNullableString(messageDigest, sourceOrigin)
         messageDigest.update(if (manga) 1.toByte() else 0.toByte())
+        updateNullableString(messageDigest, mangaBookUrl)
+        updateNullableString(messageDigest, mangaSourceId)
+    }
+
+    private fun updateNullableString(messageDigest: MessageDigest, value: String?) {
+        val bytes = value?.toByteArray(StandardCharsets.UTF_8)
+        messageDigest.update(if (bytes == null) 0.toByte() else 1.toByte())
+        if (bytes != null) {
+            messageDigest.update(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(bytes.size).array())
+            messageDigest.update(bytes)
+        }
     }
 }
 
@@ -112,6 +131,7 @@ private class SharedGlideUrlDataFetcher(
     private val loadOnlyWifi: Boolean,
     private val sourceOrigin: String?,
     private val manga: Boolean,
+    private val mangaContext: MangaImageContext.Snapshot?,
 ) : DataFetcher<InputStream> {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -137,7 +157,7 @@ private class SharedGlideUrlDataFetcher(
         scope.launch {
             try {
                 val input = when {
-                    manga -> openMangaResponse(url, sourceOrigin)
+                    manga -> openMangaResponse(url, sourceOrigin, mangaContext)
                     sourceOrigin.isNullOrBlank() -> openSharedResponse(url)
                     else -> openSourceAwareResponse(url, sourceOrigin)
                 }
@@ -168,8 +188,11 @@ private class SharedGlideUrlDataFetcher(
         }
     }
 
-    private suspend fun openMangaResponse(url: String, sourceOrigin: String?): InputStream {
-        val context = MangaImageContext.snapshot()
+    private suspend fun openMangaResponse(
+        url: String,
+        sourceOrigin: String?,
+        context: MangaImageContext.Snapshot?,
+    ): InputStream {
         val source = context?.bookSource
         val book = context?.book
         if (!sourceOrigin.isNullOrBlank() && source?.getKey() != sourceOrigin) {
