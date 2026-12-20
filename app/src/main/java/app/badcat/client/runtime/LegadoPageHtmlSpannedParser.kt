@@ -696,6 +696,34 @@ internal object LegadoPageHtmlSpannedParser {
         fun counterValues(name: String): List<Int> = counterScopes.mapNotNull { it[name] }
         fun currentQuotes(): List<Pair<String, String>> =
             quoteScopes.lastOrNull { it != null } ?: DEFAULT_CSS_QUOTES
+        fun applyCounterDirectives(declarations: Map<String, CssDeclaration>) {
+            declarations["counter-reset"]?.value?.let { value ->
+                val parsed = parseCssCounterDirective(value, defaultValue = 0)
+                if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
+                else parsed.forEach { (counter, initial) -> counterScopes.last()[counter] = initial }
+            }
+            declarations["counter-increment"]?.value?.let { value ->
+                val parsed = parseCssCounterDirective(value, defaultValue = 1)
+                if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
+                else parsed.forEach { (counter, amount) ->
+                    val target = counterScopes.indexOfLast { counter in it }.takeIf { it >= 0 }
+                        ?: counterScopes.lastIndex
+                    val next = (counterScopes[target][counter] ?: 0).toLong() + amount.toLong()
+                    if (next !in -1_000_000_000L..1_000_000_000L) {
+                        unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
+                    } else counterScopes[target][counter] = next.toInt()
+                }
+            }
+            declarations["counter-set"]?.value?.let { value ->
+                val parsed = parseCssCounterDirective(value, defaultValue = 0)
+                if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
+                else parsed.forEach { (counter, nextValue) ->
+                    val target = counterScopes.indexOfLast { counter in it }.takeIf { it >= 0 }
+                        ?: counterScopes.lastIndex
+                    counterScopes[target][counter] = nextValue
+                }
+            }
+        }
         fun resolveQuoteAction(action: String): String? {
             val pairs = currentQuotes()
             return when (action) {
@@ -730,24 +758,40 @@ internal object LegadoPageHtmlSpannedParser {
                 }
             }
             val content = merged["content"]?.value ?: return null
-            val generated = parseCssContent(content, element.attributes, ::counterValues, ::resolveQuoteAction)
-            if (generated == null) {
-                unsupportedReason = unsupportedReason ?: "html-css-pseudo-content-unsupported"
-                return null
+            counterScopes += mutableMapOf()
+            quoteScopes += null
+            try {
+                applyCounterDirectives(merged)
+                merged["quotes"]?.value?.let { value ->
+                    val parsed = parseCssQuotes(value)
+                    if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-quotes-unsupported"
+                    else quoteScopes[quoteScopes.lastIndex] = parsed
+                }
+                val generated = parseCssContent(content, element.attributes, ::counterValues, ::resolveQuoteAction)
+                if (generated == null) {
+                    unsupportedReason = unsupportedReason ?: "html-css-pseudo-content-unsupported"
+                    return null
+                }
+                if (generated.isEmpty()) return null
+                val visualProperties = setOf(
+                    "content", "counter-reset", "counter-increment", "counter-set", "quotes",
+                )
+                val styleValue = merged.filterKeys { it !in visualProperties }.entries.joinToString("; ") { (property, declaration) ->
+                    property + ": " + declaration.value + if (declaration.important) " !important" else ""
+                }
+                val wrapper = styleValue.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }
+                if (styleValue.isNotBlank() && wrapper == null) {
+                    unsupportedReason = unsupportedReason ?: "html-css-pseudo-style-unsupported"
+                    return null
+                }
+                val escaped = escapeHtmlText(generated)
+                val inner = if (wrapper == null) escaped else "<$wrapper>$escaped</$wrapper>"
+                val syntheticTag = syntheticTagName(index, pseudo)
+                return "<$syntheticTag>$inner</$syntheticTag>"
+            } finally {
+                if (counterScopes.size > 1) counterScopes.removeAt(counterScopes.lastIndex)
+                if (quoteScopes.size > 1) quoteScopes.removeAt(quoteScopes.lastIndex)
             }
-            if (generated.isEmpty()) return null
-            val styleValue = merged.filterKeys { it != "content" }.entries.joinToString("; ") { (property, declaration) ->
-                property + ": " + declaration.value + if (declaration.important) " !important" else ""
-            }
-            val wrapper = styleValue.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }
-            if (styleValue.isNotBlank() && wrapper == null) {
-                unsupportedReason = unsupportedReason ?: "html-css-pseudo-style-unsupported"
-                return null
-            }
-            val escaped = escapeHtmlText(generated)
-            val inner = if (wrapper == null) escaped else "<$wrapper>$escaped</$wrapper>"
-            val syntheticTag = syntheticTagName(index, pseudo)
-            return "<$syntheticTag>$inner</$syntheticTag>"
         }
         val output = StringBuilder(normalizedHtml.length + 160)
         val siblingCounters = ArrayList<CssSiblingCounter>()
@@ -824,33 +868,16 @@ internal object LegadoPageHtmlSpannedParser {
                 counterScopes += mutableMapOf()
                 quoteScopes += null
                 val declarations = styleValue?.let(::parseCssDeclarations).orEmpty()
-                val reset = declarations.firstOrNull { it.first == "counter-reset" }?.second?.value
-                val increment = declarations.firstOrNull { it.first == "counter-increment" }?.second?.value
-                if (reset != null) {
-                    val parsed = parseCssCounterDirective(reset, defaultValue = 0)
-                    if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
-                    else parsed.forEach { (counter, value) -> counterScopes.last()[counter] = value }
-                }
-                if (increment != null) {
-                    val parsed = parseCssCounterDirective(increment, defaultValue = 1)
-                    if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
-                    else parsed.forEach { (counter, amount) ->
-                        val target = counterScopes.indexOfLast { counter in it }.takeIf { it >= 0 }
-                            ?: counterScopes.lastIndex
-                        val next = (counterScopes[target][counter] ?: 0).toLong() + amount.toLong()
-                        if (next !in -1_000_000_000L..1_000_000_000L) {
-                            unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
-                        } else counterScopes[target][counter] = next.toInt()
-                    }
-                }
-                val quotesDeclaration = declarations.firstOrNull { it.first == "quotes" }?.second?.value
-                if (quotesDeclaration != null) {
-                    val parsed = parseCssQuotes(quotesDeclaration)
+                val declarationMap = declarations.associate { it.first to it.second }
+                applyCounterDirectives(declarationMap)
+                declarationMap["quotes"]?.value?.let { value ->
+                    val parsed = parseCssQuotes(value)
                     if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-quotes-unsupported"
                     else quoteScopes[quoteScopes.lastIndex] = parsed
                 }
                 val visualStyle = declarations.filterNot {
-                    it.first == "counter-reset" || it.first == "counter-increment" || it.first == "quotes"
+                    it.first == "counter-reset" || it.first == "counter-increment" ||
+                        it.first == "counter-set" || it.first == "quotes"
                 }.joinToString("; ") { (property, declaration) ->
                     property + ": " + declaration.value + if (declaration.important) " !important" else ""
                 }

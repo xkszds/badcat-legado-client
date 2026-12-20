@@ -208,6 +208,65 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun pseudoElementCounterIncrementRunsBeforeBeforeContentAndPersistsAcrossSiblings() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                ol { counter-reset: item; }
+                li::before { counter-increment: item; content: counter(item) ". "; }
+            </style><ol><li>One</li><li>Two</li></ol>""",
+            density = 1f,
+        )
+        val text = parsed.spanned.toString()
+        assertTrue(text.contains("1. One"))
+        assertTrue(text.contains("2. Two"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
+    fun pseudoElementCounterIncrementRunsAfterChildrenBeforeFollowingSibling() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                section { counter-reset: item; }
+                div::after { counter-increment: item; content: counter(item); }
+                p::before { content: counter(item) ". "; }
+            </style><section><div>First</div><p>Next</p></section>""",
+            density = 1f,
+        )
+        val text = parsed.spanned.toString()
+        assertTrue(text.contains("First1"))
+        assertTrue(text.contains("1. Next"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
+    fun pseudoElementCounterSetUpdatesTheNearestExistingScope() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                section { counter-reset: item 2; }
+                p:first-child::before { counter-set: item 7; content: counter(item) ". "; }
+                p + p::before { content: counter(item) ". "; }
+            </style><section><p>Seven</p><p>Still seven</p></section>""",
+            density = 1f,
+        )
+        val text = parsed.spanned.toString()
+        assertTrue(text.contains("7. Seven"))
+        assertTrue(text.contains("7. Still seven"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
+    fun pseudoElementCounterResetCreatesOnlyPseudoScopedCounter() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                p::before { counter-reset: local 9; content: counter(local) ". "; }
+            </style><p>Nine</p>""",
+            density = 1f,
+        )
+        assertTrue(parsed.spanned.toString().contains("9. Nine"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
     fun pseudoElementCountersFunctionIncludesNestedCounterScopes() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>

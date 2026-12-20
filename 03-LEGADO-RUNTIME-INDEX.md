@@ -1,3 +1,10 @@
+## 1899 — 原生分页支持伪元素计数器声明（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `ac8f6b6dea890427d8aa5ac762820eed98469f62`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：1898 已支持元素级 `counter-reset/increment` 与伪元素 `counter()/counters()` 内容，但 `::before/::after` 自身的 `counter-increment`、`counter-reset`、`counter-set`、`quotes` 仍被当作视觉 CSS 声明送入 Span parser，导致常见 `li::before { counter-increment: list-item; content: counter(list-item) }` 无法进入原生分页。
+- 修复：伪元素生成时建立独立 counter/quote scope；按 reset → increment → set 顺序执行声明，increment/set 更新最近可见的已有计数器，reset 留在伪元素局部 scope；`::before` 在子节点前执行，延迟的 `::after` 在子树结束后执行。上述结构声明不再进入视觉 Span parser；元素本身也复用同一 counter 执行逻辑，并补齐 `counter-set`。
+- 新增 Android 回归覆盖伪元素 before 兄弟递增、after 子树结束时递增、counter-set 最近作用域更新及伪元素局部 reset。测试/编译/API 28/35/真实书源章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1898 — 原生分页支持 CSS 计数器与引号伪元素内容（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `1126baca0cbdde8689cf60479bb50681fab82f90`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
