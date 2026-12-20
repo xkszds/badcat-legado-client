@@ -147,6 +147,18 @@ class AnalyzeUrlSharedTransportTest {
     }
 
     @Test
+    fun errorResponseDoesNotReplaceInvalidRequestUrlWithLocalhost() {
+        val analyze = AnalyzeUrl("https://reader.example/")
+        val urlField = AnalyzeUrl::class.java.getDeclaredField("url").apply { isAccessible = true }
+        urlField.set(analyze, "not a valid URL")
+
+        val failure = runCatching { analyze.getErrResponse(IllegalStateException("request failed")) }
+
+        assertTrue(failure.isFailure)
+        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
     fun textResponseHeadOptionStillUsesHead() = runBlocking {
         val captured = mutableListOf<SourceHttpRequest>()
         installEmptyCookieStore()

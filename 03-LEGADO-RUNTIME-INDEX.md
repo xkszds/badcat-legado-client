@@ -1,3 +1,10 @@
+## 第三类专属编号 273｜第二阶段 — AnalyzeUrl.getErrResponse 保留原 URL 构造失败
+
+- 日期：2026-12-20；基于 main 7e7482d2b32fc545ae3608b53286aa1e296a6d7a；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- pinned getErrResponse() 直接使用 Request.Builder().url(url)，非法 URL 会按 OkHttp 原样抛出异常。本地适配器此前捕获该异常并伪造 http://localhost/ 请求，改变了公开方法的失败语义。
+- 修复：删除 localhost fallback，恢复直接构造原 URL；新增回归通过反射注入非法 URL，断言 IllegalArgumentException 继续传播。
+- 测试/编译 NOT RUN；不代表第二阶段完成。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 第三类专属编号 272｜第二阶段 — AnalyzeUrl 二进制/流式请求复用 POST-or-GET 回退
 
 - 日期：2026-12-20；起始 main 49d2c7a1c7c456dc4c2503970e515af7aee62f8b；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

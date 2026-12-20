@@ -491,17 +491,13 @@ class AnalyzeUrl(
         return http().newCallStrResponse(multipartRequest, retry)
     }
 
-    fun getErrResponse(error: Throwable): Response {
-        val request = runCatching { Request.Builder().url(url).build() }
-            .getOrElse { Request.Builder().url("http://localhost/").build() }
-        return Response.Builder()
-            .request(request)
-            .protocol(Protocol.HTTP_1_1)
-            .code(500)
-            .message(error.message ?: "Error Response")
-            .body(error.stackTraceStr.toResponseBody(null))
-            .build()
-    }
+    fun getErrResponse(error: Throwable): Response = Response.Builder()
+        .request(Request.Builder().url(url).build())
+        .protocol(Protocol.HTTP_1_1)
+        .code(500)
+        .message(error.message ?: "Error Response")
+        .body(error.stackTraceStr.toResponseBody(null))
+        .build()
 
     fun getErrStrResponse(error: Throwable): StrResponse =
         StrResponse(getErrResponse(error), error.stackTraceStr)

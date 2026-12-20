@@ -1,3 +1,8 @@
+## Third-category phase 2 — AnalyzeUrl error Response URL failure parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- Pinned getErrResponse() builds its synthetic Response using Request.Builder().url(url) directly. The local adapter had a fallback to http://localhost/ when the original URL was invalid, hiding the upstream URL-construction exception.
+- Removed the localhost substitution and added a regression that injects an invalid URL into the adapter instance and asserts the original IllegalArgumentException propagates. Tests/compile NOT RUN.
+
 ## Third-category phase 2 — AnalyzeUrl binary/stream method fallback parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - Pinned getByteArrayAwait() and getInputStreamAwait() both delegate to getResponseAwait(), so a URL-option HEAD must fall back to GET in these paths too; POST remains POST.

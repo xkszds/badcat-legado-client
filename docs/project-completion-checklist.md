@@ -1,3 +1,8 @@
+## 2026-12-20 — 第三类第二阶段 AnalyzeUrl.getErrResponse 非法 URL 失败语义修复（未验证）
+
+- 固定上游 getErrResponse() 不替换非法 URL；OkHttp Request.Builder().url(url) 的 IllegalArgumentException 直接传播。本地 localhost fallback 已删除并新增回归。
+- 测试/编译尚未运行；不构成通过或阶段完成证明。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-20 — 第三类第二阶段 AnalyzeUrl 二进制/流式 HEAD 回退闭环（未验证）
 
 - 固定上游 getByteArrayAwait()/getInputStreamAwait() 均委托 getResponseAwait()；此前本地两个入口绕过该方法，HEAD option 仍会发 HEAD，与上游 GET 回退不一致。
