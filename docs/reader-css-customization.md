@@ -54,3 +54,8 @@ The native CSS span bridge preserves numeric `font-weight` values from 100 throu
 ## Native source CSS text metrics
 
 Source-provided CSS `letter-spacing` is translated into a native MetricAffectingSpan before pagination. The implementation supports `normal`, unitless zero, signed `px`/`pt` and `em` lengths. Pixel/point values are converted using the resolved text size, while em values are retained directly; the measured HTML column snapshots carry the resulting TextPaint letterSpacing into Canvas drawing. This is separate from user-created profile CSS, whose sanitizer continues to use its own local property allowlist.
+
+
+## Native source CSS line and character metrics
+
+The native Spanned pipeline now maps source CSS `letter-spacing` (normal, zero, signed px/pt/em) into TextPaint's em spacing after font-size application. It also maps `line-height` (normal, unitless multiplier, percentage, em, px and pt) into a LineHeightSpan consumed by StaticLayout before measured page coordinates are published. These source-book CSS capabilities are separate from the local profile editor's sanitizer and do not permit external resource fetching from user-created profiles.

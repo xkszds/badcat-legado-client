@@ -1,3 +1,9 @@
+## 1867 — Apply source CSS line-height before native page measurement (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `115f361f230468d064c68cb56af6ad1071f7c689`。
+- The native CSS span bridge now translates `line-height` values into a LineHeightSpan consumed by Android StaticLayout before page measurement. Supported forms are `normal`, unitless multipliers, percentages, em, px and pt; malformed/negative values remain fail-closed. Relative forms derive their line box from the active font metrics, so same-element font-size changes are reflected in pagination.
+- The measured HTML producer already publishes line top/bottom from StaticLayout, so the resulting vertical metrics flow into immutable page columns and Canvas page assembly without a parallel layout path. Added an Android regression asserting a 2× line-height expands the measured line box. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1866 — Preserve CSS letter-spacing in native HTML pagination metrics (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a0ea28ec5583478ae4d38fcb147483e0d4ad02b3`。

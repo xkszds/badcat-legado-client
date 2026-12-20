@@ -58,6 +58,21 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun cssLineHeightChangesMeasuredNativeLineMetrics() {
+        val html = "<p style='font-size:20px;line-height:2'>First<br>Second</p>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.LineHeightSpan::class.java,
+        ).isNotEmpty())
+        val paint = TextPaint().apply { textSize = 16f; density = 1f }
+        val layout = android.text.StaticLayout.Builder.obtain(
+            parsed.spanned, 0, parsed.spanned.length, paint, 320,
+        ).setIncludePad(false).build()
+        assertTrue("line-height:2 should expand the line box", layout.getLineBottom(0) - layout.getLineTop(0) >= 36)
+    }
+
+    @Test
     fun cssLetterSpacingIsAppliedAsEmAfterTheResolvedFontSize() {
         val html = """
             <span style='font-size:20px;letter-spacing:2px'>Wide</span>

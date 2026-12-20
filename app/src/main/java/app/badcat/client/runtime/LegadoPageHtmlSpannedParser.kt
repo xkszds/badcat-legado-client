@@ -770,6 +770,7 @@ internal object LegadoPageHtmlSpannedParser {
         val color: Int? = null, val backgroundColor: Int? = null, val fontFamily: String? = null,
         val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
         val relativeSize: Float? = null, val letterSpacingPx: Float? = null, val letterSpacingEm: Float? = null,
+        val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
     )
@@ -804,6 +805,25 @@ internal object LegadoPageHtmlSpannedParser {
         }
         override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
+    }
+
+    private class CssLineHeightSpan(
+        private val heightPx: Int?, private val multiplier: Float?,
+    ) : android.text.style.LineHeightSpan {
+        override fun chooseHeight(
+            text: CharSequence, start: Int, end: Int, spanstartv: Int, v: Int,
+            fm: android.graphics.Paint.FontMetricsInt,
+        ) {
+            val originalHeight = fm.descent - fm.ascent
+            val requestedHeight = heightPx ?: multiplier?.let { (originalHeight * it).roundToInt() }
+                ?: return
+            val difference = requestedHeight - originalHeight
+            val ascentAdjustment = difference / 2
+            fm.ascent -= ascentAdjustment
+            fm.descent += difference - ascentAdjustment
+            fm.top = minOf(fm.top, fm.ascent)
+            fm.bottom = maxOf(fm.bottom, fm.descent)
+        }
     }
 
     private class CssLetterSpacingSpan(
@@ -842,6 +862,8 @@ internal object LegadoPageHtmlSpannedParser {
         var relativeSize: Float? = null
         var letterSpacingPx: Float? = null
         var letterSpacingEm: Float? = null
+        var lineHeightPx: Int? = null
+        var lineHeightMultiplier: Float? = null
         var underline = false
         var strike = false
         var hasDecoration = false
@@ -876,6 +898,22 @@ internal object LegadoPageHtmlSpannedParser {
                     "normal" -> false
                     "italic", "oblique" -> true
                     else -> return null
+                }
+                "line-height" -> {
+                    if (!value.equals("normal", ignoreCase = true)) {
+                        val match = Regex("""^([0-9]+(?:\.[0-9]+)?)(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
+                            .matchEntire(value) ?: return null
+                        val number = match.groupValues[1].toFloatOrNull()?.takeIf { it >= 0f && it.isFinite() }
+                            ?: return null
+                        when (match.groupValues[2].lowercase()) {
+                            "px" -> lineHeightPx = (number * density).roundToInt()
+                            "pt" -> lineHeightPx = (number * 96f / 72f * density).roundToInt()
+                            "em" -> lineHeightMultiplier = number
+                            "%" -> lineHeightMultiplier = number / 100f
+                            "" -> lineHeightMultiplier = number
+                            else -> return null
+                        }
+                    }
                 }
                 "letter-spacing" -> {
                     if (value.equals("normal", ignoreCase = true)) {
@@ -922,12 +960,13 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
-            !hasDecoration && alignment == null) return null
+            lineHeightPx == null && lineHeightMultiplier == null && !hasDecoration && alignment == null) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
             absoluteSizePx = absoluteSize, relativeSize = relativeSize,
             letterSpacingPx = letterSpacingPx, letterSpacingEm = letterSpacingEm,
+            lineHeightPx = lineHeightPx, lineHeightMultiplier = lineHeightMultiplier,
             underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
             alignment = alignment,
         )
@@ -1071,6 +1110,9 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (spec.letterSpacingPx != null || spec.letterSpacingEm != null) {
             output.setSpan(CssLetterSpacingSpan(spec.letterSpacingPx, spec.letterSpacingEm), start, end, flags)
+        }
+        if (spec.lineHeightPx != null || spec.lineHeightMultiplier != null) {
+            output.setSpan(CssLineHeightSpan(spec.lineHeightPx, spec.lineHeightMultiplier), start, end, flags)
         }
         if (spec.hasDecoration && spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
         if (spec.hasDecoration && spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)
