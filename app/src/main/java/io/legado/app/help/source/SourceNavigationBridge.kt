@@ -41,6 +41,13 @@ internal fun interface SourceNestedAjaxBatchRequest {
 internal interface SourceNestedAjaxHost {
     val hasNestedAjaxHost: Boolean
     fun executeNestedAjax(urlAndOptions: String, callTimeoutMillis: Long?): String?
+    val hasNestedAjaxBatchHost: Boolean
+    fun executeNestedAjaxBatch(
+        urlList: Array<String>,
+        skipRateLimit: Boolean,
+        callTimeoutMillis: Long?,
+        isTest: Boolean,
+    ): Array<StrResponse>
 }
 
 /**
@@ -62,6 +69,18 @@ internal class SourceNavigationBoundBaseSource(
     override fun executeNestedAjax(urlAndOptions: String, callTimeoutMillis: Long?): String? =
         sourceNestedAjaxRequest?.execute(this, urlAndOptions, callTimeoutMillis)
             ?: throw UnsupportedOperationException("Nested java.ajax host is not installed")
+
+    override val hasNestedAjaxBatchHost: Boolean
+        get() = sourceNestedAjaxBatchRequest != null
+
+    override fun executeNestedAjaxBatch(
+        urlList: Array<String>,
+        skipRateLimit: Boolean,
+        callTimeoutMillis: Long?,
+        isTest: Boolean,
+    ): Array<StrResponse> =
+        sourceNestedAjaxBatchRequest?.execute(this, urlList, skipRateLimit, callTimeoutMillis, isTest)
+            ?: throw UnsupportedOperationException("Nested java.ajax batch host is not installed")
 
 
     private fun allowed(): Boolean =
@@ -132,8 +151,11 @@ internal class SourceNavigationBoundBaseSource(
 
     @JavascriptInterface
     override fun ajaxAll(urlList: Array<String>, skipRateLimit: Boolean): Array<StrResponse> =
-        sourceNestedAjaxBatchRequest?.execute(this, urlList, skipRateLimit, null, false)
-            ?: original.ajaxAll(urlList, skipRateLimit)
+        if (hasNestedAjaxBatchHost) {
+            executeNestedAjaxBatch(urlList, skipRateLimit, null, false)
+        } else {
+            original.ajaxAll(urlList, skipRateLimit)
+        }
 
     @JavascriptInterface
     override fun ajaxTestAll(urlList: Array<String>, timeout: Int): Array<StrResponse> =
@@ -145,8 +167,11 @@ internal class SourceNavigationBoundBaseSource(
         timeout: Int,
         skipRateLimit: Boolean,
     ): Array<StrResponse> =
-        sourceNestedAjaxBatchRequest?.execute(this, urlList, skipRateLimit, timeout.toLong(), true)
-            ?: original.ajaxTestAll(urlList, timeout, skipRateLimit)
+        if (hasNestedAjaxBatchHost) {
+            executeNestedAjaxBatch(urlList, skipRateLimit, timeout.toLong(), true)
+        } else {
+            original.ajaxTestAll(urlList, timeout, skipRateLimit)
+        }
 
     @JavascriptInterface
     override fun login() = runScriptWithContext(navigationContext) { original.login() }
