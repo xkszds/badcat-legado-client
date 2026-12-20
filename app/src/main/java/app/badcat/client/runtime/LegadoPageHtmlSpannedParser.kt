@@ -64,6 +64,39 @@ internal object LegadoPageHtmlSpannedParser {
         density, imageSizes, visibleWidthPx, cssTypefaces,
     )
 
+    /**
+     * Collect the same decoded img[src] values that Android Html.ImageGetter passes
+     * to parseNormalized, before layout input resolution measures those images.
+     */
+    internal fun collectImageSources(htmlDocuments: Iterable<String>): List<String> {
+        val sources = LinkedHashSet<String>()
+        htmlDocuments.forEach { html ->
+            var cursor = 0
+            while (cursor < html.length) {
+                val open = html.indexOf('<', cursor)
+                if (open < 0) break
+                val end = findTagEnd(html, open) ?: break
+                val tag = html.substring(open, end)
+                if (!tag.startsWith("<!--") && !tag.startsWith("</")) {
+                    val name = tagName(tag)
+                    if (name.equals("script", true) || name.equals("style", true)) {
+                        val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                            .find(html, end)
+                        cursor = closing?.range?.last?.plus(1) ?: html.length
+                        continue
+                    }
+                    if (name.equals("img", true)) {
+                        attribute(tag, "src")?.let(::decodeEntities)?.trim()
+                            ?.takeIf(String::isNotEmpty)?.let(sources::add)
+                    }
+                }
+                cursor = end
+            }
+        }
+        return sources.toList()
+    }
+
+
     private fun parseNormalized(
         html: String,
         density: Float,

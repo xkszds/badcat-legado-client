@@ -263,4 +263,20 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(html.indexOf("end"), map.layoutToSource(breakLayout))
     }
 
+
+    @Test
+    fun imageSourceCollectorMatchesHtmlParserQuotesEntitiesAndIgnoresNonHtmlText() {
+        val sources = LegadoPageHtmlSpannedParser.collectImageSources(
+            listOf(
+                "<img src='single.png'><IMG ALT=x SRC=unquoted.png>" +
+                    "<img data-src='lazy.png' src=\"entity&amp;name.png\">",
+                "<!-- <img src='comment.png'> -->" +
+                    "<script>const x = \"<img src='script.png'>\";</script>" +
+                    "<style>.x:after{content:\"<img src='css.png'>\"}</style>" +
+                    "<img src='single.png'>",
+            ),
+        )
+        assertEquals(listOf("single.png", "unquoted.png", "entity&name.png"), sources)
+    }
+
 }

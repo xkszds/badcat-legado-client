@@ -2446,10 +2446,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val titleImage = models.chapter.imgUrl?.takeIf(String::isNotBlank)
                     val imageSources = buildList {
                         titleImage?.let(::add)
-                        bodyBlocks.forEach { block ->
-                            Regex("""<img[^>]*src="([^"]+)"[^>]*>""", RegexOption.IGNORE_CASE)
-                                .findAll(block).forEach { match -> add(match.groupValues[1]) }
-                        }
+                        addAll(LegadoPageHtmlSpannedParser.collectImageSources(bodyBlocks))
                     }.distinct()
                     val fence = LegadoPageLayoutFence(
                         sessionId = readAloudSessionId,

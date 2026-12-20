@@ -1,3 +1,10 @@
+## 1891 — 使用 HTML 解析器同源规则收集正文图片尺寸输入（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `4c9f00375303e42380deeedc04c46487717ce376`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 根因：Activity 在布局输入解析前仅用双引号正则提取 `<img src="...">`；实际 HTML Spanned parser 支持单引号、无引号、大小写不敏感及实体解码。格式合法但非双引号的图片因此未进入 ImageProvider 尺寸解析，随后 HTML ImageGetter 只能得到 1px 透明占位尺寸，破坏真实图片排版。
+- 修复：在实际 parser 内新增同源 `collectImageSources`，沿用相同的 tag-end、attribute、entity-decoding 规则，忽略注释/script/style 内容；SourceBookActivity 的真实图片尺寸输入链改用该收集器，标题图仍单独纳入。
+- 新增 Android regression 覆盖单双引号、无引号、实体解码、注释/script/style 排除和去重。测试、编译、API 28/35 和真实 HTML 图片章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1890 — 去重 SVG 回退任务并保护跨章节同 URL 的任务所有权（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `2c84a49f14cca9d9347f9c955665635d06f49014`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
@@ -2235,7 +2242,8 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
-- 最新第三类分页记录：1890。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 最新第三类分页记录：1891。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 1891 修复正文 HTML 图片尺寸输入收集与真实 HTML parser 不一致的问题：支持单双引号/无引号 src、大小写和实体解码，忽略注释/script/style；Android regression 已添加，未运行。
 - 1890 修复 SVG fallback 重复请求和跨章节同 URL 的 Job 所有权竞态：入口去重、LAZY 先登记后启动、finally 按 Job 身份移除；contract regression 已添加，未运行。\n- 1889 修复普通翻页清空图片请求/LRU 的问题：跨页保留当前章节的图片缓存和在途请求；仅章节清理与 View detach 清理全部请求/缓存。contract regression 已添加，未运行。
 - 1888 修复 Glide 成功图片的资源所有权：阅读器缓存独立 bitmap 后显式清理 CustomTarget；复制失败时保留受管 target，确保翻页/切章/detach 能释放资源。contract regression 已添加，未运行。
 - 1887 修复 nullable imageSize 的 SVG 回退：尺寸缺失时从同一 BookHelp 缓存 SVG 读取 intrinsic size；无效尺寸 fail-closed。
@@ -2252,10 +2260,10 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1890 后）
+## 唯一下一步（record 1891 后）
 
 继续第三类原生分页真实闭环，按依赖顺序推进：
-1. 图片/标题图片：1886–1890 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期和普通翻页缓存复用；继续核对缓存身份、尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
+1. 图片/标题图片：1886–1891 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期和普通翻页缓存复用；继续核对缓存身份、尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
 2. ZhLayout：逐项对照固定上游标点压缩、中文排版 metric、软换行、段落边界及 padding，保证测量/绘制一致。
 3. HighlightSpacing：完成 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap 组合。
 4. CSS：在 fail-closed 边界内补齐有明确上游语义的伪元素 counters/quotes 与布局属性；mixed/plain-text 用户 CSS 只有在测量/绘制语义完整时才切 native，否则保留 WebView。
