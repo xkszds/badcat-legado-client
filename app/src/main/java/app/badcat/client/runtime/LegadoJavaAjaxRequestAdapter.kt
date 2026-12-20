@@ -37,6 +37,7 @@ class LegadoJavaAjaxRequestAdapter(
         urlAndOptions: String,
         evaluateUrlJs: ((script: String, result: String) -> String?)? = null,
         evaluateBodyJs: ((script: String, result: String) -> String)? = null,
+        callTimeoutMillis: Long? = null,
     ): PreparedLegadoJavaAjaxRequest {
         var resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
             is EngineResult.Failure -> throw RhinoHostFailure(parsed.code, parsed.message, parsed.cause)
@@ -56,7 +57,11 @@ class LegadoJavaAjaxRequestAdapter(
                 resolved = resolved.copy(url = transformed, urlForScript = transformed)
             }
         }
-        val request = when (val created = SourceRequestFactory.create(source, resolved)) {
+        val request = when (val created = SourceRequestFactory.create(
+            source = source,
+            resolved = resolved,
+            callTimeoutMillis = callTimeoutMillis,
+        )) {
             is EngineResult.Failure -> throw RhinoHostFailure(created.code, created.message, created.cause)
             is EngineResult.Success -> created.value
         }
@@ -100,8 +105,13 @@ class LegadoJavaAjaxRequestAdapter(
         return evaluator(script, response.body)
     }
 
-    suspend fun execute(source: BookSource, baseUrl: String, urlAndOptions: String): String {
-        val prepared = prepare(source, baseUrl, urlAndOptions)
+    suspend fun execute(
+        source: BookSource,
+        baseUrl: String,
+        urlAndOptions: String,
+        callTimeoutMillis: Long? = null,
+    ): String {
+        val prepared = prepare(source, baseUrl, urlAndOptions, callTimeoutMillis = callTimeoutMillis)
         val response = executeTransport(prepared)
         return complete(prepared, response)
     }

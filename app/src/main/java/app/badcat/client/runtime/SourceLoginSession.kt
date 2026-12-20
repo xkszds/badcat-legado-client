@@ -16,6 +16,7 @@ import io.legado.app.model.BatchContentContext
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import io.legado.app.help.source.SourceJsoupRequest
+import io.legado.app.help.source.SourceNestedAjaxRequest
 import io.legado.app.help.source.withSourceNavigationContext
 import java.util.Base64
 import kotlin.coroutines.CoroutineContext
@@ -339,11 +340,15 @@ class RhinoSourceLoginExtensions(
 
     /** Runtime-only source view that routes blocking Jsoup helpers through shared HTTP transport. */
     @JvmSynthetic
-    internal fun getPinnedSourceForRuntime(sourceJsoupRequest: SourceJsoupRequest): BaseSource? =
+    internal fun getPinnedSourceForRuntime(
+        sourceJsoupRequest: SourceJsoupRequest,
+        sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
+    ): BaseSource? =
         activePinnedSourceModel?.withSourceNavigationContext(
             activeSourceNavigationContext ?: EmptyCoroutineContext,
             currentBatchContextProvider,
             sourceJsoupRequest,
+            sourceNestedAjaxRequest,
         )
 
     /** In this engine contract, BookSource.id carries bookSourceUrl; baseUrl is only the request base. */

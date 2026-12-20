@@ -1508,9 +1508,10 @@ text + re.test('aa}}')"""
                 assertEquals(source.id, requestedSourceId)
                 lockRequests.incrementAndGet()
             },
-            sourceAjaxHostCall = { requestedSource, baseUrl, _, evaluateNested, _ ->
+            sourceAjaxHostCall = { requestedSource, baseUrl, _, callTimeoutMillis, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(nestedBaseUrl, baseUrl)
+                assertEquals(1_234L, callTimeoutMillis)
                 contextBefore = Context.getCurrentContext()
                 threadBefore = Thread.currentThread()
                 val nestedValue = evaluateNested(
@@ -1527,7 +1528,7 @@ text + re.test('aa}}')"""
         val result = withTimeout(2_000) {
             runtime.evaluate(
                 source,
-                "let callerLexical = 'private'; var response = java.ajax('/chapter'); " +
+                "let callerLexical = 'private'; var response = java.ajax('/chapter', 1234); " +
                     "response + '|' + typeof nestedOnly + '|' + callerLexical;",
                 mapOf("baseUrl" to nestedBaseUrl),
             )

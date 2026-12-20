@@ -28,6 +28,7 @@ import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.help.rhino.NativeBaseSource
 import io.legado.app.help.source.SourceNavigationBoundBaseSource
+import io.legado.app.help.source.SourceNestedAjaxRequest
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.model.jsSource.JsSourceEngine
 import com.script.ScriptBindings
@@ -821,6 +822,7 @@ class RhinoSourceScriptRuntime(
                                     source,
                                     currentRuleBaseUrl,
                                     raw,
+                                    null,
                                     { nestedScript, nestedResult ->
                                         // Match AnalyzeUrl.evalJS: each stage gets a fresh
                                         // binding scope chained only to this source's jsLib/crypto
@@ -1104,19 +1106,49 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
-                    activeBaseSourceBinding = sourceBridge.getPinnedSourceForRuntime { method, url, body, headers, timeoutMillis ->
-                        httpBridge.execute {
-                            sourceHttpRequestForJsoup(
+                    val nestedAjaxRequest = sourceAjaxHostCall?.let { hostCall ->
+                        SourceNestedAjaxRequest { urlAndOptions, callTimeoutMillis ->
+                            hostCall(
                                 source,
                                 currentRuleBaseUrl,
-                                method,
-                                url,
-                                body,
-                                headers,
-                                timeoutMillis,
+                                urlAndOptions,
+                                callTimeoutMillis,
+                                { nestedScript, nestedResult ->
+                                    when (val nested = evaluateAnalyzeUrlNested(
+                                        nestedScript,
+                                        key = null,
+                                        page = null,
+                                        result = nestedResult,
+                                        baseUrl = currentRuleBaseUrl,
+                                    )) {
+                                        is EngineResult.Success -> nested.value
+                                        is EngineResult.Failure -> throw RhinoHostFailure(
+                                            nested.code,
+                                            nested.message,
+                                            nested.cause,
+                                        )
+                                    }
+                                },
+                                { request -> httpBridge.execute(request) },
                             )
                         }
                     }
+                    activeBaseSourceBinding = sourceBridge.getPinnedSourceForRuntime(
+                        sourceJsoupRequest = { method, url, body, headers, timeoutMillis ->
+                            httpBridge.execute {
+                                sourceHttpRequestForJsoup(
+                                    source,
+                                    currentRuleBaseUrl,
+                                    method,
+                                    url,
+                                    body,
+                                    headers,
+                                    timeoutMillis,
+                                )
+                            }
+                        },
+                        sourceNestedAjaxRequest = nestedAjaxRequest,
+                    )
                     val pinnedBookSource = sourceBridge.getPinnedBookSource()
                     sharedScope = pinnedSourceSharedScope(
                         sharedJsScopeManager,

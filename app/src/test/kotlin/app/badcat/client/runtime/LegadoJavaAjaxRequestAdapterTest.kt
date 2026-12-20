@@ -35,6 +35,18 @@ class LegadoJavaAjaxRequestAdapterTest {
     )
 
     @Test
+    @Test
+    fun explicitCallTimeoutIsForwardedIntoTheSharedRequestContract() {
+        val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
+        val prepared = adapter.prepare(
+            source = source(),
+            baseUrl = "https://ajax.example/",
+            urlAndOptions = "/chapter",
+            callTimeoutMillis = 1_234L,
+        )
+        assertEquals(1_234L, prepared.request.callTimeoutMillis)
+    }
+
     fun defaultOptionsProduceTheSameLegadoGetPolicyForEveryHost() = runBlocking {
         val client = RecordingClient()
         val adapter = LegadoJavaAjaxRequestAdapter(client)

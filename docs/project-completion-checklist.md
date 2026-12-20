@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：接通真实 BaseSource.ajax 到可选 nested host seam（专属登记 295；未验证）
+
+- `JsExtensions.ajax(url, callTimeout)` 现在从 runtime request-context-bound `BaseSource` 识别内部 nested host capability；无 capability 时仍保持 AnalyzeUrl 的 URL-js/bodyJs fail-closed。
+- 将可选 `sourceAjaxHostCall` 安装到实际 pinned BaseSource view，复用 fresh nested bindings、活动 Rhino Context/thread、单次 source Mutex 和 transport-only RhinoSyncHttpBridge；显式 callTimeout 贯通 request contract。
+- 真实 BaseSource `java.ajax()` runtime 回归及 adapter callTimeout 回归源码已添加。测试/编译/CI 未运行；不构成 PoC-3 门禁通过。未构建 APK、未访问服务器或原始 APK/数据。
 ## 2026-12-21 — 第三类第三阶段生产 java.ajax 嵌套脚本接线（未验证）
 
 - BadcatSourceHttpGatewayFactory 注入 nested host callback；同一 Rhino scope 中执行嵌套 {{...}}、URL-option js、一次限速 HTTP transport、bodyJs。

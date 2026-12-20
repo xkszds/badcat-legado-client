@@ -21,6 +21,17 @@ import org.jsoup.HttpStatusException
 internal typealias SourceJsoupRequest =
     (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse
 
+/** Synchronous nested java.ajax dispatch while the owning Rhino context is active. */
+internal fun interface SourceNestedAjaxRequest {
+    fun execute(urlAndOptions: String, callTimeoutMillis: Long?): String?
+}
+
+/** Implemented only by the request-context-bound source view when a nested host is installed. */
+internal interface SourceNestedAjaxHost {
+    val hasNestedAjaxHost: Boolean
+    fun executeNestedAjax(urlAndOptions: String, callTimeoutMillis: Long?): String?
+}
+
 /**
  * A source-scoped BaseSource view that carries the caller's navigation policy
  * across WebView/Rhino thread handoffs without losing BaseSource.getSource() identity.
@@ -30,7 +41,16 @@ internal class SourceNavigationBoundBaseSource(
     private val navigationContext: CoroutineContext,
     private val batchContextProvider: (() -> BatchContentContext?)? = null,
     private val sourceJsoupRequest: SourceJsoupRequest? = null,
-) : BaseSource by original {
+    private val sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
+) : BaseSource by original, SourceNestedAjaxHost {
+
+    override val hasNestedAjaxHost: Boolean
+        get() = sourceNestedAjaxRequest != null
+
+    override fun executeNestedAjax(urlAndOptions: String, callTimeoutMillis: Long?): String? =
+        sourceNestedAjaxRequest?.execute(urlAndOptions, callTimeoutMillis)
+            ?: throw UnsupportedOperationException("Nested java.ajax host is not installed")
+
 
     private fun allowed(): Boolean =
         !shouldSuppressSourceNavigation(AppConfig.blockSourceNavigation, navigationContext)
@@ -121,10 +141,14 @@ internal fun BaseSource.withSourceNavigationContext(
     context: CoroutineContext,
     batchContextProvider: (() -> BatchContentContext?)? = null,
     sourceJsoupRequest: SourceJsoupRequest? = null,
+    sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
 ): BaseSource {
     if (context[SuppressSourceNavigation] == null &&
         batchContextProvider == null &&
-        sourceJsoupRequest == null
+        sourceJsoupRequest == null &&
+        sourceNestedAjaxRequest == null
     ) return this
-    return SourceNavigationBoundBaseSource(this, context, batchContextProvider, sourceJsoupRequest)
+    return SourceNavigationBoundBaseSource(
+        this, context, batchContextProvider, sourceJsoupRequest, sourceNestedAjaxRequest,
+    )
 }

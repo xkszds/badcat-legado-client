@@ -22,6 +22,7 @@ import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.SSLHelper
 import io.legado.app.help.http.StrResponse
 import io.legado.app.help.source.SourceHelp
+import io.legado.app.help.source.SourceNestedAjaxHost
 import io.legado.app.help.source.SourceVerificationHelp
 import io.legado.app.help.source.VerificationResult
 import io.legado.app.help.source.shouldSuppressSourceNavigation
@@ -183,7 +184,19 @@ interface JsExtensions : JsEncodeUtils {
         } else {
             url.toString()
         }
-        val analyzeUrl = AnalyzeUrl(urlStr, source = getSource(), callTimeout = callTimeout, coroutineContext = context, nestedAjaxHostCall = true)
+        val activeSource = getSource()
+        val nestedHost = activeSource as? SourceNestedAjaxHost
+        if (nestedHost?.hasNestedAjaxHost == true) {
+            return kotlin.runCatching {
+                nestedHost.executeNestedAjax(urlStr, callTimeout)
+            }.onFailure {
+                rhinoContextOrNull?.ensureActive()
+                AppLog.put("ajax(${urlStr}) error\n${it.localizedMessage}", it)
+            }.getOrElse {
+                it.stackTraceStr
+            }
+        }
+        val analyzeUrl = AnalyzeUrl(urlStr, source = activeSource, callTimeout = callTimeout, coroutineContext = context, nestedAjaxHostCall = true)
         return kotlin.runCatching {
             analyzeUrl.getStrResponse().body
         }.onFailure {
