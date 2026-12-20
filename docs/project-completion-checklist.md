@@ -1,3 +1,9 @@
+## 1879–1880 — Complete user CSS wrapper projection and correct descendant/direct-child selector normalization (SOURCE + REGRESSION UPDATED; NOT RUN)
+
+- The native CSS profile path now removes the synthetic WebView `.reader-root` and `.reader-content` ancestors when matching the original isolated `<usehtml>` fragment; document-root selectors map to the fragment root. Header/title/footer selectors are rejected because those elements are owned by separate native title/layout producers.
+- Corrected a double-escaped raw-string whitespace regex in wrapper removal and added direct-child selector coverage.
+- JVM/Android regression sources are present; tests, compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/server/device action.
+
 ## 1878 — Strengthen the user-CSS live-pipeline contract and keep regression sources compile-safe (TEST SOURCE + CHECKLIST UPDATED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `2178e40483c377b0e25d37b148f597625faf7e33`。
