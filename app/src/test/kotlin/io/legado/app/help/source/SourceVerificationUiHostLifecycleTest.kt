@@ -66,6 +66,7 @@ class SourceVerificationUiHostLifecycleTest {
         assertTrue(lifecycle.contains("activity as? AppCompatActivity ?: return"))
         assertTrue(lifecycle.contains("ActivitySourceVerificationUiHost(appCompatActivity)"))
         assertTrue(lifecycle.contains("SourceVerificationUiHostRegistry.install(host)"))
+        assertFalse(lifecycle.contains("SourceVerificationActivity"))
         assertFalse(manifest.contains("SourceVerificationActivity"))
         assertFalse(File("src/main/java/io/legado/app/help/source/SourceVerificationActivity.kt").exists())
     }

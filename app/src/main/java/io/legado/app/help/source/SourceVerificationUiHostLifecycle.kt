@@ -2,15 +2,14 @@ package io.legado.app.help.source
 
 import android.app.Activity
 import android.app.Application
-import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import io.legado.app.base.ActivitySourceVerificationUiHost
 import io.legado.app.base.BaseActivity
 import java.util.WeakHashMap
 
 /**
- * Installs a verification/browser launcher only while an app Activity is resumed.
- * The actual WebView and result UI live in SourceVerificationActivity.
+ * Supplements BaseActivity's pinned verification host for other resumed AppCompatActivity
+ * instances without replacing the host already installed by BaseActivity itself.
  */
 internal class SourceVerificationUiHostLifecycle : Application.ActivityLifecycleCallbacks {
     private val hosts = WeakHashMap<Activity, SourceVerificationUiHost>()

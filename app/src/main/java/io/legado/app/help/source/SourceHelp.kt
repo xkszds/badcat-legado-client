@@ -120,7 +120,7 @@ object SourceHelp {
                 clearSharedGlobalState = { key ->
                     clearSharedGlobalStateBySourceKey(RssSource::class.java, key)
                 },
-                clearSourceVariables = AppCacheManager::clearSourceVariables,
+                clearSourceVariables = { AppCacheManager.clearSourceVariables() },
             )
         }
     }

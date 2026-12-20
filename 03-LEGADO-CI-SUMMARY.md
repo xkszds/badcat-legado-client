@@ -121,3 +121,8 @@ Do not add unrelated tests, start full acceptance early, change workflow trigger
 
 - SourceHelp now resolves RSS sources through the existing RssSourceDao and supports typed lookup, insert with the pinned 18+ filter, enable, and source/article deletion. Deletion is transactional and invalidates RssSource shared JS state and source variables. No second RSS store is introduced.
 - DAO call-site and deletion transaction regressions added. No validation/CI/build result is claimed.
+
+## Third-category record 306 — RSS helper test scope and lifecycle cleanup (unverified)
+
+- RSS deletion regression now calls the internal SourceHelp helper through its owning object; cache invalidation uses an explicit lambda. Removed stale SourceVerificationActivity lifecycle comment/import and locked the absence of that obsolete reference.
+- No tests/build/CI result is claimed.

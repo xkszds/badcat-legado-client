@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段：修正 RSS 删除 helper 测试作用域与生命周期陈旧引用（专属登记 306；未验证）
+
+- RSS 删除事务 helper 的测试通过 SourceHelp 成员入口调用；CacheManager 清理使用显式 lambda。
+- 验证 UI lifecycle 移除已删除 Activity 的注释和无用 import，新增无陈旧引用断言。
+- 仅源码/回归修正，未运行测试、编译、模拟器或 CI。
+
 ## 2026-12-21 — 第三类第三阶段：闭合 SourceHelp RSS catalog service callbacks（专属登记 305；未验证）
 
 - RSS 读取、类型化查询、插入、启用和删除现在接入现有 RssSourceDao/RssArticleDao；未创建第二套 RSS store。

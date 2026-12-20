@@ -1144,3 +1144,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned SourceHelp supports both BookSource and RssSource lookup/mutation. Current main had already migrated BookSource through FileBookSourceCatalog but still threw UnsupportedOperationException for every RSS read/write path, despite the existing single Room owner exposing RssSourceDao and RssArticleDao.
 - SourceHelp now resolves untyped keys as BookSource first then RSS; typed lookup dispatches directly by SourceType. RSS insert uses the same 18+ filter and the existing DAO; enable updates the existing DAO. Delete removes source and all origin articles in one Room transaction, then clears the RssSource-keyed shared JS scope and source-variable cache. Synchronous DAO access runs on Dispatchers.IO.
 - Added executable unit coverage for deduplication, transactional source/article removal, invalidation after transaction failure, and empty-input no-op, plus a SourceHelp-to-existing-DAO call-site contract. Tests/compile/API 28/35/real RSS source E2E NOT RUN. No CI/workflow/APK/server/device/original-app/data action.
+
+
+### 24.44 RSS helper/test scope and lifecycle reference correction (record 306; source + regression corrected, not run)
+
+- The RSS deletion helper is an internal SourceHelp object member; its executable unit tests now call it through SourceHelp rather than as a top-level function. The CacheManager invalidation callback uses an explicit lambda to avoid callable-reference ambiguity.
+- SourceVerificationUiHostLifecycle no longer imports unused Intent or claims the removed SourceVerificationActivity owns WebView/result UI; its regression asserts that the obsolete Activity reference is absent.
+- Source changes and regressions only. Tests/compile/API 28/35/RSS E2E NOT RUN. No CI/workflow/APK/server/device/original-app/data action.

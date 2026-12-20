@@ -1,3 +1,9 @@
+### 第三类专属编号 306｜第三阶段 — 修正 RSS 删除回归调用作用域并清理验证宿主生命周期陈旧引用
+
+- 日期：2026-12-21；基于 main `fbbe6ba9585ad0203c9f5e228f04da53fbb97220`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：RSS 删除事务 helper 保持为 SourceHelp 的 internal 成员，单元测试显式通过 SourceHelp 调用；CacheManager 清理回调改用显式 lambda，避免对象 callable-reference 解析差异。验证 UI lifecycle 移除已删除 SourceVerificationActivity 的陈旧注释和无用 Intent import，并增加无残留引用断言。
+- 状态：SOURCE + REGRESSION CORRECTION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；不宣称通过。
+
 ### 第三类专属编号 305｜第三阶段 — 接通 SourceHelp 的 RSS BaseSource 服务回调与 Room 生命周期
 
 - 日期：2026-12-21；基于 main `c8cce57604471c1c554e3e9fcfc24297c3f4fb41`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

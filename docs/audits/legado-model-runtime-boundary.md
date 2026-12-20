@@ -444,3 +444,9 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - The pinned RSS DAO owner already existed in the single Room database. SourceHelp now uses that owner for untyped/type-specific RSS lookup, 18+ filtered insertion, enable, and transactional source/article deletion. Deletion invalidates the RssSource shared JS scope and source-variable state. No second RSS catalog was created.
 - The older 1487 snapshot's statement that RSS mutations were unsupported is historical and superseded by this record. Video remains a Media3 adapter; full pinned VideoPlayService overlay/notification/selection parity remains separate. Active ReadBook/AudioPlay/ReadManga context identity remains open.
 - Regression source added; NOT RUN.
+
+
+## 306 — SourceHelp RSS helper and verification lifecycle source cleanup (2026-12-21)
+
+- RSS deletion tests now invoke the internal helper through the owning SourceHelp object; CacheManager invalidation uses an explicit callback lambda. Removed stale SourceVerificationActivity documentation/import from the lifecycle owner and added a regression assertion.
+- Tests and compilation remain unexecuted.

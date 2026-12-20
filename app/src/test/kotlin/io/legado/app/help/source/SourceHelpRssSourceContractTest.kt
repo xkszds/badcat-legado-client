@@ -23,7 +23,7 @@ class SourceHelpRssSourceContractTest {
             "appDb.rssArticleDao.delete(key)",
             "appDb.runInTransaction(block)",
             "clearSharedGlobalStateBySourceKey(RssSource::class.java, key)",
-            "clearSourceVariables = AppCacheManager::clearSourceVariables",
+            "clearSourceVariables = { AppCacheManager.clearSourceVariables() }",
         ).forEach { assertTrue("SourceHelp RSS path is missing: $it", source.contains(it)) }
 
         assertTrue(sourceDao.contains("fun getByKey(key: String): RssSource?"))
@@ -40,7 +40,7 @@ class SourceHelpRssSourceContractTest {
     @Test
     fun rssDeletionIsAtomicDeduplicatedAndInvalidatesStateEvenOnFailure() {
         val events = mutableListOf<String>()
-        deleteRssSourceRecords(
+        SourceHelp.deleteRssSourceRecords(
             sourceKeys = listOf("rss-a", "", "rss-a", "rss-b"),
             transaction = { block ->
                 events += "transaction.begin"
@@ -70,7 +70,7 @@ class SourceHelpRssSourceContractTest {
 
         events.clear()
         runCatching {
-            deleteRssSourceRecords(
+            SourceHelp.deleteRssSourceRecords(
                 sourceKeys = listOf("rss-failure"),
                 transaction = { block -> block() },
                 deleteSource = { throw IllegalStateException("database failure") },
@@ -85,7 +85,7 @@ class SourceHelpRssSourceContractTest {
     @Test
     fun emptyRssDeletionDoesNotOpenTransactionOrClearUnrelatedState() {
         val events = mutableListOf<String>()
-        deleteRssSourceRecords(
+        SourceHelp.deleteRssSourceRecords(
             sourceKeys = listOf("", "  "),
             transaction = { events += "transaction"; it() },
             deleteSource = { events += "source:$it" },
