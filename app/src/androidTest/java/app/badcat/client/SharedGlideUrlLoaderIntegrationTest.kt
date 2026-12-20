@@ -292,6 +292,7 @@ class SharedGlideUrlLoaderIntegrationTest {
     private fun onePixelPng(): ByteArray = java.util.Base64.getDecoder().decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=",
     )
+
     @Test
     fun mangaGlideDiskCacheIdentityIncludesBookAndResolvedSourceSnapshot() {
         val loader = SharedGlideUrlModelLoader()
