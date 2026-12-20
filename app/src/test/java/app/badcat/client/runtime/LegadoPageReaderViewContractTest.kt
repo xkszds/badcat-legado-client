@@ -270,4 +270,15 @@ class LegadoPageReaderViewContractTest {
         assertTrue(view.contains("MotionEvent.ACTION_POINTER_DOWN"))
         assertTrue(view.contains("event.findPointerIndex(activeScrollPointerId)"))
     }
+    @Test
+    fun readerViewOwnsOnlyOneDetachCleanupOverride() {
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertEquals(1, Regex("""override fun onDetachedFromWindow\\s*\\(""").findAll(view).count())
+        val detach = view.substringAfter("override fun onDetachedFromWindow()")
+            .substringBefore("private fun dispatchPageChanged()")
+        assertTrue(detach.contains("clearImageRequests()"))
+        assertTrue(detach.contains("invalidateSimulationBitmaps()"))
+        assertTrue(detach.contains("reviewIconBitmapCache.clearBitmaps()"))
+    }
+
 }
