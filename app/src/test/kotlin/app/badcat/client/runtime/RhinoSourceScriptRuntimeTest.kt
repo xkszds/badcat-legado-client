@@ -380,7 +380,11 @@ class RhinoSourceScriptRuntimeTest {
                 )
                 assertSame(callbackContext, Context.getCurrentContext())
                 assertEquals(callbackThreadId, Thread.currentThread().id)
-                "ajax:$nestedValue"
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = baseUrl,
+                    body = "ajax:$nestedValue",
+                )
             },
             onSourceEvaluationLockRequested = { requestedId ->
                 assertEquals(source.id, requestedId)
