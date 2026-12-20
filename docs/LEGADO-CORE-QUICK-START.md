@@ -1,11 +1,18 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：316（source + regression updated；NOT RUN）。记录 314/315 已将目录页删除和持久登录状态接入统一清理；本次补齐无活动 runtime 时的持久 JS key/value 清理，同时保留活动 runtime 清理；生产 `sourceAjaxHostCall` 仍保持 fail-closed。
+- 最新第三类专属记录：317（source comment + audit correction；NOT RUN）。本次校正过期的浏览器/验证码/字体宿主阻塞说明：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 317｜第三阶段 — 校正 Rhino 浏览器/验证/字体宿主的过期阻塞说明
+
+- 日期：2026-12-21；基于 main b6be695553058e32c7214c1804eb52de89443b13；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：服务契约审计矩阵仍保留记录 290/294/302/304 之前的旧状态，错误地把 startBrowser/startBrowserAwait、浏览器验证、BottomWebViewDialog、QueryTTF 和单 URL Media3 播放入口列为未接通；SharedJsScope 段落也仍声称 BaseSource.getShareScope 与 BookSource identity 未迁移。BaseActivity 中同样留有过期的 browser verification fail-closed 注释。
+- 修复：根据当前生产代码和现有生命周期契约测试，更新 WebView/browser/verification、font/media、JS binding、SharedJsScope 与 PoC-3 边界矩阵；修正 ActivitySourceVerificationUiHost 注释。明确仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受六项 PoC-3 gate 控制，且 Android/UI E2E 未验证。
+- 验证边界：本次仅静态对照当前实现和既有测试源码，没有运行 Gradle/JUnit/编译/CI/设备测试，不将源码存在等同于通过。
 
 ### 第三类专属编号 316｜第三阶段 — 无活动 runtime 时清除持久化 JS 键值状态
 

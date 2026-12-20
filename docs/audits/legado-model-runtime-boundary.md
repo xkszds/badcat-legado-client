@@ -517,3 +517,10 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - BookSource deletion now clears the sourceId-partitioned `SharedPreferencesSourceScriptKeyValueStore` directly from `SourceHelp`, so persisted `java.getString/putString` values do not survive merely because their original Rhino runtime has already been collected.
 - This is separate from live-runtime registry cleanup. Shared ACache and app external-cache files remain untouched because their current owners are global/app-cache scoped, not sourceId-owned.
 - Source contract regression added; tests/compile/CI NOT RUN.
+
+
+## Third-category record 317 — source browser/verification/font host audit correction
+
+- The old BaseActivity host comment is corrected: captcha uses VerificationCodeActivity, browser verification uses WebViewActivity, and the in-app browser uses BottomWebViewDialog while a BaseActivity/AppCompatActivity host is resumed.
+- The current service-contract matrix now distinguishes these connected generic host paths from the still-gated nested AnalyzeUrl URL-option JS/WebView path. QueryTTF uses the pinned QueryTTF model/cache, and the source-aware single-URL Media3 player entry is connected; complete VideoPlayService overlay/notification/playlist/GSY parity remains in fifth-category PPRule.
+- The pinned BaseSource.getShareScope() extension and BookSource identity are present in the current source binding; the remaining PoC-3 blocker is nested URL-option execution/gate evidence, not absence of those APIs. Static review only; tests/compile/CI NOT RUN.

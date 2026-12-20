@@ -315,9 +315,9 @@ abstract class BaseActivity<VB : ViewBinding>(
 
 
 /**
- * Activity-owned verification UI adapter. Captcha entry is backed by the existing
- * VerificationCodeActivity; browser verification stays fail-closed until its real
- * in-app browser/dialog owner is migrated.
+ * Activity-owned verification UI adapter. Captcha entry uses VerificationCodeActivity;
+ * browser verification uses WebViewActivity, and the in-app browser uses BottomWebViewDialog.
+ * The host is available only while its owning Activity is resumed.
  */
 internal class ActivitySourceVerificationUiHost(
     private val activity: AppCompatActivity,

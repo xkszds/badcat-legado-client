@@ -1,3 +1,10 @@
+### 第三类专属编号 317｜第三阶段 — 校正 Rhino 浏览器/验证/字体宿主的过期阻塞说明
+
+- 日期：2026-12-21；基于 main b6be695553058e32c7214c1804eb52de89443b13；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：服务契约审计矩阵仍保留记录 290/294/302/304 之前的旧状态，错误地把 startBrowser/startBrowserAwait、浏览器验证、BottomWebViewDialog、QueryTTF 和单 URL Media3 播放入口列为未接通；SharedJsScope 段落也仍声称 BaseSource.getShareScope 与 BookSource identity 未迁移。BaseActivity 中同样留有过期的 browser verification fail-closed 注释。
+- 修复：根据当前生产代码和现有生命周期契约测试，更新 WebView/browser/verification、font/media、JS binding、SharedJsScope 与 PoC-3 边界矩阵；修正 ActivitySourceVerificationUiHost 注释。明确仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受六项 PoC-3 gate 控制，且 Android/UI E2E 未验证。
+- 验证边界：本次仅静态对照当前实现和既有测试源码，没有运行 Gradle/JUnit/编译/CI/设备测试，不将源码存在等同于通过。
+
 ### 第三类专属编号 316｜第三阶段 — 无活动 runtime 时清除持久化 JS 键值状态
 
 - 日期：2026-12-21；基于 main `6de7a21aca78100ed3366eacacda5252ea4713d6`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
