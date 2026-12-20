@@ -31,6 +31,7 @@ internal object LegadoPageHtmlSpannedParser {
     const val HR_PLACE_CHAR = "—"
     const val HR_PLACE_STR = "———"
     private const val BUTTON_SPLIT = "@onclick:"
+    private const val MAX_CSS_METRIC_VALUE = 4096f
 
     data class Parsed(val spanned: Spanned, val sourceLayoutMap: LegadoPageSourceLayoutMap?, val unsupportedReason: String? = null)
 
@@ -903,8 +904,9 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("normal", ignoreCase = true)) {
                         val match = Regex("""^([0-9]+(?:\.[0-9]+)?)(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
                             .matchEntire(value) ?: return null
-                        val number = match.groupValues[1].toFloatOrNull()?.takeIf { it >= 0f && it.isFinite() }
-                            ?: return null
+                        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                            it >= 0f && it <= MAX_CSS_METRIC_VALUE && it.isFinite()
+                        } ?: return null
                         when (match.groupValues[2].lowercase()) {
                             "px" -> lineHeightPx = (number * density).roundToInt()
                             "pt" -> lineHeightPx = (number * 96f / 72f * density).roundToInt()
@@ -921,7 +923,9 @@ internal object LegadoPageHtmlSpannedParser {
                     } else {
                         val match = Regex("""^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em)?$""", RegexOption.IGNORE_CASE)
                             .matchEntire(value) ?: return null
-                        val number = match.groupValues[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: return null
+                        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                            it.isFinite() && it >= -MAX_CSS_METRIC_VALUE && it <= MAX_CSS_METRIC_VALUE
+                        } ?: return null
                         when (match.groupValues[2].lowercase()) {
                             "px" -> letterSpacingPx = number * density
                             "pt" -> letterSpacingPx = number * 96f / 72f * density
@@ -934,7 +938,9 @@ internal object LegadoPageHtmlSpannedParser {
                 "font-size" -> {
                     val match = Regex("""^([0-9]+(?:\.[0-9]+)?)(px|pt|em|%)$""", RegexOption.IGNORE_CASE)
                         .matchEntire(value) ?: return null
-                    val number = match.groupValues[1].toFloatOrNull()?.takeIf { it > 0f && it.isFinite() } ?: return null
+                    val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                        it > 0f && it <= MAX_CSS_METRIC_VALUE && it.isFinite()
+                    } ?: return null
                     when (match.groupValues[2].lowercase()) {
                         "px" -> absoluteSize = (number * density).roundToInt().coerceAtLeast(1)
                         "pt" -> absoluteSize = (number * 96f / 72f * density).roundToInt().coerceAtLeast(1)

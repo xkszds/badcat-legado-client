@@ -218,4 +218,17 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(html.indexOf("Font sample"), parsed.sourceLayoutMap?.layoutToSource(start))
     }
 
+    @Test
+    fun oversizedCssMetricValuesRemainFailClosed() {
+        val invalid = listOf(
+            "<span style='line-height:999999px'>Too tall</span>",
+            "<span style='letter-spacing:999999px'>Too wide</span>",
+            "<span style='font-size:999999px'>Too large</span>",
+        )
+        invalid.forEach { html ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+            assertTrue("Unbounded CSS metrics must fail closed: " + html, parsed.unsupportedReason != null)
+        }
+    }
+
 }

@@ -59,3 +59,6 @@ Source-provided CSS `letter-spacing` is translated into a native MetricAffecting
 ## Native source CSS line and character metrics
 
 The native Spanned pipeline now maps source CSS `letter-spacing` (normal, zero, signed px/pt/em) into TextPaint's em spacing after font-size application. It also maps `line-height` (normal, unitless multiplier, percentage, em, px and pt) into a LineHeightSpan consumed by StaticLayout before measured page coordinates are published. These source-book CSS capabilities are separate from the local profile editor's sanitizer and do not permit external resource fetching from user-created profiles.
+
+
+Native CSS metric inputs for font-size, letter-spacing and line-height are capped at 4096 (after parsing the authored numeric value); values outside the bound fail closed rather than publishing unsafe TextPaint/StaticLayout measurements.

@@ -1,3 +1,9 @@
+## 1868 — Bound native CSS metric values before StaticLayout publication (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d7f1abdbc6115b8f6dca81cacad1ad961ab266af`。
+- Static review of the newly connected font-size, letter-spacing and line-height spans found that finite but extreme CSS numbers could still overflow TextPaint/StaticLayout metrics or create impractically large line advances. Added a shared 4096 CSS metric-value ceiling and reject out-of-range font-size, signed letter-spacing and nonnegative line-height values through the existing fail-closed native-to-WebView boundary.
+- Added Android regressions proving oversized font-size, letter-spacing and line-height declarations do not publish native layout. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1867 — Apply source CSS line-height before native page measurement (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `115f361f230468d064c68cb56af6ad1071f7c689`。
