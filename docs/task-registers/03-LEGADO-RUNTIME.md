@@ -19,16 +19,7 @@
 
 ## 独立登记（按全局编号升序）
 
-### 第三类专属编号 1｜全局登记 0690
-
-**原始标题：** Nested Rhino evaluation ledger correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：第四卷历史登记原已覆盖 0601–0689；新增的 nested-eval 项实际编号为 0690，不是 0648。审计 §23 记录 RhinoScriptEngine.evalNested 的同线程、活动 Context 与调用方 scope 前置能力。
-- 源码/测试/CI/验收状态：实现及测试源码存在；未编译/执行，未运行 CI；PoC-3 未批准。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 2｜全局登记 0698
+### 第三类专属编号 1｜全局登记 0698
 
 **原始标题：** Fail-closed nested AnalyzeUrl script fields（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -37,16 +28,7 @@
 - 源码/测试/CI/验收状态：安全边界实现；相关回归未执行；PoC-3 未批准。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 3｜全局登记 0700
-
-**原始标题：** Nested AJAX callback regression（原始标题未恢复）（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：审计只将其称为 existing 0700 callback regression，未恢复完整原始任务标题/说明。
-- 源码/测试/CI/验收状态：只确认存在该回归引用；不推断测试结果、提交或验收。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 4｜全局登记 0701
+### 第三类专属编号 2｜全局登记 0701
 
 **原始标题：** java.ajax adapter stage-boundary contract（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -55,43 +37,7 @@
 - 源码/测试/CI/验收状态：adapter-level regression source 有记录但未执行；无 Gradle/CI/APK；Gate #2 未通过。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 5｜全局登记 0702
-
-**原始标题：** Gate #1/#2 application runtime integration fixture（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：注册真实 RhinoSourceScriptRuntime 与 LegadoJavaAjaxRequestAdapter 的确定性集成 fixture；验证 URL-js/bodyJs 顺序、同线程/Context/scope、source Mutex 单次获取、transport worker 无 Rhino Context、失败 request count。
-- 源码/测试/CI/验收状态：REGISTERED / IMPLEMENTATION ADDED；测试未执行，验证受阻；PoC-3 未批准。原始 task ID 与起始 HEAD 见审计文档。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 6｜全局登记 0703
-
-**原始标题：** Pinned AnalyzeUrl nested binding parity correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：注册独立 child binding scope：按 pinned AnalyzeUrl.evalJS 语义隔离 caller lexical scope，保留 result 与 source/jsLib shared state；补充 var/let/const、shadowing、failure isolation 与不二次获取 Mutex 的测试要求。
-- 源码/测试/CI/验收状态：REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED；仅静态比较；PoC-3 未批准。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 7｜全局登记 0704
-
-**原始标题：** Nested AJAX child-binding parity implementation（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：建立 source-specific nested shared scope；每次 URL-js/bodyJs 创建 fresh ScriptBindings，只复制安全 host/request bindings，不链接 caller persistent lexical scope；加入 jsLib/shared-global 及 invalidation 处理。
-- 源码/测试/CI/验收状态：源码和回归更新；未 Gradle 编译/测试、未 Actions；PoC-3 未批准。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 8｜全局登记 0705
-
-**原始标题：** Gate #3 parent-cancellation transport integration regression（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：补齐 runtime → bridge → suspend transport 的父 Job 取消集成路径，断言 transport finally 执行且 host 返回 CancellationException，而非 RULE_TIMEOUT。
-- 源码/测试/CI/验收状态：仅 test source + audit/ledger/status docs；未编译/执行、未 Actions；Gate #3 未验证。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 9｜全局登记 0706
+### 第三类专属编号 3｜全局登记 0706
 
 **原始标题：** Pinned Legado HTTP method fallback parity（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -100,7 +46,7 @@
 - 源码/测试/CI/验收状态：源码/测试/文档；未 Gradle compile/test 或 CI；Gate #4 未验证。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 10｜全局登记 0707
+### 第三类专属编号 4｜全局登记 0707
 
 **原始标题：** AnalyzeUrl retry and timeout policy parity correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -109,7 +55,7 @@
 - 源码/测试/CI/验收状态：源码/测试更新；未 Gradle compile/test 或 Actions；Gate #4 未验证。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 11｜全局登记 0801
+### 第三类专属编号 5｜全局登记 0801
 
 **原始标题：** OkHttp retry-loop compile fix（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -118,7 +64,7 @@
 - 源码/测试/CI/验收状态：仅有阶段范围摘要；未恢复单条原始标题、提交、测试/CI/验收证据。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 12｜全局登记 0802
+### 第三类专属编号 6｜全局登记 0802
 
 **原始标题：** 503→200 local HTTP retry（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -127,79 +73,53 @@
 - 源码/测试/CI/验收状态：仅有阶段范围摘要；未恢复单条原始标题、提交、测试/CI/验收证据。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 13｜全局登记 0832
+### 第三类专属编号 7｜全局登记 922
 
-**原始标题：** Room/migration owner and schema audit（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+**原始标题：** AnalyzeUrl type byte-response and base64 data URI (implemented; source-only)
 
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查将 0832、0833–0835 描述为 Room/迁移 owner、字段/Schema、测试源码数量的静态审计或计数。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+## 0922 — AnalyzeUrl type byte-response and base64 data URI (implemented; source-only)
 
-### 第三类专属编号 14｜全局登记 0833
+- Starting main HEAD: `1e3c6610b7a92b742fb4f9df3b4db36c37279e3d`; pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: implement the bounded `AnalyzeUrl` `type != null` string-response path. Pinned upstream `getStrResponseAwait` bypasses the normal string/WebView/bodyJs path, obtains raw bytes through `getByteArrayAwait`, then returns lowercase hex; base64 `data:` URLs are decoded inline before any HTTP request. Preserve raw HTTP response bytes alongside the existing decoded text and expose the hex body only for the type path.
+- Allowed source paths: `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`, `SourceRuntime.kt`, `SourceRequestFactory.kt`, `SourceHttpGateway.kt`, and `OkHttpSourceRequestClient.kt`. Allowed tests: `LegadoUrlResolverTest.kt`, `SourceHttpGatewayTest.kt`, and `OkHttpSourceRequestClientTest.kt`. Documentation: this index, `docs/LEGADO-CORE-QUICK-START.md`, `03-LEGADO-CI-SUMMARY.md`, and `docs/project-completion-checklist.md`.
+- Compatibility boundaries: blank `type` is null; any nonblank value selects byte-to-hex behavior. The type path ignores `bodyJs`, WebView and `webJs` as the upstream branch does, while URL-option `js` still runs before byte retrieval. Binary transport must retain original bytes without changing the existing charset-decoded body path. Base64 data URI handling must not invoke HTTP transport; the former local 8 MiB cap was removed in 0997 to match pinned upstream full-read behavior.
+- Explicit exclusions: DNS overrides (`dnsIp`/`resolveIp`), raw OkHttp `Response`/InputStream public APIs, multipart `upload`, production Rhino/WebView/BaseSource integration, workflow edits, CI start/re-run/cancel, APK builds, server builds, and original APK/data access. Tests remain source-only unless separately authorized and actually run.
+- Implemented within the registered paths: `LegadoUrlResolver` retains nonblank `type` and permits base64 data URIs only on that path; `SourceRequestFactory` carries type, preserves charset for request encoding, and short-circuits data URIs before HTTP preparation; `SourceHttpGateway` runs URL js but skips bodyJs for type responses; `OkHttpSourceRequestClient` retains raw response bytes, emits lowercase hex for type responses, and decodes base64 data URIs inline under `maxResponseBytes` (8 MiB default). `SourceHttpRequest.type` and `SourceHttpResponse.bodyBytes` were appended to preserve positional constructor compatibility. Added 7 test methods across the 3 allowed test files; not executed.
 
-**原始标题：** Room fields/schema audit（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+- 当前 main 源码复核（HEAD `fac1f9b0c68c8e9e07dd2aa9e6f378fed3899757`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceHttpGateway.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/OkHttpSourceRequestClient.kt`。
+- 当前状态：历史索引标记为已实现/source-only；本次仅静态核对源码存在，未运行测试、Gradle、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：同 0832–0835 范围的字段与 Schema 静态审计/计数。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+### 第三类专属编号 8｜全局登记 923
 
-### 第三类专属编号 15｜全局登记 0834
+**原始标题：** AnalyzeUrl type request-method parity (implemented; source-only)
 
-**原始标题：** Stage 1 status and migration-boundary review（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+## 0923 — AnalyzeUrl type request-method parity (implemented; source-only)
 
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确记为第一阶段状态与迁移边界复核、文档纠偏。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+- Starting main HEAD: `4b271ca2ea235539461bac9dd89769a1dbfc7f2a`; pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Audit: upstream `getStrResponseAwait(type != null)` calls `getByteArrayAwait()`, whose HTTP branch calls `getResponseAwait()`. `getResponseAwait()` sends POST only when method is POST; HEAD and other non-POST enum values use GET. The local factory previously passed HEAD through to the binary transport.
+- Implemented: `SourceRequestFactory` maps only `type != null && method == HEAD` to GET. Ordinary text HEAD remains HEAD. Added one regression test; `SourceRequestFactoryTest` now contains 22 test methods.
+- Static source review only. Gradle/tests/CI not run. No workflow changes, CI actions, APK/server builds, production Rhino/WebView/BaseSource integration, or original APK/data access.
 
-### 第三类专属编号 16｜全局登记 0835
+- 当前 main 源码复核（HEAD `fac1f9b0c68c8e9e07dd2aa9e6f378fed3899757`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`。
+- 当前状态：历史索引标记为已实现/source-only；本次仅静态核对源码存在，未运行测试、Gradle、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-**原始标题：** Room test-source count/audit（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+### 第三类专属编号 9｜全局登记 924
 
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确记为测试源码数量的静态审计或计数。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+**原始标题：** AnalyzeUrl dnsIp/resolveIp scoped DNS (implemented; source-only)
 
-### 第三类专属编号 17｜全局登记 0841
+## 0924 — AnalyzeUrl dnsIp/resolveIp scoped DNS (implemented; source-only)
 
-**原始标题：** Stage 1 full static review（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+- Starting main HEAD: `fee0815db84e751427da126afadbaad51813417e`; pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Upstream contract: `UrlOption.dnsIp` accepts the `resolveIp` JSON alias; the value is split on commas, trimmed, empty entries removed, and each remaining token must be an IPv4 or IPv6 literal. The override applies only to the original request URL host; other hosts use the base DNS resolver.
+- Implemented: resolver preserves the trimmed option; the resolved URL, request factory and request model carry it to OkHttp. Each request with an override receives a scoped `Dns` instance; only the matching hostname returns the configured address list. Numeric literal parsing does not resolve hostnames.
+- Regression source: 4 DNS helper tests, 1 resolver test, a factory propagation assertion, and 1 OkHttp client integration test. Current test-source counts: DNS helper 4, resolver 37, factory 22, transport 20.
+- Static source review only. Gradle/tests/CI not run. No workflow changes, CI actions, APK/server builds, production Rhino/WebView/BaseSource integration, or original APK/data access.
+- Next: 0925 continues the remaining Phase 2 AnalyzeRule/AnalyzeUrl upstream gaps; do not cross into production Rhino/WebView/BaseSource.
 
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确记为第一阶段整轮静态审查。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+- 当前 main 源码复核（HEAD `fac1f9b0c68c8e9e07dd2aa9e6f378fed3899757`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrlNetworkOptions.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/OkHttpSourceRequestClient.kt`。
+- 当前状态：历史索引标记为已实现/source-only；本次仅静态核对源码存在，未运行测试、Gradle、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 18｜全局登记 0843
-
-**原始标题：** Stage 1 dedicated Actions validation（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确记为 Stage 1 专用 Actions 验证记录。
-- 源码/测试/CI/验收状态：历史验证记录；未恢复具体 run/结论，不能宣称通过。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 19｜全局登记 0844
-
-**原始标题：** Stage 1 validation failure analysis（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确记为 Stage 1 失败分析记录。
-- 源码/测试/CI/验收状态：历史分析记录；未恢复具体根因/提交/验收结果。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 20｜全局登记 0846
-
-**原始标题：** Stage 1 model/persistence defect fix（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确记为 Stage 1 验证后的模型/持久化代码修复。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交、测试/CI/验收状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 21｜全局登记 0933
+### 第三类专属编号 10｜全局登记 0933
 
 **原始标题：** AnalyzeUrl redirect policy correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -208,7 +128,7 @@
 - 源码/测试/CI/验收状态：现存审计只提供合并摘要；无独立标题/提交/测试执行状态。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 22｜全局登记 0934
+### 第三类专属编号 11｜全局登记 0934
 
 **原始标题：** AnalyzeUrl SSL redirect policy correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -217,7 +137,7 @@
 - 源码/测试/CI/验收状态：现存审计只提供合并摘要；无独立标题/提交/测试执行状态。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 23｜全局登记 0937
+### 第三类专属编号 12｜全局登记 0937
 
 **原始标题：** AnalyzeUrl default request headers and UA sentinel（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -226,7 +146,7 @@
 - 源码/测试/CI/验收状态：仅有范围摘要；无单条测试/CI/验收证据。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 24｜全局登记 0938
+### 第三类专属编号 13｜全局登记 0938
 
 **原始标题：** Persisted AppConfig User-Agent setting provider（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -235,16 +155,7 @@
 - 源码/测试/CI/验收状态：仅有范围摘要；无单条测试/CI/验收证据。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 25｜全局登记 0944
-
-**原始标题：** Superseded historical audit conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确说明 0944 等结论被后续记录纠正或 supersede，不是待实施任务；保留为历史审计修订。
-- 源码/测试/CI/验收状态：历史状态/审计记录；不作为当前待实施功能，也不声称验收通过。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 26｜全局登记 0946
+### 第三类专属编号 14｜全局登记 0946
 
 **原始标题：** AnalyzeUrl per-source concurrency rate limiting（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -253,97 +164,7 @@
 - 源码/测试/CI/验收状态：阶段摘要；逐条原始标题/测试/CI/验收证据未恢复。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 27｜全局登记 0947
-
-**原始标题：** BaseSource putConcurrent/batch admission boundary（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查说明 java.putConcurrent ABI、batch reservation、blocking API、java.ajaxAll skipRateLimit 与 BaseSource host wiring 属后续宿主接线边界。
-- 源码/测试/CI/验收状态：阶段摘要；逐条原始标题/测试/CI/验收证据未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 28｜全局登记 0954
-
-**原始标题：** Superseded historical audit conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确说明 0954 等结论被后续记录纠正或 supersede，不是待实施任务。
-- 源码/测试/CI/验收状态：历史审计修订；不作为当前待实施功能，也不声称验收通过。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 29｜全局登记 0959
-
-**原始标题：** Corrected AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查将 0959 列为后续有效结论，用于纠正早期审计。
-- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 30｜全局登记 0975
-
-**原始标题：** AnalyzeRule/AnalyzeUrl implementation consolidation（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确 0975–0976 是第二阶段内部代码收敛/重复投影抽取，属于实现维护，不是新的开发阶段。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交及测试/CI/验收状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 31｜全局登记 0976
-
-**原始标题：** AnalyzeRule/AnalyzeUrl duplicate projection extraction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：同 0975–0976 的重复投影抽取/代码收敛记录。
-- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交及测试/CI/验收状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 32｜全局登记 0995
-
-**原始标题：** Later valid AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查将 0995–0997 列为纠正早期审计后的有效结论。
-- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 33｜全局登记 0996
-
-**原始标题：** Later valid AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：同 0995–0997 的后续有效结论。
-- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 34｜全局登记 0997
-
-**原始标题：** Later valid AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：同 0995–0997 的后续有效结论。
-- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 35｜全局登记 1000
-
-**原始标题：** InputStream/response-body lifecycle boundary（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：阶段核查明确 1000–1001 涉及 getInputStreamAwait、HTTP response body 生命周期、取消/关闭及 image/InputStream host contract；真实 host 接线属第三阶段。
-- 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 36｜全局登记 1001
-
-**原始标题：** Image/InputStream host contract（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
-
-- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
-- 内容：同 1000–1001；审计边界与真实宿主流接口接线分开归类。
-- 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
-- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
-
-### 第三类专属编号 37｜全局登记 1002
+### 第三类专属编号 15｜全局登记 1002
 
 **原始标题：** XML/bodyJs/StrResponse metadata（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -352,7 +173,7 @@
 - 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 38｜全局登记 1003
+### 第三类专属编号 16｜全局登记 1003
 
 **原始标题：** StrResponse callTime metadata（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
 
@@ -361,7 +182,7 @@
 - 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
 - 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
 
-### 第三类专属编号 39｜全局登记 1041
+### 第三类专属编号 17｜全局登记 1041
 
 **原始标题：** BaseSource 请求头/登录头语义（审计摘要；原始标题未恢复）
 
@@ -372,7 +193,7 @@
 
 
 
-### 第三类专属编号 40｜全局登记 1042
+### 第三类专属编号 18｜全局登记 1042
 
 **原始标题：** BaseSource 请求头/登录头语义（审计摘要；原始标题未恢复）
 
@@ -383,7 +204,7 @@
 
 
 
-### 第三类专属编号 41｜全局登记 1134
+### 第三类专属编号 19｜全局登记 1134
 
 **原始标题：** AnalyzeUrl source-keyed concurrency rate limiter（审计摘要；原始标题未恢复）
 
@@ -394,7 +215,7 @@
 
 
 
-### 第三类专属编号 42｜全局登记 1144
+### 第三类专属编号 20｜全局登记 1144
 
 **原始标题：** BaseSource login-header CookieStore side effects（审计章节标题；非确认原始标题）
 
@@ -405,7 +226,7 @@
 
 
 
-### 第三类专属编号 43｜全局登记 1145
+### 第三类专属编号 21｜全局登记 1145
 
 **原始标题：** Evaluate dynamic BaseSource.header on ordinary gateway requests（审计摘要；非确认原始标题）
 
@@ -416,7 +237,7 @@
 
 
 
-### 第三类专属编号 44｜全局登记 1146
+### 第三类专属编号 22｜全局登记 1146
 
 **原始标题：** Wire login-header CookieStore callbacks into all runtime call sites（审计摘要；非确认原始标题）
 
@@ -427,7 +248,7 @@
 
 
 
-### 第三类专属编号 45｜全局登记 1147
+### 第三类专属编号 23｜全局登记 1147
 
 **原始标题：** Add upstream result/book/chapter default evalJS bindings（审计摘要；非确认原始标题）
 
@@ -438,7 +259,7 @@
 
 
 
-### 第三类专属编号 46｜全局登记 1148
+### 第三类专属编号 24｜全局登记 1148
 
 **原始标题：** Use NativeJSON.stringify for Scriptable normalization（审计摘要；非确认原始标题）
 
@@ -449,7 +270,7 @@
 
 
 
-### 第三类专属编号 47｜全局登记 1149
+### 第三类专属编号 25｜全局登记 1149
 
 **原始标题：** Restore login-header JSON persistence and Unit return semantics（审计摘要；非确认原始标题）
 
@@ -460,7 +281,7 @@
 
 
 
-### 第三类专属编号 48｜全局登记 1150
+### 第三类专属编号 26｜全局登记 1150
 
 **原始标题：** Restore nullable login-header getters and StringJsonDeserializer semantics（审计摘要；非确认原始标题）
 
@@ -471,7 +292,7 @@
 
 
 
-### 第三类专属编号 49｜全局登记 1151
+### 第三类专属编号 27｜全局登记 1151
 
 **原始标题：** Fail closed for missing public cookie-removal host（审计摘要；非确认原始标题）
 
@@ -482,7 +303,7 @@
 
 
 
-### 第三类专属编号 50｜全局登记 1161
+### 第三类专属编号 28｜全局登记 1161
 
 **原始标题：** Migrate legacy BaseSource login metadata/defaults/login（审计摘要；非确认原始标题）
 
@@ -493,7 +314,7 @@
 
 
 
-### 第三类专属编号 51｜全局登记 1162
+### 第三类专属编号 29｜全局登记 1162
 
 **原始标题：** Migrate Login UI v2 state/action and active-context evalJS（审计摘要；非确认原始标题）
 
@@ -504,7 +325,7 @@
 
 
 
-### 第三类专属编号 52｜全局登记 1163
+### 第三类专属编号 30｜全局登记 1163
 
 **原始标题：** Wire source refresh/concurrency lifecycle methods（审计摘要；非确认原始标题）
 
@@ -515,7 +336,7 @@
 
 
 
-### 第三类专属编号 53｜全局登记 1164
+### 第三类专属编号 31｜全局登记 1164
 
 **原始标题：** Load and cache remote jsLib maps through sourceGet（审计摘要；非确认原始标题）
 
@@ -526,7 +347,7 @@
 
 
 
-### 第三类专属编号 54｜全局登记 1165
+### 第三类专属编号 32｜全局登记 1165
 
 **原始标题：** Port pinned SourceLock singleFlight/lock/tick semantics（审计摘要；非确认原始标题）
 
@@ -537,7 +358,7 @@
 
 
 
-### 第三类专属编号 55｜全局登记 1166
+### 第三类专属编号 33｜全局登记 1166
 
 **原始标题：** Port pinned Chinese chapter-number converter（审计摘要；非确认原始标题）
 
@@ -548,7 +369,7 @@
 
 
 
-### 第三类专属编号 56｜全局登记 1301
+### 第三类专属编号 34｜全局登记 1301
 
 **原始标题：** Match non-null JsExtensions helper parameters
 
@@ -557,7 +378,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsExtensions.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 57｜全局登记 1302
+### 第三类专属编号 35｜全局登记 1302
 
 **原始标题：** Extract the pinned model-only foundation into a no-app-dependency module
 
@@ -566,7 +387,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/constant/BookType.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 58｜全局登记 1303
+### 第三类专属编号 36｜全局登记 1303
 
 **原始标题：** Move BaseBook and rule-variable contract behind a model host interface
 
@@ -575,7 +396,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/BaseBook.kt`、`legado-model-runtime/src/main/java/io/legado/app/modelruntime/host/RuleBigDataStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 59｜全局登记 1304
+### 第三类专属编号 37｜全局登记 1304
 
 **原始标题：** Move pinned StrResponse into the model/runtime module
 
@@ -584,7 +405,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/http/StrResponse.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 60｜全局登记 1305
+### 第三类专属编号 38｜全局登记 1305
 
 **原始标题：** Move pinned QueryTTF font model into model/runtime
 
@@ -593,7 +414,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/model/analyzeRule/QueryTTF.java`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 61｜全局登记 1306
+### 第三类专属编号 39｜全局登记 1306
 
 **原始标题：** Move JsEncodeUtils and crypto helper types into model/runtime
 
@@ -602,7 +423,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/JsEncodeUtils.kt`、`legado-model-runtime/src/main/java/io/legado/app/help/crypto/SymmetricCryptoAndroid.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 62｜全局登记 1307
+### 第三类专属编号 40｜全局登记 1307
 
 **原始标题：** Move pinned JsURL wrapper into model/runtime
 
@@ -611,7 +432,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/utils/JsURL.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 63｜全局登记 1314
+### 第三类专属编号 41｜全局登记 1314
 
 **原始标题：** Expose the existing domain CookieStore through the pinned app-runtime package
 
@@ -624,7 +445,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 64｜全局登记 1315
+### 第三类专属编号 42｜全局登记 1315
 
 **原始标题：** Close CookieStore facade visibility and domain-key fixture defects
 
@@ -635,7 +456,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 65｜全局登记 1316
+### 第三类专属编号 43｜全局登记 1316
 
 **原始标题：** Add the pinned CacheManager app-runtime service facade
 
@@ -648,7 +469,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSourceCacheExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 66｜全局登记 1317
+### 第三类专属编号 44｜全局登记 1317
 
 **原始标题：** Preserve Kotlin/JVM overloads on the CacheManager adapter
 
@@ -659,7 +480,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 67｜全局登记 1318
+### 第三类专属编号 45｜全局登记 1318
 
 **原始标题：** Correct CacheManager adapter override signatures
 
@@ -669,7 +490,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 68｜全局登记 1319
+### 第三类专属编号 46｜全局登记 1319
 
 **原始标题：** Complete the small CookieManager/AppCacheManager dependencies
 
@@ -681,7 +502,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/AppCacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 69｜全局登记 1321
+### 第三类专属编号 47｜全局登记 1321
 
 **原始标题：** Restore CookieStore keep and WebView error-handling contracts
 
@@ -692,7 +513,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 70｜全局登记 1322
+### 第三类专属编号 48｜全局登记 1322
 
 **原始标题：** Correct duplicate cache overload and WebCacheManager JVM parity
 
@@ -703,7 +524,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 71｜全局登记 1323
+### 第三类专属编号 49｜全局登记 1323
 
 **原始标题：** Add AppConst/AppConfig/AppLog/EventBus runtime dependencies
 
@@ -716,7 +537,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppConst.kt`、`app/src/main/java/io/legado/app/help/config/AppConfig.kt`、`app/src/main/java/io/legado/app/constant/AppLog.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 72｜全局登记 1324
+### 第三类专属编号 50｜全局登记 1324
 
 **原始标题：** Use the Java deque implementation for AppLog retention
 
@@ -727,7 +548,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppLog.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 73｜全局登记 1325
+### 第三类专属编号 51｜全局登记 1325
 
 **原始标题：** Add pure utility dependencies used by JsExtensions
 
@@ -739,7 +560,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringUtils.kt`、`app/src/main/java/io/legado/app/utils/UrlUtil.kt`、`app/src/main/java/io/legado/app/utils/EncoderUtils.kt`、`app/src/main/java/io/legado/app/utils/ChineseUtils.kt`、`app/src/main/java/io/legado/app/utils/EncodingDetect.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 74｜全局登记 1326
+### 第三类专属编号 52｜全局登记 1326
 
 **原始标题：** Wire production reader refresh helpers to pinned EventBus events
 
@@ -751,7 +572,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/EventBus.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 75｜全局登记 1328
+### 第三类专属编号 53｜全局登记 1328
 
 **原始标题：** Restore source-navigation suppression and default video-window behavior
 
@@ -762,7 +583,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/SourceNavigationPolicy.kt`、`app/src/main/java/io/legado/app/help/source/SourceNavigationBridge.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 76｜全局登记 1329
+### 第三类专属编号 54｜全局登记 1329
 
 **原始标题：** Add HtmlFormatter, SSLHelper and open-URL activity dependencies
 
@@ -775,7 +596,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/HtmlFormatter.kt`、`app/src/main/java/io/legado/app/help/http/SSLHelper.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 77｜全局登记 1330
+### 第三类专属编号 55｜全局登记 1330
 
 **原始标题：** Declare Jsoup as a direct app runtime dependency
 
@@ -786,7 +607,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/build.gradle.kts`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 78｜全局登记 1331
+### 第三类专属编号 56｜全局登记 1331
 
 **原始标题：** Match HtmlFormatter image URL resolution to pinned NetworkUtils semantics
 
@@ -797,7 +618,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/HtmlFormatter.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 79｜全局登记 1332
+### 第三类专属编号 57｜全局登记 1332
 
 **原始标题：** Accept pinned URL confirmation activity extras in the Badcat host screen
 
@@ -808,7 +629,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/SourceOpenUrlConfirmActivity.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 80｜全局登记 1333
+### 第三类专属编号 58｜全局登记 1333
 
 **原始标题：** Shared-global namespace identity follow-up（审计章节标题）
 
@@ -819,7 +640,7 @@
 
 
 
-### 第三类专属编号 81｜全局登记 1334
+### 第三类专属编号 59｜全局登记 1334
 
 **原始标题：** Restore native Rhino Packages/JavaImporter and pinned ClassShutter behavior
 
@@ -831,7 +652,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-rhino/src/main/java/com/script/rhino/RhinoClassShutter.kt`、`legado-rhino/src/main/java/com/script/rhino/RhinoContext.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 82｜全局登记 1335
+### 第三类专属编号 60｜全局登记 1335
 
 **原始标题：** Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
 
@@ -843,7 +664,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/FileExtensions.kt`、`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`、`app/src/main/java/io/legado/app/utils/HandlerUtils.kt`、`app/src/main/java/io/legado/app/utils/ToastUtils.kt`、`app/src/main/java/io/legado/app/utils/FlowExtensions.kt`、`app/src/main/java/io/legado/app/utils/ThrowableExtensions.kt`、`app/src/main/java/io/legado/app/utils/ActivityExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 83｜全局登记 1336
+### 第三类专属编号 61｜全局登记 1336
 
 **原始标题：** Match BaseSource shared-global-state key identity
 
@@ -854,7 +675,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt`、`app/src/main/java/io/legado/app/data/entities/BookSource.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 84｜全局登记 1337
+### 第三类专属编号 62｜全局登记 1337
 
 **原始标题：** Correct Context/File/Flow/UI utility edge semantics against pinned upstream
 
@@ -865,7 +686,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringExtensions.kt`、`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 85｜全局登记 1338
+### 第三类专属编号 63｜全局登记 1338
 
 **原始标题：** Extract the pinned ReplaceBook runtime model
 
@@ -876,7 +697,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/ReplaceBook.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 86｜全局登记 1340
+### 第三类专属编号 64｜全局登记 1340
 
 **原始标题：** Process-global Rhino shared jsLib/CryptoJS scope cache（审计摘要；非确认原始标题）
 
@@ -887,7 +708,7 @@
 
 
 
-### 第三类专属编号 87｜全局登记 1341
+### 第三类专属编号 65｜全局登记 1341
 
 **原始标题：** Extend the large rule-data host contract to chapter variables
 
@@ -898,7 +719,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/modelruntime/host/RuleBigDataStore.kt`、`app/src/main/java/io/legado/app/help/RuleBigDataHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 88｜全局登记 1342
+### 第三类专属编号 66｜全局登记 1342
 
 **原始标题：** Align source concurrency identity and test the production lock owner
 
@@ -910,7 +731,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/SourceLock.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 89｜全局登记 1343
+### 第三类专属编号 67｜全局登记 1343
 
 **原始标题：** Add atomic single-chapter typed/raw update to the Room store
 
@@ -922,7 +743,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 90｜全局登记 1344
+### 第三类专属编号 68｜全局登记 1344
 
 **原始标题：** Preserve the synchronous BookChapter update contract at the Room host seam
 
@@ -934,7 +755,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 91｜全局登记 1345
+### 第三类专属编号 69｜全局登记 1345
 
 **原始标题：** Restore fixed-package SharedJsScope facade（审计摘要；非确认原始标题）
 
@@ -945,7 +766,7 @@
 
 
 
-### 第三类专属编号 92｜全局登记 1348
+### 第三类专属编号 70｜全局登记 1348
 
 **原始标题：** Restore pinned Gson request-header coercion
 
@@ -957,7 +778,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsRequestHeaders.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 93｜全局登记 1349
+### 第三类专属编号 71｜全局登记 1349
 
 **原始标题：** Preserve pinned unknown theme-mode fallback
 
@@ -968,7 +789,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 94｜全局登记 1350
+### 第三类专属编号 72｜全局登记 1350
 
 **原始标题：** Match CookieStore duplicate-key lookup semantics
 
@@ -979,7 +800,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 95｜全局登记 1351
+### 第三类专属编号 73｜全局登记 1351
 
 **原始标题：** Restore pinned concurrency-key exception contract
 
@@ -990,7 +811,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/SourceLock.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 96｜全局登记 1353
+### 第三类专属编号 74｜全局登记 1353
 
 **原始标题：** Restore local/remote importScript dispatch
 
@@ -1001,7 +822,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 97｜全局登记 1354
+### 第三类专属编号 75｜全局登记 1354
 
 **原始标题：** Wire explicit AnalyzeUrl callTimeout through production Java helpers
 
@@ -1014,7 +835,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrlNetworkOptions.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 98｜全局登记 1356
+### 第三类专属编号 76｜全局登记 1356
 
 **原始标题：** Fail closed when the fallback runtime cannot apply callTimeout
 
@@ -1025,7 +846,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrlNetworkOptions.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 99｜全局登记 1357
+### 第三类专属编号 77｜全局登记 1357
 
 **原始标题：** Restore pinned source log lifecycle and debug sinks
 
@@ -1036,7 +857,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppLog.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 100｜全局登记 1358
+### 第三类专属编号 78｜全局登记 1358
 
 **原始标题：** Match pinned CookieStore.replaceCookie empty-input no-op
 
@@ -1048,7 +869,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 101｜全局登记 1359
+### 第三类专属编号 79｜全局登记 1359
 
 **原始标题：** Use the shared Legado Gson for login defaults
 
@@ -1059,7 +880,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 102｜全局登记 1360
+### 第三类专属编号 80｜全局登记 1360
 
 **原始标题：** Preserve CookieStore migration state when clearing persistent cookies
 
@@ -1070,7 +891,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 103｜全局登记 1361
+### 第三类专属编号 81｜全局登记 1361
 
 **原始标题：** Restore CookieStore restore/merge API contracts
 
@@ -1081,7 +902,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 104｜全局登记 1363
+### 第三类专属编号 82｜全局登记 1363
 
 **原始标题：** Source identity key alignment（审计章节标题）
 
@@ -1092,7 +913,7 @@
 
 
 
-### 第三类专属编号 105｜全局登记 1364
+### 第三类专属编号 83｜全局登记 1364
 
 **原始标题：** Shared jsLib global-state identity（审计章节标题）
 
@@ -1103,7 +924,7 @@
 
 
 
-### 第三类专属编号 106｜全局登记 1365
+### 第三类专属编号 84｜全局登记 1365
 
 **原始标题：** Shared jsLib global-state cleanup identity correction（审计章节标题）
 
@@ -1114,7 +935,7 @@
 
 
 
-### 第三类专属编号 107｜全局登记 1367
+### 第三类专属编号 85｜全局登记 1367
 
 **原始标题：** Keep the process-global CookieStore backend stable
 
@@ -1126,7 +947,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 108｜全局登记 1368
+### 第三类专属编号 86｜全局登记 1368
 
 **原始标题：** Share one CookieStore owner across every production runtime
 
@@ -1138,7 +959,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 109｜全局登记 1371
+### 第三类专属编号 87｜全局登记 1371
 
 **原始标题：** Put session cookies in the shared upstream CacheManager memory LRU
 
@@ -1149,7 +970,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 110｜全局登记 1373
+### 第三类专属编号 88｜全局登记 1373
 
 **原始标题：** Migrate the pure ExploreKind model dependency
 
@@ -1160,7 +981,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/rule/ExploreKind.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 111｜全局登记 1374
+### 第三类专属编号 89｜全局登记 1374
 
 **原始标题：** Add the real source-check metadata persistence dependency
 
@@ -1172,7 +993,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/BookSourceCheckState.kt`、`app/src/main/java/app/badcat/client/storage/LegadoBookCatalogPersistence.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 112｜全局登记 1375
+### 第三类专属编号 90｜全局登记 1375
 
 **原始标题：** Add the real BookSourcePart Room view dependency
 
@@ -1184,7 +1005,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 113｜全局登记 1376
+### 第三类专属编号 91｜全局登记 1376
 
 **原始标题：** Verify BookSourcePart pure model behavior and bind its Room view query
 
@@ -1195,7 +1016,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 114｜全局登记 1377
+### 第三类专属编号 92｜全局登记 1377
 
 **原始标题：** Add the pinned NetworkUtils URL and host-network dependency
 
@@ -1207,7 +1028,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/NetworkUtils.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 115｜全局登记 1379
+### 第三类专属编号 93｜全局登记 1379
 
 **原始标题：** Add the pinned ACache dependency used by BookSourceExtensions
 
@@ -1218,7 +1039,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/ACache.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 116｜全局登记 1380
+### 第三类专属编号 94｜全局登记 1380
 
 **原始标题：** Add pinned JSON-shape and source-type leaf dependencies
 
@@ -1229,7 +1050,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/constant/SourceType.kt`、`app/src/main/java/io/legado/app/utils/StringExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 117｜全局登记 1381
+### 第三类专属编号 95｜全局登记 1381
 
 **原始标题：** Add the real ReplaceRule model dependency
 
@@ -1241,7 +1062,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/ReplaceRule.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 118｜全局登记 1382
+### 第三类专属编号 96｜全局登记 1382
 
 **原始标题：** Complete pinned StringExtensions utility dependencies
 
@@ -1252,7 +1073,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 119｜全局登记 1383
+### 第三类专属编号 97｜全局登记 1383
 
 **原始标题：** Add pinned upstream AndroidX runtime dependencies
 
@@ -1262,7 +1083,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/build.gradle.kts`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 120｜全局登记 1385
+### 第三类专属编号 98｜全局登记 1385
 
 **原始标题：** Migrate pinned FileUtils/ConvertUtils utilities（审计摘要；非确认原始标题）
 
@@ -1273,7 +1094,7 @@
 
 
 
-### 第三类专属编号 121｜全局登记 1392
+### 第三类专属编号 99｜全局登记 1392
 
 **原始标题：** Add preference, color and file-context utility dependencies
 
@@ -1284,7 +1105,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`、`app/src/main/java/io/legado/app/utils/FileExtensions.kt`、`app/src/main/java/io/legado/app/utils/ColorUtils.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 122｜全局登记 1393
+### 第三类专属编号 100｜全局登记 1393
 
 **原始标题：** Add pinned coroutine lifecycle runtime
 
@@ -1295,7 +1116,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/coroutine/Coroutine.kt`、`app/src/main/java/io/legado/app/help/coroutine/CoroutineContainer.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 123｜全局登记 1395
+### 第三类专属编号 101｜全局登记 1395
 
 **原始标题：** Add the file-backed replacement-rule DAO host adapter
 
@@ -1306,7 +1127,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/FileBackedReplaceRuleDao.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 124｜全局登记 1396
+### 第三类专属编号 102｜全局登记 1396
 
 **原始标题：** Restore the pinned JS request-header parser helper
 
@@ -1318,7 +1139,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsRequestHeaders.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 125｜全局登记 1401
+### 第三类专属编号 103｜全局登记 1401
 
 **原始标题：** Wire the production appDb replacement-rule DAO facade
 
@@ -1330,7 +1151,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/FileBackedReplaceRuleDao.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 126｜全局登记 1405
+### 第三类专属编号 104｜全局登记 1405
 
 **原始标题：** Restore the pinned Book model's AppConfig preference leaves
 
@@ -1342,7 +1163,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 127｜全局登记 1406
+### 第三类专属编号 105｜全局登记 1406
 
 **原始标题：** Close BookHelp/ContentProcessor AppConfig preference leaves
 
@@ -1353,7 +1174,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 128｜全局登记 1410
+### 第三类专属编号 106｜全局登记 1410
 
 **原始标题：** Connect the existing lossless Book/Chapter store to appDb
 
@@ -1365,7 +1186,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 129｜全局登记 1411
+### 第三类专属编号 107｜全局登记 1411
 
 **原始标题：** Migrate pinned Book/BookChapter runtime data models and the chapter update seam
 
@@ -1378,7 +1199,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/Book.kt`、`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 130｜全局登记 1413
+### 第三类专属编号 108｜全局登记 1413
 
 **原始标题：** Add SearchBook runtime mapping and BookChapter absolute-URL behavior
 
@@ -1390,7 +1211,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/SearchBook.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 131｜全局登记 1416
+### 第三类专属编号 109｜全局登记 1416
 
 **原始标题：** Restore BookChapter display-title replacement on the existing bounded Rhino host
 
@@ -1402,7 +1223,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoLegadoJsReplacementEvaluator.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 132｜全局登记 1417
+### 第三类专属编号 110｜全局登记 1417
 
 **原始标题：** Complete pinned JS replacement quoting and nullable-context test compile fixes
 
@@ -1413,7 +1234,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoLegadoJsReplacementEvaluator.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 133｜全局登记 1418
+### 第三类专属编号 111｜全局登记 1418
 
 **原始标题：** Add synchronous Book persistence and the pinned Book DAO host
 
@@ -1425,7 +1246,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 134｜全局登记 1419
+### 第三类专属编号 112｜全局登记 1419
 
 **原始标题：** Correct Kotlin interpolation in the synchronous Book store and host
 
@@ -1436,7 +1257,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 135｜全局登记 1427
+### 第三类专属编号 113｜全局登记 1427
 
 **原始标题：** Add synchronous atomic Book/TOC replacement and TOC DAO host
 
@@ -1448,7 +1269,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 136｜全局登记 1429
+### 第三类专属编号 114｜全局登记 1429
 
 **原始标题：** Restore ContentProcessor and durable same-title rule state
 
@@ -1460,7 +1281,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/ContentProcessor.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 137｜全局登记 1430
+### 第三类专属编号 115｜全局登记 1430
 
 **原始标题：** Align same-title markers with the pinned BookHelp cache directory
 
@@ -1472,7 +1293,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 138｜全局登记 1431
+### 第三类专属编号 116｜全局登记 1431
 
 **原始标题：** Restore BookHelp content cache, save fencing and same-title controls
 
@@ -1485,7 +1306,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 139｜全局登记 1432
+### 第三类专属编号 117｜全局登记 1432
 
 **原始标题：** Ensure first content writes materialize save-fence state
 
@@ -1496,7 +1317,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 140｜全局登记 1447
+### 第三类专属编号 118｜全局登记 1447
 
 **原始标题：** Migrate pinned Server, CustomUrl and per-server WebDAV authorization
 
@@ -1507,7 +1328,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/Server.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/CustomUrl.kt`、`app/src/main/java/io/legado/app/lib/webdav/Authorization.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 141｜全局登记 1450
+### 第三类专属编号 119｜全局登记 1450
 
 **原始标题：** Close the pinned BookListRule model dependency
 
@@ -1517,7 +1338,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/rule/BookListRule.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 142｜全局登记 1451
+### 第三类专属编号 120｜全局登记 1451
 
 **原始标题：** Migrate pinned BookSource/BaseSource/JsExtensions runtime model types
 
@@ -1527,7 +1348,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BaseSource.kt`、`app/src/main/java/io/legado/app/data/entities/BookSource.kt`、`app/src/main/java/io/legado/app/help/JsExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 143｜全局登记 1452
+### 第三类专属编号 121｜全局登记 1452
 
 **原始标题：** Connect real BookSource model resolution and source extensions
 
@@ -1538,7 +1359,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt`、`app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 144｜全局登记 1453
+### 第三类专属编号 122｜全局登记 1453
 
 **原始标题：** Connect the pinned BaseSource rate-limit API to the shared request limiter
 
@@ -1548,7 +1369,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/LegadoConcurrentRateLimiter.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 145｜全局登记 1454
+### 第三类专属编号 123｜全局登记 1454
 
 **原始标题：** Migrate the pinned AnalyzeUrl RequestMethod leaf model
 
@@ -1558,7 +1379,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/http/RequestMethod.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 146｜全局登记 1457
+### 第三类专属编号 124｜全局登记 1457
 
 **原始标题：** Shared HTTP callback-scoped stream consumption（审计章节标题）
 
@@ -1569,7 +1390,7 @@
 
 
 
-### 第三类专属编号 147｜全局登记 1458
+### 第三类专属编号 125｜全局登记 1458
 
 **原始标题：** Request.Builder helpers migrated from pinned OkHttpUtils（审计章节标题）
 
@@ -1580,7 +1401,7 @@
 
 
 
-### 第三类专属编号 148｜全局登记 1459
+### 第三类专属编号 126｜全局登记 1459
 
 **原始标题：** ResponseBody text/BOM and ZIP decompression（审计章节标题）
 
@@ -1591,7 +1412,7 @@
 
 
 
-### 第三类专属编号 149｜全局登记 1462
+### 第三类专属编号 127｜全局登记 1462
 
 **原始标题：** Add raw byte and caller-owned InputStream APIs
 
@@ -1602,7 +1423,7 @@
 
 
 
-### 第三类专属编号 150｜全局登记 1463
+### 第三类专属编号 128｜全局登记 1463
 
 **原始标题：** Close an owned response if coroutine cancellation wins handoff dispatch
 
@@ -1612,7 +1433,7 @@
 
 
 
-### 第三类专属编号 151｜全局登记 1464
+### 第三类专属编号 129｜全局登记 1464
 
 **原始标题：** Pin Cronet 152 artifact acquisition and reconcile HTTP helper coverage
 
@@ -1622,7 +1443,7 @@
 
 
 
-### 第三类专属编号 152｜全局登记 1465
+### 第三类专属编号 130｜全局登记 1465
 
 **原始标题：** Restore pinned AppConfig Cronet switch and custom-host map
 
@@ -1632,7 +1453,7 @@
 
 
 
-### 第三类专属编号 153｜全局登记 1466
+### 第三类专属编号 131｜全局登记 1466
 
 **原始标题：** Migrate the pinned Cronet 152 dynamic native-loader adaptation
 
@@ -1643,7 +1464,7 @@
 
 
 
-### 第三类专属编号 154｜全局登记 1467
+### 第三类专属编号 132｜全局登记 1467
 
 **原始标题：** Correct Cronet version BuildConfig string literals
 
@@ -1652,7 +1473,7 @@
 
 
 
-### 第三类专属编号 155｜全局登记 1468
+### 第三类专属编号 133｜全局登记 1468
 
 **原始标题：** Migrate Cronet engine, callbacks and shared transport integration
 
@@ -1664,7 +1485,7 @@
 
 
 
-### 第三类专属编号 156｜全局登记 1469
+### 第三类专属编号 134｜全局登记 1469
 
 **原始标题：** Restore the AnalyzeUrl app call-site adapter over shared transport
 
@@ -1677,7 +1498,7 @@
 
 
 
-### 第三类专属编号 157｜全局登记 1470
+### 第三类专属编号 135｜全局登记 1470
 
 **原始标题：** Migrate AnalyzeUrl UrlOption and network-option helpers
 
@@ -1688,7 +1509,7 @@
 
 
 
-### 第三类专属编号 158｜全局登记 1471
+### 第三类专属编号 136｜全局登记 1471
 
 **原始标题：** Preserve mutable AnalyzeUrl headerMap and CookieStore semantics
 
@@ -1699,7 +1520,7 @@
 
 
 
-### 第三类专属编号 159｜全局登记 1472
+### 第三类专属编号 137｜全局登记 1472
 
 **原始标题：** Migrate AnalyzeUrl multipart upload through the shared transport
 
@@ -1710,7 +1531,7 @@
 
 
 
-### 第三类专属编号 160｜全局登记 1473
+### 第三类专属编号 138｜全局登记 1473
 
 **原始标题：** Restore AnalyzeUrl GlideUrl headers over the shared image request path
 
@@ -1721,7 +1542,7 @@
 
 
 
-### 第三类专属编号 161｜全局登记 1474
+### 第三类专属编号 139｜全局登记 1474
 
 **原始标题：** Preserve source login headers for caller-owned live responses
 
@@ -1731,7 +1552,7 @@
 
 
 
-### 第三类专属编号 162｜全局登记 1485
+### 第三类专属编号 140｜全局登记 1485
 
 **原始标题：** Restore pooled BackstageWebView and source-aware host dispatch
 
@@ -1745,7 +1566,7 @@
 
 
 
-### 第三类专属编号 163｜全局登记 1486
+### 第三类专属编号 141｜全局登记 1486
 
 **原始标题：** Restore SourceConfig with live catalog ownership
 
@@ -1758,7 +1579,7 @@
 
 
 
-### 第三类专属编号 164｜全局登记 1487
+### 第三类专属编号 142｜全局登记 1487
 
 **原始标题：** Migrate BookSource SourceHelp onto the existing Room catalog
 
@@ -1772,7 +1593,7 @@
 
 
 
-### 第三类专属编号 165｜全局登记 1488
+### 第三类专属编号 143｜全局登记 1488
 
 **原始标题：** Restore the pinned JavaScript ThemeConfig projection
 
@@ -1784,7 +1605,7 @@
 
 
 
-### 第三类专属编号 166｜全局登记 1489
+### 第三类专属编号 144｜全局登记 1489
 
 **原始标题：** Restore verification attempt/result coordination
 
@@ -1797,7 +1618,7 @@
 
 
 
-### 第三类专属编号 167｜全局登记 1490
+### 第三类专属编号 145｜全局登记 1490
 
 **原始标题：** Migrate pinned RssJsExtensions host bridge
 
@@ -1808,7 +1629,7 @@
 
 
 
-### 第三类专属编号 168｜全局登记 1491
+### 第三类专属编号 146｜全局登记 1491
 
 **原始标题：** Migrate pinned WebJsExtensions asynchronous WebView bridge
 
@@ -1820,7 +1641,7 @@
 
 
 
-### 第三类专属编号 169｜全局登记 1492
+### 第三类专属编号 147｜全局登记 1492
 
 **原始标题：** Close BottomWebViewDialog dependency inventory before host migration
 
@@ -1831,7 +1652,7 @@
 
 
 
-### 第三类专属编号 170｜全局登记 1493
+### 第三类专属编号 148｜全局登记 1493
 
 **原始标题：** Migrate pinned generic SelectItem dialog contract
 
@@ -1842,7 +1663,7 @@
 
 
 
-### 第三类专属编号 171｜全局登记 1494
+### 第三类专属编号 149｜全局登记 1494
 
 **原始标题：** Migrate pinned IntentData handoff store
 
@@ -1853,7 +1674,7 @@
 
 
 
-### 第三类专属编号 172｜全局登记 1495
+### 第三类专属编号 150｜全局登记 1495
 
 **原始标题：** Migrate pinned activity-result contracts
 
@@ -1864,7 +1685,7 @@
 
 
 
-### 第三类专属编号 173｜全局登记 1496
+### 第三类专属编号 151｜全局登记 1496
 
 **原始标题：** Migrate pinned permission contracts and registry
 
@@ -1875,7 +1696,7 @@
 
 
 
-### 第三类专属编号 174｜全局登记 1497
+### 第三类专属编号 152｜全局登记 1497
 
 **原始标题：** Migrate pinned DirectLinkUpload and default rules
 
@@ -1886,7 +1707,7 @@
 
 
 
-### 第三类专属编号 175｜全局登记 1498
+### 第三类专属编号 153｜全局登记 1498
 
 **原始标题：** Migrate pinned coroutine Activity Result launcher adapter
 
@@ -1897,7 +1718,7 @@
 
 
 
-### 第三类专属编号 176｜全局登记 1499
+### 第三类专属编号 154｜全局登记 1499
 
 **原始标题：** Migrate pinned theme selector and preference substrate
 
@@ -1908,7 +1729,7 @@
 
 
 
-### 第三类专属编号 177｜全局登记 1500
+### 第三类专属编号 155｜全局登记 1500
 
 **原始标题：** Close pinned AlertDialog tint dependency substrate
 
@@ -1920,7 +1741,7 @@
 
 
 
-### 第三类专属编号 178｜全局登记 1501
+### 第三类专属编号 156｜全局登记 1501
 
 **原始标题：** Migrate pinned permission runtime and activity host
 
@@ -1932,7 +1753,7 @@
 
 
 
-### 第三类专属编号 179｜全局登记 1502
+### 第三类专属编号 157｜全局登记 1502
 
 **原始标题：** Migrate pinned file-flow ViewModel substrate
 
@@ -1943,7 +1764,7 @@
 
 
 
-### 第三类专属编号 180｜全局登记 1503
+### 第三类专属编号 158｜全局登记 1503
 
 **原始标题：** Migrate pinned RecyclerView adapter substrate
 
@@ -1955,7 +1776,7 @@
 
 
 
-### 第三类专属编号 181｜全局登记 1504
+### 第三类专属编号 159｜全局登记 1504
 
 **原始标题：** Migrate pinned dialog fragment base lifecycle
 
@@ -1966,7 +1787,7 @@
 
 
 
-### 第三类专属编号 182｜全局登记 1505
+### 第三类专属编号 160｜全局登记 1505
 
 **原始标题：** Close BaseDialogFragment view ID resource contract
 
@@ -1976,7 +1797,7 @@
 
 
 
-### 第三类专属编号 183｜全局登记 1506
+### 第三类专属编号 161｜全局登记 1506
 
 **原始标题：** Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
 
@@ -1988,7 +1809,7 @@
 
 
 
-### 第三类专属编号 184｜全局登记 1507
+### 第三类专属编号 162｜全局登记 1507
 
 **原始标题：** Migrate pinned file-picker divider and accent action widget
 
@@ -1999,7 +1820,7 @@
 
 
 
-### 第三类专属编号 185｜全局登记 1508
+### 第三类专属编号 163｜全局登记 1508
 
 **原始标题：** Migrate pinned file-picker text widgets and theme accessors
 
@@ -2010,7 +1831,7 @@
 
 
 
-### 第三类专属编号 186｜全局登记 1509
+### 第三类专属编号 164｜全局登记 1509
 
 **原始标题：** Deduplicate shared dialog theme extensions
 
@@ -2020,7 +1841,7 @@
 
 
 
-### 第三类专属编号 187｜全局登记 1510
+### 第三类专属编号 165｜全局登记 1510
 
 **原始标题：** Migrate pinned FilePickerDialog and its resource closure
 
@@ -2039,7 +1860,7 @@
 
 
 
-### 第三类专属编号 188｜全局登记 1511
+### 第三类专属编号 166｜全局登记 1511
 
 **原始标题：** Close FilePickerDialog theme-extension imports
 
@@ -2049,7 +1870,7 @@
 
 
 
-### 第三类专属编号 189｜全局登记 1512
+### 第三类专属编号 167｜全局登记 1512
 
 **原始标题：** Migrate BaseActivity locale/theme prerequisites
 
@@ -2060,7 +1881,7 @@
 
 
 
-### 第三类专属编号 190｜全局登记 1513
+### 第三类专属编号 168｜全局登记 1513
 
 **原始标题：** Migrate pinned Activity window and system-bar helpers
 
@@ -2071,7 +1892,7 @@
 
 
 
-### 第三类专属编号 191｜全局登记 1514
+### 第三类专属编号 169｜全局登记 1514
 
 **原始标题：** Restore pinned menu tint and toolbar contrast helpers
 
@@ -2082,7 +1903,7 @@
 
 
 
-### 第三类专属编号 192｜全局登记 1515
+### 第三类专属编号 170｜全局登记 1515
 
 **原始标题：** Migrate pinned Intent JSON handoff extensions
 
@@ -2092,7 +1913,7 @@
 
 
 
-### 第三类专属编号 193｜全局登记 1516
+### 第三类专属编号 171｜全局登记 1516
 
 **原始标题：** Migrate pinned Drawable tint utilities
 
@@ -2102,7 +1923,7 @@
 
 
 
-### 第三类专属编号 194｜全局登记 1517
+### 第三类专属编号 172｜全局登记 1517
 
 **原始标题：** Close shared popup and toolbar menu dependency chain
 
@@ -2113,7 +1934,7 @@
 
 
 
-### 第三类专属编号 195｜全局登记 1518
+### 第三类专属编号 173｜全局登记 1518
 
 **原始标题：** Correct toolbar overflow menu source placement
 
@@ -2123,7 +1944,7 @@
 
 
 
-### 第三类专属编号 196｜全局登记 1519
+### 第三类专属编号 174｜全局登记 1519
 
 **原始标题：** Migrate pinned TitleBar and its host-facing prerequisites
 
@@ -2135,7 +1956,7 @@
 
 
 
-### 第三类专属编号 197｜全局登记 1520
+### 第三类专属编号 175｜全局登记 1520
 
 **原始标题：** Migrate BaseActivity and VMBaseActivity runtime host
 
@@ -2146,7 +1967,7 @@
 
 
 
-### 第三类专属编号 198｜全局登记 1521
+### 第三类专属编号 176｜全局登记 1521
 
 **原始标题：** Migrate HandleFileContract and activity host
 
@@ -2157,7 +1978,7 @@
 
 
 
-### 第三类专属编号 199｜全局登记 1522
+### 第三类专属编号 177｜全局登记 1522
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -2175,7 +1996,7 @@
 
 
 
-### 第三类专属编号 200｜全局登记 1523
+### 第三类专属编号 178｜全局登记 1523
 
 **原始标题：** Migrate pinned JsonPath context and typed readers
 
@@ -2185,7 +2006,7 @@
 
 
 
-### 第三类专属编号 201｜全局登记 1524
+### 第三类专属编号 179｜全局登记 1524
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -2204,7 +2025,7 @@
 
 
 
-### 第三类专属编号 202｜全局登记 1525
+### 第三类专属编号 180｜全局登记 1525
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -2222,7 +2043,7 @@
 
 
 
-### 第三类专属编号 203｜全局登记 1526
+### 第三类专属编号 181｜全局登记 1526
 
 **原始标题：** Migrate permission request runtime and activity
 
@@ -2233,7 +2054,7 @@
 
 
 
-### 第三类专属编号 204｜全局登记 1527
+### 第三类专属编号 182｜全局登记 1527
 
 **原始标题：** Migrate BaseService permission-aware lifecycle host
 
@@ -2244,7 +2065,7 @@
 
 
 
-### 第三类专属编号 205｜全局登记 1528
+### 第三类专属编号 183｜全局登记 1528
 
 **原始标题：** Migrate DownloadService and DownloadManager notification flow
 
@@ -2255,7 +2076,7 @@
 
 
 
-### 第三类专属编号 206｜全局登记 1529
+### 第三类专属编号 184｜全局登记 1529
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -2274,7 +2095,7 @@
 
 
 
-### 第三类专属编号 207｜全局登记 1530
+### 第三类专属编号 185｜全局登记 1530
 
 **原始标题：** Repair BaseDialogFragment lifecycle declaration
 
@@ -2283,7 +2104,7 @@
 
 
 
-### 第三类专属编号 208｜全局登记 1531
+### 第三类专属编号 186｜全局登记 1531
 
 **原始标题：** Migrate verification-code/photo UI chain
 
@@ -2294,7 +2115,7 @@
 
 
 
-### 第三类专属编号 209｜全局登记 1532
+### 第三类专属编号 187｜全局登记 1532
 
 **原始标题：** Add PhotoView interaction/scale regression source
 
@@ -2303,7 +2124,7 @@
 
 
 
-### 第三类专属编号 210｜全局登记 1533
+### 第三类专属编号 188｜全局登记 1533
 
 **原始标题：** Migrate association import classifier and highlight interchange models
 
@@ -2312,7 +2133,7 @@
 - Migrated BaseAssociationViewModel JSON file intake/classification, HighlightStyle and the HighlightRule/HighlightRuleFile interchange model. JSON parsing reuses the migrated JsonPath context and existing URI stream helper; the import classifier preserves the pinned branch ordering and rejects ambiguous pattern/style/replacement objects.
 - Added JVM contract source for all recognized import types and ambiguous-shape rejection (not executed). HighlightRule's Room entity is present as an interchange model only; it is not added to the current app database/DAO in this record. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 211｜全局登记 1534
+### 第三类专属编号 189｜全局登记 1534
 
 **原始标题：** Migrate online import ViewModel onto the shared HTTP response owner
 
@@ -2323,7 +2144,7 @@
 
 
 
-### 第三类专属编号 212｜全局登记 1535
+### 第三类专属编号 190｜全局登记 1535
 
 **原始标题：** Close supported online-import dialog and host dependencies
 
@@ -2336,7 +2157,7 @@
 
 
 
-### 第三类专属编号 213｜全局登记 1536
+### 第三类专属编号 191｜全局登记 1536
 
 **原始标题：** Route single-book shelf JSON through the real source resolver
 
@@ -2346,7 +2167,7 @@
 
 
 
-### 第三类专属编号 214｜全局登记 1537
+### 第三类专属编号 192｜全局登记 1537
 
 **原始标题：** Align import dialog adapters with the migrated AndroidX layouts
 
@@ -2356,7 +2177,7 @@
 
 
 
-### 第三类专属编号 215｜全局登记 1538
+### 第三类专属编号 193｜全局登记 1538
 
 **原始标题：** Require explicit confirmation before source/rule catalog writes
 
@@ -2366,7 +2187,7 @@
 
 
 
-### 第三类专属编号 216｜全局登记 1541
+### 第三类专属编号 194｜全局登记 1541
 
 **原始标题：** Migrate RSS source persistence and import host
 
@@ -2377,7 +2198,7 @@
 
 
 
-### 第三类专属编号 217｜全局登记 1542
+### 第三类专属编号 195｜全局登记 1542
 
 **原始标题：** Complete RSS source import preferences and bounded replacement
 
@@ -2388,7 +2209,7 @@
 
 
 
-### 第三类专属编号 218｜全局登记 1543
+### 第三类专属编号 196｜全局登记 1543
 
 **原始标题：** Migrate RSS source rule selection and source-import Rhino context
 
@@ -2399,7 +2220,7 @@
 
 
 
-### 第三类专属编号 219｜全局登记 1544
+### 第三类专属编号 197｜全局登记 1544
 
 **原始标题：** Migrate HTTP TTS model, DAO and import persistence
 
@@ -2410,7 +2231,7 @@
 
 
 
-### 第三类专属编号 220｜全局登记 1545
+### 第三类专属编号 198｜全局登记 1545
 
 **原始标题：** Migrate TXT TOC rule storage and import
 
@@ -2421,7 +2242,7 @@
 
 
 
-### 第三类专属编号 221｜全局登记 1546
+### 第三类专属编号 199｜全局登记 1546
 
 **原始标题：** Migrate dictionary rule storage and import
 
@@ -2432,7 +2253,7 @@
 
 
 
-### 第三类专属编号 222｜全局登记 1547
+### 第三类专属编号 200｜全局登记 1547
 
 **原始标题：** Migrate AutoTaskRule persistence, cron validation and import
 
@@ -2443,7 +2264,7 @@
 
 
 
-### 第三类专属编号 223｜全局登记 1548
+### 第三类专属编号 201｜全局登记 1548
 
 **原始标题：** Migrate pinned AutoTask schedule policy
 
@@ -2454,7 +2275,7 @@
 
 
 
-### 第三类专属编号 224｜全局登记 1549
+### 第三类专属编号 202｜全局登记 1549
 
 **原始标题：** Establish the pinned AutoTask BaseSource Rhino execution bridge
 
@@ -2466,7 +2287,7 @@
 
 
 
-### 第三类专属编号 225｜全局登记 1550
+### 第三类专属编号 203｜全局登记 1550
 
 **原始标题：** Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
 
@@ -2478,7 +2299,7 @@
 
 
 
-### 第三类专属编号 226｜全局登记 1551
+### 第三类专属编号 204｜全局登记 1551
 
 **原始标题：** Restore pinned BookHelp metadata formatting needed by BookInfo
 
@@ -2489,7 +2310,7 @@
 
 
 
-### 第三类专属编号 227｜全局登记 1552
+### 第三类专属编号 205｜全局登记 1552
 
 **原始标题：** Restore pinned StringUtils word-count formatting required by BookInfo
 
@@ -2500,7 +2321,7 @@
 
 
 
-### 第三类专属编号 228｜全局登记 1553
+### 第三类专属编号 206｜全局登记 1553
 
 **原始标题：** Migrate pinned BookInfo metadata extraction
 
@@ -2512,7 +2333,7 @@
 
 
 
-### 第三类专属编号 229｜全局登记 1554
+### 第三类专属编号 207｜全局登记 1554
 
 **原始标题：** Migrate pinned BookChapterList TOC parsing and ordering
 
@@ -2524,7 +2345,7 @@
 
 
 
-### 第三类专属编号 230｜全局登记 1555
+### 第三类专属编号 208｜全局登记 1555
 
 **原始标题：** Migrate pinned BookContent single/batch chapter execution
 
@@ -2536,7 +2357,7 @@
 
 
 
-### 第三类专属编号 231｜全局登记 1556
+### 第三类专属编号 209｜全局登记 1556
 
 **原始标题：** Migrate pinned BookList search/explore result parsing
 
@@ -2548,7 +2369,7 @@
 
 
 
-### 第三类专属编号 232｜全局登记 1557
+### 第三类专属编号 210｜全局登记 1557
 
 **原始标题：** Migrate pinned JS-source result marshalling and debug formatting
 
@@ -2559,7 +2380,7 @@
 
 
 
-### 第三类专属编号 233｜全局登记 1558
+### 第三类专属编号 211｜全局登记 1558
 
 **原始标题：** Correct JS-source marshaller regression expectations
 
@@ -2569,7 +2390,7 @@
 
 
 
-### 第三类专属编号 234｜全局登记 1559
+### 第三类专属编号 212｜全局登记 1559
 
 **原始标题：** Identify blocking upstream runtime dependencies before WebBook integration
 
@@ -2581,7 +2402,7 @@
 
 
 
-### 第三类专属编号 235｜全局登记 1560
+### 第三类专属编号 213｜全局登记 1560
 
 **原始标题：** Migrate pinned rule tokenizer and selector parser dependencies
 
@@ -2593,7 +2414,7 @@
 
 
 
-### 第三类专属编号 236｜全局登记 1561
+### 第三类专属编号 214｜全局登记 1561
 
 **原始标题：** Migrate typed batch chapter-content context
 
@@ -2605,7 +2426,7 @@
 
 
 
-### 第三类专属编号 237｜全局登记 1562
+### 第三类专属编号 215｜全局登记 1562
 
 **原始标题：** Migrate bounded map helpers required by AnalyzeRule
 
@@ -2616,7 +2437,7 @@
 
 
 
-### 第三类专属编号 238｜全局登记 1563
+### 第三类专属编号 216｜全局登记 1563
 
 **原始标题：** Migrate the pinned AnalyzeRule execution class
 
@@ -2628,7 +2449,7 @@
 
 
 
-### 第三类专属编号 239｜全局登记 1564
+### 第三类专属编号 217｜全局登记 1564
 
 **原始标题：** Connect JS-source execution and unified WebBook flow
 
@@ -2642,7 +2463,7 @@
 
 
 
-### 第三类专属编号 240｜全局登记 1565
+### 第三类专属编号 218｜全局登记 1565
 
 **原始标题：** Restore source-aware WebView rule JavaScript bridge
 
@@ -2654,7 +2475,7 @@
 
 
 
-### 第三类专属编号 241｜全局登记 1566
+### 第三类专属编号 219｜全局登记 1566
 
 **原始标题：** Route AnalyzeUrl WebView options through the shared WebView host
 
@@ -2666,7 +2487,7 @@
 
 
 
-### 第三类专属编号 242｜全局登记 1567
+### 第三类专属编号 220｜全局登记 1567
 
 **原始标题：** Strengthen AnalyzeUrl initialization and WebView contract regressions
 
@@ -2677,7 +2498,7 @@
 
 
 
-### 第三类专属编号 243｜全局登记 1568
+### 第三类专属编号 221｜全局登记 1568
 
 **原始标题：** Keep nested java.ajax JS/WebView behind the PoC-3 gate
 
@@ -2689,7 +2510,7 @@
 
 
 
-### 第三类专属编号 244｜全局登记 1569
+### 第三类专属编号 222｜全局登记 1569
 
 **原始标题：** Complete nested-AJAX regression test imports
 
@@ -2699,7 +2520,7 @@
 
 
 
-### 第三类专属编号 245｜全局登记 1570
+### 第三类专属编号 223｜全局登记 1570
 
 **原始标题：** Reconcile the six PoC-3 gate labels with existing tests
 
@@ -2710,7 +2531,7 @@
 
 
 
-### 第三类专属编号 246｜全局登记 1571
+### 第三类专属编号 224｜全局登记 1571
 
 **原始标题：** Add pinned AnalyzeUrl network-option and login-header regressions
 
@@ -2721,7 +2542,7 @@
 
 
 
-### 第三类专属编号 247｜全局登记 1572
+### 第三类专属编号 225｜全局登记 1572
 
 **原始标题：** Migrate AutoTask runner and action protocol onto the shared Rhino/reading owners
 
@@ -2734,7 +2555,7 @@
 
 
 
-### 第三类专属编号 248｜全局登记 1573
+### 第三类专属编号 226｜全局登记 1573
 
 **原始标题：** Connect the pinned TXT chapter parser and TOC-rule defaults
 
@@ -2746,7 +2567,7 @@
 
 
 
-### 第三类专属编号 249｜全局登记 1574
+### 第三类专属编号 227｜全局登记 1574
 
 **原始标题：** Close AutoTask model, dual-slot scheduler and JobService lifecycle
 
@@ -2759,7 +2580,7 @@
 
 
 
-### 第三类专属编号 250｜全局登记 1575
+### 第三类专属编号 228｜全局登记 1575
 
 **原始标题：** Route AutoTask imports through the model owner and remove a duplicate resource
 
@@ -2770,7 +2591,7 @@
 
 
 
-### 第三类专属编号 251｜全局登记 1576
+### 第三类专属编号 229｜全局登记 1576
 
 **原始标题：** Migrate RSS feed fetching, rule parsing and paginated article content
 
@@ -2782,7 +2603,7 @@
 
 
 
-### 第三类专属编号 252｜全局登记 1662
+### 第三类专属编号 230｜全局登记 1662
 
 **原始标题：** Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2794,7 +2615,7 @@
 
 
 
-### 第三类专属编号 253｜全局登记 1663
+### 第三类专属编号 231｜全局登记 1663
 
 **原始标题：** Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2806,7 +2627,7 @@
 
 
 
-### 第三类专属编号 254｜全局登记 1664
+### 第三类专属编号 232｜全局登记 1664
 
 **原始标题：** Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2819,7 +2640,7 @@
 
 
 
-### 第三类专属编号 255｜全局登记 1665
+### 第三类专属编号 233｜全局登记 1665
 
 **原始标题：** Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2832,7 +2653,7 @@
 
 
 
-### 第三类专属编号 256｜全局登记 1666
+### 第三类专属编号 234｜全局登记 1666
 
 **原始标题：** Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2845,7 +2666,7 @@
 
 
 
-### 第三类专属编号 257｜全局登记 1667
+### 第三类专属编号 235｜全局登记 1667
 
 **原始标题：** Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2858,7 +2679,7 @@
 
 
 
-### 第三类专属编号 258｜全局登记 1668
+### 第三类专属编号 236｜全局登记 1668
 
 **原始标题：** Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2870,7 +2691,7 @@
 
 
 
-### 第三类专属编号 259｜全局登记 1669
+### 第三类专属编号 237｜全局登记 1669
 
 **原始标题：** Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2882,7 +2703,7 @@
 
 
 
-### 第三类专属编号 260｜全局登记 1670
+### 第三类专属编号 238｜全局登记 1670
 
 **原始标题：** Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
 
@@ -2895,7 +2716,7 @@
 
 
 
-### 第三类专属编号 261｜全局登记 1671
+### 第三类专属编号 239｜全局登记 1671
 
 **原始标题：** Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
@@ -2913,6 +2734,7 @@
 - 1004–1461：仅收录审计文档明确引用的独立编号；没有逐条证据的编号保持空白，不推断其历史上绝对不存在。
 - 1462–1901：任务正文来自 `docs/project-completion-checklist.md`、`03-LEGADO-RUNTIME-INDEX.md`；保留原始标题、任务说明、日期、固定上游/提交基线及源码、测试、CI、验收状态。
 - 同号多标题的原始片段完整保留并归入同一主类别，不重复计算全局登记数。
+
 
 
 
