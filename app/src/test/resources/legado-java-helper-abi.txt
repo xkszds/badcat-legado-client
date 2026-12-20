@@ -67,7 +67,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#get(java.lang.String,jav
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#get7zByteArrayContent(java.lang.String,java.lang.String):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#get7zStringContent(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#get7zStringContent(java.lang.String,java.lang.String,java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getBatchContext():java.lang.Object
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getBatchContext():io.legado.app.model.BatchContentContext
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getCookie(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getCookie(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getElement(java.lang.String):app.badcat.engine.LegadoSourceElement
@@ -81,7 +81,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarStringContent(java
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarStringContent(java.lang.String,java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getReadBookConfig():java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getReadBookConfigMap():java.util.Map
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getSource():app.badcat.client.runtime.RhinoSafeSourceJavaExtensions
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getSource():io.legado.app.data.entities.BaseSource
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getSourceNavigationContext():kotlin.coroutines.CoroutineContext
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getStoredString(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getString(java.lang.String):java.lang.String
@@ -212,7 +212,7 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginActionV2(java.lang
 app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.String,java.lang.Object,java.lang.Object):java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#get(java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoSourceLoginExtensions#getBatchContext():java.lang.Object
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getBatchContext():io.legado.app.model.BatchContentContext
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getConcurrentRate():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getEnabledCookieJar():java.lang.Boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeader():java.lang.String

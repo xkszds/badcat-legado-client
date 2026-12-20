@@ -1,11 +1,18 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：312（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
+- 最新第三类专属记录：313（ABI contract resource updated；NOT RUN）。本次修正冻结 ABI 清单中 `getSource()` 和两个 `getBatchContext()` 的 JVM 返回类型；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 313｜第三阶段 — 修正 Java Helper ABI 冻结清单中的 BaseSource 与批量上下文返回类型
+
+- 日期：2026-12-21；基于 main `74a83d22cc8d24ade2037bd69ba5967ae2fe8026`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 309/310 已将 `RhinoSafeSourceJavaExtensions.getSource()` 改为返回真实 pinned `BaseSource`，并将两个运行时桥的 `getBatchContext()` 改为真实 `BatchContentContext`；但冻结 ABI 资源仍保留旧的桥自身/泛型 Object 返回类型。现有 `LegadoJavaHelperAbiInventoryTest` 会因 expected/actual JVM signatures 不一致而失败。
+- 修复：将三条冻结签名更新为 `BaseSource` 和 `BatchContentContext` 的实际 JVM 返回类型；不改生产调用行为、不扩大公开 API。
+- 复核：逐一对照当前 Kotlin 声明、真实类型定义和 ABI inventory 反射测试过滤规则。未运行 Gradle/JUnit/编译/CI；因此记录为 SOURCE + CONTRACT RESOURCE UPDATED，NOT RUN，不宣称测试通过。
 
 ### 第三类专属编号 312｜第三阶段 — 将书源删除接入所有活动 Rhino runtime 的状态清理
 

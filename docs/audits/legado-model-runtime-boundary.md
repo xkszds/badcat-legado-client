@@ -496,3 +496,10 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - `RhinoSourceScriptRuntime.clearSourceState` already cleared per-source bridges, key/value state, source-private file cache and login-session state, but no production call site invoked it. `SourceHelp.deleteBookSourceKeys` previously invalidated SharedJsScope/AppCacheManager only, leaving long-lived runtime instances able to retain deleted-source state.
 - Added a weak-reference `RhinoSourceRuntimeRegistry`; each runtime registers at construction. The actual BookSource deletion path now invokes cleanup on every live runtime. Cleanup continues across runtime/source-key failures and still clears AppCacheManager variables before propagating aggregated errors.
 - Added cross-runtime persistent-state invalidation and SourceHelp call-site contract regressions. RSS source deletion remains on its separate RssSource lifecycle path. Tests/compile NOT RUN.
+
+
+## Third-category record 313 — frozen Java helper ABI return-type correction
+
+- The runtime bridge now returns the real pinned `io.legado.app.data.entities.BaseSource` from `RhinoSafeSourceJavaExtensions.getSource()`; both the Java bridge and source-session bridge expose the typed `io.legado.app.model.BatchContentContext` from `getBatchContext()`.
+- The frozen reflection manifest had retained the previous bridge-self / `Object` return descriptors after the source migration. This is a deterministic contract mismatch against `LegadoJavaHelperAbiInventoryTest`, not a production behavior change.
+- Record 313 updates only those three JVM descriptors. ABI test, compile and CI remain NOT RUN.

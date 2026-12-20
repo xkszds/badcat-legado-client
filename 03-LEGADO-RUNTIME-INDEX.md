@@ -1,3 +1,10 @@
+### 第三类专属编号 313｜第三阶段 — 修正 Java Helper ABI 冻结清单中的 BaseSource 与批量上下文返回类型
+
+- 日期：2026-12-21；基于 main `74a83d22cc8d24ade2037bd69ba5967ae2fe8026`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 309/310 已将 `RhinoSafeSourceJavaExtensions.getSource()` 改为返回真实 pinned `BaseSource`，并将两个运行时桥的 `getBatchContext()` 改为真实 `BatchContentContext`；但冻结 ABI 资源仍保留旧的桥自身/泛型 Object 返回类型。现有 `LegadoJavaHelperAbiInventoryTest` 会因 expected/actual JVM signatures 不一致而失败。
+- 修复：将三条冻结签名更新为 `BaseSource` 和 `BatchContentContext` 的实际 JVM 返回类型；不改生产调用行为、不扩大公开 API。
+- 复核：逐一对照当前 Kotlin 声明、真实类型定义和 ABI inventory 反射测试过滤规则。未运行 Gradle/JUnit/编译/CI；因此记录为 SOURCE + CONTRACT RESOURCE UPDATED，NOT RUN，不宣称测试通过。
+
 ### 第三类专属编号 312｜第三阶段 — 将书源删除接入所有活动 Rhino runtime 的状态清理
 
 - 日期：2026-12-21；基于 main `f7fd1b9e26eacde68bbae12fe97784c603a05563`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
