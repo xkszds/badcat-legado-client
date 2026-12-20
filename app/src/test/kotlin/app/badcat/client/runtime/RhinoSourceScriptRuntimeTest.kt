@@ -551,17 +551,20 @@ class RhinoSourceScriptRuntimeTest {
         val runtime = RhinoSourceScriptRuntime(
             sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
-                assertEquals(source.baseUrl, baseUrl)
-                calls += raw
+                val expectedBaseUrl = if (raw == "/outer") source.baseUrl else "https://cdn.example/books/"
+                assertEquals(expectedBaseUrl, baseUrl)
+                calls += "$baseUrl|$raw"
                 val nestedValue = if (raw == "/outer") {
                     evaluateNested(
                         "java.ajax('/inner') + '|' + result + '|' + $defaultBindings",
                         "outer-result",
+                        "https://cdn.example/books/",
                     )
                 } else {
                     evaluateNested(
                         "result + '|' + $defaultBindings",
                         "inner-result",
+                        baseUrl,
                     )
                 }
                 SourceHttpResponse(
@@ -595,7 +598,7 @@ class RhinoSourceScriptRuntimeTest {
             "inner-result|$pinnedDefaults|outer-result|$pinnedDefaults",
             (result as EngineResult.Success).value,
         )
-        assertEquals(listOf("/outer", "/inner"), calls)
+        assertEquals(listOf("${source.baseUrl}|/outer", "https://cdn.example/books/|/inner"), calls)
         runtime.clearSourceState(source.id)
     }
 

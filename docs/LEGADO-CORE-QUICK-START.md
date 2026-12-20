@@ -1,7 +1,15 @@
+### 第三类专属编号 321｜第三阶段 — 嵌套 AnalyzeUrl 递归 java.ajax 继承当前请求 baseUrl
+
+- 日期：2026-12-21；基于 main `250fdc3a7492bcc5f73e66205221abe0fe7aac92`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `AnalyzeUrl.evalJS` 将当前 AnalyzeUrl 实例作为 `java`，其 `baseUrl` 在 URL-option JS 中已由解析后的请求 URL 更新。嵌套脚本再次调用 `java.ajax(relativeUrl)` 时，运行时 helper callback 却捕获外层 `currentRuleBaseUrl`，使递归请求重新相对外层书源地址解析，丢失当前 AnalyzeUrl 请求上下文。
+- 修复：在 source-aware Java helper 上下文中以可重入 ThreadLocal 保存嵌套 AnalyzeUrl 的活动 baseUrl；嵌套 JS 求值进入/退出时精确设置并恢复；递归 `java.ajax` 的 host 与 fallback transport 均使用活动 baseUrl。普通根规则的 `java.ajax` 仍回退原始 `currentRuleBaseUrl`，不改变 source 级别请求语义。
+- 回归源码：扩展递归 nested AJAX runtime fixture：外层请求的 nested evaluator 切换到跨域 baseUrl 后，内部 `java.ajax('/inner')` 必须把该 baseUrl 传给下一层 host；同时验证递归 evaluator 的 scope 继承与退出恢复。未运行测试/编译。
+- 边界：仅修复嵌套 helper 的请求上下文传递；生产 composition roots 的 `sourceAjaxHostCall` 仍关闭，PoC-3 六项门禁仍未通过。未运行 Gradle/JUnit/CI/APK/设备/真实书源验证。
+
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：320（nested AnalyzeUrl URL-option JS/bodyJs 使用解析后 baseUrl；SOURCE + REGRESSION ADDED; NOT RUN）。记录 319 的默认绑定与 request-local get/put 修复继续有效；本记录将 resolver 更新后的 baseUrl 贯穿 URL-js、bodyJs、递归与批量脚本回传。生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
+- 最新第三类专属记录：321（nested AnalyzeUrl 递归 java.ajax 继承当前请求 baseUrl；SOURCE + REGRESSION ADDED; NOT RUN）。记录 320 的 URL-option JS/bodyJs 解析后 baseUrl 传递继续有效；本记录补齐嵌套脚本再次调用 java.ajax 时的递归请求上下文，避免回退到外层 rule baseUrl。生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 

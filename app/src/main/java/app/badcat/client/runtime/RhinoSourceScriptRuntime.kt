@@ -525,7 +525,7 @@ class RhinoSourceScriptRuntime(
                                 childScope["source"] = activeSourceBinding
                                 childScope["result"] = result
                                 childScope["infoMap"] = null
-                                val rawValue = connectJavaBridge.withNestedAnalyzeUrlBinding {
+                                val rawValue = connectJavaBridge.withNestedAnalyzeUrlBinding(baseUrl) {
                                     RhinoScriptEngine.evalNested(
                                         RhinoRegexCompatibility.normalize(nestedScript),
                                         childScope,
@@ -866,12 +866,14 @@ class RhinoSourceScriptRuntime(
                         store = sourceKeyValueStore,
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
                         ajaxRequest = { raw ->
+                            val nestedRequestBaseUrl =
+                                connectJavaBridge.nestedAnalyzeUrlRequestBaseUrl(currentRuleBaseUrl)
                             val nestedHostCall = sourceAjaxHostCall
                             if (nestedHostCall != null) {
                                 nestedHostCall(
                                     source,
                                     null,
-                                    currentRuleBaseUrl,
+                                    nestedRequestBaseUrl,
                                     raw,
                                     null,
                                     false,
@@ -882,7 +884,7 @@ class RhinoSourceScriptRuntime(
                                     { request -> httpBridge.execute(request) },
                                 ).body
                             } else {
-                                httpBridge.execute { sourceAjax(source, currentRuleBaseUrl, raw) }
+                                httpBridge.execute { sourceAjax(source, nestedRequestBaseUrl, raw) }
                             }
                         },
                         httpGet = { url, headers ->

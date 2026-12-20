@@ -1209,3 +1209,12 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The adapter now supplies the resolved baseUrl to URL-js and bodyJs; the prepared request retains it across transport. The nested evaluator callback carries an optional baseUrl, including recursive Java helper calls and batch worker-to-owner-thread script dispatch. Embedded URL-template callbacks explicitly use the original host baseUrl.
 - Added adapter-level assertions and updated the runtime/adapter integration callback contracts.
 - Source and regression files only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved.
+
+
+## 24.52 Recursive nested AnalyzeUrl java.ajax retains the active request baseUrl (2026-12-21; record 321; source + regression added, not run)
+
+- Pinned `AnalyzeUrl.evalJS` binds `java` to the active AnalyzeUrl instance. After the initial URL is resolved, that instance's `baseUrl` changes to the resolved URL origin before URL-option JavaScript runs. A subsequent `java.ajax(relativeUrl)` therefore creates its nested request using the active AnalyzeUrl baseUrl, not the outer book-source rule baseUrl.
+- Static review found the helper facade's recursive `ajaxRequest` callback always passed the outer mutable `currentRuleBaseUrl` to `sourceAjaxHostCall` (and to its fallback transport), even while executing inside a nested AnalyzeUrl child scope. This broke cross-origin recursive relative requests.
+- `RhinoSafeSourceJavaExtensions` now scopes the active nested AnalyzeUrl baseUrl alongside its request-local get/put depth, restores the previous value reentrantly, and exposes the active value to the helper callback. The callback uses it for both nested host dispatch and fallback transport; outside nested evaluation it keeps the outer rule baseUrl.
+- Extended the recursive nested AJAX runtime fixture to assert that a nested evaluator switched to `https://cdn.example/books/` dispatches `java.ajax('/inner')` with that same baseUrl.
+- Source and regression only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved. No CI/APK/server/device/live-source/original-app/data action.
