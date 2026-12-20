@@ -482,3 +482,10 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - RhinoSafeSourceJavaExtensions now calls the active typed context's saveContent directly. The unsupported host capability stub was removed; calls outside a batch remain fail-closed.
 - The runtime regression now uses a real BatchContentContext and asserts the bridge reaches chapter resolution instead of a fake host callback. Actual batch owner/context injection into this runtime remains Phase 5 and is not claimed complete.
 - Tests/compile NOT RUN.
+
+
+## 311 — Make source URL confirmation activity internal-only (2026-12-21)
+
+- The source-aware confirmation UI accepts sourceOrigin/sourceType and can disable/delete the corresponding source. Leaving this Activity exported with an external legado/yuedu VIEW filter would allow another app to forge those extras and invoke source-management actions.
+- SourceOpenUrlConfirmActivity is now non-exported and its duplicate deep-link filter is removed. The exported OnLineImportActivity remains the sole legado/yuedu VIEW handler; the internal host explicitly launches the confirmation Activity for ordinary external URLs.
+- Added a manifest/host source contract regression. Manifest merge, tests and compilation NOT RUN.

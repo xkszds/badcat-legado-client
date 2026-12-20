@@ -1,11 +1,19 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：310（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
+- 最新第三类专属记录：311（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 311｜第三阶段 — 收紧 URL 确认页导出边界，防止伪造书源管理操作
+
+- 日期：2026-12-21；基于 main `a646748146215bd87b0f2aab82e4ce7f4792893a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 风险：`SourceOpenUrlConfirmActivity` 原本 exported=true 且注册 legado/yuedu VIEW filter；加入 sourceOrigin/sourceType 后，外部应用可显式构造 Intent extras，伪造来源身份并触发禁用/删除来源动作。该 filter 又与正确的 `OnLineImportActivity` 重复。
+- 修复：确认页改为 exported=false 并移除重复 VIEW filter；书源脚本由 app 内部 source host 显式启动确认页。公开 legado/yuedu deep link 统一由已有 `OnLineImportActivity` 处理，与 pinned 在线导入分发一致。外部应用不能再伪造 source management extras 进入确认页。
+- 回归：扩展 URL host contract，断言确认页不可导出且无重复 filter，同时在线导入 Activity 仍保留 deep-link 声明。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/Manifest merge/编译/CI/模拟器；未构建 APK、未访问服务器/真实书源，未修改 workflow、原始 APK 或原始数据。
 
 ### 第三类专属编号 310｜第三阶段 — 修正 java.cacheContent 对活动 BatchContentContext 的真实委派
 
