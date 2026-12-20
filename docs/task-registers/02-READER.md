@@ -3467,6 +3467,16 @@
 - 修复：将小数点转义改为正则所需的单层转义；既有 JVM regression 已直接断言 `text-indent: 12px` 通过、`2em` 拒绝。未运行测试/编译/API 28/35/真实章节 E2E；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
 
+### 第二类专属编号 359｜全局登记 1903
+
+**原始标题：** 原生高亮间距补齐前置图片 after-inset 并对溢出安全回退（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-21；基于 main `ee9f1e92fa6314dbcfbf22fe2ef704d866369ace`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `HighlightSpacing.resolve` 会同时向高亮 run 前后搜索最近的 ImageColumn，并分别写入 `Insets.after/before`；本地实现此前只处理高亮 run 后方的图片，前方图片没有 trailing clearance，不能完整复现相邻图片的双向间距。
+- 修复：新增前向图片扫描与 after-inset；图片自身宽度和 UTF-16 占位不变，只平移其后的实测列；before-inset 同样平移图片及后续列。将最大行宽作为不可变输入，若额外间距导致列越界或遇到无法平移的列类型，返回明确 unsupportedReason，由真实 coordinator 放弃原生发布并保留 WebView 回退。
+- 新增 Android 回归：覆盖前置图片保持原始宽度、后续文字列获得间距、UTF-16 范围不变，以及间距溢出时 fail-closed。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
+
 ## 待核对边界
 
 - 601–1901 中未在现存来源找到逐条正文的编号保持空白，不推断为历史上绝对不存在。

@@ -11,6 +11,16 @@
 ## 历史记录迁移
 以下记录此前错误地放在第三类索引中，现按原编号和原文迁入第二类。迁移不改变源码、提交、测试执行状态或完成状态。
 
+## 1903 — 原生高亮间距补齐前置图片 after-inset 并对溢出安全回退
+
+原生高亮间距补齐前置图片 after-inset 并对溢出安全回退（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-21；基于 main `ee9f1e92fa6314dbcfbf22fe2ef704d866369ace`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `HighlightSpacing.resolve` 会同时向高亮 run 前后搜索最近的 ImageColumn，并分别写入 `Insets.after/before`；本地实现此前只处理高亮 run 后方的图片，前方图片没有 trailing clearance，不能完整复现相邻图片的双向间距。
+- 修复：新增前向图片扫描与 after-inset；图片自身宽度和 UTF-16 占位不变，只平移其后的实测列；before-inset 同样平移图片及后续列。将最大行宽作为不可变输入，若额外间距导致列越界或遇到无法平移的列类型，返回明确 unsupportedReason，由真实 coordinator 放弃原生发布并保留 WebView 回退。
+- 新增 Android 回归：覆盖前置图片保持原始宽度、后续文字列获得间距、UTF-16 范围不变，以及间距溢出时 fail-closed。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
+
 ## 1901 — 修正 text-indent 原生投影的正则转义
 
 **原始标题：** 修正 text-indent 原生投影的正则转义（SOURCE REVIEW FIX; REGRESSION ALREADY PRESENT; NOT RUN）

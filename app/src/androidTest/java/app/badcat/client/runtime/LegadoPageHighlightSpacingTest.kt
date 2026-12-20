@@ -275,6 +275,56 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun pillHighlightReservesTrailingClearanceAfterPrecedingImageWithoutResizingIt() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "\uFFFC A", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            isParagraphEnd = true, paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageImageColumn(0f, 40f, 0, "cover.png", LegadoPageImageSize(40, 24), 0f),
+                LegadoPageTextColumn(40f, 50f, 2, 3, "A"),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(2, 3, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL))),
+            maxLineWidthPx = 100f,
+        )
+        val columns = result.measuredLines.single().columns
+        val image = columns[0] as LegadoPageImageColumn
+        val text = columns[1] as LegadoPageTextColumn
+        assertEquals(null, result.unsupportedReason)
+        assertEquals(0f, image.startPx, 0f)
+        assertEquals(40f, image.endPx, 0f)
+        assertTrue(text.startPx > 40f)
+        assertEquals(2, text.chapterStart)
+        assertEquals(3, text.chapterEnd)
+    }
+
+    @Test
+    fun precedingImageClearanceFailsClosedWhenItWouldOverflowTheMeasuredLine() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "\uFFFC A", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            isParagraphEnd = true, paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageImageColumn(0f, 40f, 0, "cover.png", LegadoPageImageSize(40, 24), 0f),
+                LegadoPageTextColumn(40f, 50f, 2, 3, "A"),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(2, 3, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL))),
+            maxLineWidthPx = 52f,
+        )
+        assertEquals("highlight-spacing-overflow", result.unsupportedReason)
+        assertEquals(40f, (result.measuredLines.single().columns[0] as LegadoPageImageColumn).endPx, 0f)
+        assertEquals(40f, (result.measuredLines.single().columns[1] as LegadoPageTextColumn).startPx, 0f)
+    }
+
+    @Test
     fun noHighlightLeavesMeasuredImageGeometryUnchanged() {
         val image = LegadoPageMeasuredLineInput(
             text = " ",

@@ -30,6 +30,7 @@ internal object LegadoPageHighlightSpacing {
     data class Result(
         val measuredLines: List<LegadoPageMeasuredLineInput>,
         val paragraphEdges: List<ParagraphEdge>,
+        val unsupportedReason: String? = null,
     )
 
     private data class Cell(
@@ -44,13 +45,16 @@ internal object LegadoPageHighlightSpacing {
         measuredLines: List<LegadoPageMeasuredLineInput>,
         ranges: List<LegadoPageHighlightRange>,
         punctuationMode: PunctuationCompressMode = PunctuationCompressMode.None,
+        maxLineWidthPx: Float? = null,
     ): Result {
+        require(maxLineWidthPx == null || (maxLineWidthPx.isFinite() && maxLineWidthPx > 0f))
         if (measuredLines.isEmpty() || ranges.isEmpty()) return Result(measuredLines, emptyList())
 
         val mutableColumns = measuredLines.map { it.columns.toMutableList() }
         // Pinned Insets merge repeated neighbours with max(before), then move the
         // complete image slot. Never cumulatively trim or squash the bitmap column.
         val imageBeforeInsets = HashMap<Pair<Int, Int>, Float>()
+        val imageAfterInsets = HashMap<Pair<Int, Int>, Float>()
         // Match upstream paragraph boundaries, not paragraphNumber identity:
         // numbers can repeat across HTML/title runs and across reconstructed lines.
         val paragraphs = ArrayList<MutableList<Cell>>()
@@ -107,6 +111,7 @@ internal object LegadoPageHighlightSpacing {
                     // to neighbouring images would double-reserve the same horizontal padding.
                     if (!explicit) {
                         reserveFollowingImage(cells, end, padding, imageBeforeInsets, measuredLines)
+                        reservePrecedingImage(cells, index, padding, imageAfterInsets, measuredLines)
                     }
                     val trailingCells = cells.subList(end, cells.size)
                     val tail = cells.last()
@@ -142,13 +147,26 @@ internal object LegadoPageHighlightSpacing {
             }
         }
 
-        imageBeforeInsets.forEach { (key, insetPx) ->
-            val columns = mutableColumns[key.first]
-            val image = columns[key.second] as? LegadoPageImageColumn ?: return@forEach
-            columns[key.second] = image.copy(
-                startPx = image.startPx + insetPx,
-                endPx = image.endPx + insetPx,
-            )
+        // Match pinned HighlightSpacing.Insets.before/after. A before inset moves
+        // the image and following columns; an after inset moves only following
+        // columns. The image's measured width and UTF-16 placeholder stay unchanged.
+        measuredLines.forEachIndexed { lineIndex, line ->
+            val columns = mutableColumns[lineIndex]
+            var shiftPx = 0f
+            columns.indices.forEach { columnIndex ->
+                val key = lineIndex to columnIndex
+                val before = imageBeforeInsets[key] ?: 0f
+                val after = imageAfterInsets[key] ?: 0f
+                val translated = translateColumn(columns[columnIndex], shiftPx + before)
+                    ?: return Result(measuredLines, Collections.unmodifiableList(edges), "highlight-spacing-column-unsupported")
+                columns[columnIndex] = translated
+                shiftPx += before + after
+            }
+            if (maxLineWidthPx != null && !line.allowPageOverflow &&
+                columns.maxOfOrNull { it.endPx }?.let { it > maxLineWidthPx + 0.001f } == true
+            ) {
+                return Result(measuredLines, Collections.unmodifiableList(edges), "highlight-spacing-overflow")
+            }
         }
         val output = measuredLines.mapIndexed { lineIndex, line ->
             line.copy(columns = Collections.unmodifiableList(mutableColumns[lineIndex].toList()))
@@ -157,6 +175,41 @@ internal object LegadoPageHighlightSpacing {
             measuredLines = Collections.unmodifiableList(output),
             paragraphEdges = Collections.unmodifiableList(edges),
         )
+    }
+
+    private fun reservePrecedingImage(
+        cells: List<Cell>,
+        endIndex: Int,
+        requestedPx: Float,
+        afterInsets: MutableMap<Pair<Int, Int>, Float>,
+        lines: List<LegadoPageMeasuredLineInput>,
+    ) {
+        var remaining = requestedPx
+        var index = endIndex - 1
+        while (index >= 0 && remaining > 0f) {
+            val cell = cells[index]
+            when (val column = cell.column) {
+                is LegadoPageImageColumn -> {
+                    val key = cell.lineIndex to cell.columnIndex
+                    afterInsets[key] = maxOf(afterInsets[key] ?: 0f, remaining)
+                    return
+                }
+                is LegadoPageTextColumn, is LegadoPageHtmlColumn -> remaining -= advance(cell, column, lines)
+                else -> return
+            }
+            index--
+        }
+    }
+
+    private fun translateColumn(column: LegadoPageMeasuredColumn, offsetPx: Float): LegadoPageMeasuredColumn? {
+        if (offsetPx == 0f) return column
+        return when (column) {
+            is LegadoPageTextColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            is LegadoPageHtmlColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            is LegadoPageImageColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            is LegadoPageButtonColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            else -> null
+        }
     }
 
     private fun reserveFollowingImage(

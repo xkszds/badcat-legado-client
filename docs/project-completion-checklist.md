@@ -1,3 +1,9 @@
+## 2026-12-21 — 第二类原生高亮间距补齐前置图片 after-inset（全局登记 1903；未验证）
+
+- 对照 pinned `HighlightSpacing.resolve`，补齐高亮 run 前方最近图片的 trailing after-inset；保留图片 intrinsic 宽度与 UTF-16/source-map 坐标，并将额外 advance 应用到同一实测行后续列。
+- 将 viewport content width 接入真实 `LegadoPageReaderLayoutCoordinator`；超出行宽或遇到未知列类型时拒绝发布原生布局，保留既有 WebView 回退。
+- 新增 Android regression 覆盖前置图片间距、图片宽度/源位置不变及溢出 fail-closed。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-21 — 同步第二类阅读器登记 1901
 
 - 将第二类专属编号 358／全局登记 1901 的 text-indent 正则转义修正同步到 `02-READER-INDEX.md`。源码修复已在当前 main；既有 JVM regression 覆盖合法 `12px/9pt` 与拒绝 `2em`。
