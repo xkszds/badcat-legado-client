@@ -450,3 +450,10 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 
 - RSS deletion tests now invoke the internal helper through the owning SourceHelp object; CacheManager invalidation uses an explicit callback lambda. Removed stale SourceVerificationActivity documentation/import from the lifecycle owner and added a regression assertion.
 - Tests and compilation remain unexecuted.
+
+## 307 — Source-bound java.ajax batch host and pinned binding lifecycle (2026-12-21)
+
+- The runtime already attached a nested batch callback to the source-bound BaseSource view, but `RhinoSafeSourceJavaExtensions.ajaxAll/ajaxTestAll` did not dispatch through that host. They instead used the simplified direct HTTP callback, so the Java helper path bypassed the AnalyzeUrl nested host semantics.
+- `RhinoSourceLoginExtensions.getPinnedSourceForRuntime()` now stores the runtime Jsoup/single/batch callbacks and the resulting wrapper as the active pinned source. Navigation-context and raw-source-model refreshes rebuild the wrapper with those callbacks instead of silently dropping them.
+- `RhinoSafeSourceJavaExtensions` now dispatches batch calls through the source-bound host only when installed; the existing non-opt-in fallback remains and production `sourceAjaxHostCall` stays disabled pending all PoC-3 gates.
+- Regression source covers Java ajaxAll/ajaxTestAll dispatch, ordering, skipRateLimit, test timeout, source identity and callback retention across source/navigation refresh. Tests/compile remain unexecuted.
