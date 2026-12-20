@@ -552,8 +552,7 @@ class RhinoSourceScriptRuntimeTest {
         val runtime = RhinoSourceScriptRuntime(
             sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, callTimeoutMillis, _, _, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
-                val expectedBaseUrl = if (raw == "/outer") source.baseUrl else "https://cdn.example/books/"
-                assertEquals(expectedBaseUrl, baseUrl)
+                assertEquals(source.baseUrl, baseUrl)
                 assertEquals(if (raw == "/outer") null else 4321L, callTimeoutMillis)
                 timeouts += callTimeoutMillis
                 calls += "$baseUrl|$raw"
@@ -601,7 +600,7 @@ class RhinoSourceScriptRuntimeTest {
             "inner-result|$pinnedDefaults|outer-result|$pinnedDefaults",
             (result as EngineResult.Success).value,
         )
-        assertEquals(listOf("${source.baseUrl}|/outer", "https://cdn.example/books/|/inner"), calls)
+        assertEquals(listOf("${source.baseUrl}|/outer", "${source.baseUrl}|/inner"), calls)
         assertEquals(listOf(null, 4321L), timeouts.toList())
         runtime.clearSourceState(source.id)
     }

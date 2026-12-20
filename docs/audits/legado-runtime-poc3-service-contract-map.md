@@ -1211,7 +1211,7 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Source and regression files only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved.
 
 
-## 24.52 Recursive nested AnalyzeUrl java.ajax retains the active request baseUrl (2026-12-21; record 321; source + regression added, not run)
+## 24.52 Recursive nested AnalyzeUrl java.ajax baseUrl inheritance — superseded by §24.54 (record 321)
 
 - Pinned `AnalyzeUrl.evalJS` binds `java` to the active AnalyzeUrl instance. After the initial URL is resolved, that instance's `baseUrl` changes to the resolved URL origin before URL-option JavaScript runs. A subsequent `java.ajax(relativeUrl)` therefore creates its nested request using the active AnalyzeUrl baseUrl, not the outer book-source rule baseUrl.
 - Static review found the helper facade's recursive `ajaxRequest` callback always passed the outer mutable `currentRuleBaseUrl` to `sourceAjaxHostCall` (and to its fallback transport), even while executing inside a nested AnalyzeUrl child scope. This broke cross-origin recursive relative requests.
@@ -1220,9 +1220,18 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Source and regression only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved. No CI/APK/server/device/live-source/original-app/data action.
 
 
-## 24.53 Recursive nested AnalyzeUrl java.ajax timeout overload uses the same host context (2026-12-21; record 322; source + regression added, not run)
+## 24.53 Recursive nested AnalyzeUrl java.ajax timeout overload uses the same host dispatch (record 322; baseUrl semantics corrected by §24.54)
 
 - Record 321 corrected the no-timeout helper callback, but the helper's `ajax(url, callTimeout)` overload still bypassed it and called `hostCapabilities.ajax` directly. That split dispatch meant a recursive request with an explicit timeout did not retain the active nested AnalyzeUrl baseUrl or pass through the same nested host adapter.
 - Added an optional timeout-aware AJAX callback to the source helper facade. Runtime dispatch now routes both no-timeout and timeout overloads through one request function: when the nested host is installed, it receives the active nested baseUrl and the exact timeout; when it is absent, the existing source-host timeout fallback remains in place.
 - Extended the recursive runtime fixture to call `java.ajax('/inner', 4321)` from the nested URL-option scope and assert the nested host receives both `https://cdn.example/books/` and `4321L`, while the outer call retains a null timeout.
+- Source and regression only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved. No CI/APK/server/device/live-source/original-app/data action.
+
+
+## 24.54 Pinned AnalyzeUrl recursive java.ajax baseUrl semantics correction (2026-12-21; record 323; source + regression updated, not run)
+
+- The initial record 321 assumption that nested `java.ajax(relativeUrl)` should inherit the current AnalyzeUrl instance's resolved baseUrl was not supported by pinned source. At the pinned commit, `AnalyzeUrl.evalJS` binds `java` to the current AnalyzeUrl instance, but inherited `JsExtensions.ajax(url, callTimeout)` constructs a new `AnalyzeUrl(url, source = getSource(), callTimeout = ...)` without passing the current instance's `baseUrl`; the new instance therefore uses its constructor default. URL-option/bodyJs script bindings and recursive helper request context are distinct contracts.
+- Removed the nested-baseUrl ThreadLocal override and restored recursive helper dispatch to the source rule's active `currentRuleBaseUrl`. The resolved baseUrl still flows into URL-option JS/bodyJs as required by record 320.
+- Record 322's timeout-aware callback remains: both timeout and no-timeout helper overloads use the same nested host dispatch when installed, and the exact timeout is preserved; without the nested host, the existing timeout host fallback remains.
+- Updated the recursive runtime fixture to prove that a nested script may observe the resolved cross-origin baseUrl while its recursive `java.ajax('/inner', 4321)` request continues to use the source rule baseUrl, matching the pinned construction path.
 - Source and regression only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved. No CI/APK/server/device/live-source/original-app/data action.

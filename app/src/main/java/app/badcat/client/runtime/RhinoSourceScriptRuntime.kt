@@ -525,7 +525,7 @@ class RhinoSourceScriptRuntime(
                                 childScope["source"] = activeSourceBinding
                                 childScope["result"] = result
                                 childScope["infoMap"] = null
-                                val rawValue = connectJavaBridge.withNestedAnalyzeUrlBinding(baseUrl) {
+                                val rawValue = connectJavaBridge.withNestedAnalyzeUrlBinding {
                                     RhinoScriptEngine.evalNested(
                                         RhinoRegexCompatibility.normalize(nestedScript),
                                         childScope,
@@ -862,8 +862,7 @@ class RhinoSourceScriptRuntime(
                         }
                     }
                     fun executeJavaAjax(raw: String, callTimeoutMillis: Long?): String? {
-                        val nestedRequestBaseUrl =
-                            connectJavaBridge.nestedAnalyzeUrlRequestBaseUrl(currentRuleBaseUrl)
+                        val nestedRequestBaseUrl = currentRuleBaseUrl
                         val nestedHostCall = sourceAjaxHostCall
                         if (nestedHostCall != null) {
                             return nestedHostCall(

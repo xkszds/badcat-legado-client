@@ -181,7 +181,6 @@ class RhinoSafeSourceJavaExtensions(
     private val sourceRawJson: String? = null,
 ) : JsEncodeUtils {
     private val nestedAnalyzeUrlBindingDepth = ThreadLocal.withInitial { 0 }
-    private val nestedAnalyzeUrlBaseUrl = ThreadLocal<String?>()
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
     private val fontExtensions by lazy {
         RhinoSourceFontExtensions(
@@ -428,31 +427,16 @@ class RhinoSafeSourceJavaExtensions(
             ?: throw IllegalStateException("BaseSource context is not active")
 
     /** Run nested AnalyzeUrl JavaScript with its request-local get/put behavior. */
-    internal fun <T> withNestedAnalyzeUrlBinding(block: () -> T): T =
-        withNestedAnalyzeUrlBinding(null, block)
-
-    /** Preserve the active AnalyzeUrl instance baseUrl for recursive java.ajax calls. */
-    internal fun <T> withNestedAnalyzeUrlBinding(baseUrl: String?, block: () -> T): T {
+    internal fun <T> withNestedAnalyzeUrlBinding(block: () -> T): T {
         val previousDepth = nestedAnalyzeUrlBindingDepth.get()
-        val previousBaseUrl = nestedAnalyzeUrlBaseUrl.get()
         nestedAnalyzeUrlBindingDepth.set(previousDepth + 1)
-        if (!baseUrl.isNullOrBlank()) nestedAnalyzeUrlBaseUrl.set(baseUrl)
         return try {
             block()
         } finally {
             if (previousDepth == 0) nestedAnalyzeUrlBindingDepth.remove()
             else nestedAnalyzeUrlBindingDepth.set(previousDepth)
-            if (previousBaseUrl == null) nestedAnalyzeUrlBaseUrl.remove()
-            else nestedAnalyzeUrlBaseUrl.set(previousBaseUrl)
         }
     }
-
-    internal fun nestedAnalyzeUrlRequestBaseUrl(fallback: String): String =
-        if (isNestedAnalyzeUrlBinding()) {
-            nestedAnalyzeUrlBaseUrl.get()?.takeIf(String::isNotBlank) ?: fallback
-        } else {
-            fallback
-        }
 
     private fun isNestedAnalyzeUrlBinding(): Boolean =
         nestedAnalyzeUrlBindingDepth.get() > 0

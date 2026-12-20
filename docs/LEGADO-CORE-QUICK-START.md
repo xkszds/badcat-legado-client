@@ -1,3 +1,12 @@
+### 第三类专属编号 323｜第三阶段 — 按 pinned AnalyzeUrl 契约校正递归 java.ajax 的 baseUrl 归属
+
+- 日期：2026-12-21；基于 main `e3dec211d78d3b0d3cf82a1d26280bc21e906e34`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游复核：pinned `AnalyzeUrl.evalJS` 把 `java` 绑定为当前 AnalyzeUrl，但 `JsExtensions.ajax(url, callTimeout)` 创建新的 `AnalyzeUrl(url, source = getSource(), callTimeout = ...)`，没有传递当前 AnalyzeUrl 实例的 `baseUrl`；新实例的构造参数 `baseUrl` 因而使用默认空值。当前脚本的 `baseUrl` 绑定只服务当前 URL-option/bodyJs 脚本，不应被误认为递归 `java.ajax` 的继承参数。
+- 纠正：撤销记录 321 对递归 `java.ajax` 强行继承 nested script baseUrl 的实现；递归 helper host dispatch 恢复使用当前外层 rule/source request baseUrl。记录 320 的 URL-option JS/bodyJs 仍接收解析后的 baseUrl，不受影响。
+- 保留：记录 322 的 timeout-aware callback 统一有/无超时的 helper dispatch，并在 nested host 存在时传递精确 callTimeout；未安装 nested host 时仍走既有 source-host timeout fallback。
+- 回归源码：调整递归 fixture，显式让 nested evaluator 内的 `baseUrl` 变为跨域 URL，但断言递归 `java.ajax('/inner', 4321)` 仍按 pinned source-owned helper 请求上下文使用 source rule baseUrl，同时保留 timeout 断言。未运行测试/编译。
+- 边界：这是按固定上游源码纠正记录 321 的过度推断，不代表生产 nested AJAX 已启用；生产 composition roots 的 `sourceAjaxHostCall` 仍关闭，PoC-3 六项门禁仍未通过。未运行 Gradle/JUnit/CI/APK/设备/真实书源验证。
+
 ### 第三类专属编号 322｜第三阶段 — 带 callTimeout 的递归 java.ajax 保留嵌套请求上下文
 
 - 日期：2026-12-21；基于 main `c6400fabfdeb7837eadf882e6f0ab9b6d2ad3c31`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -17,7 +26,7 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：322（带 callTimeout 的递归 java.ajax 保留嵌套请求上下文；SOURCE + REGRESSION ADDED; NOT RUN）。记录 321 的无超时递归 baseUrl 传递继续有效；本记录将 timeout overload 也接入同一 nested host dispatch，传递当前嵌套 baseUrl 与 timeout。生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
+- 最新第三类专属记录：323（按 pinned AnalyzeUrl 契约校正递归 java.ajax 的 baseUrl 归属；SOURCE + REGRESSION ADDED; NOT RUN）。记录 321 的递归 baseUrl 继承假设已由固定上游源码复核并撤销；记录 322 的 timeout-aware dispatch 保留，但递归请求仍使用 source rule baseUrl。记录 320 对 URL-option JS/bodyJs 的解析后 baseUrl 传递保持有效。生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
