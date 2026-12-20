@@ -615,7 +615,6 @@ class SourceNestedAjaxBatchLifecycleTest {
                 assertEquals(true, skipRateLimit)
                 assertEquals(isTest, timeout != null)
                 if (isTest) assertEquals(1_234L, timeout)
-                assertEquals(isTest, timeout != null)
                 urls.map { path ->
                     SourceHttpResponse(
                         statusCode = 200,
