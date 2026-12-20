@@ -1,3 +1,8 @@
+## 1883 — Saturate extreme HTML highlight insets without integer overflow (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- The residual left/right HTML highlight inset sum uses Long arithmetic before applying the line-width cap, preventing Int overflow from extreme finite values.
+- Added a Float.MAX_VALUE regression. Tests/compile NOT RUN; no CI/workflow/APK/server/device action.
+
 ## 1882 — Match upstream HTML highlight paragraph insets without double-counting page margins (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
