@@ -67,6 +67,8 @@ class SourceVerificationUiHostLifecycleTest {
             "putExtra(\"sourceType\", source.getSourceType())",
             "putExtra(\"verificationResultKey\", verificationResultKey)",
         ).forEach { assertTrue("Missing captcha host contract: $it", source.contains(it)) }
+        assertTrue(source.contains("BottomWebViewDialog("))
+        assertTrue(source.contains(".show(activity.supportFragmentManager, null)"))
         assertTrue(source.contains("Intent(activity, WebViewActivity::class.java)"))
         listOf(
             "putExtra(\"url\", url)",

@@ -277,7 +277,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun startBrowser(url: String, title: String, html: String?) {
         if (!canOpenSourceUi()) return
-        hostCapabilities.startBrowser(url, title, html)
+        hostCapabilities.startBrowser(sourceKey, sourceRawJson, activeSourceNavigationContext(), url, title, html)
     }
 
     fun startBrowserAwait(url: String, title: String): RhinoSourceHttpResponse =
@@ -297,12 +297,12 @@ class RhinoSafeSourceJavaExtensions(
     ): RhinoSourceHttpResponse {
         check(!isMainThreadProvider()) { "startBrowserAwait must be called on a background thread" }
         if (!canOpenSourceUi()) throw NoStackTraceException("已阻止当前操作中的书源网页跳转")
-        return hostCapabilities.startBrowserAwait(url, title, refetchAfterSuccess, html)
+        return hostCapabilities.startBrowserAwait(sourceKey, sourceRawJson, activeSourceNavigationContext(), url, title, refetchAfterSuccess, html)
     }
 
     fun getVerificationCode(imageUrl: String): String {
         check(!isMainThreadProvider()) { "getVerificationCode must be called on a background thread" }
-        return hostCapabilities.getVerificationCode(imageUrl)
+        return hostCapabilities.getVerificationCode(sourceKey, sourceRawJson, activeSourceNavigationContext(), imageUrl)
     }
 
     fun queryBase64TTF(data: String?): QueryTTF? = fontExtensions.queryBase64TTF(data)
@@ -343,7 +343,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) {
         if (!canOpenSourceUi()) return
-        hostCapabilities.showBrowser(url, html, preloadJs, config)
+        hostCapabilities.showBrowser(sourceKey, sourceRawJson, activeSourceNavigationContext(), url, html, preloadJs, config)
     }
 
     private fun canOpenSourceUi(): Boolean {

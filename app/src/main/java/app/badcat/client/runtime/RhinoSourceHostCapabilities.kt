@@ -114,6 +114,15 @@ interface RhinoSourceHostCapabilities {
     fun startBrowser(url: String, title: String, html: String?): Unit =
         throw UnsupportedOperationException("Source verification browser host is not connected")
 
+    fun startBrowser(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        title: String,
+        html: String?,
+    ): Unit = startBrowser(url, title, html)
+
     fun startBrowserAwait(
         url: String,
         title: String,
@@ -122,8 +131,25 @@ interface RhinoSourceHostCapabilities {
     ): RhinoSourceHttpResponse =
         throw UnsupportedOperationException("Source verification wait host is not connected")
 
+    fun startBrowserAwait(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+    ): RhinoSourceHttpResponse = startBrowserAwait(url, title, refetchAfterSuccess, html)
+
     fun getVerificationCode(imageUrl: String): String =
         throw UnsupportedOperationException("Verification-code UI host is not connected")
+
+    fun getVerificationCode(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        imageUrl: String,
+    ): String = getVerificationCode(imageUrl)
 
     fun log(message: String) {
         java.util.logging.Logger.getLogger("LegadoSource").info(message)
@@ -140,6 +166,16 @@ interface RhinoSourceHostCapabilities {
 
     fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?): Unit =
         throw UnsupportedOperationException("Source browser UI host is not connected")
+
+    fun showBrowser(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        html: String?,
+        preloadJs: String?,
+        config: String?,
+    ): Unit = showBrowser(url, html, preloadJs, config)
 
     fun getReadBookConfig(): String =
         throw UnsupportedOperationException("Reader configuration host is not connected")
@@ -223,6 +259,76 @@ class SharedPreferencesRhinoSourceHostCapabilities(
         return materialized.withSourceNavigationContext(navigationContext)
     }
 
+    override fun startBrowser(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        title: String,
+        html: String?,
+    ) {
+        val source = sourceForWebView(sourceId, sourceRawJson, navigationContext)
+        io.legado.app.help.source.SourceVerificationHelp.startBrowser(
+            source, url, title, html = html,
+        )
+    }
+
+    override fun startBrowserAwait(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+    ): RhinoSourceHttpResponse {
+        val source = sourceForWebView(sourceId, sourceRawJson, navigationContext)
+        return when (val result = io.legado.app.help.source.SourceVerificationHelp.getVerificationResult(
+            source, url, title, true, refetchAfterSuccess, html, navigationContext,
+        )) {
+            is io.legado.app.help.source.VerificationResult.Response ->
+                RhinoSourceHttpResponse(result.value.first.ifEmpty { url }, result.value.second)
+            io.legado.app.help.source.VerificationResult.Refetch ->
+                runBlocking(navigationContext + Dispatchers.IO) {
+                    io.legado.app.model.webBook.AnalyzeUrl(
+                        url,
+                        source = source,
+                        coroutineContext = navigationContext,
+                    ).getStrResponse(useWebView = false)
+                }
+        }
+    }
+
+    override fun getVerificationCode(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        imageUrl: String,
+    ): String {
+        val source = sourceForWebView(sourceId, sourceRawJson, navigationContext)
+        return when (val result = io.legado.app.help.source.SourceVerificationHelp.getVerificationResult(
+            source, imageUrl, "", false, coroutineContext = navigationContext,
+        )) {
+            is io.legado.app.help.source.VerificationResult.Response -> result.value.second
+            io.legado.app.help.source.VerificationResult.Refetch ->
+                throw io.legado.app.exception.NoStackTraceException("Verification-code response cannot be refetched")
+        }
+    }
+
+    override fun showBrowser(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        html: String?,
+        preloadJs: String?,
+        config: String?,
+    ) {
+        val source = sourceForWebView(sourceId, sourceRawJson, navigationContext)
+        io.legado.app.help.source.SourceVerificationUiHostRegistry.requireHost()
+            .showBrowser(source, url, html, preloadJs, config)
+    }
+
     private fun runSourceWebView(
         sourceId: String,
         sourceRawJson: String?,
@@ -298,8 +404,20 @@ class SharedPreferencesRhinoSourceHostCapabilities(
      * Map those persisted modes to the corresponding pinned Legado AppConfig values.
      */
     /** Match pinned JsExtensions.getThemeMode(): AppConfig.themeMode ?: "0". */
+    override fun getReadBookConfig(): String =
+        io.legado.app.utils.GSON.toJson(io.legado.app.help.config.ReadBookConfig.durConfig)
+
+    override fun getReadBookConfigMap(): Map<String, Any> =
+        io.legado.app.help.config.ReadBookConfig.durConfig.toMap()
+
     override fun getThemeMode(): String =
         io.legado.app.help.config.AppConfig.themeMode ?: "0"
+
+    override fun getThemeConfig(): String =
+        io.legado.app.utils.GSON.toJson(io.legado.app.help.config.ThemeConfig.getDurConfig(appContext))
+
+    override fun getThemeConfigMap(): Map<String, Any?> =
+        io.legado.app.help.config.ThemeConfig.getDurConfig(appContext).toMap()
 
     override fun toast(message: Any?) {
         showToast(message, android.widget.Toast.LENGTH_SHORT)

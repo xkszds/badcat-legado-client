@@ -123,4 +123,93 @@ class RhinoSourceHostCapabilitiesTest {
             bridge.getVerificationCode("https://example.test/captcha.png")
         }
     }
+    @Test
+    fun browserAndVerificationUiCallsForwardSourceIdentityAndNavigationContext() {
+        var startBrowserArgs: List<Any?>? = null
+        var awaitArgs: List<Any?>? = null
+        var verificationArgs: List<Any?>? = null
+        var showBrowserArgs: List<Any?>? = null
+        val rawSource = """{"bookSourceUrl":"https://source-ui.example/","bookSourceName":"Source UI"}"""
+        val capabilities = object : RhinoSourceHostCapabilities {
+            override fun startBrowser(
+                sourceId: String,
+                sourceRawJson: String?,
+                navigationContext: kotlin.coroutines.CoroutineContext,
+                url: String,
+                title: String,
+                html: String?,
+            ) {
+                startBrowserArgs = listOf(sourceId, sourceRawJson, navigationContext, url, title, html)
+            }
+
+            override fun startBrowserAwait(
+                sourceId: String,
+                sourceRawJson: String?,
+                navigationContext: kotlin.coroutines.CoroutineContext,
+                url: String,
+                title: String,
+                refetchAfterSuccess: Boolean,
+                html: String?,
+            ): RhinoSourceHttpResponse {
+                awaitArgs = listOf(sourceId, sourceRawJson, navigationContext, url, title, refetchAfterSuccess, html)
+                return SourceHttpResponse(200, url, body = "verified").toStrResponse()
+            }
+
+            override fun getVerificationCode(
+                sourceId: String,
+                sourceRawJson: String?,
+                navigationContext: kotlin.coroutines.CoroutineContext,
+                imageUrl: String,
+            ): String {
+                verificationArgs = listOf(sourceId, sourceRawJson, navigationContext, imageUrl)
+                return "captcha"
+            }
+
+            override fun showBrowser(
+                sourceId: String,
+                sourceRawJson: String?,
+                navigationContext: kotlin.coroutines.CoroutineContext,
+                url: String,
+                html: String?,
+                preloadJs: String?,
+                config: String?,
+            ) {
+                showBrowserArgs = listOf(sourceId, sourceRawJson, navigationContext, url, html, preloadJs, config)
+            }
+        }
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-ui",
+            sourceRawJson = rawSource,
+            store = InMemorySourceScriptKeyValueStore,
+            hostCapabilities = capabilities,
+            isMainThreadProvider = { false },
+        )
+
+        bridge.startBrowser("https://source-ui.example/login", "Login", "<html/>")
+        val response = bridge.startBrowserAwait(
+            "https://source-ui.example/login", "Login", false, "<html/>",
+        )
+        assertEquals("verified", response.body)
+        assertEquals("captcha", bridge.getVerificationCode("https://source-ui.example/captcha.png"))
+        bridge.showBrowser("https://source-ui.example/help", "<html/>", "window.ready=true;", "{}")
+
+        val expectedContext = kotlin.coroutines.EmptyCoroutineContext
+        assertEquals(
+            listOf("source-ui", rawSource, expectedContext, "https://source-ui.example/login", "Login", "<html/>"),
+            startBrowserArgs,
+        )
+        assertEquals(
+            listOf("source-ui", rawSource, expectedContext, "https://source-ui.example/login", "Login", false, "<html/>"),
+            awaitArgs,
+        )
+        assertEquals(
+            listOf("source-ui", rawSource, expectedContext, "https://source-ui.example/captcha.png"),
+            verificationArgs,
+        )
+        assertEquals(
+            listOf("source-ui", rawSource, expectedContext, "https://source-ui.example/help", "<html/>", "window.ready=true;", "{}"),
+            showBrowserArgs,
+        )
+    }
+
 }

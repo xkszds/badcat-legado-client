@@ -34,6 +34,7 @@ import io.legado.app.help.source.SourceVerificationUiHost
 import io.legado.app.help.source.SourceVerificationUiHostRegistry
 import io.legado.app.ui.association.VerificationCodeActivity
 import io.legado.app.ui.browser.WebViewActivity
+import io.legado.app.ui.widget.dialog.BottomWebViewDialog
 import io.legado.app.help.config.ThemeConfig
 import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.lib.theme.backgroundColor
@@ -369,6 +370,28 @@ internal class ActivitySourceVerificationUiHost(
                     putExtra("verificationResultKey", verificationResultKey)
                 }
             )
+        }
+    }
+
+    override fun showBrowser(
+        source: BaseSource,
+        url: String,
+        html: String?,
+        preloadJs: String?,
+        config: String?,
+    ) {
+        runOnUiThreadAndWait {
+            if (activity.isFinishing || activity.isDestroyed) {
+                throw NoStackTraceException("Source browser Activity is no longer active")
+            }
+            BottomWebViewDialog(
+                source.getKey(),
+                0,
+                url,
+                html,
+                preloadJs,
+                config,
+            ).show(activity.supportFragmentManager, null)
         }
     }
 

@@ -40,6 +40,16 @@ internal interface SourceVerificationUiHost {
         html: String?,
         verificationResultKey: String?,
     )
+
+    fun showBrowser(
+        source: BaseSource,
+        url: String,
+        html: String?,
+        preloadJs: String?,
+        config: String?,
+    ) {
+        throw NoStackTraceException("Source browser UI host is not connected")
+    }
 }
 
 internal object SourceVerificationUiHostRegistry {
