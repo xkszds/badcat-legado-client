@@ -773,6 +773,7 @@ internal object LegadoPageHtmlSpannedParser {
         val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
         val relativeSize: Float? = null, val letterSpacingPx: Float? = null, val letterSpacingEm: Float? = null,
         val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
+        val verticalAlign: String? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
     )
@@ -866,6 +867,7 @@ internal object LegadoPageHtmlSpannedParser {
         var letterSpacingEm: Float? = null
         var lineHeightPx: Int? = null
         var lineHeightMultiplier: Float? = null
+        var verticalAlign: String? = null
         var underline = false
         var strike = false
         var hasDecoration = false
@@ -899,6 +901,12 @@ internal object LegadoPageHtmlSpannedParser {
                 "font-style" -> italic = when (value.lowercase()) {
                     "normal" -> false
                     "italic", "oblique" -> true
+                    else -> return null
+                }
+                "vertical-align" -> verticalAlign = when (value.lowercase()) {
+                    "baseline" -> "baseline"
+                    "super" -> "super"
+                    "sub" -> "sub"
                     else -> return null
                 }
                 "line-height" -> {
@@ -967,13 +975,15 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
-            lineHeightPx == null && lineHeightMultiplier == null && !hasDecoration && alignment == null) return null
+            lineHeightPx == null && lineHeightMultiplier == null && verticalAlign == null &&
+            !hasDecoration && alignment == null) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
             absoluteSizePx = absoluteSize, relativeSize = relativeSize,
             letterSpacingPx = letterSpacingPx, letterSpacingEm = letterSpacingEm,
             lineHeightPx = lineHeightPx, lineHeightMultiplier = lineHeightMultiplier,
+            verticalAlign = verticalAlign,
             underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
             alignment = alignment,
         )
@@ -1120,6 +1130,10 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (spec.lineHeightPx != null || spec.lineHeightMultiplier != null) {
             output.setSpan(CssLineHeightSpan(spec.lineHeightPx, spec.lineHeightMultiplier), start, end, flags)
+        }
+        when (spec.verticalAlign) {
+            "super" -> output.setSpan(android.text.style.SuperscriptSpan(), start, end, flags)
+            "sub" -> output.setSpan(android.text.style.SubscriptSpan(), start, end, flags)
         }
         if (spec.hasDecoration && spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
         if (spec.hasDecoration && spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)

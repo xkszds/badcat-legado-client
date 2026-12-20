@@ -58,6 +58,29 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun cssVerticalAlignSuperAndSubReachNativeBaselineMetrics() {
+        val html = "<span style='vertical-align:super'>2</span><span style='vertical-align:sub'>2</span>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.SuperscriptSpan::class.java,
+        ).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.SubscriptSpan::class.java,
+        ).isNotEmpty())
+        val paint = TextPaint().apply { textSize = 20f }
+        val superSpan = parsed.spanned.getSpans(0, 1, android.text.style.SuperscriptSpan::class.java).single()
+        superSpan.updateMeasureState(paint)
+        val superShift = paint.baselineShift
+        paint.baselineShift = 0
+        val subSpan = parsed.spanned.getSpans(1, 2, android.text.style.SubscriptSpan::class.java).single()
+        subSpan.updateMeasureState(paint)
+        assertTrue(superShift != 0)
+        assertTrue(paint.baselineShift != 0)
+        assertTrue(superShift * paint.baselineShift < 0)
+    }
+
+    @Test
     fun cssLineHeightChangesMeasuredNativeLineMetrics() {
         val html = "<p style='font-size:20px;line-height:2'>First<br>Second</p>"
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
@@ -227,6 +250,7 @@ class LegadoPageHtmlCssNativeTest {
             "<span style='font-size:4096em'>Relative size too large</span>",
             "<span style='line-height:100em'>Relative line height too large</span>",
             "<span style='letter-spacing:100em'>Relative spacing too large</span>",
+            "<span style='vertical-align:top'>Unsupported alignment</span>",
         )
         invalid.forEach { html ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

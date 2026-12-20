@@ -1,3 +1,9 @@
+## 1870 — Map CSS super/sub vertical alignment into native baseline spans (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1dc0306aebf28de8893555f648b83de85e0e9020`。
+- Added native handling for CSS `vertical-align:super`, `sub` and `baseline`. Super/sub use Android's existing metric-affecting spans, so their baseline shifts are captured by the existing HTML column metric snapshot and carried into native Canvas drawing; baseline is a supported no-op. Unsupported top/middle/bottom/length values remain fail-closed rather than being silently mislaid.
+- Added Android regressions for both baseline directions and for unsupported vertical alignment. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1869 — Bound relative CSS font and line metrics to prevent runaway page geometry (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1aa40c6e3e4352bc6d0fb5e4674f512b853a38c7`。

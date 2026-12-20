@@ -65,3 +65,6 @@ Native CSS metric inputs for font-size, letter-spacing and line-height are cappe
 
 
 Relative CSS font-size and line-height multipliers are capped at 16×, as is em-based letter spacing (±16em); absolute authored metric values remain bounded by the 4096 CSS metric ceiling. This prevents extreme finite values from creating runaway measured pages.
+
+
+CSS `vertical-align:super` and `sub` use Android's metric-affecting baseline spans; `baseline` is accepted as a no-op. Other vertical-align modes remain fail-closed until their geometry can be represented accurately in the native line model.
