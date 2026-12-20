@@ -1,0 +1,363 @@
+package app.badcat.client.runtime
+
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoPageHtmlCssNativeTest {
+    @Test
+    fun inlineCssBecomesNativeSpansAndKeepsOriginalSourceOffsets() {
+        val html = "<span style='color:#ff0000;background-color:#00ff00;font-size:24px;font-family:monospace;font-weight:bold;text-decoration:underline'>Styled</span>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val text = parsed.spanned
+        assertEquals("Styled", text.toString())
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals(android.graphics.Color.RED, text.getSpans(0, text.length, android.text.style.ForegroundColorSpan::class.java).single().foregroundColor)
+        assertEquals(android.graphics.Color.GREEN, text.getSpans(0, text.length, android.text.style.BackgroundColorSpan::class.java).single().backgroundColor)
+        val paint = TextPaint().apply { textSize = 20f }
+        text.getSpans(0, text.length, MetricAffectingSpan::class.java).forEach { it.updateMeasureState(paint) }
+        assertEquals(24f, paint.textSize, 0.01f)
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+        assertTrue(text.getSpans(0, text.length, android.text.style.UnderlineSpan::class.java).isNotEmpty())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val sourceStart = html.indexOf("Styled")
+        assertEquals(0, map.sourceToLayout(sourceStart))
+        assertEquals(sourceStart, map.layoutToSource(0))
+    }
+
+    @Test
+    fun userReaderCssIsAppliedToNativeHtmlSpansWithoutChangingSourceOffsets() {
+        val html = """<p class="reader-paragraph">Profile styled</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html, 1f,
+            additionalCss = """.reader-paragraph { color: #123456; font-weight: 700; }""",
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("Profile styled", parsed.spanned.toString().trim())
+        val colors = parsed.spanned.getSpans(0, parsed.spanned.length,
+            android.text.style.ForegroundColorSpan::class.java)
+        assertEquals(android.graphics.Color.rgb(18, 52, 86), colors.single().foregroundColor)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val sourceStart = html.indexOf("Profile")
+        assertEquals(0, map.sourceToLayout(sourceStart))
+        assertEquals(sourceStart, map.layoutToSource(0))
+    }
+
+    @Test
+    fun unsupportedUserReaderCssKeepsNativeLayoutFailClosed() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p class="reader-paragraph">Profile styled</p>""", 1f,
+            additionalCss = """.reader-paragraph { padding: 8px; }""",
+        )
+        assertTrue(parsed.unsupportedReason != null)
+    }
+
+    @Test
+    fun cssFontFamilyFallsThroughQuotedUnavailableFamilyToNextSupportedFamily() {
+        val html = """<span style="font-family:'Missing, Custom', monospace">Fallback</span>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val paint = TextPaint()
+        parsed.spanned.getSpans(
+            0, parsed.spanned.length, MetricAffectingSpan::class.java,
+        ).forEach { it.updateMeasureState(paint) }
+        assertEquals(
+            android.graphics.Typeface.create("monospace", android.graphics.Typeface.NORMAL),
+            paint.typeface,
+        )
+    }
+
+    @Test
+    fun malformedQuotedCssFontFamilyRemainsFailClosed() {
+        val html = """<span style="font-family:'Missing, monospace">No partial fallback</span>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertTrue(parsed.unsupportedReason != null)
+    }
+
+    @Test
+    fun embeddedClassCssProducesNativeColorAndWeightSpans() {
+        val html = "<style>.poem { color: red; font-weight: bold; }</style><span class='poem'>Verse</span>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals("Verse", parsed.spanned.toString())
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals(android.graphics.Color.RED, parsed.spanned.getSpans(0, parsed.spanned.length,
+            android.text.style.ForegroundColorSpan::class.java).single().foregroundColor)
+        val paint = TextPaint()
+        parsed.spanned.getSpans(0, parsed.spanned.length, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(paint) }
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+    }
+
+    @Test
+    fun unsupportedLayoutCssAndExternalStylesheetsFailClosed() {
+        val unsupported = listOf(
+            "<p style='margin-left:12px;color:red'>styled</p>",
+            "<link rel='stylesheet' href='reader.css'><p>styled</p>",
+            "<span class='poem'>unstyled class</span>",
+            "<span style='font-variant:all-small-caps'>Unsupported variant</span>",
+        )
+        unsupported.forEach { html ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+            assertTrue("Unsupported CSS must remain fail-closed: " + html, parsed.unsupportedReason != null)
+        }
+    }
+
+    @Test
+    fun cssSmallCapsFontVariantReachesNativeTypefaceMetrics() {
+        val html = """
+            <span style="font-variant:small-caps">Small</span>
+            <span style="font-variant-caps:small-caps">Caps</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val smallStart = text.indexOf("Small")
+        val smallPaint = TextPaint()
+        text.getSpans(smallStart, smallStart + 5, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(smallPaint) }
+        assertEquals("'smcp' 1", smallPaint.fontFeatureSettings)
+        val capsStart = text.indexOf("Caps")
+        val capsPaint = TextPaint()
+        text.getSpans(capsStart, capsStart + 4, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(capsPaint) }
+        assertEquals("'smcp' 1", capsPaint.fontFeatureSettings)
+    }
+
+    @Test
+    fun cssVerticalAlignSuperAndSubReachNativeBaselineMetrics() {
+        val html = "<span style='vertical-align:super'>2</span><span style='vertical-align:sub'>2</span>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.SuperscriptSpan::class.java,
+        ).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.SubscriptSpan::class.java,
+        ).isNotEmpty())
+        val paint = TextPaint().apply { textSize = 20f }
+        val superSpan = parsed.spanned.getSpans(0, 1, android.text.style.SuperscriptSpan::class.java).single()
+        superSpan.updateMeasureState(paint)
+        val superShift = paint.baselineShift
+        paint.baselineShift = 0
+        val subSpan = parsed.spanned.getSpans(1, 2, android.text.style.SubscriptSpan::class.java).single()
+        subSpan.updateMeasureState(paint)
+        assertTrue(superShift != 0)
+        assertTrue(paint.baselineShift != 0)
+        assertTrue(superShift * paint.baselineShift < 0)
+    }
+
+    @Test
+    fun normalCssLineHeightIsAcceptedAsTheNativeDefault() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style='line-height:normal'>Normal line height</p>", density = 1f,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.LineHeightSpan::class.java,
+        ).isEmpty())
+    }
+
+    @Test
+    fun cssLineHeightChangesMeasuredNativeLineMetrics() {
+        val html = "<p style='font-size:20px;line-height:2'>First<br>Second</p>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.LineHeightSpan::class.java,
+        ).isNotEmpty())
+        val paint = TextPaint().apply { textSize = 16f; density = 1f }
+        val layout = android.text.StaticLayout.Builder.obtain(
+            parsed.spanned, 0, parsed.spanned.length, paint, 320,
+        ).setIncludePad(false).build()
+        assertTrue("line-height:2 should expand the line box", layout.getLineBottom(0) - layout.getLineTop(0) >= 36)
+    }
+
+    @Test
+    fun cssLetterSpacingIsAppliedAsEmAfterTheResolvedFontSize() {
+        val html = """
+            <span style='font-size:20px;letter-spacing:2px'>Wide</span>
+            <span style='letter-spacing:-0.05em'>Tight</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val wideStart = text.indexOf("Wide")
+        val widePaint = TextPaint()
+        text.getSpans(wideStart, wideStart + 4, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(widePaint) }
+        assertEquals(20f, widePaint.textSize, 0.01f)
+        assertEquals(0.1f, widePaint.letterSpacing, 0.001f)
+        val tightStart = text.indexOf("Tight")
+        val tightPaint = TextPaint().apply { textSize = 20f }
+        text.getSpans(tightStart, tightStart + 5, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(tightPaint) }
+        assertEquals(-0.05f, tightPaint.letterSpacing, 0.001f)
+    }
+
+    @Test
+    fun numericCssFontWeightsArePreservedByNativeTypefaceSpans() {
+        val html = """
+            <span style='font-family:"Reader Weight";font-weight:500'>Medium</span>
+            <span style='font-family:"Reader Weight";font-weight:800'>Heavy</span>
+        """.trimIndent()
+        val medium = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL)
+        val heavy = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            cssTypefaces = mapOf(
+                LegadoPageCssFontResolver.fontFaceKey("Reader Weight", 500, false) to medium,
+                LegadoPageCssFontResolver.fontFaceKey("Reader Weight", 800, false) to heavy,
+            ),
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val mediumStart = text.indexOf("Medium")
+        val mediumPaint = TextPaint()
+        text.getSpans(mediumStart, mediumStart + 6, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(mediumPaint) }
+        assertEquals(500, mediumPaint.typeface.weight)
+        val heavyStart = text.indexOf("Heavy")
+        val heavyPaint = TextPaint()
+        text.getSpans(heavyStart, heavyStart + 5, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(heavyPaint) }
+        assertEquals(800, heavyPaint.typeface.weight)
+    }
+
+    @Test
+    fun htmlHighlightParagraphInsetsSubtractExistingPageMarginsLikePinnedUpstream() {
+        assertEquals(10, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = 12f, lineWidthPx = 300,
+            pagePaddingLeftPx = 8, pagePaddingRightPx = 6,
+        ))
+        assertEquals(0, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = 12f, lineWidthPx = 300,
+            pagePaddingLeftPx = 16, pagePaddingRightPx = 18,
+        ))
+        assertEquals(99, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = 80f, lineWidthPx = 100,
+            pagePaddingLeftPx = 0, pagePaddingRightPx = 0,
+        ))
+        assertEquals(299, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = Float.MAX_VALUE, lineWidthPx = 300,
+            pagePaddingLeftPx = 0, pagePaddingRightPx = 0,
+        ))
+    }
+
+    @Test
+    fun supportedCssPublishesNativeStyledColumns() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = "<span style='color:#ff0000;background-color:#00ff00;font-size:24px;font-weight:bold'>Styled</span>",
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+        )
+        assertTrue("Supported inline CSS should use native spans: " + result.unsupportedReason, result.isComplete)
+        val column = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().first()
+        assertEquals(android.graphics.Color.RED, column.textColor ?: 0)
+        assertEquals(android.graphics.Color.GREEN, column.backgroundColor ?: 0)
+        assertEquals(24f, column.textSizePx, 0.5f)
+        assertTrue(column.isBold)
+    }
+    @Test
+    fun lastAndNthLastStructuralSelectorsMatchTheCompleteSiblingSet() {
+        val html = "<style>.item:last-child { color: red; } .item:nth-last-child(2) { background-color: #00ff00; } .item:only-of-type { font-weight: bold; }</style>" +
+            "<div><span class='item'>first</span><span class='item'>second</span><span class='item'>last</span></div>" +
+            "<section><span class='item'>only</span></section>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val red = text.getSpans(0, text.length, android.text.style.ForegroundColorSpan::class.java)
+            .single { text.subSequence(text.getSpanStart(it), text.getSpanEnd(it)).toString() == "last" }
+        assertEquals(android.graphics.Color.RED, red.foregroundColor)
+        val green = text.getSpans(0, text.length, android.text.style.BackgroundColorSpan::class.java)
+            .single { text.subSequence(text.getSpanStart(it), text.getSpanEnd(it)).toString() == "second" }
+        assertEquals(android.graphics.Color.GREEN, green.backgroundColor)
+        val paint = TextPaint()
+        val onlyStart = text.indexOf("only")
+        text.getSpans(onlyStart, onlyStart + 4, MetricAffectingSpan::class.java).forEach {
+            it.updateMeasureState(paint)
+        }
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+    }
+
+
+    @Test
+    fun externalStylesheetIsAppliedBeforeNativeColumnMeasurementWithOriginalSourceOffsets() {
+        val html = """<link rel="stylesheet" href="theme.css"><p class="headline">External</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            externalStylesheets = mapOf("theme.css" to ".headline { color: #ff0000; font-weight: bold; }"),
+        )
+        val start = parsed.spanned.toString().indexOf("External")
+        val colors = parsed.spanned.getSpans(
+            start, start + "External".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertEquals(html.indexOf("External"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
+
+    @Test
+    fun inlineStyleImportsAndFontFaceUseResolvedResourcesWithoutChangingSourceOffsets() {
+        val rawCss = """
+            @import "reader-theme.css";
+            @font-face { font-family: "Reader Fixture"; src: url("fixture.ttf"); }
+            p { font-family: "Reader Fixture"; font-weight: bold; color: #ff0000; }
+        """.trimIndent()
+        val html = "<style>$rawCss</style><p>Font sample</p>"
+        val font = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+        val expandedCss = rawCss.replace("""@import "reader-theme.css";""", "")
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            externalStylesheets = mapOf(
+                LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss) to expandedCss,
+            ),
+            cssTypefaces = mapOf(
+                LegadoPageCssFontResolver.fontFaceKey("Reader Fixture", 400, false) to font,
+                LegadoPageCssFontResolver.fontFaceKey("Reader Fixture", 700, false) to font,
+            ),
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("Font sample", parsed.spanned.toString().trim())
+        val start = parsed.spanned.toString().indexOf("Font sample")
+        val paint = TextPaint()
+        parsed.spanned.getSpans(start, start + "Font sample".length, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(paint) }
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+        assertEquals(html.indexOf("Font sample"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
+    @Test
+    fun oversizedCssMetricValuesRemainFailClosed() {
+        val invalid = listOf(
+            "<span style='line-height:999999px'>Too tall</span>",
+            "<span style='letter-spacing:999999px'>Too wide</span>",
+            "<span style='font-size:999999px'>Too large</span>",
+            "<span style='font-size:4096em'>Relative size too large</span>",
+            "<span style='line-height:100em'>Relative line height too large</span>",
+            "<span style='letter-spacing:100em'>Relative spacing too large</span>",
+            "<span style='vertical-align:top'>Unsupported alignment</span>",
+        )
+        invalid.forEach { html ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+            assertTrue("Unbounded CSS metrics must fail closed: " + html, parsed.unsupportedReason != null)
+        }
+    }
+
+}

@@ -1,0 +1,288 @@
+package app.badcat.client.runtime
+
+import android.graphics.Typeface
+import io.legado.app.model.analyzeRule.AnalyzeUrl
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+
+/**
+ * Resolves chapter CSS @font-face declarations before native pagination measures text.
+ * Downloads use the chapter's actual Legado BookSource/Book/BookChapter context.
+ */
+internal object LegadoPageCssFontResolver {
+    private const val MAX_FACES = 16
+    private const val MAX_FONT_BYTES = 4 * 1024 * 1024
+    private const val MAX_TOTAL_FONT_BYTES = 8 * 1024 * 1024
+    private const val REQUEST_TIMEOUT_MILLIS = 15_000L
+    private const val CACHE_TTL_MILLIS = 10 * 60 * 1000L
+    private const val CACHE_CAPACITY = 32
+
+    internal data class FontFace(
+        val family: String,
+        val weight: Int,
+        val italic: Boolean,
+        val urls: List<String>,
+    )
+
+    private data class CachedTypeface(val expiresAt: Long, val typeface: Typeface)
+
+    private val cacheLock = Any()
+    private val typefaceCache = object : LinkedHashMap<String, CachedTypeface>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedTypeface>?): Boolean =
+            size > CACHE_CAPACITY
+    }
+
+    internal fun fontFaceKey(family: String, weight: Int, italic: Boolean): String =
+        family.trim().lowercase() + "|" + weight + "|" + (if (italic) "italic" else "normal")
+
+    private data class TypefaceCandidate(val key: String, val weight: Int, val italic: Boolean)
+
+    internal fun selectFontFaceKey(
+        keys: Iterable<String>,
+        family: String,
+        weight: Int,
+        italic: Boolean,
+    ): String? {
+        val prefix = family.trim().lowercase() + "|"
+        val candidates = keys.mapNotNull { key ->
+            if (!key.startsWith(prefix)) return@mapNotNull null
+            val fields = key.removePrefix(prefix).split("|")
+            val candidateWeight = fields.getOrNull(0)?.toIntOrNull()?.takeIf { it in 100..900 } ?: return@mapNotNull null
+            val candidateStyle = fields.getOrNull(1) ?: return@mapNotNull null
+            if (candidateStyle !in setOf("normal", "italic")) return@mapNotNull null
+            TypefaceCandidate(key, candidateWeight, candidateStyle == "italic")
+        }
+        val styleMatches = candidates.filter { it.italic == italic }.ifEmpty { candidates }
+        val targetWeight = weight.coerceIn(100, 900)
+        return styleMatches.minByOrNull { cssWeightMatchRank(it.weight, targetWeight) }?.key
+    }
+
+    private fun cssWeightMatchRank(candidate: Int, target: Int): Int = when {
+        target in 400..500 -> when {
+            candidate in target..500 -> candidate - target
+            candidate < target -> 1_000 + target - candidate
+            else -> 2_000 + candidate - 500
+        }
+        target < 400 -> if (candidate <= target) target - candidate else 1_000 + candidate - target
+        else -> if (candidate >= target) candidate - target else 1_000 + target - candidate
+    }
+
+    internal fun resolveTypeface(
+        family: String,
+        weight: Int,
+        italic: Boolean,
+        typefaces: Map<String, Typeface>,
+    ): Typeface? {
+        val selectedKey = selectFontFaceKey(typefaces.keys, family, weight, italic) ?: return null
+        val selected = typefaces[selectedKey] ?: return null
+        return Typeface.create(selected, weight.coerceIn(100, 900), italic)
+    }
+
+    internal fun parseFontFaceRules(stylesheets: Iterable<String>): List<FontFace>? {
+        val faces = ArrayList<FontFace>()
+        for (source in stylesheets) {
+            val blocks = LegadoPageExternalStylesheetResolver.findFontFaceBlocks(source) ?: return null
+            for (block in blocks) {
+                if (faces.size >= MAX_FACES) return null
+                val (cleanBody, commentsComplete) = LegadoPageHtmlSpannedParser.stripCssComments(block.body)
+                if (!commentsComplete) return null
+                val declarations = parseDeclarations(cleanBody) ?: return null
+                val familyValue = declarations["font-family"] ?: return null
+                val family = familyValue.trim().trim('"', '\'').lowercase()
+                if (family.isBlank()) return null
+                val sourceValue = declarations["src"] ?: return null
+                val urls = extractUrls(sourceValue)
+                if (urls.isEmpty()) return null
+                val weight = when (declarations["font-weight"]?.trim()?.lowercase()) {
+                    null, "normal", "400" -> 400
+                    "bold", "700" -> 700
+                    "100" -> 100
+                    "200" -> 200
+                    "300" -> 300
+                    "500" -> 500
+                    "600" -> 600
+                    "800" -> 800
+                    "900" -> 900
+                    else -> return null
+                }
+                val italic = when (declarations["font-style"]?.trim()?.lowercase()) {
+                    null, "normal" -> false
+                    "italic", "oblique" -> true
+                    else -> return null
+                }
+                faces += FontFace(family, weight, italic, urls)
+            }
+        }
+        return faces
+    }
+
+    suspend fun resolve(
+        models: LegadoPageLayoutModels,
+        stylesheetContents: Iterable<String>,
+        isRequestCurrent: () -> Boolean,
+    ): Map<String, Typeface>? {
+        val faces = parseFontFaceRules(stylesheetContents) ?: return null
+        if (faces.isEmpty()) return emptyMap()
+        val baseUrl = models.chapter.baseUrl.ifBlank { models.chapter.url }
+        if (baseUrl.isBlank()) return null
+        val result = LinkedHashMap<String, Typeface>()
+        var totalBytes = 0
+        for (face in faces) {
+            if (!isRequestCurrent()) return null
+            val key = fontFaceKey(face.family, face.weight, face.italic)
+            var resolved: Typeface? = null
+            for (href in face.urls) {
+                if (!isRequestCurrent()) return null
+                val request = try {
+                    AnalyzeUrl(
+                        mUrl = href,
+                        baseUrl = baseUrl,
+                        source = models.source,
+                        ruleData = models.book,
+                        chapter = models.chapter,
+                        readTimeout = REQUEST_TIMEOUT_MILLIS,
+                        callTimeout = REQUEST_TIMEOUT_MILLIS,
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    continue
+                }
+                val cacheKey = models.source.bookSourceUrl + "|" + models.book.bookUrl + "|" + request.url + "|" + key
+                val cached = cached(cacheKey)
+                if (cached != null) {
+                    resolved = cached
+                    break
+                }
+                val bytes = try {
+                    withContext(Dispatchers.IO) {
+                        withTimeout(REQUEST_TIMEOUT_MILLIS) {
+                            request.getResponseAwait().use { response ->
+                                val body = response.body
+                                if (!response.isSuccessful || body == null) {
+                                    null
+                                } else {
+                                    val declaredLength = body.contentLength()
+                                    if (declaredLength > MAX_FONT_BYTES) {
+                                        null
+                                    } else {
+                                        body.byteStream().use { stream ->
+                                            val initialCapacity = if (declaredLength in 0..MAX_FONT_BYTES) {
+                                                declaredLength.toInt()
+                                            } else {
+                                                8 * 1024
+                                            }
+                                            val output = ByteArrayOutputStream(initialCapacity)
+                                            val buffer = ByteArray(8 * 1024)
+                                            var received = 0
+                                            var tooLarge = false
+                                            while (true) {
+                                                val count = stream.read(buffer)
+                                                if (count < 0) break
+                                                received += count
+                                                if (received > MAX_FONT_BYTES) {
+                                                    tooLarge = true
+                                                    break
+                                                }
+                                                output.write(buffer, 0, count)
+                                            }
+                                            if (tooLarge) null else output.toByteArray()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (_: TimeoutCancellationException) {
+                    continue
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    continue
+                } ?: continue
+                if (!isRequestCurrent() || bytes.isEmpty()) continue
+                totalBytes += bytes.size
+                if (totalBytes > MAX_TOTAL_FONT_BYTES) return null
+                val builtTypeface = runCatching { Typeface.Builder(ByteBuffer.wrap(bytes)).build() }.getOrNull()
+                    ?: continue
+                resolved = builtTypeface
+                store(cacheKey, builtTypeface)
+                break
+            }
+            if (!isRequestCurrent() || resolved == null) return null
+            result[key] = resolved
+        }
+        if (!isRequestCurrent()) return null
+        return java.util.Collections.unmodifiableMap(LinkedHashMap(result))
+    }
+
+    private fun cached(key: String): Typeface? = synchronized(cacheLock) {
+        val entry = typefaceCache[key] ?: return@synchronized null
+        if (entry.expiresAt <= System.currentTimeMillis()) {
+            typefaceCache.remove(key)
+            null
+        } else {
+            entry.typeface
+        }
+    }
+
+    private fun store(key: String, typeface: Typeface) = synchronized(cacheLock) {
+        typefaceCache[key] = CachedTypeface(
+            expiresAt = System.currentTimeMillis() + CACHE_TTL_MILLIS,
+            typeface = typeface,
+        )
+    }
+
+    private fun parseDeclarations(source: String): Map<String, String>? {
+        val parts = ArrayList<String>()
+        var start = 0
+        var quote: Char? = null
+        var escaped = false
+        var depth = 0
+        for (index in source.indices) {
+            val char = source[index]
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                continue
+            }
+            if (char == '"' || char == '\'') quote = char
+            else if (char == '(') depth++
+            else if (char == ')') {
+                if (depth == 0) return null
+                depth--
+            } else if (char == ';' && depth == 0) {
+                parts += source.substring(start, index)
+                start = index + 1
+            }
+        }
+        if (quote != null || depth != 0) return null
+        if (source.substring(start).isNotBlank()) parts += source.substring(start)
+        val result = LinkedHashMap<String, String>()
+        for (part in parts) {
+            val separator = part.indexOf(':')
+            if (separator <= 0) return null
+            val name = part.substring(0, separator).trim().lowercase()
+            val value = part.substring(separator + 1).trim()
+            if (name.isBlank() || value.isBlank()) return null
+            result[name] = value
+        }
+        return result
+    }
+
+    private fun extractUrls(source: String): List<String> {
+        val pattern = Regex("""(?is)url\(\s*(?:"([^"]+)"|'([^']+)'|([^)]+?))\s*\)""")
+        return pattern.findAll(source).mapNotNull { match ->
+            (1..3).firstNotNullOfOrNull { match.groups[it]?.value?.trim() }
+                ?.takeIf(String::isNotBlank)
+        }.distinct().toList()
+    }
+}

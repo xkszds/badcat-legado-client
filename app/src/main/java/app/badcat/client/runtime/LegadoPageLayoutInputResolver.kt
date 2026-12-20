@@ -1,0 +1,137 @@
+package app.badcat.client.runtime
+
+import android.util.Size
+import io.legado.app.model.ImageProvider
+import io.legado.app.utils.SvgUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Builds immutable page-layout inputs from the real resolved Legado models.
+ * Missing cached image dimensions remain unresolved; this path never downloads,
+ * caches, or fabricates a replacement size.
+ */
+internal object LegadoPageLayoutInputResolver {
+
+    suspend fun resolve(
+        models: LegadoPageLayoutModels,
+        fence: LegadoPageLayoutFence,
+        viewport: LegadoPageViewport,
+        paints: LegadoPagePaintMetrics,
+        style: LegadoPageStyleSnapshot,
+        imageSources: Iterable<String>,
+        isRequestCurrent: () -> Boolean,
+        reviewIconSvgTemplate: String? = null,
+        additionalCss: String = "",
+    ): LegadoPageLayoutInput? {
+        require(
+            fence.sourceId == models.source.bookSourceUrl &&
+                fence.bookUrl == models.book.bookUrl &&
+                fence.chapterUrl == models.chapter.url &&
+                fence.chapterIndex == models.chapter.index &&
+                models.chapter.bookUrl == models.book.bookUrl &&
+                !models.chapter.isVolume
+        ) {
+            "Page-layout fence does not match the resolved chapter models"
+        }
+        if (!isRequestCurrent()) return null
+
+        // The pinned ChapterProvider reads ReadBookConfig.reviewIconSvg and parses
+        // the template with the count placeholder replaced by "88". Capture that
+        // value at the immutable input boundary; pagination itself never reads config.
+        val resolvedStyle = if (reviewIconSvgTemplate != null) {
+            val templateSnapshot = snapshotReviewIconSvgTemplate(reviewIconSvgTemplate)
+            val aspectRatio = withContext(Dispatchers.Default) {
+                captureReviewIconAspectRatio(templateSnapshot, SvgUtils::getAspectRatioFromSvgText)
+            }
+            style.copy(
+                reviewIconAspectRatio = aspectRatio,
+                reviewIconSvgTemplate = templateSnapshot,
+            )
+        } else {
+            style
+        }
+
+        val reviews = if (resolvedStyle.enableReview) {
+            LegadoPageReviewSnapshotResolver.resolve(models, fence, isRequestCurrent)
+                ?: return null
+        } else {
+            LegadoPageReviewSnapshot.EMPTY
+        }
+
+        // Use the real Legado source/book/chapter request context. If a linked
+        // stylesheet cannot be resolved, keep the existing WebView path visible.
+        val externalStylesheets = LegadoPageExternalStylesheetResolver.resolve(
+            models = models,
+            htmlDocuments = models.content.textList,
+            isRequestCurrent = isRequestCurrent,
+        ) ?: return null
+        val cssTypefaces = LegadoPageCssFontResolver.resolve(
+            models = models,
+            stylesheetContents = externalStylesheets.values,
+            isRequestCurrent = isRequestCurrent,
+        ) ?: return null
+
+        val sizes = LinkedHashMap<String, LegadoPageImageSize>()
+        if (resolvedStyle.enableImage || resolvedStyle.showTitleImage) {
+            for (source in imageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
+                if (!isRequestCurrent()) return null
+                val measured = try {
+                    // Prefer the bounded, read-only metadata paths for existing local images.
+                    // For uncached remote/unsupported local images, fall back to the pinned
+                    // ImageProvider contract: cacheImage() then getImageSize(). This is required
+                    // before pagination because TextChapterLayout measures using that size.
+                    LegadoCachedImageDimensions.readExisting(models.book, source)
+                        ?: ImageProvider.getImageSize(models.book, source, models.source)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                if (!isRequestCurrent()) return null
+                snapshotImageSize(measured)?.let { sizes[source] = it }
+            }
+        }
+
+        if (!isRequestCurrent()) return null
+        return LegadoPageLayoutInput(
+            models = models,
+            fence = fence,
+            viewport = viewport,
+            paints = paints,
+            style = resolvedStyle,
+            reviews = reviews,
+            imageSizes = sizes,
+            externalStylesheets = externalStylesheets,
+            cssTypefaces = cssTypefaces,
+            additionalCss = additionalCss,
+        )
+    }
+
+    internal fun snapshotImageSize(size: Size?): LegadoPageImageSize? =
+        size?.let { snapshotImageSize(it.width, it.height) }
+
+    internal fun snapshotImageSize(widthPx: Int, heightPx: Int): LegadoPageImageSize? =
+        if (widthPx > 0 && heightPx > 0) LegadoPageImageSize(widthPx, heightPx) else null
+}
+
+
+/**
+ * Capture the pinned review SVG's intrinsic aspect ratio without retaining a mutable
+ * ReadBookConfig dependency in the page-layout snapshot. The upstream placeholder
+ * is replaced with the same representative count used by ChapterProvider.
+ */
+internal fun snapshotReviewIconSvgTemplate(template: String?): String? =
+    template?.trim()?.takeIf { it.isNotEmpty() && it.length <= 512 * 1024 }
+
+internal fun captureReviewIconAspectRatio(
+    template: String?,
+    parseAspectRatio: (String) -> Float?,
+): Float? {
+    val normalized = snapshotReviewIconSvgTemplate(template) ?: return null
+    val measured = runCatching {
+        parseAspectRatio(normalized.replace("{{count}}", "88"))
+    }.getOrNull()
+    return measured?.takeIf { it.isFinite() && it > 0f }
+}
