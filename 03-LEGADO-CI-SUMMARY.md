@@ -1,3 +1,10 @@
+## 1896 — 允许无原始尺寸的 HTML TEXT 行内图片进入原生分页（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `f0edd4dcaee4bae64df6571d7339a6f2bdd0bde6`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：HTML Spanned parser 在尺寸缺失时给 ImageSpan 1px 透明 Drawable；布局生产器又在判断 inline/TEXT 之前强制要求原始尺寸，导致本应由行内文本占位宽度承载的 TEXT 图片直接退出原生分页。固定上游 TextChapterLayout 将 HTML ImageSpan 作为行内 ImageColumn，列宽来自 StaticLayout 字符测量；ImageColumn 绘制时再按列宽/行高调用 ImageProvider，不要求 ImageColumn 持有图片原始尺寸。
+- 修复：解析 HTML 时为无尺寸 ImageSpan 提供基于当前 TextPaint 的占位字形宽度和字体行高；TEXT 图片在缺少 intrinsic size 时仍生成 nullable-imageSize 的行内 ImageColumn，沿用现有 source map、点击命中、阅读进度/朗读位置和 reader 图片请求链。非行内/独立图片仍要求真实尺寸，缺失时继续 fail-closed 到 WebView，不伪造尺寸。
+- 新增 Android instrumentation regression：覆盖无尺寸 HTML TEXT 图片仍发布原生行内图片列、列宽等于测量占位字形、click/source-map 保留；并覆盖无尺寸 standalone 图片仍拒绝原生分页。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1895 — 固定漫画图片请求上下文并合并重复的 Reader detach 清理（SOURCE + REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `55b327f7e7cc51e8f19b0bb6323e0dd443c77216`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -11,7 +18,7 @@
 
 第三类原生分页迁移的简明状态与第一层验证边界。此文件只保留当前基线、范围和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — record 1895
+## Current status — record 1896
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - Record 1895 snapshots manga Book/BookSource when Glide builds the request, includes book/source identity in disk cache keys, and removes a duplicate ReaderView detach override that prevented Kotlin compilation; lifecycle/cache regressions added, including a direct fetcher context-switch integration case, NOT RUN.

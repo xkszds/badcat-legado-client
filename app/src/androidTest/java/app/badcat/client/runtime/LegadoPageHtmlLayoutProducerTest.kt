@@ -329,4 +329,49 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.any { it.text == "M" && it.typeface != null })
     }
 
+
+    @Test
+    fun htmlTextInlineImageWithoutIntrinsicSizeUsesMeasuredPlaceholderAndKeepsNativeLayout() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val source = """inline.png,{"style":"text","click":"open-inline"}"""
+        val encodedSource = source.replace('"', "&quot;")
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p>before<img src="$encodedSource">after</p>""",
+            paint = paint,
+            chapterStartUtf16 = 19,
+            paragraphNumber = 2,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+        )
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(result.isComplete)
+        assertEquals(null, image.imageSize)
+        assertEquals("open-inline", image.click)
+        assertEquals(paint.measureText("袮"), image.endPx - image.startPx, 1f)
+        assertTrue(result.sourceLayoutMap != null)
+        assertTrue(result.nextLayoutPositionUtf16 > 19)
+    }
+
+    @Test
+    fun htmlStandaloneImageWithoutIntrinsicSizeStillFailsClosed() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<img src="standalone-without-size.png">""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+        )
+        assertFalse(result.isComplete)
+        assertEquals("html-image-unresolved", result.unsupportedReason)
+    }
+
 }

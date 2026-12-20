@@ -46,9 +46,15 @@ internal object LegadoPageHtmlSpannedParser {
         externalStylesheets: Map<String, String> = emptyMap(),
         cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
         additionalCss: String = "",
+        inlineImagePlaceholderWidthPx: Int = 1,
+        inlineImagePlaceholderHeightPx: Int = 1,
     ): Parsed {
+        require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
         val normalized = normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, additionalCss)
-        val spanned = parseNormalized(normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces)
+        val spanned = parseNormalized(
+            normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces,
+            inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx,
+        )
         return Parsed(spanned, createSourceLayoutMap(html, spanned), normalized.unsupportedReason)
     }
 
@@ -59,10 +65,16 @@ internal object LegadoPageHtmlSpannedParser {
         visibleWidthPx: Int = 1,
         externalStylesheets: Map<String, String> = emptyMap(),
         cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
-    ): Spanned = parseNormalized(
-        normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, "").html,
-        density, imageSizes, visibleWidthPx, cssTypefaces,
-    )
+        inlineImagePlaceholderWidthPx: Int = 1,
+        inlineImagePlaceholderHeightPx: Int = 1,
+    ): Spanned {
+        require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
+        return parseNormalized(
+            normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, "").html,
+            density, imageSizes, visibleWidthPx, cssTypefaces,
+            inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx,
+        )
+    }
 
     /**
      * Collect the same decoded img[src] values that Android Html.ImageGetter passes
@@ -103,8 +115,11 @@ internal object LegadoPageHtmlSpannedParser {
         imageSizes: Map<String, LegadoPageImageSize>,
         visibleWidthPx: Int,
         cssTypefaces: Map<String, android.graphics.Typeface>,
+        inlineImagePlaceholderWidthPx: Int,
+        inlineImagePlaceholderHeightPx: Int,
     ): Spanned {
         require(density.isFinite() && density > 0f)
+        require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
         require(visibleWidthPx > 0)
         val imageGetter = Html.ImageGetter { source ->
             val size = LegadoPageImageOptionsParser.resolveHtmlImageSize(
@@ -113,8 +128,8 @@ internal object LegadoPageHtmlSpannedParser {
             ColorDrawable(Color.TRANSPARENT).apply {
                 setBounds(
                     0, 0,
-                    size?.widthPx ?: dp(1, density),
-                    size?.heightPx ?: dp(1, density),
+                    size?.widthPx ?: inlineImagePlaceholderWidthPx,
+                    size?.heightPx ?: inlineImagePlaceholderHeightPx,
                 )
             }
         }

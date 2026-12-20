@@ -76,6 +76,8 @@ internal object LegadoPageHtmlLayoutProducer {
         val parsed = parsedOverride ?: LegadoPageHtmlSpannedParser.parseWithSourceMap(
             html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx, externalStylesheets, cssTypefaces,
             additionalCss,
+            inlineImagePlaceholderWidthPx = paint.measureText("袮").toInt().coerceAtLeast(1),
+            inlineImagePlaceholderHeightPx = (paint.fontMetricsInt.descent - paint.fontMetricsInt.ascent).coerceAtLeast(1),
         )
         parsed.unsupportedReason?.let { reason ->
             return incomplete(emptyList(), chapterStartUtf16, topPx, reason)
@@ -186,7 +188,6 @@ internal object LegadoPageHtmlLayoutProducer {
                         visibleWidthPx = visibleWidthPx,
                     ) ?: return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-unresolved")
                     val resolvedSize = resolved.imageSize
-                        ?: return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-size-unavailable")
                     if (resolved.isInline) {
                         val left = layout.getPrimaryHorizontal(index)
                         val right = layout.getPrimaryHorizontal(next)
@@ -204,6 +205,8 @@ internal object LegadoPageHtmlLayoutProducer {
                             },
                         )
                     } else {
+                        val standaloneImageSize = resolvedSize
+                            ?: return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-size-unavailable")
                         if (visibleHeightPx <= 0) {
                             return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-standalone-image-viewport-unavailable")
                         }
@@ -213,7 +216,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         val imageLine = LegadoPageStandaloneImageLayoutProducer.produce(
                             source = source,
                             click = resolved.click,
-                            imageSize = resolvedSize,
+                            imageSize = standaloneImageSize,
                             imageStyle = resolved.style,
                             chapterPosition = chapterStartUtf16 + index,
                             paragraphNumber = currentParagraphNumber,
