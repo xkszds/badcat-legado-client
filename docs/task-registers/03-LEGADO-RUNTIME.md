@@ -1273,7 +1273,292 @@
 
 
 
-### 第三类专属编号 121｜全局登记 1457
+### 第三类专属编号 121｜全局登记 1392
+
+**原始标题：** Add preference, color and file-context utility dependencies
+
+- Ported pinned PreferencesExtensions and ColorUtils. Extended the existing ContextExtensions/FileExtensions owners with the pinned preference accessors, color-resource helpers, externalFiles root, File.getFile/exists, directory creation/replacement and write-check behavior; existing local externalCache/startActivity and canonical containment helpers are preserved.
+- Added Android instrumentation regression source for legacy string-boolean migration, nested file path operations and color/alpha semantics. Test source not executed.
+- The full UI-heavy ContextExtensions and FileDoc/SAF surface remain separate; this batch only closes the concrete utility functions required by ReadBookConfig and later Book service work. No Gradle/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`、`app/src/main/java/io/legado/app/utils/FileExtensions.kt`、`app/src/main/java/io/legado/app/utils/ColorUtils.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 122｜全局登记 1393
+
+**原始标题：** Add pinned coroutine lifecycle runtime
+
+- Ported pinned Coroutine, CoroutineContainer, CompositeCoroutine and ActivelyCancelException into app runtime. The implementation uses the existing kotlinx-coroutines-android dependency and existing printOnDebug helper; no substitute executor or marker type was added.
+- Added JVM regression source for success/error callback delivery and composite cancellation/removal. Test source not executed.
+- This closes the Coroutine.async lifecycle dependency used by ReadBookConfig/DefaultData; AppConfig, DefaultData/readConfig assets and the remaining reader runtime services remain open. No Gradle/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/coroutine/Coroutine.kt`、`app/src/main/java/io/legado/app/help/coroutine/CoroutineContainer.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 123｜全局登记 1395
+
+**原始标题：** Add the file-backed replacement-rule DAO host adapter
+
+- Added a synchronous DAO-shaped adapter over the existing AtomicFile-backed FileReplaceRuleCatalog and LegadoReplaceRuleSelector. It maps stored records to the existing ReplaceRule model, preserves title/content scope filtering and order, and mirrors Room UPDATE no-op behavior for missing IDs.
+- Added Android instrumentation regression source for title/content selection, enabled-state persistence and missing-ID updates. Not executed.
+- This is a reusable production adapter, not yet wired into the appDb facade; no second Room replace_rules table was added. Book/BookChapter runtime services and the complete AnalyzeUrl/BaseSource/JsExtensions cycle remain open. No Gradle/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/FileBackedReplaceRuleDao.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 124｜全局登记 1396
+
+**原始标题：** Restore the pinned JS request-header parser helper
+
+- Added the exact pinned parseJsRequestHeaders contract in io.legado.app.help for null, Map and JSON-string inputs, including strict rejection of invalid JSON and null keys/values.
+- Refactored the existing Rhino host bridge to share that helper while preserving its Scriptable-to-Map adaptation; no behavior was removed from the Rhino-specific input path.
+- Added JVM regression sources for JSON/map coercion, empty input, invalid JSON, null entries and unsupported types. Not executed.
+- This closes one internal helper dependency for AnalyzeUrl/JsExtensions, not the public JavaScript API or runtime cycle. Book/BookChapter, appDb wiring, AnalyzeUrl, BaseSource/BookSource and JsExtensions remain open. No Gradle/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsRequestHeaders.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 125｜全局登记 1401
+
+**原始标题：** Wire the production appDb replacement-rule DAO facade
+
+- Added the pinned-package `io.legado.app.data.appDb` process singleton facade and wired its `replaceRuleDao` to the existing `FileBackedReplaceRuleDao` / AtomicFile catalog owner.
+- This provides the exact `findEnabledByTitleScope`, `findEnabledByContentScope`, and `enable` calls used by pinned `ContentProcessor` and `BookChapter`; it does not add a duplicate Room `replace_rules` table.
+- Added Android instrumentation regression source for singleton identity and missing-ID update no-op behavior. Not executed.
+- The facade intentionally exposes no fake Book/BookChapter DAO yet. Those will be added only with the real pinned types and existing lossless Room projection/store bridge. No Gradle/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/FileBackedReplaceRuleDao.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 126｜全局登记 1405
+
+**原始标题：** Restore the pinned Book model's AppConfig preference leaves
+
+- Added the exact replaceEnableDefault, audioSkipOpenCredits, and audioSkipCloseCredits AppConfig properties used by pinned Book; all read/write through the app's existing default SharedPreferences and pinned PreferKey names. Audio skip setters retain the upstream non-negative clamp.
+- Kept the Badcat-specific badcat_app_config and appearance stores unchanged; no preference migration or replacement of existing owners.
+- Added Android instrumentation regression source for upstream defaults, key-backed round trips, and negative-value clamping. Test source is not executed.
+- This closes only the three AppConfig leaves directly used by Book; broader BookHelp/ContentProcessor settings, the real ReadBook state owner, Book/BookChapter runtime classes and their store/DAO bridge remain open. No Gradle/build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 127｜全局登记 1406
+
+**原始标题：** Close BookHelp/ContentProcessor AppConfig preference leaves
+
+- Added pinned AppConfig settings used by BookHelp/ContentProcessor: imageRetainNum (default 0), preDownloadNum (default 2), tocCountWords (default true), chineseConverterType (default 0), and adaptSpecialStyle (default true). They use the existing default SharedPreferences and exact PreferKey identifiers; setter behavior matches upstream without added clamping.
+- Extended the Android instrumentation regression source to cover defaults, persistence, and boolean/int round trips. Test source remains unexecuted.
+- This closes these five preference leaves only. The real ReadBook state owner, remaining BookHelp/ContentProcessor dependencies, Book/BookChapter runtime classes and lossless store/DAO bridge remain open. No Gradle/build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 128｜全局登记 1410
+
+**原始标题：** Connect the existing lossless Book/Chapter store to appDb
+
+- Extended the fixed-package process singleton `io.legado.app.data.appDb` composition root to own the existing `LegadoCoreDatabase` and a single `LegadoCoreModelStore` instance.
+- This is production wiring to the already-existing Room projection/raw-JSON store; it does not add a database, entity, table, DAO owner, duplicate model or placeholder API. `LegadoBookEntity`/`LegadoBookChapterEntity` and their raw-extension rows remain the only persisted owners.
+- Extended `LegadoAppDatabaseFacadeTest` to assert the facade, database and model-store identities remain process singletons. Test source added but not executed.
+- This exposes the lossless persistence service to the pinned-package host composition root; it does not yet provide pinned `Book`/`BookChapter` runtime types, their explicit domain↔projection mapper, or the upstream synchronous typed DAO methods. Those remain open alongside their service dependency closure. No Gradle/build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 129｜全局登记 1411
+
+**原始标题：** Migrate pinned Book/BookChapter runtime data models and the chapter update seam
+
+- Added pinned-package io.legado.app.data.entities.Book and BookChapter runtime data classes with their persisted constructor fields/defaults, Parcelable contracts, identity equality, variable maps, and Book read-configuration/audio-skip semantics. Retained upstream Entity metadata without registering either class in Room; the existing projection entities remain the only table owners.
+- Added explicit Book ↔ LegadoBook and BookChapter ↔ LegadoBookChapter field-by-field mappers, including every nested ReadConfig/paragraph-anchor field. Raw JSON remains separately owned by the existing companion rows and is passed into the mapper/store boundary rather than added as a competing entity field.
+- Connected the pinned BookChapter.update() path through appDb.bookChapterDao to LegadoCoreModelStore.updateChapterBlocking(). The existing transaction validates typed/raw identity, merges unknown JSON fields, and writes the projection plus raw extension atomically.
+- Added JVM mapper round-trip regression source and Android instrumentation source for the real BookChapter.update() → appDb → existing Room/raw-JSON store path. Neither test has been executed.
+- This is an initial real runtime-model slice, not full Book/BookChapter API closure. Still open: Book save/delete/migrate/read-history methods and typed BookDao; BookChapter display-title/replacement and absolute-URL methods; SearchBook runtime type; BookHelp/ContentProcessor and remaining reader/source services. No Gradle/build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/Book.kt`、`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 130｜全局登记 1413
+
+**原始标题：** Add SearchBook runtime mapping and BookChapter absolute-URL behavior
+
+- Migrated the pinned SearchBook runtime model with all 18 persisted fields, Parcelable/BaseBook variable behavior, origin aggregation, equality/order semantics, intro/title helpers and SearchBook.toBook(). Added Book.toSearchBook() using the pinned field selection and HTML cache transfer.
+- Added explicit SearchBook ↔ LegadoSearchBook projection mapping. The existing SearchBook projection/raw JSON tables remain the sole persistence owner; the runtime SearchBook class is not registered as a Room entity.
+- Restored BookChapter.getAbsoluteURL() with the exact pinned option delimiter pattern (whitespace/comma followed by an object) and NetworkUtils relative URL resolution. The pattern is exposed from one shared leaf so the later full AnalyzeUrl implementation can delegate to the same Pattern instead of duplicating parsing.
+- Added JVM mapper round-trip and absolute URL regression source. Tests have not been executed. BookChapter.getDisplayTitle() and its timed JS/regex replacement dependency remain open, as do Book save/delete/migrate/read-history, typed BookDao, BookHelp/ContentProcessor and reader/source services. No CI/build/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/SearchBook.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 131｜全局登记 1416
+
+**原始标题：** Restore BookChapter display-title replacement on the existing bounded Rhino host
+
+- Implemented pinned BookChapter.getDisplayTitle(): newline normalization, AppConfig-selected Chinese conversion, caller-ordered title rules, blank-result retention, per-rule timeout disable, cancellation return, logging and toast behavior.
+- Reused the existing LegadoLiteralReplacement deadline-aware matcher and RhinoLegadoJsReplacementEvaluator instead of adding a second regex/JS engine. Added a nullable JS-book binding flag so the pinned optional ReplaceBook=null call still binds JavaScript book as null.
+- Restored the pinned quoteReplacementJs rule (escape backslashes only, leaving dollar capture references active) and added focused regressions for null-book JS, backslash/dollar handling, and title replacement.
+- Also corrected the prior malformed URL-option fixture with full-line replacement. Tests remain unexecuted; no Gradle/build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoLegadoJsReplacementEvaluator.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 132｜全局登记 1417
+
+**原始标题：** Complete pinned JS replacement quoting and nullable-context test compile fixes
+
+- Replaced the remaining Matcher.quoteReplacement call with the pinned quoteReplacementJs helper so JavaScript replacement output escapes backslashes only and keeps dollar capture expansion active.
+- Updated the integration regression to safely read the now-nullable JS book context and clarified the BookChapter dependency comment. These are source-level corrections to the 1416 implementation.
+- No tests executed; no CI/build/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoLegadoJsReplacementEvaluator.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 133｜全局登记 1418
+
+**原始标题：** Add synchronous Book persistence and the pinned Book DAO host
+
+- Added blocking Room DAO queries/inserts/updates for Book and raw Book snapshots, plus blocking chapter/raw reads required to validate cascade safety. Added synchronous store operations for Book lookup/list/save/delete and chapter snapshots; all use Room runInTransaction with blocking DAO methods, never runBlocking.
+- The synchronous save path mirrors the lossless suspend path: validates typed/raw identity sets, retains local ReadConfig/custom cover state, merges unknown raw fields, checks child TOC raw rows before a name/author REPLACE cascade, and updates same-URL rows without deleting their chapters.
+- Added the pinned appDb.bookDao host for has/get/insert/update/delete and Book.save(). Update preserves Room @Update no-op behavior for missing primary keys; delete validates all parent/child raw snapshots before allowing FK cascade.
+- Added Android instrumentation source for insert/update and unknown-field preservation. Tests are not executed. Book.delete() still waits for the real ReadBook/read-history snapshot owner; Book.migrateTo() still waits for BookHelp/ContentProcessor and TOC migration dependencies. No CI/build/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 134｜全局登记 1419
+
+**原始标题：** Correct Kotlin interpolation in the synchronous Book store and host
+
+- Removed unintended escape backslashes from Kotlin string templates in the new synchronous Book/Chapter store validation paths and BookChapter.getDisplayTitle() error messages; these messages now interpolate actual identities/rule names instead of printing literal template text.
+- Fixed the nullable JS-book integration test's final assertion and synchronized the appDb facade comment and singleton assertion for the Book DAO adapter.
+- Updated the CI summary latest-record pointer and current quick-start open-item summary to 1419. No behavior changes beyond correcting the string templates; tests remain unexecuted and no CI/build/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 135｜全局登记 1427
+
+**原始标题：** Add synchronous atomic Book/TOC replacement and TOC DAO host
+
+- Added blocking Room chapter insert/delete/search-index methods and a single-transaction replaceBookAndChaptersBlocking() owner. It validates target/previous Book and every affected Chapter typed/raw snapshot before FK cascades, retains old Book local read settings and unknown Book JSON, merges unknown chapter JSON by exact identity then chapter URL, and commits the replacement Book plus complete TOC/raw rows together.
+- Restored BookChapter TOC DAO query/search/count/insert/update/metadata/delete host methods on the existing LegadoCoreRoomStore. Vararg chapter updates run in one transaction; insert uses index/URL replacement semantics and routes through the validated atomic Book/TOC owner.
+- Added BookDaoAdapter.replace(oldBook,newBook,chapters) to connect Book.migrateTo() output to the atomic store operation.
+- Added Android instrumentation source for old/new Book replacement, complete TOC transfer and future Book/Chapter JSON preservation. Tests remain unexecuted; no build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 136｜全局登记 1429
+
+**原始标题：** Restore ContentProcessor and durable same-title rule state
+
+- Migrated the pinned ContentProcessor lifecycle: weak per-book processor reuse, replace-rule cache refresh, same-title cache reload, optional heading removal, optional paragraph re-segmentation, Chinese conversion, special-HTML preservation, scoped content replacement, effective-rule reporting, timed-rule disable, title reinsertion and Android 8 NBSP handling.
+- Regex/JS content rules reuse the existing deadline-bounded LegadoLiteralReplacement and the app's RhinoLegadoJsReplacementEvaluator; no second regex engine or JS host was introduced. Timed-out rules are disabled through the existing ReplaceRuleDao.
+- Added BookContentProcessorFiles for durable per-book .nr marker state. It is deliberately separate from FileChapterContentCache, which stores parsed/offline chapter payloads; the two cache purposes no longer get conflated.
+- Added JVM regression source for paragraph/title metrics, title-prefix matching, literal replacement/effective-rule reporting and persistent same-title markers. Tests remain unexecuted; no build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/ContentProcessor.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 137｜全局登记 1430
+
+**原始标题：** Align same-title markers with the pinned BookHelp cache directory
+
+- Corrected the 1429 marker owner to use the pinned appCtx.externalFiles/book_cache/<book-folder> location. The previous filesDir/legado_book_content directory was not visible to upstream BookHelp.getChapterFiles() and therefore did not preserve the upstream same-title toggle contract.
+- getChapterFiles() now mirrors pinned behavior for local TXT books (empty set) and lists the shared per-book chapter-cache directory for other books.
+- Removed the broad per-book recursive clear helper: deleting the marker owner must never erase parsed/offline chapter content. Added a regression source that places a sentinel chapter-cache file beside the marker and asserts it survives marker removal.
+- Static source review against pinned BookHelp.kt lines 614–625 and 768–804. JVM test source added but not executed; no Gradle/build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 138｜全局登记 1431
+
+**原始标题：** Restore BookHelp content cache, save fencing and same-title controls
+
+- Added BookHelp's per-book chapter content-cache owner in the pinned externalFiles/book_cache/<book-folder> location: read/has/save/delete, AtomicFile writes, cache-folder migration, chapter file listing, same-title markers and per-chapter save tokens.
+- Added ContentSaveFence versioning keyed by (bookUrl, chapterIndex). Save writes publish only when the token is current; delete/cache-folder migration invalidates outstanding tokens so late chapter responses cannot repopulate stale content.
+- Unified ContentProcessor's .nr markers with BookHelp's book_cache folder through a compatibility facade; there is one marker/cache directory and no separate filesDir cache.
+- Moved Android-dependent ContentProcessor tests out of local JVM tests into Android instrumentation. Added instrumentation source for literal content replacement, marker state, late-write rejection and cache-folder migration. Tests remain unexecuted; no build/CI/APK/server action.
+- Local TXT/EPUB readers, image/resource fetch/commit and broader invalid-cache cleanup remain open.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 139｜全局登记 1432
+
+**原始标题：** Ensure first content writes materialize save-fence state
+
+- Fixed ContentSaveFence.writeIfCurrent(): the first successful write now creates a state record with the expected version and published filename instead of leaving the map entry absent. This is required so later cache-folder migration and book invalidation can see and invalidate tokens created before the first write.
+- Added invalidateAll() and wired global cache clear to invalidate outstanding tokens before deleting files.
+- Added Android instrumentation regression source for first-write token state followed by cache-folder migration invalidation. Tests remain unexecuted; no build/CI/APK/server action.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 140｜全局登记 1447
+
+**原始标题：** Migrate pinned Server, CustomUrl and per-server WebDAV authorization
+
+- Migrated the pinned Server Parcelable/Room model and WebDavConfig contract, added the servers table with a non-destructive 4-to-5 Room migration, and exposed the synchronous Server DAO through the existing appDb singleton.
+- Migrated CustomUrl URL/attribute parsing and connected WebDAV-origin serverID metadata to the Basic Authorization construction path. The existing global WebDAV preference fallback remains for origins without serverID.
+- Added JVM CustomUrl attribute round-trip and Android Room Server DAO regression sources; neither test has been executed. Static source review only. No Gradle compile, Room migration execution, CI, APK build or server access. Remote WebDAV per-server runtime behavior remains unverified.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/Server.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/CustomUrl.kt`、`app/src/main/java/io/legado/app/lib/webdav/Authorization.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 141｜全局登记 1450
+
+**原始标题：** Close the pinned BookListRule model dependency
+
+- Migrated the pinned BookListRule interface into legado-model-runtime. This closes the direct supertype referenced by the already-migrated ExploreRule and SearchRule models; the shared property names and mutability match the fixed upstream contract.
+- Static source/reference check only. No Gradle compile/test, CI, APK build or server access. Real app BookSource/BaseSource/JsExtensions/AnalyzeUrl runtime remains open and is the next dependency chain.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/rule/BookListRule.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 142｜全局登记 1451
+
+**原始标题：** Migrate pinned BookSource/BaseSource/JsExtensions runtime model types
+
+- Migrated the pinned JsExtensions default JavaScript API surface, BaseSource contract, BookSource entity/model and RssArticle model from fixed upstream commit 330e606c4d57e08adc056ff8ab7a4132c784da9. Removed only the unused AudioPlay import from BookSource; BookSource is not registered as a second Room owner because the existing raw-JSON source catalog remains the persistence owner.
+- This closes the actual type definitions consumed by the already-present JsSourceEngine and rule models. The cluster is not yet compile-closed: SourceHelp/SourceVerificationHelp, BackstageWebView, ConcurrentRateLimiter, BaseSource/BookSource extensions, BatchContentContext, AnalyzeRule/AnalyzeUrl, RssSource/WebBook and UI host dependencies remain to be migrated. No Gradle compile/test, CI, APK build or server access.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BaseSource.kt`、`app/src/main/java/io/legado/app/data/entities/BookSource.kt`、`app/src/main/java/io/legado/app/help/JsExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 143｜全局登记 1452
+
+**原始标题：** Connect real BookSource model resolution and source extensions
+
+- Migrated the pinned RssSource model and BaseSourceExtensions/BookSourceExtensions. The UI-owned explore-info map was replaced with the already-extracted ExploreInfoMapStore; no duplicate UI cache owner was introduced.
+- Added a lossless BookSource raw-JSON lookup on LegadoCoreModelStore. It validates the typed/raw Room identity pair before returning JSON, and BookSourcePart.getBookSource() now deserializes the actual pinned BookSource model rather than the app.badcat.engine DTO. Explore-kind parsing and cache invalidation use that real model.
+- Static source/reference review only. No Gradle compile/test, CI, APK build or server access. ConcurrentRateLimiter, SourceHelp/SourceVerificationHelp, BackstageWebView, BatchContentContext, AnalyzeRule/AnalyzeUrl, WebBook and UI host dependencies remain open.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt`、`app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 144｜全局登记 1453
+
+**原始标题：** Connect the pinned BaseSource rate-limit API to the shared request limiter
+
+- Added the app-facing ConcurrentRateLimiter wrapper with pinned `withLimit`, `withLimitBlocking` and `updateConcurrentRate` entry points. It delegates to the existing process-wide LegadoConcurrentRateLimiter, preserving source-keyed frequency windows without a second counter map or a premature AnalyzeUrl.ConcurrentRecord placeholder.
+- This closes the direct ConcurrentRateLimiter dependency imported by BaseSource/AnalyzeUrl. Existing integration-contract limiter tests cover the shared algorithm; this wrapper has not been compiled or independently tested. No CI, APK build or server access.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/LegadoConcurrentRateLimiter.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 145｜全局登记 1454
+
+**原始标题：** Migrate the pinned AnalyzeUrl RequestMethod leaf model
+
+- Migrated the exact upstream `io.legado.app.help.http.RequestMethod` enum (GET, POST, HEAD) into `:legado-model-runtime`, preserving the pinned public package, names and order required by AnalyzeUrl.
+- Added an app JVM regression for the exposed enum values/order. Test source is authored but not executed. This closes one leaf model only; it does not claim HttpHelper, Cronet, BackstageWebView or AnalyzeUrl runtime completion. No Gradle compile/test, CI, APK build or server access.
+
+- 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/http/RequestMethod.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 146｜全局登记 1457
 
 **原始标题：** Shared HTTP callback-scoped stream consumption（审计章节标题）
 
@@ -1284,7 +1569,7 @@
 
 
 
-### 第三类专属编号 122｜全局登记 1458
+### 第三类专属编号 147｜全局登记 1458
 
 **原始标题：** Request.Builder helpers migrated from pinned OkHttpUtils（审计章节标题）
 
@@ -1295,7 +1580,7 @@
 
 
 
-### 第三类专属编号 123｜全局登记 1459
+### 第三类专属编号 148｜全局登记 1459
 
 **原始标题：** ResponseBody text/BOM and ZIP decompression（审计章节标题）
 
@@ -1306,7 +1591,7 @@
 
 
 
-### 第三类专属编号 124｜全局登记 1462
+### 第三类专属编号 149｜全局登记 1462
 
 **原始标题：** Add raw byte and caller-owned InputStream APIs
 
@@ -1317,7 +1602,7 @@
 
 
 
-### 第三类专属编号 125｜全局登记 1463
+### 第三类专属编号 150｜全局登记 1463
 
 **原始标题：** Close an owned response if coroutine cancellation wins handoff dispatch
 
@@ -1327,7 +1612,7 @@
 
 
 
-### 第三类专属编号 126｜全局登记 1464
+### 第三类专属编号 151｜全局登记 1464
 
 **原始标题：** Pin Cronet 152 artifact acquisition and reconcile HTTP helper coverage
 
@@ -1337,7 +1622,7 @@
 
 
 
-### 第三类专属编号 127｜全局登记 1465
+### 第三类专属编号 152｜全局登记 1465
 
 **原始标题：** Restore pinned AppConfig Cronet switch and custom-host map
 
@@ -1347,7 +1632,7 @@
 
 
 
-### 第三类专属编号 128｜全局登记 1466
+### 第三类专属编号 153｜全局登记 1466
 
 **原始标题：** Migrate the pinned Cronet 152 dynamic native-loader adaptation
 
@@ -1358,7 +1643,7 @@
 
 
 
-### 第三类专属编号 129｜全局登记 1467
+### 第三类专属编号 154｜全局登记 1467
 
 **原始标题：** Correct Cronet version BuildConfig string literals
 
@@ -1367,7 +1652,7 @@
 
 
 
-### 第三类专属编号 130｜全局登记 1468
+### 第三类专属编号 155｜全局登记 1468
 
 **原始标题：** Migrate Cronet engine, callbacks and shared transport integration
 
@@ -1379,7 +1664,7 @@
 
 
 
-### 第三类专属编号 131｜全局登记 1469
+### 第三类专属编号 156｜全局登记 1469
 
 **原始标题：** Restore the AnalyzeUrl app call-site adapter over shared transport
 
@@ -1392,7 +1677,7 @@
 
 
 
-### 第三类专属编号 132｜全局登记 1470
+### 第三类专属编号 157｜全局登记 1470
 
 **原始标题：** Migrate AnalyzeUrl UrlOption and network-option helpers
 
@@ -1403,7 +1688,7 @@
 
 
 
-### 第三类专属编号 133｜全局登记 1471
+### 第三类专属编号 158｜全局登记 1471
 
 **原始标题：** Preserve mutable AnalyzeUrl headerMap and CookieStore semantics
 
@@ -1414,7 +1699,7 @@
 
 
 
-### 第三类专属编号 134｜全局登记 1472
+### 第三类专属编号 159｜全局登记 1472
 
 **原始标题：** Migrate AnalyzeUrl multipart upload through the shared transport
 
@@ -1425,7 +1710,7 @@
 
 
 
-### 第三类专属编号 135｜全局登记 1473
+### 第三类专属编号 160｜全局登记 1473
 
 **原始标题：** Restore AnalyzeUrl GlideUrl headers over the shared image request path
 
@@ -1436,7 +1721,7 @@
 
 
 
-### 第三类专属编号 136｜全局登记 1474
+### 第三类专属编号 161｜全局登记 1474
 
 **原始标题：** Preserve source login headers for caller-owned live responses
 
@@ -1446,7 +1731,7 @@
 
 
 
-### 第三类专属编号 137｜全局登记 1485
+### 第三类专属编号 162｜全局登记 1485
 
 **原始标题：** Restore pooled BackstageWebView and source-aware host dispatch
 
@@ -1460,7 +1745,7 @@
 
 
 
-### 第三类专属编号 138｜全局登记 1486
+### 第三类专属编号 163｜全局登记 1486
 
 **原始标题：** Restore SourceConfig with live catalog ownership
 
@@ -1473,7 +1758,7 @@
 
 
 
-### 第三类专属编号 139｜全局登记 1487
+### 第三类专属编号 164｜全局登记 1487
 
 **原始标题：** Migrate BookSource SourceHelp onto the existing Room catalog
 
@@ -1487,7 +1772,7 @@
 
 
 
-### 第三类专属编号 140｜全局登记 1488
+### 第三类专属编号 165｜全局登记 1488
 
 **原始标题：** Restore the pinned JavaScript ThemeConfig projection
 
@@ -1499,7 +1784,7 @@
 
 
 
-### 第三类专属编号 141｜全局登记 1489
+### 第三类专属编号 166｜全局登记 1489
 
 **原始标题：** Restore verification attempt/result coordination
 
@@ -1512,7 +1797,7 @@
 
 
 
-### 第三类专属编号 142｜全局登记 1490
+### 第三类专属编号 167｜全局登记 1490
 
 **原始标题：** Migrate pinned RssJsExtensions host bridge
 
@@ -1523,7 +1808,7 @@
 
 
 
-### 第三类专属编号 143｜全局登记 1491
+### 第三类专属编号 168｜全局登记 1491
 
 **原始标题：** Migrate pinned WebJsExtensions asynchronous WebView bridge
 
@@ -1535,7 +1820,7 @@
 
 
 
-### 第三类专属编号 144｜全局登记 1492
+### 第三类专属编号 169｜全局登记 1492
 
 **原始标题：** Close BottomWebViewDialog dependency inventory before host migration
 
@@ -1546,7 +1831,7 @@
 
 
 
-### 第三类专属编号 145｜全局登记 1493
+### 第三类专属编号 170｜全局登记 1493
 
 **原始标题：** Migrate pinned generic SelectItem dialog contract
 
@@ -1557,7 +1842,7 @@
 
 
 
-### 第三类专属编号 146｜全局登记 1494
+### 第三类专属编号 171｜全局登记 1494
 
 **原始标题：** Migrate pinned IntentData handoff store
 
@@ -1568,7 +1853,7 @@
 
 
 
-### 第三类专属编号 147｜全局登记 1495
+### 第三类专属编号 172｜全局登记 1495
 
 **原始标题：** Migrate pinned activity-result contracts
 
@@ -1579,7 +1864,7 @@
 
 
 
-### 第三类专属编号 148｜全局登记 1496
+### 第三类专属编号 173｜全局登记 1496
 
 **原始标题：** Migrate pinned permission contracts and registry
 
@@ -1590,7 +1875,7 @@
 
 
 
-### 第三类专属编号 149｜全局登记 1497
+### 第三类专属编号 174｜全局登记 1497
 
 **原始标题：** Migrate pinned DirectLinkUpload and default rules
 
@@ -1601,7 +1886,7 @@
 
 
 
-### 第三类专属编号 150｜全局登记 1498
+### 第三类专属编号 175｜全局登记 1498
 
 **原始标题：** Migrate pinned coroutine Activity Result launcher adapter
 
@@ -1612,7 +1897,7 @@
 
 
 
-### 第三类专属编号 151｜全局登记 1499
+### 第三类专属编号 176｜全局登记 1499
 
 **原始标题：** Migrate pinned theme selector and preference substrate
 
@@ -1623,7 +1908,7 @@
 
 
 
-### 第三类专属编号 152｜全局登记 1500
+### 第三类专属编号 177｜全局登记 1500
 
 **原始标题：** Close pinned AlertDialog tint dependency substrate
 
@@ -1635,7 +1920,7 @@
 
 
 
-### 第三类专属编号 153｜全局登记 1501
+### 第三类专属编号 178｜全局登记 1501
 
 **原始标题：** Migrate pinned permission runtime and activity host
 
@@ -1647,7 +1932,7 @@
 
 
 
-### 第三类专属编号 154｜全局登记 1502
+### 第三类专属编号 179｜全局登记 1502
 
 **原始标题：** Migrate pinned file-flow ViewModel substrate
 
@@ -1658,7 +1943,7 @@
 
 
 
-### 第三类专属编号 155｜全局登记 1503
+### 第三类专属编号 180｜全局登记 1503
 
 **原始标题：** Migrate pinned RecyclerView adapter substrate
 
@@ -1670,7 +1955,7 @@
 
 
 
-### 第三类专属编号 156｜全局登记 1504
+### 第三类专属编号 181｜全局登记 1504
 
 **原始标题：** Migrate pinned dialog fragment base lifecycle
 
@@ -1681,7 +1966,7 @@
 
 
 
-### 第三类专属编号 157｜全局登记 1505
+### 第三类专属编号 182｜全局登记 1505
 
 **原始标题：** Close BaseDialogFragment view ID resource contract
 
@@ -1691,7 +1976,7 @@
 
 
 
-### 第三类专属编号 158｜全局登记 1506
+### 第三类专属编号 183｜全局登记 1506
 
 **原始标题：** Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
 
@@ -1703,7 +1988,7 @@
 
 
 
-### 第三类专属编号 159｜全局登记 1507
+### 第三类专属编号 184｜全局登记 1507
 
 **原始标题：** Migrate pinned file-picker divider and accent action widget
 
@@ -1714,7 +1999,7 @@
 
 
 
-### 第三类专属编号 160｜全局登记 1508
+### 第三类专属编号 185｜全局登记 1508
 
 **原始标题：** Migrate pinned file-picker text widgets and theme accessors
 
@@ -1725,7 +2010,7 @@
 
 
 
-### 第三类专属编号 161｜全局登记 1509
+### 第三类专属编号 186｜全局登记 1509
 
 **原始标题：** Deduplicate shared dialog theme extensions
 
@@ -1735,7 +2020,7 @@
 
 
 
-### 第三类专属编号 162｜全局登记 1510
+### 第三类专属编号 187｜全局登记 1510
 
 **原始标题：** Migrate pinned FilePickerDialog and its resource closure
 
@@ -1754,7 +2039,7 @@
 
 
 
-### 第三类专属编号 163｜全局登记 1511
+### 第三类专属编号 188｜全局登记 1511
 
 **原始标题：** Close FilePickerDialog theme-extension imports
 
@@ -1764,7 +2049,7 @@
 
 
 
-### 第三类专属编号 164｜全局登记 1512
+### 第三类专属编号 189｜全局登记 1512
 
 **原始标题：** Migrate BaseActivity locale/theme prerequisites
 
@@ -1775,7 +2060,7 @@
 
 
 
-### 第三类专属编号 165｜全局登记 1513
+### 第三类专属编号 190｜全局登记 1513
 
 **原始标题：** Migrate pinned Activity window and system-bar helpers
 
@@ -1786,7 +2071,7 @@
 
 
 
-### 第三类专属编号 166｜全局登记 1514
+### 第三类专属编号 191｜全局登记 1514
 
 **原始标题：** Restore pinned menu tint and toolbar contrast helpers
 
@@ -1797,7 +2082,7 @@
 
 
 
-### 第三类专属编号 167｜全局登记 1515
+### 第三类专属编号 192｜全局登记 1515
 
 **原始标题：** Migrate pinned Intent JSON handoff extensions
 
@@ -1807,7 +2092,7 @@
 
 
 
-### 第三类专属编号 168｜全局登记 1516
+### 第三类专属编号 193｜全局登记 1516
 
 **原始标题：** Migrate pinned Drawable tint utilities
 
@@ -1817,7 +2102,7 @@
 
 
 
-### 第三类专属编号 169｜全局登记 1517
+### 第三类专属编号 194｜全局登记 1517
 
 **原始标题：** Close shared popup and toolbar menu dependency chain
 
@@ -1828,7 +2113,7 @@
 
 
 
-### 第三类专属编号 170｜全局登记 1518
+### 第三类专属编号 195｜全局登记 1518
 
 **原始标题：** Correct toolbar overflow menu source placement
 
@@ -1838,7 +2123,7 @@
 
 
 
-### 第三类专属编号 171｜全局登记 1519
+### 第三类专属编号 196｜全局登记 1519
 
 **原始标题：** Migrate pinned TitleBar and its host-facing prerequisites
 
@@ -1850,7 +2135,7 @@
 
 
 
-### 第三类专属编号 172｜全局登记 1520
+### 第三类专属编号 197｜全局登记 1520
 
 **原始标题：** Migrate BaseActivity and VMBaseActivity runtime host
 
@@ -1861,7 +2146,7 @@
 
 
 
-### 第三类专属编号 173｜全局登记 1521
+### 第三类专属编号 198｜全局登记 1521
 
 **原始标题：** Migrate HandleFileContract and activity host
 
@@ -1872,7 +2157,7 @@
 
 
 
-### 第三类专属编号 174｜全局登记 1522
+### 第三类专属编号 199｜全局登记 1522
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1890,7 +2175,7 @@
 
 
 
-### 第三类专属编号 175｜全局登记 1523
+### 第三类专属编号 200｜全局登记 1523
 
 **原始标题：** Migrate pinned JsonPath context and typed readers
 
@@ -1900,7 +2185,7 @@
 
 
 
-### 第三类专属编号 176｜全局登记 1524
+### 第三类专属编号 201｜全局登记 1524
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1919,7 +2204,7 @@
 
 
 
-### 第三类专属编号 177｜全局登记 1525
+### 第三类专属编号 202｜全局登记 1525
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1937,7 +2222,7 @@
 
 
 
-### 第三类专属编号 178｜全局登记 1526
+### 第三类专属编号 203｜全局登记 1526
 
 **原始标题：** Migrate permission request runtime and activity
 
@@ -1948,7 +2233,7 @@
 
 
 
-### 第三类专属编号 179｜全局登记 1527
+### 第三类专属编号 204｜全局登记 1527
 
 **原始标题：** Migrate BaseService permission-aware lifecycle host
 
@@ -1959,7 +2244,7 @@
 
 
 
-### 第三类专属编号 180｜全局登记 1528
+### 第三类专属编号 205｜全局登记 1528
 
 **原始标题：** Migrate DownloadService and DownloadManager notification flow
 
@@ -1970,7 +2255,7 @@
 
 
 
-### 第三类专属编号 181｜全局登记 1529
+### 第三类专属编号 206｜全局登记 1529
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1989,7 +2274,7 @@
 
 
 
-### 第三类专属编号 182｜全局登记 1530
+### 第三类专属编号 207｜全局登记 1530
 
 **原始标题：** Repair BaseDialogFragment lifecycle declaration
 
@@ -1998,7 +2283,7 @@
 
 
 
-### 第三类专属编号 183｜全局登记 1531
+### 第三类专属编号 208｜全局登记 1531
 
 **原始标题：** Migrate verification-code/photo UI chain
 
@@ -2009,7 +2294,7 @@
 
 
 
-### 第三类专属编号 184｜全局登记 1532
+### 第三类专属编号 209｜全局登记 1532
 
 **原始标题：** Add PhotoView interaction/scale regression source
 
@@ -2018,7 +2303,7 @@
 
 
 
-### 第三类专属编号 185｜全局登记 1533
+### 第三类专属编号 210｜全局登记 1533
 
 **原始标题：** Migrate association import classifier and highlight interchange models
 
@@ -2027,7 +2312,7 @@
 - Migrated BaseAssociationViewModel JSON file intake/classification, HighlightStyle and the HighlightRule/HighlightRuleFile interchange model. JSON parsing reuses the migrated JsonPath context and existing URI stream helper; the import classifier preserves the pinned branch ordering and rejects ambiguous pattern/style/replacement objects.
 - Added JVM contract source for all recognized import types and ambiguous-shape rejection (not executed). HighlightRule's Room entity is present as an interchange model only; it is not added to the current app database/DAO in this record. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 186｜全局登记 1534
+### 第三类专属编号 211｜全局登记 1534
 
 **原始标题：** Migrate online import ViewModel onto the shared HTTP response owner
 
@@ -2038,7 +2323,7 @@
 
 
 
-### 第三类专属编号 187｜全局登记 1535
+### 第三类专属编号 212｜全局登记 1535
 
 **原始标题：** Close supported online-import dialog and host dependencies
 
@@ -2051,7 +2336,7 @@
 
 
 
-### 第三类专属编号 188｜全局登记 1536
+### 第三类专属编号 213｜全局登记 1536
 
 **原始标题：** Route single-book shelf JSON through the real source resolver
 
@@ -2061,7 +2346,7 @@
 
 
 
-### 第三类专属编号 189｜全局登记 1537
+### 第三类专属编号 214｜全局登记 1537
 
 **原始标题：** Align import dialog adapters with the migrated AndroidX layouts
 
@@ -2071,7 +2356,7 @@
 
 
 
-### 第三类专属编号 190｜全局登记 1538
+### 第三类专属编号 215｜全局登记 1538
 
 **原始标题：** Require explicit confirmation before source/rule catalog writes
 
@@ -2081,7 +2366,7 @@
 
 
 
-### 第三类专属编号 191｜全局登记 1541
+### 第三类专属编号 216｜全局登记 1541
 
 **原始标题：** Migrate RSS source persistence and import host
 
@@ -2092,7 +2377,7 @@
 
 
 
-### 第三类专属编号 192｜全局登记 1542
+### 第三类专属编号 217｜全局登记 1542
 
 **原始标题：** Complete RSS source import preferences and bounded replacement
 
@@ -2103,7 +2388,7 @@
 
 
 
-### 第三类专属编号 193｜全局登记 1543
+### 第三类专属编号 218｜全局登记 1543
 
 **原始标题：** Migrate RSS source rule selection and source-import Rhino context
 
@@ -2114,7 +2399,7 @@
 
 
 
-### 第三类专属编号 194｜全局登记 1544
+### 第三类专属编号 219｜全局登记 1544
 
 **原始标题：** Migrate HTTP TTS model, DAO and import persistence
 
@@ -2125,7 +2410,7 @@
 
 
 
-### 第三类专属编号 195｜全局登记 1545
+### 第三类专属编号 220｜全局登记 1545
 
 **原始标题：** Migrate TXT TOC rule storage and import
 
@@ -2136,7 +2421,7 @@
 
 
 
-### 第三类专属编号 196｜全局登记 1546
+### 第三类专属编号 221｜全局登记 1546
 
 **原始标题：** Migrate dictionary rule storage and import
 
@@ -2147,7 +2432,7 @@
 
 
 
-### 第三类专属编号 197｜全局登记 1547
+### 第三类专属编号 222｜全局登记 1547
 
 **原始标题：** Migrate AutoTaskRule persistence, cron validation and import
 
@@ -2158,7 +2443,7 @@
 
 
 
-### 第三类专属编号 198｜全局登记 1548
+### 第三类专属编号 223｜全局登记 1548
 
 **原始标题：** Migrate pinned AutoTask schedule policy
 
@@ -2169,7 +2454,7 @@
 
 
 
-### 第三类专属编号 199｜全局登记 1549
+### 第三类专属编号 224｜全局登记 1549
 
 **原始标题：** Establish the pinned AutoTask BaseSource Rhino execution bridge
 
@@ -2181,7 +2466,7 @@
 
 
 
-### 第三类专属编号 200｜全局登记 1550
+### 第三类专属编号 225｜全局登记 1550
 
 **原始标题：** Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
 
@@ -2193,7 +2478,7 @@
 
 
 
-### 第三类专属编号 201｜全局登记 1551
+### 第三类专属编号 226｜全局登记 1551
 
 **原始标题：** Restore pinned BookHelp metadata formatting needed by BookInfo
 
@@ -2204,7 +2489,7 @@
 
 
 
-### 第三类专属编号 202｜全局登记 1552
+### 第三类专属编号 227｜全局登记 1552
 
 **原始标题：** Restore pinned StringUtils word-count formatting required by BookInfo
 
@@ -2215,7 +2500,7 @@
 
 
 
-### 第三类专属编号 203｜全局登记 1553
+### 第三类专属编号 228｜全局登记 1553
 
 **原始标题：** Migrate pinned BookInfo metadata extraction
 
@@ -2227,7 +2512,7 @@
 
 
 
-### 第三类专属编号 204｜全局登记 1554
+### 第三类专属编号 229｜全局登记 1554
 
 **原始标题：** Migrate pinned BookChapterList TOC parsing and ordering
 
@@ -2239,7 +2524,7 @@
 
 
 
-### 第三类专属编号 205｜全局登记 1555
+### 第三类专属编号 230｜全局登记 1555
 
 **原始标题：** Migrate pinned BookContent single/batch chapter execution
 
@@ -2251,7 +2536,7 @@
 
 
 
-### 第三类专属编号 206｜全局登记 1556
+### 第三类专属编号 231｜全局登记 1556
 
 **原始标题：** Migrate pinned BookList search/explore result parsing
 
@@ -2263,7 +2548,7 @@
 
 
 
-### 第三类专属编号 207｜全局登记 1557
+### 第三类专属编号 232｜全局登记 1557
 
 **原始标题：** Migrate pinned JS-source result marshalling and debug formatting
 
@@ -2274,7 +2559,7 @@
 
 
 
-### 第三类专属编号 208｜全局登记 1558
+### 第三类专属编号 233｜全局登记 1558
 
 **原始标题：** Correct JS-source marshaller regression expectations
 
@@ -2284,7 +2569,7 @@
 
 
 
-### 第三类专属编号 209｜全局登记 1559
+### 第三类专属编号 234｜全局登记 1559
 
 **原始标题：** Identify blocking upstream runtime dependencies before WebBook integration
 
@@ -2296,7 +2581,7 @@
 
 
 
-### 第三类专属编号 210｜全局登记 1560
+### 第三类专属编号 235｜全局登记 1560
 
 **原始标题：** Migrate pinned rule tokenizer and selector parser dependencies
 
@@ -2308,7 +2593,7 @@
 
 
 
-### 第三类专属编号 211｜全局登记 1561
+### 第三类专属编号 236｜全局登记 1561
 
 **原始标题：** Migrate typed batch chapter-content context
 
@@ -2320,7 +2605,7 @@
 
 
 
-### 第三类专属编号 212｜全局登记 1562
+### 第三类专属编号 237｜全局登记 1562
 
 **原始标题：** Migrate bounded map helpers required by AnalyzeRule
 
@@ -2331,7 +2616,7 @@
 
 
 
-### 第三类专属编号 213｜全局登记 1563
+### 第三类专属编号 238｜全局登记 1563
 
 **原始标题：** Migrate the pinned AnalyzeRule execution class
 
@@ -2343,7 +2628,7 @@
 
 
 
-### 第三类专属编号 214｜全局登记 1564
+### 第三类专属编号 239｜全局登记 1564
 
 **原始标题：** Connect JS-source execution and unified WebBook flow
 
@@ -2357,7 +2642,7 @@
 
 
 
-### 第三类专属编号 215｜全局登记 1565
+### 第三类专属编号 240｜全局登记 1565
 
 **原始标题：** Restore source-aware WebView rule JavaScript bridge
 
@@ -2369,7 +2654,7 @@
 
 
 
-### 第三类专属编号 216｜全局登记 1566
+### 第三类专属编号 241｜全局登记 1566
 
 **原始标题：** Route AnalyzeUrl WebView options through the shared WebView host
 
@@ -2381,7 +2666,7 @@
 
 
 
-### 第三类专属编号 217｜全局登记 1567
+### 第三类专属编号 242｜全局登记 1567
 
 **原始标题：** Strengthen AnalyzeUrl initialization and WebView contract regressions
 
@@ -2392,7 +2677,7 @@
 
 
 
-### 第三类专属编号 218｜全局登记 1568
+### 第三类专属编号 243｜全局登记 1568
 
 **原始标题：** Keep nested java.ajax JS/WebView behind the PoC-3 gate
 
@@ -2404,7 +2689,7 @@
 
 
 
-### 第三类专属编号 219｜全局登记 1569
+### 第三类专属编号 244｜全局登记 1569
 
 **原始标题：** Complete nested-AJAX regression test imports
 
@@ -2414,7 +2699,7 @@
 
 
 
-### 第三类专属编号 220｜全局登记 1570
+### 第三类专属编号 245｜全局登记 1570
 
 **原始标题：** Reconcile the six PoC-3 gate labels with existing tests
 
@@ -2425,7 +2710,7 @@
 
 
 
-### 第三类专属编号 221｜全局登记 1571
+### 第三类专属编号 246｜全局登记 1571
 
 **原始标题：** Add pinned AnalyzeUrl network-option and login-header regressions
 
@@ -2436,7 +2721,7 @@
 
 
 
-### 第三类专属编号 222｜全局登记 1572
+### 第三类专属编号 247｜全局登记 1572
 
 **原始标题：** Migrate AutoTask runner and action protocol onto the shared Rhino/reading owners
 
@@ -2449,7 +2734,7 @@
 
 
 
-### 第三类专属编号 223｜全局登记 1573
+### 第三类专属编号 248｜全局登记 1573
 
 **原始标题：** Connect the pinned TXT chapter parser and TOC-rule defaults
 
@@ -2461,7 +2746,7 @@
 
 
 
-### 第三类专属编号 224｜全局登记 1574
+### 第三类专属编号 249｜全局登记 1574
 
 **原始标题：** Close AutoTask model, dual-slot scheduler and JobService lifecycle
 
@@ -2474,7 +2759,7 @@
 
 
 
-### 第三类专属编号 225｜全局登记 1575
+### 第三类专属编号 250｜全局登记 1575
 
 **原始标题：** Route AutoTask imports through the model owner and remove a duplicate resource
 
@@ -2485,7 +2770,7 @@
 
 
 
-### 第三类专属编号 226｜全局登记 1576
+### 第三类专属编号 251｜全局登记 1576
 
 **原始标题：** Migrate RSS feed fetching, rule parsing and paginated article content
 
@@ -2497,7 +2782,7 @@
 
 
 
-### 第三类专属编号 227｜全局登记 1662
+### 第三类专属编号 252｜全局登记 1662
 
 **原始标题：** Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2509,7 +2794,7 @@
 
 
 
-### 第三类专属编号 228｜全局登记 1663
+### 第三类专属编号 253｜全局登记 1663
 
 **原始标题：** Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2521,7 +2806,7 @@
 
 
 
-### 第三类专属编号 229｜全局登记 1664
+### 第三类专属编号 254｜全局登记 1664
 
 **原始标题：** Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2534,7 +2819,7 @@
 
 
 
-### 第三类专属编号 230｜全局登记 1665
+### 第三类专属编号 255｜全局登记 1665
 
 **原始标题：** Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2547,7 +2832,7 @@
 
 
 
-### 第三类专属编号 231｜全局登记 1666
+### 第三类专属编号 256｜全局登记 1666
 
 **原始标题：** Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2560,7 +2845,7 @@
 
 
 
-### 第三类专属编号 232｜全局登记 1667
+### 第三类专属编号 257｜全局登记 1667
 
 **原始标题：** Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2573,7 +2858,7 @@
 
 
 
-### 第三类专属编号 233｜全局登记 1668
+### 第三类专属编号 258｜全局登记 1668
 
 **原始标题：** Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2585,7 +2870,7 @@
 
 
 
-### 第三类专属编号 234｜全局登记 1669
+### 第三类专属编号 259｜全局登记 1669
 
 **原始标题：** Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2597,7 +2882,7 @@
 
 
 
-### 第三类专属编号 235｜全局登记 1670
+### 第三类专属编号 260｜全局登记 1670
 
 **原始标题：** Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
 
@@ -2610,7 +2895,7 @@
 
 
 
-### 第三类专属编号 236｜全局登记 1671
+### 第三类专属编号 261｜全局登记 1671
 
 **原始标题：** Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
@@ -2628,5 +2913,6 @@
 - 1004–1461：仅收录审计文档明确引用的独立编号；没有逐条证据的编号保持空白，不推断其历史上绝对不存在。
 - 1462–1901：任务正文来自 `docs/project-completion-checklist.md`、`03-LEGADO-RUNTIME-INDEX.md`；保留原始标题、任务说明、日期、固定上游/提交基线及源码、测试、CI、验收状态。
 - 同号多标题的原始片段完整保留并归入同一主类别，不重复计算全局登记数。
+
 
 
