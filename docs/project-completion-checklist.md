@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 pinned Jsoup HTTP 状态/压缩/响应上限语义修复（未验证）
+
+- 对齐 Jsoup 1.23.2：默认 HTTP 状态检查（200–399 返回、其余抛 HttpStatusException）、显式 gzip/deflate 解压但保留原响应头、解压后 2 MiB 默认响应上限，以及 timeout=0 无限等待。
+- 为 Jsoup 请求添加专用 transport 标记，避免普通 AnalyzeUrl 显式 Accept-Encoding 的原始压缩字节语义被改变；普通透明 gzip/deflate/br 仍走既有分支。
+- 新增 BaseSource 状态码回归与 transport gzip、2 MiB 上限、零超时回归源码。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器或修改原始 APK/数据。
+
 ## 2026-12-21 — 第三类第三阶段 pinned Jsoup 默认请求头语义修复（未验证）
 
 - 固定 Jsoup 1.23.2 的 `HttpConnection.Request` 默认请求头为 `Accept-Encoding: gzip` 与 `HttpConnection.DEFAULT_UA`；`headers(Map)` 对同名头执行大小写不敏感覆盖。

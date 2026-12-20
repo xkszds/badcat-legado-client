@@ -175,6 +175,10 @@ data class SourceHttpRequest(
     val connectTimeoutMillis: Long? = null,
     /** Explicit AnalyzeUrl constructor callTimeout; null retains the transport-derived default. */
     val callTimeoutMillis: Long? = null,
+    /** Marks Jsoup Connection requests so explicit gzip/deflate is decoded with Jsoup semantics. */
+    val isJsoupConnection: Boolean = false,
+    /** Optional uncompressed response body cap; null or zero means unlimited. */
+    val maxResponseBodyBytes: Int? = null,
     /** Multipart payload; mutually exclusive with the legacy string body. */
     val multipartParts: List<SourceMultipartPart> = emptyList(),
     /** Optional MultipartBody subtype; null preserves OkHttp's multipart/mixed default. */
@@ -184,13 +188,17 @@ data class SourceHttpRequest(
 )
 
 /** Apply the pinned Jsoup helper connection defaults without changing other source requests. */
-fun SourceHttpRequest.withJsoupConnectionOptions(timeoutMillis: Long): SourceHttpRequest =
-    copy(
+fun SourceHttpRequest.withJsoupConnectionOptions(timeoutMillis: Long): SourceHttpRequest {
+    require(timeoutMillis >= 0) { "Jsoup timeout must be zero (infinite) or greater" }
+    return copy(
         timeoutMillis = timeoutMillis,
         connectTimeoutMillis = timeoutMillis,
         followRedirects = false,
         preserveExplicitBodyContentType = true,
+        isJsoupConnection = true,
+        maxResponseBodyBytes = 2 * 1024 * 1024,
     )
+}
 
 /** Distinguishes an HTTP error response from a transient transport IOException for Glide failure caching. */
 class SourceCoverHttpStatusException(val statusCode: Int) :

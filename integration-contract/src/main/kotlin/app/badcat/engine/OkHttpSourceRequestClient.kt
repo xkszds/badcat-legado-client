@@ -108,9 +108,10 @@ class OkHttpSourceRequestClient(
         request: SourceHttpRequest,
     ): EngineResult<SourceOwnedHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
-            request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
-            request.connectTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
-            request.callTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true
+            request.timeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true ||
+            request.connectTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true ||
+            request.callTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true ||
+            request.maxResponseBodyBytes?.let { it < 0 } == true
         ) {
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source identity and request URL must not be blank")
         }
@@ -205,9 +206,10 @@ class OkHttpSourceRequestClient(
         streamConsumer: ((java.io.InputStream) -> Unit)?,
     ): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
-            request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
-            request.connectTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
-            request.callTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true
+            request.timeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true ||
+            request.connectTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true ||
+            request.callTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true ||
+            request.maxResponseBodyBytes?.let { it < 0 } == true
         ) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -252,6 +254,7 @@ class OkHttpSourceRequestClient(
                 encodeBodyAsHex = request.type != null,
                 analyzeUrlType = request.type,
                 streamConsumer = streamConsumer,
+                responseBodyLimitBytes = request.maxResponseBodyBytes,
             )
             val callTimeMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - callStartedAtNanos)
                 .coerceAtMost(Int.MAX_VALUE.toLong())
@@ -351,6 +354,9 @@ class OkHttpSourceRequestClient(
             else -> requestBody
         }
         builder.method(method, bodyForMethod)
+        if (request.isJsoupConnection) {
+            builder.tag(JsoupConnectionRequestTag::class.java, JsoupConnectionRequestTag)
+        }
 
         return client to builder.build()
     }
@@ -542,6 +548,7 @@ class OkHttpSourceRequestClient(
         encodeBodyAsHex: Boolean,
         analyzeUrlType: String?,
         streamConsumer: ((java.io.InputStream) -> Unit)?,
+        responseBodyLimitBytes: Int?,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
         val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
         // Keep the response reachable while its (possibly transparently decompressed)
@@ -587,7 +594,14 @@ class OkHttpSourceRequestClient(
                     }
                     try {
                         val parsed = response.use {
-                            readResponse(it, encodeBodyAsHex, request.url.toString(), analyzeUrlType, streamConsumer)
+                            readResponse(
+                                it,
+                                encodeBodyAsHex,
+                                request.url.toString(),
+                                analyzeUrlType,
+                                streamConsumer,
+                                responseBodyLimitBytes,
+                            )
                         }
                         activeResponse.compareAndSet(response, null)
                         if (continuation.isActive) continuation.resume(parsed)
@@ -608,6 +622,7 @@ class OkHttpSourceRequestClient(
         originalRequestUrl: String,
         analyzeUrlType: String?,
         streamConsumer: ((java.io.InputStream) -> Unit)?,
+        responseBodyLimitBytes: Int?,
     ): SourceHttpResponse {
         val responseBody = response.body
         if (streamConsumer != null) {
@@ -636,7 +651,7 @@ class OkHttpSourceRequestClient(
         // Match upstream ResponseBody.bytes(): consume the complete response entity.
         // The decompression interceptor runs first, so these are expanded entity bytes.
         val bytes = try {
-            responseBody?.byteStream()?.use { it.readBytes() } ?: ByteArray(0)
+            responseBody?.byteStream()?.use { it.readUpTo(responseBodyLimitBytes) } ?: ByteArray(0)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -792,6 +807,23 @@ private fun cookieDomainKey(url: HttpUrl): String {
 
 
 
+private object JsoupConnectionRequestTag
+
+private fun java.io.InputStream.readUpTo(maxBytes: Int?): ByteArray {
+    if (maxBytes == null || maxBytes == 0) return readBytes()
+    require(maxBytes > 0) { "Response body limit must be zero (unlimited) or greater" }
+    val output = java.io.ByteArrayOutputStream(minOf(maxBytes, 8 * 1024))
+    val buffer = ByteArray(8 * 1024)
+    var remaining = maxBytes
+    while (remaining > 0) {
+        val count = read(buffer, 0, minOf(buffer.size, remaining))
+        if (count < 0) break
+        output.write(buffer, 0, count)
+        remaining -= count
+    }
+    return output.toByteArray()
+}
+
 private const val LEGADO_ACCEPT_ENCODING = "gzip, deflate, br"
 
 private fun Request.canUseLegadoTransparentDecompression(): Boolean =
@@ -806,22 +838,24 @@ internal object LegadoDecompressInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
         val transparent = original.canUseLegadoTransparentDecompression()
+        val jsoupConnection = original.tag(JsoupConnectionRequestTag::class.java) != null
         val request = if (transparent) {
             original.newBuilder().header("Accept-Encoding", LEGADO_ACCEPT_ENCODING).build()
         } else {
             original
         }
         val response = chain.proceed(request)
-        // Use OkHttp's same promisesBody predicate as the pinned upstream
-        // interceptor, including unusual no-body status/header combinations.
-        if (!transparent || !response.promisesBody()) return response
+        // Jsoup advertises its own encoding header and manually decodes gzip/deflate.
+        // Keep that behavior separate from Legado's transparent gzip/deflate/br policy.
+        if ((!transparent && !jsoupConnection) || !response.promisesBody()) return response
         val body = response.body ?: return response
         if (body == ResponseBody.EMPTY) return response
+        val encoding = response.header("Content-Encoding")?.lowercase()
         val decompressedSource = try {
-            when (response.header("Content-Encoding")?.lowercase()) {
+            when (encoding) {
                 "gzip" -> GZIPInputStream(body.byteStream()).source().buffer()
                 "deflate" -> InflaterInputStream(body.byteStream(), Inflater(true)).source().buffer()
-                "br" -> BrotliInputStream(body.byteStream()).source().buffer()
+                "br" -> if (!jsoupConnection) BrotliInputStream(body.byteStream()).source().buffer() else return response
                 else -> return response
             }
         } catch (failure: Throwable) {
@@ -837,10 +871,10 @@ internal object LegadoDecompressInterceptor : Interceptor {
                 else -> throw IOException("Failed to decompress AnalyzeUrl response body", failure)
             }
         }
-        return response.newBuilder()
-            .removeHeader("Content-Encoding")
-            .removeHeader("Content-Length")
-            .body(decompressedSource.asResponseBody(body.contentType(), -1L))
+        val builder = response.newBuilder()
+        if (!jsoupConnection) builder.removeHeader("Content-Encoding").removeHeader("Content-Length")
+        return builder
+            .body(decompressedSource.asResponseBody(body.contentType(), if (jsoupConnection) body.contentLength() else -1L))
             .build()
     }
 }

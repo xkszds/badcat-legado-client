@@ -1,3 +1,11 @@
+## 第三类专属编号 281｜第三阶段 — 补齐 pinned Jsoup HTTP 状态、压缩与响应上限语义
+
+- 日期：2026-12-21；基于 main `8be429d12167ee5e9596ff45d8c056210f041f8f`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 继续对照 `HttpConnection.execute()` 发现：默认 `ignoreHttpErrors=false`，状态码小于 200 或大于等于 400 会抛 `HttpStatusException`；Jsoup 默认对显式 gzip/deflate 响应解压但保留原始响应头；默认响应体上限为解压后的 2 MiB；`timeout(0)` 表示无限等待。此前共享 transport 接线没有完整承接这些默认语义，且新增的显式 gzip 默认头会绕过普通透明解压分支。
+- 修复：BaseSource helper 对非 200–399 响应抛出同类型 `HttpStatusException`；请求标记区分 Jsoup 解压策略，显式 gzip/deflate 解压且保留 Content-Encoding/Content-Length，Brotli 不擅自解压；请求响应体按解压后 2 MiB 截断；允许 Jsoup timeout=0 映射到 OkHttp 无限 connect/read timeout。
+- 回归源码：新增 BaseSource 404/302 行为测试；新增显式 gzip 头解压且保留响应头、2 MiB 响应上限和零超时测试。
+- 边界：普通 AnalyzeUrl 显式 Accept-Encoding 仍保持原有压缩字节语义；普通透明 gzip/deflate/br 路径不变。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 280｜第三阶段 — 对齐 pinned Jsoup 默认请求头
 
 - 日期：2026-12-21；基于 main `d2ac4867049078b91599efef0d0bc414957c1b82`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。

@@ -358,6 +358,103 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun jsoupExplicitGzipIsDecodedButRetainsTheOriginalResponseHeaders() = runBlocking {
+        val payload = "jsoup gzip response 猫".toByteArray(StandardCharsets.UTF_8)
+        val compressed = ByteArrayOutputStream().also { output ->
+            GZIPOutputStream(output).use { it.write(payload) }
+        }.toByteArray()
+        val server = ServerSocket(0)
+        val acceptedEncoding = AtomicReference<String?>()
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    if (line.startsWith("Accept-Encoding:", true)) acceptedEncoding.set(line.substringAfter(':').trim())
+                }
+                socket.getOutputStream().write(
+                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: gzip\\r\\n" +
+                        "Content-Type: text/plain; charset=utf-8\\r\\n" +
+                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().write(compressed)
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "jsoup-explicit-gzip-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        headers = mapOf("Accept-Encoding" to "gzip"),
+                        useCookieJar = false,
+                    ).withJsoupConnectionOptions(30_000),
+                ),
+            ).value
+            serverThread.join(5_000)
+            assertEquals("gzip", acceptedEncoding.get())
+            assertEquals(payload.toString(StandardCharsets.UTF_8), response.body)
+            assertContentEquals(payload, response.bodyBytes)
+            assertEquals("gzip", response.headers.entries.first { it.key.equals("Content-Encoding", true) }.value.single())
+            assertEquals(compressed.size.toString(), response.headers.entries.first { it.key.equals("Content-Length", true) }.value.single())
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
+    fun jsoupResponseBodyUsesThePinnedTwoMegabyteDefaultLimit() = runBlocking {
+        val limit = 2 * 1024 * 1024
+        val payload = ByteArray(limit + 37) { 'x'.code.toByte() }
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                socket.getOutputStream().write(
+                    ("HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\n" +
+                        "Content-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().write(payload)
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "jsoup-body-limit-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        useCookieJar = false,
+                    ).withJsoupConnectionOptions(30_000),
+                ),
+            ).value
+            serverThread.join(5_000)
+            assertEquals(limit, response.bodyBytes?.size)
+            assertEquals(limit, response.body.length)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
+    fun jsoupZeroTimeoutUsesInfiniteConnectAndReadTimeouts() {
+        val request = SourceHttpRequest(
+            sourceId = "jsoup-infinite-timeout",
+            url = "https://reader.example/",
+        ).withJsoupConnectionOptions(0)
+        val client = OkHttpSourceRequestClient().clientFor(request)
+        assertEquals(0, client.connectTimeoutMillis)
+        assertEquals(0, client.readTimeoutMillis)
+    }
+
+    @Test
     fun executeStreamingCopiesResponseBytesWithoutRetainingBodySnapshot() = runBlocking {
         val payload = ByteArray(512 * 1024) { (it % 251).toByte() }
         val server = ServerSocket(0)

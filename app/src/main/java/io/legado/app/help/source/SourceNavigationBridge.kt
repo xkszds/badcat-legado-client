@@ -12,6 +12,7 @@ import io.legado.app.model.BatchContentContext
 import io.legado.app.model.VideoPlay
 import kotlin.coroutines.CoroutineContext
 import org.jsoup.Connection
+import org.jsoup.HttpStatusException
 
 /**
  * Synchronous callback for the pinned JsExtensions Jsoup helpers. Its runtime adapter
@@ -68,8 +69,12 @@ internal class SourceNavigationBoundBaseSource(
             requestHeaders[name] = value
         }
         if (original.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
-        return callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
-            .toJsoupConnectionResponse()
+        val response = callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
+        // Jsoup's default ignoreHttpErrors=false rejects every status outside 200..399.
+        if (response.statusCode !in 200..399) {
+            throw HttpStatusException("HTTP error fetching URL", response.statusCode, url)
+        }
+        return response.toJsoupConnectionResponse()
     }
 
     override fun get(urlStr: String, headers: Any?): Connection.Response =
