@@ -315,4 +315,22 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertFalse(failed.contains("imageFallbackJobs.remove(url)\n"))
     }
 
+    @Test
+    fun glideImageFailureFallsBackThroughPinnedImageProviderWithMeasuredColumnBounds() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(activity.contains("pageReaderView.setImageBitmapResolver"))
+        assertTrue(activity.contains("ImageProvider.getImage(models.book, source, widthPx, heightPx)"))
+        assertTrue(view.contains("private var imageBitmapResolver: ((String, Int, Int) -> Bitmap?)? = null"))
+        assertTrue(view.contains(".forEach { requestImage(it, line.heightPx) }"))
+        assertTrue(view.contains("val fallbackWidthPx = (column.endPx - column.startPx).roundToInt().coerceAtLeast(1)"))
+        assertTrue(view.contains("val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)"))
+        assertTrue(view.contains("bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)"))
+        assertTrue(view.contains("sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)"))
+        assertTrue(view.contains("withContext(Dispatchers.IO)"))
+        assertTrue(view.contains("requestGeneration != imageRequestGeneration"))
+        assertTrue(view.contains("imageFallbackJobs[url] === fallback"))
+        assertTrue(view.contains("imageBitmapResolver = null"))
+    }
+
 }

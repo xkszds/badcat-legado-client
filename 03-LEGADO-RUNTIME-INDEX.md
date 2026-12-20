@@ -1,3 +1,10 @@
+## 1892 — Glide 解码失败时回退到固定上游 ImageProvider（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `a27681c5c263a161b7d59e07ed6320bb5c8ea4af`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：原生 Canvas reader 的 Glide `onLoadFailed` 只尝试缓存 SVG；非 SVG 的损坏/不支持图片会从 target 集合移除后直接留白。固定上游 `ImageColumn.draw` 始终调用 `ImageProvider.getImage(book, src, columnWidth, lineHeight)`，其解码失败会返回 Legado 的错误图片占位。
+- 修复：SourceBookActivity 将真实 `Book` 作用域的 `ImageProvider.getImage` 注入 ReaderView；请求遍历保留所属测量行高度，Glide 失败后在 IO 线程按列宽/行高调用上游 provider，将返回 bitmap 复制为阅读器独立资源后写入同一 LRU。request-generation、LAZY fallback Job 登记/身份清理、SVG intrinsic fallback、章节清理和 View detach 生命周期保持不变。
+- 新增 reader contract regression，覆盖 Activity→View 注入、列宽/行高、IO 解码、独立 bitmap 复制及请求代次/Job 清理。测试、编译、API 28/35 和真实 EPUB/PDF/MOBI/SVG 章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1891 — 使用 HTML 解析器同源规则收集正文图片尺寸输入（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `4c9f00375303e42380deeedc04c46487717ce376`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。

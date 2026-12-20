@@ -69,6 +69,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
     @Volatile private var imageFileResolver: ((String) -> File?)? = null
+    @Volatile private var imageBitmapResolver: ((String, Int, Int) -> Bitmap?)? = null
     private var reviewPaintColor: Int = Color.DKGRAY
     private var pageIndex: Int = 0
     private var pageAnimMode: Int = PageAnim.noAnim
@@ -143,6 +144,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageFileResolver = resolver
     }
 
+    /** Uses the pinned ImageProvider fallback after Glide decode failure. */
+    fun setImageBitmapResolver(resolver: ((String, Int, Int) -> Bitmap?)?) {
+        imageBitmapResolver = resolver
+    }
+
     val currentPageIndex: Int get() = pageIndex
     val pageCount: Int get() = chapter?.pageSize ?: 0
     val currentChapterPositionUtf16: Int
@@ -207,6 +213,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         clearImageRequests()
         chapter = null
         imageFileResolver = null
+        imageBitmapResolver = null
         invalidateSimulationBitmaps()
         pageIndex = 0
         scrollOffsetPx = 0f
@@ -1176,16 +1183,17 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private fun requestPageImages(index: Int) {
         val page = chapter?.getPage(index) ?: return
-        page.lines.asSequence()
-            .flatMap { it.columns.asSequence() }
-            .filterIsInstance<LegadoPageImageColumn>()
-            .filter { it.reviewCount == null }
-            .filter { it.source.isNotBlank() }
-            .distinctBy { it.source }
-            .forEach(::requestImage)
+        val requested = HashSet<String>()
+        page.lines.forEach { line ->
+            line.columns.asSequence()
+                .filterIsInstance<LegadoPageImageColumn>()
+                .filter { it.reviewCount == null && it.source.isNotBlank() }
+                .filter { requested.add(it.source) }
+                .forEach { requestImage(it, line.heightPx) }
+        }
     }
 
-    private fun requestImage(column: LegadoPageImageColumn) {
+    private fun requestImage(column: LegadoPageImageColumn, lineHeightPx: Float) {
         val url = column.source
         if (url in targets || url in imageFallbackJobs || bitmaps[url] != null || sourceId.isBlank()) return
         val imageSize = column.imageSize
@@ -1222,24 +1230,36 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (requestGeneration != imageRequestGeneration) return
                 if (targets[url] === this) targets.remove(url)
                 val svgFile = cachedFile?.takeIf { it.isFile && it.extension.equals("svg", true) }
-                    ?: return
+                val bitmapResolver = imageBitmapResolver
+                if (bitmapResolver == null && svgFile == null) return
+                // Pinned ImageColumn.draw asks ImageProvider for a bitmap using the
+                // measured column width and line height. Glide is the fast path; on
+                // failure use that same source/book-scoped provider, which also returns
+                // Legado's error bitmap for corrupt or unsupported image formats.
+                val fallbackWidthPx = (column.endPx - column.startPx).roundToInt().coerceAtLeast(1)
+                val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)
                 lateinit var fallback: Job
                 fallback = imageDecodeScope.launch(start = CoroutineStart.LAZY) {
                     try {
                         val bitmap = withContext(Dispatchers.IO) {
-                            // HTML/local image placeholders may legitimately have no measured
-                            // dimensions. Match ImageProvider.getImageSize by reading the cached
-                            // SVG's intrinsic size instead of dereferencing a nullable snapshot.
-                            val intrinsicSize = SvgUtils.getSize(svgFile.absolutePath)
-                                ?.takeIf { it.width > 0 && it.height > 0 }
-                                ?: return@withContext null
-                            val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
-                            val targetHeight = imageSize?.heightPx
-                            SvgUtils.createBitmap(
-                                svgFile.absolutePath,
-                                targetWidth,
-                                targetHeight,
-                            )
+                            val providerBitmap = bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)
+                            val retainedProviderBitmap = providerBitmap
+                                ?.takeUnless { it.isRecycled }
+                                ?.let { sourceBitmap ->
+                                    runCatching {
+                                        sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                                    }.getOrNull()
+                                }
+                            retainedProviderBitmap ?: svgFile?.let { file ->
+                                // Keep the existing intrinsic-size SVG fallback when the
+                                // owning Activity did not supply the pinned ImageProvider.
+                                val intrinsicSize = SvgUtils.getSize(file.absolutePath)
+                                    ?.takeIf { it.width > 0 && it.height > 0 }
+                                    ?: return@let null
+                                val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
+                                val targetHeight = imageSize?.heightPx
+                                SvgUtils.createBitmap(file.absolutePath, targetWidth, targetHeight)
+                            }
                         }
                         if (requestGeneration != imageRequestGeneration || chapter == null) return@launch
                         if (bitmap != null) {

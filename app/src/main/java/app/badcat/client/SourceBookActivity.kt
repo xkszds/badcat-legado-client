@@ -44,6 +44,7 @@ import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import app.badcat.client.runtime.ParagraphModeCompatibility
 import io.legado.app.model.ReadAloud
+import io.legado.app.model.ImageProvider
 import io.legado.app.model.ParagraphTtsStart
 import io.legado.app.model.ParagraphTtsStopped
 import io.legado.app.constant.BookType
@@ -2548,6 +2549,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (nativePageAnimationSupported) {
                         pageReaderView.setImageFileResolver { source ->
                             BookHelp.getImage(models.book, source).takeIf { it.isFile }
+                        }
+                        pageReaderView.setImageBitmapResolver { source, widthPx, heightPx ->
+                            ImageProvider.getImage(models.book, source, widthPx, heightPx)
                         }
                     }
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(

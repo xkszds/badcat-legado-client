@@ -2,9 +2,10 @@
 
 第三类原生分页迁移的简明状态与第一层验证边界。此文件只保留当前基线、范围和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — record 1891
+## Current status — record 1892
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Record 1892 routes Glide decode failures through the real book-scoped pinned ImageProvider using measured column width/line height, preserving request fencing and reader-owned bitmap lifetime; JVM contract regression added, tests/compile NOT RUN. No CI/workflow/APK/server/device action.
 - Record 1891 aligns Activity image-size collection with the HTML parser's quote/case/entity handling and excludes comment/script/style text; Android regression added, tests/compile NOT RUN. No CI/workflow/APK/server/device action.
 - Record 1890 deduplicates in-flight SVG fallback per URL, registers lazy jobs before execution, and removes jobs only when the map still owns that exact Job; regression added, tests/compile NOT RUN. No CI/workflow/APK/server/device action.
 - Native Canvas reader: request-fenced measured layout, source-map/read-aloud/progress wiring, cover/slide/simulation/no-animation transitions, and continuous scroll are connected to the live reader Activity. Records 1857–1858 add quote-aware embedded CSS rule scanning with fail-closed syntax handling and an exact normalized chapter-text fence before native offset publication. Record 1859 adds basic ::before/::after string and attr() content with synthetic source-map spans; record 1860 fixes pseudo resolver scope and rejects pseudo-element compound suffixes. Advanced counters/quotes and unsupported pseudo styles remain fail-closed. Regressions added, NOT RUN.
