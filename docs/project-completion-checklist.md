@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段 Rhino Java 浏览器/验证码宿主接线（未验证）
+
+- 将 startBrowser/startBrowserAwait/getVerificationCode/showBrowser 从 fail-closed 改为 source-aware 生产调用，透传 source key/JSON/navigation context；分别接入 SourceVerificationHelp、WebViewActivity、VerificationCodeActivity、BottomWebViewDialog 和 Refetch AnalyzeUrl。
+- 恢复 ReadBookConfig/ThemeConfig JSON 与 Map 读取。java.openVideoPlayer 仍等待播放器 UI/service owner 迁移。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第二类原生高亮间距补齐前置图片 after-inset（全局登记 1903；未验证）
 
 - 对照 pinned `HighlightSpacing.resolve`，补齐高亮 run 前方最近图片的 trailing after-inset；保留图片 intrinsic 宽度与 UTF-16/source-map 坐标，并将额外 advance 应用到同一实测行后续列。

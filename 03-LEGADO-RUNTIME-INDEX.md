@@ -1,3 +1,12 @@
+## 第三类专属编号 294｜第三阶段 — 接通 Rhino Java 浏览器/验证码宿主能力
+
+- 日期：2026-12-21；基于 main `9841c315ee9b8f6c17b9c5013edf970b667c0d8e`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 差异根因：`RhinoSafeSourceJavaExtensions` 的 `startBrowser/startBrowserAwait/getVerificationCode/showBrowser` 虽已暴露 API，但生产 `RhinoSourceHostCapabilities` 仍 fail-closed；且旧宿主调用没有把 source identity、source JSON 与导航 CoroutineContext 传入。
+- 修复：新增 source-aware host overload 并从 Java bridge 透传 sourceKey/sourceRawJson/navigationContext；生产宿主接入 `SourceVerificationHelp`，分别走 WebViewActivity、验证码 Activity、Refetch AnalyzeUrl；`showBrowser` 走 BaseActivity 的 BottomWebViewDialog。同步恢复 `getReadBookConfig/getReadBookConfigMap/getThemeConfig/getThemeConfigMap` 的真实配置投影。
+- 回归源码：新增 source-aware Java UI 参数透传测试；更新 Activity host 契约，确保 BottomWebViewDialog 由 UI 线程启动。
+- 未迁移项：`java.openVideoPlayer` 仍缺真实视频播放器 UI owner，不能把当前 fail-closed 误报成可用；下一项差异为上游视频播放页面/播放器服务及其 source context 调用链。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 293｜第三阶段 — 恢复通用 BottomWebViewDialog 实际 UI 调用链
 
 - 日期：2026-12-21；基于 main `3604d8fd3ecc80c894242caa2e49abda7d48afe7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

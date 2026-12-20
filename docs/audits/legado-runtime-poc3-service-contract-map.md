@@ -1055,3 +1055,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - `JsExtensions.showBrowser()` and `SourceLoginJsExtensions` now resolve to the migrated pinned `BottomWebViewDialog` implementation; the existing `dialog_web_view.xml` is reused.
 - The dialog owns its pooled WebView lifecycle and browser callbacks. `ThemeOverlay.Legado.BottomWebViewDialog` is restored. Unit contract coverage includes dialog lifecycle and `BrowserDialogRequest` identity.
 - This is separate from the source-verification `WebViewActivity` integration in §24.30.
+
+
+## 24.32 Rhino Java browser/captcha host capability wiring
+
+- Source-aware overloads now carry source key, retained source JSON and navigation coroutine context from `RhinoSafeSourceJavaExtensions` into the production host.
+- `startBrowser` uses the source-verification Activity; `startBrowserAwait` returns the saved response or performs the pinned AnalyzeUrl refetch path; `getVerificationCode` uses the captcha Activity; `showBrowser` uses the restored `BottomWebViewDialog`.
+- Read-book and theme config string/map projections now use the actual Legado config models. The video-player host remains explicitly unavailable until its player UI/service owner is migrated.
