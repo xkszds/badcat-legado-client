@@ -863,7 +863,16 @@ class RhinoSafeSourceJavaExtensions(
         val normalizedUrls = parseBatchUrls(urls, "java.ajaxTestAll")
         val request = if (skipRateLimit) httpRequestWithTimeoutSkipRateLimit else httpRequestWithTimeout
         return executeBatchRequests(normalizedUrls) { url ->
-            request("GET", url, null, emptyMap(), timeoutMillis).toStrResponse()
+            try {
+                request("GET", url, null, emptyMap(), timeoutMillis).toStrResponse()
+            } catch (failure: Exception) {
+                // Pinned AnalyzeUrl isTest=true returns a synthetic StrResponse and
+                // stores its legacy error code in callTime instead of aborting the batch.
+                if (failure is java.util.concurrent.CancellationException) throw failure
+                RhinoSourceHttpResponse(url, failure.message).apply {
+                    putCallTime(failure.toPinnedAnalyzeUrlTestErrorCode())
+                }
+            }
         }
     }
 
@@ -1446,5 +1455,28 @@ internal object LegadoChineseConversion {
             initialized = true
         }
         return QuickChineseUtils.t2s(value)
+    }
+}
+
+
+/** Maps AnalyzeUrl.executeStrRequest(isTest=true) transport failures to its legacy callTime codes. */
+private fun Throwable.toPinnedAnalyzeUrlTestErrorCode(): Int {
+    val networkCause = generateSequence(this) { it.cause }.firstOrNull {
+        it is java.net.SocketTimeoutException ||
+            it is java.net.UnknownHostException ||
+            it is java.net.ConnectException ||
+            it is java.net.SocketException ||
+            it is javax.net.ssl.SSLException ||
+            it is java.io.InterruptedIOException
+    } ?: this
+    return when (networkCause) {
+        is java.net.SocketTimeoutException -> -2
+        is java.net.UnknownHostException -> -3
+        is java.net.ConnectException -> -4
+        is java.net.SocketException -> -5
+        is javax.net.ssl.SSLException -> -6
+        is java.io.InterruptedIOException ->
+            if (networkCause.message?.contains("timeout") == true) -1 else -7
+        else -> -7
     }
 }

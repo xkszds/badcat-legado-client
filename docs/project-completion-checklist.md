@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 StrResponse/ajaxTestAll 错误语义修复（未验证）
+
+- ajaxTestAll 按 pinned AnalyzeUrl test-mode 语义将传输异常转换为 StrResponse，并用 callTime 返回 -2/-3/-4/-5/-6/-1/-7 错误码；HTTP 5xx 仍保留真实状态码与响应 body；普通 ajaxAll 继续抛出原始传输异常。
+- ReadingEngineFactory 共享请求回调保留底层 IOException/CancellationException/IllegalArgumentException。
+- 新增错误码矩阵、HTTP 503 与 ajaxAll 错误传播回归源码。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 AppConfig worker-count host 接线补记
 
 - SharedPreferencesRhinoSourceHostCapabilities.threadCount 直接读取 AppConfig.threadCount，移除旧 custom settings 字段；服务契约矩阵已同步。

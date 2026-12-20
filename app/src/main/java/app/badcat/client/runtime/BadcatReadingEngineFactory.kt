@@ -76,6 +76,15 @@ internal fun createBatchAnalyzeUrlRequest(
     )
 }
 
+private fun app.badcat.engine.EngineResult.Failure.rethrowRequestFailure(): Nothing =
+    when (val failureCause = cause) {
+        is java.util.concurrent.CancellationException -> throw failureCause
+        is java.io.IOException -> throw failureCause
+        is IllegalArgumentException -> throw failureCause
+        null -> throw IllegalArgumentException(message)
+        else -> throw java.io.IOException(message, failureCause)
+    }
+
 /**
  * Builds the Android host's shared, multi-source reading-engine graph.
  *
@@ -165,11 +174,11 @@ class BadcatReadingEngineFactory(
                     headers = headers,
                     headerMapOverride = true,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Failure -> created.rethrowRequestFailure()
                     is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Failure -> result.rethrowRequestFailure()
                     is EngineResult.Success -> result.value
                 }
             },
@@ -177,12 +186,12 @@ class BadcatReadingEngineFactory(
                 val request = when (val created = createBatchAnalyzeUrlRequest(
                     source, baseUrl, method, url, body, headers,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+                    is EngineResult.Failure -> created.rethrowRequestFailure()
                     is EngineResult.Success -> created.value
                 }
                 requestRateLimiter.acquire(source.id, source.concurrentRate)
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
+                    is EngineResult.Failure -> result.rethrowRequestFailure()
                     is EngineResult.Success -> result.value
                 }
             },
@@ -190,12 +199,12 @@ class BadcatReadingEngineFactory(
                 val request = when (val created = createBatchAnalyzeUrlRequest(
                     source, baseUrl, method, url, body, headers, timeoutMillis,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+                    is EngineResult.Failure -> created.rethrowRequestFailure()
                     is EngineResult.Success -> created.value
                 }
                 requestRateLimiter.acquire(source.id, source.concurrentRate)
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
+                    is EngineResult.Failure -> result.rethrowRequestFailure()
                     is EngineResult.Success -> result.value
                 }
             },
@@ -203,11 +212,11 @@ class BadcatReadingEngineFactory(
                 val request = when (val created = createBatchAnalyzeUrlRequest(
                     source, baseUrl, method, url, body, headers,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+                    is EngineResult.Failure -> created.rethrowRequestFailure()
                     is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
+                    is EngineResult.Failure -> result.rethrowRequestFailure()
                     is EngineResult.Success -> result.value
                 }
             },
@@ -215,11 +224,11 @@ class BadcatReadingEngineFactory(
                 val request = when (val created = createBatchAnalyzeUrlRequest(
                     source, baseUrl, method, url, body, headers, timeoutMillis,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+                    is EngineResult.Failure -> created.rethrowRequestFailure()
                     is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
+                    is EngineResult.Failure -> result.rethrowRequestFailure()
                     is EngineResult.Success -> result.value
                 }
             },
@@ -238,16 +247,11 @@ class BadcatReadingEngineFactory(
                     headerMapOverride = true,
                     extractProxyHeader = false,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+                    is EngineResult.Failure -> created.rethrowRequestFailure()
                     is EngineResult.Success -> created.value.withJsoupConnectionOptions(timeoutMillis)
                 }
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> when (val cause = result.cause) {
-                        is java.util.concurrent.CancellationException -> throw cause
-                        is java.io.IOException -> throw cause
-                        is IllegalArgumentException -> throw cause
-                        else -> throw java.io.IOException(result.message, cause)
-                    }
+                    is EngineResult.Failure -> result.rethrowRequestFailure()
                     is EngineResult.Success -> result.value
                 }
             },

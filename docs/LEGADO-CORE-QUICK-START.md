@@ -1,3 +1,11 @@
+## 第三类专属编号 286｜第三阶段 — 对齐 StrResponse 与 ajaxTestAll 错误语义
+
+- 日期：2026-12-21；基于 main `25237df55cbd86ac9fac0ff7cb464af32f54eaf3`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照 pinned `AnalyzeUrl.executeStrRequest(isTest=true)`：正常 HTTP 500/503 仍返回带真实 code/message/body 的 StrResponse；仅传输异常转为 `StrResponse(url, exception.message)`，并把 legacy 错误码写入 callTime：SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、timeout InterruptedIOException -1、其他 -7。非 test 模式应继续抛出原始传输异常。
+- 修复：`ajaxTestAll` 对每个 URL 单独捕获传输异常并生成上述 StrResponse，不再因单个失败取消整个测试批次；CancellationException 仍向外传播；普通 `ajaxAll` 保持异常传播。ReadingEngineFactory 的共享 HTTP 回调现在重抛底层 IOException/CancellationException/IllegalArgumentException，不再无差别包成 IllegalStateException。
+- 回归源码：新增完整错误码矩阵、HTTP 503 状态保留、批次 URL 顺序，以及普通 ajaxAll 仍传播 SocketTimeoutException 的测试。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 285 补记 — host preference 接线校正
 
 - `SharedPreferencesRhinoSourceHostCapabilities.threadCount()` 直接读取已安装的 `AppConfig.threadCount`；移除旧的 `SharedPreferencesSourceHttpSettings` 运行时字段，避免保留错误的独立偏好源。
