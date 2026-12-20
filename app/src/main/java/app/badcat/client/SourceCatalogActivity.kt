@@ -28,6 +28,7 @@ import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import app.badcat.client.runtime.SharedPreferencesSourceCookieJarOwner
 import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
 import app.badcat.client.runtime.BadcatReadingEngineFactory
+import io.legado.app.help.source.SourceHelp
 import kotlinx.coroutines.CancellationException
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -221,27 +222,24 @@ class SourceCatalogActivity : Activity() {
                         row.addView(actionButton("删除此书源") {
                             BadcatTheme.alertBuilder(this@SourceCatalogActivity)
                                 .setTitle("删除书源")
-                                .setMessage("确定删除“${source.name}”吗？只删除本机书源配置，并清除该书源的登录信息和 Cookie；不会删除收藏小说或阅读进度。")
+                                .setMessage("确定删除“${source.name}”吗？只删除本机书源配置，并清理该书源的 Rhino 脚本状态和登录会话；共享域名 Cookie 按上游全局作用域保留，不会删除收藏小说或阅读进度。")
                                 .setNegativeButton("取消", null)
                                 .setPositiveButton("删除") { _, _ ->
                                     scope.launch {
-                                        when (val removed = catalog.remove(source.id)) {
-                                            is app.badcat.engine.EngineResult.Success -> {
-                                                if (removed.value) {
-                                                    SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)
-                                                    // Upstream CookieStore is domain-global; deleting a source
-                                                    // does not own or clear the shared domain cookie bucket.
-                                                    message.text = "已删除书源：${source.name}"
-                                                } else {
-                                                    message.text = "书源已不存在：${source.name}"
-                                                }
-                                                refreshCatalog()
+                                        try {
+                                            val removed = withContext(Dispatchers.IO) {
+                                                SourceHelp.deleteBookSource(source.id)
                                             }
-                                            is app.badcat.engine.EngineResult.Failure -> {
-                                                message.text = "删除失败：${removed.message}"
-                                                refreshCatalog()
+                                            message.text = if (removed) {
+                                                "已删除书源：${source.name}"
+                                            } else {
+                                                "书源已不存在：${source.name}"
                                             }
+                                        } catch (error: Exception) {
+                                            if (error is CancellationException) throw error
+                                            message.text = "删除失败：${error.message ?: "未知错误"}"
                                         }
+                                        refreshCatalog()
                                     }
                                 }
                                 .show()

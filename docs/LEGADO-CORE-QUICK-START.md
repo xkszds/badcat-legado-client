@@ -1,11 +1,19 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：313（ABI contract resource updated；NOT RUN）。本次修正冻结 ABI 清单中 `getSource()` 和两个 `getBatchContext()` 的 JVM 返回类型；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
+- 最新第三类专属记录：314（source + regression added；NOT RUN）。本次将书源目录页删除按钮接入 `SourceHelp.deleteBookSource`，闭合 Room 删除到所有活动 Rhino runtime 状态失效的真实入口；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 314｜第三阶段 — 将书源目录删除入口接入统一 Rhino 状态失效链
+
+- 日期：2026-12-21；基于 main `8e3c747985f14a960b31aa910a3b1505d671e9dd`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 312 已将 `SourceHelp.deleteBookSourceKeys` 接入所有活动 Rhino runtime 的状态清理，但实际书源目录页 `SourceCatalogActivity` 的“删除此书源”按钮仍直接调用 `catalog.remove(source.id)`，绕过 SourceHelp，导致已删除书源的 JS shared scope、运行时桥和登录会话可能残留。
+- 修复：目录页删除改为在 IO dispatcher 调用 `SourceHelp.deleteBookSource(source.id)`；统一走 Room 删除、SourceConfig 清理、shared JS global 失效、所有存活 Rhino runtime 的 source-state 清理及 AppCacheManager 清理。SourceHelp 单源删除现在返回是否实际删除；不存在的书源不再触发无关状态清理。
+- 数据边界：修正删除确认文案，明确共享域名 Cookie 遵循 pinned 全局作用域，不声称删除书源会删除共享 Cookie；收藏小说和阅读进度保持不变。
+- 回归：新增目录页真实删除入口契约，锁定 Activity→SourceHelp→runtime registry 调用链、IO 调度及 missing-source no-op。测试/编译/CI 未运行；不宣称通过。
 
 ### 第三类专属编号 313｜第三阶段 — 修正 Java Helper ABI 冻结清单中的 BaseSource 与批量上下文返回类型
 

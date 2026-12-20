@@ -1,0 +1,31 @@
+package app.badcat.client
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class SourceCatalogDeletionLifecycleContractTest {
+
+    @Test
+    fun catalogDeleteUsesTheSharedSourceLifecycleOwner() {
+        val activity = File("src/main/java/app/badcat/client/SourceCatalogActivity.kt").readText()
+        val sourceHelp = File("src/main/java/io/legado/app/help/source/SourceHelp.kt").readText()
+
+        assertTrue(activity.contains("SourceHelp.deleteBookSource(source.id)"))
+        assertTrue(activity.contains("withContext(Dispatchers.IO)"))
+        assertFalse(activity.contains("catalog.remove(source.id)"))
+        assertTrue(sourceHelp.contains("fun deleteBookSource(key: String): Boolean"))
+        assertTrue(sourceHelp.contains("RhinoSourceRuntimeRegistry.clearSourceStateBlocking(key)"))
+        assertTrue(sourceHelp.contains("clearSharedGlobalStateBySourceKey(BookSource::class.java, key)"))
+        assertTrue(sourceHelp.contains("sourceLoginSessionStore.clearSource(sourceId)"))
+    }
+
+    @Test
+    fun missingBookSourceDoesNotInvalidateUnrelatedRuntimeState() {
+        val sourceHelp = File("src/main/java/io/legado/app/help/source/SourceHelp.kt").readText()
+        assertTrue(sourceHelp.contains("val removedCount = runCatalog { catalog.removeAll(sourceKeys) }"))
+        assertTrue(sourceHelp.contains("if (removedCount == 0) return 0"))
+        assertTrue(sourceHelp.contains("deleteBookSourceKeys(listOf(key)) > 0"))
+    }
+}

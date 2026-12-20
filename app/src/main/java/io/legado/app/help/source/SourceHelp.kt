@@ -89,10 +89,11 @@ object SourceHelp {
         deleteBookSourceKeys(sources.map { it.bookSourceUrl })
     }
 
-    private fun deleteBookSourceKeys(keys: Collection<String>) {
+    private fun deleteBookSourceKeys(keys: Collection<String>): Int {
         val sourceKeys = keys.filter(String::isNotBlank).distinct()
-        if (sourceKeys.isEmpty()) return
-        runCatalog { catalog.removeAll(sourceKeys) }
+        if (sourceKeys.isEmpty()) return 0
+        val removedCount = runCatalog { catalog.removeAll(sourceKeys) }
+        if (removedCount == 0) return 0
         var cleanupFailure: Throwable? = null
         fun recordCleanupFailure(error: Throwable) {
             val previous = cleanupFailure
@@ -121,11 +122,11 @@ object SourceHelp {
             recordCleanupFailure(error)
         }
         cleanupFailure?.let { throw it }
+        return removedCount
     }
 
-    fun deleteBookSource(key: String) {
-        deleteBookSourceKeys(listOf(key))
-    }
+    fun deleteBookSource(key: String): Boolean =
+        deleteBookSourceKeys(listOf(key)) > 0
 
     fun deleteRssSources(sources: List<RssSource>) {
         deleteRssSourceKeys(sources.map { it.sourceUrl })
