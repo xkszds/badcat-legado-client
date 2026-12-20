@@ -96,7 +96,7 @@ internal class RhinoJsoupConnectionResponse(
         StreamParser(parserForContentType()).parse(decodedBody(), responseUrl.toExternalForm())
 
     private fun decodedBody(): String =
-        bytes.toString(responseCharset?.let(Charset::forName) ?: Charsets.UTF_8)
+        bytes.toString(responseCharset?.let { Charset.forName(it) } ?: Charsets.UTF_8)
 
     private fun parserForContentType(): Parser =
         if (isXmlContentType(contentType())) Parser.xmlParser() else Parser.htmlParser()

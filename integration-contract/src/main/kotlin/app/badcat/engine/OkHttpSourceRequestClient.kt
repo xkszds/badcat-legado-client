@@ -380,11 +380,14 @@ class OkHttpSourceRequestClient(
                     if (original.header("User-Agent") == "null") {
                         requestBuilder.removeHeader("User-Agent")
                     }
-                    // Match HttpHelper's application-level defaults. addHeader is
-                    // intentional: upstream appends these even when a source supplied them.
-                    requestBuilder.addHeader("Keep-Alive", "300")
-                    requestBuilder.addHeader("Connection", "Keep-Alive")
-                    requestBuilder.addHeader("Cache-Control", "no-cache")
+                    // Jsoup's pinned HttpURLConnection path does not use HttpHelper's
+                    // application defaults. Keep those headers on AnalyzeUrl requests only;
+                    // OkHttp supplies its own HTTP/1.1 Connection default when needed.
+                    if (original.tag(JsoupConnectionRequestTag::class.java) == null) {
+                        requestBuilder.addHeader("Keep-Alive", "300")
+                        requestBuilder.addHeader("Connection", "Keep-Alive")
+                        requestBuilder.addHeader("Cache-Control", "no-cache")
+                    }
                     chain.proceed(requestBuilder.build())
                 }
             // Cronet is a transport interceptor on the same per-proxy client dispatcher.

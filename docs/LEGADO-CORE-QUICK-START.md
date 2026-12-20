@@ -1,3 +1,12 @@
+## 第三类专属编号 283｜第三阶段 — 隔离 Jsoup 与 AnalyzeUrl 的请求头策略
+
+- 日期：2026-12-21；基于 main `db3ab156f71322aa67b4daddcde5a60bb0920365`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 追踪共享 OkHttp client 的 application interceptor，发现其无条件追加 AnalyzeUrl/HttpHelper 专用的 `Keep-Alive: 300`、`Connection: Keep-Alive`、`Cache-Control: no-cache`；pinned `JsExtensions.get/head/post` 直接使用 `Jsoup.connect()`，不经过该 HttpHelper 默认头层。
+- 修复：通过 Jsoup 专用 request tag 跳过这组应用默认头；OkHttp 仍保留协议层必要的默认连接行为，书源显式请求头不受影响，AnalyzeUrl 原有头策略保持不变。
+- 回归源码：扩展 Jsoup gzip transport 测试捕获实际网络请求头，确认不再注入 Keep-Alive/Cache-Control，同时保持 gzip 解压与原响应头。
+- 另将 responseCharset 的静态 Charset 解码调用改为显式 lambda，避免 Java 静态方法引用的 Kotlin 编译歧义。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 282｜第三阶段 — 补齐 Jsoup 响应解析器与字符集行为
 
 - 日期：2026-12-21；基于 main `fe883a108deba7389a993bdcda770fafbd71067a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。

@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段隔离 Jsoup 与 AnalyzeUrl 请求头策略（未验证）
+
+- Jsoup 请求不再被共享 client 的 HttpHelper application interceptor 追加 Keep-Alive、Connection、Cache-Control 默认头；普通 AnalyzeUrl 请求维持原有策略。
+- 扩展实际网络请求头回归源码，覆盖 Jsoup 显式 gzip 请求，检查 Keep-Alive/Cache-Control 不再被额外注入。
+- responseCharset 解码改为显式 Charset.forName lambda。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 pinned Jsoup 响应解析器/字符集修复（未验证）
 
 - 响应适配器按 Content-Type 选择 HTML/XML parser；parse 从保留字节读取并允许 Jsoup 识别文档编码；body/readBody 随 charset(String) 更新解码。

@@ -365,14 +365,23 @@ class OkHttpSourceRequestClientTest {
         }.toByteArray()
         val server = ServerSocket(0)
         val acceptedEncoding = AtomicReference<String?>()
+        val capturedHeaders = AtomicReference<Map<String, String>>(emptyMap())
         val serverThread = thread(isDaemon = true) {
             server.accept().use { socket ->
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                val requestHeaders = linkedMapOf<String, String>()
                 while (true) {
                     val line = reader.readLine() ?: break
                     if (line.isEmpty()) break
-                    if (line.startsWith("Accept-Encoding:", true)) acceptedEncoding.set(line.substringAfter(':').trim())
+                    val separator = line.indexOf(':')
+                    if (separator > 0) {
+                        val name = line.substring(0, separator).trim().lowercase()
+                        val value = line.substring(separator + 1).trim()
+                        requestHeaders[name] = value
+                        if (name == "accept-encoding") acceptedEncoding.set(value)
+                    }
                 }
+                capturedHeaders.set(requestHeaders)
                 socket.getOutputStream().write(
                     ("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\n" +
                         "Content-Type: text/plain; charset=utf-8\r\n" +
@@ -396,6 +405,8 @@ class OkHttpSourceRequestClientTest {
             ).value
             serverThread.join(5_000)
             assertEquals("gzip", acceptedEncoding.get())
+            assertEquals(null, capturedHeaders.get()["keep-alive"])
+            assertEquals(null, capturedHeaders.get()["cache-control"])
             assertEquals(payload.toString(StandardCharsets.UTF_8), response.body)
             assertContentEquals(payload, response.bodyBytes)
             assertEquals("gzip", response.headers.entries.first { it.key.equals("Content-Encoding", true) }.value.single())
