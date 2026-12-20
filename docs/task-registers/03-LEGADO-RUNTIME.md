@@ -3635,3 +3635,271 @@
 - 边界：本条只补齐每次 java.ajax 请求的上游限流语义；batch reservation、ajaxAll skipRateLimit、blocking path 仍是独立缺口。生产 sourceAjaxHostCall 仍保持未接线，六项 PoC-3 门禁仍须全部实际通过后才能启用 nested URL-js/bodyJs/WebView。
 - 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/CI，未构建 APK，未访问服务器，未修改 workflow、原始 APK 或原始数据。
 - 登记边界：仅新增第三类专属编号 266；全局登记暂缓，不修改全局编号与总必读清单。
+
+## 第三类专属编号 277｜第三阶段 — 补齐源限流器阻塞等待与批次预留契约
+
+- 日期：2026-12-21；基于 main `bee14405a96cf926f46717a4dd3739b30a9c6463`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照上游 `ConcurrentRateLimiter`：除可取消的 suspend 等待外，还公开同步阻塞等待；批量正文流程先为整批预留一个书源频率名额，批内由书源发出的每个 AnalyzeUrl 请求仍独立限流。
+- 修复：`SourceRequestRateLimiter` 增加 `reserveBatch` / `reserveBatchBlocking` 契约，默认复用同一 source-key 记录；增加 `acquireBlocking`，具体 Legado limiter 使用 Thread.sleep 等待并与 suspend 路径共享同一原子记录，不另建计数器。
+- 新增回归源码：阻塞等待直到窗口滚动；批次预留与批内请求分别消耗名额；阻塞批次预留与阻塞请求共享同一 source 记录。
+- 边界：只补齐限流器契约与行为，不接入 `BatchContentContext` 或提前实现第五项批量正文生命周期；`ajaxAll(skipRateLimit)` 仍只允许在对应重载显式绕过。测试/编译 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 278｜第三阶段 — 将批次预留与同步阻塞限流接入 BaseSource 入口
+
+- 日期：2026-12-21；基于 main `5d9df2aaa14456b4c14c93c4d1669e20b4efcf1b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核 277 后发现：接口层虽已增加 `reserveBatch`、`reserveBatchBlocking` 和 `acquireBlocking`，但生产包装器 `io.legado.app.help.ConcurrentRateLimiter` 仍将批次入口映射到普通 `acquire`，同步 `withLimitBlocking` 仍通过 `runBlocking` 调用 suspend 等待；新增契约没有进入真实 BaseSource 调用链。
+- 修复：`getConcurrentRecord()` 现在调用共享 limiter 的 `reserveBatch`；补齐 pinned `getConcurrentRecordBlocking()` 并映射到 `reserveBatchBlocking`；`withLimitBlocking` 改为同步调用阻塞入口，不再包装 `runBlocking`。默认 `reserveBatchBlocking` 继续复用同一 `acquireBlocking`/source-key 记录。
+- 真实调用链：`BookContent.analyzeContentBatch()` 与 `JsSourceBook.getContentBatchAwait()` 已调用 `getConcurrentRecord()`，现在进入批次预留契约；pinned `JsExtensions.get/head/post` 通过 `withLimitBlocking` 进入阻塞限流；批内 AnalyzeUrl/HTTP 请求仍各自调用同一个 limiter 的 `acquire`，不把批次预留误当成请求许可。
+- 新增 app adapter regression，通过注入的记录型 limiter 锁定 batch/request/blocking 三条调用边界、source key/rate 透传和阻塞等待先于 block 执行。
+- 边界：只接通既有限流契约，不提前实现第五项 `BatchContentContext` 生命周期，不更改 `ajaxAll(skipRateLimit)` 的显式绕过语义；不触碰 nested Rhino 生产 gate。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未执行 Gradle/JUnit/编译/CI，未构建 APK、未访问服务器、未修改 workflow 或原始 APK/数据；全局任务编号保持不变。
+
+## 第三类专属编号 279｜第三阶段 — 将 pinned BaseSource 的 Jsoup 网络 helper 接入共享 transport
+
+- 日期：2026-12-21；基于 main `9b532df43beb1367b81bf0e178f029de621e3a13`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 调用链审查发现：正常源的 `java` 绑定是 pinned BaseSource；其继承的 `JsExtensions.get/head/post` 仍会直接调用 `Jsoup.connect`。runtime 虽已有 `sourceHttpRequestForJsoup` 和 `RhinoJsoupConnectionResponse` 共享 transport 适配器，但仅 `RhinoSafeSourceJavaExtensions` 使用它，实际 BaseSource binding 未接入。纯 JS 的 `JsSourceEngine` 也继承相同接口默认实现。
+- 修复：request-context-bound `SourceNavigationBoundBaseSource` 增加同步 Jsoup callback，普通源 `get/head/post` 通过现有 `RhinoSyncHttpBridge` 调用 `sourceHttpRequestForJsoup`；保留显式 headers、enabledCookieJar marker、默认/显式 timeout 与 Jsoup `Connection.Response` 形状。无 runtime callback 的非运行时包装仍委托原始实现。runtime 的纯 JS `JsSourceEngine` 三个方法转发到同一绑定的 BaseSource。
+- 回归源码：新增 runtime 集成测试覆盖普通源与纯 JS 源 GET/HEAD/POST、方法/body/headers、cookie marker、默认/显式 timeout，并断言 HTTP worker 不持有 Rhino Context。
+- 边界：不创建第二 HTTP client；不启用 nested java.ajax URL-js/bodyJs/WebView；不据此宣称完整 BaseSource ABI 或 PoC-3 门禁通过。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未执行 Gradle/JUnit/编译/CI，未构建 APK、未访问服务器、未修改 workflow 或原始 APK/数据；全局编号保持不变。
+
+## 第三类专属编号 280｜第三阶段 — 对齐 pinned Jsoup 默认请求头
+
+- 日期：2026-12-21；基于 main `d2ac4867049078b91599efef0d0bc414957c1b82`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 对照 `HttpConnection.Request` 构造器：每次 `Jsoup.connect()` 默认带 `Accept-Encoding: gzip` 与 `HttpConnection.DEFAULT_UA`；随后 `headers(Map)` 以大小写不敏感方式替换同名默认头。此前共享 transport 接线只转发书源传入的 headers，导致无自定义 UA 时落到 OkHttp 默认 UA，且缺少 Jsoup 默认头。
+- 修复：BaseSource 的共享 Jsoup callback 先注入 Jsoup 默认请求头，再按大小写不敏感规则覆盖用户传入值，最后保留 CookieStore marker；普通源与纯 JS 源继续走同一 RhinoSyncHttpBridge/SourceRequestClient。
+- 回归源码：扩展普通源 GET/HEAD/POST 与纯 JS GET 测试，检查默认 UA/gzip 以及小写自定义 `user-agent`/`accept-encoding` 对默认值的覆盖。
+- 边界：不改变普通 AnalyzeUrl 请求头策略，不引入第二 HTTP client。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 281｜第三阶段 — 补齐 pinned Jsoup HTTP 状态、压缩与响应上限语义
+
+- 日期：2026-12-21；基于 main `8be429d12167ee5e9596ff45d8c056210f041f8f`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 继续对照 `HttpConnection.execute()` 发现：默认 `ignoreHttpErrors=false`，状态码小于 200 或大于等于 400 会抛 `HttpStatusException`；Jsoup 默认对显式 gzip/deflate 响应解压但保留原始响应头；默认响应体上限为解压后的 2 MiB；`timeout(0)` 表示无限等待。此前共享 transport 接线没有完整承接这些默认语义，且新增的显式 gzip 默认头会绕过普通透明解压分支。
+- 修复：BaseSource helper 对非 200–399 响应抛出同类型 `HttpStatusException`；请求标记区分 Jsoup 解压策略，显式 gzip/deflate 解压且保留 Content-Encoding/Content-Length，Brotli 不擅自解压；请求响应体按解压后 2 MiB 截断；允许 Jsoup timeout=0 映射到 OkHttp 无限 connect/read timeout。
+- 回归源码：新增 BaseSource 404/302 行为测试；新增显式 gzip 头解压且保留响应头、2 MiB 响应上限和零超时测试。
+- 边界：普通 AnalyzeUrl 显式 Accept-Encoding 仍保持原有压缩字节语义；普通透明 gzip/deflate/br 路径不变。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 282｜第三阶段 — 补齐 Jsoup 响应解析器与字符集行为
+
+- 日期：2026-12-21；基于 main `fe883a108deba7389a993bdcda770fafbd71067a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 对照 `HttpConnection.Response`：响应 Content-Type 命中 XML MIME 类型时，默认解析器切换为 XML；`parse()` 从响应字节按 Content-Type charset 解码，并在 charset 未指定时保留 HTML/XML 自身的编码探测；`charset(String)` 会影响后续 `body()/readBody()`。
+- 修复：响应适配器改为基于保留的解压后字节创建 Document，按 XML MIME 类型选择 Parser；body/readBody 根据可变 responseCharset 解码，不再固定返回 transport 预解码文本；StreamParser 同步选择 HTML/XML parser。
+- 同时修正 281 的回归测试 HTTP 行结束符，并将新增请求标记字段移到 SourceHttpRequest 构造器尾部，避免改变既有位置参数含义。
+- 回归源码：新增 Atom/XML 解析、StreamParser XML 解析、charset setter 解码测试；保留 gzip、2 MiB 上限与零超时回归。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 283｜第三阶段 — 隔离 Jsoup 与 AnalyzeUrl 的请求头策略
+
+- 日期：2026-12-21；基于 main `db3ab156f71322aa67b4daddcde5a60bb0920365`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 追踪共享 OkHttp client 的 application interceptor，发现其无条件追加 AnalyzeUrl/HttpHelper 专用的 `Keep-Alive: 300`、`Connection: Keep-Alive`、`Cache-Control: no-cache`；pinned `JsExtensions.get/head/post` 直接使用 `Jsoup.connect()`，不经过该 HttpHelper 默认头层。
+- 修复：通过 Jsoup 专用 request tag 跳过这组应用默认头；OkHttp 仍保留协议层必要的默认连接行为，书源显式请求头不受影响，AnalyzeUrl 原有头策略保持不变。
+- 回归源码：扩展 Jsoup gzip transport 测试捕获实际网络请求头，确认不再注入 Keep-Alive/Cache-Control，同时保持 gzip 解压与原响应头。
+- 另将 responseCharset 的静态 Charset 解码调用改为显式 lambda，避免 Java 静态方法引用的 Kotlin 编译歧义。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 284｜第三阶段 — 对齐 Jsoup CookieStore 与请求代理边界
+
+- 日期：2026-12-21；基于 main `6950240ef948e993ae14f313c82af188d7a8388d`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 追踪 `SourceRequestFactory.create()` 发现它按 AnalyzeUrl 语义提取精确小写 `proxy` 头作为代理配置，并为非 URL source id 附加 AnalyzeUrl 专用 CookieStore namespace；但 pinned `JsExtensions.get/head/post` 直接把用户 headers 交给 Jsoup，使用域名 CookieStore，不使用 AnalyzeUrl source-key cookie namespace，也不读取 `proxy` 头作为 transport proxy。
+- 修复：请求工厂增加可选 `extractProxyHeader` 策略，Jsoup 路径关闭该提取并保留普通 proxy header；Jsoup 请求选项清空 proxy 与 synthetic source-key cookie tag，仍保留域名 CookieStore 读取及 CookieJar marker 控制的响应保存。
+- 同时保留网络失败的原始 IOException/CancellationException/IllegalArgumentException cause，不再统一丢失 cause 包成无 cause 的 IllegalStateException。
+- 回归源码：新增请求工厂 proxy-header/source-key 清理测试；新增真实本地 HTTP 请求测试，确认 Jsoup 仍加载域名 cookie、但不混入 AnalyzeUrl source-key cookie；既有 AnalyzeUrl source-key 合并测试保持不变。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 285 补记 — host preference 接线校正
+
+- `SharedPreferencesRhinoSourceHostCapabilities.threadCount()` 直接读取已安装的 `AppConfig.threadCount`；移除旧的 `SharedPreferencesSourceHttpSettings` 运行时字段，避免保留错误的独立偏好源。
+- 同步更新服务契约矩阵中 worker-count 偏好源的描述：现在使用 `PreferKey.threadCount`，旧值仅在目标键不存在时迁移。
+
+## 第三类专属编号 285｜第三阶段 — 将线程数与 User-Agent 设置接回 Legado 偏好源
+
+- 日期：2026-12-21；基于 main `4e6eccbecbd85009a686d230916b456f3b938ded`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照 pinned `AppConfig`：`threadCount` 读写 `PreferenceManager.getDefaultSharedPreferences` 的 `PreferKey.threadCount`（默认 32）；`userAgent` 读写 `PreferKey.userAgent`，空值回退到由 `BuildConfig.Cronet_Main_Version` 组成的默认 UA。此前 Badcat AppConfig 与 Rhino batch host 使用独立 `legado_http_settings`，导致 Legado 设置页与 JS `ajaxAll` worker count 不一致。
+- 修复：AppConfig threadCount/userAgent 改为 pinned default preference；Rhino host worker count 直接读取 AppConfig；旧 `legado_http_settings` 中已保存的 threadCount/userAgent 仅在新偏好键不存在时迁移一次，不清除旧值。
+- 回归源码：更新 Android preference tests，覆盖默认 32、旧值迁移、default-preference 写回、host 读取一致性和自定义 UA 迁移。
+- 不新增设置 UI，不改源书源独立 header precedence。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 286｜第三阶段 — 对齐 StrResponse 与 ajaxTestAll 错误语义
+
+- 日期：2026-12-21；基于 main `25237df55cbd86ac9fac0ff7cb464af32f54eaf3`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照 pinned `AnalyzeUrl.executeStrRequest(isTest=true)`：正常 HTTP 500/503 仍返回带真实 code/message/body 的 StrResponse；仅传输异常转为 `StrResponse(url, exception.message)`，并把 legacy 错误码写入 callTime：SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、timeout InterruptedIOException -1、其他 -7。非 test 模式应继续抛出原始传输异常。
+- 修复：`ajaxTestAll` 对每个 URL 单独捕获传输异常并生成上述 StrResponse，不再因单个失败取消整个测试批次；CancellationException 仍向外传播；普通 `ajaxAll` 保持异常传播。ReadingEngineFactory 的共享 HTTP 回调现在重抛底层 IOException/CancellationException/IllegalArgumentException，不再无差别包成 IllegalStateException。
+- 回归源码：新增完整错误码矩阵、HTTP 503 状态保留、批次 URL 顺序，以及普通 ajaxAll 仍传播 SocketTimeoutException 的测试。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 287｜第三阶段 — 补齐 Rhino 超时与中间 CancellationException 优先级回归
+
+- 日期：2026-12-21；基于 main `4d104e084dbf9a990427417d1ca88f9ac4cab501`。
+- 运行时先用 `currentCoroutineContext().ensureActive()` 判定真实 parent Job cancellation，再扫描 Rhino wrapper 全链路寻找 `TimeoutCancellationException`。这避免中间普通 `CancellationException` 抢先遮蔽真正的嵌套超时，也避免 parent cancellation 被误报为 RULE_TIMEOUT。
+- 新增 `nestedTimeoutBehindGenericCancellationWrapperBecomesRuleTimeout`：在 parent Job 仍 active 时，构造 Rhino IllegalStateException → 普通 CancellationException → TimeoutCancellationException 的链路，要求返回 RULE_TIMEOUT。同步更新六项 PoC-3 gate 对应测试名与审计说明。
+- 现有 parent Job cancellation + nested timeout 测试保持，确保外部取消优先。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 288｜第三阶段 — 修复规则 WebView 异步 JS bridge 的 Activity-null 生命周期断链
+
+- 日期：2026-12-21；基于 main `6c913fe06a4a8395d535809daffa3ddb7cc1d684`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 调用链核对：`AnalyzeRule` 以 `isRule=true` 创建 `BackstageWebView`；该宿主明确以 `activity=null` 创建 `WebJsExtensions`，但其 `request(funName,...)` 原先第一行要求 `activityRef.get()` 非空，否则直接 return。注入脚本的 `run/ajaxAwait/connectAwait/getAwait/headAwait/postAwait/webViewAwait/...` 都通过该 request 回调 Promise，因而规则 WebView 内异步桥接永远不回调，最终表现为规则 JS 超时。
+- 修复：request 执行上下文优先使用 BackstageWebView 传入的活动 navigation Job；有 Activity 的常规宿主才回退到 lifecycleScope。请求在 IO dispatcher 执行，保留 CancellationException，完成/失败后通过 WebView.post 回到 UI 线程执行 JS bridge callback；宿主导航 Job 取消或 WebView 被替换后不再向旧页面回调。
+- 回归源码：更新 WebJsExtensionsContractTest，覆盖 Activity-null 路径、navigation Job 绑定、取消保留、UI-thread post 回调，以及 BackstageWebView 实际传递 navigationContext。
+- 边界：修复只闭合已存在的 isRule WebJsExtensions 异步请求生命周期；不启用 nested java.ajax 的 URL-option js/bodyJs，不更改六个 PoC-3 gate 状态，不扩展浏览器/验证码交互 UI。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 289｜第三阶段 — 将嵌套 Rhino 上下文测试接入真实 source mutex 路径
+
+- 日期：2026-12-21；基于 main `257dbd2415c158e43fd05dd942b01e0be5a81023`。
+- 现有 `RhinoNestedEvaluationContextTest` 覆盖 Rhino 内核同线程/同 Context/lexical gate，但没有经过 `RhinoSourceScriptRuntime.evaluate()` 持有的 per-source Mutex。新增 runtime 集成测试，通过 `sourceAjaxHostCall` 的实际 nested-evaluator seam 执行 URL/body 阶段。
+- 测试断言：嵌套执行保持同一 Rhino Context 与线程；child scope 可读取 response/baseUrl/source/java，但 caller lexical 与 child var 不泄漏；`onSourceEvaluationLockRequested` 仅触发一次；2 秒边界内完成，证明没有再次获取同一 source Mutex。
+- 同步六项 PoC-3 gate 的 Gate 1 源码映射和证明条件。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器。
+
+## 第三类专属编号 290｜第三阶段 — 接通验证码 UI 宿主与 Activity 生命周期注册
+
+- 日期：2026-12-21；基于 main `87dc9064a1b339a28602baf3807d706c49e391c8`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 调用链核对：`SourceVerificationHelp.waitForVerification(useBrowser=false)` 已有按 attempt key 关联的等待/清理状态，`VerificationCodeActivity` 与 `VerificationCodeDialog` 也已迁移并会回写该 key；缺口是 `SourceVerificationUiHostRegistry` 从未安装 host，导致 `getVerificationCode()` 即使有完整 Activity/Dialog 也无法启动。
+- 修复：BaseActivity 在 onResume 注册 Activity-owned host，在 onPause 按实例清理；host 将 imageUrl、source key/name/type 与 attempt key 传给现有 VerificationCodeActivity，并同步等待主线程 dispatch 结果以保留启动异常。openBrowser 仍显式 fail-closed，不伪装成验证码 UI 或外部浏览器。
+- 回归源码：新增 BaseActivity host 生命周期与 Intent 参数契约测试；覆盖 Activity active/inactive 注册边界、验证码 attempt key 透传和 browser 未连接时的明确失败。
+- 边界：只闭合 getVerificationCode 图片验证码 UI 路径；不宣称 startBrowser/startBrowserAwait、BottomWebViewDialog 或交互式浏览器已完成。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 291｜第三阶段 — 对齐 AnalyzeUrl 的非 2xx 响应语义
+
+- 日期：2026-12-21；基于 main `83837cac3b368981f698eb373daafaef494e7ceb`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- pinned `AnalyzeUrl.getStrResponseAwait()` 对 HTTP 4xx/5xx 仍返回真实 Response/StrResponse；只有 DNS、连接、TLS、超时等 transport 异常才抛出。此前 `LegadoJavaAjaxRequestAdapter.executeTransport()` 把所有非 2xx 都错误转成 `RhinoHostFailure(NETWORK)`，会丢失错误页正文并阻断 bodyJs。
+- 修复：移除非 2xx 状态到 NETWORK host failure 的错误映射；保留 response status/message/body，bodyJs 在 503 响应后仍按一次 transport 正常执行。
+- 回归源码：新增 HTTP 503 + bodyJs 测试，断言真实状态、状态文本、原始正文和处理后的正文；传输异常测试保持原样。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 292｜第三阶段 — 接通书源验证的真实浏览器 Activity
+
+- 日期：2026-12-21；基于 main `ea2aab291a8805740880bfdd64d9d9ad20dc92ed`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 现状差异：验证码 Activity 已接入 attempt-key 生命周期，但 `SourceVerificationUiHost.openBrowser()` 仍 fail-closed；pinned 上游使用 `WebViewActivity + WebViewModel`，负责加载 URL/HTML、源请求头、WebJsExtensions、CookieStore、保存验证结果及 refetch/DOM 两种回传方式。
+- 修复：迁移 pinned `WebViewActivity`、`WebViewModel`、Activity 布局、菜单和刷新图标；注册 Manifest；BaseActivity host 在 UI 线程启动 WebViewActivity，并传递 URL/title/source key/name/type/saveResult/refetchAfterSuccess/html/verificationResultKey。Activity attach/finish 与 Model.setResult 继续使用 SourceVerificationHelp 现有 attempt-key 状态机。
+- 回归源码：更新 host intent 契约测试，新增 Activity attach/checkResult、Model 双回传路径及 Manifest 注册检查。
+- 边界：此项接通书源验证浏览器 Activity；独立 `BottomWebViewDialog` / 通用 rule `webView()` UI 不在本次声称范围内。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 293｜第三阶段 — 恢复通用 BottomWebViewDialog 实际 UI 调用链
+
+- 日期：2026-12-21；基于 main `3604d8fd3ecc80c894242caa2e49abda7d48afe7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 差异根因：`JsExtensions.showBrowser()` 与 `SourceLoginJsExtensions` 已调用 `BottomWebViewDialog`，但本地缺失该类，导致通用规则浏览器/登录弹窗调用链没有真实 UI owner；原有 `dialog_web_view.xml` 已存在。
+- 修复：迁移 pinned `BottomWebViewDialog`，恢复 BottomSheet、PooledWebView acquire/release、WebJsExtensions bridge、preload JS、动态 HTML、文件选择/下载/图片保存、登录自定义按钮与 dialog 去重/生命周期；补齐 `ThemeOverlay.Legado.BottomWebViewDialog` 样式。
+- 回归源码：迁移 `BottomWebViewDialogLifecycleContractTest` 与 `BrowserDialogRequestTest`，覆盖 dialog show/lifecycle、池化 WebView 释放、重复请求身份与行为。
+- 这与编号 292 的 source-verification `WebViewActivity` 是两个独立 UI owner：前者用于通用浏览器/登录弹窗，后者用于书源验证流程。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 294｜第三阶段 — 接通 Rhino Java 浏览器/验证码宿主能力
+
+- 日期：2026-12-21；基于 main `9841c315ee9b8f6c17b9c5013edf970b667c0d8e`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 差异根因：`RhinoSafeSourceJavaExtensions` 的 `startBrowser/startBrowserAwait/getVerificationCode/showBrowser` 虽已暴露 API，但生产 `RhinoSourceHostCapabilities` 仍 fail-closed；且旧宿主调用没有把 source identity、source JSON 与导航 CoroutineContext 传入。
+- 修复：新增 source-aware host overload 并从 Java bridge 透传 sourceKey/sourceRawJson/navigationContext；生产宿主接入 `SourceVerificationHelp`，分别走 WebViewActivity、验证码 Activity、Refetch AnalyzeUrl；`showBrowser` 走 BaseActivity 的 BottomWebViewDialog。同步恢复 `getReadBookConfig/getReadBookConfigMap/getThemeConfig/getThemeConfigMap` 的真实配置投影。
+- 回归源码：新增 source-aware Java UI 参数透传测试；更新 Activity host 契约，确保 BottomWebViewDialog 由 UI 线程启动。
+- 未迁移项：`java.openVideoPlayer` 仍缺真实视频播放器 UI owner，不能把当前 fail-closed 误报成可用；下一项差异为上游视频播放页面/播放器服务及其 source context 调用链。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
+## 第三类专属编号 295｜第三阶段 — 生产 java.ajax 嵌套 URL 模板与 js/bodyJs 接通
+
+- 日期：2026-12-21；基于 main f935aa118a7c441829f787f715557000ea6570d3；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 真实缺口：RhinoSourceScriptRuntime 已预留 sourceAjaxHostCall，并有同一活动 Rhino scope 的 nested evaluator 与 suspend transport bridge；但 BadcatSourceHttpGatewayFactory 未注入该回调，导致生产 java.ajax 对 URL-option js/bodyJs 仍走 fail-closed adapter。
+- 修复：新增 createLegadoJavaAjaxHostCall 并由生产 factory 注入；先用 LegadoEmbeddedUrlTemplate(analyzeUrlMode=true) 在当前 Rhino scope 展开嵌套 {{...}}，再执行 URL-option js（请求前）、一次受限/限速 HTTP transport、bodyJs（响应后）。嵌套脚本通过当前 evaluation 的 evaluateNested，不重新获取 source Mutex；仅网络段经 RhinoSyncHttpBridge 跨 suspend transport。
+- 回归源码：新增真实 factory 端到端用例，覆盖 java.ajax 内嵌套模板 + URL js + bodyJs 的顺序和最终 URL；更新直接 adapter 的 HTTP 非 2xx 语义测试，遵循 pinned AnalyzeUrl 的 StrResponse body 返回行为。
+- 安全边界：直接构造、未提供 nested host evaluator 的 adapter 仍对 js/bodyJs fail-closed；java.ajax 的 webView、dnsIp、resolveIp、binary type 等未支持选项仍不伪装完成。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
+### 第三类专属编号 296｜第三阶段 — 接通 source-aware Media3 视频播放 UI owner（SOURCE + REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-21；基于 main `e917a9248ce173a930be8e895432e203f5d85136`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `JsExtensions.openVideoPlayer()` → `SourceHelp.openVideoPlayer()` 在本地仍抛出 UI host 未安装；自定义 `RhinoSourceHostCapabilities` 也未实现 source-aware 播放宿主。已有 Media3 ExoPlayerHelper 和 SharedTransportHttpDataSource，但没有 PlayerView/UI owner。
+- 修复：新增 `SourceVideoPlayerActivity` + `SourceVideoPlayerRequest`，使用已有 `ExoPlayerHelper.createHttpExoPlayer()` 和 `createMediaItem()`，所有视频请求继续走已安装的共享 SourceRequestClient；源动态 headers/login headers 与 CookieStore cookie 在启动前合并并传入媒体请求。Activity 生命周期释放播放器；`isFloat` 使用 Android PiP（API 26+）作为浮动播放适配。
+- 调用链：`SourceHelp.openVideoPlayer` 实际启动 Activity；`SourceNavigationBoundBaseSource.openVideoPlayer` 在原导航 CoroutineContext 下调用 SourceHelp；`RhinoSafeSourceJavaExtensions` 的 fallback host 通过 source key/raw JSON/navigation context 还原真实 BaseSource 后复用同一 SourceHelp 播放入口。Manifest 与 `media3-ui:1.10.1` 已接入。
+- 回归：新增 `SourceVideoPlayerRequestTest` 覆盖 source identity、headers、CookieStore 合并、PiP 标志和输入 map 不变性。此实现闭合单 URL 播放 UI/共享传输入口；完整 pinned `VideoPlayService` overlay、播放列表/选集、进度持久化、媒体通知/MediaSession 与 GSY 特效尚未迁移，不得宣称与上游视频系统完全等价。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
+### 第三类专属编号 297｜第三阶段 — 闭合 BaseSource.ajax 实际入口、双 composition root 与 callTimeout
+
+**状态更正（记录 300）：** 本记录实现的是可选 nested host seam；由于 PoC-3 六项门禁尚未获得实际通过证据，生产 composition roots 不安装 sourceAjaxHostCall。只有显式 opt-in 测试 runtime 会经过该 seam；生产默认路径继续 fail-closed。
+
+
+- 日期：2026-12-21；基于 main `e15994317b816a0c4e1c479ad9dfb6c272c234d0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 纠正 295 的剩余接线缺口：`BadcatSourceHttpGatewayFactory` 默认 runtime 已注入 `createLegadoJavaAjaxHostCall`，但 App 实际使用的 `BadcatReadingEngineFactory` 会预先注入 runtime，导致 gateway factory 跳过默认 runtime 构造；App composition root 此前仍未安装 nested callback。
+- 统一 `SourceAjaxHostCall` 六参数契约，新增 `callTimeoutMillis`，由 `createLegadoJavaAjaxHostCall` 透传到 `LegadoJavaAjaxRequestAdapter.prepare` 和 `SourceRequestFactory`。两套生产 composition root 现在都注入同一 callback；`SourceNavigationBoundBaseSource` 把 callback 接到真实 `BaseSource.ajax()` / `JsExtensions.ajax()`，无 callback 时仍 fail-closed。
+- 回归：真实 factory nested URL/js/bodyJs 测试改为显式 `java.ajax(..., 1234)` 并断言 `SourceHttpRequest.callTimeoutMillis == 1234`；新增双 composition root 注入契约测试。SourceHelp 视频 header 解析也统一在保留的 source navigation CoroutineContext 下执行。
+- 状态：SOURCE + REGRESSIONS ADDED; NOT RUN。Gradle/JUnit/编译/模拟器/CI 未运行；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
+
+### 第三类专属编号 298｜第三阶段 — 补齐视频播放列表、进度恢复与系统媒体控制
+
+- 日期：2026-12-21；基于 main `9fc72d2471246c3d86bce096283537dd78e0710b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 在 296 的共享 Media3 播放入口上继续闭环：JSON URL 列表通过 `ExoPlayerHelper.getMediaSource` 生成 concatenated MediaSource，并将同一 source headers 应用于每个 playlist item；单 URL 仍使用带 headers 的 MediaItem。
+- 新增按 sourceKey+URL SHA-256 隔离的播放位置保存/恢复（window index + position），播放结束清理进度；Activity stop/destroy 持久化并释放 player。
+- 接入 `MediaSessionCompat`，同步 playback state/metadata，支持系统播放、暂停、seek、上一项/下一项控制；PiP 浮动模式保持。
+- 仍未迁移 pinned `VideoPlayService` 的系统 overlay/前台通知、完整选集/播放规则/进度模型与 GSY 手势/特效；当前是 Media3 playlist + PiP + MediaSessionCompat 适配，不声称完整上游 UI 等价。测试/编译/设备/CI 未运行。
+
+### 第三类专属编号 299｜第三阶段 — 修复视频播放列表绕过媒体 URL/header resolver 的调用链
+
+- 日期：2026-12-21；基于 main `eacd6abceaeecd64c05496670deb3d11081d609d`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：新接入的 JSON playlist 通过 `ExoPlayerHelper.getMediaSource` 创建 `MediaItem` 时，虽然编码了 source headers，但原方法仍使用裸 `DefaultDataSource.Factory(sharedNetworkDataSourceFactory())`，没有经过 `resolveDataSpec`，导致 playlist URL 的 header payload 不会被解包，source Referer/User-Agent/Cookie 等会丢失或变成错误 URI。
+- 修复：playlist 现在与单 URL 使用同一 `resolvingDataSourceFactory(context.applicationContext)`，统一经过 cache、`ResolvingDataSource`、header JSON 解包及共享 `SourceRequestClient`；每个 playlist item 使用 `createMediaItem(uri, headers)`。
+- 回归：新增 `ExoPlayerHelperTest.playlistMediaSourceUsesTheSameHeaderResolvingTransportAsSingleItems`，锁定 playlist data source resolver 与 per-item header payload 两个真实调用点；既有 `resolveDataSpec` 测试覆盖 URL/header 解包与 DataSpec 元数据保留。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
+### 第三类专属编号 300｜第三阶段 — 恢复 nested AJAX 的 PoC-3 生产启用门禁并统一双根 request adapter
+
+- 日期：2026-12-21；基于 main 67d565785c5aa171c96bc9efd45019fd11392f49。
+- 撤回未经六项 PoC-3 验证的生产 callback 注入；BadcatSourceHttpGatewayFactory 与 BadcatReadingEngineFactory 默认保持 sourceAjaxHostCall=null，实际 BaseSource callback 仅在显式 opt-in runtime 下可用。
+- nested URL-js/bodyJs 集成回归显式 opt-in；另加默认生产 runtime fail-closed/no-network 回归。两生产根统一通过 createLegadoJavaAjaxRequestAdapter 创建同一 adapter；新增双根 fail-closed contract test。
+- PoC-3 六项门禁未执行/未通过，生产能力不得启用。未运行 Gradle/JUnit/编译/CI、未构建 APK、未访问服务器。
+
+### 第三类专属编号 301｜第三阶段 — 固定双 composition root request adapter parity
+
+- 日期：2026-12-21；基于 main 30a874d645dc6af9e414654aa48123b43e355c64；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 将 BadcatSourceHttpGatewayFactory 与 BadcatReadingEngineFactory 的 java.ajax adapter 创建统一到 createLegadoJavaAjaxRequestAdapter；两者分别使用原始 SourceRequestClient 与 SourceLoginSessionRequestClient 包装客户端，但 request preparation 共用同一实现和 limiter policy。
+- 新增 SourceRequestPolicyCompositionParityTest，以两个不同 transport client wrapper 对同一 BookSource/URL option/显式 callTimeout 构造请求，断言完整 SourceHttpRequest 相等，并逐项锁定 callTimeout、read timeout、redirect、retry、body 与 header。
+- 本记录不启用 production nested URL-js/bodyJs host callback；两根默认 sourceAjaxHostCall 仍为 null，待 PoC-3 六项门禁验证通过后另行授权启用。测试未运行。
+
+### 第三类专属编号 302｜第三阶段 — 接通生命周期验证浏览器与验证码 UI host
+
+- 日期：2026-12-21；基于 main 8a0ed58330bd9d7cd2f0fe2d4b49b114c109b13f；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：SourceVerificationHelp 已有 verification-flight、attempt、cancel 与 browser/captcha 抽象，但 SourceVerificationUiHostRegistry 没有任何 Application Activity lifecycle installer，真实 BaseSource.startBrowser/startBrowserAwait/getVerificationCode/showBrowser 因无 host 而失败。
+- 修复：新增 Application.ActivityLifecycleCallbacks，在任一 Activity resumed 时安装 ActivitySourceVerificationUiHost，paused/destroyed 时按实例安全清除；新增 SourceVerificationActivity 承载 WebView、动态 source headers、CookieStore→WebView cookie、WebView→CookieStore cookie 同步、preload JS/config、验证码图片与用户提交/取消。
+- 生命周期修复：cancelVerificationAttempt 现在写入空结果并 unpark waiter，再关闭 UI；waitForVerification 能及时退出并在 finally 清理 attempt，不再等待五分钟超时。
+- 回归：新增 registry replacement/clear 与 cancellation-unpark 测试；既有 VerificationFlightRegistry concurrency/abandon/failure tests 保留。测试/编译/API28/35/真实验证码源 E2E 未运行。
+- 状态：SOURCE + REGRESSIONS ADDED; NOT RUN。未运行 Gradle/JUnit/模拟器/CI；未构建 APK、未访问服务器或真实书源。
+
+### 第三类专属编号 303｜第三阶段 — 闭合 java.ajax webJs fail-closed 与 dnsIp/type 真实请求投影
+
+**状态更正（记录 304）：** webJs 现在仅在 webView=true 且存在 source-bound BackstageWebView host 时支持；webJs 单独使用仍 fail-closed。生产 roots 仍不启用 callback。
+
+
+- 日期：2026-12-21；基于 main e7de68ad77a6ca03d1a7f8b3cf901109f6b8ef01；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 发现 adapter 虽然把 LegadoResolvedUrl 交给 SourceRequestFactory，但没有显式拒绝 webJs，存在静默忽略 WebView JS 的兼容性风险。现在 nonblank webJs 在请求构造/网络前返回 UNSUPPORTED_RULE；webView 仍由 SourceRequestFactory 的真实 WebView-host guard fail-closed。
+- 确认 dnsIp/resolveIp alias 与 binary type 已通过 LegadoUrlResolver→SourceRequestFactory→SourceHttpRequest/共享 transport 实际投影，不再错误登记为 unsupported。IPv4-mapped IPv6 dnsIp 仍按 exclusions register 保持用户明确延期，不扩展支持。
+- 新增 webJs no-network、dnsIp/resolveIp 透传、binary type HEAD→GET 规范化回归。测试/编译/CI/设备未运行。
+
+### 第三类专属编号 304｜第三阶段 — 防止 Application lifecycle host 覆盖 BaseActivity 的 pinned verification host
+
+- 日期：2026-12-21；基于 main `c7fc99868071f7011c1bc05fb408843ac34099f3`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：BaseActivity 在自身 onResume/onPause 已安装并清理完整的 ActivitySourceVerificationUiHost；Application.ActivityLifecycleCallbacks 的 onActivityResumed 随后又安装了另一套 host，覆盖 pinned browser/captcha/dialog owner。302 的 SourceVerificationActivity 也不应保留为第二套手工输入 UI。
+- 修复：Application lifecycle callback 对 BaseActivity 明确跳过；仅为非 BaseActivity 的 AppCompatActivity 安装同一 ActivitySourceVerificationUiHost。BaseActivity 继续独占自己的注册/清理；registry 的实例身份清理保持不变。删除重复 SourceVerificationActivity 及 Manifest 声明。
+- 回归：新增 lifecycle contract，锁定 BaseActivity skip、非 BaseActivity AppCompatActivity 使用 pinned host，以及重复 Activity 不再注册；原有 BaseActivity host 参数透传与 WebViewModel refetch/DOM result 测试保留。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器或真实书源，未修改 workflow、原始 APK 或原始数据。
+
+### 第三类专属编号 305｜第三阶段 — 接通 SourceHelp 的 RSS BaseSource 服务回调与 Room 生命周期
+
+- 日期：2026-12-21；基于 main `c8cce57604471c1c554e3e9fcfc24297c3f4fb41`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：当前 SourceHelp 的 getSource(key,type)、deleteSource、enableSource、insertRssSource、deleteRssSource(s) 对 RSS 全部抛 UnsupportedOperationException；但应用已有唯一 Room owner 的 RssSourceDao/RssArticleDao 和 appDb facade，RSS 源及文章数据已存在。
+- 修复：getSource(key) 在 BookSource 查找后回退现有 RSS DAO；类型化 lookup 直接按 SourceType 分流。RSS 插入复用 18+ 过滤并写入现有 DAO；启用/删除走 DAO；删除源与其文章在同一 Room transaction 中级联，并按 RssSource identity 清理 shared JS scope、清除 source variables。所有同步 DAO 访问统一切到 Dispatchers.IO；不创建第二套 RSS catalog/store。
+- 回归：新增真实 SourceHelp DAO call-site contract；对删除事务的去重、源/文章原子删除、异常后状态失效和空输入 no-op 增加可执行单元测试源码。
+- 状态：SOURCE + REGRESSIONS ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器或真实书源，未修改 workflow、原始 APK 或原始数据。
+
+### 第三类专属编号 306｜第三阶段 — 修正 RSS 删除回归调用作用域并清理验证宿主生命周期陈旧引用
+
+- 日期：2026-12-21；基于 main `fbbe6ba9585ad0203c9f5e228f04da53fbb97220`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：RSS 删除事务 helper 保持为 SourceHelp 的 internal 成员，单元测试显式通过 SourceHelp 调用；CacheManager 清理回调改用显式 lambda，避免对象 callable-reference 解析差异。验证 UI lifecycle 移除已删除 SourceVerificationActivity 的陈旧注释和无用 Intent import，并增加无残留引用断言。
+- 状态：SOURCE + REGRESSION CORRECTION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；不宣称通过。
+
+### 第三类专属编号 307｜第三阶段 — 接通 java.ajaxAll/ajaxTestAll 的 source-bound nested batch host 并保留 pinned host 生命周期
+
+- 日期：2026-12-21；起始 main HEAD：`4c25e7d32fcda254da4a62f3d147a9279284cacc`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Rhino runtime 已创建 `SourceNestedAjaxBatchRequest` 并挂到 `SourceNavigationBoundBaseSource`，但实际 Java helper `RhinoSafeSourceJavaExtensions.ajaxAll/ajaxTestAll` 仍直接走简化 HTTP 回调，绕过 AnalyzeUrl URL option、nested js/bodyJs、skipRateLimit、test-mode 和 timeout 语义；同时 `getPinnedSourceForRuntime()` 返回的带 host wrapper 未写回 `activePinnedSourceBinding`，后续 navigation context / BookSource raw snapshot 更新又会重建无 host 的 wrapper，导致 Java helper 无法取得已安装的 batch host。
+- 修复：扩展 `SourceNestedAjaxHost` 的 batch capability 与显式 dispatch；`RhinoSafeSourceJavaExtensions` 在 source-bound batch host 存在时，将 `ajaxAll` / `ajaxTestAll` 的 URL、skipRateLimit、timeout、isTest 交给同一 nested host，未安装 opt-in host 时保留既有 fallback，不绕过生产 gate。 `RhinoSourceLoginExtensions` 现在持有 runtime Jsoup/single-AJAX/batch-AJAX callbacks，并在 source model 或 navigation context 更新时重建完整绑定；`getPinnedSourceForRuntime` 同步更新 active pinned binding，确保 `java.getSource()` 与 Rhino `source` 指向同一 source-bound host。
+- 回归源码：新增端到端桥接测试，验证 Java helper 的 ajaxAll/ajaxTestAll 使用真实 pinned batch host、保留结果顺序与 source identity、传递 skipRateLimit 和 test timeout，并在 navigation context 与 raw-JSON model 更新后仍保留 host callback；SourceNavigationBridge 测试显式锁定 batch-host capability。
+- 边界：仅接通已有 opt-in host 的真实 Java batch 调用链；production `sourceAjaxHostCall` 默认仍关闭，PoC-3 六项门禁没有因此被标记通过，也没有启用 nested URL-js/bodyJs/WebView。未运行 Gradle/JUnit/编译/CI/模拟器，未构建 APK，未访问服务器/真实书源，未修改 workflow、原始 APK 或原始数据。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。
