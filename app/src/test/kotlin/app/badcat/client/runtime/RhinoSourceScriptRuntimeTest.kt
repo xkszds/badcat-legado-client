@@ -1515,6 +1515,35 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun nestedTimeoutBehindGenericCancellationWrapperBecomesRuleTimeout() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-timeout-generic-wrapper.example/",
+            name = "Nested timeout generic wrapper",
+            baseUrl = "https://nested-timeout-generic-wrapper.example/",
+        )
+        val nestedTimeout = runCatching {
+            withTimeout(10) {
+                delay(100)
+                "unreachable"
+            }
+        }.exceptionOrNull() as TimeoutCancellationException
+        val genericCancellation = kotlinx.coroutines.CancellationException("intermediate Rhino cancellation")
+            .apply { initCause(nestedTimeout) }
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 5_000,
+            sourceAjax = { _, _, _ ->
+                throw IllegalStateException("Rhino host wrapper", genericCancellation)
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.ajax('/chapter')")
+
+        assertTrue("Expected RULE_TIMEOUT, got $result", result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun parentJobCancellationWinsOverNestedTimeoutInRhinoCauseChain() = runBlocking {
         val source = BookSource(
             id = "https://parent-timeout-precedence.example/",

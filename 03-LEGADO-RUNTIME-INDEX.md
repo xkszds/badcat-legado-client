@@ -1,3 +1,11 @@
+## 第三类专属编号 287｜第三阶段 — 补齐 Rhino 超时与中间 CancellationException 优先级回归
+
+- 日期：2026-12-21；基于 main `4d104e084dbf9a990427417d1ca88f9ac4cab501`。
+- 运行时先用 `currentCoroutineContext().ensureActive()` 判定真实 parent Job cancellation，再扫描 Rhino wrapper 全链路寻找 `TimeoutCancellationException`。这避免中间普通 `CancellationException` 抢先遮蔽真正的嵌套超时，也避免 parent cancellation 被误报为 RULE_TIMEOUT。
+- 新增 `nestedTimeoutBehindGenericCancellationWrapperBecomesRuleTimeout`：在 parent Job 仍 active 时，构造 Rhino IllegalStateException → 普通 CancellationException → TimeoutCancellationException 的链路，要求返回 RULE_TIMEOUT。同步更新六项 PoC-3 gate 对应测试名与审计说明。
+- 现有 parent Job cancellation + nested timeout 测试保持，确保外部取消优先。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 286｜第三阶段 — 对齐 StrResponse 与 ajaxTestAll 错误语义
 
 - 日期：2026-12-21；基于 main `25237df55cbd86ac9fac0ff7cb464af32f54eaf3`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

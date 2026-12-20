@@ -577,7 +577,7 @@ A synchronous Java method cannot return `EngineResult` directly through the curr
 - Runtime timeout becomes `RULE_TIMEOUT`; parent-job cancellation remains `CancellationException` and is never translated to a source parse failure.
 - The runtime catch path must unwrap Rhino's nested wrapper causes and recover the typed host envelope before its generic `IllegalArgumentException → UNSUPPORTED_RULE` / `Exception → PARSE` mapping.
 - Preserve cancellation as control flow and cancel the active OkHttp Call; always close the per-evaluation bridge in finally.
-- Audit `findCancellationCause`: it returns the first cancellation exception in the cause chain. Add tests for wrapped `TimeoutCancellationException` versus parent `JobCancellationException` so a nested generic cancellation cannot mask the actual timeout, while external cancellation is never reported as RULE_TIMEOUT.
+- The evaluation catch must call `currentCoroutineContext().ensureActive()` first so parent-job cancellation wins, then scan the complete Rhino cause chain for `TimeoutCancellationException`; keep an explicit regression where an intermediate generic `CancellationException` wraps the timeout, plus the parent `JobCancellationException` + nested-timeout precedence case.
 
 ### 21.5 Public helper ABI manifest
 
@@ -596,7 +596,7 @@ The six gate labels above map to existing test sources; do not create duplicate 
 | 3 — typed host errors and cancellation | `RhinoSourceScriptRuntimeTest.preservesAllTypedHostFailureCodesThroughRhinoAjaxWrapper`, `parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport`; `RhinoSyncHttpBridgeTest.parentOperationCancellationUnblocksHostAndCancelsRequest` |
 | 4 — request policy parity | `SourceRequestPolicyParityTest` |
 | 5 — Java helper ABI | `LegadoJavaHelperAbiInventoryTest.exposedHelperMethodsMatchFrozenJvmManifest` |
-| 6 — timeout/cancellation precedence | `RhinoSourceScriptRuntimeTest.nestedHostTimeoutWrappedByRhinoBecomesRuleTimeout` and `parentJobCancellationWinsOverNestedTimeoutInRhinoCauseChain` |
+| 6 — timeout/cancellation precedence | `RhinoSourceScriptRuntimeTest.nestedHostTimeoutWrappedByRhinoBecomesRuleTimeout`, `nestedTimeoutBehindGenericCancellationWrapperBecomesRuleTimeout`, and `parentJobCancellationWinsOverNestedTimeoutInRhinoCauseChain` |
 
 The prose labels `LegadoNestedAjaxOptionParityTest`, `LegadoRhinoHostTypedErrorTest`, and `RhinoCancellationCausePrecedenceTest` are not separate current class names; the table identifies the existing equivalent coverage. All listed sources remain **unexecuted**. Gate status is NOT VERIFIED, and PoC-3 remains NOT APPROVED. The 1568 nested-host guard preserves the production boundary; it does not count as a passed gate.
 
