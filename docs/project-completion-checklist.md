@@ -1,3 +1,9 @@
+## 1874 — Apply CSS small-caps font features in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `dbabdf10f76708bba4e06f6269e9a3e8e11c0d40`。
+- Added native support for `font-variant:small-caps` and `font-variant-caps:small-caps` by applying the OpenType `smcp` feature through a MetricAffectingSpan. The existing HTML producer already snapshots font-feature settings into measured columns and checks measure/draw parity, so this setting affects actual pagination and Canvas rendering. `normal` resets feature settings; unsupported variant modes remain fail-closed.
+- Added Android regressions for both small-caps properties and unsupported all-small-caps. Tests, Android compilation and API 28/35 font rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1873 — Preserve quoted comment markers in source @font-face descriptors (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `33bf43788203048921caa0370ce7362eb35c3ba8`。

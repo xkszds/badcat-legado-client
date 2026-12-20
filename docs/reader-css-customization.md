@@ -78,3 +78,6 @@ The native HTML Spanned parser preserves the order of comma-separated CSS font f
 
 
 The @font-face descriptor parser uses the same quote/escape-aware comment scanner as the native CSS parser. Comment markers inside quoted font-family and URL values are preserved, while malformed comments fail closed.
+
+
+Native source CSS supports `font-variant:small-caps` and `font-variant-caps:small-caps` through the OpenType `smcp` feature on the measured TextPaint. `normal` clears the feature; other variant modes remain fail-closed until their exact font-feature mapping is implemented.

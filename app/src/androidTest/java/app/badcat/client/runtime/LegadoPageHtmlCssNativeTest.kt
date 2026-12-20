@@ -72,11 +72,33 @@ class LegadoPageHtmlCssNativeTest {
             "<p style='margin-left:12px;color:red'>styled</p>",
             "<link rel='stylesheet' href='reader.css'><p>styled</p>",
             "<span class='poem'>unstyled class</span>",
+            "<span style='font-variant:all-small-caps'>Unsupported variant</span>",
         )
         unsupported.forEach { html ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
             assertTrue("Unsupported CSS must remain fail-closed: " + html, parsed.unsupportedReason != null)
         }
+    }
+
+    @Test
+    fun cssSmallCapsFontVariantReachesNativeTypefaceMetrics() {
+        val html = """
+            <span style="font-variant:small-caps">Small</span>
+            <span style="font-variant-caps:small-caps">Caps</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val smallStart = text.indexOf("Small")
+        val smallPaint = TextPaint()
+        text.getSpans(smallStart, smallStart + 5, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(smallPaint) }
+        assertEquals("'smcp' 1", smallPaint.fontFeatureSettings)
+        val capsStart = text.indexOf("Caps")
+        val capsPaint = TextPaint()
+        text.getSpans(capsStart, capsStart + 4, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(capsPaint) }
+        assertEquals("'smcp' 1", capsPaint.fontFeatureSettings)
     }
 
     @Test
