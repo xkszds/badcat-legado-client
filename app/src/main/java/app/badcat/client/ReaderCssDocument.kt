@@ -158,12 +158,23 @@ internal object ReaderCssDocument {
                     it.substringBefore(':').trim().lowercase() !in supported
                 }) return null
                 val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->
-                    val value = group.trim()
-                    when {
-                        value == ".reader-root" -> "*"
-                        value.startsWith(".reader-root ") -> value.removePrefix(".reader-root ")
-                        else -> return null
+                    var value = group.trim()
+                    if (!value.startsWith(".reader-root")) return null
+                    value = value.removePrefix(".reader-root").trimStart()
+                    if (value.startsWith("body ") || value.startsWith("html ")) {
+                        value = value.substringAfter(' ').trimStart()
+                    } else if (value == "body" || value == "html" || value == ":root") {
+                        value = ""
                     }
+                    if (value.startsWith(".reader-content")) {
+                        value = value.removePrefix(".reader-content")
+                            .replaceFirst(Regex("""^\\s*[>+~]?\\s*"""), "")
+                    }
+                    if (value.contains(".reader-content") ||
+                        listOf(".reader-header", ".reader-book-title", ".reader-chapter-title", ".reader-footer")
+                            .any(value::contains)
+                    ) return null
+                    value.ifBlank { "*" }
                 }
                 val rendered = "${nativeSelectors.joinToString(", ")}{$declarations}\n"
                 if (length + rendered.length > maxChars) return null

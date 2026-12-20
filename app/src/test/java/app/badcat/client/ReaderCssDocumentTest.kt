@@ -33,6 +33,17 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionRemovesReaderDocumentWrappersAndRejectsNonBodyRegions() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-content p" to "color: #123456;"),
+        )
+        assertTrue(css!!.contains("p{color:#123456}"))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-header .reader-chapter-title" to "color: #123456;")
+        ) == null)
+    }
+
+    @Test
     fun nativeCssProjectionRejectsLayoutBoxPropertiesUntilCanvasOwnsThem() {
         assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "padding: 8px; margin-bottom: 12px;")) == null)

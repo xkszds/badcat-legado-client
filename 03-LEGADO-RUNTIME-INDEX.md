@@ -1,3 +1,9 @@
+## 1879 — Project reader wrapper selectors onto the actual <usehtml> fragment tree (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `700d858650858b207ec20f5bd171205ca80be971`。
+- Follow-up on the real WebView document structure found that native source fragments do not contain the synthetic `.reader-root` / `.reader-content` wrappers. Projection now removes those wrapper ancestors (and maps document-root selectors to the fragment root), while header/title/footer selectors fail closed because those regions are measured by separate title/layout producers.
+- Added projection regressions for content-wrapper removal and unsupported header/title targeting. Tests/compile/API 28/35 NOT RUN; no CI/workflow/APK/server/device action.
+
 ## 1878 — Strengthen the user-CSS live-pipeline contract and keep regression sources compile-safe (TEST SOURCE + CHECKLIST UPDATED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `2178e40483c377b0e25d37b148f597625faf7e33`。
