@@ -162,6 +162,42 @@ class AnalyzeUrlSharedTransportTest {
     }
 
     @Test
+    fun byteArrayAndInputStreamMethodsUseResponseAwaitPostOrGetFallback() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        val limiterCalls = java.util.concurrent.atomic.AtomicInteger()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                error("binary response methods must retain the live owned-response path")
+
+            override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> {
+                captured += request
+                val rawRequest = Request.Builder().url(request.url).method(request.method, null).build()
+                val rawResponse = Response.Builder()
+                    .request(rawRequest)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("payload".toResponseBody())
+                    .build()
+                return EngineResult.Success(SourceOwnedHttpResponse(OkHttpClient().newCall(rawRequest), rawResponse))
+            }
+        }
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> limiterCalls.incrementAndGet() })
+
+        val bytes = AnalyzeUrl("""https://reader.example/bytes, {"method":"HEAD"}""").getByteArrayAwait()
+        val stream = AnalyzeUrl("""https://reader.example/stream, {"method":"HEAD"}""").getInputStreamAwait()
+        val streamed = stream.use { it.readBytes() }
+        val postBytes = AnalyzeUrl("""https://reader.example/post, {"method":"POST"}""").getByteArrayAwait()
+
+        assertArrayEquals("payload".toByteArray(), bytes)
+        assertArrayEquals("payload".toByteArray(), streamed)
+        assertArrayEquals("payload".toByteArray(), postBytes)
+        assertEquals(listOf("GET", "GET", "POST"), captured.map { it.method })
+        assertEquals(3, limiterCalls.get())
+    }
+
+    @Test
     fun uploadUsesSharedTransportAndPreservesMultipartFieldsAndFilePayload() = runBlocking {
         val captured = mutableListOf<SourceHttpRequest>()
         val client = object : SourceRequestClient {

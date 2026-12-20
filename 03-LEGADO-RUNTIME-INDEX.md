@@ -1,3 +1,10 @@
+## 第三类专属编号 272｜第二阶段 — AnalyzeUrl 二进制/流式请求复用 POST-or-GET 回退
+
+- 日期：2026-12-20；起始 main 49d2c7a1c7c456dc4c2503970e515af7aee62f8b；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 对照 pinned getByteArrayAwait()/getInputStreamAwait()：两者均委托 getResponseAwait()，因此 URL option 的 HEAD 在这两个入口也必须回退 GET；POST 保持 POST。此前 269 只修复了 getResponseAwait() 本身，而两个二进制入口仍直接把 HEAD 传给 transport，留下同一语义缺口。
+- 修复：ByteArray 与 InputStream 请求均采用同一 POST-or-GET 方法映射，同时继续使用共享 transport 的 caller-owned response；ByteArray 读完释放 owner，InputStream close 释放 owner，Data URI 快速路径和单次 source limiter admission 保持不变。
+- 新增 live owned-response regression，覆盖 HEAD→GET 的字节数组与流式入口、POST 保持 POST、响应内容及 limiter 次数。测试/编译 NOT RUN；不代表第二阶段完成。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 第三类专属编号 271｜第二阶段 — AnalyzeUrl.upload 固定使用 urlNoQuery
 
 - 日期：2026-12-20；基于 main 4c3a8a95483827390fbba2580b43ee2eb49c831b；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

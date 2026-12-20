@@ -1,3 +1,9 @@
+## 2026-12-20 — 第三类第二阶段 AnalyzeUrl 二进制/流式 HEAD 回退闭环（未验证）
+
+- 固定上游 getByteArrayAwait()/getInputStreamAwait() 均委托 getResponseAwait()；此前本地两个入口绕过该方法，HEAD option 仍会发 HEAD，与上游 GET 回退不一致。
+- 两个入口现在统一采用 POST-or-GET，保留 Data URI、共享 owned response、流关闭释放 owner 和单次限流；新增 HEAD→GET、POST 保留、响应内容与限流次数回归。
+- 测试/编译尚未运行；不构成通过或阶段完成证明。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-20 — 第三类第二阶段 AnalyzeUrl.upload urlNoQuery 修复（未验证）
 
 - pinned upload() 直接使用 urlNoQuery；原始 GET/HEAD URL 的 query 在 AnalyzeUrl 初始化时已被剥离，而原始 POST URL 保留完整地址。上传适配器此前使用 resolved.url，可能保留本应剥离的 query。

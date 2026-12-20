@@ -1,3 +1,9 @@
+## Third-category phase 2 — AnalyzeUrl binary/stream method fallback parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- Pinned getByteArrayAwait() and getInputStreamAwait() both delegate to getResponseAwait(), so a URL-option HEAD must fall back to GET in these paths too; POST remains POST.
+- The prior responseAwait fix did not cover the two direct binary/stream request paths. Both now apply the same POST-or-GET mapping while retaining the shared owned-response byte/stream lifecycle, Data URI fast path and one limiter admission.
+- Added live owned-response regression for HEAD→GET in both paths, POST preservation, response bytes and limiter count. Tests/compile NOT RUN; no CI, APK, server, device or original-app/data action.
+
 ## Third-category phase 2 — AnalyzeUrl upload urlNoQuery parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - The pinned upload() path passes urlNoQuery to the multipart request builder, not the fully resolved URL. For an AnalyzeUrl initially configured as GET/HEAD, urlNoQuery drops the query; for POST it retains the full URL.

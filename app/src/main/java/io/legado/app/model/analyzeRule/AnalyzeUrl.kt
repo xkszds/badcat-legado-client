@@ -407,7 +407,10 @@ class AnalyzeUrl(
     suspend fun getByteArrayAwait(): ByteArray {
         dataUriBytes()?.let { return it }
         AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
-        return http().newCallByteArray(request(), retry)
+        // Pinned getByteArrayAwait() delegates to getResponseAwait(), whose
+        // method dispatch is POST-or-GET (HEAD URL options fall back to GET).
+        val responseMethod = if (requestMethod == "POST") "POST" else "GET"
+        return http().newCallByteArray(request(methodOverride = responseMethod), retry)
     }
 
     fun getByteArray(): ByteArray = runBlocking(coroutineContext) { getByteArrayAwait() }
@@ -415,7 +418,10 @@ class AnalyzeUrl(
     suspend fun getInputStreamAwait(): InputStream {
         dataUriBytes()?.let { return ByteArrayInputStream(it) }
         AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
-        return http().newCallInputStream(request(), retry)
+        // Match getResponseAwait() while retaining the shared owned-stream
+        // lifecycle so closing the returned stream releases its response.
+        val responseMethod = if (requestMethod == "POST") "POST" else "GET"
+        return http().newCallInputStream(request(methodOverride = responseMethod), retry)
     }
 
     fun getInputStream(): InputStream = runBlocking(coroutineContext) { getInputStreamAwait() }
