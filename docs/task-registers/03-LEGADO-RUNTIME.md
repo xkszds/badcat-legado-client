@@ -625,18 +625,7 @@
 
 
 
-### 第三类专属编号 63｜全局登记 1455
-
-**原始标题：** HttpHelper/Cronet migration boundary（审计章节标题）
-
-- 来源：`docs/audits/legado-runtime-poc3-service-contract-map.md`（可用审计摘要；未恢复原始任务登记全文）。
-- 内容：静态审查现有 OkHttpSourceRequestClient 与 LegadoSharedJsLibHttpFetcher 的不同所有权；指出 global okHttpClient/getProxyClient、manga progress interceptors、Cronet integration 等缺口。
-- 源码/测试/CI/验收状态：静态边界审计，不是实现或验证；无测试/CI/APK。
-- 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
-
-
-
-### 第三类专属编号 64｜全局登记 1457
+### 第三类专属编号 63｜全局登记 1457
 
 **原始标题：** Shared HTTP callback-scoped stream consumption（审计章节标题）
 
@@ -647,7 +636,7 @@
 
 
 
-### 第三类专属编号 65｜全局登记 1458
+### 第三类专属编号 64｜全局登记 1458
 
 **原始标题：** Request.Builder helpers migrated from pinned OkHttpUtils（审计章节标题）
 
@@ -658,7 +647,7 @@
 
 
 
-### 第三类专属编号 66｜全局登记 1459
+### 第三类专属编号 65｜全局登记 1459
 
 **原始标题：** ResponseBody text/BOM and ZIP decompression（审计章节标题）
 
@@ -669,7 +658,7 @@
 
 
 
-### 第三类专属编号 67｜全局登记 1462
+### 第三类专属编号 66｜全局登记 1462
 
 **原始标题：** Add raw byte and caller-owned InputStream APIs
 
@@ -680,7 +669,7 @@
 
 
 
-### 第三类专属编号 68｜全局登记 1463
+### 第三类专属编号 67｜全局登记 1463
 
 **原始标题：** Close an owned response if coroutine cancellation wins handoff dispatch
 
@@ -690,7 +679,7 @@
 
 
 
-### 第三类专属编号 69｜全局登记 1464
+### 第三类专属编号 68｜全局登记 1464
 
 **原始标题：** Pin Cronet 152 artifact acquisition and reconcile HTTP helper coverage
 
@@ -700,7 +689,7 @@
 
 
 
-### 第三类专属编号 70｜全局登记 1465
+### 第三类专属编号 69｜全局登记 1465
 
 **原始标题：** Restore pinned AppConfig Cronet switch and custom-host map
 
@@ -710,7 +699,7 @@
 
 
 
-### 第三类专属编号 71｜全局登记 1466
+### 第三类专属编号 70｜全局登记 1466
 
 **原始标题：** Migrate the pinned Cronet 152 dynamic native-loader adaptation
 
@@ -721,7 +710,7 @@
 
 
 
-### 第三类专属编号 72｜全局登记 1467
+### 第三类专属编号 71｜全局登记 1467
 
 **原始标题：** Correct Cronet version BuildConfig string literals
 
@@ -730,7 +719,7 @@
 
 
 
-### 第三类专属编号 73｜全局登记 1468
+### 第三类专属编号 72｜全局登记 1468
 
 **原始标题：** Migrate Cronet engine, callbacks and shared transport integration
 
@@ -742,7 +731,7 @@
 
 
 
-### 第三类专属编号 74｜全局登记 1469
+### 第三类专属编号 73｜全局登记 1469
 
 **原始标题：** Restore the AnalyzeUrl app call-site adapter over shared transport
 
@@ -755,7 +744,7 @@
 
 
 
-### 第三类专属编号 75｜全局登记 1470
+### 第三类专属编号 74｜全局登记 1470
 
 **原始标题：** Migrate AnalyzeUrl UrlOption and network-option helpers
 
@@ -766,7 +755,7 @@
 
 
 
-### 第三类专属编号 76｜全局登记 1471
+### 第三类专属编号 75｜全局登记 1471
 
 **原始标题：** Preserve mutable AnalyzeUrl headerMap and CookieStore semantics
 
@@ -777,7 +766,7 @@
 
 
 
-### 第三类专属编号 77｜全局登记 1472
+### 第三类专属编号 76｜全局登记 1472
 
 **原始标题：** Migrate AnalyzeUrl multipart upload through the shared transport
 
@@ -788,7 +777,7 @@
 
 
 
-### 第三类专属编号 78｜全局登记 1473
+### 第三类专属编号 77｜全局登记 1473
 
 **原始标题：** Restore AnalyzeUrl GlideUrl headers over the shared image request path
 
@@ -799,7 +788,7 @@
 
 
 
-### 第三类专属编号 79｜全局登记 1474
+### 第三类专属编号 78｜全局登记 1474
 
 **原始标题：** Preserve source login headers for caller-owned live responses
 
@@ -809,73 +798,7 @@
 
 
 
-### 第三类专属编号 80｜全局登记 1475
-
-**原始标题：** Migrate pinned InputStreamDataSource and Media3 dependency baseline
-
-- Migrated the pinned Legado `InputStreamDataSource` implementation under the original package, preserving DataSpec position/length handling, transfer lifecycle callbacks, unknown-length EOF behavior and known-length truncation errors. The DataSource owns only the supplied InputStream; it does not create an HTTP client.
-- Added the pinned Media3 1.10.1 `media3-exoplayer` and `media3-datasource-okhttp` dependencies, matching the fixed upstream version catalog. Added Android instrumentation regression source for range reads, unknown-length streams and premature EOF.
-- This closes the reusable stream adapter/dependency foundation only. It does not yet migrate `ExoPlayerHelper`, the URL+headers MediaItem encoding/ResolvingDataSource, HTTP/cache lifecycle, or the shared-transport-backed Media3 network DataSource. Do not wire Media3's stock OkHttpDataSource.Factory to a new client; the next step must adapt the existing `SourceRequestClient.executeOwned()` response lifecycle.
-- Static source review only; instrumentation tests have not been executed. No Gradle, CI, APK, artifact download or server action.
-
-
-
-### 第三类专属编号 81｜全局登记 1476
-
-**原始标题：** Restore pinned MediaItem URL+headers encoding
-
-- Replaced AnalyzeUrl.getMediaItem()'s URI-only result with the pinned ExoPlayerHelper.createMediaItem(url, headers) contract. The URL is followed by the upstream 🚧 delimiter and Gson JSON Map<String,String>; AnalyzeUrl first applies its existing CookieStore/header merge.
-- Added the original-package ExoPlayerHelper.createMediaItem() adapter and regression tests for ordered headers and empty headers. This is the MediaItem encoding slice only: ResolvingDataSource, shared SourceRequestClient-backed Media3 network DataSource, Range/close cancellation and the 100 MiB cache chain remain open. No independent OkHttp client is created.
-- Static source review only. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
-
-
-
-### 第三类专属编号 82｜全局登记 1477
-
-**原始标题：** Restore pinned ResolvingDataSource URL/header resolution
-
-- Added a production ResolvingDataSource.Factory adapter that unwraps the pinned 🚧 + Gson header payload before the supplied upstream DataSource opens. It merges MediaItem headers over existing DataSpec headers and preserves position, length, key, flags and customData. Malformed header JSON follows upstream behavior: strip the encoded suffix and continue without decoded headers.
-- The factory accepts its upstream DataSource.Factory from the caller and owns no HTTP client. This does not yet supply the required shared SourceRequestClient network factory, Range/status/response-owner lifecycle or the 100 MiB cache chain; those remain open.
-- Added unit regression sources for delimiter removal, header precedence, metadata preservation, plain URLs and malformed JSON. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
-
-
-
-### 第三类专属编号 83｜全局登记 1478
-
-**原始标题：** Migrate Media3 HTTP playback onto the shared owned-response transport
-
-- 日期：2026-12-17。
-- Added `SharedTransportHttpDataSource`, a Media3 `HttpDataSource` backed exclusively by the installed `SourceRequestClient.executeOwned()`. The synchronous `open()` contract is bridged on `Dispatchers.IO`; `close()` cancels a pending coroutine/Call or the handed-off live response body. No stock `OkHttpDataSource.Factory`, new `OkHttpClient`, or second CookieStore is created.
-- Implemented DataSpec Range generation, 206 range validation, local skip when a server ignores Range with 200, gzip/identity negotiation, response status/header/final-URI/content-length exposure, bounded error-body capture, transfer callbacks, and caller-owned response cleanup. The first playback adapter intentionally accepts GET without a body; DataSpec POST/HEAD and binary POST-body parity remain open.
-- Restored the pinned ExoPlayer player/media-source factory path and a 100 MiB `SimpleCache`/LRU `CacheDataSource` chain, with `DefaultDataSource` preserving local file/content URI dispatch. Added the explicit Media3 database dependency. ResolvingDataSource runs before the cache so the encoded URL is normalized before cache lookup.
-- Added regression sources for 206 Range, 200 Range fallback, open-ended Range, 416 status mapping and close-during-open cancellation. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
-
-
-
-### 第三类专属编号 84｜全局登记 1479
-
-**原始标题：** Complete Media3 DataSpec method and raw-byte body transport
-
-- 日期：2026-12-17。
-- Appended replayable `SourceHttpRequest.bodyBytes` without changing existing positional constructor arguments. `OkHttpSourceRequestClient` now snapshots raw bytes into a repeatable OkHttp RequestBody and sends only an explicitly supplied Content-Type; no charset conversion or string-body coercion is applied. Conflicting string/raw/multipart bodies are rejected.
-- Media3 `SharedTransportHttpDataSource` now dispatches GET, POST and HEAD DataSpecs through the same `executeOwned()` transport. POST payloads are copied as raw bytes; GET/HEAD bodies fail explicitly rather than being silently dropped. Existing Range, CookieStore, cancellation and response-owner behavior is retained.
-- Added DataSource regression sources for POST binary bytes and HEAD, plus an integration-contract local HTTP fixture that checks exact binary bytes received by OkHttp. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
-
-
-
-### 第三类专属编号 85｜全局登记 1480
-
-**原始标题：** Restore GlideUrl fetcher over the shared transport
-
-- 日期：2026-12-17。
-- Registered a dedicated `GlideUrl → InputStream` ModelLoader/DataFetcher instead of Glide's default URLConnection fetcher. It sends the live `GlideUrl` headers through the installed `SourceRequestClient.executeOwned()`, uses the existing CookieStore keying, and closes/cancels the caller-owned response with Glide lifecycle callbacks. No OkHttp client or CookieStore is created.
-- Restored `loadOnlyWifi` and `sourceOrigin` options. When sourceOrigin is supplied, the loader resolves the installed ReadingEngine source and delegates to its existing source-aware `fetchCoverImage()` path, preserving source `coverDecodeJs`. The ReadingEngine factory now publishes the already-created engine for this loader; it does not construct another engine or transport.
-- Migrated pinned String-to-File `FilePathLoader` and registered it ahead of Glide's default loader.
-- Added instrumentation regression sources for direct shared-transport GlideUrl loading and sourceOrigin/coverDecodeJs delegation, plus FilePathLoader unit sources. Tests have not been executed. `mangaOption` remains explicitly fail-closed until the pinned `ReadManga.book` decoder host is migrated; `LegadoDataUrlLoader`, async bitmap-pool recycling and progress callbacks also remain open. Static source review only; no Gradle, CI, APK, artifact download or server action.
-
-
-
-### 第三类专属编号 86｜全局登记 1485
+### 第三类专属编号 79｜全局登记 1485
 
 **原始标题：** Restore pooled BackstageWebView and source-aware host dispatch
 
@@ -889,7 +812,7 @@
 
 
 
-### 第三类专属编号 87｜全局登记 1486
+### 第三类专属编号 80｜全局登记 1486
 
 **原始标题：** Restore SourceConfig with live catalog ownership
 
@@ -902,7 +825,7 @@
 
 
 
-### 第三类专属编号 88｜全局登记 1487
+### 第三类专属编号 81｜全局登记 1487
 
 **原始标题：** Migrate BookSource SourceHelp onto the existing Room catalog
 
@@ -916,7 +839,7 @@
 
 
 
-### 第三类专属编号 89｜全局登记 1488
+### 第三类专属编号 82｜全局登记 1488
 
 **原始标题：** Restore the pinned JavaScript ThemeConfig projection
 
@@ -928,7 +851,7 @@
 
 
 
-### 第三类专属编号 90｜全局登记 1489
+### 第三类专属编号 83｜全局登记 1489
 
 **原始标题：** Restore verification attempt/result coordination
 
@@ -941,7 +864,7 @@
 
 
 
-### 第三类专属编号 91｜全局登记 1490
+### 第三类专属编号 84｜全局登记 1490
 
 **原始标题：** Migrate pinned RssJsExtensions host bridge
 
@@ -952,7 +875,7 @@
 
 
 
-### 第三类专属编号 92｜全局登记 1491
+### 第三类专属编号 85｜全局登记 1491
 
 **原始标题：** Migrate pinned WebJsExtensions asynchronous WebView bridge
 
@@ -964,7 +887,7 @@
 
 
 
-### 第三类专属编号 93｜全局登记 1492
+### 第三类专属编号 86｜全局登记 1492
 
 **原始标题：** Close BottomWebViewDialog dependency inventory before host migration
 
@@ -975,7 +898,7 @@
 
 
 
-### 第三类专属编号 94｜全局登记 1493
+### 第三类专属编号 87｜全局登记 1493
 
 **原始标题：** Migrate pinned generic SelectItem dialog contract
 
@@ -986,7 +909,7 @@
 
 
 
-### 第三类专属编号 95｜全局登记 1494
+### 第三类专属编号 88｜全局登记 1494
 
 **原始标题：** Migrate pinned IntentData handoff store
 
@@ -997,7 +920,7 @@
 
 
 
-### 第三类专属编号 96｜全局登记 1495
+### 第三类专属编号 89｜全局登记 1495
 
 **原始标题：** Migrate pinned activity-result contracts
 
@@ -1008,7 +931,7 @@
 
 
 
-### 第三类专属编号 97｜全局登记 1496
+### 第三类专属编号 90｜全局登记 1496
 
 **原始标题：** Migrate pinned permission contracts and registry
 
@@ -1019,7 +942,7 @@
 
 
 
-### 第三类专属编号 98｜全局登记 1497
+### 第三类专属编号 91｜全局登记 1497
 
 **原始标题：** Migrate pinned DirectLinkUpload and default rules
 
@@ -1030,7 +953,7 @@
 
 
 
-### 第三类专属编号 99｜全局登记 1498
+### 第三类专属编号 92｜全局登记 1498
 
 **原始标题：** Migrate pinned coroutine Activity Result launcher adapter
 
@@ -1041,7 +964,7 @@
 
 
 
-### 第三类专属编号 100｜全局登记 1499
+### 第三类专属编号 93｜全局登记 1499
 
 **原始标题：** Migrate pinned theme selector and preference substrate
 
@@ -1052,7 +975,7 @@
 
 
 
-### 第三类专属编号 101｜全局登记 1500
+### 第三类专属编号 94｜全局登记 1500
 
 **原始标题：** Close pinned AlertDialog tint dependency substrate
 
@@ -1064,7 +987,7 @@
 
 
 
-### 第三类专属编号 102｜全局登记 1501
+### 第三类专属编号 95｜全局登记 1501
 
 **原始标题：** Migrate pinned permission runtime and activity host
 
@@ -1076,7 +999,7 @@
 
 
 
-### 第三类专属编号 103｜全局登记 1502
+### 第三类专属编号 96｜全局登记 1502
 
 **原始标题：** Migrate pinned file-flow ViewModel substrate
 
@@ -1087,7 +1010,7 @@
 
 
 
-### 第三类专属编号 104｜全局登记 1503
+### 第三类专属编号 97｜全局登记 1503
 
 **原始标题：** Migrate pinned RecyclerView adapter substrate
 
@@ -1099,7 +1022,7 @@
 
 
 
-### 第三类专属编号 105｜全局登记 1504
+### 第三类专属编号 98｜全局登记 1504
 
 **原始标题：** Migrate pinned dialog fragment base lifecycle
 
@@ -1110,7 +1033,7 @@
 
 
 
-### 第三类专属编号 106｜全局登记 1505
+### 第三类专属编号 99｜全局登记 1505
 
 **原始标题：** Close BaseDialogFragment view ID resource contract
 
@@ -1120,7 +1043,7 @@
 
 
 
-### 第三类专属编号 107｜全局登记 1506
+### 第三类专属编号 100｜全局登记 1506
 
 **原始标题：** Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
 
@@ -1132,7 +1055,7 @@
 
 
 
-### 第三类专属编号 108｜全局登记 1507
+### 第三类专属编号 101｜全局登记 1507
 
 **原始标题：** Migrate pinned file-picker divider and accent action widget
 
@@ -1143,7 +1066,7 @@
 
 
 
-### 第三类专属编号 109｜全局登记 1508
+### 第三类专属编号 102｜全局登记 1508
 
 **原始标题：** Migrate pinned file-picker text widgets and theme accessors
 
@@ -1154,7 +1077,7 @@
 
 
 
-### 第三类专属编号 110｜全局登记 1509
+### 第三类专属编号 103｜全局登记 1509
 
 **原始标题：** Deduplicate shared dialog theme extensions
 
@@ -1164,7 +1087,7 @@
 
 
 
-### 第三类专属编号 111｜全局登记 1510
+### 第三类专属编号 104｜全局登记 1510
 
 **原始标题：** Migrate pinned FilePickerDialog and its resource closure
 
@@ -1183,7 +1106,7 @@
 
 
 
-### 第三类专属编号 112｜全局登记 1511
+### 第三类专属编号 105｜全局登记 1511
 
 **原始标题：** Close FilePickerDialog theme-extension imports
 
@@ -1193,7 +1116,7 @@
 
 
 
-### 第三类专属编号 113｜全局登记 1512
+### 第三类专属编号 106｜全局登记 1512
 
 **原始标题：** Migrate BaseActivity locale/theme prerequisites
 
@@ -1204,7 +1127,7 @@
 
 
 
-### 第三类专属编号 114｜全局登记 1513
+### 第三类专属编号 107｜全局登记 1513
 
 **原始标题：** Migrate pinned Activity window and system-bar helpers
 
@@ -1215,7 +1138,7 @@
 
 
 
-### 第三类专属编号 115｜全局登记 1514
+### 第三类专属编号 108｜全局登记 1514
 
 **原始标题：** Restore pinned menu tint and toolbar contrast helpers
 
@@ -1226,7 +1149,7 @@
 
 
 
-### 第三类专属编号 116｜全局登记 1515
+### 第三类专属编号 109｜全局登记 1515
 
 **原始标题：** Migrate pinned Intent JSON handoff extensions
 
@@ -1236,7 +1159,7 @@
 
 
 
-### 第三类专属编号 117｜全局登记 1516
+### 第三类专属编号 110｜全局登记 1516
 
 **原始标题：** Migrate pinned Drawable tint utilities
 
@@ -1246,7 +1169,7 @@
 
 
 
-### 第三类专属编号 118｜全局登记 1517
+### 第三类专属编号 111｜全局登记 1517
 
 **原始标题：** Close shared popup and toolbar menu dependency chain
 
@@ -1257,7 +1180,7 @@
 
 
 
-### 第三类专属编号 119｜全局登记 1518
+### 第三类专属编号 112｜全局登记 1518
 
 **原始标题：** Correct toolbar overflow menu source placement
 
@@ -1267,7 +1190,7 @@
 
 
 
-### 第三类专属编号 120｜全局登记 1519
+### 第三类专属编号 113｜全局登记 1519
 
 **原始标题：** Migrate pinned TitleBar and its host-facing prerequisites
 
@@ -1279,7 +1202,7 @@
 
 
 
-### 第三类专属编号 121｜全局登记 1520
+### 第三类专属编号 114｜全局登记 1520
 
 **原始标题：** Migrate BaseActivity and VMBaseActivity runtime host
 
@@ -1290,7 +1213,7 @@
 
 
 
-### 第三类专属编号 122｜全局登记 1521
+### 第三类专属编号 115｜全局登记 1521
 
 **原始标题：** Migrate HandleFileContract and activity host
 
@@ -1301,7 +1224,7 @@
 
 
 
-### 第三类专属编号 123｜全局登记 1522
+### 第三类专属编号 116｜全局登记 1522
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1319,7 +1242,7 @@
 
 
 
-### 第三类专属编号 124｜全局登记 1523
+### 第三类专属编号 117｜全局登记 1523
 
 **原始标题：** Migrate pinned JsonPath context and typed readers
 
@@ -1329,7 +1252,7 @@
 
 
 
-### 第三类专属编号 125｜全局登记 1524
+### 第三类专属编号 118｜全局登记 1524
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1348,7 +1271,7 @@
 
 
 
-### 第三类专属编号 126｜全局登记 1525
+### 第三类专属编号 119｜全局登记 1525
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1366,7 +1289,7 @@
 
 
 
-### 第三类专属编号 127｜全局登记 1526
+### 第三类专属编号 120｜全局登记 1526
 
 **原始标题：** Migrate permission request runtime and activity
 
@@ -1377,7 +1300,7 @@
 
 
 
-### 第三类专属编号 128｜全局登记 1527
+### 第三类专属编号 121｜全局登记 1527
 
 **原始标题：** Migrate BaseService permission-aware lifecycle host
 
@@ -1388,7 +1311,7 @@
 
 
 
-### 第三类专属编号 129｜全局登记 1528
+### 第三类专属编号 122｜全局登记 1528
 
 **原始标题：** Migrate DownloadService and DownloadManager notification flow
 
@@ -1399,7 +1322,7 @@
 
 
 
-### 第三类专属编号 130｜全局登记 1529
+### 第三类专属编号 123｜全局登记 1529
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1418,7 +1341,7 @@
 
 
 
-### 第三类专属编号 131｜全局登记 1530
+### 第三类专属编号 124｜全局登记 1530
 
 **原始标题：** Repair BaseDialogFragment lifecycle declaration
 
@@ -1427,7 +1350,7 @@
 
 
 
-### 第三类专属编号 132｜全局登记 1531
+### 第三类专属编号 125｜全局登记 1531
 
 **原始标题：** Migrate verification-code/photo UI chain
 
@@ -1438,7 +1361,7 @@
 
 
 
-### 第三类专属编号 133｜全局登记 1532
+### 第三类专属编号 126｜全局登记 1532
 
 **原始标题：** Add PhotoView interaction/scale regression source
 
@@ -1447,7 +1370,16 @@
 
 
 
-### 第三类专属编号 134｜全局登记 1534
+### 第三类专属编号 127｜全局登记 1533
+
+**原始标题：** Migrate association import classifier and highlight interchange models
+
+- 分类复核：主要交付为跨类型关联文件 JSON 导入分类与交换模型；高亮模型是其中一种数据类型，不改变第三类主分类。
+- 日期：2026-12-18。
+- Migrated BaseAssociationViewModel JSON file intake/classification, HighlightStyle and the HighlightRule/HighlightRuleFile interchange model. JSON parsing reuses the migrated JsonPath context and existing URI stream helper; the import classifier preserves the pinned branch ordering and rejects ambiguous pattern/style/replacement objects.
+- Added JVM contract source for all recognized import types and ambiguous-shape rejection (not executed). HighlightRule's Room entity is present as an interchange model only; it is not added to the current app database/DAO in this record. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI, APK, artifact download or server action.
+
+### 第三类专属编号 128｜全局登记 1534
 
 **原始标题：** Migrate online import ViewModel onto the shared HTTP response owner
 
@@ -1458,7 +1390,7 @@
 
 
 
-### 第三类专属编号 135｜全局登记 1535
+### 第三类专属编号 129｜全局登记 1535
 
 **原始标题：** Close supported online-import dialog and host dependencies
 
@@ -1471,7 +1403,7 @@
 
 
 
-### 第三类专属编号 136｜全局登记 1536
+### 第三类专属编号 130｜全局登记 1536
 
 **原始标题：** Route single-book shelf JSON through the real source resolver
 
@@ -1481,7 +1413,7 @@
 
 
 
-### 第三类专属编号 137｜全局登记 1537
+### 第三类专属编号 131｜全局登记 1537
 
 **原始标题：** Align import dialog adapters with the migrated AndroidX layouts
 
@@ -1491,7 +1423,7 @@
 
 
 
-### 第三类专属编号 138｜全局登记 1538
+### 第三类专属编号 132｜全局登记 1538
 
 **原始标题：** Require explicit confirmation before source/rule catalog writes
 
@@ -1501,7 +1433,7 @@
 
 
 
-### 第三类专属编号 139｜全局登记 1541
+### 第三类专属编号 133｜全局登记 1541
 
 **原始标题：** Migrate RSS source persistence and import host
 
@@ -1512,7 +1444,7 @@
 
 
 
-### 第三类专属编号 140｜全局登记 1542
+### 第三类专属编号 134｜全局登记 1542
 
 **原始标题：** Complete RSS source import preferences and bounded replacement
 
@@ -1523,7 +1455,7 @@
 
 
 
-### 第三类专属编号 141｜全局登记 1543
+### 第三类专属编号 135｜全局登记 1543
 
 **原始标题：** Migrate RSS source rule selection and source-import Rhino context
 
@@ -1534,7 +1466,7 @@
 
 
 
-### 第三类专属编号 142｜全局登记 1544
+### 第三类专属编号 136｜全局登记 1544
 
 **原始标题：** Migrate HTTP TTS model, DAO and import persistence
 
@@ -1545,7 +1477,7 @@
 
 
 
-### 第三类专属编号 143｜全局登记 1545
+### 第三类专属编号 137｜全局登记 1545
 
 **原始标题：** Migrate TXT TOC rule storage and import
 
@@ -1556,7 +1488,7 @@
 
 
 
-### 第三类专属编号 144｜全局登记 1546
+### 第三类专属编号 138｜全局登记 1546
 
 **原始标题：** Migrate dictionary rule storage and import
 
@@ -1567,7 +1499,7 @@
 
 
 
-### 第三类专属编号 145｜全局登记 1547
+### 第三类专属编号 139｜全局登记 1547
 
 **原始标题：** Migrate AutoTaskRule persistence, cron validation and import
 
@@ -1578,7 +1510,7 @@
 
 
 
-### 第三类专属编号 146｜全局登记 1548
+### 第三类专属编号 140｜全局登记 1548
 
 **原始标题：** Migrate pinned AutoTask schedule policy
 
@@ -1589,7 +1521,7 @@
 
 
 
-### 第三类专属编号 147｜全局登记 1549
+### 第三类专属编号 141｜全局登记 1549
 
 **原始标题：** Establish the pinned AutoTask BaseSource Rhino execution bridge
 
@@ -1601,7 +1533,7 @@
 
 
 
-### 第三类专属编号 148｜全局登记 1550
+### 第三类专属编号 142｜全局登记 1550
 
 **原始标题：** Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
 
@@ -1613,7 +1545,7 @@
 
 
 
-### 第三类专属编号 149｜全局登记 1551
+### 第三类专属编号 143｜全局登记 1551
 
 **原始标题：** Restore pinned BookHelp metadata formatting needed by BookInfo
 
@@ -1624,7 +1556,7 @@
 
 
 
-### 第三类专属编号 150｜全局登记 1552
+### 第三类专属编号 144｜全局登记 1552
 
 **原始标题：** Restore pinned StringUtils word-count formatting required by BookInfo
 
@@ -1635,7 +1567,7 @@
 
 
 
-### 第三类专属编号 151｜全局登记 1553
+### 第三类专属编号 145｜全局登记 1553
 
 **原始标题：** Migrate pinned BookInfo metadata extraction
 
@@ -1647,7 +1579,7 @@
 
 
 
-### 第三类专属编号 152｜全局登记 1554
+### 第三类专属编号 146｜全局登记 1554
 
 **原始标题：** Migrate pinned BookChapterList TOC parsing and ordering
 
@@ -1659,7 +1591,7 @@
 
 
 
-### 第三类专属编号 153｜全局登记 1555
+### 第三类专属编号 147｜全局登记 1555
 
 **原始标题：** Migrate pinned BookContent single/batch chapter execution
 
@@ -1671,7 +1603,7 @@
 
 
 
-### 第三类专属编号 154｜全局登记 1556
+### 第三类专属编号 148｜全局登记 1556
 
 **原始标题：** Migrate pinned BookList search/explore result parsing
 
@@ -1683,7 +1615,7 @@
 
 
 
-### 第三类专属编号 155｜全局登记 1557
+### 第三类专属编号 149｜全局登记 1557
 
 **原始标题：** Migrate pinned JS-source result marshalling and debug formatting
 
@@ -1694,7 +1626,7 @@
 
 
 
-### 第三类专属编号 156｜全局登记 1558
+### 第三类专属编号 150｜全局登记 1558
 
 **原始标题：** Correct JS-source marshaller regression expectations
 
@@ -1704,7 +1636,7 @@
 
 
 
-### 第三类专属编号 157｜全局登记 1559
+### 第三类专属编号 151｜全局登记 1559
 
 **原始标题：** Identify blocking upstream runtime dependencies before WebBook integration
 
@@ -1716,7 +1648,7 @@
 
 
 
-### 第三类专属编号 158｜全局登记 1560
+### 第三类专属编号 152｜全局登记 1560
 
 **原始标题：** Migrate pinned rule tokenizer and selector parser dependencies
 
@@ -1728,7 +1660,7 @@
 
 
 
-### 第三类专属编号 159｜全局登记 1561
+### 第三类专属编号 153｜全局登记 1561
 
 **原始标题：** Migrate typed batch chapter-content context
 
@@ -1740,7 +1672,7 @@
 
 
 
-### 第三类专属编号 160｜全局登记 1562
+### 第三类专属编号 154｜全局登记 1562
 
 **原始标题：** Migrate bounded map helpers required by AnalyzeRule
 
@@ -1751,7 +1683,7 @@
 
 
 
-### 第三类专属编号 161｜全局登记 1563
+### 第三类专属编号 155｜全局登记 1563
 
 **原始标题：** Migrate the pinned AnalyzeRule execution class
 
@@ -1763,7 +1695,7 @@
 
 
 
-### 第三类专属编号 162｜全局登记 1564
+### 第三类专属编号 156｜全局登记 1564
 
 **原始标题：** Connect JS-source execution and unified WebBook flow
 
@@ -1777,7 +1709,7 @@
 
 
 
-### 第三类专属编号 163｜全局登记 1565
+### 第三类专属编号 157｜全局登记 1565
 
 **原始标题：** Restore source-aware WebView rule JavaScript bridge
 
@@ -1789,7 +1721,7 @@
 
 
 
-### 第三类专属编号 164｜全局登记 1566
+### 第三类专属编号 158｜全局登记 1566
 
 **原始标题：** Route AnalyzeUrl WebView options through the shared WebView host
 
@@ -1801,7 +1733,7 @@
 
 
 
-### 第三类专属编号 165｜全局登记 1567
+### 第三类专属编号 159｜全局登记 1567
 
 **原始标题：** Strengthen AnalyzeUrl initialization and WebView contract regressions
 
@@ -1812,7 +1744,7 @@
 
 
 
-### 第三类专属编号 166｜全局登记 1568
+### 第三类专属编号 160｜全局登记 1568
 
 **原始标题：** Keep nested java.ajax JS/WebView behind the PoC-3 gate
 
@@ -1824,7 +1756,7 @@
 
 
 
-### 第三类专属编号 167｜全局登记 1569
+### 第三类专属编号 161｜全局登记 1569
 
 **原始标题：** Complete nested-AJAX regression test imports
 
@@ -1834,7 +1766,7 @@
 
 
 
-### 第三类专属编号 168｜全局登记 1570
+### 第三类专属编号 162｜全局登记 1570
 
 **原始标题：** Reconcile the six PoC-3 gate labels with existing tests
 
@@ -1845,7 +1777,7 @@
 
 
 
-### 第三类专属编号 169｜全局登记 1571
+### 第三类专属编号 163｜全局登记 1571
 
 **原始标题：** Add pinned AnalyzeUrl network-option and login-header regressions
 
@@ -1856,7 +1788,7 @@
 
 
 
-### 第三类专属编号 170｜全局登记 1572
+### 第三类专属编号 164｜全局登记 1572
 
 **原始标题：** Migrate AutoTask runner and action protocol onto the shared Rhino/reading owners
 
@@ -1869,7 +1801,7 @@
 
 
 
-### 第三类专属编号 171｜全局登记 1573
+### 第三类专属编号 165｜全局登记 1573
 
 **原始标题：** Connect the pinned TXT chapter parser and TOC-rule defaults
 
@@ -1881,7 +1813,7 @@
 
 
 
-### 第三类专属编号 172｜全局登记 1574
+### 第三类专属编号 166｜全局登记 1574
 
 **原始标题：** Close AutoTask model, dual-slot scheduler and JobService lifecycle
 
@@ -1894,7 +1826,7 @@
 
 
 
-### 第三类专属编号 173｜全局登记 1575
+### 第三类专属编号 167｜全局登记 1575
 
 **原始标题：** Route AutoTask imports through the model owner and remove a duplicate resource
 
@@ -1905,7 +1837,7 @@
 
 
 
-### 第三类专属编号 174｜全局登记 1576
+### 第三类专属编号 168｜全局登记 1576
 
 **原始标题：** Migrate RSS feed fetching, rule parsing and paginated article content
 
@@ -1917,7 +1849,7 @@
 
 
 
-### 第三类专属编号 175｜全局登记 1662
+### 第三类专属编号 169｜全局登记 1662
 
 **原始标题：** Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1929,7 +1861,7 @@
 
 
 
-### 第三类专属编号 176｜全局登记 1663
+### 第三类专属编号 170｜全局登记 1663
 
 **原始标题：** Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1941,7 +1873,7 @@
 
 
 
-### 第三类专属编号 177｜全局登记 1664
+### 第三类专属编号 171｜全局登记 1664
 
 **原始标题：** Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1954,7 +1886,7 @@
 
 
 
-### 第三类专属编号 178｜全局登记 1665
+### 第三类专属编号 172｜全局登记 1665
 
 **原始标题：** Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1967,7 +1899,7 @@
 
 
 
-### 第三类专属编号 179｜全局登记 1666
+### 第三类专属编号 173｜全局登记 1666
 
 **原始标题：** Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1980,7 +1912,7 @@
 
 
 
-### 第三类专属编号 180｜全局登记 1667
+### 第三类专属编号 174｜全局登记 1667
 
 **原始标题：** Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1993,7 +1925,7 @@
 
 
 
-### 第三类专属编号 181｜全局登记 1668
+### 第三类专属编号 175｜全局登记 1668
 
 **原始标题：** Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2005,7 +1937,7 @@
 
 
 
-### 第三类专属编号 182｜全局登记 1669
+### 第三类专属编号 176｜全局登记 1669
 
 **原始标题：** Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2017,7 +1949,7 @@
 
 
 
-### 第三类专属编号 183｜全局登记 1670
+### 第三类专属编号 177｜全局登记 1670
 
 **原始标题：** Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
 
@@ -2030,7 +1962,7 @@
 
 
 
-### 第三类专属编号 184｜全局登记 1671
+### 第三类专属编号 178｜全局登记 1671
 
 **原始标题：** Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
@@ -2048,3 +1980,4 @@
 - 1004–1461：仅收录审计文档明确引用的独立编号；没有逐条证据的编号保持空白，不推断其历史上绝对不存在。
 - 1462–1901：任务正文来自 `docs/project-completion-checklist.md`、`03-LEGADO-RUNTIME-INDEX.md`；保留原始标题、任务说明、日期、固定上游/提交基线及源码、测试、CI、验收状态。
 - 同号多标题的原始片段完整保留并归入同一主类别，不重复计算全局登记数。
+

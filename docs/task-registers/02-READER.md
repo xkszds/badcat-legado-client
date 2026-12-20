@@ -4,7 +4,76 @@
 
 ## 按全局编号升序归类的独立登记
 
-### 第二类专属编号 1｜全局登记 1481
+### 第二类专属编号 1｜全局登记 1475
+
+**原始标题：** Migrate pinned InputStreamDataSource and Media3 dependency baseline
+
+- Migrated the pinned Legado `InputStreamDataSource` implementation under the original package, preserving DataSpec position/length handling, transfer lifecycle callbacks, unknown-length EOF behavior and known-length truncation errors. The DataSource owns only the supplied InputStream; it does not create an HTTP client.
+- Added the pinned Media3 1.10.1 `media3-exoplayer` and `media3-datasource-okhttp` dependencies, matching the fixed upstream version catalog. Added Android instrumentation regression source for range reads, unknown-length streams and premature EOF.
+- This closes the reusable stream adapter/dependency foundation only. It does not yet migrate `ExoPlayerHelper`, the URL+headers MediaItem encoding/ResolvingDataSource, HTTP/cache lifecycle, or the shared-transport-backed Media3 network DataSource. Do not wire Media3's stock OkHttpDataSource.Factory to a new client; the next step must adapt the existing `SourceRequestClient.executeOwned()` response lifecycle.
+- Static source review only; instrumentation tests have not been executed. No Gradle, CI, APK, artifact download or server action.
+
+
+
+### 第二类专属编号 2｜全局登记 1476
+
+**原始标题：** Restore pinned MediaItem URL+headers encoding
+
+- Replaced AnalyzeUrl.getMediaItem()'s URI-only result with the pinned ExoPlayerHelper.createMediaItem(url, headers) contract. The URL is followed by the upstream 🚧 delimiter and Gson JSON Map<String,String>; AnalyzeUrl first applies its existing CookieStore/header merge.
+- Added the original-package ExoPlayerHelper.createMediaItem() adapter and regression tests for ordered headers and empty headers. This is the MediaItem encoding slice only: ResolvingDataSource, shared SourceRequestClient-backed Media3 network DataSource, Range/close cancellation and the 100 MiB cache chain remain open. No independent OkHttp client is created.
+- Static source review only. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
+
+
+
+### 第二类专属编号 3｜全局登记 1477
+
+**原始标题：** Restore pinned ResolvingDataSource URL/header resolution
+
+- Added a production ResolvingDataSource.Factory adapter that unwraps the pinned 🚧 + Gson header payload before the supplied upstream DataSource opens. It merges MediaItem headers over existing DataSpec headers and preserves position, length, key, flags and customData. Malformed header JSON follows upstream behavior: strip the encoded suffix and continue without decoded headers.
+- The factory accepts its upstream DataSource.Factory from the caller and owns no HTTP client. This does not yet supply the required shared SourceRequestClient network factory, Range/status/response-owner lifecycle or the 100 MiB cache chain; those remain open.
+- Added unit regression sources for delimiter removal, header precedence, metadata preservation, plain URLs and malformed JSON. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
+
+
+
+### 第二类专属编号 4｜全局登记 1478
+
+**原始标题：** Migrate Media3 HTTP playback onto the shared owned-response transport
+
+- 分类复核：主要交付是阅读器媒体播放/图片加载；复用第三类共享请求传输属于关联能力，不改变第二类主分类。
+- 日期：2026-12-17。
+- Added `SharedTransportHttpDataSource`, a Media3 `HttpDataSource` backed exclusively by the installed `SourceRequestClient.executeOwned()`. The synchronous `open()` contract is bridged on `Dispatchers.IO`; `close()` cancels a pending coroutine/Call or the handed-off live response body. No stock `OkHttpDataSource.Factory`, new `OkHttpClient`, or second CookieStore is created.
+- Implemented DataSpec Range generation, 206 range validation, local skip when a server ignores Range with 200, gzip/identity negotiation, response status/header/final-URI/content-length exposure, bounded error-body capture, transfer callbacks, and caller-owned response cleanup. The first playback adapter intentionally accepts GET without a body; DataSpec POST/HEAD and binary POST-body parity remain open.
+- Restored the pinned ExoPlayer player/media-source factory path and a 100 MiB `SimpleCache`/LRU `CacheDataSource` chain, with `DefaultDataSource` preserving local file/content URI dispatch. Added the explicit Media3 database dependency. ResolvingDataSource runs before the cache so the encoded URL is normalized before cache lookup.
+- Added regression sources for 206 Range, 200 Range fallback, open-ended Range, 416 status mapping and close-during-open cancellation. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
+
+
+
+### 第二类专属编号 5｜全局登记 1479
+
+**原始标题：** Complete Media3 DataSpec method and raw-byte body transport
+
+- 分类复核：主要交付是阅读器媒体播放/图片加载；复用第三类共享请求传输属于关联能力，不改变第二类主分类。
+- 日期：2026-12-17。
+- Appended replayable `SourceHttpRequest.bodyBytes` without changing existing positional constructor arguments. `OkHttpSourceRequestClient` now snapshots raw bytes into a repeatable OkHttp RequestBody and sends only an explicitly supplied Content-Type; no charset conversion or string-body coercion is applied. Conflicting string/raw/multipart bodies are rejected.
+- Media3 `SharedTransportHttpDataSource` now dispatches GET, POST and HEAD DataSpecs through the same `executeOwned()` transport. POST payloads are copied as raw bytes; GET/HEAD bodies fail explicitly rather than being silently dropped. Existing Range, CookieStore, cancellation and response-owner behavior is retained.
+- Added DataSource regression sources for POST binary bytes and HEAD, plus an integration-contract local HTTP fixture that checks exact binary bytes received by OkHttp. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
+
+
+
+### 第二类专属编号 6｜全局登记 1480
+
+**原始标题：** Restore GlideUrl fetcher over the shared transport
+
+- 分类复核：主要交付是阅读器媒体播放/图片加载；复用第三类共享请求传输属于关联能力，不改变第二类主分类。
+- 日期：2026-12-17。
+- Registered a dedicated `GlideUrl → InputStream` ModelLoader/DataFetcher instead of Glide's default URLConnection fetcher. It sends the live `GlideUrl` headers through the installed `SourceRequestClient.executeOwned()`, uses the existing CookieStore keying, and closes/cancels the caller-owned response with Glide lifecycle callbacks. No OkHttp client or CookieStore is created.
+- Restored `loadOnlyWifi` and `sourceOrigin` options. When sourceOrigin is supplied, the loader resolves the installed ReadingEngine source and delegates to its existing source-aware `fetchCoverImage()` path, preserving source `coverDecodeJs`. The ReadingEngine factory now publishes the already-created engine for this loader; it does not construct another engine or transport.
+- Migrated pinned String-to-File `FilePathLoader` and registered it ahead of Glide's default loader.
+- Added instrumentation regression sources for direct shared-transport GlideUrl loading and sourceOrigin/coverDecodeJs delegation, plus FilePathLoader unit sources. Tests have not been executed. `mangaOption` remains explicitly fail-closed until the pinned `ReadManga.book` decoder host is migrated; `LegadoDataUrlLoader`, async bitmap-pool recycling and progress callbacks also remain open. Static source review only; no Gradle, CI, APK, artifact download or server action.
+
+
+
+### 第二类专属编号 7｜全局登记 1481
 
 **原始标题：** Restore manga image decoding and data-URI loading over the shared transport
 
@@ -16,7 +85,7 @@
 - Added regression sources for actual BookSource materialization, manga GlideUrl shared transport/headers/cookies, data-URI Glide decode and ImageUtils no-rule passthrough. Tests have not been executed. The current repository has no manga reader UI call site yet; the explicit context-install/clear API is ready for that later integration. Full `ReadManga` reader lifecycle/UI is not claimed complete.
 - Static source review only. No Gradle, CI, APK, artifact download or server action.
 
-### 第二类专属编号 2｜全局登记 1482
+### 第二类专属编号 8｜全局登记 1482
 
 **原始标题：** Restore async bitmap recycling and manga image progress callbacks
 
@@ -27,7 +96,7 @@
 - Manga Glide requests now wrap the existing caller-owned response body with `ProgressResponseBody` and acquire the already-installed source-keyed `AnalyzeUrlHttpRuntime` limiter before transport. This matches pinned `okHttpClientManga` behavior without adding an interceptor, client or CookieStore.
 - Added instrumentation regression sources for off-caller-thread bitmap recycling and URL-option-aware manga progress completion/removal. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第二类专属编号 3｜全局登记 1483
+### 第二类专属编号 9｜全局登记 1483
 
 **原始标题：** Restore Glide public loader options and ImageLoader facade
 
@@ -38,7 +107,7 @@
 - The repository still has no local `GlideImageGetter`/HTML reader call site or manga-reader lifecycle to install/clear the image context. Those UI host connections remain open; no placeholder call site was invented.
 - Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第二类专属编号 4｜全局登记 1484
+### 第二类专属编号 10｜全局登记 1484
 
 **原始标题：** Restore HTML GlideImageGetter, SVG/data-URI and GIF lifecycle
 
@@ -49,15 +118,7 @@
 - Added an instrumentation regression source for inline SVG data URI bounds. Tests have not been executed. There is still no active manga/HTML reader call site in this repository to install/clear the context or own the getter lifecycle; the helper itself is migrated, but UI hookup is not claimed complete.
 - Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第二类专属编号 5｜全局登记 1533
-
-**原始标题：** Migrate association import classifier and highlight interchange models
-
-- 日期：2026-12-18。
-- Migrated BaseAssociationViewModel JSON file intake/classification, HighlightStyle and the HighlightRule/HighlightRuleFile interchange model. JSON parsing reuses the migrated JsonPath context and existing URI stream helper; the import classifier preserves the pinned branch ordering and rejects ambiguous pattern/style/replacement objects.
-- Added JVM contract source for all recognized import types and ambiguous-shape rejection (not executed). HighlightRule's Room entity is present as an interchange model only; it is not added to the current app database/DAO in this record. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI, APK, artifact download or server action.
-
-### 第二类专属编号 6｜全局登记 1539
+### 第二类专属编号 11｜全局登记 1539
 
 **原始标题：** Migrate pinned highlight matching and text-anchor helpers
 
@@ -66,7 +127,7 @@
 - Added the pinned `HighlightRuleMatcherTest` source. It is source-only and has not been executed.
 - Boundary: the current Badcat `SourceChapterActivity` is a separate WebView reader, not upstream `ReadBook`/Canvas page pipeline. This record does not claim live Room rule observation, WebView markup/style application, or reader refresh. Those remain the next reader integration task. No Gradle, CI, APK, artifact download or server action.
 
-### 第二类专属编号 7｜全局登记 1540
+### 第二类专属编号 12｜全局登记 1540
 
 **原始标题：** Connect persisted highlight rules to the WebView reader
 
@@ -75,7 +136,7 @@
 - Added a focused `ReaderHighlightMarkupTest` source for escaped HTML, body/title scope and cancellation. It is source-only and has not been executed.
 - Host boundary: this WebView renderer maps supported style fields to CSS; `fontPath`/reserved text geometry are not reproduced by the upstream Canvas renderer, and are not claimed. This does not replace upstream ReadBook/Canvas. No Gradle, CI, APK, artifact download or server action.
 
-### 第二类专属编号 8｜全局登记 1577
+### 第二类专属编号 13｜全局登记 1577
 
 **原始标题：** Migrate cancellable HTTP TTS download and atomic audio-file cache
 
@@ -85,7 +146,7 @@
 - Added the pinned downloader and file-cache regression sources for empty audio, cancellation, blocked reads, interrupted transfers, partial-file cleanup, cache reuse and concurrent publication. Tests are present but unexecuted.
 - This closes only the standalone HTTP TTS download/cache leaf dependencies. `HttpReadAloudService`, `BaseReadAloudService`, `ReadAloud`, system TTS, MediaSession/notification lifecycle and reader integration remain open. No Gradle, CI, APK, server or UI action.
 
-### 第二类专属编号 9｜全局登记 1578
+### 第二类专属编号 14｜全局登记 1578
 
 **原始标题：** Migrate media focus and system TTS support primitives
 
@@ -95,7 +156,7 @@
 - Added a source-contract regression for media focus, system TTS queue/lifecycle, dependency and resource registration. Test source is present but unexecuted.
 - This closes only media/system-TTS support primitives. The real active-reader state owner, chapter/text/paragraph position bridge, BaseReadAloudService, HttpReadAloudService, ReadAloud facade and reader integration remain open. No Gradle, CI, APK, server or UI action.
 
-### 第二类专属编号 10｜全局登记 1579
+### 第二类专属编号 15｜全局登记 1579
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -115,7 +176,7 @@
 - Added pinned ParagraphItems, speech-queue, prefetch-state and follow-state regression sources. These are pure model/service helpers; no ReadAloud/MediaSession/reader UI was added or changed. Tests are present but unexecuted; no Gradle, CI, APK or server action.
 - Remaining playback dependency graph: BaseReadAloudService, HttpReadAloudService, ReadAloud/TTSReadAloudService and notification/MediaSession lifecycle still depend on the pinned ReadBookActivity, TextChapter, ChapterProvider, ParagraphAloudHighlight/ParagraphPosition and reader state owners absent from this WebView-based host. Map and adapt real reader contracts; do not add empty placeholders or claim playback works.
 
-### 第二类专属编号 11｜全局登记 1580
+### 第二类专属编号 16｜全局登记 1580
 
 **原始标题：** Add UTF-16 paragraph mapping and read-aloud progress synchronization (PARTIAL)
 
@@ -126,7 +187,7 @@
 - Added UTF-16 map, registry, reader host and markup regression sources; not executed.
 - NOT CLOSED: current `ChapterContent` is text-only and has no typed image anchors; Activity destruction still loses the live ReadingEngine/TOC session, so background playback cannot yet load the next chapter without a process-scoped session. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK, server or UI redesign.
 
-### 第二类专属编号 12｜全局登记 1581
+### 第二类专属编号 17｜全局登记 1581
 
 **原始标题：** Add process-scoped read-aloud session with retained ReadingEngine/TOC
 
@@ -136,7 +197,7 @@
 - Added regression sources for loading the next chapter through the existing engine after retention and clamping UTF-16 progress. Test sources are present but unexecuted.
 - NOT CLOSED: no typed image anchors yet because `ChapterContent` is text-only; BaseReadAloudService/HttpReadAloudService still need to retain/release and consume this session. No Gradle, CI, APK, server or UI redesign.
 
-### 第二类专属编号 13｜全局登记 1582
+### 第二类专属编号 18｜全局登记 1582
 
 **原始标题：** Add typed chapter image anchors with UTF-16 offsets
 
@@ -147,7 +208,7 @@
 - Propagated image anchors through the process-scoped ReadAloudReaderSession and active reader snapshot. Added parser, pagination, replacement-invalidation and session propagation regression sources; not executed.
 - The existing reader still does not render images; this change only preserves image positions for read-aloud synchronization and does not alter UI. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 14｜全局登记 1583
+### 第二类专属编号 19｜全局登记 1583
 
 **原始标题：** Migrate ChapterStopTimer policy helper
 
@@ -156,7 +217,7 @@
 - Added focused unit tests for bounds, completion, disabled state and timer increment behavior. Upstream static tests that assume unrelated AudioPlayService/SleepTimerDialog files were intentionally not copied.
 - This is a BaseReadAloudService dependency only; it does not yet wire notifications, service lifecycle or playback. Tests not executed; no Gradle, CI, APK or server action.
 
-### 第二类专属编号 15｜全局登记 1584
+### 第二类专属编号 20｜全局登记 1584
 
 **原始标题：** Bridge reader snapshots into the existing paragraph speech queue
 
@@ -166,7 +227,7 @@
 - Added regression sources for image/text ordering, supplementary-character offsets, unresolved images and speech-queue continuity. Tests not executed.
 - This prepares BaseReadAloudService integration but does not yet start playback or alter reader UI. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 16｜全局登记 1585
+### 第二类专属编号 21｜全局登记 1585
 
 **原始标题：** Add foreground TTS playback service over the retained reader session
 
@@ -178,7 +239,7 @@
 - This is an adapted playback-service foundation, **not full pinned BaseReadAloudService parity**: phone-call listener/preferences, chapter-stop/sleep-timer wiring, upstream ReadAloud facade, explicit MediaButtonReceiver integration, HTTP TTS service and reader UI entry point remain open. The existing reader UI/layout is unchanged; service start is exposed as an API but not wired into a menu.
 - Tests not executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第二类专属编号 17｜全局登记 1586
+### 第二类专属编号 22｜全局登记 1586
 
 **原始标题：** Migrate active-session headset and media-button routing
 
@@ -189,7 +250,7 @@
 - Added receiver/manifest/service contract assertions. Tests not executed; no Gradle, CI, APK or server action. No reader UI changes.
 - Remaining BaseReadAloudService gaps include phone-call state handling/preferences, ChapterStopTimer and sleep-timer state/event/notification wiring, upstream ReadAloud facade and HTTP TTS service integration.
 
-### 第二类专属编号 18｜全局登记 1587
+### 第二类专属编号 23｜全局登记 1587
 
 **原始标题：** Migrate incoming-call pause/resume policy and live preference wiring
 
@@ -199,7 +260,7 @@
 - Extracted `ReadAloudCallPausePolicy` and added regression sources for ringing/idle, already-paused playback, OFFHOOK and reset; extended service/manifest contract assertions. Tests NOT EXECUTED.
 - This closes the incoming-call preference/listener edge for the adapted playback service; it does not claim full `BaseReadAloudService` parity. ChapterStopTimer/sleep-timer lifecycle and notification/event wiring, upstream ReadAloud facade, HttpReadAloudService and reader UI entry point remain open. No UI layout changes. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 19｜全局登记 1588
+### 第二类专属编号 24｜全局登记 1588
 
 **原始标题：** Wire chapter-stop and sleep-timer state into foreground playback
 
@@ -210,7 +271,7 @@
 - Timer job and ChapterStopTimer state are cleared on service teardown. Extended service contract regression assertions. Tests NOT EXECUTED; no Gradle, CI, APK or server action. Existing reader UI/layout unchanged.
 - Remaining: migrate the upstream `ReadAloud` control facade, pinned `HttpReadAloudService`, playback lifecycle edge coverage, and reader UI entry point.
 
-### 第二类专属编号 20｜全局登记 1589
+### 第二类专属编号 25｜全局登记 1589
 
 **原始标题：** Add a typed ReadAloud control facade over the retained session (PARTIAL)
 
@@ -219,7 +280,7 @@
 - Added service-side main-thread dispatch methods and an `isRun` state view. Commands are rejected when no playback service is active; no orphan service or second reader/session is created.
 - Added facade contract regression source. Tests NOT EXECUTED. This is the current-session control subset, not full pinned upstream facade parity: upstream engine selection/HTTP-TTS ownership, ReadBook follow-state, event-bus play entry and HttpReadAloudService integration remain open. No reader UI changes. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 21｜全局登记 1590
+### 第二类专属编号 26｜全局登记 1590
 
 **原始标题：** Migrate pinned HTTP TTS request, validation and atomic audio preparation (PARTIAL)
 
@@ -229,7 +290,7 @@
 - Migrated pinned pause-duration normalization, paragraph/chapter pause predicates, 12-item queue capacity, and PCM silent-WAV generation. Added focused helper/provider contract regression sources. Tests NOT EXECUTED.
 - Boundary: provider and cache preparation are implemented but not yet connected to ExoPlayer playback or per-book/global TTS engine selection. No claim of `HttpReadAloudService` completion; no reader UI changes. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 22｜全局登记 1591
+### 第二类专属编号 27｜全局登记 1591
 
 **原始标题：** Connect HTTP TTS audio preparation to the retained-session player (PARTIAL)
 
@@ -239,7 +300,7 @@
 - Pause/resume preserves a prepared ExoPlayer item; cancellation during download closes the active response stream, fences stale callbacks and restarts through the atomic cache path. Chapter/paragraph navigation clears the prior media item and request. ExoPlayer is released with the service. Added service integration contract regression source. Tests NOT EXECUTED.
 - Boundary: this is non-streaming sequential HTTP TTS playback. Pinned streaming queue/prefetch, full retry/fallback/error parity, named system-TTS engine selection, complete ReadAloud follow/event-bus facade and reader UI entry point remain open. No UI layout changes. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 23｜全局登记 1592
+### 第二类专属编号 28｜全局登记 1592
 
 **原始标题：** Migrate per-book/global HTTP and named system TTS engine selection
 
@@ -248,7 +309,7 @@
 - Deferred TextToSpeech construction until the reader session and engine choice are known. Added initialization-generation fencing so stale async callbacks from a replaced engine/session cannot start playback; switching to HTTP TTS shuts down system TTS, switching back releases ExoPlayer, and an unavailable named system engine falls back once to the platform default. Engine lookup failure safely falls back to default system TTS.
 - Added pure engine-selection regression tests and expanded service integration contract coverage. Tests NOT EXECUTED. No Gradle, CI, APK or server action. Reader UI/layout unchanged.
 
-### 第二类专属编号 24｜全局登记 1593
+### 第二类专属编号 29｜全局登记 1593
 
 **原始标题：** Add bounded, cancellable HTTP TTS paragraph-file prefetch (PARTIAL)
 
@@ -258,7 +319,7 @@
 - Prefetch is generation-fenced and cancelled on pause, seek, chapter change, engine replacement and service teardown; stream cancellation closes the active response through the existing cancellable downloader. Added service integration contract assertions. Tests NOT EXECUTED.
 - Boundary: this is bounded file prefetch, not the pinned Media3 streaming playlist/12-item player queue. Streaming DataSource/Downloader queue and full retry/fallback parity remain open. No reader UI changes. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 25｜全局登记 1594
+### 第二类专属编号 30｜全局登记 1594
 
 **原始标题：** Migrate the HTTP TTS streaming DataSource/Downloader owners (PARTIAL)
 
@@ -268,7 +329,7 @@
 - Added stable media IDs containing session ID, playback generation and paragraph index, plus source-contract tests for stream ownership, cache/downloader construction and ID fencing. Tests NOT EXECUTED.
 - Boundary: streaming DataSource/Downloader factory is source-present but not yet connected to the active ExoPlayer playlist or bounded downloader worker. Do not mark streaming queue or full `HttpReadAloudService` complete. No UI changes. No Gradle, CI, APK or server action.
 
-### 第二类专属编号 26｜全局登记 1595
+### 第二类专属编号 31｜全局登记 1595
 
 **原始标题：** Connect HTTP TTS streaming to the retained-session ExoPlayer queue (PARTIAL)
 
@@ -279,7 +340,7 @@
 - Added source-contract assertions for service connection, bounded queue, media transitions and cancellation. Tests NOT EXECUTED. No Gradle, CI, APK or server action; existing reader UI/layout unchanged.
 - Boundary: runtime playback, real TTS provider behavior, retry/silent fallback parity, cross-chapter speculative prefetch and full upstream ReadAloud follow/EventBus parity remain unverified/open. This is not full `HttpReadAloudService` parity.
 
-### 第二类专属编号 27｜全局登记 1596
+### 第二类专属编号 32｜全局登记 1596
 
 **原始标题：** Match HTTP TTS retry, silent fallback and empty streaming-queue completion (PARTIAL)
 
@@ -290,7 +351,7 @@
 - Added focused policy regression cases for network retry limit, non-network silent fallback, threshold failure and success reset, plus service contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK or server action; reader UI/layout unchanged.
 - Boundary: actual provider playback, streaming body-read failures after a stream is handed to Media3, cross-chapter speculative prefetch and full upstream ReadAloud follow/EventBus parity remain unverified. This is not full HttpReadAloudService parity.
 
-### 第二类专属编号 28｜全局登记 1597
+### 第二类专属编号 33｜全局登记 1597
 
 **原始标题：** Add next-chapter HTTP TTS prefetch and ReadAloud follow-state parity (PARTIAL)
 
@@ -302,7 +363,7 @@
 - Added regression sources for non-mutating chapter prefetch, detached progress, follow facade and host/service wiring. Tests NOT EXECUTED. No Gradle, CI, APK or server action; reader UI/layout unchanged.
 - Boundary: prefetch timing/benefit and TTS provider concurrency are not runtime-verified; upstream page-level follow/highlight and paragraph-mode lifecycle/EventBus events are not fully reproduced. This does not claim full ReadAloud/HttpReadAloudService parity.
 
-### 第二类专属编号 29｜全局登记 1598
+### 第二类专属编号 34｜全局登记 1598
 
 **原始标题：** Restore read-aloud playback/progress and paragraph lifecycle EventBus signals (PARTIAL)
 
@@ -313,7 +374,7 @@
 - Added source-contract assertions for playback state, progress, paragraph lifecycle events, and facade cursor fields. Tests NOT EXECUTED. No Gradle, CI, APK or server action; reader UI/layout unchanged.
 - Boundary: event producers and payload contracts are source-connected, but no reader-side subscriber/highlight renderer is wired to these events yet; full upstream playByEventBus, paragraph-reader entry/exit and page-level follow/highlight behavior remain open.
 
-### 第二类专属编号 30｜全局登记 1599
+### 第二类专属编号 35｜全局登记 1599
 
 **原始标题：** Connect READ_ALOUD_PLAY EventBus entry to retained-session playback (PARTIAL)
 
@@ -324,7 +385,7 @@
 - Added regression source for page-zero clamping and unsupported page rejection, plus facade contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI/layout change.
 - Boundary: non-zero page mapping, reader-side progress/highlight subscribers, paragraph-reader entry/exit and full page-level follow remain open. Third-category ReadAloud work remains PARTIAL.
 
-### 第二类专属编号 31｜全局登记 1600
+### 第二类专属编号 36｜全局登记 1600
 
 **原始标题：** Connect reader-side paragraph speech events and transient WebView highlight (PARTIAL)
 
@@ -335,7 +396,7 @@
 - Extended reader-host contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI-layout redesign.
 - Boundary: reader-side TTS_PROGRESS still uses the existing host progress bridge rather than a separate EventBus observer; paragraph-reader entry/exit and page-level paging/follow semantics remain open.
 
-### 第二类专属编号 32｜全局登记 1601
+### 第二类专属编号 37｜全局登记 1601
 
 **原始标题：** Connect paragraph-item playback commands to the retained reader session (PARTIAL)
 
@@ -345,7 +406,7 @@
 - Added focused queue-index and facade/service contract regression sources. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI-layout redesign.
 - Boundary: the original Legado paragraph-reader viewport/session, visible paragraph-mode preference switching, paused viewport restore, and non-zero paginated page mapping remain unsupported by the current WebView host; this entry point does not claim full paragraph-reader UI parity.
 
-### 第二类专属编号 33｜全局登记 1602
+### 第二类专属编号 38｜全局登记 1602
 
 **原始标题：** Fence and cancel paragraph chapter transitions (PARTIAL)
 
@@ -355,7 +416,7 @@
 - Added focused generation/wait-state unit regression sources and service/facade contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI/layout change.
 - Boundary: upstream's ReadBook-owned paragraph viewport, detached manual-navigation fallback and complete page/session transition behavior remain unsupported by the WebView host; no UI was added and third-category completion is not claimed.
 
-### 第二类专属编号 34｜全局登记 1603
+### 第二类专属编号 39｜全局登记 1603
 
 **原始标题：** Make attached reader-host chapter requests cancellable (PARTIAL)
 
@@ -365,7 +426,7 @@
 - Added reader-host and service contract assertions plus a host cancellation regression. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI/layout change.
 - Boundary: cancellation invalidates host completion/rendering but does not interrupt an already-running synchronous engine call on the Activity's single-thread executor; upstream paragraph-reader viewport and detached manual-navigation fallback remain open.
 
-### 第二类专属编号 35｜全局登记 1604
+### 第二类专属编号 40｜全局登记 1604
 
 **原始标题：** Preserve detached paragraph chapter navigation semantics (PARTIAL)
 
@@ -374,7 +435,7 @@
 - Added host and facade/service contract regression assertions. Existing reader buttons, layout and WebView document remain unchanged. Tests NOT EXECUTED; no Gradle, CI, APK or server action.
 - Boundary: original Legado paragraph-reader viewport and paragraph-mode preference/UI entry remain unsupported; this only closes the chapter-navigation fallback contract for the existing WebView reader.
 
-### 第二类专属编号 36｜全局登记 1605
+### 第二类专属编号 41｜全局登记 1605
 
 **原始标题：** Remove misplaced reader-session initialization from book detail (FIXED, TEST NOT RUN)
 
@@ -384,7 +445,7 @@
 - Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, or original-app/data action.
 - Boundary: this closes only the misplaced initialization defect; it does not claim completion of the original paragraph-reader viewport/session or full ReadAloud parity.
 
-### 第二类专属编号 37｜全局登记 1606
+### 第二类专属编号 42｜全局登记 1606
 
 **原始标题：** Initialize the retained reader session in the reader Activity (FIXED, TEST NOT RUN)
 
@@ -394,7 +455,7 @@
 - Tests NOT EXECUTED. No Gradle, CI, APK, workflow, or server action.
 - Boundary: fixes reader-session initialization ordering only; the original paragraph-reader viewport/session, entry/exit controls and page-level paging semantics remain open.
 
-### 第二类专属编号 38｜全局登记 1607
+### 第二类专属编号 43｜全局登记 1607
 
 **原始标题：** Coordinate manual reader viewport scrolling with speech follow (PARTIAL, TEST NOT RUN)
 
@@ -404,7 +465,7 @@
 - Added focused state-machine unit tests and source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or original-app/data action.
 - Boundary: closes manual-scroll/programmatic-scroll/speech-follow arbitration only. Stable paragraph-item viewport persistence by item ID plus pixel offset, entry/exit switching, and non-zero page-index mapping remain open; third-category completion is not claimed.
 
-### 第二类专属编号 39｜全局登记 1608
+### 第二类专属编号 44｜全局登记 1608
 
 **原始标题：** Persist reader viewport by stable paragraph identity (PARTIAL, TEST NOT RUN)
 
@@ -415,7 +476,7 @@
 - Added focused viewport-snapshot parsing tests and source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or original-app/data action.
 - Boundary: stable viewport persistence is source-connected; native paragraph-mode entry/exit, accessibility list behavior and page-index mapping remain open. Third-category completion is not claimed.
 
-### 第二类专属编号 40｜全局登记 1609
+### 第二类专属编号 45｜全局登记 1609
 
 **原始标题：** Add removable experimental paragraph reading mode (PARTIAL, TEST NOT RUN)
 
@@ -427,7 +488,7 @@
 - Added a focused source-contract regression. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or original-app/data action.
 - Boundary: optional in-Activity paragraph presentation is source-connected; full upstream paragraph item/image/page semantics and third-category completion are not claimed.
 
-### 第二类专属编号 41｜全局登记 1610
+### 第二类专属编号 46｜全局登记 1610
 
 **原始标题：** Keep image-bearing chapters in the original WebView reader (PARTIAL, TEST NOT RUN)
 
@@ -438,7 +499,7 @@
 - Added focused predicate unit coverage and a SourceChapterActivity source-contract assertion. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or artifact action.
 - Boundary: prevents silent image loss; full paragraph-mode image rows, image loading/zoom/accessibility and upstream page/index parity remain open. Third-category completion is not claimed.
 
-### 第二类专属编号 42｜全局登记 1611
+### 第二类专属编号 47｜全局登记 1611
 
 **原始标题：** Defer paragraph-mode activation until chapter content is ready (FIXED IN SOURCE, TEST NOT RUN)
 
@@ -448,7 +509,7 @@
 - Added regression coverage for content-readiness gating and source-contract assertions for the early-return and post-document reevaluation. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Boundary: closes activation-order regression; image rows/loading in the experimental list and full upstream page/index parity remain open. Third-category completion is not claimed.
 
-### 第二类专属编号 43｜全局登记 1612
+### 第二类专属编号 48｜全局登记 1612
 
 **原始标题：** Render source-aware image rows in the optional paragraph reader (SOURCE UPDATED, TEST NOT RUN)
 
@@ -459,7 +520,7 @@
 - Added focused builder regressions for inline UTF-16 splitting, same-offset image order, paragraph-start and trailing images, plus activation-predicate coverage. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Boundary: image rows and source-aware loading are source-connected but not runtime-verified; full-screen image zoom/click behavior, exact upstream page/index mapping and full accessibility/view coordination remain open. Third-category completion is not claimed.
 
-### 第二类专属编号 44｜全局登记 1613
+### 第二类专属编号 49｜全局登记 1613
 
 **原始标题：** Preserve viewport handoff across mixed text/image rows (SOURCE UPDATED, TEST NOT RUN)
 
@@ -469,7 +530,7 @@
 - Added source-contract assertions for viewport ID resolution and adapter teardown. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Boundary: this closes the mixed-row viewport handoff and request teardown source paths; exact upstream page/index mapping, image zoom/click behavior and full accessibility coordination remain open. Third-category completion is not claimed.
 
-### 第二类专属编号 45｜全局登记 1614
+### 第二类专属编号 50｜全局登记 1614
 
 **原始标题：** Add zoomable preview for paragraph image rows (SOURCE UPDATED, TEST NOT RUN)
 
@@ -479,7 +540,7 @@
 - Added a source-contract regression for adapter click routing, PhotoView use, source-origin propagation and request cleanup. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Boundary: ChapterImageAnchor now retains upstream imageClick JS metadata, but source-defined click scripts are not yet executed in this optional list; the pinned source.evalJS context bridge remains open. Exact page/index mapping and complete accessibility/view coordination also remain open. Third-category completion is not claimed.
 
-### 第二类专属编号 46｜全局登记 1615
+### 第二类专属编号 51｜全局登记 1615
 
 **原始标题：** Preserve pinned image URL options and click-script metadata (SOURCE UPDATED, TEST NOT RUN)
 
@@ -489,7 +550,7 @@
 - Added a parser regression for URL-option separation and click-script retention. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Remaining: connect the pinned source.evalJS lifecycle with the exact `java`/`book`/`chapter`/`result` bindings and cancellation/lifecycle fencing before claiming click-script execution. Exact page/index mapping and complete accessibility/view coordination also remain open.
 
-### 第二类专属编号 47｜全局登记 1616
+### 第二类专属编号 52｜全局登记 1616
 
 **原始标题：** Execute source image click scripts in the pinned reader context (SOURCE UPDATED, TEST NOT RUN)
 
@@ -500,7 +561,7 @@
 - Added parser metadata and reader-host contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Compatibility boundary: the current app's BaseSource evaluator binds `java` to the actual BaseSource object (which implements the JsExtensions contract); pinned legacy ReadBookActivity used its Activity-backed `SourceLoginJsExtensions` wrapper. Activity-only helper behavior is therefore not claimed as exact parity and must be closed separately. Runtime execution has not been validated.
 
-### 第二类专属编号 48｜全局登记 1617
+### 第二类专属编号 53｜全局登记 1617
 
 **原始标题：** Restore the pinned SourceLoginJsExtensions image-click host (SOURCE UPDATED, TEST NOT RUN)
 
@@ -511,7 +572,7 @@
 - Added focused source-contract regression coverage for the host binding and reader-context provider. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Remaining: optional paragraph reader exact page/index mapping and full accessibility/view coordination. Third-category completion is not claimed.
 
-### 第二类专属编号 49｜全局登记 1618
+### 第二类专属编号 54｜全局登记 1618
 
 **原始标题：** Map paragraph-list indexes to canonical chapter positions and coordinate accessibility scrolling (PARTIAL, TEST NOT RUN)
 
@@ -522,7 +583,7 @@
 - Added pure position-mapping regressions and reader-host source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Remaining: the current reader is continuous WebView/RecyclerView content, not the pinned TextChapter paged layout. Non-zero READ_ALOUD_PLAY pageIndex therefore still has no truthful page-offset table; accessibility focus transfer between modes and upstream TextChapter page-based progress remain open. Third-category completion is not claimed.
 
-### 第二类专属编号 50｜全局登记 1619
+### 第二类专属编号 55｜全局登记 1619
 
 **原始标题：** Complete paragraph-list accessibility actions and end-of-list coordination (SOURCE UPDATED, TEST NOT RUN)
 
@@ -533,7 +594,7 @@
 - Added reader-host and adapter source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Remaining: a truthful page-offset table for non-zero READ_ALOUD_PLAY pageIndex and upstream TextChapter page-based progress; current WebView/RecyclerView reader has no pinned paged TextChapter layout. Third-category completion is not claimed.
 
-### 第二类专属编号 51｜全局登记 1620
+### 第二类专属编号 56｜全局登记 1620
 
 **原始标题：** Audit the pinned TextChapter page-offset dependency closure (AUDIT COMPLETE, MIGRATION OPEN)
 
@@ -544,7 +605,7 @@
 - No production code or test source changed in this audit. The existing page-zero path remains valid; non-zero page indexes remain explicitly rejected rather than mapped to a guessed offset. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Next implementation: port the minimum pinned `BookContent -> TextChapterLayout -> TextChapter/TextPage.chapterPosition` layout path as a non-visual page-offset provider, close its exact config/image/text-metric dependencies and isolate its global `ChapterProvider` state/lifecycle. Feed its measured offsets into the existing retained read-aloud service without replacing the default WebView UI. Add fixture coverage for page starts, page-local `startPos`, incomplete layout and cancellation before enabling non-zero page indexes.
 
-### 第二类专属编号 52｜全局登记 1621
+### 第二类专属编号 57｜全局登记 1621
 
 **原始标题：** Prove the pinned page-layout path cannot run against shared reader globals (AUDIT COMPLETE, ISOLATION OPEN)
 
@@ -555,7 +616,7 @@
 - No production code or test source changed. The page-zero path remains valid; non-zero page indexes remain rejected until an isolated, real page layout exists. Static source review only; tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Next: extract a per-layout immutable configuration/metrics context from `ChapterProvider`, then decouple page/line construction from canvas recording and live review/UI side effects while preserving the pinned pagination algorithm. Only after source-aware image dimensions, title/review widths, cancellation and exact page-start fixtures are covered may measured offsets be connected to the retained read-aloud service.
 
-### 第二类专属编号 53｜全局登记 1622
+### 第二类专属编号 58｜全局登记 1622
 
 **原始标题：** Add a typed measured-page-offset contract to the retained read-aloud path (SOURCE UPDATED, PRODUCER OPEN)
 
@@ -566,7 +627,7 @@
 - Added focused test source for valid page starts, page-local startPos, incomplete/mismatched tables, invalid measurements, negative indexes and chapter-bound clamping. Tests NOT EXECUTED; no Gradle, CI, APK, workflow, server or original-app/data action.
 - Remaining: produce this table from the pinned TextChapterLayout's actual TextPage.chapterPosition values using isolated per-layout metrics and no shared ChapterProvider/rendering side effects. This is a contract/consumer step only; page-layout migration remains OPEN.
 
-### 第二类专属编号 54｜全局登记 1623
+### 第二类专属编号 59｜全局登记 1623
 
 **原始标题：** Audit the non-visual page-layout dependency boundary (AUDIT COMPLETE, CONTEXT EXTRACTION OPEN)
 
@@ -579,7 +640,7 @@
 - No production code or test source changed in this audit. 1622's measured-offset contract is wired to the consumer, but no producer exists; non-zero page playback remains unavailable. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Next: extract an immutable per-layout style/geometry snapshot from `ChapterProvider` and `ReadBookConfig`; introduce a source-aware image-dimension resolver that can distinguish existing cached dimensions from required network fetches without silently changing pagination; snapshot chapter review widths before layout; then inject a no-op recorder into the layout-only path. Preserve the pinned line-breaking algorithm exactly.
 
-### 第二类专属编号 55｜全局登记 1624
+### 第二类专属编号 60｜全局登记 1624
 
 **原始标题：** Audit the concrete headless-layout context and reader-model bridge (AUDIT COMPLETE, CORE PORT REQUIRED)
 
@@ -592,7 +653,7 @@
 - No production code or test source changed: adding a config-only snapshot or no-op recorder now would be unconsumed scaffolding and would not isolate pagination. The 1622 measured-offset consumer remains wired, but no real producer exists; non-zero page indexes remain rejected. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
 - Next: port the minimum pinned layout core together with an explicit engine-to-upstream model bridge; replace global `ChapterProvider` reads with immutable per-layout paint/metric/geometry and chapter-review snapshots; add a source-aware image-size resolver that cannot persist images; then generate page starts from actual `TextPage.chapterPosition` values and connect the existing offset table. Preserve the default WebView UI and exact pinned pagination semantics.
 
-### 第二类专属编号 56｜全局登记 1625
+### 第二类专属编号 61｜全局登记 1625
 
 **原始标题：** Persist Legado models and close the single-owner BookContent pipeline (IN PROGRESS; PAGINATION CORE OPEN)
 
@@ -606,7 +667,7 @@
 - Pinned `ReviewRuleParser` and `JsSourceReview` are now present with their upstream unit-test suites; they are prerequisites for a per-chapter immutable review snapshot, but are not yet wired into page layout.
 - NOT CLOSED: port/isolate the pinned pagination core; give each layout immutable paints/font metrics/geometry/review snapshots; replace global `ChapterProvider` state; isolate image-size resolution from persistent cache side effects; produce true offsets from `TextPage.chapterPosition` and connect the existing 1622 consumer. No completion claim.
 
-### 第二类专属编号 57｜全局登记 1626
+### 第二类专属编号 62｜全局登记 1626
 
 **原始标题：** Preserve processed BookContent across retained reader sessions (SOURCE UPDATED, PAGINATION CORE OPEN)
 
@@ -617,7 +678,7 @@
 - This closes only the processed-content DTO handoff; it does not synthesize or claim real upstream `Book`/`BookChapter`/`BookSource` model availability in the layout worker. The pinned pagination core, immutable per-layout metrics/review geometry, side-effect-free image sizing and measured `TextPage.chapterPosition` producer remain open. Default WebView UI unchanged.
 - No Gradle, CI, APK, workflow, server, original APK or original-data action. Continue from 1626.
 
-### 第二类专属编号 58｜全局登记 1627
+### 第二类专属编号 63｜全局登记 1627
 
 **原始标题：** Close deep-copy propagation for processed reader snapshots (SOURCE UPDATED, TEST NOT RUN)
 
@@ -627,7 +688,7 @@
 - Extended host-registry regression sources to assert BookContent survives both attached and detached snapshot paths. Tests NOT EXECUTED.
 - This is a defensive handoff correction only; no upstream pagination classes or measured page offsets have been migrated. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action. Continue with the pinned layout/model bridge.
 
-### 第二类专属编号 59｜全局登记 1628
+### 第二类专属编号 64｜全局登记 1628
 
 **原始标题：** Preserve BookContent in the live SourceChapterActivity snapshot producer (SOURCE UPDATED, TEST NOT RUN)
 
@@ -637,7 +698,7 @@
 - Extended the existing SourceChapterActivity host contract test to require both the render assignment and snapshot handoff. Test NOT EXECUTED.
 - This closes the live WebView host's BookContent handoff only. It does not introduce upstream page layout, change default WebView UI, or enable non-zero page indexes. No Gradle, CI, APK, workflow, server or original-app/data action.
 
-### 第二类专属编号 60｜全局登记 1629
+### 第二类专属编号 65｜全局登记 1629
 
 **原始标题：** Add an identity-checked bridge to the real pinned pagination models (SOURCE UPDATED, TEST NOT RUN)
 
@@ -647,7 +708,7 @@
 - Added a source-contract regression for the four-model bridge. Test NOT EXECUTED.
 - Boundary: this creates the verified real-model input bundle only. It is not yet called by a page-layout producer, does not snapshot geometry/review widths, does not isolate ChapterProvider, and does not produce measured TextPage offsets. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
 
-### 第二类专属编号 61｜全局登记 1630
+### 第二类专属编号 66｜全局登记 1630
 
 **原始标题：** Snapshot source review counts and keys per real chapter layout (SOURCE UPDATED, TEST NOT RUN)
 
@@ -657,7 +718,7 @@
 - Extended the model-bridge source contract to require this exact chapter-scoped review snapshot. Test NOT EXECUTED.
 - This captures the review inputs only; the pinned geometry calculation and rendering columns are not yet migrated or isolated, and measured page offsets remain unavailable. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
 
-### 第二类专属编号 62｜全局登记 1631
+### 第二类专属编号 67｜全局登记 1631
 
 **原始标题：** Add a side-effect-free cached image-dimension resolver (SOURCE UPDATED, TEST NOT RUN)
 
@@ -667,7 +728,7 @@
 - Added a source-contract regression that rejects the upstream cache/download/write path. Test NOT EXECUTED.
 - This supplies only the read-only dimension primitive. It is not yet connected to TextChapterLayout, does not handle uncached remote/local-archive images, and does not produce page offsets. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
 
-### 第二类专属编号 63｜全局登记 1632
+### 第二类专属编号 68｜全局登记 1632
 
 **原始标题：** Remove the unconsumed review-summary shortcut; retain the pinned geometry contract (SOURCE UPDATED, TEST NOT RUN)
 
@@ -677,7 +738,7 @@
 - Updated the model bridge contract test accordingly. Test NOT EXECUTED.
 - No page producer or measured offsets are claimed. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
 
-### 第二类专属编号 64｜全局登记 1633
+### 第二类专属编号 69｜全局登记 1633
 
 **原始标题：** Map the full pinned per-layout global-state dependency surface (AUDIT RECORDED, PORT NOT YET STARTED)
 
@@ -688,7 +749,7 @@
 - Next implementation boundary: port the pinned TextLine/TextPage/TextChapter and TextChapterLayout dependency closure together with an explicit per-layout context; convert direct ReadBook/ReadBookConfig/ImageProvider calls into captured real model/config values and read-only image dimensions; preserve all line/page algorithms. Do not create a standalone metrics snapshot that no real layout consumes. Only after the context is wired through all three classes can measured `TextPage.chapterPosition` be emitted.
 - No production source or tests changed in 1633. Tests/Gradle/CI/APK not run; default WebView UI and original APK/data untouched. Non-zero page indexes remain unavailable.
 
-### 第二类专属编号 65｜全局登记 1634
+### 第二类专属编号 70｜全局登记 1634
 
 **原始标题：** Establish the compile-closed upstream pagination port boundary (AUDIT RECORDED, NO SOURCE PORT YET)
 
@@ -698,7 +759,7 @@
 - Therefore the next source port must be a compile-closed, algorithm-preserving slice, not a partial file drop: migrate the five core files together with the exact column/entity/recording dependencies they actually use; split UI-only drawing and lifecycle adapters only where static call-graph proof shows they are not required for pagination. The per-layout context must be threaded into the real TextLine/TextPage/TextChapterLayout path and replace their direct global reads; no parallel simplified pager or unused metrics DTO.
 - This record adds the exact implementation boundary and missing closure to prevent repeated partial-port attempts. No production/test source changed in 1634. Tests/Gradle/CI/APK not run; default WebView UI and original APK/data untouched. Non-zero page indexes remain unavailable.
 
-### 第二类专属编号 66｜全局登记 1635
+### 第二类专属编号 71｜全局登记 1635
 
 **原始标题：** Port the pinned canvas-recorder and object-pool dependency slice (SOURCE PORTED, TEST NOT RUN)
 
@@ -709,7 +770,7 @@
 - This is a real dependency slice required by pinned TextLine/TextPage rendering, not a pagination producer. It does not claim measured page offsets or non-zero page indexes. The remaining page entities/columns, drawing host and layout/provider closure still need migration and per-layout context wiring.
 - Source-only review completed for the imported package and its internal imports. No test source added; tests/Gradle/CI/APK not run. No workflow change, default WebView UI change, server use, or original APK/data access.
 
-### 第二类专属编号 67｜全局登记 1636
+### 第二类专属编号 72｜全局登记 1636
 
 **原始标题：** Add focused regression source for recorder invalidation state (TEST SOURCE ADDED, NOT EXECUTED)
 
@@ -717,7 +778,7 @@
 - Test follows the pinned upstream state regression and targets the actual `CanvasRecorderState` implementation introduced in 1635; no source-only grep assertion or mock pager is used.
 - Test source has not been executed. No Gradle, CI, APK, workflow or server activity. The recorder dependency remains a supporting rendering component, not a pagination producer; measured page offsets remain unavailable.
 
-### 第二类专属编号 68｜全局登记 1637
+### 第二类专属编号 73｜全局登记 1637
 
 **原始标题：** Port pinned chapter-title and hanging-line layout primitives (SOURCE PORTED, TESTS NOT RUN)
 
@@ -726,7 +787,7 @@
 - This is an algorithm-preserving helper slice only, not the full page producer. It is not yet connected to `ZhLayout`/`TextChapterLayout`, does not produce `TextPage.chapterPosition`, and does not enable non-zero page indexes.
 - Test sources are added but NOT EXECUTED. No Gradle, CI, APK, workflow, server, default WebView UI, original APK or original-data action. Continue with the remaining compile-closed upstream layout/entity/column/context closure.
 
-### 第二类专属编号 69｜全局登记 1638
+### 第二类专属编号 74｜全局登记 1638
 
 **原始标题：** Port pinned Chinese line-breaking and text-measure primitives (SOURCE PORTED, TESTS NOT RUN)
 
@@ -736,7 +797,7 @@
 - This is a utility/dependency slice, not a connected page producer: `TextChapterLayout` is not yet present/wired to these classes, no real `TextPage.chapterPosition` values are produced, and non-zero page indexes remain unavailable. No UI or default WebView reader changes.
 - Test source is added but NOT EXECUTED. No Gradle, CI, APK, workflow, server, original APK or original-data action. Continue with the real page-entity/column and per-layout context closure; do not add unused snapshots or a parallel pager.
 
-### 第二类专属编号 70｜全局登记 1639
+### 第二类专属编号 75｜全局登记 1639
 
 **原始标题：** Audit the upstream page-entity import closure before porting (AUDIT ONLY, NO SOURCE CHANGE)
 
@@ -746,7 +807,7 @@
 - No production source or test source changed in this audit. Do not alter the default WebView UI to fake closure. Next: map the exact upstream page drawing/provider support closure, separate reusable pagination state from the existing UI host only where the pinned call graph permits, then migrate the smallest genuinely compile-closed slice before taking the page entities.
 - No tests/build/CI/APK/workflow/server/original APK/original data action. Third-stage completion is not claimed.
 
-### 第二类专属编号 71｜全局登记 1640
+### 第二类专属编号 76｜全局登记 1640
 
 **原始标题：** Audit exact column/entity closure after 1639 (AUDIT ONLY; NO SOURCE CHANGE)
 
@@ -757,7 +818,7 @@
 - The exact next closure must include the real `ContentTextView`/drawing contract and `TextLine` dependency graph, while separating drawing-time UI effects from measured layout only where the pinned call graph proves this safe. In particular, image dimension reads must remain side-effect-free and review geometry must remain chapter-scoped. Do not replace any upstream column with a DTO/no-op implementation.
 - No production source or test source changed. No tests/Gradle/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched. No page producer, measured `TextPage.chapterPosition`, or non-zero page indexes are claimed. Third-stage completion is not claimed.
 
-### 第二类专属编号 72｜全局登记 1641
+### 第二类专属编号 77｜全局登记 1641
 
 **原始标题：** Separate pinned TextLine/TextPage layout state from drawing state (SOURCE-CALL-GRAPH AUDIT)
 
@@ -768,7 +829,7 @@
 - The smallest safe architecture boundary is now explicit: introduce a per-layout immutable/captured geometry + paint/config context and make `TextLine`/ `TextPage` consume it for every layout-affecting read; separately retain the pinned draw contract for the eventual view adapter. This is a cross-file refactor of the pinned model semantics, not a standalone helper copy. Do not substitute local/global singleton reads, default paints, or estimated offsets. Before implementation, enumerate every read and mutation of ChapterProvider/ReadBookConfig across `TextChapterLayout`, `TextLine`, and `TextPage`, then design a constructor/threaded context preserving upstream defaults for the existing reader.
 - No production or test source changed. No tests/Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched. No measured page producer or non-zero page indexes are claimed; third-stage completion remains open.
 
-### 第二类专属编号 73｜全局登记 1642
+### 第二类专属编号 78｜全局登记 1642
 
 **原始标题：** Enumerate the full pinned pagination context and ChapterProvider lifecycle (SOURCE-CALL-GRAPH AUDIT)
 
@@ -781,7 +842,7 @@
 - No independent compile-closed source slice was found: a context type alone would be unused scaffolding, while copying ChapterProvider alone would retain UI lifecycle/event/global review behavior. No production or test source changed. Tests NOT EXECUTED; no Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched; measured page offsets and non-zero page indexes remain unavailable.
 - Next: implement the captured context as an actual constructor dependency threaded through the pinned TextChapterLayout → TextPage/TextLine creation and all layout-affecting reads, with a chapter-owned review snapshot and read-only image resolver. Port the exact page algorithm and its required column/entity/drawing closure as one compile-closed unit; preserve the existing default WebView UI and do not add a parallel pager or singleton-backed fallback.
 
-### 第二类专属编号 74｜全局登记 1643
+### 第二类专属编号 79｜全局登记 1643
 
 **原始标题：** Trace TextChapterLayout execution inputs, content conversion and write paths (SOURCE-CALL-GRAPH AUDIT)
 
@@ -794,7 +855,7 @@
 - No compile-closed production slice is safe to add yet: a converter without exact native ReplaceRule identity would be lossy; a TextChapter shell without the pinned layout lifecycle would be scaffolding; a direct TextChapterLayout invocation would still write/cache images and read mutable global cursor/providers. No production or test source changed. Tests NOT EXECUTED; no Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
 - Next: trace the pinned native ReplaceRule origin/identity and exact `ContentProcessor.getContent` output ownership, then define a lossless native BookContent handoff from the existing processor (or change the bridge to retain the native result only within the Android layer). In parallel, specify a per-layout image resolver and chapter-bound review snapshot as explicit TextChapterLayout inputs, then port the producer/entities/columns together with all remaining live global reads removed. No singleton fallback, dropped replacement rules, guessed image dimensions or altered default reader UI.
 
-### 第二类专属编号 75｜全局登记 1644
+### 第二类专属编号 80｜全局登记 1644
 
 **原始标题：** Restore the native pinned BookContent from the lossless engine snapshot
 
@@ -806,7 +867,7 @@
 - Tests NOT EXECUTED. No Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched. This closes only the DTO→native BookContent handoff; it does NOT migrate TextChapterLayout, remove ImageProvider writes/global cursor reads, or produce real TextPage.chapterPosition offsets.
 - Next: trace and isolate the pinned image dimension path so pagination can resolve dimensions without ImageProvider cache/download writes; then migrate the ChapterProvider review count/key contract into an actual chapter-bound per-layout input (the Task 1630 summary shortcut was removed in 1632 because it was not consumed). Continue with the producer/entities/columns as one compile-closed unit. Third-stage completion remains open.
 
-### 第二类专属编号 76｜全局登记 1645
+### 第二类专属编号 81｜全局登记 1645
 
 **原始标题：** Audit read-only image dimension parity and review-state availability
 
@@ -819,7 +880,7 @@
 - No production/test source changed in this audit. Tests NOT EXECUTED; no Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched; no measured TextPage offsets or non-zero page indexes are claimed.
 - Next: extend the read-only image resolver for local archive streams using the pinned EPUB/MOBI/PDF accessors without writing cache files, with bounded decoding and exact failure semantics; keep remote misses unresolved until the ordinary content/image path has populated the cache. Then pass the resolver into the actual page producer and defer image-column cache/download work to the rendering host. Separately migrate ChapterProvider review count/key callbacks into a real immutable chapter-bound input; do not resurrect the removed unconsumed JsSourceReview shortcut.
 
-### 第二类专属编号 77｜全局登记 1646
+### 第二类专属编号 82｜全局登记 1646
 
 **原始标题：** Block unsafe local-archive image probing; define read-only boundary
 
@@ -832,7 +893,7 @@
 - No production/test source changed; tests NOT EXECUTED; no Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched; no measured page offsets or non-zero page indexes are claimed.
 - Next: inspect lower-level EPUB/MOBI container APIs and PDF page metadata access that can be opened without constructing the cover-writing local-book owners; prove bounded input/stream lifetime and no writes before adding a resolver. In parallel, map the exact review callback installation, chapter-index fencing and refresh dependencies into the actual page-layout context; only add it together with the producer that consumes it.
 
-### 第二类专属编号 78｜全局登记 1647
+### 第二类专属编号 83｜全局登记 1647
 
 **原始标题：** Resolve uncached PDF page dimensions from read-only page metadata
 
@@ -845,7 +906,7 @@
 - No Gradle/test/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched; no real TextPage offsets or non-zero page indexes are claimed. Third-stage pagination remains open.
 - Next: prove a bounded, independently owned EPUB/MOBI archive reader that avoids cover initialization and preserves parser synchronization/stream lifetime; then migrate the actual review count/key maps into the page producer's immutable chapter-bound context and connect both inputs to the compile-closed TextChapterLayout/entity/column unit.
 
-### 第二类专属编号 79｜全局登记 1648
+### 第二类专属编号 84｜全局登记 1648
 
 **原始标题：** Audit lower-level EPUB/MOBI archive access and bounded stream constraints
 
@@ -857,7 +918,7 @@
 - No production/test source changed in this audit. The 1647 PDF metadata resolver and source-contract regression remain in main; tests NOT EXECUTED. No Gradle/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 - Next: implement the direct EPUB ZIP-entry stream path with a strict decompressed-byte limit and explicit stream/descriptor ownership; keep synthetic cover and MOBI misses unresolved until exact safe mapping is proven. In parallel, define the immutable chapter-bound review input at the actual page producer boundary and migrate it together with its consumer, not as an unused snapshot.
 
-### 第二类专属编号 80｜全局登记 1649
+### 第二类专属编号 85｜全局登记 1649
 
 **原始标题：** Complete bounded read-only EPUB image-resource lookup (PARTIAL)
 
@@ -868,7 +929,7 @@
 - Added source-contract checks for ordinary EPUB and OPF cover paths plus bounded-reader unit cases for exact-limit, over-limit, short reads and zero-length bulk-read fallback. Tests NOT EXECUTED.
 - Real TextChapterLayout/page producer and immutable chapter-bound ChapterProvider review inputs remain open. No Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 81｜全局登记 1650
+### 第二类专属编号 86｜全局登记 1650
 
 **原始标题：** Add bounded read-only MOBI image-resource lookup (PARSER ADDED; DISPATCH FIXED IN 1651)
 
@@ -879,7 +940,7 @@
 - Added locator contract tests and source-contract coverage. Fixed a stale EPUB test assertion that did not match the production fallback branch. The missing resolver dispatch is recorded and fixed in Task 1651. Tests NOT EXECUTED; static review only.
 - Real `TextChapterLayout` page producer, measured `TextPage.chapterPosition` offsets and immutable chapter-bound ChapterProvider review inputs remain open. No Gradle/test/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 82｜全局登记 1651
+### 第二类专属编号 87｜全局登记 1651
 
 **原始标题：** Connect bounded MOBI dimensions to the image resolver (SOURCE COMPLETE; NOT VERIFIED)
 
@@ -889,7 +950,7 @@
 - Added a resolver-dispatch contract test so a future refactor cannot silently leave the PDB reader orphaned. Existing KF6/KF8 locator tests remain. Tests NOT EXECUTED; source review only.
 - This closes only the resolver dispatch. The page producer still does not call `readExisting`; actual `TextChapterLayout`/ImageColumn injection, immutable chapter-scoped Review input and measured `TextPage.chapterPosition` remain open. No Gradle/test/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 83｜全局登记 1652
+### 第二类专属编号 88｜全局登记 1652
 
 **原始标题：** Migrate pinned punctuation compression engine primitive (SOURCE ADDED; PRODUCER NOT YET CONNECTED)
 
@@ -899,7 +960,7 @@
 - This is a real upstream layout primitive migration, **not** a functioning pagination path: `TextChapterLayout` does not yet call it, and this change produces no measured `TextPage.chapterPosition`. The page producer, immutable chapter layout context, Review inputs and read-only image injection remain open.
 - Regression tests added but NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. Default Badcat WebView UI and original APK/data untouched.
 
-### 第二类专属编号 84｜全局登记 1653
+### 第二类专属编号 89｜全局登记 1653
 
 **原始标题：** Connect paragraph code-point measurement to UTF-16 punctuation compression (ADAPTER ADDED; PAGE PRODUCER OPEN)
 
@@ -908,7 +969,7 @@
 - Added Android instrumentation regression sources for supplementary-character position alignment, adjacent punctuation, line-end compression and excluded UTF-16 positions. Tests NOT EXECUTED.
 - This closes only the paragraph-metrics adapter; it does not create `TextPage`, `TextLine`, measured `chapterPosition`, or connect `TextChapterLayout`. Immutable chapter layout context, chapter-scoped Review input, read-only image injection and the actual page producer remain open. No Gradle/test/build/CI/APK/workflow/server action. Default Badcat WebView UI and original APK/data untouched.
 
-### 第二类专属编号 85｜全局登记 1654
+### 第二类专属编号 90｜全局登记 1654
 
 **原始标题：** Expose exact paragraph-to-chapter UTF-16 boundaries (OFFSET API ADDED; PAGE PRODUCER OPEN)
 
@@ -917,7 +978,7 @@
 - Extended the Android instrumentation regression to assert the complete UTF-16 boundary sequence across a supplementary character. Tests NOT EXECUTED.
 - This is still paragraph input/position plumbing only: no `TextLine`, `TextPage`, `TextChapterLayout` producer or measured `chapterPosition` is present. Immutable layout context, chapter-scoped Review, read-only image injection and the real producer closure remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 86｜全局登记 1655
+### 第二类专属编号 91｜全局登记 1655
 
 **原始标题：** Produce source-aligned measured paragraph-line records (LINE METRICS API ADDED; PAGE PRODUCER OPEN)
 
@@ -926,7 +987,7 @@
 - Added instrumentation regressions for supplementary-code-point line boundaries, compressed glyph metrics and empty-line rejection. Tests NOT EXECUTED.
 - This is now a usable measured-line boundary for the future producer, but it does not choose line breaks, create TextLine/TextPage, apply Review/image geometry, or generate measured page offsets. The pinned TextChapterLayout producer and immutable layout context remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 87｜全局登记 1656
+### 第二类专属编号 92｜全局登记 1656
 
 **原始标题：** Correct paragraph line-metrics compression dispatch (SOURCE FIXED; PAGE PRODUCER OPEN)
 
@@ -934,7 +995,7 @@
 - Corrected the line-metrics flag name so it cannot shadow the `compressLineEnd` member call, and compute glyph offsets once per measured line. This removes an ambiguous Kotlin call and avoids repeating the compressor offset lookup.
 - No new test run; the existing Task 1655 instrumentation cases cover the behavior but remain NOT EXECUTED. This correction does not create a line breaker or page producer. No Gradle/test/build/CI/APK/workflow/server action.
 
-### 第二类专属编号 88｜全局登记 1657
+### 第二类专属编号 93｜全局登记 1657
 
 **原始标题：** Connect pinned ZhLayout line breaking to measured source offsets (CHINESE LINE PATH CONNECTED; PAGE PRODUCER OPEN)
 
@@ -943,7 +1004,7 @@
 - Added Android instrumentation regressions for contiguous Chinese lines, line-end compression, and supplementary-character boundary preservation. Tests NOT EXECUTED.
 - This connects only the Chinese `ZhLayout` branch. StaticLayout/hanging-punctuation branches, title/paragraph/image/Review geometry, TextLine/TextPage construction and measured page offsets remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 89｜全局登记 1658
+### 第二类专属编号 94｜全局登记 1658
 
 **原始标题：** Unify StaticLayout and ZhLayout measured-line adaptation (BOTH LINE-BREAKER PATHS CONNECTED; PAGE PRODUCER OPEN)
 
@@ -952,7 +1013,7 @@
 - Added an Android instrumentation regression for wrapped StaticLayout text with a supplementary character and contiguous source offsets. Tests NOT EXECUTED.
 - This connects both line-breaker-to-measured-line branches, but still does not port paragraph/title/image/Review geometry, create upstream TextLine/TextPage, split measured pages or populate the measured page-offset table. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 90｜全局登记 1659
+### 第二类专属编号 95｜全局登记 1659
 
 **原始标题：** Restore the measured-line result model declaration (SOURCE CLOSURE FIXED; PAGINATION OPEN)
 
@@ -960,7 +1021,7 @@
 - Source review of the 1658 adapter exposed a missing `ParagraphLineMetrics` declaration: the adapter referenced the result shape but no production Kotlin source declared it. Added the explicit internal immutable result model with source UTF-16 range, measured widths, aggregate width, draw offsets and compression state, including basic range/width invariants.
 - Existing line-metric instrumentation sources cover the constructed fields; NOT EXECUTED. This closes a source-level type omission only; no claim of compilation or pagination. TextLine/TextPage production and measured page offsets remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 91｜全局登记 1660
+### 第二类专属编号 96｜全局登记 1660
 
 **原始标题：** Add paragraph chapter base to measured line positions (ABSOLUTE UTF-16 HANDOFF CORRECTED; PAGE PRODUCER OPEN)
 
@@ -968,7 +1029,7 @@
 - Source review found that ParagraphTextMetrics emitted paragraph-local UTF-16 offsets in fields named `chapterStartUtf16/chapterEndUtf16`. Pinned TextChapterLayout assigns `TextLine.chapterPosition = chapterStart + layout.getLineStart(lineIndex)`; later paragraphs therefore require their absolute chapter base. Added a validated `chapterStartUtf16` input to the paragraph metrics factory and apply it only when emitting line records. Line breaking, compressor indexes, excluded-position arrays and glyph-offset lookups remain paragraph-local, avoiding a coordinate-system change inside the compressor.
 - Added instrumentation regression sources for supplementary-code-point line records at a non-zero chapter base and wrapped StaticLayout ranges. Tests NOT EXECUTED. This corrects the line-to-chapter coordinate handoff only; it does not create TextLine/TextPage, page splitting, title/Review/image geometry or a measured page-offset table. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 92｜全局登记 1661
+### 第二类专属编号 97｜全局登记 1661
 
 **原始标题：** Keep punctuation exclusions paragraph-local after chapter-base support (COORDINATE CONTRACT CLARIFIED)
 
@@ -976,7 +1037,7 @@
 - Follow-up source review clarified that `excludedPositions` is sized and consumed against the paragraph's own UTF-16 string, not the full chapter. Corrected the API contract/error text to say paragraph-local and added a non-zero chapter-base regression source proving exclusions still target the original paragraph-local code unit while emitted line positions are absolute chapter offsets.
 - Tests NOT EXECUTED. This is a coordinate-contract clarification only; no TextLine/TextPage producer or page-offset table was added. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
 
-### 第二类专属编号 93｜全局登记 1672
+### 第二类专属编号 98｜全局登记 1672
 
 **原始标题：** Preserve measured page offsets when reader host refreshes the same chapter snapshot (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
@@ -986,7 +1047,7 @@
 - Regression source NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. This is lifecycle protection for the future real page producer, not a page producer: no TextChapterLayout has been migrated or connected, no offsets are yet generated, and Phase 3 remains open. Reader UI and original APK/data remain untouched.
 - Next: continue the pinned TextChapterLayout dependency closure and integrate the actual producer into the chapter-load generation fence; derive page starts exclusively from generated TextPage.chapterPosition. Keep review count/key maps chapter-bound and immutable, inject bounded read-only image dimensions, and do not revive unused review-summary DTOs or fake columns.
 
-### 第二类专属编号 94｜全局登记 1673
+### 第二类专属编号 99｜全局登记 1673
 
 **原始标题：** Close the pinned pagination producer dependency map before porting entities (PHASE 3; SOURCE AUDIT ONLY)
 
@@ -997,7 +1058,7 @@
 - Migration gate: first define the immutable per-layout input from resolved Book/BookChapter/BookSource/BookContent, viewport and paint metrics, style flags, chapter/request fence, and immutable chapter-bound review count/key maps. Then port the actual entities and concrete columns as a compile-closed group, inject the bounded read-only image-dimension resolver at every measurement site, remove layout-time image cache/database writes from the measurement path, and wire the real producer into chapter loading. The resulting page starts must come only from generated `TextPage.chapterPosition`.
 - No source/test changed in this audit; no tests/Gradle/build/CI/APK/workflow/server action. This record narrows the next implementation slice; it does not close the page producer or Phase 3. Default WebView reader UI and original APK/data remain untouched.
 
-### 第二类专属编号 95｜全局登记 1674
+### 第二类专属编号 100｜全局登记 1674
 
 **原始标题：** Add immutable request-scoped pagination input contract (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
@@ -1008,7 +1069,7 @@
 - This is the first immutable-input boundary required by 1673, not a page producer: no upstream TextChapterLayout/entities/columns have been migrated, no TextPage.chapterPosition offsets are generated, and Phase 3 remains open. Default WebView UI, original APK/data, workflows and CI state are unchanged. No Gradle/build/CI/APK/server action.
 - Next: thread this input through the real pinned TextChapterLayout and its actual TextLine/TextPage/column closure; replace global ChapterProvider reads with chapter-bound snapshot access and use the bounded read-only image-size resolver at every measurement site. Do not introduce no-op renderers or DTO columns.
 
-### 第二类专属编号 96｜全局登记 1675
+### 第二类专属编号 101｜全局登记 1675
 
 **原始标题：** Resolve immutable chapter-bound review snapshots for pagination (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
@@ -1019,7 +1080,7 @@
 - This is the review-input capture slice consumed by the upcoming isolated layout port; it does not yet create TextChapterLayout/TextPage or measured offsets. Existing WebView UI, original APK/data, workflows and CI remain unchanged. No Gradle/build/CI/APK/server action.
 - Next: migrate the real pinned TextChapter/TextPage/TextLine/column closure and make the layout consume this snapshot plus read-only image dimensions. Do not route through global ChapterProvider or synthesize page offsets.
 
-### 第二类专属编号 97｜全局登记 1676
+### 第二类专属编号 102｜全局登记 1676
 
 **原始标题：** Assemble request-fenced immutable pagination inputs from real chapter resources (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
@@ -1030,7 +1091,7 @@
 - Corrected the runtime index to include record 1675, which was present in quick-start/checklist/CI summary but missing from the index. This adds immutable-input assembly; it still does not generate TextPage instances or measured offsets. WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action.
 - Next: port and wire the pinned page entities/column/layout closure; derive offsets only from generated TextPage.chapterPosition.
 
-### 第二类专属编号 98｜全局登记 1677
+### 第二类专属编号 103｜全局登记 1677
 
 **原始标题：** Replace global review geometry reads with immutable per-layout metrics (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
@@ -1040,7 +1101,7 @@
 - Default WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action. Phase 3 remains open.
 - Next: use this per-layout provider while porting the real pinned TextLine/TextPage/ReviewColumn closure; keep rendering-only bitmap/cache calls outside measurement and wire only generated TextPage.chapterPosition into the page-offset table.
 
-### 第二类专属编号 99｜全局登记 1678
+### 第二类专属编号 104｜全局登记 1678
 
 **原始标题：** Match pinned ReviewColumn SVG count and bitmap sizing contract (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
@@ -1050,7 +1111,7 @@
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action; Phase 3 remains open.
 - Next: migrate the real TextLine/TextPage and concrete ReviewColumn path to consume the immutable per-layout metrics, preserving drawing behavior while excluding global ChapterProvider and cache/config reads from layout measurement.
 
-### 第二类专属编号 100｜全局登记 1679
+### 第二类专属编号 105｜全局登记 1679
 
 **原始标题：** Correct ReviewColumn bitmap request height to pinned 90% rule (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
@@ -1060,7 +1121,7 @@
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action; Phase 3 remains open.
 - Next: migrate the actual review column and text/page entities to consume immutable layout metrics without global ChapterProvider reads in measurement; keep drawing bitmap generation as a renderer-side operation.
 
-### 第二类专属编号 101｜全局登记 1680
+### 第二类专属编号 106｜全局登记 1680
 
 **原始标题：** Match ReviewColumn effective image-line draw geometry (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
@@ -1070,7 +1131,7 @@
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action; Phase 3 remains open.
 - Next: migrate real TextLine/ReviewColumn with the captured per-layout review provider, preserving draw/touch behavior without global ChapterProvider access; then close TextPage/page production.
 
-### 第二类专属编号 102｜全局登记 1681
+### 第二类专属编号 107｜全局登记 1681
 
 **原始标题：** Capture pinned review SVG aspect ratio in immutable page inputs (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
@@ -1080,7 +1141,7 @@
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
 - Next: pass the captured SVG template at the future real layout-input call site, then migrate and wire the concrete TextLine/ReviewColumn/TextPage production closure.
 
-### 第二类专属编号 103｜全局登记 1682
+### 第二类专属编号 108｜全局登记 1682
 
 **原始标题：** Snapshot bounded review SVG template with immutable layout style (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
@@ -1090,7 +1151,7 @@
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
 - Next: migrate the real ReviewColumn/TextLine dependency closure to consume this immutable SVG template and review snapshot; do not introduce a parallel fake column model.
 
-### 第二类专属编号 104｜全局登记 1683
+### 第二类专属编号 109｜全局登记 1683
 
 **原始标题：** Port chapter-bound ReviewColumn geometry and hit testing (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
@@ -1101,7 +1162,7 @@
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
 - Next: migrate the pinned TextLine and column interfaces as a compile-closed group, then wire these bounds into measured line construction.
 
-### 第二类专属编号 105｜全局登记 1684
+### 第二类专属编号 110｜全局登记 1684
 
 **原始标题：** Migrate ReviewColumn Canvas renderer with immutable inputs (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
@@ -1112,7 +1173,7 @@
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
 - Next: migrate TextLine's measured geometry/column ownership and connect this renderer without restoring global reader cursor dependencies.
 
-### 第二类专属编号 106｜全局登记 1686
+### 第二类专属编号 111｜全局登记 1686
 
 **原始标题：** Port chapter/page state and concrete measured column contracts (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
@@ -1123,7 +1184,7 @@
 - This closes the page/chapter state and concrete-column model slice only. It does NOT claim a real TextChapterLayout producer, generated TextPage offsets, full pinned TextLine drawing, or end-to-end pagination. WebView UI, original APK/data, workflows and CI unchanged; no Gradle/test/build/CI/APK/server action.
 - Next: migrate the pinned TextChapterLayout producer against the immutable layout input, create measured lines/pages using the already-ported measurement helpers, and publish page offsets only from those measured pages.
 
-### 第二类专属编号 107｜全局登记 1688
+### 第二类专属编号 112｜全局登记 1688
 
 **原始标题：** Assemble measured TextLine snapshots into immutable TextPage groups (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
@@ -1134,7 +1195,7 @@
 - Tests NOT EXECUTED; compilation unverified. No UI, original APK/data, workflow, CI, Gradle/build/APK/server action.
 - Next: port the pinned TextChapterLayout measurement and column-production path against captured paints and immutable inputs; then call this assembler from that producer and publish measured page offsets.
 
-### 第二类专属编号 108｜全局登记 1689
+### 第二类专属编号 113｜全局登记 1689
 
 **原始标题：** Add a pinned paragraph-to-measured-line producer (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
@@ -1145,7 +1206,7 @@
 - Tests NOT EXECUTED; compilation unverified. No UI, original APK/data, workflow, CI, Gradle/build/APK/server action.
 - Next: migrate TextChapterLayout's paragraph orchestration and column-placement helpers, then connect measured columns and page assembly without approximating unsupported branches.
 
-### 第二类专属编号 109｜全局登记 1690
+### 第二类专属编号 114｜全局登记 1690
 
 **原始标题：** Emit pinned natural text columns from measured paragraph lines (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
@@ -1156,7 +1217,7 @@
 - Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: port pinned TextChapterLayout first/middle/final line selection and justification inputs/columns, then HTML/image source substitution and chapter-level orchestration.
 
-### 第二类专属编号 110｜全局登记 1691
+### 第二类专属编号 115｜全局登记 1691
 
 **原始标题：** Port pinned full-justification line-column branches (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
@@ -1167,7 +1228,7 @@
 - Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: migrate chapter paragraph segmentation and source substitution/HTML/image column production, then bind line roles and page assembly in a real chapter producer.
 
-### 第二类专属编号 111｜全局登记 1692
+### 第二类专属编号 116｜全局登记 1692
 
 **原始标题：** Derive paragraph line roles from measured output (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
@@ -1179,7 +1240,7 @@
 - Remaining: highlight spacing lookup and renderer application, HTML/image/review columns and metadata, variable per-line font metrics, title/body/chapter orchestration, actual page assembly invocation and reader page-offset publication. Third-stage pagination remains incomplete.
 - Next: migrate the pinned chapter-level paragraph segmentation and HTML/source/image substitution path, then connect the complete measured line stream to page assembly.
 
-### 第二类专属编号 112｜全局登记 1693
+### 第二类专属编号 117｜全局登记 1693
 
 **原始标题：** Attach chapter review columns during measured page assembly (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
@@ -1191,7 +1252,7 @@
 - Remaining: highlight-spacing lookup/geometry, HTML/image/source substitution into measured columns, title/body/paragraph chapter orchestration, variable per-line metrics, actual reader invocation and page-offset publication. Third-stage remains incomplete.
 - Next: connect source/image placeholder substitution and chapter paragraph segmentation to the same measured-line pipeline without invoking upstream cache writes or mutable reader globals.
 
-### 第二类专属编号 113｜全局登记 1694
+### 第二类专属编号 118｜全局登记 1694
 
 **原始标题：** Retain the full request fence in review-column inputs (PHASE 3; SOURCE REGRESSION UPDATED, NOT RUN)
 
@@ -1202,7 +1263,7 @@
 - Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Remaining pagination gaps unchanged: chapter text orchestration, HTML/image/source substitutions, highlight spacing, variable per-line metrics, actual reader invocation and page-offset publication. Third-stage remains incomplete.
 
-### 第二类专属编号 114｜全局登记 1695
+### 第二类专属编号 119｜全局登记 1695
 
 **原始标题：** Add immutable chapter body segmentation plan (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
@@ -1214,7 +1275,7 @@
 - Remaining: feed the plan into paragraph measurement; immutable image width/size policy; HTML span measurement and HTML/image columns; source-to-layout mapping, highlight spacing, variable per-line metrics, production reader invocation and page-offset publication. Third-stage remains incomplete.
 - Next: consume this plan in the chapter producer and connect plain-text blocks to the existing paragraph measurement pipeline; keep HTML/image handling unresolved until their pinned metrics and image-size inputs are available.
 
-### 第二类专属编号 115｜全局登记 1696
+### 第二类专属编号 120｜全局登记 1696
 
 **原始标题：** Connect plain chapter blocks to paragraph measurement (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
@@ -1224,7 +1285,7 @@
 - Added Android instrumentation regression sources for ordinary text measurement, page-break position accounting, HTML stop behavior and inline-image stop behavior. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: implement HTML span measurement and image/source replacement with immutable inputs, then add page-break-aware page assembly and chapter-level title/body orchestration. Third-stage remains incomplete.
 
-### 第二类专属编号 116｜全局登记 1697
+### 第二类专属编号 121｜全局登记 1697
 
 **原始标题：** Add explicit UTF-16 source-to-layout mapping primitives (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
@@ -1235,7 +1296,7 @@
 - This is a mapping contract and planner correction only: it is not yet consumed by the production chapter producer; HTML entity decoding/Spanned offsets, image sizing/columns, title orchestration, page-break-aware assembly and reader publication remain open. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: make the chapter producer emit this map from its exact upstream transformations, then use the mapped measured positions to build HTML/image columns and page-break-aware pages.
 
-### 第二类专属编号 117｜全局登记 1698
+### 第二类专属编号 122｜全局登记 1698
 
 **原始标题：** Make measured page assembly consume explicit [newpage] boundaries (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
@@ -1246,7 +1307,7 @@
 - This closes only the assembler's page-break consumer contract. The chapter-body producer's emitted offsets are not yet connected to this assembler; source/layout mapping consumption, HTML/image/title orchestration and production reader/page-offset publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: wire the chapter producer's page-break offsets and source/layout map into one request-fenced chapter layout producer, then add real HTML/image column paths.
 
-### 第二类专属编号 118｜全局登记 1699
+### 第二类专属编号 123｜全局登记 1699
 
 **原始标题：** Align chapter source coordinates with native BookContent text (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
 
@@ -1256,7 +1317,7 @@
 - This fixes a one-UTF-16-unit-per-chapter trailing-coordinate drift in the planner/map contract. The full producer still must construct and consume the map for actual transformations. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: build the source/layout map from every pinned body transformation and pass its mapped positions through measured columns, HTML/image handling and actual page assembly.
 
-### 第二类专属编号 119｜全局登记 1700
+### 第二类专属编号 124｜全局登记 1700
 
 **原始标题：** Connect complete plain-text source mapping to the chapter body producer (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
@@ -1267,7 +1328,7 @@
 - This connects mapping to the producer only for ordinary text/page-break-only chapters. HTML Spanned/entity mapping, image replacement/columns, title offsets, assembler invocation and production reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: pass complete producer output into the page assembler with the same request fence, then publish only mapped measured page starts to the reader/read-aloud session.
 
-### 第二类专属编号 120｜全局登记 1701
+### 第二类专属编号 125｜全局登记 1701
 
 **原始标题：** Map measured page starts back through the chapter source/layout map (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
@@ -1278,7 +1339,7 @@
 - This supplies the exact source-coordinate conversion contract but does not yet publish the resulting table from a production page producer into the live reader/read-aloud snapshot. HTML/image chapters still fail closed until their source maps exist. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: connect the request-fenced page producer to the measured page assembler and publish only the resulting measured/mapped table through the existing reader-host snapshot contract.
 
-### 第二类专属编号 121｜全局登记 1702
+### 第二类专属编号 126｜全局登记 1702
 
 **原始标题：** Require measured pagination to begin at chapter offset zero (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
 
@@ -1287,7 +1348,7 @@
 - Added a regression for non-zero first measured page positions. Tests NOT EXECUTED; compilation unverified.
 - This is a validation correction to the page-offset contract; production page assembly and reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 
-### 第二类专属编号 122｜全局登记 1703
+### 第二类专属编号 127｜全局登记 1703
 
 **原始标题：** Connect chapter body output to page assembly and measured source offsets (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
@@ -1298,7 +1359,7 @@
 - This closes the pure producer-to-assembler-to-offset path for plain-text/page-break-only chapters. It is not yet invoked by SourceChapterActivity or published into ReadAloudReaderSession; HTML/image/title production, full request-fenced reader invocation and rendering parity remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: connect the assembled result to a request-fenced live reader update without substituting WebView scroll estimates for measured TextPage positions; then migrate HTML/image/title branches.
 
-### 第二类专属编号 123｜全局登记 1704
+### 第二类专属编号 128｜全局登记 1704
 
 **原始标题：** Reset page-local Y after explicit [newpage] splits (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
 
@@ -1307,7 +1368,7 @@
 - Extended the producer-to-assembler regression to assert the first line on the new page starts at local Y=0. Tests NOT EXECUTED; compilation unverified.
 - This is a correctness fix within the plain-text/[newpage] assembly path. HTML/image/title production and request-fenced live reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 
-### 第二类专属编号 124｜全局登记 1705
+### 第二类专属编号 129｜全局登记 1705
 
 **原始标题：** Measure pinned global TEXT-style inline images as placeholder columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
@@ -1318,7 +1379,7 @@
 - This closes only the pinned global TEXT inline-image branch. Per-image URL options/style/click handling, FULL/SINGLE/LEFT/RIGHT standalone image geometry, HTML images, HTML Spanned columns, title image and actual reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: port per-image URL options and non-inline image placement using captured dimensions, then HTML spans and request-fenced page publication.
 
-### 第二类专属编号 125｜全局登记 1706
+### 第二类专属编号 130｜全局登记 1706
 
 **原始标题：** Preserve per-image inline style, width and click URL options (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
@@ -1329,7 +1390,7 @@
 - This closes only inline per-image `text`/`TEXT` options. Standalone FULL/SINGLE/LEFT/RIGHT image geometry, HTML images/Spanned columns, title image, full highlight-spacing geometry and live reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
 - Next: migrate standalone image page geometry with exact page-height/centering rules, then HTML spans and request-fenced reader publication.
 
-### 第二类专属编号 126｜全局登记 1707
+### 第二类专属编号 131｜全局登记 1707
 
 **原始标题：** Port standalone image placement into chapter measurement and page assembly (PHASE 3; SOURCE + REGRESSION ADDED, NOT RUN)
 
@@ -1341,7 +1402,7 @@
 - This closes standalone image geometry for the current ordinary-text image path only. HTML Spanned/image/button columns, title/title-image orchestration, complete highlight-spacing geometry and request-fenced production reader publication remain open. No Gradle/build/CI/APK/workflow/server action.
 - Next: implement HTML Spanned line/column measurement with exact image/button span offsets and source mapping, then title/title-image orchestration, highlight geometry and live request-fenced publication.
 
-### 第二类专属编号 127｜全局登记 1708
+### 第二类专属编号 132｜全局登记 1708
 
 **原始标题：** Preserve horizontal page origin for standalone image columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
@@ -1351,7 +1412,7 @@
 - Regression source UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server action.
 - Next remains HTML Spanned/image/button column production and exact source mapping; title/title-image, complete highlight-spacing geometry and request-fenced live reader publication remain open.
 
-### 第二类专属编号 128｜全局登记 1709
+### 第二类专属编号 133｜全局登记 1709
 
 **原始标题：** Map standalone and inline image tags to one measured UTF-16 placeholder (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
@@ -1361,7 +1422,7 @@
 - Replaced the standalone-image regression with a two-image case asserting both measured chapter positions, click metadata, source-to-layout conversion, total layout length and producer cursor. Test source UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. Existing UI is unchanged.
 - Remaining independent-image work is not declared complete: HTML Spanned image spans, title-image orchestration and request-fenced live reader publication remain open.
 
-### 第二类专属编号 129｜全局登记 1710
+### 第二类专属编号 134｜全局登记 1710
 
 **原始标题：** Match pinned SINGLE image page ownership on an empty page (PHASE 3; SOURCE + JVM REGRESSION UPDATED, NOT RUN)
 
@@ -1370,7 +1431,7 @@
 - Corrected the branch to start a new page only when currentTopPx > 0f; vertical centering remains applied after the page-origin decision. Added a regression proving a first landscape SINGLE image remains on page zero and is centered, while the existing non-empty-page case still advances.
 - Source + JVM regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged. Remaining HTML Spanned/image, title-image, highlight geometry and live reader publication work is not claimed complete.
 
-### 第二类专属编号 130｜全局登记 1711
+### 第二类专属编号 135｜全局登记 1711
 
 **原始标题：** Reset measured page-local Y after explicit [newpage] (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
@@ -1379,7 +1440,7 @@
 - Reset the producer's page-local Y to zero at the same boundary while preserving the source/layout chapter offset and no-synthetic-newline rule. Extended the existing Android regression to assert that the first measured line after [newpage] starts at Y=0.
 - Source + Android regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged. HTML Spanned/image columns, title-image orchestration, highlight geometry and live reader publication remain open.
 
-### 第二类专属编号 131｜全局登记 1712
+### 第二类专属编号 136｜全局登记 1712
 
 **原始标题：** Preserve case-sensitive per-image TEXT dispatch (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
@@ -1388,7 +1449,7 @@
 - Changed per-image dispatch to exact case-sensitive matching while preserving the separate global image-style TEXT check (which is case-insensitive upstream). Added an Android regression requiring mixed-case `Text` to produce standalone image geometry and preserve click/size metadata.
 - Source + Android regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged; HTML Spanned and title-image production remain open.
 
-### 第二类专属编号 132｜全局登记 1713
+### 第二类专属编号 137｜全局登记 1713
 
 **原始标题：** Preserve SINGLE centering without creating an empty leading page (PHASE 3; SOURCE + JVM REGRESSION CORRECTED, NOT RUN)
 
@@ -1397,7 +1458,7 @@
 - Restored `startsNewPage = true` for SINGLE and corrected the regression expectation. The existing assembler regression `imageOwnedPageKeepsSingleStyleVerticalCenteringAtPageOrigin` verifies one page only and retains the image's centered top/bottom coordinates. Record 1710's claim that false avoids an empty leading page was incorrect and is superseded by this fix.
 - Source + JVM regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged.
 
-### 第二类专属编号 133｜全局登记 1714
+### 第二类专属编号 138｜全局登记 1714
 
 **原始标题：** Resolve title-image URL options with the pinned title-specific dispatch (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
@@ -1406,7 +1467,7 @@
 - Added `resolveTitle()` to the existing image-options parser and a distinct immutable title-image result. It applies the pinned integer width scaling and small-image default, preserves click even for global TEXT mode, allows explicit inline styles without cached dimensions, and fails closed when standalone dimensions are unavailable. No image I/O/cache mutation is performed.
 - Added JVM regressions for title `text`/`TEXT`, click retention, percentage width, small-image default, mixed-case fallback and missing-dimension fail-closed behavior. Tests NOT EXECUTED; compilation unverified. This closes title-image option resolution only; title text/image measurement and title-page orchestration remain open. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 134｜全局登记 1715
+### 第二类专属编号 139｜全局登记 1715
 
 **原始标题：** Preserve pinned HTML button/HR spans during <usehtml> parsing (PHASE 3; PARSER + ANDROID REGRESSION ADDED, NOT RUN)
 
@@ -1415,7 +1476,7 @@
 - Added Android regressions for button text/action/span range, HR placeholder/range, and the no-delimiter plain-text fallback. Tests NOT EXECUTED; compilation unverified.
 - This closes only HTML custom-tag parsing; StaticLayout HTML lines, image spans, HTML source mapping and final HTML columns are not yet connected to the chapter producer. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 135｜全局登记 1716
+### 第二类专属编号 140｜全局登记 1716
 
 **原始标题：** Match exact pinned HTML span measurement metrics (PHASE 3; SOURCE CORRECTION, REGRESSION SOURCE RETAINED, NOT RUN)
 
@@ -1423,7 +1484,7 @@
 - Follow-up source comparison corrected the new parser's span metrics to the pinned TagHandler exactly: button width truncates measured text plus horizontal padding before adding margins; HR width truncates the measured placeholder; both spans update only the upstream ascent/descent fields and leave top/bottom untouched.
 - No new test execution or build. Existing 1715 Android regression source remains NOT EXECUTED. Full HTML StaticLayout/image columns/source mapping remain open; no CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 136｜全局登记 1717
+### 第二类专属编号 141｜全局登记 1717
 
 **原始标题：** Connect title-image options to measured standalone geometry (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
@@ -1432,7 +1493,7 @@
 - Added JVM regressions for title FULL geometry with percentage width/click, inline review-placeholder handoff and missing-dimension failure.
 - This closes the title-image option-to-geometry adapter only. It does NOT yet measure title text, merge inline placeholders into title text, calculate title spacing/title offsets, or orchestrate title/body pagination. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 137｜全局登记 1718
+### 第二类专属编号 142｜全局登记 1718
 
 **原始标题：** Correct title FULL image regression to pinned viewport scaling (PHASE 3; REGRESSION SOURCE CORRECTED, NOT RUN)
 
@@ -1440,7 +1501,7 @@
 - Static review caught an incorrect expectation in record 1717's new test: the URL width option first scales the captured source dimensions, but pinned `setTypeImage(FULL)` then expands the image to the full visible width while preserving the scaled aspect ratio. Corrected the expected measured bounds and final geometry from 240×120 to 480×240 at the 480 px viewport, retaining the 12 px horizontal origin and click action.
 - Regression source CORRECTED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 138｜全局登记 1719
+### 第二类专属编号 143｜全局登记 1719
 
 **原始标题：** Add title text measurement and title-page placement producer (PHASE 3; SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
@@ -1449,7 +1510,7 @@
 - Added Android regressions for title UTF-16 measurement/top spacing, centered-column translation without offset mutation, and vertical-centering/top-spacing floor.
 - Scope is deliberately bounded: this producer does not yet merge inline title-image placeholders, apply asynchronous title-review insets/spacing, or coordinate a standalone title image with body layout. It must be wired by the chapter orchestrator before claiming end-to-end title support. Regression source NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 139｜全局登记 1720
+### 第二类专属编号 144｜全局登记 1720
 
 **原始标题：** Orchestrate standalone title image before title text (PHASE 3; SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
@@ -1458,7 +1519,7 @@
 - Added Android regressions for image-before-text ordering, image click/source column retention, emoji UTF-16 title length and inline-image fail-closed behavior.
 - Inline title-image placeholders are still explicitly incomplete because their image-column mapping is not yet merged into title text. Asynchronous title-review insets/spacing, HTML Spanned layout, highlight geometry and live reader publication remain open. Regression source NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 140｜全局登记 1721
+### 第二类专属编号 145｜全局登记 1721
 
 **原始标题：** Bind measured title output to body start and final chapter assembly (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
@@ -1466,7 +1527,7 @@
 - Added the body's absolute UTF-16 start to its result and a chapter-level assembler entry point that derives the context title length from the measured title, checks that body measurement starts exactly at the title boundary, and prevents an incomplete title from publishing a complete chapter/page-offset table.
 - Added JVM regression coverage for title/body offset continuity, derived title length and stale-offset rejection. This closes the title-result → body-result → measured assembler contract only; production reader wiring, inline title-image mapping, review insets, HTML Spanned layout and full highlight geometry remain open. Tests NOT RUN; compilation unverified. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 141｜全局登记 1722
+### 第二类专属编号 146｜全局登记 1722
 
 **原始标题：** Reject body lines and page breaks before the measured title boundary (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
@@ -1474,7 +1535,7 @@
 - Tightened chapter assembly beyond checking the producer's declared body start: every measured body line and page-break offset must also be at or after the title's measured UTF-16 boundary, and the body's final cursor cannot move backwards. Added a regression for a stale body line even when the declared start is correct.
 - This closes the title/body boundary validation gap in the isolated assembler. Regression source NOT RUN; compilation unverified. Production reader wiring, inline title-image mapping, review insets, HTML Spanned layout and full highlight geometry remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 142｜全局登记 1723
+### 第二类专属编号 147｜全局登记 1723
 
 **原始标题：** Inline title-image columns and pagination Phase 3 naming (SOURCE + REGRESSION SOURCE ADDED, NOT RUN)
 
@@ -1483,7 +1544,7 @@
 - 当前实现位于 `LegadoPageTitleTextLayoutProducer`、`LegadoPageChapterTitleLayoutProducer`、`LegadoPageTitleImageLayoutProducer` 与 `LegadoPageTextChapter`；标题图片 Android 回归源码已存在。
 - 回归源码未执行，编译未验证。分页迁移的 HTML Spanned/source map、标题 review inset、高亮几何、实时阅读器发布、请求生命周期及端到端验收仍未全部闭合；本条不代表阅读器或分页迁移完成。无 CI/APK/服务器操作。
 
-### 第二类专属编号 143｜全局登记 1724
+### 第二类专属编号 148｜全局登记 1724
 
 **原始标题：** Preserve UTF-16/code-point distinction for inline title-image width (SOURCE + REGRESSION UPDATED, NOT RUN)
 
@@ -1493,7 +1554,7 @@
 - The six pagination closure groups remain open except for the implemented inline-title-image column slice: full HTML Spanned/source mapping; title-review inset integration; full review/highlight geometry; live reader invocation and page-offset publication; request-generation lifecycle/cancellation; executed regression and end-to-end validation. Do not claim pagination Phase 3 complete.
 - Pagination Phase 3 is the independent third-category page-layout migration workstream, not core roadmap Phase 3 (Rhino/BaseSource/JS lifecycle). No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 144｜全局登记 1725
+### 第二类专属编号 149｜全局登记 1725
 
 **原始标题：** Fence every reader chapter load against newer navigation (SOURCE + REGRESSION ADDED, NOT RUN)
 
@@ -1503,7 +1564,7 @@
 - This closes stale chapter-result fencing for the existing reader load path. It does not forcibly interrupt an already-running synchronous engine request, nor does it replace the separate pending page-layout generation/job cancellation still required by pagination Phase 3.
 - HTML Spanned StaticLayout/image/link/button columns and exact source mapping, title-review integration, complete highlight geometry, real measured-page producer publication, page-layout cancellation/resource release, and executed end-to-end regression remain open. No Gradle/build/CI/APK/workflow/server/original-app/data action; existing UI unchanged.
 
-### 第二类专属编号 145｜全局登记 1726
+### 第二类专属编号 150｜全局登记 1726
 
 **原始标题：** Fence initial-load failure UI and complete stale navigation callbacks (SOURCE + REGRESSION UPDATED, NOT RUN)
 
@@ -1513,7 +1574,7 @@
 - This closes the remaining callback/status edges for chapter-load generation fencing. It still does not forcibly interrupt synchronous engine work or implement the independent page-layout job/generation lifecycle.
 - HTML Spanned StaticLayout/image/link/button columns and exact source mapping, title-review integration, complete highlight geometry, real measured-page producer publication, page-layout cancellation/resource release, and executed end-to-end regression remain open. No Gradle/build/CI/APK/workflow/server/original-app/data action; existing UI unchanged.
 
-### 第二类专属编号 146｜全局登记 1727
+### 第二类专属编号 151｜全局登记 1727
 
 **原始标题：** Measure HTML Spanned blocks and connect body dispatch (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
@@ -1522,7 +1583,7 @@
 - HTML markup-to-Spanned source mapping is still not exact: body sourceLayoutMap remains null for HTML, so the assembler must not mark the chapter complete or publish read-aloud page offsets. This record closes only the first HTML measurement/dispatch slice, not full HTML support or live reader publication.
 - Updated the body regression and added Android HTML layout regression sources. NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; existing reader UI unchanged.
 
-### 第二类专属编号 147｜全局登记 1728
+### 第二类专属编号 152｜全局登记 1728
 
 **原始标题：** Correct HTML rule column source range and preserve pinned StaticLayout spacing (SOURCE REVIEW CORRECTION, NOT RUN)
 
@@ -1530,7 +1591,7 @@
 - Static review of record 1727 corrected two HTML producer details before validation: horizontal-rule display metadata is now separate from its one-character UTF-16 source range, and HTML StaticLayout no longer inherits the ordinary paragraph line-spacing multiplier (the pinned HTML path uses StaticLayout defaults).
 - HTML source mapping remains null for <usehtml>, and standalone HTML images remain fail-closed until their page-break/image dispatch is integrated. Regression sources remain NOT EXECUTED; compilation unverified. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 148｜全局登记 1729
+### 第二类专属编号 153｜全局登记 1729
 
 **原始标题：** Replace obsolete HTML fail-stop regression with measured-dispatch coverage (REGRESSION SOURCE CORRECTED, NOT RUN)
 
@@ -1538,7 +1599,7 @@
 - Follow-up review found the body test still asserted the old HTML fail-stop contract even though the new producer is now dispatched. Replaced it with assertions for measured HTML line positions, styled text/link columns, and the deliberate null source map.
 - Test source corrected but NOT EXECUTED; compilation unverified. HTML source mapping, standalone HTML image page dispatch, live reader publication, title-review/highlight completion and page-layout lifecycle remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 149｜全局登记 1730
+### 第二类专属编号 154｜全局登记 1730
 
 **原始标题：** Measure HTML inline images before Spanned shaping (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
@@ -1547,7 +1608,7 @@
 - Added Android regression sources for ImageGetter dimensions and the measured inline HTML image column. NOT EXECUTED; compilation unverified.
 - HTML original-markup/Spanned source mapping remains null; standalone HTML image page dispatch, live reader measured-page publication, title-review/highlight completion and page-layout lifecycle remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 150｜全局登记 1731
+### 第二类专属编号 155｜全局登记 1731
 
 **原始标题：** Repair HTML image-parser call formatting found during source review (SOURCE CORRECTION, NOT RUN)
 
@@ -1555,7 +1616,7 @@
 - Follow-up review caught a literal escaped-newline sequence in the new HTML producer's ImageGetter call. Replaced it with valid Kotlin multiline syntax; the call now passes captured image dimensions and visible width to the parser.
 - Source corrected; regression sources remain NOT EXECUTED and compilation unverified. HTML source mapping, standalone image page dispatch and live reader publication remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 151｜全局登记 1732
+### 第二类专属编号 156｜全局登记 1732
 
 **原始标题：** Match HTML image-option dispatch and retain click actions (SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
@@ -1563,7 +1624,7 @@
 - HTML now uses a dedicated image-option resolver matching the pinned HTML branch: per-image style overrides global style, text/TEXT matching is case-insensitive for HTML, and URL click actions survive inline image-column creation. This intentionally remains separate from ordinary body-image case-sensitive dispatch.
 - Updated the HTML image regression to cover scaled dimensions and click retention. NOT EXECUTED; compilation unverified. Standalone HTML image page dispatch and exact HTML source mapping remain open, so HTML chapters cannot yet publish complete page-offset tables. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 152｜全局登记 1733
+### 第二类专属编号 157｜全局登记 1733
 
 **原始标题：** Trace pinned HTML image layout and source-mapping contract (UPSTREAM REVIEW; IMPLEMENTATION OPEN)
 
@@ -1572,7 +1633,7 @@
 - Local `resolveHtml()` currently handles only the inline TEXT branch; `LegadoPageHtmlLayoutProducer` returns incomplete with `html-standalone-image-requires-page-dispatch` for other styles. The local `Html.fromHtml()` result also has no exact raw-markup-to-Spanned source map, so arithmetic offsets are unsafe for entities, removed tags, generated newlines and image spans. The pinned `recordHtmlSource()` / `ParagraphItems` mapping semantics must be ported or equivalently reproduced before a complete source-layout map can be published.
 - This record corrects the implementation target; it does not claim the gap fixed. No production source or regression was changed in this review; tests remain NOT EXECUTED and compilation unverified. Next: implement standalone HTML image dispatch with page ownership and exact source mapping together, then add mixed inline/standalone/entity/newline/click/page-boundary regressions. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 153｜全局登记 1734
+### 第二类专属编号 158｜全局登记 1734
 
 **原始标题：** Dispatch standalone HTML ImageSpans through pinned image-page geometry (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
@@ -1581,7 +1642,7 @@
 - The chapter-body producer now passes its captured viewport/image-layout parameters into the HTML producer. HTML image resolution also preserves the upstream default standalone style when no global style is configured. Added an Android regression for a SINGLE-style HTML image, including source position, page ownership, geometry and click retention.
 - **This closes standalone HTML image geometry dispatch only.** Raw-markup-to-Spanned source mapping remains unimplemented; HTML body sourceLayoutMap remains null, so chapter completion and page-offset publication remain fail-closed. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 154｜全局登记 1735
+### 第二类专属编号 159｜全局登记 1735
 
 **原始标题：** Keep HTML standalone-image lines in monotonic chapter order (SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
@@ -1590,7 +1651,7 @@
 - Extended the HTML standalone-image regression to assert nondecreasing measured chapter positions.
 - Raw-markup-to-Spanned mapping remains open and HTML sourceLayoutMap remains null. Regression sources NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 155｜全局登记 1736
+### 第二类专属编号 160｜全局登记 1736
 
 **原始标题：** Add fail-closed HTML raw-to-Spanned UTF-16 mapping and compose it into chapter offsets (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
 
@@ -1599,7 +1660,7 @@
 - Composed the HTML-local map into the chapter-wide map, including extracted `<usehtml>` wrapper ranges and inter-block separators. Corrected HTML cursor accounting to match pinned `setTypeHtml()`: HTML contributes its parsed Spanned length only; it does not receive the ordinary-text block's additional synthetic newline.
 - Added Android regressions for entity decoding, BR-generated newline, numeric supplementary entity, image-tag replacement, and full HTML block composition; added a JVM regression for preserving replacement/synthetic segments when composing maps. All tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 156｜全局登记 1737
+### 第二类专属编号 161｜全局登记 1737
 
 **原始标题：** Integrate right-title review inset and pinned review-column edge geometry (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
 
@@ -1608,7 +1669,7 @@
 - Review columns are now suppressed for non-right-aligned title lines. Corrected review-column placement to use the pinned 1.dp page-edge inset rather than reader right padding. Added resolver, title-producer, assembly-retention, left-title gating and exact edge-position regression sources.
 - Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 157｜全局登记 1738
+### 第二类专属编号 162｜全局登记 1738
 
 **原始标题：** Preserve line-local paint metrics and paragraph boundaries for highlight layout (SOURCE + REGRESSION SOURCE ADDED, NOT RUN)
 
@@ -1618,7 +1679,7 @@
 - Added an assembler regression for paint snapshot, HTML/paragraph-end flags and indent-column retention. This is a prerequisite contract only: HighlightSpacing calculation/drawing is not yet ported or connected to a live page renderer. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; WebView UI unchanged.
 - Remaining pagination closure: image-placeholder highlight drawing/spacing parity (image columns are not text MetricAffectingSpan targets), full body-image and ZhLayout/title-image metric/padding parity, custom CSS and remaining HTML span/font-provider parity, double-page/remaining animations, API 28/35 rendering, and executed focused/end-to-end regressions. Metric reflow around images is supported only for adjacent text ranges that do not touch image placeholders.
 
-### 第二类专属编号 158｜全局登记 1739
+### 第二类专属编号 163｜全局登记 1739
 
 **原始标题：** Exercise paragraph metadata and reconstructed paint in Android layout regressions (ANDROID REGRESSION UPDATED, NOT RUN)
 
@@ -1627,7 +1688,7 @@
 - Added a TextPaint round-trip regression for size, scale, skew, letter spacing, density, color, typeface and font ascent/descent, using a reconstructed private paint from the immutable snapshot.
 - Test source updated; NOT EXECUTED. This validates the producer contract only and does not close native HighlightSpacing drawing or live reader publication. No CI/workflow/build/APK/server/original-app/data action.
 
-### 第二类专属编号 159｜全局登记 1740
+### 第二类专属编号 164｜全局登记 1740
 
 **原始标题：** Migrate pinned highlight geometry primitives and upstream regression fixtures (SOURCE + TEST ADDED, NOT RUN)
 
@@ -1636,7 +1697,7 @@
 - Added the pinned geometry regression fixture covering pill clipping/clearance, glyph metrics, wave bounds, underline extents and fill-band clamping. This closes the geometry utility dependency only; it does not claim HighlightSpacing calculation or Canvas drawing is wired into the independent page renderer.
 - Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action.
 
-### 第二类专属编号 160｜全局登记 1741
+### 第二类专属编号 165｜全局登记 1741
 
 **原始标题：** Trace independent pagination into the active reader and identify the renderer boundary (CALL-CHAIN AUDIT; MIGRATION STILL OPEN)
 
@@ -1649,7 +1710,7 @@
 - No production source changed in this record. No CI, workflow, build/APK, server, original APK or original data action. All pagination closure groups remain open where not explicitly completed by records 1736–1740.
 - Required next implementation boundary: provide a real request-fenced page-rendering host that consumes the independent chapter model while preserving the existing reader appearance/behavior; then connect measured layout, HighlightSpacing/HighlightDraw, cancellation/publication and page-offset consumers to that same renderer. Until that host exists, native page-offset publication and end-to-end page validation must remain disabled.
 
-### 第二类专属编号 161｜全局登记 1742
+### 第二类专属编号 166｜全局登记 1742
 
 **原始标题：** Match SINGLE-image page ownership to pinned setTypeImage (SOURCE + REGRESSION UPDATED, NOT RUN)
 
@@ -1658,7 +1719,7 @@
 - Corrected the SINGLE branch to start a new page only when `currentTopPx > 0f`, while preserving vertical centering and the existing non-empty-page transition. Updated the first-image regression to require no page break at Y=0; the existing Y=80 case continues to require a page break.
 - This repairs the image geometry/page-ownership contract only; the independent page model is still not wired to the active WebView/RecyclerView reader. Regression source NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 162｜全局登记 1743
+### 第二类专属编号 167｜全局登记 1743
 
 **原始标题：** Preserve upstream default standalone dispatch for body images (SOURCE + REGRESSION ADDED, NOT RUN)
 
@@ -1667,7 +1728,7 @@
 - Added the explicit `DEFAULT` standalone dispatch sentinel for body images when both per-image and global styles are absent. Added regressions for large-image standalone fallback (including click retention) and the unchanged small-image inline placeholder.
 - This closes the missing-style dispatch gap only; missing cached dimensions still fail closed, and no image is downloaded or cached by the resolver. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 163｜全局登记 1744
+### 第二类专属编号 168｜全局登记 1744
 
 **原始标题：** Begin the native measured-page reader host (RENDERER ADDED; LIVE ACTIVITY WIRING OPEN)
 
@@ -1677,7 +1738,7 @@
 - Added a source-contract regression for the native view. This is a real renderer component, but it is NOT YET wired into `SourceChapterActivity`: live model/config snapshot creation, request-fenced producer orchestration, UI handoff/fallback, progress/bookmark/read-aloud synchronization and full HTML/review style drawing remain open. No claim of active-reader integration.
 - Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 164｜全局登记 1745
+### 第二类专属编号 169｜全局登记 1745
 
 **原始标题：** Connect real title/body producers into one request-fenced layout coordinator (SOURCE + CONTRACT REGRESSION ADDED, NOT RUN)
 
@@ -1686,7 +1747,7 @@
 - Cancellation and generation freshness are checked before/after every producer stage; stale requests throw cancellation rather than returning a publishable chapter. Missing body blocks or page-offset maps remain explicit incomplete results.
 - This coordinator is not yet invoked by `SourceChapterActivity`; model/config capture and Activity-to-native-view handoff remain the next live integration step. The renderer and coordinator are now real production components, not yet the active screen. Regression sources NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 165｜全局登记 1746
+### 第二类专属编号 170｜全局登记 1746
 
 **原始标题：** Wire measured native pages into SourceChapterActivity with WebView fallback (LIVE READER PATH ADDED; NOT VALIDATED)
 
@@ -1696,7 +1757,7 @@
 - Added page-offset lookup by UTF-16 position and a live Activity source-contract regression. The renderer still does not yet reproduce the full pinned HighlightSpacing/HighlightDraw style system, all HTML span decorations, font-provider behavior, double-page layout, or every page-turn animation. Native display must remain fail-closed to WebView when required inputs are absent.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 166｜全局登记 1747
+### 第二类专属编号 171｜全局登记 1747
 
 **原始标题：** Tighten native reader page lifecycle and coordinate handoff (SOURCE + REGRESSION ADDED, NOT RUN)
 
@@ -1706,7 +1767,7 @@
 - Added user-page-navigation detachment from speech follow; manual page changes now persist their source UTF-16 start to the retained read-aloud session. Native bookmarks store page index separately from the legacy WebView pixel bookmark to avoid cross-mode coordinate corruption. Coordinator input length now validates only against the actual requested body blocks.
 - Added focused page-offset lookup regression source. Remaining parity gaps are still open: complete highlight drawing, HTML style fidelity, font-provider parity, double-page and animation, and fully executed validation. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 167｜全局登记 1748
+### 第二类专属编号 172｜全局登记 1748
 
 **原始标题：** Enforce one-to-one page-table publication and normalize image request URLs (SOURCE REVIEW UPDATED, NOT RUN)
 
@@ -1715,7 +1776,7 @@
 - The native page image loader now strips the pinned AnalyzeUrl comma/JSON option suffix before passing the URL to Glide, while retaining the original expression for option/click semantics. A new layout request clears the prior chapter's image targets and page snapshot before measurement.
 - The Activity continues to fall back to WebView whenever layout/model/image/page-map requirements fail. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 168｜全局登记 1749
+### 第二类专属编号 173｜全局登记 1749
 
 **原始标题：** Connect source-to-layout offsets to native read-aloud highlighting (SOURCE PATH ADDED, NOT RUN)
 
@@ -1724,7 +1785,7 @@
 - Connected the native Activity's speech-follow and clear-highlight paths to the new source-to-layout bridge. The page table remains publishable only when page starts and rendered page count are one-to-one.
 - This is the transient read-aloud highlight path, not the full pinned HighlightSpacing/HighlightDraw style system or persistent/manual highlight decoration. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 169｜全局登记 1750
+### 第二类专属编号 174｜全局登记 1750
 
 **原始标题：** Preserve full-height reader layout across native and paragraph mode handoff (SOURCE + CONTRACT UPDATED, NOT RUN)
 
@@ -1733,7 +1794,7 @@
 - Manual native page swipes now detach speech follow and clear the transient speech highlight. Stop/clear events also clear hidden native highlights while paragraph mode is active, preventing stale highlighting when switching back.
 - Extended the existing Activity contract regression for the full-height container handoff. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 170｜全局登记 1751
+### 第二类专属编号 175｜全局登记 1751
 
 **原始标题：** Rebuild native pages after reader-style changes and preserve title-image click scripts (SOURCE UPDATED, NOT RUN)
 
@@ -1742,7 +1803,7 @@
 - Title images and other page images without a matching body anchor now still retain their original AnalyzeUrl expression and click script through a chapter-scoped synthetic anchor. Image preview uses the stripped URL, while the source runtime receives the original expression.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 171｜全局登记 1752
+### 第二类专属编号 176｜全局登记 1752
 
 **原始标题：** Match native title/body paint defaults to the active Legado reader config (SOURCE UPDATED, NOT RUN)
 
@@ -1750,7 +1811,7 @@
 - Native paint capture now follows the configured body font family/weight and letter spacing; title size uses the configured titleSize with the pinned zero-means-body-size fallback, title color uses the explicit title color when present, title font follows the resolved title font, and title weight preserves the `-1` follow-body behavior. Title line spacing uses the configured tenths value.
 - This improves the scalar paint snapshot but does not yet port ChapterProvider's font-file resolution, full Paint state, or every reader paint option. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 172｜全局登记 1753
+### 第二类专属编号 177｜全局登记 1753
 
 **原始标题：** Keep custom CSS and highlighted HTML on the compatible WebView path (SOURCE + FALLBACK POLICY UPDATED)
 
@@ -1759,7 +1820,7 @@
 - Native paragraph indentation now avoids applying a second indent when the processed chapter content already carries the pinned indentation.
 - Native rendering remains an incremental path: unsupported CSS/highlight chapters continue using the existing WebView. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 173｜全局登记 1754
+### 第二类专属编号 178｜全局登记 1754
 
 **原始标题：** Allow native pagination when highlight markup has no active matches (SOURCE + REGRESSION UPDATED)
 
@@ -1768,7 +1829,7 @@
 - Custom CSS remains a WebView fallback; actual highlight matches remain a WebView fallback until native persistent highlight drawing is implemented.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 174｜全局登记 1755
+### 第二类专属编号 179｜全局登记 1755
 
 **原始标题：** Add reader tap-zone navigation and restrict native links to HTTP(S) (SOURCE UPDATED, NOT RUN)
 
@@ -1777,7 +1838,7 @@
 - HTML link activation is restricted to HTTP/HTTPS; non-web schemes are blocked rather than passed to Android intent resolution.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 175｜全局登记 1756
+### 第二类专属编号 180｜全局登记 1756
 
 **原始标题：** Persist native page progress through the same periodic lifecycle hook (SOURCE UPDATED)
 
@@ -1785,7 +1846,7 @@
 - The periodic progress persistence hook now routes to the native page-index key when the Canvas reader is active and to paragraph viewport persistence in paragraph mode, avoiding accidental writes of the hidden WebView's stale scrollY over the active reader position.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 176｜全局登记 1757
+### 第二类专属编号 181｜全局登记 1757
 
 **原始标题：** Keep the Canvas column renderer exhaustive for future typed column variants (SOURCE REVIEW UPDATED)
 
@@ -1793,7 +1854,7 @@
 - Added an explicit no-op fallback for unrecognized measured column types so future typed column additions cannot make the native Canvas renderer fail Kotlin exhaustiveness checks or accidentally draw with an unrelated branch.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 177｜全局登记 1758
+### 第二类专属编号 182｜全局登记 1758
 
 **原始标题：** Align live-reader contract test with source-to-layout speech mapping (TEST SOURCE UPDATED, NOT RUN)
 
@@ -1801,7 +1862,7 @@
 - Updated the Activity contract test to assert the actual retained source-layout map and native view speech-position handoff, rather than an obsolete direct page-index call that was replaced by the source-to-layout highlight bridge.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 178｜全局登记 1759
+### 第二类专属编号 183｜全局登记 1759
 
 **原始标题：** Keep coordinator contract regression aligned with stricter page-table validation (TEST SOURCE UPDATED, NOT RUN)
 
@@ -1809,7 +1870,7 @@
 - Updated the coordinator source-contract regression after publishability was strengthened to require a complete page table with one-to-one page-start/rendered-page cardinality. The test now checks both conditions instead of the superseded simple completion predicate.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 179｜全局登记 1760
+### 第二类专属编号 184｜全局登记 1760
 
 **原始标题：** Render supported persistent Legado highlights in the native Canvas reader (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
 
@@ -1819,7 +1880,7 @@
 - Styles that change measured text metrics, reserve horizontal padding, or require custom font loading still use WebView fallback; custom CSS remains WebView-only. Added matcher-offset, source/layout mapping, unsupported-style gating and Activity/renderer contract regressions.
 - Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Remaining: full HighlightSpacing metrics/padding, custom font-provider parity, complete HTML span styles, double-page layout, remaining page animations and authorized end-to-end validation.
 
-### 第二类专属编号 180｜全局登记 1761
+### 第二类专属编号 185｜全局登记 1761
 
 **原始标题：** Fail closed on pill-cap and mixed HTML text-metric highlight geometry (SOURCE + REGRESSION SOURCES UPDATED; NOT RUN)
 
@@ -1828,7 +1889,7 @@
 - Fill runs now split when measured text size or HTML base metrics differ; underline/strike/box runs also split across incompatible text/HTML metrics. This prevents one HTML span's font metrics from being reused for adjacent differently-sized spans.
 - Added PILL fallback and metric-run contract regressions. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Remaining: full HighlightSpacing/pill-cap geometry, text-metric and horizontal-padding support, custom font-provider parity, complete HTML span styling, double-page layout, remaining page animations and authorized end-to-end validation.
 
-### 第二类专属编号 181｜全局登记 1762
+### 第二类专属编号 186｜全局登记 1762
 
 **原始标题：** Make native highlight support gate independently reject unsupported PILL geometry (SOURCE + EXISTING REGRESSION ALIGNED; NOT RUN)
 
@@ -1836,7 +1897,7 @@
 - Call-chain review found that Activity's markup gate rejected PILL fills, and the existing renderer contract test also required `LegadoPageHighlightRenderer.supports()` to reject them, but the renderer-level predicate omitted the PILL condition. Added the same fail-closed geometry condition to the renderer predicate so direct callers cannot bypass the WebView fallback policy.
 - Existing PILL regression assertion now matches the implementation. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Full HighlightSpacing geometry, metric/padding layout support, custom font-provider parity, complete HTML span styling, double-page layout and remaining page animations remain open.
 
-### 第二类专属编号 182｜全局登记 1763
+### 第二类专属编号 187｜全局登记 1763
 
 **原始标题：** Route unsupported highlight geometry to WebView before native chapter measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -1844,7 +1905,7 @@
 - The live Activity previously built the complete native chapter before checking whether the mapped highlight ranges were supported. Metric-changing, horizontal-padding, custom-font and PILL styles therefore paid the full native layout cost only to fall back to WebView afterward. Added an early check against the already captured matcher snapshot before resolving native layout inputs or measuring the chapter; the later renderer support check remains as defense in depth.
 - Added an Activity contract regression asserting the fallback gate precedes the native layout coordinator. This does not claim HighlightSpacing support: exact second-pass reflow remains open. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 183｜全局登记 1764
+### 第二类专属编号 188｜全局登记 1764
 
 **原始标题：** Freeze native reader layout request inputs at submission time (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -1852,7 +1913,7 @@
 - The coordinator executes on `Dispatchers.Default`, but its Request previously retained the caller's List and mutable TextPaint references until the coroutine copied them. A caller/config update between submission and worker execution could therefore change the chapter text or measured font metrics under an unchanged request fence. Request now copies the body blocks into an unmodifiable snapshot and privately snapshots both paints at construction; paint access returns fresh copies. The layout worker continues using isolated paints.
 - Added a source contract regression for the immutable list and paint snapshots. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Exact HighlightSpacing second-pass reflow remains open.
 
-### 第二类专属编号 184｜全局登记 1765
+### 第二类专属编号 189｜全局登记 1765
 
 **原始标题：** Preserve common HTML inline style spans in native measured columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1860,7 +1921,7 @@
 - The native HTML producer already measured Spanned text and retained font size, foreground color and links, but dropped standard bold/italic, underline, strike-through and background-color spans when converting each UTF-16 character into a typed HTML column. Added immutable style metadata to `LegadoPageHtmlColumn`, extracted the exact Android spans from the parsed Spanned ranges, and applied those styles during Canvas drawing without changing the StaticLayout-measured positions.
 - Added an Android regression covering all five inline style forms. Tests NOT EXECUTED; compilation and device rendering remain unverified. This closes only these common inline spans, not the complete HTML span contract (font family/typeface, superscript/subscript, relative baseline, margins/padding and other custom spans remain open). No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 185｜全局登记 1766
+### 第二类专属编号 190｜全局登记 1766
 
 **原始标题：** Preserve superscript and subscript baseline shifts in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1868,7 +1929,7 @@
 - The measured HTML producer already retained font size, color, links and common inline decorations, but dropped Android's `SuperscriptSpan`/`SubscriptSpan` baseline displacement when converting Spanned characters to typed Canvas columns. It now captures the actual span-adjusted TextPaint baselineShift, stores it as immutable column metadata, and applies it consistently to glyphs, background fills and inline underline/strike geometry. StaticLayout remains the source of line wrapping and vertical metrics.
 - Extended the HTML Android regression with `<sup>` and `<sub>` cases asserting opposite baseline-shift directions. Tests NOT EXECUTED; compilation and device rendering remain unverified. This closes only superscript/subscript baseline drawing, not all HTML typography (font-family resolution, custom spans, and spacing/reflow remain open). No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 186｜全局登记 1767
+### 第二类专属编号 191｜全局登记 1767
 
 **原始标题：** Preserve HTML MetricAffectingSpan typeface in native columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1876,7 +1937,7 @@
 - Continued tracing the native HTML conversion: StaticLayout measured Android MetricAffectingSpan runs, but Canvas columns previously retained only size/color/bold/italic and baseline shift. This caused HTML `<font face>`/TypefaceSpan runs to be measured with one family and drawn with the base reader family. The producer now applies the actual MetricAffectingSpan draw-state updates to a private TextPaint snapshot, stores a differing resolved Typeface on the immutable HTML column, and the Canvas renderer uses it for that run. Superscript/subscript baseline shift now comes from the same complete span pass, avoiding a separate incomplete span dispatch.
 - Added a `<font face='monospace'>` regression asserting that the resolved run typeface is retained. Android tests NOT EXECUTED; API 28/35 rendering and compilation remain unverified. This covers standard typeface spans, not custom font-provider loading, full CSS font fallback, or the HighlightSpacing second-pass reflow. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 187｜全局登记 1768
+### 第二类专属编号 192｜全局登记 1768
 
 **原始标题：** Keep native highlight decorations aligned with HTML font metrics (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -1884,7 +1945,7 @@
 - Follow-up call-chain review after 1767 found a real downstream omission: the HTML glyph renderer applied the retained Typeface and superscript/subscript baseline shift, but the persistent-highlight decoration renderer still measured/drew underline, strike and box runs with the base line paint. It also merged adjacent HTML columns with incompatible font metrics into one decoration run. Decoration drawing now uses the HTML run's Typeface/bold/italic state and shifted baseline; adjacent runs split when text size, typeface, bold/italic or baseline shift differ, and HTML/plain runs cannot be merged as if they shared metrics.
 - Extended the native reader contract regression to guard the exact decoration paint and run-splitting path. Test NOT EXECUTED; compilation and visual verification remain unverified. This closes decoration parity for retained standard HTML run metrics only; full HighlightSpacing second-pass reflow, horizontal padding/PILL geometry and custom font-provider parity remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 188｜全局登记 1769
+### 第二类专属编号 193｜全局登记 1769
 
 **原始标题：** Route compatible custom-font highlights through the pinned native font provider (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -1892,7 +1953,7 @@
 - Call-chain review found both the early Activity markup gate and renderer support predicate rejected every non-empty `resolvedFontPath`, despite the pinned `HighlightDraw.obtainTextPaint()` path resolving `ChapterProvider.getHighlightTypeface()` and preserving the original text advance when the font does not change layout metrics. Compatible custom-font persistent highlights therefore never reached the native path. The gates now allow non-metric custom-font styles; decoration runs use the same pinned styled-paint helper for font metrics and split when font path/bold/italic differs.
 - Added markup and native-renderer contract regressions for custom-font compatibility and decoration paint reuse. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. This closes only compatible persistent-highlight fontPath rendering; HighlightSpacing reflow, PILL/horizontal-padding geometry, metric-changing styles, custom CSS and remaining HTML custom-font behavior remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 189｜全局登记 1770
+### 第二类专属编号 194｜全局登记 1770
 
 **原始标题：** Preserve complete MetricAffectingSpan paint state in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1900,7 +1961,7 @@
 - The native HTML producer previously retained only text size, typeface and baseline shift from MetricAffectingSpan, while StaticLayout measured the complete styled paint. Canvas therefore lost textScaleX, textSkewX, letterSpacing, fake-bold, font-feature and font-variation state for custom/extended metric spans. The producer now applies each run's MetricAffectingSpan set once to a private TextPaint snapshot, stores all shaping/draw properties on the immutable HTML column, and the Canvas glyph/highlight-decoration paths consume and compare those exact values. The follow-up source audit also found the renderer's sameBaseTextMetrics call had no definition; added the metric-aware implementation rather than leaving a latent compile failure.
 - Added an Android regression that injects a custom MetricAffectingSpan and asserts the complete paint state survives into measured columns, plus reader contract guards. Tests NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. This does not close HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing persistent highlights, custom CSS, unsupported HTML spans, double-page layout or page animations. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 190｜全局登记 1771
+### 第二类专属编号 195｜全局登记 1771
 
 **原始标题：** Fail closed for HTML paragraph spans not drawn by the native Canvas host (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1908,7 +1969,7 @@
 - Call-chain audit found StaticLayout honored HTML BulletSpan/QuoteSpan and other paragraph drawing spans, but the native column model retained only glyph columns; publishing those chapters silently omitted bullets, quote stripes and line backgrounds. The HTML producer now rejects unsupported non-standard LeadingMarginSpan, LineBackgroundSpan and unknown ReplacementSpan before creating a publishable native layout. Standard leading-margin geometry remains measured by StaticLayout; known image/button/horizontal-rule replacement spans retain their dedicated producers. The live coordinator therefore keeps these unsupported chapters on the established WebView fallback.
 - Added Android regressions for unordered-list and blockquote HTML. Tests NOT EXECUTED; compilation and API 28/35 rendering remain unverified. This is a correctness guard, not a claim that native list/quote drawing is implemented. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, remaining HTML span drawing, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 191｜全局登记 1772
+### 第二类专属编号 196｜全局登记 1772
 
 **原始标题：** Render HTML BulletSpan and QuoteSpan through immutable page-line decorations (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
 
@@ -1916,7 +1977,7 @@
 - Replaced the temporary 1771 fallback for standard HTML list/blockquote spans with actual measured decorations: the HTML producer derives bullet center/radius and quote stripe bounds from StaticLayout line geometry and pinned Android span metrics; immutable decorations travel through measured-line input, page-local assembly and the live Canvas reader. Unknown LeadingMarginSpan, LineBackgroundSpan and ReplacementSpan types still fail closed, so unsupported decorations cannot silently vanish.
 - Added Android list/blockquote production regressions, page-local coordinate assembly regression and reader draw-contract assertions. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, other unsupported HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 192｜全局登记 1773
+### 第二类专属编号 197｜全局登记 1773
 
 **原始标题：** Translate native highlight geometry from line-local to page-local coordinates (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
 
@@ -1924,7 +1985,7 @@
 - A renderer coordinate audit found `HighlightGeometry.fillBand`, `drawEmphasis` and `drawRun` consume line-local Y coordinates, while the Canvas host draws directly in page-local coordinates. The old code therefore placed fill bands, emphasis marks and box bounds at the wrong vertical position on every non-first line. Fill bands now compute against baseline minus line top and add the page offset; emphasis and underline/strike/box drawing translate the Canvas to the measured line origin and use local baseline/height.
 - Added Android pixel regressions for fill, box and emphasis placement on a line starting below page origin. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 193｜全局登记 1774
+### 第二类专属编号 198｜全局登记 1774
 
 **原始标题：** Port upstream rounded PILL fill caps into the native highlight renderer (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
 
@@ -1932,7 +1993,7 @@
 - Ported the pinned `TextLine.drawHighlightFills` capsule geometry: derive padding from the measured fill band, compute left/right ink-aware cap radii with `HighlightGeometry.pillRadiusX`, clip caps against adjacent non-text columns, and draw in page-local coordinates. Both the early markup gate and renderer support gate now allow PILL styles without explicit horizontal padding or metric-changing spans.
 - Added native compatibility and Android pixel regressions for rounded caps. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. The full HighlightSpacing second pass, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 194｜全局登记 1775
+### 第二类专属编号 199｜全局登记 1775
 
 **原始标题：** Fail closed for HTML CSS that the native parser cannot reproduce (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1940,7 +2001,7 @@
 - The native HTML path uses Android Spanned/StaticLayout but does not implement arbitrary inline CSS, embedded stylesheets or class/id selector resolution. It previously could publish a native page after silently dropping these CSS declarations. The producer now detects style blocks, linked stylesheets and class/id/style attributes before measurement and returns a non-publishable result so the live reader retains the WebView rendering for that chapter.
 - Added Android regressions for inline style, class selector and linked stylesheet cases. Tests NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. This is a fail-closed correctness guard, not native CSS support. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlights, full CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 195｜全局登记 1776
+### 第二类专属编号 200｜全局登记 1776
 
 **原始标题：** Apply HTML superscript/subscript baseline shift to native highlight fill geometry (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
 
@@ -1948,7 +2009,7 @@
 - Follow-up rendering audit found HTML columns already moved glyphs and underline/box decorations by `baselineShiftPx`, but fill bands still used the unshifted line baseline. Superscript/subscript highlights therefore painted at the wrong vertical position. Fill-band measurement now includes the first run column's captured baseline shift, which also feeds PILL ink/cap clearance.
 - Added an Android pixel regression for a superscript-like HTML column using BASELINE fill. Test NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. Full HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 196｜全局登记 1777
+### 第二类专属编号 201｜全局登记 1777
 
 **原始标题：** Preserve LocaleSpan/TextPaint textLocales through native HTML measurement and drawing (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1956,7 +2017,7 @@
 - HTML MetricAffectingSpan capture previously omitted TextPaint.textLocales. LocaleSpan could therefore measure with one language shaping context and be drawn with the device default locale. The immutable HTML column now retains LocaleList, and both the Canvas reader and highlight ink-measurement path restore it; run grouping also treats locale changes as distinct metrics.
 - Extended the custom MetricAffectingSpan Android regression to set/assert a non-default locale and added reader contract assertions. Tests NOT EXECUTED; compilation and API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 197｜全局登记 1778
+### 第二类专属编号 202｜全局登记 1778
 
 **原始标题：** Fence MetricAffectingSpan measure/draw divergence and correct locale run grouping (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -1964,7 +2025,7 @@
 - Final source review found two issues: the native HTML producer captured only MetricAffectingSpan draw state without checking that StaticLayout's measure state matched it, and LocaleList was duplicated in one run comparator but omitted from decoration-run grouping. The producer now captures measure and draw TextPaint independently and fails closed to WebView when any retained metric/shaping property differs; locale is compared exactly once in both run-grouping paths. The superscript fill regression fixture was also corrected to avoid overlapping duplicate columns.
 - Added an Android regression for deliberately divergent measure/draw spans and strengthened reader contract assertions. Tests NOT EXECUTED; compilation and API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 198｜全局登记 1779
+### 第二类专属编号 203｜全局登记 1779
 
 **原始标题：** Add request-fenced second-pass measurement for native metric highlights (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -1973,7 +2034,7 @@
 - The measured path supports body font-size, highlight letter-spacing and custom-font metric styles on plain StaticLayout text. Run widths preserve pinned API 35 half-letter-spacing edge compensation and review-marker width semantics; paragraph-indent columns remain excluded. Metric + PILL and explicit horizontal-padding combinations, title metrics, ZhLayout, HTML, images and [newpage] remain on WebView. Existing PILL-only caps and page-coordinate drawing are preserved.
 - Added Android wrapping/line-height, letter-spacing, indent, final page-boundary and read-aloud-offset regressions plus contract/gate tests. NOT EXECUTED; compilation and API 28/35 rendering remain unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 199｜全局登记 1780
+### 第二类专属编号 204｜全局登记 1780
 
 **原始标题：** Add request-fenced metric-highlight measurement for plain chapter titles (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -1982,7 +2043,7 @@
 - Support is bounded to plain StaticLayout titles whose displayed UTF-16 text exactly matches the captured title source, with no title image, ZhLayout, vertical-centering special mode, horizontal padding, PILL geometry, or range crossing the title/body separator. Unsupported cases remain on WebView. Title vertical extent now comes from measured line bounds.
 - Added Android title-width/line-height and coordinator contract regressions. NOT EXECUTED; compilation and API 28/35 rendering remain unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 200｜全局登记 1781
+### 第二类专属编号 205｜全局登记 1781
 
 **原始标题：** Fence title metric remeasurement against chapter-offset drift (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -1990,7 +2051,7 @@
 - Tightened record 1780: the unstyled and metric-styled title passes must retain exactly the same UTF-16 title layout length before the styled result can feed body measurement. A changed anchor length now rejects publication rather than allowing body/page/read-aloud offsets to drift.
 - Corrected the concise CI summary to state the supported plain-title second pass explicitly. Added a coordinator contract assertion for the offset fence. NOT EXECUTED; no CI/workflow/build/APK/server action.
 
-### 第二类专属编号 201｜全局登记 1782
+### 第二类专属编号 206｜全局登记 1782
 
 **原始标题：** Enable metric-changing highlights with PILL geometry on the measured native path (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -1998,7 +2059,7 @@
 - Removed the blanket metric+PILL fallback from the early markup gate, native renderer support predicate and coordinator. Metric spans already trigger the request-fenced StaticLayout remeasurement; PILL fill geometry is derived from the resulting measured font size/ink band and does not itself change text advances. The coordinator still rejects explicit horizontal padding, title/body boundary-crossing ranges, and unsupported HTML/image/ZhLayout metric cases.
 - Updated unit expectations for combined/overlapping/separate metric and PILL rules, and added a renderer support regression. Tests NOT EXECUTED; compilation and API 28/35 pixel verification remain unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 202｜全局登记 1783
+### 第二类专属编号 207｜全局登记 1783
 
 **原始标题：** Align metric/PILL compatibility regression expectations with the measured path (TEST SOURCE CORRECTED; NOT RUN)
 
@@ -2006,7 +2067,7 @@
 - Corrected the focused markup regression to assert native compatibility for a single combined metric+PILL rule, overlapping metric/PILL rules, and separate metric and PILL ranges. The renderer support regression added in 1782 remains in place.
 - Source assertions are present; tests NOT EXECUTED and API 28/35 pixel output remains unverified. No CI/workflow/build/APK/server action.
 
-### 第二类专属编号 203｜全局登记 1784
+### 第二类专属编号 208｜全局登记 1784
 
 **原始标题：** Measure reserved highlight padding in the live StaticLayout reader path (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -2014,7 +2075,7 @@
 - Native markup/renderer no longer blanket-reject horizontal-padding highlights. For `reserveTextSpace=true`, the coordinator includes padding ranges in the request-fenced second measurement, and the paragraph producer applies per-codepoint ReplacementSpan advances only at the highlighted run's outer glyphs. The spans preserve measured font metrics, remain breakable between code points, and the immutable Canvas columns retain the leading glyph draw offset. For `reserveTextSpace=false`, layout advances remain unchanged; fill/decoration geometry derives ink-aware requested padding from measured columns. Unsupported HTML/image/ZhLayout/title-image cases remain on WebView.
 - Added Android regressions for reserved-space wrapping/origin, overlay-only no-reflow, ink-edge fill bounds, markup gate and coordinator contract. Tests NOT EXECUTED; no Gradle, API 28/35, CI, workflow, APK or server action.
 
-### 第二类专属编号 204｜全局登记 1785
+### 第二类专属编号 209｜全局登记 1785
 
 **原始标题：** Keep per-range padding geometry split and strengthen reflow regression (SOURCE REVIEW CORRECTED; NOT RUN)
 
@@ -2022,7 +2083,7 @@
 - Follow-up review keeps underline/strike/box runs split when adjacent highlight ranges request different horizontal padding, so each ink-edge calculation uses its own geometry. Tightened the reserved-padding paragraph regression to require an actual additional StaticLayout line at the chosen narrow width.
 - Regression sources only; NOT EXECUTED. No CI/workflow/build/APK/server action.
 
-### 第二类专属编号 205｜全局登记 1786
+### 第二类专属编号 210｜全局登记 1786
 
 **原始标题：** Keep native highlight gate getter valid after coordinator-owned fallback (SOURCE CORRECTED; NOT RUN)
 
@@ -2030,7 +2091,7 @@
 - Final source review corrected the compatibility property to an expression-bodied getter. Native eligibility is no longer prematurely rejected by the markup adapter; the request-fenced coordinator remains responsible for rejecting unsupported title/body/HTML/image/ZhLayout measured combinations and retaining WebView fallback.
 - Source corrected; tests NOT EXECUTED. No CI/workflow/build/APK/server action.
 
-### 第二类专属编号 206｜全局登记 1787
+### 第二类专属编号 211｜全局登记 1787
 
 **原始标题：** Wire PILL and horizontal-padding paragraph clearance to adjacent image columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2039,7 +2100,7 @@
 - Added Android instrumentation regressions for PILL-to-image clearance and unchanged geometry without highlights.
 - This closes only the measured adjacent-image clearance slice. Full upstream paragraph-edge/HTML inset parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS/remaining HTML spans, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation remain open. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 207｜全局登记 1788
+### 第二类专属编号 212｜全局登记 1788
 
 **原始标题：** Match pinned per-cell highlight ink clearance and measured neighbour advances (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2048,7 +2109,7 @@
 - Added Android instrumentation coverage distinguishing overlay-only padding (no layout/image inset) from reserveTextSpace padding (residual image clearance is applied), alongside the PILL and unchanged-geometry regressions.
 - Source and tests are committed; tests NOT EXECUTED and compilation remains unverified. Full HTML paragraph insets/ParagraphEdge consumption and the other open pagination closure groups remain outstanding. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 208｜全局登记 1789
+### 第二类专属编号 213｜全局登记 1789
 
 **原始标题：** Fail closed for HTML highlight paragraph-edge spacing until HTML reflow is wired (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2056,7 +2117,7 @@
 - Upstream `TextChapterLayout.setTypeHtml` consumes `HighlightSpacing.paragraphEdges` by applying paragraph leading insets before `StaticLayout`. The current native HTML producer does not yet consume those edges; the post-measurement resolver alone cannot reproduce that reflow. The coordinator now rejects native publication for chapters containing HTML when body PILL/horizontal-padding highlights could require paragraph-edge spacing, retaining the existing WebView path rather than silently dropping the inset.
 - Added a source contract regression proving the fallback guard precedes body measurement. This is a correctness guard, not HTML paragraph-edge implementation. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 209｜全局登记 1790
+### 第二类专属编号 214｜全局登记 1790
 
 **原始标题：** Feed PILL paragraph-edge clearance into HTML StaticLayout reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2065,7 +2126,7 @@
 - Fixed HTML paragraph identity so each actual newline-terminated paragraph receives its own paragraph number, and carried the next paragraph number into following body blocks. This prevents separate HTML paragraphs from being merged by the shared spacing resolver.
 - Explicit horizontal-padding highlights inside HTML remain on WebView because their per-glyph ReplacementSpan advances are not yet ported. CSS, HTML metric highlights, image/ZhLayout/title-image metric parity, double-page/animations and API 28/35 rendering remain open. Added HTML measurement, paragraph identity, coordinator and source-contract regressions. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 210｜全局登记 1791
+### 第二类专属编号 215｜全局登记 1791
 
 **原始标题：** Port HTML reserveTextSpace padding through per-codepoint ReplacementSpan measurement (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2074,7 +2135,7 @@
 - The coordinator admits HTML only when the body metric ranges are padding-only (no metric-changing style and no ZhLayout); HTML explicit padding no longer falls back. The post-layout resolver avoids double-reserving adjacent images for HTML spans already measured into the layout, while retaining the existing plain-text image-clearance path.
 - HTML metric-changing highlight styles, CSS, remaining HTML span/font-provider gaps, image/ZhLayout/title-image metric parity, double-page/animations and API 28/35 rendering remain open. Added HTML glyph-position/source-map, spacing and coordinator contract regressions. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 211｜全局登记 1792
+### 第二类专属编号 216｜全局登记 1792
 
 **原始标题：** Reflow native HTML font-size and letter-spacing highlight runs (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2083,7 +2144,7 @@
 - Coordinator now admits body metric highlights for non-ZhLayout chapters whose blocks are supported native HTML, page-break, or text-without-inline-image blocks. Unsupported CSS, unsupported HTML spans, image-bearing ordinary text blocks, and ZhLayout combinations still fail closed to WebView.
 - Added font-size HTML reflow/source-map regression and coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 212｜全局登记 1793
+### 第二类专属编号 217｜全局登记 1793
 
 **原始标题：** Admit safe ZhLayout letter-spacing and reserved-padding reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2091,7 +2152,7 @@
 - The native paragraph producer now uses its existing per-codepoint width-override and draw-offset path for ZhLayout letter-spacing and reserved horizontal padding. The coordinator admits these safe body metric ranges when block types are native-supported, but keeps ZhLayout font-size highlights on WebView because the current ZhLayout line-height model cannot yet represent variable per-run font metrics. StaticLayout HTML/text font-size highlights remain supported.
 - Added ZhLayout letter-spacing wrap, reserved-padding draw-offset and font-size fail-closed regressions plus coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 213｜全局登记 1794
+### 第二类专属编号 218｜全局登记 1794
 
 **原始标题：** Admit safe ZhLayout title letter-spacing and reserved-padding reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2099,7 +2160,7 @@
 - Chapter-title metric highlights now share the safe ZhLayout subset: letter-spacing and reserved horizontal padding can reflow title lines when there is no title image and vertical-centering mode is off. UTF-16 title-anchor length is still compared between unstyled and measured title passes before body offsets are published. ZhLayout font-size title highlights remain on WebView until variable per-run line-height metrics are implemented.
 - Added chapter-title ZhLayout letter-spacing reflow/anchor-length regression and coordinator gate coverage. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 214｜全局登记 1795
+### 第二类专属编号 219｜全局登记 1795
 
 **原始标题：** Allow text metric reflow around measured inline/standalone images (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2108,7 +2169,7 @@
 - Added an explicit overlap guard: any metric/reserved-padding range intersecting an inline, standalone or HTML image column remains on WebView because the image placeholder itself is not a text MetricAffectingSpan target. Source/layout length and image chapter positions are unchanged.
 - Replaced the stale “stop before inline image” Android test with a regression proving font-size reflow on both neighbouring text segments while image position and source/layout map remain stable. Added coordinator and reader contract coverage. Tests NOT EXECUTED; compilation unverified. This is not full image metric/padding parity. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 215｜全局登记 1796
+### 第二类专属编号 220｜全局登记 1796
 
 **原始标题：** Port pinned per-line font metrics into ZhLayout highlight reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2117,7 +2178,7 @@
 - Removed the coordinator's ZhLayout font-size fallback for supported text/title ranges. The existing title-anchor UTF-16 equality fence, request-fenced second pass, image/title-image/centering restrictions and image-placeholder overlap guard remain in force.
 - Added regressions for non-zero ZhLayout line progression under letter-spacing, per-line font-size height changes in body and title, and stable UTF-16 positions/anchors. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 216｜全局登记 1797
+### 第二类专属编号 221｜全局登记 1797
 
 **原始标题：** Reflow title text metrics beside inline title-image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2126,7 +2187,7 @@
 - Fixed inline title-image width override indexing to use the UTF-16 text length (the placeholder's actual layout position), not Unicode code-point count. This preserves correct image anchors after supplementary characters such as emoji.
 - Added a regression for font-size reflow on title text with an inline image, stable placeholder/source/click metadata and unchanged title layout length; added coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. Standalone title-image metric/padding parity remains open. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 217｜全局登记 1798
+### 第二类专属编号 222｜全局登记 1798
 
 **原始标题：** Keep title metric reflow aligned after standalone title-image placeholder (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2135,7 +2196,7 @@
 - The title orchestrator shifts title-text-relative highlight ranges by the exact one-unit UTF-16 prefix consumed by a standalone title image; inline images remain appended to title text and receive no shift. This keeps partial ranges attached to the same text glyphs and preserves the title/image chapter anchors.
 - Added a regression using an emoji title and a one-code-unit highlight at the first title glyph after a standalone image; it checks image/title positions, measured font-size height and stable total title length. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 218｜全局登记 1799
+### 第二类专属编号 223｜全局登记 1799
 
 **原始标题：** Preserve metric-highlight reflow across body image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
@@ -2143,7 +2204,7 @@
 - Removed the coordinator's chapter-wide WebView fallback when a body metric-highlight range intersects an inline/standalone image placeholder. The pinned model assigns ImageColumn one UTF-16 position, but ImageColumn is not a TextBaseColumn/MetricAffectingSpan target; the native body producer already splits source text around each image and measures the prefix/suffix independently. Keeping the original mapped range therefore applies metrics to neighbouring text while leaving image geometry and its one-unit anchor unchanged.
 - Updated the Android body-layout regression to use one font-size range spanning text + image placeholder + following text, asserting both text segments reflow while the image anchor, source/layout length and producer cursor remain stable. Updated coordinator contract coverage for the split-measurement path. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 219｜全局登记 1800
+### 第二类专属编号 224｜全局登记 1800
 
 **原始标题：** Scope HTML padding suppression to its measured run (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2151,7 +2212,7 @@
 - Fixed a mixed-content paragraph spacing leak: an HTML explicit-padding run no longer suppresses residual image clearance for a separate plain-text explicit-padding run elsewhere in the same paragraph. The previous paragraph-wide HTML check incorrectly treated unrelated runs as already measured by HTML ReplacementSpans; the decision is now scoped to the current contiguous run, preserving the existing no-double-reservation behavior for HTML runs.
 - Added an Android regression with an HTML run, a separate plain-text run and an adjacent image. Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 220｜全局登记 1801
+### 第二类专属编号 225｜全局登记 1801
 
 **原始标题：** Use measured HTML advance for adjacent image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2159,7 +2220,7 @@
 - Corrected neighbour traversal for HTML columns: their `startPx/endPx` are taken from StaticLayout and already include Layout-only advances such as letter spacing. Capping that measured advance with `Paint.measureText` (which omits some Layout-only spacing) undercounted the HTML run and could unnecessarily inset an adjacent image for a PILL highlight. HTML now uses its measured column advance; ordinary text retains the upstream conservative measured/paint-width minimum.
 - Added an Android regression where the HTML measured advance exceeds its paint width and verifies the adjacent image geometry remains unchanged. Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 221｜全局登记 1802
+### 第二类专属编号 226｜全局登记 1802
 
 **原始标题：** Measure highlight neighbour clearance at the effective font size (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2167,7 +2228,7 @@
 - Corrected a pinned Cell metric mismatch: local PILL radius and text-neighbour advance previously used the unstyled paragraph text size, while the upstream cell uses `HighlightDraw.textSize(baseTextSize, style)`. The resolver now uses the effective highlighted font size for both the cap radius and ordinary-text advance; HTML continues to use its StaticLayout measured advance. This prevents a font-size + PILL highlight from reserving incorrect clearance against adjacent images.
 - Added an Android regression combining a larger highlighted font size, PILL geometry and an adjacent image. Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 222｜全局登记 1803
+### 第二类专属编号 227｜全局登记 1803
 
 **原始标题：** Make the styled-font image-clearance regression discriminating (TEST FIXED; NOT RUN)
 
@@ -2175,7 +2236,7 @@
 - Tightened the 1802 Android regression so the chosen glyph width is explicitly asserted to fall below the base-font PILL cap but above the highlighted-font cap. This ensures the test fails with the old base-font advance/radius behavior and passes only when both use the effective highlighted size.
 - Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 223｜全局登记 1804
+### 第二类专属编号 228｜全局登记 1804
 
 **原始标题：** Make the styled-font clearance regression device-independent (TEST REFINED; NOT RUN)
 
@@ -2183,7 +2244,7 @@
 - Refined the 1802/1803 regression to derive a textScaleX between the base-font and highlighted-font PILL thresholds from the runtime's actual font metrics. This keeps the test discriminating without depending on a hard-coded Roboto glyph width or assuming a fixed scaled-density value.
 - Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 224｜全局登记 1805
+### 第二类专属编号 229｜全局登记 1805
 
 **原始标题：** Preserve upstream inline-image aspect ratio in the native Canvas reader (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2192,7 +2253,7 @@
 - Added `LegadoPageImageGeometry` and routed Canvas image drawing through it. The image paint now follows the upstream `AppConfig.useAntiAlias` setting. Added Android regressions for wide/tall inline images, standalone image bounds and invalid dimensions.
 - Tests NOT EXECUTED; compilation and device rendering unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-### 第二类专属编号 225｜全局登记 1806
+### 第二类专属编号 230｜全局登记 1806
 
 **原始标题：** Port image reviewCount badges through the native reader image-column pipeline (SOURCE + REGRESSIONS ADDED; NOT RUN)
 
@@ -2201,7 +2262,7 @@
 - Carried the validated count through body, HTML and title image resolution into the real `LegadoPageImageColumn`; the production Canvas renderer now draws the count badge instead of requesting/drawing the bitmap, keeps the existing image click callback, and derives icon height from the captured review scale. Global TEXT mode retains its separate upstream fast path.
 - Added JVM option-resolution regressions and an Android body-producer integration regression covering count, click, scale and no-image-size inline behavior. Tests NOT EXECUTED; compilation and device rendering unverified. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 226｜全局登记 1807
+### 第二类专属编号 231｜全局登记 1807
 
 **原始标题：** Restrict image reviewCount to the explicit upstream URL style option (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
@@ -2209,7 +2270,7 @@
 - A second pass over pinned `parseImageReviewOption(src, click)` found that it inspects the literal URL-option `style`, not the effective style inferred from global settings or small-image defaults. Tightened body, HTML and title parsing so only explicit exact `text`/`TEXT` options can activate `reviewCount`; inferred inline style and mixed-case style cannot.
 - Extended the JVM regression for a small image whose effective style defaults to `text` but whose URL options omit `style`; it must remain an ordinary image. Tests NOT EXECUTED; compilation unverified. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 227｜全局登记 1808
+### 第二类专属编号 232｜全局登记 1808
 
 **原始标题：** Render the captured Legado review SVG in the native Canvas reader (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2218,7 +2279,7 @@
 - Added a bounded 1 MiB bitmap LRU keyed by count and requested dimensions, uses the pinned `{{count}}` replacement and rejects unsupported aspect ratios / invalid SVG just as upstream does. Both ordinary chapter ReviewColumns and image-option reviewCount badges use the cache; the existing vector/text fallback remains when SVG is absent or invalid. No global ReadBookConfig or ChapterProvider reads were introduced.
 - Added Android SVG cache/render regressions and updated reader/Activity contract tests for the live snapshot-to-Canvas call chain. Tests NOT EXECUTED; compilation and device rendering unverified. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 228｜全局登记 1809
+### 第二类专属编号 233｜全局登记 1809
 
 **原始标题：** Match upstream review-icon maximum page-width ratio (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2226,7 +2287,7 @@
 - The final comparison of `ChapterProvider.getReviewWidth` showed the native Activity snapshot used a 0.2 page-width cap while pinned upstream uses `reviewIconMaxPageWidthRatio = 0.5f`. Corrected the captured style input so both normal ReviewColumns and inline image review badges receive upstream-sized geometry.
 - Added an Activity contract assertion for the pinned 0.5 ratio. Tests NOT EXECUTED; compilation/device verification remains pending.
 
-### 第二类专属编号 229｜全局登记 1810
+### 第二类专属编号 234｜全局登记 1810
 
 **原始标题：** Capture and apply upstream review-icon paint color (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2234,7 +2295,7 @@
 - Pinned `ChapterProvider.upStyle` applies `ReadBookConfig.reviewIconColor`, otherwise lightens the content color in night mode or darkens it in day mode; fallback review text is 45% of body text size and centered. The native renderer previously used its generic text color. Captured the resolved review color in the immutable style snapshot and applies it to both normal and inline-image fallback badges.
 - Added a reader Activity contract assertion for the snapshot-to-view color handoff. Tests NOT EXECUTED; compilation/device verification remains pending.
 
-### 第二类专属编号 230｜全局登记 1811
+### 第二类专属编号 235｜全局登记 1811
 
 **原始标题：** Clamp inline review-badge scale to the pinned 50–200% range (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
 
@@ -2242,7 +2303,7 @@
 - `ChapterProvider.getReviewHeight` clamps the configured review scale to 50–200%. Applied the same clamp when producing inline image review-badge geometry for body, HTML and title images; previously those paths multiplied by the raw setting while ordinary ReviewColumns used the clamped value.
 - Updated the Android producer regression to verify a 250% input is rendered at the upstream 200% cap. Tests NOT EXECUTED; compilation/device verification remains pending.
 
-### 第二类专属编号 231｜全局登记 1812
+### 第二类专属编号 236｜全局登记 1812
 
 **原始标题：** Propagate per-book scroll-page animation semantics into native image layout (SOURCE + ACTIVITY CONTRACT UPDATED; NOT RUN)
 
@@ -2250,7 +2311,7 @@
 - Pinned `TextChapterLayout` captures `book.getPageAnim()` and checks `PageAnim.scrollPageAnim` when laying out FULL images: scroll-page mode must not force the page break/clipping used by other page-turn modes. The native title/body producers already accept this immutable request flag, but `SourceBookActivity` omitted it, so every book silently used the default `false`. The live Activity now passes the resolved book's own page-animation setting into the same request-fenced layout pipeline.
 - Added a reader Activity contract assertion for the real call-site handoff. This closes the image-layout semantic mismatch only; native animated page-turn rendering (cover/slide/simulation/scroll) and double-page presentation remain separate open reader work. Tests NOT EXECUTED; no Gradle/CI/APK/device verification.
 
-### 第二类专属编号 232｜全局登记 1813
+### 第二类专属编号 237｜全局登记 1813
 
 **原始标题：** Match pinned punctuation-compressed paragraph advances in native highlight/image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2259,7 +2320,7 @@
 - Passed the immutable request's `punctuationMode` into all spacing passes; native text advances are now measured per paragraph/base font size with the pinned punctuation compressor. HTML continues to use its measured StaticLayout advance, and metric-changing text continues to use its second-pass measured width. No global `ReadBookConfig` or `ChapterProvider` reads were added.
 - Added an Android regression proving adjacent punctuation compression changes the remaining image inset without changing chapter UTF-16 positions. Test NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 233｜全局登记 1814
+### 第二类专属编号 238｜全局登记 1814
 
 **原始标题：** Preserve upstream review-column gap after highlighted paragraph edges (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
 
@@ -2268,7 +2329,7 @@
 - Extended the immutable paragraph edge with its paragraph number and residual review gap, calculated from the same measured trailing-cell advances (including record 1813 punctuation compression). Passed the edge snapshot through the coordinator and chapter assembler; the review producer applies the gap only to a paragraph-ending line with an actual review count. No global ChapterProvider/ReadBookConfig reads were added.
 - Added Android spacing and JVM review-column regressions plus a coordinator/assembler handoff contract. Tests NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 234｜全局登记 1815
+### 第二类专属编号 239｜全局登记 1815
 
 **原始标题：** Apply paragraph-edge highlight spacing to title pages and title review columns (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
 
@@ -2277,7 +2338,7 @@
 - Resolve title ranges from the same request-fenced source/layout map after the final title metric pass, apply the measured title columns, and merge title paragraph edges with body edges before the assembler. The existing assembler → ReviewColumnProducer handoff now covers both title and body paragraphs, including title image placeholders and title review counts. No global reader cursor/config reads.
 - Added title paragraph-end review geometry and coordinator handoff regressions. Tests NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 235｜全局登记 1816
+### 第二类专属编号 240｜全局登记 1816
 
 **原始标题：** Native cover/slide/no-animation page transitions; explicit fallback for simulation/scroll (SOURCE + GEOMETRY REGRESSION ADDED; NOT RUN)
 
@@ -2286,7 +2347,7 @@
 - Simulation and continuous-scroll modes are deliberately not presented as native-supported: `SourceChapterActivity` leaves the existing WebView reader visible for those modes rather than silently substituting an incorrect animation. The native view is selected only for cover/slide/no-animation.
 - Added pure geometry tests for cover/slide forward/backward offsets and a contract for the explicit fallback. Tests NOT EXECUTED; Android compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 236｜全局登记 1817
+### 第二类专属编号 241｜全局登记 1817
 
 **原始标题：** Guard concurrent page turns and clear native readiness on unsupported animation fallback (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2294,7 +2355,7 @@
 - Follow-up review found two lifecycle hazards in 1816: a second programmatic page request could overlap an active animator, and the WebView fallback left `nativePageReady` true, allowing paragraph-mode exit to reactivate a native view for unsupported simulation/scroll modes.
 - Navigation now rejects overlapping transitions; unsupported-mode fallback clears native readiness, offset table and native layout result before exposing WebView. Added a contract assertion for this state reset. Test NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 237｜全局登记 1818
+### 第二类专属编号 242｜全局登记 1818
 
 **原始标题：** Include PILL-only ranges in punctuation-aware native neighbour advances (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2302,7 +2363,7 @@
 - Final review found record 1813's native paragraph advance prepass was gated only by explicit `resolvedHorizontalPadding`. Pinned `needsSpacing` also includes overlay-only PILL ranges, so those ranges still used `Paint.measureText` and could miss punctuation-compressed residual image clearance.
 - The prepass now runs for every paragraph containing any `needsSpacing` style, including PILL-only overlays. Added a PILL-only regression with adjacent full-width punctuation and an image placeholder. Test NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 238｜全局登记 1819
+### 第二类专属编号 243｜全局登记 1819
 
 **原始标题：** Wire pinned continuous-scroll delegate into the native Canvas reader (SOURCE + ACTIVITY + GEOMETRY/CONTRACT REGRESSION ADDED; PURE GEOMETRY ASSERTIONS RUN; ANDROID/JUNIT NOT RUN)
 
@@ -2312,7 +2373,7 @@
 - Added variable-height/oversized-last-page scroll geometry and reader/Activity contract regressions. Pure geometry assertions were executed with `kotlinc` and passed. JUnit/Gradle, Android compilation, API 28/35 emulator and device rendering were NOT run; no CI/workflow/APK/server/original APK/data action.
 - Native simulation page-curl and double-page layout remain open. HTML/CSS/font-provider, remaining image/title-image/ZhLayout metric/padding and complete HighlightSpacing parity also remain open. Do not treat this narrow scroll closure as completion of the third category.
 
-### 第二类专属编号 239｜全局登记 1820
+### 第二类专属编号 244｜全局登记 1820
 
 **原始标题：** Connect native Canvas simulation page curl to the live reader (SOURCE + ACTIVITY + GEOMETRY REGRESSION ADDED; NOT RUN)
 
@@ -2322,7 +2383,7 @@
 - Added pure JVM fold-progress/fold-edge geometry regressions and Activity/Canvas contract assertions. Tests NOT EXECUTED; Android compilation, API 28/35 rendering and real-chapter gesture/device verification remain pending. No CI/workflow/APK/server/original APK/data action.
 - This is a native simulation-curl implementation, not a claim of pixel-identical parity with every upstream shadow/drag edge. Double-page layout, full HTML/CSS/font-provider, remaining image/title-image/ZhLayout metric/padding and complete HighlightSpacing parity remain open.
 
-### 第二类专属编号 240｜全局登记 1821
+### 第二类专属编号 245｜全局登记 1821
 
 **原始标题：** Port the pinned horizontal double-page setting into the live Canvas chapter pipeline (SOURCE + COMPOSER + REGRESSION ADDED; NOT RUN)
 
@@ -2332,7 +2393,7 @@
 - Added composer regressions for spread pairing, odd final pages, translated right-column bounds, left/right ownership and review-column edges, plus Activity/coordinator/view contract coverage. NOT EXECUTED. Android compilation, instrumentation, API 28/35 and real-chapter gesture/hit-test verification remain pending.
 - No CI/workflow/APK/server/original APK/data action. Remaining third-category parity: exact upstream SimulationPageDelegate fold geometry/drag edges; remaining HTML/CSS/font-provider and image/title-image/ZhLayout metric/padding differences; complete image-placeholder highlight drawing/spacing; final API 28/35 and real-chapter acceptance.
 
-### 第二类专属编号 241｜全局登记 1822
+### 第二类专属编号 246｜全局登记 1822
 
 **原始标题：** Port upstream simulation-curl geometry and close HTML button/link rendering (SOURCE + VIEW + REGRESSION ADDED; NOT RUN)
 
@@ -2343,7 +2404,7 @@
 - Clarification to record 1821: double-page mode `1` is always-on; modes `2` and `3` require non-scroll animation. No CI/workflow/APK/server/original APK/data action.
 - Remaining third-category parity still requires the remaining HTML/CSS and custom-font edge cases, full image/title-image/ZhLayout metric and padding comparison, complete highlight placeholder/spacing parity, and API 28/35 plus real-chapter device acceptance.
 
-### 第二类专属编号 242｜全局登记 1823
+### 第二类专属编号 247｜全局登记 1823
 
 **原始标题：** Align non-gesture simulation turns with upstream horizontal delegate start points (SOURCE + CONTRACT ADDED; NOT RUN)
 
@@ -2352,7 +2413,7 @@
 - Extended the reader-view contract to pin the Bezier path and both programmatic start positions. Pure geometry Kotlin compilation/sweep remains PASS; Android/JUnit tests NOT RUN. No CI/workflow/APK/server/original APK/data action.
 - Third-category work remains open; this is a targeted lifecycle/animation correction, not a claim that the complete reader migration is finished.
 
-### 第二类专属编号 243｜全局登记 1824
+### 第二类专属编号 248｜全局登记 1824
 
 **原始标题：** Close double-page preference/config and viewport lifecycle gaps (SOURCE + CONTRACT ADDED; NOT RUN)
 
@@ -2363,7 +2424,7 @@
 - Added regression assertions for AppConfig preference access, all four upstream preference modes, split-screen guard, resize-triggered remeasurement, single review pass, and odd-width right-column offset. Tests NOT EXECUTED; Android compilation, API 28/35 and real-chapter dual-page rendering/touch remain unverified. No CI/workflow/APK/server/original APK/data action.
 - Remaining third-category parity: exact SimulationPageDelegate visual/shadow parity, remaining HTML/CSS/custom-font cases, image/title-image/ZhLayout metric and padding, complete HighlightSpacing behavior, and final device acceptance.
 
-### 第二类专属编号 244｜全局登记 1825
+### 第二类专属编号 249｜全局登记 1825
 
 **原始标题：** Parse inline and embedded e-book CSS without forcing WebView fallback (SOURCE + SOURCE-MAP + REGRESSION ADDED; NOT RUN)
 
@@ -2373,7 +2434,7 @@
 - Added Android parser regressions for stylesheet class/ID/child selectors, inline CSS spans, script removal and source-map round-tripping. CSS selector/cascade helper syntax and matching were smoke-compiled locally; Android parser tests NOT EXECUTED.
 - No CI/workflow/APK/server/original APK/data action. Remaining HTML work: broader CSS selector/property parity, custom @font-face/local font-provider resolution, API 28/35 rendering verification and complex malformed-HTML cases.
 
-### 第二类专属编号 245｜全局登记 1826
+### 第二类专属编号 250｜全局登记 1826
 
 **原始标题：** Match HighlightSpacing paragraph boundaries and paragraph-wide edge aggregation (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -2383,7 +2444,7 @@
 - Added Android/JVM regression sources for repeated paragraph numbers beside images, multiple highlight runs in one paragraph, paragraph-wide edge range, and range-scoped review gap. Static source/contract checks PASS; Android/JUnit tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action.
 - Remaining HighlightSpacing parity: complete per-cell inset/metric result parity and native HTML advance behavior still need upstream-level fixtures, followed by API 28/35 and real-chapter verification.
 
-### 第二类专属编号 246｜全局登记 1827
+### 第二类专属编号 251｜全局登记 1827
 
 **原始标题：** Repair HighlightSpacing paragraph-edge source compile blockers (SOURCE FIX; NOT RUN)
 
@@ -2391,7 +2452,7 @@
 - Fixed undefined references introduced by the record 1826 paragraph-edge aggregation: resolve now reads paragraph-end and paragraph-number metadata from `measuredLines[tail.lineIndex]` and passes `measuredLines` to native-advance calculations. The file no longer references nonexistent `lines` or `tail.line` members inside `resolve`.
 - Existing regressions cover repeated paragraph numbers, paragraph-end segmentation, max edge aggregation, trailing-text review gap and punctuation-compressed advances. No Android/JUnit compile or execution; no CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 247｜全局登记 1828
+### 第二类专属编号 252｜全局登记 1828
 
 **原始标题：** Execute native HTML button actions through the live source Rhino runtime (SOURCE + CALLBACK + LIFECYCLE CONTRACT ADDED; NOT RUN)
 
@@ -2400,7 +2461,7 @@
 - Added a separate generation-fenced button job; a newer button action, chapter navigation and Activity destruction cancel stale execution. Errors are surfaced as a short Toast and logged.
 - Added reader-view contract assertions for action dispatch, Rhino context, result binding and cancellation. Android/JUnit tests NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 248｜全局登记 1829
+### 第二类专属编号 253｜全局登记 1829
 
 **原始标题：** Measure native HTML advances for highlight/image neighbour spacing (SOURCE + INSTRUMENTATION REGRESSION ADDED; NOT RUN)
 
@@ -2409,7 +2470,7 @@
 - Text/HTML producers continue to apply their own padding and metric spans; paragraph-edge aggregation, `isParagraphEnd` segmentation and UTF-16-scoped review gaps remain connected to the same live layout coordinator.
 - Added an Android instrumentation regression for a pill-highlighted text cell followed by a narrower native HTML cell and an image. Static source assertions PASS; instrumentation/JUnit tests NOT EXECUTED. API 28/35 visual and real-chapter verification remain pending. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 249｜全局登记 1830
+### 第二类专属编号 254｜全局登记 1830
 
 **原始标题：** Match upstream simulation fold-back shadow width on both Bezier axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
@@ -2418,7 +2479,7 @@
 - Added the pure geometry helper `folderShadowHalfWidth` using both axes and wired the live Canvas renderer to it. Added a JVM regression with deliberately asymmetric horizontal/vertical distances to prevent regression.
 - Source and regression added; JVM/Android tests NOT EXECUTED and compilation unverified. GradientDrawable-vs-Canvas shadow raster parity, API 28/35 rendering and real-chapter gesture verification remain open. No CI/workflow/APK/server/original APK/data action; existing UI unchanged.
 
-### 第二类专属编号 250｜全局登记 1831
+### 第二类专属编号 255｜全局登记 1831
 
 **原始标题：** Match simulation shadow gradient direction for all four fold corners (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
@@ -2427,7 +2488,7 @@
 - Added a copy-safe palette orientation helper and applied the pinned direction to folded-back, folder and both front-shadow gradients. The previous record 1830 two-axis folder-shadow width correction remains intact. Added a JVM regression for forward/reversed palettes and caller-array immutability.
 - Source and regression added; JVM/Android tests NOT EXECUTED and compilation unverified. GradientDrawable raster parity, API 28/35 rendering and real-chapter gesture verification remain open. No CI/workflow/APK/server/original APK/data action; existing UI unchanged.
 
-### 第二类专属编号 251｜全局登记 1832
+### 第二类专属编号 256｜全局登记 1832
 
 **原始标题：** Extend embedded CSS matching to common structural and attribute selectors (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -2436,7 +2497,7 @@
 - Added parser regressions for `:nth-child`, `:not`, `[data-kind=...]`, `[class~=...]`, inline CSS and source-map preservation. The selector/pseudo/attribute helper subset compiled and passed a local Kotlin smoke sweep; Android parser tests NOT EXECUTED.
 - Still unsupported: adjacent/general sibling combinators, last/only/empty-child and pseudo-element selectors, advanced attribute flags, external stylesheet fetching and @font-face resolution. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 252｜全局登记 1833
+### 第二类专属编号 257｜全局登记 1833
 
 **原始标题：** Apply CSS :not() argument specificity during embedded stylesheet cascade (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2445,7 +2506,7 @@
 - Added per-compound specificity calculation; `:not(...)` now contributes the maximum supported argument specificity, while other supported pseudo-classes retain pseudo-class specificity. The computed value feeds the existing source-order/specificity cascade used by the live HTML parser.
 - Added an Android parser regression where `p:not(#excluded)` must override `#headline`. Source/test added; Android/JUnit tests NOT EXECUTED. External stylesheets, @font-face/font provider, unsupported sibling/pseudo-element selectors and API 28/35 rendering remain open. No CI/workflow/APK/server/original APK/data action; UI unchanged.
 
-### 第二类专属编号 253｜全局登记 1834
+### 第二类专属编号 258｜全局登记 1834
 
 **原始标题：** Support adjacent and general sibling combinators in native embedded CSS (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2454,7 +2515,7 @@
 - Added an Android parser regression proving `.lead + p` affects only the adjacent paragraph while `.lead ~ p` affects all following sibling paragraphs. Existing child/descendant matching and source-map generation remain on the same parser path.
 - Source/test added; Android/JUnit tests NOT EXECUTED. External stylesheets, @font-face/font provider, pseudo-elements/last-child family, broader CSS properties and API 28/35 rendering remain open. No CI/workflow/APK/server/original APK/data action; UI unchanged.
 
-### 第二类专属编号 254｜全局登记 1835
+### 第二类专属编号 259｜全局登记 1835
 
 **原始标题：** Bound CSS sibling-selector memory to a linked previous-sibling chain (SOURCE OPTIMIZATION; LOCAL SMOKE PASSED)
 
@@ -2462,7 +2523,7 @@
 - Replaced per-element copies of the full previous-sibling list with one linked `previousSibling` reference. Adjacent `+` checks the immediate previous element; general sibling `~` walks the linked chain. This keeps retained sibling history linear in the number of elements instead of quadratic for long chapters.
 - Local Kotlin smoke compilation passed for the linked adjacent/general sibling matching logic. Android parser/JUnit tests NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 255｜全局登记 1836
+### 第二类专属编号 260｜全局登记 1836
 
 **原始标题：** Isolate native punctuation advances from HTML cells in HighlightSpacing (SOURCE + INSTRUMENTATION REGRESSION ADDED; LOCAL SMOKE PASSED)
 
@@ -2470,7 +2531,7 @@
 - Reworked native neighbour-advance measurement into contiguous homogeneous runs: plain-text runs use their own captured paint metrics and punctuation compression; HTML columns use their own captured HTML paint and native measured text advance; images/other columns break runs. A first HTML line can no longer disable punctuation compression for following plain-text lines or lend its paint metrics to unrelated text.
 - Added a regression where an HTML first line precedes highlighted plain text, adjacent punctuation and an image; adjacent punctuation compression must affect remaining image clearance. Local Kotlin smoke compilation passed for the run-isolation logic. Android/JUnit tests NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 256｜全局登记 1837
+### 第二类专属编号 261｜全局登记 1837
 
 **原始标题：** Correct simulation back/front shadow gradient orientation against pinned drawable axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
@@ -2479,7 +2540,7 @@
 - Added one corner-to-gradient direction contract: right-top/left-bottom use LEFT_RIGHT/TOP_BOTTOM (no palette reversal); top-left/bottom-right use RIGHT_LEFT/BOTTOM_TOP (reverse). Applied it to the back-page and both front-shadow gradients; the folder shadow already followed the same mapping.
 - Added a four-corner JVM regression. This corrects the earlier record 1831 direction claim; full raster parity (GradientDrawable edge interpolation, rotated bounds/clipping and pixel comparison) remains open. Tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action; UI unchanged.
 
-### 第二类专属编号 257｜全局登记 1838
+### 第二类专属编号 262｜全局登记 1838
 
 **原始标题：** Match simulation shadow alpha, integer bounds and upstream second-front extent (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
@@ -2488,7 +2549,7 @@
 - Corrected folder-width calculation to truncate each Bezier midpoint before measuring its control-point distance, matching upstream's `.toInt()` semantics. Added pure geometry for exact second-front integer bounds and palette constants, all consumed by the live Canvas renderer.
 - Added JVM regressions for fractional midpoint rounding, transparent alpha and distance-adjusted second-front bounds. Raster/device verification and Android/JUnit execution remain pending. No CI/workflow/APK/server/original APK/data action; UI unchanged.
 
-### 第二类专属编号 258｜全局登记 1839
+### 第二类专属编号 263｜全局登记 1839
 
 **原始标题：** Route both front-shadow draw sites through the pinned transparent palette (SOURCE + JVM REGRESSION UPDATED; NOT RUN)
 
@@ -2497,7 +2558,7 @@
 - Removed the extra one-pixel minimum clamp from folder-shadow width; upstream uses the computed Bezier width directly, including zero-width degenerate bounds.
 - Tightened the palette regression name to explicitly cover both front-shadow drawable color stops. Local helper smoke remains PASS; Android/JUnit tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action; UI unchanged.
 
-### 第二类专属编号 259｜全局登记 1840
+### 第二类专属编号 264｜全局登记 1840
 
 **原始标题：** Guard zero-width back-page shadow after upstream integer bound truncation (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
@@ -2506,7 +2567,7 @@
 - Added the exact integer back-shadow bound calculation and skipped shader construction/drawing when its width is zero. Added a regression for the collapsed-bound case; local Kotlin helper smoke is separate from the Android/JUnit test, which remains NOT EXECUTED.
 - No CI/workflow/APK/server/original APK/data action; UI unchanged.
 
-### 第二类专属编号 260｜全局登记 1841
+### 第二类专属编号 265｜全局登记 1841
 
 **原始标题：** Preserve the pinned first-line paragraph gate for HighlightSpacing punctuation compression (SOURCE + INSTRUMENTATION REGRESSION UPDATED; NOT RUN)
 
@@ -2515,7 +2576,7 @@
 - Restored the paragraph-wide first-line gate while retaining separate captured paint/advance measurement for native-text and HTML runs. Updated the instrumentation regression to assert that an HTML first line keeps subsequent plain-text punctuation uncompressed, as pinned upstream specifies.
 - This corrects the contrary claim in record 1836; no CI/workflow/APK/server/original APK/data action. Android/JUnit test NOT EXECUTED.
 
-### 第二类专属编号 261｜全局登记 1842
+### 第二类专属编号 266｜全局登记 1842
 
 **原始标题：** Resolve uncached chapter images with the pinned ImageProvider before native measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2524,7 +2585,7 @@
 - Kept the bounded read-only EPUB/PDF/MOBI/cache metadata readers as the first path; when they cannot resolve dimensions, now call the pinned `ImageProvider.getImageSize` with the exact resolved Book and BookSource. Request-fence checks remain before and after each image, and cancellation is rethrown. This is scoped to the new app's own Legado image cache; it does not access the original app package/data.
 - Added a source-contract regression proving the live resolver falls back through the real pinned model/source pair. Tests NOT EXECUTED; network-backed image success/failure and chapter E2E remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 262｜全局登记 1843
+### 第二类专属编号 267｜全局登记 1843
 
 **原始标题：** Load native reader images from the exact book-scoped cache used during measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2533,7 +2594,7 @@
 - Added a request-scoped `BookHelp.getImage(models.book, source)` file resolver to the live Activity → Canvas view publication path. The view now prefers an existing book-scoped cached file for bitmap decoding, while data/network URLs retain the existing source-aware Glide path. Clearing a chapter clears the resolver to avoid retaining a previous Book.
 - Added a contract regression for the measured-cache → file-decoder path and lifecycle clearing. Tests NOT EXECUTED; real EPUB/PDF/MOBI bitmap decode and chapter E2E remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 263｜全局登记 1844
+### 第二类专属编号 268｜全局登记 1844
 
 **原始标题：** Add request-fenced SVG bitmap fallback and release failed image targets (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2542,7 +2603,7 @@
 - Added a request-generation-fenced SVG file fallback using the measured target dimensions and `SvgUtils.createBitmap` on `Dispatchers.IO`; stale results are discarded, successful Glide loads cancel fallback work, and page/chapter image clearing cancels all fallback jobs. Failed targets are removed so later visible-page requests can retry.
 - Added a source-contract regression. Tests NOT EXECUTED; SVG raster comparison, actual image retry and device E2E remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 264｜全局登记 1845
+### 第二类专属编号 269｜全局登记 1845
 
 **原始标题：** Close native image request lifecycle on reader detach (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2550,7 +2611,7 @@
 - Lifecycle review found that request-generation fencing handled chapter/page replacement but the native View did not release in-flight Glide targets or SVG fallback jobs when detached. Added detach cleanup through the existing single `clearImageRequests()` owner; attach already re-requests the visible page, so reattachment restores images without retaining stale targets.
 - Replaced a potentially ambiguous Job method reference with an explicit cancellation lambda. Added a contract regression for detach/reattach behavior. Tests NOT EXECUTED; device lifecycle and bitmap recycling behavior remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 265｜全局登记 1846
+### 第二类专属编号 270｜全局登记 1846
 
 **原始标题：** Resolve user-selected TTF/OTF and content-URI fonts in the native Canvas reader (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2559,7 +2620,7 @@
 - Added a shared native typeface resolver matching upstream file-path and content-URI loading (FileDescriptor/Typeface.Builder on API 26+, RealPathUtil below API 26), system fallback selection, invalid-path reset/save, and upstream body/title weight rules including API 28 light/900 weights. Wired it before TextPaint snapshots are captured.
 - Added a source-contract regression. Tests NOT EXECUTED; API 28 content-URI permission/path behavior, custom-font raster parity and Android compilation remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 266｜全局登记 1847
+### 第二类专属编号 271｜全局登记 1847
 
 **原始标题：** Keep resolved custom typefaces in the shared request scope for both paints (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2567,7 +2628,7 @@
 - Immediate call-chain review after 1846 found the title base Typeface had been declared inside the body TextPaint initializer but was consumed by the following title TextPaint initializer. Moved both resolved base typefaces into the enclosing request scope so body/title paint creation shares the same captured font objects and the code compiles lexically.
 - Added a contract regression that verifies declaration/use scope ordering. Tests NOT EXECUTED; Android compilation remains unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 267｜全局登记 1848
+### 第二类专属编号 272｜全局登记 1848
 
 **原始标题：** Match pinned title-size offsets and legacy title/body weight semantics (SOURCE + JVM/CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2576,7 +2637,7 @@
 - Corrected native title sizing to add the configured offset to the active reader body size. Corrected weight dispatch: upstream body bold uses `Typeface.BOLD` (not synthetic weight 900); unset titleBold (`-1`) inherits the pinned legacy bold/normal title choice from `textBold`, while light weight remains API-28-gated.
 - Added JVM regressions for additive/negative title offsets and all title/body weight branches, plus a live Activity contract assertion. This explicitly corrects record 1846's inaccurate “900” parity claim. Tests NOT EXECUTED; Android/JUnit compilation and API 28/35 font raster checks remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 268｜全局登记 1849
+### 第二类专属编号 273｜全局登记 1849
 
 **原始标题：** Match upstream split-title, title-number and title-image layout ordering (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -2585,7 +2646,7 @@
 - Fixed title top spacing to precede standalone title images (not be inserted after them), applied title bottom spacing only when the title block is visible, and attached inline title images to the first non-number line. Highlight ranges are remapped from original title UTF-16 offsets to emitted per-line layout offsets; review-column application is limited to the final visual line of each title paragraph.
 - Added split-title paint/spacing, visible-empty/hidden-title spacing, standalone image top spacing, inline image placement after a number line, and coordinator/Activity wiring regressions. Local Kotlin smoke confirmed the pinned title split and source offsets; Android/JUnit tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action.
 
-### 第二类专属编号 269｜全局登记 1850
+### 第二类专属编号 274｜全局登记 1850
 
 **原始标题：** Convert supported inline and embedded CSS into native Spanned styles (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2594,7 +2655,7 @@
 - Added a CSS wrapper-span bridge on the actual HTML parser path for supported color/background, generic font-family, bold/normal, italic/normal, px/pt/em/% font sizes, underline/line-through and text alignment. Embedded class rules and inline declarations now share the same specificity/important cascade; source-map offsets remain based on original HTML.
 - Unsupported layout-affecting declarations, custom @font-face families, pseudo/unsupported selectors and external linked stylesheets fail closed to the existing WebView instead of publishing a visually incorrect native page. Added parser and producer regressions for inline and embedded styles, source-map preservation and native column metadata. Tests NOT EXECUTED; Android/JUnit compilation and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 270｜全局登记 1851
+### 第二类专属编号 275｜全局登记 1851
 
 **原始标题：** Preserve CSS typeface weight in published native HTML columns (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -2602,7 +2663,7 @@
 - Follow-up through the real HTML producer found that CSS font-weight was applied to TextPaint by the new MetricAffectingSpan bridge, but the immutable Canvas column metadata still derived bold/italic only from StyleSpan. That would measure bold CSS correctly yet draw it as regular text.
 - Column metadata now also captures the resolved TextPaint Typeface style, so measurement, immutable page model and Canvas draw agree. Qualified CSS span callbacks through the parser singleton to avoid nested-class scope ambiguity; tightened the producer regression to inspect the actual emitted run. Tests NOT EXECUTED; Android/JUnit compilation and rendering remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
 
-### 第二类专属编号 271｜全局登记 1852
+### 第二类专属编号 276｜全局登记 1852
 
 **原始标题：** Complete reverse sibling and empty-element CSS structural selectors (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2610,7 +2671,7 @@
 - Added a lightweight prepass over normalized HTML tags to compute each element's total sibling count, same-type sibling count and empty-content state before the cascade runs. This keeps the existing linked previous-sibling chain and avoids quadratic sibling copies.
 - Native embedded CSS now matches :last-child, :only-child, :nth-last-child(an+b), :last-of-type, :only-of-type, :nth-last-of-type(an+b) and :empty in addition to the previously supported first/nth selectors. Added regressions for last-child, nth-last-child and only-of-type cascade application. Tests NOT EXECUTED; malformed-HTML edge cases and Android/JUnit compilation remain unverified. Pseudo-elements, external stylesheets and broader CSS properties remain fail-closed. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 272｜全局登记 1853
+### 第二类专属编号 277｜全局登记 1853
 
 **原始标题：** Use native glyph advance for HighlightSpacing clearance on justified lines (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2618,7 +2679,7 @@
 - Compared local HighlightSpacing.cellPadding with pinned HighlightSpacing.Cell.padding: upstream subtracts Cell.advance, which prefers metric content width/native paragraph advance and only falls back to measured text. The native port instead subtracted the full column bounds, which can include justification stretch and therefore under-reserve the gap before an adjacent image.
 - Changed the clearance calculation to use the same request-scoped native advance helper already used by neighbour traversal. Added a regression with a 100px justified text cell containing a short glyph followed by an image; expected clearance must follow glyph width, not the stretched column. Tests NOT EXECUTED; Android/JUnit and API 35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 273｜全局登记 1854
+### 第二类专属编号 278｜全局登记 1854
 
 **原始标题：** Measure metric-highlight advances with the complete styled TextPaint (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2626,7 +2687,7 @@
 - Follow-up against pinned HighlightSpacing.Cell.advance found that metric-changing highlights (font size/letter spacing) were measured with only a changed textSize. The native path omitted the active highlight letterSpacing/font paint and used measureText rather than the pinned getTextWidthsCompat per-codepoint advance.
 - The metric branch now builds the complete HighlightDraw paint, measures per-codepoint widths, sums the actual run advance and recycles the paint. Added a negative-letter-spacing regression proving the adjacent image receives the larger required clearance. Tests NOT EXECUTED; Android/JUnit and API 35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 274｜全局登记 1855
+### 第二类专属编号 279｜全局登记 1855
 
 **原始标题：** Measure inline body images inside the surrounding text paragraph (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2634,7 +2695,7 @@
 - The body producer previously flushed text before each inline image, measured the one-character image placeholder as a standalone paragraph line, then measured the suffix separately. This split an upstream TextChapterLayout/ImageSpan inline run into multiple vertical lines even when the text and image fit together.
 - Inline image placeholders now stay in the same measured paragraph invocation as surrounding prefix/suffix text, with per-offset width overrides and a source-position-preserving replacement to ImageColumn after layout. Only true standalone image styles split the paragraph. Added a regression requiring “before + inline image + after” to share a measured line and retain source-map mapping. Tests NOT EXECUTED; Android/JUnit compilation, mixed-image wrapping and real chapter rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 275｜全局登记 1856
+### 第二类专属编号 280｜全局登记 1856
 
 **原始标题：** Avoid double-reserving explicit highlight padding beside images (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
 
@@ -2642,7 +2703,7 @@
 - Re-reading the pinned HighlightSpacing explicit branch exposed that explicit reserveTextSpace is already carried by text-column Insets/ReplacementSpan advances; upstream does not run the overlay-only adjacent-image shrink path for that branch. The local port incorrectly skipped this only for HTML cells and could double-reserve plain-text image spacing.
 - The adjacent-image residual clearance now runs only for non-explicit overlay/PILL styles. Updated the 1853/1854 regressions to assert native glyph/metric advance through paragraph-edge padding while explicit text padding does not move the image a second time. Tests NOT EXECUTED; Android/JUnit and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 276｜全局登记 1857
+### 第二类专属编号 281｜全局登记 1857
 
 **原始标题：** Parse embedded CSS rule boundaries without breaking quoted delimiters (SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN)
 
@@ -2650,7 +2711,7 @@
 - The embedded CSS rule regex treated every brace as a rule delimiter and stripped comment markers even inside quoted strings. A valid attribute selector such as `[data-token="a{b}"]` could therefore be split into a malformed selector and lose its style.
 - Replaced regex splitting with quote/escape/parenthesis/bracket-aware comment and rule scanning. Malformed/unclosed rule blocks and malformed declarations now fail closed to the existing WebView path instead of publishing a partial native style cascade. Added quoted-brace and malformed-block regressions. Tests NOT EXECUTED; Android/JUnit compilation and real-source CSS fixtures remain unverified.
 
-### 第二类专属编号 277｜全局登记 1858
+### 第二类专属编号 282｜全局登记 1858
 
 **原始标题：** Fence native pagination against same-length chapter-content divergence (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
@@ -2658,7 +2719,7 @@
 - The live Activity previously checked only UTF-16 length between `ProcessedBookContent.textList.joinToString("\\n")` and `ChapterContent.text` before publishing native source/layout offsets. A same-length but different string could pass and make visible page content disagree with read-aloud, progress and source-map anchors.
 - Native publication now requires exact equality after the CRLF/CR normalization used by `ReadAloudTextMap`, while retaining the UTF-16 length checks. Added a source-contract regression proving the content fence runs before Legado model resolution/layout. Tests NOT EXECUTED; no Gradle/CI/APK/device action.
 
-### 第二类专属编号 278｜全局登记 1859
+### 第二类专属编号 283｜全局登记 1859
 
 **原始标题：** Support CSS ::before/::after generated text with synthetic source mapping (SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN)
 
@@ -2666,7 +2727,7 @@
 - Embedded CSS pseudo-element selectors were previously rejected. The native parser now supports simple `::before`/`::after` content strings and `attr(name)`, applies supported color/font spans, and marks generated text as synthetic in the UTF-16 source/layout map. Unsupported counters, quotes, void-element pseudo content and unsupported pseudo styles fail closed to WebView.
 - Added before/after rendering, attribute-content, style-span and source-map regressions. Tests NOT EXECUTED; Android/JUnit compilation, real book-source fixtures and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 279｜全局登记 1860
+### 第二类专属编号 284｜全局登记 1860
 
 **原始标题：** Close CSS pseudo-element selector scope and resolver context (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2674,7 +2735,7 @@
 - Follow-up review found the pseudo resolver referenced the ancestor chain before its local declaration and the selector parser could accept class suffixes after a pseudo-element. Moved the captured ancestor context before the resolver and made pseudo-elements terminal in their compound; unsupported suffixes continue to fail closed.
 - Added a regression for invalid `p::before.extra` selectors. Tests NOT EXECUTED; Android/JUnit compilation and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 280｜全局登记 1861
+### 第二类专属编号 285｜全局登记 1861
 
 **原始标题：** Load linked chapter stylesheets through the pinned Legado source request context (SOURCE + TESTS ADDED; NOT RUN)
 
@@ -2682,7 +2743,7 @@
 - Native HTML layout previously ignored `<link rel="stylesheet">` resources. Added a bounded resolver that fetches them through pinned `AnalyzeUrl` using the actual `BookSource`, `Book`, `BookChapter` and chapter base URL, with shared source headers/cookies and `useWebView=false`; stylesheet order is preserved relative to embedded `<style>` blocks.
 - Active screen/all stylesheets are capped at 8 files, 512 KiB each and 2 MiB total, with a 15-second per-request timeout. Missing/failed/unsupported media or resources fail closed to the existing WebView reader; print/alternate/disabled stylesheets are skipped. Added extraction/order/bounds and external-CSS source-map regressions. Tests NOT EXECUTED; authenticated real-source CSS fixtures and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
 
-### 第二类专属编号 281｜全局登记 1862
+### 第二类专属编号 286｜全局登记 1862
 
 **原始标题：** Remove stale fallback that blocked successfully loaded external stylesheets (SOURCE + EXISTING REGRESSION; NOT RUN)
 
@@ -2690,7 +2751,7 @@
 - Final call-chain review found the old unconditional `html-external-stylesheet-unsupported` gate still rejected every linked stylesheet after the new resolver had successfully fetched it. Removed that stale gate; a linked stylesheet now reaches the native CSS cascade when its source-context response is present, and still fails closed when the resource is missing.
 - The external CSS Android regression already asserts the resolved color span and original HTML source offset. Tests NOT EXECUTED; Android/JUnit compilation and authenticated source fixtures remain unverified. No CI/workflow/APK/device action.
 
-### 第二类专属编号 282｜全局登记 1863
+### 第二类专属编号 287｜全局登记 1863
 
 **原始标题：** Expand linked-stylesheet @import rules through the same Legado request context (SOURCE + UNIT REGRESSIONS ADDED; NOT RUN)
 
@@ -2698,7 +2759,7 @@
 - Linked external CSS now expands top-level `@import url(...)` and quoted imports recursively using the same `AnalyzeUrl` BookSource/Book/BookChapter context, resolving nested relative URLs against the imported stylesheet response URL. Screen/all imports are expanded, print imports are skipped, and unsupported media/syntax fail closed.
 - Added quote/comment-aware import parsing plus bounds for depth (4), total CSS files (16), per-file size (512 KiB) and aggregate size (2 MiB); cycles and request failures fail closed to WebView. Embedded `<style>` @import and `@font-face` font loading remain open. Unit regressions added; tests NOT EXECUTED. No CI/workflow/APK/device/server action.
 
-### 第二类专属编号 283｜全局登记 1864
+### 第二类专属编号 288｜全局登记 1864
 
 **原始标题：** Resolve embedded CSS imports and source-provided @font-face before native pagination (SOURCE + REGRESSIONS ADDED)
 
@@ -2707,7 +2768,7 @@
 - Added source-provided `@font-face` resolution before pagination measurement. Relative font URLs are resolved against the stylesheet response URL; font bytes use the actual BookSource/Book/BookChapter request context and a bounded response stream (4 MiB per font, 8 MiB aggregate, 16 faces, 15-second request timeout). Loaded typefaces are carried in the immutable layout input and applied by the native Spanned measurement/draw path, with request fencing and a bounded source/book/resource/face cache. Missing, malformed or unsupported font resources keep the WebView fallback rather than publishing incorrectly measured native pages.
 - Added regressions for inline stylesheet identity/import expansion inputs, relative font URL resolution, @font-face descriptor parsing and URL alternatives, custom Typeface spans and original source-map preservation. No CI/workflow/APK/device/server action.
 
-### 第二类专属编号 284｜全局登记 1865
+### 第二类专属编号 289｜全局登记 1865
 
 **原始标题：** Preserve numeric CSS font-weight through native measurement and drawing (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2716,7 +2777,7 @@
 - CSS font-weight now retains the numeric 100–900 hundred-step value in the immutable span spec and calls Android's API-28 Typeface weight/italic overload for both custom and system families. The exact requested weight and inherited italic state flow into custom @font-face matching; normal/bold map to 400/700. Unsupported lighter/bolder and nonstandard descriptors remain fail-closed.
 - Added Android regression coverage for 500 and 800 custom-font spans, asserting the Typeface weight applied to measurement/draw. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 285｜全局登记 1866
+### 第二类专属编号 290｜全局登记 1866
 
 **原始标题：** Preserve CSS letter-spacing in native HTML pagination metrics (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2724,7 +2785,7 @@
 - The native CSS span bridge now handles `letter-spacing` values used by real e-book stylesheets: `normal`, unitless zero, signed px/pt lengths and em lengths. Lengths are converted to Android TextPaint's em-based letterSpacing after the active font size is applied, so StaticLayout measurement and the immutable Canvas column snapshot share the same spacing.
 - The HTML producer already snapshots letterSpacing into measured column metadata and validates measure/draw paint parity; this change connects the previously rejected CSS property to that live path rather than adding a separate renderer. Added Android regressions for positive px spacing after font-size and negative em spacing. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 286｜全局登记 1867
+### 第二类专属编号 291｜全局登记 1867
 
 **原始标题：** Apply source CSS line-height before native page measurement (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2732,7 +2793,7 @@
 - The native CSS span bridge now translates `line-height` values into a LineHeightSpan consumed by Android StaticLayout before page measurement. Supported forms are `normal`, unitless multipliers, percentages, em, px and pt; malformed/negative values remain fail-closed. Relative forms derive their line box from the active font metrics, so same-element font-size changes are reflected in pagination.
 - The measured HTML producer already publishes line top/bottom from StaticLayout, so the resulting vertical metrics flow into immutable page columns and Canvas page assembly without a parallel layout path. Added an Android regression asserting a 2× line-height expands the measured line box. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 287｜全局登记 1868
+### 第二类专属编号 292｜全局登记 1868
 
 **原始标题：** Bound native CSS metric values before StaticLayout publication (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2740,7 +2801,7 @@
 - Static review of the newly connected font-size, letter-spacing and line-height spans found that finite but extreme CSS numbers could still overflow TextPaint/StaticLayout metrics or create impractically large line advances. Added a shared 4096 CSS metric-value ceiling and reject out-of-range font-size, signed letter-spacing and nonnegative line-height values through the existing fail-closed native-to-WebView boundary.
 - Added Android regressions proving oversized font-size, letter-spacing and line-height declarations do not publish native layout. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 288｜全局登记 1869
+### 第二类专属编号 293｜全局登记 1869
 
 **原始标题：** Bound relative CSS font and line metrics to prevent runaway page geometry (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
 
@@ -2748,7 +2809,7 @@
 - Follow-up on record 1868 found that a raw-value ceiling alone still admitted `font-size:4096em`, `line-height:100em` and `letter-spacing:100em`; these are finite but can inflate measured text and page geometry by orders of magnitude. Relative font-size, line-height and letter-spacing scales are now additionally capped at 16× (or ±16em for letter spacing), while absolute px/pt values retain the 4096 authored-value ceiling.
 - Extended the Android fail-closed regression with oversized relative values. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 289｜全局登记 1870
+### 第二类专属编号 294｜全局登记 1870
 
 **原始标题：** Map CSS super/sub vertical alignment into native baseline spans (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2756,7 +2817,7 @@
 - Added native handling for CSS `vertical-align:super`, `sub` and `baseline`. Super/sub use Android's existing metric-affecting spans, so their baseline shifts are captured by the existing HTML column metric snapshot and carried into native Canvas drawing; baseline is a supported no-op. Unsupported top/middle/bottom/length values remain fail-closed rather than being silently mislaid.
 - Added Android regressions for both baseline directions and for unsupported vertical alignment. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 290｜全局登记 1871
+### 第二类专属编号 295｜全局登记 1871
 
 **原始标题：** Match CSS @font-face selection order for weight and style (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
 
@@ -2764,7 +2825,7 @@
 - Rechecking the native font-face selection found a parity gap: choosing the numerically nearest weight can select 700 instead of 900 for a requested 800 when both are present, depending on stylesheet order. Replaced nearest-distance selection with CSS weight matching order for 100–300, 400–500 and 600–900 ranges; an available requested italic/normal style is preferred before weight fallback, then Android applies the requested weight to the selected face.
 - Added pure unit regressions for 800 tie-breaking, 500 fallback ordering and italic-style preference. Tests NOT RUN; Android/JUnit compilation and actual font raster behavior remain unverified. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 291｜全局登记 1872
+### 第二类专属编号 296｜全局登记 1872
 
 **原始标题：** Honor ordered CSS font-family fallback lists in native HTML spans (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2773,7 +2834,7 @@
 - Added a quote/escape-aware family-list tokenizer and select the first available loaded `@font-face` family or supported generic family in declaration order (including the `system-ui` alias). Malformed lists and lists with no resolvable family remain fail-closed to WebView. This does not fetch additional resources or change user-profile CSS permissions.
 - Added Android regressions for a quoted family name containing a comma followed by a valid generic fallback, and for malformed quoted input. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/server/device/original-app/data action.
 
-### 第二类专属编号 292｜全局登记 1873
+### 第二类专属编号 297｜全局登记 1873
 
 **原始标题：** Preserve quoted comment markers in source @font-face descriptors (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
 
@@ -2781,7 +2842,7 @@
 - The @font-face parser previously removed comments with a regex, which could delete literal `/*...*/` text inside quoted family names and font URLs. Reused the native parser's quote/escape-aware comment scanner for each font-face descriptor body; malformed unclosed comments remain fail-closed.
 - Added a unit regression with comment markers inside both a quoted family name and URL, plus an ordinary removable comment. Tests NOT RUN; Android/JUnit compilation and actual font loading remain unverified. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 293｜全局登记 1874
+### 第二类专属编号 298｜全局登记 1874
 
 **原始标题：** Apply CSS small-caps font features in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2789,7 +2850,7 @@
 - Added native support for `font-variant:small-caps` and `font-variant-caps:small-caps` by applying the OpenType `smcp` feature through a MetricAffectingSpan. The existing HTML producer already snapshots font-feature settings into measured columns and checks measure/draw parity, so this setting affects actual pagination and Canvas rendering. `normal` resets feature settings; unsupported variant modes remain fail-closed.
 - Added Android regressions for both small-caps properties and unsupported all-small-caps. Tests, Android compilation and API 28/35 font rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 294｜全局登记 1875
+### 第二类专属编号 299｜全局登记 1875
 
 **原始标题：** Accept CSS line-height:normal as an explicit native no-op (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2797,7 +2858,7 @@
 - The line-height parser handled numeric and length values but treated `normal` as if no supported property had been parsed. A standalone valid `line-height:normal` therefore produced a null span spec and incorrectly forced the whole chapter to WebView. Added an explicit declaration-presence marker so normal is accepted without adding a LineHeightSpan or changing platform default metrics.
 - Added an Android regression asserting no unsupported reason and no extra LineHeightSpan for normal. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 295｜全局登记 1876
+### 第二类专属编号 300｜全局登记 1876
 
 **原始标题：** Resolve source CSS against the document's first HTML base URL (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
 
@@ -2805,7 +2866,7 @@
 - Found a request-context gap in the real external stylesheet path: linked `<link href>`, inline `@import` and inline `@font-face url()` were resolved against the chapter URL even when the source HTML declared a first `<base href>`. The resolver now reads the first nonblank base href in document order, entity-decodes it, resolves it through the same Legado AnalyzeUrl BookSource/Book/BookChapter context, and uses the resulting HTTP(S) URL for linked stylesheets, imports and inline font-face URLs.
 - Non-HTTP(S) base schemes fail closed; request-generation checks bracket base resolution. Added unit regressions for first-base selection, HTML entity decoding and scheme rejection. Tests NOT RUN; no CI/workflow/APK/device/server/original-app/data action.
 
-### 第二类专属编号 296｜全局登记 1877
+### 第二类专属编号 301｜全局登记 1877
 
 **原始标题：** Route compatible user reader CSS through the live native HTML pagination pipeline (SOURCE + REGRESSIONS ADDED; NOT RUN)
 
@@ -2814,7 +2875,7 @@
 - Native profile CSS accepts only text paint/metric properties already supported by the Spanned bridge. Unsupported selectors/declarations, layout-box properties, and mixed/plain-text chapters retain WebView rather than silently dropping styles.
 - Added JVM projection/fail-closed tests and Android source-map/style-span regressions. Tests, compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/server/device/original-app/data action.
 
-### 第二类专属编号 297｜全局登记 1878
+### 第二类专属编号 302｜全局登记 1878
 
 **原始标题：** Strengthen the user-CSS live-pipeline contract and keep regression sources compile-safe (TEST SOURCE + CHECKLIST UPDATED; NOT RUN)
 
@@ -2822,7 +2883,7 @@
 - Corrected the native CSS projection JVM test to use its existing assertion imports and added a cross-layer contract test proving the active profile CSS value reaches the Spanned parser through the real Activity/input/coordinator/body/HTML producer chain.
 - Tests and compilation NOT RUN. No CI/workflow/APK/server/device action.
 
-### 第二类专属编号 298｜全局登记 1879
+### 第二类专属编号 303｜全局登记 1879
 
 **原始标题：** Project reader wrapper selectors onto the actual <usehtml> fragment tree (SOURCE + REGRESSION ADDED; NOT RUN)
 
@@ -2831,7 +2892,7 @@
 - 当前实现保留在 `ReaderCssDocument.renderNativeRules()`；`ReaderCssDocumentTest` 覆盖 content wrapper 移除、直接子选择器及不支持的 header/title 区域。
 - 测试、编译、API 28/35 渲染均 NOT RUN；无 CI/APK/服务器操作。
 
-### 第二类专属编号 299｜全局登记 1880
+### 第二类专属编号 304｜全局登记 1880
 
 **原始标题：** Correct whitespace handling when removing synthetic reader wrapper combinators (SOURCE + REGRESSION UPDATED; NOT RUN)
 
@@ -2840,7 +2901,7 @@
 - 当前实现仍位于 `ReaderCssDocument.renderNativeRules()` 的 wrapper selector projection 路径；回归源码位于 `ReaderCssDocumentTest`。
 - 测试、编译均 NOT RUN；无 CI/APK/服务器操作。
 
-### 第二类专属编号 300｜全局登记 1881
+### 第二类专属编号 305｜全局登记 1881
 
 **原始标题：** Fail closed for reader container rules that cannot be represented without wrapper nodes (SOURCE + REGRESSION UPDATED; NOT RUN)
 
@@ -2848,7 +2909,7 @@
 - Further cascade review found that mapping an exact `.reader-content`/document-root rule to universal `*` would apply inherited container styles directly to every nested element and could override nested author styles. Exact container-only selectors now remain on WebView; descendant selectors such as `.reader-content p` still project to the matching source fragment descendants.
 - Added a regression for container-only fail-closed behavior. Tests/compile NOT RUN; no CI/workflow/APK/server/device action.
 
-### 第二类专属编号 301｜全局登记 1882
+### 第二类专属编号 306｜全局登记 1882
 
 **原始标题：** Match upstream HTML highlight paragraph insets without double-counting page margins (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
@@ -2856,14 +2917,14 @@
 - Compared pinned `TextChapterLayout.highlightLineInsets()` and `setTypeHtml()`: the upstream LeadingMarginSpan reserves only the deficit beyond existing left/right page padding. The native HTML producer previously reserved twice the full edge padding, over-narrowing lines whenever the configured page margins were nonzero. The measured HTML path now carries both viewport margins through the live coordinator/body producer and computes `max(edge-left,0)+max(edge-right,0)`, capped to the available line width.
 - Added Android regression coverage for asymmetric margins, margins already larger than the highlight edge, and the width cap. Tests/compile/API 28/35 NOT RUN. No CI/workflow/APK/server/device action.
 
-### 第二类专属编号 302｜全局登记 1883
+### 第二类专属编号 307｜全局登记 1883
 
 **原始标题：** Saturate extreme HTML highlight insets without integer overflow (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - The residual left/right HTML highlight inset sum uses Long arithmetic before applying the line-width cap, preventing Int overflow from extreme finite values.
 - Added a Float.MAX_VALUE regression. Tests/compile NOT RUN; no CI/workflow/APK/server/device action.
 
-### 第二类专属编号 303｜全局登记 1884
+### 第二类专属编号 308｜全局登记 1884
 
 **原始标题：** Reconcile current native-reader open items with already-landed stylesheet/font-provider work (STATUS + CHECKLIST CORRECTION)
 
@@ -2871,7 +2932,7 @@
 - Corrected the concise status summary: linked/external stylesheet resolution and source @font-face/custom font loading are implemented in source; their authenticated fixtures and API 28/35 rendering remain unverified, not unimplemented. Current open work is narrowed to advanced pseudo rules, broader CSS/layout-box parity, mixed/plain user-profile CSS, local EPUB/MOBI/PDF/SVG decode E2E, title-image/custom-font raster parity, ZhLayout metric/padding and remaining HighlightSpacing combinations.
 - No code, CI, workflow, build/APK, server or device action.
 
-### 第二类专属编号 304｜全局登记 1885
+### 第二类专属编号 309｜全局登记 1885
 
 **原始标题：** Preserve supported font-variant-caps in saved reader CSS profiles (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
@@ -2879,7 +2940,7 @@
 - The native HTML span parser already supports `font-variant-caps: small-caps`, but the saved-profile sanitizer omitted the property and removed it before the native bridge. Added it to the shared CSS profile allowlist so WebView rendering and native profile projection retain the same supported declaration.
 - Added a JVM projection regression. Tests/compile NOT RUN; no CI/workflow/APK/server/device action.
 
-### 第二类专属编号 305｜全局登记 1886
+### 第二类专属编号 310｜全局登记 1886
 
 **原始标题：** 修复原生阅读器图片请求作用域并闭合 SVG 回退调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
@@ -2889,7 +2950,7 @@
 - 更新 reader contract regression，锁定列上下文传递、缓存文件先于异步 target 捕获、尺寸绑定及按 source 去重。
 - 测试、编译、API 28/35 和真实 EPUB/PDF/MOBI/SVG 章节验收均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 306｜全局登记 1887
+### 第二类专属编号 311｜全局登记 1887
 
 **原始标题：** 修复无测量尺寸 SVG 图片回退的空值调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
@@ -2898,7 +2959,7 @@
 - 修复：SVG 回退在同一书籍缓存文件上读取 SVG intrinsic size；测量尺寸存在时按测量宽高约束栅格化，缺失时使用 intrinsic 宽度并保持原始纵横比；无效/不可读尺寸安全返回 null，不伪造尺寸。Glide 正常解码、sourceId/request-generation fencing 和 detach 清理不变。
 - 回归契约覆盖 nullable imageSize、intrinsic-size fallback 与 fail-closed；测试/编译/API 28/35/真实书籍 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 307｜全局登记 1888
+### 第二类专属编号 312｜全局登记 1888
 
 **原始标题：** 闭合 Glide 成功图片的资源所有权与 View 生命周期（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
@@ -2907,7 +2968,7 @@
 - 修复：成功回调先复制为阅读器 LRU 独立持有的 ARGB_8888 bitmap，再从 target 集合移除并显式 Glide.clear；clear 回调发生在 LRU put 前，避免误删新缓存。复制失败时保留 target 在受管集合中，使既有清理路径仍可释放原资源。失败/SVG 回退及请求代次逻辑保持不变。
 - 增加成功资源复制、clear 顺序和失败复制保留受管 target 的 contract regression。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 308｜全局登记 1889
+### 第二类专属编号 313｜全局登记 1889
 
 **原始标题：** 保留普通翻页间的图片缓存并限定完整清理生命周期（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
@@ -2916,7 +2977,7 @@
 - 修复：移除普通页面导航对整组图片资源的清理；当前章节内的请求继续受同一 request generation 管理，LRU 继续跨页复用。完整清理仍保留在 `clearChapter()` 和 `onDetachedFromWindow()`，章节身份/生命周期边界不变。
 - 新增 contract regression，约束普通 `setPage` 不清空缓存/请求，同时章节清理和 View detach 仍执行完整清理。测试、编译、API 28/35 和真实图片章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 309｜全局登记 1890
+### 第二类专属编号 314｜全局登记 1890
 
 **原始标题：** 去重 SVG 回退任务并保护跨章节同 URL 的任务所有权（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
@@ -2925,7 +2986,7 @@
 - 修复：请求入口将已登记的 SVG fallback 视为同一 URL 的在途请求；fallback 使用 LAZY 启动，先登记后运行；finally 仅在 map 仍指向自身 Job 时移除，保证取消、异常、成功均收尾且旧章节不能移除新章节任务。
 - 新增 contract regression 覆盖 fallback 去重、先登记后启动和 Job 身份保护。测试、编译、API 28/35 和真实 SVG 章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 310｜全局登记 1891
+### 第二类专属编号 315｜全局登记 1891
 
 **原始标题：** 使用 HTML 解析器同源规则收集正文图片尺寸输入（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
@@ -2934,7 +2995,7 @@
 - 修复：在实际 parser 内新增同源 `collectImageSources`，沿用相同的 tag-end、attribute、entity-decoding 规则，忽略注释/script/style 内容；SourceBookActivity 的真实图片尺寸输入链改用该收集器，标题图仍单独纳入。
 - 新增 Android regression 覆盖单双引号、无引号、实体解码、注释/script/style 排除和去重。测试、编译、API 28/35 和真实 HTML 图片章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 311｜全局登记 1892
+### 第二类专属编号 316｜全局登记 1892
 
 **原始标题：** Glide 解码失败时回退到固定上游 ImageProvider（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
@@ -2943,7 +3004,7 @@
 - 修复：SourceBookActivity 将真实 `Book` 作用域的 `ImageProvider.getImage` 注入 ReaderView；请求遍历保留所属测量行高度，Glide 失败后在 IO 线程按列宽/行高调用上游 provider，将返回 bitmap 复制为阅读器独立资源后写入同一 LRU。request-generation、LAZY fallback Job 登记/身份清理、SVG intrinsic fallback、章节清理和 View detach 生命周期保持不变。
 - 新增 reader contract regression，覆盖 Activity→View 注入、列宽/行高、IO 解码、独立 bitmap 复制及请求代次/Job 清理。测试、编译、API 28/35 和真实 EPUB/PDF/MOBI/SVG 章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 312｜全局登记 1893
+### 第二类专属编号 317｜全局登记 1893
 
 **原始标题：** 高亮邻接间距不再压缩图片列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
@@ -2952,7 +3013,7 @@
 - 修复：改为按 (line,column) 聚合最大 before inset，在所有高亮 run 计算完成后整体平移图片列的 start/end，保持原宽度和纵横比；图片位于高亮文字之前时不再错误缩窄图片。UTF-16 位置、点击范围和图片源不变。
 - 新增 Android regression 覆盖图片宽度保留、多个高亮 run 取最大间距而非累加、图片前后两种邻接方向。测试、编译、API 28/35 和真实图片章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 313｜全局登记 1894
+### 第二类专属编号 318｜全局登记 1894
 
 **原始标题：** 将书源身份与图片解码模式纳入 Glide 磁盘缓存键（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
@@ -2961,7 +3022,7 @@
 - 修复：新增稳定的 `SharedGlideUrlCacheKey`，保留 GlideUrl 自身 URL/headers 摘要，并把 sourceOrigin 的 null/非 null、UTF-8 长度和值，以及 manga 解码模式纳入磁盘 key；请求 fetcher 继续使用同一份已解析 options，避免缓存身份与实际 transport 分叉。
 - 新增 Android regression，验证同 URL 不同 sourceOrigin、同 source 不同 manga mode 得到不同 source key。测试、编译、API 28/35 和真实跨书源图片 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 314｜全局登记 1895
+### 第二类专属编号 319｜全局登记 1895
 
 **原始标题：** 固定漫画图片请求上下文并合并重复的 Reader detach 清理（SOURCE + REGRESSIONS ADDED; NOT RUN）
 
@@ -2972,7 +3033,7 @@
 - 修复二：删除不完整重复 override，保留统一 detach 清理路径；新增 contract regression 锁定唯一 override 及图片请求、模拟页和 review bitmap 的生命周期清理。新增 Android regression：锁定同 URL 不同漫画 Book 的 cache key 隔离，并直接构造 fetcher、在异步请求启动前切换全局 MangaImageContext，验证实际 HTTP source/header 仍来自创建请求时捕获的 Book/BookSource。
 - 源码与回归测试已写入 main；Gradle/JUnit/Android 编译、API 28/35 和真实跨书漫画图片 E2E 均 NOT RUN。未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 315｜全局登记 1896
+### 第二类专属编号 320｜全局登记 1896
 
 **原始标题：** 允许无原始尺寸的 HTML TEXT 行内图片进入原生分页（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
 
@@ -2981,7 +3042,7 @@
 - 修复：解析 HTML 时为无尺寸 ImageSpan 提供基于当前 TextPaint 的占位字形宽度和字体行高；TEXT 图片在缺少 intrinsic size 时仍生成 nullable-imageSize 的行内 ImageColumn，沿用现有 source map、点击命中、阅读进度/朗读位置和 reader 图片请求链。非行内/独立图片仍要求真实尺寸，缺失时继续 fail-closed 到 WebView，不伪造尺寸。
 - 新增 Android instrumentation regression：覆盖无尺寸 HTML TEXT 图片仍发布原生行内图片列、列宽等于测量占位字形、click/source-map 保留；并覆盖无尺寸 standalone 图片仍拒绝原生分页。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 316｜全局登记 1897
+### 第二类专属编号 321｜全局登记 1897
 
 **原始标题：** 统一标题 TEXT 图片与正文的占位列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
@@ -2990,7 +3051,7 @@
 - 修复：将占位宽度比例提取为共享常量；标题和正文统一基于 `袮` 的字宽计算 reviewCharWidth，保留 UTF-16 一格占位、图片源和 click 行为。
 - 新增 Android instrumentation assertion，锁定 `TEXT` 标题图片列宽与共享 pinned reviewCharWidth 一致。未运行测试/编译/API 28/35；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 317｜全局登记 1898
+### 第二类专属编号 322｜全局登记 1898
 
 **原始标题：** 原生分页支持 CSS 计数器与引号伪元素内容（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
 
@@ -2999,7 +3060,7 @@
 - 修复：按元素维护嵌套 counter/quote scope；支持 counter-reset/increment、counter()/counters()、decimal/leading-zero、alpha/latin、Roman 样式，以及可配置嵌套 quotes、open/close/no-open/no-close-quote；延迟生成 `::after` 内容，确保读取子树结束后的计数和引号深度，并固定伪元素选择器的祖先快照。非法声明、未知计数样式和不支持语法仍 fail-closed。
 - 新增 Android 回归覆盖项目递增、嵌套 counter scope、可配置及嵌套引号顺序。测试/编译/API 28/35/真实书源章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 318｜全局登记 1899
+### 第二类专属编号 323｜全局登记 1899
 
 **原始标题：** 原生分页支持伪元素计数器声明（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
 
@@ -3008,7 +3069,7 @@
 - 修复：伪元素生成时建立独立 counter/quote scope；按 reset → increment → set 顺序执行声明，increment/set 更新最近可见的已有计数器，reset 留在伪元素局部 scope；`::before` 在子节点前执行，延迟的 `::after` 在子树结束后执行。上述结构声明不再进入视觉 Span parser；元素本身也复用同一 counter 执行逻辑，并补齐 `counter-set`。
 - 新增 Android 回归覆盖伪元素 before 兄弟递增、after 子树结束时递增、counter-set 最近作用域更新及伪元素局部 reset。测试/编译/API 28/35/真实书源章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 319｜全局登记 1900
+### 第二类专属编号 324｜全局登记 1900
 
 **原始标题：** 原生分页接通绝对单位 text-indent（SOURCE + ANDROID/JVM REGRESSIONS ADDED; NOT RUN）
 
@@ -3017,7 +3078,7 @@
 - 修复：原生 CSS 投影现在允许绝对 `px/pt/0` `text-indent`；HTML Spanned parser 将其转换为 density-aware `LeadingMarginSpan.Standard(firstLine, 0)`，只影响段落首行并保持源文本 UTF-16/source-map offsets 不变。仅对块级元素应用；相对 `em/%` 和行内元素仍 fail-closed，避免猜测继承字体度量或错误缩进整段。其它布局盒属性仍留在 WebView。
 - 新增 Android regression 覆盖 px/pt、首行与后续行缩进、相对单位和行内元素 fail-closed；JVM contract regression 覆盖 profile 投影。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
-### 第二类专属编号 320｜全局登记 1901
+### 第二类专属编号 325｜全局登记 1901
 
 **原始标题：** 修正 text-indent 原生投影的正则转义（SOURCE REVIEW FIX; REGRESSION ALREADY PRESENT; NOT RUN）
 
@@ -3031,3 +3092,4 @@
 - 601–1901 中未在现存来源找到逐条正文的编号保持空白，不推断为历史上绝对不存在。
 - 1897–1901 已纳入本次顺序核对，不再作为提前预分类；以上编号依次分配。
 - 来源中的重复全局编号以一个全局号归档，重复标题及各自内容均保留并注明，不重复分配类别专属编号。
+
