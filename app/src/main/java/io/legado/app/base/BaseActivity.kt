@@ -2,11 +2,13 @@ package io.legado.app.base
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.Menu
 import android.view.MenuItem
@@ -26,6 +28,11 @@ import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.Theme
 import io.legado.app.help.config.AppConfig
+import io.legado.app.data.entities.BaseSource
+import io.legado.app.exception.NoStackTraceException
+import io.legado.app.help.source.SourceVerificationUiHost
+import io.legado.app.help.source.SourceVerificationUiHostRegistry
+import io.legado.app.ui.association.VerificationCodeActivity
 import io.legado.app.help.config.ThemeConfig
 import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.lib.theme.backgroundColor
@@ -45,6 +52,9 @@ import io.legado.app.utils.setStatusBarColorAuto
 import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.windowSize
 import kotlinx.coroutines.Dispatchers
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -133,6 +143,20 @@ abstract class BaseActivity<VB : ViewBinding>(
         findViewById<TitleBar>(R.id.title_bar)
             ?.onMultiWindowModeChanged(isInMultiWindow, fullScreen)
         setupSystemBar()
+    }
+
+    private val sourceVerificationUiHost by lazy(LazyThreadSafetyMode.NONE) {
+        ActivitySourceVerificationUiHost(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SourceVerificationUiHostRegistry.install(sourceVerificationUiHost)
+    }
+
+    override fun onPause() {
+        SourceVerificationUiHostRegistry.clear(sourceVerificationUiHost)
+        super.onPause()
     }
 
     abstract fun onActivityCreated(savedInstanceState: Bundle?)
@@ -284,5 +308,73 @@ abstract class BaseActivity<VB : ViewBinding>(
     override fun finish() {
         currentFocus?.hideSoftInput()
         super.finish()
+    }
+}
+
+
+/**
+ * Activity-owned verification UI adapter. Captcha entry is backed by the existing
+ * VerificationCodeActivity; browser verification stays fail-closed until its real
+ * in-app browser/dialog owner is migrated.
+ */
+internal class ActivitySourceVerificationUiHost(
+    private val activity: AppCompatActivity,
+) : SourceVerificationUiHost {
+
+    override fun openVerificationCode(
+        source: BaseSource,
+        imageUrl: String,
+        verificationResultKey: String,
+    ) {
+        runOnUiThreadAndWait {
+            if (activity.isFinishing || activity.isDestroyed) {
+                throw NoStackTraceException("Source verification Activity is no longer active")
+            }
+            activity.startActivity(
+                Intent(activity, VerificationCodeActivity::class.java).apply {
+                    putExtra("imageUrl", imageUrl)
+                    putExtra("sourceOrigin", source.getKey())
+                    putExtra("sourceName", source.getTag())
+                    putExtra("sourceType", source.getSourceType())
+                    putExtra("verificationResultKey", verificationResultKey)
+                }
+            )
+        }
+    }
+
+    override fun openBrowser(
+        source: BaseSource,
+        url: String,
+        title: String,
+        saveResult: Boolean,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+        verificationResultKey: String?,
+    ) {
+        throw NoStackTraceException(
+            "Source verification in-app browser UI is not connected"
+        )
+    }
+
+    private fun runOnUiThreadAndWait(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block()
+            return
+        }
+        val completed = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        activity.runOnUiThread {
+            try {
+                block()
+            } catch (error: Throwable) {
+                failure.set(error)
+            } finally {
+                completed.countDown()
+            }
+        }
+        if (!completed.await(10, TimeUnit.SECONDS)) {
+            throw NoStackTraceException("Timed out dispatching source verification UI")
+        }
+        failure.get()?.let { throw it }
     }
 }

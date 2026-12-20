@@ -34,7 +34,7 @@
 
 - The pinned verification result variants and owner/waiter flight coordination are migrated, including host-key normalization, timeout, cancellation, retry after abandoned owner, error propagation and lease release.
 - Verification attempts now own unique result keys, waiter wakeup, UI-close callback attachment and cleanup. Direct Activity starts were replaced with a lifecycle-bound `SourceVerificationUiHost` registry.
-- No UI host is installed yet. Browser/captcha operations fail closed; the state machine is not claimed as end-to-end verification support until WebJsExtensions, BottomWebViewDialog and VerificationCodeActivity are migrated and install/clear the host at lifecycle boundaries.
+- Record 290 installs a lifecycle-bound Activity host for image captcha entry and connects it to the existing VerificationCodeActivity/VerificationCodeDialog attempt-key result path. Browser verification remains fail-closed until the in-app browser/dialog owner is migrated.
 
 ## 1488 — JavaScript ThemeConfig projection update
 

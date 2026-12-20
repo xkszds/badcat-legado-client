@@ -1,0 +1,72 @@
+package io.legado.app.help.source
+
+import io.legado.app.data.entities.BaseSource
+import io.legado.app.exception.NoStackTraceException
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class SourceVerificationUiHostLifecycleTest {
+
+    private class TestHost : SourceVerificationUiHost {
+        override fun openVerificationCode(
+            source: BaseSource,
+            imageUrl: String,
+            verificationResultKey: String,
+        ) = Unit
+
+        override fun openBrowser(
+            source: BaseSource,
+            url: String,
+            title: String,
+            saveResult: Boolean,
+            refetchAfterSuccess: Boolean,
+            html: String?,
+            verificationResultKey: String?,
+        ) = Unit
+    }
+
+    @Test
+    fun registryClearsOnlyTheHostThatOwnsTheActiveSlot() {
+        val host = TestHost()
+        val other = TestHost()
+        try {
+            SourceVerificationUiHostRegistry.install(host)
+            assertSame(host, SourceVerificationUiHostRegistry.requireHost())
+            SourceVerificationUiHostRegistry.clear(other)
+            assertSame(host, SourceVerificationUiHostRegistry.requireHost())
+            SourceVerificationUiHostRegistry.clear(host)
+            assertThrows(NoStackTraceException::class.java) {
+                SourceVerificationUiHostRegistry.requireHost()
+            }
+        } finally {
+            SourceVerificationUiHostRegistry.clear(host)
+            SourceVerificationUiHostRegistry.clear(other)
+        }
+    }
+
+    @Test
+    fun baseActivityOwnsTheVerificationHostOnlyWhileResumed() {
+        val source = File("src/main/java/io/legado/app/base/BaseActivity.kt").readText()
+        assertTrue(source.contains("override fun onResume()"))
+        assertTrue(source.contains("SourceVerificationUiHostRegistry.install(sourceVerificationUiHost)"))
+        assertTrue(source.contains("override fun onPause()"))
+        assertTrue(source.contains("SourceVerificationUiHostRegistry.clear(sourceVerificationUiHost)"))
+    }
+
+    @Test
+    fun captchaIntentCarriesTheAttemptIdentityAndSourceContext() {
+        val source = File("src/main/java/io/legado/app/base/BaseActivity.kt").readText()
+        listOf(
+            "Intent(activity, VerificationCodeActivity::class.java)",
+            "putExtra(\"imageUrl\", imageUrl)",
+            "putExtra(\"sourceOrigin\", source.getKey())",
+            "putExtra(\"sourceName\", source.getTag())",
+            "putExtra(\"sourceType\", source.getSourceType())",
+            "putExtra(\"verificationResultKey\", verificationResultKey)",
+        ).forEach { assertTrue("Missing captcha host contract: $it", source.contains(it)) }
+        assertTrue(source.contains("Source verification in-app browser UI is not connected"))
+    }
+}

@@ -1,3 +1,12 @@
+## 第三类专属编号 290｜第三阶段 — 接通验证码 UI 宿主与 Activity 生命周期注册
+
+- 日期：2026-12-21；基于 main `87dc9064a1b339a28602baf3807d706c49e391c8`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 调用链核对：`SourceVerificationHelp.waitForVerification(useBrowser=false)` 已有按 attempt key 关联的等待/清理状态，`VerificationCodeActivity` 与 `VerificationCodeDialog` 也已迁移并会回写该 key；缺口是 `SourceVerificationUiHostRegistry` 从未安装 host，导致 `getVerificationCode()` 即使有完整 Activity/Dialog 也无法启动。
+- 修复：BaseActivity 在 onResume 注册 Activity-owned host，在 onPause 按实例清理；host 将 imageUrl、source key/name/type 与 attempt key 传给现有 VerificationCodeActivity，并同步等待主线程 dispatch 结果以保留启动异常。openBrowser 仍显式 fail-closed，不伪装成验证码 UI 或外部浏览器。
+- 回归源码：新增 BaseActivity host 生命周期与 Intent 参数契约测试；覆盖 Activity active/inactive 注册边界、验证码 attempt key 透传和 browser 未连接时的明确失败。
+- 边界：只闭合 getVerificationCode 图片验证码 UI 路径；不宣称 startBrowser/startBrowserAwait、BottomWebViewDialog 或交互式浏览器已完成。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 289｜第三阶段 — 将嵌套 Rhino 上下文测试接入真实 source mutex 路径
 
 - 日期：2026-12-21；基于 main `257dbd2415c158e43fd05dd942b01e0be5a81023`。

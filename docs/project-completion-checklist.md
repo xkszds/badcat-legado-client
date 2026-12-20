@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段验证码 UI 宿主接线（未验证）
+
+- BaseActivity onResume/onPause 注册/清理 Activity-owned SourceVerificationUiHost。
+- getVerificationCode 通过现有 VerificationCodeActivity 传递 imageUrl、source identity/type 和 verificationResultKey；主线程 dispatch 异常会回传调用端。
+- startBrowser/startBrowserAwait 仍 fail-closed，未声称 BottomWebViewDialog 或交互式浏览器完成。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段嵌套 Rhino/source Mutex 集成回归（未验证）
 
 - 新增 runtime 集成测试：在 evaluate 持有 source Mutex 时经 sourceAjaxHostCall 执行 nested evaluator；断言同一 Rhino Context/线程、子作用域隔离、共享 source/java bindings、锁请求仅一次且不会死锁。
