@@ -425,3 +425,11 @@ Last updated: 2026-11-15
 
 - java.ajax webView/webJs now routes through pinned BackstageWebView only in an explicit opt-in runtime with a real source-bound BaseSource; source headers, CookieStore tag, delay, timeout and source rate limit are preserved. Binary type remains on the shared HTTP transport.
 - Production roots still keep sourceAjaxHostCall unset until PoC-3 gates pass. Tests/build/CI/device validation not run.
+
+
+## Third-category record 324 — correct the java.ajax timeout fallback and source-bound host handoff (source + regression added; not run)
+
+- Correction to the older record 297 summary: production `BadcatSourceHttpGatewayFactory` and `BadcatReadingEngineFactory` do **not** install `sourceAjaxHostCall`; nested URL-option JS/bodyJs and WebView remain gated by the six PoC-3 checks. The ordinary no-nested-host path still supports plain `java.ajax(url)` through the shared `LegadoJavaAjaxRequestAdapter`, while nested script options fail closed until the approved nested host is installed.
+- The explicit `java.ajax(url, callTimeout)` overload previously reached a timeout-aware helper callback but, with `sourceAjaxHostCall` absent, fell through to the default unsupported `RhinoSourceHostCapabilities.ajax`. Both production composition roots now inject `sourceAjaxWithTimeout` to call the same adapter's `execute(source, baseUrl, raw, timeout)`, preserving the exact timeout and shared request policy.
+- When the optional nested host is installed by an approved test/runtime, it now receives the active source-bound pinned `BaseSource` instead of null, preserving navigation context, source headers and WebView ownership.
+- Runtime and composition-root regression sources were added. Gradle/JUnit/compile, CI, APK and device validation were not run; this does not approve production nested AJAX or pass any PoC-3 gate.
