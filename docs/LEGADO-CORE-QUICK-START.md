@@ -2229,7 +2229,8 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
 - 最新第三类分页记录：1889。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
-- 1889 修复普通翻页清空图片请求/LRU 的问题：跨页保留当前章节的图片缓存和在途请求；仅章节清理与 View detach 清理全部请求/缓存。contract regression 已添加，未运行。\n- 1888 修复 Glide 成功图片的资源所有权：阅读器缓存独立 bitmap 后显式清理 CustomTarget；复制失败时保留受管 target，确保翻页/切章/detach 能释放资源。contract regression 已添加，未运行。
+- 1889 修复普通翻页清空图片请求/LRU 的问题：跨页保留当前章节的图片缓存和在途请求；仅章节清理与 View detach 清理全部请求/缓存。contract regression 已添加，未运行。
+- 1888 修复 Glide 成功图片的资源所有权：阅读器缓存独立 bitmap 后显式清理 CustomTarget；复制失败时保留受管 target，确保翻页/切章/detach 能释放资源。contract regression 已添加，未运行。
 - 1887 修复 nullable imageSize 的 SVG 回退：尺寸缺失时从同一 BookHelp 缓存 SVG 读取 intrinsic size；无效尺寸 fail-closed。
 - 1886 将不可变图片列、BookHelp 缓存文件和测量尺寸绑定到 Glide 请求，保留请求代次与 View 生命周期清理。
 - 外部样式表、内嵌 @import、来源 @font-face/custom font 请求已接入真实书源上下文；相关 authenticated fixtures/API 28/35 仍未验证。支持的用户 CSS 已接入 all-HTML native Spanned 流程；不支持的布局/容器规则和混合/纯文本章节仍保留 WebView。
