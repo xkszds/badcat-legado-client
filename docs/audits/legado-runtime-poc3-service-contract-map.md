@@ -1182,3 +1182,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - `SharedPreferencesSourceScriptKeyValueStore` persists `java.getString/putString` values in a sourceId-partitioned preference file. The weak runtime registry cannot clear this durable data when no runtime instance is alive.
 - `SourceHelp.deleteBookSourceKeys` now directly clears the sourceId partition through `SharedPreferencesSourceScriptKeyValueStore(appCtx)`, independently of subsequent live-runtime cleanup. Shared ACache and app external-cache files are deliberately not globally cleared because they are not source-owned stores.
 - The deletion contract regression locks the direct durable key/value clear alongside durable login and live-runtime invalidation. Tests/compile/CI NOT RUN.
+
+
+### 24.49 Nested AnalyzeUrl helper-object binding correction (2026-12-21; record 318; source + regression added, not run)
+
+- Pinned `AnalyzeUrl.evalJS` binds `java` to its own `JsExtensions` helper object and binds `source` separately to the current `BaseSource`. The opt-in nested evaluator previously copied the root rule's `activeJavaBinding` into child scopes; for ordinary sources this was the BaseSource proxy, and for pure-JS sources it was JsSourceEngine. Neither is the nested AnalyzeUrl helper surface, so nested URL-option scripts could not call helper methods such as `java.getString(rule, content)`, `getElements` or `setContent`.
+- Nested AnalyzeUrl child scopes now bind `java` to the current runtime's `RhinoSafeSourceJavaExtensions` facade, while `source/sourceApi` remain the same source-bound pinned BaseSource. Root-scope java identity is unchanged.
+- Extended `RhinoSourceScriptRuntimeTest.nestedAjaxEvaluationUsesCurrentRhinoContextWithoutReacquiringSourceMutex` to call `java.getString(rule, content)` inside the nested evaluation while retaining assertions for source identity, same Context/thread, caller lexical isolation and one source-lock request.
+- This closes the missing helper-object binding edge only. It does not claim full AnalyzeUrl request-local `get/put` semantics or pass any PoC-3 gate. Both production composition roots still leave `sourceAjaxHostCall` unset. Tests/compile/CI NOT RUN; no workflow/APK/server/device/live-source/original-app/data action.

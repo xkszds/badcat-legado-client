@@ -3585,3 +3585,9 @@
 - Re-read the required project/third-category instructions and compared current `main` AnalyzeRule and AnalyzeUrl function bodies with pinned Legado `330e606c`. Existing rule dispatch/replacement semantics and recorded URL transport adaptations were rechecked; no new standalone production mismatch was confirmed.
 - Explicit remaining delta: nested `java.ajax` URL-option `js/bodyJs` and WebView execution remain gated pending a safe same-thread nested Rhino evaluator. This is a Phase 3 Rhino/nested-scope dependency, not a reason to bypass the gate or claim Phase 2 complete.
 - Source review only. Tests/compile/CI/APK NOT RUN; no workflow/server/original APK/data changes.
+
+## 第三类专属编号 318｜嵌套 AnalyzeUrl 脚本绑定完整 Java helper（2026-12-21）
+
+- 对照固定上游 `AnalyzeUrl.evalJS`，发现嵌套 URL-option JS scope 的 `java` 错误继承根 scope 的 BaseSource/JsSourceEngine，而不是 AnalyzeUrl 使用的 helper API；因此 `java.getString/getElements/setContent` 等方法在嵌套脚本中不可用。
+- 将嵌套 scope 的 `java` 改为当前 runtime 的 `RhinoSafeSourceJavaExtensions`，保留 `source/sourceApi` 指向真实 pinned BaseSource；扩展真实 runtime 回归源码验证嵌套 `java.getString(rule, content)`。
+- 这是 nested helper surface 的源码修复，不代表所有 request-local `get/put` 语义或 PoC-3 门禁闭合。测试/编译/CI 未运行；生产 nested AJAX 仍关闭。

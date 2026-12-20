@@ -1541,7 +1541,8 @@ text + re.test('aa}}')"""
                 threadBefore = Thread.currentThread()
                 val nestedValue = evaluateNested(
                     "var nestedOnly = 'child'; result + '|' + baseUrl + '|' + " +
-                        "source.getKey() + '|' + typeof java + '|' + typeof callerLexical;",
+                        "source.getKey() + '|' + java.getString('p@text', '<p>Nested helper</p>') + '|' + " +
+                        "typeof java + '|' + typeof callerLexical;",
                     "response-body",
                 )
                 contextAfter = Context.getCurrentContext()
@@ -1561,7 +1562,7 @@ text + re.test('aa}}')"""
 
         assertTrue("Expected successful nested host call, got $result", result is EngineResult.Success)
         assertEquals(
-            "response-body|$nestedBaseUrl|${source.id}|object|undefined|undefined|private",
+            "response-body|$nestedBaseUrl|${source.id}|Nested helper|object|undefined|undefined|private",
             (result as EngineResult.Success).value,
         )
         assertSame(contextBefore, contextAfter)

@@ -509,7 +509,10 @@ class RhinoSourceScriptRuntime(
                                 // java.connect creates a fresh AnalyzeUrl without ruleData.
                                 childScope["book"] = null
                                 childScope["infoMap"] = emptyMap<String, Any?>()
-                                childScope["java"] = activeJavaBinding ?: connectJavaBridge
+                                // AnalyzeUrl.evalJS binds its own JsExtensions helper object as java.
+                                // Reuse the complete source-aware helper facade here; source/sourceApi
+                                // below remain the real pinned BaseSource view.
+                                childScope["java"] = connectJavaBridge
                                 childScope["source"] = activeSourceBinding
                                 childScope["sourceApi"] = activeSourceBinding
                                 childScope["cookie"] = activeCookieBinding ?: connectCookieBridge

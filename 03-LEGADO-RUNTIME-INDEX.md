@@ -1,3 +1,11 @@
+### 第三类专属编号 318｜第三阶段 — 嵌套 AnalyzeUrl 脚本绑定完整 Java helper
+
+- 日期：2026-12-21；基于 main `b1866c7a6326a4ddc6d6f51065360de987ef0c26`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`evaluateAnalyzeUrlNested` 创建隔离子作用域时，把 `java` 绑定为根执行路径的 `activeJavaBinding`（普通源为 BaseSource，纯 JS 源为 JsSourceEngine）。但 pinned `AnalyzeUrl.evalJS` 的 `java` 是 AnalyzeUrl 的 JsExtensions helper 对象；BaseSource 不提供 `getString/getElements/setContent` 等 AnalyzeUrl helper，导致嵌套 URL-option JS 即使进入 opt-in host 也缺少实际可调用 API。
+- 修复：嵌套 AnalyzeUrl scope 的 `java` 改用当前 source runtime 已构造的 `RhinoSafeSourceJavaExtensions` helper facade；`source` 与 `sourceApi` 继续绑定同一个真实、带导航上下文的 pinned BaseSource。未改变根 scope 的 `java` 身份，也未启用生产 nested AJAX。
+- 回归源码：扩展真实 Rhino runtime nested-evaluation 测试，在嵌套脚本内调用 `java.getString(rule, content)`，同时保留 source identity、同线程/Context、外层词法隔离及 source Mutex 单次请求断言。
+- 边界：这是嵌套 AnalyzeUrl helper surface 的真实调用链修复，不代表 AnalyzeUrl 所有 request-local `get/put` 状态语义或 PoC-3 六项门禁已闭合。生产 roots 的 `sourceAjaxHostCall` 仍保持关闭。测试/编译/CI 未运行。
+
 ### 第三类专属编号 317｜第三阶段 — 校正 Rhino 浏览器/验证/字体宿主的过期阻塞说明
 
 - 日期：2026-12-21；基于 main b6be695553058e32c7214c1804eb52de89443b13；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

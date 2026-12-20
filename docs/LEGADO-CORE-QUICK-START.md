@@ -1,11 +1,17 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：317（source comment + audit correction；NOT RUN）。本次校正过期的浏览器/验证码/字体宿主阻塞说明：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
+- 最新第三类专属记录：318（nested AnalyzeUrl Java helper binding correction；NOT RUN）。本次修复嵌套 URL-option JS 把 java 错绑为 BaseSource/JsSourceEngine、导致缺少 AnalyzeUrl selector/helper API 的调用链问题；生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 318｜第三阶段 — 嵌套 AnalyzeUrl 脚本绑定完整 Java helper
+
+- 日期：2026-12-21；基于 main `b1866c7a6326a4ddc6d6f51065360de987ef0c26`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：嵌套 AnalyzeUrl scope 的 `java` 现在绑定 `RhinoSafeSourceJavaExtensions` helper facade，`source/sourceApi` 仍共享 pinned BaseSource；补充嵌套 `java.getString(rule, content)` 的 runtime 回归源码。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。生产 `sourceAjaxHostCall` 仍关闭，PoC-3 六项门禁未通过；未运行 Gradle/JUnit/编译/CI/APK/设备/真实书源验证。
 
 ### 第三类专属编号 317｜第三阶段 — 校正 Rhino 浏览器/验证/字体宿主的过期阻塞说明
 
