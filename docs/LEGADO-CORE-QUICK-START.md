@@ -2390,7 +2390,7 @@
 
 # Legado core quick start
 
-> **【任务阶段消歧｜必须先执行】** 项目是用户定义的五大类；第三类内部有六项固定顺序，详见 AGENTS.md。用户说“第三类第三阶段/第三类第 3 项”时，固定指第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期，绝不是分页迁移。分页迁移是独立工作流；只有用户明确说分页/阅读器分页或当前任务记录明确要求时才进入。不得根据最近聊天上下文、最近改过的文件或分页索引记录自行改义。旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 仅是历史标签，不是当前任务编号。数字记录状态以 main 最新索引为准。
+> **【任务阶段消歧｜必须先执行】** 项目是用户定义的五大类；第三类内部有六项固定顺序，详见 AGENTS.md。用户说“第三类第三阶段/第三类第 3 项”时，固定指第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期，绝不是分页迁移。原生分页/阅读器分页固定归第二类，查阅 `02-READER-INDEX.md`；它不是第三类内部阶段或独立大类。不得根据最近聊天上下文、最近改过的文件或分页索引记录自行改义。旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 仅是历史标签，不是当前任务编号。数字记录状态以 main 最新索引为准。
 
 > 最近更新：2026-12-20。每次开始和写入前都从 GitHub 实时读取 main HEAD；本文件不固定分支 SHA。
 
@@ -2400,14 +2400,17 @@
 2. 本文件：当前基线和唯一下一步。
 3. docs/project-completion-checklist.md：快速状态摘要和最新记录。
 4. 03-LEGADO-RUNTIME-INDEX.md：第三类范围、分册规则和最新记录。
-5. 03-LEGADO-CI-SUMMARY.md：验证范围和当前状态。
-6. 只有重开已排除项时才读 docs/audits/legado-core-exclusions.md。
-7. 只有涉及 PoC-3/nested AJAX 时，才读 docs/audits/legado-runtime-poc3-service-contract-map.md 的 §21.4–§24。
+5. 处理第二类时读取 02-READER-INDEX.md；第三类任务不把它作为第三类进度。
+6. 03-LEGADO-CI-SUMMARY.md：验证范围和当前状态。
+7. 只有重开已排除项时才读 docs/audits/legado-core-exclusions.md。
+8. 只有涉及 PoC-3/nested AJAX 时，才读 docs/audits/legado-runtime-poc3-service-contract-map.md 的 §21.4–§24。
 
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
 - 最新第三类总索引记录：1902（第三类第 1 项：官方模型/无损序列化中的 BookSource 双向映射，第一项仍进行中；该记录不代表第一项整体完成）。第二类阅读器索引中的最新迁移记录包括 1901（text-indent 正则复核）；它不属于第三类编号/阶段状态。
+### 第二类阅读器近期状态（以下记录不属于第三类）
+
 - 1895 固定漫画 Glide 请求创建时的 Book/BookSource snapshot，并将 bookUrl/source key 纳入磁盘缓存身份；修复重复 onDetachedFromWindow 编译级声明，合并图片/模拟页/review bitmap 清理。回归已添加，未运行。
 - 1894 修复 Glide 磁盘缓存忽略 sourceOrigin/manga 解码身份的问题：将书源身份和解码模式纳入稳定缓存键，避免跨书源错误复用图片；Android regression 已添加，未运行.
 - 1893 修复高亮邻接时图片列被横向压缩的问题：相邻 ImageColumn 按最大 before inset 整体平移并保留原始宽度，避免重复高亮累积缩窄；Android regression 已添加，未运行。
@@ -2419,7 +2422,7 @@
 - 1887 修复 nullable imageSize 的 SVG 回退：尺寸缺失时从同一 BookHelp 缓存 SVG 读取 intrinsic size；无效尺寸 fail-closed。
 - 1886 将不可变图片列、BookHelp 缓存文件和测量尺寸绑定到 Glide 请求，保留请求代次与 View 生命周期清理。
 - 外部样式表、内嵌 @import、来源 @font-face/custom font 请求已接入真实书源上下文；相关 authenticated fixtures/API 28/35 仍未验证。支持的用户 CSS 已接入 all-HTML native Spanned 流程；不支持的布局/容器规则和混合/纯文本章节仍保留 WebView。
-- 尚未闭合：高级 CSS counters/quotes 伪元素与更多布局属性；mixed/plain-text 用户 CSS；本地 EPUB/MOBI/PDF/SVG 实际解码端到端；标题图片/custom-font raster parity；ZhLayout metric/padding；完整 HighlightSpacing 组合；API 28/35 和真实章节端到端验收。
+- 第二类尚未闭合：高级 CSS counters/quotes 伪元素与更多布局属性；mixed/plain-text 用户 CSS；本地 EPUB/MOBI/PDF/SVG 实际解码端到端；标题图片/custom-font raster parity；ZhLayout metric/padding；完整 HighlightSpacing 组合；API 28/35 和真实章节端到端验收。
 
 ## 第三类第 3 项状态（仅在前置顺序允许时继续）
 
@@ -2434,7 +2437,7 @@
 3. Rhino 扩展 API、BaseSource 与 JS 生命周期。
 4. 搜索、详情、目录、正文统一执行链。
 5. 批量正文、缓存 token 与持久化。
-6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
+6. Legado 运行时宿主接入与引擎端到端验收；不包含第一类 Badcat UI 重建，也不包含第二类原生阅读器/分页。
 
 ## 第二类：原生阅读器与分页迁移状态（不属于第三类）
 
