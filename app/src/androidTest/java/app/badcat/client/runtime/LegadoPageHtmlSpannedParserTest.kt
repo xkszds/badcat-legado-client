@@ -192,9 +192,69 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun unsupportedPseudoElementContentFailsClosed() {
+    fun pseudoElementCounterContentUsesScopedCounterResetAndIncrement() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            """<style>p::before { content: counter(item); }</style><p>Body</p>""",
+            """<style>
+                section { counter-reset: chapter; }
+                section > div { counter-increment: chapter; }
+                section > div::before { content: counter(chapter, decimal-leading-zero) ". "; }
+            </style><section><div>First</div><div>Second</div></section>""",
+            density = 1f,
+        )
+        val text = parsed.spanned.toString()
+        assertTrue(text.contains("01. First"))
+        assertTrue(text.contains("02. Second"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
+    fun pseudoElementCountersFunctionIncludesNestedCounterScopes() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                section { counter-reset: chapter 1; }
+                section > div { counter-reset: chapter 2; }
+                section > div::before { content: counters(chapter, ".") " "; }
+            </style><section><div>Nested</div></section>""",
+            density = 1f,
+        )
+        assertTrue(parsed.toString().contains("1.2 Nested"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
+    fun pseudoElementQuoteKeywordsRespectBeforeAndAfterOrder() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                p { quotes: "«" "»" "‹" "›"; }
+                p::before { content: open-quote; }
+                p::after { content: close-quote; }
+            </style><p>Quoted</p>""",
+            density = 1f,
+        )
+        assertTrue(parsed.spanned.toString().contains("«Quoted»"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
+    fun nestedPseudoElementQuoteKeywordsUseNestedQuotePairs() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                p { quotes: "«" "»" "‹" "›"; }
+                p::before { content: open-quote; }
+                p::after { content: close-quote; }
+                span::before { content: open-quote; }
+                span::after { content: close-quote; }
+            </style><p><span>Nested</span></p>""",
+            density = 1f,
+        )
+        assertTrue(parsed.spanned.toString().contains("«‹Nested›»"))
+        assertEquals(null, parsed.unsupportedReason)
+    }
+
+    @Test
+    fun unsupportedPseudoElementContentStillFailsClosedForUnknownFunctions() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p::before { content: counter(item, unknown-style); }</style><p>Body</p>""",
             density = 1f,
         )
         assertEquals("html-css-pseudo-content-unsupported", parsed.unsupportedReason)

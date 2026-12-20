@@ -1,3 +1,10 @@
+## 1898 — 原生分页支持 CSS 计数器与引号伪元素内容（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `1126baca0cbdde8689cf60479bb50681fab82f90`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：原生 HTML CSS 规范化器只接受伪元素字符串与 `attr()`，对电子书常见的 `counter()`、`counters()`、`open-quote/close-quote` 直接回退 WebView；计数声明也会被错误送入文本样式解析。
+- 修复：按元素维护嵌套 counter/quote scope；支持 counter-reset/increment、counter()/counters()、decimal/leading-zero、alpha/latin、Roman 样式，以及可配置嵌套 quotes、open/close/no-open/no-close-quote；延迟生成 `::after` 内容，确保读取子树结束后的计数和引号深度，并固定伪元素选择器的祖先快照。非法声明、未知计数样式和不支持语法仍 fail-closed。
+- 新增 Android 回归覆盖项目递增、嵌套 counter scope、可配置及嵌套引号顺序。测试/编译/API 28/35/真实书源章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1897 — 统一标题 TEXT 图片与正文的占位列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `2318cdf63f55d07eeb9c8a847a63b25ebd7f1908`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

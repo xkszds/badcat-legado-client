@@ -33,6 +33,7 @@ internal object LegadoPageHtmlSpannedParser {
     private const val BUTTON_SPLIT = "@onclick:"
     private const val MAX_CSS_METRIC_VALUE = 4096f
     private const val MAX_CSS_RELATIVE_SCALE = 16f
+    private val DEFAULT_CSS_QUOTES = listOf("“" to "”", "‘" to "’")
 
     data class Parsed(val spanned: Spanned, val sourceLayoutMap: LegadoPageSourceLayoutMap?, val unsupportedReason: String? = null)
 
@@ -685,13 +686,39 @@ internal object LegadoPageHtmlSpannedParser {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
             return NormalizedHtml(normalizedHtml, unsupportedReason)
         }
-        data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: String?)
+        data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: (() -> String?)?)
         val frames = ArrayList<StyledFrame>()
         val ancestors = ArrayList<CssElement>()
+        // Counter and quote scopes mirror the open HTML element stack.
+        val counterScopes = arrayListOf(mutableMapOf<String, Int>())
+        val quoteScopes = arrayListOf<List<Pair<String, String>>?>(DEFAULT_CSS_QUOTES)
+        var quoteDepth = 0
+        fun counterValues(name: String): List<Int> = counterScopes.mapNotNull { it[name] }
+        fun currentQuotes(): List<Pair<String, String>> =
+            quoteScopes.lastOrNull { it != null } ?: DEFAULT_CSS_QUOTES
+        fun resolveQuoteAction(action: String): String? {
+            val pairs = currentQuotes()
+            return when (action) {
+                "open-quote" -> {
+                    val result = pairs.getOrNull(quoteDepth.coerceAtMost((pairs.size - 1).coerceAtLeast(0)))?.first.orEmpty()
+                    quoteDepth++
+                    result
+                }
+                "close-quote" -> {
+                    if (quoteDepth > 0) quoteDepth--
+                    pairs.getOrNull(quoteDepth.coerceAtMost((pairs.size - 1).coerceAtLeast(0)))?.second.orEmpty()
+                }
+                "no-open-quote" -> { quoteDepth++; "" }
+                "no-close-quote" -> { if (quoteDepth > 0) quoteDepth--; "" }
+                else -> null
+            }
+        }
         var elementIndex = 0
-        fun pseudoMarkup(element: CssElement, pseudo: String, index: Int): String? {
+        fun pseudoMarkup(
+            element: CssElement, pseudo: String, index: Int, elementAncestors: List<CssElement>,
+        ): String? {
             val matching = rules.asSequence()
-                .filter { it.selector.pseudoElement == pseudo && it.selector.matches(ancestors, element) }
+                .filter { it.selector.pseudoElement == pseudo && it.selector.matches(elementAncestors, element) }
                 .sortedWith(compareBy<CssRule> { it.selector.specificity }.thenBy { it.order })
                 .toList()
             if (matching.isEmpty()) return null
@@ -703,7 +730,7 @@ internal object LegadoPageHtmlSpannedParser {
                 }
             }
             val content = merged["content"]?.value ?: return null
-            val generated = parseCssContent(content, element.attributes)
+            val generated = parseCssContent(content, element.attributes, ::counterValues, ::resolveQuoteAction)
             if (generated == null) {
                 unsupportedReason = unsupportedReason ?: "html-css-pseudo-content-unsupported"
                 return null
@@ -730,8 +757,10 @@ internal object LegadoPageHtmlSpannedParser {
         fun closeFramesThrough(index: Int) {
             while (frames.size > index) {
                 val frame = frames.removeAt(frames.lastIndex)
-                frame.afterMarkup?.let(output::append)
+                frame.afterMarkup?.invoke()?.let(output::append)
                 frame.wrapper?.let { output.append("</").append(it).append('>') }
+                if (counterScopes.size > 1) counterScopes.removeAt(counterScopes.lastIndex)
+                if (quoteScopes.size > 1) quoteScopes.removeAt(quoteScopes.lastIndex)
             }
         }
         var cursor = 0
@@ -792,13 +821,47 @@ internal object LegadoPageHtmlSpannedParser {
                 parentCounter.add(element)
                 val styledTag = applyCssRulesToTag(tag, rules, ancestors, element)
                 val styleValue = attribute(styledTag, "style")?.let(::decodeEntities)
-                val wrapper = styleValue?.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }
-                if (styleValue != null && styleValue.isNotBlank() && wrapper == null) {
+                counterScopes += mutableMapOf()
+                quoteScopes += null
+                val declarations = styleValue?.let(::parseCssDeclarations).orEmpty()
+                val reset = declarations.firstOrNull { it.first == "counter-reset" }?.second?.value
+                val increment = declarations.firstOrNull { it.first == "counter-increment" }?.second?.value
+                if (reset != null) {
+                    val parsed = parseCssCounterDirective(reset, defaultValue = 0)
+                    if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
+                    else parsed.forEach { (counter, value) -> counterScopes.last()[counter] = value }
+                }
+                if (increment != null) {
+                    val parsed = parseCssCounterDirective(increment, defaultValue = 1)
+                    if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
+                    else parsed.forEach { (counter, amount) ->
+                        val target = counterScopes.indexOfLast { counter in it }.takeIf { it >= 0 }
+                            ?: counterScopes.lastIndex
+                        val next = (counterScopes[target][counter] ?: 0).toLong() + amount.toLong()
+                        if (next !in -1_000_000_000L..1_000_000_000L) {
+                            unsupportedReason = unsupportedReason ?: "html-css-counter-unsupported"
+                        } else counterScopes[target][counter] = next.toInt()
+                    }
+                }
+                val quotesDeclaration = declarations.firstOrNull { it.first == "quotes" }?.second?.value
+                if (quotesDeclaration != null) {
+                    val parsed = parseCssQuotes(quotesDeclaration)
+                    if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-quotes-unsupported"
+                    else quoteScopes[quoteScopes.lastIndex] = parsed
+                }
+                val visualStyle = declarations.filterNot {
+                    it.first == "counter-reset" || it.first == "counter-increment" || it.first == "quotes"
+                }.joinToString("; ") { (property, declaration) ->
+                    property + ": " + declaration.value + if (declaration.important) " !important" else ""
+                }
+                val wrapper = visualStyle.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }
+                if (visualStyle.isNotBlank() && wrapper == null) {
                     unsupportedReason = unsupportedReason ?: "html-css-property-unsupported"
                 }
                 val isVoid = name.lowercase() in voidTags || tag.endsWith("/>")
-                val beforeMarkup = pseudoMarkup(element, "before", currentElementIndex)
-                val afterMarkup = pseudoMarkup(element, "after", currentElementIndex)
+                val elementAncestors = ancestors.toList()
+                val beforeMarkup = pseudoMarkup(element, "before", currentElementIndex, elementAncestors)
+                val afterMarkup = if (isVoid) pseudoMarkup(element, "after", currentElementIndex, elementAncestors) else null
                 if (wrapper != null && isVoid) unsupportedReason = unsupportedReason ?: "html-css-void-element-unsupported"
                 if (isVoid && (beforeMarkup != null || afterMarkup != null)) {
                     unsupportedReason = unsupportedReason ?: "html-css-pseudo-void-element-unsupported"
@@ -808,9 +871,12 @@ internal object LegadoPageHtmlSpannedParser {
                 if (wrapper != null && !isVoid) output.append('<').append(wrapper).append('>')
                 if (!isVoid) {
                     beforeMarkup?.let(output::append)
-                    frames += StyledFrame(name, wrapper, afterMarkup)
+                    frames += StyledFrame(name, wrapper, { pseudoMarkup(element, "after", currentElementIndex, elementAncestors) })
                     ancestors += element
                     siblingCounters += CssSiblingCounter()
+                } else {
+                    if (counterScopes.size > 1) counterScopes.removeAt(counterScopes.lastIndex)
+                    if (quoteScopes.size > 1) quoteScopes.removeAt(quoteScopes.lastIndex)
                 }
             }
             cursor = end
@@ -1118,7 +1184,94 @@ internal object LegadoPageHtmlSpannedParser {
         return runCatching { Color.parseColor(value) }.getOrNull()
     }
 
-    private fun parseCssContent(value: String, attributes: Map<String, String>): String? {
+    private fun parseCssQuotes(source: String): List<Pair<String, String>>? {
+        val value = source.trim()
+        if (value.equals("none", ignoreCase = true)) return emptyList()
+        if (value.equals("auto", ignoreCase = true)) return DEFAULT_CSS_QUOTES
+        val strings = ArrayList<String>()
+        var index = 0
+        while (index < value.length) {
+            while (index < value.length && value[index].isWhitespace()) index++
+            if (index >= value.length) break
+            val parsed = parseCssQuotedString(value, index) ?: return null
+            strings += parsed.first
+            index = parsed.second
+        }
+        if (strings.size < 2 || strings.size % 2 != 0) return null
+        return strings.chunked(2).map { it[0] to it[1] }
+    }
+
+    private fun parseCssCounterDirective(source: String, defaultValue: Int): List<Pair<String, Int>>? {
+        val value = source.trim()
+        if (value.equals("none", ignoreCase = true)) return emptyList()
+        if (value.isEmpty()) return null
+        val result = ArrayList<Pair<String, Int>>()
+        var index = 0
+        val identifier = Regex("""[-_a-zA-Z][-_a-zA-Z0-9]*""")
+        while (index < value.length) {
+            while (index < value.length && value[index].isWhitespace()) index++
+            if (index >= value.length) break
+            val match = identifier.find(value, index)?.takeIf { it.range.first == index } ?: return null
+            index = match.range.last + 1
+            val hadSpace = index < value.length && value[index].isWhitespace()
+            while (index < value.length && value[index].isWhitespace()) index++
+            val numberStart = index
+            if (index < value.length && (value[index] == '+' || value[index] == '-')) index++
+            while (index < value.length && value[index].isDigit()) index++
+            val number = if (index == numberStart) defaultValue else {
+                if (!hadSpace || (index == numberStart + 1 && value[numberStart] in setOf('+', '-'))) return null
+                value.substring(numberStart, index).toIntOrNull() ?: return null
+            }
+            if (number !in -1_000_000_000..1_000_000_000) return null
+            result += match.value to number
+            if (index < value.length && !value[index].isWhitespace()) return null
+        }
+        return result.takeIf { it.isNotEmpty() }
+    }
+
+    private fun formatCssCounter(value: Int, style: String): String? {
+        val negative = value < 0
+        val number = kotlin.math.abs(value.toLong())
+        val formatted = when (style.lowercase()) {
+            "decimal" -> number.toString()
+            "decimal-leading-zero" -> if (number in 0L..9L) "0$number" else number.toString()
+            "lower-alpha", "lower-latin", "upper-alpha", "upper-latin" -> {
+                if (number == 0L) "0" else {
+                    var remaining = number
+                    val chars = StringBuilder()
+                    while (remaining > 0 && chars.length < 32) {
+                        remaining--
+                        chars.append(('a'.code + (remaining % 26).toInt()).toChar())
+                        remaining /= 26
+                    }
+                    val alpha = chars.reverse().toString()
+                    if (style.startsWith("upper", true)) alpha.uppercase() else alpha
+                }
+            }
+            "lower-roman", "upper-roman" -> {
+                if (number !in 1L..3999L) number.toString() else {
+                    var remaining = number.toInt()
+                    val symbols = listOf(1000 to "M", 900 to "CM", 500 to "D", 400 to "CD",
+                        100 to "C", 90 to "XC", 50 to "L", 40 to "XL", 10 to "X",
+                        9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+                    buildString {
+                        symbols.forEach { (amount, symbol) ->
+                            while (remaining >= amount) { append(symbol); remaining -= amount }
+                        }
+                    }.let { if (style.startsWith("lower", true)) it.lowercase() else it }
+                }
+            }
+            else -> return null
+        }
+        return (if (negative) "-" else "") + formatted
+    }
+
+    private fun parseCssContent(
+        value: String,
+        attributes: Map<String, String>,
+        counterValues: (String) -> List<Int>,
+        quoteAction: (String) -> String?,
+    ): String? {
         val source = value.trim()
         if (source.equals("none", true) || source.equals("normal", true)) return ""
         val output = StringBuilder()
@@ -1139,6 +1292,50 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!name.matches(Regex("""[a-z_:][a-z0-9_:.-]*"""))) return null
                     output.append(attributes[name].orEmpty())
                     index = close + 1
+                }
+                source.regionMatches(index, "counter(", 0, 8, ignoreCase = true) -> {
+                    val open = index + 7
+                    val close = findBalancedEnd(source, open, '(', ')') ?: return null
+                    val args = splitCssTopLevel(source.substring(open + 1, close), ',').map(String::trim)
+                    if (args.size !in 1..2 || !args[0].matches(Regex("""[-_a-zA-Z][-_a-zA-Z0-9]*"""))) return null
+                    val current = counterValues(args[0]).lastOrNull() ?: return null
+                    output.append(formatCssCounter(current, args.getOrNull(1) ?: "decimal") ?: return null)
+                    index = close + 1
+                }
+                source.regionMatches(index, "counters(", 0, 9, ignoreCase = true) -> {
+                    val open = index + 8
+                    val close = findBalancedEnd(source, open, '(', ')') ?: return null
+                    val args = splitCssTopLevel(source.substring(open + 1, close), ',').map(String::trim)
+                    if (args.size !in 2..3 || !args[0].matches(Regex("""[-_a-zA-Z][-_a-zA-Z0-9]*"""))) return null
+                    val separator = args[1].let { raw ->
+                        parseCssQuotedString(raw, 0)?.takeIf { it.second == raw.length }?.first
+                    } ?: return null
+                    val values = counterValues(args[0])
+                    if (values.isEmpty()) return null
+                    val style = args.getOrNull(2) ?: "decimal"
+                    val formatted = values.map { formatCssCounter(it, style) ?: return null }
+                    output.append(formatted.joinToString(separator))
+                    index = close + 1
+                }
+                source.regionMatches(index, "open-quote", 0, 10, ignoreCase = true) &&
+                    (index + 10 == source.length || source[index + 10].isWhitespace()) -> {
+                    output.append(quoteAction("open-quote") ?: return null)
+                    index += 10
+                }
+                source.regionMatches(index, "close-quote", 0, 11, ignoreCase = true) &&
+                    (index + 11 == source.length || source[index + 11].isWhitespace()) -> {
+                    output.append(quoteAction("close-quote") ?: return null)
+                    index += 11
+                }
+                source.regionMatches(index, "no-open-quote", 0, 13, ignoreCase = true) &&
+                    (index + 13 == source.length || source[index + 13].isWhitespace()) -> {
+                    quoteAction("no-open-quote") ?: return null
+                    index += 13
+                }
+                source.regionMatches(index, "no-close-quote", 0, 14, ignoreCase = true) &&
+                    (index + 14 == source.length || source[index + 14].isWhitespace()) -> {
+                    quoteAction("no-close-quote") ?: return null
+                    index += 14
                 }
                 else -> return null
             }
