@@ -58,8 +58,11 @@ internal object LegadoPageTitleTextLayoutProducer {
         val measuredText = text + (inlineImage?.placeholderChar ?: "")
         if (measuredText.isEmpty()) return Result(emptyList(), 0, topPx, 0f)
         val inlinePosition = chapterStartUtf16 + text.length
-        val inlineWidth = inlineImage?.placeholderChar?.let {
-            paint.measureText(it.toString()) * 1.5556f
+        // Pinned TextChapterLayout supplies one reviewCharWidth for both the
+        // normal and review placeholder chars. Keep title measurement identical
+        // to body TEXT images instead of measuring the distinct "꧁" glyph.
+        val inlineWidth = inlineImage?.let {
+            paint.measureText("袮") * LEGADO_PAGE_REVIEW_CHAR_WIDTH_SCALE
         }
 
         val raw = LegadoPageParagraphLayoutProducer.produce(

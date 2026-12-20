@@ -74,7 +74,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val pageBreaks = ArrayList<Int>()
         val htmlSourceMaps = HashMap<Int, LegadoPageSourceLayoutMap>()
         var unsupported: Int? = null
-        val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * REVIEW_CHAR_WIDTH_SCALE
+        val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * LEGADO_PAGE_REVIEW_CHAR_WIDTH_SCALE
 
         fun appendTextSegment(
             text: String,
@@ -287,5 +287,4 @@ internal object LegadoPageChapterBodyLayoutProducer {
 
     private const val IMAGE_PLACEHOLDER = '袮'
     private const val IMAGE_REPLACEMENT = '祢'
-    private const val REVIEW_CHAR_WIDTH_SCALE = 1.5556f
 }

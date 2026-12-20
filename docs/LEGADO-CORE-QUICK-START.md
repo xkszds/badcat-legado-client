@@ -1,3 +1,10 @@
+## 1897 — 统一标题 TEXT 图片与正文的占位列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `2318cdf63f55d07eeb9c8a847a63b25ebd7f1908`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：正文行内图片统一使用 `measureText("袮") * 1.5556` 作为 pinned `reviewCharWidth`；标题行内图片却按实际 placeholder glyph 测量再乘 1.5556。对 `TEXT` 标题图片占位符 `꧁`，这会产生与正文及上游 `getTextWidthsCompat(..., reviewCharWidth)` 不一致的列宽，影响标题换行、对齐和图片绘制/点击命中几何。
+- 修复：将占位宽度比例提取为共享常量；标题和正文统一基于 `袮` 的字宽计算 reviewCharWidth，保留 UTF-16 一格占位、图片源和 click 行为。
+- 新增 Android instrumentation assertion，锁定 `TEXT` 标题图片列宽与共享 pinned reviewCharWidth 一致。未运行测试/编译/API 28/35；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1896 — 允许无原始尺寸的 HTML TEXT 行内图片进入原生分页（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `f0edd4dcaee4bae64df6571d7339a6f2bdd0bde6`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

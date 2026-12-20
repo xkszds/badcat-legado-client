@@ -37,6 +37,8 @@ internal data class LegadoPageResolvedTitleImage(
     val isInline: Boolean get() = placeholderChar != null
 }
 
+internal const val LEGADO_PAGE_REVIEW_CHAR_WIDTH_SCALE = 1.5556f
+
 /** Parses the pinned AnalyzeUrl URL-option suffix and resolves image placement semantics. */
 internal object LegadoPageImageOptionsParser {
 

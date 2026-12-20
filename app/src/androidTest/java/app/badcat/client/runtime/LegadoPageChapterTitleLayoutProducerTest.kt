@@ -272,6 +272,11 @@ class LegadoPageChapterTitleLayoutProducerTest {
             base.measuredLines.first().lineBottomPx - base.measuredLines.first().lineTopPx)
         assertEquals(titleText.length, image.chapterStart)
         assertEquals("open", image.click)
+        assertEquals(
+            paint().measureText("袮") * LEGADO_PAGE_REVIEW_CHAR_WIDTH_SCALE,
+            image.endPx - image.startPx,
+            0.02f,
+        )
         assertEquals(titleImage, image.source)
     }
 
