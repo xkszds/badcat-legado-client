@@ -769,7 +769,8 @@ internal object LegadoPageHtmlSpannedParser {
     private data class CssSpanSpec(
         val color: Int? = null, val backgroundColor: Int? = null, val fontFamily: String? = null,
         val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
-        val relativeSize: Float? = null, val underline: Boolean = false, val strikeThrough: Boolean = false,
+        val relativeSize: Float? = null, val letterSpacingPx: Float? = null, val letterSpacingEm: Float? = null,
+        val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
     )
 
@@ -805,6 +806,16 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
     }
 
+    private class CssLetterSpacingSpan(
+        private val pixels: Float?, private val em: Float?,
+    ) : MetricAffectingSpan() {
+        private fun apply(paint: TextPaint) {
+            paint.letterSpacing = em ?: (pixels?.div(paint.textSize.takeIf { it > 0f } ?: 1f) ?: 0f)
+        }
+        override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
+        override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
+    }
+
     private class CssFontSizeSpan(
         private val absoluteSizePx: Int?, private val relativeSize: Float?,
     ) : MetricAffectingSpan() {
@@ -829,6 +840,8 @@ internal object LegadoPageHtmlSpannedParser {
         var italic: Boolean? = null
         var absoluteSize: Int? = null
         var relativeSize: Float? = null
+        var letterSpacingPx: Float? = null
+        var letterSpacingEm: Float? = null
         var underline = false
         var strike = false
         var hasDecoration = false
@@ -864,6 +877,22 @@ internal object LegadoPageHtmlSpannedParser {
                     "italic", "oblique" -> true
                     else -> return null
                 }
+                "letter-spacing" -> {
+                    if (value.equals("normal", ignoreCase = true)) {
+                        letterSpacingEm = 0f
+                    } else {
+                        val match = Regex("""^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em)?$""", RegexOption.IGNORE_CASE)
+                            .matchEntire(value) ?: return null
+                        val number = match.groupValues[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: return null
+                        when (match.groupValues[2].lowercase()) {
+                            "px" -> letterSpacingPx = number * density
+                            "pt" -> letterSpacingPx = number * 96f / 72f * density
+                            "em" -> letterSpacingEm = number
+                            "" -> if (number == 0f) letterSpacingEm = 0f else return null
+                            else -> return null
+                        }
+                    }
+                }
                 "font-size" -> {
                     val match = Regex("""^([0-9]+(?:\.[0-9]+)?)(px|pt|em|%)$""", RegexOption.IGNORE_CASE)
                         .matchEntire(value) ?: return null
@@ -892,11 +921,13 @@ internal object LegadoPageHtmlSpannedParser {
             }
         }
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
-            absoluteSize == null && relativeSize == null && !hasDecoration && alignment == null) return null
+            absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
+            !hasDecoration && alignment == null) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
             absoluteSizePx = absoluteSize, relativeSize = relativeSize,
+            letterSpacingPx = letterSpacingPx, letterSpacingEm = letterSpacingEm,
             underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
             alignment = alignment,
         )
@@ -1037,6 +1068,9 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (spec.absoluteSizePx != null || spec.relativeSize != null) {
             output.setSpan(CssFontSizeSpan(spec.absoluteSizePx, spec.relativeSize), start, end, flags)
+        }
+        if (spec.letterSpacingPx != null || spec.letterSpacingEm != null) {
+            output.setSpan(CssLetterSpacingSpan(spec.letterSpacingPx, spec.letterSpacingEm), start, end, flags)
         }
         if (spec.hasDecoration && spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
         if (spec.hasDecoration && spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)

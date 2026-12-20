@@ -58,6 +58,28 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun cssLetterSpacingIsAppliedAsEmAfterTheResolvedFontSize() {
+        val html = """
+            <span style='font-size:20px;letter-spacing:2px'>Wide</span>
+            <span style='letter-spacing:-0.05em'>Tight</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val wideStart = text.indexOf("Wide")
+        val widePaint = TextPaint()
+        text.getSpans(wideStart, wideStart + 4, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(widePaint) }
+        assertEquals(20f, widePaint.textSize, 0.01f)
+        assertEquals(0.1f, widePaint.letterSpacing, 0.001f)
+        val tightStart = text.indexOf("Tight")
+        val tightPaint = TextPaint().apply { textSize = 20f }
+        text.getSpans(tightStart, tightStart + 5, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(tightPaint) }
+        assertEquals(-0.05f, tightPaint.letterSpacing, 0.001f)
+    }
+
+    @Test
     fun numericCssFontWeightsArePreservedByNativeTypefaceSpans() {
         val html = """
             <span style='font-family:"Reader Weight";font-weight:500'>Medium</span>

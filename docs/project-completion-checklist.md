@@ -1,3 +1,9 @@
+## 1866 — Preserve CSS letter-spacing in native HTML pagination metrics (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a0ea28ec5583478ae4d38fcb147483e0d4ad02b3`。
+- The native CSS span bridge now handles `letter-spacing` values used by real e-book stylesheets: `normal`, unitless zero, signed px/pt lengths and em lengths. Lengths are converted to Android TextPaint's em-based letterSpacing after the active font size is applied, so StaticLayout measurement and the immutable Canvas column snapshot share the same spacing.
+- The HTML producer already snapshots letterSpacing into measured column metadata and validates measure/draw paint parity; this change connects the previously rejected CSS property to that live path rather than adding a separate renderer. Added Android regressions for positive px spacing after font-size and negative em spacing. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1865 — Preserve numeric CSS font-weight through native measurement and drawing (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d5c3e2a7d29fd746a3e45d5e1d47b4be03361519`。
