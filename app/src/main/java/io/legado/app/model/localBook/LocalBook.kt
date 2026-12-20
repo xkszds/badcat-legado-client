@@ -1,0 +1,196 @@
+package io.legado.app.model.localBook
+
+import java.util.concurrent.CancellationException
+import io.legado.app.R
+import io.legado.app.exception.TocEmptyException
+import java.io.IOException
+import java.io.FileOutputStream
+import java.io.FileNotFoundException
+import java.io.FileInputStream
+import io.legado.app.utils.isContentScheme
+import io.legado.app.utils.find
+import io.legado.app.utils.FileUtils
+import io.legado.app.utils.FileDoc
+import io.legado.app.utils.ArchiveUtils
+import io.legado.app.help.config.AppConfig
+import io.legado.app.help.book.removeLocalUriCache
+import io.legado.app.help.book.getArchiveUri
+import io.legado.app.help.book.cacheLocalUri
+import io.legado.app.exception.NoStackTraceException
+import androidx.documentfile.provider.DocumentFile
+import androidx.core.net.toUri
+import android.net.Uri
+import io.legado.app.constant.AppLog
+import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
+import io.legado.app.help.book.getLocalUri
+import io.legado.app.help.book.isPdf
+import io.legado.app.help.book.isMobi
+import io.legado.app.help.book.isUmd
+import io.legado.app.utils.MD5Utils
+import io.legado.app.utils.inputStream
+import splitties.init.appCtx
+import java.io.File
+import java.io.InputStream
+
+/**
+ * Local-book reader dispatch. The reader implementations are kept separate so each format
+ * retains its pinned parser and resource lifecycle.
+ */
+internal fun isMissingLocalBookFile(
+    isContentUri: Boolean,
+    localFileExists: Boolean,
+    error: Throwable,
+): Boolean {
+    if (error is SecurityException || error is CancellationException) return false
+    return if (isContentUri) {
+        error is FileNotFoundException ||
+            error is IllegalArgumentException &&
+            error.message?.contains(FileNotFoundException::class.java.name) == true
+    } else {
+        !localFileExists
+    }
+}
+
+object LocalBook {
+    fun getBookInputStream(book: Book): InputStream {
+        val uri = book.getLocalUri()
+        val result = uri.inputStream(appCtx)
+        result.getOrNull()?.let { return it }
+        val readError = result.exceptionOrNull()
+            ?: FileNotFoundException("${uri.path} 文件不存在")
+        if (!isMissingLocalBookFile(
+                isContentUri = uri.isContentScheme(),
+                localFileExists = uri.path?.let(::File)?.exists() == true,
+                error = readError,
+            )
+        ) {
+            throw readError
+        }
+        book.removeLocalUriCache()
+        val archiveUri = book.getArchiveUri()
+        if (archiveUri != null) {
+            restoreArchiveBookFile(book, archiveUri)
+            return getBookInputStream(book)
+        }
+        if (LocalBookWebDavRecovery.download(book)) return getBookInputStream(book)
+        throw FileNotFoundException("${uri.path} 文件不存在").apply {
+            addSuppressed(readError)
+        }
+    }
+
+    fun getLastModified(book: Book): Result<Long> = runCatching {
+        val uri = book.getLocalUri()
+        val fileDoc = FileDoc.fromUri(uri, false)
+        if (fileDoc.exists()) fileDoc.lastModified
+        else throw FileNotFoundException("${uri.path} 文件不存在")
+    }
+
+    fun getChapterList(book: Book): ArrayList<BookChapter> = when {
+        book.isEpub -> EpubFile.getChapterList(book)
+        book.isUmd -> UmdFile.getChapterList(book)
+        book.isPdf -> PdfFile.getChapterList(book)
+        book.isMobi -> MobiFile.getChapterList(book)
+        else -> TextFile.getChapterList(book).also { chapters ->
+            if (chapters.isEmpty()) {
+                throw TocEmptyException(appCtx.getString(R.string.chapter_list_empty))
+            }
+            book.latestChapterTime = System.currentTimeMillis()
+        }
+    }
+
+    fun getContent(book: Book, chapter: BookChapter): String? = try {
+        when {
+            book.isEpub -> EpubFile.getContent(book, chapter)
+            book.isUmd -> UmdFile.getContent(book, chapter)
+            book.isPdf -> PdfFile.getContent(book, chapter)
+            book.isMobi -> MobiFile.getContent(book, chapter)
+            else -> TextFile.getContent(book, chapter)
+        }
+    } catch (error: Exception) {
+        AppLog.put("获取本地书籍内容失败\n${error.localizedMessage}", error)
+        "获取本地书籍内容失败\n${error.localizedMessage}"
+    }
+
+    fun getImage(book: Book, href: String): InputStream? = when {
+        book.isEpub -> EpubFile.getImage(book, href)
+        book.isUmd -> UmdFile.getImage(book, href)
+        book.isPdf -> PdfFile.getImage(book, href)
+        book.isMobi -> MobiFile.getImage(book, href)
+        else -> null
+    }
+
+    fun upBookInfo(book: Book) {
+        when {
+            book.isEpub -> EpubFile.upBookInfo(book)
+            book.isUmd -> UmdFile.upBookInfo(book)
+            book.isPdf -> PdfFile.upBookInfo(book)
+            book.isMobi -> MobiFile.upBookInfo(book)
+        }
+    }
+
+    fun clear(bookUrl: String) {
+        EpubFile.clear(bookUrl)
+        UmdFile.clear(bookUrl)
+        PdfFile.clear(bookUrl)
+        MobiFile.clear(bookUrl)
+        TextFile.clear()
+    }
+
+    fun getCoverPath(book: Book): String {
+        val root = File(appCtx.getExternalFilesDir(null) ?: appCtx.filesDir, "covers")
+        root.mkdirs()
+        return File(root, "${MD5Utils.md5Encode16(book.bookUrl)}.jpg").absolutePath
+    }
+    internal fun restoreArchiveBookFile(book: Book, archiveUri: Uri) {
+        val archiveFile = FileDoc.fromUri(archiveUri, false)
+        val extracted = ArchiveUtils.deCompress(
+            archiveFile,
+            filter = { it.contains(book.originName) },
+        ).firstOrNull() ?: throw NoStackTraceException("压缩包中未找到书籍文件：${book.originName}")
+        clear(book.bookUrl)
+        val restoredUri = saveBookFile(FileInputStream(extracted), book.originName)
+        book.cacheLocalUri(restoredUri)
+    }
+
+    internal fun saveBookFile(inputStream: InputStream, fileName: String): Uri {
+        inputStream.use { source ->
+            val rootValue = AppConfig.defaultBookTreeUri
+                ?: throw NoStackTraceException("未设置书籍保存位置")
+            val rootUri = rootValue.toUri()
+            if (rootUri.isContentScheme()) {
+                val tree = DocumentFile.fromTreeUri(appCtx, rootUri)
+                    ?: throw SecurityException("无法访问书籍保存目录")
+                val target = tree.findFile(fileName)
+                    ?: tree.createFile(FileUtils.getMimeType(fileName), fileName)
+                    ?: throw SecurityException("请重新设置书籍保存位置\\nPermission Denial")
+                appCtx.contentResolver.openOutputStream(target.uri)?.use { output ->
+                    source.copyTo(output)
+                } ?: throw IOException("无法写入恢复的书籍文件")
+                return target.uri
+            }
+            val root = File(rootUri.path ?: throw FileNotFoundException("书籍保存目录路径为空"))
+            val target = prepareLocalBookOutputFile(root, fileName)
+            FileOutputStream(target).use { output -> source.copyTo(output) }
+            return Uri.fromFile(target)
+        }
+    }
+
+    private fun prepareLocalBookOutputFile(root: File, relativePath: String): File {
+        val canonicalRoot = root.canonicalFile
+        val target = File(canonicalRoot, relativePath).canonicalFile
+        if (!target.toPath().startsWith(canonicalRoot.toPath())) {
+            throw SecurityException("书籍文件只能保存到指定路径")
+        }
+        val parent = target.parentFile
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw FileNotFoundException("无法创建书籍目录：$parent")
+        }
+        val checked = File(canonicalRoot, relativePath).canonicalFile
+        if (!checked.toPath().startsWith(canonicalRoot.toPath())) {
+            throw SecurityException("书籍文件只能保存到指定路径")
+        }
+        return checked
+    }
+
+}

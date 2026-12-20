@@ -1,0 +1,377 @@
+package app.badcat.client.runtime
+
+import android.text.TextPaint
+import io.legado.app.help.HighlightStyle
+import android.os.LocaleList
+import org.junit.Assert.assertFalse
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.MetricAffectingSpan
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoPageHtmlLayoutProducerTest {
+    private class MismatchedMetricSpan : MetricAffectingSpan() {
+        override fun updateMeasureState(paint: TextPaint) { paint.textScaleX = 1.1f }
+        override fun updateDrawState(paint: TextPaint) { paint.textScaleX = 1.3f }
+    }
+
+    private class ExtendedMetricSpan : MetricAffectingSpan() {
+        override fun updateMeasureState(paint: TextPaint) {
+            paint.textScaleX = 1.25f
+            paint.textSkewX = -0.12f
+            paint.letterSpacing = 0.08f
+            paint.isFakeBoldText = true
+            paint.fontFeatureSettings = "kern"
+            paint.fontVariationSettings = "'wght' 650"
+            paint.textLocales = LocaleList.forLanguageTags("ja")
+        }
+        override fun updateDrawState(paint: TextPaint) = updateMeasureState(paint)
+    }
+    @Test
+    fun measuresStyledTextLinksButtonsAndHorizontalRulesAsTypedColumns() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = "<b>Bold</b> <a href='https://example.test'>link</a><button>Open@onclick:open()</button><hr>",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 12,
+            paragraphNumber = 3,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+        )
+
+        assertTrue(result.isComplete)
+        assertEquals(
+            12 + result.measuredLines.sumOf { it.text.length } + 1,
+            result.nextLayoutPositionUtf16,
+        )
+        val columns = result.measuredLines.flatMap { it.columns }
+        assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>().any { it.text == "B" })
+        assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
+            .any { it.linkUrl == "https://example.test" })
+        assertTrue(columns.filterIsInstance<LegadoPageButtonColumn>()
+            .any { it.action == "open()" && it.label.isNotBlank() })
+        assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
+            .any { it.isHorizontalRule })
+    }
+    @Test
+    fun customMetricAffectingSpanPaintStateSurvivesIntoCanvasColumns() {
+        val html = "<span>Wide</span>"
+        val paint = TextPaint().apply { textSize = 20f }
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, 1f, emptyMap(), 300)
+        val styled = SpannableString(parsed.spanned)
+        val start = styled.toString().indexOf("Wide")
+        styled.setSpan(ExtendedMetricSpan(), start, start + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = paint,
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            parsedOverride = parsed.copy(spanned = styled),
+        )
+        assertTrue(result.isComplete)
+        val wide = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().first { it.text == "W" }
+        assertEquals(1.25f, wide.textScaleX, 0.001f)
+        assertEquals(-0.12f, wide.textSkewX, 0.001f)
+        assertEquals(0.08f, wide.letterSpacing, 0.001f)
+        assertTrue(wide.isFakeBoldText)
+        assertEquals("kern", wide.fontFeatureSettings)
+        assertEquals("'wght' 650", wide.fontVariationSettings)
+        assertEquals("ja", wide.textLocales?.toLanguageTags())
+    }
+
+    @Test
+    fun paragraphEdgeInsetIsAppliedBeforeStaticLayoutWithoutChangingUtf16Offsets() {
+        val html = "A paragraph whose wrapping must respect highlight clearance"
+        val paint = TextPaint().apply { textSize = 20f }
+        val base = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 31, 4, 0f, 90, null, emptyMap(), 90,
+        )
+        val spaced = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 31, 4, 0f, 90, null, emptyMap(), 90,
+            paragraphEdges = listOf(
+                LegadoPageHighlightSpacing.ParagraphEdge(
+                    startUtf16 = 31,
+                    endUtf16 = 31 + html.length,
+                    paddingPx = 8f,
+                    explicit = false,
+                ),
+            ),
+        )
+        val baseFirst = base.measuredLines.first().columns.filterIsInstance<LegadoPageHtmlColumn>().first()
+        val spacedFirst = spaced.measuredLines.first().columns.filterIsInstance<LegadoPageHtmlColumn>().first()
+        assertTrue(base.isComplete && spaced.isComplete)
+        assertEquals(16f, spacedFirst.startPx - baseFirst.startPx, 1f)
+        assertEquals(base.nextLayoutPositionUtf16, spaced.nextLayoutPositionUtf16)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, spaced.sourceLayoutMap?.layoutLengthUtf16)
+        assertTrue(spaced.measuredLines.size >= base.measuredLines.size)
+    }
+
+    @Test
+    fun htmlParagraphsAdvanceParagraphIdentityAtActualNewlines() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            "<p>first paragraph</p><p>second paragraph</p>",
+            TextPaint().apply { textSize = 20f },
+            0, 7, 0f, 300, null, emptyMap(), 300,
+        )
+        val first = result.measuredLines.first { it.text.contains("first") }
+        val second = result.measuredLines.first { it.text.contains("second") }
+        assertTrue(result.isComplete)
+        assertTrue(second.paragraphNumber > first.paragraphNumber)
+    }
+
+    @Test
+    fun reservedHorizontalPaddingUsesBreakableHtmlGlyphSpansAndPreservesSourceOffsets() {
+        val html = "ABCD"
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val style = HighlightStyle(horizontalPadding = 6f, reserveTextSpace = true)
+        val edge = LegadoPageHighlightSpacing.ParagraphEdge(
+            startUtf16 = 11, endUtf16 = 13, paddingPx = 9f, explicit = true,
+        )
+        val base = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 10, 1, 0f, 300, null, emptyMap(), 300,
+            paragraphEdges = listOf(edge),
+        )
+        val spaced = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 10, 1, 0f, 300, null, emptyMap(), 300,
+            paragraphEdges = listOf(edge),
+            highlightRanges = listOf(LegadoPageHighlightRange(11, 13, style)),
+        )
+        val baseColumns = base.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val spacedColumns = spaced.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val baseB = baseColumns.single { it.chapterStart == 11 }
+        val spacedB = spacedColumns.single { it.chapterStart == 11 }
+        val baseD = baseColumns.single { it.chapterStart == 13 }
+        val spacedD = spacedColumns.single { it.chapterStart == 13 }
+        assertTrue(base.isComplete && spaced.isComplete)
+        assertEquals(baseB.startPx + 8f, spacedB.startPx, 1f)
+        assertEquals(baseD.startPx + 16f, spacedD.startPx, 1f)
+        assertEquals(base.nextLayoutPositionUtf16, spaced.nextLayoutPositionUtf16)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, spaced.sourceLayoutMap?.layoutLengthUtf16)
+    }
+
+    @Test
+    fun fontSizeHighlightReflowsHtmlStaticLayoutWithoutChangingUtf16Offsets() {
+        val html = "MMMMMMMM"
+        val paint = TextPaint().apply { textSize = 16f; density = 1f }
+        val base = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 0, 1, 0f, 140, null, emptyMap(), 140,
+        )
+        val styled = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 0, 1, 0f, 140, null, emptyMap(), 140,
+            highlightRanges = listOf(
+                LegadoPageHighlightRange(0, html.length, HighlightStyle(fontSize = 32f)),
+            ),
+        )
+        val firstColumn = styled.measuredLines.first().columns.filterIsInstance<LegadoPageHtmlColumn>().first()
+        assertTrue(base.isComplete && styled.isComplete)
+        assertTrue(styled.measuredLines.size > base.measuredLines.size)
+        assertEquals(16f, firstColumn.textSizePx, 0.01f)
+        assertEquals(base.nextLayoutPositionUtf16, styled.nextLayoutPositionUtf16)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, styled.sourceLayoutMap?.layoutLengthUtf16)
+    }
+
+    @Test
+    fun metricSpanWithDifferentMeasureAndDrawStateFailsClosed() {
+        val html = "Mismatched"
+        val paint = TextPaint().apply { textSize = 20f }
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, 1f, emptyMap(), 300)
+        val styled = SpannableString(parsed.spanned)
+        styled.setSpan(MismatchedMetricSpan(), 0, styled.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = paint,
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            parsedOverride = parsed.copy(spanned = styled),
+        )
+        assertFalse(result.isComplete)
+        assertEquals("html-metric-span-measure-draw-mismatch", result.unsupportedReason)
+    }
+
+    @Test
+    fun htmlWithInlineOrLinkedCssFailsClosedToWebView() {
+        val inputs = listOf(
+            "<p style='margin-left:12px;color:red'>styled</p>",
+            "<div class='poem'>line one</div>",
+            "<link rel='stylesheet' href='reader.css'><p>styled</p>",
+        )
+        inputs.forEach { html ->
+            val result = LegadoPageHtmlLayoutProducer.produce(
+                html = html,
+                paint = TextPaint().apply { textSize = 20f },
+                chapterStartUtf16 = 0,
+                paragraphNumber = 1,
+                topPx = 0f,
+                lineWidthPx = 300,
+                imageStyle = null,
+                imageSizes = emptyMap(),
+                visibleWidthPx = 300,
+            )
+            assertFalse("HTML CSS must not be silently dropped by the native parser: $html", result.isComplete)
+        }
+    }
+
+    @Test
+    fun bulletAndQuoteSpansProduceNativeParagraphDecorations() {
+        val cases = listOf(
+            "<ul><li>bullet item</li></ul>" to LegadoPageParagraphDecoration.Kind.BULLET,
+            "<blockquote>quoted paragraph</blockquote>" to LegadoPageParagraphDecoration.Kind.QUOTE,
+        )
+        cases.forEach { (html, expectedKind) ->
+            val result = LegadoPageHtmlLayoutProducer.produce(
+                html = html,
+                paint = TextPaint().apply { textSize = 20f },
+                chapterStartUtf16 = 0,
+                paragraphNumber = 1,
+                topPx = 0f,
+                lineWidthPx = 300,
+                imageStyle = null,
+                imageSizes = emptyMap(),
+                visibleWidthPx = 300,
+            )
+            assertTrue("Supported paragraph span should publish native lines: $html (${result.unsupportedReason})", result.isComplete)
+            assertTrue(result.measuredLines.flatMap { it.paragraphDecorations }.any { it.kind == expectedKind })
+        }
+    }
+
+    @Test
+    fun htmlInlineImageUsesCapturedDimensionsDuringStaticLayoutMeasurement() {
+        val source = """cover.png,{"style":"text","width":"50%","click":"open"}"""
+        val encodedSource = source.replace('"', "&quot;")
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<img src="$encodedSource">""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf(source to LegadoPageImageSize(80, 40)),
+            visibleWidthPx = 300,
+        )
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(result.isComplete)
+        assertEquals(LegadoPageImageSize(150, 75), image.imageSize)
+        assertEquals("open", image.click)
+        assertEquals(150f, image.endPx - image.startPx, 1f)
+    }
+
+    @Test
+    fun htmlStandaloneImageUsesPinnedImagePageGeometryAndRetainsClick() {
+        val source = """diagram.png,{"style":"SINGLE","click":"open-diagram"}"""
+        val encodedSource = source.replace('"', "&quot;")
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """before<img src="$encodedSource">after""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 7,
+            paragraphNumber = 4,
+            topPx = 12f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf(source to LegadoPageImageSize(120, 60)),
+            visibleWidthPx = 300,
+            visibleHeightPx = 200,
+        )
+        assertTrue(result.isComplete)
+        val imageLine = result.measuredLines.filter { it.isImage }.single()
+        val imageColumn = imageLine.columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertEquals(7 + "before".length, imageLine.chapterPosition)
+        assertEquals("open-diagram", imageColumn.click)
+        assertEquals(150f, imageLine.lineBottomPx - imageLine.lineTopPx, 1f)
+        assertTrue(imageLine.startsNewPage)
+        assertTrue(result.measuredLines.any { it.text.contains("before") })
+        assertTrue(result.measuredLines.any { it.text.contains("after") })
+        assertTrue(result.measuredLines.zipWithNext().all { (a, b) -> b.chapterPosition >= a.chapterPosition })
+    }
+
+
+    @Test
+    fun htmlInlineStyleSpansSurviveMeasurementAsNativeColumnMetadata() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = "<b>Bold</b><i>Italic</i><u>Under</u><strike>Strike</strike><font bgcolor='#ffeeaa'>Mark</font><sup>Up</sup><sub>Down</sub><font face='monospace'>Mono</font>",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 5,
+            paragraphNumber = 2,
+            topPx = 0f,
+            lineWidthPx = 500,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 500,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(columns.any { it.text == "B" && it.isBold })
+        assertTrue(columns.any { it.text == "I" && it.isItalic })
+        assertTrue(columns.any { it.text == "U" && it.isUnderline })
+        assertTrue(columns.any { it.text == "S" && it.isStrikeThrough })
+        assertTrue(columns.any { it.text == "M" && it.backgroundColor != null })
+        assertTrue(columns.any { it.text == "U" && it.baselineShiftPx < 0f })
+        assertTrue(columns.any { it.text == "D" && it.baselineShiftPx > 0f })
+        assertTrue(columns.any { it.text == "M" && it.typeface != null })
+    }
+
+
+    @Test
+    fun htmlTextInlineImageWithoutIntrinsicSizeUsesMeasuredPlaceholderAndKeepsNativeLayout() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val source = """inline.png,{"style":"text","click":"open-inline"}"""
+        val encodedSource = source.replace('"', "&quot;")
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p>before<img src="$encodedSource">after</p>""",
+            paint = paint,
+            chapterStartUtf16 = 19,
+            paragraphNumber = 2,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+        )
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(result.isComplete)
+        assertEquals(null, image.imageSize)
+        assertEquals("open-inline", image.click)
+        assertEquals(paint.measureText("袮"), image.endPx - image.startPx, 1f)
+        assertTrue(result.sourceLayoutMap != null)
+        assertTrue(result.nextLayoutPositionUtf16 > 19)
+    }
+
+    @Test
+    fun htmlStandaloneImageWithoutIntrinsicSizeStillFailsClosed() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<img src="standalone-without-size.png">""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+        )
+        assertFalse(result.isComplete)
+        assertEquals("html-image-unresolved", result.unsupportedReason)
+    }
+
+}

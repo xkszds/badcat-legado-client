@@ -1,0 +1,139 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class LegadoPageExternalStylesheetResolverTest {
+
+    @Test
+    fun extractsActiveStylesheetsInDocumentOrderAndDecodesHrefEntities() {
+        val links = LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+            listOf(
+                """
+                <link rel="stylesheet" href="theme&amp;dark.css">
+                <link rel="alternate stylesheet" href="alternate.css">
+                <link rel="stylesheet" media="print" href="print.css">
+                <link rel="stylesheet" media="screen" href="screen.css">
+                <link rel="stylesheet" href="disabled.css" disabled>
+                """.trimIndent(),
+            ),
+        )
+        assertEquals(listOf("theme&dark.css", "screen.css"), links)
+    }
+
+    @Test
+    fun unsupportedMediaAndMissingHrefFailClosed() {
+        assertNull(
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf("""<link rel="stylesheet" media="screen and (min-width: 500px)" href="wide.css">"""),
+            ),
+        )
+        assertNull(
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf("""<link rel="stylesheet">"""),
+            ),
+        )
+    }
+
+    @Test
+    fun stylesheetCountIsBounded() {
+        val html = (1..9).joinToString("") { """<link rel="stylesheet" href="s$it.css">""" }
+        assertNull(LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)))
+    }
+
+    @Test
+    fun findsTopLevelImportsWithoutMatchingQuotedOrCommentedText() {
+        val css = """
+            /* @import "comment.css"; */
+            .before { content: "@import url(quoted.css);"; }
+            @import url("first.css") screen;
+            @import 'second.css';
+            @import url(print.css) print;
+        """.trimIndent()
+        val imports = LegadoPageExternalStylesheetResolver.findCssImports(css)
+        assertEquals(listOf("first.css", "second.css", ""), imports?.map { it.href })
+    }
+
+    @Test
+    fun unsupportedImportMediaAndMalformedStatementsFailClosed() {
+        assertNull(
+            LegadoPageExternalStylesheetResolver.findCssImports(
+                """@import url("wide.css") screen and (min-width: 500px);""",
+            ),
+        )
+        assertNull(LegadoPageExternalStylesheetResolver.findCssImports("""@import "broken.css""""))
+    }
+
+
+    @Test
+    fun inlineStylesheetKeysAreStableAndDistinct() {
+        val css = "@import 'theme.css'; .reader { color: red; }"
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css),
+        )
+        assertEquals(
+            false,
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css) ==
+                LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css + " "),
+        )
+    }
+
+    @Test
+    fun fontFaceUrlsAreResolvedAgainstTheirStylesheetBase() {
+        val css = """@font-face { font-family: "Reader"; src: url("../fonts/reader.ttf") format("truetype"); }"""
+        val resolved = LegadoPageExternalStylesheetResolver.absolutizeFontFaceUrls(
+            css, "https://cdn.example.test/css/theme.css",
+        )
+        assertEquals(true, resolved.contains("https://cdn.example.test/fonts/reader.ttf"))
+    }
+
+
+    @Test
+    fun fontFaceScannerIgnoresAtRuleTextInsideQuotedCssContent() {
+        val css = """.label::after { content: "@font-face { not a font rule }"; }
+            @font-face { font-family: "Reader"; src: url("reader.ttf"); }"""
+        val blocks = LegadoPageExternalStylesheetResolver.findFontFaceBlocks(css)
+        assertEquals(1, blocks?.size)
+        assertEquals(true, blocks?.single()?.body?.contains("font-family:"))
+    }
+
+
+    @Test
+    fun stylesheetMapPreservesDocumentOrderAndSeparatesPrintStyleKeys() {
+        val inline = ".first { color: red; }"
+        val print = ".print { color: black; }"
+        val inlineKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(inline)
+        val printKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(print, "print")
+        val activePrintContentKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(print, "screen")
+        assertEquals(false, printKey == activePrintContentKey)
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(
+                """<style>$inline</style><link rel="stylesheet" href="theme.css"><style media="print">$print</style>""",
+            ),
+            mapOf(inlineKey to "inline", "theme.css" to "linked", printKey to ""),
+        )
+        assertEquals(listOf(inlineKey, "theme.css", printKey), ordered?.keys?.toList())
+    }
+
+    @Test
+    fun documentBaseHrefUsesFirstNonBlankHrefAndDecodesEntities() {
+        val html = listOf(
+            """<head><base target="_blank"><base href="https://cdn.example.test/book/?a=1&amp;b=2">""" +
+                """<base href="https://ignored.example.test/"></head>""",
+        )
+        assertEquals(
+            "https://cdn.example.test/book/?a=1&b=2",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(html),
+        )
+    }
+
+    @Test
+    fun documentBaseHrefRejectsNonHttpSchemes() {
+        assertEquals(false, LegadoPageExternalStylesheetResolver.isHttpUrl("javascript:alert(1)"))
+        assertEquals(false, LegadoPageExternalStylesheetResolver.isHttpUrl("data:text/css,body{}"))
+        assertEquals(true, LegadoPageExternalStylesheetResolver.isHttpUrl("https://cdn.example.test/"))
+    }
+
+}

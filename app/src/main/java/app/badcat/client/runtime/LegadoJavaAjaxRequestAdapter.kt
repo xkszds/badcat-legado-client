@@ -1,0 +1,278 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoUrlResolver
+import app.badcat.engine.LegadoEmbeddedScriptEvaluator
+import app.badcat.engine.LegadoEmbeddedUrlTemplate
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceRequestFactory
+import app.badcat.engine.SourceRequestRateLimiter
+import io.legado.app.data.entities.BaseSource
+import io.legado.app.help.http.BackstageWebView
+import com.script.rhino.runScriptWithContext
+import app.badcat.engine.LegadoConcurrentRateLimiter
+import app.badcat.engine.LegadoBase64DataUri
+import kotlinx.coroutines.runBlocking
+
+/** Parsed request plan; script stages stay outside suspend HTTP transport. */
+internal data class PreparedLegadoJavaAjaxRequest(
+    val request: SourceHttpRequest,
+    val bodyJs: String?,
+    val concurrentRate: String?,
+    val shouldAcquireRateLimit: Boolean,
+    val skipRateLimit: Boolean,
+    val webJs: String?,
+    val webViewDelayTimeMillis: Long,
+    val webView: Boolean,
+)
+
+/**
+ * Shared bounded java.ajax path. prepare/complete are synchronous so a Rhino
+ * host can run them on its owning thread; only executeTransport is suspendable.
+ */
+internal fun createLegadoJavaAjaxRequestAdapter(
+    client: SourceRequestClient,
+    requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
+): LegadoJavaAjaxRequestAdapter = LegadoJavaAjaxRequestAdapter(client, requestRateLimiter)
+
+class LegadoJavaAjaxRequestAdapter(
+    private val client: SourceRequestClient,
+    private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
+) {
+    internal fun prepare(
+        source: BookSource,
+        baseUrl: String,
+        urlAndOptions: String,
+        evaluateUrlJs: ((script: String, result: String) -> String?)? = null,
+        evaluateBodyJs: ((script: String, result: String) -> String)? = null,
+        callTimeoutMillis: Long? = null,
+        useWebView: Boolean = false,
+        sourceHeaders: Map<String, String>? = null,
+        skipRateLimit: Boolean = false,
+    ): PreparedLegadoJavaAjaxRequest {
+        var resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
+            is EngineResult.Failure -> throw RhinoHostFailure(parsed.code, parsed.message, parsed.cause)
+            is EngineResult.Success -> parsed.value
+        }
+        if (resolved.bodyJs != null && evaluateBodyJs == null) {
+            throw unsupportedScriptOption("bodyJs")
+        }
+        if (resolved.webView && !useWebView && resolved.type == null) {
+            throw unsupportedScriptOption("webView")
+        }
+        if (!resolved.webJs.isNullOrBlank() && (!resolved.webView || resolved.type != null)) {
+            throw unsupportedScriptOption("webJs")
+        }
+        val urlJs = resolved.js
+        if (urlJs != null) {
+            val evaluator = evaluateUrlJs ?: throw unsupportedScriptOption("js")
+            // Pinned AnalyzeUrl replaces the URL only when evalJS returns non-null.
+            // It does not trim or reject blank results here; URL construction owns
+            // any subsequent invalid-URL failure.
+            val transformed = evaluator(urlJs, resolved.url)
+            if (transformed != null) {
+                resolved = resolved.copy(url = transformed, urlForScript = transformed)
+            }
+        }
+        val request = when (val created = SourceRequestFactory.create(
+            source = source,
+            resolved = resolved,
+            callTimeoutMillis = callTimeoutMillis,
+            useWebView = useWebView,
+            allowWebView = useWebView,
+            sourceHeaders = sourceHeaders,
+        )) {
+            is EngineResult.Failure -> throw RhinoHostFailure(created.code, created.message, created.cause)
+            is EngineResult.Success -> created.value
+        }
+        // AnalyzeUrl.getStrResponseAwait admits ordinary text and non-Base64 binary requests.
+        // Only a matching Base64 type Data URI returns before getResponseAwait() and bypasses it.
+        val bypassRateLimitForDataUri = request.type != null &&
+            LegadoBase64DataUri.isBase64(request.url, request.method)
+        return PreparedLegadoJavaAjaxRequest(
+            request = request,
+            bodyJs = resolved.bodyJs,
+            concurrentRate = source.concurrentRate,
+            shouldAcquireRateLimit = !bypassRateLimitForDataUri,
+            skipRateLimit = skipRateLimit,
+            webJs = resolved.webJs,
+            webViewDelayTimeMillis = resolved.webViewDelayTimeMillis,
+            webView = resolved.webView && useWebView && resolved.type == null,
+        )
+    }
+
+    internal suspend fun acquireRateLimit(prepared: PreparedLegadoJavaAjaxRequest) {
+        if (prepared.shouldAcquireRateLimit && !prepared.skipRateLimit) {
+            requestRateLimiter.acquire(prepared.request.sourceId, prepared.concurrentRate)
+        }
+    }
+
+    internal suspend fun executeTransport(prepared: PreparedLegadoJavaAjaxRequest): SourceHttpResponse {
+        // Match AnalyzeUrl.init() -> getStrResponseAwait(): request construction precedes
+        // admission; acquire exactly once immediately before transport, including failed calls.
+        acquireRateLimit(prepared)
+        val response = when (val result = client.execute(prepared.request)) {
+            is EngineResult.Failure -> throw RhinoHostFailure(result.code, result.message, result.cause)
+            is EngineResult.Success -> result.value
+        }
+        // Pinned AnalyzeUrl returns StrResponse for HTTP status failures too;
+        // only transport exceptions fail the host call.
+        if (response.body.length > MAX_RESPONSE_CHARS) {
+            throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "java.ajax response exceeds the size limit")
+        }
+        return response
+    }
+
+    internal fun complete(
+        prepared: PreparedLegadoJavaAjaxRequest,
+        response: SourceHttpResponse,
+        evaluateBodyJs: ((script: String, result: String) -> String)? = null,
+    ): String {
+        val script = prepared.bodyJs ?: return response.body
+        val evaluator = evaluateBodyJs ?: throw unsupportedScriptOption("bodyJs")
+        return evaluator(script, response.body)
+    }
+
+    suspend fun execute(
+        source: BookSource,
+        baseUrl: String,
+        urlAndOptions: String,
+        callTimeoutMillis: Long? = null,
+    ): String {
+        val prepared = prepare(source, baseUrl, urlAndOptions, callTimeoutMillis = callTimeoutMillis)
+        val response = executeTransport(prepared)
+        return complete(prepared, response)
+    }
+
+    private fun unsupportedScriptOption(name: String) = RhinoHostFailure(
+        EngineErrorCode.UNSUPPORTED_RULE,
+        "java.ajax URL option $name requires the approved nested Rhino evaluator",
+    )
+
+    companion object {
+        const val MAX_RESPONSE_CHARS = 8 * 1024 * 1024
+    }
+}
+
+
+/** Builds the opt-in java.ajax host bridge. Nested URL expressions and URL-option
+ * js/bodyJs stages run through the active Rhino scope. WebView requests use pinned
+ * BackstageWebView; ordinary requests stay on SourceRequestClient.
+ */
+internal fun createLegadoJavaAjaxHostCall(
+    adapter: LegadoJavaAjaxRequestAdapter,
+): SourceAjaxHostCall = { source, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, skipRateLimit, isTest, evaluateNested, executeTransport ->
+    val embeddedEvaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
+        EngineResult.Success(evaluateNested(script, null))
+    }
+    val expandedUrlAndOptions = when (val expanded = runBlocking {
+        LegadoEmbeddedUrlTemplate.resolve(
+            template = urlAndOptions,
+            key = null,
+            evaluator = embeddedEvaluator,
+            page = null,
+            analyzeUrlMode = true,
+        )
+    }) {
+        is EngineResult.Failure -> throw RhinoHostFailure(expanded.code, expanded.message, expanded.cause)
+        is EngineResult.Success -> expanded.value
+    }
+    val evaluateUrlJs: (String, String) -> String? = { script, result ->
+        evaluateNested(script, result)?.toString()
+    }
+    val evaluateBodyJs: (String, String) -> String = { script, result ->
+        evaluateNested(script, result)?.toString() ?: "null"
+    }
+    val sourceHeaders = sourceBase?.let { active ->
+        runScriptWithContext(active.getSourceNavigationContext()) { active.getHeaderMap(true) }
+    }
+    val prepared = adapter.prepare(
+        source = source,
+        baseUrl = baseUrl,
+        urlAndOptions = expandedUrlAndOptions,
+        evaluateUrlJs = evaluateUrlJs,
+        evaluateBodyJs = evaluateBodyJs,
+        callTimeoutMillis = callTimeoutMillis,
+        useWebView = true,
+        sourceHeaders = sourceHeaders,
+        skipRateLimit = skipRateLimit,
+    )
+    val startedAt = System.currentTimeMillis()
+    try {
+        val response = when {
+            prepared.webView -> {
+                val activeSource = sourceBase ?: throw RhinoHostFailure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "java.ajax webView requires the source-bound BaseSource host",
+                )
+                if (prepared.request.method == "POST") {
+                    val postResponse = executeTransport { adapter.executeTransport(prepared) }
+                    if (prepared.request.followRedirects == false && postResponse.statusCode in 300..399) {
+                        postResponse
+                    } else {
+                        val webResponse = runBlocking(activeSource.getSourceNavigationContext()) {
+                            BackstageWebView(
+                                url = postResponse.finalUrl,
+                                html = postResponse.body,
+                                tag = activeSource.getTag(),
+                                headerMap = HashMap(prepared.request.headers),
+                                javaScript = prepared.webJs,
+                                delayTime = prepared.webViewDelayTimeMillis,
+                                timeout = prepared.request.timeoutMillis,
+                                source = activeSource,
+                            ).getStrResponse()
+                        }
+                        SourceHttpResponse(statusCode = webResponse.code, finalUrl = webResponse.url, body = webResponse.body)
+                    }
+                } else {
+                    val webResponse = runBlocking(activeSource.getSourceNavigationContext()) {
+                        adapter.acquireRateLimit(prepared)
+                        BackstageWebView(
+                            url = prepared.request.url,
+                            tag = activeSource.getTag(),
+                            headerMap = HashMap(prepared.request.headers),
+                            javaScript = prepared.webJs,
+                            delayTime = prepared.webViewDelayTimeMillis,
+                            timeout = prepared.request.timeoutMillis,
+                            source = activeSource,
+                        ).getStrResponse()
+                    }
+                    SourceHttpResponse(statusCode = webResponse.code, finalUrl = webResponse.url, body = webResponse.body)
+                }
+            }
+            prepared.request.type != null -> executeTransport { adapter.executeTransport(prepared) }
+            else -> {
+                val raw = executeTransport { adapter.executeTransport(prepared) }
+                raw.copy(body = adapter.complete(prepared, raw, evaluateBodyJs))
+            }
+        }
+        return@SourceAjaxHostCall if (prepared.request.type != null) {
+            response.copy(callTime = 0)
+        } else {
+            response.copy(callTime = (System.currentTimeMillis() - startedAt).toInt())
+        }
+    } catch (error: Exception) {
+        if (!isTest || prepared.request.type != null || error is kotlinx.coroutines.CancellationException) throw error
+        SourceHttpResponse(
+            statusCode = 0,
+            finalUrl = prepared.request.url,
+            body = error.message ?: error.toString(),
+            callTime = analyzeUrlTestErrorCode(error),
+        )
+    }
+}
+
+private fun analyzeUrlTestErrorCode(error: Throwable): Int = when (error) {
+    is java.net.SocketTimeoutException -> -2
+    is java.net.UnknownHostException -> -3
+    is java.net.ConnectException -> -4
+    is java.net.SocketException -> -5
+    is javax.net.ssl.SSLException -> -6
+    is java.io.InterruptedIOException ->
+        if (error.message?.contains("timeout") == true) -1 else -7
+    else -> -7
+}

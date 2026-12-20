@@ -1,0 +1,285 @@
+package app.badcat.client.runtime
+
+import io.legado.app.help.HighlightStyle
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class LegadoPageReaderViewContractTest {
+    @Test
+    fun nativeReaderConsumesMeasuredPagesAndOwnsPageNavigationAndImageLifecycle() {
+        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(source.contains("LegadoPageTextChapter"))
+        assertTrue(source.contains("onDraw(canvas: Canvas)"))
+        assertTrue(source.contains("line.paintMetrics?.createTextPaint()"))
+        assertTrue(source.contains("LegadoPageImageColumn"))
+        assertTrue(source.contains("OkHttpModelLoader.sourceOriginOption"))
+        assertTrue(source.contains("fun nextPage()"))
+        assertTrue(source.contains("fun previousPage()"))
+        assertTrue(source.contains("page.chapterPosition"))
+        assertTrue(source.contains("clearImageRequests()"))
+        assertTrue(source.contains("onPageChanged"))
+        assertTrue(source.contains("line.touchedColumn"))
+        assertTrue(source.contains("column.label"))
+        assertTrue(source.contains("ReadBookConfig.textAccentColor"))
+        assertTrue(source.contains("column.linkUrl != null"))
+        assertTrue(source.contains("LegadoPageSimulationGeometry.frame"))
+        assertTrue(source.contains("simulationCorner = LegadoPageSimulationGeometry.corner"))
+        assertTrue(source.contains("simulationAnimationEndY"))
+        assertTrue(source.contains("Pinned HorizontalPageDelegate.prevPageByAnim starts from the left/bottom edge"))
+        assertTrue(source.contains("downX = width * 0.9f"))
+        assertTrue(source.contains("downX = 0f"))
+        assertTrue(source.contains("ThemeStore.accentColor(context)"))
+        assertTrue(source.contains("LegadoPageReviewIconBitmapCache"))
+        assertTrue(source.contains("reviewIconBitmapCache.get(column.count"))
+        assertTrue(source.contains("reviewIconBitmapCache.get(\n            count,"))
+        assertTrue(source.contains("LegadoPageHighlightRenderer.drawFills("))
+        assertTrue(source.contains("LegadoPageHighlightRenderer.drawText("))
+        assertTrue(source.contains("LegadoPageHighlightRenderer.drawDecorations("))
+        assertTrue(source.contains("line.paragraphDecorations.forEach"))
+        assertTrue(source.contains("LegadoPageParagraphDecoration.Kind.BULLET"))
+        assertTrue(source.contains("LegadoPageParagraphDecoration.Kind.QUOTE"))
+        assertTrue(source.contains("sameBaseTextMetrics"))
+        val highlightRenderer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHighlightRenderer.kt").readText()
+        assertTrue(highlightRenderer.contains("first.typeface?.let { paint.typeface = it }"))
+        assertTrue(highlightRenderer.contains("first.baselineShiftPx"))
+        assertTrue(highlightRenderer.contains("first.textScaleX"))
+        assertTrue(highlightRenderer.contains("first.fontFeatureSettings"))
+        assertTrue(highlightRenderer.contains("first.textLocales == next.textLocales"))
+        val htmlProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        assertTrue(htmlProducer.contains("sameMetricPaintState(measurePaint, metricPaint)"))
+        assertTrue(source.contains("column.textLocales?.let { paint.textLocales = it }"))
+        assertTrue(highlightRenderer.contains("private fun sameBaseTextMetrics"))
+        assertTrue(highlightRenderer.contains("sameDecorationMetrics(first, candidate)"))
+        val htmlColumn = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()
+        assertTrue(htmlColumn.contains("val textScaleX: Float = 1f"))
+        assertTrue(source.contains("paint.textScaleX = column.textScaleX"))
+        assertTrue(source.contains("highlightRanges = ranges.toList()"))
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("LegadoPageHighlightRangeMapper.map("))
+        assertTrue(activity.contains("highlightSourceRanges = expectedHighlightRanges"))
+        assertTrue(activity.contains("highlightTitleSourceLengthUtf16 = expectedTitle.length"))
+        assertTrue(activity.contains("expectedHighlightMarkup === currentHighlightMarkup"))
+        assertTrue(activity.contains("expectedHighlightRanges == currentHighlightMarkup?.highlightRanges.orEmpty()"))
+        assertTrue(activity.contains("expectedTitle == currentChapterTitle"))
+        assertTrue(activity.contains("expectedSourceId == sourceId"))
+        assertTrue(activity.contains("expectedBookUrl == bookUrl"))
+        assertTrue(activity.contains("expectedBodyContent === currentChapterBookContent"))
+        assertTrue(activity.contains("expectedPaddingLeft == pageReaderView.paddingLeft"))
+        assertTrue(activity.contains("width == pageReaderView.width && height == pageReaderView.height"))
+        assertTrue(activity.contains("val sourceHighlightRanges = expectedHighlightRanges"))
+        assertTrue(activity.contains("titleLengthUtf16 = expectedTitle.length"))
+        assertTrue(activity.contains("reviewIconSvgTemplate = input.style.reviewIconSvgTemplate"))
+        assertTrue(activity.contains("reviewIconAspectRatio = input.style.reviewIconAspectRatio"))
+        assertTrue(activity.contains("reviewIconMaxPageWidthRatio = 0.5f"))
+        assertTrue(activity.contains("AppConfig.doublePageHorizontal"))
+        assertTrue(activity.contains("executeReaderButtonClick(column.label, action)"))
+        assertTrue(activity.contains("runtime.evaluateBaseSourceScript(source, click)"))
+        assertTrue(activity.contains("put(\"result\", null)"))
+        assertTrue(activity.contains("buttonClickGeneration"))
+        assertTrue(activity.contains("buttonClickJob?.cancel()"))
+        assertTrue(activity.contains("\"0\" -> false"))
+        assertTrue(activity.contains("\"1\" -> true"))
+        assertTrue(activity.contains("\"2\" -> isLandscape && pageAnimMode != io.legado.app.constant.PageAnim.scrollPageAnim"))
+        assertTrue(activity.contains("\"3\" -> (isLandscape || isTablet) &&"))
+        assertTrue(activity.contains("width / 2 - expectedPaddingLeft - expectedPaddingRight > 0"))
+        assertTrue(activity.contains("this@SourceChapterActivity.scheduleNativePageLayout()"))
+        assertTrue(activity.contains("reviewIconColor = input.style.reviewIconColor"))
+        assertTrue(activity.contains("nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter)"))
+        assertTrue(activity.contains("sourceMap.layoutToSource(bodyLayoutPosition)"))
+        assertTrue(activity.contains("sourceMap.sourceToLayout(savedScrollSourcePosition)"))
+        assertTrue(activity.contains("nativeScrollPositionKey"))
+        assertTrue(activity.contains("nativePageAnimationMode == io.legado.app.constant.PageAnim.scrollPageAnim"))
+        assertTrue(activity.indexOf("val savedScrollSourcePosition") < activity.lastIndexOf("pageReaderView.showPage(savedPage"))
+        assertTrue(activity.contains("pageReaderView.showLayoutPosition("))
+        assertTrue(activity.contains("pageReaderView.publishCurrentPosition()"))
+        assertTrue(source.contains("fun publishCurrentPosition()"))
+        assertTrue(activity.contains("isImageBook = models.book.isImage"))
+        assertTrue(activity.contains("isTextImageStyle = imageStyle?.equals"))
+        assertTrue(activity.contains("noAnimScrollPage = io.legado.app.help.config.AppConfig.noAnimScrollPage"))
+        val appConfig = File("app/src/main/java/io/legado/app/help/config/AppConfig.kt").readText()
+        assertTrue(appConfig.contains("val doublePageHorizontal: String?"))
+        assertTrue(appConfig.contains("PreferKey.doublePageHorizontal"))
+        assertTrue(appConfig.contains("val noAnimScrollPage: Boolean"))
+        assertTrue(appConfig.contains("defaultPreferences().getBoolean(PreferKey.noAnimScrollPage, false)"))
+        assertTrue(source.contains("noAnimScrollPage: Boolean = false"))
+        assertTrue(source.contains("if (noAnimScrollPage) {"))
+        assertTrue(source.contains("val useViewportStep = isImageBook || visibleLines.isEmpty() ||"))
+        assertTrue(source.contains("!isTextImageStyle && visibleLines.any { it.second.isImage }"))
+        assertTrue(source.contains("currentChapterPositionUtf16"))
+        assertTrue(source.contains("scrollByPageDirection"))
+        assertTrue(source.contains("fun showLayoutPosition("))
+        assertTrue(source.contains("scrollToLayoutPosition(activeLayoutPosition!!"))
+
+    }
+
+    @Test
+    fun compatibleUserCssFlowsThroughTheLiveRequestFencedNativeHtmlPipeline() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val input = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()
+        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val body = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
+        val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        val parser = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        assertTrue(activity.contains("val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: return"))
+        assertTrue(activity.contains("additionalCss = nativeReaderCss"))
+        assertTrue(input.contains("val additionalCss: String = additionalCss"))
+        assertTrue(resolver.contains("additionalCss = additionalCss"))
+        assertTrue(coordinator.contains("additionalCss = input.additionalCss"))
+        assertTrue(body.contains("additionalCss = additionalCss"))
+        assertTrue(html.contains("additionalCss,"))
+        assertTrue(parser.contains("cssParts += additionalCss"))
+    }
+
+    @Test
+    fun unsupportedHighlightGeometryFallsBackBeforeNativeChapterMeasurement() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val guard = activity.indexOf("currentHighlightMarkup?.hasNativeCompatibleHighlights == false")
+        val measurement = activity.indexOf("LegadoPageReaderLayoutCoordinator.layout(")
+        assertTrue(guard >= 0)
+        assertTrue(measurement > guard)
+    }
+
+    @Test
+    fun htmlPillParagraphEdgesAreFedIntoTheRequestFencedSecondMeasurement() {
+        val coordinator = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt"
+        ).readText()
+        val bodyProducer = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt"
+        ).readText()
+        val htmlProducer = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt"
+        ).readText()
+        assertTrue(coordinator.contains("val htmlParagraphEdges = initialSpacing"))
+        assertTrue(coordinator.contains("produceBody(bodyLayoutRanges, htmlParagraphEdges)"))
+        assertTrue(coordinator.contains("secondSpacing.paragraphEdges != initialSpacing?.paragraphEdges"))
+        assertTrue(bodyProducer.contains("paragraphEdges = paragraphEdges"))
+        assertTrue(bodyProducer.contains("highlightRanges = highlightRanges"))
+        assertTrue(htmlProducer.contains("LeadingMarginSpan.Standard(inset)"))
+        assertTrue(htmlProducer.contains("HtmlHighlightPaddingSpan"))
+        assertTrue(htmlProducer.contains("HtmlHighlightMetricsSpan"))
+        assertTrue(htmlProducer.contains("val measuredClearance = paragraphEdges.asSequence"))
+        val paragraphProducer = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt"
+        ).readText()
+        assertTrue(coordinator.contains("plan.blocks.all { block ->"))
+        assertTrue(paragraphProducer.contains("fontMetricsByUtf16"))
+        assertTrue(paragraphProducer.contains("if (useZhLayout)"))
+        assertFalse(coordinator.contains("zhBodyMetricsSupported"))
+        assertFalse(coordinator.contains("titleZhMetricsSupported"))
+        assertTrue(htmlProducer.contains("applyHighlightStyles(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)"))
+        assertFalse(coordinator.contains("html-highlight-paragraph-edge-spacing-unsupported"))
+        assertFalse(coordinator.contains("html-highlight-horizontal-padding-unsupported"))
+    }
+
+    @Test
+    fun metricHighlightImageFallbackIsLimitedToRangesTouchingImagePlaceholders() {
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        assertTrue(coordinator.contains("block.kind == LegadoPageChapterContentPlan.Kind.TEXT"))
+        assertTrue(coordinator.contains("bodyImagePositions.any { imageStart ->"))
+        assertTrue(coordinator.contains("range.startUtf16 < imageStart + 1 && range.endUtf16 > imageStart"))
+    }
+
+    @Test
+    fun compatibleCustomFontHighlightsUsePinnedStyledPaintForGlyphsAndDecorations() {
+        val range = LegadoPageHighlightRange(
+            0, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf", underline = HighlightStyle.Underline()),
+        )
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(range)))
+        val renderer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHighlightRenderer.kt").readText()
+        assertTrue(renderer.contains("HighlightDraw.obtainTextPaint(paint, style, fallbackColor, runText)"))
+        assertTrue(renderer.contains("nextStyle.resolvedFontPath != style.resolvedFontPath"))
+        assertTrue(renderer.contains("nextStyle.resolvedFontSize != style.resolvedFontSize"))
+    }
+
+    @Test
+    fun mapsPersistentHighlightRangesThroughMeasuredSourceOffsets() {
+        val plan = LegadoPageChapterContentPlan.create(listOf("abc", "def"), adaptSpecialStyle = true)
+        val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        val style = HighlightStyle(fill = 0xFFFFCC00.toInt(), bold = true)
+        val mapped = LegadoPageHighlightRangeMapper.map(
+            listOf(LegadoPageHighlightSourceRange(4, 6, style)),
+            titleLengthUtf16 = 2,
+            titleLayoutLengthUtf16 = 3,
+            chapterLengthUtf16 = plan.sourceLengthUtf16,
+            sourceLayoutMap = sourceMap,
+        )!!
+        assertEquals(4, mapped.single().startUtf16)
+        assertEquals(6, mapped.single().endUtf16)
+        assertEquals(style, mapped.single().style)
+    }
+
+    @Test
+    fun supportsMeasuredMetricStylesAndPillButRejectsUnsupportedGeometry() {
+        val plan = LegadoPageChapterContentPlan.create(listOf("abc"), adaptSpecialStyle = true)
+        val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        assertNull(LegadoPageHighlightRangeMapper.map(
+            listOf(LegadoPageHighlightSourceRange(4, 11, HighlightStyle(fill = 1))),
+            titleLengthUtf16 = 2, titleLayoutLengthUtf16 = 3,
+            chapterLengthUtf16 = plan.sourceLengthUtf16, sourceLayoutMap = sourceMap,
+        ))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(letterSpacing = 0.1f)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fontPath = "reader-fonts/custom.ttf")))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)))))
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(
+            LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
+            LegadoPageHighlightRange(2, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf")),
+        )))
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
+            LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
+            LegadoPageHighlightRange(2, 6, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)),
+        )))
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
+            LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
+            LegadoPageHighlightRange(6, 10, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)),
+        )))
+    }
+
+    @Test
+    fun simulationFallsBackWhileContinuousScrollUsesTheNativeCanvasReader() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(activity.contains("nativePageAnimationSupported"))
+        assertTrue(activity.contains("pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim"))
+        assertTrue(activity.contains("pageAnimMode == io.legado.app.constant.PageAnim.simulationPageAnim"))
+        assertTrue(activity.contains("原生阅读视图支持封面、滑动、仿真卷页、连续滚动和无动画模式"))
+        val fallback = activity.substringAfter("} else if (!nativePageAnimationSupported) {").substringBefore("readAloudSession.updateSnapshot")
+        assertTrue(fallback.contains("nativePageReady = false"))
+        assertTrue(fallback.contains("nativePageOffsetTable = null"))
+        assertTrue(view.contains("PageAnim.coverPageAnim"))
+        assertTrue(view.contains("PageAnim.slidePageAnim"))
+        assertTrue(view.contains("PageAnim.simulationPageAnim"))
+        assertTrue(view.contains("drawSimulationPageCurl"))
+        assertTrue(view.contains("it.isLeftLine == leftSide"))
+        assertTrue(view.contains("localX < (width / 2).toFloat()"))
+        assertTrue(view.contains("simulationPageBitmap"))
+        assertTrue(view.contains("LegadoPageSimulationGeometry.foldX"))
+        assertTrue(view.contains("PageAnim.noAnim"))
+        assertTrue(view.contains("PageAnim.scrollPageAnim"))
+        assertTrue(view.contains("drawVisibleScrollPages"))
+        assertTrue(view.contains("scrollScroller.fling("))
+        assertTrue(view.contains("override fun computeScroll()"))
+        assertTrue(view.contains("MotionEvent.ACTION_POINTER_DOWN"))
+        assertTrue(view.contains("event.findPointerIndex(activeScrollPointerId)"))
+    }
+
+    @Test
+    fun readerViewOwnsOnlyOneDetachCleanupOverride() {
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertEquals(1, Regex("""override fun onDetachedFromWindow\s*\(""").findAll(view).count())
+        val detach = view.substringAfter("override fun onDetachedFromWindow()")
+            .substringBefore("private fun dispatchPageChanged()")
+        assertTrue(detach.contains("clearImageRequests()"))
+        assertTrue(detach.contains("invalidateSimulationBitmaps()"))
+        assertTrue(detach.contains("reviewIconBitmapCache.clearBitmaps()"))
+    }
+
+}

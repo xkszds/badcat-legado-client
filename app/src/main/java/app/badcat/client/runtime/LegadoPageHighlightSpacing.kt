@@ -1,0 +1,461 @@
+package app.badcat.client.runtime
+
+import android.graphics.Rect
+import android.os.Build
+import android.text.TextPaint
+import io.legado.app.help.HighlightGeometry
+import io.legado.app.help.HighlightStyle
+import io.legado.app.constant.PunctuationCompressMode
+import io.legado.app.ui.book.read.page.provider.PunctuationCompressor
+import io.legado.app.utils.getTextWidthsCompat
+import io.legado.app.ui.book.read.page.HighlightDraw
+import java.util.Collections
+
+/**
+ * Ports the paragraph-neighbour portion of pinned HighlightSpacing.resolve.
+ * It runs after the final request-fenced measurement pass and never changes
+ * chapter text or UTF-16 offsets; it reserves residual clearance on adjacent
+ * image columns while preserving the measured source/layout map.
+ */
+internal object LegadoPageHighlightSpacing {
+    data class ParagraphEdge(
+        val startUtf16: Int,
+        val endUtf16: Int,
+        val paddingPx: Float,
+        val explicit: Boolean,
+        val paragraphNumber: Int = -1,
+        val reviewGapPx: Float = 0f,
+    )
+
+    data class Result(
+        val measuredLines: List<LegadoPageMeasuredLineInput>,
+        val paragraphEdges: List<ParagraphEdge>,
+        val unsupportedReason: String? = null,
+    )
+
+    private data class Cell(
+        val lineIndex: Int,
+        val columnIndex: Int,
+        val column: LegadoPageTypedColumn,
+        val style: HighlightStyle?,
+        var nativeAdvancePx: Float? = null,
+    )
+
+    fun resolve(
+        measuredLines: List<LegadoPageMeasuredLineInput>,
+        ranges: List<LegadoPageHighlightRange>,
+        punctuationMode: PunctuationCompressMode = PunctuationCompressMode.None,
+        maxLineWidthPx: Float? = null,
+    ): Result {
+        require(maxLineWidthPx == null || (maxLineWidthPx.isFinite() && maxLineWidthPx > 0f))
+        if (measuredLines.isEmpty() || ranges.isEmpty()) return Result(measuredLines, emptyList())
+
+        val mutableColumns = measuredLines.map { it.columns.toMutableList() }
+        // Pinned Insets merge repeated neighbours with max(before), then move the
+        // complete image slot. Never cumulatively trim or squash the bitmap column.
+        val imageBeforeInsets = HashMap<Pair<Int, Int>, Float>()
+        val imageAfterInsets = HashMap<Pair<Int, Int>, Float>()
+        // Match upstream paragraph boundaries, not paragraphNumber identity:
+        // numbers can repeat across HTML/title runs and across reconstructed lines.
+        val paragraphs = ArrayList<MutableList<Cell>>()
+        var paragraphCells = ArrayList<Cell>()
+        measuredLines.forEachIndexed { lineIndex, line ->
+            line.columns.forEachIndexed { columnIndex, raw ->
+                val column = raw as? LegadoPageTypedColumn ?: return@forEachIndexed
+                paragraphCells += Cell(lineIndex, columnIndex, column, styleFor(column, ranges))
+            }
+            if (line.isParagraphEnd && paragraphCells.isNotEmpty()) {
+                paragraphs += paragraphCells
+                paragraphCells = ArrayList()
+            }
+        }
+        if (paragraphCells.isNotEmpty()) paragraphs += paragraphCells
+
+        val edges = ArrayList<ParagraphEdge>()
+        paragraphs.forEach { cells ->
+            measureNativeAdvances(cells, measuredLines, punctuationMode)
+            var paragraphEdgePaddingPx = 0f
+            var paragraphHasExplicitPadding = false
+            var paragraphReviewGapPx = 0f
+            var index = 0
+            while (index < cells.size) {
+                val first = cells[index]
+                val style = first.style
+                if (!isText(first.column) || style == null || !needsSpacing(style)) {
+                    index++
+                    continue
+                }
+
+                val measuredTextSize = textSize(first, measuredLines)
+                var end = index + 1
+                while (end < cells.size) {
+                    val candidate = cells[end]
+                    val candidateStyle = candidate.style
+                    if (!isText(candidate.column) || candidateStyle == null ||
+                        !sameGeometry(style, candidateStyle) ||
+                        candidateStyle.reserveTextSpace != style.reserveTextSpace ||
+                        textSize(candidate, measuredLines) != measuredTextSize ||
+                        candidate.column.chapterStart != cells[end - 1].column.chapterEnd
+                    ) break
+                    end++
+                }
+
+                val run = cells.subList(index, end)
+                val explicit = style.resolvedHorizontalPadding != null && style.reserveTextSpace
+                val padding = run.maxOf { cellPadding(it, measuredLines) }
+                    .takeIf { it > 0f }?.plus(1f) ?: 0f
+
+                if (padding > 0f) {
+                    // Explicit reserveTextSpace is already included in the measured text
+                    // advances (native ReplacementSpan or HTML metric spans). Re-applying it
+                    // to neighbouring images would double-reserve the same horizontal padding.
+                    if (!explicit) {
+                        reserveFollowingImage(cells, end, padding, imageBeforeInsets, measuredLines)
+                        reservePrecedingImage(cells, index, padding, imageAfterInsets, measuredLines)
+                    }
+                    val trailingCells = cells.subList(end, cells.size)
+                    val tail = cells.last()
+                    val reviewEligible = measuredLines[tail.lineIndex].isParagraphEnd &&
+                        trailingCells.all { isText(it.column) }
+                    val trailingAdvance = if (reviewEligible) {
+                        trailingCells.sumOf { cell ->
+                            advance(cell, cell.column, measuredLines).toDouble()
+                        }.toFloat()
+                    } else 0f
+                    paragraphEdgePaddingPx = maxOf(paragraphEdgePaddingPx, padding)
+                    paragraphHasExplicitPadding = paragraphHasExplicitPadding || explicit
+                    if (reviewEligible) {
+                        paragraphReviewGapPx = maxOf(
+                            paragraphReviewGapPx,
+                            (padding - trailingAdvance).coerceAtLeast(0f),
+                        )
+                    }
+                }
+                index = end
+            }
+            if (paragraphEdgePaddingPx > 0f) {
+                val first = cells.first()
+                val tail = cells.last()
+                edges += ParagraphEdge(
+                    startUtf16 = first.column.chapterStart,
+                    endUtf16 = tail.column.chapterEnd,
+                    paddingPx = paragraphEdgePaddingPx,
+                    explicit = paragraphHasExplicitPadding,
+                    paragraphNumber = measuredLines[tail.lineIndex].paragraphNumber,
+                    reviewGapPx = paragraphReviewGapPx,
+                )
+            }
+        }
+
+        // Match pinned HighlightSpacing.Insets.before/after. A before inset moves
+        // the image and following columns; an after inset moves only following
+        // columns. The image's measured width and UTF-16 placeholder stay unchanged.
+        measuredLines.forEachIndexed { lineIndex, line ->
+            val columns = mutableColumns[lineIndex]
+            var shiftPx = 0f
+            columns.indices.forEach { columnIndex ->
+                val key = lineIndex to columnIndex
+                val before = imageBeforeInsets[key] ?: 0f
+                val after = imageAfterInsets[key] ?: 0f
+                val translated = translateColumn(columns[columnIndex], shiftPx + before)
+                    ?: return Result(measuredLines, Collections.unmodifiableList(edges), "highlight-spacing-column-unsupported")
+                columns[columnIndex] = translated
+                shiftPx += before + after
+            }
+            if (maxLineWidthPx != null && !line.allowPageOverflow &&
+                columns.maxOfOrNull { it.endPx }?.let { it > maxLineWidthPx + 0.001f } == true
+            ) {
+                return Result(measuredLines, Collections.unmodifiableList(edges), "highlight-spacing-overflow")
+            }
+        }
+        val output = measuredLines.mapIndexed { lineIndex, line ->
+            line.copy(columns = Collections.unmodifiableList(mutableColumns[lineIndex].toList()))
+        }
+        return Result(
+            measuredLines = Collections.unmodifiableList(output),
+            paragraphEdges = Collections.unmodifiableList(edges),
+        )
+    }
+
+    private fun reservePrecedingImage(
+        cells: List<Cell>,
+        endIndex: Int,
+        requestedPx: Float,
+        afterInsets: MutableMap<Pair<Int, Int>, Float>,
+        lines: List<LegadoPageMeasuredLineInput>,
+    ) {
+        var remaining = requestedPx
+        var index = endIndex - 1
+        while (index >= 0 && remaining > 0f) {
+            val cell = cells[index]
+            when (val column = cell.column) {
+                is LegadoPageImageColumn -> {
+                    val key = cell.lineIndex to cell.columnIndex
+                    afterInsets[key] = maxOf(afterInsets[key] ?: 0f, remaining)
+                    return
+                }
+                is LegadoPageTextColumn, is LegadoPageHtmlColumn -> remaining -= advance(cell, column, lines)
+                else -> return
+            }
+            index--
+        }
+    }
+
+    private fun translateColumn(column: LegadoPageMeasuredColumn, offsetPx: Float): LegadoPageMeasuredColumn? {
+        if (offsetPx == 0f) return column
+        return when (column) {
+            is LegadoPageTextColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            is LegadoPageHtmlColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            is LegadoPageImageColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            is LegadoPageButtonColumn -> column.copy(startPx = column.startPx + offsetPx, endPx = column.endPx + offsetPx)
+            else -> null
+        }
+    }
+
+    private fun reserveFollowingImage(
+        cells: List<Cell>,
+        startIndex: Int,
+        requestedPx: Float,
+        beforeInsets: MutableMap<Pair<Int, Int>, Float>,
+        lines: List<LegadoPageMeasuredLineInput>,
+    ) {
+        var remaining = requestedPx
+        var index = startIndex
+        while (index in cells.indices && remaining > 0f) {
+            val cell = cells[index]
+            when (val column = cell.column) {
+                is LegadoPageImageColumn -> {
+                    val key = cell.lineIndex to cell.columnIndex
+                    beforeInsets[key] = maxOf(beforeInsets[key] ?: 0f, remaining)
+                    return
+                }
+                is LegadoPageTextColumn, is LegadoPageHtmlColumn -> {
+                    remaining -= advance(cell, column, lines)
+                }
+                else -> return
+            }
+            index++
+        }
+    }
+
+    private fun styleFor(
+        column: LegadoPageTypedColumn,
+        ranges: List<LegadoPageHighlightRange>,
+    ): HighlightStyle? {
+        if (column is LegadoPageTextColumn && column.isParagraphIndent) return null
+        var merged: HighlightStyle? = null
+        ranges.forEach { range ->
+            if (range.startUtf16 < column.chapterEnd && range.endUtf16 > column.chapterStart) {
+                merged = HighlightStyle.merge(merged, range.style)
+            }
+        }
+        return merged?.takeUnless { it.isEmpty }
+    }
+
+    private fun needsSpacing(style: HighlightStyle): Boolean =
+        style.resolvedHorizontalPadding != null ||
+            (style.fill != 0 && style.resolvedFillShape == HighlightStyle.FillShape.PILL)
+
+    /** Mirrors the pinned measured Cell.advance contract for neighbour traversal. */
+    private fun advance(
+        cell: Cell,
+        column: LegadoPageTypedColumn,
+        lines: List<LegadoPageMeasuredLineInput>,
+    ): Float {
+        val text = when (column) {
+            is LegadoPageTextColumn -> column.text
+            is LegadoPageHtmlColumn -> column.text
+            else -> return (column.endPx - column.startPx).coerceAtLeast(0f)
+        }
+        val measuredWidth = (column.endPx - column.startPx).coerceAtLeast(0f)
+        if (column is LegadoPageHtmlColumn) {
+            return cell.nativeAdvancePx?.let { minOf(measuredWidth, it) } ?: measuredWidth
+        }
+        if (cell.style?.changesTextMetrics != true) {
+            cell.nativeAdvancePx?.let { return minOf(measuredWidth, it) }
+        }
+        val basePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+        basePaint.textSize = baseFontSize(cell, lines)
+        val style = cell.style ?: return measuredWidth
+        // Match pinned metric Insets: apply the complete highlight paint (font size,
+        // letter spacing and font face) before measuring per-codepoint advances.
+        val measurePaint = HighlightDraw.obtainTextPaint(basePaint, style, basePaint.color, text)
+        try {
+            val widths = FloatArray(text.length)
+            measurePaint.getTextWidthsCompat(text, widths, 0f)
+            return minOf(measuredWidth, widths.sum())
+        } finally {
+            HighlightDraw.recycleTextPaint(measurePaint)
+        }
+    }
+
+    /**
+     * Mirrors pinned HighlightSpacing's paragraph-native advances. The first pass's
+     * column bounds may include justification and line-edge compensation; measuring
+     * the paragraph's UTF-16 cells with the request's punctuation mode preserves the
+     * actual advance used when a padded highlight and image move onto one line.
+     */
+    private fun measureNativeAdvances(
+        cells: List<Cell>,
+        lines: List<LegadoPageMeasuredLineInput>,
+        punctuationMode: PunctuationCompressMode,
+    ) {
+        if (cells.isEmpty() || cells.none { cell -> cell.style?.let { needsSpacing(it) } == true }) return
+        // Pinned HighlightSpacing gates punctuation compression for the entire paragraph
+        // using its first line, even when later lines are native text after an HTML line.
+        val paragraphFirstLine = lines[cells.first().lineIndex]
+        val compressParagraph = !paragraphFirstLine.isHtml && !paragraphFirstLine.isTitle
+        var index = 0
+        while (index < cells.size) {
+            val cell = cells[index]
+            when (val column = cell.column) {
+                is LegadoPageTextColumn -> {
+                    val line = lines[cell.lineIndex]
+                    val baseSize = baseFontSize(cell, lines)
+                    if (line.isHtml || line.isTitle) {
+                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
+                        paint.textSize = baseSize
+                        cell.nativeAdvancePx = minOf(
+                            (column.endPx - column.startPx).coerceAtLeast(0f),
+                            paint.measureText(column.text),
+                        )
+                        index++
+                        continue
+                    }
+                    val run = ArrayList<Cell>()
+                    var cursor = index
+                    while (cursor < cells.size) {
+                        val candidate = cells[cursor]
+                        if (candidate.column !is LegadoPageTextColumn) break
+                        val candidateLine = lines[candidate.lineIndex]
+                        if (candidateLine.isHtml || candidateLine.isTitle ||
+                            baseFontSize(candidate, lines) != baseSize ||
+                            candidateLine.paintMetrics != line.paintMetrics
+                        ) break
+                        run += candidate
+                        cursor++
+                    }
+                    val runText = run.joinToString("") { (it.column as LegadoPageTextColumn).text }
+                    if (runText.isNotEmpty()) {
+                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
+                        paint.textSize = baseSize
+                        val widths = FloatArray(runText.length)
+                        paint.getTextWidthsCompat(runText, widths, 0f)
+                        if (compressParagraph) {
+                            PunctuationCompressor(paint).beginParagraph(runText, widths, punctuationMode)
+                        }
+                        var offset = 0
+                        run.forEach { runCell ->
+                            val text = (runCell.column as LegadoPageTextColumn).text
+                            val endOffset = offset + text.length
+                            var advance = 0f
+                            for (position in offset until endOffset) advance += widths[position]
+                            runCell.nativeAdvancePx = advance
+                            offset = endOffset
+                        }
+                    }
+                    index = cursor
+                }
+                is LegadoPageHtmlColumn -> {
+                    val htmlPaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+                    applyHtmlPaint(htmlPaint, column)
+                    cell.nativeAdvancePx = minOf(
+                        (column.endPx - column.startPx).coerceAtLeast(0f),
+                        htmlPaint.measureText(column.text),
+                    )
+                    index++
+                }
+                else -> index++
+            }
+        }
+    }
+
+    private fun baseFontSize(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float =
+        (cell.column as? LegadoPageHtmlColumn)?.textSizePx
+            ?: lines[cell.lineIndex].paintMetrics?.textSizePx
+            ?: 16f
+
+    /** Mirrors the pinned per-cell ink/cap clearance, including API 35 edge spacing. */
+    private fun cellPadding(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float {
+        val style = cell.style ?: return 0f
+        val line = lines[cell.lineIndex]
+        val column = cell.column
+        val baseTextSize = textSize(cell, lines)
+        val density = line.paintMetrics?.density ?: 1f
+        val pill = style.fill != 0 && style.resolvedFillShape == HighlightStyle.FillShape.PILL
+        val fullBandHeight = baseTextSize * 1.06f + 4f * density
+        val radius = if (pill) fullBandHeight / 2f * style.resolvedPillPaddingScale else 0f
+        val requested = style.resolvedHorizontalPadding ?: return radius
+        val text = when (column) {
+            is LegadoPageTextColumn -> column.text
+            is LegadoPageHtmlColumn -> column.text
+            else -> return 0f
+        }
+        val basePaint = line.paintMetrics?.createTextPaint()
+            ?: TextPaint().apply { textSize = baseTextSize; this.density = density }
+        if (column is LegadoPageHtmlColumn) applyHtmlPaint(basePaint, column)
+        val paint = HighlightDraw.obtainTextPaint(basePaint, style, 0, text)
+        try {
+            val ink = Rect()
+            paint.getTextBounds(text, 0, text.length, ink)
+            val metrics = paint.fontMetrics
+            val top = maxOf(-baseTextSize * 0.9f - 2f * density,
+                minOf(metrics.ascent, ink.top.toFloat()))
+            val bottom = minOf(baseTextSize * 0.16f + 2f * density,
+                maxOf(metrics.descent, ink.bottom.toFloat()))
+            val minimum = if (radius > 0f) {
+                HighlightGeometry.pillClearance(
+                    radius, ink.top.toFloat(), ink.bottom.toFloat(), top, bottom,
+                    density.coerceAtLeast(0.1f),
+                )
+            } else if (style.box != null) density.coerceAtLeast(0.1f) else 0f
+            val clearance = maxOf(requested * density, minimum, radius - ink.width() / 2f)
+            val drawOffset = (column as? LegadoPageTextColumn)?.drawOffsetPx.orZero() +
+                if (Build.VERSION.SDK_INT >= 35) paint.letterSpacing * paint.textSize * 0.5f else 0f
+            // Use the pinned Cell.advance contract, not justified column bounds: a line may
+            // be stretched wider than its glyph run, but highlight clearance follows real ink advance.
+            val advance = advance(cell, column, lines)
+            val measuredPadding = if (ink.isEmpty) clearance else maxOf(
+                0f,
+                clearance - drawOffset - ink.left,
+                clearance + drawOffset + ink.right - advance,
+            )
+            // Overlay-only padding does not reserve text layout space; PILL still
+            // needs its cap radius to remain clear of neighbouring images.
+            return if (style.resolvedHorizontalPadding != null && !style.reserveTextSpace) {
+                radius
+            } else measuredPadding
+        } finally {
+            HighlightDraw.recycleTextPaint(paint)
+        }
+    }
+
+    private fun applyHtmlPaint(paint: TextPaint, column: LegadoPageHtmlColumn) {
+        paint.textSize = column.textSizePx
+        column.typeface?.let { paint.typeface = it }
+        paint.textScaleX = column.textScaleX
+        paint.textSkewX = column.textSkewX
+        paint.letterSpacing = column.letterSpacing
+        column.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
+        if (Build.VERSION.SDK_INT >= 26) column.fontVariationSettings?.let {
+            paint.fontVariationSettings = it
+        }
+        column.textLocales?.let { paint.textLocales = it }
+        paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
+    }
+
+    private fun Float?.orZero(): Float = this ?: 0f
+
+    private fun sameGeometry(first: HighlightStyle, next: HighlightStyle): Boolean =
+        if (first.fill != 0) first.hasSameFillGeometry(next) else first == next
+
+    private fun isText(column: LegadoPageTypedColumn): Boolean =
+        column is LegadoPageTextColumn || column is LegadoPageHtmlColumn
+
+    private fun textSize(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float {
+        val baseTextSize = baseFontSize(cell, lines)
+        // Upstream Cell.textSize includes the active highlight font size; both
+        // PILL radius and neighbour advance must use the same measured metrics.
+        return HighlightDraw.textSize(baseTextSize, cell.style)
+    }
+}

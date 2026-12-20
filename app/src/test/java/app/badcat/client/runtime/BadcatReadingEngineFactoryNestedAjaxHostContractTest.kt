@@ -1,0 +1,26 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
+    @Test
+    fun productionReadingEngineCompositionRootInjectsTheSameNestedAjaxHostFactory() {
+        val source = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
+            .readText()
+        val gateway = projectFile("src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt")
+            .readText()
+
+        assertTrue(source.contains("createLegadoJavaAjaxRequestAdapter(durableRequestClient, requestRateLimiter)"))
+        assertTrue(gateway.contains("createLegadoJavaAjaxRequestAdapter(client, requestRateLimiter)"))
+        assertTrue(source.contains("sourceAjax = javaAjaxAdapter::execute"))
+        assertFalse(source.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
+        assertFalse(gateway.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
+    }
+
+    private fun projectFile(path: String): File =
+        listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
+}
