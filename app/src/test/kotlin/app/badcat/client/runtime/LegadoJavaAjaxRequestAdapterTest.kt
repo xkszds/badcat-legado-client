@@ -256,7 +256,10 @@ class LegadoJavaAjaxRequestAdapterTest {
         )
 
         val response = adapter.executeTransport(prepared)
-        adapter.complete(prepared, response)
+        adapter.complete(prepared, response) { _, result, baseUrl ->
+            observedBaseUrls += baseUrl
+            result
+        }
 
         assertEquals(listOf("https://cdn.example", "https://cdn.example"), observedBaseUrls)
     }
