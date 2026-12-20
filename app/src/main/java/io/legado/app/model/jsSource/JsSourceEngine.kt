@@ -26,6 +26,7 @@ import org.htmlunit.corejs.javascript.ScriptableObject
 import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.Wrapper
 import org.htmlunit.corejs.javascript.Function as JsFunction
+import org.jsoup.Connection
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -45,6 +46,26 @@ class JsSourceEngine(
     private var batchContext: BatchContentContext? = null
 
     override fun getSource(): BaseSource = sourceBinding
+
+    // The runtime supplies a request-context-bound BaseSource. Keep all Jsoup helpers
+    // on that binding so pure-JS rules do not fall back to JsExtensions' direct client.
+    override fun get(urlStr: String, headers: Any?): Connection.Response =
+        sourceBinding.get(urlStr, headers)
+
+    override fun get(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
+        sourceBinding.get(urlStr, headers, timeout)
+
+    override fun head(urlStr: String, headers: Any?): Connection.Response =
+        sourceBinding.head(urlStr, headers)
+
+    override fun head(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
+        sourceBinding.head(urlStr, headers, timeout)
+
+    override fun post(urlStr: String, body: String, headers: Any?): Connection.Response =
+        sourceBinding.post(urlStr, body, headers)
+
+    override fun post(urlStr: String, body: String, headers: Any?, timeout: Int?): Connection.Response =
+        sourceBinding.post(urlStr, body, headers, timeout)
 
     override fun getTag(): String = sourceBinding.getTag() ?: source.getTag()
 

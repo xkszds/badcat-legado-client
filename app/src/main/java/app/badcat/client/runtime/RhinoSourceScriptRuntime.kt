@@ -1096,7 +1096,19 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
-                    activeBaseSourceBinding = sourceBridge.getPinnedSource()
+                    activeBaseSourceBinding = sourceBridge.getPinnedSourceForRuntime { method, url, body, headers, timeoutMillis ->
+                        httpBridge.execute {
+                            sourceHttpRequestForJsoup(
+                                source,
+                                currentRuleBaseUrl,
+                                method,
+                                url,
+                                body,
+                                headers,
+                                timeoutMillis,
+                            )
+                        }
+                    }
                     val pinnedBookSource = sourceBridge.getPinnedBookSource()
                     sharedScope = pinnedSourceSharedScope(
                         sharedJsScopeManager,

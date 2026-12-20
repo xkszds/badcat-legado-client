@@ -1,12 +1,24 @@
 package io.legado.app.help.source
 
 import android.webkit.JavascriptInterface
+import app.badcat.client.runtime.toJsoupConnectionResponse
+import app.badcat.engine.SourceHttpResponse
 import com.script.rhino.runScriptWithContext
 import io.legado.app.data.entities.BaseSource
-import io.legado.app.model.BatchContentContext
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.http.CookieManager.cookieJarHeader
+import io.legado.app.help.parseJsRequestHeaders
+import io.legado.app.model.BatchContentContext
 import io.legado.app.model.VideoPlay
 import kotlin.coroutines.CoroutineContext
+import org.jsoup.Connection
+
+/**
+ * Synchronous callback for the pinned JsExtensions Jsoup helpers. Its runtime adapter
+ * dispatches the suspend request through RhinoSyncHttpBridge before transport.
+ */
+internal typealias SourceJsoupRequest =
+    (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse
 
 /**
  * A source-scoped BaseSource view that carries the caller's navigation policy
@@ -16,6 +28,7 @@ internal class SourceNavigationBoundBaseSource(
     private val original: BaseSource,
     private val navigationContext: CoroutineContext,
     private val batchContextProvider: (() -> BatchContentContext?)? = null,
+    private val sourceJsoupRequest: SourceJsoupRequest? = null,
 ) : BaseSource by original {
 
     private fun allowed(): Boolean =
@@ -27,6 +40,43 @@ internal class SourceNavigationBoundBaseSource(
 
     override fun getBatchContext(): BatchContentContext? =
         batchContextProvider?.invoke() ?: original.getBatchContext()
+
+    private fun executeJsoupRequest(
+        method: String,
+        url: String,
+        body: String?,
+        headers: Any?,
+        timeout: Int?,
+    ): Connection.Response {
+        val callback = sourceJsoupRequest ?: return when (method) {
+            "GET" -> original.get(url, headers, timeout)
+            "HEAD" -> original.head(url, headers, timeout)
+            "POST" -> original.post(url, body.orEmpty(), headers, timeout)
+            else -> error("Unsupported Jsoup method: $method")
+        }
+        val requestHeaders = parseJsRequestHeaders(headers).toMutableMap()
+        if (original.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
+        return callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
+            .toJsoupConnectionResponse()
+    }
+
+    override fun get(urlStr: String, headers: Any?): Connection.Response =
+        get(urlStr, headers, null)
+
+    override fun get(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
+        executeJsoupRequest("GET", urlStr, null, headers, timeout)
+
+    override fun head(urlStr: String, headers: Any?): Connection.Response =
+        head(urlStr, headers, null)
+
+    override fun head(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
+        executeJsoupRequest("HEAD", urlStr, null, headers, timeout)
+
+    override fun post(urlStr: String, body: String, headers: Any?): Connection.Response =
+        post(urlStr, body, headers, null)
+
+    override fun post(urlStr: String, body: String, headers: Any?, timeout: Int?): Connection.Response =
+        executeJsoupRequest("POST", urlStr, body, headers, timeout)
 
     @JavascriptInterface
     override fun login() = runScriptWithContext(navigationContext) { original.login() }
@@ -53,7 +103,11 @@ internal class SourceNavigationBoundBaseSource(
 internal fun BaseSource.withSourceNavigationContext(
     context: CoroutineContext,
     batchContextProvider: (() -> BatchContentContext?)? = null,
+    sourceJsoupRequest: SourceJsoupRequest? = null,
 ): BaseSource {
-    if (context[SuppressSourceNavigation] == null && batchContextProvider == null) return this
-    return SourceNavigationBoundBaseSource(this, context, batchContextProvider)
+    if (context[SuppressSourceNavigation] == null &&
+        batchContextProvider == null &&
+        sourceJsoupRequest == null
+    ) return this
+    return SourceNavigationBoundBaseSource(this, context, batchContextProvider, sourceJsoupRequest)
 }

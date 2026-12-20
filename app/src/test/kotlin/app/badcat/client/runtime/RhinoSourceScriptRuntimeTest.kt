@@ -67,6 +67,76 @@ class RhinoSourceScriptRuntimeTest {
 
 
     @Test
+    fun pinnedBaseSourceJsoupHelpersUseSharedTransportForOrdinaryAndPureJsSources() = runBlocking {
+        val requests = CopyOnWriteArrayList<String>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHttpRequestForJsoup = { requestSource, baseUrl, method, url, body, headers, timeoutMillis ->
+                assertNull("Transport worker must not inherit the active Rhino Context", Context.getCurrentContext())
+                requests += listOf(
+                    requestSource.id,
+                    baseUrl,
+                    method,
+                    url,
+                    body.orEmpty(),
+                    headers["X-Request"].orEmpty(),
+                    headers.containsKey(io.legado.app.help.http.CookieManager.cookieJarHeader).toString(),
+                    timeoutMillis.toString(),
+                ).joinToString("|")
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "$method:\${body.orEmpty()}",
+                    requestMethod = method,
+                )
+            },
+        )
+        val ordinaryId = "https://jsoup-host.example/source.json"
+        val ordinary = BookSource(
+            id = ordinaryId,
+            name = "Jsoup host",
+            baseUrl = "https://jsoup-host.example/",
+            enabledCookieJar = true,
+            rawJson = """{"bookSourceUrl":"$ordinaryId","bookSourceName":"Jsoup host","enabledCookieJar":true}""",
+        )
+        val ordinaryResult = runtime.evaluate(
+            ordinary,
+            """
+                [
+                  java.get('https://jsoup-host.example/get', '{"X-Request":"get"}', 123).body(),
+                  java.head('https://jsoup-host.example/head', '{"X-Request":"head"}').body(),
+                  java.post('https://jsoup-host.example/post', 'payload', '{"X-Request":"post"}', 456).body()
+                ].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("Expected shared Jsoup transport result, got $ordinaryResult", ordinaryResult is EngineResult.Success)
+        assertEquals("GET:|HEAD:|POST:payload", (ordinaryResult as EngineResult.Success).value)
+        assertEquals(
+            listOf(
+                "$ordinaryId|\${ordinary.baseUrl}|GET|https://jsoup-host.example/get||get|true|123",
+                "$ordinaryId|\${ordinary.baseUrl}|HEAD|https://jsoup-host.example/head||head|true|30000",
+                "$ordinaryId|\${ordinary.baseUrl}|POST|https://jsoup-host.example/post|payload|post|true|456",
+            ),
+            requests.toList(),
+        )
+
+        val jsId = "https://jsoup-pure.example/source.json"
+        val mainJs = "function getViaJava() { return java.get('https://jsoup-pure.example/get').body(); }"
+        val pureJs = BookSource(
+            id = jsId,
+            name = "Pure JS Jsoup",
+            baseUrl = "https://jsoup-pure.example/",
+            mainJs = mainJs,
+            rawJson = """{"bookSourceUrl":"$jsId","bookSourceName":"Pure JS Jsoup","mainJs":"function getViaJava() { return java.get('https://jsoup-pure.example/get').body(); }"}""",
+        )
+        val pureJsResult = runtime.evaluate(pureJs, "getViaJava()")
+        assertTrue("Expected pure-JS source to delegate Jsoup helpers, got $pureJsResult", pureJsResult is EngineResult.Success)
+        assertEquals("GET:", (pureJsResult as EngineResult.Success).value)
+        assertTrue(requests.last().startsWith("$jsId|\${pureJs.baseUrl}|GET|https://jsoup-pure.example/get||"))
+        runtime.clearSourceState(ordinaryId)
+        runtime.clearSourceState(jsId)
+    }
+
+    @Test
     fun pureJsSourceUsesPinnedJsSourceEngineForJavaBinding() = runBlocking {
         val sourceId = "https://pure-js-identity.example/"
         val mainJs = "function getSourceKey() { return java.getSource().getKey(); }"

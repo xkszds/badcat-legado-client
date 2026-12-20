@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 pinned BaseSource Jsoup helper 共享 transport 接线（未验证）
+
+- 发现正常源的 pinned BaseSource/JsExtensions.get/head/post 仍直接走 Jsoup.connect，绕过现有 SourceRequestClient 与 RhinoSyncHttpBridge；纯 JS runtime 绑定也继承该路径。
+- 为 request-context-bound BaseSource 增加同步 Jsoup host callback，通过现有 RhinoSyncHttpBridge 调用 sourceHttpRequestForJsoup；保留显式 headers、CookieStore marker、timeout 和 Jsoup Connection.Response。纯 JS runtime JsSourceEngine 委托同一 BaseSource binding。
+- 新增普通源与纯 JS 源 GET/HEAD/POST runtime regression，检查请求参数、CookieStore marker 和 transport worker 不持有 Rhino Context。测试/编译 NOT RUN；不启动 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 2026-12-21 — 第三类第三阶段生产限流包装器接线（未验证）
 
 - 将 `ConcurrentRateLimiter.getConcurrentRecord()` 接到 `SourceRequestRateLimiter.reserveBatch`；新增同步 `getConcurrentRecordBlocking()`，并让 `withLimitBlocking` 直接走阻塞预留路径，移除包装层的 `runBlocking` 等待。

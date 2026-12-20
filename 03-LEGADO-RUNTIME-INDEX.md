@@ -1,3 +1,12 @@
+## 第三类专属编号 279｜第三阶段 — 将 pinned BaseSource 的 Jsoup 网络 helper 接入共享 transport
+
+- 日期：2026-12-21；基于 main `9b532df43beb1367b81bf0e178f029de621e3a13`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 调用链审查发现：正常源的 `java` 绑定是 pinned BaseSource；其继承的 `JsExtensions.get/head/post` 仍会直接调用 `Jsoup.connect`。runtime 虽已有 `sourceHttpRequestForJsoup` 和 `RhinoJsoupConnectionResponse` 共享 transport 适配器，但仅 `RhinoSafeSourceJavaExtensions` 使用它，实际 BaseSource binding 未接入。纯 JS 的 `JsSourceEngine` 也继承相同接口默认实现。
+- 修复：request-context-bound `SourceNavigationBoundBaseSource` 增加同步 Jsoup callback，普通源 `get/head/post` 通过现有 `RhinoSyncHttpBridge` 调用 `sourceHttpRequestForJsoup`；保留显式 headers、enabledCookieJar marker、默认/显式 timeout 与 Jsoup `Connection.Response` 形状。无 runtime callback 的非运行时包装仍委托原始实现。runtime 的纯 JS `JsSourceEngine` 三个方法转发到同一绑定的 BaseSource。
+- 回归源码：新增 runtime 集成测试覆盖普通源与纯 JS 源 GET/HEAD/POST、方法/body/headers、cookie marker、默认/显式 timeout，并断言 HTTP worker 不持有 Rhino Context。
+- 边界：不创建第二 HTTP client；不启用 nested java.ajax URL-js/bodyJs/WebView；不据此宣称完整 BaseSource ABI 或 PoC-3 门禁通过。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未执行 Gradle/JUnit/编译/CI，未构建 APK、未访问服务器、未修改 workflow 或原始 APK/数据；全局编号保持不变。
+
 ## 第三类专属编号 278｜第三阶段 — 将批次预留与同步阻塞限流接入 BaseSource 入口
 
 - 日期：2026-12-21；基于 main `5d9df2aaa14456b4c14c93c4d1669e20b4efcf1b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
