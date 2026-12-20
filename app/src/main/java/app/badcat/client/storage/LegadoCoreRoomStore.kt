@@ -1305,8 +1305,15 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 readConfig = old.readConfig,
                 rawJson = "",
             )
-            val merged = mergedBase.copy(
-                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, book.rawJson, mergedBase),
+            val serializationBase = if (old != null && book.rawJson.isBlank()) {
+                mergedBase.copy(
+                    rawProjectionJson = LegadoRoomEntityMapper.bookProjection(old, oldRaw).rawProjectionJson,
+                )
+            } else {
+                mergedBase
+            }
+            val merged = serializationBase.copy(
+                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, book.rawJson, serializationBase),
             )
             val bookJson = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
             db.books().insertAllBlocking(listOf(LegadoRoomEntityMapper.book(merged)))
@@ -1593,10 +1600,17 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             readConfig = if (retainStoredReadConfig) old.readConfig else input.readConfig,
             rawJson = "",
         )
+        val serializationBase = if (old != null && input.rawJson.isBlank()) {
+            mergedBase.copy(
+                rawProjectionJson = LegadoRoomEntityMapper.bookProjection(old, oldRaw).rawProjectionJson,
+            )
+        } else {
+            mergedBase
+        }
         val mergedRawJson = LegadoUpstreamModelJson.mergeUnknownFields(
             oldRaw,
             input.rawJson,
-            mergedBase,
+            serializationBase,
         )
         // The Room ReadConfig column is independently serialized. Reattach the
         // merged nested wire object so future ReadConfig fields are not lost
