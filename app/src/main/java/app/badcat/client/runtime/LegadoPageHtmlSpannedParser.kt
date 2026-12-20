@@ -773,7 +773,7 @@ internal object LegadoPageHtmlSpannedParser {
         val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
         val relativeSize: Float? = null, val letterSpacingPx: Float? = null, val letterSpacingEm: Float? = null,
         val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
-        val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
+        val lineHeightSpecified: Boolean = false, val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
     )
@@ -921,6 +921,7 @@ internal object LegadoPageHtmlSpannedParser {
         var letterSpacingEm: Float? = null
         var lineHeightPx: Int? = null
         var lineHeightMultiplier: Float? = null
+        var lineHeightSpecified = false
         var verticalAlign: String? = null
         var fontFeatureSettings: String? = null
         var underline = false
@@ -972,6 +973,7 @@ internal object LegadoPageHtmlSpannedParser {
                     else -> return null
                 }
                 "line-height" -> {
+                    lineHeightSpecified = true
                     if (!value.equals("normal", ignoreCase = true)) {
                         val match = Regex("""^([0-9]+(?:\.[0-9]+)?)(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
                             .matchEntire(value) ?: return null
@@ -1037,7 +1039,7 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
-            lineHeightPx == null && lineHeightMultiplier == null && verticalAlign == null &&
+            lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && !hasDecoration && alignment == null) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
@@ -1045,7 +1047,7 @@ internal object LegadoPageHtmlSpannedParser {
             absoluteSizePx = absoluteSize, relativeSize = relativeSize,
             letterSpacingPx = letterSpacingPx, letterSpacingEm = letterSpacingEm,
             lineHeightPx = lineHeightPx, lineHeightMultiplier = lineHeightMultiplier,
-            verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
+            lineHeightSpecified = lineHeightSpecified, verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
             underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
             alignment = alignment,
         )

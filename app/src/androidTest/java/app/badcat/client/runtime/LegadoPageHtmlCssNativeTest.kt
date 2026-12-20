@@ -125,6 +125,17 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun normalCssLineHeightIsAcceptedAsTheNativeDefault() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style='line-height:normal'>Normal line height</p>", density = 1f,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.LineHeightSpan::class.java,
+        ).isEmpty())
+    }
+
+    @Test
     fun cssLineHeightChangesMeasuredNativeLineMetrics() {
         val html = "<p style='font-size:20px;line-height:2'>First<br>Second</p>"
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

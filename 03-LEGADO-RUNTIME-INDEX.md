@@ -1,3 +1,9 @@
+## 1875 — Accept CSS line-height:normal as an explicit native no-op (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4b6b7020c151578755bc2bd0662b2b305a7749cf`。
+- The line-height parser handled numeric and length values but treated `normal` as if no supported property had been parsed. A standalone valid `line-height:normal` therefore produced a null span spec and incorrectly forced the whole chapter to WebView. Added an explicit declaration-presence marker so normal is accepted without adding a LineHeightSpan or changing platform default metrics.
+- Added an Android regression asserting no unsupported reason and no extra LineHeightSpan for normal. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1874 — Apply CSS small-caps font features in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `dbabdf10f76708bba4e06f6269e9a3e8e11c0d40`。

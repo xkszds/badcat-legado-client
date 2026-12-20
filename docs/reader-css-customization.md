@@ -81,3 +81,6 @@ The @font-face descriptor parser uses the same quote/escape-aware comment scanne
 
 
 Native source CSS supports `font-variant:small-caps` and `font-variant-caps:small-caps` through the OpenType `smcp` feature on the measured TextPaint. `normal` clears the feature; other variant modes remain fail-closed until their exact font-feature mapping is implemented.
+
+
+The CSS parser treats `line-height:normal` as a supported no-op: it does not add a LineHeightSpan and leaves Android's default line metrics intact.
