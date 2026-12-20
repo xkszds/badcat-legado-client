@@ -69,18 +69,13 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
-    fun nonSuccessHttpStatusIsRejectedConsistently() = runBlocking {
+    fun nonSuccessHttpStatusPreservesThePinnedStrResponseBody() = runBlocking {
         val client = RecordingClient(
             SourceHttpResponse(503, "https://ajax.example/search", body = "unavailable"),
         )
         val adapter = LegadoJavaAjaxRequestAdapter(client)
-        val error = runCatching {
-            adapter.execute(source(), source().baseUrl, "/search")
-        }.exceptionOrNull()
 
-        assertTrue(error is RhinoHostFailure)
-        assertEquals(EngineErrorCode.NETWORK, (error as RhinoHostFailure).code)
-        assertTrue(error.message.orEmpty().contains("HTTP 503"))
+        assertEquals("unavailable", adapter.execute(source(), source().baseUrl, "/search"))
     }
 
     @Test

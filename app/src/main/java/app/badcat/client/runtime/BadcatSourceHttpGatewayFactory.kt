@@ -15,7 +15,7 @@ import io.legado.app.lib.icu4j.CharsetDetector
  * shared service graph from evaluating every source with the first source's context.
  * The default Rhino host routes java.connect through the full bounded AnalyzeUrl
  * gateway (URL templates/options, bodyJs and the shared request limiter). Static
- * java.ajax remains bounded; nested java.ajax URL-option JS/bodyJs is separately gated.
+ * java.ajax evaluates embedded URL expressions and URL-option js/bodyJs in the active source Rhino scope.
  * WebView transport and unrestricted upstream Java host APIs remain unsupported.
  */
 class BadcatSourceHttpGatewayFactory(
@@ -29,6 +29,7 @@ class BadcatSourceHttpGatewayFactory(
     private val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(client, requestRateLimiter)
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
         sourceAjax = javaAjaxAdapter::execute,
+        sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter),
         sourceHostCapabilities = sourceHostCapabilities,
         sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,
         sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->

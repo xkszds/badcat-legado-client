@@ -1062,3 +1062,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Source-aware overloads now carry source key, retained source JSON and navigation coroutine context from `RhinoSafeSourceJavaExtensions` into the production host.
 - `startBrowser` uses the source-verification Activity; `startBrowserAwait` returns the saved response or performs the pinned AnalyzeUrl refetch path; `getVerificationCode` uses the captcha Activity; `showBrowser` uses the restored `BottomWebViewDialog`.
 - Read-book and theme config string/map projections now use the actual Legado config models. The video-player host remains explicitly unavailable until its player UI/service owner is migrated.
+
+### 24.33 Production nested java.ajax script stages (2026-12-21; record 295; source + regression added)
+
+- The previously dormant RhinoSourceScriptRuntime.sourceAjaxHostCall seam is now wired by BadcatSourceHttpGatewayFactory. The adapter first expands AnalyzeUrl-mode embedded {{...}} expressions through the current evaluation's nested Rhino callback, then resolves URL options and executes URL-js → one rate-limited HTTP transport → bodyJs in upstream order.
+- Nested evaluation uses the same source/shared scope and current baseUrl/key/page bindings; it does not re-enter the per-source evaluation mutex. The transport alone crosses the suspend bridge, preserving cancellation and the existing source request limiter.
+- Factory regression exercises a real @js:java.ajax(...) outer rule containing a nested embedded URL expression, URL-option js rewrite and bodyJs response rewrite, then verifies the outer request URL. Direct adapter calls without the approved host callback still fail closed.
+- HTTP non-2xx behavior is aligned with pinned AnalyzeUrl: the response body remains a StrResponse result rather than being converted to a transport exception. Tests/compile NOT RUN; PoC-3 remains NOT APPROVED until authorized first-layer validation.

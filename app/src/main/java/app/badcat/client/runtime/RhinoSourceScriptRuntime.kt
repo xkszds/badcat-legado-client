@@ -126,6 +126,14 @@ private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
     return null
 }
 
+typealias SourceAjaxHostCall = (
+    source: BookSource,
+    baseUrl: String,
+    urlAndOptions: String,
+    evaluateNested: (script: String, result: Any?) -> Any?,
+    executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse,
+) -> String
+
 /**
  * Android host adapter for bounded source JavaScript.
  *
@@ -255,7 +263,7 @@ class RhinoSourceScriptRuntime(
         )
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
-    private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
+    private val sourceAjaxHostCall: SourceAjaxHostCall? = null,
     private val onSourceEvaluationLockRequested: (String) -> Unit = {},
     private val sourceLocalFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
     private val remoteJsLibFileCacheStore: SourceScriptFileCacheStore = sourceFileCacheStore,

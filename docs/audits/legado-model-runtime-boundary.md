@@ -1,3 +1,12 @@
+## 2026-12-21 Current-state supersession — runtime browser/UI and nested java.ajax (records 293–295)
+
+The older findings below are historical snapshots and must not be treated as current blockers without checking the later source records:
+
+- Record 293 restores the pinned BottomWebViewDialog with its existing layout/style/resources and connects its pooled WebView, JS bridge, cookie, custom-button, file chooser and online-import paths. HandleFileContract, HandleFileActivity, IntentData, RealPathUtil and the required URI/file helpers are present in the current tree.
+- Record 294 wires RhinoSafeSourceJavaExtensions to the real SharedPreferencesRhinoSourceHostCapabilities for startBrowser, startBrowserAwait, getVerificationCode, showBrowser and ReadBookConfig/ThemeConfig access. The UI host resolves the source model from retained raw JSON, preserves source navigation context, and uses WebViewActivity/VerificationCodeActivity/BottomWebViewDialog.
+- Record 295 wires the production java.ajax nested host callback: AnalyzeUrl-mode embedded URL expressions and URL-option js/bodyJs execute through the active Rhino scope, with only the HTTP transport crossing the suspend bridge. Direct adapters without the callback remain fail-closed.
+- Remaining unsupported URL-option behavior includes java.ajax webView, dnsIp, resolveIp and binary type; this update does not claim the complete upstream Java/Android host ABI. No build, test, CI, emulator or APK validation is claimed.
+
 ## 1582 — ChapterContent image-anchor extension
 
 - Added defaulted `imageAnchors` and `imageAnchorsComplete` fields to `ChapterContent`; legacy constructors and cached JSON remain readable. Missing image URLs or text-changing replacement explicitly mark the mapping incomplete.

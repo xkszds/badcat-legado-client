@@ -1,3 +1,9 @@
+## 2026-12-21 — Third-category runtime update (record 295; source/tests authored, not run)
+
+- Production BadcatSourceHttpGatewayFactory now wires the nested java.ajax host callback. AnalyzeUrl-mode embedded URL templates and URL-option js/bodyJs execute in the active Rhino source scope; the HTTP transport alone crosses the suspend bridge and acquires the source rate limiter once.
+- A real factory regression covers nested java.ajax + embedded URL + URL-js + bodyJs ordering. Direct adapter use without the host callback remains fail-closed. HTTP non-2xx returns the pinned StrResponse body.
+- NOT VERIFIED: no Gradle/JUnit/compile/CI/emulator/APK run. PoC-3 remains NOT APPROVED pending authorized first-layer validation.
+
 ## 原生 Canvas 阅读器当前状态（2026-12-21；源码已接通，验证未完成）
 
 - 第二类阅读器的真实调用链已从章节正文与固定阅读会话进入 `LegadoPageReaderLayoutCoordinator`，生成带章节页索引、UTF-16/source-layout 映射的测量页，并由 `LegadoPageReaderView` 负责 Canvas 绘制、翻页、连续滚动、仿真卷页及阅读进度/朗读位置同步；双页组合器已接入页面模型。

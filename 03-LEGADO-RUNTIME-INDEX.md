@@ -1,3 +1,12 @@
+## 第三类专属编号 295｜第三阶段 — 生产 java.ajax 嵌套 URL 模板与 js/bodyJs 接通
+
+- 日期：2026-12-21；基于 main f935aa118a7c441829f787f715557000ea6570d3；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 真实缺口：RhinoSourceScriptRuntime 已预留 sourceAjaxHostCall，并有同一活动 Rhino scope 的 nested evaluator 与 suspend transport bridge；但 BadcatSourceHttpGatewayFactory 未注入该回调，导致生产 java.ajax 对 URL-option js/bodyJs 仍走 fail-closed adapter。
+- 修复：新增 createLegadoJavaAjaxHostCall 并由生产 factory 注入；先用 LegadoEmbeddedUrlTemplate(analyzeUrlMode=true) 在当前 Rhino scope 展开嵌套 {{...}}，再执行 URL-option js（请求前）、一次受限/限速 HTTP transport、bodyJs（响应后）。嵌套脚本通过当前 evaluation 的 evaluateNested，不重新获取 source Mutex；仅网络段经 RhinoSyncHttpBridge 跨 suspend transport。
+- 回归源码：新增真实 factory 端到端用例，覆盖 java.ajax 内嵌套模板 + URL js + bodyJs 的顺序和最终 URL；更新直接 adapter 的 HTTP 非 2xx 语义测试，遵循 pinned AnalyzeUrl 的 StrResponse body 返回行为。
+- 安全边界：直接构造、未提供 nested host evaluator 的 adapter 仍对 js/bodyJs fail-closed；java.ajax 的 webView、dnsIp、resolveIp、binary type 等未支持选项仍不伪装完成。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 294｜第三阶段 — 接通 Rhino Java 浏览器/验证码宿主能力
 
 - 日期：2026-12-21；基于 main `9841c315ee9b8f6c17b9c5013edf970b667c0d8e`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

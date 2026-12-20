@@ -63,3 +63,8 @@ Task 1055 was checked against the pinned upstream source and current GitHub call
 
 - The app AnalyzeUrl adapter now replays live JS mutations to `headerMap` into the shared SourceRequestFactory, including edits, additions and removals. Source-level proxy metadata is kept separate from URL-option/script-added ordinary headers.
 - Per-request cookie merging and the CookieJar marker use the app's existing CookieStore facade and shared transport; no parallel cookie owner is created. Regression source was added but not executed.
+
+
+## 2026-12-21 — Nested java.ajax URL-option scripts connected (record 295)
+
+The production BadcatSourceHttpGatewayFactory now supplies the previously dormant nested host callback. Within an active Rhino source evaluation, nested java.ajax expands AnalyzeUrl-mode {{...}} expressions, evaluates URL-option js before transport and bodyJs after the response, and sends only the network operation through the suspend bridge. This preserves the existing source scope and avoids re-entering the per-source mutex. The direct adapter remains fail-closed when no approved nested evaluator is supplied. Tests are authored but NOT RUN; webView/dnsIp/resolveIp/binary type remain unsupported.

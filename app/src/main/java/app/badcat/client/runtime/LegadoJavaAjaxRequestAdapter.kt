@@ -4,6 +4,8 @@ import app.badcat.engine.BookSource
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUrlResolver
+import app.badcat.engine.LegadoEmbeddedScriptEvaluator
+import app.badcat.engine.LegadoEmbeddedUrlTemplate
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
@@ -11,6 +13,7 @@ import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceRequestRateLimiter
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoBase64DataUri
+import kotlinx.coroutines.runBlocking
 
 /** Parsed request plan; script stages stay outside suspend HTTP transport. */
 internal data class PreparedLegadoJavaAjaxRequest(
@@ -111,4 +114,45 @@ class LegadoJavaAjaxRequestAdapter(
     companion object {
         const val MAX_RESPONSE_CHARS = 8 * 1024 * 1024
     }
+}
+
+
+/**
+ * Builds the production java.ajax host bridge. Embedded URL expressions and the
+ * URL-option js/bodyJs stages run through the active Rhino scope supplied by
+ * RhinoSourceScriptRuntime; only the actual HTTP call crosses the suspend bridge.
+ */
+internal fun createLegadoJavaAjaxHostCall(
+    adapter: LegadoJavaAjaxRequestAdapter,
+): SourceAjaxHostCall = { source, baseUrl, urlAndOptions, evaluateNested, executeTransport ->
+    val embeddedEvaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
+        EngineResult.Success(evaluateNested(script, null))
+    }
+    val expandedUrlAndOptions = when (val expanded = runBlocking {
+        LegadoEmbeddedUrlTemplate.resolve(
+            template = urlAndOptions,
+            key = null,
+            evaluator = embeddedEvaluator,
+            page = null,
+            analyzeUrlMode = true,
+        )
+    }) {
+        is EngineResult.Failure -> throw RhinoHostFailure(expanded.code, expanded.message, expanded.cause)
+        is EngineResult.Success -> expanded.value
+    }
+    val evaluateUrlJs: (String, String) -> String? = { script, result ->
+        evaluateNested(script, result)?.toString()
+    }
+    val evaluateBodyJs: (String, String) -> String = { script, result ->
+        evaluateNested(script, result)?.toString() ?: "null"
+    }
+    val prepared = adapter.prepare(
+        source = source,
+        baseUrl = baseUrl,
+        urlAndOptions = expandedUrlAndOptions,
+        evaluateUrlJs = evaluateUrlJs,
+        evaluateBodyJs = evaluateBodyJs,
+    )
+    val response = executeTransport { adapter.executeTransport(prepared) }
+    adapter.complete(prepared, response, evaluateBodyJs)
 }

@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段生产 java.ajax 嵌套脚本接线（未验证）
+
+- BadcatSourceHttpGatewayFactory 注入 nested host callback；同一 Rhino scope 中执行嵌套 {{...}}、URL-option js、一次限速 HTTP transport、bodyJs。
+- 不重新获取 source Mutex；direct adapter 未接 host callback 时仍 fail-closed；webView/dnsIp/resolveIp/binary type 仍未支持。
+- 新增 factory 集成回归，修正 HTTP 非 2xx StrResponse 语义测试。NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 Rhino Java 浏览器/验证码宿主接线（未验证）
 
 - 将 startBrowser/startBrowserAwait/getVerificationCode/showBrowser 从 fail-closed 改为 source-aware 生产调用，透传 source key/JSON/navigation context；分别接入 SourceVerificationHelp、WebViewActivity、VerificationCodeActivity、BottomWebViewDialog 和 Refetch AnalyzeUrl。
