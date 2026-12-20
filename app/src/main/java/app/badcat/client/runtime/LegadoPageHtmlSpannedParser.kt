@@ -458,7 +458,7 @@ internal object LegadoPageHtmlSpannedParser {
     private data class CssRuleBlock(val selectorText: String, val declarationsText: String)
 
     /** Remove comments only outside strings; comment markers inside quoted values are literal. */
-    private fun stripCssComments(source: String): Pair<String, Boolean> {
+    internal fun stripCssComments(source: String): Pair<String, Boolean> {
         val output = StringBuilder(source.length)
         var quote: Char? = null
         var escaped = false

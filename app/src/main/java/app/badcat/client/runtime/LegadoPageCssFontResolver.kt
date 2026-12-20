@@ -89,7 +89,8 @@ internal object LegadoPageCssFontResolver {
             val blocks = LegadoPageExternalStylesheetResolver.findFontFaceBlocks(source) ?: return null
             for (block in blocks) {
                 if (faces.size >= MAX_FACES) return null
-                val cleanBody = Regex("""(?s)/\*.*?\*/""").replace(block.body, "")
+                val (cleanBody, commentsComplete) = LegadoPageHtmlSpannedParser.stripCssComments(block.body)
+                if (!commentsComplete) return null
                 val declarations = parseDeclarations(cleanBody) ?: return null
                 val familyValue = declarations["font-family"] ?: return null
                 val family = familyValue.trim().trim('"', '\'').lowercase()

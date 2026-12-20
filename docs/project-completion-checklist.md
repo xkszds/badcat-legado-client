@@ -1,3 +1,9 @@
+## 1873 — Preserve quoted comment markers in source @font-face descriptors (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `33bf43788203048921caa0370ce7362eb35c3ba8`。
+- The @font-face parser previously removed comments with a regex, which could delete literal `/*...*/` text inside quoted family names and font URLs. Reused the native parser's quote/escape-aware comment scanner for each font-face descriptor body; malformed unclosed comments remain fail-closed.
+- Added a unit regression with comment markers inside both a quoted family name and URL, plus an ordinary removable comment. Tests NOT RUN; Android/JUnit compilation and actual font loading remain unverified. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1872 — Honor ordered CSS font-family fallback lists in native HTML spans (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3e55f88b0421285fdf344ac01197a963c8bd4d04`。

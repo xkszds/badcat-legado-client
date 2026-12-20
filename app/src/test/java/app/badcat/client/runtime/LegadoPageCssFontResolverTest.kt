@@ -30,6 +30,20 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
+    fun fontFaceCommentRemovalPreservesQuotedCommentMarkers() {
+        val css = """
+            @font-face {
+                font-family: "Reader/*Family*/";
+                src: /* source comment */ url("font/*literal*/.ttf");
+            }
+        """.trimIndent()
+        val face = LegadoPageCssFontResolver.parseFontFaceRules(listOf(css))?.single()
+        assertNotNull(face)
+        assertEquals("reader/*family*/", face?.family)
+        assertEquals(listOf("font/*literal*/.ttf"), face?.urls)
+    }
+
+    @Test
     fun rejectsMalformedAndLocalOnlyFontFaces() {
         assertNull(
             LegadoPageCssFontResolver.parseFontFaceRules(

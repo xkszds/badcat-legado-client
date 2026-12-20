@@ -75,3 +75,6 @@ The native @font-face resolver now follows CSS weight matching order: for reques
 ## Native CSS font-family fallback lists
 
 The native HTML Spanned parser preserves the order of comma-separated CSS font families, including quoted family names that contain commas. It selects the first loaded source `@font-face` family or supported Android generic family; `system-ui` maps to `sans-serif`. Malformed lists or lists with no supported candidate keep the WebView fallback rather than silently selecting an unrelated face.
+
+
+The @font-face descriptor parser uses the same quote/escape-aware comment scanner as the native CSS parser. Comment markers inside quoted font-family and URL values are preserved, while malformed comments fail closed.
