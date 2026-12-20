@@ -152,6 +152,7 @@ class AnalyzeUrlSharedTransportTest {
         assertEquals("POST", request.method)
         assertTrue(request.headers.isEmpty())
         assertTrue(!request.useCookieJar)
+        assertEquals(true, request.injectDefaultUserAgentBeforeHeaders)
         assertNull(request.body)
         assertEquals(2, request.multipartParts.size)
         val upload = request.multipartParts.first()

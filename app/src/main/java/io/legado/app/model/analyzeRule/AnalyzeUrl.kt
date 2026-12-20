@@ -464,6 +464,7 @@ class AnalyzeUrl(
             is EngineResult.Success -> result.value.copy(
                 headers = emptyMap(),
                 useCookieJar = false,
+                injectDefaultUserAgentBeforeHeaders = true,
                 body = null,
                 multipartParts = parts,
                 multipartType = type,

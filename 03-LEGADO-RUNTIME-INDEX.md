@@ -2,7 +2,7 @@
 
 - 日期：2026-12-20；起始 main da6a19e0f7b8d97f136bb91a4e5059e0464522a6；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 对照 pinned AnalyzeUrl.upload()：上游直接调用 getClient().newCallStrResponse，不经过普通请求的 setCookie/headerMap 注入，也不获取 source 并发限流槽位。本地此前复用 request()，因此会附加 Cookie/headerMap 并限流，构成实际行为差异。
-- 修复：上传继续使用唯一 SourceRequestFactory/SourceRequestClient；只保留 getClient 所需的 source proxy 元数据及 URL transport options，清空 HTTP headers，关闭 cookie jar，不调用 CookieStore、不获取限流槽位；保留 multipart 字段、文件/字节内容和 subtype。
+- 修复：上传继续使用唯一 SourceRequestFactory/SourceRequestClient；只保留 getClient 所需的 source proxy 元数据及 URL transport options，清空 HTTP headers，关闭 cookie jar，不调用 CookieStore、不获取限流槽位；同时保留共享传输层默认 User-Agent 注入（对应上游 HttpHelper interceptor），并保留 multipart 字段、文件/字节内容和 subtype。
 - 扩展上传回归，断言 headerMap、URL-option headers、CookieStore/cookie jar 与限流器均不影响上传请求。测试/编译 NOT RUN；未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
 
 ## 第三类专属编号 267｜第二阶段 — AnalyzeUrl callTime 不计入并发限流等待

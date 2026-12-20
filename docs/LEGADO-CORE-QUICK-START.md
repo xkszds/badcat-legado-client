@@ -1,7 +1,7 @@
 ## Third-category phase 2 — AnalyzeUrl multipart upload parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - Compared pinned AnalyzeUrl.upload() with the app adapter: upstream calls getClient().newCallStrResponse directly, without setCookie(), ordinary headerMap injection, or source concurrency admission. The app adapter previously reused request(), which added cookies/headers and acquired the limiter.
-- Upload now uses the shared SourceRequestFactory/SourceRequestClient while carrying only source proxy metadata and URL transport options; it suppresses CookieStore/cookie-jar behavior, request headers and rate limiting, and retains multipart field/file handling. No second HTTP client was introduced.
+- Upload now uses the shared SourceRequestFactory/SourceRequestClient while carrying only source proxy metadata and URL transport options; it suppresses CookieStore/cookie-jar behavior, request headers and rate limiting, preserves the transport's default User-Agent interceptor, and retains multipart field/file handling. No second HTTP client was introduced.
 - Expanded the upload contract regression to assert no explicit/source/URL-option headers, no cookie jar and no limiter admission. Tests/compile NOT RUN; no CI, APK, server, device or original-app/data action.
 
 ## Third-category phase 2 — AnalyzeUrl call-time parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
