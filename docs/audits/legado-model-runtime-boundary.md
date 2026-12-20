@@ -24,7 +24,7 @@
 - Migrated the pinned WebJsExtensions implementation from LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a into its original package, retaining its RssJsExtensions inheritance, weak WebView/callback references, navigation coroutine context, config forwarding, asynchronous request dispatch, CacheManager in-memory result handoff, JavaScript success/error callbacks, synchronous JavaScript API wrappers and both complete injection scripts.
 - Unified nameJava, nameCache, nameSource and nameBasic with WebViewJavascriptInterfaceNames, the exact registry already used by WebViewPool.release() for interface cleanup. This prevents per-class random bridge names from escaping pooled-WebView cleanup. Added a registry-owned result callback name while retaining the pinned random URL and JS injection structure.
 - Added source-contract regression coverage for request dispatch, all async bridge operations, cache callback handoff, injection scripts and pool-name consistency. Tests have not been executed.
-- This migrates the bridge implementation only. BackstageWebView still fails closed for rule mode; BottomWebViewDialog installation, VerificationCodeActivity and SourceVerificationUiHost lifecycle remain open. No Gradle, CI, APK, artifact download or server action.
+- This migrates the bridge implementation. Record 288 additionally closes the Activity-null request-dispatch gap in the actual rule-WebView host: requests now use the BackstageWebView navigation Job when no Activity exists, preserve cancellation, and return results through WebView.post. BottomWebViewDialog installation, VerificationCodeActivity and SourceVerificationUiHost lifecycle remain open. No Gradle, CI, APK, artifact download or server action.
 
 ## 1490 — RssJsExtensions host migration
 
@@ -59,7 +59,7 @@
 ## 1485 — WebView service boundary update
 
 - The non-rule `BackstageWebView` service is now connected to the app host through `RhinoSourceHostCapabilities`. The host materializes the real pinned app `BookSource` from retained source JSON, preserves source navigation context and `getHeaderMap(true)`, and uses the pooled WebView/CookieStore path.
-- The `isRule` JavaScript bridge remains deliberately fail-closed. The full pinned `WebJsExtensions`/`RssJsExtensions` implementation and its callback/cache/request lifecycle have not been migrated; interface-name cleanup in the pool is not claimed as bridge implementation.
+- The `isRule` path attaches the migrated pinned `WebJsExtensions`/`RssJsExtensions` bridge to the source-aware pooled WebView. Record 288 repairs its Activity-null async request lifecycle by using the active navigation Job and UI-thread result callback. Interactive browser/verification UI and the full `BottomWebViewDialog` lifecycle remain fail-closed until their real host owners are connected.
 - The current `JsExtensions.kt` still depends on absent app-service types/functions: `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Map their actual pinned method contracts, state owners and side effects before migrating them. Do not create marker or empty same-name substitutes, and do not claim the full `JsExtensions` ABI is closed.
 - Regression sources exist for WebView request configuration and source-aware HTML/JavaScript execution; they remain unexecuted. No Gradle/CI/APK validation was run.
 

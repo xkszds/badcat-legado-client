@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段规则 WebView 异步 JS bridge 生命周期修复（未验证）
+
+- 修复 `BackstageWebView(isRule=true)` 以 `activity=null` 创建 `WebJsExtensions`，但 `request()` 依赖 Activity lifecycleScope 并提前 return，导致注入异步 API Promise 永不完成的问题。
+- request 优先绑定宿主 navigation Job，无 Activity 时仍可执行；有 Activity 的普通宿主回退 lifecycleScope。IO 执行、取消传播、WebView.post 回 UI 线程回调，并在宿主取消/视图替换后抑制旧页面回调。
+- 更新 WebJsExtensionsContractTest。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 Rhino 超时/取消优先级回归（未验证）
 
 - 增加普通 CancellationException 包裹 TimeoutCancellationException 的 Rhino cause-chain 测试；parent Job 仍 active 时应归类 RULE_TIMEOUT。parent Job 已取消时，ensureActive 优先传播外部取消。

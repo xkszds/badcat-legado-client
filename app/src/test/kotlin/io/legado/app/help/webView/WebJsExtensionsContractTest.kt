@@ -18,13 +18,31 @@ class WebJsExtensionsContractTest {
             "\"encryptBase64Await\"", "\"encryptHexAwait\"", "\"createSignHexAwait\"",
             "\"downloadFileAwait\"", "\"readTxtFileAwait\"", "\"importScriptAwait\"", "\"getStringAwait\"",
             "CacheManager.putMemory(id, data)",
-            "CacheManager.putMemory(id, it.localizedMessage ?: \"err\")",
-            "webViewRef.get()?.evaluateJavascript",
+            "CacheManager.putMemory(id, error.localizedMessage ?: \"err\")",
+            "deliverResult(id, success = false, requestOwner)",
+            "webView.post {",
+            "webView.evaluateJavascript",
             "val JS_INJECTION by lazy", "val JS_INJECTION2 by lazy", "val basicJs by lazy",
             "window.\\$JSBridgeResult",
             "WebViewJavascriptInterfaceNames.nameJava", "WebViewJavascriptInterfaceNames.nameCache",
             "WebViewJavascriptInterfaceNames.nameSource", "WebViewJavascriptInterfaceNames.nameBasic"
         ).forEach { assertTrue("Missing pinned WebJsExtensions contract: $it", source.contains(it)) }
+    }
+
+    @Test
+    fun ruleBridgeRequestsUseNavigationLifecycleWhenNoActivityExists() {
+        val source = File("src/main/java/io/legado/app/help/webView/WebJsExtensions.kt").readText()
+        val backstage = File("src/main/java/io/legado/app/help/http/BackstageWebView.kt").readText()
+
+        assertTrue(source.contains("navigationContext.takeIf { it[Job] != null }"))
+        assertTrue(source.contains("activityRef.get()?.lifecycleScope?.coroutineContext"))
+        assertTrue(source.contains("val requestScope = CoroutineScope(requestContext)"))
+        assertTrue(source.contains("requestScope.launch(Dispatchers.IO)"))
+        assertTrue(source.contains("catch (cancelled: CancellationException)"))
+        assertTrue(source.contains("requestOwner?.isActive != false"))
+        assertTrue(source.contains("webView.post {"))
+        assertTrue(backstage.contains("navigationContext = navigationContext"))
+        assertTrue(!source.contains("val activity = activityRef.get() ?: return"))
     }
 
     @Test

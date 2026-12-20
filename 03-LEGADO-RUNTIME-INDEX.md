@@ -1,3 +1,12 @@
+## 第三类专属编号 288｜第三阶段 — 修复规则 WebView 异步 JS bridge 的 Activity-null 生命周期断链
+
+- 日期：2026-12-21；基于 main `6c913fe06a4a8395d535809daffa3ddb7cc1d684`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 调用链核对：`AnalyzeRule` 以 `isRule=true` 创建 `BackstageWebView`；该宿主明确以 `activity=null` 创建 `WebJsExtensions`，但其 `request(funName,...)` 原先第一行要求 `activityRef.get()` 非空，否则直接 return。注入脚本的 `run/ajaxAwait/connectAwait/getAwait/headAwait/postAwait/webViewAwait/...` 都通过该 request 回调 Promise，因而规则 WebView 内异步桥接永远不回调，最终表现为规则 JS 超时。
+- 修复：request 执行上下文优先使用 BackstageWebView 传入的活动 navigation Job；有 Activity 的常规宿主才回退到 lifecycleScope。请求在 IO dispatcher 执行，保留 CancellationException，完成/失败后通过 WebView.post 回到 UI 线程执行 JS bridge callback；宿主导航 Job 取消或 WebView 被替换后不再向旧页面回调。
+- 回归源码：更新 WebJsExtensionsContractTest，覆盖 Activity-null 路径、navigation Job 绑定、取消保留、UI-thread post 回调，以及 BackstageWebView 实际传递 navigationContext。
+- 边界：修复只闭合已存在的 isRule WebJsExtensions 异步请求生命周期；不启用 nested java.ajax 的 URL-option js/bodyJs，不更改六个 PoC-3 gate 状态，不扩展浏览器/验证码交互 UI。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 287｜第三阶段 — 补齐 Rhino 超时与中间 CancellationException 优先级回归
 
 - 日期：2026-12-21；基于 main `4d104e084dbf9a990427417d1ca88f9ac4cab501`。

@@ -7,13 +7,19 @@ import androidx.lifecycle.lifecycleScope
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.CacheManager
-import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setCoroutineContext
 import io.legado.app.ui.rss.read.RssJsExtensions
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import java.lang.ref.WeakReference
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -47,125 +53,107 @@ class WebJsExtensions(
      */
     @JavascriptInterface
     fun request(funName: String, jsParam: Array<String?>, id: String) {
-        val activity = activityRef.get() ?: return
-        Coroutine.async(activity.lifecycleScope) {
-            val params = Array(6) { i -> jsParam.getOrNull(i) }
-            val p0 = params[0]
-            val p1 = params[1]
-            val p2 = params[2]
-            val p3 = params[3]
-            val p4 = params[4]
-            val p5 = params[5]
-            when (funName) {
-                "run" -> {
-                    analyzeRule.setCoroutineContext(coroutineContext)
-                        .evalJS(
-                            p0 ?: throw NoStackTraceException("error null")
-                        ).toString()
-                }
-                "ajaxAwait" -> {
-                    ajax(
+        // Rule WebViews run without an Activity. Their navigation Job owns the bridge
+        // request and is cancelled when BackstageWebView releases the pooled view.
+        val requestContext = navigationContext.takeIf { it[Job] != null }
+            ?: activityRef.get()?.lifecycleScope?.coroutineContext
+            ?: navigationContext
+        val requestScope = CoroutineScope(requestContext)
+        val requestOwner = requestScope.coroutineContext[Job]
+        requestScope.launch(Dispatchers.IO) {
+            val data = try {
+                currentCoroutineContext().ensureActive()
+                val params = Array(6) { i -> jsParam.getOrNull(i) }
+                val p0 = params[0]
+                val p1 = params[1]
+                val p2 = params[2]
+                val p3 = params[3]
+                val p4 = params[4]
+                val p5 = params[5]
+                when (funName) {
+                    "run" -> analyzeRule.setCoroutineContext(coroutineContext)
+                        .evalJS(p0 ?: throw NoStackTraceException("error null")).toString()
+                    "ajaxAwait" -> ajax(
                         p0 ?: throw NoStackTraceException("error url null"),
                         p1?.toLongOrNull()
                     ).toString()
-                }
-                "connectAwait" -> {
-                    connect(
+                    "connectAwait" -> connect(
                         p0 ?: throw NoStackTraceException("error url null"),
                         p1,
                         p2?.toIntOrNull()
                     )
-                }
-                "getAwait" -> {
-                    get(
+                    "getAwait" -> get(
                         p0 ?: throw NoStackTraceException("error url null"),
                         p1 ?: throw NoStackTraceException("error header null"),
                         p2?.toIntOrNull()
                     )
-                }
-                "headAwait" -> {
-                    head(
+                    "headAwait" -> head(
                         p0 ?: throw NoStackTraceException("error url null"),
                         p1 ?: throw NoStackTraceException("error header null"),
                         p2?.toIntOrNull()
                     )
-                }
-                "postAwait" -> {
-                    post(
+                    "postAwait" -> post(
                         p0 ?: throw NoStackTraceException("error url null"),
                         p1 ?: throw NoStackTraceException("error body null"),
                         p2 ?: throw NoStackTraceException("error header null"),
                         p3?.toIntOrNull()
                     )
-                }
-                "webViewAwait" -> {
-                    webView(
-                        p0,
-                        p1,
-                        p2,
-                        p3.toBoolean()
-                    ).toString()
-                }
-                "webViewGetSourceAwait" -> {
-                    webViewGetSource(
-                        p0,
-                        p1,
-                        p2,
+                    "webViewAwait" -> webView(p0, p1, p2, p3.toBoolean()).toString()
+                    "webViewGetSourceAwait" -> webViewGetSource(
+                        p0, p1, p2,
                         p3 ?: throw NoStackTraceException("error sourceRegex null"),
                         p4.toBoolean(),
                         p5?.toLongOrNull() ?: 0
                     ).toString()
-                }
-                "decryptStrAwait" -> {
-                    createSymmetricCrypto(
+                    "decryptStrAwait" -> createSymmetricCrypto(
                         p0 ?: throw NoStackTraceException("error transformation null"),
                         p1 ?: throw NoStackTraceException("error key null"),
                         p2
                     ).decryptStr(p3 ?: throw NoStackTraceException("error data null"))
-                }
-                "encryptBase64Await" -> {
-                    createSymmetricCrypto(
+                    "encryptBase64Await" -> createSymmetricCrypto(
                         p0 ?: throw NoStackTraceException("error transformation null"),
                         p1 ?: throw NoStackTraceException("error key null"),
                         p2
                     ).encryptBase64(p3 ?: throw NoStackTraceException("error data null"))
-                }
-                "encryptHexAwait" -> {
-                    createSymmetricCrypto(
+                    "encryptHexAwait" -> createSymmetricCrypto(
                         p0 ?: throw NoStackTraceException("error transformation null"),
                         p1 ?: throw NoStackTraceException("error key null"),
                         p2
                     ).encryptHex(p3 ?: throw NoStackTraceException("error data null"))
-                }
-                "createSignHexAwait" -> {
-                    createSign(p0 ?: throw NoStackTraceException("error algorithm null"))
-                        .setPublicKey(p1 ?: throw NoStackTraceException("error publicKey null"))
+                    "createSignHexAwait" -> createSign(
+                        p0 ?: throw NoStackTraceException("error algorithm null")
+                    ).setPublicKey(p1 ?: throw NoStackTraceException("error publicKey null"))
                         .setPrivateKey(p2 ?: throw NoStackTraceException("error privateKey null"))
                         .signHex(p3 ?: throw NoStackTraceException("error data null"))
+                    "downloadFileAwait" -> downloadFile(p0 ?: throw NoStackTraceException("error url null"))
+                    "readTxtFileAwait" -> readTxtFile(p0 ?: throw NoStackTraceException("error path null"))
+                    "importScriptAwait" -> importScript(p0 ?: throw NoStackTraceException("error path null"))
+                    "getStringAwait" -> analyzeRule.setCoroutineContext(coroutineContext).getString(p0, p1)
+                    else -> throw NoStackTraceException("error funName")
                 }
-                "downloadFileAwait" -> {
-                    downloadFile(p0 ?: throw NoStackTraceException("error url null"))
-                }
-                "readTxtFileAwait" -> {
-                    readTxtFile(p0 ?: throw NoStackTraceException("error path null"))
-                }
-                "importScriptAwait" -> {
-                    importScript(p0 ?: throw NoStackTraceException("error path null"))
-                }
-                "getStringAwait" -> {
-                    analyzeRule.setCoroutineContext(coroutineContext)
-                        .getString(p0, p1)
-                }
-                else -> throw NoStackTraceException("error funName")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                currentCoroutineContext().ensureActive()
+                CacheManager.putMemory(id, error.localizedMessage ?: "err")
+                deliverResult(id, success = false, requestOwner)
+                return@launch
             }
-        }.onSuccess { data ->
+            currentCoroutineContext().ensureActive()
             CacheManager.putMemory(id, data)
-            webViewRef.get()?.evaluateJavascript("window.$JSBridgeResult('$id', true);", null)
-        }.onError {
-            CacheManager.putMemory(id, it.localizedMessage ?: "err")
-            webViewRef.get()?.evaluateJavascript("window.$JSBridgeResult('$id', false);", null)
+            deliverResult(id, success = true, requestOwner)
         }
     }
+
+    private fun deliverResult(id: String, success: Boolean, requestOwner: Job?) {
+        val webView = webViewRef.get() ?: return
+        webView.post {
+            if (requestOwner?.isActive != false && webViewRef.get() === webView) {
+                webView.evaluateJavascript("window.$JSBridgeResult('$id', $success);", null)
+            }
+        }
+    }
+
     @JavascriptInterface
     fun toast(msg: String?) {
         super.toast(msg)
