@@ -18,6 +18,7 @@ import android.text.style.MetricAffectingSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.UnderlineSpan
 import android.text.style.ImageSpan
+import android.text.style.LeadingMarginSpan
 import android.text.style.ReplacementSpan
 import java.util.ArrayDeque
 import org.xml.sax.XMLReader
@@ -869,6 +870,13 @@ internal object LegadoPageHtmlSpannedParser {
                 quoteScopes += null
                 val declarations = styleValue?.let(::parseCssDeclarations).orEmpty()
                 val declarationMap = declarations.associate { it.first to it.second }
+                if ("text-indent" in declarationMap && name.lowercase() !in setOf(
+                        "p", "div", "blockquote", "li", "pre", "section", "article",
+                        "h1", "h2", "h3", "h4", "h5", "h6",
+                    )
+                ) {
+                    unsupportedReason = unsupportedReason ?: "html-css-text-indent-inline-unsupported"
+                }
                 applyCounterDirectives(declarationMap)
                 declarationMap["quotes"]?.value?.let { value ->
                     val parsed = parseCssQuotes(value)
@@ -918,6 +926,7 @@ internal object LegadoPageHtmlSpannedParser {
         val relativeSize: Float? = null, val letterSpacingPx: Float? = null, val letterSpacingEm: Float? = null,
         val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
         val lineHeightSpecified: Boolean = false, val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
+        val textIndentPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
     )
@@ -1068,6 +1077,7 @@ internal object LegadoPageHtmlSpannedParser {
         var lineHeightSpecified = false
         var verticalAlign: String? = null
         var fontFeatureSettings: String? = null
+        var textIndentPx: Int? = null
         var underline = false
         var strike = false
         var hasDecoration = false
@@ -1165,6 +1175,19 @@ internal object LegadoPageHtmlSpannedParser {
                         "%" -> relativeSize = (number / 100f).takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
                     }
                 }
+                "text-indent" -> {
+                    val match = Regex("""^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt)?$""", RegexOption.IGNORE_CASE)
+                        .matchEntire(value) ?: return null
+                    val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                        it.isFinite() && kotlin.math.abs(it) <= MAX_CSS_METRIC_VALUE
+                    } ?: return null
+                    textIndentPx = when (match.groupValues[2].lowercase()) {
+                        "px" -> (number * density).roundToInt()
+                        "pt" -> (number * 96f / 72f * density).roundToInt()
+                        "" -> if (number == 0f) 0 else return null
+                        else -> return null
+                    }
+                }
                 "text-decoration" -> {
                     val tokens = value.lowercase().split(Regex("""\s+""")).toSet()
                     if (tokens.isEmpty() || tokens.any { it !in setOf("underline", "line-through") }) return null
@@ -1184,7 +1207,7 @@ internal object LegadoPageHtmlSpannedParser {
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
-            fontFeatureSettings == null && !hasDecoration && alignment == null) return null
+            fontFeatureSettings == null && textIndentPx == null && !hasDecoration && alignment == null) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -1192,6 +1215,7 @@ internal object LegadoPageHtmlSpannedParser {
             letterSpacingPx = letterSpacingPx, letterSpacingEm = letterSpacingEm,
             lineHeightPx = lineHeightPx, lineHeightMultiplier = lineHeightMultiplier,
             lineHeightSpecified = lineHeightSpecified, verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
+            textIndentPx = textIndentPx,
             underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
             alignment = alignment,
         )
@@ -1476,6 +1500,9 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (spec.fontFeatureSettings != null) {
             output.setSpan(CssFontFeatureSpan(spec.fontFeatureSettings), start, end, flags)
+        }
+        spec.textIndentPx?.let { indent ->
+            output.setSpan(LeadingMarginSpan.Standard(indent, 0), start, end, flags)
         }
         if (spec.hasDecoration && spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
         if (spec.hasDecoration && spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)

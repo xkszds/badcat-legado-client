@@ -32,9 +32,10 @@
 
 第三类原生分页迁移的简明状态与第一层验证边界。此文件只保留当前基线、范围和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — record 1899
+## Current status — record 1900
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Record 1900 adds native CSS profile and HTML Spanned support for absolute px/pt/zero `text-indent`, measured as first-line-only leading margin; Android/JVM regressions added, NOT RUN.
 - Record 1899 adds pseudo-element counter-reset/increment/set and quote declaration scopes, including before/after execution timing and nearest-scope updates; Android regressions added, NOT RUN.
 - Record 1898 adds element-scoped CSS counters and quote pseudo-element content; Android regressions added, NOT RUN.
 - Record 1897 unifies title/body inline image placeholder advances with the pinned shared `reviewCharWidth`; title `TEXT` placeholders no longer derive width from the different `꧁` glyph. Android regression added, NOT RUN.

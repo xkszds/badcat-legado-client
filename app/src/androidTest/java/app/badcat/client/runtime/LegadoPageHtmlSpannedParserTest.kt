@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.text.style.ImageSpan
+import android.text.style.LeadingMarginSpan
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,6 +71,39 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(hello, map.sourceToLayout(html.indexOf("Hello")))
         assertEquals(html.indexOf("Hello"), map.layoutToSource(hello))
         assertEquals(text.length, map.layoutLengthUtf16)
+    }
+
+    @Test
+    fun textIndentUsesFirstLineLeadingMarginWithDensityAwareAbsoluteUnits() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>
+                p.px { text-indent: 12px; }
+                p.pt { text-indent: 9pt; }
+            </style><p class="px">Pixel indent</p><p class="pt">Point indent</p>""",
+            density = 2f,
+        )
+        val text = parsed.spanned.toString()
+        val pixelStart = text.indexOf("Pixel indent")
+        val pointStart = text.indexOf("Point indent")
+        val pixelSpans = parsed.spanned.getSpans(pixelStart, pixelStart + 1, LeadingMarginSpan::class.java)
+        val pointSpans = parsed.spanned.getSpans(pointStart, pointStart + 1, LeadingMarginSpan::class.java)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(pixelSpans.any { it.getLeadingMargin(true) == 24 && it.getLeadingMargin(false) == 0 })
+        assertTrue(pointSpans.any { it.getLeadingMargin(true) == 24 && it.getLeadingMargin(false) == 0 })
+    }
+
+    @Test
+    fun relativeOrInlineTextIndentFailsClosedWithoutGuessingFontMetrics() {
+        val relative = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { text-indent: 2em; }</style><p>Relative indent</p>""",
+            density = 1f,
+        )
+        assertTrue(relative.unsupportedReason != null)
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>span { text-indent: 12px; }</style><p><span>Inline</span></p>""",
+            density = 1f,
+        )
+        assertEquals("html-css-text-indent-inline-unsupported", inline.unsupportedReason)
     }
 
     @Test

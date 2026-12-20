@@ -148,14 +148,19 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "line-height", "letter-spacing",
-            "text-align", "text-decoration", "vertical-align")
+            "text-align", "text-indent", "text-decoration", "vertical-align")
         return buildString {
             for ((rawSelector, rawDeclarations) in rules) {
                 val selector = sanitizeSelector(rawSelector) ?: return null
                 val declarations = sanitizeDeclarations(rawDeclarations)
                 if (declarations.isEmpty()) return null
-                if (declarations.split(';').filter(String::isNotBlank).any {
-                    it.substringBefore(':').trim().lowercase() !in supported
+                val declarationParts = declarations.split(';').filter(String::isNotBlank)
+                if (declarationParts.any { declaration ->
+                    val property = declaration.substringBefore(':').trim().lowercase()
+                    val value = declaration.substringAfter(':', "").trim()
+                    property !in supported || (property == "text-indent" &&
+                        !Regex("""^-?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&
+                        value.toFloatOrNull() != 0f)
                 }) return null
                 val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->
                     var value = group.trim()

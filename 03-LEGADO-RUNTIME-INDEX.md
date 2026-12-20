@@ -1,3 +1,10 @@
+## 1900 — 原生分页接通绝对单位 text-indent（SOURCE + ANDROID/JVM REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `a2aab4eb97694034fa8a18d746302facf41fa051`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：用户 CSS 保存层已允许 `text-indent`，但原生 CSS 投影的属性白名单漏掉它，HTML Span parser 也未实现；因此带段首缩进的 CSS profile 会整条回退 WebView，源 CSS 也无法生成原生布局。
+- 修复：原生 CSS 投影现在允许绝对 `px/pt/0` `text-indent`；HTML Spanned parser 将其转换为 density-aware `LeadingMarginSpan.Standard(firstLine, 0)`，只影响段落首行并保持源文本 UTF-16/source-map offsets 不变。仅对块级元素应用；相对 `em/%` 和行内元素仍 fail-closed，避免猜测继承字体度量或错误缩进整段。其它布局盒属性仍留在 WebView。
+- 新增 Android regression 覆盖 px/pt、首行与后续行缩进、相对单位和行内元素 fail-closed；JVM contract regression 覆盖 profile 投影。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1899 — 原生分页支持伪元素计数器声明（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `ac8f6b6dea890427d8aa5ac762820eed98469f62`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
