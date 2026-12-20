@@ -1,3 +1,9 @@
+## 1885 — Preserve supported font-variant-caps in saved reader CSS profiles (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `af60eef088874c5154d7f5cf03dc44ebfdcf6569`。
+- The native HTML span parser already supports `font-variant-caps: small-caps`, but the saved-profile sanitizer omitted the property and removed it before the native bridge. Added it to the shared CSS profile allowlist so WebView rendering and native profile projection retain the same supported declaration.
+- Added a JVM projection regression. Tests/compile NOT RUN; no CI/workflow/APK/server/device action.
+
 ## 1884 — Reconcile current native-reader open items with already-landed stylesheet/font-provider work (STATUS + CHECKLIST CORRECTION)
 
 - 日期：2026-12-20；核对当前 main 与记录 1864、1876、1877–1883。

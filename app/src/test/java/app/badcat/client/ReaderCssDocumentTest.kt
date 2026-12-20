@@ -51,6 +51,14 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionPreservesSupportedSmallCapsProfileProperty() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "font-variant-caps: small-caps;"),
+        )
+        assertTrue(css!!.contains("font-variant-caps:small-caps"))
+    }
+
+    @Test
     fun nativeCssProjectionRejectsLayoutBoxPropertiesUntilCanvasOwnsThem() {
         assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "padding: 8px; margin-bottom: 12px;")) == null)
