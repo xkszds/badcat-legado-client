@@ -6,6 +6,7 @@ import com.google.gson.JsonParser
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookSource as RuntimeBookSource
 import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.SearchBook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test

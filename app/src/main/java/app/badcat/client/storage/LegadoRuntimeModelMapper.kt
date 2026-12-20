@@ -27,24 +27,48 @@ import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.data.entities.ReadRecord
 
-fun Book.toLegadoBook(rawJson: String = ""): LegadoBook = LegadoUpstreamModelJson.withBookProjectionSnapshot(
-    LegadoBook(
-    bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
-    name = name, author = author, kind = kind, customTag = customTag,
-    coverUrl = coverUrl, customCoverUrl = customCoverUrl, intro = intro,
-    customIntro = customIntro, charset = charset, type = type, group = group,
-    latestChapterTitle = latestChapterTitle, latestChapterTime = latestChapterTime,
-    lastCheckTime = lastCheckTime, lastCheckCount = lastCheckCount,
-    totalChapterNum = totalChapterNum, durChapterTitle = durChapterTitle,
-    durChapterIndex = durChapterIndex, durVolumeIndex = durVolumeIndex,
-    chapterInVolumeIndex = chapterInVolumeIndex, durChapterPos = durChapterPos,
-    durChapterTime = durChapterTime, wordCount = wordCount, canUpdate = canUpdate,
-    order = order, originOrder = originOrder, variable = variable,
-    readConfig = readConfig?.toLegadoReadConfig(), syncTime = syncTime,
-    persistedCoverUrl = persistedCoverUrl, rawJson = rawJson,
-    ),
-    rawJson,
-)
+fun Book.toLegadoBook(rawJson: String = ""): LegadoBook =
+    LegadoUpstreamModelJson.withBookProjectionSnapshot(
+        LegadoBook(
+            bookUrl = bookUrl,
+            tocUrl = tocUrl,
+            origin = origin,
+            originName = originName,
+            name = name,
+            author = author,
+            kind = kind,
+            customTag = customTag,
+            coverUrl = coverUrl,
+            customCoverUrl = customCoverUrl,
+            intro = intro,
+            customIntro = customIntro,
+            charset = charset,
+            type = type,
+            group = group,
+            latestChapterTitle = latestChapterTitle,
+            latestChapterTime = latestChapterTime,
+            lastCheckTime = lastCheckTime,
+            lastCheckCount = lastCheckCount,
+            totalChapterNum = totalChapterNum,
+            durChapterTitle = durChapterTitle,
+            durChapterIndex = durChapterIndex,
+            durVolumeIndex = durVolumeIndex,
+            chapterInVolumeIndex = chapterInVolumeIndex,
+            durChapterPos = durChapterPos,
+            durChapterTime = durChapterTime,
+            wordCount = wordCount,
+            canUpdate = canUpdate,
+            order = order,
+            originOrder = originOrder,
+            variable = variable,
+            readConfig = readConfig?.toLegadoReadConfig(),
+            syncTime = syncTime,
+            persistedCoverUrl = persistedCoverUrl,
+            rawJson = rawJson,
+        ),
+        rawJson,
+    )
+
 fun LegadoBook.toRuntimeBook(): Book = Book(
     bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
     name = name, author = author, kind = kind, customTag = customTag,
@@ -120,30 +144,32 @@ private fun LegadoReadConfig.toRuntimeReadConfig() = Book.ReadConfig(
 )
 
 
-fun SearchBook.toLegadoSearchBook(rawJson: String = ""): LegadoSearchBook = LegadoUpstreamModelJson.withSearchBookProjectionSnapshot(
-    LegadoSearchBook(
-    bookUrl = bookUrl,
-    origin = origin,
-    originName = originName,
-    type = type,
-    name = name,
-    author = author,
-    kind = kind,
-    coverUrl = coverUrl,
-    intro = intro,
-    wordCount = wordCount,
-    latestChapterTitle = latestChapterTitle,
-    tocUrl = tocUrl,
-    time = time,
-    variable = variable,
-    originOrder = originOrder,
-    chapterWordCountText = chapterWordCountText,
-    chapterWordCount = chapterWordCount,
-    respondTime = respondTime,
-    rawJson = rawJson,
-    ),
-    rawJson,
-)
+fun SearchBook.toLegadoSearchBook(rawJson: String = ""): LegadoSearchBook =
+    LegadoUpstreamModelJson.withSearchBookProjectionSnapshot(
+        LegadoSearchBook(
+            bookUrl = bookUrl,
+            origin = origin,
+            originName = originName,
+            type = type,
+            name = name,
+            author = author,
+            kind = kind,
+            coverUrl = coverUrl,
+            intro = intro,
+            wordCount = wordCount,
+            latestChapterTitle = latestChapterTitle,
+            tocUrl = tocUrl,
+            time = time,
+            variable = variable,
+            originOrder = originOrder,
+            chapterWordCountText = chapterWordCountText,
+            chapterWordCount = chapterWordCount,
+            respondTime = respondTime,
+            rawJson = rawJson,
+        ),
+        rawJson,
+    )
+
 fun LegadoSearchBook.toRuntimeSearchBook(): SearchBook = SearchBook(
     bookUrl = bookUrl,
     origin = origin,
