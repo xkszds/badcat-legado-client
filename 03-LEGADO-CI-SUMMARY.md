@@ -1,10 +1,20 @@
+## 1895 — 固定漫画图片请求上下文并合并重复的 Reader detach 清理（SOURCE + REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `55b327f7e7cc51e8f19b0bb6323e0dd443c77216`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因一：漫画 Glide 请求在 fetcher 执行时才读取全局 `MangaImageContext`。如果阅读器在请求排队期间切换漫画书籍，旧 URL 可能使用新书的 Book/BookSource 进行 AnalyzeUrl 和 ImageUtils.decode，缓存身份也无法区分同源不同书的书籍级解密结果。
+- 修复一：在 `buildLoadData` 时原子捕获 Book/BookSource snapshot，将 bookUrl、source key 纳入 Glide source/disk cache key，并将同一 snapshot 传给 fetcher；请求解析、限速、cookie 和解密始终使用该请求所属上下文，不再在异步执行时读取可变全局状态。
+- 根因二：`LegadoPageReaderView` 存在两个同签名 `onDetachedFromWindow` override，属于 Kotlin 编译级重复声明；较早的 override 还会遗漏模拟页 bitmap 与 review icon bitmap 清理。
+- 修复二：删除不完整重复 override，保留统一 detach 清理路径；新增 contract regression 锁定唯一 override 及图片请求、模拟页和 review bitmap 的生命周期清理。新增 Android regression 锁定同 URL 不同漫画 Book 的 cache key 隔离。
+- 源码与回归测试已写入 main；Gradle/JUnit/Android 编译、API 28/35 和真实跨书漫画图片 E2E 均 NOT RUN。未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## Purpose
 
 第三类原生分页迁移的简明状态与第一层验证边界。此文件只保留当前基线、范围和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — record 1894
+## Current status — record 1895
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Record 1895 snapshots manga Book/BookSource when Glide builds the request, includes book/source identity in disk cache keys, and removes a duplicate ReaderView detach override that prevented Kotlin compilation; lifecycle/cache regressions added, NOT RUN.
 - Record 1894 adds sourceOrigin and manga mode to the Glide disk cache key; same URL under different source/decode contexts no longer shares one data-cache entry. Android regression added, NOT RUN.
 - Record 1893 aligns adjacent-image highlight clearance with pinned Insets: merge max-before offsets and translate whole image columns without changing their width; Android regressions added, NOT RUN.
 - Record 1892 routes Glide decode failures through the real book-scoped pinned ImageProvider using measured column width/line height, preserving request fencing and reader-owned bitmap lifetime; JVM contract regression added, tests/compile NOT RUN. No CI/workflow/APK/server/device action.
