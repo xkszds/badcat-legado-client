@@ -36,7 +36,7 @@
 - The previous six special checks are integrated into phase 3 (nested Rhino execution, app Mutex, Java Helper ABI) and phase 4 (nested java.ajax, Typed Error, unified request policy, cancellation-reason priority). They are not a second six-phase plan.
 - First-layer validation starts only after the complete third-category source migration and explicit authorization. The separate eight-category full acceptance follows only after first-layer completion and its own authorization.
 - Keep category 2 reader product work separate from category 3 engine work. The independent native pagination migration recorded from 1637 onward has its own closure groups; its “third-stage” label is not core roadmap phase 3.
-- Latest global record remains 1901. This status note does not change any historical or category-local record number, and it does not claim all scanned history has been source-verified.
+- Latest global record is 1902 (third-category exclusive record 262). Third-category exclusive records 263–265 are local-only entries with global registration deferred at the user's request; they do not change the global total (620) or the globally registered third-category count (262). The historical scan still stops at 1901, and this status does not claim every historical record has been source-verified.
 
 ## 1901 — 修正 text-indent 原生投影的正则转义（SOURCE REVIEW FIX; REGRESSION ALREADY PRESENT; NOT RUN）
 
