@@ -1,3 +1,9 @@
+## Third-category phase 2 — AnalyzeUrl call-time parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- Fixed a confirmed mismatch against pinned AnalyzeUrl.executeStrRequest(): the app adapter previously started StrResponse.callTime before waiting for the source concurrency limiter, so queue wait was incorrectly reported as network time.
+- The text-response path now acquires the limiter, merges CookieStore state, and only then starts the timer. Its request builder reuses that prepared header state; skipRateLimit still bypasses only the limiter. Limiter/cookie setup failures remain outside the isTest response-conversion catch, matching the upstream call boundary.
+- Added an app contract regression locking the order: limiter → cookie setup → timer → response execution. Tests/compile NOT RUN; no CI, APK, server, device or original-app/data action.
+
 ## 当前验证阻塞与代码修复 — 2026-12-20（第三类专属记录 266；未执行）
 
 - Run #506 的首个任务在 `:integration-contract:compileKotlin` 失败：模板解析器引用未声明的 `expressionCount`，且遗留长度/数量上限与现有 pinned 兼容测试不一致；HTTP 响应保留路径把可空 body 传给非空 builder API。

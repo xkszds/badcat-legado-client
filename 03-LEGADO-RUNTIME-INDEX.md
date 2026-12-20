@@ -1,3 +1,10 @@
+## 第三类专属编号 267｜第二阶段 — AnalyzeUrl callTime 不计入并发限流等待
+
+- 日期：2026-12-20；基于 main a353a2b46c5ee83ef9e00502fc92bdeb27c8e2c6；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 对照上游 AnalyzeUrl.getStrResponseAwait() → executeStrRequest()：上游先通过并发限流器，再在请求执行函数内合并 CookieStore，最后开始记录 callTime。本地适配器此前在限流之前启动计时，导致排队等待被错误计入网络耗时；并且限流异常落入 isTest 的请求错误转换范围。
+- 修复：文本响应路径现在先获取限流槽位，再合并 CookieStore，之后启动计时并进入请求异常转换；skipRateLimit 仍只跳过限流。计时中的请求构造复用已准备的 Cookie header，不重复执行 CookieStore 合并。
+- 新增 app contract regression，锁定 limiter → cookie setup → timer → response 的顺序。测试/编译 NOT RUN；不代表第二阶段完成。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 第三类专属编号 266｜全局登记暂缓 — 第一阶段针对性验证前的编译缺口修复
 
 - 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；起始 main `d6a4b8159f75b95474b5e2b6065bf725f8a932c5`。

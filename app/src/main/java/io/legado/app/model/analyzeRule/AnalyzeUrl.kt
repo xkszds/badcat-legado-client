@@ -243,8 +243,8 @@ class AnalyzeUrl(
         )
     }
 
-    private fun request(): app.badcat.engine.SourceHttpRequest {
-        setCookie()
+    private fun request(applyCookie: Boolean = true): app.badcat.engine.SourceHttpRequest {
+        if (applyCookie) setCookie()
         val effectiveSourceHeaders = LinkedHashMap(sourceHeaders)
         val effectiveOptionHeaders = LinkedHashMap(requireNotNull(resolved).headers)
         // headerMap is a live JS-facing LinkedHashMap in pinned AnalyzeUrl. Replay
@@ -318,14 +318,17 @@ class AnalyzeUrl(
                 "Nested java.ajax WebView execution is gated until the Rhino nested-execution checks pass"
             )
         }
+        if (!skipRateLimit) {
+            AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
+        }
+        // Pinned AnalyzeUrl acquires the source slot and merges cookies before starting
+        // StrResponse.callTime; limiter wait and cookie setup are not connection time.
+        setCookie()
         val startedAt = System.currentTimeMillis()
         return try {
-            if (!skipRateLimit) {
-                AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
-            }
             val response = if (webView && useWebView) {
                 if (requestMethod == "POST") {
-                    val postResponse = http().newCallStrResponse(request(), retry)
+                    val postResponse = http().newCallStrResponse(request(applyCookie = false), retry)
                     if (shouldReturnRedirectBeforeWebView(resolved?.followRedirects, postResponse.raw.code)) {
                         postResponse
                     } else {
@@ -341,7 +344,6 @@ class AnalyzeUrl(
                         ).getStrResponse()
                     }
                 } else {
-                    setCookie()
                     BackstageWebView(
                         url = url,
                         tag = source?.getKey(),
@@ -353,7 +355,7 @@ class AnalyzeUrl(
                     ).getStrResponse()
                 }
             } else {
-                val rawResponse = http().newCallStrResponse(request(), retry)
+                val rawResponse = http().newCallStrResponse(request(applyCookie = false), retry)
                 val body = rawResponse.body.orEmpty()
                 val contentType = rawResponse.raw.body?.contentType()?.toString()
                 when {
