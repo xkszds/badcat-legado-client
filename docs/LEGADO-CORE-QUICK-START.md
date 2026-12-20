@@ -1,3 +1,11 @@
+### 第三类专属编号 304｜第三阶段 — 防止 Application lifecycle host 覆盖 BaseActivity 的 pinned verification host
+
+- 日期：2026-12-21；基于 main `c7fc99868071f7011c1bc05fb408843ac34099f3`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：BaseActivity 在自身 onResume/onPause 已安装并清理完整的 ActivitySourceVerificationUiHost；Application.ActivityLifecycleCallbacks 的 onActivityResumed 随后又安装了另一套 host，覆盖 pinned browser/captcha/dialog owner。302 的 SourceVerificationActivity 也不应保留为第二套手工输入 UI。
+- 修复：Application lifecycle callback 对 BaseActivity 明确跳过；仅为非 BaseActivity 的 AppCompatActivity 安装同一 ActivitySourceVerificationUiHost。BaseActivity 继续独占自己的注册/清理；registry 的实例身份清理保持不变。删除重复 SourceVerificationActivity 及 Manifest 声明。
+- 回归：新增 lifecycle contract，锁定 BaseActivity skip、非 BaseActivity AppCompatActivity 使用 pinned host，以及重复 Activity 不再注册；原有 BaseActivity host 参数透传与 WebViewModel refetch/DOM result 测试保留。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器或真实书源，未修改 workflow、原始 APK 或原始数据。
+
 ### 第三类专属编号 303｜第三阶段 — 闭合 java.ajax webJs fail-closed 与 dnsIp/type 真实请求投影
 
 - 日期：2026-12-21；基于 main e7de68ad77a6ca03d1a7f8b3cf901109f6b8ef01；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

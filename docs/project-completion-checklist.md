@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段：避免验证 UI host lifecycle 互相覆盖（专属登记 304；未验证）
+
+- BaseActivity 已有 pinned host，Application lifecycle callback 现在跳过 BaseActivity，仅为非 BaseActivity AppCompatActivity 安装同一 host 实现。
+- 删除重复手工输入 SourceVerificationActivity 与 Manifest 注册；保留 VerificationCodeActivity、WebViewActivity/WebViewModel、BottomWebViewDialog 的既有结果/生命周期语义。
+- 新增 lifecycle skip/owner contract regression。测试、编译、模拟器、真实书源 E2E 未运行。
+
 ## 2026-12-21 — 第三类第三阶段：java.ajax webJs 与网络选项闭环（专属登记 303；未验证）
 
 - nonblank java.ajax webJs 现在在网络请求前 fail-closed，不再静默丢弃；webView 仍由 SourceRequestFactory 的 WebView-host guard 拒绝。

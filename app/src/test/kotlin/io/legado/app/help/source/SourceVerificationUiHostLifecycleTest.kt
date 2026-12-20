@@ -3,6 +3,7 @@ package io.legado.app.help.source
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.exception.NoStackTraceException
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +55,19 @@ class SourceVerificationUiHostLifecycleTest {
         assertTrue(source.contains("SourceVerificationUiHostRegistry.install(sourceVerificationUiHost)"))
         assertTrue(source.contains("override fun onPause()"))
         assertTrue(source.contains("SourceVerificationUiHostRegistry.clear(sourceVerificationUiHost)"))
+    }
+
+    @Test
+    fun applicationLifecycleDoesNotReplaceBaseActivityPinnedHost() {
+        val lifecycle = File("src/main/java/io/legado/app/help/source/SourceVerificationUiHostLifecycle.kt").readText()
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+
+        assertTrue(lifecycle.contains("if (activity is BaseActivity<*>) return"))
+        assertTrue(lifecycle.contains("activity as? AppCompatActivity ?: return"))
+        assertTrue(lifecycle.contains("ActivitySourceVerificationUiHost(appCompatActivity)"))
+        assertTrue(lifecycle.contains("SourceVerificationUiHostRegistry.install(host)"))
+        assertFalse(manifest.contains("SourceVerificationActivity"))
+        assertFalse(File("src/main/java/io/legado/app/help/source/SourceVerificationActivity.kt").exists())
     }
 
     @Test

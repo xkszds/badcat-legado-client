@@ -107,3 +107,8 @@ Do not add unrelated tests, start full acceptance early, change workflow trigger
 ## java.ajax option parity (2026-12-21)
 
 - webJs now fails closed before transport; dnsIp/resolveIp and binary type are wired through the shared request factory. IPv4-mapped IPv6 dnsIp remains deferred. Regression sources authored, no validation result.
+
+## Third-category record 304 — prevent verification host replacement (unverified)
+
+- The Application lifecycle callback now skips BaseActivity, which already installs the full pinned ActivitySourceVerificationUiHost. Other AppCompatActivity instances reuse that same host implementation. The duplicate manual-input SourceVerificationActivity and manifest registration are removed.
+- Lifecycle contract regression added. No validation/CI/build result is claimed.
