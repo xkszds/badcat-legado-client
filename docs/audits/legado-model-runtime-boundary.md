@@ -503,3 +503,10 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - The runtime bridge now returns the real pinned `io.legado.app.data.entities.BaseSource` from `RhinoSafeSourceJavaExtensions.getSource()`; both the Java bridge and source-session bridge expose the typed `io.legado.app.model.BatchContentContext` from `getBatchContext()`.
 - The frozen reflection manifest had retained the previous bridge-self / `Object` return descriptors after the source migration. This is a deterministic contract mismatch against `LegadoJavaHelperAbiInventoryTest`, not a production behavior change.
 - Record 313 updates only those three JVM descriptors. ABI test, compile and CI remain NOT RUN.
+
+
+## Third-category records 314–315 — BookSource deletion lifecycle closure
+
+- The earlier record 312 established the `SourceHelp.deleteBookSourceKeys` → weak live-runtime registry invalidation path. A later call-site audit found the temporary `SourceCatalogActivity` delete button still called the Room catalog directly; record 314 routes that actual UI action through `SourceHelp.deleteBookSource`, so it now shares the same cleanup owner.
+- Record 315 closes the no-live-runtime case: `SourceHelp` clears the durable `SharedPreferencesSourceLoginSessionStore` directly for every successfully removed source key, then clears any still-live runtime instances. Runtime registry cleanup is therefore not the sole owner of durable credential invalidation.
+- The UI keeps the pinned domain-global CookieStore bucket intact; deletion removes source-owned login/session/script state, not shared-domain cookies, favorites or reading progress. Source and contract regression were added; tests/compile/CI NOT RUN.
