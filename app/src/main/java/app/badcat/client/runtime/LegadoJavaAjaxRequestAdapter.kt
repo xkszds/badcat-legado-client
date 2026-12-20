@@ -79,9 +79,8 @@ class LegadoJavaAjaxRequestAdapter(
             is EngineResult.Failure -> throw RhinoHostFailure(result.code, result.message, result.cause)
             is EngineResult.Success -> result.value
         }
-        if (response.statusCode !in 200..299) {
-            throw RhinoHostFailure(EngineErrorCode.NETWORK, "java.ajax returned HTTP ${response.statusCode}")
-        }
+        // Pinned AnalyzeUrl returns StrResponse for HTTP status failures too;
+        // only transport exceptions fail the host call.
         if (response.body.length > MAX_RESPONSE_CHARS) {
             throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "java.ajax response exceeds the size limit")
         }

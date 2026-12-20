@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段 AnalyzeUrl 非 2xx 响应语义修复（未验证）
+
+- java.ajax 对 HTTP 4xx/5xx 保留真实响应状态、状态文本和正文，不再误判为 transport NETWORK failure；bodyJs 仍在单次请求后执行。
+- 新增 HTTP 503 + bodyJs 回归源码。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段验证码 UI 宿主接线（未验证）
 
 - BaseActivity onResume/onPause 注册/清理 Activity-owned SourceVerificationUiHost。

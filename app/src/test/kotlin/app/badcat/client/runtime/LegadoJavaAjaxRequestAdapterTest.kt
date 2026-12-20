@@ -271,6 +271,34 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
+    fun non2xxHttpStatusKeepsResponseBodyAndStillRunsBodyJs() = runBlocking {
+        val client = RecordingClient(
+            response = SourceHttpResponse(
+                statusCode = 503,
+                finalUrl = "https://ajax.example/search",
+                body = "service unavailable",
+                statusMessage = "Service Unavailable",
+            ),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"bodyJs":"return result.toUpperCase()"}""",
+            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+        )
+
+        val response = adapter.executeTransport(prepared)
+        assertEquals(503, response.statusCode)
+        assertEquals("Service Unavailable", response.statusMessage)
+        assertEquals("service unavailable", response.body)
+        val body = adapter.complete(prepared, response) { _, result -> result.uppercase() }
+
+        assertEquals("SERVICE UNAVAILABLE", body)
+        assertEquals(1, client.requests.size)
+    }
+
+    @Test
     fun transportFailureRetainsItsEngineCodeAndOriginalCause() = runBlocking {
         val cause = java.io.IOException("socket closed")
         val client = object : SourceRequestClient {

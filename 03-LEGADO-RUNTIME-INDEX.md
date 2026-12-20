@@ -1,3 +1,11 @@
+## 第三类专属编号 291｜第三阶段 — 对齐 AnalyzeUrl 的非 2xx 响应语义
+
+- 日期：2026-12-21；基于 main `83837cac3b368981f698eb373daafaef494e7ceb`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- pinned `AnalyzeUrl.getStrResponseAwait()` 对 HTTP 4xx/5xx 仍返回真实 Response/StrResponse；只有 DNS、连接、TLS、超时等 transport 异常才抛出。此前 `LegadoJavaAjaxRequestAdapter.executeTransport()` 把所有非 2xx 都错误转成 `RhinoHostFailure(NETWORK)`，会丢失错误页正文并阻断 bodyJs。
+- 修复：移除非 2xx 状态到 NETWORK host failure 的错误映射；保留 response status/message/body，bodyJs 在 503 响应后仍按一次 transport 正常执行。
+- 回归源码：新增 HTTP 503 + bodyJs 测试，断言真实状态、状态文本、原始正文和处理后的正文；传输异常测试保持原样。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 290｜第三阶段 — 接通验证码 UI 宿主与 Activity 生命周期注册
 
 - 日期：2026-12-21；基于 main `87dc9064a1b339a28602baf3807d706c49e391c8`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
