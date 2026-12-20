@@ -159,6 +159,43 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun retainsRawResponseWhenHttpStatusHasNoResponseBody() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val serverThread = thread {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                reader.readLine()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                }
+                socket.getOutputStream().write(
+                    "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "empty-response-body",
+                    url = "http://127.0.0.1:${server.localPort}/no-content",
+                    method = "GET",
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals(204, response.statusCode)
+            assertTrue(response.body.isEmpty())
+            assertTrue(response.rawResponse != null)
+            assertNull(response.rawResponse?.body)
+        } finally {
+            server.close()
+            serverThread.join(5_000)
+        }
+    }
+    @Test
     fun responseCallTimeIncludesNetworkResponseWait() = runBlocking {
         val server = ServerSocket(0)
         server.soTimeout = 5_000

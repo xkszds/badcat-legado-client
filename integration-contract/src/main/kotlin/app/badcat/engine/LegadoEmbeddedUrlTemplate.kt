@@ -53,12 +53,6 @@ fun interface LegadoEmbeddedScriptEvaluator {
 }
 
 object LegadoEmbeddedUrlTemplate {
-    private const val MAX_TEMPLATE_CHARS = 256 * 1024
-    private const val MAX_SCRIPT_CHARS = 64 * 1024
-    private const val MAX_EXPRESSIONS = 512
-    private const val MAX_OUTPUT_CHARS = 512 * 1024
-
-
     /**
      * Mirrors the pinned RuleAnalyzer.innerRule("{{", "}}") behavior: each
      * start marker pairs with the next end marker; unclosed markers stay literal.
@@ -74,12 +68,6 @@ object LegadoEmbeddedUrlTemplate {
         page: Int? = 1,
         analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
-        if (!analyzeUrlMode && template.length > MAX_TEMPLATE_CHARS) {
-            return EngineResult.Failure(
-                EngineErrorCode.INVALID_SOURCE,
-                "Embedded URL template exceeds the safe size limit",
-            )
-        }
         if (!template.contains("{{")) return EngineResult.Success(template)
 
         val output = StringBuilder()
@@ -92,13 +80,6 @@ object LegadoEmbeddedUrlTemplate {
             val end = if (analyzeUrlMode) template.indexOf("}}", expressionStart) else findExpressionEnd(template, expressionStart)
             if (end < 0) break
             val expression = template.substring(expressionStart, end)
-            if (!analyzeUrlMode && (expressionCount > MAX_EXPRESSIONS || expression.length > MAX_SCRIPT_CHARS)) {
-                return EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "Embedded URL template exceeds the safe expression limits",
-                )
-            }
-
             // Parser-owned embedded rules may dispatch leading @ expressions to
             // AnalyzeRule. AnalyzeUrl is different: its pinned replaceKeyPageJs()
             // sends every {{...}} expression directly to evalJS(), including @ forms.
@@ -128,13 +109,6 @@ object LegadoEmbeddedUrlTemplate {
                 else -> evaluated.toString()
             }
 
-            val literalLength = start - startX
-            if (!analyzeUrlMode && output.length + literalLength + replacement.length > MAX_OUTPUT_CHARS) {
-                return EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "Expanded URL template exceeds the safe output limit",
-                )
-            }
             output.append(template, startX, start)
             output.append(replacement)
             startX = end + 2
@@ -144,15 +118,8 @@ object LegadoEmbeddedUrlTemplate {
         return if (startX == 0) {
             EngineResult.Success(template)
         } else {
-            if (!analyzeUrlMode && output.length + template.length - startX > MAX_OUTPUT_CHARS) {
-                EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "Expanded URL template exceeds the safe output limit",
-                )
-            } else {
-                output.append(template, startX, template.length)
-                EngineResult.Success(output.toString())
-            }
+            output.append(template, startX, template.length)
+            EngineResult.Success(output.toString())
         }
 
     }

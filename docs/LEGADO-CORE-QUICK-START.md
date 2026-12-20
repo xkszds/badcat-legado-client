@@ -1,3 +1,9 @@
+## 当前验证阻塞与代码修复 — 2026-12-20（第三类专属记录 266；未执行）
+
+- Run #506 的首个任务在 `:integration-contract:compileKotlin` 失败：模板解析器引用未声明的 `expressionCount`，且遗留长度/数量上限与现有 pinned 兼容测试不一致；HTTP 响应保留路径把可空 body 传给非空 builder API。
+- 已修复模板路径，恢复现有测试要求的无额外上限行为；已修复 raw response 对无 body 响应的构造，并新增 204 回归。既有模板回归覆盖超长输入和 513 个表达式。
+- 修复后的 targeted tests/compile 尚未执行；第一层 Run #506 后续步骤均跳过。不得标记通过。第三类第一阶段仍进行中。
+
 ## Third-category phase 1 — pinned ReplaceRule import compatibility (SOURCE + REGRESSIONS ADDED; NOT RUN)
 
 - `LegadoReplaceRuleCodec` now matches the pinned `ReplaceAnalyzer` modern/legacy field mapping and defaults, missing-ID generation, Gson primitive coercions, array-only invalid-regex filtering, and single-object behavior. It accepts duplicate imported IDs so `FileReplaceRuleCatalog` preserves Room `INSERT OR REPLACE` last-item-wins semantics, while stored catalog snapshots still require unique IDs.

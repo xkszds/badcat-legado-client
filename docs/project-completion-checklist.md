@@ -1,3 +1,9 @@
+## 2026-12-20 — 第三类第一阶段针对性验证前的编译阻塞修复（未验证）
+
+- 检查必读清单后确认当前 main 为 `d6a4b8159f75b95474b5e2b6065bf725f8a932c5`，第三类专属索引最新为 265；本次修复另记第三类专属 266，不写入全局登记簿。
+- Run #506 的 `:integration-contract:compileKotlin` 首个任务失败，报错为模板解析器未声明的 `expressionCount`，以及 nullable `ResponseBody?` 传入非空 builder 参数。已按现有 pinned 兼容测试修复两处并补充 204 无 body 回归。
+- 目标测试与编译尚未运行；第一层未通过。后续步骤被首个编译任务阻断。无 workflow 修改、无 CI 重跑、无 APK/服务器/原始数据操作。
+
 ## 1897 — 统一标题 TEXT 图片与正文的占位列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `2318cdf63f55d07eeb9c8a847a63b25ebd7f1908`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

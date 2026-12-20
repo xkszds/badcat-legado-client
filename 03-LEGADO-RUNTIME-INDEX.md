@@ -1,3 +1,12 @@
+## 第三类专属编号 266｜全局登记暂缓 — 第一阶段针对性验证前的编译缺口修复
+
+- 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；起始 main `d6a4b8159f75b95474b5e2b6065bf725f8a932c5`。
+- Run #506 在 `:integration-contract:compileKotlin` 暴露两个实际编译错误：`LegadoEmbeddedUrlTemplate` 引用了不存在的 `expressionCount`，并残留与现有上游兼容性测试相矛盾的模板/表达式/输出长度上限；`OkHttpSourceRequestClient` 将可空 `ResponseBody?` 传给要求非空 body 的 OkHttp builder。
+- 修复：移除与 pinned AnalyzeUrl/RuleAnalyzer 测试语义冲突的本地模板长度、表达式长度、表达式数量和展开输出上限；保留模板解析、执行和原有模式分派。构造 raw response 时仅在原响应确有 body 时替换已消费实体，204 等无 body 响应保留合法的空 body 状态。
+- 回归：已有模板测试覆盖 513 个表达式、超长表达式/模板和超长展开结果；新增 HTTP 204 无响应体测试，断言状态码、空文本、raw response 存在且 body 仍为空。
+- 当前仅完成源码与回归测试修复；尚未执行 Gradle targeted tests/compile。Run #506 因上述编译错误在首个任务失败，后续步骤跳过。未修改 workflow、未启动/重跑 CI、未构建 APK、未访问服务器或原始 APK/数据。
+- 第三类第一阶段仍进行中；本记录不代表第一阶段完成，也不分配全局登记号。
+
 ## 第三类专属编号 265｜全局登记暂缓 — ReplaceRule 上游导入兼容
 
 - 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；起始 main `847249094601a9309011b98c1e1ce4de34421a19`；实现提交基于专属登记提交 `c473dac65f0400d74d82f6e1065332671bca59e8`。

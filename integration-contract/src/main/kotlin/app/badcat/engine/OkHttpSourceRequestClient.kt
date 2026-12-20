@@ -675,9 +675,11 @@ class OkHttpSourceRequestClient(
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)
         }
-        val retainedRawResponse = response.newBuilder()
-            .body(responseBody?.let { bytes.toResponseBody(it.contentType()) })
-            .build()
+        val retainedRawResponse = response.newBuilder().apply {
+            // Keep body-less HTTP responses as valid raw responses; only replace
+            // the entity when a body existed and was consumed above.
+            responseBody?.let { body(bytes.toResponseBody(it.contentType())) }
+        }.build()
         return SourceHttpResponse(
             statusCode = response.code,
             finalUrl = response.request.url.toString(),

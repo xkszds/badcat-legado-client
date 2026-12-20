@@ -1,3 +1,9 @@
+## Current validation evidence — 2026-12-20
+
+- GitHub Actions Run #506 (`50626876823`) completed with failure in the first task, `:integration-contract:compileKotlin`. Compiler diagnostics: unresolved `expressionCount` in `LegadoEmbeddedUrlTemplate.kt:95`; nullable `ResponseBody?` passed where `ResponseBody` is required in `OkHttpSourceRequestClient.kt:679`.
+- All later steps were skipped: pinned Rhino restore/verification, Rhino extension restore, Room KSP/schema, app JVM unit tests, Android instrumentation compilation and execution. No test or compile result from those steps is available.
+- Source fixes and a no-body HTTP 204 regression are recorded in third-category exclusive record 266. Fixes have NOT been compiled or tested yet; first-layer validation remains blocked/unverified. No workflow change or rerun; no APK/server/original APK/data action.
+
 ## 1898 — 原生分页支持 CSS 计数器与引号伪元素内容（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `1126baca0cbdde8689cf60479bb50681fab82f90`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
