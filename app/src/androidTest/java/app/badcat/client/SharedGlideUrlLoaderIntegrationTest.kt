@@ -17,6 +17,8 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestRateLimiter
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.Priority
+import com.bumptech.glide.load.data.DataFetcher
 import com.bumptech.glide.load.Options
 import io.legado.app.help.config.AppConfig
 import io.legado.app.data.entities.Book as LegadoBook
@@ -36,6 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 
@@ -320,6 +323,77 @@ class SharedGlideUrlLoaderIntegrationTest {
         MangaImageContext.clear(bookB.bookUrl)
 
         assertNotEquals("Book-specific decode context must not share a disk entry", keyA, keyB)
+    }
+
+    @Test
+    fun mangaFetcherUsesTheBookContextCapturedWhenGlideBuildsTheRequest() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        AppConfig.install(context)
+        val sourceA = LegadoBookSource(
+            bookSourceUrl = "https://reader-a.example/",
+            bookSourceName = "reader-a",
+            header = """{"X-Book":"A"}""",
+        )
+        val sourceB = LegadoBookSource(
+            bookSourceUrl = "https://reader-b.example/",
+            bookSourceName = "reader-b",
+            header = """{"X-Book":"B"}""",
+        )
+        val bookA = LegadoBook(
+            bookUrl = "https://reader-a.example/book/1",
+            origin = sourceA.bookSourceUrl,
+            name = "A",
+        )
+        val bookB = LegadoBook(
+            bookUrl = "https://reader-b.example/book/2",
+            origin = sourceB.bookSourceUrl,
+            name = "B",
+        )
+        val captured = AtomicReference<SourceHttpRequest?>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "buffered transport must not be used")
+
+            override suspend fun executeOwned(
+                request: SourceHttpRequest,
+            ): EngineResult<SourceOwnedHttpResponse> {
+                captured.set(request)
+                return EngineResult.Success(ownedResponse(request.url, onePixelPng()))
+            }
+        }
+        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> })
+        MangaImageContext.install(bookA, sourceA)
+        val fetcher = SharedGlideUrlModelLoader().buildLoadData(
+            GlideUrl("https://images.example/book-scoped.png"),
+            100,
+            100,
+            Options().set(SharedGlideUrlModelLoader.mangaOption, true),
+        ).fetcher
+        // Simulate switching the active reader before the asynchronous fetch begins.
+        MangaImageContext.install(bookB, sourceB)
+        val finished = CountDownLatch(1)
+        val failure = AtomicReference<Exception?>()
+        fetcher.loadData(Priority.NORMAL, object : DataFetcher.DataCallback<in java.io.InputStream> {
+            override fun onDataReady(data: java.io.InputStream?) {
+                data?.close()
+                finished.countDown()
+            }
+
+            override fun onLoadFailed(e: Exception) {
+                failure.set(e)
+                finished.countDown()
+            }
+        })
+        try {
+            assertTrue("manga image request did not finish", finished.await(15, TimeUnit.SECONDS))
+            assertEquals(null, failure.get())
+            val request = requireNotNull(captured.get())
+            assertEquals(sourceA.bookSourceUrl, request.sourceId)
+            assertEquals("A", request.headers["X-Book"])
+        } finally {
+            fetcher.cleanup()
+            MangaImageContext.clear(bookB.bookUrl)
+        }
     }
 
 }
