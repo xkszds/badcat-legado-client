@@ -3566,7 +3566,8 @@
 - 无损边界：运行时 BookSource 不拥有 raw JSON；调用方必须提供原始 companion-row 快照，统一无损 codec 负责合并已知字段修改并保留未知顶层/嵌套字段。
 - 源码/回归：`LegadoRuntimeModelMapper.kt` 新增映射；`LegadoRuntimeModelMapperTest.kt` 新增全字段、未来字段保留、编辑回读和原始文本精确保留回归。测试与编译 NOT RUN。
 - 类别判断：第三类 Legado 运行时；属于统一六阶段第 1 阶段，不改变第二类阅读器产品任务。
-- 状态：源码与回归已提交；未验证，不得标记阶段完成。
+- 生产接线补齐（本次）：`SourceHelp.getSource()` 与 `BookSourcePart.getBookSource()` 均改为 `LegadoUpstreamBookSource.decode(rawJson).toRuntimeBookSource()`；保留各自原始 raw JSON 来源，并在两个入口验证 `bookSourceUrl` 身份。新增 source-contract regression 锁定两条真实入口不再绕过共享 mapper 直接 Gson 解码。
+- 状态：双向映射、两个真实运行时入口接线及回归源码已提交；测试/编译未运行，不得标记第一阶段完成。
 
 ## 待核对边界
 

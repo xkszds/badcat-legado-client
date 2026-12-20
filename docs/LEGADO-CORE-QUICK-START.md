@@ -1,3 +1,10 @@
+## Third-category phase 1 — runtime BookSource mapper wired to production entry points (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- The bidirectional mapper between pinned `io.legado.app.data.entities.BookSource` and `LegadoUpstreamBookSource` is now used by both production materialization paths: `SourceHelp.getSource()` and `BookSourcePart.getBookSource()`.
+- Both paths decode through the pinned typed model before materializing the actual runtime entity; each retains its existing authoritative raw-JSON owner and verifies that decoded `bookSourceUrl` equals the requested/catalog key. No second persistence owner or parallel serializer is introduced.
+- Added a source-contract regression ensuring both production entry points use the shared mapper and no longer directly Gson-decode BookSource from raw JSON. Existing mapper unit regressions cover all source fields, six nested rules, unknown future fields, edit/redecode and exact no-op wire text.
+- Tests and compilation NOT RUN. No validation, CI, workflow, APK build, server access or original APK/data action. Phase 1 remains open.
+
 ## Third-category phase 1 progress — runtime BookSource model bridge (source added; tests NOT RUN)
 
 - Static comparison against pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` found persisted constructor-field inventories aligned for BookSource, Book, BookChapter, SearchBook and all six BookSource rule models.

@@ -2,6 +2,8 @@ package io.legado.app.help.source
 
 import app.badcat.client.FileBookSourceCatalog
 import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoUpstreamBookSource
+import app.badcat.client.storage.toRuntimeBookSource
 import io.legado.app.constant.SourceType
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.BookSource
@@ -45,8 +47,7 @@ object SourceHelp {
         val record = runCatalog { catalog.all() }.singleOrNull { it.id == key } ?: return null
         val rawJson = record.rawJson?.takeIf(String::isNotBlank)
             ?: throw IllegalStateException("BookSource $key has no retained raw JSON")
-        val source = GSON.fromJson(rawJson, BookSource::class.java)
-            ?: throw IllegalStateException("BookSource $key raw JSON decoded to null")
+        val source = LegadoUpstreamBookSource.decode(rawJson).toRuntimeBookSource()
         check(source.bookSourceUrl == key) {
             "BookSource identity mismatch: requested=$key decoded=${source.bookSourceUrl}"
         }

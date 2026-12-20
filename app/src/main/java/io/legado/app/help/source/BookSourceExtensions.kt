@@ -1,5 +1,8 @@
 package io.legado.app.help.source
 
+import app.badcat.engine.LegadoUpstreamBookSource
+import app.badcat.client.storage.toRuntimeBookSource
+
 import com.script.rhino.runScriptWithContext
 import io.legado.app.constant.BookSourceType
 import io.legado.app.constant.BookType
@@ -13,7 +16,6 @@ import io.legado.app.utils.GSON
 import io.legado.app.utils.InfoMap
 import io.legado.app.utils.MD5Utils
 import io.legado.app.utils.fromJsonArray
-import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.isJsonArray
 import io.legado.app.utils.printOnDebug
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +42,11 @@ private fun BookSource.getExploreKindsKey(): String {
  */
 suspend fun BookSourcePart.getBookSource(): BookSource? {
     val rawJson = appDb.coreModelStore.bookSourceRawJson(bookSourceUrl) ?: return null
-    return GSON.fromJsonObject<BookSource>(rawJson).getOrNull()
+    val source = LegadoUpstreamBookSource.decode(rawJson).toRuntimeBookSource()
+    check(source.bookSourceUrl == bookSourceUrl) {
+        "BookSource identity mismatch: requested=$bookSourceUrl decoded=${source.bookSourceUrl}"
+    }
+    return source
 }
 
 suspend fun BookSourcePart.exploreKinds(): List<ExploreKind> {

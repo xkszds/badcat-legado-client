@@ -10,6 +10,37 @@ import org.junit.Test
 
 class LegadoCoreRoomContractTest {
     @Test
+    fun runtimeBookSourceEntryPointsUseTheSharedLosslessModelMapper() {
+        val sourceHelp = appSourceFile(
+            "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+        ).readText()
+        val sourcePart = appSourceFile(
+            "src/main/java/io/legado/app/help/source/BookSourceExtensions.kt",
+        ).readText()
+
+        assertTrue(
+            "SourceHelp.getSource must materialize the pinned runtime model through the shared mapper",
+            sourceHelp.contains("LegadoUpstreamBookSource.decode(rawJson).toRuntimeBookSource()"),
+        )
+        assertTrue(
+            "SourceHelp.getSource must not bypass the lossless model through direct Gson decoding",
+            !sourceHelp.contains("GSON.fromJson(rawJson, BookSource::class.java)"),
+        )
+        assertTrue(
+            "BookSourcePart.getBookSource must use the same model mapper",
+            sourcePart.contains("LegadoUpstreamBookSource.decode(rawJson).toRuntimeBookSource()"),
+        )
+        assertTrue(
+            "BookSourcePart must validate source identity after materialization",
+            sourcePart.contains("source.bookSourceUrl == bookSourceUrl"),
+        )
+        assertTrue(
+            "BookSourcePart must not bypass the shared model through direct BookSource decoding",
+            !sourcePart.contains("fromJsonObject<BookSource>(rawJson)"),
+        )
+    }
+
+    @Test
     fun roomEntityFieldsMatchPinned102ColumnManifest() {
         assertEntityColumns(LegadoBookSourceEntity::class.java, LegadoPinnedRoomSchema.bookSource)
         assertEntityColumns(LegadoBookEntity::class.java, LegadoPinnedRoomSchema.book)
