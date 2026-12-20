@@ -548,7 +548,267 @@
 
 
 
-### 第三类专属编号 56｜全局登记 1333
+### 第三类专属编号 56｜全局登记 1301
+
+**原始标题：** Match non-null JsExtensions helper parameters
+
+固定上游 JsExtensions.ajax(url: Any) 与 htmlFormat(String[, String]) 使用非空 Kotlin 参数；本地 bridge 此前接受 null，并把 null ajax URL 转成字符串或把 null HTML 当空串处理。现收窄为固定上游非空参数合同，保留有效输入的既有行为；新增反射回归确认 null 调用触发 Kotlin 参数检查。未运行 Gradle/App tests、CI 或 APK。
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsExtensions.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 57｜全局登记 1302
+
+**原始标题：** Extract the pinned model-only foundation into a no-app-dependency module
+
+创建 Android library :legado-model-runtime，按原包名迁入 AppPattern、BookSourceType、BookType、PageAnim、六类 BookSource rule models、RowUi/FlexChildStyle、LoginUiV2、NoStackTraceException/RegexTimeoutException 与 GsonExtensions；:app 改为依赖该模块。模块只依赖 AndroidX annotation/Room、Flexbox 与 Gson，不反向依赖 :app；保留现有 Room projection entities 为唯一 table owners。此项只建立模型模块边界，不宣称 BaseSource/BookSource/Book/BookChapter、BatchContentContext 或 JsSourceEngine 已迁入/实现。未运行 Gradle/KSP/App tests、CI 或 APK。
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/constant/BookType.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 58｜全局登记 1303
+
+**原始标题：** Move BaseBook and rule-variable contract behind a model host interface
+
+将 RuleDataInterface、BaseBook 与 splitNotBlank 按原包名迁入 :legado-model-runtime；新增无 app 依赖的 RuleBigDataStore/Provider host contract。app 的 RuleBigDataHelp 实现该接口，并在 install(context) 时注册；BaseBook 不再直接 import app 帮助类。保留原 10,000 字符阈值、变量 map/JSON 同步与文件路径实现。现有 Android 回归源码继续覆盖 BaseBook 大变量读写/删除，但未运行。BaseSource、Book/BookChapter/BookSource 与 BatchContentContext 仍未迁入；未运行 Gradle/KSP/App tests、CI 或 APK。
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/BaseBook.kt`、`legado-model-runtime/src/main/java/io/legado/app/modelruntime/host/RuleBigDataStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 59｜全局登记 1304
+
+**原始标题：** Move pinned StrResponse into the model/runtime module
+
+将固定上游 io.legado.app.help.http.StrResponse 按原包名迁入 :legado-model-runtime；新增 OkHttp 5.4.0 API 依赖以保留 raw Response、Headers、ResponseBody 与 constructors 的真实类型。app 的 RhinoStrResponseAdapter 继续通过原包名使用该类，JVM 可见类型不变，模块不依赖 :app。此项为后续 JsExtensions 接口和真实 BaseSource 模型闭合 StrResponse 类型依赖；未运行 Gradle/App tests、CI 或 APK。
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/http/StrResponse.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 60｜全局登记 1305
+
+**原始标题：** Move pinned QueryTTF font model into model/runtime
+
+将固定上游 Java QueryTTF 字体解析模型按原包名迁入 :legado-model-runtime。该类仅依赖 AndroidX Keep 与 Java 标准库，无 app service 依赖；app 侧 JsExtensions bridge 继续通过原包名访问，JVM 类型保持一致。未运行 Gradle/Java compile/App tests、CI 或 APK。
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/model/analyzeRule/QueryTTF.java`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 61｜全局登记 1306
+
+**原始标题：** Move JsEncodeUtils and crypto helper types into model/runtime
+
+将固定上游 JsEncodeUtils 接口、MD5Utils、AsymmetricCrypto、Sign 与 SymmetricCryptoAndroid 迁入 :legado-model-runtime；新增 Hutool Crypto 5.8.22 API 依赖。RhinoSafeSourceJavaExtensions 现直接实现 JsEncodeUtils，27 个方法名/30 个 overload 均按上游接口声明 override；bridge 的有效实现保留在 app composition layer，接口和返回 crypto types 不依赖 :app。未运行 Gradle/compile/App tests、CI 或 APK。
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/JsEncodeUtils.kt`、`legado-model-runtime/src/main/java/io/legado/app/help/crypto/SymmetricCryptoAndroid.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 62｜全局登记 1307
+
+**原始标题：** Move pinned JsURL wrapper into model/runtime
+
+将固定上游 io.legado.app.utils.JsURL 按原包名迁入 :legado-model-runtime。该类型只依赖 AndroidX Keep 与 Java URL/URLDecoder；app 的 Rhino Java helper 继续使用原 JVM 类型，模块无 app 依赖。未运行 Gradle/compile/App tests、CI 或 APK。
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/utils/JsURL.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 63｜全局登记 1314
+
+**原始标题：** Expose the existing domain CookieStore through the pinned app-runtime package
+
+- Added the upstream-package `io.legado.app.help.http.CookieStore` service facade and a narrow backend contract. It delegates persistence/session behavior to the existing `SharedPreferencesSourceCookieJar`; the jar installs itself as the active backend when constructed by the reading, catalog, or login runtime.
+- The facade exposes the upstream-used set/replace/get/getKey/remove, cookie string↔map conversion, WebView cookie setter, and persistent clear operations. Nullable setCookie input becomes an empty replacement, matching the pinned upstream implementation. The backend remains the existing domain-scoped preference store; no Room entity/table or second cookie owner is introduced.
+- Added JVM regression source for facade delegation, merge/overwrite behavior, malformed pairs, values containing '=' and nullable replacement. This is source-only until executed.
+- Scope is deliberately limited to the CookieStore dependency family. It does not complete JsExtensions/BaseSource, WebView login lifecycle, CacheManager facade, CookieStore's complete session/WebView lifecycle parity, or the full service closure.
+- No Gradle compile/test, CI, APK, server, or original APK/data access was performed. Do not treat this record as a validation pass.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 64｜全局登记 1315
+
+**原始标题：** Close CookieStore facade visibility and domain-key fixture defects
+
+- Post-change review found the backend interface was internal while implemented by a public app cookie-jar class, which would violate Kotlin public-supertype visibility. Promoted the narrow backend contract to public visibility; its installer remains internal.
+- Corrected the facade JVM fixture to key fake persistent/session data by the same URL→registrable-domain mapping used by the real jar, so URLs on the same site share one cookie bucket in the test.
+- Source-level correction only. Gradle compilation and tests remain unexecuted; no CI/workflow/APK/server action.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 65｜全局登记 1316
+
+**原始标题：** Add the pinned CacheManager app-runtime service facade
+
+- Added `io.legado.app.help.CacheManager` and a narrow backend contract for upstream public cache operations: memory operations, typed reads, persistent reads/writes, byte arrays, file cache and deletion.
+- The existing `RhinoSourceCacheExtensions` now implements this contract and is installed as the active facade backend when the runtime prepares the cache binding. It remains backed by existing app-global key/value and ACache stores; no duplicate cache database/storage owner is introduced.
+- Added JVM regression source for typed/memory/file facade delegation and TTL argument propagation. This source is not yet executed.
+- This does not port upstream CacheManager's appDb/ACache implementation, QueryTTF side cache, or all app lifecycle/clear-source semantics; those remain separate dependencies.
+- Static source wiring only; no Gradle compilation/tests, CI, APK, server, or original APK/data access.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSourceCacheExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 66｜全局登记 1317
+
+**原始标题：** Preserve Kotlin/JVM overloads on the CacheManager adapter
+
+- Static post-change review found that implementing an interface cannot redeclare default parameter values in override methods, and the two-argument disk-read overload also needed an explicit override.
+- Removed inherited defaults from the override declarations, added explicit two-argument convenience overloads for `put` and `putFile`, and marked `get(key, onlyDisk)` as the interface override. This preserves the Kotlin call shape while avoiding illegal override defaults.
+- Static source correction only; no Gradle compile/test or CI.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 67｜全局登记 1318
+
+**原始标题：** Correct CacheManager adapter override signatures
+
+- Final static signature review corrected the implementation declarations: interface overrides now omit inherited default argument values, `get(key, onlyDisk)` is explicitly overridden, and two-argument `put`/`putFile` convenience methods preserve the existing Kotlin/JVM call shape.
+- This is a source correction to 1316/1317. No Gradle compile or tests have run; treat the facade as unverified.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 68｜全局登记 1319
+
+**原始标题：** Complete the small CookieManager/AppCacheManager dependencies
+
+- Added the exact upstream `CookieManager.cookieJarHeader` marker constant used by `JsExtensions` request-header construction.
+- Added `io.legado.app.help.AppCacheManager` with the pinned four-entry QueryTTF cache and source-variable memory cleanup. `RhinoSourceFontExtensions` now uses that one process-global QueryTTF cache instead of maintaining a parallel private cache.
+- Extended the existing CacheManager facade/backend with source-variable memory cleanup; the existing access-ordered LRU remains the sole memory-cache owner.
+- Added no second Room owner or persistent cache. JVM regression source is updated but unexecuted; no Gradle/test/CI/APK/server validation.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/AppCacheManager.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 69｜全局登记 1321
+
+**原始标题：** Restore CookieStore keep and WebView error-handling contracts
+
+- Static comparison with pinned upstream `CookieStore` found the fixed-package facade lacked the upstream `@Keep` retention annotation, and `setWebCookie()` did not contain the upstream exception boundary.
+- Added `@Keep`/unused suppression to the fixed-package CookieStore object and wrapped WebView CookieManager setup in the same catch-and-log behavior as upstream. Cookie domain/session storage remains backed by the existing app-owned SharedPreferences jar; no duplicate Room owner is introduced.
+- Source-only parity correction. No Gradle compilation, JVM/instrumentation tests, CI, APK, server, or original APK/data access was performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 70｜全局登记 1322
+
+**原始标题：** Correct duplicate cache overload and WebCacheManager JVM parity
+
+- Static review of the newly added CacheManager adapter found an identical duplicate Kotlin `put(key, value)` convenience declaration in `RhinoSourceCacheExtensions`; removed the duplicate to avoid a redeclaration compile failure.
+- Compared `WebCacheManager` directly with the pinned upstream `CacheManager.kt`: upstream applies `@JvmOverloads` to `put`, but not to `putFile`. Removed the extra generated two-argument `putFile` JVM overload and extended the ABI regression source to assert CacheManager's two-argument Kotlin/JVM `put` overload, WebCacheManager's generated two-argument `put` annotation, and the absence of an upstream-incompatible two-argument `putFile` JVM overload.
+- Static source review only. No Gradle compilation or test execution; do not mark the cache facade validated. The larger upstream appDb/ACache cache persistence implementation and complete runtime lifecycle remain open.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 71｜全局登记 1323
+
+**原始标题：** Add AppConst/AppConfig/AppLog/EventBus runtime dependencies
+
+- Added the fixed-package AppConst surface used by JsExtensions/BaseSource: User-Agent header name, Android ID from the installed app context, and date formatting.
+- Added the narrow AppConfig properties actually consumed by JsExtensions/BaseSource: threadCount, userAgent, blockSourceNavigation, themeMode and recordLog. The production Rhino host-capability adapter initializes AppConst/AppConfig from the app context; settings read from existing Badcat HTTP/appearance preferences or a dedicated app-config preference namespace.
+- Added the fixed EventBus event names and an in-process listener registry, plus the upstream `postEvent(event, data)` utility entry point. Added AppLog buffering/export/debug-gating and event notification.
+- Added JVM regression source for event delivery/unsubscription and log retention/export. Not compiled or executed. This does not migrate the full upstream AppConfig or implement reader UI subscribers; events with no subscribers remain fire-and-forget.
+- No CI/workflow/APK/server/original APK-data access.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppConst.kt`、`app/src/main/java/io/legado/app/help/config/AppConfig.kt`、`app/src/main/java/io/legado/app/constant/AppLog.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 72｜全局登记 1324
+
+**原始标题：** Use the Java deque implementation for AppLog retention
+
+- Minimal Kotlin compilation of the AppLog collection operations found that the default Kotlin `ArrayDeque` in the configured compiler does not expose the Java-style `addFirst` method used by the upstream-compatible newest-first log buffer.
+- Explicitly imported `java.util.ArrayDeque`, whose `addFirst`/ `removeLast` operations match the intended retention behavior.
+- Local syntax check only; no Android Gradle compile or test run.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppLog.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 73｜全局登记 1325
+
+**原始标题：** Add pure utility dependencies used by JsExtensions
+
+- Added fixed-package `Debug` and the `VideoPlay.defaultFloatWindow` preference surface consumed by JsExtensions; actual video playback remains a host capability and is not faked.
+- Added fixed-package `StringUtils.stringToInt` with upstream full-width normalization and Chinese numeral conversion, `UrlUtil.getSuffix`, Android Base64 `EncoderUtils`, QuickTransfer-backed `ChineseUtils`, and ICU/Jsoup-backed `EncodingDetect`.
+- Added JVM regression source for numeric conversion and URL suffix parsing. It has not been compiled or executed.
+- These are the helper methods actually used by JsExtensions, not a claim that every unrelated method from the larger upstream utility classes has been migrated.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringUtils.kt`、`app/src/main/java/io/legado/app/utils/UrlUtil.kt`、`app/src/main/java/io/legado/app/utils/EncoderUtils.kt`、`app/src/main/java/io/legado/app/utils/ChineseUtils.kt`、`app/src/main/java/io/legado/app/utils/EncodingDetect.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 74｜全局登记 1326
+
+**原始标题：** Wire production reader refresh helpers to pinned EventBus events
+
+- Compared pinned `JsExtensions.refreshBookInfo/refreshBookToc/refreshContent`: each publishes its distinct `EventBus` event with payload `true`.
+- The three Rhino helper methods already delegated through `RhinoSourceHostCapabilities`, but the production SharedPreferences host inherited fail-closed defaults. Added production overrides that publish the exact upstream event names/payloads through the app EventBus.
+- Added Android instrumentation regression source that subscribes to all three events and asserts distinct names, order and `true` payloads. Not compiled or executed; event delivery is wired, but reader UI subscribers/observable end-to-end refresh remain separate integration work.
+- No CI/workflow/APK/server/original APK-data access.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/EventBus.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 75｜全局登记 1328
+
+**原始标题：** Restore source-navigation suppression and default video-window behavior
+
+- Ported the pinned `SuppressSourceNavigation` coroutine-context marker and `shouldSuppressSourceNavigation(enabled, context)` policy into the fixed package.
+- `RhinoSafeSourceJavaExtensions` now checks the active source-navigation context plus `AppConfig.blockSourceNavigation` before `openUrl`, video playback, browser launch and browser display. Suppressed fire-and-forget operations are no-ops; `startBrowserAwait` throws the pinned `NoStackTraceException` message. The two-argument video helper now forwards `VideoPlay.defaultFloatWindow` to the three-argument host method.
+- Added Android instrumentation regression source for operation-scoped suppression and default floating-window forwarding. Not compiled or executed; production WebView/browser/video UI providers remain fail-closed/unconnected.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/SourceNavigationPolicy.kt`、`app/src/main/java/io/legado/app/help/source/SourceNavigationBridge.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 76｜全局登记 1329
+
+**原始标题：** Add HtmlFormatter, SSLHelper and open-URL activity dependencies
+
+- Added fixed-package HtmlFormatter formatting and image-preservation behavior, including relative image URL resolution and preservation of AnalyzeUrl-style option suffixes without introducing a fake AnalyzeUrl model.
+- Added the fixed-package unsafe TLS socket factory/hostname verifier required by upstream JsExtensions' legacy Jsoup helpers. This remains limited to those helper paths; the main source HTTP transport continues using its existing host policy.
+- Added a Kotlin typealias from the upstream OpenUrlConfirmActivity symbol to Badcat's existing confirmation Activity, preserving the actual host screen rather than adding a duplicate Activity.
+- Corrected escaped-line-break normalization and tab-character trimming in the formatter after source review.
+- Added JVM regression source for HTML formatting/image URL resolution. Not compiled or executed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/HtmlFormatter.kt`、`app/src/main/java/io/legado/app/help/http/SSLHelper.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 77｜全局登记 1330
+
+**原始标题：** Declare Jsoup as a direct app runtime dependency
+
+- The fixed-package `EncodingDetect` and Rhino helper use `org.jsoup`; app source compilation must not depend on `:integration-contract`'s implementation-only transitive dependency.
+- Added the pinned repository version `org.jsoup:jsoup:1.23.2` directly to `app/build.gradle.kts`.
+- Dependency/source review only; no Gradle resolution, compile, tests, CI or APK build was run.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/build.gradle.kts`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 78｜全局登记 1331
+
+**原始标题：** Match HtmlFormatter image URL resolution to pinned NetworkUtils semantics
+
+- Static comparison found the initial HtmlFormatter port used a local `URL(base, value)` shortcut and preserved every `data:` URI, while pinned upstream delegates to `NetworkUtils.getAbsoluteURL` (including its base-null, data-base64 and javascript handling).
+- Reused the existing `LegadoAnalyzeRuleUrl.getAbsoluteUrl` implementation, which already mirrors the pinned URL resolver, rather than adding a second URL policy.
+- Extended the formatter regression source to cover AnalyzeUrl option suffix preservation and javascript URL rejection. Tests not executed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/HtmlFormatter.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 79｜全局登记 1332
+
+**原始标题：** Accept pinned URL confirmation activity extras in the Badcat host screen
+
+- The upstream JsExtensions call site supplies `uri` and `mimeType` extras, while the existing Badcat confirmation activity originally read only `source_open_url` and `source_open_mime_type`.
+- Added fallback reads for the pinned Legado extra keys so the fixed-package `OpenUrlConfirmActivity` typealias reaches the existing confirmation UI without silently dropping the requested URL or MIME type.
+- Source-only compatibility correction; no Activity instrumentation, Gradle, CI or APK validation was run.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/SourceOpenUrlConfirmActivity.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 80｜全局登记 1333
 
 **原始标题：** Shared-global namespace identity follow-up（审计章节标题）
 
@@ -559,7 +819,64 @@
 
 
 
-### 第三类专属编号 57｜全局登记 1340
+### 第三类专属编号 81｜全局登记 1334
+
+**原始标题：** Restore native Rhino Packages/JavaImporter and pinned ClassShutter behavior
+
+- The local `LEGADO_CRYPTO_COMPAT_JS` previously replaced Rhino's native `Packages` and `JavaImporter` with a narrow JavaScript shim exposing only selected Base64/Arrays/AES operations. This blocked other Java classes that the pinned `RhinoClassShutter` explicitly allows.
+- Removed those two overrides and retained only the `String.prototype.getBytes` compatibility helper, now backed by native `Packages.java.lang.String.getBytes()` rather than a source `java` binding captured from the shared scope. Verified the local `RhinoClassShutter.kt` is byte-for-byte source-equivalent to the pinned upstream file; native package access is therefore filtered by the same upstream protected-class/package rules.
+- Updated AES fixtures to use native Java `Cipher`/byte-array/String behavior. Added regression source for `JavaImporter.importClass`, `importPackage`, allowed `ArrayList`/`ByteArrayInputStream`, and blocked `Runtime`/`File`.
+- This intentionally restores the broader Java access allowed by pinned upstream; it does not remove upstream's protected-class boundary. No Gradle or tests were run.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-rhino/src/main/java/com/script/rhino/RhinoClassShutter.kt`、`legado-rhino/src/main/java/com/script/rhino/RhinoContext.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 82｜全局登记 1335
+
+**原始标题：** Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
+
+- Added fixed-package FileExtensions (`createFileReplace`, canonical descendant check), ContextExtensions (`externalCache`, generic Activity launch), HandlerUtils (`isMainThread`/main-thread dispatch), ToastUtils, FlowExtensions.mapAsync, ThrowableExtensions.stackTraceStr, StringExtensions.toStringArray, and ActivityExtensions.showDialogFragment.
+- Kept these adapters narrow to the exact JsExtensions import/use surface; did not import unrelated upstream app UI/resources or file-browser behavior.
+- Added JVM regression source for Unicode code-point splitting, file replacement/containment and concurrent Flow mapping. Not compiled or executed.
+- No CI/workflow/APK/server/original APK-data access.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/FileExtensions.kt`、`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`、`app/src/main/java/io/legado/app/utils/HandlerUtils.kt`、`app/src/main/java/io/legado/app/utils/ToastUtils.kt`、`app/src/main/java/io/legado/app/utils/FlowExtensions.kt`、`app/src/main/java/io/legado/app/utils/ThrowableExtensions.kt`、`app/src/main/java/io/legado/app/utils/ActivityExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 83｜全局登记 1336
+
+**原始标题：** Match BaseSource shared-global-state key identity
+
+- Pinned `BaseSourceExtensions.getSharedGlobalStateKey()` builds `md5(jsLib):javaClass.name:md5(getKey())`. The current source runtime's transport descriptor class name was `app.badcat.engine.BookSource`, not the pinned runtime class name.
+- Added a single pinned `io.legado.app.data.entities.BookSource` runtime-class identity constant and reused it for both shared-global handles and source cleanup namespace matching. The key still uses the pinned MD5 of the exact jsLib text and source key.
+- Added JVM regression sources for the exact key layout and for `clearSourceState()` invalidating the same pinned source-class namespace. Not compiled or executed; this fixes the current BookSource-only runtime identity, not the still-missing real upstream BaseSource/BookSource objects.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt`、`app/src/main/java/io/legado/app/data/entities/BookSource.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 84｜全局登记 1337
+
+**原始标题：** Correct Context/File/Flow/UI utility edge semantics against pinned upstream
+
+- Static comparison found several observable differences in the new helper dependency surface. Restored unconditional `FLAG_ACTIVITY_NEW_TASK` in generic `Context.startActivity`, pinned internal visibility for the canonical descendant helper, asynchronous main-Looper Handler creation (API 28+ with the upstream reflective fallback), and `mapAsync`'s exact `concurrency == 1` sequential branch.
+- Restored `toStringArray`'s upstream exception fallback, removed extra lifecycle guards from `showDialogFragment`, and added reusable/legacy Toast overloads while retaining the existing standard Toast presentation because the upstream themed toast resources are not present in this app.
+- Added JVM regression source asserting negative mapAsync concurrency follows the pinned Semaphore failure path. No Gradle/App tests were run. The Activity task flag, dialog-state and Toast presentation differences carry UI behavior trade-offs; custom upstream Toast styling remains open.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringExtensions.kt`、`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 85｜全局登记 1338
+
+**原始标题：** Extract the pinned ReplaceBook runtime model
+
+- Added the exact pinned `io.legado.app.data.entities.ReplaceBook` data model to `:legado-model-runtime`; it is a pure model dependency of the upstream `Book.toReplaceBook()` contract and has no app-service or Room-owner behavior.
+- Added an app JVM regression source covering pinned defaults and Gson round-trip of every field.
+- This is one leaf dependency only. It does not claim that the service-bearing `Book`/`BookChapter`, `ReplaceRule`, `BookHelp`, or the real `BaseSource` closure has migrated. No Gradle or tests were run.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/ReplaceBook.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 86｜全局登记 1340
 
 **原始标题：** Process-global Rhino shared jsLib/CryptoJS scope cache（审计摘要；非确认原始标题）
 
@@ -570,7 +887,54 @@
 
 
 
-### 第三类专属编号 58｜全局登记 1345
+### 第三类专属编号 87｜全局登记 1341
+
+**原始标题：** Extend the large rule-data host contract to chapter variables
+
+- Extended the existing model-runtime `RuleBigDataStore` host contract with the pinned `BookChapter` chapter-scoped put/get operations; the existing app-owned `RuleBigDataHelp` remains the sole file-storage owner and now implements those methods explicitly.
+- Updated the Android regression source to exercise chapter-variable put/get/delete through the installed host provider as well as the existing facade, confirming the model-facing service path is wired to the same store.
+- This closes only the large-variable service seam needed by the real `BookChapter` runtime model. It does not migrate `BookChapter`, change persistence format, or claim the Book/Chapter service closure is complete. No Gradle or Android tests were run.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/modelruntime/host/RuleBigDataStore.kt`、`app/src/main/java/io/legado/app/help/RuleBigDataHelp.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 88｜全局登记 1342
+
+**原始标题：** Align source concurrency identity and test the production lock owner
+
+- Pinned JsExtensions.sourceConcurrencyKey() reads the active source object's getKey(). The bridge previously used its constructor-captured sourceKey, which could diverge from the active BaseSource key after source-model rebinding; it now resolves through effectiveSourceKey().
+- The runtime bridge calls the fixed-package io.legado.app.help.SourceLock, but an older duplicate LegadoSourceLock implementation and its tests remained. Removed that unused second lock owner and replaced its tests with pinned SourceLock concurrency, retry, serialization, timeout, counter-sequence and wait-bound coverage.
+- Added a bridge regression proving two bridges with stale/different fallback keys share the counter namespace of the active source model's baseUrl.
+- Regression sources only; no Gradle/JVM tests were run. This does not complete the real BaseSource migration or the broader third-stage lifecycle closure.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/SourceLock.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 89｜全局登记 1343
+
+**原始标题：** Add atomic single-chapter typed/raw update to the Room store
+
+- Pinned BookChapter.update() updates one existing chapter row. The app Room store previously exposed full-TOC replacement and snapshot reads, but no single-chapter write that kept the typed projection and raw JSON extension synchronized.
+- Added chapter-key lookups for both tables and a transactional updateChapter() path. It preserves existing unknown JSON fields, validates incoming and persisted identity/projection consistency, updates both rows atomically, and retains @Update's no-op behavior when the chapter key does not exist.
+- Added Android instrumentation regression source for typed edits, unknown-field retention, mismatched raw identity rejection, and missing-row no-op behavior.
+- This is a suspend repository capability only; it does not bridge the upstream synchronous BookChapter.update() contract or introduce runBlocking. Android tests and Gradle were not run.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 90｜全局登记 1344
+
+**原始标题：** Preserve the synchronous BookChapter update contract at the Room host seam
+
+- Pinned upstream AppDatabase enables allowMainThreadQueries(), and BookChapter.update() performs a synchronous DAO update. The local persistence layer previously exposed only suspend chapter writes, which could not directly satisfy that host contract without runBlocking or deferred-write semantics.
+- Added synchronous chapter/raw DAO accessors and a shared transactional update implementation used by both the suspend repository method and updateChapterBlocking(). The blocking path updates the typed chapter projection and lossless raw extension atomically, preserving unknown fields and identity validation.
+- Matched the pinned database builder's allowMainThreadQueries() behavior for the dedicated LegadoCoreDatabase. This intentionally preserves upstream blocking semantics and carries the same UI-thread blocking/ANR trade-off; it does not affect the original app database or data.
+- Added Android instrumentation regression source for the synchronous host path and unknown-field preservation. No Gradle or Android tests were run. The actual BookChapter class and host-provider wiring remain open.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 91｜全局登记 1345
 
 **原始标题：** Restore fixed-package SharedJsScope facade（审计摘要；非确认原始标题）
 
@@ -581,7 +945,143 @@
 
 
 
-### 第三类专属编号 59｜全局登记 1363
+### 第三类专属编号 92｜全局登记 1348
+
+**原始标题：** Restore pinned Gson request-header coercion
+
+- Compared the production java.get / java.head / java.post header parser with JsExtensions.parseJsRequestHeaders at the pinned upstream SHA. The local JSON-string path accepted only JSON primitives and rejected nested object/array values, while upstream deserializes Map<String, Any?> through the shared Legado Gson mapper and stringifies each non-null value with toString().
+- Restored the pinned Gson map conversion, null-key/value validation and malformed-JSON exception contract. Retained the existing Rhino Scriptable adapter as a host-side input adaptation; Map and JSON string inputs now share the same pinned coercion path.
+- Added app JVM regression sources for nested object, array and integer header value coercion plus null-value rejection, exercising the production get bridge and captured HTTP transport arguments.
+- Source and regression test were committed together with this index, quick-start, completion checklist and CI-summary update on main. No Gradle/JVM tests, CI, APK build or server access were performed; this is an implementation plus unexecuted regression source, not a validation pass.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsRequestHeaders.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 93｜全局登记 1349
+
+**原始标题：** Preserve pinned unknown theme-mode fallback
+
+- Compared the production theme-mode host callback with pinned JsExtensions.getThemeMode(), which returns AppConfig.themeMode ?: "0". The host previously mapped every non-dark appearance value to "1", incorrectly converting unknown/system values to light mode.
+- Delegated directly to the already-installed AppConfig.themeMode so light, dark and fallback values use the same persisted mapping as the upstream helper.
+- Extended the Android instrumentation regression source to assert light="1", dark="2", and an unrecognized "system" value="0". No Gradle/Android test, CI, APK build or server access was performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 94｜全局登记 1350
+
+**原始标题：** Match CookieStore duplicate-key lookup semantics
+
+- Pinned JsExtensions.getCookie(tag, key) delegates to CookieStore.getKey(), which converts the merged cookie header to a map; repeated cookie names therefore resolve to the last occurrence.
+- The local bridge scanned the header and returned the first matching occurrence. It now uses the fixed-package CookieStore.cookieToMap() implementation, retaining the injected merged-cookie reader while matching the upstream map overwrite behavior.
+- Added a JVM regression covering duplicate names, ordinary lookup, and unchanged raw-header lookup. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 95｜全局登记 1351
+
+**原始标题：** Restore pinned concurrency-key exception contract
+
+- Pinned JsExtensions.sourceConcurrencyKey() throws NoStackTraceException for blank/overlong counter names and for a missing source key. The local implementation used require(), exposing IllegalArgumentException instead.
+- Restored the exact exception class and messages while retaining the already-correct active-source getKey() identity from record 1342.
+- Added JVM regressions for blank names, names over 256 characters and absent source keys. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/SourceLock.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 96｜全局登记 1353
+
+**原始标题：** Restore local/remote importScript dispatch
+
+- Pinned JsExtensions.importScript(path) calls cacheFile(path) for HTTP paths and readTxtFile(path) for local cache paths. The bridge previously sent every path through ajaxRequest(), so a local helper script was incorrectly treated as a network URL and remote helpers bypassed the upstream file-cache path.
+- Restored the exact HTTP-prefix dispatch and local file read behavior; remote scripts now use the existing cacheFile/downloadFile implementation.
+- Added a JVM regression proving a local helper path is read from the app-private file store without issuing an HTTP request. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 97｜全局登记 1354
+
+**原始标题：** Wire explicit AnalyzeUrl callTimeout through production Java helpers
+
+- Pinned JsExtensions.ajax(url, callTimeout) and connect(url, header, callTimeout) construct AnalyzeUrl with an explicit OkHttp callTimeout, separate from the URL-option read timeout. The production host capability methods were fail-closed, and SourceHttpRequest/SourceRequestFactory/SourceHttpGateway had no explicit callTimeout field.
+- Added a distinct callTimeoutMillis request property, validation, factory/gateway propagation and per-request OkHttp override. The read-timeout-derived call timeout remains unchanged when no explicit constructor timeout is supplied.
+- Bound the runtime ajax/connect timeout overloads to the same full AnalyzeUrl gateway used by normal connect, preserving source headers, URL options, headerMapF override and synthetic StrResponse failure behavior. Both production gateway factories now pass the explicit timeout through.
+- Added contract regressions for OkHttp override precedence and Rhino ajax/connect dispatch. No Gradle/JVM tests, CI, APK build or server access were performed.
+- Corrected the quick-start latest-record pointer to 1354; record 1353's implementation and index/checklist/CI-summary entries remain in place.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrlNetworkOptions.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 98｜全局登记 1356
+
+**原始标题：** Fail closed when the fallback runtime cannot apply callTimeout
+
+- The production factories now pass explicit callTimeout through the full SourceHttpGateway, but RhinoSourceScriptRuntime's lightweight default sourceConnectAnalyzeUrl callback has no request-client timeout control. It previously ignored a non-null callTimeout and issued a normal request, falsely appearing to honor the API.
+- The fallback callback now returns UNSUPPORTED_RULE for explicit callTimeout rather than silently dropping it. Production factories remain fully connected through record 1354.
+- Added a Rhino regression asserting the fallback reports the missing timeout-capable gateway instead of silently running the request. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrlNetworkOptions.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 99｜全局登记 1357
+
+**原始标题：** Restore pinned source log lifecycle and debug sinks
+
+- Pinned JsExtensions.log() first checks the active Rhino coroutine context, writes the source-key-tagged message through Debug.log(), and writes the source-name-prefixed debug entry through AppLog.putDebug(). The bridge previously wrote only to the host's Android log buffer and skipped cancellation propagation and the pinned debug sinks.
+- Restored active source-navigation Job cancellation checking, Debug.log(sourceKey, message), and AppLog.putDebug(sourceName + 调试输出). Retained the existing host log callback as an additional local diagnostic sink.
+- Added a JVM regression proving a cancelled source-navigation context aborts log() before any host logging. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppLog.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 100｜全局登记 1358
+
+**原始标题：** Match pinned CookieStore.replaceCookie empty-input no-op
+
+- Pinned upstream `CookieStore.replaceCookie(url, cookie)` returns immediately when either argument is empty. The app facade previously forwarded empty input to the backend; an empty cookie could be treated as an empty merge and a blank key could throw, rather than following the upstream no-op contract.
+- Added the same empty-string guard before backend dispatch and a JVM regression proving empty URL/value do not mutate existing cookie state or throw.
+- Scope: CookieStore app-runtime compatibility only. Whitespace-only strings remain non-empty, matching Android `TextUtils.isEmpty`; no cookie storage owner or session lifecycle was changed.
+- Regression source added; Gradle/JVM tests, CI, APK build and server access were not performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 101｜全局登记 1359
+
+**原始标题：** Use the shared Legado Gson for login defaults
+
+- Pinned BaseSource.getLoginInfoMap() serializes initialized login-form defaults with the shared Legado GSON instance. The local session bridge used a fresh Gson(), which compacted JSON and HTML-escaped values instead of honoring the shared pretty-printing and disableHtmlEscaping configuration.
+- Switched default login-info persistence to the shared GSON serializer; stored user-supplied login JSON remains unchanged and encrypted by the existing store.
+- Added a JVM regression for the pinned pretty JSON and literal HTML-character output. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 102｜全局登记 1360
+
+**原始标题：** Preserve CookieStore migration state when clearing persistent cookies
+
+- `CookieStore.clear()` now deletes only persisted domain-cookie buckets instead of clearing the entire SharedPreferences file. This preserves the one-time legacy migration marker, preventing deleted legacy cookies from being imported again after runtime recreation.
+- Session cookies and unrelated preference values remain untouched; storage-key prefix is shared by writes and clearing.
+- Added Android instrumentation regression for persistent removal, session retention, unrelated preference retention and migration-marker retention. Not executed; no Gradle/App tests, CI, APK build or server access.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 103｜全局登记 1361
+
+**原始标题：** Restore CookieStore restore/merge API contracts
+
+- Pinned CookieStore exposes internal restoreCookie(url, cookie) and mergeCookieValues(oldCookie, cookie) helpers. The app facade lacked both, leaving the upstream restore path unavailable despite already having persistent/session cookie backend operations.
+- Added restoreCookie using the single app-owned persistent cookie backend, with the pinned empty-input no-op and last-write-wins map merge; added mergeCookieValues with the upstream empty-old-header fast path.
+- Added JVM regressions for persistent restore merging, empty-input no-op, duplicate-key overwrite and empty-old-header behavior. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 104｜全局登记 1363
 
 **原始标题：** Source identity key alignment（审计章节标题）
 
@@ -592,7 +1092,7 @@
 
 
 
-### 第三类专属编号 60｜全局登记 1364
+### 第三类专属编号 105｜全局登记 1364
 
 **原始标题：** Shared jsLib global-state identity（审计章节标题）
 
@@ -603,7 +1103,7 @@
 
 
 
-### 第三类专属编号 61｜全局登记 1365
+### 第三类专属编号 106｜全局登记 1365
 
 **原始标题：** Shared jsLib global-state cleanup identity correction（审计章节标题）
 
@@ -614,7 +1114,155 @@
 
 
 
-### 第三类专属编号 62｜全局登记 1385
+### 第三类专属编号 107｜全局登记 1367
+
+**原始标题：** Keep the process-global CookieStore backend stable
+
+- The production factory previously constructed a new `SharedPreferencesSourceCookieJar` in the OkHttp cookie-jar provider and again in each JavaScript cookie read/write/remove callback. Every constructor replaces the process-global `CookieStore` backend via `CookieStore.install(this)`, so backend identity and WebView-cookie callback ownership depended on whichever request callback ran most recently.
+- `BadcatReadingEngineFactory` now lazily owns one application-context jar for its lifetime and shares that exact instance with OkHttp and all source-cookie callbacks. Persistent and session cookie operations therefore use one stable app-owned backend rather than repeatedly swapping facade owners.
+- Scope is the factory's CookieStore backend lifecycle only. It does not claim the complete upstream WebView CookieManager/BackstageWebView lifecycle or real BaseSource migration is closed.
+- Regression/test execution not performed. No CI, APK build or server access was intentionally initiated.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 108｜全局登记 1368
+
+**原始标题：** Share one CookieStore owner across every production runtime
+
+- Follow-up to 1367: a factory-local singleton was insufficient because the source-catalog and Login UI v2 Activities construct independent production Rhino runtimes. Each could still instantiate a new jar and replace the process-global `CookieStore` backend.
+- Added `SharedPreferencesSourceCookieJarOwner`, a process-wide lazy owner keyed only by the application context. The reading-engine factory, source-catalog login-check runtime, and Login UI v2 runtime now all reuse that exact backend for OkHttp and JavaScript cookie read/write/remove callbacks.
+- Added an Android instrumentation regression asserting repeated lookups through an Activity context and its application context return the identical owner instance.
+- Test not executed. No CI, APK build or server access.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 109｜全局登记 1371
+
+**原始标题：** Put session cookies in the shared upstream CacheManager memory LRU
+
+- The cookie jar previously kept session cookies in a separate process-global `ConcurrentHashMap`. Pinned upstream `CookieManager` stores `<domain>_session_cookie` through `CacheManager.putMemory`, sharing the same 50 MiB access-ordered LRU and eviction lifecycle as other memory cache values.
+- Replaced the separate map with the existing `LegadoCacheMemoryStore` owner used by `RhinoSourceCacheExtensions`. Session-cookie merge, lookup, per-key removal, whole-domain removal, and legacy migration now use the exact upstream cache key and shared memory owner. The pinned empty-map removal no-op is preserved.
+- Added an Android instrumentation regression asserting the session-cookie value is visible through the shared CacheManager memory store. Test source not executed; no CI, APK build or server access.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 110｜全局登记 1373
+
+**原始标题：** Migrate the pure ExploreKind model dependency
+
+- Added the pinned upstream `ExploreKind` model to `:legado-model-runtime`; it depends only on the already-migrated `FlexChildStyle` and introduces no app dependency or Room owner.
+- Preserved the upstream equality/hash contract (title/type/url/action/default only), type constants, optional chars/viewName/style fields, and default-style behavior.
+- Added JVM regression source for identity and default-style behavior. Test not executed. The service-bearing `BookSourceExtensions` and its `BookSourcePart`/Room dependencies remain open.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/rule/ExploreKind.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 111｜全局登记 1374
+
+**原始标题：** Add the real source-check metadata persistence dependency
+
+- Located the pinned upstream BookSourcePart dependency closure: BookSourceCheckState is a separate device-local Room table with a foreign key to book_sources; its view projection also joins this table. The prior 1372 inventory did not identify this concrete table dependency.
+- Added the pure BookSourceCheckState runtime model, an app-owned LegadoBookSourceCheckStateEntity projection table (FK targets the existing LegadoBookSourceEntity, which remains the sole book_sources owner), typed model/entity mappers and store, DAO access, and an explicit Room 1→2 migration. No upstream BookSource entity was registered and no existing table owner/schema was replaced.
+- Added the upstream InfoMap helper, a UI-independent shared 99-entry ExploreInfoMapStore owner, and ConcurrentException required by the source-aware limiter dependency chain.
+- Added an Android instrumentation regression for metadata persistence and source-delete cascade. Test source not executed; migration/Room schema not runtime-validated. BookSourcePart, real BookSource/BaseSource, JsExtensions, and source-to-projection mapper remain open; this record closes only these prerequisite dependencies.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/BookSourceCheckState.kt`、`app/src/main/java/app/badcat/client/storage/LegadoBookCatalogPersistence.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 112｜全局登记 1375
+
+**原始标题：** Add the real BookSourcePart Room view dependency
+
+- Ported the pinned BookSourcePart view model and its exact projection fields/equality/group operations into the app runtime. Added the matching book_sources_part Room view, including login/explore/JS flags and the check-state join introduced in 1374.
+- Added a typed DAO for the view and a Room 2→3 migration that creates the view without adding another owner for book_sources. The original source projection entity remains the sole table owner.
+- Added the pinned 900-key chunking helper used by BookSourcePart list resolution. The getBookSource()/toBookSource() operations remain open until the real BookSource runtime type and lossless raw-JSON projection mapper exist; no DTO return type or null-success placeholder was introduced.
+- Extended the Android instrumentation regression to verify view status/revision projection. Test source not executed; Room migration and view validation remain unverified.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 113｜全局登记 1376
+
+**原始标题：** Verify BookSourcePart pure model behavior and bind its Room view query
+
+- Bound the BookSourcePart DatabaseView annotation to the shared SQL constant used by the app-owned Room migration and added focused JVM contract tests for source-URL identity, display naming, ordered group mutation, and 900-key chunking.
+- This closes the pure BookSourcePart view-model surface only. getBookSource()/toBookSource() still require the real BookSource runtime class and a lossless raw-JSON mapper; no placeholder resolver was added.
+- Test source added but not executed; Room KSP/schema and migrations remain unverified.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 114｜全局登记 1377
+
+**原始标题：** Add the pinned NetworkUtils URL and host-network dependency
+
+- Ported the pinned NetworkUtils URL/domain/encoding/IP helpers. Replaced its Splitties global connectivity accessor with the existing AppConfig application-context owner; this preserves Android connectivity checks without introducing an uninstalled dependency.
+- Added the pinned isAbsUrl/isDataUrl string predicates and debug-only Throwable.printOnDebug helper required by NetworkUtils. These are prerequisite services for Book, BookChapter and AnalyzeUrl runtime types.
+- Added JVM contract source for relative URL resolution, js-wrapped source base URL extraction, URL classification and query/form encoding. Test source not executed.
+- This does not close AnalyzeUrl transport, Book/BookChapter persistence or the remaining BaseSource/JsExtensions dependency chain.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/NetworkUtils.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 115｜全局登记 1379
+
+**原始标题：** Add the pinned ACache dependency used by BookSourceExtensions
+
+- Ported the pinned ACache implementation used by BookSourceExtensions to persist explore-rule results. Replaced the unavailable Splitties appCtx singleton with the existing AppConfig application-context owner and routed its sole DebugLog call through AppLog; cache layout, keying, expiration and value APIs remain upstream.
+- Added an Android instrumentation regression for string cache round-trip and removal. Test source not executed.
+- This closes the ACache helper dependency only. BookSourceExtensions still awaits real BookSource resolution, BaseSource/JsExtensions, and production JS execution wiring.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/ACache.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 116｜全局登记 1380
+
+**原始标题：** Add pinned JSON-shape and source-type leaf dependencies
+
+- Added the pinned nullable String JSON/object/array/XML shape predicates used by BookSourceExtensions and AnalyzeUrl, with focused JVM contract source.
+- Added the pinned SourceType.book/rss constants and @IntDef model to legado-model-runtime for BaseSourceExtensions source-type dispatch.
+- Test source added but not executed. This closes utility/model leaves only; RssSource, BaseSource, BookSource, JsExtensions and source resolution remain open.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/constant/SourceType.kt`、`app/src/main/java/io/legado/app/utils/StringExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 117｜全局登记 1381
+
+**原始标题：** Add the real ReplaceRule model dependency
+
+- Ported the pinned ReplaceRule Parcelable/Room-metadata model into the app runtime without registering it as a Room entity, so it cannot become a second owner or alter the current database schema. Preserved ID equality, lazy regex, group mutation, validity checks and timeout fallback.
+- Replaced only the unavailable Android string-resource lookup in checkValid() with the exact simplified-Chinese resource text; the rule validation/error contract remains explicit.
+- Added JVM regression source for identity, grouping, timeout fallback and invalid-regex rejection. Test source not executed.
+- This supplies the ReplaceRule type required by BookChapter/ContentProcessor, but those service-bearing runtime classes and their appDb/replace-rule storage closure remain open.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/ReplaceRule.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 118｜全局登记 1382
+
+**原始标题：** Complete pinned StringExtensions utility dependencies
+
+- Replaced the partial app StringExtensions file with the pinned upstream helper set, retaining the already-existing splitNotBlank implementation in legado-model-runtime to avoid duplicate JVM owners. This adds safeTrim, URI parsing, JSON/XML shape predicates, isTrue/isHex, Unicode-aware toStringArray, Chinese comparison, escapeRegex, file-name normalization and IP parsing.
+- Expanded JVM contract source for JSON/XML, truthiness, hex validation, trim and regex escaping. Test source not executed.
+- These utilities close source/AnalyzeUrl helper leaves; the Book/BookChapter/AnalyzeUrl service-bearing runtime types remain open.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringExtensions.kt`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 119｜全局登记 1383
+
+**原始标题：** Add pinned upstream AndroidX runtime dependencies
+
+- Added explicit versions from the pinned Legado version catalog for AppCompat, Core KTX, Collection, Fragment, Activity, Lifecycle Runtime, DocumentFile, Preference, WebKit, RecyclerView and Material. This avoids relying on accidental transitive dependencies for the migrated source/runtime helpers and upcoming JsExtensions/UI host closure.
+- Gradle dependency resolution and compilation were not run; no CI was triggered.
+
+- 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/build.gradle.kts`。
+- 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 120｜全局登记 1385
 
 **原始标题：** Migrate pinned FileUtils/ConvertUtils utilities（审计摘要；非确认原始标题）
 
@@ -625,7 +1273,7 @@
 
 
 
-### 第三类专属编号 63｜全局登记 1457
+### 第三类专属编号 121｜全局登记 1457
 
 **原始标题：** Shared HTTP callback-scoped stream consumption（审计章节标题）
 
@@ -636,7 +1284,7 @@
 
 
 
-### 第三类专属编号 64｜全局登记 1458
+### 第三类专属编号 122｜全局登记 1458
 
 **原始标题：** Request.Builder helpers migrated from pinned OkHttpUtils（审计章节标题）
 
@@ -647,7 +1295,7 @@
 
 
 
-### 第三类专属编号 65｜全局登记 1459
+### 第三类专属编号 123｜全局登记 1459
 
 **原始标题：** ResponseBody text/BOM and ZIP decompression（审计章节标题）
 
@@ -658,7 +1306,7 @@
 
 
 
-### 第三类专属编号 66｜全局登记 1462
+### 第三类专属编号 124｜全局登记 1462
 
 **原始标题：** Add raw byte and caller-owned InputStream APIs
 
@@ -669,7 +1317,7 @@
 
 
 
-### 第三类专属编号 67｜全局登记 1463
+### 第三类专属编号 125｜全局登记 1463
 
 **原始标题：** Close an owned response if coroutine cancellation wins handoff dispatch
 
@@ -679,7 +1327,7 @@
 
 
 
-### 第三类专属编号 68｜全局登记 1464
+### 第三类专属编号 126｜全局登记 1464
 
 **原始标题：** Pin Cronet 152 artifact acquisition and reconcile HTTP helper coverage
 
@@ -689,7 +1337,7 @@
 
 
 
-### 第三类专属编号 69｜全局登记 1465
+### 第三类专属编号 127｜全局登记 1465
 
 **原始标题：** Restore pinned AppConfig Cronet switch and custom-host map
 
@@ -699,7 +1347,7 @@
 
 
 
-### 第三类专属编号 70｜全局登记 1466
+### 第三类专属编号 128｜全局登记 1466
 
 **原始标题：** Migrate the pinned Cronet 152 dynamic native-loader adaptation
 
@@ -710,7 +1358,7 @@
 
 
 
-### 第三类专属编号 71｜全局登记 1467
+### 第三类专属编号 129｜全局登记 1467
 
 **原始标题：** Correct Cronet version BuildConfig string literals
 
@@ -719,7 +1367,7 @@
 
 
 
-### 第三类专属编号 72｜全局登记 1468
+### 第三类专属编号 130｜全局登记 1468
 
 **原始标题：** Migrate Cronet engine, callbacks and shared transport integration
 
@@ -731,7 +1379,7 @@
 
 
 
-### 第三类专属编号 73｜全局登记 1469
+### 第三类专属编号 131｜全局登记 1469
 
 **原始标题：** Restore the AnalyzeUrl app call-site adapter over shared transport
 
@@ -744,7 +1392,7 @@
 
 
 
-### 第三类专属编号 74｜全局登记 1470
+### 第三类专属编号 132｜全局登记 1470
 
 **原始标题：** Migrate AnalyzeUrl UrlOption and network-option helpers
 
@@ -755,7 +1403,7 @@
 
 
 
-### 第三类专属编号 75｜全局登记 1471
+### 第三类专属编号 133｜全局登记 1471
 
 **原始标题：** Preserve mutable AnalyzeUrl headerMap and CookieStore semantics
 
@@ -766,7 +1414,7 @@
 
 
 
-### 第三类专属编号 76｜全局登记 1472
+### 第三类专属编号 134｜全局登记 1472
 
 **原始标题：** Migrate AnalyzeUrl multipart upload through the shared transport
 
@@ -777,7 +1425,7 @@
 
 
 
-### 第三类专属编号 77｜全局登记 1473
+### 第三类专属编号 135｜全局登记 1473
 
 **原始标题：** Restore AnalyzeUrl GlideUrl headers over the shared image request path
 
@@ -788,7 +1436,7 @@
 
 
 
-### 第三类专属编号 78｜全局登记 1474
+### 第三类专属编号 136｜全局登记 1474
 
 **原始标题：** Preserve source login headers for caller-owned live responses
 
@@ -798,7 +1446,7 @@
 
 
 
-### 第三类专属编号 79｜全局登记 1485
+### 第三类专属编号 137｜全局登记 1485
 
 **原始标题：** Restore pooled BackstageWebView and source-aware host dispatch
 
@@ -812,7 +1460,7 @@
 
 
 
-### 第三类专属编号 80｜全局登记 1486
+### 第三类专属编号 138｜全局登记 1486
 
 **原始标题：** Restore SourceConfig with live catalog ownership
 
@@ -825,7 +1473,7 @@
 
 
 
-### 第三类专属编号 81｜全局登记 1487
+### 第三类专属编号 139｜全局登记 1487
 
 **原始标题：** Migrate BookSource SourceHelp onto the existing Room catalog
 
@@ -839,7 +1487,7 @@
 
 
 
-### 第三类专属编号 82｜全局登记 1488
+### 第三类专属编号 140｜全局登记 1488
 
 **原始标题：** Restore the pinned JavaScript ThemeConfig projection
 
@@ -851,7 +1499,7 @@
 
 
 
-### 第三类专属编号 83｜全局登记 1489
+### 第三类专属编号 141｜全局登记 1489
 
 **原始标题：** Restore verification attempt/result coordination
 
@@ -864,7 +1512,7 @@
 
 
 
-### 第三类专属编号 84｜全局登记 1490
+### 第三类专属编号 142｜全局登记 1490
 
 **原始标题：** Migrate pinned RssJsExtensions host bridge
 
@@ -875,7 +1523,7 @@
 
 
 
-### 第三类专属编号 85｜全局登记 1491
+### 第三类专属编号 143｜全局登记 1491
 
 **原始标题：** Migrate pinned WebJsExtensions asynchronous WebView bridge
 
@@ -887,7 +1535,7 @@
 
 
 
-### 第三类专属编号 86｜全局登记 1492
+### 第三类专属编号 144｜全局登记 1492
 
 **原始标题：** Close BottomWebViewDialog dependency inventory before host migration
 
@@ -898,7 +1546,7 @@
 
 
 
-### 第三类专属编号 87｜全局登记 1493
+### 第三类专属编号 145｜全局登记 1493
 
 **原始标题：** Migrate pinned generic SelectItem dialog contract
 
@@ -909,7 +1557,7 @@
 
 
 
-### 第三类专属编号 88｜全局登记 1494
+### 第三类专属编号 146｜全局登记 1494
 
 **原始标题：** Migrate pinned IntentData handoff store
 
@@ -920,7 +1568,7 @@
 
 
 
-### 第三类专属编号 89｜全局登记 1495
+### 第三类专属编号 147｜全局登记 1495
 
 **原始标题：** Migrate pinned activity-result contracts
 
@@ -931,7 +1579,7 @@
 
 
 
-### 第三类专属编号 90｜全局登记 1496
+### 第三类专属编号 148｜全局登记 1496
 
 **原始标题：** Migrate pinned permission contracts and registry
 
@@ -942,7 +1590,7 @@
 
 
 
-### 第三类专属编号 91｜全局登记 1497
+### 第三类专属编号 149｜全局登记 1497
 
 **原始标题：** Migrate pinned DirectLinkUpload and default rules
 
@@ -953,7 +1601,7 @@
 
 
 
-### 第三类专属编号 92｜全局登记 1498
+### 第三类专属编号 150｜全局登记 1498
 
 **原始标题：** Migrate pinned coroutine Activity Result launcher adapter
 
@@ -964,7 +1612,7 @@
 
 
 
-### 第三类专属编号 93｜全局登记 1499
+### 第三类专属编号 151｜全局登记 1499
 
 **原始标题：** Migrate pinned theme selector and preference substrate
 
@@ -975,7 +1623,7 @@
 
 
 
-### 第三类专属编号 94｜全局登记 1500
+### 第三类专属编号 152｜全局登记 1500
 
 **原始标题：** Close pinned AlertDialog tint dependency substrate
 
@@ -987,7 +1635,7 @@
 
 
 
-### 第三类专属编号 95｜全局登记 1501
+### 第三类专属编号 153｜全局登记 1501
 
 **原始标题：** Migrate pinned permission runtime and activity host
 
@@ -999,7 +1647,7 @@
 
 
 
-### 第三类专属编号 96｜全局登记 1502
+### 第三类专属编号 154｜全局登记 1502
 
 **原始标题：** Migrate pinned file-flow ViewModel substrate
 
@@ -1010,7 +1658,7 @@
 
 
 
-### 第三类专属编号 97｜全局登记 1503
+### 第三类专属编号 155｜全局登记 1503
 
 **原始标题：** Migrate pinned RecyclerView adapter substrate
 
@@ -1022,7 +1670,7 @@
 
 
 
-### 第三类专属编号 98｜全局登记 1504
+### 第三类专属编号 156｜全局登记 1504
 
 **原始标题：** Migrate pinned dialog fragment base lifecycle
 
@@ -1033,7 +1681,7 @@
 
 
 
-### 第三类专属编号 99｜全局登记 1505
+### 第三类专属编号 157｜全局登记 1505
 
 **原始标题：** Close BaseDialogFragment view ID resource contract
 
@@ -1043,7 +1691,7 @@
 
 
 
-### 第三类专属编号 100｜全局登记 1506
+### 第三类专属编号 158｜全局登记 1506
 
 **原始标题：** Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
 
@@ -1055,7 +1703,7 @@
 
 
 
-### 第三类专属编号 101｜全局登记 1507
+### 第三类专属编号 159｜全局登记 1507
 
 **原始标题：** Migrate pinned file-picker divider and accent action widget
 
@@ -1066,7 +1714,7 @@
 
 
 
-### 第三类专属编号 102｜全局登记 1508
+### 第三类专属编号 160｜全局登记 1508
 
 **原始标题：** Migrate pinned file-picker text widgets and theme accessors
 
@@ -1077,7 +1725,7 @@
 
 
 
-### 第三类专属编号 103｜全局登记 1509
+### 第三类专属编号 161｜全局登记 1509
 
 **原始标题：** Deduplicate shared dialog theme extensions
 
@@ -1087,7 +1735,7 @@
 
 
 
-### 第三类专属编号 104｜全局登记 1510
+### 第三类专属编号 162｜全局登记 1510
 
 **原始标题：** Migrate pinned FilePickerDialog and its resource closure
 
@@ -1106,7 +1754,7 @@
 
 
 
-### 第三类专属编号 105｜全局登记 1511
+### 第三类专属编号 163｜全局登记 1511
 
 **原始标题：** Close FilePickerDialog theme-extension imports
 
@@ -1116,7 +1764,7 @@
 
 
 
-### 第三类专属编号 106｜全局登记 1512
+### 第三类专属编号 164｜全局登记 1512
 
 **原始标题：** Migrate BaseActivity locale/theme prerequisites
 
@@ -1127,7 +1775,7 @@
 
 
 
-### 第三类专属编号 107｜全局登记 1513
+### 第三类专属编号 165｜全局登记 1513
 
 **原始标题：** Migrate pinned Activity window and system-bar helpers
 
@@ -1138,7 +1786,7 @@
 
 
 
-### 第三类专属编号 108｜全局登记 1514
+### 第三类专属编号 166｜全局登记 1514
 
 **原始标题：** Restore pinned menu tint and toolbar contrast helpers
 
@@ -1149,7 +1797,7 @@
 
 
 
-### 第三类专属编号 109｜全局登记 1515
+### 第三类专属编号 167｜全局登记 1515
 
 **原始标题：** Migrate pinned Intent JSON handoff extensions
 
@@ -1159,7 +1807,7 @@
 
 
 
-### 第三类专属编号 110｜全局登记 1516
+### 第三类专属编号 168｜全局登记 1516
 
 **原始标题：** Migrate pinned Drawable tint utilities
 
@@ -1169,7 +1817,7 @@
 
 
 
-### 第三类专属编号 111｜全局登记 1517
+### 第三类专属编号 169｜全局登记 1517
 
 **原始标题：** Close shared popup and toolbar menu dependency chain
 
@@ -1180,7 +1828,7 @@
 
 
 
-### 第三类专属编号 112｜全局登记 1518
+### 第三类专属编号 170｜全局登记 1518
 
 **原始标题：** Correct toolbar overflow menu source placement
 
@@ -1190,7 +1838,7 @@
 
 
 
-### 第三类专属编号 113｜全局登记 1519
+### 第三类专属编号 171｜全局登记 1519
 
 **原始标题：** Migrate pinned TitleBar and its host-facing prerequisites
 
@@ -1202,7 +1850,7 @@
 
 
 
-### 第三类专属编号 114｜全局登记 1520
+### 第三类专属编号 172｜全局登记 1520
 
 **原始标题：** Migrate BaseActivity and VMBaseActivity runtime host
 
@@ -1213,7 +1861,7 @@
 
 
 
-### 第三类专属编号 115｜全局登记 1521
+### 第三类专属编号 173｜全局登记 1521
 
 **原始标题：** Migrate HandleFileContract and activity host
 
@@ -1224,7 +1872,7 @@
 
 
 
-### 第三类专属编号 116｜全局登记 1522
+### 第三类专属编号 174｜全局登记 1522
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1242,7 +1890,7 @@
 
 
 
-### 第三类专属编号 117｜全局登记 1523
+### 第三类专属编号 175｜全局登记 1523
 
 **原始标题：** Migrate pinned JsonPath context and typed readers
 
@@ -1252,7 +1900,7 @@
 
 
 
-### 第三类专属编号 118｜全局登记 1524
+### 第三类专属编号 176｜全局登记 1524
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1271,7 +1919,7 @@
 
 
 
-### 第三类专属编号 119｜全局登记 1525
+### 第三类专属编号 177｜全局登记 1525
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1289,7 +1937,7 @@
 
 
 
-### 第三类专属编号 120｜全局登记 1526
+### 第三类专属编号 178｜全局登记 1526
 
 **原始标题：** Migrate permission request runtime and activity
 
@@ -1300,7 +1948,7 @@
 
 
 
-### 第三类专属编号 121｜全局登记 1527
+### 第三类专属编号 179｜全局登记 1527
 
 **原始标题：** Migrate BaseService permission-aware lifecycle host
 
@@ -1311,7 +1959,7 @@
 
 
 
-### 第三类专属编号 122｜全局登记 1528
+### 第三类专属编号 180｜全局登记 1528
 
 **原始标题：** Migrate DownloadService and DownloadManager notification flow
 
@@ -1322,7 +1970,7 @@
 
 
 
-### 第三类专属编号 123｜全局登记 1529
+### 第三类专属编号 181｜全局登记 1529
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1341,7 +1989,7 @@
 
 
 
-### 第三类专属编号 124｜全局登记 1530
+### 第三类专属编号 182｜全局登记 1530
 
 **原始标题：** Repair BaseDialogFragment lifecycle declaration
 
@@ -1350,7 +1998,7 @@
 
 
 
-### 第三类专属编号 125｜全局登记 1531
+### 第三类专属编号 183｜全局登记 1531
 
 **原始标题：** Migrate verification-code/photo UI chain
 
@@ -1361,7 +2009,7 @@
 
 
 
-### 第三类专属编号 126｜全局登记 1532
+### 第三类专属编号 184｜全局登记 1532
 
 **原始标题：** Add PhotoView interaction/scale regression source
 
@@ -1370,7 +2018,7 @@
 
 
 
-### 第三类专属编号 127｜全局登记 1533
+### 第三类专属编号 185｜全局登记 1533
 
 **原始标题：** Migrate association import classifier and highlight interchange models
 
@@ -1379,7 +2027,7 @@
 - Migrated BaseAssociationViewModel JSON file intake/classification, HighlightStyle and the HighlightRule/HighlightRuleFile interchange model. JSON parsing reuses the migrated JsonPath context and existing URI stream helper; the import classifier preserves the pinned branch ordering and rejects ambiguous pattern/style/replacement objects.
 - Added JVM contract source for all recognized import types and ambiguous-shape rejection (not executed). HighlightRule's Room entity is present as an interchange model only; it is not added to the current app database/DAO in this record. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 128｜全局登记 1534
+### 第三类专属编号 186｜全局登记 1534
 
 **原始标题：** Migrate online import ViewModel onto the shared HTTP response owner
 
@@ -1390,7 +2038,7 @@
 
 
 
-### 第三类专属编号 129｜全局登记 1535
+### 第三类专属编号 187｜全局登记 1535
 
 **原始标题：** Close supported online-import dialog and host dependencies
 
@@ -1403,7 +2051,7 @@
 
 
 
-### 第三类专属编号 130｜全局登记 1536
+### 第三类专属编号 188｜全局登记 1536
 
 **原始标题：** Route single-book shelf JSON through the real source resolver
 
@@ -1413,7 +2061,7 @@
 
 
 
-### 第三类专属编号 131｜全局登记 1537
+### 第三类专属编号 189｜全局登记 1537
 
 **原始标题：** Align import dialog adapters with the migrated AndroidX layouts
 
@@ -1423,7 +2071,7 @@
 
 
 
-### 第三类专属编号 132｜全局登记 1538
+### 第三类专属编号 190｜全局登记 1538
 
 **原始标题：** Require explicit confirmation before source/rule catalog writes
 
@@ -1433,7 +2081,7 @@
 
 
 
-### 第三类专属编号 133｜全局登记 1541
+### 第三类专属编号 191｜全局登记 1541
 
 **原始标题：** Migrate RSS source persistence and import host
 
@@ -1444,7 +2092,7 @@
 
 
 
-### 第三类专属编号 134｜全局登记 1542
+### 第三类专属编号 192｜全局登记 1542
 
 **原始标题：** Complete RSS source import preferences and bounded replacement
 
@@ -1455,7 +2103,7 @@
 
 
 
-### 第三类专属编号 135｜全局登记 1543
+### 第三类专属编号 193｜全局登记 1543
 
 **原始标题：** Migrate RSS source rule selection and source-import Rhino context
 
@@ -1466,7 +2114,7 @@
 
 
 
-### 第三类专属编号 136｜全局登记 1544
+### 第三类专属编号 194｜全局登记 1544
 
 **原始标题：** Migrate HTTP TTS model, DAO and import persistence
 
@@ -1477,7 +2125,7 @@
 
 
 
-### 第三类专属编号 137｜全局登记 1545
+### 第三类专属编号 195｜全局登记 1545
 
 **原始标题：** Migrate TXT TOC rule storage and import
 
@@ -1488,7 +2136,7 @@
 
 
 
-### 第三类专属编号 138｜全局登记 1546
+### 第三类专属编号 196｜全局登记 1546
 
 **原始标题：** Migrate dictionary rule storage and import
 
@@ -1499,7 +2147,7 @@
 
 
 
-### 第三类专属编号 139｜全局登记 1547
+### 第三类专属编号 197｜全局登记 1547
 
 **原始标题：** Migrate AutoTaskRule persistence, cron validation and import
 
@@ -1510,7 +2158,7 @@
 
 
 
-### 第三类专属编号 140｜全局登记 1548
+### 第三类专属编号 198｜全局登记 1548
 
 **原始标题：** Migrate pinned AutoTask schedule policy
 
@@ -1521,7 +2169,7 @@
 
 
 
-### 第三类专属编号 141｜全局登记 1549
+### 第三类专属编号 199｜全局登记 1549
 
 **原始标题：** Establish the pinned AutoTask BaseSource Rhino execution bridge
 
@@ -1533,7 +2181,7 @@
 
 
 
-### 第三类专属编号 142｜全局登记 1550
+### 第三类专属编号 200｜全局登记 1550
 
 **原始标题：** Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
 
@@ -1545,7 +2193,7 @@
 
 
 
-### 第三类专属编号 143｜全局登记 1551
+### 第三类专属编号 201｜全局登记 1551
 
 **原始标题：** Restore pinned BookHelp metadata formatting needed by BookInfo
 
@@ -1556,7 +2204,7 @@
 
 
 
-### 第三类专属编号 144｜全局登记 1552
+### 第三类专属编号 202｜全局登记 1552
 
 **原始标题：** Restore pinned StringUtils word-count formatting required by BookInfo
 
@@ -1567,7 +2215,7 @@
 
 
 
-### 第三类专属编号 145｜全局登记 1553
+### 第三类专属编号 203｜全局登记 1553
 
 **原始标题：** Migrate pinned BookInfo metadata extraction
 
@@ -1579,7 +2227,7 @@
 
 
 
-### 第三类专属编号 146｜全局登记 1554
+### 第三类专属编号 204｜全局登记 1554
 
 **原始标题：** Migrate pinned BookChapterList TOC parsing and ordering
 
@@ -1591,7 +2239,7 @@
 
 
 
-### 第三类专属编号 147｜全局登记 1555
+### 第三类专属编号 205｜全局登记 1555
 
 **原始标题：** Migrate pinned BookContent single/batch chapter execution
 
@@ -1603,7 +2251,7 @@
 
 
 
-### 第三类专属编号 148｜全局登记 1556
+### 第三类专属编号 206｜全局登记 1556
 
 **原始标题：** Migrate pinned BookList search/explore result parsing
 
@@ -1615,7 +2263,7 @@
 
 
 
-### 第三类专属编号 149｜全局登记 1557
+### 第三类专属编号 207｜全局登记 1557
 
 **原始标题：** Migrate pinned JS-source result marshalling and debug formatting
 
@@ -1626,7 +2274,7 @@
 
 
 
-### 第三类专属编号 150｜全局登记 1558
+### 第三类专属编号 208｜全局登记 1558
 
 **原始标题：** Correct JS-source marshaller regression expectations
 
@@ -1636,7 +2284,7 @@
 
 
 
-### 第三类专属编号 151｜全局登记 1559
+### 第三类专属编号 209｜全局登记 1559
 
 **原始标题：** Identify blocking upstream runtime dependencies before WebBook integration
 
@@ -1648,7 +2296,7 @@
 
 
 
-### 第三类专属编号 152｜全局登记 1560
+### 第三类专属编号 210｜全局登记 1560
 
 **原始标题：** Migrate pinned rule tokenizer and selector parser dependencies
 
@@ -1660,7 +2308,7 @@
 
 
 
-### 第三类专属编号 153｜全局登记 1561
+### 第三类专属编号 211｜全局登记 1561
 
 **原始标题：** Migrate typed batch chapter-content context
 
@@ -1672,7 +2320,7 @@
 
 
 
-### 第三类专属编号 154｜全局登记 1562
+### 第三类专属编号 212｜全局登记 1562
 
 **原始标题：** Migrate bounded map helpers required by AnalyzeRule
 
@@ -1683,7 +2331,7 @@
 
 
 
-### 第三类专属编号 155｜全局登记 1563
+### 第三类专属编号 213｜全局登记 1563
 
 **原始标题：** Migrate the pinned AnalyzeRule execution class
 
@@ -1695,7 +2343,7 @@
 
 
 
-### 第三类专属编号 156｜全局登记 1564
+### 第三类专属编号 214｜全局登记 1564
 
 **原始标题：** Connect JS-source execution and unified WebBook flow
 
@@ -1709,7 +2357,7 @@
 
 
 
-### 第三类专属编号 157｜全局登记 1565
+### 第三类专属编号 215｜全局登记 1565
 
 **原始标题：** Restore source-aware WebView rule JavaScript bridge
 
@@ -1721,7 +2369,7 @@
 
 
 
-### 第三类专属编号 158｜全局登记 1566
+### 第三类专属编号 216｜全局登记 1566
 
 **原始标题：** Route AnalyzeUrl WebView options through the shared WebView host
 
@@ -1733,7 +2381,7 @@
 
 
 
-### 第三类专属编号 159｜全局登记 1567
+### 第三类专属编号 217｜全局登记 1567
 
 **原始标题：** Strengthen AnalyzeUrl initialization and WebView contract regressions
 
@@ -1744,7 +2392,7 @@
 
 
 
-### 第三类专属编号 160｜全局登记 1568
+### 第三类专属编号 218｜全局登记 1568
 
 **原始标题：** Keep nested java.ajax JS/WebView behind the PoC-3 gate
 
@@ -1756,7 +2404,7 @@
 
 
 
-### 第三类专属编号 161｜全局登记 1569
+### 第三类专属编号 219｜全局登记 1569
 
 **原始标题：** Complete nested-AJAX regression test imports
 
@@ -1766,7 +2414,7 @@
 
 
 
-### 第三类专属编号 162｜全局登记 1570
+### 第三类专属编号 220｜全局登记 1570
 
 **原始标题：** Reconcile the six PoC-3 gate labels with existing tests
 
@@ -1777,7 +2425,7 @@
 
 
 
-### 第三类专属编号 163｜全局登记 1571
+### 第三类专属编号 221｜全局登记 1571
 
 **原始标题：** Add pinned AnalyzeUrl network-option and login-header regressions
 
@@ -1788,7 +2436,7 @@
 
 
 
-### 第三类专属编号 164｜全局登记 1572
+### 第三类专属编号 222｜全局登记 1572
 
 **原始标题：** Migrate AutoTask runner and action protocol onto the shared Rhino/reading owners
 
@@ -1801,7 +2449,7 @@
 
 
 
-### 第三类专属编号 165｜全局登记 1573
+### 第三类专属编号 223｜全局登记 1573
 
 **原始标题：** Connect the pinned TXT chapter parser and TOC-rule defaults
 
@@ -1813,7 +2461,7 @@
 
 
 
-### 第三类专属编号 166｜全局登记 1574
+### 第三类专属编号 224｜全局登记 1574
 
 **原始标题：** Close AutoTask model, dual-slot scheduler and JobService lifecycle
 
@@ -1826,7 +2474,7 @@
 
 
 
-### 第三类专属编号 167｜全局登记 1575
+### 第三类专属编号 225｜全局登记 1575
 
 **原始标题：** Route AutoTask imports through the model owner and remove a duplicate resource
 
@@ -1837,7 +2485,7 @@
 
 
 
-### 第三类专属编号 168｜全局登记 1576
+### 第三类专属编号 226｜全局登记 1576
 
 **原始标题：** Migrate RSS feed fetching, rule parsing and paginated article content
 
@@ -1849,7 +2497,7 @@
 
 
 
-### 第三类专属编号 169｜全局登记 1662
+### 第三类专属编号 227｜全局登记 1662
 
 **原始标题：** Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1861,7 +2509,7 @@
 
 
 
-### 第三类专属编号 170｜全局登记 1663
+### 第三类专属编号 228｜全局登记 1663
 
 **原始标题：** Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1873,7 +2521,7 @@
 
 
 
-### 第三类专属编号 171｜全局登记 1664
+### 第三类专属编号 229｜全局登记 1664
 
 **原始标题：** Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1886,7 +2534,7 @@
 
 
 
-### 第三类专属编号 172｜全局登记 1665
+### 第三类专属编号 230｜全局登记 1665
 
 **原始标题：** Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1899,7 +2547,7 @@
 
 
 
-### 第三类专属编号 173｜全局登记 1666
+### 第三类专属编号 231｜全局登记 1666
 
 **原始标题：** Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1912,7 +2560,7 @@
 
 
 
-### 第三类专属编号 174｜全局登记 1667
+### 第三类专属编号 232｜全局登记 1667
 
 **原始标题：** Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1925,7 +2573,7 @@
 
 
 
-### 第三类专属编号 175｜全局登记 1668
+### 第三类专属编号 233｜全局登记 1668
 
 **原始标题：** Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1937,7 +2585,7 @@
 
 
 
-### 第三类专属编号 176｜全局登记 1669
+### 第三类专属编号 234｜全局登记 1669
 
 **原始标题：** Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1949,7 +2597,7 @@
 
 
 
-### 第三类专属编号 177｜全局登记 1670
+### 第三类专属编号 235｜全局登记 1670
 
 **原始标题：** Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
 
@@ -1962,7 +2610,7 @@
 
 
 
-### 第三类专属编号 178｜全局登记 1671
+### 第三类专属编号 236｜全局登记 1671
 
 **原始标题：** Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
@@ -1980,4 +2628,5 @@
 - 1004–1461：仅收录审计文档明确引用的独立编号；没有逐条证据的编号保持空白，不推断其历史上绝对不存在。
 - 1462–1901：任务正文来自 `docs/project-completion-checklist.md`、`03-LEGADO-RUNTIME-INDEX.md`；保留原始标题、任务说明、日期、固定上游/提交基线及源码、测试、CI、验收状态。
 - 同号多标题的原始片段完整保留并归入同一主类别，不重复计算全局登记数。
+
 
