@@ -71,16 +71,19 @@ class SourceChapterContentServiceTest {
                 savedAtEpochMillis = System.currentTimeMillis(),
                 rawContent = "cached raw body",
             )
+            var requestedCacheIndex: Int? = null
             val cache = object : ChapterContentCache {
                 override suspend fun get(
                     sourceId: String,
                     bookUrl: String,
+                    chapterIndex: Int,
                     chapterUrl: String,
-                ): CachedChapterContent = cached
+                ): CachedChapterContent = cached.also { requestedCacheIndex = chapterIndex }
 
                 override suspend fun put(
                     sourceId: String,
                     bookUrl: String,
+                    chapterIndex: Int,
                     chapterUrl: String,
                     value: CachedChapterContent,
                 ) = Unit
@@ -115,6 +118,7 @@ class SourceChapterContentServiceTest {
             ).value
 
             assertEquals(0, networkRequests)
+            assertEquals(chapter.index, requestedCacheIndex)
             assertEquals("Current title", result.title)
             assertEquals("Reprocessed: cached raw body", result.text)
         }
@@ -140,19 +144,27 @@ class SourceChapterContentServiceTest {
                 },
             )
             var cached: CachedChapterContent? = null
+            var readChapterIndex: Int? = null
+            var writtenChapterIndex: Int? = null
             val cache = object : ChapterContentCache {
                 override suspend fun get(
                     sourceId: String,
                     bookUrl: String,
+                    chapterIndex: Int,
                     chapterUrl: String,
-                ): CachedChapterContent? = cached
+                ): CachedChapterContent? {
+                    readChapterIndex = chapterIndex
+                    return cached
+                }
 
                 override suspend fun put(
                     sourceId: String,
                     bookUrl: String,
+                    chapterIndex: Int,
                     chapterUrl: String,
                     value: CachedChapterContent,
                 ) {
+                    writtenChapterIndex = chapterIndex
                     cached = value
                 }
             }
@@ -193,6 +205,8 @@ class SourceChapterContentServiceTest {
                 ).load(source, chapter.bookUrl, chapter, "Novel"),
             ).value
 
+            assertEquals(chapter.index, readChapterIndex)
+            assertEquals(chapter.index, writtenChapterIndex)
             assertTrue(receivedRaw?.contains("ab") == true && receivedRaw?.contains("cd") == true)
             assertEquals("Display title\n  abcd", result.text)
             assertEquals("Display title", result.title)
@@ -380,8 +394,8 @@ class SourceChapterContentServiceTest {
             savedAtEpochMillis = 1L,
         )
         val cache = object : ChapterContentCache {
-            override suspend fun get(sourceId: String, bookUrl: String, chapterUrl: String) = cached
-            override suspend fun put(sourceId: String, bookUrl: String, chapterUrl: String, value: CachedChapterContent) = Unit
+            override suspend fun get(sourceId: String, bookUrl: String, chapterIndex: Int, chapterUrl: String) = cached
+            override suspend fun put(sourceId: String, bookUrl: String, chapterIndex: Int, chapterUrl: String, value: CachedChapterContent) = Unit
         }
         val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
         val gateway = SourceHttpGateway(
@@ -563,8 +577,8 @@ class SourceChapterContentServiceTest {
                 savedAtEpochMillis = 1L,
             )
             val cache = object : ChapterContentCache {
-                override suspend fun get(sourceId: String, bookUrl: String, chapterUrl: String) = cached
-                override suspend fun put(sourceId: String, bookUrl: String, chapterUrl: String, value: CachedChapterContent) = Unit
+                override suspend fun get(sourceId: String, bookUrl: String, chapterIndex: Int, chapterUrl: String) = cached
+                override suspend fun put(sourceId: String, bookUrl: String, chapterIndex: Int, chapterUrl: String, value: CachedChapterContent) = Unit
             }
             val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
             val gateway = SourceHttpGateway(

@@ -38,32 +38,21 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
     override suspend fun get(
         sourceId: String,
         bookUrl: String,
+        chapterIndex: Int,
         chapterUrl: String,
     ): CachedChapterContent? = withContext(Dispatchers.IO) {
         chapterCacheMutex.withLock {
-            if (hasAmbiguousChapterUrl(sourceId, bookUrl, chapterUrl)) return@withLock null
-            val file = AtomicFile(cacheFile(sourceId, bookUrl, chapterUrl))
-            val cached = if (!file.baseFile.isFile || file.baseFile.length() > MAX_ENTRY_BYTES) {
-                null
-            } else {
-                runCatching {
-                    val json = JSONObject(file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
-                    CachedChapterContent(
-                        content = ChapterContent(
-                            title = json.optString("title"),
-                            text = json.getString("text"),
-                            nextPageUrl = json.optionalString("nextPageUrl"),
-                            previousChapterUrl = json.optionalString("previousChapterUrl"),
-                            imageAnchors = json.optJSONArray("imageAnchors").readImageAnchors(),
-                            imageAnchorsComplete = json.optBoolean("imageAnchorsComplete", true),
-                            bookContent = json.optJSONObject("bookContent")?.toProcessedBookContent(),
-                        ),
-                        savedAtEpochMillis = json.getLong("savedAt"),
-                        rawContent = json.optionalString("rawContent"),
-                        rawImageAnchors = json.optJSONArray("rawImageAnchors").readImageAnchors(),
-                        rawImageAnchorsComplete = json.optBoolean("rawImageAnchorsComplete", true),
-                    )
-                }.getOrNull()
+            val file = AtomicFile(cacheFile(sourceId, bookUrl, chapterIndex, chapterUrl))
+            var cached = readCached(file)
+            val legacyFile = AtomicFile(legacyCacheFile(sourceId, bookUrl, chapterUrl))
+            if (cached == null && !file.baseFile.exists() && legacyFile.baseFile.isFile &&
+                legacyCacheMatchesChapter(sourceId, bookUrl, chapterIndex, chapterUrl)
+            ) {
+                val legacyCached = readCached(legacyFile)
+                if (legacyCached != null) {
+                    cached = legacyCached
+                    runCatching { if (writeCached(file, legacyCached)) legacyFile.delete() }
+                }
             }
 
             // Batch rules persist through Legado BookHelp, while ordinary reader loads
@@ -73,6 +62,7 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
             val batchCached = readLegadoBatchContent(
                 sourceId = sourceId,
                 bookUrl = bookUrl,
+                chapterIndex = chapterIndex,
                 chapterUrl = chapterUrl,
                 newerThan = cached?.savedAtEpochMillis,
             )
@@ -83,30 +73,34 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
         }
     }
 
-    private fun hasAmbiguousChapterUrl(
+    private fun legacyCacheMatchesChapter(
         sourceId: String,
         bookUrl: String,
+        chapterIndex: Int,
         chapterUrl: String,
     ): Boolean {
         val book = appDb.bookDao.getBook(bookUrl) ?: return false
         if (book.bookUrl != bookUrl || book.origin != sourceId) return false
-        return appDb.bookChapterDao.getChapterList(bookUrl)
-            .count { it.url == chapterUrl && !it.isVolume } > 1
+        val chapters = appDb.bookChapterDao.getChapterList(bookUrl)
+        val chapter = chapters.filter { it.index == chapterIndex }.singleOrNull() ?: return false
+        return chapter.bookUrl == bookUrl && chapter.url == chapterUrl && !chapter.isVolume &&
+            chapters.count { it.url == chapterUrl && !it.isVolume } == 1
     }
 
     private fun readLegadoBatchContent(
         sourceId: String,
         bookUrl: String,
+        chapterIndex: Int,
         chapterUrl: String,
         newerThan: Long?,
     ): CachedChapterContent? {
         val book = appDb.bookDao.getBook(bookUrl) ?: return null
         if (book.bookUrl != bookUrl || book.origin != sourceId) return null
         val chapter = appDb.bookChapterDao.getChapterList(bookUrl)
-            .filter { it.url == chapterUrl && !it.isVolume }
+            .filter { it.index == chapterIndex }
             .singleOrNull()
             ?: return null
-        if (chapter.bookUrl != bookUrl || chapter.url != chapterUrl) return null
+        if (chapter.bookUrl != bookUrl || chapter.url != chapterUrl || chapter.isVolume) return null
 
         val modifiedAt = BookHelp.contentLastModified(book, chapter) ?: return null
         if (newerThan != null && modifiedAt <= newerThan) return null
@@ -122,44 +116,83 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
     override suspend fun put(
         sourceId: String,
         bookUrl: String,
+        chapterIndex: Int,
         chapterUrl: String,
         value: CachedChapterContent,
     ) = withContext(Dispatchers.IO) {
         chapterCacheMutex.withLock {
-            val target = AtomicFile(cacheFile(sourceId, bookUrl, chapterUrl))
-            val json = JSONObject().apply {
-                put("title", value.content.title)
-                put("text", value.content.text)
-                put("nextPageUrl", value.content.nextPageUrl ?: JSONObject.NULL)
-                put("previousChapterUrl", value.content.previousChapterUrl ?: JSONObject.NULL)
-                put("imageAnchors", value.content.imageAnchors.toJsonArray())
-                put("imageAnchorsComplete", value.content.imageAnchorsComplete)
-                put("bookContent", value.content.bookContent?.toJson() ?: JSONObject.NULL)
-                put("savedAt", value.savedAtEpochMillis)
-                put("rawContent", value.rawContent ?: JSONObject.NULL)
-                put("rawImageAnchors", value.rawImageAnchors.toJsonArray())
-                put("rawImageAnchorsComplete", value.rawImageAnchorsComplete)
-            }
-            val encoded = json.toString().toByteArray(Charsets.UTF_8)
-            if (encoded.size > MAX_ENTRY_BYTES) return@withLock
-            val output = target.startWrite()
-            try {
-                output.write(encoded)
-                output.flush()
-                target.finishWrite(output)
-                prune()
-            } catch (error: Exception) {
-                target.failWrite(output)
-                throw error
-            }
+            if (!writeCached(
+                    AtomicFile(cacheFile(sourceId, bookUrl, chapterIndex, chapterUrl)),
+                    value,
+                )
+            ) return@withLock
+            AtomicFile(legacyCacheFile(sourceId, bookUrl, chapterUrl)).delete()
+            prune()
         }
     }
 
-    private fun cacheFile(sourceId: String, bookUrl: String, chapterUrl: String): File {
+    private fun cacheFile(
+        sourceId: String,
+        bookUrl: String,
+        chapterIndex: Int,
+        chapterUrl: String,
+    ): File = File(directory, chapterCacheFileName(sourceId, bookUrl, chapterIndex, chapterUrl))
+
+    private fun legacyCacheFile(sourceId: String, bookUrl: String, chapterUrl: String): File {
         val raw = "$sourceId\n$bookUrl\n$chapterUrl".toByteArray(Charsets.UTF_8)
         val digest = MessageDigest.getInstance("SHA-256").digest(raw)
             .joinToString("") { byte -> "%02x".format(byte) }
         return File(directory, "$digest.json")
+    }
+
+    private fun readCached(file: AtomicFile): CachedChapterContent? {
+        if (!file.baseFile.isFile || file.baseFile.length() > MAX_ENTRY_BYTES) return null
+        return runCatching {
+            val json = JSONObject(file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
+            CachedChapterContent(
+                content = ChapterContent(
+                    title = json.optString("title"),
+                    text = json.getString("text"),
+                    nextPageUrl = json.optionalString("nextPageUrl"),
+                    previousChapterUrl = json.optionalString("previousChapterUrl"),
+                    imageAnchors = json.optJSONArray("imageAnchors").readImageAnchors(),
+                    imageAnchorsComplete = json.optBoolean("imageAnchorsComplete", true),
+                    bookContent = json.optJSONObject("bookContent")?.toProcessedBookContent(),
+                ),
+                savedAtEpochMillis = json.getLong("savedAt"),
+                rawContent = json.optionalString("rawContent"),
+                rawImageAnchors = json.optJSONArray("rawImageAnchors").readImageAnchors(),
+                rawImageAnchorsComplete = json.optBoolean("rawImageAnchorsComplete", true),
+            )
+        }.getOrNull()
+    }
+
+    private fun writeCached(file: AtomicFile, value: CachedChapterContent): Boolean {
+        val json = JSONObject().apply {
+            put("title", value.content.title)
+            put("text", value.content.text)
+            put("nextPageUrl", value.content.nextPageUrl ?: JSONObject.NULL)
+            put("previousChapterUrl", value.content.previousChapterUrl ?: JSONObject.NULL)
+            put("imageAnchors", value.content.imageAnchors.toJsonArray())
+            put("imageAnchorsComplete", value.content.imageAnchorsComplete)
+            put("bookContent", value.content.bookContent?.toJson() ?: JSONObject.NULL)
+            put("savedAt", value.savedAtEpochMillis)
+            put("rawContent", value.rawContent ?: JSONObject.NULL)
+            put("rawImageAnchors", value.rawImageAnchors.toJsonArray())
+            put("rawImageAnchorsComplete", value.rawImageAnchorsComplete)
+        }
+        val encoded = json.toString().toByteArray(Charsets.UTF_8)
+        if (encoded.size > MAX_ENTRY_BYTES) return false
+        val output = file.startWrite()
+        try {
+            output.write(encoded)
+            output.flush()
+            file.finishWrite(output)
+            return true
+        } catch (error: Exception) {
+            file.failWrite(output)
+            throw error
+        }
     }
 
     /** Evict least-recently-read entries until the shared cache is within budget. */
@@ -287,4 +320,18 @@ private fun JSONObject.toProcessedBookContent(): ProcessedBookContent {
         titleLength = optInt("titleLength", 0),
         displayTitle = optionalString("displayTitle"),
     )
+}
+
+
+/** Stable cache filename: the catalog's chapter index is part of chapter identity. */
+internal fun chapterCacheFileName(
+    sourceId: String,
+    bookUrl: String,
+    chapterIndex: Int,
+    chapterUrl: String,
+): String {
+    val raw = "$sourceId\n$bookUrl\n$chapterIndex\n$chapterUrl".toByteArray(Charsets.UTF_8)
+    val digest = MessageDigest.getInstance("SHA-256").digest(raw)
+        .joinToString("") { byte -> "%02x".format(byte) }
+    return "$digest.json"
 }

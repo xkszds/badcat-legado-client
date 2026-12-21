@@ -91,7 +91,7 @@ class SourceChapterContentService(
         }
 
         val cached = try {
-            cache?.get(source.id, bookUrl, chapter.url)
+            cache?.get(source.id, bookUrl, chapter.index, chapter.url)
         } catch (cancelled: java.util.concurrent.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -357,6 +357,7 @@ class SourceChapterContentService(
             cache?.put(
                 source.id,
                 bookUrl,
+                chapter.index,
                 chapter.url,
                 CachedChapterContent(
                     content = finalContent,

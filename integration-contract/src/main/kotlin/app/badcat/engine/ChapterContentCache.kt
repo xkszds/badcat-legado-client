@@ -11,12 +11,18 @@ data class CachedChapterContent(
     val rawImageAnchorsComplete: Boolean = true,
 )
 
-/** Host-owned persistence boundary for offline chapter reading. */
+/** Host-owned persistence boundary; chapter index disambiguates identical or reused chapter URLs. */
 interface ChapterContentCache {
-    suspend fun get(sourceId: String, bookUrl: String, chapterUrl: String): CachedChapterContent?
+    suspend fun get(
+        sourceId: String,
+        bookUrl: String,
+        chapterIndex: Int,
+        chapterUrl: String,
+    ): CachedChapterContent?
     suspend fun put(
         sourceId: String,
         bookUrl: String,
+        chapterIndex: Int,
         chapterUrl: String,
         value: CachedChapterContent,
     )

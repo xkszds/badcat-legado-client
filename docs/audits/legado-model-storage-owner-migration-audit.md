@@ -87,7 +87,7 @@ Pinned \`DatabaseMigrations.kt\` 包含从早期版本到 113 的大量手写迁
 | 阅读像素位置 | 同一 \`badcat_reading_progress\` | \`chapter_scroll_<Base64(sourceId\\nbookUrl\\nchapterUrl)>\` → Int | 值是 WebView pixel scrollY，不是上游 durChapterPos 字符索引 |
 | Badcat 书签 | 同一 \`badcat_reading_progress\` | \`chapter_bookmark_<Base64(sourceId\\nbookUrl\\nchapterUrl)>\` → Int；另外三个 key 存 book/title/time | 多 key 组成一条记录；语义不同于上游 Bookmark |
 | 阅读历史 | \`badcat_reading_history\` SharedPreferences | JSON array；save 时按 (sourceId,bookUrl) 替换旧记录 | 仅保留最近章节信息；不含上游 ReadRecord 的 readTime、deviceId、作者身份/快照字段 |
-| 正文缓存 | \`FileChapterContentCache\` | \`filesDir/legado_chapter_cache\`；AtomicFile；SHA-256(sourceId/bookUrl/chapterUrl) | 单条 4 MiB、总量 64 MiB，按 lastModified 淘汰；缓存 title/text/next/previous/savedAt，不是 TOC 元数据 |
+| 正文缓存 | \`FileChapterContentCache\` | \`filesDir/legado_chapter_cache\`；AtomicFile；SHA-256(sourceId/bookUrl/chapterIndex/chapterUrl); URL-only legacy entries migrate only when the persisted chapter index and URL are uniquely verified | 单条 4 MiB、总量 64 MiB，按 lastModified 淘汰；缓存 title/text/next/previous/savedAt，不是 TOC 元数据 |
 | 书源登录/Cookie/脚本 KV | 多个 SharedPreferences stores | 按 sourceId/URL 等隔离 | 属于登录/运行时状态，不应随 Book/Chapter 表迁移误删 |
 | 阅读设置/阅读时长/外观设置 | 多个 SharedPreferences | 各自 preference namespace | 不是 Book entity；若后续迁移到 DataStore，须独立保留兼容 |
 
