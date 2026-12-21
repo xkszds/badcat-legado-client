@@ -1,3 +1,11 @@
+## Current third-category status — record 397
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 397 aligns TOC ordering with pinned `BookChapterList.normalizeChapterOrder`: source `chapterList -` order and persisted `Book.readConfig.reverseToc` are independent; the existing book preference now reaches the TOC service and partial callbacks are withheld when final reversal is required.
+- Regression sources cover all four ordering combinations and the Android preference handoff. Source changes are committed as authored only; tests/compile/first-layer validation have NOT RUN.
+- Record 396 previously connected TOC branch concurrency to `AppConfig.threadCount`; records 392–395 cover multi-URL content/TOC pagination and cache fallback.
+- No CI/workflow/APK/device/server/original-APK/original-data action was authorized or performed here.
+
 ### 第三类专属编号 395｜第四项 — 多链接目录分支按上游并发调度
 
 - 日期：2026-12-22；承接记录 394；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

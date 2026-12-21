@@ -330,6 +330,9 @@ class SourceBookActivity : Activity() {
                 // can still produce a valid Book parent for the successfully loaded TOC.
                 val persistedSearchBook = runCatching { appDb.coreModelStore.searchBook(bookUrl) }
                     .getOrNull()?.takeIf { it.origin == sourceId }
+                val persistedBookForToc = runCatching { appDb.coreModelStore.bookBlocking(bookUrl) }
+                    .getOrNull()?.takeIf { it.origin == sourceId }
+                val reverseBookToc = persistedBookForToc?.getReverseToc() == true
                 val fallbackName = bookName.ifBlank { persistedSearchBook?.name.orEmpty() }
                 val searchCandidate = BookCandidate(
                     sourceId = sourceId,
@@ -363,6 +366,7 @@ class SourceBookActivity : Activity() {
                         tocUrl = detailValue?.tocUrl?.takeIf(String::isNotBlank) ?: searchCandidate.tocUrl,
                         bookName = detailValue?.name?.ifBlank { fallbackName } ?: fallbackName,
                         initialTocResponseToken = candidateInitialTocResponseToken,
+                        reverseBookToc = reverseBookToc,
                     ) { _ ->
                         // Do not publish tappable partial chapters before the parent Book
                         // and the matching BookChapter snapshot have been committed.

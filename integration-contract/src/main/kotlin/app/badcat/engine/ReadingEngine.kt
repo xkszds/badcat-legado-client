@@ -89,6 +89,7 @@ interface ReadingEngine {
         tocUrl: String?,
         bookName: String?,
         initialTocResponseToken: String? = null,
+        reverseBookToc: Boolean = false,
         onChapters: suspend (List<BookChapter>) -> Unit,
     ): EngineResult<List<BookChapter>> =
         chaptersIncrementalWithFallback(sourceId, bookUrl, bookName, onChapters)

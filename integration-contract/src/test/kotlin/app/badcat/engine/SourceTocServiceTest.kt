@@ -55,6 +55,48 @@ class SourceTocServiceTest {
         assertEquals("Chapter One", result.value.single().title)
     }
 
+    @Test
+    fun chapterOrderMatchesPinnedSourceRuleAndPerBookReverseTocCombinations() = runBlocking {
+        suspend fun load(reverseSourceOrder: Boolean, reverseBookToc: Boolean): List<String> {
+            val prefix = if (reverseSourceOrder) "-" else ""
+            val source = BookSource(
+                id = "fixture",
+                name = "Fixture",
+                baseUrl = "https://reader.example/",
+                ruleTocJson = """{
+                    "chapterList":"${prefix}ul.chapters li",
+                    "chapterName":"a@text",
+                    "chapterUrl":"a@href"
+                }""",
+            )
+            val client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                    EngineResult.Success(
+                        SourceHttpResponse(
+                            200,
+                            request.url,
+                            body = """<ul class="chapters">
+                                <li><a href="/chapter/1">One</a></li>
+                                <li><a href="/chapter/2">Two</a></li>
+                            </ul>""",
+                        ),
+                    )
+            }
+            return assertIs<EngineResult.Success<List<BookChapter>>>(
+                SourceTocService(SourceHttpGateway(client)).load(
+                    source = source,
+                    bookUrl = "https://reader.example/book/1",
+                    reverseBookToc = reverseBookToc,
+                ),
+            ).value.map { it.title }
+        }
+
+        assertEquals(listOf("One", "Two"), load(reverseSourceOrder = false, reverseBookToc = false))
+        assertEquals(listOf("Two", "One"), load(reverseSourceOrder = false, reverseBookToc = true))
+        assertEquals(listOf("Two", "One"), load(reverseSourceOrder = true, reverseBookToc = false))
+        assertEquals(listOf("One", "Two"), load(reverseSourceOrder = true, reverseBookToc = true))
+    }
+
     private class PaginatedFixtureClient : SourceRequestClient {
         val requests = mutableListOf<String>()
 

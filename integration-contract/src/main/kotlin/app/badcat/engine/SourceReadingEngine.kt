@@ -180,6 +180,7 @@ class SourceReadingEngine(
         tocUrl: String?,
         bookName: String?,
         initialTocResponseToken: String?,
+        reverseBookToc: Boolean,
         onChapters: suspend (List<BookChapter>) -> Unit,
     ): EngineResult<List<BookChapter>> {
         val source = when (val result = findSource(sourceId)) {
@@ -192,6 +193,7 @@ class SourceReadingEngine(
             tocUrl = tocUrl,
             onChapters = onChapters,
             initialTocResponseToken = initialTocResponseToken,
+            reverseBookToc = reverseBookToc,
         )
     }
 

@@ -21,6 +21,7 @@ class SourceTocService(
         bookUrl: String,
         tocUrl: String? = null,
         initialTocResponseToken: String? = null,
+        reverseBookToc: Boolean = false,
         onChapters: suspend (List<BookChapter>) -> Unit = {},
     ): EngineResult<List<BookChapter>> {
         MainJsSourceGuard.failure(source, "table of contents")?.let { return it }
@@ -62,7 +63,7 @@ class SourceTocService(
             reverseChapterOrder = reverseChapterOrder || page.reverseChapterOrder
             chapters.addAll(page.chapters)
             val partial = chapters.distinctBy { it.url }.mapIndexed { index, chapter -> chapter.copy(index = index) }
-            if (partial.isNotEmpty() && !reverseChapterOrder) onChapters(partial)
+            if (partial.isNotEmpty() && !reverseChapterOrder && !reverseBookToc) onChapters(partial)
 
             val nextPages = page.nextPageUrls.distinctBy(::paginationUrlIdentity)
             if (nextPages.size > 1) {
@@ -120,7 +121,7 @@ class SourceTocService(
                             reverseChapterOrder = reverseChapterOrder || branchPage.reverseChapterOrder
                             chapters.addAll(branchPage.chapters)
                             val branchPartial = chapters.distinctBy { it.url }.mapIndexed { index, chapter -> chapter.copy(index = index) }
-                            if (branchPartial.isNotEmpty() && !reverseChapterOrder) onChapters(branchPartial)
+                            if (branchPartial.isNotEmpty() && !reverseChapterOrder && !reverseBookToc) onChapters(branchPartial)
                         }
                     }
                 }
@@ -137,8 +138,13 @@ class SourceTocService(
             return EngineResult.Failure(EngineErrorCode.PARSE, "TOC pagination exceeded the $maxPages page safety limit")
         }
         if (chapters.isEmpty()) return EngineResult.Failure(EngineErrorCode.NOT_FOUND, "No chapters found for source '${source.id}'")
-        val ordered = if (reverseChapterOrder) chapters.asReversed() else chapters
-        val result = ordered.distinctBy { it.url }.mapIndexed { index, chapter -> chapter.copy(index = index) }
+        // Match pinned BookChapterList.normalizeChapterOrder: source-rule '-' and
+        // Book.readConfig.reverseToc are independent ordering controls.
+        val sourceOrdered = chapters.toMutableList()
+        if (!reverseChapterOrder) sourceOrdered.reverse()
+        val unique = sourceOrdered.distinctBy { it.url }
+        val ordered = if (reverseBookToc) unique else unique.asReversed()
+        val result = ordered.mapIndexed { index, chapter -> chapter.copy(index = index) }
         val formatJs = when (val ruleResult = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
             is EngineResult.Failure -> return ruleResult
             is EngineResult.Success -> ruleResult.value.fields["formatJs"]?.takeIf(String::isNotBlank)
@@ -151,7 +157,7 @@ class SourceTocService(
                 }
             }
         }
-        if (reverseChapterOrder || !formatJs.isNullOrBlank()) onChapters(formatted)
+        if (reverseChapterOrder || reverseBookToc || !formatJs.isNullOrBlank()) onChapters(formatted)
         return EngineResult.Success(formatted)
     }
 }

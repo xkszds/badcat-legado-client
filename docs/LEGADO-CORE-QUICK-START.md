@@ -1,3 +1,13 @@
+### 第三类专属编号 397｜第四项 — 对齐 Legado 双重目录排序与 Book.reverseToc
+
+- 日期：2026-12-22；承接记录 396；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游契约：固定版 `BookChapterList.normalizeChapterOrder(chapters, reverseSourceOrder, reverseBookToc)` 先按 `chapterList` 的 `-` 前缀决定是否反转书源原始顺序，再按 `Book.readConfig.reverseToc` 决定最终目录方向；两者是独立开关，默认 `reverseToc=false`。
+- 缺口：引擎目录服务只保留书源前缀标志，未把已持久化 Book 的 `ReadConfig.reverseToc` 传入；当用户启用倒序目录时，搜索→详情→目录链仍返回错误顺序，且可能提前发布尚未按最终偏好排序的分页片段。
+- 修复：ReadingEngine 增加向后兼容的 `reverseBookToc=false` 参数；SourceBookActivity 在目录请求前读取同书源已持久化 Book 配置并传递；SourceReadingEngine 转发给 SourceTocService。服务按固定上游两步排序、URL 去重后重编号；任一排序开关要求反转时不发布错误顺序的中间目录，最终排序完成后统一回调。
+- 回归源码：服务测试覆盖书源前缀有/无与 `reverseBookToc` 开/关的四种组合；Activity 契约测试锁定读取既有 Book 配置并在目录请求前传入。
+- 验证边界：新增/更新生产源码和回归源码；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PRODUCTION ORDERING PARITY PATCH + REGRESSION SOURCES ADDED; NOT RUN.
+
 ### 第三类专属编号 396｜第四项 — 目录分页并发数接入 Legado 全局配置
 
 - 日期：2026-12-22；承接记录 395；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
