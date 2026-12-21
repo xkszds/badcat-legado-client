@@ -25,7 +25,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerViewAccessibilityDelegate
 import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
-import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
@@ -137,7 +136,7 @@ class SourceBookActivity : Activity() {
         candidateIsDirectDetail = intent.getBooleanExtra(EXTRA_BOOK_IS_DIRECT_DETAIL, false)
         candidateInitialTocResponseToken = intent.getStringExtra(EXTRA_INITIAL_TOC_RESPONSE_TOKEN)
         requestedStartChapterUrl = intent.getStringExtra(EXTRA_START_CHAPTER_URL)?.takeIf(String::isNotBlank)
-        val engineFactory = BadcatReadingEngineFactory(applicationContext)
+        val engineFactory = BadcatRuntimeBootstrap.factory(applicationContext)
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
 
@@ -780,7 +779,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val engineFactory = BadcatReadingEngineFactory(applicationContext)
+        val engineFactory = BadcatRuntimeBootstrap.factory(applicationContext)
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()

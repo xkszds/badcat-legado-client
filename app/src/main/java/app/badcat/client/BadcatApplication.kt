@@ -16,29 +16,41 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Serializes the factory installation required before AutoTask legacy-cache migration
  * and JobService execution. Both normal startup and a cold JobService start share it.
  */
 object BadcatRuntimeBootstrap {
-    private val lock = Mutex()
+    private val lock = Any()
+
     @Volatile private var ready = false
+    @Volatile private var installedFactory: BadcatReadingEngineFactory? = null
 
     fun isReady(): Boolean = ready
 
-    suspend fun ensure(context: Context) {
-        if (ready) return
-        lock.withLock {
-            if (ready) return
-            val appContext = context.applicationContext
-            AppConst.install(appContext)
-            AppConfig.install(appContext)
-            BadcatReadingEngineFactory(appContext).create()
-            ready = true
+    /** One process-owned Android host composition root for all source operations. */
+    fun factory(context: Context): BadcatReadingEngineFactory {
+        installedFactory?.let { return it }
+        return synchronized(lock) {
+            installedFactory ?: run {
+                val appContext = context.applicationContext
+                AppConst.install(appContext)
+                AppConfig.install(appContext)
+                BadcatReadingEngineFactory(appContext).also { factory ->
+                    factory.create()
+                    installedFactory = factory
+                    ready = true
+                }
+            }
         }
+    }
+
+    fun engine(context: Context): app.badcat.engine.ReadingEngine =
+        factory(context).create()
+
+    suspend fun ensure(context: Context) {
+        factory(context)
     }
 }
 

@@ -77,6 +77,63 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
             factory.indexOf("BadcatReadingEngineRegistry.installTaskScriptRuntime(taskScriptRuntime)"))
     }
 
+
+    @Test
+    fun factoryCachesOneEngineAndRetainsTheRuntimeUsedByLoginUi() {
+        val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
+            .readText()
+        assertTrue(factory.contains("@Synchronized\n    fun create(): ReadingEngine"))
+        assertTrue(factory.contains("createdEngine?.let { return it }"))
+        assertTrue(factory.contains("createdEngine = readingEngine"))
+        assertTrue(factory.contains("activeSourceScriptRuntime = activeScriptRuntime"))
+        assertTrue(factory.contains("fun loginUiService(): LegadoSourceLoginUiV2Service"))
+        assertTrue(factory.contains("return LegadoSourceLoginUiV2Service(runtime)"))
+    }
+
+    @Test
+    fun androidRuntimeBootstrapOwnsOneFactoryAndAllProductionEntrypointsBorrowIt() {
+        val bootstrap = projectFile("src/main/java/app/badcat/client/BadcatApplication.kt").readText()
+        assertTrue(bootstrap.contains("private var installedFactory: BadcatReadingEngineFactory? = null"))
+        assertTrue(bootstrap.contains("fun factory(context: Context): BadcatReadingEngineFactory"))
+        assertTrue(bootstrap.contains("fun engine(context: Context): app.badcat.engine.ReadingEngine"))
+        assertTrue(bootstrap.contains("installedFactory ?: run"))
+        val productionPaths = listOf(
+            "src/main/java/app/badcat/client/SourceBookActivity.kt",
+            "src/main/java/app/badcat/client/SourceSearchActivity.kt",
+            "src/main/java/app/badcat/client/SourceCatalogActivity.kt",
+            "src/main/java/app/badcat/client/FavoritesActivity.kt",
+            "src/main/java/app/badcat/client/BadcatPurificationActivity.kt",
+            "src/main/java/app/badcat/client/ReadRecordCoverCache.kt",
+            "src/main/java/io/legado/app/ui/association/OnLineImportViewModel.kt",
+            "src/main/java/io/legado/app/ui/association/AddToBookshelfDialog.kt",
+        )
+        productionPaths.forEach { path ->
+            val source = projectFile(path).readText()
+            assertFalse("$path must not construct a second engine factory",
+                source.contains("BadcatReadingEngineFactory("))
+        }
+        val catalog = projectFile("src/main/java/app/badcat/client/SourceCatalogActivity.kt").readText()
+        assertTrue(catalog.contains("BadcatRuntimeBootstrap.factory(applicationContext).loginUiService()"))
+        assertTrue(catalog.contains("BadcatRuntimeBootstrap.factory(applicationContext).sourceCatalog()"))
+    }
+
+    @Test
+    fun productionCompositionSharesOneRequestAndScriptContextAcrossEngineStages() {
+        val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
+            .readText()
+        val graph = factory.substringAfter("val readingEngine = SourceReadingEngine(")
+            .substringBefore("BadcatReadingEngineRegistry.install(readingEngine)")
+        assertTrue(graph.contains("searchService = SourceSearchService(\n                gateway"))
+        assertTrue(graph.contains("detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime)"))
+        assertTrue(graph.contains("tocService = SourceTocService(\n                gateway,\n                scriptRuntime = activeScriptRuntime"))
+        assertTrue(graph.contains("contentService = SourceChapterContentService(\n                http = gateway"))
+        assertTrue(graph.contains("bookContentProcessor = LegadoBookContentProcessor()"))
+        assertTrue(graph.contains("cache = FileChapterContentCache(context.applicationContext)"))
+        assertTrue(graph.contains("coverGateway = gateway"))
+        assertTrue(graph.contains("coverScriptRuntime = activeScriptRuntime"))
+        assertEquals(2, Regex("initialTocResponseStore = initialTocResponseStore").findAll(graph).count())
+    }
+
     private fun projectFile(path: String): File =
         listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
             ?: error("Missing project file: $path")

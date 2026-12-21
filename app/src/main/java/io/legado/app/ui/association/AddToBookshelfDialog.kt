@@ -9,7 +9,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.MutableLiveData
 import app.badcat.client.SourceBookActivity
-import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.BadcatRuntimeBootstrap
 import app.badcat.engine.EngineResult
 import io.legado.app.R
 import io.legado.app.base.BaseDialogFragment
@@ -97,7 +97,7 @@ class AddToBookshelfDialog() : BaseDialogFragment(R.layout.dialog_recycler_view)
                 appDb.bookDao.getBook(bookUrl)?.let { return@execute it }
                 val baseUrl = NetworkUtils.getBaseUrl(bookUrl)
                     ?: throw NoStackTraceException("书籍地址格式不正确")
-                val engine = BadcatReadingEngineFactory(context).create()
+                val engine = BadcatRuntimeBootstrap.engine(context)
                 val sources = when (val result = engine.sources()) {
                     is EngineResult.Success -> result.value.filter { it.enabled }
                     is EngineResult.Failure -> throw NoStackTraceException(result.message)

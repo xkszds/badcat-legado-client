@@ -9,7 +9,7 @@ import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.config.ReadBookConfigDefaults
 import io.legado.app.help.http.SharedHttpHelperAdapter
 import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
-import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.BadcatRuntimeBootstrap
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceOwnedHttpResponse
 import java.io.IOException
@@ -50,9 +50,8 @@ class OnLineImportViewModel(app: Application) : BaseAssociationViewModel(app) {
     var intentHandled = false
 
     init {
-        if (!AnalyzeUrlHttpRuntime.isInstalled()) {
-            BadcatReadingEngineFactory(getApplication()).create()
-        }
+        // Import shares the process-owned BookSource/Rhino host and its source-scoped state.
+        BadcatRuntimeBootstrap.engine(getApplication())
     }
 
     private suspend fun response(url: String): SourceOwnedHttpResponse {

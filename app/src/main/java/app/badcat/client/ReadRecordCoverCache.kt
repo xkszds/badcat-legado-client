@@ -3,7 +3,6 @@ package app.badcat.client
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.FutureTarget
@@ -30,7 +29,7 @@ object ReadRecordCoverCache {
     private val root get() = File(appCtx.externalFiles, DIRECTORY)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pending = ConcurrentHashMap.newKeySet<List<String>>()
-    private val engine by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { BadcatReadingEngineFactory(appCtx).create() }
+    private val engine by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { BadcatRuntimeBootstrap.engine(appCtx) }
 
     fun request(record: ReadRecord, sourceOrigin: String? = null): Job? {
         val path = record.coverUrl?.takeIf { it.isNotBlank() } ?: return null

@@ -199,7 +199,7 @@ class FavoritesActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        readingEngine = app.badcat.client.runtime.BadcatReadingEngineFactory(applicationContext).create()
+        readingEngine = BadcatRuntimeBootstrap.engine(applicationContext)
         darkMode = getSharedPreferences("badcat_appearance", MODE_PRIVATE)
             .getString("appearance_mode", "light") == "dark"
         window.statusBarColor = card

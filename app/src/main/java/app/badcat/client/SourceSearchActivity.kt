@@ -21,7 +21,6 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.engine.BookCandidate
 import app.badcat.client.storage.toLegadoSearchBook
 import io.legado.app.data.appDb
@@ -110,7 +109,7 @@ class SourceSearchActivity : Activity() {
         ActivityDiagnosticLog.record(this, "search_onCreate", "saved=" + (savedInstanceState != null))
         appliedDarkMode = darkMode
         BadcatTheme.applyWindow(this)
-        engine = BadcatReadingEngineFactory(applicationContext).create()
+        engine = BadcatRuntimeBootstrap.engine(applicationContext)
         contentType = intent.getStringExtra(EXTRA_CONTENT_TYPE)
             ?.takeIf { it in listOf("小说", "漫画", "综合") } ?: "小说"
         status = TextView(this).apply {

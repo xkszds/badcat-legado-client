@@ -15,7 +15,6 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import app.badcat.client.runtime.BadcatReadingEngineFactory
 
 /** Local management for the original Badcat WebView injection toggle and AdMark catalog. */
 class BadcatPurificationActivity : Activity() {
@@ -31,7 +30,7 @@ class BadcatPurificationActivity : Activity() {
         super.onCreate(savedInstanceState)
         dark = getSharedPreferences("badcat_appearance", MODE_PRIVATE)
             .getString("appearance_mode", "light") == "dark"
-        coordinator = BadcatReadingEngineFactory(this).purificationCoordinator()
+        coordinator = BadcatRuntimeBootstrap.factory(this).purificationCoordinator()
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(page)

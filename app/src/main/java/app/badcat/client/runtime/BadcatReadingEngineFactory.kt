@@ -102,6 +102,11 @@ class BadcatReadingEngineFactory(
     private val sourceHttpSettings = SharedPreferencesSourceHttpSettings(context.applicationContext)
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter()
 
+    @Volatile
+    private var createdEngine: ReadingEngine? = null
+
+    private var activeSourceScriptRuntime: SourceScriptRuntime? = null
+
     /**
      * One app-owned CookieStore backend for the complete production engine lifetime.
      *
@@ -114,7 +119,9 @@ class BadcatReadingEngineFactory(
         SharedPreferencesSourceCookieJarOwner.get(context.applicationContext)
     }
 
+    @Synchronized
     fun create(): ReadingEngine {
+        createdEngine?.let { return it }
         io.legado.app.help.config.AppConfig.install(context.applicationContext)
         val cookieJar = sourceCookieJar
         io.legado.app.help.RuleBigDataHelp.install(context.applicationContext)
@@ -293,11 +300,13 @@ class BadcatReadingEngineFactory(
                 )
             },
         )
+        activeSourceScriptRuntime = activeScriptRuntime
         val taskScriptRuntime = activeScriptRuntime as? RhinoSourceScriptRuntime
         taskScriptRuntime?.installDefaultCacheManagerBackend()
         // Pair the task runtime with this engine creation; null clears a stale Rhino runtime.
         BadcatReadingEngineRegistry.installTaskScriptRuntime(taskScriptRuntime)
 
+        val initialTocResponseStore = FileInitialTocResponseStore(context.applicationContext)
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
@@ -310,14 +319,14 @@ class BadcatReadingEngineFactory(
             searchService = SourceSearchService(
                 gateway,
                 scriptRuntime = activeScriptRuntime,
-                initialTocResponseStore = FileInitialTocResponseStore(context.applicationContext),
+                initialTocResponseStore = initialTocResponseStore,
             ),
             exploreService = SourceExploreService(gateway, scriptRuntime = activeScriptRuntime),
             detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime),
             tocService = SourceTocService(
                 gateway,
                 scriptRuntime = activeScriptRuntime,
-                initialTocResponseStore = FileInitialTocResponseStore(context.applicationContext),
+                initialTocResponseStore = initialTocResponseStore,
                 tocCountWords = io.legado.app.help.config.AppConfig.tocCountWords,
                 maxConcurrentPages = io.legado.app.help.config.AppConfig.threadCount.coerceAtLeast(1),
             ),
@@ -333,7 +342,18 @@ class BadcatReadingEngineFactory(
             coverScriptRuntime = activeScriptRuntime,
         )
         BadcatReadingEngineRegistry.install(readingEngine)
+        createdEngine = readingEngine
         return readingEngine
+    }
+
+    /** Uses the same source-scoped Rhino host as search/detail/TOC/content. */
+    @Synchronized
+    fun loginUiService(): LegadoSourceLoginUiV2Service {
+        val runtime = activeSourceScriptRuntime ?: run {
+            create()
+            requireNotNull(activeSourceScriptRuntime)
+        }
+        return LegadoSourceLoginUiV2Service(runtime)
     }
 
     /** Exposes the same durable catalog for import/export and enabled-state UI. */

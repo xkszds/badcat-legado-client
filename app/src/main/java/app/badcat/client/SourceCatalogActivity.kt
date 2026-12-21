@@ -1,10 +1,8 @@
 package app.badcat.client
 
-import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
-import app.badcat.client.runtime.SharedPreferencesRhinoSourceHostCapabilities
-import app.badcat.client.runtime.createSharedJsLibFetcher
-import app.badcat.client.runtime.FileSourceScriptCacheStore
-import app.badcat.client.runtime.FileSourceScriptLocalFileStore
+import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
+import app.badcat.client.runtime.SharedPreferencesSourceCookieJarOwner
+
 
 import android.app.Activity
 import android.content.Intent
@@ -23,12 +21,6 @@ import android.widget.Switch
 import android.widget.TextView
 import app.badcat.engine.LegadoBookSourceCodec
 import app.badcat.engine.LegadoLoginUiV2
-import app.badcat.client.runtime.LegadoSourceLoginUiV2Service
-import app.badcat.client.runtime.RhinoSourceScriptRuntime
-import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
-import app.badcat.client.runtime.SharedPreferencesSourceCookieJarOwner
-import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
-import app.badcat.client.runtime.BadcatReadingEngineFactory
 import io.legado.app.help.source.SourceHelp
 import kotlinx.coroutines.CancellationException
 import java.io.ByteArrayOutputStream
@@ -45,30 +37,7 @@ import kotlinx.coroutines.withContext
 class SourceCatalogActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val loginCheckService by lazy {
-        val sessions = SharedPreferencesSourceLoginSessionStore(applicationContext)
-        val cookieJar = SharedPreferencesSourceCookieJarOwner.get(applicationContext)
-        LegadoSourceLoginUiV2Service(
-            RhinoSourceScriptRuntime(
-                sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
-                sourceLocalFileStore = FileSourceScriptLocalFileStore(applicationContext),
-                sourceFileCacheStore = FileSourceScriptCacheStore(applicationContext, "ACache"),
-                remoteJsLibFileCacheStore = FileSourceScriptCacheStore(applicationContext, "shareJs"),
-                remoteJsLibFetcher = createSharedJsLibFetcher(applicationContext),
-                webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
-                sourceLoginSessionStore = sessions,
-                sourceHostCapabilities = SharedPreferencesRhinoSourceHostCapabilities(applicationContext),
-                androidIdProvider = {
-                    android.provider.Settings.System.getString(
-                        applicationContext.contentResolver,
-                        android.provider.Settings.Secure.ANDROID_ID,
-                    ) ?: "null"
-                },
-                sourceCookieReader = { _, url -> cookieJar.getCookie(url) },
-                sourceCookieRemover = { _, key -> cookieJar.removeForUrl(key) },
-                sourceCookieWriter = { _, url, cookie -> cookieJar.setCookie(url, cookie) },
-                sourceCookieReplacer = { _, key, cookie -> cookieJar.replaceCookie(key, cookie) },
-            ),
-        )
+        BadcatRuntimeBootstrap.factory(applicationContext).loginUiService()
     }
     private lateinit var catalog: FileBookSourceCatalog
     private lateinit var listContainer: LinearLayout
@@ -78,7 +47,7 @@ class SourceCatalogActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        catalog = FileBookSourceCatalog(this)
+        catalog = BadcatRuntimeBootstrap.factory(applicationContext).sourceCatalog()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -334,7 +303,7 @@ class SourceCatalogActivity : Activity() {
                 message.text = "正在探索：$sourceName"
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
-                        BadcatReadingEngineFactory(applicationContext).create()
+                        BadcatRuntimeBootstrap.engine(applicationContext)
                             .explore(sourceId, keyword = query, page = 1)
                     }
                     when (result) {
