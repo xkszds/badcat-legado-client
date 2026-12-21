@@ -23,6 +23,34 @@ import org.junit.Test
 import kotlin.coroutines.EmptyCoroutineContext
 
 class SourceLoginSessionTest {
+    @Test
+    fun retainedPinnedSourceIsTheRealBookSourceAndNavigationViewIsTheRealBaseSource() {
+        val sourceId = "https://pinned-model-identity.example/"
+        val rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Pinned identity","mainJs":"function search() {}"}"""
+        val transport = BookSource(
+            id = sourceId,
+            name = "Pinned identity",
+            baseUrl = sourceId,
+            rawJson = rawJson,
+        )
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceLoginSessionStore,
+            sourceModel = transport,
+            sourceNavigationContext = EmptyCoroutineContext,
+        )
+
+        val pinned = bridge.getPinnedBookSource()
+        val navigationView = bridge.getPinnedSource()
+
+        assertTrue(pinned is io.legado.app.data.entities.BookSource)
+        assertTrue(pinned is io.legado.app.data.entities.BaseSource)
+        assertEquals(sourceId, pinned?.getKey())
+        assertEquals("function search() {}", pinned?.mainJs)
+        assertTrue(navigationView is io.legado.app.data.entities.BaseSource)
+        assertSame(navigationView, navigationView?.getSource())
+        assertEquals(sourceId, navigationView?.getKey())
+    }
     private class RecordingClient : SourceRequestClient {
         var lastRequest: SourceHttpRequest? = null
         var ownedResponse: EngineResult<SourceOwnedHttpResponse>? = null
