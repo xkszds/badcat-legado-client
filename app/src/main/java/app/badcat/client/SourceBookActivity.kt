@@ -1915,39 +1915,61 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      */
     private fun scheduleBatchPrefetch(afterIndex: Int, catalog: List<BookChapter>) {
         if (afterIndex !in catalog.indices || isFinishing || isDestroyed) return
-        val candidates = catalog.asSequence()
-            .drop(afterIndex + 1)
-            .filterNot { it.isVolume }
-            .take(8)
-            .filter { batchPrefetchScheduledChapterIndexes.add(it.index) }
-            .toList()
+        val candidates = synchronized(batchPrefetchScheduledChapterIndexes) {
+            val pending = catalog.asSequence()
+                .drop(afterIndex + 1)
+                .filterNot { it.isVolume }
+                .filterNot { it.index in batchPrefetchScheduledChapterIndexes }
+                .take(8)
+                .toList()
+            // Do not reserve a lone trailing chapter. Keep it eligible so the next
+            // navigation can pair it with the following chapter and form a real batch.
+            if (pending.size < 2) {
+                emptyList()
+            } else {
+                pending.filter { batchPrefetchScheduledChapterIndexes.add(it.index) }
+            }
+        }
         if (candidates.size < 2) return
 
         try {
             worker.execute {
-                val batch = runBlocking {
-                    safeEngineCall {
-                        engine.batchChapterContent(sourceId, bookUrl, candidates, bookName)
-                    }
-                }
-                val missing = (batch as? EngineResult.Success)?.value ?: return@execute
-                // An all-missing result is the compatibility response for sources without
-                // a batch rule; do not turn prefetch into eight ordinary network requests.
-                if (missing.isEmpty() || missing.size >= candidates.size) return@execute
-                val requestedByIndex = candidates.associateBy { it.index }
-                missing.forEach { returned ->
-                    val chapter = requestedByIndex[returned.index]
-                        ?.takeIf { it.url == returned.url && it.bookUrl == returned.bookUrl }
-                        ?: return@forEach
-                    runBlocking {
+                var batchCompleted = false
+                try {
+                    val batch = runBlocking {
                         safeEngineCall {
-                            engine.chapterContent(sourceId, bookUrl, chapter, bookName)
+                            engine.batchChapterContent(sourceId, bookUrl, candidates, bookName)
+                        }
+                    }
+                    val missing = (batch as? EngineResult.Success)?.value ?: return@execute
+                    // A successful all-missing response means this source has no usable
+                    // batch rule; keep it marked to avoid repeating the same unsupported call.
+                    batchCompleted = true
+                    if (missing.isEmpty() || missing.size >= candidates.size) return@execute
+                    val requestedByIndex = candidates.associateBy { it.index }
+                    missing.forEach { returned ->
+                        val chapter = requestedByIndex[returned.index]
+                            ?.takeIf { it.url == returned.url && it.bookUrl == returned.bookUrl }
+                            ?: return@forEach
+                        runBlocking {
+                            safeEngineCall {
+                                engine.chapterContent(sourceId, bookUrl, chapter, bookName)
+                            }
+                        }
+                    }
+                } finally {
+                    if (!batchCompleted) {
+                        synchronized(batchPrefetchScheduledChapterIndexes) {
+                            candidates.forEach { batchPrefetchScheduledChapterIndexes.remove(it.index) }
                         }
                     }
                 }
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
             // Activity teardown may reject work before it enters the executor queue.
+            synchronized(batchPrefetchScheduledChapterIndexes) {
+                candidates.forEach { batchPrefetchScheduledChapterIndexes.remove(it.index) }
+            }
         }
     }
 

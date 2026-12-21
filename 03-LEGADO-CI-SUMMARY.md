@@ -9,14 +9,13 @@
 - 验证边界：未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
 - 状态：BATCH-TO-READER CACHE READ BRIDGE IMPLEMENTED; REGRESSION SOURCE ADDED; NOT RUN。
 
-## Current third-category status — record 438
+## Current third-category status — record 440
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 438 keeps the single-chapter fallback detached from Rhino-visible mutable BookChapter references: the original DAO-backed objects regain stable ownership fields, while callers receive shallow copies pinned to the immutable batch identity. Regression source added; NOT RUN.
-- Record 437 snapshots each BookChapter's immutable (bookUrl,index) identity by object reference; record 436 enforces BookHelp cache ownership identity; record 435 separates the script-visible list from internal membership; record 434 snapshots caller-owned chapter/token collections.
-- Records 410–433 cover production batch dispatch, request token lifecycle, cache persistence, and prior source/chapter/close-state boundaries.
+- Records 438–439 isolate late Rhino fallback mutation and connect already-persisted Legado batch bodies to the reader cache lookup. Record 439 also introduced the production reader-triggered batch prefetch caller.
+- Record 440 fixes the rolling prefetch reservation bug: new candidates are filtered before the 8-chapter cap, a lone trailing chapter is not reserved, and failed/rejected batch tasks release reservations. Regression source added; NOT RUN.
+- The production path is reader navigation → ReadingEngine.batchChapterContent → pinned WebBook/BookContent batch dispatch → BookHelp persistence → FileChapterContentCache lookup → SourceChapterContentService ContentProcessor. Partial batch misses still use the existing single-chapter path.
 - SAVE_CONTENT producer publication is implemented, but current main has no production subscriber: local registrations are test-only. The pinned upstream CacheActivity, ChapterListFragment and SearchContentActivity consumers are not present in this repository's current tree; do not claim the event consumer chain is integrated.
-- Record 439 closes the batch-persistence-to-reader-cache read bridge: FileChapterContentCache now compares the fenced Legado BookHelp body mtime with its own committed cache timestamp, consumes only a newer identity-matched batch body as rawContent, and leaves the existing ContentProcessor path to process it. Older BookHelp entries cannot overwrite newer reader cache entries; no BookHelp body falls back to the existing file cache/network path. This closes cache consumption for already batch-saved chapters; it does not add a new reader-triggered batch-prefetch caller. Regression source added; NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No Gradle/JUnit/Android instrumentation/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
 

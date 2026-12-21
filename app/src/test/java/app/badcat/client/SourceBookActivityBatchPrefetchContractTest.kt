@@ -12,8 +12,12 @@ class SourceBookActivityBatchPrefetchContractTest {
 
         assertTrue(source.contains("engine.batchChapterContent(sourceId, bookUrl, candidates, bookName)"))
         assertTrue(source.contains(".drop(afterIndex + 1)"))
+        assertTrue(source.contains(".filterNot { it.index in batchPrefetchScheduledChapterIndexes }"))
         assertTrue(source.contains(".take(8)"))
+        assertTrue(source.contains("if (pending.size < 2)"))
         assertTrue(source.contains("if (missing.isEmpty() || missing.size >= candidates.size) return@execute"))
+        assertTrue(source.contains("if (!batchCompleted)"))
+        assertTrue(source.contains("candidates.forEach { batchPrefetchScheduledChapterIndexes.remove(it.index) }"))
         assertTrue(source.contains("engine.chapterContent(sourceId, bookUrl, chapter, bookName)"))
         assertTrue(source.contains("scheduleBatchPrefetch(selected, chapterList)"))
         assertTrue(source.contains("scheduleBatchPrefetch(target, chapters)"))
