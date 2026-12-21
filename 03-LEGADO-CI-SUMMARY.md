@@ -19,8 +19,16 @@
 - 状态：BATCH-TO-READER CACHE READ BRIDGE IMPLEMENTED; REGRESSION SOURCE ADDED; NOT RUN。
 
 
+## Current third-category status — record 441
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
+- Records 438–439 isolate late Rhino fallback mutation and connect already-persisted Legado batch bodies to the reader cache lookup. Record 439 also introduced the production reader-triggered batch prefetch caller.
+- Record 440 fixes rolling prefetch reservation loss: filter unreserved candidates before the 8-chapter cap, leave a lone trailing chapter unreserved, and release reservations on failed/rejected tasks. Regression source added; NOT RUN.
+- Record 441 adds a reader-session circuit breaker after a successful all-missing batch response, preventing repeated probes for a source without usable batch support while preserving foreground single-chapter loads. Regression source added; NOT RUN.
+- The production path is reader navigation → ReadingEngine.batchChapterContent → pinned WebBook/BookContent batch dispatch → BookHelp persistence → FileChapterContentCache lookup → SourceChapterContentService ContentProcessor. Partial batch misses still use the existing single-chapter path.
+- SAVE_CONTENT producer publication is implemented, but current main has no production subscriber: local registrations are test-only. The pinned upstream CacheActivity, ChapterListFragment and SearchContentActivity consumers are not present in this repository's current tree; do not claim the event consumer chain is integrated.
+- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
+- No Gradle/JUnit/Android instrumentation/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
 - Records 438–439 isolate late Rhino fallback mutation and connect already-persisted Legado batch bodies to the reader cache lookup. Record 439 also introduced the production reader-triggered batch prefetch caller.
 - Record 440 fixes the rolling prefetch reservation bug: new candidates are filtered before the 8-chapter cap, a lone trailing chapter is not reserved, and failed/rejected batch tasks release reservations. Regression source added; NOT RUN.
 - The production path is reader navigation → ReadingEngine.batchChapterContent → pinned WebBook/BookContent batch dispatch → BookHelp persistence → FileChapterContentCache lookup → SourceChapterContentService ContentProcessor. Partial batch misses still use the existing single-chapter path.
