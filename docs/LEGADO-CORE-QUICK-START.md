@@ -1,3 +1,10 @@
+### 第三类专属编号 355｜第三阶段 — 更新 HTTP/JS 与 WebView Cookie 验收边界说明
+
+- 日期：2026-12-21；承接记录 354。
+- 审计纠偏：`BadcatSourceHttpGatewayFactory` 当前类注释已准确区分普通 SourceHttpGateway/静态 `java.ajax` 的 URL-option js/bodyJs 与另一个仍受 PoC-3 门禁控制的 nested `java.ajax` host bridge；不再把两条路径混为“全部不支持”。
+- WebView 边界：`CookieManagerFacadeAndroidTest` 现覆盖 `CookieManager.applyToWebView` 向 Android platform CookieManager 导出 persistent/session cookies；它不等于 BackstageWebView page-completion 写回或真实页面 `document.cookie`/跨导航 roundtrip，后者仍待 Android E2E。
+- 状态：AUDIT/DOCUMENTATION CORRECTED; NOT RUN。未运行 Gradle/JUnit/CI/APK/设备验证。
+
 ### 第三类专属编号 354｜第三阶段 — CookieStore 到 Android CookieManager 的 WebView 导出回归
 
 - 日期：2026-12-21；承接记录 353。
