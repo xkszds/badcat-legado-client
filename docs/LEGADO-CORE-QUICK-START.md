@@ -1,3 +1,12 @@
+### 第三类专属编号 415｜第五项 — JS 批量运行配置源身份二次校验
+
+- 日期：2026-12-22；承接记录 414；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 源码复核发现：生产批量处理器先验证持久化 BookSource JSON 的 source id，再对 JS 源执行 JsSourceConfig.extract(mainJs) 重建批量运行配置；该提取器返回的是另一份 BookSource 对象。若 mainJs 内 config.bookSourceUrl 与已持久化 source id 不一致，处理器此前仍会把这份身份不同的配置交给 WebBook/JS runtime，造成跨源请求上下文与限流身份偏移。
+- 修复：在 JS 配置提取后、批量能力判断和 WebBook 分发前，再校验 executionSource.getKey() 与当前 source.id 一致；不一致时以 INVALID_SOURCE fail-closed，不启动批量规则。
+- 回归源码：扩展 LegadoBookContentProcessorContractTest，锁定 JS 运行配置重建后必须进行 source identity 二次校验。测试源码已添加，未运行。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：REBUILT JS CONFIG SOURCE IDENTITY REVALIDATION + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 414｜第五项 — 释放后的缓存令牌失权与旧版本读取隔离
 
 - 日期：2026-12-22；承接记录 413；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -732,7 +741,7 @@
 - 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项最近记录为 409，400–409 的统一搜索/详情/目录/正文链修复已登记；其回归源码仍 NOT RUN，不得因此倒退到第四项，也不得跳到第六项。
 - 记录 410 已接通批量正文引擎入口：ReadingEngine.batchChapterContent() → SourceReadingEngine → SourceChapterContentService.loadBatch() → BookContentProcessor.processBatch() → 生产 LegadoBookContentProcessor → pinned WebBook.getContentBatchAwait()。普通源与 JS 源分别走 pinned BookContent / JsSourceBook；JS 源批次上限从 JsSourceConfig 的 config.maxBatchSize 解析。
 - 记录 411 补齐请求开始 token 登记、缓存清理/目录迁移原子化和成功保存后的 SAVE_CONTENT 事件；记录 412 补齐单章及普通/JS 批量令牌释放、幂等清理和未持久化状态回收。
-- 记录 413 将普通源与 JS 源批次 token 获取统一到 BatchContentContext.withRequestTokens()：按 BookChapter.index 去重，令牌获取或上下文构造失败时回滚已创建令牌；记录 414 使释放后的 token 失去读写权限，并在同一缓存 fence 临界区隔离旧 token 对新版本缓存的读取。
+- 记录 413 将普通源与 JS 源批次 token 获取统一到 BatchContentContext.withRequestTokens()：按 BookChapter.index 去重，令牌获取或上下文构造失败时回滚已创建令牌；记录 414 使释放后的 token 失去读写权限，并在同一缓存 fence 临界区隔离旧 token 对新版本缓存的读取；记录 415 在 JS mainJs 配置重建后再次校验 source identity，防止配置身份偏移。
 - 批量仅返回未回存章节，交给既有普通单章正文链兜底；BookHelp 仍是正文缓存唯一 owner。批次限流预约/取消检查位于上下文 try/finally 生命周期内。
 - 新增/扩展的回归源码覆盖批量引擎委派、非法章节/重复索引、无批量规则回退、共享 key 并发 lease、异常回滚、请求开始 token、删除后的旧回调拒写、释放后的 token 失权及旧版本读取隔离；全部尚未运行。
 - Rhino nested evaluation、source-bound BaseSource 与 host callback 的 PoC-3 六项门禁仍独立维持 NOT VERIFIED / NOT APPROVED；本次批量上下文由普通 AnalyzeRule / JsSourceEngine 的每次调用 owner 直接建立，不把 nullable host capability provider 当作批量 owner。

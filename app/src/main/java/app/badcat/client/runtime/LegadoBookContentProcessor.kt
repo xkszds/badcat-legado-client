@@ -69,6 +69,12 @@ class LegadoBookContentProcessor : BookContentProcessor {
             } else {
                 pinnedSource
             }
+            if (executionSource.getKey() != source.id) {
+                return@withContext EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Resolved JS batch configuration identity does not match the requested source",
+                )
+            }
             if (!executionSource.supportContentBatch()) {
                 return@withContext EngineResult.Success(chapters)
             }
