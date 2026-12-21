@@ -381,10 +381,6 @@ class SourceReadingEngineTest {
                         responseUrl = "https://reader.example/book/1"
                         body = detailHtml
                     }
-                    request.url.endsWith("/book/1") -> {
-                        responseUrl = request.url
-                        body = detailHtml
-                    }
                     request.url.endsWith("/toc") -> {
                         responseUrl = request.url
                         body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>"""
@@ -414,9 +410,10 @@ class SourceReadingEngineTest {
         assertEquals("Direct novel", candidate.name)
         assertEquals("https://reader.example/book/1", candidate.bookUrl)
         assertEquals("https://reader.example/toc", candidate.tocUrl)
+        assertEquals(true, candidate.isDirectDetail)
 
         val detail = assertIs<EngineResult.Success<BookDetail>>(
-            engine.bookDetail("direct-detail", candidate.bookUrl),
+            engine.bookDetailFromSearchResult(candidate),
         ).value
         val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(
             engine.chaptersIncrementalFromDetail(
@@ -441,7 +438,6 @@ class SourceReadingEngineTest {
         assertEquals(
             listOf(
                 "https://reader.example/search",
-                "https://reader.example/book/1",
                 "https://reader.example/toc",
                 "https://reader.example/chapter/1",
             ),

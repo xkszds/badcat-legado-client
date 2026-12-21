@@ -64,6 +64,7 @@ class SourceSearchServiceTest {
         assertEquals("Fantasy", result.value.single().kind)
         assertEquals("10万字", result.value.single().wordCount)
         assertEquals("https://reader.example/book/42/catalog", result.value.single().tocUrl)
+        assertEquals(true, result.value.single().isDirectDetail)
     }
 
     @Test

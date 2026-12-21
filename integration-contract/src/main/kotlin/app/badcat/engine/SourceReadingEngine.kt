@@ -116,6 +116,37 @@ class SourceReadingEngine(
         return detailService.load(source, bookUrl, fallbackBookName)
     }
 
+    override suspend fun bookDetailFromSearchResult(candidate: BookCandidate): EngineResult<BookDetail> {
+        val source = when (val result = findSource(candidate.sourceId)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        if (candidate.bookUrl.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Search result book URL must not be blank")
+        }
+        if (!candidate.isDirectDetail) {
+            return detailService.load(source, candidate.bookUrl, candidate.name)
+        }
+        if (candidate.name.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.NOT_FOUND, "Direct-detail search response did not produce a book name")
+        }
+        return EngineResult.Success(
+            BookDetail(
+                sourceId = candidate.sourceId,
+                name = candidate.name,
+                author = candidate.author,
+                bookUrl = candidate.bookUrl,
+                coverUrl = candidate.coverUrl,
+                intro = candidate.intro,
+                latestChapter = candidate.latestChapter,
+                tocUrl = candidate.tocUrl,
+                status = candidate.status,
+                kind = candidate.kind,
+                wordCount = candidate.wordCount,
+            ),
+        )
+    }
+
     override suspend fun chapters(sourceId: String, bookUrl: String): EngineResult<List<BookChapter>> =
         chaptersIncremental(sourceId, bookUrl) { }
 

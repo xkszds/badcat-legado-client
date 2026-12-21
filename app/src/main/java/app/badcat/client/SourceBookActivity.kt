@@ -55,6 +55,7 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.ColorUtils
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
+import app.badcat.engine.BookCandidate
 import app.badcat.engine.BookChapter
 import app.badcat.engine.BookDetail
 import app.badcat.engine.ChapterImageAnchor
@@ -110,6 +111,10 @@ class SourceBookActivity : Activity() {
     private var candidateAuthor: String? = null
     private var candidateLatestChapter: String? = null
     private var candidateIntro: String? = null
+    private var candidateKind: String? = null
+    private var candidateWordCount: String? = null
+    private var candidateTocUrl: String? = null
+    private var candidateIsDirectDetail: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,6 +127,10 @@ class SourceBookActivity : Activity() {
         candidateAuthor = intent.getStringExtra(EXTRA_BOOK_AUTHOR)
         candidateLatestChapter = intent.getStringExtra(EXTRA_BOOK_LATEST_CHAPTER)
         candidateIntro = intent.getStringExtra(EXTRA_BOOK_INTRO)
+        candidateKind = intent.getStringExtra(EXTRA_BOOK_KIND)
+        candidateWordCount = intent.getStringExtra(EXTRA_BOOK_WORD_COUNT)
+        candidateTocUrl = intent.getStringExtra(EXTRA_BOOK_TOC_URL)
+        candidateIsDirectDetail = intent.getBooleanExtra(EXTRA_BOOK_IS_DIRECT_DETAIL, false)
         val engineFactory = BadcatReadingEngineFactory(applicationContext)
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
@@ -318,8 +327,22 @@ class SourceBookActivity : Activity() {
                 val persistedSearchBook = runCatching { appDb.coreModelStore.searchBook(bookUrl) }
                     .getOrNull()?.takeIf { it.origin == sourceId }
                 val fallbackName = bookName.ifBlank { persistedSearchBook?.name.orEmpty() }
+                val searchCandidate = BookCandidate(
+                    sourceId = sourceId,
+                    name = fallbackName,
+                    author = candidateAuthor ?: persistedSearchBook?.author,
+                    bookUrl = bookUrl,
+                    coverUrl = currentCoverUrl ?: persistedSearchBook?.coverUrl,
+                    latestChapter = candidateLatestChapter ?: persistedSearchBook?.latestChapterTitle,
+                    intro = candidateIntro ?: persistedSearchBook?.intro,
+                    status = currentBookStatus,
+                    kind = candidateKind ?: persistedSearchBook?.kind,
+                    wordCount = candidateWordCount ?: persistedSearchBook?.wordCount,
+                    tocUrl = candidateTocUrl ?: persistedSearchBook?.tocUrl,
+                    isDirectDetail = candidateIsDirectDetail,
+                )
                 val loadedDetail = safeEngineCall {
-                    engine.bookDetailWithFallback(sourceId, bookUrl, fallbackName)
+                    engine.bookDetailFromSearchResult(searchCandidate)
                 }
                 val detailValue = (loadedDetail as? EngineResult.Success)?.value
                 val tocResult = safeEngineCall {
@@ -621,6 +644,10 @@ class SourceBookActivity : Activity() {
         const val EXTRA_BOOK_AUTHOR = "book_author"
         const val EXTRA_BOOK_LATEST_CHAPTER = "book_latest_chapter"
         const val EXTRA_BOOK_INTRO = "book_intro"
+        const val EXTRA_BOOK_KIND = "book_kind"
+        const val EXTRA_BOOK_WORD_COUNT = "book_word_count"
+        const val EXTRA_BOOK_TOC_URL = "book_toc_url"
+        const val EXTRA_BOOK_IS_DIRECT_DETAIL = "book_is_direct_detail"
     }
 }
 

@@ -98,6 +98,7 @@ class SourceSearchService(
                     kind = detail.kind,
                     wordCount = detail.wordCount,
                     tocUrl = detail.tocUrl,
+                    isDirectDetail = true,
                 ),
             ),
         )

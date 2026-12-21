@@ -776,6 +776,10 @@ class SourceSearchActivity : Activity() {
                     putExtra(SourceBookActivity.EXTRA_BOOK_AUTHOR, item.author)
                     putExtra(SourceBookActivity.EXTRA_BOOK_LATEST_CHAPTER, item.latestChapter)
                     putExtra(SourceBookActivity.EXTRA_BOOK_INTRO, item.intro)
+                    putExtra(SourceBookActivity.EXTRA_BOOK_KIND, item.kind)
+                    putExtra(SourceBookActivity.EXTRA_BOOK_WORD_COUNT, item.wordCount)
+                    putExtra(SourceBookActivity.EXTRA_BOOK_TOC_URL, item.tocUrl)
+                    putExtra(SourceBookActivity.EXTRA_BOOK_IS_DIRECT_DETAIL, item.isDirectDetail)
                 })
             }
             val info = LinearLayout(this@SourceSearchActivity).apply {
@@ -871,6 +875,10 @@ class SourceSearchActivity : Activity() {
                     latestChapter = item.optString("latestChapter").takeIf { it.isNotBlank() },
                     intro = item.optString("intro").takeIf { it.isNotBlank() },
                     status = item.optString("status").takeIf { it.isNotBlank() },
+                    kind = item.optString("kind").takeIf { it.isNotBlank() },
+                    wordCount = item.optString("wordCount").takeIf { it.isNotBlank() },
+                    tocUrl = item.optString("tocUrl").takeIf { it.isNotBlank() },
+                    isDirectDetail = item.optBoolean("isDirectDetail", false),
                 )
             }
         }.getOrDefault(emptyList())
@@ -911,7 +919,11 @@ class SourceSearchActivity : Activity() {
                 .put("coverUrl", item.coverUrl.orEmpty())
                 .put("latestChapter", item.latestChapter.orEmpty())
                 .put("intro", item.intro.orEmpty())
-                .put("status", item.status.orEmpty()))
+                .put("status", item.status.orEmpty())
+                .put("kind", item.kind.orEmpty())
+                .put("wordCount", item.wordCount.orEmpty())
+                .put("tocUrl", item.tocUrl.orEmpty())
+                .put("isDirectDetail", item.isDirectDetail))
         }
         outState.putString("saved_search_results", items.toString())
         outState.putString("saved_search_failures", org.json.JSONArray(lastDisplayedFailures).toString())

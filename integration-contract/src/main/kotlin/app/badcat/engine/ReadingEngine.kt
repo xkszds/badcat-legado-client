@@ -50,6 +50,10 @@ interface ReadingEngine {
         fallbackBookName: String?,
     ): EngineResult<BookDetail> = bookDetail(sourceId, bookUrl)
 
+    /** Reuse parsed detail metadata when search itself returned a book-detail page. */
+    suspend fun bookDetailFromSearchResult(candidate: BookCandidate): EngineResult<BookDetail> =
+        bookDetailWithFallback(candidate.sourceId, candidate.bookUrl, candidate.name)
+
     suspend fun chapters(
         sourceId: String,
         bookUrl: String,
@@ -168,6 +172,8 @@ data class BookCandidate(
     val kind: String? = null,
     val wordCount: String? = null,
     val tocUrl: String? = null,
+    /** True when this candidate was parsed from the final search response as a detail page. */
+    val isDirectDetail: Boolean = false,
 )
 
 data class BookDetail(
