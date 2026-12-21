@@ -49,6 +49,27 @@ class BookHelpInstrumentedTest {
 
 
     @Test
+    fun ordinaryCacheReadDoesNotRegisterAnOutstandingSaveToken() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "read-without-token-$suffix", name = "Read $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "chapter-1",
+            title = "Chapter One",
+            bookUrl = book.bookUrl,
+            index = 10,
+        )
+
+        try {
+            assertEquals(null, BookHelp.getContent(book, chapter))
+            BookHelp.clearCache(book)
+            // A read-only lookup must not leave a phantom key for invalidation.
+            assertEquals(0L, BookHelp.contentSaveToken(book, chapter).version)
+        } finally {
+            BookHelp.clearCache(book)
+        }
+    }
+
+    @Test
     fun cacheClearRejectsBatchTokenIssuedBeforeAnyContentWrite() {
         val suffix = System.nanoTime()
         val book = Book(bookUrl = "clear-before-save-$suffix", name = "Clear $suffix", author = "Author")
