@@ -9,6 +9,26 @@ import java.io.OutputStream
 
 private val WINDOWS_DRIVE_ARCHIVE_PATH = Regex("^[A-Za-z]:.*")
 
+/**
+ * Resolve a Legado script-file path without allowing it to escape the app's dedicated file root.
+ * Leading '/' is still interpreted relative to that root, matching the upstream cache-relative API.
+ */
+internal fun resolveSourceScriptLocalPath(root: File, path: String): File {
+    val canonicalRoot = root.canonicalFile
+    val rawPath = if (path.startsWith(File.separator)) {
+        canonicalRoot.path + path
+    } else {
+        canonicalRoot.path + File.separator + path
+    }
+    val target = File(rawPath).canonicalFile
+    if (target.path != canonicalRoot.path &&
+        !target.path.startsWith(canonicalRoot.path + File.separator)
+    ) {
+        throw SecurityException("非法路径")
+    }
+    return target
+}
+
 /** Match ArchivePathUtils.prepareArchiveEntryFile permissions for newly created entries. */
 internal fun createArchiveEntryFile(file: File): Boolean {
     if (!file.exists() && file.createNewFile()) {
@@ -95,7 +115,7 @@ interface SourceScriptLocalFileStore {
 class InMemorySourceScriptLocalFileStore(
     root: File = File(System.getProperty("java.io.tmpdir"), "badcat-legado-script-files"),
 ) : SourceScriptLocalFileStore {
-    private val root = root.absoluteFile
+    private val root = root.canonicalFile
     private val values = linkedMapOf<String, ByteArray>()
     private val directories = linkedSetOf<String>()
 
@@ -220,15 +240,7 @@ class InMemorySourceScriptLocalFileStore(
 
     override fun resolveFile(path: String): File = resolve(path)
 
-    private fun resolve(path: String): File {
-        val raw = if (path.startsWith(File.separator)) File(root.absolutePath + path) else File(root, path)
-        val target = raw.canonicalFile
-        val safeDir = (root.parentFile ?: root).canonicalFile
-        if (target.path != safeDir.path && !target.path.startsWith(safeDir.path + File.separator)) {
-            throw SecurityException("非法路径")
-        }
-        return target
-    }
+    private fun resolve(path: String): File = resolveSourceScriptLocalPath(root, path)
 }
 
 /** Clears the shared archive temp directory once per app process and cache root. */
@@ -259,7 +271,6 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     private val appContext = context.applicationContext
     private val root = (appContext.externalCacheDir
         ?: appContext.cacheDir).absoluteFile
-    private val safeDir = (root.parentFile ?: root).canonicalFile
 
     init {
         ArchiveTempStartupCleaner.prepare(root)
@@ -339,16 +350,5 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
 
     override fun resolveFile(path: String): File = resolve(path)
 
-    private fun resolve(path: String): File {
-        val rawPath = if (path.startsWith(File.separator)) {
-            root.absolutePath + path
-        } else {
-            root.absolutePath + File.separator + path
-        }
-        val target = File(rawPath).canonicalFile
-        if (target.path != safeDir.path && !target.path.startsWith(safeDir.path + File.separator)) {
-            throw SecurityException("非法路径")
-        }
-        return target
-    }
+    private fun resolve(path: String): File = resolveSourceScriptLocalPath(root, path)
 }

@@ -1,3 +1,10 @@
+### 第三类专属编号 362｜第三阶段 — JS 本地文件路径越界访问收口
+
+- 日期：2026-12-21；承接记录 361；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`InMemorySourceScriptLocalFileStore` 与生产 `FileSourceScriptLocalFileStore` 的通用路径解析把安全边界设为文件根目录的父目录，允许脚本通过 `../` 从 cache 根跨入同一应用私有目录下的兄弟目录（例如 shared_prefs）；这超出了 Legado cache-relative 文件 API 的文件根权限范围。
+- 修复：新增统一 canonical-root 路径解析器，保留前导 `/` 表示相对文件根的既有行为，但要求规范化目标必须位于配置根目录自身或其子目录；内存实现与生产实现共用该检查。
+- 回归：新增对 `../outside` 读写路径和生产路径解析器访问兄弟 `shared_prefs` 的拒绝用例，并锁定根目录与普通根内路径仍可解析。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；原始 APK/数据未访问，PoC-3 仍 NOT APPROVED。
 ### 第三类专属编号 361｜第三阶段 — SourceScriptArchiveSupport Android 原生解压路径回归
 
 - 日期：2026-12-21；承接记录 360；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

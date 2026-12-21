@@ -337,6 +337,43 @@ class SourceScriptLocalFileStoreTest {
         assertEquals(listOf("ArchiveTemp/input.zip"), store.listFiles("ArchiveTemp"))
     }
 
+    @Test
+    fun localFileStoreRejectsTraversalOutsideItsConfiguredRoot() {
+        val parent = java.nio.file.Files.createTempDirectory("badcat-script-root").toFile()
+        val root = java.io.File(parent, "cache").apply { mkdirs() }
+        try {
+            val store = InMemorySourceScriptLocalFileStore(root)
+            assertThrows(SecurityException::class.java) {
+                store.resolveFile("../outside/secret.txt")
+            }
+            assertThrows(SecurityException::class.java) {
+                store.writeFile("../outside/secret.txt", byteArrayOf(1))
+            }
+            assertEquals(root.canonicalFile, store.resolveFile("/"))
+        } finally {
+            parent.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun productionPathResolverRejectsSiblingAppPrivateDirectories() {
+        val parent = java.nio.file.Files.createTempDirectory("badcat-production-script-root").toFile()
+        val root = java.io.File(parent, "cache").apply { mkdirs() }
+        val sibling = java.io.File(parent, "shared_prefs").apply { mkdirs() }
+        try {
+            assertThrows(SecurityException::class.java) {
+                resolveSourceScriptLocalPath(root, "../shared_prefs/private.xml")
+            }
+            assertEquals(
+                java.io.File(root, "ArchiveTemp/book.zip").canonicalFile,
+                resolveSourceScriptLocalPath(root, "/ArchiveTemp/book.zip"),
+            )
+            assertTrue(sibling.isDirectory)
+        } finally {
+            parent.deleteRecursively()
+        }
+    }
+
     private fun createZipArchive(vararg entries: Pair<String, String>): ByteArray =
         java.io.ByteArrayOutputStream().also { output ->
             java.util.zip.ZipOutputStream(output).use { zip ->
