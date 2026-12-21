@@ -1,3 +1,13 @@
+### 第三类专属编号 431｜第五项 — 缓存租约入口再次绑定书籍与书源身份
+
+- 日期：2026-12-22；承接记录 430；起始 main HEAD c0af7ec920548b7738702b64fe82ae18b9040177；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链复核：记录 428 已在公开 WebBook.getContentBatchAwait 校验 Book.origin == BookSource.bookSourceUrl；但 BatchContentContext.withRequestTokens/createWithTokens 是实际取得 request-start token 的独立入口，允许直接调用。其原有 guard 只校验 Book/BookChapter 归属，未校验 BookSource，故绕过 WebBook 时仍可为跨书源组合取得缓存租约。
+- 修复：在 createWithTokens 获取任何 token 前，对非空批次要求 BookSource.bookSourceUrl 非空且与 Book.origin 精确相等；空批次仍不获取 token，既有空批次 no-op 行为保留。与 WebBook 公共入口及生产 LegadoBookContentProcessor 的身份契约保持一致。
+- 回归源码：新增三种拒绝场景：BookSource URL 不匹配、BookSource URL 为空、Book.origin 不匹配；逐项断言 tokenFactory 调用次数为 0。源码已补，未运行。
+- 上游边界：pinned WebBook 仍按原普通源/JS 源分派；此处闭合的是 Badcat 生产 processor 与 WebBook 已采用的持久化 Book/source 身份边界，不改变 pinned 正文规则或批量分派语义。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PRE-LEASE BOOK/BOOKSOURCE IDENTITY GATE + THREE CASES REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 430｜第五项 — 元数据 DAO 失败不得反转正文缓存提交
 
 - 日期：2026-12-22；承接记录 429；起始 main HEAD 75e91ed30905efe181730391e666a72216c6d49f；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

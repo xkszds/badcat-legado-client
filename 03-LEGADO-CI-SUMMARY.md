@@ -1,8 +1,9 @@
-## Current third-category status — record 430
+## Current third-category status — record 431
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 430 adds a replaceable internal chapter-metadata updater whose production default remains the Room DAO. Android regression injects a DAO failure and asserts the already-committed body save still succeeds and reads back; NOT RUN.
-- Record 429 makes non-token hasContent/getContent/delContent filename resolution and file operations atomic under the cache fence. Records 424–428 close batch token ownership and book/chapter/source identity guards.
+- Record 431 closes the independent BatchContentContext.withRequestTokens/createWithTokens lease boundary: for non-empty batches, BookSource.bookSourceUrl must be nonblank and exactly equal Book.origin before tokenFactory is called. Regression covers blank/mismatched source URL and mismatched Book.origin; NOT RUN.
+- Record 430 adds a replaceable internal chapter-metadata updater whose production default remains the Room DAO; Android regression injects DAO failure and asserts the committed body remains successful/readable; NOT RUN.
+- Record 429 makes non-token hasContent/getContent/delContent filename resolution and file operations atomic under the cache fence. Records 424–428 close batch token ownership and public book/chapter/source identity guards.
 - Records 419–423 close body commit, token identity/release and SAVE_CONTENT observer lifecycle boundaries; records 410–418 cover production batch dispatch and token lifecycle. Regression sources remain NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.

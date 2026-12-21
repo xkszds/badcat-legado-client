@@ -625,3 +625,8 @@ BookHelp.hasContent/getContent/delContent previously resolved the cache filename
 ## Chapter metadata DAO failure after body commit (third-category record 430)
 
 The body file is committed through AtomicFile and the cache fence before optional Room chapter metadata is updated. The production code already catches metadata exceptions so they do not reverse the committed body result, but there was no dedicated failure-injection regression. BookHelp now routes the ancillary update through an internal replaceable chapterMetadataUpdater whose production default is the same Room DAO call. Android instrumentation injects an exception and asserts saveContent remains successful, the token remains current, and the committed body reads back; NOT RUN.
+
+
+## Batch lease Book-to-BookSource identity (third-category record 431)
+
+Record 428 added an identity guard at the public pinned WebBook batch dispatch boundary, but BatchContentContext.withRequestTokens/createWithTokens is independently callable and is the actual request-start cache lease acquisition boundary. Its previous guard checked only Book/BookChapter ownership. It now also requires, for non-empty batches, a nonblank BookSource.bookSourceUrl exactly equal to Book.origin before invoking tokenFactory. Empty batches acquire no leases and retain their no-op behavior. Regression source covers mismatched source URL, blank source URL and mismatched Book.origin; NOT RUN.

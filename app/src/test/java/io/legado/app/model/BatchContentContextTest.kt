@@ -246,6 +246,35 @@ class BatchContentContextTest {
         }
     }
     @Test
+    fun `request token factory rejects source mismatch before acquiring any lease`() {
+        val validChapter = chapter(9, "/read/9.html", "第九章")
+        val invalidPairs = listOf(
+            bookSource.copy(bookSourceUrl = "https://other.example/source") to book,
+            bookSource.copy(bookSourceUrl = "") to book,
+            bookSource to book.copy(origin = "https://other.example/source"),
+        )
+
+        invalidPairs.forEach { (source, candidateBook) ->
+            var acquisitions = 0
+            try {
+                BatchContentContext.createWithTokens(
+                    source, candidateBook, listOf(validChapter.copy(bookUrl = candidateBook.bookUrl)),
+                    tokenReleaser = { it.released.set(true) },
+                ) { chapter ->
+                    acquisitions++
+                    io.legado.app.help.book.ContentSaveToken(
+                        io.legado.app.help.book.ContentSaveKey(candidateBook.bookUrl, chapter.index),
+                        "folder",
+                        0L,
+                    )
+                }
+                throw AssertionError("Expected mismatched Book/BookSource identity to be rejected")
+            } catch (expected: io.legado.app.exception.NoStackTraceException) {
+                assertEquals(0, acquisitions)
+            }
+        }
+    }
+    @Test
     fun `request token factory creates one lease per distinct chapter index`() {
         val first = chapter(5, "/read/5.html", "第一份")
         val duplicate = chapter(5, "/read/5-duplicate.html", "重复索引")
