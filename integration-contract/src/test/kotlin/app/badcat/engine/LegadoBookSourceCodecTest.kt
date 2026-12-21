@@ -10,6 +10,19 @@ import kotlin.test.assertTrue
 class LegadoBookSourceCodecTest {
 
     @Test
+    fun carriesBookUrlPatternIntoEngineSource() {
+        val source = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://reader.example/","bookSourceName":"Fixture",
+                "bookUrlPattern":"https://reader\\.example/book/\\d+$"}""",
+        ).single()
+
+        assertEquals(
+            "https://reader\\.example/book/\\d+$",
+            source.toEngineSource().bookUrlPattern,
+        )
+    }
+
+    @Test
     fun decodesUtf8WithoutCorruptingChineseSourceNames() {
         val json = """{"bookSourceUrl":"https://utf8.example","bookSourceName":"雪猫书源"}"""
         val decoded = LegadoBookSourceCodec.decodeUtf8ToString(json.toByteArray(Charsets.UTF_8))

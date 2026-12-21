@@ -127,8 +127,6 @@ data class BookSource(
     val enabled: Boolean = true,
     val group: String? = null,
     val sourceType: Int = 0,
-    /** Pinned BookSource.bookUrlPattern used to detect detail pages returned by search. */
-    val bookUrlPattern: String? = null,
     val enabledExplore: Boolean = true,
     var enabledCookieJar: Boolean? = true,
     var header: String? = null,
@@ -150,6 +148,8 @@ data class BookSource(
     val rawJson: String? = null,
     /** Upstream per-source request frequency policy, e.g. 2/1000. */
     var concurrentRate: String? = null,
+    /** Pinned BookSource.bookUrlPattern used to detect detail pages returned by search. */
+    val bookUrlPattern: String? = null,
 )
 
 data class BookCandidate(

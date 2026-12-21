@@ -10,8 +10,8 @@ package app.badcat.engine
 class SourceSearchService(
     private val http: SourceHttpGateway,
     private val parser: CssSearchResultsParser = CssSearchResultsParser(),
-    private val detailParser: CssBookInfoParser = CssBookInfoParser(),
     private val scriptRuntime: SourceScriptRuntime? = null,
+    private val detailParser: CssBookInfoParser = CssBookInfoParser(),
 ) {
     suspend fun search(
         source: BookSource,

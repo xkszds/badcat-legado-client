@@ -44,7 +44,7 @@ class SourceSearchServiceTest {
                 )
         }
         val source = source().copy(
-            bookUrlPattern = """.*/book/\\d+$""",
+            bookUrlPattern = """.*/book/\d+$""",
             ruleBookInfoJson = """{"name":"h1@text","author":"p.author@text","tocUrl":"a.toc@href"}""",
         )
 
@@ -124,7 +124,7 @@ class SourceSearchServiceTest {
                 )
         }
         val source = source().copy(
-            bookUrlPattern = """.*/book/\\d+$""",
+            bookUrlPattern = """.*/book/\d+$""",
             ruleSearchJson = """{"bookList":".missing","name":"h2@text","bookUrl":"a@href"}""",
             ruleBookInfoJson = """{"name":"h1@text"}""",
         )
