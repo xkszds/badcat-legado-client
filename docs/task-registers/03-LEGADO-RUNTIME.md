@@ -1,3 +1,15 @@
+### 第三类专属编号 433｜第五项 — 关闭后的有效章节回调必须被拒绝
+
+- 日期：2026-12-22；承接记录 432；起始 main HEAD：ef1107fa79ce574284be3e3e4c8561c221e9dc6d；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 任务类型：局部回归覆盖补齐，不预设生产代码缺陷。
+- 复核发现：记录 432 的关闭后回调断言使用了不属于批次的章节；即使移除 markSaved() 的 closed guard，也会因 belongsToBatch() 拒绝而通过，未独立证明有效批次成员的迟到回调被关闭状态拒绝。
+- 目标：新增独立回归，使用 close 前后完全相同且属于本批次的章节；close 后调用 markSaved，断言 isSaved=false、savedCount=0、missingChapters 仍包含该章节。
+- 允许修改：仅 app/src/test/java/io/legado/app/model/BatchContentContextTest.kt；本任务注册文件；03-LEGADO-RUNTIME-INDEX.md；docs/LEGADO-CORE-QUICK-START.md；03-LEGADO-CI-SUMMARY.md；docs/project-completion-checklist.md。
+- 禁止：不改生产 BatchContentContext/BookHelp/ContentSaveFence；不改 Gradle、依赖、workflow、CI；不运行测试/编译/构建/APK/设备/真实书源；不访问服务器；不触碰原始 APK/原始数据。
+- 风险：测试必须使用 close 前后完全相同且属于本批次的 BookChapter，避免身份 guard 掩盖 closed guard；不得把测试源码添加误报为已验证。
+- 实现：新增独立回归 `closed batch rejects late markSaved for a valid member chapter`；close 后对有效成员调用 markSaved，断言 isSaved=false、savedCount=0、missingChapters 仍保留该章节。
+- 状态：IMPLEMENTED / SOURCE REGRESSION ADDED / NOT RUN；生产源码未改，未运行任何验证。
+
 ### 第三类专属编号 432｜第五项 — 批次 saved 状态必须绑定本批章节身份
 
 - 日期：2026-12-22；承接记录 431；起始 main HEAD f9918803e6a85b27ae53300afb36c0c5ec6e84c6；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
