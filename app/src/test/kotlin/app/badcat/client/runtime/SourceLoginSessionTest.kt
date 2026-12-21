@@ -43,13 +43,20 @@ class SourceLoginSessionTest {
         val pinned = bridge.getPinnedBookSource()
         val navigationView = bridge.getPinnedSource()
 
-        assertTrue(pinned is io.legado.app.data.entities.BookSource)
-        assertTrue(pinned is io.legado.app.data.entities.BaseSource)
-        assertEquals(sourceId, pinned?.getKey())
-        assertEquals("function search() {}", pinned?.mainJs)
-        assertTrue(navigationView is io.legado.app.data.entities.BaseSource)
-        assertSame(navigationView, navigationView?.getSource())
-        assertEquals(sourceId, navigationView?.getKey())
+        val actualBookSource = requireNotNull(pinned)
+        val fullSourceAbi: io.legado.app.help.JsExtensions = actualBookSource
+        val actualBaseSource: io.legado.app.data.entities.BaseSource = actualBookSource
+        val navigationBaseSource = requireNotNull(navigationView)
+        val navigationSourceAbi: io.legado.app.help.JsExtensions = navigationBaseSource
+        val pureJsSourceAbi: io.legado.app.help.JsExtensions =
+            io.legado.app.model.jsSource.JsSourceEngine(actualBookSource, EmptyCoroutineContext, navigationBaseSource)
+
+        assertEquals(sourceId, fullSourceAbi.getSource()?.getKey())
+        assertEquals(sourceId, actualBaseSource.getKey())
+        assertEquals("function search() {}", actualBookSource.mainJs)
+        assertSame(navigationBaseSource, navigationSourceAbi.getSource())
+        assertSame(navigationBaseSource, pureJsSourceAbi.getSource())
+        assertEquals(sourceId, navigationBaseSource.getKey())
     }
     private class RecordingClient : SourceRequestClient {
         var lastRequest: SourceHttpRequest? = null
