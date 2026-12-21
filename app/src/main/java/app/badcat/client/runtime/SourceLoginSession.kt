@@ -18,7 +18,6 @@ import io.legado.app.data.entities.BookSource as LegadoBookSource
 import io.legado.app.help.source.SourceJsoupRequest
 import io.legado.app.help.source.SourceNestedAjaxRequest
 import io.legado.app.help.source.SourceNestedAjaxBatchRequest
-import io.legado.app.help.source.withSourceNavigationContext
 import io.legado.app.help.source.SourceNavigationRuntimeState
 import io.legado.app.help.source.withSourceNavigationRuntimeState
 import java.util.Base64
