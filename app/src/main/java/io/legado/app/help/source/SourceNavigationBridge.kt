@@ -10,6 +10,9 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.help.http.CookieManager.cookieJarHeader
 import io.legado.app.help.parseJsRequestHeaders
 import io.legado.app.model.BatchContentContext
+import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
+import io.legado.app.help.http.StrResponse
 import io.legado.app.model.VideoPlay
 import kotlin.coroutines.CoroutineContext
 import org.jsoup.Connection
@@ -92,6 +95,151 @@ internal class SourceNavigationBoundBaseSource(
 
     override fun getBatchContext(): BatchContentContext? =
         batchContextProvider?.invoke() ?: original.getBatchContext()
+
+    // Kotlin interface delegation invokes JsExtensions defaults on 'original'. That
+    // silently loses this navigation-bound receiver: getSource() then returns the
+    // unbound BookSource and nested hosts/cancellation policy are bypassed. Re-enter
+    // the pinned defaults through super so their virtual calls resolve against 'this'.
+    override fun evalJS(jsStr: String, bindingsConfig: com.script.ScriptBindings.() -> Unit): Any? =
+        runScriptWithContext(navigationContext) { super<BaseSource>.evalJS(jsStr, bindingsConfig) }
+
+    override fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String> =
+        super<BaseSource>.getHeaderMap(hasLoginHeader)
+
+    override fun getLoginInfoMap(): MutableMap<String, String> =
+        super<BaseSource>.getLoginInfoMap()
+
+    override fun evalLoginUiV2(
+        stateJson: String,
+        book: Book?,
+        chapter: BookChapter?,
+    ): String? = super<BaseSource>.evalLoginUiV2(stateJson, book, chapter)
+
+    override fun evalLoginActionV2(
+        action: String,
+        stateJson: String,
+        formJson: String,
+        book: Book?,
+        chapter: BookChapter?,
+    ): String? = super<BaseSource>.evalLoginActionV2(action, stateJson, formJson, book, chapter)
+
+    override fun login() = super<BaseSource>.login()
+
+    override fun refreshExplore() = original.refreshExplore()
+
+    override fun refreshJSLib() = super<BaseSource>.refreshJSLib()
+
+    override fun ajax(url: Any): String? = super<BaseSource>.ajax(url)
+
+    override fun ajax(url: Any, callTimeout: Long?): String? =
+        super<BaseSource>.ajax(url, callTimeout)
+
+    override fun ajaxAll(urlList: Array<String>): Array<StrResponse> =
+        ajaxAll(urlList, false)
+
+    override fun ajaxAll(urlList: Array<String>, skipRateLimit: Boolean): Array<StrResponse> =
+        if (hasNestedAjaxBatchHost) {
+            executeNestedAjaxBatch(urlList, skipRateLimit, null, false)
+        } else {
+            super<BaseSource>.ajaxAll(urlList, skipRateLimit)
+        }
+
+    override fun ajaxTestAll(urlList: Array<String>, timeout: Int): Array<StrResponse> =
+        ajaxTestAll(urlList, timeout, false)
+
+    override fun ajaxTestAll(
+        urlList: Array<String>,
+        timeout: Int,
+        skipRateLimit: Boolean,
+    ): Array<StrResponse> =
+        if (hasNestedAjaxBatchHost) {
+            executeNestedAjaxBatch(urlList, skipRateLimit, timeout.toLong(), true)
+        } else {
+            super<BaseSource>.ajaxTestAll(urlList, timeout, skipRateLimit)
+        }
+
+    override fun connect(urlStr: String): StrResponse = super<BaseSource>.connect(urlStr)
+
+    override fun connect(urlStr: String, header: String?): StrResponse =
+        super<BaseSource>.connect(urlStr, header)
+
+    override fun connect(urlStr: String, header: String?, callTimeout: Long?): StrResponse =
+        super<BaseSource>.connect(urlStr, header, callTimeout)
+
+    override fun webView(html: String?, url: String?, js: String?): String? =
+        super<BaseSource>.webView(html, url, js)
+
+    override fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String? =
+        super<BaseSource>.webView(html, url, js, cacheFirst)
+
+    override fun webViewGetSource(html: String?, url: String?, js: String?, sourceRegex: String): String? =
+        super<BaseSource>.webViewGetSource(html, url, js, sourceRegex)
+
+    override fun webViewGetSource(
+        html: String?, url: String?, js: String?, sourceRegex: String, cacheFirst: Boolean,
+    ): String? = super<BaseSource>.webViewGetSource(html, url, js, sourceRegex, cacheFirst)
+
+    override fun webViewGetSource(
+        html: String?, url: String?, js: String?, sourceRegex: String,
+        cacheFirst: Boolean, delayTime: Long,
+    ): String? = super<BaseSource>.webViewGetSource(html, url, js, sourceRegex, cacheFirst, delayTime)
+
+    override fun webViewGetOverrideUrl(
+        html: String?, url: String?, js: String?, overrideUrlRegex: String,
+    ): String? = super<BaseSource>.webViewGetOverrideUrl(html, url, js, overrideUrlRegex)
+
+    override fun webViewGetOverrideUrl(
+        html: String?, url: String?, js: String?, overrideUrlRegex: String, cacheFirst: Boolean,
+    ): String? = super<BaseSource>.webViewGetOverrideUrl(html, url, js, overrideUrlRegex, cacheFirst)
+
+    override fun webViewGetOverrideUrl(
+        html: String?, url: String?, js: String?, overrideUrlRegex: String,
+        cacheFirst: Boolean, delayTime: Long,
+    ): String? = super<BaseSource>.webViewGetOverrideUrl(
+        html, url, js, overrideUrlRegex, cacheFirst, delayTime,
+    )
+
+    override fun startBrowser(url: String, title: String) =
+        super<BaseSource>.startBrowser(url, title)
+
+    override fun startBrowser(url: String, title: String, html: String?) =
+        super<BaseSource>.startBrowser(url, title, html)
+
+    override fun startBrowserAwait(url: String, title: String): StrResponse =
+        super<BaseSource>.startBrowserAwait(url, title)
+
+    override fun startBrowserAwait(
+        url: String, title: String, refetchAfterSuccess: Boolean,
+    ): StrResponse = super<BaseSource>.startBrowserAwait(url, title, refetchAfterSuccess)
+
+    override fun startBrowserAwait(
+        url: String, title: String, refetchAfterSuccess: Boolean, html: String?,
+    ): StrResponse = super<BaseSource>.startBrowserAwait(url, title, refetchAfterSuccess, html)
+
+    override fun getVerificationCode(imageUrl: String): String =
+        super<BaseSource>.getVerificationCode(imageUrl)
+
+    override fun importScript(path: String): String = super<BaseSource>.importScript(path)
+
+    override fun cacheFile(urlStr: String): String = super<BaseSource>.cacheFile(urlStr)
+
+    override fun cacheFile(urlStr: String, saveTime: Int): String =
+        super<BaseSource>.cacheFile(urlStr, saveTime)
+
+    override fun downloadFile(url: String): String = super<BaseSource>.downloadFile(url)
+
+    override fun cacheContent(chapter: Any?, content: String): Boolean =
+        super<BaseSource>.cacheContent(chapter, content)
+
+    override fun showBrowser(url: String) = super<BaseSource>.showBrowser(url)
+
+    override fun showBrowser(url: String, html: String?) = super<BaseSource>.showBrowser(url, html)
+
+    override fun showBrowser(url: String, html: String?, preloadJs: String?) =
+        super<BaseSource>.showBrowser(url, html, preloadJs)
+
+    override fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) =
+        super<BaseSource>.showBrowser(url, html, preloadJs, config)
 
     private fun executeJsoupRequest(
         method: String,
@@ -190,7 +338,7 @@ internal class SourceNavigationBoundBaseSource(
 
     @JavascriptInterface
     override fun openUrl(url: String, mimeType: String?) {
-        if (allowed()) original.openUrl(url, mimeType)
+        if (allowed()) super<BaseSource>.openUrl(url, mimeType)
     }
 }
 
