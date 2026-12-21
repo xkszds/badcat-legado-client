@@ -1,3 +1,10 @@
+### 第三类专属编号 328｜第三阶段 — 补齐 BaseSource 委托 receiver 审计发现的归档/字体请求入口
+
+- 日期：2026-12-21；承接记录 327。
+- 对 `JsExtensions.kt` 中全部 `getSource()`、`context`、`getBatchContext()` 调用点逐一回扫后，发现记录 327 的 wrapper 覆盖清单还漏了 deprecated `downloadFile(content,url)`、ZIP/RAR/7z 字符串/字节入口、`queryBase64TTF` 和两个 `queryTTF` overload。它们内部会创建 AnalyzeUrl 或继续调用其他 helper，若仍委托给 original receiver，同样丢失导航绑定。
+- 已为这些 overload 增加 `super<BaseSource>` wrapper override，保证 AnalyzeUrl 使用当前 bound source/context，字符串 archive helper 的后续字节读取也继续动态分派到 wrapper。新增反射契约测试，锁定 source-sensitive 上游方法的 wrapper override 清单。
+- 状态：SOURCE + CONTRACT REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；生产 nested host 仍不默认启用，PoC-3 整体门禁未通过。
+
 ### 第三类专属编号 327｜第三阶段 — 修复导航绑定 BaseSource 的 Kotlin 委托接收者丢失
 
 - 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
