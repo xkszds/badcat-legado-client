@@ -83,7 +83,7 @@ class SharedOkHttpClientFacadeTest {
         val response = facade.newCallResponse {
             url("https://helper.example/upload")
             post("payload".toRequestBody("text/plain".toMediaType()))
-            header("Content-Type", "text/plain")
+            header("content-type", "text/plain")
         }
 
         val captured = requireNotNull(client.captured)

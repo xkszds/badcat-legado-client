@@ -1,3 +1,11 @@
+### 第三类专属编号 357｜第三阶段 — 全局 OkHttp 请求体 Content-Type 大小写兼容
+
+- 日期：2026-12-21；承接记录 356。
+- 根因：OkHttp `Headers` 查询对 header 名称大小写不敏感，但 `SourceHttpRequest.headers` 是大小写敏感 Map；共享 transport 的 raw body 分支按精确 `Content-Type` 键读取 media type。直接复制请求头会让调用者使用小写 `content-type` 时丢失请求体 media type。
+- 修复：在 global HttpHelper facade 边界按 OkHttp 语义读取最终 Content-Type，并规范化为 DTO 约定的精确 `Content-Type` 键；其余 header 的原始键与顺序仍保留。
+- 回归：将代理 POST 测试改为小写 `content-type` 输入，仍断言 transport 收到正确 media type 与原始 body bytes。
+- 状态：SOURCE + REGRESSION UPDATED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证。
+
 ### 第三类专属编号 356｜第三阶段 — 全局 HttpHelper 调用点接入共享 transport
 
 - 日期：2026-12-21；承接记录 355；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

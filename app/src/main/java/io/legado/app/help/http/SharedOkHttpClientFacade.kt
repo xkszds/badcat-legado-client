@@ -42,6 +42,13 @@ class SharedOkHttpClientFacade internal constructor(
             }
         }
 
+        // SourceRequestClient's raw-body adapter reads this exact key; OkHttp headers
+        // are case-insensitive, so normalize a caller's casing before crossing the DTO boundary.
+        request.header("Content-Type")?.let { contentType ->
+            headers.keys.firstOrNull { it.equals("Content-Type", ignoreCase = true) }?.let(headers::remove)
+            headers["Content-Type"] = contentType
+        }
+
         val proxyHeaders = proxy?.takeIf(String::isNotBlank)?.let { mapOf("proxy" to it) }.orEmpty()
         val source = BookSource(
             id = GLOBAL_HTTP_HELPER_SOURCE_ID,
