@@ -329,14 +329,23 @@ object BookHelp {
             runCatching {
                 val fileName = chapter.getFileName()
                 contentSaveFence.writeIfCurrent(requestToken, fileName) {
-                    if (content.isNotEmpty()) writeText(requestToken.folderName, fileName, content)
+                    writeText(requestToken.folderName, fileName, content)
                     if (saveChapterMetadata) {
-                        appDb.bookChapterDao.updateContentMetadata(
-                            chapter.bookUrl,
-                            chapter.index,
-                            chapter.title,
-                            chapter.imgUrl,
-                        )
+                        try {
+                            appDb.bookChapterDao.updateContentMetadata(
+                                chapter.bookUrl,
+                                chapter.index,
+                                chapter.title,
+                                chapter.imgUrl,
+                            )
+                        } catch (error: Exception) {
+                            // The body file and cache fence have committed independently
+                            // of this ancillary catalog metadata update.
+                            AppLog.put(
+                                "正文已保存，但章节元数据更新失败 ${book.name} ${chapter.title}",
+                                error,
+                            )
+                        }
                     }
                 }
             }.getOrDefault(false)
