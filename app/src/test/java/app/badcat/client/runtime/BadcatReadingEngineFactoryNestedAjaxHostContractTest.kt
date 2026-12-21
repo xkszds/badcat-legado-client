@@ -31,7 +31,7 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
             "src/main/java/app/badcat/client/runtime/LegadoJavaAjaxRequestAdapter.kt",
         ).readText()
 
-        assertEquals(2, Regex("""tag = activeSource.getKey\\(\\)""").findAll(adapter).count())
+        assertEquals(2, Regex("tag = activeSource.getKey\\(\\)").findAll(adapter).count())
         assertFalse(adapter.contains("tag = activeSource.getTag()"))
     }
 
