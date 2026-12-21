@@ -1,3 +1,7 @@
+## 2026-12-21 — Remaining source-sensitive archive/font overloads (record 328)
+
+A complete scan of the pinned `JsExtensions` `getSource()`, `context` and `getBatchContext()` call sites found additional delegated methods beyond record 327: deprecated `downloadFile(content,url)`, ZIP/RAR/7z string and byte-array helpers, `queryBase64TTF`, and both `queryTTF` overloads. These now explicitly re-enter the pinned defaults on the navigation-bound wrapper. This ensures AnalyzeUrl-based archive/font URL retrieval and nested helper calls keep the same source receiver. A reflection contract test locks the override set. NOT RUN.
+
 ## 2026-12-21 — Navigation-bound BaseSource receiver dispatch correction (record 327)
 
 `SourceNavigationBoundBaseSource` uses Kotlin interface delegation, which dispatches an unoverridden `JsExtensions` default method to the original BookSource receiver. Such a method then observes the original `getSource()` and loses the navigation-bound wrapper, even though the wrapper itself overrides `getSource()`. Record 327 corrects this by re-entering the relevant pinned defaults through `super<BaseSource>` on the wrapper for request, WebView/browser/verification, login/header script, download/cache, batch cache and navigation methods. Jsoup fallback also executes the pinned default on the wrapper.
