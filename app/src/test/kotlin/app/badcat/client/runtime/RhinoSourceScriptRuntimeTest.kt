@@ -190,6 +190,35 @@ class RhinoSourceScriptRuntimeTest {
 
 
     @Test
+    fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() {
+        val sourceId = "https://pure-js-engine-binding.example/"
+        val mainJs = """
+            function inspectBindings() {
+                return String(source === sourceApi) + '|' +
+                    String(typeof source.getMainJs === 'function') + '|' +
+                    java.getSource().getKey();
+            }
+        """.trimIndent()
+        val source = io.legado.app.data.entities.BookSource(
+            bookSourceUrl = sourceId,
+            bookSourceName = "Pure JS engine binding",
+            mainJs = mainJs,
+        )
+        val navigationView = object : io.legado.app.data.entities.BaseSource by source {}
+        val engine = io.legado.app.model.jsSource.JsSourceEngine(
+            source,
+            Dispatchers.IO,
+            navigationView,
+        )
+
+        val result = engine.callFunction("inspectBindings", emptyList())
+
+        assertEquals("true|true|$sourceId", result)
+        assertSame(navigationView, engine.getSource())
+        assertTrue(engine.getSource() !== source)
+    }
+
+    @Test
     fun runtimeUsesTheInstalledPinnedCookieStoreAndCacheManagerGlobals() = runBlocking {
         val previousCookieBackend = io.legado.app.help.http.CookieStore.currentBackend()
         val previousCacheBackend = io.legado.app.help.CacheManager.currentBackend()
