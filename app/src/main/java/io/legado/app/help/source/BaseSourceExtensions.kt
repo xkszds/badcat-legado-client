@@ -14,9 +14,13 @@ fun BaseSource.getShareScope(coroutineContext: CoroutineContext? = null): Script
     return SharedJsScope.getScope(jsLib, coroutineContext)
 }
 
+private fun BaseSource.sourceIdentityOwner(): BaseSource =
+    (this as? SourceNavigationBoundBaseSource)?.originalSource ?: this
+
 fun BaseSource.getSharedGlobalStateKey(): SharedGlobalStateHandle? {
-    val library = jsLib?.takeIf { it.isNotBlank() } ?: return null
-    val key = "${MD5Utils.md5Encode(library)}:${javaClass.name}:${MD5Utils.md5Encode(getKey())}"
+    val owner = sourceIdentityOwner()
+    val library = owner.jsLib?.takeIf { it.isNotBlank() } ?: return null
+    val key = "${MD5Utils.md5Encode(library)}:${owner.javaClass.name}:${MD5Utils.md5Encode(owner.getKey())}"
     return ScriptBindings.getSharedGlobalStateHandle(key)
 }
 
@@ -35,7 +39,7 @@ fun clearSharedGlobalStateBySourceKey(
 }
 
 fun BaseSource.getSourceType(): Int {
-    return when (this) {
+    return when (sourceIdentityOwner()) {
         is BookSource -> SourceType.book
         is RssSource -> SourceType.rss
         else -> error("unknown source type: ${this::class.simpleName}.")
