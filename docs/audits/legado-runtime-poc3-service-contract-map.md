@@ -1,3 +1,9 @@
+## 2026-12-21 — Current source model closure correction (record 326)
+
+The original sections 1–18 below are historical audit snapshots. Current `main` has since closed the concrete source model identity/ABI gap: `BaseSource` is byte-identical to pinned upstream; `BookSource` matches pinned fields/behavior; `JsExtensions` retains the full pinned interface/default methods with only the nested AJAX host seam additions. The actual BookSource object is materialized from the source raw-JSON snapshot, and the navigation-bound BaseSource wrapper preserves `getSource() === this`. `BatchContentContext?` is typed at the current host/session boundary. See record 326 and `legado-model-runtime-boundary.md` for the exact comparison and regression.
+
+This does not make PoC-3 approved. The gate still requires implementation and deterministic evidence for each remaining A/B/C discrepancy in sections 18 and later: exact URL-option/response behavior, cookie persistence and WebView lifecycle, file/archive policy, cache and reader callback ownership, typed fail-closed behavior, complete method-to-owner/test mapping, and execution of the relevant test suites. Historical matrix rows saying the real BookSource/BaseSource types are absent are superseded; historical behavior gaps remain open unless a later source record explicitly closes them.
+
 ## 1584 — Reader snapshot to paragraph speech queue adapter
 
 - `ReadAloudParagraphMapper` converts reader text ranges and typed image anchors into the existing `ParagraphItem` and `ParagraphPositionRange` contracts. Text is split around zero-width image items so canonical UTF-16 offsets remain accurate.
