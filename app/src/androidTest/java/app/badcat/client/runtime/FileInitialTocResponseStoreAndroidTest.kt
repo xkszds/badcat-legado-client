@@ -41,7 +41,8 @@ class FileInitialTocResponseStoreAndroidTest {
             assertNotNull(response)
             assertEquals(url, response!!.finalUrl)
             assertEquals(body, response.body)
-            assertEquals(body.toByteArray(Charsets.UTF_8).toList(), response.bodyBytes?.toList())
+            assertEquals("text/html; charset=utf-8", response.contentType)
+            assertNull(response.bodyBytes)
             assertNull(store.consume(token, url))
         } finally {
             directory.deleteRecursively()

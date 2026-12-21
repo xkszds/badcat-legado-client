@@ -21,7 +21,10 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
 
     override suspend fun store(response: SourceHttpResponse): String? = withContext(Dispatchers.IO) {
         val body = response.body.toByteArray(Charsets.UTF_8)
-        if (response.finalUrl.length > MAX_URL_CHARS || body.isEmpty() || body.size > MAX_BODY_BYTES) {
+        val contentType = response.contentType.orEmpty().toByteArray(Charsets.UTF_8)
+        if (response.finalUrl.length > MAX_URL_CHARS || body.isEmpty() ||
+            body.size > MAX_BODY_BYTES || contentType.size > MAX_CONTENT_TYPE_BYTES
+        ) {
             return@withContext null
         }
         runCatching {
@@ -40,6 +43,8 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
                 output.writeLong(System.currentTimeMillis())
                 output.writeInt(urlBytes.size)
                 output.write(urlBytes)
+                output.writeInt(contentType.size)
+                output.write(contentType)
                 output.writeInt(body.size)
                 output.write(body)
                 output.flush()
@@ -73,6 +78,13 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
                     val urlBytes = ByteArray(urlSize)
                     input.readFully(urlBytes)
                     val finalUrl = urlBytes.toString(Charsets.UTF_8)
+                    val contentTypeSize = input.readInt()
+                    if (contentTypeSize !in 0..MAX_CONTENT_TYPE_BYTES ||
+                        contentTypeSize > input.available()
+                    ) return@withContext null
+                    val contentTypeBytes = ByteArray(contentTypeSize)
+                    input.readFully(contentTypeBytes)
+                    val contentType = contentTypeBytes.toString(Charsets.UTF_8).takeIf { it.isNotBlank() }
                     val size = input.readInt()
                     if (System.currentTimeMillis() - storedAt > TTL_MILLIS ||
                         finalUrl != expectedUrl || size !in 1..MAX_BODY_BYTES ||
@@ -84,8 +96,7 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
                         statusCode = 200,
                         finalUrl = finalUrl,
                         body = bytes.toString(Charsets.UTF_8),
-                        contentType = "text/html; charset=utf-8",
-                        bodyBytes = bytes,
+                        contentType = contentType,
                     )
                 }
             } catch (_: Exception) {
@@ -108,6 +119,7 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
         const val MAX_BODY_BYTES = 512 * 1024
         const val MAX_URL_CHARS = 32 * 1024
         const val MAX_URL_BYTES = 64 * 1024
+        const val MAX_CONTENT_TYPE_BYTES = 4 * 1024
         const val MAX_ENTRIES = 32
         const val TTL_MILLIS = 5 * 60 * 1000L
         val TOKEN_PATTERN = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
