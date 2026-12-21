@@ -119,13 +119,17 @@ object BookHelp {
     private fun bookFolder(folderName: String) = File(File(downloadDir, cacheFolderName), folderName)
 
     fun clearCache() {
-        contentSaveFence.invalidateAll()
-        File(downloadDir, cacheFolderName).deleteRecursively()
+        contentSaveFence.exclusive {
+            contentSaveFence.invalidateAll()
+            File(downloadDir, cacheFolderName).deleteRecursively()
+        }
     }
 
     fun clearCache(book: Book) {
-        contentSaveFence.invalidateBook(book.bookUrl)
-        bookFolder(book.getFolderName()).deleteRecursively()
+        contentSaveFence.exclusive {
+            contentSaveFence.invalidateBook(book.bookUrl)
+            bookFolder(book.getFolderName()).deleteRecursively()
+        }
     }
 
     @Throws(IOException::class, FileNotFoundException::class)
@@ -164,19 +168,21 @@ object BookHelp {
         val oldFolderName = oldBook.getFolderName()
         val newFolderName = newBook.getFolderName()
         if (oldFolderName == newFolderName) return
-        contentSaveFence.invalidateBook(oldBook.bookUrl)
-        val oldFolder = bookFolder(oldFolderName)
-        if (!oldFolder.exists()) return
-        val newFolder = bookFolder(newFolderName)
-        newFolder.parentFile?.mkdirs()
-        if (newFolder.exists()) {
-            oldFolder.listFiles()?.forEach { source ->
-                val target = File(newFolder, source.name)
-                if (!target.exists()) source.renameTo(target)
+        contentSaveFence.exclusive {
+            contentSaveFence.invalidateBook(oldBook.bookUrl)
+            val oldFolder = bookFolder(oldFolderName)
+            if (!oldFolder.exists()) return@exclusive
+            val newFolder = bookFolder(newFolderName)
+            newFolder.parentFile?.mkdirs()
+            if (newFolder.exists()) {
+                oldFolder.listFiles()?.forEach { source ->
+                    val target = File(newFolder, source.name)
+                    if (!target.exists()) source.renameTo(target)
+                }
+                oldFolder.deleteRecursively()
+            } else if (!oldFolder.renameTo(newFolder)) {
+                throw IOException("Cannot move book cache folder")
             }
-            oldFolder.deleteRecursively()
-        } else if (!oldFolder.renameTo(newFolder)) {
-            throw IOException("Cannot move book cache folder")
         }
     }
 
