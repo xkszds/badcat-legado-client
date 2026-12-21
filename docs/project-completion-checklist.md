@@ -1,3 +1,11 @@
+### 第三类专属编号 331｜第三阶段 — 修复验证取消与 Activity UI 迟到绑定竞态
+
+- 日期：2026-12-21；承接记录 330；归属第三类第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期。
+- 根因：验证等待线程被取消后会先写入终止结果并开始清理；验证码/浏览器 Activity 的 `onCreate` 可能随后才调用 `attachVerificationUi`。旧逻辑只检查 attempt 是否仍在 Map 中，可能在清理完成前把关闭回调挂到已终止 attempt，随后回调被清理丢弃，UI 与验证请求生命周期脱节。
+- 修复：`attachVerificationUi` 在 attempt 锁内同时校验 Map identity 和 `result == null`；已结束或已被移除的 attempt 拒绝绑定，现有 Activity 收到 false 后立即 finish。取消与 attach 并发时，锁顺序保证要么取消取得并关闭已绑定 UI，要么迟到 attach 被拒绝。
+- 回归源码：新增“取消先发生、Activity 后绑定”的用例，断言迟到绑定返回 false、不会保留关闭回调，并清理 attempt。测试尚未运行。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/compile/CI/APK/emulator/device；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 330｜第三阶段 — 为 Legado 归档读取与解压补齐宿主资源配额
 
 - 日期：2026-12-21；承接记录 329；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
