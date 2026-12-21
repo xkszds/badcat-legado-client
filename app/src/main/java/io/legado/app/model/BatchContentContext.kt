@@ -173,13 +173,16 @@ class BatchContentContext(
             ?: throw NoStackTraceException("java.cacheContent 未唯一匹配到本批次章节,重复 URL 请传章节对象: $identifier")
         val identity = identityOf(chapter)
             ?: throw NoStackTraceException("java.cacheContent 章节身份在批次期间发生变化,拒绝回存")
-        val replaced = applyContentReplace(chapter, content)
+        // Persist through a request-local value whose ownership keys cannot be changed
+        // by another Rhino callback after the identity check above.
+        val chapterForSave = chapter.copy(bookUrl = identity.bookUrl, index = identity.index)
+        val replaced = applyContentReplace(chapterForSave, content)
         if (replaced.isBlank()) return false
         val token = saveTokens[identity.index]
             ?: throw NoStackTraceException("批量正文缺少请求开始时的缓存版本")
         coroutineContext.ensureActive()
-        val saved = BookHelp.saveContent(bookSource, book, chapter, replaced, token)
-        if (saved) savedIndexes.add(chapter.index)
+        val saved = BookHelp.saveContent(bookSource, book, chapterForSave, replaced, token)
+        if (saved) savedIndexes.add(identity.index)
         saved
     }
 
@@ -202,7 +205,8 @@ class BatchContentContext(
     }
 
     fun isSaved(chapter: BookChapter): Boolean = synchronized(lock) {
-        belongsToBatch(chapter) && savedIndexes.contains(chapter.index)
+        val identity = identityOf(chapter) ?: return@synchronized false
+        identity.bookUrl == book.bookUrl && savedIndexes.contains(identity.index)
     }
 
     fun savedCount(): Int = synchronized(lock) { savedIndexes.size }
