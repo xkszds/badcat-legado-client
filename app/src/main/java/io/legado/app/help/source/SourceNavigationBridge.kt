@@ -13,6 +13,7 @@ import io.legado.app.model.BatchContentContext
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.model.VideoPlay
+import io.legado.app.model.analyzeRule.QueryTTF
 import kotlin.coroutines.CoroutineContext
 import org.jsoup.Connection
 import org.jsoup.HttpStatusException
@@ -227,6 +228,44 @@ internal class SourceNavigationBoundBaseSource(
         super<BaseSource>.cacheFile(urlStr, saveTime)
 
     override fun downloadFile(url: String): String = super<BaseSource>.downloadFile(url)
+
+    override fun downloadFile(content: String, url: String): String =
+        super<BaseSource>.downloadFile(content, url)
+
+    override fun getZipStringContent(url: String, path: String): String =
+        super<BaseSource>.getZipStringContent(url, path)
+
+    override fun getZipStringContent(url: String, path: String, charsetName: String): String =
+        super<BaseSource>.getZipStringContent(url, path, charsetName)
+
+    override fun getRarStringContent(url: String, path: String): String =
+        super<BaseSource>.getRarStringContent(url, path)
+
+    override fun getRarStringContent(url: String, path: String, charsetName: String): String =
+        super<BaseSource>.getRarStringContent(url, path, charsetName)
+
+    override fun get7zStringContent(url: String, path: String): String =
+        super<BaseSource>.get7zStringContent(url, path)
+
+    override fun get7zStringContent(url: String, path: String, charsetName: String): String =
+        super<BaseSource>.get7zStringContent(url, path, charsetName)
+
+    override fun getZipByteArrayContent(url: String, path: String): ByteArray? =
+        super<BaseSource>.getZipByteArrayContent(url, path)
+
+    override fun getRarByteArrayContent(url: String, path: String): ByteArray? =
+        super<BaseSource>.getRarByteArrayContent(url, path)
+
+    override fun get7zByteArrayContent(url: String, path: String): ByteArray? =
+        super<BaseSource>.get7zByteArrayContent(url, path)
+
+    override fun queryBase64TTF(data: String?): QueryTTF? =
+        super<BaseSource>.queryBase64TTF(data)
+
+    override fun queryTTF(data: Any?, useCache: Boolean): QueryTTF? =
+        super<BaseSource>.queryTTF(data, useCache)
+
+    override fun queryTTF(data: Any?): QueryTTF? = super<BaseSource>.queryTTF(data)
 
     override fun cacheContent(chapter: Any?, content: String): Boolean =
         super<BaseSource>.cacheContent(chapter, content)
