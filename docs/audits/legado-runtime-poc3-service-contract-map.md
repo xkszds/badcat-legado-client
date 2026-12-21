@@ -1,3 +1,9 @@
+## 2026-12-21 — Pure-JS JsSourceEngine source identity correction (record 335)
+
+- The earlier record 325 fixed the RhinoSourceScriptRuntime root-scope builder, but a separate production path remained: `JsSourceEngine.buildScope()` still bound `source/sourceApi` to its navigation `sourceBinding`. This affected direct pinned JsSourceBook operations that instantiate JsSourceEngine for search, explore, detail and review functions.
+- Corrected the binding to the retained `BookSource`; `java` remains the JsSourceEngine and its `getSource()`/Jsoup helpers retain the navigation-bound `BaseSource`. This preserves both pinned model identity and navigation ownership without merging the two objects.
+- Added a regression using distinct objects. Authored, NOT RUN. No claim of PoC-3 approval or full third-item closure; production nested AJAX/WebView remains disabled pending all gates.
+
 ## 2026-12-21 — Archive extraction failure cleanup (record 334)
 
 - A first extraction that exceeded record 330's entry/output budget could leave earlier entries under the stable ArchiveTemp/<md5(filename)> path; a later same-name extraction could mistake the partial tree for a complete result.
