@@ -24,9 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor(
     context: Context,
     sourceId: String = "",
-    private val webViewCookieRemover: (String) -> Unit = { url ->
-        android.webkit.CookieManager.getInstance().removeCookie(url)
-    },
+    private val webViewCookieRemover: (String) -> Unit = ::expireWebViewCookiesForUrl,
 ) : LegadoCookieStoreJar, CookieStoreBackend {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(
@@ -345,3 +343,17 @@ internal fun List<Cookie>.toLegadoCookieMap(): LinkedHashMap<String, String> =
 
 internal fun legadoCookieMapToHeader(values: Map<String, String>): String =
     values.entries.joinToString("; ") { (name, value) -> "$name=$value" }
+
+
+private fun expireWebViewCookiesForUrl(url: String) {
+    if (url.isBlank()) return
+    val manager = android.webkit.CookieManager.getInstance()
+    val cookieHeader = manager.getCookie(url) ?: return
+    cookieHeader.split(';').map(String::trim).filter(String::isNotEmpty).forEach { pair ->
+        val name = pair.substringBefore('=', "").trim()
+        if (name.isNotEmpty()) {
+            manager.setCookie(url, "$name=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/")
+        }
+    }
+    manager.flush()
+}

@@ -176,6 +176,8 @@ class AnalyzeUrl(
             if (expanded.contains("{{") && expanded.contains("}}")) {
                 expanded = when (val embedded = LegadoEmbeddedRuleTemplate.resolve(
                     template = expanded,
+                    result = "",
+                    baseUrl = baseUrl,
                     key = key,
                     page = page,
                     evaluator = evaluator,
@@ -506,9 +508,9 @@ class AnalyzeUrl(
 
     fun isPost(): Boolean = requestMethod == "POST"
 
-    fun getSource(): BaseSource? = source
+    override fun getSource(): BaseSource? = source
 
-    fun getTag(): String? = source?.getTag()
+    override fun getTag(): String? = source?.getTag()
 
     fun evalJS(jsStr: String, result: Any? = null): Any? {
         if (nestedAjaxHostCall) {

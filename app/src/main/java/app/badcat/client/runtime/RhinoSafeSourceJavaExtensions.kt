@@ -37,6 +37,7 @@ import java.util.Locale
 import java.util.Base64
 import java.util.concurrent.Callable
 import java.util.LinkedHashMap
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.Executors
@@ -69,6 +70,9 @@ import org.htmlunit.corejs.javascript.ScriptableObject
 import org.htmlunit.corejs.javascript.Wrapper
 import com.script.rhino.RhinoWrapFactory
 import io.legado.app.help.rhino.NativeBaseSource
+
+private fun String.isAbsoluteHttpUrl(): Boolean =
+    startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
 
 private fun isHutoolBlankHexCharacter(character: Char): Boolean =
     Character.isWhitespace(character) ||
@@ -670,7 +674,10 @@ class RhinoSafeSourceJavaExtensions(
             is Scriptable -> {
                 val context = Context.getCurrentContext()
                     ?: throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "AnalyzeRule object content requires an active Rhino context")
-                NativeJSON.stringify(context, ScriptableObject.getTopLevelScope(value), value, null, null) as? String ?: value.toString()
+                runCatching {
+                    val scope = ScriptableObject.getTopLevelScope(value) as org.htmlunit.corejs.javascript.VarScope
+                    NativeJSON.stringify(context, scope, value, null, null) as? String
+                }.getOrNull() ?: GSON.toJson(value)
             }
             is Map<*, *>, is Iterable<*>, is Array<*> -> GSON.toJson(value)
             else -> value.toString()
@@ -803,7 +810,7 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun getZipByteArrayContent(url: String, path: String): ByteArray? {
-        val bytes = if (isAbsoluteHttpUrl(url)) {
+        val bytes = if (url.isAbsoluteHttpUrl()) {
             val response = httpConnectBytesRequest(url)
             response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
         } else {
@@ -850,7 +857,7 @@ class RhinoSafeSourceJavaExtensions(
     fun unArchiveFile(zipPath: String): String = archiveSupport.extract(zipPath)
 
     private fun readArchiveBytes(url: String): ByteArray {
-        if (!isAbsoluteHttpUrl(url)) return hexDecodeToByteArray(url)!!
+        if (!url.isAbsoluteHttpUrl()) return hexDecodeToByteArray(url)!!
         val response = httpConnectBytesRequest(url)
         return response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
     }
@@ -1083,9 +1090,10 @@ class RhinoSafeSourceJavaExtensions(
 
     private fun parseRequestHeaders(headers: Any?): Map<String, String> =
         if (headers is Scriptable) {
-            val scriptableValues = headers.ids.associate { id ->
+            val scriptableValues = LinkedHashMap<String, Any?>()
+            headers.ids.forEach { id ->
                 val name = id.toString()
-                name to headers.get(name, headers)
+                scriptableValues[name] = headers.get(name, headers)
             }
             parseJsRequestHeaders(scriptableValues)
         } else {

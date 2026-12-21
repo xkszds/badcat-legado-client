@@ -200,7 +200,7 @@ internal fun isNestedAnalyzeUrlLoginHeaderSite(
  */
 internal fun createLegadoJavaAjaxHostCall(
     adapter: LegadoJavaAjaxRequestAdapter,
-): SourceAjaxHostCall = { source, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, skipRateLimit, isTest, evaluateNested, executeTransport ->
+): SourceAjaxHostCall = hostCall@{ source, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, skipRateLimit, isTest, evaluateNested, executeTransport ->
     val embeddedEvaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
         EngineResult.Success(evaluateNested(script, null, baseUrl))
     }
@@ -273,7 +273,7 @@ internal fun createLegadoJavaAjaxHostCall(
                                 source = activeSource,
                             ).getStrResponse()
                         }
-                        SourceHttpResponse(statusCode = webResponse.code, finalUrl = webResponse.url, body = webResponse.body)
+                        SourceHttpResponse(statusCode = webResponse.code(), finalUrl = webResponse.url ?: prepared.request.url, body = webResponse.body)
                     }
                 } else {
                     val webResponse = runBlocking(activeSource.getSourceNavigationContext()) {
@@ -297,7 +297,7 @@ internal fun createLegadoJavaAjaxHostCall(
                 raw.copy(body = adapter.complete(prepared, raw, evaluateBodyJs))
             }
         }
-        return@SourceAjaxHostCall if (prepared.request.type != null) {
+        return@hostCall if (prepared.request.type != null) {
             response.copy(callTime = 0)
         } else {
             response.copy(callTime = (System.currentTimeMillis() - startedAt).toInt())

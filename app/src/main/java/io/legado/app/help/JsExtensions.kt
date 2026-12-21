@@ -96,25 +96,6 @@ import androidx.core.net.toUri
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.help.config.ThemeConfig
 
-internal fun parseJsRequestHeaders(headers: Any?): Map<String, String> {
-    val rawHeaders = when (headers) {
-        null -> return emptyMap()
-        is String -> GSON.fromJsonObject<Map<String, Any?>>(headers).getOrElse {
-            throw IllegalArgumentException("Invalid request header JSON", it)
-        }
-        is Map<*, *> -> headers
-        else -> throw IllegalArgumentException(
-            "Request headers must be a map or JSON string, got ${headers.javaClass.name}"
-        )
-    }
-    return buildMap(rawHeaders.size) {
-        rawHeaders.forEach { (name, value) ->
-            require(name != null && value != null) { "Request header names and values cannot be null" }
-            put(name.toString(), value.toString())
-        }
-    }
-}
-
 /**
  * js扩展类, 在js中通过java变量调用
  * 添加方法，请更新文档/legado/app/src/main/assets/help/JsHelp.md
