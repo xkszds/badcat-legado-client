@@ -380,7 +380,7 @@ internal fun BaseSource.withSourceNavigationContext(
     sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
     sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
 ): BaseSource {
-    if (context[SuppressSourceNavigation] == null &&
+    if (context == EmptyCoroutineContext &&
         batchContextProvider == null &&
         sourceJsoupRequest == null &&
         sourceNestedAjaxRequest == null &&

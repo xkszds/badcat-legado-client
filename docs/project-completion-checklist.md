@@ -1,3 +1,11 @@
+### 第三类专属编号 353｜第三阶段 — 保留普通 WebView 导航 Job 的 BaseSource 上下文
+
+- 日期：2026-12-21；承接记录 352；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`BackstageWebView` 将挂起请求的 continuation `CoroutineContext` 传给 `withSourceNavigationContext`；该上下文通常包含普通 `Job`，但未必包含 `SuppressSourceNavigation`。旧条件只在存在抑制标记或额外 host callback 时创建 wrapper，普通上下文因此被丢弃，后续 BaseSource/JsExtensions helper 无法继承调用方取消与调度上下文。
+- 修复：仅当上下文确为 `EmptyCoroutineContext` 且没有额外 host provider 时才返回原对象；任何非空导航上下文均使用 source-bound BaseSource wrapper，保留原 source identity 与既有导航策略。
+- 回归：新增无抑制标记的 `Dispatchers.IO + Job` 用例，验证 wrapper identity、完整 context/Job 保留及 Job 取消状态可见。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 开关未改变。
+
 ### 第三类专属编号 352｜第三阶段 — SharedPreferences 登录会话持久化与源隔离回归补齐
 
 - 日期：2026-12-21；承接记录 351。

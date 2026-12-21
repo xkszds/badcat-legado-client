@@ -6,6 +6,7 @@ import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertNotSame
@@ -95,6 +96,28 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals(context, bound.getSourceNavigationContext())
     }
 
+
+    @Test
+    fun navigationBoundBaseSourceRetainsOrdinaryCoroutineJobWithoutSuppressionMarker() {
+        val source = io.legado.app.data.entities.BookSource(
+            bookSourceUrl = "https://navigation-job.example/",
+            bookSourceName = "Ordinary navigation job",
+        )
+        val job = Job()
+        val context = Dispatchers.IO + job
+
+        // WebView continuations carry an ordinary Job even when no navigation-
+        // suppression marker is installed. The source wrapper must retain it.
+        val bound = source.withSourceNavigationContext(context)
+
+        assertTrue(bound is io.legado.app.help.source.SourceNavigationBoundBaseSource)
+        assertSame(bound, bound.getSource())
+        assertEquals(context, bound.getSourceNavigationContext())
+        assertSame(job, bound.getSourceNavigationContext()[Job])
+
+        job.cancel()
+        assertTrue(bound.getSourceNavigationContext()[Job]?.isCancelled == true)
+    }
 
     @Test
     fun retainedBaseSourceViewPreservesTheTypedBatchContextProvider() {
