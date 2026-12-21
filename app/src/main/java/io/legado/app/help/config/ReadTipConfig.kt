@@ -1,7 +1,7 @@
 package io.legado.app.help.config
 
 import android.content.Context
-import app.badcat.client.R
+import io.legado.app.R
 import splitties.init.appCtx
 
 @Suppress("ConstPropertyName")

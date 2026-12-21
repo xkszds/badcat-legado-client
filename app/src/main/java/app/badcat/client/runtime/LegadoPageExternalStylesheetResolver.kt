@@ -308,7 +308,7 @@ internal object LegadoPageExternalStylesheetResolver {
             val rewrittenBody = urlPattern.replace(block.body) { match ->
                 val raw = (1..3).firstNotNullOfOrNull { match.groups[it]?.value?.trim() }.orEmpty()
                 val absolute = runCatching { java.net.URI(baseUrl).resolve(raw).toString() }.getOrDefault(raw)
-                "url(\\"" + absolute.replace("\\\\", "\\\\\\\\").replace("\\"", "\\\\\\"") + "\\")"
+                "url(\"" + absolute.replace("\\", "\\\\").replace("\"", "\\\"") + "\")"
             }
             output.append(rewrittenBody).append('}')
             cursor = block.closeBrace + 1

@@ -1,7 +1,7 @@
 package io.legado.app.utils
 
 import android.util.Log
-import app.badcat.client.BuildConfig
+import io.legado.app.BuildConfig
 
 object DebugLog {
 

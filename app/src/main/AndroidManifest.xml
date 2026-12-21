@@ -60,37 +60,37 @@
             android:configChanges="locale|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="false"
             android:launchMode="standard" />
-        <activity android:name=".MyActivity" android:exported="false" />
-        <activity android:name=".SettingsActivity" android:exported="false" />
-        <activity android:name=".LayoutSettingsActivity" android:exported="false" />
-        <activity android:name=".BadcatPurificationActivity" android:exported="false" />
-        <activity android:name=".ReaderSettingsActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.MyActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.SettingsActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.LayoutSettingsActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.BadcatPurificationActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.ReaderSettingsActivity" android:exported="false" />
         <activity
-            android:name=".SourceOpenUrlConfirmActivity"
+            android:name="app.badcat.client.SourceOpenUrlConfirmActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
-        <activity android:name=".FavoriteSyncActivity" android:exported="false" />
-        <activity android:name=".MessageCenterActivity" android:exported="false" />
-        <activity android:name=".BookmarkActivity" android:exported="false" />
-        <activity android:name=".CatSpaceActivity" android:exported="false" />
-        <activity android:name=".ReaderCssActivity" android:exported="false" />
-        <activity android:name=".ReplaceRuleActivity" android:exported="false" />
-        <activity android:name=".FavoritesActivity" android:exported="false" />
-        <activity android:name=".ReadingHistoryActivity" android:exported="false" />
-        <activity android:name=".DownloadManagementActivity" android:exported="false" />
-        <activity android:name=".SourceCatalogActivity" android:exported="false" />
-        <activity android:name=".SourceLoginUiV2Activity" android:exported="false" />
-        <activity android:name=".SourceSearchActivity" android:exported="false" />
-        <activity android:name=".SourceBookActivity" android:exported="false" />
-        <activity android:name=".SourceChapterActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.FavoriteSyncActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.MessageCenterActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.BookmarkActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.CatSpaceActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.ReaderCssActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.ReplaceRuleActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.FavoritesActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.ReadingHistoryActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.DownloadManagementActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.SourceCatalogActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.SourceLoginUiV2Activity" android:exported="false" />
+        <activity android:name="app.badcat.client.SourceSearchActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.SourceBookActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.SourceChapterActivity" android:exported="false" />
         <activity
             android:name="io.legado.app.ui.video.SourceVideoPlayerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="false"
             android:supportsPictureInPicture="true" />
         <activity
-            android:name=".MainActivity"
+            android:name="app.badcat.client.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

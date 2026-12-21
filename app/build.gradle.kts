@@ -13,7 +13,7 @@ val cronetVersion = providers.gradleProperty("CronetVersion").get()
 val cronetMainVersion = providers.gradleProperty("CronetMainVersion").get()
 
 android {
-    namespace = "app.badcat.client"
+    namespace = "io.legado.app"
     compileSdk = 36
 
     defaultConfig {
@@ -30,6 +30,7 @@ android {
     buildFeatures {
         buildConfig = true
         viewBinding = true
+        dataBinding = true
     }
 
     buildTypes {

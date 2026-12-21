@@ -2,7 +2,7 @@ package io.legado.app.data.entities
 
 import android.content.Context
 import android.os.Parcelable
-import app.badcat.client.R
+import io.legado.app.R
 import io.legado.app.constant.BookType
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject

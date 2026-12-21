@@ -2,7 +2,7 @@ package io.legado.app.constant
 
 import android.content.Context
 import android.provider.Settings
-import app.badcat.client.BuildConfig
+import io.legado.app.BuildConfig
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date

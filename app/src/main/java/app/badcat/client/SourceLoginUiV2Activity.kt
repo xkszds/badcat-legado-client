@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
+import app.badcat.client.runtime.SharedPreferencesRhinoSourceHostCapabilities
 import app.badcat.client.runtime.createSharedJsLibFetcher
 import app.badcat.client.runtime.FileSourceScriptCacheStore
 import app.badcat.client.runtime.FileSourceScriptLocalFileStore

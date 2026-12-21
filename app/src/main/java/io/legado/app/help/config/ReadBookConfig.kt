@@ -7,7 +7,7 @@ import androidx.annotation.Keep
 import androidx.core.graphics.toColorInt
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import app.badcat.client.R
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.PageAnim
 import io.legado.app.constant.PreferKey
