@@ -446,6 +446,50 @@ class SourceReadingEngineTest {
     }
 
     @Test
+    fun chaptersReversePreferenceUsesIncrementalDetailToTocPath() = runBlocking {
+        val source = BookSource(
+            id = "incremental-reverse",
+            name = "Incremental reverse fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{"name":"h1@text","tocUrl":"a.toc@href"}""",
+            ruleTocJson = """{"chapterList":"li","chapterName":"a@text","chapterUrl":"a@href"}""",
+        )
+        val requests = mutableListOf<String>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request.url
+                val body = if (request.url.endsWith("/book/1")) {
+                    """<h1>Novel</h1><a class="toc" href="/toc">Catalog</a>"""
+                } else {
+                    """<li><a href="/1">One</a></li><li><a href="/2">Two</a></li>"""
+                }
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
+            }
+        }
+        val gateway = SourceHttpGateway(client)
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = SearchUrlResolver { _, _ -> EngineResult.Success("") },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+        )
+        val partials = mutableListOf<List<BookChapter>>()
+        val result = engine.chaptersIncrementalWithFallback(
+            sourceId = "incremental-reverse",
+            bookUrl = "https://reader.example/book/1",
+            fallbackBookName = null,
+            reverseBookToc = true,
+            onChapters = { partials += it },
+        )
+        val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(result).value
+        assertEquals(listOf("Two", "One"), chapters.map { it.title })
+        assertTrue(partials.isNotEmpty())
+        assertEquals(listOf("https://reader.example/book/1", "https://reader.example/toc"), requests)
+    }
+
+    @Test
     fun chaptersOverloadAppliesPersistedBookReverseTocPreference() = runBlocking {
         val source = BookSource(
             id = "reverse-toc",

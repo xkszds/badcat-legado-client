@@ -1,3 +1,12 @@
+### 第三类专属编号 399｜第四项 — 倒序目录偏好保留增量加载契约
+
+- 日期：2026-12-22；承接记录 398；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：记录 398 的三参数 `chapters()` 实现直接组合 detailService 与 tocService，绕开 `chaptersIncrementalWithFallback` 的既有生产入口；调用该重载时会丢失增量目录回调，且产生第二条详情到目录实现路径。
+- 修复：将倒序偏好版本的 `chaptersIncrementalWithFallback` 加入接口兼容重载；SourceReadingEngine 的 `chapters(reverseBookToc)` 委托该增量入口，并由统一实现执行详情加载、目录加载、排序和 `onChapters` 回调。旧签名继续保留。
+- 回归源码：新增两页/两章夹具，断言倒序结果、增量回调和 detail→TOC 请求顺序。
+- 验证边界：源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/数据。
+- 状态：REVERSE-TOC PREFERENCE REUSES INCREMENTAL DETAIL-TOC PATH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 398｜第四项 — 阅读器目录入口沿用 Book.reverseToc
 
 - 日期：2026-12-22；承接记录 397；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

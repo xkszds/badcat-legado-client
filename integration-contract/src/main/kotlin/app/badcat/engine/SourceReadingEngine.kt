@@ -154,12 +154,26 @@ class SourceReadingEngine(
         sourceId: String,
         bookUrl: String,
         reverseBookToc: Boolean,
+    ): EngineResult<List<BookChapter>> = chaptersIncrementalWithFallback(
+        sourceId = sourceId,
+        bookUrl = bookUrl,
+        fallbackBookName = null,
+        reverseBookToc = reverseBookToc,
+        onChapters = {},
+    )
+
+    override suspend fun chaptersIncrementalWithFallback(
+        sourceId: String,
+        bookUrl: String,
+        fallbackBookName: String?,
+        reverseBookToc: Boolean,
+        onChapters: suspend (List<BookChapter>) -> Unit,
     ): EngineResult<List<BookChapter>> {
         val source = when (val result = findSource(sourceId)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        val detail = when (val result = detailService.load(source, bookUrl, null)) {
+        val detail = when (val result = detailService.load(source, bookUrl, fallbackBookName)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
@@ -168,6 +182,7 @@ class SourceReadingEngine(
             bookUrl = bookUrl,
             tocUrl = detail.tocUrl,
             reverseBookToc = reverseBookToc,
+            onChapters = onChapters,
         )
     }
 

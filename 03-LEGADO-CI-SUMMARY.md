@@ -1,3 +1,11 @@
+## Current third-category status — record 399
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 399 corrects record 398's reader-order overload to reuse the existing incremental detail-to-TOC path; it preserves partial TOC callbacks and keeps one production detail/catalog flow.
+- Regression source covers reversed results, incremental callback delivery, and detail→TOC request order. Tests/compile/first-layer validation have NOT RUN.
+- Record 398 wires the reader's same-origin persisted Book.reverseToc preference; record 397 aligns two-stage Legado TOC ordering; record 396 connects TOC concurrency to AppConfig.threadCount.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 398
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
