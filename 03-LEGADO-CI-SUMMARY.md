@@ -7,16 +7,13 @@
 - 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow，未访问服务器，未触碰原始 APK 或原始数据。不得将源码回归标记为已验证。
 - 状态：PRODUCTION MULTI-URL CONTENT PAGINATION PATCH + REGRESSION SOURCE ADDED; NOT RUN.
 
-## Latest first-layer validation attempt — run 539
+## Latest first-layer validation attempt — run 543
 
-- Commit: `58600c73458d3c1799a39bb3834564b3526bcd0c`.
-- Passed: integration-contract tests; pinned Rhino artifact restore and checksum verification; pinned Rhino extension source restore; Room KSP and schema export (database schema version 11).
-- Failed: complete app JVM unit-test task at `compileDebugKotlin` (350 Kotlin compilation errors across legacy reader/UI, XPath, Room facade, Rhino host APIs, and missing resources/dependencies). Android Room instrumentation compile/run were skipped because app compilation failed.
-- First layer is **not closed**. Do not mark app JVM or Android instrumentation as passed; do not begin the 8-class full acceptance, APK, device, or real-source acceptance from this run.
-- Narrow workflow correction: schema gate now checks version `11.json`, matching the current `@Database(version = 11)`; no new workflow steps were added.
-- No user server, original APK, or original local data was accessed.
+- Commit: `0c3cc61ad757042729b5d2eaca8222ebaf879ab4`.
+- Failed: `:integration-contract:test`. Existing `CssChapterContentParserTest.extractsRegexCaptureGroupsForChapterTitleAndNextPageUrl` regressed after the new list URL extraction; expected the scalar regex URL `https://reader.example/chapter/2`, received null.
+- Skipped: pinned Rhino artifact restore/verification, Rhino extension-source restore, Room KSP/schema export, app JVM tests, and Android Room instrumentation.
+- Root fix is prepared on `record392-fix`: retain the upstream regex scalar path alongside list extraction; cap concurrent branch-page requests by `AppConfig.threadCount`; add JS-list, regex-compatibility, bounded concurrency, branch non-recursion, order, and UTF-16 image-offset regressions. These changes are not yet merged or validated.
 
-- This run repeats the earlier boundary: integration contract, Rhino artifact, and Room KSP pass; app compile is still not verified. No 8-class acceptance, APK, device, or real-source acceptance may start.
 
 ### 第三类专属编号 391｜第四项 — 对齐 BookInfo 可选元数据字段异常容错
 
