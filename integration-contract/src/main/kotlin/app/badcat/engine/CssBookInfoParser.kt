@@ -1,5 +1,8 @@
 package app.badcat.engine
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
 /**
  * Bounded adapter for official Legado BookInfoRule field names.
  * Script/template expansion and source-specific initialization remain unsupported.
@@ -71,6 +74,7 @@ class CssBookInfoParser {
         }
 
         suspend fun field(name: String): EngineResult<String?> {
+            currentCoroutineContext().ensureActive()
             val expression = rules[name]?.takeIf(String::isNotBlank) ?: return EngineResult.Success(null)
             val directGet = LegadoPutRule.isDirectGet(expression)
             var trimmed = when (val put = LegadoPutRule.resolve(source, expression.trim(), document, scriptRuntime)) {
