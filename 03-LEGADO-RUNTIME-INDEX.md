@@ -1,3 +1,11 @@
+### 第三类专属编号 330｜第三阶段 — 为 Legado 归档读取与解压补齐宿主资源配额
+
+- 日期：2026-12-21；承接记录 329；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：归档 ABI、路径包含性和 native reader 已存在，但恶意/异常压缩包仍可通过大量 entry 或高压缩比数据消耗过量磁盘与内存；此前只限制网络归档输入大小，没有限制解压后的输出规模和 entry 数。
+- 修复：`SourceScriptArchiveSupport` 新增可注入的 `SourceScriptArchiveLimits`，生产默认最多处理 10,000 个 entry（含目录），跨 entry 聚合解压输出上限 64 MiB。限制同时作用于文件解压和 JS entry 内容读取；超过限制抛出明确的 `ArchiveExtractionLimitException`，不静默截断。
+- 回归源码：新增 entry 数超限、单个 entry 解压字节超限，以及多个 entry 累计超过总配额的测试。测试源码已写入但未运行。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/compile/CI/APK/emulator/device；不宣称 native packaging 或 Android fixture 通过。PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 329｜第三阶段 — 校正文件/归档能力清单并补强 CookieStore 生命周期回归
 
 - 日期：2026-12-21；承接记录 328；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
