@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.help.http.CookieManager
 import io.legado.app.help.http.CookieStore
 import okhttp3.Protocol
@@ -11,8 +12,11 @@ import okhttp3.Response
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class CookieManagerFacadeAndroidTest {
@@ -66,4 +70,56 @@ class CookieManagerFacadeAndroidTest {
             CookieStore.removeCookie(url.toString())
         }
     }
+    @Test
+    fun applyToWebViewExportsMergedPersistentAndSessionCookiesToPlatformCookieManager() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val url = "https://webview-cookie.example.com/book"
+        val baseUrl = "https://webview-cookie.example.com"
+        val jar = SharedPreferencesSourceCookieJar(
+            context = context,
+            sourceId = "webview-cookie-export-test",
+            webViewCookieRemover = {},
+        )
+        val webViewCookies = android.webkit.CookieManager.getInstance()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        CookieStore.removeCookie(url)
+        jar.setCookie(url, "persistent=one; Max-Age=3600; Path=/")
+        jar.saveResponseCookies(
+            url,
+            listOf(
+                okhttp3.Cookie.Builder()
+                    .name("session")
+                    .value("two")
+                    .hostOnlyDomain("webview-cookie.example.com")
+                    .build(),
+            ),
+        )
+
+        try {
+            val cleared = CountDownLatch(1)
+            instrumentation.runOnMainSync {
+                webViewCookies.setAcceptCookie(true)
+                webViewCookies.removeAllCookies { cleared.countDown() }
+            }
+            assertTrue("Timed out clearing the platform cookie store", cleared.await(5, TimeUnit.SECONDS))
+            webViewCookies.flush()
+
+            instrumentation.runOnMainSync {
+                CookieManager.applyToWebView(url)
+            }
+            webViewCookies.flush()
+            val exported = webViewCookies.getCookie(baseUrl).orEmpty()
+            assertTrue(exported, exported.contains("persistent=one"))
+            assertTrue(exported, exported.contains("session=two"))
+        } finally {
+            val cleared = CountDownLatch(1)
+            instrumentation.runOnMainSync {
+                webViewCookies.removeAllCookies { cleared.countDown() }
+            }
+            cleared.await(5, TimeUnit.SECONDS)
+            webViewCookies.flush()
+            CookieStore.removeCookie(url)
+        }
+    }
+
 }

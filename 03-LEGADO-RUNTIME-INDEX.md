@@ -1,3 +1,11 @@
+### 第三类专属编号 354｜第三阶段 — CookieStore 到 Android CookieManager 的 WebView 导出回归
+
+- 日期：2026-12-21；承接记录 353。
+- 根因：共享 CookieStore 已有持久/session 合并、源间同域共享、请求合并和 BackstageWebView page-completion 写回，但 pinned `CookieManager.applyToWebView(url)` 将 jar 内容导出到 Android platform CookieManager 的桥接缺少真实 instrumentation。
+- 回归：扩展 `CookieManagerFacadeAndroidTest`，在 Android 主线程清理平台 CookieManager，向共享 jar 写入 persistent 与 session cookie，调用 pinned `applyToWebView`，flush 后验证平台 CookieManager 同时收到两类 cookie；finally 清理平台与 jar 状态。
+- 剩余验证：这覆盖 platform CookieManager 导出，不等同于完整 WebView 页面加载/JS `document.cookie`/跨导航回写 E2E；该端到端链路仍未运行验证。
+- 状态：ANDROID TEST SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证。
+
 ### 第三类专属编号 353｜第三阶段 — 保留普通 WebView 导航 Job 的 BaseSource 上下文
 
 - 日期：2026-12-21；承接记录 352；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
