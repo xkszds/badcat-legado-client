@@ -179,8 +179,8 @@ class SourceReadingEngine(
         bookUrl: String,
         tocUrl: String?,
         bookName: String?,
+        initialTocResponseToken: String?,
         onChapters: suspend (List<BookChapter>) -> Unit,
-        initialTocResponseToken: String? = null,
     ): EngineResult<List<BookChapter>> {
         val source = when (val result = findSource(sourceId)) {
             is EngineResult.Failure -> return result

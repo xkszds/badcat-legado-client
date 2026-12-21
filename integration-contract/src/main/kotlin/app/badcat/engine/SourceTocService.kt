@@ -13,8 +13,8 @@ class SourceTocService(
         source: BookSource,
         bookUrl: String,
         tocUrl: String? = null,
-        onChapters: suspend (List<BookChapter>) -> Unit = {},
         initialTocResponseToken: String? = null,
+        onChapters: suspend (List<BookChapter>) -> Unit = {},
     ): EngineResult<List<BookChapter>> {
         MainJsSourceGuard.failure(source, "table of contents")?.let { return it }
         if (maxPages < 1) {
