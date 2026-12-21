@@ -91,9 +91,10 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
         val book = appDb.bookDao.getBook(bookUrl) ?: return null
         if (book.bookUrl != bookUrl || book.origin != sourceId) return null
         val chapter = appDb.bookChapterDao.getChapterList(bookUrl)
-            .firstOrNull { it.index >= 0 && it.url == chapterUrl }
+            .filter { it.url == chapterUrl && !it.isVolume }
+            .singleOrNull()
             ?: return null
-        if (chapter.bookUrl != bookUrl || chapter.url != chapterUrl || chapter.isVolume) return null
+        if (chapter.bookUrl != bookUrl || chapter.url != chapterUrl) return null
 
         val modifiedAt = BookHelp.contentLastModified(book, chapter) ?: return null
         if (newerThan != null && modifiedAt <= newerThan) return null
