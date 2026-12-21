@@ -1,3 +1,15 @@
+## 2026-12-21 — Source model/JS ABI dependency-closure correction (record 326)
+
+The older extraction-boundary paragraph and older matrix rows below are historical snapshots. Current `main` was checked against `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`:
+
+- `BaseSource.kt` is byte-for-byte identical to pinned upstream. `BookSource.kt` has the same runtime fields/behavior; the upstream-only `AudioPlay` import is unused in that file.
+- `JsExtensions.kt` contains the full pinned interface/default-method ABI. Its local delta is the source-aware nested-AJAX host seam and the call-timeout/nested-host dispatch additions; it is not replaced by `JsEncodeUtils`.
+- `BookSource` implements `BaseSource`, and `BaseSource` extends `JsExtensions`. `SourceLoginSession` materializes that real BookSource from the validated raw-JSON snapshot. `getPinnedSource()` returns a navigation-bound BaseSource view whose `getSource()` returns the view itself. Root source bindings now preserve the pinned ordinary/pure-JS identity split described in record 325.
+- `RhinoSourceHostCapabilities.currentBatchContext()` and the login-session provider are typed as `BatchContentContext?`; the earlier `Any?` claim is stale.
+- A regression now asserts the actual pinned BookSource type, BaseSource implementation, key/mainJs values and navigation-view identity. Test source is NOT RUN.
+
+This corrects the old claim that current `main` still exposes only the transport DTO for root `source/sourceApi`, or that BaseSource/BookSource/JsExtensions themselves are absent. It does **not** close the remaining service-behavior and PoC-3 gates: exact AnalyzeUrl option/response parity, unsupported capability behavior, cookie persistence/lifecycle parity, archive/file virtual namespace, cache/reader callbacks and the complete deterministic gate evidence remain separately tracked in the PoC-3 map. No test, compile, CI, APK or device validation is claimed.
+
 ## Third-stage source binding identity follow-up (record 325)
 
 Record 1347 described the root identity collapse before the pinned pure-JS engine was fully wired. The current correction is narrower and preserves the two upstream contracts:
