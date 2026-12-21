@@ -743,6 +743,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var readAloudHostActive = true
     @Volatile private var readAloudChapterRequestGeneration = 0L
     @Volatile private var chapterLoadGeneration = 0L
+    private val batchPrefetchScheduledChapterIndexes = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private var textSizeSp: Float = 18f
     private var lineSpacingMultiplier: Float = 1.15f
     private var readerTheme: Int = 0
@@ -1529,6 +1530,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         }
                         updateReaderProgress()
                     }
+                    scheduleBatchPrefetch(selected, chapterList)
                 }
             }
         }
@@ -1895,11 +1897,57 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 if (readAloudRequestGeneration != null && readAloudRequestGeneration != this.readAloudChapterRequestGeneration) return@post
                 if (result is EngineResult.Success) currentIndex = target
                 renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
+                if (result is EngineResult.Success) scheduleBatchPrefetch(target, chapters)
                 onLoaded?.invoke(if (result is EngineResult.Success) readAloudSnapshot() else null)
             }
         }
     }
 
+
+    /**
+     * Prefetch a small forward window through the source's native batch rule.
+     * Successful batch writes are consumed by FileChapterContentCache on the next
+     * chapter load; only a partially unsaved batch receives ordinary single-load fallback.
+     * If every chapter is returned as missing, the source has no usable batch result and
+     * normal on-demand navigation remains responsible for those chapters.
+     */
+    private fun scheduleBatchPrefetch(afterIndex: Int, catalog: List<BookChapter>) {
+        if (afterIndex !in catalog.indices || isFinishing || isDestroyed) return
+        val candidates = catalog.asSequence()
+            .drop(afterIndex + 1)
+            .filterNot { it.isVolume }
+            .take(8)
+            .filter { batchPrefetchScheduledChapterIndexes.add(it.index) }
+            .toList()
+        if (candidates.size < 2) return
+
+        worker.execute {
+            try {
+                val batch = runBlocking {
+                    safeEngineCall {
+                        engine.batchChapterContent(sourceId, bookUrl, candidates, bookName)
+                    }
+                }
+                val missing = (batch as? EngineResult.Success)?.value ?: return@execute
+                // An all-missing result is the compatibility response for sources without
+                // a batch rule; do not turn prefetch into eight ordinary network requests.
+                if (missing.isEmpty() || missing.size >= candidates.size) return@execute
+                val requestedByIndex = candidates.associateBy { it.index }
+                missing.forEach { returned ->
+                    val chapter = requestedByIndex[returned.index]
+                        ?.takeIf { it.url == returned.url && it.bookUrl == returned.bookUrl }
+                        ?: return@forEach
+                    runBlocking {
+                        safeEngineCall {
+                            engine.chapterContent(sourceId, bookUrl, chapter, bookName)
+                        }
+                    }
+                }
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                // Activity teardown may reject work already queued by the reader.
+            }
+        }
+    }
 
     private fun loadHighlightMarkup(title: String, text: String): ReaderHighlightMarkup.Markup {
         val rules = appDb.highlightRuleDao.findEnabledByBook(bookName, sourceId)
