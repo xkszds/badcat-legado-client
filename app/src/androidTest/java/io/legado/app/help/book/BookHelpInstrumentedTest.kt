@@ -76,6 +76,53 @@ class BookHelpInstrumentedTest {
     }
 
     @Test
+    fun chapterCacheOperationsRejectForeignBookWithCollidingIndex() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "cache-owner-$suffix", name = "Owner $suffix", author = "Author")
+        val otherBook = Book(bookUrl = "cache-foreign-$suffix", name = "Foreign $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://cache-identity.example/chapter",
+            title = "Shared chapter",
+            bookUrl = book.bookUrl,
+            index = 24,
+        )
+        val foreign = chapter.copy(bookUrl = otherBook.bookUrl)
+        val token = BookHelp.contentSaveToken(book, chapter)
+        val source = BookSource(
+            bookSourceUrl = "https://cache-identity.example/source",
+            bookSourceName = "Cache identity source",
+        )
+        try {
+            assertTrue(BookHelp.saveContent(book, chapter, "owner body", token))
+            assertFalse(BookHelp.saveContent(book, foreign, "foreign body", token))
+            assertFalse(BookHelp.saveContent(source, book, foreign, "foreign source body", token))
+            assertNull(BookHelp.getContent(book, foreign))
+            assertNull(BookHelp.getContent(book, foreign, token))
+            assertFalse(BookHelp.hasContent(book, foreign))
+
+            assertTrue(BookHelp.isContentSaveCurrent(token))
+            assertTrue(BookHelp.removeSameTitle(book, chapter))
+            BookHelp.setRemoveSameTitle(book, foreign, removeSameTitle = false)
+            assertFalse(BookHelp.removeSameTitle(book, foreign))
+            assertTrue(BookHelp.removeSameTitle(book, chapter))
+
+            BookHelp.saveText(book, foreign, "foreign manual body")
+            BookHelp.delContent(book, foreign)
+            assertEquals("owner body", BookHelp.getContent(book, chapter, token))
+
+            val rejectedToken = runCatching {
+                BookHelp.contentSaveToken(book, foreign)
+            }.exceptionOrNull()
+            assertTrue(rejectedToken is IllegalArgumentException)
+            assertTrue(BookHelp.isContentSaveCurrent(token))
+        } finally {
+            BookHelp.releaseContentSaveToken(token)
+            BookHelp.clearCache(book)
+            BookHelp.clearCache(otherBook)
+        }
+    }
+
+    @Test
     fun sourceAwareSavePublishesSaveContentOnlyAfterAcceptedWrite() {
         val suffix = System.nanoTime()
         val book = Book(bookUrl = "source-save-$suffix", name = "Source $suffix", author = "Author")

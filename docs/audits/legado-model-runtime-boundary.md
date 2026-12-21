@@ -645,3 +645,8 @@ BatchContentContext previously retained caller-provided chapters and saveTokens 
 ## Rhino-visible batch chapter collection isolation (third-category record 435)
 
 AnalyzeRule.evalJS() binds BatchContentContext.chapters directly as the script-visible chapters value. A constructor copy alone is insufficient if that same public List remains the internal membership collection: Rhino-wrapped Java List mutators such as clear() can desynchronize URL lookup, chapter membership, missing-chapter fallback and token ownership. The context now retains a private internal chapter-list snapshot and exposes a separate shallow List copy to scripts. BookChapter object references remain shared so upstream metadata mutation semantics are preserved. Regression source added; NOT RUN.
+
+
+## BookHelp chapter-to-book cache identity (third-category record 436)
+
+BookHelp previously keyed cache operations using the supplied Book.bookUrl and BookChapter.index without consistently checking that the chapter's own bookUrl matched that Book. A foreign chapter with a colliding index could therefore be rebound to the current book's cache for reads, writes, deletion or same-title markers. The shared identity predicate now guards content reads/writes, request-token issuance, cache deletion, manual saves and same-title marker operations. A foreign chapter fails closed before any token lease is registered. Android regression source added; NOT RUN.

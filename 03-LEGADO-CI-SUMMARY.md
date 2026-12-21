@@ -1,4 +1,13 @@
-## Current third-category status — record 435
+## Current third-category status — record 436
+
+- Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
+- Record 436 adds a shared BookChapter.bookUrl == Book.bookUrl guard across BookHelp content reads, writes, token issuance, deletion and same-title markers. Foreign-book chapters with colliding indexes can no longer read/overwrite/delete the current book's cache; Android regression source added; NOT RUN.
+- Record 435 isolates the Rhino-visible chapters list from internal batch membership; record 434 snapshots caller-owned chapter/token collections; records 431–433 close source/chapter identity and late-close saved-state boundaries.
+- Records 410–430 cover production batch dispatch, request token lifecycle, cache persistence and invalidation boundaries.
+- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
+- No Gradle/JUnit/Android instrumentation/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
+## Previous status — record 435
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
 - Record 435 separates the Rhino-visible BatchContentContext.chapters list from the private internal batch membership snapshot. AnalyzeRule.evalJS binds the public list as the JS chapters value; scripts may call Java List mutators, but can no longer mutate internal URL lookup/missing-chapter membership. Regression source added; NOT RUN.

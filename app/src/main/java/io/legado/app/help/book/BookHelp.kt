@@ -310,6 +310,7 @@ object BookHelp {
     }
 
     fun hasContent(book: Book, chapter: BookChapter): Boolean {
+        if (!belongsToBook(book, chapter)) return false
         if (book.isLocalTxt || (chapter.isVolume && chapter.url.startsWith(chapter.title))) {
             return true
         }
@@ -319,6 +320,7 @@ object BookHelp {
     }
 
     fun getContent(book: Book, chapter: BookChapter): String? {
+        if (!belongsToBook(book, chapter)) return null
         val folderName = book.getFolderName()
         return contentSaveFence.withCurrentFileName(
             contentSaveKey(book, chapter), chapter.getFileName()
@@ -328,7 +330,8 @@ object BookHelp {
     }
 
     internal fun getContent(book: Book, chapter: BookChapter, token: ContentSaveToken): String? {
-        if (token.key.bookUrl != book.bookUrl ||
+        if (!belongsToBook(book, chapter) ||
+            token.key.bookUrl != book.bookUrl ||
             token.key.chapterIndex != chapter.index ||
             token.folderName != book.getFolderName()
         ) return null
@@ -390,7 +393,7 @@ object BookHelp {
         token: ContentSaveToken? = null,
         saveChapterMetadata: Boolean = false,
     ): Boolean {
-        if (content.isEmpty()) return false
+        if (content.isEmpty() || !belongsToBook(book, chapter)) return false
         val requestToken = token ?: contentSaveToken(book, chapter)
         return try {
             if (requestToken.key.bookUrl != book.bookUrl ||
@@ -428,7 +431,7 @@ object BookHelp {
         token: ContentSaveToken? = null,
         saveChapterMetadata: Boolean = false,
     ): Boolean {
-        if (content.isEmpty()) return false
+        if (content.isEmpty() || !belongsToBook(book, chapter)) return false
         val requestToken = token ?: contentSaveToken(book, chapter)
         return try {
             val saved = saveContent(book, chapter, content, requestToken, saveChapterMetadata)
@@ -455,7 +458,7 @@ object BookHelp {
     }
 
     fun saveText(book: Book, chapter: BookChapter, content: String) {
-        if (content.isEmpty()) return
+        if (content.isEmpty() || !belongsToBook(book, chapter)) return
         val folderName = book.getFolderName()
         val fileName = chapter.getFileName()
         contentSaveFence.replace(contentSaveKey(book, chapter), fileName) {
@@ -464,6 +467,7 @@ object BookHelp {
     }
 
     fun delContent(book: Book, chapter: BookChapter) {
+        if (!belongsToBook(book, chapter)) return
         val folderName = book.getFolderName()
         contentSaveFence.withCurrentFileName(
             contentSaveKey(book, chapter), chapter.getFileName()
@@ -476,6 +480,7 @@ object BookHelp {
     }
 
     internal fun contentSaveToken(book: Book, chapter: BookChapter): ContentSaveToken {
+        require(belongsToBook(book, chapter)) { "BookChapter belongs to a different Book" }
         val key = contentSaveKey(book, chapter)
         return contentSaveFence.register(key, book.getFolderName())
     }
@@ -606,6 +611,7 @@ object BookHelp {
             SvgUtils.getSize(ByteArrayInputStream(bytes)) != null
 
     fun setRemoveSameTitle(book: Book, chapter: BookChapter, removeSameTitle: Boolean) {
+        if (!belongsToBook(book, chapter)) return
         val fileName = chapter.getFileName("nr")
         val marker = File(bookFolder(book.getFolderName()), fileName)
         if (removeSameTitle) {
@@ -619,7 +625,11 @@ object BookHelp {
     }
 
     fun removeSameTitle(book: Book, chapter: BookChapter): Boolean =
-        !File(bookFolder(book.getFolderName()), chapter.getFileName("nr")).exists()
+        belongsToBook(book, chapter) &&
+            !File(bookFolder(book.getFolderName()), chapter.getFileName("nr")).exists()
+
+    private fun belongsToBook(book: Book, chapter: BookChapter): Boolean =
+        chapter.bookUrl == book.bookUrl
 
     private fun contentSaveKey(book: Book, chapter: BookChapter) =
         ContentSaveKey(book.bookUrl, chapter.index)
