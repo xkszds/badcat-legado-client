@@ -4275,5 +4275,6 @@
 - 修复：新增 `register(key)` 并在 `contentSaveToken` 签发时调用；`register` 使用 `computeIfAbsent` 登记章节 key，原有 `state(key)` 保持只读查询，避免普通缓存读取无意义地 materialize key。这样 per-book/global invalidation 能提升在途 token 的版本；不改变 key（bookUrl + chapterIndex）、token 版本比较、原子文件写入或唯一缓存 owner。
 - 回归源码：`ContentSaveFenceInstrumentedTest` 新增 per-book 与 global invalidation 在首次写入前拒绝旧 token 的测试；`BookHelpInstrumentedTest` 新增真实 BookHelp 路径下先取 token、清缓存、再尝试旧批次保存必须失败，以及 source-aware 保存仅在成功后发布 `SAVE_CONTENT` 的测试。
 - 额外上游差异修复：本地 source-aware `BookHelp.saveContent(BookSource,...)` 原先忽略书源参数并直接返回缓存写入结果，缺少 pinned `EventBus.SAVE_CONTENT` 通知；现复用项目已有 `EventBus`/`postEvent`，仅在版本围栏确认写入成功后发布 `Pair(book, chapter)`，旧 token 被拒绝时不发布。
+- 观察者边界：当前源码检索只确认 `EventBus.SAVE_CONTENT` 常量与发布实现，尚未找到该事件的订阅者；发布语义已恢复，但 UI 消费/章节刷新效果不能据此宣称闭环。
 - 验证状态：新增/修改的 Android instrumentation 测试源码均 NOT RUN；未执行 Gradle/JUnit/编译/CI/模拟器/APK/真实书源验证。分支 `fix/phase5-register-save-token-before-invalidation`；生产源码提交 `611fa1cecdee076b95d35dc5172263c8ecb4134d`（含 token 注册、pinned 事件发布及事件异常返回语义），回归提交 `d1d70e6eea6a025a74dfbce3945f1c1bbcd9a528`、`2de511231ee34b04a231c732ad51cca61c0be6db` 与 `bc9befe6d5f22e5201eae14bb04ccd9947c1c71d`。未合并 main，未触发第一层 workflow。
 - 边界：仅处理第五项缓存令牌登记；第四项不重开，第六项宿主端到端接入不提前并入。第五项整体仍未闭合。
