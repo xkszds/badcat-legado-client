@@ -8,7 +8,10 @@ import kotlin.test.assertTrue
 
 /**
  * Factory-level request-policy contract.
- * Android composition-root parity remains a separate integration gate.
+ * App-level source tests additionally compare prepared requests across the raw
+ * gateway client and login-session-wrapped app client, and statically verify
+ * that both production roots inject the same adapter/timeout callback. Those
+ * source-level checks are not runtime execution evidence until they are run.
  */
 class SourceRequestPolicyParityTest {
     private fun source() = BookSource(

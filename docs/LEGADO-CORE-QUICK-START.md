@@ -1,3 +1,10 @@
+### 第三类专属编号 371｜第三阶段 — 校正 PoC-3 Gate 4 请求策略覆盖映射
+
+- 日期：2026-12-21；承接记录 370；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 静态复核发现：Gate 4 的审计映射只列出了 integration-contract 层的 `SourceRequestPolicyParityTest`，遗漏了 app 层已经存在的 `SourceRequestPolicyCompositionParityTest` 与 `BadcatReadingEngineFactoryNestedAjaxHostContractTest`；前者比较共享 `LegadoJavaAjaxRequestAdapter.prepare()` 在 raw client 与 login-session-wrapped client 下生成的请求，后者检查两个生产组合根都注入同一 adapter、普通/timeout-aware callback，并保持 `sourceAjaxHostCall` 未接线。
+- 纠正：将两项现有测试加入 PoC-3 §21.6 Gate 4 覆盖映射，并修正 `SourceRequestPolicyParityTest` 中“组合根 parity 仍完全没有 app 层覆盖”的过时注释。
+- 证据边界：现有组合根测试是静态接线契约，adapter parity 测试比较准备阶段请求对象；两者尚未在真实 Android factory 实例中观察完整请求流。因此这只是覆盖映射纠正和部分源码证据补齐，不代表 Gate 4 通过。
+- 状态：SOURCE/AUDIT REVIEW + DOCUMENTATION CORRECTION; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 继续 fail-closed；未访问服务器、未修改 workflow、未触碰原始 APK/数据。
 ### 第三类专属编号 370｜第三阶段 — 锁定 persistent JS global 中同一 BaseSource wrapper 的真实复用
 
 - 日期：2026-12-21；承接记录 369；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
