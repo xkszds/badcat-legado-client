@@ -277,9 +277,13 @@ object BookHelp {
         token: ContentSaveToken = contentSaveToken(book, chapter),
         saveChapterMetadata: Boolean = false,
     ): Boolean {
-        val saved = saveContent(book, chapter, content, token, saveChapterMetadata)
-        if (saved) postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
-        return saved
+        return try {
+            val saved = saveContent(book, chapter, content, token, saveChapterMetadata)
+            if (saved) postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
+            saved
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun saveText(book: Book, chapter: BookChapter, content: String) {
