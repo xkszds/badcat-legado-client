@@ -4278,3 +4278,12 @@
 - 观察者边界：当前源码检索只确认 `EventBus.SAVE_CONTENT` 常量与发布实现，尚未找到该事件的订阅者；发布语义已恢复，但 UI 消费/章节刷新效果不能据此宣称闭环。
 - 验证状态：新增/修改的 Android instrumentation 测试源码均 NOT RUN；未执行 Gradle/JUnit/编译/CI/模拟器/APK/真实书源验证。分支 `fix/phase5-register-save-token-before-invalidation`；生产源码提交 `611fa1cecdee076b95d35dc5172263c8ecb4134d`（含 token 注册、pinned 事件发布及事件异常返回语义），回归提交 `d1d70e6eea6a025a74dfbce3945f1c1bbcd9a528`、`2de511231ee34b04a231c732ad51cca61c0be6db` 与 `bc9befe6d5f22e5201eae14bb04ccd9947c1c71d`。未合并 main，未触发第一层 workflow。
 - 边界：仅处理第五项缓存令牌登记；第四项不重开，第六项宿主端到端接入不提前并入。第五项整体仍未闭合。
+
+### 第三类专属编号 393｜第五项 — 避免普通缓存读取登记无效的在途保存令牌
+
+- 日期：2026-12-22；承接记录 392；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新发现：`BookHelp.readContent()` 原先调用 `contentSaveToken()` 只是为了在 EPUB 缓存修复/本地 EPUB 首次落盘时取得版本快照。但 `contentSaveToken()` 现在会显式 `register(key)`，导致普通的只读缓存命中、缓存未命中查询也会把章节 key 永久留在 `ContentSaveFence.states`；每次阅读不同章节都会扩大常驻状态表，且后续清缓存会无谓地逐项失效这些从未启动保存请求的 key。
+- 修复：`readContent()` 改为通过只读 `state(key)` 取得当前版本并构造内部快照；只有 EPUB 修复/本地 EPUB 写入真正调用 `writeIfCurrent` 时才 materialize 写入状态。请求开始处的公开保存令牌仍由 `contentSaveToken()` 注册，因此记录 392 修复的“首次写入前清缓存必须拒绝旧批次”语义不变。
+- 回归源码：新增 Android instrumentation 用例：普通缓存读取后执行 per-book clear，再签发新令牌，其版本应仍为初始版本；该用例锁定只读读取不会制造可被失效的伪在途 key。
+- 验证状态：生产源码与回归源码已提交；测试 NOT RUN，未执行 Gradle/JUnit/编译/CI/模拟器/APK/真实书源验证。分支仍为 `fix/phase5-register-save-token-before-invalidation`；生产提交 `92860a1914bf30fca0e86a4ff1bef8d495d6d0a5`，测试提交 `15408ebe6f52cb61e3e8efe81185faa62c9c0282`。未合并 main，未触发 workflow。
+- 边界：仍仅推进第三类第五项；第四项不重开，第六项宿主端到端接入不提前并入。第五项整体仍未闭合。
