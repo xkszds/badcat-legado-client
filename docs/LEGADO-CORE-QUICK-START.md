@@ -756,12 +756,13 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项最近记录为 409，400–409 的统一搜索/详情/目录/正文链修复已登记；其回归源码仍 NOT RUN，不得因此倒退到第四项，也不得跳到第六项。
+- 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项记录 400–409 的搜索/详情/目录/正文链修复已登记，但其回归源码仍 NOT RUN；不得因此倒退到第四项，也不得跳到第六项。
 - 记录 410 已接通批量正文引擎入口：ReadingEngine.batchChapterContent() → SourceReadingEngine → SourceChapterContentService.loadBatch() → BookContentProcessor.processBatch() → 生产 LegadoBookContentProcessor → pinned WebBook.getContentBatchAwait()。普通源与 JS 源分别走 pinned BookContent / JsSourceBook；JS 源批次上限从 JsSourceConfig 的 config.maxBatchSize 解析。
 - 记录 411 补齐请求开始 token 登记、缓存清理/目录迁移原子化和成功保存后的 SAVE_CONTENT 事件；记录 412 补齐单章及普通/JS 批量令牌释放、幂等清理和未持久化状态回收。
-- 记录 413 将普通源与 JS 源批次 token 获取统一到 BatchContentContext.withRequestTokens()：按 BookChapter.index 去重，令牌获取或上下文构造失败时回滚已创建令牌；记录 414 使释放后的 token 失去读写权限，并在同一缓存 fence 临界区隔离旧 token 对新版本缓存的读取；记录 415 在 JS mainJs 配置重建后再次校验 source identity，防止配置身份偏移。
+- 记录 413 统一批次 token 获取、按章节 index 去重并在异常时回滚；记录 414 使释放后的 token 失去读写权限并隔离旧版本缓存读取；记录 415 在 JS mainJs 配置重建后再次校验 source identity。
+- 记录 416 隔离正文持久化成功与同步 SAVE_CONTENT 监听器异常，避免监听器故障把已保存章节误报为失败；记录 417 对齐上游空正文语义，在获取 token 前拒绝空字符串，防止创建无文件的缓存映射或发布保存事件。
 - 批量仅返回未回存章节，交给既有普通单章正文链兜底；BookHelp 仍是正文缓存唯一 owner。批次限流预约/取消检查位于上下文 try/finally 生命周期内。
-- 新增/扩展的回归源码覆盖批量引擎委派、非法章节/重复索引、无批量规则回退、共享 key 并发 lease、异常回滚、请求开始 token、删除后的旧回调拒写、释放后的 token 失权及旧版本读取隔离；全部尚未运行。
+- 新增/扩展的回归源码覆盖批量引擎委派、非法章节/重复索引、无批量规则回退、共享 key 并发 lease、异常回滚、请求开始 token、删除后的旧回调拒写、释放后的 token 失权、旧版本读取隔离、SAVE_CONTENT 监听器异常及空正文拒写；全部尚未运行。
 - Rhino nested evaluation、source-bound BaseSource 与 host callback 的 PoC-3 六项门禁仍独立维持 NOT VERIFIED / NOT APPROVED；本次批量上下文由普通 AnalyzeRule / JsSourceEngine 的每次调用 owner 直接建立，不把 nullable host capability provider 当作批量 owner。
 - 未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；不得把源码/回归存在标记为验证通过。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
 
