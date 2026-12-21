@@ -501,15 +501,21 @@ class SourceReadingEngineTest {
         assertEquals(1, candidates.size)
         assertEquals("Novel", candidates.single().name)
         assertEquals("https://reader.example/book/1", candidates.single().bookUrl)
+        assertEquals(false, candidates.single().isDirectDetail)
 
         val detail = assertIs<EngineResult.Success<BookDetail>>(
-            engine.bookDetail("fixture", candidates.single().bookUrl),
+            engine.bookDetailFromSearchResult(candidates.single()),
         ).value
         assertEquals("Novel", detail.name)
         assertEquals("https://reader.example/toc?q={{key}}", detail.tocUrl)
 
         val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(
-            engine.chapters("fixture", detail.bookUrl),
+            engine.chaptersIncrementalFromDetail(
+                sourceId = "fixture",
+                bookUrl = detail.bookUrl,
+                tocUrl = detail.tocUrl,
+                bookName = detail.name,
+            ) {},
         ).value
         assertEquals(listOf("Chapter One"), chapters.map { it.title })
 
@@ -526,7 +532,6 @@ class SourceReadingEngineTest {
         assertEquals(
             listOf(
                 "https://reader.example/search?q=Novel",
-                "https://reader.example/book/1",
                 "https://reader.example/book/1",
                 "https://reader.example/toc?q=",
                 "https://reader.example/chapter/1",
