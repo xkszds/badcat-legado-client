@@ -1,3 +1,10 @@
+### 第三类专属编号 381｜第三阶段 — 清理被替换引擎遗留的全局 Rhino 任务运行时
+
+- 日期：2026-12-21；承接记录 380；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：工厂每次创建新引擎，但原先只在 runtime 为 Rhino 时更新全局 task runtime；切换到非 Rhino runtime 时旧 Rhino 实例未退休，任务脚本入口仍可能调用旧实例。
+- 修复：registry setter 接受 nullable Rhino runtime；工厂每次创建引擎都写入当前 Rhino runtime 或 null，非 Rhino 时清除旧引用。
+- 状态：生产源码已修复；仅静态调用链复核；测试/编译未运行。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，nested AJAX/URL-option JS/bodyJs/WebView 仍 fail-closed。
+
 ### 第三类专属编号 380｜第三阶段 — 核对 BaseSource/JsExtensions 固定上游 ABI 并纠正第二类索引归属
 
 - 日期：2026-12-21；承接记录 379；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
