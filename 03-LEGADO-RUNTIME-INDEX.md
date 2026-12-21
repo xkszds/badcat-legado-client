@@ -1,3 +1,12 @@
+### 第三类专属编号 329｜第三阶段 — 校正文件/归档能力清单并补强 CookieStore 生命周期回归
+
+- 日期：2026-12-21；承接记录 328；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 按当前真实代码回查，文件/归档 ABI 已不是“缺失并应全部 fail-closed”：`RhinoSafeSourceJavaExtensions` 已提供 app-cache-relative `getFile/readFile/readTxtFile/deleteFile/getTxtInFolder/downloadFile/cacheFile`、ZIP/RAR/7z URL/hex entry helper 和 `unzipFile/un7zFile/unrarFile/unArchiveFile`；`FileSourceScriptLocalFileStore` 执行 canonical containment，`SourceScriptArchiveSupport` 使用 libarchive。旧 §18/§20 的“文件/归档 API 不存在”结论已由当前实现 supersede。
+- 剩余差异明确保留：禁止任意绝对路径逃逸；网络归档输入受共享响应上限约束；解压后总字节数/entry 数配额尚未实现；native archive 依赖打包与 Android fixture 尚未执行。不能把文件/归档整项标成验收完成。
+- 扩展 `SharedPreferencesSourceCookieJarAndroidTest`：验证独立 source-facing jar 对同一 registrable domain 共享 persistent/session cookie、模拟进程内存丢失后只保留 persistent cookie，以及删除 domain bucket 同时清理两层并调用 WebView remover。
+- Cookie 持久层仍按既有 Room ownership 决策保留单一 SharedPreferences backend；这与 pinned Room backend 的差异已显式记录，不新建第二套 Cookie Room entity/store。当前新增用例仍未运行，不能证明真实进程死亡/重启和 WebView import/export 全链路。
+- 更新 PoC-3 discrepancy/test map 与 §20 helper inventory，撤销过期的 file/archive C 类结论，并把实际已有测试源映射到 gate。仅 source/test/docs；未运行 Gradle/JUnit/instrumentation/compile/CI/APK/emulator/device；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 328｜第三阶段 — 补齐 BaseSource 委托 receiver 审计发现的归档/字体请求入口
 
 - 日期：2026-12-21；承接记录 327。
