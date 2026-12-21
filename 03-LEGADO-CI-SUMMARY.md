@@ -1,9 +1,10 @@
-## Current third-category status — record 437
+## Current third-category status — record 438
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 437 snapshots each BookChapter's immutable (bookUrl,index) identity by object reference. Rhino can still mutate non-identity metadata, but cannot rebind cacheContent to another chapter by changing identity fields; missing-chapter fallback restores stable ownership keys. Regression source added; NOT RUN.
-- Record 436 enforces BookHelp cache ownership identity across all content operations; record 435 separates the script-visible list from internal membership; record 434 snapshots caller-owned chapter/token collections.
+- Record 438 keeps the single-chapter fallback detached from Rhino-visible mutable BookChapter references: the original DAO-backed objects regain stable ownership fields, while callers receive shallow copies pinned to the immutable batch identity. Regression source added; NOT RUN.
+- Record 437 snapshots each BookChapter's immutable (bookUrl,index) identity by object reference; record 436 enforces BookHelp cache ownership identity; record 435 separates the script-visible list from internal membership; record 434 snapshots caller-owned chapter/token collections.
 - Records 410–433 cover production batch dispatch, request token lifecycle, cache persistence, and prior source/chapter/close-state boundaries.
+- SAVE_CONTENT producer publication is implemented, but current main has no production subscriber: local registrations are test-only. The pinned upstream CacheActivity, ChapterListFragment and SearchContentActivity consumers are not present in this repository's current tree; do not claim the event consumer chain is integrated.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No Gradle/JUnit/Android instrumentation/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
 
