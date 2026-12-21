@@ -214,7 +214,10 @@ object BookHelp {
         fileName: String,
     ): String? = contentSaveFence.exclusive {
         val file = File(bookFolder(folderName), fileName)
-        val token = contentSaveToken(book, chapter)
+        // A cache read is not a new in-flight request. Keep this lookup non-registering;
+        // writeIfCurrent will materialize state only if EPUB repair actually writes.
+        val key = contentSaveKey(book, chapter)
+        val token = ContentSaveToken(key, folderName, contentSaveFence.state(key).version)
         if (file.isFile) {
             val cached = file.readText().takeIf { it.isNotEmpty() } ?: return@exclusive null
             if (book.isEpub) {
