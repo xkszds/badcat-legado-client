@@ -4,6 +4,7 @@ import app.badcat.engine.SourceRequestRateLimiter
 import io.legado.app.data.entities.BookSource
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConcurrentRateLimiterTest {
@@ -49,4 +50,13 @@ class ConcurrentRateLimiterTest {
             calls,
         )
     }
+    @Test
+    fun bothPinnedBatchContentEntrypointsReserveTheirOwnSourceSlot() {
+        val webBook = projectFile("src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()
+        val jsBook = projectFile("src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+
+        assertTrue(webBook.contains("ConcurrentRateLimiter(bookSource).getConcurrentRecord()"))
+        assertTrue(jsBook.contains("ConcurrentRateLimiter(source).getConcurrentRecord()"))
+    }
+
 }
