@@ -1396,3 +1396,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - OkHttp Request headers are case-insensitive, while SourceHttpRequest.headers is a case-sensitive Map and the shared raw-body transport reads the exact Content-Type key. Directly copying a caller's lowercase content-type would therefore drop the body media type.
 - SharedOkHttpClientFacade now reads the final Request.header("Content-Type") value and normalizes it to the DTO's canonical Content-Type key before dispatch. Other header names retain their original spelling; Cookie and repeated header values keep their respective merge semantics.
 - The proxy POST regression now supplies lowercase content-type and asserts the shared transport still receives the explicit media type and raw body bytes. Source/test/docs updated; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.
+
+
+## 24.66 Global HttpHelper RequestBody media-type propagation (2026-12-21; record 358; source + regression updated, not run)
+
+- OkHttp's BridgeInterceptor normally forwards RequestBody.contentType() as the Content-Type request header when the caller has not set one explicitly. SharedOkHttpClientFacade bypasses BridgeInterceptor because SourceRequestClient owns execution, so it must preserve this behavior while translating Request.Builder to SourceHttpRequest.
+- The facade now uses the explicit case-insensitive Request.header("Content-Type") value first, otherwise Request.body.contentType(), then stores the result under the canonical DTO key. This keeps raw body bytes and media type aligned without creating an OkHttpClient.
+- Added a POST regression with no explicit header to assert RequestBody's application/json media type reaches the shared transport. Source/test/docs updated; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.

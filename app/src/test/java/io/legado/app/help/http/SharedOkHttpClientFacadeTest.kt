@@ -74,6 +74,20 @@ class SharedOkHttpClientFacadeTest {
     }
 
     @Test
+    fun requestBodyMediaTypeIsForwardedWhenNoExplicitHeaderWasSet() = runBlocking {
+        val client = RecordingClient()
+        val facade = SharedOkHttpClientFacade(requestClientProvider = { client })
+        val response = facade.newCallResponse {
+            url("https://helper.example/upload")
+            post("payload".toRequestBody("application/json".toMediaType()))
+        }
+        val captured = requireNotNull(client.captured)
+        assertEquals("application/json", captured.headers["Content-Type"])
+        assertEquals("payload", captured.bodyBytes?.toString(Charsets.UTF_8))
+        response.close()
+    }
+
+    @Test
     fun proxyFacadeUsesTheSharedTransportProxyPolicyAndRawRequestBody() = runBlocking {
         val client = RecordingClient()
         val facade = SharedOkHttpClientFacade(

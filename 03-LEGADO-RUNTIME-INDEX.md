@@ -1,3 +1,11 @@
+### 第三类专属编号 358｜第三阶段 — 全局 OkHttp RequestBody 默认 Content-Type 保留
+
+- 日期：2026-12-21；承接记录 357。
+- 根因：OkHttp 的 BridgeInterceptor 会在网络层把 `RequestBody.contentType()` 补成 `Content-Type` 请求头；共享 facade 在构造 SourceHttpRequest 时绕过 BridgeInterceptor，若调用者没有显式 header，只复制 Request.headers 会丢失 RequestBody 自带的 media type。
+- 修复：global facade 优先使用显式 `Request.header("Content-Type")`，否则回退到 `Request.body.contentType()`，统一写入 DTO 的规范键。
+- 回归：新增无显式 Content-Type 的 POST 用例，验证 body media type 和原始 body bytes 一并进入共享 transport。
+- 状态：SOURCE + REGRESSION UPDATED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证。
+
 ### 第三类专属编号 357｜第三阶段 — 全局 OkHttp 请求体 Content-Type 大小写兼容
 
 - 日期：2026-12-21；承接记录 356。
