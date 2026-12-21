@@ -1,3 +1,12 @@
+### 第三类专属编号 402｜第四项 — 修复目录加载期间“开始阅读”排队入口被禁用
+
+- 日期：2026-12-22；承接记录 401；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`beginReadingOrQueue()` 已实现目录未完成时记录 `pendingStartReading`、目录持久化展示后自动打开首章，但 `loadBook()` 同时将开始阅读按钮设为 disabled，用户无法触发排队分支。
+- 修复：目录加载期间保持按钮可点击；点击时继续由既有队列等待完整目录和 Book/BookChapter 持久化完成，再打开首章。失败/重试状态仍由原有结果分支管理。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定加载期间按钮保持 enabled 且目录成功后消费 pendingStartReading。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：QUEUED START-READING ENTRY RESTORED + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 401｜第四项 — 已持久化章节不再等待目录刷新后才加载正文
 
 - 日期：2026-12-22；承接记录 400；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
