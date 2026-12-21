@@ -1,3 +1,13 @@
+### 第三类专属编号 430｜第五项 — 元数据 DAO 失败不得反转正文缓存提交
+
+- 日期：2026-12-22；承接记录 429；起始 main HEAD 75e91ed30905efe181730391e666a72216c6d49f；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 已知缺口：记录 419 将正文 AtomicFile/fence 提交与附属 Room 章节元数据更新分离，并在元数据异常时记录日志；但此前没有专门注入 DAO 异常的回归，无法锁定“正文已提交、DAO 失败仍返回成功且正文可读”的契约。
+- 修复：将章节元数据写入委托给 BookHelp 内部可替换的 chapterMetadataUpdater；生产默认仍调用原 Room DAO，异常仍只记录，不改变正文文件提交结果。该注入点仅用于精准回归，不改变生产数据 owner。
+- 回归源码：新增 Android instrumentation 回归，注入抛错的元数据 updater，断言 saveContent 返回成功、token 仍有效且正文可读；测试源码已补，未运行。
+- 边界：不改变 DAO schema、正文 AtomicFile、缓存 token/fence、SAVE_CONTENT 事件或 pinned 上游正文格式。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：METADATA DAO FAILURE INJECTION + COMMITTED BODY READBACK REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 429｜第五项 — 缓存文件名快照与读取/删除操作原子化
 
 - 日期：2026-12-22；承接记录 428；起始 main HEAD fe48ffac50e76dda8c0cc3d61a05c1dc8e929dd8；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

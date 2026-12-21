@@ -620,3 +620,8 @@ The production LegadoBookContentProcessor already checks that the persisted Book
 ## Non-token cache filename snapshot and operation atomicity (third-category record 429)
 
 BookHelp.hasContent/getContent/delContent previously resolved the cache filename via ContentSaveFence.state() before entering the fence critical section used by the actual file operation. A concurrent saveText or title/filename replacement could update the mapping and leave the old file present between that snapshot and the later read/delete, causing stale reads or deletion of the wrong file. ContentSaveFence.withCurrentFileName now resolves the current mapping/fallback and executes the callback under one synchronized transaction. All three non-token call sites use it; delContent's nested replace is reentrant on the same monitor. A concurrency regression source verifies replacement waits for the operation callback; NOT RUN.
+
+
+## Chapter metadata DAO failure after body commit (third-category record 430)
+
+The body file is committed through AtomicFile and the cache fence before optional Room chapter metadata is updated. The production code already catches metadata exceptions so they do not reverse the committed body result, but there was no dedicated failure-injection regression. BookHelp now routes the ancillary update through an internal replaceable chapterMetadataUpdater whose production default is the same Room DAO call. Android instrumentation injects an exception and asserts saveContent remains successful, the token remains current, and the committed body reads back; NOT RUN.

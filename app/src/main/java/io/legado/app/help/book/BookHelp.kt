@@ -224,6 +224,16 @@ object BookHelp {
     private val downloadImages = ConcurrentHashMap<String, Mutex>()
     private val contentSaveFence = ContentSaveFence()
 
+    @Volatile
+    internal var chapterMetadataUpdater: (BookChapter) -> Unit = { chapter ->
+        appDb.bookChapterDao.updateContentMetadata(
+            chapter.bookUrl,
+            chapter.index,
+            chapter.title,
+            chapter.imgUrl,
+        )
+    }
+
     private fun bookFolder(folderName: String) = File(File(downloadDir, cacheFolderName), folderName)
 
     fun clearCache() {
@@ -393,12 +403,7 @@ object BookHelp {
                     writeText(requestToken.folderName, fileName, content)
                     if (saveChapterMetadata) {
                         try {
-                            appDb.bookChapterDao.updateContentMetadata(
-                                chapter.bookUrl,
-                                chapter.index,
-                                chapter.title,
-                                chapter.imgUrl,
-                            )
+                            chapterMetadataUpdater(chapter)
                         } catch (error: Exception) {
                             // The body file and cache fence have committed independently
                             // of this ancillary catalog metadata update.

@@ -802,7 +802,7 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前活动记录：第三类第 5 项，记录 429；无 token 的缓存存在性检查、正文读取和删除均在同一 fence 临界区解析文件名并执行操作，防止过期映射竞态。并发回归源码已补，NOT RUN。
+- 当前活动记录：第三类第 5 项，记录 430；章节元数据 DAO 写入现有可注入回归点，专门验证 DAO 异常不会反转已提交的正文缓存。Android 回归源码已补，NOT RUN。
 
 - 记录 421：AnalyzeRule 与 JsSourceEngine 的 batchContext owner 引用改为 volatile，新增跨线程可见性契约回归；源码已补，NOT RUN。
 - 记录 422：SAVE_CONTENT 改为逐监听器安全派发，单个监听器异常不再阻断后续订阅者；EventBus 回归源码已补，NOT RUN。
@@ -813,6 +813,7 @@
 - 记录 427：BatchContentContext token factory 在取得任何 request-start lease 前再次校验书籍归属、非空 URL 和非卷正文项；保留重复 index 去重 lease 语义；回归源码已补，NOT RUN。
 - 记录 428：WebBook 公共批量入口要求 Book.origin 与 BookSource.bookSourceUrl 精确匹配；回归源码已补，NOT RUN。
 - 记录 429：hasContent/getContent/delContent 的文件名快照与文件操作由 withCurrentFileName 同步保护；并发 replace 不得插入其间；回归源码已补，NOT RUN。
+- 记录 430：注入章节元数据 DAO 异常，验证正文缓存仍成功提交且可读；Android 回归源码已补，NOT RUN。
 - 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项记录 400–409 的搜索/详情/目录/正文链修复已登记，但其回归源码仍 NOT RUN；不得因此倒退到第四项，也不得跳到第六项。
 - 记录 410 已接通批量正文引擎入口：ReadingEngine.batchChapterContent() → SourceReadingEngine → SourceChapterContentService.loadBatch() → BookContentProcessor.processBatch() → 生产 LegadoBookContentProcessor → pinned WebBook.getContentBatchAwait()。普通源与 JS 源分别走 pinned BookContent / JsSourceBook；JS 源批次上限从 JsSourceConfig 的 config.maxBatchSize 解析。
 - 记录 411 补齐请求开始 token 登记、缓存清理/目录迁移原子化和成功保存后的 SAVE_CONTENT 事件；记录 412 补齐单章及普通/JS 批量令牌释放、幂等清理和未持久化状态回收。

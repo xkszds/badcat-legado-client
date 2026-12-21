@@ -106,6 +106,34 @@ class BookHelpInstrumentedTest {
     }
 
     @Test
+    fun committedBodyRemainsReadableWhenChapterMetadataUpdateThrows() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "metadata-failure-$suffix", name = "Metadata $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://metadata.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 19,
+        )
+        val token = BookHelp.contentSaveToken(book, chapter)
+        val previousUpdater = BookHelp.chapterMetadataUpdater
+        BookHelp.chapterMetadataUpdater = { throw IllegalStateException("simulated DAO failure") }
+        try {
+            assertTrue(
+                BookHelp.saveContent(book, chapter, "body committed before metadata", token, saveChapterMetadata = true)
+            )
+            assertTrue(BookHelp.isContentSaveCurrent(token))
+            assertEquals(
+                "body committed before metadata",
+                BookHelp.getContent(book, chapter, token),
+            )
+        } finally {
+            BookHelp.chapterMetadataUpdater = previousUpdater
+            BookHelp.releaseContentSaveToken(token)
+            BookHelp.clearCache(book)
+        }
+    }
+    @Test
     fun batchSaveRemainsSuccessfulWhenSaveContentObserverThrows() {
         val suffix = System.nanoTime()
         val book = Book(bookUrl = "batch-event-failure-$suffix", name = "Batch $suffix", author = "Author")
