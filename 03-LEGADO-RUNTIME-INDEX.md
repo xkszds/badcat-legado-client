@@ -1,3 +1,12 @@
+### 第三类专属编号 408｜第四项 — 将目录恢复提示放回 Android 主线程
+
+- 日期：2026-12-22；承接记录 407；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：记录 406 的目录缺失恢复分支在 worker/coroutine 线程直接写入 Activity 状态栏，再通过 Handler 启动详情页；这是 Android View 线程违规。
+- 修复：恢复提示与跳转统一放入主线程 Handler 回调，并保留 Activity generation/生命周期检查；DAO 与网络任务仍在后台执行。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定恢复分支先进入 mainHandler，再更新状态栏。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：ANDROID MAIN-THREAD RECOVERY UI PATCH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 407｜第四项 — 保留章节恢复目标直到目录快照提交并消费
 
 - 日期：2026-12-22；承接记录 406；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
