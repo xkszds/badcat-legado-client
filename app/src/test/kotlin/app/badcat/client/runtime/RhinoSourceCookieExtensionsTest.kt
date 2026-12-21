@@ -9,7 +9,7 @@ class RhinoSourceCookieExtensionsTest {
     fun missingSourceTagRemainsNullInsteadOfFallingBackToSourceId() {
         val helper = RhinoSafeSourceJavaExtensions(
             sourceId = "source-id",
-            store = InMemorySourceScriptKeyValueStore(),
+            store = InMemorySourceScriptKeyValueStore,
             sourceContextProvider = { null },
         )
         assertNull(helper.getTag())
@@ -19,7 +19,7 @@ class RhinoSourceCookieExtensionsTest {
     fun unconnectedAnalyzeRuleHelpersFailClosed() {
         val helper = RhinoSafeSourceJavaExtensions(
             sourceId = "unconnected-helper",
-            store = InMemorySourceScriptKeyValueStore(),
+            store = InMemorySourceScriptKeyValueStore,
         )
         assertThrows(UnsupportedOperationException::class.java) { helper.getString("p@text") }
         assertThrows(UnsupportedOperationException::class.java) { helper.getStringList("p@text") }

@@ -1684,7 +1684,11 @@ text + re.test('aa}}')"""
 
     @Test
     fun missingSourceContextIsTypedUnsupportedCapability() {
-        val helper = RhinoSafeSourceJavaExtensions(sourceContextProvider = { null })
+        val helper = RhinoSafeSourceJavaExtensions(
+            sourceId = "inactive-context",
+            store = InMemorySourceScriptKeyValueStore,
+            sourceContextProvider = { null },
+        )
         val failure = runCatching { helper.getLoginHeader() }.exceptionOrNull()
 
         assertTrue("Expected a typed missing-host failure, got $failure", failure is RhinoHostFailure)
@@ -1696,6 +1700,8 @@ text + re.test('aa}}')"""
         var defaultCalls = 0
         var overrideCalls = 0
         val helper = RhinoSafeSourceJavaExtensions(
+            sourceId = "connect-header-fallback",
+            store = InMemorySourceScriptKeyValueStore,
             httpConnectRequest = { url ->
                 defaultCalls += 1
                 app.badcat.engine.SourceHttpResponse(statusCode = 200, finalUrl = url, body = "default")
