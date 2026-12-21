@@ -3953,3 +3953,108 @@
 - 调用链回归：新增跨 runtime 实例的持久变量写入/读取/删除测试，以及 SourceHelp.deleteBookSourceKeys 到 registry 的真实调用点契约。弱引用避免 registry 延长 runtime 生命周期；RSS 删除仍使用其独立 RssSource 清理路径。
 - 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/模拟器；未构建 APK、未访问服务器/真实书源，未修改 workflow、原始 APK 或原始数据。
 
+## 313–363｜第三阶段后续源码闭环登记同步
+
+以下条目从总项目完成清单逐条同步，保持原编号与状态，不代表测试已执行或 PoC-3 已批准。
+
+### 第三类专属编号 313｜第三阶段 — 修正 Java Helper ABI 冻结清单中的 BaseSource 与批量上下文返回类型
+
+### 第三类专属编号 314｜第三阶段 — 将书源目录删除入口接入统一 Rhino 状态失效链
+
+### 第三类专属编号 315｜第三阶段 — 确保无活动 Rhino runtime 时也清除持久登录会话
+
+### 第三类专属编号 316｜第三阶段 — 无活动 runtime 时清除持久化 JS 键值状态
+
+### 第三类专属编号 317｜第三阶段 — 校正 Rhino 浏览器/验证/字体宿主的过期阻塞说明
+
+### 第三类专属编号 318｜第三阶段 — 嵌套 AnalyzeUrl 脚本绑定完整 Java helper
+
+### 第三类专属编号 319｜第三阶段 — 嵌套 AnalyzeUrl 默认绑定与递归 helper scope parity
+
+### 第三类专属编号 320｜第三阶段 — 嵌套 AnalyzeUrl URL-option JS 与 bodyJs 的解析后 baseUrl 传递
+
+### 第三类专属编号 321｜第三阶段 — 嵌套 AnalyzeUrl 递归 java.ajax 继承当前请求 baseUrl
+
+### 第三类专属编号 322｜第三阶段 — 带 callTimeout 的递归 java.ajax 保留嵌套请求上下文
+
+### 第三类专属编号 323｜第三阶段 — 按 pinned AnalyzeUrl 契约校正递归 java.ajax 的 baseUrl 归属
+
+### 第三类专属编号 324｜第三阶段 — 修复 java.ajax 超时请求与 source-bound BaseSource 上下文丢失
+
+### 第三类专属编号 325｜第三阶段 — 修正纯 JS 书源根作用域的 source/sourceApi 身份
+
+### 第三类专属编号 326｜第三阶段 — 真实 BaseSource / BookSource / JsExtensions 依赖闭合复核与身份回归
+
+### 第三类专属编号 327｜第三阶段 — 修复导航绑定 BaseSource 的 Kotlin 委托接收者丢失
+
+### 第三类专属编号 328｜第三阶段 — 补齐 BaseSource 委托 receiver 审计发现的归档/字体请求入口
+
+### 第三类专属编号 329｜第三阶段 — 校正文件/归档能力清单并补强 CookieStore 生命周期回归
+
+### 第三类专属编号 330｜第三阶段 — 为 Legado 归档读取与解压补齐宿主资源配额
+
+### 第三类专属编号 331｜第三阶段 — 修复验证取消与 Activity UI 迟到绑定竞态
+
+### 第三类专属编号 332｜第三阶段 — 原子化验证取消与 UI 关闭回调交接
+
+### 第三类专属编号 333｜第三阶段 — 退役 Rhino 求值结束后残留的 BaseSource 导航与扩展回调
+
+### 第三类专属编号 334｜第三阶段 — 归档首次失败后的部分输出清理
+
+### 第三类专属编号 335｜第三阶段 — 修复纯 JS JsSourceEngine 根作用域 source 身份被导航代理覆盖
+
+### 第三类专属编号 336｜第三阶段 — CookieStore WebView cookie origin 遵循固定上游 URL 解析
+
+### 第三类专属编号 337｜第三阶段 — CookieStore 域名键遵循固定上游 @js: URL 解析
+
+### 第三类专属编号 338｜第三阶段 — 修复单书源登录清理误操作全局 CookieStore
+
+### 第三类专属编号 339｜第三阶段 — 按固定上游 removeLoginHeader 清理共享域名 Cookie
+
+### 第三类专属编号 340｜第三阶段 — 保留 Rhino 包装链中的宿主能力不支持错误类型
+
+### 第三类专属编号 341｜第三阶段 — 规则解析失败与请求错误码不再被静默降级
+
+### 第三类专属编号 342｜第三阶段 — Cookie 与 BaseSource 宿主缺失 fail-closed、connect 头部解析遵循上游
+
+### 第三类专属编号 343｜第三阶段 — AnalyzeRule/AnalyzeUrl 内容、列表、URL 与链式 API 对齐
+
+### 第三类专属编号 344｜第三阶段 — HTTP Response 双门面与工具兼容向量回归补齐
+
+### 第三类专属编号 345｜第三阶段 — JsExtensions.getTag nullable 语义对齐
+
+### 第三类专属编号 346｜第三阶段 — Response 回归保留与测试构造器静态修正
+
+### 第三类专属编号 347｜第三阶段 — ajaxAll 批量调度改为有界 in-flight 窗口
+
+### 第三类专属编号 348｜第三阶段 — Rhino Jsoup HTTP 错误状态与上游默认行为对齐
+
+### 第三类专属编号 349｜第三阶段 — 对齐 AnalyzeRule.getStringList(isUrl) URL 解析语义
+
+### 第三类专属编号 350｜第三阶段 — Jsoup 请求默认头与显式覆盖语义统一
+
+### 第三类专属编号 351｜第三阶段 — setRedirectUrl 解析失败时保留上一次有效地址
+
+### 第三类专属编号 352｜第三阶段 — SharedPreferences 登录会话持久化与源隔离回归补齐
+
+### 第三类专属编号 353｜第三阶段 — 保留普通 WebView 导航 Job 的 BaseSource 上下文
+
+### 第三类专属编号 354｜第三阶段 — CookieStore 到 Android CookieManager 的 WebView 导出回归
+
+### 第三类专属编号 355｜第三阶段 — 更新 HTTP/JS 与 WebView Cookie 验收边界说明
+
+### 第三类专属编号 356｜第三阶段 — 全局 HttpHelper 调用点接入共享 transport
+
+### 第三类专属编号 357｜第三阶段 — 全局 OkHttp 请求体 Content-Type 大小写兼容
+
+### 第三类专属编号 358｜第三阶段 — 全局 OkHttp RequestBody 默认 Content-Type 保留
+
+### 第三类专属编号 359｜第三阶段 — WebView 请求局部取消回传失败，导航取消才静默终止
+
+### 第三类专属编号 360｜第三阶段 — BackstageWebView page-completion CookieStore 写回回归
+
+### 第三类专属编号 361｜第三阶段 — SourceScriptArchiveSupport Android 原生解压路径回归
+
+### 第三类专属编号 362｜第三阶段 — JS 本地文件路径越界访问收口
+
+### 第三类专属编号 363｜第三阶段 — AnalyzeRule Scriptable content 使用 Rhino 顶层 scope 序列化
