@@ -1,3 +1,11 @@
+## Current third-category status — record 404
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 404 keeps Legado volume headings in the displayed catalog but excludes them from chapter opening, first-chapter selection, and reader/previous-next navigation.
+- Record 403 guards saved progress against removed chapters; 402 restores the tappable queued-start control; 401 allows persisted chapter content to load before TOC refresh; 400 restores persisted catalog navigation when refresh fails. Regression sources were added; tests/compile/first-layer validation have NOT RUN.
+- Records 392–395 cover multi-URL content/TOC pagination and cache fallback; 396 connects TOC concurrency to AppConfig.threadCount; 397 aligns two-stage TOC ordering; 398–399 preserve the persisted reverseToc preference and the incremental detail-to-TOC path.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 403
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
