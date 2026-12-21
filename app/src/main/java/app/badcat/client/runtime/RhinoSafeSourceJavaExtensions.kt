@@ -1019,30 +1019,42 @@ class RhinoSafeSourceJavaExtensions(
         request: (String) -> RhinoSourceHttpResponse,
     ): Array<RhinoSourceHttpResponse> {
         if (urls.isEmpty()) return emptyArray()
-        val threadCount = hostCapabilities.threadCount()
-        val executor = Executors.newFixedThreadPool(minOf(threadCount, urls.size))
+        val workerCount = minOf(hostCapabilities.threadCount().coerceAtLeast(1), urls.size)
+        val executor = Executors.newFixedThreadPool(workerCount)
         val completion = java.util.concurrent.ExecutorCompletionService<Pair<Int, RhinoSourceHttpResponse>>(executor)
-        val futures = mutableListOf<java.util.concurrent.Future<Pair<Int, RhinoSourceHttpResponse>>>()
+        // Keep only one worker-window of submitted futures. The old urls.map/submit-all
+        // path created an unbounded executor queue and retained one Future per URL.
+        val inFlight = linkedSetOf<java.util.concurrent.Future<Pair<Int, RhinoSourceHttpResponse>>>()
+        val ordered = arrayOfNulls<RhinoSourceHttpResponse>(urls.size)
+        var nextIndex = 0
+        var completed = 0
+
+        fun submitNext() {
+            val index = nextIndex++
+            inFlight += completion.submit(Callable { index to request(urls[index]) })
+        }
+
         return try {
-            urls.forEachIndexed { index, url ->
-                futures += completion.submit(Callable { index to request(url) })
-            }
-            val ordered = arrayOfNulls<RhinoSourceHttpResponse>(urls.size)
-            repeat(urls.size) {
-                val (index, response) = completion.take().get()
+            repeat(workerCount) { submitNext() }
+            while (completed < urls.size) {
+                val finished = completion.take()
+                inFlight.remove(finished)
+                val (index, response) = finished.get()
                 ordered[index] = response
+                completed += 1
+                if (nextIndex < urls.size) submitNext()
             }
             ordered.map { requireNotNull(it) }.toTypedArray()
         } catch (failure: ExecutionException) {
-            futures.forEach { it.cancel(true) }
+            inFlight.forEach { it.cancel(true) }
             val cause = failure.cause
             if (cause is CancellationException) throw cause
             throw cause ?: failure
         } catch (cancelled: CancellationException) {
-            futures.forEach { it.cancel(true) }
+            inFlight.forEach { it.cancel(true) }
             throw cancelled
         } catch (interrupted: InterruptedException) {
-            futures.forEach { it.cancel(true) }
+            inFlight.forEach { it.cancel(true) }
             Thread.currentThread().interrupt()
             throw CancellationException("Legado batch request was interrupted").also {
                 it.initCause(interrupted)

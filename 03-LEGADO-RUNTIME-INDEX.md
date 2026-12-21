@@ -1,3 +1,11 @@
+### 第三类专属编号 347｜第三阶段 — ajaxAll 批量调度改为有界 in-flight 窗口
+
+- 日期：2026-12-21；承接记录 346。
+- 根因：`executeBatchRequests` 虽使用固定线程池限制并发，但一次性为全部 URL 创建 Future 并提交到 executor 队列；大批次会保留 O(N) Future/排队任务，线程数限制并未限制待执行任务数量。
+- 修复：按 `hostCapabilities.threadCount()` 建立 worker 窗口，只保持最多 workerCount 个 Future in-flight；每完成一个请求再提交下一个；仍按原输入索引组装结果，不添加上游没有的总 URL 数上限；失败/取消/中断时仅取消当前 in-flight 集合并保留中断标志。
+- 回归：沿用既有 ajaxAll 并发/顺序、超过 20 URL、首错取消和本地超时取消测试覆盖；未运行。
+- 状态：SOURCE FIX; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证。
+
 ### 第三类专属编号 346｜第三阶段 — Response 回归保留与测试构造器静态修正
 
 - 日期：2026-12-21；承接记录 345。
