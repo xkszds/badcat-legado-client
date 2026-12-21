@@ -1954,13 +1954,43 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         return@execute
                     }
                     val requestedByIndex = candidates.associateBy { it.index }
-                    missing.forEach { returned ->
-                        val chapter = requestedByIndex[returned.index]
-                            ?.takeIf { it.url == returned.url && it.bookUrl == returned.bookUrl }
-                            ?: return@forEach
-                        runBlocking {
-                            safeEngineCall {
-                                engine.chapterContent(sourceId, bookUrl, chapter, bookName)
+                    val validMissing = missing.asSequence()
+                        .mapNotNull { returned ->
+                            requestedByIndex[returned.index]
+                                ?.takeIf { it.url == returned.url && it.bookUrl == returned.bookUrl }
+                        }
+                        .distinctBy { it.index }
+                        .toList()
+                    if (validMissing.isEmpty()) return@execute
+                    if (validMissing.size >= candidates.size) {
+                        // This source has no usable batch result. Disable future prefetch
+                        // attempts for this reader session; foreground single loads remain.
+                        batchPrefetchUnsupported = true
+                        return@execute
+                    }
+
+                    // A successful batch can still leave individual chapters for the
+                    // ordinary single-chapter fallback. Keep their reservations only
+                    // when that fallback actually succeeds; otherwise a transient
+                    // failure would permanently suppress a later retry in this session.
+                    val unresolvedFallbackIndexes = validMissing.mapTo(mutableSetOf()) { it.index }
+                    try {
+                        validMissing.forEach { chapter ->
+                            val fallback = runBlocking {
+                                safeEngineCall {
+                                    engine.chapterContent(sourceId, bookUrl, chapter, bookName)
+                                }
+                            }
+                            if (fallback is EngineResult.Success) {
+                                unresolvedFallbackIndexes.remove(chapter.index)
+                            }
+                        }
+                    } finally {
+                        if (unresolvedFallbackIndexes.isNotEmpty()) {
+                            synchronized(batchPrefetchScheduledChapterIndexes) {
+                                unresolvedFallbackIndexes.forEach { index ->
+                                    batchPrefetchScheduledChapterIndexes.remove(index)
+                                }
                             }
                         }
                     }
