@@ -13,6 +13,7 @@ import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceRequestRateLimiter
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.help.http.BackstageWebView
+import io.legado.app.utils.NetworkUtils
 import com.script.rhino.runScriptWithContext
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoBase64DataUri
@@ -161,6 +162,21 @@ class LegadoJavaAjaxRequestAdapter(
 }
 
 
+internal fun isNestedAnalyzeUrlLoginHeaderSite(
+    sourceKey: String,
+    initialUrl: String,
+    baseUrl: String,
+): Boolean {
+    // Match pinned AnalyzeUrl.isLoginHeaderSite(mUrl): unknown domains fail open,
+    // and relative initial URLs are checked against the constructor baseUrl.
+    val sourceDomain = NetworkUtils.getSubDomainOrNull(sourceKey) ?: return true
+    val target = initialUrl.takeIf { it.startsWith("http", ignoreCase = true) }
+        ?: baseUrl.takeIf { it.isNotBlank() }
+        ?: return true
+    val targetDomain = NetworkUtils.getSubDomainOrNull(target) ?: return true
+    return targetDomain.equals(sourceDomain, ignoreCase = true)
+}
+
 /** Builds the opt-in java.ajax host bridge. Nested URL expressions and URL-option
  * js/bodyJs stages run through the active Rhino scope. WebView requests use pinned
  * BackstageWebView; ordinary requests stay on SourceRequestClient.
@@ -190,7 +206,16 @@ internal fun createLegadoJavaAjaxHostCall(
         evaluateNested(script, result, scriptBaseUrl)?.toString() ?: "null"
     }
     val sourceHeaders = sourceBase?.let { active ->
-        runScriptWithContext(active.getSourceNavigationContext()) { active.getHeaderMap(true) }
+        // Pinned AnalyzeUrl selects saved login headers from the original mUrl before
+        // URL-option JS runs. Do not materialize credentials for a cross-site target.
+        val includeLoginHeaders = isNestedAnalyzeUrlLoginHeaderSite(
+            sourceKey = active.getKey(),
+            initialUrl = urlAndOptions,
+            baseUrl = baseUrl,
+        )
+        runScriptWithContext(active.getSourceNavigationContext()) {
+            active.getHeaderMap(includeLoginHeaders)
+        }
     }
     val prepared = adapter.prepare(
         source = source,

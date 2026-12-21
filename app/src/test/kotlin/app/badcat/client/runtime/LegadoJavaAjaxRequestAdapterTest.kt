@@ -10,9 +10,45 @@ import app.badcat.engine.SourceRequestRateLimiter
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class LegadoJavaAjaxRequestAdapterTest {
+    @Test
+    fun nestedAnalyzeUrlLoginHeaderEligibilityMatchesPinnedInitialUrlPolicy() {
+        val sourceKey = "https://reader.example/source.json"
+
+        assertTrue(
+            isNestedAnalyzeUrlLoginHeaderSite(
+                sourceKey,
+                "https://reader.example/search",
+                "https://reader.example/",
+            ),
+        )
+        assertTrue(
+            isNestedAnalyzeUrlLoginHeaderSite(
+                sourceKey,
+                "/search",
+                "https://reader.example/",
+            ),
+        )
+        assertFalse(
+            isNestedAnalyzeUrlLoginHeaderSite(
+                sourceKey,
+                "https://cdn.other.example/image",
+                "https://reader.example/",
+            ),
+        )
+        assertTrue(
+            isNestedAnalyzeUrlLoginHeaderSite(
+                sourceKey,
+                "https://reader.example@js:'data:text/plain;base64,QQ=='",
+                "https://reader.example/",
+            ),
+        )
+        // The pinned implementation fails open when either registrable domain is unknown.
+        assertTrue(isNestedAnalyzeUrlLoginHeaderSite("source-key", "/search", ""))
+    }
     private class RecordingClient(
         private val response: SourceHttpResponse = SourceHttpResponse(
             statusCode = 200,
