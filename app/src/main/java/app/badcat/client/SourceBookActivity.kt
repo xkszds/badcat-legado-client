@@ -118,6 +118,7 @@ class SourceBookActivity : Activity() {
     private var candidateTocUrl: String? = null
     private var candidateIsDirectDetail: Boolean = false
     private var candidateInitialTocResponseToken: String? = null
+    private var requestedStartChapterUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -135,6 +136,8 @@ class SourceBookActivity : Activity() {
         candidateTocUrl = intent.getStringExtra(EXTRA_BOOK_TOC_URL)
         candidateIsDirectDetail = intent.getBooleanExtra(EXTRA_BOOK_IS_DIRECT_DETAIL, false)
         candidateInitialTocResponseToken = intent.getStringExtra(EXTRA_INITIAL_TOC_RESPONSE_TOKEN)
+        requestedStartChapterUrl = intent.getStringExtra(EXTRA_START_CHAPTER_URL)?.takeIf(String::isNotBlank)
+        intent.removeExtra(EXTRA_START_CHAPTER_URL)
         val engineFactory = BadcatReadingEngineFactory(applicationContext)
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
@@ -516,7 +519,19 @@ class SourceBookActivity : Activity() {
         val firstReadableChapter = chapters.firstOrNull { !it.isVolume }
         startReadingButton.isEnabled = firstReadableChapter != null
         startReadingButton.setOnClickListener { beginReadingOrQueue() }
-        if (pendingStartReading && firstReadableChapter != null) {
+        val requestedChapterUrl = requestedStartChapterUrl
+        if (!requestedChapterUrl.isNullOrBlank()) {
+            requestedStartChapterUrl = null
+            val requestedChapter = chapters.firstOrNull {
+                it.url == requestedChapterUrl && !it.isVolume
+            } ?: firstReadableChapter
+            if (requestedChapter != null) {
+                if (requestedChapter.url != requestedChapterUrl) {
+                    status.append("\n上次阅读章节已不在当前目录，已打开第一章")
+                }
+                openChapter(requestedChapter)
+            }
+        } else if (pendingStartReading && firstReadableChapter != null) {
             pendingStartReading = false
             openChapter(firstReadableChapter)
         } else if (pendingStartReading && chapters.isNotEmpty()) {
@@ -675,6 +690,7 @@ class SourceBookActivity : Activity() {
         const val EXTRA_BOOK_TOC_URL = "book_toc_url"
         const val EXTRA_BOOK_IS_DIRECT_DETAIL = "book_is_direct_detail"
         const val EXTRA_INITIAL_TOC_RESPONSE_TOKEN = "initial_toc_response_token"
+        const val EXTRA_START_CHAPTER_URL = "start_chapter_url"
     }
 }
 
@@ -1410,6 +1426,31 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 coroutineScope {
                     val persistedBook = runCatching { appDb.bookDao.getBook(bookUrl) }
                         .getOrNull()?.takeIf { it.origin == sourceId }
+                    val savedChapter = if (persistedBook != null) {
+                        runCatching {
+                            appDb.bookChapterDao.getChapterList(bookUrl)
+                                .firstOrNull { it.url == currentChapterUrl && !it.isVolume }
+                                ?.toEngineBookChapter()
+                        }.getOrNull()
+                    } else {
+                        null
+                    }
+                    if (savedChapter == null) {
+                        status.text = "当前章节目录记录缺失，正在恢复书籍目录…"
+                        mainHandler.post {
+                            if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
+                                return@post
+                            }
+                            startActivity(Intent(this@SourceChapterActivity, SourceBookActivity::class.java).apply {
+                                putExtra(SourceBookActivity.EXTRA_SOURCE_ID, sourceId)
+                                putExtra(SourceBookActivity.EXTRA_BOOK_URL, bookUrl)
+                                putExtra(SourceBookActivity.EXTRA_BOOK_NAME, bookName)
+                                putExtra(SourceBookActivity.EXTRA_START_CHAPTER_URL, currentChapterUrl)
+                            })
+                            finish()
+                        }
+                        return@coroutineScope
+                    }
                     val reverseBookToc = persistedBook?.getReverseToc() == true
                     // Keep the last committed catalog available when a refresh cannot reach
                     // the source. Reading the current chapter alone is not enough: without
@@ -1435,50 +1476,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         }
                     }
                     val contentTask = async(Dispatchers.IO) {
-                        val savedChapter = runCatching {
-                            if (persistedBook == null) {
-                                null
-                            } else {
-                                appDb.bookChapterDao.getChapterList(bookUrl)
-                                    .firstOrNull { it.url == currentChapterUrl && !it.isVolume }
-                                    ?.toEngineBookChapter()
-                            }
-                        }.getOrNull()
-                        // A persisted BookChapter is sufficient to start loading its
-                        // content. Do not make the reader wait for the independent TOC
-                        // refresh; navigation metadata is joined below after first render.
-                        val chapter = savedChapter ?: run {
-                            val (toc, _) = tocTask.await()
-                            when (toc) {
-                                is EngineResult.Failure -> null
-                                is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl && !it.isVolume }
-                            }
-                        }
-                        if (chapter == null) {
-                            null to null
-                        } else {
-                            chapter to safeEngineCall {
-                                engine.chapterContent(sourceId, bookUrl, chapter, bookName)
-                            }
+                        savedChapter to safeEngineCall {
+                            engine.chapterContent(sourceId, bookUrl, savedChapter, bookName)
                         }
                     }
-                    // Prefer the persisted real BookChapter for a fast initial render.
-                    // If it is absent (e.g. an early click before the full TOC was saved),
-                    // resolve the exact chapter from the live TOC instead of fabricating one.
                     val (chapter, content) = contentTask.await()
-                    if (chapter == null || content == null) {
-                        val (toc, catalogRefreshFailure) = tocTask.await()
-                        val reason = (toc as? EngineResult.Failure)?.message
-                            ?: catalogRefreshFailure?.message
-                            ?: "目录中没有找到“${fallbackTitle.ifBlank { bookName }}”对应的真实章节"
-                        mainHandler.post {
-                            if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
-                                return@post
-                            }
-                            status.text = "无法加载当前章节：$reason"
-                        }
-                        return@coroutineScope
-                    }
                     val highlightMarkup = (content as? EngineResult.Success)?.let { loaded ->
                         loadHighlightMarkup(
                             loaded.value.title.ifBlank { chapter.title },
