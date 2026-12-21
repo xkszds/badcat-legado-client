@@ -68,6 +68,44 @@ class SourceSearchServiceTest {
     }
 
     @Test
+    fun storesDirectDetailResponseWhenTocDefaultsToTheSameResponseUrl() = runBlocking {
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://reader.example/book/42",
+            body = "<h1>Direct novel</h1>",
+        )
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(response)
+        }
+        var stored: SourceHttpResponse? = null
+        val store = object : InitialTocResponseStore {
+            override suspend fun store(response: SourceHttpResponse): String? {
+                stored = response
+                return "initial-toc-token"
+            }
+
+            override suspend fun consume(token: String, expectedUrl: String): SourceHttpResponse? = null
+        }
+        val source = source().copy(
+            bookUrlPattern = """.*/book/\d+$""",
+            ruleBookInfoJson = """{"name":"h1@text"}""",
+        )
+
+        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            SourceSearchService(
+                SourceHttpGateway(client),
+                initialTocResponseStore = store,
+            ).search(source, "https://reader.example/search?q=direct", keyword = "direct"),
+        )
+
+        assertEquals("initial-toc-token", result.value.single().initialTocResponseToken)
+        assertEquals(response.finalUrl, stored?.finalUrl)
+        assertEquals(response.body, stored?.body)
+        assertEquals(response.finalUrl, result.value.single().tocUrl)
+    }
+
+    @Test
     fun fallsBackToDetailWhenBookListIsEmptyAndNoPatternIsConfigured() = runBlocking {
         val client = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
