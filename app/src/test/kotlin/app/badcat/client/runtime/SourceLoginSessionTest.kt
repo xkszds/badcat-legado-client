@@ -12,11 +12,14 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import io.legado.app.help.source.SourceNestedAjaxBatchRequest
+import io.legado.app.help.source.SourceNestedAjaxRequest
+import io.legado.app.help.source.SourceNestedAjaxHost
 import io.legado.app.help.source.SourceNestedAjaxHost
 import app.badcat.client.runtime.toStrResponse
 import org.junit.Test
@@ -58,6 +61,65 @@ class SourceLoginSessionTest {
         assertSame(navigationBaseSource, pureJsSourceAbi.getSource())
         assertEquals(sourceId, navigationBaseSource.getKey())
     }
+    @Test
+    fun retainedSourceWrapperRetiresInvocationCallbacksAndNavigationContext() {
+        val sourceId = "https://retired-runtime-state.example/"
+        val model = BookSource(
+            id = sourceId,
+            name = "Retired runtime state",
+            baseUrl = sourceId,
+            rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Retired runtime state"}""",
+        )
+        val invocationJob = Job()
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceLoginSessionStore,
+            sourceModel = model,
+            sourceNavigationContext = invocationJob,
+        )
+        var nestedCalls = 0
+        bridge.updateEvaluationCallbacks(
+            loginInfoMapInitializer = null,
+            loginRunner = null,
+            headerMapProvider = null,
+            sourceScriptEvaluator = { "active-evaluation" },
+            sourceScriptEvaluatorWithBindings = null,
+            loginUiV2Evaluator = null,
+            loginActionV2Evaluator = null,
+            refreshExploreAction = null,
+            refreshJSLibAction = null,
+            batchContextProvider = { null },
+        )
+        val oldWrapper = requireNotNull(
+            bridge.getPinnedSourceForRuntime(
+                sourceJsoupRequest = { _, url, _, _, _ ->
+                    SourceHttpResponse(200, url, body = "ok")
+                },
+                sourceNestedAjaxRequest = SourceNestedAjaxRequest { _, _, _ ->
+                    nestedCalls++
+                    "nested-result"
+                },
+            ),
+        )
+        val nestedHost = oldWrapper as SourceNestedAjaxHost
+
+        assertSame(invocationJob, oldWrapper.getSourceNavigationContext()[Job])
+        assertTrue(nestedHost.hasNestedAjaxHost)
+        assertEquals("nested-result", nestedHost.executeNestedAjax("/nested", null))
+        assertEquals(1, nestedCalls)
+        assertEquals("active-evaluation", bridge.evalJS("ignored"))
+
+        bridge.clearRuntimeEvaluationState()
+
+        // A persistent JS global may still hold oldWrapper. It must see retired state,
+        // not retain or invoke the completed evaluation's transport/context callbacks.
+        assertEquals(EmptyCoroutineContext, oldWrapper.getSourceNavigationContext())
+        assertFalse(nestedHost.hasNestedAjaxHost)
+        assertTrue(runCatching { nestedHost.executeNestedAjax("/late", null) }.isFailure)
+        assertEquals(1, nestedCalls)
+        assertTrue(runCatching { bridge.evalJS("ignored") }.isFailure)
+    }
+
     private class RecordingClient : SourceRequestClient {
         var lastRequest: SourceHttpRequest? = null
         var ownedResponse: EngineResult<SourceOwnedHttpResponse>? = null
