@@ -41,6 +41,7 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
         chapterUrl: String,
     ): CachedChapterContent? = withContext(Dispatchers.IO) {
         chapterCacheMutex.withLock {
+            if (hasAmbiguousChapterUrl(sourceId, bookUrl, chapterUrl)) return@withLock null
             val file = AtomicFile(cacheFile(sourceId, bookUrl, chapterUrl))
             val cached = if (!file.baseFile.isFile || file.baseFile.length() > MAX_ENTRY_BYTES) {
                 null
@@ -80,6 +81,17 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
             if (cached != null) file.baseFile.setLastModified(System.currentTimeMillis())
             cached
         }
+    }
+
+    private fun hasAmbiguousChapterUrl(
+        sourceId: String,
+        bookUrl: String,
+        chapterUrl: String,
+    ): Boolean {
+        val book = appDb.bookDao.getBook(bookUrl) ?: return false
+        if (book.bookUrl != bookUrl || book.origin != sourceId) return false
+        return appDb.bookChapterDao.getChapterList(bookUrl)
+            .count { it.url == chapterUrl && !it.isVolume } > 1
     }
 
     private fun readLegadoBatchContent(

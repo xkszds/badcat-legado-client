@@ -17,6 +17,8 @@ class LegadoBatchContentReaderCacheContractTest {
         assertTrue(source.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
         assertTrue(source.contains("chapter.url == chapterUrl"))
         assertTrue(source.contains(".singleOrNull()"))
+        assertTrue(source.contains("if (hasAmbiguousChapterUrl(sourceId, bookUrl, chapterUrl)) return@withLock null"))
+        assertTrue(source.contains(".count { it.url == chapterUrl && !it.isVolume } > 1"))
         assertTrue(source.contains("BookHelp.contentLastModified(book, chapter)"))
         assertTrue(source.contains("BookHelp.getContent(book, chapter)"))
         assertTrue(source.contains("modifiedAt <= newerThan"))
