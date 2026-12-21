@@ -744,6 +744,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var readAloudChapterRequestGeneration = 0L
     @Volatile private var chapterLoadGeneration = 0L
     private val batchPrefetchScheduledChapterIndexes = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+    @Volatile private var batchPrefetchUnsupported = false
     private var textSizeSp: Float = 18f
     private var lineSpacingMultiplier: Float = 1.15f
     private var readerTheme: Int = 0
@@ -1914,7 +1915,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      * normal on-demand navigation remains responsible for those chapters.
      */
     private fun scheduleBatchPrefetch(afterIndex: Int, catalog: List<BookChapter>) {
-        if (afterIndex !in catalog.indices || isFinishing || isDestroyed) return
+        if (batchPrefetchUnsupported || afterIndex !in catalog.indices || isFinishing || isDestroyed) return
         val candidates = synchronized(batchPrefetchScheduledChapterIndexes) {
             val pending = catalog.asSequence()
                 .drop(afterIndex + 1)
@@ -1945,7 +1946,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // A successful all-missing response means this source has no usable
                     // batch rule; keep it marked to avoid repeating the same unsupported call.
                     batchCompleted = true
-                    if (missing.isEmpty() || missing.size >= candidates.size) return@execute
+                    if (missing.isEmpty()) return@execute
+                    if (missing.size >= candidates.size) {
+                        // This source has no usable batch result. Disable future prefetch
+                        // attempts for this reader session; foreground single loads remain.
+                        batchPrefetchUnsupported = true
+                        return@execute
+                    }
                     val requestedByIndex = candidates.associateBy { it.index }
                     missing.forEach { returned ->
                         val chapter = requestedByIndex[returned.index]
