@@ -14,7 +14,27 @@ class SourceNavigationBridgeTest {
     @Test
     fun sourceBoundWrapperReentersEverySourceSensitivePinnedDefaultOnItsOwnReceiver() {
         val methods = SourceNavigationBoundBaseSource::class.java.declaredMethods
-            .map { it.name    @Test
+            .map { it.name }
+            .toSet()
+        listOf(
+            "getSource", "getSourceNavigationContext", "getBatchContext", "login",
+            "refreshExplore", "refreshJSLib", "evalJS", "getHeaderMap", "getLoginInfoMap",
+            "evalLoginUiV2", "evalLoginActionV2", "ajax", "ajaxAll", "ajaxTestAll",
+            "connect", "get", "head", "post", "webView", "webViewGetSource",
+            "webViewGetOverrideUrl", "startBrowser", "startBrowserAwait",
+            "getVerificationCode", "downloadFile", "cacheFile", "importScript",
+            "cacheContent", "getZipStringContent", "getRarStringContent",
+            "get7zStringContent", "getZipByteArrayContent", "getRarByteArrayContent",
+            "get7zByteArrayContent", "queryBase64TTF", "queryTTF", "showBrowser",
+            "openVideoPlayer", "openUrl",
+        ).forEach { method ->
+            org.junit.Assert.assertTrue(
+                "SourceNavigationBoundBaseSource must override $method so pinned defaults run on the bound receiver",
+                method in methods,
+            )
+        }
+    }
+    @Test
     fun nestedAjaxHostReceivesTheSourceBoundBaseSourceAndNavigationContext() {
         val original = BookSource(
             bookSourceUrl = "https://nested-host.example/source.json",
