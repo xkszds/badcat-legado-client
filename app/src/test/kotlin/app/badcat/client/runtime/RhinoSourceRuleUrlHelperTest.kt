@@ -40,4 +40,16 @@ class RhinoSourceRuleUrlHelperTest {
         )
         assertNull(helper.getStringList("", null, true))
     }
+    @Test
+    fun setRedirectUrlKeepsLastValidUrlWhenNextValueIsInvalidOrDataUrl() {
+        val helper = RhinoSafeSourceJavaExtensions(
+            sourceId = "redirect-url-retention",
+            store = InMemorySourceScriptKeyValueStore,
+        )
+        val validUrl = helper.setRedirectUrl("https://reader.example/catalog/list")
+
+        assertEquals(validUrl, helper.setRedirectUrl("://invalid-url"))
+        assertEquals(validUrl, helper.setRedirectUrl("data:text/plain,ignored"))
+    }
+
 }

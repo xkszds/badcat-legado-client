@@ -1,3 +1,11 @@
+### 第三类专属编号 351｜第三阶段 — setRedirectUrl 解析失败时保留上一次有效地址
+
+- 日期：2026-12-21；承接记录 350；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `AnalyzeRule.setRedirectUrl` 仅在 `URL(url)` 成功时更新字段；解析异常会记录错误并返回之前的 `redirectUrl`。本地 helper 将异常分支赋值为 null，导致一次无效 URL 覆盖清空了此前有效的重定向基准，后续 `getString/getStringList(isUrl=true)` 的相对地址解析结果随之改变。
+- 修复：先解析到局部变量；解析失败直接返回当前 `redirectUrl`，只有成功后才更新字段。保留 data: URL 不改变当前 redirect URL 的既有语义。
+- 回归：新增连续调用用例，验证有效 URL → 无效 URL → data URL 均保留同一个最后有效 URL。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 350｜第三阶段 — Jsoup 请求默认头与显式覆盖语义统一
 
 - 日期：2026-12-21；承接记录 349；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

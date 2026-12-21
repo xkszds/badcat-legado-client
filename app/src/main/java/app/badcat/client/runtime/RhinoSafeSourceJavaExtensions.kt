@@ -706,7 +706,13 @@ class RhinoSafeSourceJavaExtensions(
     /** AnalyzeUrl redirect URL is independent from the current base URL. */
     fun setRedirectUrl(url: String): URL? {
         if (url.startsWith("data:", ignoreCase = true)) return redirectUrl
-        redirectUrl = try { URL(url) } catch (_: Exception) { null }
+        val parsedUrl = try {
+            URL(url)
+        } catch (_: Exception) {
+            // Pinned AnalyzeRule keeps the last valid redirect URL when parsing fails.
+            return redirectUrl
+        }
+        redirectUrl = parsedUrl
         return redirectUrl
     }
 
