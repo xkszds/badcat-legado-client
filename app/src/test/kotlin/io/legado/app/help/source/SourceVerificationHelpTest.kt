@@ -45,6 +45,20 @@ class SourceVerificationHelpTest {
     }
 
     @Test
+    fun lateVerificationUiAttachmentIsRejectedAfterCancellation() {
+        val key = SourceVerificationHelp.registerVerificationAttempt(Thread.currentThread())
+        SourceVerificationHelp.cancelVerificationAttempt(key)
+        var closeCalled = false
+
+        assertFalse(SourceVerificationHelp.attachVerificationUi(key) { closeCalled = true })
+        assertFalse(closeCalled)
+        assertEquals("" to "", SourceVerificationHelp.getResult(key))
+
+        SourceVerificationHelp.clearResult(key)
+        assertNull(SourceVerificationHelp.getVerificationResultForTest(key))
+    }
+
+    @Test
     fun lifecycleHostClearCannotRemoveAReplacementHost() {
         val first = TestUiHost()
         val second = TestUiHost()
