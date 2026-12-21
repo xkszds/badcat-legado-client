@@ -44,6 +44,29 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
         assertFalse(adapter.contains("timeout = prepared.request.timeoutMillis"))
     }
 
+    @Test
+    fun replacingEngineAlwaysReplacesOrRetiresTheGlobalRhinoTaskRuntime() {
+        val factory = projectFile(
+            "src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt",
+        ).readText()
+        val registry = projectFile(
+            "src/main/java/app/badcat/client/BadcatReadingEngineRegistry.kt",
+        ).readText()
+
+        assertTrue(registry.contains(
+            "fun installTaskScriptRuntime(runtime: app.badcat.client.runtime.RhinoSourceScriptRuntime?)",
+        ))
+        assertTrue(factory.contains(
+            "val taskScriptRuntime = activeScriptRuntime as? RhinoSourceScriptRuntime",
+        ))
+        assertTrue(factory.contains(
+            "BadcatReadingEngineRegistry.installTaskScriptRuntime(taskScriptRuntime)",
+        ))
+        assertFalse(factory.contains("taskScriptRuntime?.let"))
+        assertTrue(factory.indexOf("taskScriptRuntime?.installDefaultCacheManagerBackend()") <
+            factory.indexOf("BadcatReadingEngineRegistry.installTaskScriptRuntime(taskScriptRuntime)"))
+    }
+
     private fun projectFile(path: String): File =
         listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
             ?: error("Missing project file: $path")
