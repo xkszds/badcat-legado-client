@@ -1,3 +1,9 @@
+## 2026-12-21 — Pure-JS JsSourceEngine root model binding correction (record 335; regression authored, not run)
+
+- Corrected the independent pinned `JsSourceEngine.buildScope()`: `source` and `sourceApi` now bind the retained concrete `BookSource`, while `java.getSource()` and delegated Jsoup helpers continue to use the separate navigation-bound `BaseSource`.
+- Added a focused regression with distinct BookSource and BaseSource instances, checking source/sourceApi identity, BookSource model access and navigation-source identity.
+- NOT RUN: no Gradle/JUnit/compile/CI/APK/device validation. Production nested AJAX/WebView remains gated; this closes one source-level binding defect only.
+
 ## 2026-12-21 — Retire per-evaluation Rhino source callbacks and navigation state (record 333)
 
 - `RhinoSourceLoginExtensions` is retained per source, while its source-bound BaseSource wrappers may also be retained by persistent JS globals. The previous implementation captured each invocation's Job, HTTP bridge, Jsoup/nested-AJAX callbacks and evaluator closures in those long-lived objects; closing the HTTP bridge alone did not retire those references.
