@@ -1,3 +1,11 @@
+## Current third-category status — record 401
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 401 removes the unconditional TOC wait when the target BookChapter is already persisted: chapter content can render first while TOC navigation refresh continues independently.
+- Record 400 restores the complete same-origin persisted TOC as the navigation fallback when refresh fails. Regression sources were added; tests/compile/first-layer validation have NOT RUN.
+- Records 392–395 cover multi-URL content/TOC pagination and cache fallback; 396 connects TOC concurrency to AppConfig.threadCount; 397 aligns two-stage TOC ordering; 398–399 preserve the persisted reverseToc preference and the incremental detail-to-TOC path.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 400
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
