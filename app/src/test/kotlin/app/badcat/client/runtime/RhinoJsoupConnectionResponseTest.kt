@@ -6,6 +6,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RhinoJsoupConnectionResponseTest {
@@ -69,6 +70,24 @@ class RhinoJsoupConnectionResponseTest {
         assertEquals("new", response.cookie("session"))
         response.removeCookie("session")
         assertEquals(false, response.hasCookie("session"))
+    }
+
+    @Test
+    fun rejectsHttpErrorsLikePinnedJsoupDefaultButAllowsRedirectResponses() {
+        val missing = SourceHttpResponse(404, "https://response.example/missing", body = "not found")
+        val failure = assertThrows(org.jsoup.HttpStatusException::class.java) {
+            missing.toJsoupConnectionResponse("https://response.example/missing")
+        }
+        assertEquals(404, failure.statusCode)
+        assertEquals("https://response.example/missing", failure.url)
+
+        val unavailable = SourceHttpResponse(503, "https://response.example/unavailable", body = "unavailable")
+        assertEquals(503, assertThrows(org.jsoup.HttpStatusException::class.java) {
+            unavailable.toJsoupConnectionResponse("https://response.example/unavailable")
+        }.statusCode)
+
+        val redirect = SourceHttpResponse(302, "https://response.example/redirect", body = "")
+        assertEquals(302, redirect.toJsoupConnectionResponse("https://response.example/redirect").statusCode())
     }
 
     @Test

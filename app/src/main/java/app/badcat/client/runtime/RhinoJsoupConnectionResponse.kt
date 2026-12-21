@@ -115,3 +115,11 @@ internal class RhinoJsoupConnectionResponse(
 
 internal fun SourceHttpResponse.toJsoupConnectionResponse(): Connection.Response =
     RhinoJsoupConnectionResponse(this)
+
+/** Mirrors Jsoup's default ignoreHttpErrors=false behavior for the actual helper URL. */
+internal fun SourceHttpResponse.toJsoupConnectionResponse(requestUrl: String): Connection.Response {
+    if (statusCode !in 200..399) {
+        throw org.jsoup.HttpStatusException("HTTP error fetching URL", statusCode, requestUrl)
+    }
+    return RhinoJsoupConnectionResponse(this)
+}

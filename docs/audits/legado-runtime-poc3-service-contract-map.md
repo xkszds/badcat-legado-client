@@ -1359,3 +1359,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - A missing active BaseSource login context previously threw `IllegalStateException`, which the runtime could classify as PARSE. It now raises a typed `RhinoHostFailure(UNSUPPORTED_RULE)`.
 - Pinned `AnalyzeUrl.connect(url, header, callTimeout)` parses optional header JSON with `getOrNull()`. The local string overload now mirrors that behavior: malformed optional header JSON falls back to no header override, rather than failing or sending an empty override.
 - Added direct regressions for unconnected cookie read/remove, missing BaseSource context and malformed connect-header fallback. Source/test authored; NOT RUN. PoC-3 remains NOT APPROVED; no CI/APK/device/server/live-source action.
+
+
+## 24.62 Jsoup HTTP error-status parity for Rhino Java helpers (2026-12-21; record 348; source + regressions updated, not run)
+
+- Pinned JsExtensions.get/head/post use Jsoup's default ignoreHttpErrors=false and followRedirects(false): HTTP responses outside 200–399 throw org.jsoup.HttpStatusException; redirects in the 300 range are returned to the caller for explicit handling.
+- The source-bound SourceNavigationBoundBaseSource.executeJsoupRequest() already enforced this status boundary, but the separate RhinoSafeSourceJavaExtensions.get/head/post facade converted every status into a successful Connection.Response. This caused identical JavaScript helpers to behave differently depending on which source/runtime binding was active.
+- Centralized the check in SourceHttpResponse.toJsoupConnectionResponse(requestUrl). Both the Rhino facade and source-bound BaseSource path now use it; 4xx/5xx throw with the original request URL, while 3xx remains a response. The raw no-argument adapter remains available for isolated response snapshots/tests.
+- Added adapter-level 404/503 rejection and 302 acceptance tests plus runtime-level java.get/head/post error-propagation coverage. Source/test/doc changes authored; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action. PoC-3 remains NOT APPROVED.

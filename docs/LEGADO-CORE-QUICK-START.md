@@ -1,3 +1,11 @@
+### 第三类专属编号 348｜第三阶段 — Rhino Jsoup HTTP 错误状态与上游默认行为对齐
+
+- 日期：2026-12-21；承接记录 347；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `JsExtensions.get/head/post` 使用 Jsoup 默认 `ignoreHttpErrors=false`，HTTP 状态不在 200–399 时抛出 `HttpStatusException`。source-bound BaseSource 路径原本已有该检查，但 Rhino `java.get/head/post` helper facade 把 4xx/5xx 直接包装成正常 `Connection.Response`，两条实际调用链行为分裂。
+- 修复：把状态检查收敛到 `SourceHttpResponse.toJsoupConnectionResponse(requestUrl)`，source-bound BaseSource 与 Rhino helper 共用；404/5xx 抛出带原始请求 URL 的 `HttpStatusException`，3xx 仍返回响应，保留 Jsoup 不自动跟随重定向的行为。
+- 回归：新增适配器级 404/503 拒绝与 302 接受测试，以及 runtime 级 `java.get/head/post` 错误传播测试。
+- 状态：SOURCE + REGRESSION UPDATED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 347｜第三阶段 — ajaxAll 批量调度改为有界 in-flight 窗口
 
 - 日期：2026-12-21；承接记录 346。

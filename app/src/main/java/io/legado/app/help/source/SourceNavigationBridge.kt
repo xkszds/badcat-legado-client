@@ -17,7 +17,6 @@ import io.legado.app.model.analyzeRule.QueryTTF
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import org.jsoup.Connection
-import org.jsoup.HttpStatusException
 
 /**
  * Synchronous callback for the pinned JsExtensions Jsoup helpers. Its runtime adapter
@@ -345,11 +344,7 @@ internal class SourceNavigationBoundBaseSource(
         }
         if (originalSource.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
         val response = callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
-        // Jsoup's default ignoreHttpErrors=false rejects every status outside 200..399.
-        if (response.statusCode !in 200..399) {
-            throw HttpStatusException("HTTP error fetching URL", response.statusCode, url)
-        }
-        return response.toJsoupConnectionResponse()
+        return response.toJsoupConnectionResponse(url)
     }
 
     override fun get(urlStr: String, headers: Any?): Connection.Response =

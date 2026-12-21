@@ -2810,6 +2810,37 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
     @Test
+    fun jsoupGetHeadAndPostRejectHttpErrorResponsesThroughRhinoCallChain() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHttpRequestForJsoup = { _, _, _, url, _, _, _ ->
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = if (url.endsWith("missing")) 404 else 503,
+                    finalUrl = url,
+                    body = "HTTP failure",
+                )
+            },
+        )
+        val source = BookSource(
+            id = "https://jsoup-status.example/",
+            name = "Jsoup status behavior",
+            baseUrl = "https://jsoup-status.example/",
+        )
+        for (script in listOf(
+            "java.get('/missing', {}).statusCode()",
+            "java.head('/unavailable', {}).statusCode()",
+            "java.post('/unavailable', 'payload', {}).statusCode()",
+        )) {
+            val result = runtime.evaluate(source, script, mapOf("baseUrl" to source.baseUrl))
+            assertTrue("Jsoup HTTP status must fail like pinned Jsoup: $script -> $result", result is EngineResult.Failure)
+            assertTrue(
+                "Failure must preserve the HTTP-status diagnostic: $result",
+                (result as EngineResult.Failure).message.contains("HTTP error fetching URL"),
+            )
+        }
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun supportsLegadoHeadPostAndConnectHttpHelpers() = runBlocking {
         val seen = mutableListOf<String>()
         val runtime = RhinoSourceScriptRuntime(
