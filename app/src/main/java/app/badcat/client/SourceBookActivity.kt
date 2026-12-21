@@ -1921,8 +1921,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .toList()
         if (candidates.size < 2) return
 
-        worker.execute {
-            try {
+        try {
+            worker.execute {
                 val batch = runBlocking {
                     safeEngineCall {
                         engine.batchChapterContent(sourceId, bookUrl, candidates, bookName)
@@ -1943,9 +1943,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         }
                     }
                 }
-            } catch (_: java.util.concurrent.RejectedExecutionException) {
-                // Activity teardown may reject work already queued by the reader.
             }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Activity teardown may reject work before it enters the executor queue.
         }
     }
 
