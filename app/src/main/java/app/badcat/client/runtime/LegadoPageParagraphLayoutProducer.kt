@@ -15,6 +15,7 @@ import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.help.HighlightStyle
 import kotlin.math.ceil
 import io.legado.app.ui.book.read.page.HighlightDraw
+import io.legado.app.ui.book.read.page.provider.LineColumnLayout
 import io.legado.app.ui.book.read.page.provider.ParagraphTextMetrics
 import io.legado.app.ui.book.read.page.provider.ZhLayout
 

@@ -51,7 +51,7 @@ internal object LegadoPageReviewSnapshotResolver {
         } else {
             models.source.ruleReview?.configuredSummaryUrl() != null
         }
-        LegadoPageReviewSnapshot(
+        return LegadoPageReviewSnapshot(
             counts = emptyMap(),
             keys = emptyMap(),
             providerAvailable = false,
