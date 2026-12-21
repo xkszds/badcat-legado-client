@@ -1472,3 +1472,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 
 - The pinned XML branch prepends a declaration and returns only when the response content type matches XML and the body does not already start with an XML declaration. If the body already has the declaration, control continues to `bodyJs` when present.
 - Added the complementary regression for an XML response with an existing declaration, asserting that the evaluator receives the original XML and its transformed result is returned. Together with record 376 this covers both sides of the upstream branch. Source authored; NOT RUN. Production nested host remains gated; PoC-3 remains NOT APPROVED.
+
+## 24.77 Nested AnalyzeUrl login-header eligibility remains bound to constructor mUrl (record 378; source + regression added, not run)
+
+- Pinned `AnalyzeUrl` calls `isLoginHeaderSite(mUrl)` in its constructor before `initUrl()` expands `{{...}}` templates and URL-option `js`. The nested host had correctly selected `sourceHeaders` from the raw input, but then passed the expanded string into `LegadoUrlResolver`; `SourceRequestFactory` recomputed `loginHeaderEligible` from that later URL. The login-session wrapper could therefore undo the constructor-time decision.
+- `LegadoJavaAjaxRequestAdapter.prepare` now accepts a separate `loginHeaderCheckUrl`, passes it to the resolver, and the nested host supplies the original unexpanded `urlAndOptions`. The actual transport URL continues to use the expanded/template- and js-resolved value.
+- Regression covers both directions: an original cross-site URL rewritten to same-site remains ineligible; an original same-site URL rewritten cross-site retains the constructor-time eligibility, matching pinned behavior. Source/test authored; NOT RUN. No production nested host activation; all six PoC-3 gates remain NOT VERIFIED / NOT APPROVED.

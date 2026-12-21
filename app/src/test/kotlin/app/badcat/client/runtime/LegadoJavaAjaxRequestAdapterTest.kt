@@ -71,6 +71,30 @@ class LegadoJavaAjaxRequestAdapterTest {
     )
 
     @Test
+    fun nestedAnalyzeUrlLoginHeaderEligibilityUsesOriginalUrlBeforeTemplateExpansion() {
+        val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
+        val activeSource = source()
+
+        val originalCrossSite = adapter.prepare(
+            source = activeSource,
+            baseUrl = activeSource.baseUrl,
+            urlAndOptions = "https://ajax.example/rewritten-by-template",
+            loginHeaderCheckUrl = "https://cdn.other.example/original-template-url",
+        )
+        assertEquals("https://ajax.example/rewritten-by-template", originalCrossSite.request.url)
+        assertFalse(originalCrossSite.request.loginHeaderEligible)
+
+        val originalSameSite = adapter.prepare(
+            source = activeSource,
+            baseUrl = activeSource.baseUrl,
+            urlAndOptions = "https://cdn.other.example/rewritten-by-url-js",
+            loginHeaderCheckUrl = "https://ajax.example/original-rule-url",
+        )
+        assertEquals("https://cdn.other.example/rewritten-by-url-js", originalSameSite.request.url)
+        assertTrue(originalSameSite.request.loginHeaderEligible)
+    }
+
+    @Test
     fun explicitCallTimeoutIsForwardedIntoTheSharedRequestContract() {
         val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
         val prepared = adapter.prepare(

@@ -1,3 +1,9 @@
+## Current parity correction — third-category record 378 (2026-12-21)
+
+- The constructor-time login-header eligibility decision uses the original unexpanded `mUrl`; template expansion and URL-option `js` run later. The nested adapter now carries that original string separately through `LegadoUrlResolver` and `SourceRequestFactory`, so the login-session wrapper cannot recompute eligibility from the rewritten transport URL.
+- The resulting behavior intentionally follows pinned upstream even when URL-option `js` rewrites a same-site URL to a cross-site destination after the initial credential decision. This is not a post-redirect credential policy.
+- Regression source added for both original-cross-site → rewritten-same-site and original-same-site → rewritten-cross-site. NOT RUN; production nested host remains gated and PoC-3 remains NOT VERIFIED / NOT APPROVED.
+
 ## Current parity correction — third-category record 376 (2026-12-21)
 
 - `webJs` without an active `webView` and `webJs` on a binary `type` response are ignored by pinned `AnalyzeUrl`; they are not standalone executable script stages. The nested adapter now ignores them rather than rejecting the request.

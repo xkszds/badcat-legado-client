@@ -56,8 +56,15 @@ class LegadoJavaAjaxRequestAdapter(
         useWebView: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
         skipRateLimit: Boolean = false,
+        loginHeaderCheckUrl: String? = null,
     ): PreparedLegadoJavaAjaxRequest {
-        var resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
+        var resolved = when (val parsed = LegadoUrlResolver.resolve(
+            baseUrl = baseUrl,
+            ruleUrl = urlAndOptions,
+            // AnalyzeUrl decides this in its constructor, before embedded URL templates
+            // and URL-option js can rewrite the eventual transport destination.
+            loginHeaderCheckUrl = loginHeaderCheckUrl ?: urlAndOptions,
+        )) {
             is EngineResult.Failure -> throw RhinoHostFailure(parsed.code, parsed.message, parsed.cause)
             is EngineResult.Success -> parsed.value
         }
@@ -237,6 +244,9 @@ internal fun createLegadoJavaAjaxHostCall(
         useWebView = true,
         sourceHeaders = sourceHeaders,
         skipRateLimit = skipRateLimit,
+        // Keep the original call string for the constructor-time same-site decision;
+        // expandedUrlAndOptions is only the later initUrl() result.
+        loginHeaderCheckUrl = urlAndOptions,
     )
     var startedAt = 0L
     val markTransportStarted = { startedAt = System.currentTimeMillis() }
