@@ -234,6 +234,7 @@ class BatchContentContextTest {
         // The script-visible list is detached, but its BookChapter values are shared
         // to preserve upstream metadata mutation behavior.
         scriptVisible[0].index = second.index
+        scriptVisible[0].title = "脚本更新后的标题"
         assertNull("changing index must not alias the second chapter", context.resolveChapter(scriptVisible[0]))
 
         scriptVisible[1].bookUrl = "https://example.com/foreign-book"
@@ -244,6 +245,7 @@ class BatchContentContextTest {
         assertEquals(listOf(first, second), context.missingChapters())
         assertEquals(31, first.index)
         assertEquals(book.bookUrl, first.bookUrl)
+        assertEquals("脚本更新后的标题", first.title)
         assertEquals(32, second.index)
         assertEquals(book.bookUrl, second.bookUrl)
     }
