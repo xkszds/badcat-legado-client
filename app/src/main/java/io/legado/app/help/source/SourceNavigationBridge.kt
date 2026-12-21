@@ -73,7 +73,7 @@ internal class SourceNavigationRuntimeState(
  */
 internal class SourceNavigationBoundBaseSource(
     original: BaseSource,
-    private val navigationContext: CoroutineContext,
+    navigationContext: CoroutineContext,
     private val batchContextProvider: (() -> BatchContentContext?)? = null,
     private val sourceJsoupRequest: SourceJsoupRequest? = null,
     private val sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
@@ -83,8 +83,13 @@ internal class SourceNavigationBoundBaseSource(
 
     internal val originalSource: BaseSource = original
 
+    // Do not retain the invocation Job in an immutable constructor field when this wrapper
+    // uses shared runtime state; persistent JS globals may keep this wrapper indefinitely.
+    private val fixedNavigationContext: CoroutineContext =
+        if (runtimeState == null) navigationContext else EmptyCoroutineContext
+
     private fun activeNavigationContext(): CoroutineContext =
-        runtimeState?.navigationContext ?: navigationContext
+        runtimeState?.navigationContext ?: fixedNavigationContext
 
     private fun activeBatchContextProvider(): (() -> BatchContentContext?)? =
         runtimeState?.batchContextProvider ?: batchContextProvider
