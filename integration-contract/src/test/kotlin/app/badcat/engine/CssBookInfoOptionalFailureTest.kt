@@ -3,6 +3,7 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 
 class CssBookInfoOptionalFailureTest {
@@ -78,6 +79,79 @@ class CssBookInfoOptionalFailureTest {
 
         assertEquals(response.finalUrl, synchronous.tocUrl)
         assertEquals(response.finalUrl, scripted.tocUrl)
+    }
+
+    @Test
+    fun thrownOptionalMetadataExceptionDoesNotAbortBookInfoParsing() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{
+                "name":"h1@text",
+                "author":"p.author@text",
+                "kind":"@js:throwKind()",
+                "wordCount":".words@text",
+                "tocUrl":"a.catalog@href"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://reader.example/book/7",
+            body = """
+                <h1>Exception-safe Novel</h1>
+                <p class="author">Writer</p>
+                <span class="words">100万字</span>
+                <a class="catalog" href="/book/7/toc">TOC</a>
+            """.trimIndent(),
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> {
+                throw IllegalStateException("optional metadata extraction failed")
+            }
+        }
+
+        val detail = assertIs<EngineResult.Success<BookDetail>>(
+            CssBookInfoParser().parseWithScripts(source, response, response.finalUrl, runtime),
+        ).value
+
+        assertEquals("Exception-safe Novel", detail.name)
+        assertEquals("Writer", detail.author)
+        assertEquals(null, detail.kind)
+        assertEquals("100万字", detail.wordCount)
+        assertEquals("https://reader.example/book/7/toc", detail.tocUrl)
+    }
+
+    @Test
+    fun thrownCancellationFromOptionalMetadataIsNotSwallowed() {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{"name":"h1@text","kind":"@js:cancelKind()"}""",
+        )
+        val response = SourceHttpResponse(200, "https://reader.example/book/7", body = "<h1>Novel</h1>")
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> {
+                throw CancellationException("cancelled")
+            }
+        }
+
+        val thrown = runCatching {
+            runBlocking {
+                CssBookInfoParser().parseWithScripts(source, response, response.finalUrl, runtime)
+            }
+        }.exceptionOrNull()
+
+        assertIs<CancellationException>(thrown)
     }
 
     @Test

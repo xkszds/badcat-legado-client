@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -142,10 +143,19 @@ class CssBookInfoParser {
         val values = linkedMapOf<String, String?>()
         val optionalMetadataFields = setOf("kind", "wordCount", "intro", "coverUrl", "lastChapter", "bookStatus")
         for (name in listOf("name", "author", "kind", "wordCount", "intro", "coverUrl", "lastChapter", "tocUrl", "bookStatus")) {
-            when (val result = field(name)) {
+            val result = try {
+                field(name)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                // Pinned BookInfo catches thrown exceptions for optional metadata fields,
+                // then checks cancellation and continues with the remaining fields.
+                if (name !in optionalMetadataFields) throw failure
+                values[name] = null
+                continue
+            }
+            when (result) {
                 is EngineResult.Failure -> {
-                    // Pinned BookInfo catches failures for these metadata fields individually,
-                    // then continues with the remaining fields. Cancellation still propagates.
                     if (name !in optionalMetadataFields || result.code == EngineErrorCode.CANCELLED) return result
                     values[name] = null
                 }
@@ -281,9 +291,15 @@ class CssBookInfoParser {
             )
         }
 
-        fun optionalField(name: String): EngineResult<String?> = when (val value = field(name)) {
-            is EngineResult.Failure -> if (value.code == EngineErrorCode.CANCELLED) value else EngineResult.Success(null)
-            is EngineResult.Success -> value
+        fun optionalField(name: String): EngineResult<String?> = try {
+            when (val value = field(name)) {
+                is EngineResult.Failure -> if (value.code == EngineErrorCode.CANCELLED) value else EngineResult.Success(null)
+                is EngineResult.Success -> value
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            EngineResult.Success(null)
         }
         val author = when (val value = field("author")) {
             is EngineResult.Failure -> return value

@@ -105,7 +105,7 @@ jobs:
       - name: Run Room KSP and schema export
         run: |
           gradle --no-daemon :app:kspDebugKotlin --rerun-tasks
-          schema_file="app/schemas/app.badcat.client.storage.LegadoCoreDatabase/1.json"
+          schema_file="app/schemas/app.badcat.client.storage.LegadoCoreDatabase/11.json"
           if [ ! -s "$schema_file" ]; then
             echo "::error::Room KSP did not generate the expected schema: $schema_file"
             find app/schemas -maxdepth 4 -type f -print 2>/dev/null || true
