@@ -8,6 +8,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.ByteBuffer
 
 /**
@@ -208,7 +209,15 @@ internal object LegadoPageCssFontResolver {
                 if (!isRequestCurrent() || bytes.isEmpty()) continue
                 totalBytes += bytes.size
                 if (totalBytes > MAX_TOTAL_FONT_BYTES) return null
-                val builtTypeface = runCatching { Typeface.Builder(ByteBuffer.wrap(bytes)).build() }.getOrNull()
+                val builtTypeface = runCatching {
+                    val temporaryFont = File.createTempFile("badcat-reader-font-", ".tmp")
+                    try {
+                        temporaryFont.writeBytes(bytes)
+                        Typeface.createFromFile(temporaryFont)
+                    } finally {
+                        temporaryFont.delete()
+                    }
+                }.getOrNull()
                     ?: continue
                 resolved = builtTypeface
                 store(cacheKey, builtTypeface)

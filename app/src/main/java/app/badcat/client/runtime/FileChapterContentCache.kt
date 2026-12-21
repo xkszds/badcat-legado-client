@@ -201,7 +201,7 @@ private fun JSONObject.toProcessedBookContent(): ProcessedBookContent {
     val rules = if (rulesArray == null) {
         null
     } else {
-        buildList(rulesArray.length()) {
+        buildList<EffectiveReplaceRuleSnapshot>(rulesArray.length()) {
             for (index in 0 until rulesArray.length()) {
                 val rule = rulesArray.optJSONObject(index) ?: continue
                 add(
