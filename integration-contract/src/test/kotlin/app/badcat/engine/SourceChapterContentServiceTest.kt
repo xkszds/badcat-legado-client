@@ -288,6 +288,142 @@ class SourceChapterContentServiceTest {
             assertEquals(false, result.imageAnchorsComplete)
         }
     @Test
+    fun singleNextContentUrlStillFollowsPagesSequentially() = kotlinx.coroutines.runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Sequential pagination source",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article@text","nextContentUrl":"a.next@href"}""",
+        )
+        val requests = mutableListOf<String>()
+        val gateway = SourceHttpGateway(
+            client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                    requests += request.url
+                    val page = request.url.substringAfterLast('/')
+                    val body = when (page) {
+                        "1" -> """<article>First</article><a class="next" href="/chapter/2">Two</a>"""
+                        "2" -> """<article>Second</article><a class="next" href="/chapter/3">Three</a>"""
+                        "3" -> "<article>Third</article>"
+                        else -> error("Unexpected content URL: ${request.url}")
+                    }
+                    return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
+                }
+            },
+        )
+        val bookUrl = "https://reader.example/book"
+        val chapter = BookChapter(0, "Chapter", "https://reader.example/chapter/1", bookUrl)
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            SourceChapterContentService(http = gateway).load(source, bookUrl, chapter, "Novel"),
+        ).value
+
+        assertEquals(
+            listOf(
+                "https://reader.example/chapter/1",
+                "https://reader.example/chapter/2",
+                "https://reader.example/chapter/3",
+            ),
+            requests,
+        )
+        assertEquals("First\n\nSecond\n\nThird", result.text)
+    }
+
+    @Test
+    fun rejectsMultiUrlPaginationThatWouldExceedThePageLimitBeforeFetchingBranches() =
+        kotlinx.coroutines.runBlocking {
+            val source = BookSource(
+                id = "https://reader.example/",
+                name = "Page limit source",
+                baseUrl = "https://reader.example/",
+                ruleContentJson = """{"content":"article@text","nextContentUrl":"a.next@href"}""",
+            )
+            val requests = mutableListOf<String>()
+            val gateway = SourceHttpGateway(
+                client = object : SourceRequestClient {
+                    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                        requests += request.url
+                        return EngineResult.Success(
+                            SourceHttpResponse(
+                                200,
+                                request.url,
+                                body = """<article>First</article><a class="next" href="/chapter/2">Two</a><a class="next" href="/chapter/3">Three</a>""",
+                            ),
+                        )
+                    }
+                },
+            )
+            val bookUrl = "https://reader.example/book"
+            val chapter = BookChapter(0, "Chapter", "https://reader.example/chapter/1", bookUrl)
+
+            val failure = assertIs<EngineResult.Failure>(
+                SourceChapterContentService(http = gateway, maxPages = 2).load(source, bookUrl, chapter, "Novel"),
+            )
+
+            assertEquals(EngineErrorCode.PARSE, failure.code)
+            assertEquals(listOf("https://reader.example/chapter/1"), requests)
+        }
+
+    @Test
+    fun doesNotUseStaleCacheForParallelRedirectCycleFailure() = kotlinx.coroutines.runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Cached cycle source",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article@text","nextContentUrl":"a.next@href"}""",
+        )
+        val bookUrl = "https://reader.example/book"
+        val chapterUrl = "https://reader.example/chapter/1"
+        val chapter = BookChapter(0, "Chapter", chapterUrl, bookUrl)
+        val cached = CachedChapterContent(
+            content = ChapterContent(title = "Cached chapter", text = "Previously saved body"),
+            savedAtEpochMillis = 1L,
+        )
+        val cache = object : ChapterContentCache {
+            override suspend fun get(sourceId: String, bookUrl: String, chapterUrl: String) = cached
+            override suspend fun put(sourceId: String, bookUrl: String, chapterUrl: String, value: CachedChapterContent) = Unit
+        }
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val gateway = SourceHttpGateway(
+            client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                    requests += request.url
+                    return when (request.url.substringAfterLast('/')) {
+                        "1" -> EngineResult.Success(
+                            SourceHttpResponse(
+                                200, request.url,
+                                body = """<article>First page</article><a class="next" href="/chapter/2">Two</a><a class="next" href="/chapter/3">Three</a>""",
+                            ),
+                        )
+                        "2" -> EngineResult.Success(
+                            SourceHttpResponse(200, chapterUrl, body = "<article>Redirect cycle</article>"),
+                        )
+                        "3" -> EngineResult.Success(
+                            SourceHttpResponse(200, request.url, body = "<article>Third page</article>"),
+                        )
+                        else -> error("Unexpected content URL: ${request.url}")
+                    }
+                }
+            },
+        )
+
+        val failure = assertIs<EngineResult.Failure>(
+            SourceChapterContentService(http = gateway, cache = cache, cacheTtlMillis = 1L)
+                .load(source, bookUrl, chapter, "Novel"),
+        )
+
+        assertEquals(EngineErrorCode.PARSE, failure.code)
+        assertEquals(
+            setOf(
+                "https://reader.example/chapter/1",
+                "https://reader.example/chapter/2",
+                "https://reader.example/chapter/3",
+            ),
+            requests.toSet(),
+        )
+    }
+
+    @Test
     fun multiUrlPagesAreBoundedOrderedAndDoNotFollowBranchPageLinks() = kotlinx.coroutines.runBlocking {
         val source = BookSource(
             id = "https://reader.example/",
