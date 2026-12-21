@@ -143,6 +143,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(recovery.indexOf("mainHandler.post {") < recovery.indexOf("status.text = \"当前章节目录记录缺失"))
         assertTrue(detail.contains("requestedStartChapterUrl = intent.getStringExtra(EXTRA_START_CHAPTER_URL)"))
         assertTrue(detail.contains("openChapter(requestedChapter)"))
+        assertTrue(detail.contains("pendingStartReading = false"))
         val consume = detail.indexOf("val requestedChapterUrl = requestedStartChapterUrl")
         assertTrue(consume >= 0)
         assertTrue(detail.indexOf("intent.removeExtra(EXTRA_START_CHAPTER_URL)") > consume)
