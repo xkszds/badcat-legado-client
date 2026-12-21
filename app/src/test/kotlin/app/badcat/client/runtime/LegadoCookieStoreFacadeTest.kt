@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.CookieStoreBackend
+import io.legado.app.help.http.resolveWebCookieBaseUrl
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -59,6 +60,19 @@ class LegadoCookieStoreFacadeTest {
         )
         assertEquals("sid=new", CookieStore.mergeCookieValues("", "sid=new"))
     }
+    @Test
+    fun webCookieOriginUsesPinnedNetworkBaseUrlForJsWrappedSources() {
+        assertEquals(
+            "https://reader.example:8443",
+            resolveWebCookieBaseUrl("https://reader.example:8443/book@js:'data:text/plain;base64,QQ=='"),
+        )
+        assertEquals(
+            "http://reader.example",
+            resolveWebCookieBaseUrl("http://reader.example/path?query=1"),
+        )
+        assertEquals(null, resolveWebCookieBaseUrl("data:text/plain,hello"))
+    }
+
     @Test
     fun nullableSetCookieMatchesPinnedEmptyReplacementBehavior() {
         val backend = FakeBackend()

@@ -111,6 +111,8 @@ object CookieStore {
         return cookieMap.entries.joinToString("; ") { (key, value) -> "$key=$value" }
     }
 
+    internal fun resolveWebCookieBaseUrl(url: String): String? = NetworkUtils.getBaseUrl(url)
+
     fun setWebCookie(url: String, cookie: String) {
         try {
             val parsed = Uri.parse(url)
