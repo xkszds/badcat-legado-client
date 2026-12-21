@@ -270,7 +270,6 @@ internal fun createLegadoJavaAjaxHostCall(
                             headerMap = HashMap(prepared.request.headers),
                             javaScript = prepared.webJs,
                             delayTime = prepared.webViewDelayTimeMillis,
-                            timeout = prepared.request.timeoutMillis,
                             source = activeSource,
                         ).getStrResponse()
                     }
