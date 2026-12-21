@@ -10,6 +10,17 @@ import kotlin.test.assertTrue
 class LegadoBookSourceCodecTest {
 
     @Test
+    fun toEngineSourcePreservesCustomOrderAlongsideBookUrlPattern() {
+        val source = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://reader.example/","bookSourceName":"Fixture",
+                "bookUrlPattern":"https://reader\\.example/book/\\d+$","customOrder":23}""",
+        ).single()
+        val engineSource = source.toEngineSource()
+        assertEquals("https://reader\\.example/book/\\d+$", engineSource.bookUrlPattern)
+        assertEquals(23, engineSource.customOrder)
+    }
+
+    @Test
     fun carriesBookUrlPatternIntoEngineSource() {
         val source = LegadoBookSourceCodec.decode(
             """{"bookSourceUrl":"https://reader.example/","bookSourceName":"Fixture",

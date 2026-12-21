@@ -23,6 +23,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.engine.BookCandidate
+import app.badcat.client.storage.toLegadoSearchBook
+import io.legado.app.data.appDb
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
@@ -544,6 +546,15 @@ class SourceSearchActivity : Activity() {
             }
             val unique = synchronized(collected) { collected.distinctBy { it.sourceId + "|" + it.bookUrl } }
             val failureSnapshot = synchronized(failures) { failures.toList() }
+            val persistenceFailure = runCatching {
+                runBlocking {
+                    val sourceById = allEnabledSources.associateBy { it.id }
+                    val searchSnapshots = unique.distinctBy { it.bookUrl }.mapNotNull { candidate ->
+                        sourceById[candidate.sourceId]?.let { candidate.toLegadoSearchBook(it) }
+                    }
+                    if (searchSnapshots.isNotEmpty()) appDb.coreModelStore.saveSearchBooks(searchSnapshots)
+                }
+            }.exceptionOrNull()?.message
             postToUi {
                 if (generation == searchGeneration) {
                     activeSearch = null
@@ -557,7 +568,8 @@ class SourceSearchActivity : Activity() {
                     appendSearchSnapshot(requestedPage, unique, failureSnapshot, complete = true)
                     status.text = "第 " + requestedPage + " 页 · 已检索 " + operations.size +
                         " 个入口 · 找到 " + unique.size + " 本" +
-                        if (failureSnapshot.isNotEmpty()) " · " + failureSnapshot.size + " 个书源失败" else ""
+                        (if (failureSnapshot.isNotEmpty()) " · " + failureSnapshot.size + " 个书源失败" else "") +
+                        (persistenceFailure?.let { " · 搜索结果保存失败：$it" } ?: "")
                     BadcatTheme.applyTree(this@SourceSearchActivity, rootView)
                 }
             }

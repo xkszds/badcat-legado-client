@@ -1,3 +1,11 @@
+### 第三类专属编号 384｜第四项 — 接通 SearchBook 搜索结果与详情持久化
+
+- 日期：2026-12-21；承接记录 383；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 生产缺口：Room 已有 SearchBook typed/raw 双表与 `saveSearchBooks/searchBook` lossless API，但搜索页只持有临时 `BookCandidate`，不写 SearchBook；详情页也不从 SearchBook 取回 fallback 元数据，详情刷新后不回写 SearchBook。第三类第 4 项清单中“Book/BookChapter/SearchBook DAO 未接入生产链”因此尚未闭合。
+- 修复：SearchRule 补齐 kind/wordCount/tocUrl 候选字段；BookSource engine model/codec 补齐 customOrder；新增候选→SearchBook 映射。搜索完成后按 pinned SearchBook 的 bookUrl 主键去重并写入 Room；详情加载从 SearchBook 读取 fallback 名称，详情与目录保存成功后合并已知详情字段并回写，保留 rawJson 未知字段。
+- 回归源码：新增映射测试覆盖书源顺序、SearchBook 字段、详情更新及未知 JSON 保留；扩展 codec 与详情直解析测试。
+- 状态：PRODUCTION SEARCH/DETAIL DAO WIRING + REGRESSION SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 六项门禁与第一层验证仍未获本次授权；未访问服务器、未修改 workflow、未触碰原始 APK/数据。
+
 ### 第三类专属编号 383｜第四项 — 对齐 BookList 详情页识别与空列表回退
 
 - 日期：2026-12-21；承接记录 382；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -456,8 +464,8 @@
 
 ## 当前执行状态（2026-12-21）
 
-- 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一、二项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：378。记录 364–367 涵盖 SharedJsScope 上游作用域与 source Mutex 生命周期；记录 368–370 覆盖持久 BaseSource wrapper 跨 evaluation 生命周期；记录 373–376 修复 nested AnalyzeUrl 登录头、WebView tag/timing/default timeout、XML/binary/webJs 分支；记录 377 补齐 XML 已有声明时 bodyJs 的互补分支回归；记录 378 将 loginHeaderEligible 固定到 AnalyzeUrl 构造时的原始 mUrl，避免模板/URL-option js 展开后被 request factory 二次改写。相关源码/回归均未执行。
+- 当前唯一活动范围：第三类第 4 项——搜索、详情、目录、正文统一执行链；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一至第三项验证未执行而倒退任务顺序。
+- 最新第三类专属记录：384。记录 383 补齐 BookList 的 bookUrlPattern 详情页识别与空列表回退；记录 384 将搜索候选、详情元数据接入 SearchBook typed/raw Room 持久化，回归源码已添加但未运行。第三类第 4 项仍有完整上游 WebBook/AnalyzeRule 执行链与目录/正文边界待继续闭合。
 - Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
 - 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
 - 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。

@@ -39,13 +39,14 @@ class SourceSearchServiceTest {
                         statusCode = 200,
                         finalUrl = "https://reader.example/book/42",
                         body = """<h1>Direct novel</h1><p class="author">Writer</p>
+                            <p class="kind">Fantasy</p><p class="count">10万字</p>
                             <a class="toc" href="/book/42/catalog">Catalog</a>""",
                     ),
                 )
         }
         val source = source().copy(
             bookUrlPattern = """.*/book/\d+$""",
-            ruleBookInfoJson = """{"name":"h1@text","author":"p.author@text","tocUrl":"a.toc@href"}""",
+            ruleBookInfoJson = """{"name":"h1@text","author":"p.author@text","kind":".kind@text","wordCount":".count@text","tocUrl":"a.toc@href"}""",
         )
 
         val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
@@ -60,6 +61,9 @@ class SourceSearchServiceTest {
         assertEquals("Direct novel", result.value.single().name)
         assertEquals("Writer", result.value.single().author)
         assertEquals("https://reader.example/book/42", result.value.single().bookUrl)
+        assertEquals("Fantasy", result.value.single().kind)
+        assertEquals("10万字", result.value.single().wordCount)
+        assertEquals("https://reader.example/book/42/catalog", result.value.single().tocUrl)
     }
 
     @Test

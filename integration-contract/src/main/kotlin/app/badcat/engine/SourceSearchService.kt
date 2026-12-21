@@ -95,6 +95,9 @@ class SourceSearchService(
                     latestChapter = detail.latestChapter,
                     intro = detail.intro,
                     status = detail.status,
+                    kind = detail.kind,
+                    wordCount = detail.wordCount,
+                    tocUrl = detail.tocUrl,
                 ),
             ),
         )

@@ -61,6 +61,7 @@ import app.badcat.engine.ProcessedBookContent
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import app.badcat.client.storage.buildLegadoBookCatalogSnapshot
 import app.badcat.client.storage.toEngineBookChapter
+import app.badcat.client.storage.mergeIntoSearchBook
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
@@ -313,8 +314,11 @@ class SourceBookActivity : Activity() {
             val (detail, toc, persistenceFailure) = runBlocking {
                 // Fetch detail once, then reuse its TOC URL/name. The old parallel path
                 // fetched the same detail page again inside chaptersIncrementalWithFallback.
+                val persistedSearchBook = runCatching { appDb.coreModelStore.searchBook(bookUrl) }
+                    .getOrNull()?.takeIf { it.origin == sourceId }
+                val fallbackName = bookName.ifBlank { persistedSearchBook?.name.orEmpty() }
                 val loadedDetail = safeEngineCall {
-                    engine.bookDetailWithFallback(sourceId, bookUrl, bookName)
+                    engine.bookDetailWithFallback(sourceId, bookUrl, fallbackName)
                 }
                 val detailValue = (loadedDetail as? EngineResult.Success)?.value
                 val tocResult = safeEngineCall {
@@ -322,7 +326,7 @@ class SourceBookActivity : Activity() {
                         sourceId = sourceId,
                         bookUrl = bookUrl,
                         tocUrl = detailValue?.tocUrl,
-                        bookName = detailValue?.name?.ifBlank { bookName } ?: bookName,
+                        bookName = detailValue?.name?.ifBlank { fallbackName } ?: fallbackName,
                     ) { partial ->
                         mainHandler.post {
                             if (!isFinishing && !isDestroyed) showChapters(partial)
@@ -354,6 +358,12 @@ class SourceBookActivity : Activity() {
                             snapshot.first,
                             snapshot.second,
                         )
+                        val searchSnapshot = appDb.coreModelStore.searchBook(bookUrl)
+                        val updatedSearchBook = detailValue.mergeIntoSearchBook(
+                            sourceId = sourceId, sourceName = source.bookSourceName,
+                            sourceOrder = source.customOrder, existing = searchSnapshot,
+                        )
+                        appDb.coreModelStore.saveSearchBooks(listOf(updatedSearchBook))
                     }.exceptionOrNull()?.message
                 } else {
                     null

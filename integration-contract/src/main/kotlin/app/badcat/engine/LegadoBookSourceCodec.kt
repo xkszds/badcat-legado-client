@@ -53,6 +53,7 @@ data class LegadoBookSource(
         group = group,
         sourceType = sourceType,
         bookUrlPattern = bookUrlPattern,
+        customOrder = customOrder,
         enabledExplore = enabledExplore,
         enabledCookieJar = enabledCookieJar,
         header = header,

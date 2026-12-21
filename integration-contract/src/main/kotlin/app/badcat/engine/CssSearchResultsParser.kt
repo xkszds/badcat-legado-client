@@ -68,6 +68,9 @@ class CssSearchResultsParser {
                     latestChapter = field(source, rules, "lastChapter", itemDocument, legacyRegexMode = legacyRegexMode),
                     intro = field(source, rules, "intro", itemDocument, legacyRegexMode = legacyRegexMode),
                     status = field(source, rules, "bookStatus", itemDocument, legacyRegexMode = legacyRegexMode),
+                    kind = field(source, rules, "kind", itemDocument, legacyRegexMode = legacyRegexMode),
+                    wordCount = field(source, rules, "wordCount", itemDocument, legacyRegexMode = legacyRegexMode),
+                    tocUrl = field(source, rules, "tocUrl", itemDocument, legacyRegexMode = legacyRegexMode),
                 )
             }
         } catch (failure: SearchParseFailure) {
@@ -217,7 +220,7 @@ class CssSearchResultsParser {
             }
             if (directGet) {
                 val value = trimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
-                if (fieldName == "bookUrl" || fieldName == "coverUrl") {
+                if (fieldName == "bookUrl" || fieldName == "coverUrl" || fieldName == "tocUrl") {
                     return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
                         .getOrElse { unsupported(source, "$fieldName stored value could not be resolved") }
                 }
@@ -275,7 +278,7 @@ class CssSearchResultsParser {
                     is EngineResult.Success -> result.value.trim().takeIf(String::isNotEmpty)
                 }
                 if (evaluated == null) return EngineResult.Success(null)
-                if (fieldName == "bookUrl" || fieldName == "coverUrl") {
+                if (fieldName == "bookUrl" || fieldName == "coverUrl" || fieldName == "tocUrl") {
                     return runCatching { WebUrlResolver.resolve(response.finalUrl, evaluated) }.fold(
                         onSuccess = { EngineResult.Success(it) },
                         onFailure = { unsupported(source, "$fieldName script result could not be resolved") },
@@ -304,7 +307,7 @@ class CssSearchResultsParser {
                     is EngineResult.Success -> result.value.trim().takeIf(String::isNotEmpty)
                 }
                 if (evaluated == null) return EngineResult.Success(null)
-                if (fieldName == "bookUrl" || fieldName == "coverUrl") {
+                if (fieldName == "bookUrl" || fieldName == "coverUrl" || fieldName == "tocUrl") {
                     return runCatching { WebUrlResolver.resolve(response.finalUrl, evaluated) }.fold(
                         onSuccess = { EngineResult.Success(it) },
                         onFailure = { unsupported(source, "$fieldName script result could not be resolved") },
@@ -358,7 +361,19 @@ class CssSearchResultsParser {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
-            candidates += BookCandidate(source.id, name, author, bookUrl, cover, latest, intro, bookStatus)
+            val kind = when (val result = fieldValue("kind", item)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            val wordCount = when (val result = fieldValue("wordCount", item)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            val tocUrl = when (val result = fieldValue("tocUrl", item)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            candidates += BookCandidate(source.id, name, author, bookUrl, cover, latest, intro, bookStatus, kind, wordCount, tocUrl)
         }
         return EngineResult.Success(candidates.distinctBy { it.bookUrl })
     }
@@ -397,7 +412,7 @@ class CssSearchResultsParser {
             }
         }
         return extracted?.let { value ->
-            if (key == "bookUrl" || key == "coverUrl") {
+            if (key == "bookUrl" || key == "coverUrl" || key == "tocUrl") {
                 return try {
                     WebUrlResolver.resolve(itemDocument.url, value)
                 } catch (_: Exception) {

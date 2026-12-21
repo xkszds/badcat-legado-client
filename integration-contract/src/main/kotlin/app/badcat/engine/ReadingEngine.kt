@@ -150,6 +150,8 @@ data class BookSource(
     var concurrentRate: String? = null,
     /** Pinned BookSource.bookUrlPattern used to detect detail pages returned by search. */
     val bookUrlPattern: String? = null,
+    /** Upstream BookSource.customOrder used by persisted SearchBook ordering. */
+    val customOrder: Int = 0,
 )
 
 data class BookCandidate(
@@ -162,6 +164,10 @@ data class BookCandidate(
     val intro: String? = null,
     /** Explicit status supplied by the source's bookStatus rule, when available. */
     val status: String? = null,
+    /** Pinned SearchBook metadata returned by SearchRule. */
+    val kind: String? = null,
+    val wordCount: String? = null,
+    val tocUrl: String? = null,
 )
 
 data class BookDetail(
