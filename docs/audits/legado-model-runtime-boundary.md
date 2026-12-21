@@ -421,6 +421,8 @@ A save token is a request-start snapshot, not merely a value read after a cache 
 
 Ordinary `BookHelp.readContent()` lookups must not call the request-start `contentSaveToken()` API: that API now registers a key so cache invalidation can fence a genuinely in-flight save. The read path therefore takes a non-registering `state(key)` snapshot and lets `writeIfCurrent` materialize state only when EPUB repair/local EPUB persistence actually writes. This avoids permanently retaining keys created by ordinary cache reads while preserving record 1438 request-start registration. Android regression source added; NOT RUN (record 393).
 
+Cache invalidation and its filesystem mutation must share the same `ContentSaveFence.exclusive` critical section. Otherwise a new request can register and successfully write after the old generation is invalidated but before the directory is deleted/moved, allowing a valid new write to be removed by the still-running cleanup. `clearCache()`, `clearCache(book)`, and `updateCacheFolder()` now hold the fence across both version invalidation and the complete filesystem operation (record 394). Dedicated concurrent timing regression has not yet been added; existing instrumentation remains NOT RUN.
+
 ## Local TXT chapter content reader (record 1433)
 
 LocalTextBookReader resolves file and content URIs, seeks to the exact BookChapter.start/end byte range, decodes using Book.charset and normalizes leading whitespace/padding. BookHelp.getContent falls back to this reader for local TXT books when the per-book cached file is absent. Local TXT hasContent/getChapterFiles behavior is separated from remote chapter cache files.
