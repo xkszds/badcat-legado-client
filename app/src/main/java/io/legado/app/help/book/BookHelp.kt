@@ -74,8 +74,11 @@ internal class ContentSaveFence {
     /** Release only the exact lease issued by this fence; prune only unpersisted entries. */
     @Synchronized
     fun release(token: ContentSaveToken) {
-        if (!token.released.compareAndSet(false, true)) return
+        // Check ownership before mutating the token: a different fence must not be able
+        // to revoke a live lease owned by this fence.
         val leases = activeTokens[token.key] ?: return
+        if (!leases.contains(token)) return
+        if (!token.released.compareAndSet(false, true)) return
         if (!leases.remove(token)) return
         if (leases.isEmpty()) {
             activeTokens.remove(token.key)
@@ -101,11 +104,31 @@ internal class ContentSaveFence {
     @Synchronized
     fun writeIfCurrent(token: ContentSaveToken, fileName: String, write: () -> Unit): Boolean {
         if (token.released.get() || activeTokens[token.key]?.contains(token) != true) return false
-        return writeIfCurrent(token.key, token.version, fileName, write)
+        return writeIfCurrentVersion(token.key, token.version, fileName, write)
+    }
+
+    /**
+     * Read-through cache maintenance is not a request lease. It may publish only when
+     * no request currently owns this chapter key; request writes must use their token.
+     */
+    @Synchronized
+    fun writeIfCurrentMaintenance(
+        key: ContentSaveKey,
+        expectedVersion: Long,
+        fileName: String,
+        write: () -> Unit,
+    ): Boolean {
+        if (activeRequests[key] != null) return false
+        return writeIfCurrentVersion(key, expectedVersion, fileName, write)
     }
 
     @Synchronized
-    fun writeIfCurrent(key: ContentSaveKey, expectedVersion: Long, fileName: String, write: () -> Unit): Boolean {
+    private fun writeIfCurrentVersion(
+        key: ContentSaveKey,
+        expectedVersion: Long,
+        fileName: String,
+        write: () -> Unit,
+    ): Boolean {
         var written = false
         states.compute(key) { _, current ->
             if ((current?.version ?: 0L) == expectedVersion) {
@@ -286,7 +309,7 @@ object BookHelp {
         return contentSaveFence.exclusive {
             if (!contentSaveFence.isCurrent(token)) return@exclusive null
             val fileName = contentSaveFence.state(token.key).fileName ?: chapter.getFileName()
-            readContent(book, chapter, token.folderName, fileName)
+            readContent(book, chapter, token.folderName, fileName, token)
         }
     }
 
@@ -295,10 +318,18 @@ object BookHelp {
         chapter: BookChapter,
         folderName: String,
         fileName: String,
+        requestToken: ContentSaveToken? = null,
     ): String? = contentSaveFence.exclusive {
         val file = File(bookFolder(folderName), fileName)
         val key = contentSaveKey(book, chapter)
-        val token = ContentSaveToken(key, folderName, contentSaveFence.state(key).version)
+        val expectedVersion = contentSaveFence.state(key).version
+        fun writeReadThroughCache(write: () -> Unit) {
+            if (requestToken != null) {
+                contentSaveFence.writeIfCurrent(requestToken, fileName, write)
+            } else {
+                contentSaveFence.writeIfCurrentMaintenance(key, expectedVersion, fileName, write)
+            }
+        }
         if (file.isFile) {
             val cached = file.readText().takeIf { it.isNotEmpty() } ?: return@exclusive null
             if (book.isEpub) {
@@ -306,7 +337,7 @@ object BookHelp {
                     EpubFile.repairCachedContent(book, chapter, cached)
                 }.getOrDefault(cached)
                 if (repaired != cached) {
-                    contentSaveFence.writeIfCurrent(token.key, token.version, fileName) {
+                    writeReadThroughCache {
                         writeText(folderName, fileName, repaired)
                     }
                 }
@@ -317,7 +348,7 @@ object BookHelp {
         if (book.isLocal) {
             val content = LocalBook.getContent(book, chapter)
             if (content != null && book.isEpub) {
-                contentSaveFence.writeIfCurrent(token.key, token.version, fileName) {
+                writeReadThroughCache {
                     writeText(folderName, fileName, content)
                 }
             }

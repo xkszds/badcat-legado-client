@@ -585,3 +585,8 @@ The per-call AnalyzeRule/JsSourceEngine owner creates and retires its batch cont
 ## Request-token lease identity binding (third-category record 420)
 
 The local `ContentSaveFence` now issues and tracks the exact `ContentSaveToken` instance for each request lease. Token release, currentness checks and token-aware writes require identity membership in that fence; reconstructing a token with the same key/version cannot decrement another request's active lease or write through it. Concurrent same-key leases remain independently tracked. Regression source was added, but tests/compile/first-layer validation have not run. This is a local lifecycle ownership guard and does not change pinned upstream chapter-content or cache-file semantics.
+
+
+## Cross-fence lease release and read-through cache write ownership (third-category record 423)
+
+The local `ContentSaveFence.release(token)` now checks identity membership before changing the token's released flag, so a foreign fence cannot revoke an active lease owned elsewhere. `BookHelp.readContent()` passes through the original request token when one exists. Tokenless EPUB/read-through maintenance writes use a distinct fence method that refuses to publish while any request lease for that chapter is active; the underlying key/version writer is private. This closes the remaining production key/version bypass identified after record 420 while preserving pinned upstream EPUB repair/local materialization behavior. Regression source covers foreign-fence release, reconstructed-token state, and maintenance-write lease gating; NOT RUN.

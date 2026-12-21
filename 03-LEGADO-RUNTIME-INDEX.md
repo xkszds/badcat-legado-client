@@ -1,3 +1,14 @@
+### 第三类专属编号 423｜第五项 — 跨 Fence 释放与读缓存回写权限收口
+
+- 日期：2026-12-22；承接记录 422；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因一：记录 420 的 `release(token)` 先把 token 的 released 标志置位，再检查当前 fence 是否拥有该 token。若错误地由另一个 fence 收到该 token，会在未移除原 owner lease 的情况下永久撤销其有效性，造成活动租约泄漏。
+- 根因二：`BookHelp.readContent()` 为 EPUB 修复/本地 EPUB 物化构造未登记的同 key/version token，再调用 key/version 写入重载；这条路径绕过了记录 420 的身份门禁。该路径是读缓存维护，不是请求 lease，必须与请求写入明确分开。
+- 修复：释放前先验证 token 对象身份确属当前 fence，再执行 released CAS；token-backed 读取把原始 request token 传入 readContent 并通过 token 写门禁回写；无 token 的 read-through 维护写入改走专用方法，仅在该章节没有活动请求 lease 时允许。底层 key/version 写入函数收为 private，生产调用不再存在裸 key/version token 绕过路径。
+- 回归源码：新增跨 fence 释放不得撤销 owner token、重建 token 释放不得改变其自身状态、活动请求期间维护写拒绝、无活动 lease 时维护写成功四项断言；保留同 key 并发 lease 与失效回归。测试源码已补，未运行。
+- 上游边界：pinned BookHelp 的 readContent 对 EPUB 修复和本地 EPUB 缓存物化使用当前缓存版本写入；本次将其映射到本地 request-token/maintenance 两种所有权入口，不改变正文内容、文件名、缓存格式或唯一缓存 owner。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：CROSS-FENCE RELEASE OWNERSHIP + EXPLICIT READ-THROUGH WRITE AUTHORITY CLOSED; REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 422｜第五项 — SAVE_CONTENT 安全派发不得被单个监听器中断
 
 - 日期：2026-12-22；承接记录 421；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

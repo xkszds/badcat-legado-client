@@ -129,6 +129,7 @@ class ContentSaveFenceInstrumentedTest {
         assertFalse(fence.isCurrent(reconstructed))
         assertFalse(fence.writeIfCurrent(reconstructed, "forged.nb") {})
         fence.release(reconstructed)
+        assertFalse(reconstructed.released.get())
 
         assertEquals(1, fence.activeRequestCount())
         assertEquals(1, fence.trackedKeyCount())
@@ -137,6 +138,48 @@ class ContentSaveFenceInstrumentedTest {
         fence.release(owner)
         assertEquals(0, fence.activeRequestCount())
         assertEquals(1, fence.trackedKeyCount())
+    }
+
+    @Test
+    fun foreignFenceCannotReleaseOrRevokeAnotherFencesToken() {
+        val ownerFence = ContentSaveFence()
+        val foreignFence = ContentSaveFence()
+        val key = ContentSaveKey("book-${System.nanoTime()}", 20)
+        val token = ownerFence.register(key, "folder")
+
+        foreignFence.release(token)
+
+        assertFalse(token.released.get())
+        assertTrue(ownerFence.isCurrent(token))
+        assertEquals(1, ownerFence.activeRequestCount())
+        assertTrue(ownerFence.writeIfCurrent(token, "owned.nb") {})
+        ownerFence.release(token)
+        assertEquals(0, ownerFence.activeRequestCount())
+    }
+
+    @Test
+    fun readThroughMaintenanceWriteCannotBypassAnActiveRequestLease() {
+        val fence = ContentSaveFence()
+        val key = ContentSaveKey("book-${System.nanoTime()}", 21)
+        val token = fence.register(key, "folder")
+        var writeCount = 0
+
+        assertFalse(
+            fence.writeIfCurrentMaintenance(key, token.version, "repair.nb") {
+                writeCount++
+            }
+        )
+        assertEquals(0, writeCount)
+        assertTrue(fence.isCurrent(token))
+
+        fence.release(token)
+        assertTrue(
+            fence.writeIfCurrentMaintenance(key, token.version, "repair.nb") {
+                writeCount++
+            }
+        )
+        assertEquals(1, writeCount)
+        assertEquals(ContentSaveState(token.version, "repair.nb"), fence.state(key))
     }
 
     @Test
