@@ -44,6 +44,65 @@ class RhinoSourceScriptRuntimeTest {
 
 
     @Test
+    fun persistentJsGlobalRetainsBaseSourceWrapperButUsesNextEvaluationHostCallbacks() = runBlocking {
+        val sourceId = "https://persistent-source-wrapper.example/"
+        val jsLib = "var persistentWrapperLibraryReady = true;"
+        val mainJs =
+            "if (typeof globalThis.__retainedSourceWrapper === 'undefined') " +
+                "globalThis.__retainedSourceWrapper = java.getSource();"
+        val source = BookSource(
+            id = sourceId,
+            name = "Persistent source wrapper",
+            baseUrl = sourceId,
+            jsLib = jsLib,
+            mainJs = mainJs,
+            rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Persistent source wrapper","jsLib":"$jsLib","mainJs":"$mainJs"}""",
+        )
+        val calls = CopyOnWriteArrayList<Triple<String, String, Job?>>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjaxHostCall = { requestedSource, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, _, _, _, _ ->
+                assertEquals(sourceId, requestedSource.id)
+                assertEquals(sourceId, sourceBase?.getKey())
+                val activeJob = sourceBase?.getSourceNavigationContext()?.get(Job)
+                assertTrue("Retained BaseSource wrapper must resolve the active evaluation Job", activeJob?.isActive == true)
+                calls += Triple(baseUrl, "$urlAndOptions|$callTimeoutMillis", activeJob)
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = "$baseUrl$urlAndOptions",
+                    body = "$baseUrl|$urlAndOptions|$callTimeoutMillis",
+                )
+            },
+        )
+
+        val first = runtime.evaluate(
+            source,
+            "java.ajax('/first', 111)",
+            mapOf("baseUrl" to "https://first-evaluation.example/book/"),
+        )
+        assertTrue("Expected first evaluation success, got $first", first is EngineResult.Success)
+        assertEquals("https://first-evaluation.example/book/|/first|111", (first as EngineResult.Success).value)
+
+        // mainJs deliberately leaves the first JS wrapper in globalThis. The second
+        // evaluation must reactivate that same wrapper through the shared source state.
+        val second = runtime.evaluate(
+            source,
+            "globalThis.__retainedSourceWrapper.ajax('/second', 222)",
+            mapOf("baseUrl" to "https://second-evaluation.example/book/"),
+        )
+        assertTrue("Expected retained-wrapper evaluation success, got $second", second is EngineResult.Success)
+        assertEquals("https://second-evaluation.example/book/|/second|222", (second as EngineResult.Success).value)
+        assertEquals(
+            listOf(
+                "https://first-evaluation.example/book/|/first|111",
+                "https://second-evaluation.example/book/|/second|222",
+            ),
+            calls.map { "${it.first}|${it.second}" },
+        )
+        assertTrue("Each invocation must expose its own active Job", calls[0].third !== calls[1].third)
+        runtime.clearSourceState(sourceId)
+    }
+
+    @Test
     fun sourceAndSourceApiUseTheRetainedPinnedBaseSourceSnapshot() = runBlocking {
         val sourceId = "https://source-identity.example/"
         val rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Pinned source identity","enabledCookieJar":false}"""
