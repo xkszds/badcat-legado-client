@@ -322,7 +322,9 @@ class SourceBookActivity : Activity() {
     private fun loadBook() {
         if (bookLoading || isFinishing || isDestroyed) return
         bookLoading = true
-        startReadingButton.isEnabled = false
+        // Keep the action tappable so beginReadingOrQueue() can start as soon
+        // as the complete, persisted catalog becomes available.
+        startReadingButton.isEnabled = true
         startReadingButton.text = "正在加载目录…"
         worker.execute {
             val (detail, toc, persistenceFailures) = runBlocking {
