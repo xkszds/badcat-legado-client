@@ -43,9 +43,10 @@ private fun SourceHttpResponse.buildSyntheticRawResponse(): Response {
         .firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }
         ?.value?.lastOrNull()
         ?.toMediaTypeOrNull()
+    val requestBodySnapshot = this.requestBody
     val requestBody = when {
         method == "GET" || method == "HEAD" -> null
-        this.requestBody != null -> this.requestBody.toRequestBody(requestContentType)
+        requestBodySnapshot != null -> requestBodySnapshot.toRequestBody(requestContentType)
         method in BODY_REQUIRED_METHODS -> ByteArray(0).toRequestBody(requestContentType)
         else -> null
     }
@@ -58,7 +59,7 @@ private fun SourceHttpResponse.buildSyntheticRawResponse(): Response {
         (bodyBytes ?: body.toByteArray(Charsets.UTF_8))
             .toResponseBody(contentType?.toMediaTypeOrNull())
     } else {
-        null
+        ByteArray(0).toResponseBody(rawResponseBodyContentType())
     }
     return Response.Builder()
         .request(rawRequest)
@@ -69,6 +70,8 @@ private fun SourceHttpResponse.buildSyntheticRawResponse(): Response {
         .body(rawResponseBody)
         .build()
 }
+
+private fun SourceHttpResponse.rawResponseBodyContentType() = contentType?.toMediaTypeOrNull()
 
 private fun String.toOkHttpProtocol(): Protocol = when (lowercase()) {
     "http/1.0" -> Protocol.HTTP_1_0

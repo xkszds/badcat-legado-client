@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import io.legado.app.model.BatchContentContext
+import io.legado.app.model.analyzeRule.AnalyzeUrl
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking

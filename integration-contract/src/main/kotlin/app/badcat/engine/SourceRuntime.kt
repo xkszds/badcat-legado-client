@@ -257,7 +257,7 @@ data class SourceHttpResponse(
  * Upstream matches ^data:.*?;base64,(.*), then Android Base64.DEFAULT decodes
  * the complete captured payload without creating an HTTP request or local size cap.
  */
-internal object LegadoBase64DataUri {
+object LegadoBase64DataUri {
     private val pattern = Regex("^data:.*?;base64,(.*)")
 
     fun urlNoQuery(value: String, method: String): String =

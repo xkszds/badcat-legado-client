@@ -24,6 +24,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonParser
 import io.legado.app.help.CacheManager
+import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.help.rhino.NativeBaseSource
@@ -155,7 +156,7 @@ private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
     return null
 }
 
-internal fun interface NestedAnalyzeUrlEvaluator {
+fun interface NestedAnalyzeUrlEvaluator {
     fun evaluate(script: String, result: Any?, baseUrl: String?): Any?
     operator fun invoke(script: String, result: Any?): Any? = evaluate(script, result, null)
     operator fun invoke(script: String, result: Any?, baseUrl: String?): Any? = evaluate(script, result, baseUrl)
@@ -548,7 +549,7 @@ class RhinoSourceScriptRuntime(
                         )
                         lateinit var connectJavaBridge: RhinoSafeSourceJavaExtensions
                         lateinit var connectCookieBridge: RhinoSourceCookieExtensions
-                        lateinit var connectSourceBridge: RhinoSourceLoginExtensions
+                        var connectSourceBridge: RhinoSourceLoginExtensions? = null
                         lateinit var connectCacheBridge: RhinoSourceCacheExtensions
                         var activeBaseSourceBinding: BaseSource? = null
                         var activeSourceBinding: BaseSource? = null
@@ -769,7 +770,7 @@ class RhinoSourceScriptRuntime(
                             if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) } && webViewUserAgent.isNotBlank()) {
                                 headers["User-Agent"] = webViewUserAgent
                             }
-                            if (hasLoginHeader) connectSourceBridge.getLoginHeaderMap()?.forEach { (name, value) ->
+                            if (hasLoginHeader) connectSourceBridge?.getLoginHeaderMap()?.forEach { (name, value) ->
                                 headers[name] = value
                             }
                             return headers
@@ -1357,7 +1358,7 @@ class RhinoSourceScriptRuntime(
                             try {
                                 httpBridge.close()
                             } finally {
-                                sourceBridge.clearRuntimeEvaluationState()
+                                connectSourceBridge?.clearRuntimeEvaluationState()
                             }
                         }
                     }

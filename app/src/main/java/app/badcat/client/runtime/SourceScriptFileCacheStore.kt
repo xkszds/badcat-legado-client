@@ -288,8 +288,8 @@ class FileSourceScriptCacheStore(
     }
 
     @Synchronized
-    override fun remove(sourceId: String, key: String) = synchronized(directoryLock) {
-        cacheManager.remove(key)
+    override fun remove(sourceId: String, key: String) {
+        synchronized(directoryLock) { cacheManager.remove(key) }
     }
 
     @Synchronized

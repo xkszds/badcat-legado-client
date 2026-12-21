@@ -16,6 +16,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import io.legado.app.utils.MD5Utils
 
 /** Close archive state before its owned input, preserving primary/suppressed failures. */
 internal fun <T : AutoCloseable, R> withArchiveInput(
@@ -51,7 +52,7 @@ internal fun decodeArchiveEntryName(bytes: ByteArray): String {
  * file store. Entry-content helpers accept bytes supplied by AnalyzeUrl or hex.
  * Canonical child-path checks prevent archive entries escaping their temp folder.
  */
-internal data class SourceScriptArchiveLimits(
+data class SourceScriptArchiveLimits(
     val maxEntries: Int = 10_000,
     val maxUncompressedBytes: Long = 64L * 1024L * 1024L,
 ) {
@@ -107,7 +108,7 @@ class SourceScriptArchiveSupport(
         if (!ARCHIVE_FILE_PATTERN.matches(archiveName)) {
             throw IllegalArgumentException("Unexpected file suffix: Only 7z rar zip Accepted")
         }
-        val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
+        val outputDir = "ArchiveTemp/${MD5Utils.md5Encode16(archiveName)}"
         val outputDirectoryAlreadyExisted = fileStore.exists(outputDir)
         fileStore.createDirectory(outputDir)
         try {
