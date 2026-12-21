@@ -418,4 +418,33 @@ class CssChapterContentParserTest {
         kotlin.test.assertFalse(result.imageAnchorsComplete)
     }
 
+    @Test
+    fun preservesEveryNextContentUrlFromAListRule() {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article","nextContentUrl":"a.next@href"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/chapter/1",
+            body = """<article>First page</article><a class="next" href="/chapter/2">Two</a><a class="next" href="/chapter/3">Three</a>""",
+        )
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parse(
+                source,
+                response,
+                BookChapter(0, "Chapter", response.finalUrl),
+            ),
+        ).value
+
+        assertEquals(
+            listOf("https://reader.example/chapter/2", "https://reader.example/chapter/3"),
+            result.nextPageUrls,
+        )
+        assertEquals(result.nextPageUrls.first(), result.nextPageUrl)
+    }
+
 }

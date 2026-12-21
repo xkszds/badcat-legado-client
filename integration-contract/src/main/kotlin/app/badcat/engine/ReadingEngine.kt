@@ -236,6 +236,8 @@ data class ChapterContent(
     val imageAnchorsComplete: Boolean = true,
     /** Full upstream BookContent result when the Android ContentProcessor is connected. */
     val bookContent: ProcessedBookContent? = null,
+    /** All same-chapter content pages returned by Legado getStringList(nextContentUrl). */
+    val nextPageUrls: List<String> = emptyList(),
 )
 
 /** A serializable snapshot of the ReplaceRule rows that actually changed BookContent. */

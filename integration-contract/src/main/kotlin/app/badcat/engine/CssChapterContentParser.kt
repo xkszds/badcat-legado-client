@@ -3,6 +3,7 @@ package app.badcat.engine
 import com.google.gson.JsonParser
 import org.jsoup.Jsoup
 import org.jsoup.nodes.TextNode
+import java.net.URL
 
 /**
  * Parses the bounded CSS subset of Legado ContentRule.
@@ -17,6 +18,7 @@ class CssChapterContentParser {
         chapter: BookChapter,
         scriptRuntime: SourceScriptRuntime,
         page: Int = 1,
+        includeNextPage: Boolean = true,
     ): EngineResult<ChapterContent> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.CONTENT)) {
             is EngineResult.Failure -> return result
@@ -129,15 +131,71 @@ class CssChapterContentParser {
             }
         }?.takeIf(String::isNotBlank) ?: chapter.title
 
-        val nextUrl = rules["nextContentUrl"]?.takeIf(String::isNotBlank)?.let {
-            when (val result = evaluateField("nextContentUrl", it)) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
-            }
-        }?.let { raw ->
-            runCatching { WebUrlResolver.resolve(response.finalUrl, raw) }.getOrElse {
-                return unsupported(source, "nextContentUrl could not be resolved")
-            }
+        val nextUrls = if (!includeNextPage) {
+            emptyList()
+        } else {
+            rules["nextContentUrl"]?.takeIf(String::isNotBlank)?.let { expression ->
+                var trimmed = when (val put = LegadoPutRule.resolve(source, expression.trim(), document, scriptRuntime)) {
+                    is EngineResult.Failure -> return put
+                    is EngineResult.Success -> put.value
+                }
+                trimmed = when (val expanded = LegadoEmbeddedRuleTemplate.resolve(
+                    source = source,
+                    template = trimmed,
+                    result = response.body,
+                    baseUrl = response.finalUrl,
+                    ruleName = "nextContentUrl",
+                    scriptRuntime = scriptRuntime,
+                    page = page,
+                )) {
+                    is EngineResult.Failure -> return expanded
+                    is EngineResult.Success -> expanded.value
+                }
+                if (trimmed.startsWith("@js:", true) || trimmed.startsWith("javascript:", true)) {
+                    val script = trimmed.substringAfter(':').trim()
+                    if (script.isBlank()) return unsupported(source, "empty JavaScript rule for 'nextContentUrl'")
+                    val raw = when (val evaluated = scriptRuntime.evaluate(
+                        source,
+                        script,
+                        mapOf(
+                            "result" to response.body,
+                            "baseUrl" to response.finalUrl,
+                            "sourceUrl" to source.id,
+                            "sourceId" to source.id,
+                            "sourceName" to source.name,
+                            "ruleName" to "nextContentUrl",
+                            "page" to page.toString(),
+                        ),
+                    )) {
+                        is EngineResult.Failure -> return evaluated
+                        is EngineResult.Success -> evaluated.value
+                    }
+                    val json = runCatching { JsonParser.parseString(raw) }.getOrNull()
+                    val values = when {
+                        json?.isJsonArray == true -> json.asJsonArray.mapNotNull { value ->
+                            value.takeIf { it.isJsonPrimitive }?.asString
+                        }
+                        json?.isJsonPrimitive == true -> json.asString.split('\n')
+                        else -> raw.split('\n')
+                    }
+                    values.mapNotNull { value ->
+                        value.trim().takeIf(String::isNotEmpty)?.let { item ->
+                            runCatching { WebUrlResolver.resolve(response.finalUrl, item) }.getOrElse {
+                                return unsupported(source, "nextContentUrl could not be resolved")
+                            }
+                        }
+                    }.distinct()
+                } else {
+                    when (val evaluated = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+                        document = document,
+                        sourceRule = trimmed,
+                        redirectUrl = URL(response.finalUrl),
+                    )) {
+                        is EngineResult.Failure -> return evaluated
+                        is EngineResult.Success -> evaluated.value.orEmpty().distinct()
+                    }
+                }
+            }.orEmpty()
         }
 
         val readableContent = htmlToReadableContent(contentValue, response.finalUrl)
@@ -217,9 +275,10 @@ class CssChapterContentParser {
             ChapterContent(
                 title = title,
                 text = text,
-                nextPageUrl = nextUrl,
+                nextPageUrl = nextUrls.firstOrNull(),
                 imageAnchors = imageAnchors,
                 imageAnchorsComplete = imageAnchorsComplete,
+                nextPageUrls = nextUrls,
             ),
         )
     }
@@ -228,6 +287,7 @@ class CssChapterContentParser {
         source: BookSource,
         response: SourceHttpResponse,
         chapter: BookChapter,
+        includeNextPage: Boolean = true,
     ): EngineResult<ChapterContent> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.CONTENT)) {
             is EngineResult.Failure -> return result
@@ -272,25 +332,25 @@ class CssChapterContentParser {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value?.takeIf(String::isNotBlank) ?: chapter.title
         }
-        val nextRule = rules["nextContentUrl"]?.trim().orEmpty()
-        val nextUrl = if (nextRule.isEmpty()) null else {
-            val rawLink = when (val result = LegadoRuleExpressionDispatcher.evaluate(
-                document,
-                normalizeLegadoLinkExpression(nextRule),
-            )) {
-                is EngineResult.Failure -> {
-                    if (result.code == EngineErrorCode.PARSE) {
-                        return unsupported(source, "invalid nextContentUrl selector")
+        val nextUrls = if (!includeNextPage) {
+            emptyList()
+        } else {
+            val nextRule = rules["nextContentUrl"]?.trim().orEmpty()
+            if (nextRule.isEmpty()) {
+                emptyList()
+            } else {
+                when (val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+                    document = document,
+                    sourceRule = normalizeLegadoLinkExpression(nextRule),
+                    redirectUrl = URL(response.finalUrl),
+                )) {
+                    is EngineResult.Failure -> {
+                        if (result.code == EngineErrorCode.PARSE) {
+                            return unsupported(source, "invalid nextContentUrl selector")
+                        }
+                        return result
                     }
-                    return result
-                }
-                is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(
-                    normalizeLegadoLinkExpression(nextRule), result.value,
-                )?.trim()?.takeIf(String::isNotEmpty)
-            }
-            if (rawLink.isNullOrBlank()) null else {
-                runCatching { WebUrlResolver.resolve(response.finalUrl, rawLink) }.getOrElse {
-                    return unsupported(source, "nextContentUrl could not be resolved")
+                    is EngineResult.Success -> result.value.orEmpty().distinct()
                 }
             }
         }
@@ -324,9 +384,10 @@ class CssChapterContentParser {
             ChapterContent(
                 title = title,
                 text = text,
-                nextPageUrl = nextUrl,
+                nextPageUrl = nextUrls.firstOrNull(),
                 imageAnchors = imageAnchors,
                 imageAnchorsComplete = imageAnchorsComplete,
+                nextPageUrls = nextUrls,
             ),
         )
     }

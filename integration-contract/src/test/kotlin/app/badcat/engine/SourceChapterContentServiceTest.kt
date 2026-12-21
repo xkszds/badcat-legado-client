@@ -287,4 +287,50 @@ class SourceChapterContentServiceTest {
             assertTrue(result.imageAnchors.isEmpty())
             assertEquals(false, result.imageAnchorsComplete)
         }
+    @Test
+    fun fetchesEveryUrlWhenNextContentUrlReturnsMultiplePages() = kotlinx.coroutines.runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Multi-page source",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article","nextContentUrl":"a.next@href"}""",
+        )
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val gateway = SourceHttpGateway(
+            client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                    requests += request.url
+                    val body = when (request.url.substringAfterLast('/')) {
+                        "1" -> """<article>First</article><a class="next" href="/chapter/2">Two</a><a class="next" href="/chapter/3">Three</a>"""
+                        "2" -> "<article>Second</article>"
+                        "3" -> "<article>Third</article>"
+                        else -> error("Unexpected content URL: ${request.url}")
+                    }
+                    return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
+                }
+            },
+        )
+        val bookUrl = "https://reader.example/book"
+        val chapter = BookChapter(
+            index = 0,
+            title = "Chapter",
+            url = "https://reader.example/chapter/1",
+            bookUrl = bookUrl,
+        )
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            SourceChapterContentService(http = gateway).load(source, bookUrl, chapter, "Novel"),
+        ).value
+
+        assertEquals(
+            setOf(
+                "https://reader.example/chapter/1",
+                "https://reader.example/chapter/2",
+                "https://reader.example/chapter/3",
+            ),
+            requests.toSet(),
+        )
+        assertEquals("First\n\nSecond\n\nThird", result.text)
+    }
+
 }

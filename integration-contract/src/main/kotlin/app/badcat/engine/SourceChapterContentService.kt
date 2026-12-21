@@ -1,5 +1,9 @@
 package app.badcat.engine
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+
 /**
  * Fetches all pages of one chapter's content, then runs exactly one content
  * processor. Production Android hosts inject the pinned BookContent processor;
@@ -82,7 +86,25 @@ class SourceChapterContentService(
         var imageAnchorsComplete = true
         var combinedTextOffset = 0
         var title = chapter.title
+        var titleAssigned = false
         var pageCount = 0
+
+        fun appendParsedPage(parsed: ChapterContent) {
+            if (!titleAssigned) {
+                title = parsed.title
+                titleAssigned = true
+            }
+            if (pageTexts.isNotEmpty()) combinedTextOffset += 2
+            pageImageAnchors += parsed.imageAnchors.map { anchor ->
+                anchor.copy(
+                    id = "page:$pageCount:${anchor.id}",
+                    textOffsetUtf16 = anchor.textOffsetUtf16 + combinedTextOffset,
+                )
+            }
+            imageAnchorsComplete = imageAnchorsComplete && parsed.imageAnchorsComplete
+            combinedTextOffset += parsed.text.length
+            pageTexts += parsed.text
+        }
 
         while (currentUrl.isNotBlank() && pageCount < maxPages) {
             val requestedIdentity = paginationUrlIdentity(currentUrl)
@@ -119,19 +141,93 @@ class SourceChapterContentService(
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
-            if (pageCount == 0) title = parsed.title
-            if (pageTexts.isNotEmpty()) combinedTextOffset += 2
-            pageImageAnchors += parsed.imageAnchors.map { anchor ->
-                anchor.copy(
-                    id = "page:$pageCount:${anchor.id}",
-                    textOffsetUtf16 = anchor.textOffsetUtf16 + combinedTextOffset,
+            appendParsedPage(parsed)
+            pageCount++
+
+            val nextUrls = parsed.nextPageUrls.ifEmpty {
+                parsed.nextPageUrl?.takeIf(String::isNotBlank)?.let(::listOf).orEmpty()
+            }.distinctBy(::paginationUrlIdentity)
+            if (nextUrls.size <= 1) {
+                currentUrl = nextUrls.firstOrNull().orEmpty()
+                continue
+            }
+
+            if (pageCount + nextUrls.size > maxPages) {
+                return EngineResult.Failure(
+                    EngineErrorCode.PARSE,
+                    "Chapter content pagination exceeded the $maxPages page safety limit",
                 )
             }
-            imageAnchorsComplete = imageAnchorsComplete && parsed.imageAnchorsComplete
-            combinedTextOffset += parsed.text.length
-            pageTexts += parsed.text
-            pageCount++
-            currentUrl = parsed.nextPageUrl.orEmpty()
+            val requestedPages = nextUrls.map { url -> url to paginationUrlIdentity(url) }
+            if (requestedPages.any { (_, identity) -> identity.isBlank() || identity in visited } ||
+                requestedPages.map { it.second }.distinct().size != requestedPages.size
+            ) {
+                return EngineResult.Failure(
+                    EngineErrorCode.PARSE,
+                    "Chapter content pagination contains a URL cycle for source '${source.id}'",
+                )
+            }
+            requestedPages.forEach { (_, identity) -> visited.add(identity) }
+
+            val fetchedPages = coroutineScope {
+                requestedPages.mapIndexed { index, (url, requestedPageIdentity) ->
+                    async {
+                        val pageResponse = when (val result = http.execute(source, url)) {
+                            is EngineResult.Failure -> return@async result
+                            is EngineResult.Success -> result.value
+                        }
+                        if (pageResponse.statusCode !in 200..299) {
+                            return@async EngineResult.Failure(
+                                EngineErrorCode.NETWORK,
+                                "Chapter content request for source '${source.id}' returned HTTP ${pageResponse.statusCode}",
+                            )
+                        }
+                        val finalPageIdentity = paginationUrlIdentity(pageResponse.finalUrl)
+                        if (finalPageIdentity.isNotBlank() && finalPageIdentity != requestedPageIdentity &&
+                            finalPageIdentity in visited
+                        ) {
+                            return@async EngineResult.Failure(
+                                EngineErrorCode.PARSE,
+                                "Chapter content pagination contains a redirect URL cycle for source '${source.id}'",
+                            )
+                        }
+                        val pageContent = when (val result = scriptRuntime?.let {
+                            parser.parseWithScripts(
+                                source, pageResponse, chapter, it,
+                                page = pageCount + index + 1,
+                                includeNextPage = false,
+                            )
+                        } ?: parser.parse(
+                            source, pageResponse, chapter,
+                            includeNextPage = false,
+                        )) {
+                            is EngineResult.Failure -> return@async result
+                            is EngineResult.Success -> result.value
+                        }
+                        EngineResult.Success(Triple(requestedPageIdentity, pageResponse, pageContent))
+                    }
+                }.awaitAll()
+            }
+            for (pageResult in fetchedPages) {
+                when (pageResult) {
+                    is EngineResult.Failure -> return pageResult
+                    is EngineResult.Success -> {
+                        val (requestedPageIdentity, pageResponse, pageContent) = pageResult.value
+                        val finalPageIdentity = paginationUrlIdentity(pageResponse.finalUrl)
+                        if (finalPageIdentity.isNotBlank() && finalPageIdentity != requestedPageIdentity &&
+                            !visited.add(finalPageIdentity)
+                        ) {
+                            return EngineResult.Failure(
+                                EngineErrorCode.PARSE,
+                                "Chapter content pagination contains a redirect URL cycle for source '${source.id}'",
+                            )
+                        }
+                        appendParsedPage(pageContent)
+                        pageCount++
+                    }
+                }
+            }
+            currentUrl = ""
         }
 
         if (pageTexts.isEmpty()) {
