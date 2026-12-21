@@ -1,3 +1,13 @@
+### 第三类专属编号 434｜第五项 — 批量上下文固定章节与令牌集合快照
+
+- 日期：2026-12-22；承接记录 433；起始 main HEAD b7e32370b000576e34c6c402665b1a3907f65530；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链复核：BatchContentContext 构造时 chaptersByUrl 已按传入章节列表建立快照，但公开 chapters 属性仍引用调用方原始 List；savedIndexes/missingChapters/belongsToBatch 后续继续读取该可变列表。调用方若传入 MutableList 并在请求期间清空/替换元素，目录映射、章节成员校验和缺失章节结果会彼此不一致。saveTokens 同样直接保留调用方 Map，外部清空可导致 close 漏释放已取得的 request lease。
+- 修复：构造时分别复制 chapters 与 saveTokens；上下文从创建到 close 始终使用同一批章节成员快照和令牌所有权快照。对外保留只读 List/Map 使用形态，不改变构造参数名或批量行为。
+- 回归源码：新增可变章节列表和可变令牌 Map 的外部清空回归，断言 missingChapters/resolveChapter 仍使用原批次，close 仍释放原 token。源码已补，未运行。
+- 边界：仅固定 BatchContentContext 对调用方集合的所有权；不深拷贝 Book/BookSource/BookChapter 模型，不改变章节 index 身份、重复 URL 语义或缓存 owner。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：BATCH CHAPTER/TOKEN COLLECTION SNAPSHOTS + MUTABLE INPUT REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 433｜第五项 — 关闭后的有效章节回调必须被拒绝
 
 - 日期：2026-12-22；承接记录 432；起始 main HEAD：ef1107fa79ce574284be3e3e4c8561c221e9dc6d；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

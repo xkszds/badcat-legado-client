@@ -183,6 +183,32 @@ class BatchContentContextTest {
     }
 
     @Test
+    fun `constructor snapshots batch chapters and token ownership collections`() {
+        val original = chapter(14, "/read/14.html", "第十四章")
+        val mutableChapters = mutableListOf(original)
+        val token = io.legado.app.help.book.ContentSaveToken(
+            io.legado.app.help.book.ContentSaveKey(book.bookUrl, original.index),
+            "folder",
+            0L,
+        )
+        val mutableTokens = mutableMapOf(original.index to token)
+        val context = BatchContentContext(
+            bookSource,
+            book,
+            mutableChapters,
+            saveTokens = mutableTokens,
+            releaseSaveToken = { it.released.set(true) },
+        )
+
+        mutableChapters.clear()
+        mutableTokens.clear()
+
+        assertEquals(listOf(original), context.missingChapters())
+        assertSame(original, context.resolveChapter(original))
+        context.close()
+        assertTrue(token.released.get())
+    }
+    @Test
     fun `saved state cannot be changed or observed through foreign or out of batch chapters`() {
         val own = chapter(11, "/read/11.html", "本批次章节")
         val context = contextOf(own)

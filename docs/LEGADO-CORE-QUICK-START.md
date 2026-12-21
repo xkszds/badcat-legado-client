@@ -811,7 +811,7 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前活动记录：第三类第 5 项，记录 432；BatchContentContext 的 markSaved/isSaved 现同时校验 bookUrl 与本批次 index，拒绝外书同序号、未知章节及关闭后的迟到标记。回归源码已补，NOT RUN。
+- 当前活动记录：第三类第 5 项，记录 434；BatchContentContext 构造时复制章节列表与 token Map，防止调用方修改原集合破坏成员快照或导致 close 漏释放。回归源码已补，NOT RUN。
 
 - 记录 421：AnalyzeRule 与 JsSourceEngine 的 batchContext owner 引用改为 volatile，新增跨线程可见性契约回归；源码已补，NOT RUN。
 - 记录 422：SAVE_CONTENT 改为逐监听器安全派发，单个监听器异常不再阻断后续订阅者；EventBus 回归源码已补，NOT RUN。
@@ -825,6 +825,8 @@
 - 记录 430：注入章节元数据 DAO 异常，验证正文缓存仍成功提交且可读；Android 回归源码已补，NOT RUN。
 - 记录 431：BatchContentContext token factory 在非空批次取得租约前校验 Book/BookSource 身份；覆盖空 source URL、source URL 错配、Book.origin 错配，回归源码已补，NOT RUN。
 - 记录 432：BatchContentContext markSaved/isSaved 校验本批次章节身份，外书/未知 index/closed 后迟到标记不再污染 savedIndexes；回归源码已补，NOT RUN。
+- 记录 433：补充有效批次成员在 close 后迟到 markSaved 的独立回归，单独锁定 closed guard；源码已补，NOT RUN。
+- 记录 434：BatchContentContext 固化 chapters 与 saveTokens 集合快照；外部修改原 MutableList/MutableMap 不再影响批次成员和 token 释放；回归源码已补，NOT RUN。
 - 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项记录 400–409 的搜索/详情/目录/正文链修复已登记，但其回归源码仍 NOT RUN；不得因此倒退到第四项，也不得跳到第六项。
 - 记录 410 已接通批量正文引擎入口：ReadingEngine.batchChapterContent() → SourceReadingEngine → SourceChapterContentService.loadBatch() → BookContentProcessor.processBatch() → 生产 LegadoBookContentProcessor → pinned WebBook.getContentBatchAwait()。普通源与 JS 源分别走 pinned BookContent / JsSourceBook；JS 源批次上限从 JsSourceConfig 的 config.maxBatchSize 解析。
 - 记录 411 补齐请求开始 token 登记、缓存清理/目录迁移原子化和成功保存后的 SAVE_CONTENT 事件；记录 412 补齐单章及普通/JS 批量令牌释放、幂等清理和未持久化状态回收。

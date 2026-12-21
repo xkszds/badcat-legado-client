@@ -31,12 +31,14 @@ import kotlin.coroutines.EmptyCoroutineContext
 class BatchContentContext(
     val bookSource: BookSource,
     val book: Book,
-    val chapters: List<BookChapter>,
+    chapters: List<BookChapter>,
     private val coroutineContext: CoroutineContext = EmptyCoroutineContext,
-    private val saveTokens: Map<Int, ContentSaveToken> = emptyMap(),
+    saveTokens: Map<Int, ContentSaveToken> = emptyMap(),
     private val releaseSaveToken: (ContentSaveToken) -> Unit = BookHelp::releaseContentSaveToken,
 ) {
 
+    val chapters: List<BookChapter> = chapters.toList()
+    private val saveTokens: Map<Int, ContentSaveToken> = saveTokens.toMap()
     private val lock = Any()
     private var closed = false
 

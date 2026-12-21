@@ -635,3 +635,8 @@ Record 428 added an identity guard at the public pinned WebBook batch dispatch b
 ## Batch saved-state identity (third-category record 432)
 
 BatchContentContext.resolveChapter/saveContent already bind callback chapters to the current Book and batch index, but markSaved/isSaved previously consulted only the integer index. A foreign-book or out-of-batch BookChapter with a colliding index could falsely mark a current chapter saved and remove it from missingChapters. The new belongsToBatch predicate requires matching bookUrl and an index present in this batch; markSaved also ignores late updates after close, and isSaved returns false for non-members. Same-book refreshed URL snapshots remain valid by index. Regression source added; NOT RUN.
+
+
+## Batch context collection ownership (third-category record 434)
+
+BatchContentContext previously retained caller-provided chapters and saveTokens collections by reference. Its URL lookup map was built once, while later membership/missing-chapter operations read the original chapter list; caller mutation could desynchronize those views. Clearing a caller-owned mutable token map could also prevent close() from releasing leases. The constructor now snapshots both collections. A regression source mutates the original list/map after construction and asserts batch membership/lookup remain stable and close still releases the issued token; NOT RUN.

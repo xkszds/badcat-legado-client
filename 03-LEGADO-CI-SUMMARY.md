@@ -1,9 +1,10 @@
-## Current third-category status — record 433
+## Current third-category status — record 434
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 433 adds an independent regression proving that after BatchContentContext.close(), markSaved on the same valid in-batch chapter is rejected; savedCount remains zero and missingChapters retains the chapter. This isolates the closed guard from the batch-membership guard.
-- Production code unchanged. Regression source added; NOT RUN.
-- Record 432 continues to cover foreign/out-of-batch identity and saved-state ownership; records 410–431 cover production batch dispatch, token lifecycle, cache persistence and identity guards.
+- Record 434 snapshots the input chapter list and save-token map when BatchContentContext is constructed. Caller mutation can no longer desynchronize chapter membership/URL lookup or erase leases before close; regression source added; NOT RUN.
+- Record 433 independently proves that close rejects late markSaved on a valid in-batch chapter; record 432 binds saved state to Book/chapter identity; record 431 validates Book/BookSource identity before any non-empty batch request token is acquired.
+- Record 430 covers metadata DAO failure after body commit; record 429 makes non-token cache filename operations atomic; records 424–428 close batch token ownership and public book/chapter/source identity guards.
+- Records 419–423 close body commit, token identity/release and SAVE_CONTENT observer lifecycle boundaries; records 410–418 cover production batch dispatch and token lifecycle.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No Gradle/JUnit/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
 
