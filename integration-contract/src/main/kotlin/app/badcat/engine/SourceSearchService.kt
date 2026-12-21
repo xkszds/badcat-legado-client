@@ -12,6 +12,7 @@ class SourceSearchService(
     private val parser: CssSearchResultsParser = CssSearchResultsParser(),
     private val scriptRuntime: SourceScriptRuntime? = null,
     private val detailParser: CssBookInfoParser = CssBookInfoParser(),
+    private val initialTocResponseStore: InitialTocResponseStore? = null,
 ) {
     suspend fun search(
         source: BookSource,
@@ -84,6 +85,12 @@ class SourceSearchService(
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
+        val effectiveTocUrl = detail.tocUrl?.takeIf(String::isNotBlank) ?: response.finalUrl
+        val initialTocResponseToken = if (effectiveTocUrl == response.finalUrl) {
+            initialTocResponseStore?.store(response)
+        } else {
+            null
+        }
         return EngineResult.Success(
             listOf(
                 BookCandidate(
@@ -97,8 +104,9 @@ class SourceSearchService(
                     status = detail.status,
                     kind = detail.kind,
                     wordCount = detail.wordCount,
-                    tocUrl = detail.tocUrl,
+                    tocUrl = effectiveTocUrl,
                     isDirectDetail = true,
+                    initialTocResponseToken = initialTocResponseToken,
                 ),
             ),
         )

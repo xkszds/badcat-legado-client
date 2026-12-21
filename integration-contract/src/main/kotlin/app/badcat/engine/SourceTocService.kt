@@ -7,12 +7,14 @@ class SourceTocService(
     private val maxPages: Int = 20,
     private val scriptRuntime: SourceScriptRuntime? = null,
     private val tocCountWords: Boolean = true,
+    private val initialTocResponseStore: InitialTocResponseStore? = null,
 ) {
     suspend fun load(
         source: BookSource,
         bookUrl: String,
         tocUrl: String? = null,
         onChapters: suspend (List<BookChapter>) -> Unit = {},
+        initialTocResponseToken: String? = null,
     ): EngineResult<List<BookChapter>> {
         MainJsSourceGuard.failure(source, "table of contents")?.let { return it }
         if (maxPages < 1) {
@@ -29,7 +31,12 @@ class SourceTocService(
             val url = pending.removeFirst()
             val requestedIdentity = paginationUrlIdentity(url)
             if (!visited.add(requestedIdentity)) continue
-            val response = when (val result = http.execute(source, url)) {
+            val cachedResponse = if (pageCount == 0 && !initialTocResponseToken.isNullOrBlank()) {
+                initialTocResponseStore?.consume(initialTocResponseToken, url)
+            } else {
+                null
+            }
+            val response = cachedResponse ?: when (val result = http.execute(source, url)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }

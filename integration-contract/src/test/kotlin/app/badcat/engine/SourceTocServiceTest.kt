@@ -6,6 +6,55 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.runBlocking
 
 class SourceTocServiceTest {
+    @Test
+    fun reusesDirectDetailResponseWhenItIsAlsoTheInitialTocPage() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                \"chapterList\":\"ul.chapters li\",
+                \"chapterName\":\"a@text\",
+                \"chapterUrl\":\"a@href\"
+            }""",
+        )
+        var consumed = false
+        val store = object : InitialTocResponseStore {
+            override suspend fun store(response: SourceHttpResponse): String? = "token"
+            override suspend fun consume(token: String, expectedUrl: String): SourceHttpResponse? {
+                assertEquals("token", token)
+                assertEquals("https://reader.example/book/1", expectedUrl)
+                consumed = true
+                return SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = expectedUrl,
+                    body = """<ul class=\"chapters\"><li><a href=\"/chapter/1\">Chapter One</a></li></ul>""",
+                )
+            }
+        }
+        val client = object : SourceRequestClient {
+            val requests = mutableListOf<String>()
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request.url
+                return EngineResult.Failure(EngineErrorCode.NETWORK, "unexpected duplicate TOC request")
+            }
+        }
+
+        val result = SourceTocService(
+            SourceHttpGateway(client),
+            initialTocResponseStore = store,
+        ).load(
+            source = source,
+            bookUrl = "https://reader.example/book/1",
+            tocUrl = "https://reader.example/book/1",
+            initialTocResponseToken = "token",
+        )
+
+        assertIs<EngineResult.Success<List<BookChapter>>>(result)
+        assertEquals(true, consumed)
+        assertEquals("Chapter One", result.value.single().title)
+    }
+
     private class PaginatedFixtureClient : SourceRequestClient {
         val requests = mutableListOf<String>()
 

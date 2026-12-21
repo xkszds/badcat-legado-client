@@ -116,6 +116,7 @@ class SourceBookActivity : Activity() {
     private var candidateWordCount: String? = null
     private var candidateTocUrl: String? = null
     private var candidateIsDirectDetail: Boolean = false
+    private var candidateInitialTocResponseToken: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -132,6 +133,7 @@ class SourceBookActivity : Activity() {
         candidateWordCount = intent.getStringExtra(EXTRA_BOOK_WORD_COUNT)
         candidateTocUrl = intent.getStringExtra(EXTRA_BOOK_TOC_URL)
         candidateIsDirectDetail = intent.getBooleanExtra(EXTRA_BOOK_IS_DIRECT_DETAIL, false)
+        candidateInitialTocResponseToken = intent.getStringExtra(EXTRA_INITIAL_TOC_RESPONSE_TOKEN)
         val engineFactory = BadcatReadingEngineFactory(applicationContext)
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
@@ -359,6 +361,7 @@ class SourceBookActivity : Activity() {
                         bookUrl = bookUrl,
                         tocUrl = detailValue?.tocUrl?.takeIf(String::isNotBlank) ?: searchCandidate.tocUrl,
                         bookName = detailValue?.name?.ifBlank { fallbackName } ?: fallbackName,
+                        initialTocResponseToken = candidateInitialTocResponseToken,
                     ) { _ ->
                         // Do not publish tappable partial chapters before the parent Book
                         // and the matching BookChapter snapshot have been committed.
@@ -644,6 +647,7 @@ class SourceBookActivity : Activity() {
         const val EXTRA_BOOK_WORD_COUNT = "book_word_count"
         const val EXTRA_BOOK_TOC_URL = "book_toc_url"
         const val EXTRA_BOOK_IS_DIRECT_DETAIL = "book_is_direct_detail"
+        const val EXTRA_INITIAL_TOC_RESPONSE_TOKEN = "initial_toc_response_token"
     }
 }
 

@@ -780,6 +780,7 @@ class SourceSearchActivity : Activity() {
                     putExtra(SourceBookActivity.EXTRA_BOOK_WORD_COUNT, item.wordCount)
                     putExtra(SourceBookActivity.EXTRA_BOOK_TOC_URL, item.tocUrl)
                     putExtra(SourceBookActivity.EXTRA_BOOK_IS_DIRECT_DETAIL, item.isDirectDetail)
+                    putExtra(SourceBookActivity.EXTRA_INITIAL_TOC_RESPONSE_TOKEN, item.initialTocResponseToken)
                 })
             }
             val info = LinearLayout(this@SourceSearchActivity).apply {

@@ -9,6 +9,14 @@ import java.util.Base64
  * decoding while retaining the original response bytes. [OkHttpSourceRequestClient] is the current concrete transport; the
  * interface remains injectable for deterministic tests and future host adapters.
  */
+interface InitialTocResponseStore {
+    /** Store a bounded, short-lived response and return an opaque one-shot token. */
+    suspend fun store(response: SourceHttpResponse): String?
+
+    /** Consume the response only when it belongs to the requested TOC URL. */
+    suspend fun consume(token: String, expectedUrl: String): SourceHttpResponse?
+}
+
 interface SourceRequestClient {
     suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse>
 

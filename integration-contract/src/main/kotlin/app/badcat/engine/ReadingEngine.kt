@@ -89,6 +89,7 @@ interface ReadingEngine {
         tocUrl: String?,
         bookName: String?,
         onChapters: suspend (List<BookChapter>) -> Unit,
+        initialTocResponseToken: String? = null,
     ): EngineResult<List<BookChapter>> =
         chaptersIncrementalWithFallback(sourceId, bookUrl, bookName, onChapters)
 
@@ -174,6 +175,8 @@ data class BookCandidate(
     val tocUrl: String? = null,
     /** True when this candidate was parsed from the final search response as a detail page. */
     val isDirectDetail: Boolean = false,
+    /** Opaque one-shot token for a cached direct-detail response that is also the TOC page. */
+    val initialTocResponseToken: String? = null,
 )
 
 data class BookDetail(

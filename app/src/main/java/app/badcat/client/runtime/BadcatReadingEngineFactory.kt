@@ -307,12 +307,17 @@ class BadcatReadingEngineFactory(
         val readingEngine = SourceReadingEngine(
             catalog = catalog,
             searchUrlResolver = BookSourceSearchUrlResolver(),
-            searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime),
+            searchService = SourceSearchService(
+                gateway,
+                scriptRuntime = activeScriptRuntime,
+                initialTocResponseStore = FileInitialTocResponseStore(context.applicationContext),
+            ),
             exploreService = SourceExploreService(gateway, scriptRuntime = activeScriptRuntime),
             detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime),
             tocService = SourceTocService(
                 gateway,
                 scriptRuntime = activeScriptRuntime,
+                initialTocResponseStore = FileInitialTocResponseStore(context.applicationContext),
                 tocCountWords = io.legado.app.help.config.AppConfig.tocCountWords,
             ),
             contentService = SourceChapterContentService(
