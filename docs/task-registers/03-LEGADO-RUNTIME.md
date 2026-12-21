@@ -4287,3 +4287,12 @@
 - 回归源码：新增 Android instrumentation 用例：普通缓存读取后执行 per-book clear，再签发新令牌，其版本应仍为初始版本；该用例锁定只读读取不会制造可被失效的伪在途 key。
 - 验证状态：生产源码与回归源码已提交；测试 NOT RUN，未执行 Gradle/JUnit/编译/CI/模拟器/APK/真实书源验证。分支仍为 `fix/phase5-register-save-token-before-invalidation`；生产提交 `92860a1914bf30fca0e86a4ff1bef8d495d6d0a5`，测试提交 `15408ebe6f52cb61e3e8efe81185faa62c9c0282`。未合并 main，未触发 workflow。
 - 边界：仍仅推进第三类第五项；第四项不重开，第六项宿主端到端接入不提前并入。第五项整体仍未闭合。
+
+### 第三类专属编号 394｜第五项 — 将缓存失效与目录删除/迁移置于同一围栏临界区
+
+- 日期：2026-12-22；承接记录 393；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新发现：`clearCache()`、`clearCache(book)` 与 `updateCacheFolder()` 原先先在 `ContentSaveFence` 内递增旧令牌版本，返回后才执行目录删除/迁移。旧 token 虽已失效，但在“版本递增完成”与“文件系统操作完成”之间，新请求仍可注册新版本并成功写入；随后清理/迁移操作可能把这次新写入一并删除或移动，造成有效新请求缓存丢失。
+- 修复：三个文件系统变更入口现在都通过同一个 `contentSaveFence.exclusive` 临界区包住“失效版本 + 删除/迁移目录”整个过程。token 注册、版本围栏写入和清理操作共用同一 monitor；清理完成前新请求不能签发/提交 token，清理完成后新请求获得新版本。
+- 回归与验证：保留记录 392 的旧 token 首次写入前失效回归；本次新增的是生产临界区修复，尚未新增专门的并发时序测试。所有相关 instrumentation 测试均 NOT RUN；未执行 Gradle/JUnit/编译/CI/模拟器/APK/真实书源验证。
+- 提交：`BookHelp.kt` 生产提交 `c7a6b5d1b453c1ae735e92d7755dcac059103c0f`；分支 `fix/phase5-register-save-token-before-invalidation`，未合并 main，未触发 workflow。
+- 边界：仅推进第三类第五项缓存围栏/持久化；第四项不重开，第六项宿主端到端接入不提前并入。第五项整体仍未闭合。
