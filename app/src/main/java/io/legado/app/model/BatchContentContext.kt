@@ -72,14 +72,24 @@ class BatchContentContext(
      * 解析书源回传的章节标识。
      *
      * 支持两种形式:
-     * - 章节对象:直接取本批数组里的元素,重复 url 也不会认错;
+     * - 章节对象:必须属于当前书籍,再按本书内 index 取本批数组里的元素;重复 url 也不会认错;
      * - url 字符串:仅接受唯一命中;多章共用该 url 时始终拒绝,必须传章节对象。
      *
      * 刻意不接受纯数字:书源循环里传数组下标和传 chapter.index 无法区分,认错即静默写错章节。
      */
     fun resolveChapter(identifier: Any?): BookChapter? {
         return when (identifier) {
-            is BookChapter -> chapters.firstOrNull { it.index == identifier.index }
+            is BookChapter -> {
+                // Chapter index is unique only within its owning book. A stale/foreign
+                // object must not be rebound to this batch merely because its index matches.
+                if (identifier.bookUrl != book.bookUrl) {
+                    null
+                } else {
+                    chapters.firstOrNull {
+                        it.bookUrl == book.bookUrl && it.index == identifier.index
+                    }
+                }
+            }
             is CharSequence -> resolveByUrl(identifier.toString())
             else -> null
         }

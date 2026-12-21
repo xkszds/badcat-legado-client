@@ -1,9 +1,9 @@
-## Current third-category status — record 424
+## Current third-category status — record 425
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 424 injects the token releaser alongside the token factory in BatchContentContext. Production defaults to the BookHelp fence owner; fake-token test fixtures release through their own test owner. Regression source updated; NOT RUN.
-- Record 423 closes foreign-fence token revocation and separates token-backed reads from no-lease read-through maintenance writes; record 422 isolates SAVE_CONTENT observer fan-out; record 421 safely publishes batch-context references across callback threads; record 420 binds cache-token operations to exact fence-issued identity.
-- Record 419 separates body-file commit from metadata failure; records 410–418 cover production batch dispatch, empty-batch/empty-body behavior, SAVE_CONTENT observer isolation, request lease cleanup, stale-token fencing and JS source identity. Their regression sources remain NOT RUN.
+- Record 425 requires BookChapter callback objects to match the current Book.bookUrl and then the chapter index within that book; foreign-book objects with a colliding index are rejected, while same-book refreshed URLs retain index identity. Two regression sources added; NOT RUN.
+- Record 424 pairs BatchContentContext token factory/releaser ownership; production remains bound to BookHelp's fence. Record 423 closes foreign-fence token revocation and read-through maintenance write ownership; 422 isolates SAVE_CONTENT observer fan-out; 421 safely publishes batch-context references; 420 binds token operations to exact fence-issued identity.
+- Record 419 separates body-file commit from metadata failure; records 410–418 cover production batch dispatch and token lifecycle. Their regression sources remain NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
 

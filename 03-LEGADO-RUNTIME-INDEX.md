@@ -1,3 +1,15 @@
+### 第三类专属编号 425｜第五项 — 批量回存拒绝跨书籍同序号章节对象
+
+- 日期：2026-12-22；承接记录 424；起始分支 main；起始 HEAD 87ae8caa3edeaf43e6a287802cc155540acfc012；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链：JsExtensions.cacheContent() 解包 Rhino Wrapper 后，将章节对象传入 BatchContentContext.saveContent()；resolveChapter() 原先只按 index 查找当前批次章节。不同书籍都可能有相同 index，外来/过期章节对象因此可能被误绑定到当前书籍的章节并写入错误正文。
+- 修复：章节对象必须先满足 identifier.bookUrl == book.bookUrl，候选章节也必须属于当前书籍，再按本书内 index 匹配。仍不比较 URL，以保留同一本书目录刷新后 URL 变化但章节 index 身份不变的既有语义。
+- 回归源码：新增跨书籍同 index 对象必须拒绝的测试；新增同书籍同 index、URL 已变化的旧快照仍解析到当前批次章节的测试。未运行。
+- 允许文件：app/src/main/java/io/legado/app/model/BatchContentContext.kt、app/src/test/java/io/legado/app/model/BatchContentContextTest.kt、第三类索引/任务登记/quick-start/完成清单/CI 摘要及 docs/audits/legado-model-runtime-boundary.md。
+- 风险与边界：防止批量回调跨书籍串章；不改变 URL 字符串的唯一匹配规则、同书 index 身份、批量执行、token owner 或缓存文件格式。
+- 退出条件：跨书对象拒绝；同书 URL 变化仍按 index 匹配；普通 URL 歧义/重复 URL 行为不变；生产 token owner 不变。
+- 验证边界：只更新源码与回归源码；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：BOOK-OWNED CHAPTER OBJECT IDENTITY GUARD + TWO REGRESSION SOURCES ADDED; NOT RUN.
+
 ### 第三类专属编号 424｜第五项 — 批量上下文令牌释放器与 Fence 所有权一致
 
 - 日期：2026-12-22；承接记录 423；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

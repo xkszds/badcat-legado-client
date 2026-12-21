@@ -127,6 +127,31 @@ class BatchContentContextTest {
     }
 
     @Test
+    fun `foreign book chapter object cannot resolve even when index matches`() {
+        val own = chapter(1, "/read/1.html", "当前书第一章")
+        val foreign = BookChapter(
+            url = "/read/1.html",
+            title = "另一书第一章",
+            index = 1,
+            bookUrl = "https://example.com/book/2",
+            baseUrl = "https://example.com/book/2/toc"
+        )
+        val context = contextOf(own)
+
+        assertNull(context.resolveChapter(foreign))
+    }
+
+    @Test
+    fun `same book chapter snapshot with changed url still resolves by index`() {
+        val current = chapter(1, "/read/new.html", "当前目录章节")
+        val previousSnapshot = chapter(1, "/read/old.html", "旧目录章节")
+        val context = contextOf(current)
+
+        // Same-book chapter identity is (bookUrl, index); a refreshed URL is still the same slot.
+        assertSame(current, context.resolveChapter(previousSnapshot))
+    }
+
+    @Test
     fun `unique url stays overwritable`() {
         val only = chapter(1, "/read/1.html", "第一章")
         val other = chapter(2, "/read/2.html", "第二章")

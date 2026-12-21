@@ -595,3 +595,8 @@ The local `ContentSaveFence.release(token)` now checks identity membership befor
 ## Batch token factory/releaser ownership alignment (third-category record 424)
 
 `BatchContentContext` now accepts a token releaser paired with its token factory. Production defaults to `BookHelp::releaseContentSaveToken`, and both normal close and partial-acquisition rollback use the same injected owner. Tests that construct synthetic tokens supply a matching test releaser rather than asking the production BookHelp fence to release foreign tokens. This preserves the record-423 strict fence-identity rule and fixes the test seam without changing production lease semantics. Regression source updated; NOT RUN.
+
+
+## Batch callback BookChapter book identity (third-category record 425)
+
+JsExtensions.cacheContent() unwraps Rhino wrappers and forwards a chapter object to BatchContentContext. The batch resolver previously rebound any BookChapter whose index matched an entry in the active batch, without checking its owning bookUrl. Because chapter indices are unique only within a book, a stale or foreign-book object could be accepted and its body written to the current book's chapter slot. The resolver now requires both the incoming object's bookUrl and the selected batch chapter's bookUrl to equal the active Book.bookUrl, then matches by index. It deliberately does not require URL equality, preserving the established same-book index identity across TOC URL refreshes. Regression sources cover foreign-book rejection and same-book URL-refresh acceptance; NOT RUN.
