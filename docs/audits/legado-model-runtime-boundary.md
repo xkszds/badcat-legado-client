@@ -1,3 +1,13 @@
+## Third-stage source binding identity follow-up (record 325)
+
+Record 1347 described the root identity collapse before the pinned pure-JS engine was fully wired. The current correction is narrower and preserves the two upstream contracts:
+
+- Ordinary source root scope: `java`, `source`, and `sourceApi` use the same navigation-bound `BaseSource` view, preserving the source owner and request context.
+- Pure-JS source root scope: `java` is the pinned `JsSourceEngine`; `source` and `sourceApi` are the retained pinned `BookSource` itself, matching `JsSourceEngine.buildScope`. The engine's separate `sourceBinding` remains the navigation-bound `BaseSource` returned by `java.getSource()` and used by delegated Jsoup helpers.
+- Nested AnalyzeUrl and BaseSource-login scopes continue to use their own source-bound BaseSource contracts; this root-only correction does not rewrite their binding rules.
+
+The older 1347 statement that every root scope uses the same BaseSource binding is therefore superseded for pure-JS sources only. Regression source added; NOT RUN. Full real-model/JsExtensions dependency closure and PoC-3 validation remain open.
+
 ## 2026-12-21 Current-state supersession — runtime browser/UI and nested java.ajax (records 293–295)
 
 The older findings below are historical snapshots and must not be treated as current blockers without checking the later source records:
