@@ -670,7 +670,7 @@ class RhinoSafeSourceJavaExtensions(
             is Scriptable -> {
                 val context = Context.getCurrentContext()
                     ?: throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "AnalyzeRule object content requires an active Rhino context")
-                NativeJSON.stringify(context, value, value, null, null) as? String ?: value.toString()
+                NativeJSON.stringify(context, ScriptableObject.getTopLevelScope(value), value, null, null) as? String ?: value.toString()
             }
             is Map<*, *>, is Iterable<*>, is Array<*> -> GSON.toJson(value)
             else -> value.toString()

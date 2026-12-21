@@ -1,3 +1,11 @@
+### 第三类专属编号 363｜第三阶段 — AnalyzeRule Scriptable content 使用 Rhino 顶层 scope 序列化
+
+- 日期：2026-12-21；承接记录 362。
+- 根因：`java.setContent(scriptableObject)` 的 JSON 序列化把当前对象自身误作 Rhino scope；遇到依赖全局内建对象/原型链的嵌套 JS 值时，可能与 pinned Rhino `AnalyzeRule` 的顶层 scope 行为不同。
+- 修复：通过 `ScriptableObject.getTopLevelScope(value)` 取得真实顶层 scope，再调用 `NativeJSON.stringify`；保留 String、Map/Iterable/Array 和 null/error 分支。
+- 回归：将现有 object-content 用例扩展为嵌套对象 JSONPath 读取，确保序列化结果进入真实 AnalyzeRule selector 链。
+- 状态：SOURCE FIX + REGRESSION UPDATED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证。
+
 ### 第三类专属编号 362｜第三阶段 — JS 本地文件路径越界访问收口
 
 - 日期：2026-12-21；承接记录 361；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

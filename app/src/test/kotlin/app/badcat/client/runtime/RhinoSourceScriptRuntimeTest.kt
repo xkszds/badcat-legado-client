@@ -1760,7 +1760,7 @@ text + re.test('aa}}')"""
 
         val objectContent = runtime.evaluate(
             source,
-            "java.getString('$.title', {title: 'Object content'})",
+            "java.getString('$.nested.title', {nested: {title: 'Object content'}})",
         )
         assertTrue(objectContent is EngineResult.Success)
         assertEquals("Object content", (objectContent as EngineResult.Success).value)

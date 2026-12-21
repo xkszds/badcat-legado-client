@@ -199,7 +199,7 @@ Source: `app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt`.
 Source: `app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeRule.kt`.
 
 - Instance state includes source/rule data, chapter, next-chapter URL, batch context, content/base URL/redirect URL, JSON/regex mode, parser instances, rule/regex/script caches, local bindings, weak top-scope reference, coroutine context and rule name. This is intentionally stateful and must not be shared across unrelated concurrent operations.
-- `setContent(content, baseUrl)` rejects null, detects JSON vs DOM input, sets base URL and resets CSS/XPath/JSONPath parser instances.
+- `setContent(content, baseUrl)` rejects null, detects JSON vs DOM input, sets base URL and resets CSS/XPath/JSONPath parser instances; Scriptable input now serializes with its true top-level Rhino scope before selector dispatch (record 363).
 - Public extraction surface includes `getStringList`, `getString`, `getElement`, `getElements`; these support multiple parser modes and stage dispatch. The pinned source also has mode switching for Default/CSS, XPath, JSON, JS, Regex and WebJS; rule splitting, `@put`, replacement, chained extraction and URL-aware handling are part of semantics.
 - JS binding contract includes `java`, `cookie`, `cache`, `source`, `book`, `result`, `baseUrl`, `chapter`, `chapters`, `title`, `src`, `nextChapterUrl`, `rssArticle`, `fromBookInfo`, plus optional paragraph/page locals.
 - Variable write precedence: chapter -> book -> ruleData -> source. Read precedence: local bindings -> special `bookName/title` -> chapter -> book -> ruleData -> source -> empty string.
