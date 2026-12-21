@@ -314,7 +314,6 @@ class RhinoSourceScriptRuntime(
     private val sourceHostCapabilitiesProvider: (BookSource) -> RhinoSourceHostCapabilities = { sourceHostCapabilities },
     private val remoteJsLibFetcher: (String) -> String = LegadoSharedJsLibHttpFetcher.default,
 ) : SourceScriptRuntime {
-    private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sharedJsScopeManager by lazy {
         RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { sourceLocalFileStore.readAsset("scripts/cryptojs.min.js") },
@@ -1104,7 +1103,6 @@ class RhinoSourceScriptRuntime(
                         isMainThreadProvider = isMainThreadProvider,
                     )
                     connectJavaBridge = javaBridge
-                    javaExtensions[source.id] = javaBridge
                     // The source-specific java binding is installed after the pinned source scope is selected.
                     connectCookieBridge = RhinoSourceCookieExtensions(
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
@@ -1440,7 +1438,6 @@ class RhinoSourceScriptRuntime(
     private fun invalidateSourceScriptScopes(source: BookSource) {
         if (source.id.isBlank()) return
         sharedJsScopeManager.remove(source.jsLib)
-        javaExtensions.remove(source.id)
         sourceExtensions.remove(source.id)
     }
 
@@ -1454,7 +1451,6 @@ class RhinoSourceScriptRuntime(
                 PINNED_BOOK_SOURCE_RUNTIME_CLASS,
                 remoteJsLibCacheKey(sourceId),
             )
-            javaExtensions.remove(sourceId)
             sourceExtensions.remove(sourceId)
             // Legado CacheManager/ACache entries are app-global, not source-owned.
             cacheExtensions.remove(sourceId)
