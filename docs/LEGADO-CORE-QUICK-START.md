@@ -1,3 +1,11 @@
+### 第三类专属编号 352｜第三阶段 — SharedPreferences 登录会话持久化与源隔离回归补齐
+
+- 日期：2026-12-21；承接记录 351。
+- 根因：现有 `SourceLoginSessionTest` 已覆盖内存 store 的跨源隔离、登录头优先级、跨站排除、流式响应、AES 固定向量和 clearSource；但 SharedPreferences 持久 store 在重新创建 store/进程边界后的读回与源隔离缺少 Android instrumentation 回归。
+- 修复/回归：新增 `SharedPreferencesSourceLoginSessionStoreTest`，验证 header JSON 持久化、loginInfo AES 密文与 encrypted 标志、重新创建 store 后读回、clearSource 只清理目标 source、不影响另一 source；无效 Android ID 环境以 Assume 跳过。
+- 剩余验证：Cookie jar 过期/合并策略和 WebView cookie import/export 仍需真实 Android WebView E2E；本次未运行 instrumentation。
+- 状态：ANDROID TEST SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证。
+
 ### 第三类专属编号 351｜第三阶段 — setRedirectUrl 解析失败时保留上一次有效地址
 
 - 日期：2026-12-21；承接记录 350；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
