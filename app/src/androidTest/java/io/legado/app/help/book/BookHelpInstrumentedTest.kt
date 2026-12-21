@@ -70,6 +70,41 @@ class BookHelpInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun sourceAwareSavePublishesPinnedSaveContentEventOnlyAfterSuccessfulWrite() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "save-event-$suffix", name = "Event $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "chapter-1",
+            title = "Chapter One",
+            bookUrl = book.bookUrl,
+            index = 12,
+        )
+        val source = io.legado.app.data.entities.BookSource(
+            bookSourceUrl = "https://source-$suffix.example",
+            bookSourceName = "Test source",
+        )
+        val events = mutableListOf<Any?>()
+        val subscription = io.legado.app.constant.EventBus.register(
+            io.legado.app.constant.EventBus.SAVE_CONTENT
+        ) { event ->
+            if ((event as? Pair<*, *>)?.first == book) events += event
+        }
+        val token = BookHelp.contentSaveToken(book, chapter)
+
+        try {
+            assertTrue(BookHelp.saveContent(source, book, chapter, "event content", token))
+            assertEquals(listOf(Pair(book, chapter)), events)
+            BookHelp.clearCache(book)
+            assertFalse(BookHelp.saveContent(source, book, chapter, "stale event", token))
+            assertEquals(1, events.size)
+        } finally {
+            subscription.close()
+            BookHelp.clearCache(book)
+        }
+    }
+
     @Test
     fun localTxtContentReadsPinnedByteRangeFromFileUri() {
         val suffix = System.nanoTime()
