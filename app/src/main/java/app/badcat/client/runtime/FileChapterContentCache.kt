@@ -3,6 +3,8 @@ package app.badcat.client.runtime
 import android.content.Context
 import android.util.AtomicFile
 import app.badcat.engine.CachedChapterContent
+import io.legado.app.data.appDb
+import io.legado.app.help.book.BookHelp
 import app.badcat.engine.ChapterContent
 import app.badcat.engine.ChapterContentCache
 import app.badcat.engine.ChapterImageAnchor
@@ -40,30 +42,68 @@ class FileChapterContentCache(context: Context) : ChapterContentCache {
     ): CachedChapterContent? = withContext(Dispatchers.IO) {
         chapterCacheMutex.withLock {
             val file = AtomicFile(cacheFile(sourceId, bookUrl, chapterUrl))
-            if (!file.baseFile.isFile || file.baseFile.length() > MAX_ENTRY_BYTES) {
-                return@withLock null
+            val cached = if (!file.baseFile.isFile || file.baseFile.length() > MAX_ENTRY_BYTES) {
+                null
+            } else {
+                runCatching {
+                    val json = JSONObject(file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
+                    CachedChapterContent(
+                        content = ChapterContent(
+                            title = json.optString("title"),
+                            text = json.getString("text"),
+                            nextPageUrl = json.optionalString("nextPageUrl"),
+                            previousChapterUrl = json.optionalString("previousChapterUrl"),
+                            imageAnchors = json.optJSONArray("imageAnchors").readImageAnchors(),
+                            imageAnchorsComplete = json.optBoolean("imageAnchorsComplete", true),
+                            bookContent = json.optJSONObject("bookContent")?.toProcessedBookContent(),
+                        ),
+                        savedAtEpochMillis = json.getLong("savedAt"),
+                        rawContent = json.optionalString("rawContent"),
+                        rawImageAnchors = json.optJSONArray("rawImageAnchors").readImageAnchors(),
+                        rawImageAnchorsComplete = json.optBoolean("rawImageAnchorsComplete", true),
+                    )
+                }.getOrNull()
             }
-            val cached = runCatching {
-                val json = JSONObject(file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
-                CachedChapterContent(
-                    content = ChapterContent(
-                        title = json.optString("title"),
-                        text = json.getString("text"),
-                        nextPageUrl = json.optionalString("nextPageUrl"),
-                        previousChapterUrl = json.optionalString("previousChapterUrl"),
-                        imageAnchors = json.optJSONArray("imageAnchors").readImageAnchors(),
-                        imageAnchorsComplete = json.optBoolean("imageAnchorsComplete", true),
-                        bookContent = json.optJSONObject("bookContent")?.toProcessedBookContent(),
-                    ),
-                    savedAtEpochMillis = json.getLong("savedAt"),
-                    rawContent = json.optionalString("rawContent"),
-                    rawImageAnchors = json.optJSONArray("rawImageAnchors").readImageAnchors(),
-                    rawImageAnchorsComplete = json.optBoolean("rawImageAnchorsComplete", true),
-                )
-            }.getOrNull()
+
+            // Batch rules persist through Legado BookHelp, while ordinary reader loads
+            // persist through this file cache. Compare the actual fenced body-file mtime
+            // with this cache's committed timestamp so a newer batch body is consumed,
+            // but an older batch file can never replace a newer reader result.
+            val batchCached = readLegadoBatchContent(
+                sourceId = sourceId,
+                bookUrl = bookUrl,
+                chapterUrl = chapterUrl,
+                newerThan = cached?.savedAtEpochMillis,
+            )
+            if (batchCached != null) return@withLock batchCached
+
             if (cached != null) file.baseFile.setLastModified(System.currentTimeMillis())
             cached
         }
+    }
+
+    private fun readLegadoBatchContent(
+        sourceId: String,
+        bookUrl: String,
+        chapterUrl: String,
+        newerThan: Long?,
+    ): CachedChapterContent? {
+        val book = appDb.bookDao.getBook(bookUrl) ?: return null
+        if (book.bookUrl != bookUrl || book.origin != sourceId) return null
+        val chapter = appDb.bookChapterDao.getChapterList(bookUrl)
+            .firstOrNull { it.index >= 0 && it.url == chapterUrl }
+            ?: return null
+        if (chapter.bookUrl != bookUrl || chapter.url != chapterUrl || chapter.isVolume) return null
+
+        val modifiedAt = BookHelp.contentLastModified(book, chapter) ?: return null
+        if (newerThan != null && modifiedAt <= newerThan) return null
+        val rawContent = BookHelp.getContent(book, chapter)?.takeIf(String::isNotEmpty) ?: return null
+
+        return CachedChapterContent(
+            content = ChapterContent(title = chapter.title, text = rawContent),
+            savedAtEpochMillis = modifiedAt,
+            rawContent = rawContent,
+        )
     }
 
     override suspend fun put(

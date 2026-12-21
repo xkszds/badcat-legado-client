@@ -329,6 +329,18 @@ object BookHelp {
         }
     }
 
+    /** Modification time of the currently fenced chapter body, for cross-cache freshness ordering. */
+    internal fun contentLastModified(book: Book, chapter: BookChapter): Long? {
+        if (!belongsToBook(book, chapter)) return null
+        return contentSaveFence.withCurrentFileName(
+            contentSaveKey(book, chapter), chapter.getFileName()
+        ) { fileName ->
+            File(bookFolder(book.getFolderName()), fileName)
+                .takeIf { it.isFile }
+                ?.lastModified()
+        }
+    }
+
     internal fun getContent(book: Book, chapter: BookChapter, token: ContentSaveToken): String? {
         if (!belongsToBook(book, chapter) ||
             token.key.bookUrl != book.bookUrl ||
