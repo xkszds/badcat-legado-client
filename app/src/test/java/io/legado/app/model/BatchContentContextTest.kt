@@ -207,6 +207,19 @@ class BatchContentContextTest {
         assertFalse(context.isSaved(lateUnknown))
     }
     @Test
+    fun `closed batch rejects late markSaved for a valid member chapter`() {
+        val own = chapter(21, "/read/21.html", "本批次有效章节")
+        val context = contextOf(own)
+
+        context.close()
+        context.markSaved(own)
+
+        assertFalse("关闭后的有效章节不能被迟到回调标记为已保存", context.isSaved(own))
+        assertEquals(0, context.savedCount())
+        assertEquals(listOf(own), context.missingChapters())
+    }
+
+    @Test
     fun `closed context rejects late cache callbacks`() {
         val chapter = chapter(1, "/read/1.html", "第一章")
         val context = contextOf(chapter)
