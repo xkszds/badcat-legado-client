@@ -19,6 +19,8 @@ import io.legado.app.help.source.SourceJsoupRequest
 import io.legado.app.help.source.SourceNestedAjaxRequest
 import io.legado.app.help.source.SourceNestedAjaxBatchRequest
 import io.legado.app.help.source.withSourceNavigationContext
+import io.legado.app.help.source.SourceNavigationRuntimeState
+import io.legado.app.help.source.withSourceNavigationRuntimeState
 import java.util.Base64
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -230,6 +232,10 @@ class RhinoSourceLoginExtensions(
         evaluationCallbacks.batchContextProvider()
     }
 
+    private val runtimeNavigationState = SourceNavigationRuntimeState(
+        navigationContext = sourceNavigationContext ?: EmptyCoroutineContext,
+        batchContextProvider = currentBatchContextProvider,
+    )
     @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
 
     @Volatile private var activeSourceModel: BookSource? = sourceModel
@@ -244,13 +250,7 @@ class RhinoSourceLoginExtensions(
     @Volatile private var activePinnedSourceBinding: BaseSource? = rebuildPinnedSourceBinding()
 
     private fun rebuildPinnedSourceBinding(): BaseSource? =
-        activePinnedSourceModel?.withSourceNavigationContext(
-            activeSourceNavigationContext ?: sourceNavigationContext ?: EmptyCoroutineContext,
-            currentBatchContextProvider,
-            runtimeSourceJsoupRequest,
-            runtimeSourceNestedAjaxRequest,
-            runtimeSourceNestedAjaxBatchRequest,
-        )
+        activePinnedSourceModel?.withSourceNavigationRuntimeState(runtimeNavigationState)
 
     @JvmSynthetic
     @Synchronized
@@ -335,6 +335,39 @@ class RhinoSourceLoginExtensions(
     @Synchronized
     internal fun updateSourceNavigationContext(context: CoroutineContext?) {
         activeSourceNavigationContext = context
+        runtimeNavigationState.navigationContext = context ?: EmptyCoroutineContext
+        activePinnedSourceBinding = rebuildPinnedSourceBinding()
+    }
+
+    /**
+     * Retire all invocation-owned callbacks after a Rhino evaluation. Persistent JS globals may
+     * still hold an older BaseSource wrapper, so its host/context must resolve through the
+     * shared state and become inert rather than retaining the completed HTTP bridge and Job.
+     */
+    @JvmSynthetic
+    @Synchronized
+    internal fun clearRuntimeEvaluationState() {
+        runtimeSourceJsoupRequest = null
+        runtimeSourceNestedAjaxRequest = null
+        runtimeSourceNestedAjaxBatchRequest = null
+        activeSourceNavigationContext = null
+        runtimeNavigationState.navigationContext = EmptyCoroutineContext
+        runtimeNavigationState.batchContextProvider = { null }
+        runtimeNavigationState.sourceJsoupRequest = null
+        runtimeNavigationState.sourceNestedAjaxRequest = null
+        runtimeNavigationState.sourceNestedAjaxBatchRequest = null
+        evaluationCallbacks = EvaluationCallbacks(
+            loginInfoMapInitializer = null,
+            loginRunner = null,
+            headerMapProvider = null,
+            sourceScriptEvaluator = null,
+            sourceScriptEvaluatorWithBindings = null,
+            loginUiV2Evaluator = null,
+            loginActionV2Evaluator = null,
+            refreshExploreAction = null,
+            refreshJSLibAction = null,
+            batchContextProvider = { null },
+        )
         activePinnedSourceBinding = rebuildPinnedSourceBinding()
     }
 
@@ -355,6 +388,10 @@ class RhinoSourceLoginExtensions(
         runtimeSourceJsoupRequest = sourceJsoupRequest
         runtimeSourceNestedAjaxRequest = sourceNestedAjaxRequest
         runtimeSourceNestedAjaxBatchRequest = sourceNestedAjaxBatchRequest
+        runtimeNavigationState.sourceJsoupRequest = sourceJsoupRequest
+        runtimeNavigationState.sourceNestedAjaxRequest = sourceNestedAjaxRequest
+        runtimeNavigationState.sourceNestedAjaxBatchRequest = sourceNestedAjaxBatchRequest
+        runtimeNavigationState.batchContextProvider = currentBatchContextProvider
         return rebuildPinnedSourceBinding().also { activePinnedSourceBinding = it }
     }
 
