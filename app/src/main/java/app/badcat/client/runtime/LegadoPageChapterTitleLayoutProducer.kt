@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import kotlin.math.max
+
 import android.text.TextPaint
 import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.ui.book.read.page.provider.ChapterTitleParser
