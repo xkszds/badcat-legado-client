@@ -76,4 +76,16 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(contentLoad > savedChapter)
         assertTrue(reader.contains("navigation metadata is joined below after first render"))
     }
+
+    @Test
+    fun startReadingRemainsTappableSoTheLoadingQueueCanRun() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val loadBook = source.substring(
+            source.indexOf("private fun loadBook("),
+            source.indexOf("private fun loadCover("),
+        )
+        assertFalse(loadBook.contains("startReadingButton.isEnabled = false"))
+        assertTrue(loadBook.contains("startReadingButton.isEnabled = true"))
+        assertTrue(source.contains("if (pendingStartReading && chapters.isNotEmpty())"))
+    }
 }
