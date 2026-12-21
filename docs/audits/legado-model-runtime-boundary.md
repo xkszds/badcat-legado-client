@@ -640,3 +640,8 @@ BatchContentContext.resolveChapter/saveContent already bind callback chapters to
 ## Batch context collection ownership (third-category record 434)
 
 BatchContentContext previously retained caller-provided chapters and saveTokens collections by reference. Its URL lookup map was built once, while later membership/missing-chapter operations read the original chapter list; caller mutation could desynchronize those views. Clearing a caller-owned mutable token map could also prevent close() from releasing leases. The constructor now snapshots both collections. A regression source mutates the original list/map after construction and asserts batch membership/lookup remain stable and close still releases the issued token; NOT RUN.
+
+
+## Rhino-visible batch chapter collection isolation (third-category record 435)
+
+AnalyzeRule.evalJS() binds BatchContentContext.chapters directly as the script-visible chapters value. A constructor copy alone is insufficient if that same public List remains the internal membership collection: Rhino-wrapped Java List mutators such as clear() can desynchronize URL lookup, chapter membership, missing-chapter fallback and token ownership. The context now retains a private internal chapter-list snapshot and exposes a separate shallow List copy to scripts. BookChapter object references remain shared so upstream metadata mutation semantics are preserved. Regression source added; NOT RUN.

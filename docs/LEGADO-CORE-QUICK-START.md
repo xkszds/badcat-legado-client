@@ -1,3 +1,13 @@
+### 第三类专属编号 435｜第五项 — 隔离 Rhino 暴露的章节集合与内部批次快照
+
+- 日期：2026-12-22；承接记录 434；起始 main HEAD：4f057d4f8005fb7b101061a5735b60d875adefa8；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链复核：AnalyzeRule.evalJS() 将 batchContext.chapters 直接绑定为 Rhino 脚本的 chapters。记录 434 虽复制了构造入参，但内部成员集合仍与该公开属性共用同一个 List；脚本通过 Java List 的 clear/remove 等方法可改变上下文成员，而 chaptersByUrl 与 request token Map 已在构造时建立，造成成员、URL 解析、missing fallback 与 token 身份集合分离。
+- 修复：新增私有 batchChapters 作为内部成员快照；公开 chapters 改为独立浅拷贝，继续保留 Rhino 可见的 List 形态和同一批 BookChapter 对象引用。URL 索引、对象解析、成员判断、missingChapters 全部只读取内部快照；不深拷贝 BookChapter，不改变其标题/图片等可变元数据语义。
+- 回归源码：新增 rhino exposed chapter list mutation cannot alter batch membership，模拟 AnalyzeRule 绑定值被脚本调用 clear()，断言内部 missingChapters 与 resolveChapter 仍保持原批次。源码已补，未运行。
+- 边界：不改变 saveTokens、ContentSaveFence、BookHelp 唯一缓存 owner、书源批量函数签名、重复 URL/index 语义或 UI；JS 源函数收到的原始 chapters 参数不变。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：RHINO-VISIBLE LIST DETACHED FROM INTERNAL BATCH MEMBERSHIP + REGRESSION SOURCE ADDED; NOT RUN。
+
 ### 第三类专属编号 433｜第五项 — 关闭后的有效章节回调必须被拒绝
 
 - 日期：2026-12-22；承接记录 432；起始 main HEAD：ef1107fa79ce574284be3e3e4c8561c221e9dc6d；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -811,7 +821,7 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前活动记录：第三类第 5 项，记录 434；BatchContentContext 构造时复制章节列表与 token Map，防止调用方修改原集合破坏成员快照或导致 close 漏释放。回归源码已补，NOT RUN。
+- 当前活动记录：第三类第 5 项，记录 435；Rhino 暴露的 chapters List 已与 BatchContentContext 内部章节成员快照分离，防止书源脚本修改集合结构污染 URL 解析和 missing fallback。回归源码已补，NOT RUN。
 
 - 记录 421：AnalyzeRule 与 JsSourceEngine 的 batchContext owner 引用改为 volatile，新增跨线程可见性契约回归；源码已补，NOT RUN。
 - 记录 422：SAVE_CONTENT 改为逐监听器安全派发，单个监听器异常不再阻断后续订阅者；EventBus 回归源码已补，NOT RUN。

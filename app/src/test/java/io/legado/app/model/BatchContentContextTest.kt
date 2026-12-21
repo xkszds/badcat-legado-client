@@ -209,6 +209,22 @@ class BatchContentContextTest {
         assertTrue(token.released.get())
     }
     @Test
+    fun `rhino exposed chapter list mutation cannot alter batch membership`() {
+        val first = chapter(15, "/read/15.html", "第十五章")
+        val second = chapter(16, "/read/16.html", "第十六章")
+        val context = contextOf(first, second)
+
+        // AnalyzeRule.evalJS binds this property as the script-visible "chapters" value.
+        @Suppress("UNCHECKED_CAST")
+        val scriptVisibleChapters = context.chapters as MutableList<BookChapter>
+        scriptVisibleChapters.clear()
+
+        assertEquals(listOf(first, second), context.missingChapters())
+        assertSame(first, context.resolveChapter(first))
+        assertSame(second, context.resolveChapter(second))
+    }
+
+    @Test
     fun `saved state cannot be changed or observed through foreign or out of batch chapters`() {
         val own = chapter(11, "/read/11.html", "本批次章节")
         val context = contextOf(own)

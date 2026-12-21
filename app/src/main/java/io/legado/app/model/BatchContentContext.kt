@@ -37,7 +37,10 @@ class BatchContentContext(
     private val releaseSaveToken: (ContentSaveToken) -> Unit = BookHelp::releaseContentSaveToken,
 ) {
 
-    val chapters: List<BookChapter> = chapters.toList()
+    // Keep an internal membership snapshot separate from the list exposed to Rhino.
+    // AnalyzeRule binds chapters directly; source scripts can call Java List mutators.
+    private val batchChapters: List<BookChapter> = chapters.toList()
+    val chapters: List<BookChapter> = batchChapters.toList()
     private val saveTokens: Map<Int, ContentSaveToken> = saveTokens.toMap()
     private val lock = Any()
     private var closed = false
@@ -54,7 +57,7 @@ class BatchContentContext(
      */
     private val chaptersByUrl: Map<String, List<BookChapter>> =
         buildMap<String, MutableList<BookChapter>> {
-            chapters.forEach { chapter ->
+            batchChapters.forEach { chapter ->
                 sequenceOf(
                     chapter.url,
                     runCatching { chapter.getAbsoluteURL() }.getOrNull(),
@@ -87,7 +90,7 @@ class BatchContentContext(
                 if (identifier.bookUrl != book.bookUrl) {
                     null
                 } else {
-                    chapters.firstOrNull {
+                    batchChapters.firstOrNull {
                         it.bookUrl == book.bookUrl && it.index == identifier.index
                     }
                 }
@@ -155,7 +158,7 @@ class BatchContentContext(
 
     private fun belongsToBatch(chapter: BookChapter): Boolean =
         chapter.bookUrl == book.bookUrl &&
-            chapters.any { it.bookUrl == book.bookUrl && it.index == chapter.index }
+            batchChapters.any { it.bookUrl == book.bookUrl && it.index == chapter.index }
 
     fun markSaved(chapter: BookChapter) {
         synchronized(lock) {
@@ -172,7 +175,7 @@ class BatchContentContext(
 
     /** 本批次中书源没有回存的章节,交由调用方按普通单章流程重试 */
     fun missingChapters(): List<BookChapter> = synchronized(lock) {
-        chapters.filterNot { savedIndexes.contains(it.index) }
+        batchChapters.filterNot { savedIndexes.contains(it.index) }
     }
 
     companion object {
