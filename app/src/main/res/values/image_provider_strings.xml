@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_image_url_empty">图片地址为空</string>
+    <string name="error_decode_bitmap">图片解码失败</string>
+</resources>

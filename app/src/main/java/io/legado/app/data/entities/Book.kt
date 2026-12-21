@@ -139,6 +139,9 @@ data class Book(
         }
     val isEpub: Boolean get() = isLocal && originName.endsWith(".epub", true)
 
+    /** Persist the current runtime model through the single Room-backed DAO owner. */
+    fun update() = appDb.bookDao.update(this)
+
     fun save() {
         if (appDb.bookDao.has(bookUrl)) appDb.bookDao.update(this)
         else appDb.bookDao.insert(this)

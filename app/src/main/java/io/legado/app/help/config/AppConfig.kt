@@ -28,6 +28,20 @@ object AppConfig {
             defaultPreferences().edit().putInt(PreferKey.threadCount, value).apply()
         }
 
+    var bitmapCacheSize: Int
+        get() = defaultPreferences().getInt("bitmapCacheSize", 50)
+        set(value) { defaultPreferences().edit().putInt("bitmapCacheSize", value.coerceIn(1, 1024)).apply() }
+
+    var systemTypefaces: Int
+        get() = defaultPreferences().getInt("systemTypefaces", 0)
+        set(value) { defaultPreferences().edit().putInt("systemTypefaces", value.coerceAtLeast(0)).apply() }
+
+    val useAntiAlias: Boolean
+        get() = defaultPreferences().getBoolean("useAntiAlias", false)
+
+    val isEInkMode: Boolean
+        get() = defaultPreferences().getBoolean("isEInkMode", false)
+
     var userAgent: String
         get() = getPrefUserAgent()
         set(value) {

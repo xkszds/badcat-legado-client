@@ -22,6 +22,16 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.CancellationException
+import com.script.rhino.runScriptWithContext
+import io.legado.app.constant.AppLog
+import io.legado.app.utils.ImageUtils
+import io.legado.app.model.analyzeRule.AnalyzeUrl
+import io.legado.app.model.localBook.EpubFile
+import io.legado.app.model.localBook.LocalBook
 
 internal data class ContentSaveKey(val bookUrl: String, val chapterIndex: Int)
 internal data class ContentSaveState(val version: Long = 0L, val fileName: String? = null)
@@ -107,6 +117,7 @@ object BookHelp {
     private const val cacheEpubFolderName = "epub"
     private const val cacheImageFolderName = "images"
     private val imageVersions = hashMapOf<String, Long>()
+    private val downloadImages = ConcurrentHashMap<String, Mutex>()
     private val contentSaveFence = ContentSaveFence()
 
     private fun bookFolder(folderName: String) = File(File(downloadDir, cacheFolderName), folderName)
@@ -334,6 +345,50 @@ object BookHelp {
         }
         imageVersions[file.absolutePath] = (imageVersions[file.absolutePath] ?: 0L) + 1L
         BitmapUtils.removeImageSizeCache(file.absolutePath)
+    }
+
+    /**
+     * Download and decode a real source-backed image through the shared AnalyzeUrl transport.
+     * The image version fence prevents a stale in-flight download from overwriting a clear/replace.
+     */
+    suspend fun saveImage(
+        bookSource: BookSource?,
+        book: Book,
+        src: String,
+        chapter: BookChapter? = null,
+    ) {
+        if (src.isBlank()) return
+        val imagePath = getImage(book, src).absolutePath
+        val version = synchronized(this) {
+            if (isImageExist(book, src)) return
+            imageVersions[imagePath] ?: 0L
+        }
+        val mutex = synchronized(this) { downloadImages.getOrPut(src) { Mutex() } }
+        mutex.lock()
+        try {
+            if (isImageExist(book, src)) return
+            val context = currentCoroutineContext()
+            val bytes = AnalyzeUrl(src, source = bookSource, coroutineContext = context).getByteArrayAwait()
+            val decoded = runScriptWithContext(context) {
+                ImageUtils.decode(src, bytes, isCover = false, bookSource, book)
+            }
+            if (decoded != null) {
+                if (!checkImage(decoded)) {
+                    AppLog.put("${book.name} ${chapter?.title} 图片 $src 下载错误 数据异常")
+                }
+                synchronized(this) {
+                    if ((imageVersions[imagePath] ?: 0L) == version) writeImage(book, src, decoded)
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            AppLog.put("${book.name} ${chapter?.title} 图片 $src 下载失败\n${error.localizedMessage}", error)
+        } finally {
+            downloadImages.remove(src)
+            mutex.unlock()
+        }
     }
 
     @Synchronized
