@@ -650,6 +650,7 @@ A synchronous Java method cannot return `EngineResult` directly through the curr
 - Rhino stage failures preserve `PARSE` or `UNSUPPORTED_RULE` as appropriate.
 - Runtime timeout becomes `RULE_TIMEOUT`; parent-job cancellation remains `CancellationException` and is never translated to a source parse failure.
 - The runtime catch path must unwrap Rhino's nested wrapper causes and recover the typed host envelope before its generic `IllegalArgumentException → UNSUPPORTED_RULE` / `Exception → PARSE` mapping.
+- An unwrapped `UnsupportedOperationException` from a deliberately unavailable host capability is also normalized to `UNSUPPORTED_RULE`, preserving its original message and cause; it must not fall through to generic `PARSE`.
 - Preserve cancellation as control flow and cancel the active OkHttp Call; always close the per-evaluation bridge in finally.
 - The evaluation catch must call `currentCoroutineContext().ensureActive()` first so parent-job cancellation wins, then scan the complete Rhino cause chain for `TimeoutCancellationException`; keep an explicit regression where an intermediate generic `CancellationException` wraps the timeout, plus the parent `JobCancellationException` + nested-timeout precedence case.
 
@@ -1337,3 +1338,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Record 338 correctly removed an invalid second-jar construction and nonexistent `clear()` call, but its initial decision to retain shared cookies was too conservative. Direct inspection of pinned `BaseSource.removeLoginHeader()` shows that after removing the login header it calls `CookieStore.removeCookie(getKey())`. Since the pinned CookieStore is registrable-domain-global, this intentionally removes the entire shared domain bucket, including session and WebView cookies, and affects other sources on that domain.
 - The action now uses `SharedPreferencesSourceCookieJarOwner.get(applicationContext).removeForUrl(source.baseUrl)`, preserving the single process-wide backend while applying the pinned URL-domain removal. Confirmation/result text explicitly warns about same-domain source impact.
 - Regression updated to require the singleton owner and domain-wide removal, prohibit second jar construction, and assert the shared-domain warning. Source and regression updated, NOT RUN; no Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.
+
+### 24.58 Preserve unsupported host-capability typing through Rhino wrappers (2026-12-21; record 340; source + regression added, not run)
+
+- The host capability interface deliberately throws `UnsupportedOperationException` when an Activity/reader/WebView or other capability is not connected. Rhino can wrap this Java exception before it reaches the runtime catch path.
+- `findRhinoHostFailure()` previously recognized only explicit `RhinoHostFailure`, so a wrapped unsupported-capability exception fell through to the generic `Exception → PARSE` mapping. This contradicted §19.3/§21.4 and made a C-capability failure indistinguishable from malformed source syntax.
+- The cause-chain scan now converts the first `UnsupportedOperationException` into `RhinoHostFailure(UNSUPPORTED_RULE)`, retaining its message and original cause. Explicit typed host envelopes still take precedence; cancellation/timeout precedence is unchanged.
+- Added a runtime-level regression that invokes the unavailable ThemeConfig host through the actual Rhino Java helper and checks the resulting error code, message and cause. Source/test authored; NOT RUN. No Gradle, CI, APK, server, device or live-source action. PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains disabled.

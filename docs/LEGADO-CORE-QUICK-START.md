@@ -1,3 +1,11 @@
+### 第三类专属编号 340｜第三阶段 — 保留 Rhino 包装链中的宿主能力不支持错误类型
+
+- 日期：2026-12-21；承接记录 339；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：部分 Rhino 宿主能力在未接入时按契约抛出 `UnsupportedOperationException`。异常经过 Rhino Java 调用包装后，`findRhinoHostFailure()` 只识别既有 `RhinoHostFailure`，导致外层运行时把该能力缺失误报为 `PARSE`。
+- 修复：统一异常 cause-chain 扫描识别 `UnsupportedOperationException`，将其转换为带原始 cause/message 的 `RhinoHostFailure(UNSUPPORTED_RULE)`；已有显式 RhinoHostFailure 优先级不变，取消与超时检测顺序不变。所有 source host、HTTP helper 和 UI capability 的 fail-closed 入口共用该映射，不逐个添加表面包装。
+- 回归：新增 `RhinoSourceScriptRuntimeTest.unsupportedHostCapabilityRemainsUnsupportedRuleThroughRhinoCauseWrappers`，从真实 Rhino Java helper 调用未连接的 ThemeConfig host，检查包装后的错误码、消息和原始异常 cause。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 339｜第三阶段 — 按固定上游 removeLoginHeader 清理共享域名 Cookie
 
 - 日期：2026-12-21；修正记录 338 对清理语义的过度保守处理；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

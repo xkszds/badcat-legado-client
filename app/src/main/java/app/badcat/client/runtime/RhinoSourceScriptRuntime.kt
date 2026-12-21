@@ -140,7 +140,16 @@ private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
     )
     var current: Throwable? = error
     while (current != null && seen.add(current)) {
-        if (current is RhinoHostFailure) return current
+        when (current) {
+            is RhinoHostFailure -> return current
+            // Unsupported host capabilities often cross Rhino as WrappedException.
+            // Preserve their semantic category instead of flattening them to PARSE.
+            is UnsupportedOperationException -> return RhinoHostFailure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                current.message ?: "Unsupported source host capability",
+                current,
+            )
+        }
         current = current.cause
     }
     return null

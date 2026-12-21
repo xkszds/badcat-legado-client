@@ -1608,6 +1608,29 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun unsupportedHostCapabilityRemainsUnsupportedRuleThroughRhinoCauseWrappers() = runBlocking {
+        val source = BookSource(
+            id = "https://unsupported-host-capability.example/",
+            name = "Unsupported host capability",
+            baseUrl = "https://unsupported-host-capability.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHostCapabilities = object : RhinoSourceHostCapabilities {},
+        )
+
+        // The unavailable host throws UnsupportedOperationException from a Java helper.
+        // Rhino may wrap it; the runtime must still report a typed capability failure.
+        val result = runtime.evaluate(source, "java.getThemeConfig()")
+
+        assertTrue("Expected typed unsupported capability, got $result", result is EngineResult.Failure)
+        result as EngineResult.Failure
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, result.code)
+        assertTrue(result.message.contains("Theme configuration host is not connected"))
+        assertTrue(result.cause is UnsupportedOperationException)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-parent-cancel.example/",
