@@ -521,6 +521,7 @@ class SourceBookActivity : Activity() {
         val requestedChapterUrl = requestedStartChapterUrl
         if (!requestedChapterUrl.isNullOrBlank()) {
             requestedStartChapterUrl = null
+            pendingStartReading = false
             intent.removeExtra(EXTRA_START_CHAPTER_URL)
             val requestedChapter = chapters.firstOrNull {
                 it.url == requestedChapterUrl && !it.isVolume
