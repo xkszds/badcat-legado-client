@@ -11,7 +11,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
-import app.badcat.client.FileBookSourceCatalog
+import app.badcat.client.BadcatRuntimeBootstrap
 import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.ReplaceRuleActivity
 import app.badcat.client.SourceCatalogActivity
@@ -704,7 +704,7 @@ class OnLineImportActivity : AppCompatActivity() {
                     lifecycleScope.launch {
                         if (isBookSource) {
                             when (val result = withContext(Dispatchers.IO) {
-                                FileBookSourceCatalog(applicationContext).importJson(json)
+                                BadcatRuntimeBootstrap.factory(applicationContext).sourceCatalog().importJson(json)
                             }) {
                                 is EngineResult.Success -> {
                                     startActivity(Intent(this@OnLineImportActivity, SourceCatalogActivity::class.java))

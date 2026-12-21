@@ -129,6 +129,17 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
     }
 
     @Test
+    fun onlineBookSourceImportReusesApplicationHostCatalog() {
+        val activity = projectFile(
+            "src/main/java/io/legado/app/ui/association/OnLineImportActivity.kt",
+        ).readText()
+        assertTrue(activity.contains(
+            "BadcatRuntimeBootstrap.factory(applicationContext).sourceCatalog().importJson(json)",
+        ))
+        assertFalse(activity.contains("FileBookSourceCatalog(applicationContext).importJson(json)"))
+    }
+
+    @Test
     fun productionCompositionSharesOneRequestAndScriptContextAcrossEngineStages() {
         val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
             .readText()

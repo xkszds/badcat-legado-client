@@ -14,12 +14,13 @@
 
 本文件只保留第三类当前活动范围、关键源码状态和验证授权边界；逐项实施记录以 `03-LEGADO-RUNTIME-INDEX.md` 与 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准，不在此重复历史任务或 CI 流水账。
 
-## Current status — record 449
+## Current status — record 450
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 当前活动范围：第三类第六项，Legado Android 宿主接入与引擎端到端验收。
 - 记录 448：进程级唯一 factory/engine，所有生产入口借用；SourceCatalogActivity 登录检查使用已安装的 source-scoped runtime；search/detail/TOC/content 共用 gateway、脚本 runtime 和初始目录响应存储。宿主 Android instrumentation 与组合根契约源码已添加，NOT RUN。
 - 记录 449：修复遗漏的 SourceLoginUiV2Activity 独立 Rhino/Cookie/目录组合根，登录表单 render/action/checkLogin 现在复用 BadcatRuntimeBootstrap 的生产 SourceScriptRuntime 与 FileBookSourceCatalog；新增 Activity 组合根契约测试，NOT RUN。
+- 记录 450：在线书源导入改为复用应用组合根的 FileBookSourceCatalog 实例；新增导入路径契约回归，NOT RUN。
 - 引擎 search → detail → TOC → chapter 已有 SourceReadingEngineTest 确定性假传输回归源码；未运行，不得视为端到端验收通过。
 - 第三类第 1–5 项已有源码与任务记录；相关回归/验证仍按各记录标记 NOT RUN。第六项推进不改变其验证状态。
 - PoC-3 尚未获批准的 nested AJAX/WebView/相关 host 能力继续 fail-closed；单例化宿主不构成门禁批准。
