@@ -1,3 +1,11 @@
+## Current third-category status — record 416
+
+- Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
+- Record 416 separates committed body persistence from synchronous SAVE_CONTENT observer failures: a listener exception is logged but no longer turns an already-written cache result into a false batch miss. Regression source covers a throwing listener and confirms saved-index/cache state; NOT RUN.
+- Record 415 validates the identity of the JS BookSource reconstructed from mainJs config; 414 revokes released token authority and isolates stale reads; 413 closes duplicate-index acquisition/rollback; 412 closes lease release/pruning; 411 closes request-start registration, atomic cache mutation and SAVE_CONTENT publication; 410 connects the batch engine entry to pinned ordinary/JS dispatch.
+- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 415
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
@@ -281,12 +289,12 @@
 
 本文件只记录第三类范围、当前源码状态和验证授权边界；不作为逐条任务登记或 CI 流水账。逐项源码记录以 `03-LEGADO-RUNTIME-INDEX.md` 和 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准。
 
-## Current status — third-category record 415
+## Current status — third-category record 416
 
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 当前活动任务：第三类第 5 项——批量正文、缓存 token 与持久化。记录 410 接通批量正文入口；411–414 依次补齐请求开始登记、原子缓存失效、租约释放、批次令牌创建去重/异常回滚及释放后的读写失权；415 为 JS mainJs 配置重建后的 source identity 增加二次校验，避免运行配置跨源偏移。
-- 相关回归源码已补齐，尚未运行。第四项记录 400–409 的回归也仍为 NOT RUN；Rhino nested AJAX/WebView host 仍保持 fail-closed；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
-- 当前没有新的 CI 运行或验证结果；未启动 CI、未修改 workflow、未构建 APK、未访问服务器，原始 APK/原始数据保持只读。
+- 当前活动任务：第三类第 5 项。记录 410–415 的批量执行、缓存 token 和 JS source identity 修复继续有效；记录 416 处理同步 SAVE_CONTENT 监听器异常：正文已持久化时，监听器异常只记录日志，不再把保存结果改报失败，避免批量章节误入单章兜底。
+- 对应批量回归源码已补齐，尚未运行。第四项记录 400–409 回归仍 NOT RUN；Rhino nested AJAX/WebView host 仍保持 fail-closed；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
+- 未启动 CI、未修改 workflow、未构建 APK、未访问服务器，原始 APK/原始数据保持只读。
 
 ## Validation boundary
 

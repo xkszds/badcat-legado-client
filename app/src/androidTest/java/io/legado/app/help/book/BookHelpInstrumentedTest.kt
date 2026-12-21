@@ -106,6 +106,38 @@ class BookHelpInstrumentedTest {
     }
 
     @Test
+    fun batchSaveRemainsSuccessfulWhenSaveContentObserverThrows() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "batch-event-failure-$suffix", name = "Batch $suffix", author = "Author")
+        val source = BookSource(
+            bookSourceUrl = "https://batch-event.example/source",
+            bookSourceName = "Batch event source",
+        )
+        val chapter = BookChapter(
+            url = "https://batch-event.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 17,
+        )
+        val subscription = EventBus.register(EventBus.SAVE_CONTENT) {
+            throw IllegalStateException("simulated observer failure")
+        }
+        val context = BatchContentContext.withRequestTokens(source, book, listOf(chapter))
+        try {
+            assertTrue(context.saveContent(chapter, "persisted despite observer failure"))
+            assertTrue(context.isSaved(chapter))
+            assertEquals(
+                "persisted despite observer failure",
+                BookHelp.getContent(book, chapter),
+            )
+        } finally {
+            context.close()
+            subscription.close()
+            BookHelp.clearCache(book)
+        }
+    }
+
+    @Test
     fun batchContentContextPersistsWithRequestStartTokensAndRejectsStaleWrites() {
         val suffix = System.nanoTime()
         val book = Book(bookUrl = "batch-save-$suffix", name = "Batch $suffix", author = "Author")

@@ -355,7 +355,18 @@ object BookHelp {
         val requestToken = token ?: contentSaveToken(book, chapter)
         return try {
             val saved = saveContent(book, chapter, content, requestToken, saveChapterMetadata)
-            if (saved) postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
+            if (saved) {
+                try {
+                    postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
+                } catch (error: Exception) {
+                    // Persistence has already committed. A failing observer must not
+                    // turn a successful cache write into a retryable batch miss.
+                    AppLog.put(
+                        "正文已保存，但 SAVE_CONTENT 事件监听器处理失败 ${book.name} ${chapter.title}",
+                        error,
+                    )
+                }
+            }
             saved
         } catch (error: Exception) {
             AppLog.put("保存正文失败 ${book.name} ${chapter.title}", error)
