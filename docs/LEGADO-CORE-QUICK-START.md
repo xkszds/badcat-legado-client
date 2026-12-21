@@ -1,3 +1,11 @@
+### 第三类专属编号 327｜第三阶段 — 修复导航绑定 BaseSource 的 Kotlin 委托接收者丢失
+
+- 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`SourceNavigationBoundBaseSource : BaseSource by originalSource` 只覆盖了少量方法；未覆盖的 `JsExtensions` 默认方法由 Kotlin 委托转发到原始 BookSource 实例执行，默认方法内部的 `getSource()` 因而返回原始 BookSource，而不是导航绑定 wrapper。结果是普通真实书源的 `java.ajax/connect/webView/browser/login/header/download/cacheContent` 等路径可能丢失导航上下文，`java.ajax` 也可能看不到 wrapper 上的 `SourceNestedAjaxHost`，此前仅直接调用 `executeNestedAjax` 的测试无法发现该问题。
+- 修复：对所有依赖 source receiver/navigation context 的上游默认方法显式通过 `super<BaseSource>` 在 wrapper 自身执行，包括 `evalJS`、请求头/登录脚本、ajax/批量 ajax/connect、WebView/verification/browser、文件下载缓存、`cacheContent` 和 UI 导航；未注入 Jsoup transport 时的 get/head/post fallback 也改为 wrapper 的上游默认实现。保留原始 BookSource 作为 identity owner，用于 `getSourceType`、`getSharedGlobalStateKey` 和 CryptoScope，避免 wrapper 类名改变书源类型/共享全局隔离键。
+- 回归测试从真实公开 `bound.ajax(url, timeout)` 入口进入，断言 nested host 收到同一个 source-bound BaseSource；同时断言 wrapper 上 `java.getSource().getKey()` 与真实 source key 一致，且 `getSourceType()` 仍为 book。生产 nested host 仍受 PoC-3 门禁控制，没有因此默认启用。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；不宣称 PoC-3 通过。
+
 ### 第三类专属编号 326｜第三阶段 — 真实 BaseSource / BookSource / JsExtensions 依赖闭合复核与身份回归
 
 - 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
