@@ -34,6 +34,7 @@ class BatchContentContext(
     val chapters: List<BookChapter>,
     private val coroutineContext: CoroutineContext = EmptyCoroutineContext,
     private val saveTokens: Map<Int, ContentSaveToken> = emptyMap(),
+    private val releaseSaveToken: (ContentSaveToken) -> Unit = BookHelp::releaseContentSaveToken,
 ) {
 
     private val lock = Any()
@@ -137,7 +138,7 @@ class BatchContentContext(
     fun close() = synchronized(lock) {
         if (closed) return@synchronized
         closed = true
-        saveTokens.values.forEach(BookHelp::releaseContentSaveToken)
+        saveTokens.values.forEach(releaseSaveToken)
     }
 
     fun markSaved(chapter: BookChapter) {
@@ -179,6 +180,7 @@ class BatchContentContext(
             book: Book,
             chapters: List<BookChapter>,
             coroutineContext: CoroutineContext = EmptyCoroutineContext,
+            tokenReleaser: (ContentSaveToken) -> Unit = BookHelp::releaseContentSaveToken,
             tokenFactory: (BookChapter) -> ContentSaveToken,
         ): BatchContentContext {
             val tokens = linkedMapOf<Int, ContentSaveToken>()
@@ -188,9 +190,9 @@ class BatchContentContext(
                         tokens[chapter.index] = tokenFactory(chapter)
                     }
                 }
-                return BatchContentContext(bookSource, book, chapters, coroutineContext, tokens)
+                return BatchContentContext(bookSource, book, chapters, coroutineContext, tokens, tokenReleaser)
             } catch (error: Throwable) {
-                tokens.values.forEach(BookHelp::releaseContentSaveToken)
+                tokens.values.forEach(tokenReleaser)
                 throw error
             }
         }

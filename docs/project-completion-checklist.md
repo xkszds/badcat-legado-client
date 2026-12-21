@@ -1,3 +1,13 @@
+### 第三类专属编号 424｜第五项 — 批量上下文令牌释放器与 Fence 所有权一致
+
+- 日期：2026-12-22；承接记录 423；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 423 将 `BookHelp.releaseContentSaveToken()` 收紧为只接受 BookHelp 自己的 Fence 签发令牌；但 `BatchContentContext.createWithTokens()` 的测试注入点允许测试用 tokenFactory 构造假令牌，close 与构造失败回滚却仍硬编码调用 BookHelp 全局释放器。该全局 Fence 正确拒绝外来令牌，导致测试假令牌无法按测试预期释放。
+- 修复：将 token releaser 与 token factory 一并注入批量上下文；生产默认仍绑定 `BookHelp::releaseContentSaveToken`，close 和 token 获取失败回滚共用同一个释放器。测试假令牌显式提供对应的测试释放器，不再借用生产 Fence 释放外来令牌。
+- 回归源码：更新重复 index 单租约关闭与部分 token 获取失败回滚两项测试，显式验证测试释放器接收已创建令牌；生产默认释放路径保持不变。测试源码已补，未运行。
+- 边界：仅修正批量上下文的令牌所有权注入一致性；不改变生产缓存 owner、请求 lease 语义、批量规则或 pinned 上游正文行为。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：TOKEN FACTORY/RELEASER OWNERSHIP ALIGNED; TEST FIXTURES USE THEIR OWN RELEASE OWNER; NOT RUN.
+
 ### 第三类专属编号 423｜第五项 — 跨 Fence 释放与读缓存回写权限收口
 
 - 日期：2026-12-22；承接记录 422；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

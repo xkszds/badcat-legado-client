@@ -590,3 +590,8 @@ The local `ContentSaveFence` now issues and tracks the exact `ContentSaveToken` 
 ## Cross-fence lease release and read-through cache write ownership (third-category record 423)
 
 The local `ContentSaveFence.release(token)` now checks identity membership before changing the token's released flag, so a foreign fence cannot revoke an active lease owned elsewhere. `BookHelp.readContent()` passes through the original request token when one exists. Tokenless EPUB/read-through maintenance writes use a distinct fence method that refuses to publish while any request lease for that chapter is active; the underlying key/version writer is private. This closes the remaining production key/version bypass identified after record 420 while preserving pinned upstream EPUB repair/local materialization behavior. Regression source covers foreign-fence release, reconstructed-token state, and maintenance-write lease gating; NOT RUN.
+
+
+## Batch token factory/releaser ownership alignment (third-category record 424)
+
+`BatchContentContext` now accepts a token releaser paired with its token factory. Production defaults to `BookHelp::releaseContentSaveToken`, and both normal close and partial-acquisition rollback use the same injected owner. Tests that construct synthetic tokens supply a matching test releaser rather than asking the production BookHelp fence to release foreign tokens. This preserves the record-423 strict fence-identity rule and fixes the test seam without changing production lease semantics. Regression source updated; NOT RUN.

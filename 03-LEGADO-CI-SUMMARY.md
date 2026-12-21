@@ -1,9 +1,9 @@
-## Current third-category status — record 423
+## Current third-category status — record 424
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 423 verifies fence ownership before mutating token release state and separates request-token writes from read-through cache maintenance; maintenance writes are rejected while a request lease is active. Regression source added; NOT RUN.
-- Record 422 adds observer-isolated SAVE_CONTENT fan-out; record 421 safely publishes batch-context references across callback threads; record 420 binds cache-token operations to exact fence-issued identity; record 419 separates body-file commit from metadata failure. Their regression sources remain NOT RUN.
-- Records 410–418 cover production batch dispatch, empty-batch/empty-body behavior, SAVE_CONTENT observer isolation, request lease cleanup, stale-token fencing and JS source identity. Their regression sources remain NOT RUN.
+- Record 424 injects the token releaser alongside the token factory in BatchContentContext. Production defaults to the BookHelp fence owner; fake-token test fixtures release through their own test owner. Regression source updated; NOT RUN.
+- Record 423 closes foreign-fence token revocation and separates token-backed reads from no-lease read-through maintenance writes; record 422 isolates SAVE_CONTENT observer fan-out; record 421 safely publishes batch-context references across callback threads; record 420 binds cache-token operations to exact fence-issued identity.
+- Record 419 separates body-file commit from metadata failure; records 410–418 cover production batch dispatch, empty-batch/empty-body behavior, SAVE_CONTENT observer isolation, request lease cleanup, stale-token fencing and JS source identity. Their regression sources remain NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
 

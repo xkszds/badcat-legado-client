@@ -202,7 +202,8 @@ class BatchContentContextTest {
         val duplicate = chapter(5, "/read/5-duplicate.html", "重复索引")
         val created = mutableListOf<io.legado.app.help.book.ContentSaveToken>()
         val context = BatchContentContext.createWithTokens(
-            bookSource, book, listOf(first, duplicate)
+            bookSource, book, listOf(first, duplicate),
+            tokenReleaser = { token -> token.released.set(true) },
         ) { chapter ->
             io.legado.app.help.book.ContentSaveToken(
                 io.legado.app.help.book.ContentSaveKey(book.bookUrl, chapter.index),
@@ -224,7 +225,8 @@ class BatchContentContextTest {
 
         try {
             BatchContentContext.createWithTokens(
-                bookSource, book, listOf(first, second)
+                bookSource, book, listOf(first, second),
+                tokenReleaser = { token -> token.released.set(true) },
             ) { chapter ->
                 if (chapter.index == second.index) error("simulated token acquisition failure")
                 io.legado.app.help.book.ContentSaveToken(
