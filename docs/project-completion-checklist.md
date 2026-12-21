@@ -1,3 +1,11 @@
+### 第三类专属编号 326｜第三阶段 — 真实 BaseSource / BookSource / JsExtensions 依赖闭合复核与身份回归
+
+- 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对固定上游逐文件比对：本地 `io.legado.app.data.entities.BaseSource.kt` 与 pinned 上游逐字节一致；本地 `BookSource.kt` 与 pinned 版本的行为/字段一致（上游多一条未使用的 `AudioPlay` import）；本地 `JsExtensions.kt` 保留完整上游接口及默认方法，仅增加 source-aware nested AJAX host dispatch 和对应 call-timeout/nested-host 参数传递。不得把 `RhinoSafeSourceJavaExtensions : JsEncodeUtils` 误当作完整 source ABI：真实书源对象由 `BookSource : BaseSource : JsExtensions` 承载。
+- 运行时身份链核对：`SourceLoginSession.materializePinnedSource` 从同一 sourceId 的原始 JSON 反序列化真实 `io.legado.app.data.entities.BookSource`；`getPinnedBookSource()` 返回真实 BookSource；`getPinnedSource()` 返回 source-navigation-bound `BaseSource`，其 `getSource()` 返回自身，保留导航上下文。普通书源根作用域绑定该 BaseSource；纯 JS 根作用域的 `source/sourceApi` 绑定真实 BookSource，`JsSourceEngine.getSource()` 仍返回导航绑定 BaseSource。
+- 当前 `RhinoSourceHostCapabilities.currentBatchContext()` 与 `SourceLoginSession` batch provider 均为真实 `BatchContentContext?`，不是 `Any?`。此前审计关于当前 main 仍用 DTO source/sourceApi、batch context 暴露 Any? 的表述属于旧快照，现由本记录 supersede。
+- 新增 `SourceLoginSessionTest.retainedPinnedSourceIsTheRealBookSourceAndNavigationViewIsTheRealBaseSource`，锁定真实类型、BookSource key/mainJs 和 BaseSource wrapper identity。该测试源码尚未执行。
+- 状态：SOURCE PARITY CONFIRMED BY STATIC FILE COMPARISON + REGRESSION ADDED; NOT RUN。此记录关闭的是三个类型/身份闭合项，不代表 PoC-3 整体门禁通过。URL-option/HTTP/缓存/文件能力的剩余 A/B/C 差异、全部服务方法的生命周期映射和门禁测试执行仍须继续。未运行 Gradle/JUnit/编译/CI/APK/设备验证；无 workflow/服务器/原始 APK/原始数据改动。
 ### 第三类专属编号 325｜第三阶段 — 修正纯 JS 书源根作用域的 source/sourceApi 身份
 
 - 日期：2026-12-21；基于前序记录 324；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
