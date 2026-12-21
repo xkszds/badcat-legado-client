@@ -296,6 +296,25 @@ class SourceScriptLocalFileStoreTest {
         }
     }
 
+
+    @Test
+    fun archiveExtractionAppliesOneAggregateBudgetAcrossEntries() {
+        val store = InMemorySourceScriptLocalFileStore()
+        store.writeFile("ArchiveTemp/input.zip", createZipArchive(
+            "first.txt" to "ab",
+            "second.txt" to "cd",
+        ))
+        val archive = SourceScriptArchiveSupport(
+            store,
+            SourceScriptArchiveLimits(maxEntries = 4, maxUncompressedBytes = 3),
+        )
+
+        assertThrows(ArchiveExtractionLimitException::class.java) {
+            archive.extract("/ArchiveTemp/input.zip")
+        }
+    }
+
+
     private fun createZipArchive(vararg entries: Pair<String, String>): ByteArray =
         java.io.ByteArrayOutputStream().also { output ->
             java.util.zip.ZipOutputStream(output).use { zip ->
