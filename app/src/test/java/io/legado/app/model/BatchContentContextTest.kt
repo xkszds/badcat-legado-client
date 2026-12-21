@@ -222,6 +222,30 @@ class BatchContentContextTest {
         assertSame(content, context.applyContentReplace(only, content))
     }
     @Test
+    fun `request token factory rejects foreign chapter before acquiring any lease`() {
+        val foreign = chapter(8, "/read/8.html", "外书章节").copy(
+            bookUrl = "https://example.com/book/foreign"
+        )
+        var acquisitions = 0
+
+        try {
+            BatchContentContext.createWithTokens(
+                bookSource, book, listOf(foreign),
+                tokenReleaser = { it.released.set(true) },
+            ) { chapter ->
+                acquisitions++
+                io.legado.app.help.book.ContentSaveToken(
+                    io.legado.app.help.book.ContentSaveKey(book.bookUrl, chapter.index),
+                    "folder",
+                    0L,
+                )
+            }
+            throw AssertionError("Expected foreign chapter to be rejected")
+        } catch (expected: io.legado.app.exception.NoStackTraceException) {
+            assertEquals(0, acquisitions)
+        }
+    }
+    @Test
     fun `request token factory creates one lease per distinct chapter index`() {
         val first = chapter(5, "/read/5.html", "第一份")
         val duplicate = chapter(5, "/read/5-duplicate.html", "重复索引")

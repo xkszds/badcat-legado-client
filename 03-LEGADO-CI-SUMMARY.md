@@ -1,9 +1,9 @@
-## Current third-category status — record 426
+## Current third-category status — record 427
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 426 validates the public pinned WebBook batch entry before ordinary/JS dispatch: nonblank book identity, matching chapter bookUrl, nonblank chapter URL, non-volume rows and unique chapter indexes. Empty-list remains a no-op. Contract regression source added; NOT RUN.
-- Record 425 rejects foreign-book callback objects with colliding indexes while retaining same-book URL-refresh index identity. Record 424 pairs token factory/releaser ownership; production remains bound to BookHelp's fence. Records 420–423 close token identity, release and observer lifecycle boundaries.
-- Record 419 separates body-file commit from metadata failure; records 410–418 cover production batch dispatch and token lifecycle. Their regression sources remain NOT RUN.
+- Record 427 adds the final pre-lease guard in BatchContentContext.createWithTokens: nonblank book identity, exact chapter bookUrl ownership, nonblank chapter URL and non-volume rows are required before tokenFactory can acquire any request lease. Duplicate-index deduplication semantics remain unchanged. Regression source added; NOT RUN.
+- Record 426 validates the public WebBook batch entry before ordinary/JS dispatch, including unique chapter indexes. Record 425 rejects foreign-book callback objects with colliding indexes while retaining same-book URL-refresh index identity. Record 424 pairs token factory/releaser ownership; production remains bound to BookHelp's fence.
+- Records 419–423 close body commit, token identity/release and SAVE_CONTENT observer lifecycle boundaries; records 410–418 cover production batch dispatch and token lifecycle. Regression sources remain NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
 

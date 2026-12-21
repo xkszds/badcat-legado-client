@@ -1,3 +1,13 @@
+### 第三类专属编号 427｜第五项 — 缓存租约工厂独立校验章节归属
+
+- 日期：2026-12-22；承接记录 426；起始 main HEAD efe0d63ab8d38d16ccd641db674cfcc19e60bf66；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：记录 426 在公开 WebBook 入口增加了章节校验，但 BatchContentContext.withRequestTokens/createWithTokens 仍是实际 request-start cache lease 获取边界；普通/JS 批量内部入口或未来调用方可绕过 WebBook，直接为外书章节取得当前 Book 的 token。
+- 修复：createWithTokens 在 tokenFactory 首次调用前验证 book.bookUrl 非空，并验证每个章节均属于该书、URL 非空且不是卷标题。保留现有重复 index 的去重 lease 语义（记录 413），不在该层擅自改变上下文测试/调用契约。
+- 回归源码：新增跨书章节在 tokenFactory 调用次数为 0 时被拒绝的测试；NOT RUN。
+- 约束：WebBook 仍负责公开入口拒绝重复 index；BatchContentContext token factory 负责最后一道书籍归属/正文行校验，避免缓存租约被错误书籍持有。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PRE-LEASE BOOK/CHAPTER OWNERSHIP GATE + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 426｜第五项 — WebBook 公共批量入口校验书籍归属与章节身份
 
 - 日期：2026-12-22；承接记录 425；起始 main HEAD a9ff396f22c99426d9f5c23ad44f365e85850883；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

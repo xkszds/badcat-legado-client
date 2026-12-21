@@ -193,6 +193,15 @@ class BatchContentContext(
             tokenReleaser: (ContentSaveToken) -> Unit = BookHelp::releaseContentSaveToken,
             tokenFactory: (BookChapter) -> ContentSaveToken,
         ): BatchContentContext {
+            // This is the last common boundary before request-start cache leases are acquired.
+            // Keep it safe even when callers bypass WebBook/SourceChapterContentService.
+            if (book.bookUrl.isBlank() ||
+                chapters.any { it.bookUrl != book.bookUrl || it.url.isBlank() || it.isVolume }
+            ) {
+                throw NoStackTraceException(
+                    "批量缓存租约只能为当前书籍中 URL 有效的正文目录项创建"
+                )
+            }
             val tokens = linkedMapOf<Int, ContentSaveToken>()
             try {
                 chapters.forEach { chapter ->

@@ -605,3 +605,8 @@ JsExtensions.cacheContent() unwraps Rhino wrappers and forwards a chapter object
 ## Public WebBook batch entry identity validation (third-category record 426)
 
 SourceChapterContentService and LegadoBookContentProcessor already validate batch book/chapter ownership on the Badcat engine path. The public pinned WebBook.getContentBatchAwait entry itself previously only short-circuited an empty list before dispatching ordinary or JS sources. Direct callers could bypass the service/processor checks and reach BatchContentContext token acquisition with foreign-book, blank-URL, volume or duplicate-index chapter rows. WebBook now enforces nonblank book identity, exact chapter bookUrl ownership, nonblank chapter URL, non-volume rows and unique indexes before either source-type branch. Empty lists remain no-op. Contract regression source added; NOT RUN.
+
+
+## Batch cache-lease factory ownership validation (third-category record 427)
+
+WebBook now rejects malformed batches at its public dispatch boundary, but ordinary/JS batch helpers and future callers can reach BatchContentContext.withRequestTokens directly. createWithTokens is the final common point before request-start cache leases are acquired. It now rejects a blank Book.bookUrl, any chapter whose bookUrl differs, blank chapter URLs, and volume rows before invoking tokenFactory. Duplicate chapter-index lease deduplication remains unchanged to preserve the established context contract; the public WebBook boundary separately rejects duplicate batch indexes. Regression source asserts a foreign chapter is rejected with zero token-factory invocations; NOT RUN.
