@@ -62,6 +62,8 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(reader.contains("EngineResult.Success(persistedCatalog) to refreshed"))
         assertTrue(reader.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
         assertTrue(reader.contains("目录刷新失败，已使用本地目录"))
+        assertTrue(reader.contains("val (toc, catalogRefreshFailure) = tocTask.await()"))
+        assertFalse(reader.contains("val toc = tocTask.await()"))
     }
 
     @Test
