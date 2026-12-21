@@ -185,6 +185,19 @@ class CssChapterContentParser {
                             }
                         }
                     }.distinct()
+                } else if (trimmed.startsWith("@regex:", true) || trimmed.startsWith("regex:", true)) {
+                    val normalized = normalizeLegadoLinkExpression(trimmed)
+                    val evaluated = when (val result = LegadoRuleExpressionDispatcher.evaluate(document, normalized)) {
+                        is EngineResult.Failure -> return result
+                        is EngineResult.Success -> result.value
+                    }
+                    val scalar = LegadoRuleExpressionDispatcher.firstScalarValue(normalized, evaluated)
+                        ?.trim()?.takeIf(String::isNotEmpty)
+                    scalar?.let {
+                        listOf(runCatching { WebUrlResolver.resolve(response.finalUrl, it) }.getOrElse {
+                            return unsupported(source, "nextContentUrl could not be resolved")
+                        })
+                    }.orEmpty()
                 } else {
                     when (val evaluated = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
                         document = document,
@@ -339,18 +352,33 @@ class CssChapterContentParser {
             if (nextRule.isEmpty()) {
                 emptyList()
             } else {
-                when (val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
-                    document = document,
-                    sourceRule = normalizeLegadoLinkExpression(nextRule),
-                    redirectUrl = URL(response.finalUrl),
-                )) {
-                    is EngineResult.Failure -> {
-                        if (result.code == EngineErrorCode.PARSE) {
-                            return unsupported(source, "invalid nextContentUrl selector")
-                        }
-                        return result
+                if (nextRule.startsWith("@regex:", true) || nextRule.startsWith("regex:", true)) {
+                    val normalized = normalizeLegadoLinkExpression(nextRule)
+                    val evaluated = when (val result = LegadoRuleExpressionDispatcher.evaluate(document, normalized)) {
+                        is EngineResult.Failure -> return result
+                        is EngineResult.Success -> result.value
                     }
-                    is EngineResult.Success -> result.value.orEmpty().distinct()
+                    val scalar = LegadoRuleExpressionDispatcher.firstScalarValue(normalized, evaluated)
+                        ?.trim()?.takeIf(String::isNotEmpty)
+                    scalar?.let {
+                        listOf(runCatching { WebUrlResolver.resolve(response.finalUrl, it) }.getOrElse {
+                            return unsupported(source, "nextContentUrl could not be resolved")
+                        })
+                    }.orEmpty()
+                } else {
+                    when (val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+                        document = document,
+                        sourceRule = normalizeLegadoLinkExpression(nextRule),
+                        redirectUrl = URL(response.finalUrl),
+                    )) {
+                        is EngineResult.Failure -> {
+                            if (result.code == EngineErrorCode.PARSE) {
+                                return unsupported(source, "invalid nextContentUrl selector")
+                            }
+                            return result
+                        }
+                        is EngineResult.Success -> result.value.orEmpty().distinct()
+                    }
                 }
             }
         }

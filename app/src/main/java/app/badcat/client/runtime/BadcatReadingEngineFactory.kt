@@ -326,6 +326,7 @@ class BadcatReadingEngineFactory(
                 bookContentProcessor = LegadoBookContentProcessor(),
                 cache = FileChapterContentCache(context.applicationContext),
                 scriptRuntime = activeScriptRuntime,
+                maxConcurrentPages = io.legado.app.help.config.AppConfig.threadCount,
             ),
             coverGateway = gateway,
             coverScriptRuntime = activeScriptRuntime,

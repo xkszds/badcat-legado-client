@@ -288,6 +288,80 @@ class SourceChapterContentServiceTest {
             assertEquals(false, result.imageAnchorsComplete)
         }
     @Test
+    fun multiUrlPagesAreBoundedOrderedAndDoNotFollowBranchPageLinks() = kotlinx.coroutines.runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Bounded multi-page source",
+            baseUrl = "https://reader.example/",
+            concurrentRate = "10/1000",
+            ruleContentJson = """{"content":"article@html","nextContentUrl":"a.next@href"}""",
+        )
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val active = java.util.concurrent.atomic.AtomicInteger()
+        val maximumActive = java.util.concurrent.atomic.AtomicInteger()
+        val gateway = SourceHttpGateway(
+            client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                    requests += request.url
+                    val body = when (request.url.substringAfterLast('/')) {
+                        "1" -> """<article>😀A<img src="/one.jpg">B</article><a class="next" href="/chapter/2">Two</a><a class="next" href="/chapter/3">Three</a><a class="next" href="/chapter/4">Four</a>"""
+                        "2", "3", "4" -> {
+                            val current = active.incrementAndGet()
+                            maximumActive.updateAndGet { previous -> maxOf(previous, current) }
+                            try {
+                                kotlinx.coroutines.delay(25)
+                                val page = request.url.substringAfterLast('/')
+                                """<article>${page}<img src="/${page}.jpg">x</article><a class="next" href="/chapter/99">Must not recurse</a>"""
+                            } finally {
+                                active.decrementAndGet()
+                            }
+                        }
+                        else -> error("Unexpected content URL: ${request.url}")
+                    }
+                    return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
+                }
+            },
+        )
+        val bookUrl = "https://reader.example/book"
+        val chapter = BookChapter(
+            index = 0,
+            title = "Chapter",
+            url = "https://reader.example/chapter/1",
+            bookUrl = bookUrl,
+        )
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            SourceChapterContentService(
+                http = gateway,
+                maxPages = 4,
+                maxConcurrentPages = 2,
+            ).load(source, bookUrl, chapter, "Novel"),
+        ).value
+
+        assertEquals(
+            setOf(
+                "https://reader.example/chapter/1",
+                "https://reader.example/chapter/2",
+                "https://reader.example/chapter/3",
+                "https://reader.example/chapter/4",
+            ),
+            requests.toSet(),
+        )
+        assertEquals("😀AB\n\n2x\n\n3x\n\n4x", result.text)
+        assertEquals(
+            listOf(
+                "https://reader.example/one.jpg",
+                "https://reader.example/2.jpg",
+                "https://reader.example/3.jpg",
+                "https://reader.example/4.jpg",
+            ),
+            result.imageAnchors.map { it.sourceUrl },
+        )
+        assertEquals(listOf(3, 7, 11, 15), result.imageAnchors.map { it.textOffsetUtf16 })
+        assertEquals(2, maximumActive.get())
+    }
+
+    @Test
     fun fetchesEveryUrlWhenNextContentUrlReturnsMultiplePages() = kotlinx.coroutines.runBlocking {
         val source = BookSource(
             id = "https://reader.example/",

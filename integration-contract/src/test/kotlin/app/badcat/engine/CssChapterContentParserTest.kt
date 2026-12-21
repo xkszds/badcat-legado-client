@@ -419,6 +419,40 @@ class CssChapterContentParserTest {
     }
 
     @Test
+    fun scriptNextContentUrlCanReturnAJsonUrlList() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Script list fixture",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article","nextContentUrl":"@js:JSON.stringify(['/chapter/2','/chapter/3'])"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/chapter/1",
+            body = "<article>First page</article>",
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("""["/chapter/2","/chapter/3"]""")
+        }
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseWithScripts(
+                source, response, BookChapter(0, "Chapter", response.finalUrl), runtime,
+            ),
+        ).value
+
+        assertEquals(
+            listOf("https://reader.example/chapter/2", "https://reader.example/chapter/3"),
+            result.nextPageUrls,
+        )
+        assertEquals(result.nextPageUrls.first(), result.nextPageUrl)
+    }
+
+    @Test
     fun preservesEveryNextContentUrlFromAListRule() {
         val source = BookSource(
             id = "fixture",
