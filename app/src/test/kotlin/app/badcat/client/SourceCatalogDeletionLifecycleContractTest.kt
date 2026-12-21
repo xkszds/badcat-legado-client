@@ -36,6 +36,17 @@ class SourceCatalogDeletionLifecycleContractTest {
     }
 
     @Test
+    fun clearingLoginUsesTheSingletonCookieOwnerAndPinnedDomainWideRemoval() {
+        val activity = File("src/main/java/app/badcat/client/SourceCatalogActivity.kt").readText()
+
+        assertTrue(activity.contains("SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)"))
+        assertTrue(activity.contains("SharedPreferencesSourceCookieJarOwner.get(applicationContext).removeForUrl(source.baseUrl)"))
+        assertFalse(activity.contains("SharedPreferencesSourceCookieJar(applicationContext"))
+        assertTrue(activity.contains("同域名其他书源也会受到影响"))
+        assertTrue(activity.contains("同域名共享 HTTP Cookie 已清除"))
+    }
+
+    @Test
     fun missingBookSourceDoesNotInvalidateUnrelatedRuntimeState() {
         val sourceHelp = File("src/main/java/io/legado/app/help/source/SourceHelp.kt").readText()
         assertTrue(sourceHelp.contains("val removedCount = runCatalog { catalog.removeAll(sourceKeys) }"))
