@@ -1367,3 +1367,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The source-bound SourceNavigationBoundBaseSource.executeJsoupRequest() already enforced this status boundary, but the separate RhinoSafeSourceJavaExtensions.get/head/post facade converted every status into a successful Connection.Response. This caused identical JavaScript helpers to behave differently depending on which source/runtime binding was active.
 - Centralized the check in SourceHttpResponse.toJsoupConnectionResponse(requestUrl). Both the Rhino facade and source-bound BaseSource path now use it; 4xx/5xx throw with the original request URL, while 3xx remains a response. The raw no-argument adapter remains available for isolated response snapshots/tests.
 - Added adapter-level 404/503 rejection and 302 acceptance tests plus runtime-level java.get/head/post error-propagation coverage. Source/test/doc changes authored; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action. PoC-3 remains NOT APPROVED.
+
+
+## 24.63 Jsoup default request-header parity (2026-12-21; record 350; source + regressions updated, not run)
+
+- Pinned JsExtensions.get/head/post build a Jsoup connection, whose defaults include Jsoup's DEFAULT_UA and Accept-Encoding: gzip; caller-supplied headers then override defaults case-insensitively. The CookieJar internal marker is added separately when the source enables its cookie jar.
+- The source-bound BaseSource helper path already installed these Jsoup defaults, while the separate RhinoSafeSourceJavaExtensions facade passed only caller-supplied headers to the request adapter. This made identical java.get/head/post calls send different wire headers depending on the binding route.
+- Added shared jsoupRequestHeaders() to inject the pinned defaults and replace them case-insensitively. Both Rhino helper and SourceNavigationBoundBaseSource use the same function; source CookieJar selection remains owned by SourceRequestFactory and no internal marker is exposed as a user header.
+- Updated the runtime GET regression to assert default headers and added explicit case-insensitive override coverage. Source/test/doc changes authored; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action. PoC-3 remains NOT APPROVED.

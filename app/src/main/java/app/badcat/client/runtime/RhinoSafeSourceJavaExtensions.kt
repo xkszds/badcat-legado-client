@@ -892,7 +892,7 @@ class RhinoSafeSourceJavaExtensions(
     fun get(url: String, headers: Any?): Connection.Response = get(url, headers, null)
 
     fun get(url: String, headers: Any?, timeout: Int?): Connection.Response {
-        val parsedHeaders = parseRequestHeaders(headers)
+        val parsedHeaders = jsoupRequestHeaders(parseRequestHeaders(headers))
         val response = httpRequestForJsoup("GET", url, null, parsedHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse(url)
     }
@@ -900,7 +900,7 @@ class RhinoSafeSourceJavaExtensions(
     fun head(url: String, headers: Any?): Connection.Response = head(url, headers, null)
 
     fun head(url: String, headers: Any?, timeout: Int?): Connection.Response {
-        val parsedHeaders = parseRequestHeaders(headers)
+        val parsedHeaders = jsoupRequestHeaders(parseRequestHeaders(headers))
         val response = httpRequestForJsoup("HEAD", url, null, parsedHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse(url)
     }
@@ -909,7 +909,7 @@ class RhinoSafeSourceJavaExtensions(
         post(url, body, headers, null)
 
     fun post(url: String, body: String, headers: Any?, timeout: Int?): Connection.Response {
-        val parsedHeaders = parseRequestHeaders(headers)
+        val parsedHeaders = jsoupRequestHeaders(parseRequestHeaders(headers))
         val response = httpRequestForJsoup("POST", url, body, parsedHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse(url)
     }

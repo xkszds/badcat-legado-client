@@ -1,3 +1,11 @@
+### 第三类专属编号 350｜第三阶段 — Jsoup 请求默认头与显式覆盖语义统一
+
+- 日期：2026-12-21；承接记录 349；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `JsExtensions.get/head/post` 通过 Jsoup 建立连接，自动附带 Jsoup 默认 `User-Agent` 与 `Accept-Encoding: gzip`，调用者显式 headers 再覆盖默认值。source-bound BaseSource 路径已补默认头，但 Rhino helper facade 直接把用户 headers 送入 transport，造成同一 API 两条调用链请求头不同。
+- 修复：新增共享 `jsoupRequestHeaders`，统一注入 Jsoup 默认头，并按大小写不敏感规则用调用者 headers 覆盖；Rhino helper 与 source-bound BaseSource 共用同一逻辑。CookieJar 仍由 SourceRequestFactory 的 source-enabledCookieJar 标志接入，不泄漏内部标记为普通请求头。
+- 回归：更新真实 Rhino GET helper 测试检查默认 UA/Accept-Encoding；新增大小写不同的显式 header 覆盖测试。
+- 状态：SOURCE + REGRESSION UPDATED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED。
+
 ### 第三类专属编号 349｜第三阶段 — 对齐 AnalyzeRule.getStringList(isUrl) URL 解析语义
 
 - 日期：2026-12-21；承接记录 348；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -2787,7 +2787,9 @@ text + re.test('aa}}')"""
     fun supportsLegadoJsoupGetResponseSelectionAndParsing() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(
             sourceGet = { _, _, url, headers ->
-                assertEquals("X-Test", headers.keys.single())
+                assertEquals("yes", headers["X-Test"])
+                assertEquals("gzip", headers["Accept-Encoding"])
+                assertEquals(org.jsoup.helper.HttpConnection.DEFAULT_UA, headers["User-Agent"])
                 app.badcat.engine.SourceHttpResponse(
                     statusCode = 200,
                     finalUrl = url,
@@ -2809,6 +2811,23 @@ text + re.test('aa}}')"""
         assertEquals("book-42|Found|200|", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
+    @Test
+    fun jsoupExplicitHeadersOverrideDefaultHeadersCaseInsensitively() {
+        val headers = jsoupRequestHeaders(
+            linkedMapOf(
+                "user-agent" to "source-agent",
+                "ACCEPT-ENCODING" to "br",
+                "X-Test" to "value",
+            ),
+        )
+        assertEquals(3, headers.size)
+        assertEquals(null, headers["User-Agent"])
+        assertEquals(null, headers["Accept-Encoding"])
+        assertEquals("source-agent", headers["user-agent"])
+        assertEquals("br", headers["ACCEPT-ENCODING"])
+        assertEquals("value", headers["X-Test"])
+    }
+
     @Test
     fun jsoupGetHeadAndPostRejectHttpErrorResponsesThroughRhinoCallChain() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(

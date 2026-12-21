@@ -115,6 +115,18 @@ internal class RhinoJsoupConnectionResponse(
 
 internal fun SourceHttpResponse.toJsoupConnectionResponse(): Connection.Response =
     RhinoJsoupConnectionResponse(this)
+/** The defaults installed by pinned Jsoup.connect(...); explicit headers replace them case-insensitively. */
+internal fun jsoupRequestHeaders(headers: Map<String, String>): Map<String, String> =
+    linkedMapOf(
+        "Accept-Encoding" to "gzip",
+        "User-Agent" to org.jsoup.helper.HttpConnection.DEFAULT_UA,
+    ).apply {
+        headers.forEach { (name, value) ->
+            keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let(::remove)
+            put(name, value)
+        }
+    }
+
 
 /** Mirrors Jsoup's default ignoreHttpErrors=false behavior for the actual helper URL. */
 internal fun SourceHttpResponse.toJsoupConnectionResponse(requestUrl: String): Connection.Response {

@@ -2,6 +2,7 @@ package io.legado.app.help.source
 
 import android.webkit.JavascriptInterface
 import app.badcat.client.runtime.toJsoupConnectionResponse
+import app.badcat.client.runtime.jsoupRequestHeaders
 import app.badcat.engine.SourceHttpResponse
 import com.script.rhino.runScriptWithContext
 import io.legado.app.data.entities.BaseSource
@@ -329,19 +330,7 @@ internal class SourceNavigationBoundBaseSource(
             "POST" -> super<BaseSource>.post(url, body.orEmpty(), headers, timeout)
             else -> error("Unsupported Jsoup method: $method")
         }
-        // Match Jsoup 1.23.2 HttpConnection.Request defaults before applying
-        // the caller's headers: gzip plus the pinned desktop User-Agent. Jsoup's
-        // headers(Map) replaces names case-insensitively, so do the same here
-        // rather than leaking OkHttp's own User-Agent or sending duplicate keys.
-        val requestHeaders = linkedMapOf(
-            "Accept-Encoding" to "gzip",
-            "User-Agent" to org.jsoup.helper.HttpConnection.DEFAULT_UA,
-        )
-        parseJsRequestHeaders(headers).forEach { (name, value) ->
-            requestHeaders.keys.firstOrNull { it.equals(name, ignoreCase = true) }
-                ?.let(requestHeaders::remove)
-            requestHeaders[name] = value
-        }
+        val requestHeaders = jsoupRequestHeaders(parseJsRequestHeaders(headers))
         if (originalSource.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
         val response = callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse(url)
