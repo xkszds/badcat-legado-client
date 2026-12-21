@@ -1,3 +1,7 @@
+## 2026-12-21 — Archive/font source receiver parity follow-up (record 328)
+
+Record 327's source-bound wrapper dispatch inventory is now extended to deprecated `downloadFile(content,url)`, ZIP/RAR/7z string and byte-array extraction, `queryBase64TTF` and both `queryTTF` overloads. Those helpers create AnalyzeUrl requests or call other helper overloads, so they must execute on the wrapper receiver too. A reflection contract test asserts the complete source-sensitive override set. NOT RUN; PoC-3 remains unapproved.
+
 ## 2026-12-21 — BaseSource wrapper dispatch correction (record 327)
 
 The current source-bound BaseSource wrapper now overrides receiver-sensitive pinned defaults to execute through the wrapper itself rather than Kotlin's delegated original receiver. This is required for the `JsExtensions` implementation to observe the wrapper's `getSource()`, navigation context and optional `SourceNestedAjaxHost`. It covers single/batch AJAX, connect, WebView/browser/verification, login/header script evaluation, download/cache and `cacheContent`; fallback Jsoup requests also use the wrapper receiver. Original BookSource identity is retained for source type, shared-global key and CryptoScope ownership. This closes a previously missed wrapper dispatch issue but does not enable production nested AJAX/WebView or approve PoC-3. Regression source NOT RUN.
