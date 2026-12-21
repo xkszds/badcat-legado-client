@@ -554,8 +554,8 @@ class LegadoEmbeddedUrlTemplateTest {
             template = "x".repeat(256 * 1024 + 1),
             key = "",
             evaluator = evaluator,
-            analyzeUrlMode = true,,
-            boundedMode = true
+            analyzeUrlMode = true,
+            boundedMode = true,
         )
         assertEquals(256 * 1024 + 1, assertIs<EngineResult.Success<String>>(oversizedInnerTemplate).value.length)
 
@@ -563,8 +563,8 @@ class LegadoEmbeddedUrlTemplateTest {
             template = "{{" + "a".repeat(64 * 1024 + 1) + "}}",
             key = "",
             evaluator = evaluator,
-            analyzeUrlMode = true,,
-            boundedMode = true
+            analyzeUrlMode = true,
+            boundedMode = true,
         )
         assertEquals("x", assertIs<EngineResult.Success<String>>(longExpression).value)
 
@@ -572,8 +572,8 @@ class LegadoEmbeddedUrlTemplateTest {
             template = "{{x}}".repeat(513),
             key = "",
             evaluator = evaluator,
-            analyzeUrlMode = true,,
-            boundedMode = true
+            analyzeUrlMode = true,
+            boundedMode = true,
         )
         assertEquals(513, assertIs<EngineResult.Success<String>>(manyExpressions).value.length)
 
@@ -581,8 +581,8 @@ class LegadoEmbeddedUrlTemplateTest {
             template = "{{large-output}}",
             key = "",
             evaluator = evaluator,
-            analyzeUrlMode = true,,
-            boundedMode = true
+            analyzeUrlMode = true,
+            boundedMode = true,
         )
         assertEquals(512 * 1024 + 1, assertIs<EngineResult.Success<String>>(largeOutput).value.length)
         assertEquals(515, calls)
