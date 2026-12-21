@@ -121,12 +121,13 @@ class SourceNavigationBridgeTest {
             .toSet()
         listOf(
             "evalJS", "getHeaderMap", "getLoginInfoMap", "evalLoginUiV2", "evalLoginActionV2",
-            "login", "ajax", "ajaxAll", "ajaxTestAll", "connect", "webView",
+            "getSource", "getSourceNavigationContext", "getBatchContext", "login", "refreshExplore", "refreshJSLib",
+            "ajax", "ajaxAll", "ajaxTestAll", "connect", "get", "head", "post", "webView",
             "webViewGetSource", "webViewGetOverrideUrl", "startBrowser", "startBrowserAwait",
             "getVerificationCode", "downloadFile", "cacheFile", "importScript", "cacheContent",
             "getZipStringContent", "getRarStringContent", "get7zStringContent",
             "getZipByteArrayContent", "getRarByteArrayContent", "get7zByteArrayContent",
-            "queryBase64TTF", "queryTTF", "showBrowser", "openUrl",
+            "queryBase64TTF", "queryTTF", "showBrowser", "openVideoPlayer", "openUrl",
         ).forEach { method ->
             org.junit.Assert.assertTrue(
                 "SourceNavigationBoundBaseSource must override $method so pinned defaults run on the bound receiver",
