@@ -35,7 +35,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
         val loadCatalog = reader.indexOf("engine.chapters(sourceId, bookUrl, reverseBookToc)")
         assertTrue(readPreference >= 0)
         assertTrue(loadCatalog > readPreference)
-        assertTrue(reader.contains("persistedBook?.takeIf { it.origin == sourceId }"))
+        assertTrue(reader.contains(".getOrNull()?.takeIf { it.origin == sourceId }"))
     }
 
     @Test
