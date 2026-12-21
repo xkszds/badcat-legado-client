@@ -1,3 +1,11 @@
+### 第三类专属编号 335｜第三阶段 — 修复纯 JS 引擎根作用域误绑定 BaseSource
+
+- 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接记录 334。
+- 根因：此前记录 325 修正了 RhinoSourceScriptRuntime 的纯 JS 根作用域，但独立的真实 `JsSourceEngine.buildScope()` 仍把 `source/sourceApi` 绑定到导航代理 `sourceBinding`。这与 pinned JsSourceEngine 契约不一致，使纯 JS 书源在直接 search/explore/review/bookInfo 等调用路径上无法取得真实 BookSource 模型字段。
+- 修复：根作用域现在绑定真实 `BookSource` 到 `source/sourceApi`；`java` 仍是当前 JsSourceEngine，`java.getSource()` 和 Jsoup 请求仍使用单独的导航绑定 `BaseSource`。
+- 回归：新增独立 JsSourceEngine 测试，使用不同的 BaseSource 导航代理，检查 source/sourceApi 对象同一性、BookSource.getMainJs 可见性及 java.getSource() 的来源身份。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；生产 nested AJAX/WebView 仍受 PoC-3 门禁控制，不宣称第三项整体关闭。
+
 ### 第三类专属编号 334｜第三阶段 — 归档首次失败后的部分输出清理
 
 - 日期：2026-12-21；承接记录 333；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
