@@ -1,3 +1,8 @@
+## 2026-12-21 — Atomic verification cancellation/UI callback handoff (record 332)
+
+- Cancellation now publishes its terminal result and detaches the registered UI close callback while holding the same attempt lock used by late attachment and cleanup. Only after callback capture does it unpark the waiting thread and invoke UI closure. This prevents a woken waiter from clearing the attempt/callback before the Activity or WebView UI is closed.
+- Added a 64-iteration waiter-cleanup race regression. Authored, NOT RUN. Together with record 331 this covers source-level cancellation/late-attachment ordering, not full Android Activity/WebView lifecycle. PoC-3 remains NOT APPROVED.
+
 ## 2026-12-21 — Verification UI late-attachment cancellation race (record 331)
 
 - `SourceVerificationHelp.attachVerificationUi` now checks, under the attempt lock, both that the attempt is still the current map entry and that no result/terminal cancellation has been recorded. A late Activity attachment is rejected, allowing the existing Activity owner to finish instead of binding UI to an already-ended request.
