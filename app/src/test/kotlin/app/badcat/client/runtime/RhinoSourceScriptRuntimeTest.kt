@@ -168,6 +168,41 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() {
+        val sourceId = "https://pure-js-engine-binding.example/"
+        val mainJs = """
+            function inspectBindings() {
+                return String(source === sourceApi) + '|' +
+                    String(source === expectedSource) + '|' +
+                    String(sourceApi === expectedSource) + '|' +
+                    String(typeof source.getMainJs === 'function') + '|' +
+                    String(source.getMainJs() === expectedMainJs) + '|' +
+                    java.getSource().getKey();
+            }
+        """.trimIndent()
+        val source = io.legado.app.data.entities.BookSource(
+            bookSourceUrl = sourceId,
+            bookSourceName = "Pure JS engine binding",
+            mainJs = mainJs,
+        )
+        val navigationView = object : io.legado.app.data.entities.BaseSource by source {}
+        val engine = io.legado.app.model.jsSource.JsSourceEngine(
+            source,
+            Dispatchers.IO,
+            navigationView,
+        )
+
+        val result = engine.callFunction(
+            "inspectBindings",
+            listOf("expectedSource" to source, "expectedMainJs" to mainJs),
+        )
+
+        assertEquals("true|true|true|true|true|$sourceId", result)
+        assertSame(navigationView, engine.getSource())
+        assertTrue(engine.getSource() !== source)
+    }
+
+    @Test
     fun jsSourceEnginePreservesTheTypedBatchContextProvider() {
         val source = io.legado.app.data.entities.BookSource(
             bookSourceUrl = "https://batch-js.example/",

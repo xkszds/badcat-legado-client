@@ -1,3 +1,10 @@
+## 2026-12-21 — Pure-JS JsSourceEngine root BookSource identity correction (record 335)
+
+- Pinned `JsSourceEngine.buildScope()` binds `java=this`, `source=source` and `sourceApi=source`, where `source` is the retained `BookSource`. Badcat's adapter adds a separate `sourceBinding: BaseSource` for request navigation, `java.getSource()` and Jsoup helpers; it must not replace the root source model.
+- The local `buildScope()` had assigned `source/sourceApi` to `sourceBinding`, so the pure-JS runtime root differed from the pinned upstream contract even though the outer `RhinoSourceScriptRuntime` scope had already selected the pinned BookSource.
+- Restored the root bindings to the real BookSource while retaining the navigation-bound BaseSource for Java/Jsoup request helpers. Added a regression with distinct BookSource and navigation-view instances, asserting both identity separation and BookSource mainJs access.
+- Regression source authored, NOT RUN. This does not change production nested AJAX/WebView activation or any PoC-3 gate status.
+
 ## 2026-12-21 — Archive extraction failure cleanup (record 334)
 
 - A first extraction that exceeded record 330's entry/output budget could leave earlier entries under the stable ArchiveTemp/<md5(filename)> path; a later same-name extraction could mistake the partial tree for a complete result.

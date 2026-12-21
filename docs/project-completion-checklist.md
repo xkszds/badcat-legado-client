@@ -1,3 +1,11 @@
+### 第三类专属编号 335｜第三阶段 — 修复纯 JS JsSourceEngine 根作用域 source 身份被导航代理覆盖
+
+- 日期：2026-12-21；承接记录 334；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：本地 `JsSourceEngine` 为保留请求导航上下文新增独立 `sourceBinding: BaseSource`，但 `buildScope()` 将根作用域的 `source/sourceApi` 也绑定到该导航代理。固定上游明确绑定真实 `BookSource`；导航代理只应由 `java.getSource()` 和 Jsoup helper 使用。两种身份被折叠会使纯 JS 书源根作用域拿不到真实 BookSource 对象身份。
+- 修复：根作用域 `source/sourceApi` 恢复绑定真实 `BookSource`；`java` 仍为当前 `JsSourceEngine`，`java.getSource()`、get/head/post helper 继续使用独立导航 `BaseSource`。
+- 回归：新增差异身份测试，传入独立导航 BaseSource，并断言 source/sourceApi 与原始 BookSource 同一、getMainJs 可调用，java.getSource() 仍指向导航对象。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 与生产 nested AJAX/WebView 门禁状态不变。
+
 ### 第三类专属编号 334｜第三阶段 — 归档首次失败后的部分输出清理
 
 - 日期：2026-12-21；承接记录 333；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

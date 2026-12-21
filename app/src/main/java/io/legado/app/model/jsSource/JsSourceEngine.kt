@@ -131,8 +131,8 @@ class JsSourceEngine(
         if (mainJs.isNullOrBlank()) throw NoStackTraceException("mainJs 为空,不是JS源")
         val bindings = buildScriptBindings { b ->
             b["java"] = this
-            b["source"] = sourceBinding
-            b["sourceApi"] = sourceBinding
+            b["source"] = source
+            b["sourceApi"] = source
             b["baseUrl"] = source.getKey()
             b["cookie"] = CookieStore
             b["cache"] = CacheManager
