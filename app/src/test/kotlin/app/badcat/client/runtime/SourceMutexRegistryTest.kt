@@ -42,6 +42,39 @@ class SourceMutexRegistryTest {
     }
 
     @Test
+    fun cancellingLockOwnerReleasesMutexForWaiterAndReclaimsEntry() = runBlocking {
+        val registry = SourceMutexRegistry()
+        val ownerEntered = CompletableDeferred<Unit>()
+        val releaseWaiter = CompletableDeferred<Unit>()
+        val waiterEntered = CompletableDeferred<Unit>()
+
+        val owner = launch {
+            registry.withLock("handoff-source") {
+                ownerEntered.complete(Unit)
+                CompletableDeferred<Unit>().await()
+            }
+        }
+        ownerEntered.await()
+
+        val waiter = launch(start = CoroutineStart.UNDISPATCHED) {
+            registry.withLock("handoff-source") {
+                waiterEntered.complete(Unit)
+                releaseWaiter.await()
+            }
+        }
+        assertEquals(2, registry.retainedReferenceCount("handoff-source"))
+        assertFalse("Waiter must remain queued until the owner is cancelled", waiterEntered.isCompleted)
+
+        owner.cancelAndJoin()
+        waiterEntered.await()
+        assertEquals(1, registry.retainedReferenceCount("handoff-source"))
+
+        releaseWaiter.complete(Unit)
+        waiter.join()
+        assertEquals(0, registry.retainedKeyCount())
+    }
+
+    @Test
     fun differentSourcesCanEnterConcurrently() = runBlocking {
         val registry = SourceMutexRegistry()
         val release = CompletableDeferred<Unit>()
