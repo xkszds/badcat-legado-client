@@ -1,3 +1,11 @@
+### 第三类专属编号 325｜第三阶段 — 修正纯 JS 书源根作用域的 source/sourceApi 身份
+
+- 日期：2026-12-21；基于前序记录 324；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照 pinned `JsSourceEngine.buildScope`，纯 JS 书源的根作用域应绑定 `java=JsSourceEngine`、`source=BookSource`、`sourceApi=BookSource`；该引擎内部的 `sourceBinding` 才是带 navigation context 的 `BaseSource`，由 `java.getSource()` 和 Jsoup helper 使用。
+- 本地运行时此前把 `activeBaseSourceBinding` 同时用作根作用域的 `source/sourceApi`，将纯 JS 源的 BookSource 身份折叠成 BaseSource wrapper。现在仅在纯 JS 根作用域绑定保留的 pinned `BookSource`；普通书源仍绑定活动 BaseSource，嵌套 AnalyzeUrl/login scope 仍使用 source-bound BaseSource，不改变网络导航 owner。
+- 扩展纯 JS runtime 回归源码，检查根作用域 source/sourceApi 同一对象且可读取 pinned BookSource 的 `mainJs`，同时保留 java.getSource() 的导航绑定 key 检查。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备/真实书源验证；不宣称完整 BookSource/BaseSource/JsExtensions 类型迁移完成，也不通过 PoC-3 gate。无 workflow、服务器、原始 APK/数据改动。
+
 ### 第三类专属编号 324｜第三阶段 — 修复 java.ajax 超时请求与 source-bound BaseSource 上下文丢失
 
 - 日期：2026-12-21；基于 main `223676723c6b0eeef06da2c2897235e0d7896cfe`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
