@@ -14,7 +14,7 @@ class SourceNavigationBridgeTest {
     @Test
     fun sourceBoundWrapperReentersEverySourceSensitivePinnedDefaultOnItsOwnReceiver() {
         val methods = SourceNavigationBoundBaseSource::class.java.declaredMethods
-            .map { it.name.substringBefore('    @Test
+            .map { it.name    @Test
     fun nestedAjaxHostReceivesTheSourceBoundBaseSourceAndNavigationContext() {
         val original = BookSource(
             bookSourceUrl = "https://nested-host.example/source.json",
