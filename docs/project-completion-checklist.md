@@ -1,3 +1,9 @@
+### 第三类专属编号 364｜第三阶段 — 移除 SharedJsScope 非上游 String 原型全局注入
+
+- 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接记录 363。
+- 对照固定上游 `SharedJsScope`，移除本地管理器对共享 jsLib、CryptoJS 和 fallback scope 的 `String.prototype.getBytes` 非上游注入，避免进程共享作用域向其他书源泄漏额外全局原型行为。
+- 同步调整 AES Java 互操作回归与 Rhino 全局原型契约断言；本记录只登记源码/回归源码变化，不登记验证结果。
+
 ### 第三类专属编号 363｜第三阶段 — AnalyzeRule Scriptable content 使用 Rhino 顶层 scope 序列化
 
 - 日期：2026-12-21；承接记录 362。

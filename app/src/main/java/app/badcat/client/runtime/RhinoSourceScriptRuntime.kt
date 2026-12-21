@@ -105,7 +105,7 @@ internal fun pinnedSourceSharedScope(
 ): ScriptBindings =
     manager.getScope(jsLib, coroutineContext)
         ?: manager.getCryptoScope(pinnedSourceOwner ?: fallbackSourceOwner, coroutineContext)
-        ?: manager.createFallbackScope(coroutineContext)
+        ?: manager.createFallbackScope()
 
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
@@ -329,7 +329,6 @@ class RhinoSourceScriptRuntime(
         RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { sourceLocalFileStore.readAsset("scripts/cryptojs.min.js") },
             remoteJsLibCacheStore = remoteJsLibFileCacheStore,
-            compatibilityScript = LEGADO_CRYPTO_COMPAT_JS,
             remoteJsLibFetcher = remoteJsLibFetcher,
         ).also(RhinoSharedJsScopeRegistry::install)
     }
@@ -1542,10 +1541,6 @@ class RhinoSourceScriptRuntime(
                 else -> JsonPrimitive(value.toString())
             }
         }
-
-        private val LEGADO_CRYPTO_COMPAT_JS = """
-            String.prototype.getBytes = function() { return new Packages.java.lang.String(String(this)).getBytes(); };
-        """.trimIndent()
 
         val BINDING_NAME = Regex("[A-Za-z_$][A-Za-z0-9_$]{0,63}")
         val sourceLocks = ConcurrentHashMap<String, Mutex>()

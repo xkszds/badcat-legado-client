@@ -1,3 +1,10 @@
+### 第三类专属编号 364｜第三阶段 — 移除 SharedJsScope 非上游 String 原型全局注入
+
+- 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接记录 363。
+- 根因：本地 `RhinoSharedJsScopeManager` 将 `String.prototype.getBytes` 兼容脚本注入共享 jsLib、CryptoJS 及 fallback scope；固定上游 `SharedJsScope` 只初始化 CryptoJS/jsLib 并冻结扩展，不修改 String 原型。该注入会把非上游全局行为传播给同一进程的不同书源。
+- 修复：移除共享作用域管理器的兼容脚本参数和注入点，恢复 pinned SharedJsScope 的作用域初始化边界。AES 回归改为显式使用 `java.lang.String.getBytes()`，运行时契约断言锁定 JS `String.prototype.getBytes` 不被宿主额外注入。
+- 状态：SOURCE FIX + REGRESSION UPDATED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 六门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 保持 fail-closed。
+
 ### 第三类专属编号 363｜第三阶段 — AnalyzeRule Scriptable content 使用 Rhino 顶层 scope 序列化
 
 - 日期：2026-12-21；承接记录 362。

@@ -14,7 +14,6 @@ class RhinoSharedJsScopeManagerTest {
         val manager = RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { null },
             remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-            compatibilityScript = "",
             remoteJsLibFetcher = {
                 fetchCount += 1
                 "var remoteHelper = 'loaded';"
@@ -47,7 +46,6 @@ class RhinoSharedJsScopeManagerTest {
         val firstManager = RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { null },
             remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-            compatibilityScript = "",
             remoteJsLibFetcher = {
                 firstFetchCount++
                 "var crossRuntimeHelper = 'shared';"
@@ -56,7 +54,6 @@ class RhinoSharedJsScopeManagerTest {
         val secondManager = RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { null },
             remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-            compatibilityScript = "",
             remoteJsLibFetcher = {
                 secondFetchCount++
                 "var crossRuntimeHelper = 'wrong';"
@@ -83,7 +80,6 @@ class RhinoSharedJsScopeManagerTest {
         val manager = RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { null },
             remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-            compatibilityScript = "",
             remoteJsLibFetcher = { url ->
                 fetched += url
                 "var remoteOrder = (typeof remoteOrder === 'undefined' ? '' : remoteOrder + ',') + '$url';"
@@ -115,7 +111,6 @@ class RhinoSharedJsScopeManagerTest {
         val manager = RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { cryptoJs },
             remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-            compatibilityScript = "",
         )
         val owner = Any()
         val first = manager.getCryptoScope(owner, null)
@@ -130,7 +125,6 @@ class RhinoSharedJsScopeManagerTest {
         val secondManager = RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { error("process-global CryptoJS should already be compiled") },
             remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-            compatibilityScript = "",
         )
         assertSame(first, secondManager.getCryptoScope(owner, null))
 
@@ -156,7 +150,6 @@ class RhinoSharedJsScopeManagerTest {
             val firstManager = RhinoSharedJsScopeManager(
                 cryptoJsTextProvider = { null },
                 remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-                compatibilityScript = "",
                 remoteJsLibFetcher = {
                     firstFetchCount++
                     "var facadeHelper = 'first';"
@@ -165,7 +158,6 @@ class RhinoSharedJsScopeManagerTest {
             val secondManager = RhinoSharedJsScopeManager(
                 cryptoJsTextProvider = { null },
                 remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-                compatibilityScript = "",
                 remoteJsLibFetcher = {
                     secondFetchCount++
                     "var facadeHelper = 'second';"

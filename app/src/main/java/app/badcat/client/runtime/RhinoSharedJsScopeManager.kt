@@ -23,7 +23,6 @@ import kotlin.coroutines.CoroutineContext
 internal class RhinoSharedJsScopeManager(
     private val cryptoJsTextProvider: () -> String?,
     private val remoteJsLibCacheStore: SourceScriptFileCacheStore,
-    private val compatibilityScript: String,
     private val remoteJsLibFetcher: (String) -> String = LegadoSharedJsLibHttpFetcher.default,
 ) {
     fun getCryptoScope(owner: Any, coroutineContext: CoroutineContext?): ScriptBindings? {
@@ -35,7 +34,6 @@ internal class RhinoSharedJsScopeManager(
             return synchronized(creationLock.monitor) {
                 getCachedCryptoScope(key) ?: createScope().also { scope ->
                     evaluateCryptoJs(cryptoJs, scope, coroutineContext)
-                    evaluateCompatibilityScript(scope, coroutineContext)
                     preventExtensions(scope)
                     synchronized(cryptoScopeLock) {
                         cryptoScopeMap[key] = WeakReference(scope)
@@ -56,7 +54,6 @@ internal class RhinoSharedJsScopeManager(
             return synchronized(creationLock.monitor) {
                 getCachedScope(key) ?: createScope().also { scope ->
                     installCryptoJs(scope, coroutineContext)
-                    evaluateCompatibilityScript(scope, coroutineContext)
                     evaluateJsLib(jsLib, scope, coroutineContext)
                     preventExtensions(scope)
                     synchronized(scopeLock) {
@@ -69,8 +66,7 @@ internal class RhinoSharedJsScopeManager(
         }
     }
 
-    fun createFallbackScope(coroutineContext: CoroutineContext?): ScriptBindings =
-        createScope().also { evaluateCompatibilityScript(it, coroutineContext) }
+    fun createFallbackScope(): ScriptBindings = createScope()
 
     fun remove(jsLib: String?) {
         if (jsLib.isNullOrBlank()) return
@@ -165,12 +161,6 @@ internal class RhinoSharedJsScopeManager(
             RhinoScriptEngine.eval(SECURE_RANDOM_PATCH, scope, coroutineContext)
         } finally {
             scope.delete(SECURE_RANDOM_BINDING)
-        }
-    }
-
-    private fun evaluateCompatibilityScript(scope: ScriptBindings, coroutineContext: CoroutineContext?) {
-        if (compatibilityScript.isNotBlank()) {
-            RhinoScriptEngine.eval(compatibilityScript, scope, coroutineContext)
         }
     }
 

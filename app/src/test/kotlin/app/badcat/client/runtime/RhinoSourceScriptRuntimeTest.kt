@@ -2469,7 +2469,7 @@ text + re.test('aa}}')"""
             javaImport.importPackage(Packages.java.lang, Packages.javax.crypto.spec, Packages.javax.crypto, Packages.java.util);
             with (javaImport) {
                 var ivEncData = Base64.getDecoder().decode('$encoded');
-                var secret = new SecretKeySpec(String('0123456789abcdef').getBytes(), 'AES');
+                var secret = new SecretKeySpec(new Packages.java.lang.String('0123456789abcdef').getBytes(), 'AES');
                 var vector = new IvParameterSpec(Arrays.copyOfRange(ivEncData, 0, 16));
                 var cipher = Cipher.getInstance('AES/CBC/PKCS5Padding');
                 cipher.init(2, secret, vector);
@@ -2482,7 +2482,7 @@ text + re.test('aa}}')"""
             "typeof Packages + '|' + typeof JavaImporter + '|' + typeof String.prototype.getBytes + '|' + typeof Packages.javax + '|' + typeof Packages.javax.crypto.spec",
         )
         assertTrue("Native JavaImporter unavailable: $shimCheck", shimCheck is EngineResult.Success)
-        assertEquals("object|function|function|object|object", (shimCheck as EngineResult.Success).value)
+        assertEquals("object|function|undefined|object|object", (shimCheck as EngineResult.Success).value)
 
         val result = runtime.evaluate(source, script)
 

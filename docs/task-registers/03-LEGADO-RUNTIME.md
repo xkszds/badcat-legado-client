@@ -4058,3 +4058,8 @@
 ### 第三类专属编号 362｜第三阶段 — JS 本地文件路径越界访问收口
 
 ### 第三类专属编号 363｜第三阶段 — AnalyzeRule Scriptable content 使用 Rhino 顶层 scope 序列化
+
+
+### 第三类专属编号 364｜第三阶段 — 移除 SharedJsScope 非上游 String 原型全局注入
+
+源码修复与回归源码已更新；验证状态见第三类索引与 quick-start。

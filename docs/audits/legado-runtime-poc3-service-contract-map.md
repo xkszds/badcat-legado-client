@@ -1415,3 +1415,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The local catch previously rethrew every `CancellationException`. That is correct when the owning navigation Job is cancelled (the pooled WebView is being released and no callback may touch it), but wrong for a request-local timeout/cancellation while the owner remains active: it skipped the failure result and left the corresponding JS Promise pending forever.
 - Added `isWebJsNavigationOwnerCancelled(requestOwner)`. Owner cancellation still rethrows and suppresses callbacks. If the owner remains active or is absent, a request-local cancellation now stores its message and calls the existing UI-thread `deliverResult(id, success = false, requestOwner)` path, allowing the injected JS Promise to reject.
 - Added a direct Job-parent/child regression for local versus owner cancellation and source-contract assertions for the failure callback. Tests are NOT RUN. No CI/workflow/APK/server/device/live-source/original-app/data action; PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains disabled.
+
+
+## 24.69 Pinned SharedJsScope must not inject a global String prototype shim (record 364; source + regression updated, not run)
+
+- Pinned `SharedJsScope.getScope/getCryptoScope` initializes the CryptoJS/jsLib scope and prevents later extensions; it does not install `String.prototype.getBytes`. Badcat had injected this shim into every shared jsLib scope, CryptoJS scope and fallback scope through `RhinoSharedJsScopeManager.compatibilityScript`, making a host-only helper visible across sources sharing the process-global scope.
+- Removed the compatibility-script constructor input and all three injection paths. The AES interop regression now uses the actual Java `java.lang.String.getBytes()` method, and the runtime contract assertion expects `String.prototype.getBytes` to remain undefined unless a source defines it itself.
+- This restores the pinned shared-scope boundary without changing the public `JsExtensions` ABI or enabling nested AJAX. Source/test authored; NOT RUN. PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains fail-closed.
