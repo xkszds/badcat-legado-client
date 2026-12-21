@@ -1389,8 +1389,28 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val persistedBook = runCatching { appDb.bookDao.getBook(bookUrl) }
                         .getOrNull()?.takeIf { it.origin == sourceId }
                     val reverseBookToc = persistedBook?.getReverseToc() == true
+                    // Keep the last committed catalog available when a refresh cannot reach
+                    // the source. Reading the current chapter alone is not enough: without
+                    // the persisted list, previous/next navigation disappears offline.
+                    val persistedCatalog = if (persistedBook != null) {
+                        runCatching {
+                            appDb.bookChapterDao.getChapterList(bookUrl)
+                                .asSequence()
+                                .filter { it.bookUrl == bookUrl }
+                                .map { it.toEngineBookChapter() }
+                                .sortedBy { it.index }
+                                .toList()
+                        }.getOrDefault(emptyList())
+                    } else {
+                        emptyList()
+                    }
                     val tocTask = async(Dispatchers.IO) {
-                        safeEngineCall { engine.chapters(sourceId, bookUrl, reverseBookToc) }
+                        val refreshed = safeEngineCall { engine.chapters(sourceId, bookUrl, reverseBookToc) }
+                        if (refreshed is EngineResult.Failure && persistedCatalog.isNotEmpty()) {
+                            EngineResult.Success(persistedCatalog) to refreshed
+                        } else {
+                            refreshed to null
+                        }
                     }
                     val contentTask = async(Dispatchers.IO) {
                         val savedChapter = runCatching {
@@ -1402,7 +1422,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     ?.toEngineBookChapter()
                             }
                         }.getOrNull()
-                        val chapter = savedChapter ?: when (val toc = tocTask.await()) {
+                        val chapter = savedChapter ?: when (val (toc, _) = tocTask.await()) {
                             is EngineResult.Failure -> null
                             is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl }
                         }
@@ -1451,7 +1471,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
                     // Navigation metadata can arrive later without blocking the text
                     // when the persisted chapter identity was already available.
-                    val toc = tocTask.await()
+                    val (toc, catalogRefreshFailure) = tocTask.await()
                     val loadedCatalog = (toc as? EngineResult.Success)?.value.orEmpty()
                     val chapterList = if (loadedCatalog.any { it.url == currentChapterUrl }) {
                         loadedCatalog
@@ -1469,6 +1489,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         readAloudSession.updateSnapshot(readAloudSnapshot())
                         previousButton.isEnabled = selected > 0
                         nextButton.isEnabled = selected >= 0 && selected < chapterList.lastIndex
+                        catalogRefreshFailure?.let {
+                            status.append("\n目录刷新失败，已使用本地目录：${it.message}")
+                        }
                         if (toc is EngineResult.Failure) {
                             status.append("\n目录导航不可用：${toc.message}")
                         }
