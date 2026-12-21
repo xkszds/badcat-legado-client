@@ -138,5 +138,8 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(reader.indexOf("if (savedChapter == null)") < reader.indexOf("engine.chapterContent("))
         assertTrue(detail.contains("requestedStartChapterUrl = intent.getStringExtra(EXTRA_START_CHAPTER_URL)"))
         assertTrue(detail.contains("openChapter(requestedChapter)"))
+        val consume = detail.indexOf("val requestedChapterUrl = requestedStartChapterUrl")
+        assertTrue(consume >= 0)
+        assertTrue(detail.indexOf("intent.removeExtra(EXTRA_START_CHAPTER_URL)") > consume)
     }
 }
