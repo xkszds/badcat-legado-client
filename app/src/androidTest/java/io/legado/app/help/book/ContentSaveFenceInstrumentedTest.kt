@@ -13,27 +13,28 @@ class ContentSaveFenceInstrumentedTest {
     fun firstSuccessfulWritePublishesStateAndGlobalInvalidationRejectsOldToken() {
         val fence = ContentSaveFence()
         val key = ContentSaveKey("book-${System.nanoTime()}", 7)
-        val tokenVersion = fence.register(key).version
+        val token = fence.register(key, "folder")
+        val tokenVersion = token.version
 
-        assertTrue(fence.writeIfCurrent(key, tokenVersion, "00007-chapter.nb") {})
+        assertTrue(fence.writeIfCurrent(token, "00007-chapter.nb") {})
         assertEquals(ContentSaveState(tokenVersion, "00007-chapter.nb"), fence.state(key))
 
         fence.invalidateAll()
 
-        assertFalse(fence.writeIfCurrent(key, tokenVersion, "00007-chapter.nb") {})
+        assertFalse(fence.writeIfCurrent(token, "00007-chapter.nb") {})
         assertEquals(tokenVersion + 1L, fence.state(key).version)
-        fence.release(ContentSaveToken(key, "folder", tokenVersion))
+        fence.release(token)
     }
 
     @Test
     fun invalidationRejectsARequestTokenBeforeItsFirstWrite() {
         val fence = ContentSaveFence()
         val key = ContentSaveKey("book-${System.nanoTime()}", 9)
-        val requestToken = fence.register(key)
+        val requestToken = fence.register(key, "folder")
 
         fence.invalidateBook(key.bookUrl)
 
-        assertFalse(fence.writeIfCurrent(key, requestToken.version, "00009-chapter.nb") {})
+        assertFalse(fence.writeIfCurrent(requestToken, "00009-chapter.nb") {})
         assertEquals(requestToken.version + 1L, fence.state(key).version)
         fence.release(requestToken)
         assertEquals(0, fence.trackedKeyCount())
@@ -43,11 +44,11 @@ class ContentSaveFenceInstrumentedTest {
     fun globalInvalidationRejectsARequestTokenBeforeItsFirstWrite() {
         val fence = ContentSaveFence()
         val key = ContentSaveKey("book-${System.nanoTime()}", 10)
-        val requestToken = fence.register(key)
+        val requestToken = fence.register(key, "folder")
 
         fence.invalidateAll()
 
-        assertFalse(fence.writeIfCurrent(key, requestToken.version, "00010-chapter.nb") {})
+        assertFalse(fence.writeIfCurrent(requestToken, "00010-chapter.nb") {})
         assertEquals(requestToken.version + 1L, fence.state(key).version)
         fence.release(requestToken)
         assertEquals(0, fence.trackedKeyCount())
@@ -57,7 +58,7 @@ class ContentSaveFenceInstrumentedTest {
     fun releasedUnwrittenRequestTokensArePrunedAndReleaseIsIdempotent() {
         val fence = ContentSaveFence()
         val key = ContentSaveKey("book-${System.nanoTime()}", 12)
-        val token = ContentSaveToken(key, "folder", fence.register(key).version)
+        val token = fence.register(key, "folder")
 
         assertEquals(1, fence.activeRequestCount())
         assertEquals(1, fence.trackedKeyCount())
@@ -72,9 +73,9 @@ class ContentSaveFenceInstrumentedTest {
     fun successfulWriteRetainsPersistedMappingAfterRequestRelease() {
         val fence = ContentSaveFence()
         val key = ContentSaveKey("book-${System.nanoTime()}", 13)
-        val token = ContentSaveToken(key, "folder", fence.register(key).version)
+        val token = fence.register(key, "folder")
 
-        assertTrue(fence.writeIfCurrent(key, token.version, "00013-chapter.nb") {})
+        assertTrue(fence.writeIfCurrent(token, "00013-chapter.nb") {})
         fence.release(token)
 
         assertEquals(0, fence.activeRequestCount())
@@ -100,7 +101,7 @@ class ContentSaveFenceInstrumentedTest {
             }
             assertTrue(mutationEntered.await(5, TimeUnit.SECONDS))
             val request = executor.submit<ContentSaveToken> {
-                val token = ContentSaveToken(key, "folder", fence.register(key).version)
+                val token = fence.register(key, "folder")
                 registered.countDown()
                 token
             }
@@ -110,7 +111,7 @@ class ContentSaveFenceInstrumentedTest {
             mutation.get(5, TimeUnit.SECONDS)
             val token = request.get(5, TimeUnit.SECONDS)
             assertEquals(1L, token.version)
-            assertTrue(fence.writeIfCurrent(key, token.version, "00011-chapter.nb") {})
+            assertTrue(fence.writeIfCurrent(token, "00011-chapter.nb") {})
             fence.release(token)
         } finally {
             finishMutation.countDown()
@@ -119,11 +120,31 @@ class ContentSaveFenceInstrumentedTest {
     }
 
     @Test
+    fun reconstructedTokenCannotReleaseOrWriteThroughAnotherRequestsLease() {
+        val fence = ContentSaveFence()
+        val key = ContentSaveKey("book-${System.nanoTime()}", 19)
+        val owner = fence.register(key, "folder")
+        val reconstructed = ContentSaveToken(key, "folder", owner.version)
+
+        assertFalse(fence.isCurrent(reconstructed))
+        assertFalse(fence.writeIfCurrent(reconstructed, "forged.nb") {})
+        fence.release(reconstructed)
+
+        assertEquals(1, fence.activeRequestCount())
+        assertEquals(1, fence.trackedKeyCount())
+        assertTrue(fence.isCurrent(owner))
+        assertTrue(fence.writeIfCurrent(owner, "owned.nb") {})
+        fence.release(owner)
+        assertEquals(0, fence.activeRequestCount())
+        assertEquals(1, fence.trackedKeyCount())
+    }
+
+    @Test
     fun concurrentRequestLeasesForOneChapterKeyReleaseIndependently() {
         val fence = ContentSaveFence()
         val key = ContentSaveKey("book-${System.nanoTime()}", 14)
-        val first = ContentSaveToken(key, "folder", fence.register(key).version)
-        val second = ContentSaveToken(key, "folder", fence.register(key).version)
+        val first = fence.register(key, "folder")
+        val second = fence.register(key, "folder")
 
         assertEquals(2, fence.activeRequestCount())
         assertEquals(1, fence.trackedKeyCount())
@@ -133,7 +154,7 @@ class ContentSaveFenceInstrumentedTest {
         assertEquals(1, fence.activeRequestCount())
         assertEquals(1, fence.trackedKeyCount())
         assertEquals(1L, fence.state(key).version)
-        assertFalse(fence.writeIfCurrent(key, first.version, "stale.nb") {})
+        assertFalse(fence.writeIfCurrent(first, "stale.nb") {})
 
         fence.release(second)
         assertEquals(0, fence.activeRequestCount())

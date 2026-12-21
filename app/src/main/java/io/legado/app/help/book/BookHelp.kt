@@ -21,6 +21,8 @@ import splitties.init.appCtx
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.sync.Mutex
@@ -50,27 +52,38 @@ data class ContentSaveToken internal constructor(
 internal class ContentSaveFence {
     private val states = ConcurrentHashMap<ContentSaveKey, ContentSaveState>()
     private val activeRequests = HashMap<ContentSaveKey, Int>()
+    // A count alone cannot prove that a caller owns a lease. Keep exact token identities
+    // so a reconstructed/stale token cannot release or write through another request.
+    private val activeTokens = HashMap<ContentSaveKey, MutableSet<ContentSaveToken>>()
 
     @Synchronized
     fun state(key: ContentSaveKey): ContentSaveState = states[key] ?: ContentSaveState()
 
-    /** Register a request-start fence so invalidation can see tokens before first write. */
+    /** Register and issue the exact request-start token as one atomic operation. */
     @Synchronized
-    fun register(key: ContentSaveKey): ContentSaveState {
-        activeRequests[key] = (activeRequests[key] ?: 0) + 1
-        return states.computeIfAbsent(key) { ContentSaveState() }
+    fun register(key: ContentSaveKey, folderName: String): ContentSaveToken {
+        val state = states.computeIfAbsent(key) { ContentSaveState() }
+        val token = ContentSaveToken(key, folderName, state.version)
+        val leases = activeTokens.getOrPut(key) {
+            Collections.newSetFromMap(IdentityHashMap<ContentSaveToken, Boolean>())
+        }
+        check(leases.add(token)) { "Content save token identity was already registered" }
+        activeRequests[key] = leases.size
+        return token
     }
 
-    /** Release a request lease exactly once; prune only entries without persisted content. */
+    /** Release only the exact lease issued by this fence; prune only unpersisted entries. */
     @Synchronized
     fun release(token: ContentSaveToken) {
         if (!token.released.compareAndSet(false, true)) return
-        val active = activeRequests[token.key] ?: return
-        if (active <= 1) {
+        val leases = activeTokens[token.key] ?: return
+        if (!leases.remove(token)) return
+        if (leases.isEmpty()) {
+            activeTokens.remove(token.key)
             activeRequests.remove(token.key)
             if (states[token.key]?.fileName == null) states.remove(token.key)
         } else {
-            activeRequests[token.key] = active - 1
+            activeRequests[token.key] = leases.size
         }
     }
 
@@ -88,7 +101,7 @@ internal class ContentSaveFence {
 
     @Synchronized
     fun writeIfCurrent(token: ContentSaveToken, fileName: String, write: () -> Unit): Boolean {
-        if (token.released.get()) return false
+        if (token.released.get() || activeTokens[token.key]?.contains(token) != true) return false
         return writeIfCurrent(token.key, token.version, fileName, write)
     }
 
@@ -107,7 +120,9 @@ internal class ContentSaveFence {
 
     @Synchronized
     fun isCurrent(token: ContentSaveToken): Boolean =
-        !token.released.get() && state(token.key).version == token.version
+        !token.released.get() &&
+            activeTokens[token.key]?.contains(token) == true &&
+            state(token.key).version == token.version
 
     @Synchronized
     fun replace(key: ContentSaveKey, fileName: String?, write: () -> Unit) {
@@ -407,7 +422,7 @@ object BookHelp {
 
     internal fun contentSaveToken(book: Book, chapter: BookChapter): ContentSaveToken {
         val key = contentSaveKey(book, chapter)
-        return ContentSaveToken(key, book.getFolderName(), contentSaveFence.register(key).version)
+        return contentSaveFence.register(key, book.getFolderName())
     }
 
     internal fun releaseContentSaveToken(token: ContentSaveToken) =

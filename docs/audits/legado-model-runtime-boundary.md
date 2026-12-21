@@ -580,3 +580,8 @@ The earlier record 1662/1665/1666 notes describe the typed Rhino ABI boundary be
 Pure-JS `config.maxBatchSize` is reconstructed with the pinned `JsSourceConfig` extractor; it cannot be inferred by decoding the raw exported BookSource JSON alone. Each pinned batch context captures request-start `ContentSaveToken` values and writes through the existing `BookHelp` fence, preserving one durable content-cache owner. Cancellation checks and source-rate reservation are inside the batch-context `try/finally` for both ordinary and JS entrypoints.
 
 The per-call AnalyzeRule/JsSourceEngine owner creates and retires its batch context directly. A nullable `RhinoSourceHostCapabilities.currentBatchContext()` outside a batch remains expected and is not the production batch owner. Regression sources were added for engine delegation, invalid chapter groups, token-fenced persistence and late callbacks; they have not been executed. This is source-level implementation, not validation or full item-5 acceptance.
+
+
+## Request-token lease identity binding (third-category record 420)
+
+The local `ContentSaveFence` now issues and tracks the exact `ContentSaveToken` instance for each request lease. Token release, currentness checks and token-aware writes require identity membership in that fence; reconstructing a token with the same key/version cannot decrement another request's active lease or write through it. Concurrent same-key leases remain independently tracked. Regression source was added, but tests/compile/first-layer validation have not run. This is a local lifecycle ownership guard and does not change pinned upstream chapter-content or cache-file semantics.
