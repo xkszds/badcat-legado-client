@@ -231,7 +231,8 @@ class BadcatReadingEngineFactory(
             },
             sourceHttpRequestForJsoup = { source, _, method, url, body, headers, timeoutMillis ->
                 // JsExtensions.get/head/post use the source's concurrent limiter and
-                // CookieStore marker, but only the explicitly supplied Jsoup headers.
+                // CookieStore marker; jsoupRequestHeaders has already merged Jsoup defaults
+                // with the caller's explicit headers using case-insensitive replacement.
                 requestRateLimiter.acquire(source.id, source.concurrentRate)
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
