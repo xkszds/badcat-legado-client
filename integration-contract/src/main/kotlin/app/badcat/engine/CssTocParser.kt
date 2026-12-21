@@ -11,11 +11,6 @@ data class ParsedTocPage(
     val reverseChapterOrder: Boolean = false,
 )
 
-/**
- * Bounded parser for official Legado TocRule fields; chapterList supports CSS and regex roots.
- * Pagination links are returned to the service; script formatting, VIP/pay,
- * volume semantics and full AnalyzeRule expressions are not interpreted.
- */
 /** Pinned AnalyzeRule.getStringList(rule, isUrl = true) semantics for TOC links. */
 private fun evaluateNextTocUrls(source: BookSource, response: SourceHttpResponse, rule: String, directGet: Boolean, legacyRegexMode: Boolean, scriptRuntime: SourceScriptRuntime?, page: Int): EngineResult<List<String>> {
     if (rule.isBlank()) return EngineResult.Success(emptyList())
@@ -35,6 +30,11 @@ private fun evaluateNextTocUrls(source: BookSource, response: SourceHttpResponse
     for (raw in values) { val candidate = raw.trim(); if (candidate.isEmpty()) continue; val absolute = runCatching { WebUrlResolver.resolve(response.finalUrl, candidate) }.getOrElse { return EngineResult.Failure(EngineErrorCode.PARSE, "nextTocUrl must resolve using the pinned Legado URL rules", it) }; if (absolute.isNotBlank() && absolute != response.finalUrl && absolute !in resolved) resolved += absolute }
     return EngineResult.Success(resolved)
 }
+/**
+ * Bounded parser for official Legado TocRule fields; chapterList supports CSS and regex roots.
+ * Pagination links are returned to the service; script formatting, VIP/pay,
+ * volume semantics and full AnalyzeRule expressions are not interpreted.
+ */
 class CssTocParser {
     /** Executes bounded JavaScript chapter fields for each isolated TOC row. */
     suspend fun parseWithScripts(
@@ -271,10 +271,13 @@ class CssTocParser {
                     "nameProbe=$nameProbe; urlProbe=$urlProbe; first record: ${items.first().take(180)}",
             )
         }
-        val nextRule = rules["nextTocUrl"]?.trim().orEmpty()
-        val nextUrls = if (!includeNextPage || nextRule.isBlank()) emptyList() else {
-            when (val evaluated = evaluateNextTocUrls(source, response, normalizeJsonRule(response.body, nextRule), LegadoPutRule.isDirectGet(nextRule), nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), null, 1)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
-        }
+        var nextRule = rules["nextTocUrl"]?.trim().orEmpty()
+        if (!includeNextPage) return EngineResult.Success(ParsedTocPage(chapters, emptyList(), reverseChapterOrder))
+        val directNextGet = LegadoPutRule.isDirectGet(nextRule)
+        nextRule = when (val put = LegadoPutRule.resolve(source, nextRule, SourceDocument(response.finalUrl, response.body, response.contentType, page = page), scriptRuntime)) { is EngineResult.Failure -> return put; is EngineResult.Success -> put.value }
+        nextRule = when (val expanded = LegadoEmbeddedRuleTemplate.resolve(source = source, template = nextRule, result = response.body, baseUrl = response.finalUrl, ruleName = "nextTocUrl", scriptRuntime = scriptRuntime, page = page)) { is EngineResult.Failure -> return expanded; is EngineResult.Success -> expanded.value }
+        if (!directNextGet && nextRule.isNotBlank() && !nextRule.startsWith("@js:", true) && !nextRule.startsWith("javascript:", true)) nextRule = normalizeJsonRule(response.body, nextRule)
+        val nextUrls = when (val evaluated = evaluateNextTocUrls(source, response, nextRule, directNextGet, nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), scriptRuntime, page)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
         return EngineResult.Success(ParsedTocPage(chapters, nextUrls.distinct(), reverseChapterOrder))
     }
 
@@ -406,41 +409,9 @@ class CssTocParser {
                 "chapterList matched ${items.size} records but chapterName values were empty; first record: ${items.first().take(180)}",
             )
         }
-        val nextUrls = ArrayList<String>()
-        val nextRule = rules["nextTocUrl"]?.takeIf(String::isNotBlank)
-        if (nextRule != null) {
-            val values = if (legacyRegexMode) {
-                val parsed = LegadoRuleReplacement.parse(nextRule)
-                val raw = when (val result = LegadoRegexElementEvaluator.evaluateScalar(response.body, parsed.expression)) {
-                    is EngineResult.Failure -> return result
-                    is EngineResult.Success -> result.value.getOrNull(1) ?: result.value.firstOrNull()
-                }
-                if (raw == null) emptyList() else when (val replaced = parsed.apply(listOf(raw))) {
-                    is EngineResult.Failure -> return replaced
-                    is EngineResult.Success -> replaced.value
-                }
-            } else {
-                when (val result = LegadoRuleExpressionDispatcher.evaluate(
-                    root,
-                    normalizeLegadoLinkExpression(normalizeJsonRule(response.body, nextRule)),
-                )) {
-                    is EngineResult.Failure -> {
-                        if (result.code == EngineErrorCode.PARSE) {
-                            return unsupported(source, "invalid nextTocUrl selector")
-                        }
-                        return result
-                    }
-                    is EngineResult.Success -> listOfNotNull(
-                        LegadoRuleExpressionDispatcher.firstScalarValue(normalizeLegadoLinkExpression(nextRule), result.value),
-                    )
-                }
-            }
-            for (value in values.filter(String::isNotBlank)) {
-                val url = runCatching { WebUrlResolver.resolve(response.finalUrl, value) }.getOrElse {
-                    return unsupported(source, "nextTocUrl must resolve using the pinned Legado URL rules")
-                }
-                if (url != response.finalUrl && url !in nextUrls) nextUrls += url
-            }
+        val nextRule = rules["nextTocUrl"]?.trim().orEmpty()
+        val nextUrls = if (!includeNextPage || nextRule.isBlank()) emptyList() else {
+            when (val evaluated = evaluateNextTocUrls(source, response, normalizeJsonRule(response.body, nextRule), LegadoPutRule.isDirectGet(nextRule), nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), null, 1)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
         }
         return EngineResult.Success(ParsedTocPage(chapters, nextUrls, reverseChapterOrder))
     }

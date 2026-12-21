@@ -805,4 +805,20 @@ class CssTocParserTest {
         val page = assertIs<EngineResult.Success<ParsedTocPage>>(CssTocParser().parse(source, response, "https://reader.example/book/1")).value
         assertEquals(listOf("https://reader.example/catalog?page=2", "https://reader.example/catalog?page=3"), page.nextPageUrls)
     }
+    @Test
+    fun keepsEveryScriptProducedNextTocUrl() = runBlocking {
+        val source = BookSource(id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleTocJson = """{"chapterList":"ul.chapters li","chapterName":"a@text","chapterUrl":"a@href","nextTocUrl":"@js:buildNextPages()"}""")
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(source: BookSource, script: String, bindings: Map<String, String>): EngineResult<String> =
+                EngineResult.Success("""["?page=2","?page=3"]""")
+        }
+        val response = SourceHttpResponse(200, "https://reader.example/catalog?page=1",
+            body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>""")
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parseWithScripts(source, response, "https://reader.example/book/1", runtime),
+        ).value
+        assertEquals(listOf("https://reader.example/catalog?page=2", "https://reader.example/catalog?page=3"), page.nextPageUrls)
+    }
+
 }
