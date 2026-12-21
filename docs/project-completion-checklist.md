@@ -1,3 +1,12 @@
+### 第三类专属编号 433｜第五项 — 关闭后的有效章节回调必须被拒绝
+
+- 日期：2026-12-22；承接记录 432；起始 main HEAD：ef1107fa79ce574284be3e3e4c8561c221e9dc6d；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：记录 432 的关闭后回调测试使用了批次外章节；即使删除 `markSaved()` 的 `closed` guard，仍会被章节身份校验拒绝，无法独立证明关闭状态门禁。
+- 补齐：新增独立回归，close 后对同一个有效批次章节调用 `markSaved()`，断言 `isSaved=false`、`savedCount=0`、`missingChapters` 仍包含该章节。
+- 范围：仅测试源码；生产实现未改。回归源码已补，未运行。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：CLOSED-GUARD REGRESSION SOURCE ADDED; NOT RUN。
+
 ### 第三类专属编号 432｜第五项 — 批次 saved 状态必须绑定本批章节身份
 
 - 日期：2026-12-22；承接记录 431；起始 main HEAD f9918803e6a85b27ae53300afb36c0c5ec6e84c6；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
