@@ -1,3 +1,8 @@
+## 2026-12-21 — Verification UI late-attachment cancellation race (record 331)
+
+- `SourceVerificationHelp.attachVerificationUi` now checks, under the attempt lock, both that the attempt is still the current map entry and that no result/terminal cancellation has been recorded. A late Activity attachment is rejected, allowing the existing Activity owner to finish instead of binding UI to an already-ended request.
+- Added a regression for cancellation-before-attach. The test is authored but NOT RUN. This closes only the late-attachment race; Activity/WebView end-to-end lifecycle and PoC-3 remain unverified/unapproved.
+
 ## 2026-12-21 — Complete source-sensitive BaseSource receiver scan (record 328; regression authored, not run)
 
 - Added wrapper receiver overrides for deprecated content-to-file download, ZIP/RAR/7z string and byte extraction, `queryBase64TTF` and both `queryTTF` overloads. These were found by scanning every `JsExtensions` source/context/batch-context call site after record 327.
