@@ -303,9 +303,10 @@ class SourceBookActivity : Activity() {
             return
         }
         pendingStartReading = false
-        val saved = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
-            .getString(readingProgressKey(sourceId, bookUrl), null)
-        if (!saved.isNullOrBlank()) {
+        val progressPreferences = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
+        val progressKey = readingProgressKey(sourceId, bookUrl)
+        val saved = progressPreferences.getString(progressKey, null)
+        if (!saved.isNullOrBlank() && allChapters.any { it.url == saved }) {
             startActivity(Intent(this, SourceChapterActivity::class.java).apply {
                 putExtra(SourceChapterActivity.EXTRA_SOURCE_ID, sourceId)
                 putExtra(SourceChapterActivity.EXTRA_BOOK_URL, bookUrl)
@@ -313,6 +314,14 @@ class SourceBookActivity : Activity() {
                 putExtra(SourceChapterActivity.EXTRA_CHAPTER_URL, saved)
             })
         } else {
+            if (!saved.isNullOrBlank()) {
+                progressPreferences.edit().remove(progressKey).apply()
+                android.widget.Toast.makeText(
+                    this,
+                    "上次阅读章节已不在当前目录，已从第一章开始",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
             openChapter(allChapters.first())
         }
     }
@@ -509,7 +518,7 @@ class SourceBookActivity : Activity() {
         status.append("\n\n目录：${chapters.size} 章（点击章节开始阅读）")
         val savedChapterUrl = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
             .getString(readingProgressKey(sourceId, bookUrl), null)
-        if (!savedChapterUrl.isNullOrBlank()) {
+        if (!savedChapterUrl.isNullOrBlank() && chapters.any { it.url == savedChapterUrl }) {
             chapterList.addView(Button(this).apply {
                 text = "继续上次阅读"
                 setOnClickListener {
