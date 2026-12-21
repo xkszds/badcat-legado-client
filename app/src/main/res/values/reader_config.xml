@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#FAFAFA</color>
     <string name="hide_when_status_bar_show">Hide when status bar show</string>
     <string name="show">Show</string>
     <string name="hide">Hide</string>

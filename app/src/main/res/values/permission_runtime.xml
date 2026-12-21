@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dialog_title">提示</string>
-    <string name="dialog_cancel">取消</string>
-    <string name="dialog_setting">前往设置</string>
-    <string name="tip_cannot_jump_setting_page">无法跳转到系统设置页面</string>
 
     <style name="Activity.Permission" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
