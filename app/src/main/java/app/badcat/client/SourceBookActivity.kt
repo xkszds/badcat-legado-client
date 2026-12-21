@@ -1422,7 +1422,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     ?.toEngineBookChapter()
                             }
                         }.getOrNull()
-                        val chapter = savedChapter ?: when (val (toc, _) = tocTask.await()) {
+                        val (toc, _) = tocTask.await()
+                        val chapter = savedChapter ?: when (toc) {
                             is EngineResult.Failure -> null
                             is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl }
                         }
