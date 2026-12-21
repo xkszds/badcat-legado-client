@@ -1,3 +1,12 @@
+### 第三类专属编号 400｜第四项 — 阅读器目录刷新失败时回退到已持久化目录
+
+- 日期：2026-12-22；承接记录 399；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`SourceChapterActivity.loadInitial()` 原先只从 Room 读取当前章节，随后必须重新请求书源目录才能构建前后章导航；当当前正文可从已保存章节加载、但目录刷新遇到网络失败时，导航列表退化为单章，上一章/下一章功能不可用。
+- 修复：读取同源 Book 下完整持久化 BookChapter 快照，按 index 恢复顺序；目录刷新失败且本地快照非空时，以快照恢复导航，并在阅读状态提示已回退本地目录。刷新成功仍优先使用新目录；没有有效快照时保持原失败语义。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定 Room 全目录读取、刷新失败回退及状态提示。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PERSISTED TOC NAVIGATION FALLBACK PATCH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 395｜第四项 — 多链接目录分支按上游并发调度
 
 - 日期：2026-12-22；承接记录 394；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
