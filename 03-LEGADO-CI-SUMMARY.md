@@ -1,3 +1,11 @@
+## Current third-category status — record 408
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 408 moves the missing-catalog recovery status update and navigation to the Android main thread, retaining lifecycle-generation checks.
+- Record 407 preserves the recovery target until catalog commit; 406 rehydrates missing Book/BookChapter records through detail→TOC persistence; 405 fixes TOC result/error propagation; 404 excludes volume headings; 403 guards removed saved chapters; 402 restores queued start; 401 permits persisted content before TOC refresh; 400 restores persisted catalog navigation. Regression sources were added; tests/compile/first-layer validation have NOT RUN.
+- Records 392–399 cover multi-URL pagination/cache fallback, concurrency configuration, TOC ordering, persisted reverseToc, and incremental detail-to-TOC path.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 407
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
