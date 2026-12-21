@@ -1,3 +1,11 @@
+### 第三类专属编号 360｜第三阶段 — BackstageWebView page-completion CookieStore 写回回归
+
+- 日期：2026-12-21；承接记录 359。
+- 根因：`BackstageWebView.HtmlWebViewClient/SnifferWebClient.onPageFinished` 已读取 Android platform CookieManager 并调用 `CookieStore.setCookie(tag, cookie)`，但这一真实页面生命周期写回链路此前只有静态代码审查，没有 Android E2E 回归。
+- 回归：新增 `BackstageWebViewCookieSyncAndroidTest`，通过真实后台 WebView 加载带 HTTPS base URL 的 HTML，执行 `document.cookie` 写入，等待 page-completion 异步回调，再断言同一共享 CookieStore 可读到该 cookie；finally 清理平台 CookieManager 与持久/session jar。
+- 剩余验证：测试源码已添加但未运行；跨多次导航、重定向和真实源登录流程的完整 roundtrip 仍需 API28/API35 设备验证。
+- 状态：ANDROID E2E TEST SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/CI/APK/设备验证。
+
 ### 第三类专属编号 359｜第三阶段 — WebView 请求局部取消回传失败，导航取消才静默终止
 
 - 日期：2026-12-21；承接记录 358；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
