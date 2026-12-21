@@ -19,6 +19,23 @@ import org.junit.Test
  */
 class BatchContentContextTest {
 
+    @Test
+    fun activeBatchContextReferencesAreSafelyPublishedToCallbackThreads() {
+        assertTrue(
+            java.lang.reflect.Modifier.isVolatile(
+                io.legado.app.model.jsSource.JsSourceEngine::class.java
+                    .getDeclaredField("batchContext").modifiers
+            )
+        )
+        assertTrue(
+            java.lang.reflect.Modifier.isVolatile(
+                io.legado.app.model.analyzeRule.AnalyzeRule::class.java
+                    .getDeclaredField("batchContext").modifiers
+            )
+        )
+    }
+
+
     private val bookSource = BookSource(
         bookSourceUrl = "https://example.com",
         bookSourceName = "测试源"

@@ -72,6 +72,7 @@ class AnalyzeRule(
 
     private var chapter: BookChapter? = null
     private var nextChapterUrl: String? = null
+    @Volatile
     private var batchContext: BatchContentContext? = null
     private var content: Any? = null
     private var baseUrl: String? = null

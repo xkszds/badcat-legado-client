@@ -43,6 +43,7 @@ class JsSourceEngine(
 ) : JsExtensions {
 
     /** 批量正文上下文,只在 getContentBatch 调用期间设置,供 java.cacheContent 回存 */
+    @Volatile
     private var batchContext: BatchContentContext? = null
 
     override fun getSource(): BaseSource = sourceBinding
