@@ -124,4 +124,19 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(rows.contains("if (!chapter.isVolume) setOnClickListener"))
         assertTrue(reader.contains(".filterNot { it.isVolume }"))
     }
+
+    @Test
+    fun missingPersistedChapterReentersTheDetailToCatalogPersistenceFlow() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substring(source.indexOf("private fun loadInitial("))
+        val detail = source.substring(
+            source.indexOf("class SourceBookActivity"),
+            source.indexOf("class SourceChapterActivity"),
+        )
+        assertTrue(reader.contains("if (savedChapter == null)"))
+        assertTrue(reader.contains("SourceBookActivity.EXTRA_START_CHAPTER_URL"))
+        assertTrue(reader.indexOf("if (savedChapter == null)") < reader.indexOf("engine.chapterContent("))
+        assertTrue(detail.contains("requestedStartChapterUrl = intent.getStringExtra(EXTRA_START_CHAPTER_URL)"))
+        assertTrue(detail.contains("openChapter(requestedChapter)"))
+    }
 }
