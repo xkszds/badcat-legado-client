@@ -400,6 +400,11 @@ object WebBook {
         nextChapterUrl: String? = null,
         needSave: Boolean = true
     ): String {
+        // Match the batch entry's persisted Book/BookSource ownership gate before
+        // acquiring a cache lease or executing a source rule.
+        if (bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl) {
+            throw NoStackTraceException("单章正文请求的书籍不属于当前书源")
+        }
         val saveToken = if (needSave) {
             BookHelp.contentSaveToken(book, bookChapter)
         } else {

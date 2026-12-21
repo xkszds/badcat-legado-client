@@ -1,3 +1,12 @@
+### 第三类专属编号 445｜第五项 — 单章正文入口与最终保存边界校验书源归属
+
+- 日期：2026-12-22；承接记录 444；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：批量正文入口 WebBook.getContentBatchAwait() 和 BatchContentContext.createWithTokens() 已要求 Book.origin == BookSource.bookSourceUrl，但公开单章 WebBook.getContentAwait() 在获取请求 token/执行书源规则前未做同等校验；带 BookSource 的 BookHelp.saveContent() 最终持久化重载也只校验章节所属 Book。错误书源组合可执行另一来源的正文规则，并尝试写入当前 Book 的缓存。
+- 修复：单章 WebBook 入口在 token 获取和规则执行前拒绝空书源 ID 或 Book.origin 不匹配；BookHelp source-aware 保存重载在创建/使用 token、写正文及发布 SAVE_CONTENT 前再次执行同一身份校验。保留无 BookSource 的本地/内部缓存重载语义，不改变有效书源规则、缓存文件格式、token owner 或事件载荷。
+- 回归源码：扩展 LegadoBookContentProcessorContractTest，分别锁定 WebBook 单章入口与 BookHelp 最终保存边界均先于 token 获取执行 source identity guard；扩展 BookHelpInstrumentedTest，断言错源保存返回 false、不产生缓存正文、不发布 SAVE_CONTENT。同步修正有效 source-aware 测试夹具的 Book.origin，使原有测试继续验证其目标分支。
+- 验证边界：回归源码已补，未运行；未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：SINGLE-CHAPTER SOURCE OWNERSHIP GATE + FINAL PERSISTENCE SOURCE GATE + REGRESSION SOURCES ADDED; NOT RUN.
+
 ### 第三类专属编号 444｜第五项 — 校正批量正文任务登记与 SAVE_CONTENT 消费边界
 
 - 日期：2026-12-22；承接记录 443；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -46,9 +55,10 @@
 - 状态：BATCH-TO-READER CACHE READ BRIDGE IMPLEMENTED; REGRESSION SOURCE ADDED; NOT RUN。
 
 
-## Current third-category status — record 443
+## Current third-category status — record 445
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
+- Record 445 adds the same Book/BookSource identity gate to the public single-chapter entry and the final source-aware persistence overload; mismatched sources fail before token acquisition, rule execution or SAVE_CONTENT publication. Regression sources added; NOT RUN.
 - Records 438–439 isolate late Rhino fallback mutation and connect already-persisted Legado batch bodies to the reader cache lookup. Record 439 also introduced the production reader-triggered batch prefetch caller.
 - Record 440 fixes rolling prefetch reservation loss: filter unreserved candidates before the 8-chapter cap, leave a lone trailing chapter unreserved, and release reservations on failed/rejected tasks. Regression source added; NOT RUN.
 - Record 441 adds a reader-session circuit breaker after a successful all-missing batch response, preventing repeated probes for a source without usable batch support while preserving foreground single-chapter loads. Regression source added; NOT RUN.

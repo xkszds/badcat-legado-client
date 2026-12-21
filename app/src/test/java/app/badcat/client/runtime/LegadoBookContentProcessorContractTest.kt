@@ -15,6 +15,20 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(sourceIdentityGuard in 0 until dispatch)
     }
     @Test
+    fun sourceAwarePersistenceRejectsBookSourceMismatchBeforeTokenAcquisition() {
+        val bookHelp = projectFile("src/main/java/io/legado/app/help/book/BookHelp.kt").readText()
+        val methodStart = bookHelp.indexOf("fun saveContent(\n        bookSource: BookSource")
+        val sourceIdentityGuard = bookHelp.indexOf(
+            "bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl",
+            methodStart,
+        )
+        val tokenAcquisition = bookHelp.indexOf("val requestToken = token ?: contentSaveToken(book, chapter)", methodStart)
+
+        assertTrue(methodStart >= 0)
+        assertTrue(sourceIdentityGuard in (methodStart + 1) until tokenAcquisition)
+    }
+
+    @Test
     fun productionEngineUsesOnePersistedLegadoContentProcessor() {
         val processor = projectFile("src/main/java/app/badcat/client/runtime/LegadoBookContentProcessor.kt").readText()
         val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt").readText()

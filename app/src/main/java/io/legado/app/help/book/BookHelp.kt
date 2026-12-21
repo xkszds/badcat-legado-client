@@ -443,7 +443,9 @@ object BookHelp {
         token: ContentSaveToken? = null,
         saveChapterMetadata: Boolean = false,
     ): Boolean {
-        if (content.isEmpty() || !belongsToBook(book, chapter)) return false
+        if (content.isEmpty() || !belongsToBook(book, chapter) ||
+            bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl
+        ) return false
         val requestToken = token ?: contentSaveToken(book, chapter)
         return try {
             val saved = saveContent(book, chapter, content, requestToken, saveChapterMetadata)

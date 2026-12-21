@@ -78,7 +78,7 @@ class BookHelpInstrumentedTest {
     @Test
     fun chapterCacheOperationsRejectForeignBookWithCollidingIndex() {
         val suffix = System.nanoTime()
-        val book = Book(bookUrl = "cache-owner-$suffix", name = "Owner $suffix", author = "Author")
+        val book = Book(bookUrl = "cache-owner-$suffix", origin = "https://cache-identity.example/source", name = "Owner $suffix", author = "Author")
         val otherBook = Book(bookUrl = "cache-foreign-$suffix", name = "Foreign $suffix", author = "Author")
         val chapter = BookChapter(
             url = "https://cache-identity.example/chapter",
@@ -123,9 +123,45 @@ class BookHelpInstrumentedTest {
     }
 
     @Test
+    fun sourceAwareSaveRejectsBookOwnedByAnotherSourceWithoutWritingOrPublishing() {
+        val suffix = System.nanoTime()
+        val ownerSource = BookSource(
+            bookSourceUrl = "https://owner-source.example/source",
+            bookSourceName = "Owner source",
+        )
+        val otherSource = BookSource(
+            bookSourceUrl = "https://other-source.example/source",
+            bookSourceName = "Other source",
+        )
+        val book = Book(
+            bookUrl = "source-identity-$suffix",
+            origin = ownerSource.bookSourceUrl,
+            name = "Source identity $suffix",
+            author = "Author",
+        )
+        val chapter = BookChapter(
+            url = "https://owner-source.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 29,
+        )
+        val events = mutableListOf<Any?>()
+        val subscription = EventBus.register(EventBus.SAVE_CONTENT) { events += it }
+        try {
+            assertFalse(BookHelp.saveContent(otherSource, book, chapter, "wrong source body"))
+            assertFalse(BookHelp.hasContent(book, chapter))
+            assertNull(BookHelp.getContent(book, chapter))
+            assertTrue(events.isEmpty())
+        } finally {
+            subscription.close()
+            BookHelp.clearCache(book)
+        }
+    }
+
+    @Test
     fun sourceAwareSavePublishesSaveContentOnlyAfterAcceptedWrite() {
         val suffix = System.nanoTime()
-        val book = Book(bookUrl = "source-save-$suffix", name = "Source $suffix", author = "Author")
+        val book = Book(bookUrl = "source-save-$suffix", origin = "https://source.example/source", name = "Source $suffix", author = "Author")
         val chapter = BookChapter(
             url = "https://source.example/chapter",
             title = "Chapter",
@@ -183,7 +219,7 @@ class BookHelpInstrumentedTest {
     @Test
     fun batchSaveRemainsSuccessfulWhenSaveContentObserverThrows() {
         val suffix = System.nanoTime()
-        val book = Book(bookUrl = "batch-event-failure-$suffix", name = "Batch $suffix", author = "Author")
+        val book = Book(bookUrl = "batch-event-failure-$suffix", origin = "https://batch-event.example/source", name = "Batch $suffix", author = "Author")
         val source = BookSource(
             bookSourceUrl = "https://batch-event.example/source",
             bookSourceName = "Batch event source",
@@ -215,7 +251,7 @@ class BookHelpInstrumentedTest {
     @Test
     fun emptyContentDoesNotCreateCacheEntryOrPublishSaveEvent() {
         val suffix = System.nanoTime()
-        val book = Book(bookUrl = "empty-save-$suffix", name = "Empty $suffix", author = "Author")
+        val book = Book(bookUrl = "empty-save-$suffix", origin = "https://empty.example/source", name = "Empty $suffix", author = "Author")
         val chapter = BookChapter(
             url = "https://empty.example/chapter",
             title = "Chapter",
@@ -242,7 +278,7 @@ class BookHelpInstrumentedTest {
     @Test
     fun batchContentContextPersistsWithRequestStartTokensAndRejectsStaleWrites() {
         val suffix = System.nanoTime()
-        val book = Book(bookUrl = "batch-save-$suffix", name = "Batch $suffix", author = "Author")
+        val book = Book(bookUrl = "batch-save-$suffix", origin = "https://batch.example/source", name = "Batch $suffix", author = "Author")
         val source = BookSource(
             bookSourceUrl = "https://batch.example/source",
             bookSourceName = "Batch source",
