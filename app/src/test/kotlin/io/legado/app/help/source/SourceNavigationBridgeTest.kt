@@ -29,7 +29,9 @@ class SourceNavigationBridgeTest {
             },
         )
 
-        assertEquals("nested-response", bound.executeNestedAjax("/nested", 1_234L))
+        // Enter through the real pinned JsExtensions API. Calling the delegated
+        // default on 'original' would lose this wrapper and bypass SourceNestedAjaxHost.
+        assertEquals("nested-response", bound.ajax("/nested", 1_234L))
         assertSame(bound, receivedSource)
         assertSame(EmptyCoroutineContext, receivedSource?.getSourceNavigationContext())
     }
