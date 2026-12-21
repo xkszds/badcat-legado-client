@@ -1,3 +1,11 @@
+## Current third-category status — record 405
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 405 aligns both reader branches with the TOC task's result-plus-refresh-failure pair and preserves the actual refresh error when the requested chapter cannot be resolved.
+- Record 404 excludes volume headings from reading navigation; 403 guards removed saved chapters; 402 restores queued start; 401 permits persisted chapter content to load before TOC refresh; 400 restores persisted catalog navigation when refresh fails. Regression sources were added; tests/compile/first-layer validation have NOT RUN.
+- Records 392–395 cover multi-URL content/TOC pagination and cache fallback; 396 connects TOC concurrency to AppConfig.threadCount; 397 aligns two-stage TOC ordering; 398–399 preserve the persisted reverseToc preference and the incremental detail-to-TOC path.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 404
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
