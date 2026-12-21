@@ -5,6 +5,7 @@
 - Record 437 snapshots each BookChapter's immutable (bookUrl,index) identity by object reference; record 436 enforces BookHelp cache ownership identity; record 435 separates the script-visible list from internal membership; record 434 snapshots caller-owned chapter/token collections.
 - Records 410–433 cover production batch dispatch, request token lifecycle, cache persistence, and prior source/chapter/close-state boundaries.
 - SAVE_CONTENT producer publication is implemented, but current main has no production subscriber: local registrations are test-only. The pinned upstream CacheActivity, ChapterListFragment and SearchContentActivity consumers are not present in this repository's current tree; do not claim the event consumer chain is integrated.
+- Batch execution is exposed by ReadingEngine.batchChapterContent(), but no production app caller exists: SourceChapterActivity uses engine.chapterContent() only. The reader's SourceChapterContentService.load() reads FileChapterContentCache, while batch persistence writes through pinned BookHelp; no bridge currently makes batch-saved BookHelp content consumable by the reader cache. Do not claim batch-prefetch-to-reader/offline reuse is closed; keep this as a host/reader integration dependency for its proper later stage.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No Gradle/JUnit/Android instrumentation/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
 
