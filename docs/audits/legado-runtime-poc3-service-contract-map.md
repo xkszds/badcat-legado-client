@@ -452,12 +452,11 @@ Badcat's current file capability is an opaque, source-owned text download token 
 
 ### 17.6 Third-pass status and gate
 
-The dependency audit establishes the concrete upstream mechanics for per-source pacing, response retry, timeout dimensions, CookieStore/session/WebView coupling, BackstageWebView cancellation and archive path semantics. After the 0707 correction, remaining material differences in Badcat are:
-- source concurrentRate is not yet represented by the HTTP gateway;
-- the HTTP retry default/response boundary and timeout dimensions now match the pinned contract at the bounded OkHttp adapter, but retryOnConnectionFailure is still OkHttp's own transport behavior;
-- HTTPS downgrade is intentionally blocked;
-- Cookie storage now matches upstream domain-global persistent/session semantics, but uses SharedPreferences rather than Room and now has BackstageWebView page-completion writeback wired, but its end-to-end lifecycle remains unverified;
-- WebView and archive APIs remain unavailable in the restricted source host.
+The dependency audit establishes the concrete upstream mechanics for per-source pacing, response retry, timeout dimensions, CookieStore/session/WebView coupling, BackstageWebView cancellation and archive path semantics. Current source confirmation (record 379) supersedes the earlier rate-limit gap statement: source-keyed request admission, batch reservation in both ordinary and JS book-content entrypoints, the synchronous blocking counterpart, and the scoped `ajaxAll(skipRateLimit)` bypass are present; their regression sources remain unexecuted. Remaining material differences in this bounded slice include:
+- the HTTP retry default/response boundary and timeout dimensions match the pinned contract at the bounded OkHttp adapter; OkHttp's own retryOnConnectionFailure remains enabled as in upstream defaults;
+- Cookie storage uses the single app-owned SharedPreferences persistence owner rather than upstream Room; process-death durability and full WebView lifecycle remain unverified;
+- nested AnalyzeUrl URL-option JS/bodyJs/WebView production host activation remains gated by PoC-3;
+- native archive packaging/fixtures and remaining platform ABI evidence are not yet verified.
 
 **PoC-3 remains NOT APPROVED.** The next work is a discrepancy-resolution table that classifies each difference as (A) required upstream parity, (B) intentional security restriction with explicit compatibility fallout, or (C) out-of-scope capability that must fail explicitly. Then produce exact test-to-service mapping and review the bounded architecture slice. No production migration is authorized by this static audit.
 
