@@ -4,15 +4,15 @@
 
 本文件只记录第三类范围、当前源码状态和验证授权边界；不作为逐条任务登记或 CI 流水账。逐项源码记录以 `03-LEGADO-RUNTIME-INDEX.md` 和 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准。
 
-## Current status — third-category record 366
+## Current status — third-category record 367
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 当前活动任务：第三类六项顺序中的第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；不包含第二类原生阅读器/屏幕分页。
-- 记录 313–366 已登记；最新源码修复包括 CookieStore 的 pinned `@js:` URL 解析、WebView Cookie 写回与导出回归源码、生产文件存储上的 ZIP 解压 instrumentation、JS 文件路径 canonical-root 限制，以及 Rhino Scriptable content 顶层 scope 序列化；记录 364 移除了非上游 String 原型对共享 Rhino scope 的全局注入；记录 365 清理其遗留的测试构造参数；记录 366 修复进程级 source Mutex map 不回收已结束书源键的内存滞留，改为引用计数 lease 并补充并发/取消/异常回归源码。
+- 记录 313–367 已登记；最新源码修复包括 CookieStore 的 pinned `@js:` URL 解析、WebView Cookie 写回与导出回归源码、生产文件存储上的 ZIP 解压 instrumentation、JS 文件路径 canonical-root 限制，以及 Rhino Scriptable content 顶层 scope 序列化；记录 364 移除了非上游 String 原型对共享 Rhino scope 的全局注入；记录 365 清理其遗留的测试构造参数；记录 366 修复进程级 source Mutex map 不回收已结束书源键的内存滞留，记录 367 补齐持锁 owner 取消后向 waiter 交接及最终 entry 回收的回归源码。
 - 真实 BaseSource/BookSource/JsExtensions 类型与 source-bound receiver、纯 JS 根作用域身份、source runtime 回调回收、登录/缓存/文件 helper ABI、请求与取消生命周期已有源码及回归覆盖；回归仍未执行。
 - CookieStore 保持单一进程级 SharedPreferences 持久后端，行为按 pinned Legado 域名共享语义适配；与上游 Room 存储实现不同。真实进程重启、跨导航 WebView Cookie roundtrip、RAR/7z 生产解压及 API 28/API 35 native ABI 仍未验证。
 - 生产 `sourceAjaxHostCall` 仍未接线，nested URL-option JS/bodyJs/WebView host 维持 fail-closed。PoC-3 六项门禁均为 NOT VERIFIED / NOT APPROVED；不得据源码或未执行的回归声称通过。
-- 本轮完成共享 Rhino scope 上游差异修复、遗留测试参数清理及 source lock 生命周期回收修复，补充对应回归源码；未运行 Gradle/JUnit/编译/模拟器/CI/APK/设备/真实书源验证。
+- 本轮补齐 source lock owner 取消后的锁交接回归源码；未运行 Gradle/JUnit/编译/模拟器/CI/APK/设备/真实书源验证。
 
 ## Validation boundary
 
