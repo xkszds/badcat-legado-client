@@ -1,11 +1,10 @@
 package app.badcat.client.storage
 
 import app.badcat.engine.BookChapter as EngineBookChapter
-import app.badcat.engine.BookDetail
 import app.badcat.engine.BookCandidate
+import app.badcat.engine.BookDetail
 import app.badcat.engine.LegadoBook
 import app.badcat.engine.LegadoBookChapter
-
 
 /**
  * Retains metadata already obtained from search when a separate detail request fails.

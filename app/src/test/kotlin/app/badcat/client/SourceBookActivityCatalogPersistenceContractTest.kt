@@ -20,7 +20,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
     @Test
     fun successfulTocCanPersistFallbackBookWhenDetailFetchFails() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        assertTrue(source.contains("val catalogDetail = detailValue ?: BookDetail("))
+        assertTrue(source.contains("val catalogDetail = detailValue ?: searchCandidate.toCatalogFallbackBookDetail()"))
         assertTrue(source.contains("persistedSearchBook?.name"))
         assertTrue(source.contains("if (tocResult is EngineResult.Success)"))
         assertTrue(source.contains("tocUrl = detailValue?.tocUrl?.takeIf(String::isNotBlank) ?: searchCandidate.tocUrl"))
