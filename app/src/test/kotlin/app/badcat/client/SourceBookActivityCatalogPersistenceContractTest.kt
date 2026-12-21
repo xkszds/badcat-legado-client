@@ -88,4 +88,20 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(loadBook.contains("startReadingButton.isEnabled = true"))
         assertTrue(source.contains("if (pendingStartReading && chapters.isNotEmpty())"))
     }
+
+    @Test
+    fun savedProgressIsRestoredOnlyWhenItsChapterStillExistsInTheCurrentCatalog() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val begin = source.substring(
+            source.indexOf("private fun beginReadingOrQueue("),
+            source.indexOf("private fun dpBook("),
+        )
+        val show = source.substring(
+            source.indexOf("private fun showChapters("),
+            source.indexOf("private fun openChapter("),
+        )
+        assertTrue(begin.contains("allChapters.any { it.url == saved }"))
+        assertTrue(begin.contains("progressPreferences.edit().remove(progressKey).apply()"))
+        assertTrue(show.contains("chapters.any { it.url == savedChapterUrl }"))
+    }
 }
