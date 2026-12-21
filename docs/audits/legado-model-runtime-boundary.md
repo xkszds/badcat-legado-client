@@ -650,3 +650,8 @@ AnalyzeRule.evalJS() binds BatchContentContext.chapters directly as the script-v
 ## BookHelp chapter-to-book cache identity (third-category record 436)
 
 BookHelp previously keyed cache operations using the supplied Book.bookUrl and BookChapter.index without consistently checking that the chapter's own bookUrl matched that Book. A foreign chapter with a colliding index could therefore be rebound to the current book's cache for reads, writes, deletion or same-title markers. The shared identity predicate now guards content reads/writes, request-token issuance, cache deletion, manual saves and same-title marker operations. A foreign chapter fails closed before any token lease is registered. Android regression source added; NOT RUN.
+
+
+## Mutable BookChapter identity exposed to Rhino (third-category record 437)
+
+The script-visible chapters list is structurally detached, but it intentionally contains the same BookChapter objects to preserve mutable upstream metadata semantics. BookChapter.bookUrl and index are mutable; Rhino can therefore alter identity on a shared object. BatchContentContext now records (bookUrl,index) by object identity at construction, resolves callbacks and token ownership against that immutable snapshot, rejects an object whose identity fields drift, and restores only those ownership fields before returning missing chapters for single-chapter fallback. Other mutable metadata remains shared. Regression source added; NOT RUN.

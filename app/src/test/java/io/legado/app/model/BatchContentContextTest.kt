@@ -225,6 +225,30 @@ class BatchContentContextTest {
     }
 
     @Test
+    fun `mutable chapter identity fields cannot rebind batch membership`() {
+        val first = chapter(31, "/read/31.html", "第三十一章")
+        val second = chapter(32, "/read/32.html", "第三十二章")
+        val context = contextOf(first, second)
+        val scriptVisible = context.chapters
+
+        // The script-visible list is detached, but its BookChapter values are shared
+        // to preserve upstream metadata mutation behavior.
+        scriptVisible[0].index = second.index
+        assertNull("changing index must not alias the second chapter", context.resolveChapter(scriptVisible[0]))
+
+        scriptVisible[1].bookUrl = "https://example.com/foreign-book"
+        assertNull("changing bookUrl must invalidate the callback", context.resolveChapter(scriptVisible[1]))
+
+        // The ordinary single-chapter fallback must still receive the original stable
+        // ownership keys, while other mutable metadata remains available to the caller.
+        assertEquals(listOf(first, second), context.missingChapters())
+        assertEquals(31, first.index)
+        assertEquals(book.bookUrl, first.bookUrl)
+        assertEquals(32, second.index)
+        assertEquals(book.bookUrl, second.bookUrl)
+    }
+
+    @Test
     fun `saved state cannot be changed or observed through foreign or out of batch chapters`() {
         val own = chapter(11, "/read/11.html", "本批次章节")
         val context = contextOf(own)
