@@ -211,8 +211,9 @@ class BatchContentContext(
 
     /** 本批次中书源没有回存的章节,交由调用方按普通单章流程重试 */
     fun missingChapters(): List<BookChapter> = synchronized(lock) {
-        // Restore only immutable ownership fields before handing the fallback list back.
-        // Mutable presentation metadata (title/url/tag/etc.) remains untouched.
+        // Restore the original DAO-backed objects, then detach the fallback values from
+        // Rhino-visible references. A late asynchronous callback may still mutate those
+        // original objects after this method returns; fallback ownership must stay stable.
         batchChapters.forEach { chapter ->
             val identity = chapterIdentityByObject.getValue(chapter)
             chapter.bookUrl = identity.bookUrl
@@ -220,6 +221,9 @@ class BatchContentContext(
         }
         batchChapters.filterNot {
             savedIndexes.contains(chapterIdentityByObject.getValue(it).index)
+        }.map { chapter ->
+            val identity = chapterIdentityByObject.getValue(chapter)
+            chapter.copy(bookUrl = identity.bookUrl, index = identity.index)
         }
     }
 

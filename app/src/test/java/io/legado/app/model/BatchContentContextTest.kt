@@ -6,6 +6,7 @@ import io.legado.app.data.entities.BookSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -248,6 +249,35 @@ class BatchContentContextTest {
         assertEquals("脚本更新后的标题", first.title)
         assertEquals(32, second.index)
         assertEquals(book.bookUrl, second.bookUrl)
+    }
+
+    @Test
+    fun `missing chapter fallback is detached from late Rhino mutations`() {
+        val original = chapter(41, "/read/41.html", "原始章节标题")
+        val context = contextOf(original)
+
+        // Production closes the batch context before collecting the ordinary fallback.
+        context.close()
+        original.index = 42
+        original.bookUrl = "https://example.com/foreign-book"
+
+        val fallback = context.missingChapters().single()
+        assertNotSame(original, fallback)
+        assertEquals(41, original.index)
+        assertEquals(book.bookUrl, original.bookUrl)
+        assertEquals(41, fallback.index)
+        assertEquals(book.bookUrl, fallback.bookUrl)
+        assertEquals("原始章节标题", fallback.title)
+
+        // A late Java/Rhino callback may still mutate the original reference after
+        // fallback collection; it must not change the chapter sent to single-load retry.
+        original.index = 99
+        original.bookUrl = "https://example.com/late-foreign-book"
+        original.title = "迟到回调修改的标题"
+
+        assertEquals(41, fallback.index)
+        assertEquals(book.bookUrl, fallback.bookUrl)
+        assertEquals("原始章节标题", fallback.title)
     }
 
     @Test
