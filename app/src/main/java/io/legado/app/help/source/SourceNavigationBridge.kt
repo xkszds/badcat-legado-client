@@ -58,13 +58,15 @@ internal interface SourceNestedAjaxHost {
  * across WebView/Rhino thread handoffs without losing BaseSource.getSource() identity.
  */
 internal class SourceNavigationBoundBaseSource(
-    internal val originalSource: BaseSource,
+    original: BaseSource,
     private val navigationContext: CoroutineContext,
     private val batchContextProvider: (() -> BatchContentContext?)? = null,
     private val sourceJsoupRequest: SourceJsoupRequest? = null,
     private val sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
     private val sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
-) : BaseSource by originalSource, SourceNestedAjaxHost {
+) : BaseSource by original, SourceNestedAjaxHost {
+
+    internal val originalSource: BaseSource = original
 
     override val hasNestedAjaxHost: Boolean
         get() = sourceNestedAjaxRequest != null
