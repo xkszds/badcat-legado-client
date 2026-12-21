@@ -4265,3 +4265,15 @@
 - 回归：新增双向测试：原始跨站 URL 经模板变为同站目标仍不得获得登录头；原始同站 URL 经 URL-option js 改写为跨站目标仍保留上游构造时的登录头资格。该语义与 pinned 上游一致，不做事后目的地址重判。
 - 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED；生产 nested AJAX、nested URL-option JS/bodyJs 与 WebView 继续 fail-closed。未运行 Gradle/JUnit/编译/CI/APK/设备验证；未修改 workflow、未访问服务器、未触碰原始 APK/数据。
 
+
+
+### 第三类专属编号 392｜第五项 — 在请求开始时登记章节缓存令牌，修复首次写入前失效遗漏
+
+- 日期：2026-12-22；承接第三类固定六项顺序中的第五项；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 核对：当前 `BookContent.kt`、`BatchContentContext.kt`、`JsSourceBook.kt` 与固定上游对应文件一致；`WebBook.getContentBatchAwait` 的普通源/JS 源分派也一致。批量正文均在批次开始时为每章取得 `ContentSaveToken`，并通过唯一 `BookHelp` 缓存 owner 保存。
+- 新发现的竞态：`ContentSaveFence.state(key)` 在 key 不存在时只返回临时默认值，没有把 key 登记进 `states`。因此批次先取得 token、尚未首次成功写入时，如果发生 `clearCache(book)`、全局清理或缓存目录迁移，失效操作遍历 `states.keys` 会漏掉这个在途 token；旧批次随后仍可能写回已清理的缓存。记录 1432 的“首次成功写入后再失效”用例没有覆盖“首次写入前失效”。
+- 修复：`state(key)` 改为 `ConcurrentHashMap.computeIfAbsent`，在签发/读取 token 状态时立即登记章节 key，使 per-book/global invalidation 能提升在途 token 的版本；不改变 key（bookUrl + chapterIndex）、token 版本比较、原子文件写入或唯一缓存 owner。
+- 回归源码：`ContentSaveFenceInstrumentedTest` 新增 per-book 与 global invalidation 在首次写入前拒绝旧 token 的测试；`BookHelpInstrumentedTest` 新增真实 BookHelp 路径下先取 token、清缓存、再尝试旧批次保存必须失败的测试。
+- 额外差异待追：本地 source-aware `BookHelp.saveContent(BookSource,...)` 已保留参数/版本围栏/章节元数据更新，但当前实现不包含 pinned BookHelp 的 `EventBus.SAVE_CONTENT` 通知；需先确认 Badcat 当前 UI 是否有等价观察者，不能无依据引入第二事件总线。此点尚未闭合。
+- 验证状态：新增/修改的 Android instrumentation 测试源码均 NOT RUN；未执行 Gradle/JUnit/编译/CI/模拟器/APK/真实书源验证。分支 `fix/phase5-register-save-token-before-invalidation`；生产源码提交 `5997e2197fcb4abb4f4117ca5f25a47655ce042d`，回归提交 `8b93d8003ba6a1358832abd655c858b6234f5829` 与 `2de511231ee34b04a231c732ad51cca61c0be6db`。未合并 main，未触发第一层 workflow。
+- 边界：仅处理第五项缓存令牌登记；第四项不重开，第六项宿主端到端接入不提前并入。第五项整体仍未闭合。
