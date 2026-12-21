@@ -1,3 +1,12 @@
+## Current third-category status — record 412
+
+- Active scope: third-category item 5, batch chapter content, request-start cache tokens and persistence.
+- Record 412 adds idempotent request-token leases and releases: single-chapter WebBook calls in finally; ordinary/JS batch calls via BatchContentContext.close; auto-owned BookHelp save tokens release internally. Unpersisted fence entries are pruned after the last lease, while persisted filename mappings remain.
+- Cache clearing drops invalidated filename mappings; chapter deletion clears its deleted filename mapping; folder migration preserves valid mappings. Regression sources added/updated. Tests/compile/first-layer validation have NOT RUN.
+- Record 411 closes request-start registration, atomic cache mutation and SAVE_CONTENT publication; record 410 connects the batch engine entry to pinned ordinary/JS dispatch and persisted models.
+- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 411
 
 - Active scope: third-category item 5, batch chapter content, request-start cache tokens and persistence.

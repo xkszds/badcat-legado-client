@@ -22,6 +22,7 @@ class ContentSaveFenceInstrumentedTest {
 
         assertFalse(fence.writeIfCurrent(key, tokenVersion, "00007-chapter.nb") {})
         assertEquals(tokenVersion + 1L, fence.state(key).version)
+        fence.release(ContentSaveToken(key, "folder", tokenVersion))
     }
 
     @Test
@@ -34,6 +35,8 @@ class ContentSaveFenceInstrumentedTest {
 
         assertFalse(fence.writeIfCurrent(key, requestToken.version, "00009-chapter.nb") {})
         assertEquals(requestToken.version + 1L, fence.state(key).version)
+        fence.release(requestToken)
+        assertEquals(0, fence.trackedKeyCount())
     }
 
     @Test
@@ -46,6 +49,37 @@ class ContentSaveFenceInstrumentedTest {
 
         assertFalse(fence.writeIfCurrent(key, requestToken.version, "00010-chapter.nb") {})
         assertEquals(requestToken.version + 1L, fence.state(key).version)
+        fence.release(requestToken)
+        assertEquals(0, fence.trackedKeyCount())
+    }
+
+    @Test
+    fun releasedUnwrittenRequestTokensArePrunedAndReleaseIsIdempotent() {
+        val fence = ContentSaveFence()
+        val key = ContentSaveKey("book-${System.nanoTime()}", 12)
+        val token = ContentSaveToken(key, "folder", fence.register(key).version)
+
+        assertEquals(1, fence.activeRequestCount())
+        assertEquals(1, fence.trackedKeyCount())
+        fence.release(token)
+        fence.release(token)
+
+        assertEquals(0, fence.activeRequestCount())
+        assertEquals(0, fence.trackedKeyCount())
+    }
+
+    @Test
+    fun successfulWriteRetainsPersistedMappingAfterRequestRelease() {
+        val fence = ContentSaveFence()
+        val key = ContentSaveKey("book-${System.nanoTime()}", 13)
+        val token = ContentSaveToken(key, "folder", fence.register(key).version)
+
+        assertTrue(fence.writeIfCurrent(key, token.version, "00013-chapter.nb") {})
+        fence.release(token)
+
+        assertEquals(0, fence.activeRequestCount())
+        assertEquals("00013-chapter.nb", fence.state(key).fileName)
+        assertEquals(1, fence.trackedKeyCount())
     }
 
     @Test
@@ -65,18 +99,19 @@ class ContentSaveFenceInstrumentedTest {
                 }
             }
             assertTrue(mutationEntered.await(5, TimeUnit.SECONDS))
-            val request = executor.submit<Long> {
-                val version = fence.register(key).version
+            val request = executor.submit<ContentSaveToken> {
+                val token = ContentSaveToken(key, "folder", fence.register(key).version)
                 registered.countDown()
-                version
+                token
             }
             assertFalse(registered.await(100, TimeUnit.MILLISECONDS))
             finishMutation.countDown()
             assertTrue(registered.await(5, TimeUnit.SECONDS))
             mutation.get(5, TimeUnit.SECONDS)
-            val version = request.get(5, TimeUnit.SECONDS)
-            assertEquals(1L, version)
-            assertTrue(fence.writeIfCurrent(key, version, "00011-chapter.nb") {})
+            val token = request.get(5, TimeUnit.SECONDS)
+            assertEquals(1L, token.version)
+            assertTrue(fence.writeIfCurrent(key, token.version, "00011-chapter.nb") {})
+            fence.release(token)
         } finally {
             finishMutation.countDown()
             executor.shutdownNow()

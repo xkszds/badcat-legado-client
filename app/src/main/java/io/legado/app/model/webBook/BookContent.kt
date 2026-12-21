@@ -296,13 +296,13 @@ object BookContent {
         val batchContext =
             BatchContentContext(bookSource, book, chapters, currentCoroutineContext(),
                 chapters.associate { it.index to BookHelp.contentSaveToken(book, it) })
-        val analyzeRule = AnalyzeRule(book, bookSource)
-        analyzeRule.setCoroutineContext(currentCoroutineContext())
-        analyzeRule.setChapter(chapters.first())
-        analyzeRule.setBatchContext(batchContext)
-        analyzeRule.setBaseUrl(book.tocUrl.ifBlank { bookSource.bookSourceUrl })
-        Debug.log(bookSource.bookSourceUrl, "≡开始批量下载,本批${chapters.size}章")
         try {
+            val analyzeRule = AnalyzeRule(book, bookSource)
+            analyzeRule.setCoroutineContext(currentCoroutineContext())
+            analyzeRule.setChapter(chapters.first())
+            analyzeRule.setBatchContext(batchContext)
+            analyzeRule.setBaseUrl(book.tocUrl.ifBlank { bookSource.bookSourceUrl })
+            Debug.log(bookSource.bookSourceUrl, "≡开始批量下载,本批${chapters.size}章")
             currentCoroutineContext().ensureActive()
             //每批算一次并发,批内书源自己发的请求由 AnalyzeUrl 各自限流
             ConcurrentRateLimiter(bookSource).getConcurrentRecord()

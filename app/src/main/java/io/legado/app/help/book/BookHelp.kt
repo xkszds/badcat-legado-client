@@ -22,6 +22,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -42,18 +43,46 @@ data class ContentSaveToken internal constructor(
     internal val key: ContentSaveKey,
     internal val folderName: String,
     val version: Long,
-)
+) {
+    internal val released = AtomicBoolean(false)
+}
 
 internal class ContentSaveFence {
     private val states = ConcurrentHashMap<ContentSaveKey, ContentSaveState>()
+    private val activeRequests = HashMap<ContentSaveKey, Int>()
 
     @Synchronized
     fun state(key: ContentSaveKey): ContentSaveState = states[key] ?: ContentSaveState()
 
     /** Register a request-start fence so invalidation can see tokens before first write. */
     @Synchronized
-    fun register(key: ContentSaveKey): ContentSaveState =
-        states.computeIfAbsent(key) { ContentSaveState() }
+    fun register(key: ContentSaveKey): ContentSaveState {
+        activeRequests[key] = (activeRequests[key] ?: 0) + 1
+        return states.computeIfAbsent(key) { ContentSaveState() }
+    }
+
+    /** Release a request lease exactly once; prune only entries without persisted content. */
+    @Synchronized
+    fun release(token: ContentSaveToken) {
+        if (!token.released.compareAndSet(false, true)) return
+        val active = activeRequests[token.key] ?: return
+        if (active <= 1) {
+            activeRequests.remove(token.key)
+            if (states[token.key]?.fileName == null) states.remove(token.key)
+        } else {
+            activeRequests[token.key] = active - 1
+        }
+    }
+
+    @Synchronized
+    fun activeRequestCount(): Int = activeRequests.values.sum()
+
+    @Synchronized
+    fun trackedKeyCount(): Int = states.size
+
+    private fun pruneUnleased(key: ContentSaveKey, state: ContentSaveState) {
+        if (activeRequests[key] == null && state.fileName == null) states.remove(key)
+    }
 
     fun <T> exclusive(block: () -> T): T = synchronized(this, block)
 
@@ -71,36 +100,46 @@ internal class ContentSaveFence {
     }
 
     @Synchronized
-    fun replace(key: ContentSaveKey, fileName: String, write: () -> Unit) {
+    fun replace(key: ContentSaveKey, fileName: String?, write: () -> Unit) {
         var failure: Throwable? = null
+        var nextState: ContentSaveState? = null
         states.compute(key) { _, current ->
             val nextVersion = (current?.version ?: 0L) + 1L
             try {
                 write()
-                ContentSaveState(nextVersion, fileName)
+                ContentSaveState(nextVersion, fileName).also { nextState = it }
             } catch (error: Throwable) {
                 failure = error
-                ContentSaveState(nextVersion, current?.fileName)
+                ContentSaveState(nextVersion, current?.fileName).also { nextState = it }
             }
         }
+        nextState?.let { pruneUnleased(key, it) }
         failure?.let { throw it }
     }
 
     @Synchronized
-    fun invalidateBook(bookUrl: String) {
+    fun invalidateBook(bookUrl: String, clearFileNames: Boolean = false) {
         states.keys.filter { it.bookUrl == bookUrl }.forEach { key ->
-            states.compute(key) { _, current ->
-                ContentSaveState((current?.version ?: 0L) + 1L, current?.fileName)
-            }
+            val next = states.compute(key) { _, current ->
+                ContentSaveState(
+                    (current?.version ?: 0L) + 1L,
+                    if (clearFileNames) null else current?.fileName,
+                )
+            } ?: ContentSaveState()
+            pruneUnleased(key, next)
         }
     }
 
     @Synchronized
-    fun invalidateAll() {
-        states.keys.forEach { key ->
-            states.compute(key) { _, current ->
-                ContentSaveState((current?.version ?: 0L) + 1L, current?.fileName)
-            }
+    fun invalidateAll(clearFileNames: Boolean = true) {
+        states.keys.toList().forEach { key ->
+            val next = states.compute(key) { _, current ->
+                ContentSaveState(
+                    (current?.version ?: 0L) + 1L,
+                    if (clearFileNames) null else current?.fileName,
+                )
+            } ?: ContentSaveState()
+            pruneUnleased(key, next)
         }
     }
 }
@@ -131,14 +170,14 @@ object BookHelp {
 
     fun clearCache() {
         contentSaveFence.exclusive {
-            contentSaveFence.invalidateAll()
+            contentSaveFence.invalidateAll(clearFileNames = true)
             File(downloadDir, cacheFolderName).deleteRecursively()
         }
     }
 
     fun clearCache(book: Book) {
         contentSaveFence.exclusive {
-            contentSaveFence.invalidateBook(book.bookUrl)
+            contentSaveFence.invalidateBook(book.bookUrl, clearFileNames = true)
             bookFolder(book.getFolderName()).deleteRecursively()
         }
     }
@@ -264,27 +303,32 @@ object BookHelp {
         book: Book,
         chapter: BookChapter,
         content: String,
-        token: ContentSaveToken = contentSaveToken(book, chapter),
+        token: ContentSaveToken? = null,
         saveChapterMetadata: Boolean = false,
     ): Boolean {
-        if (token.key.bookUrl != book.bookUrl ||
-            token.key.chapterIndex != chapter.index ||
-            token.folderName != book.getFolderName()
-        ) return false
-        return runCatching {
-            val fileName = chapter.getFileName()
-            contentSaveFence.writeIfCurrent(token.key, token.version, fileName) {
-                if (content.isNotEmpty()) writeText(token.folderName, fileName, content)
-                if (saveChapterMetadata) {
-                    appDb.bookChapterDao.updateContentMetadata(
-                        chapter.bookUrl,
-                        chapter.index,
-                        chapter.title,
-                        chapter.imgUrl,
-                    )
+        val requestToken = token ?: contentSaveToken(book, chapter)
+        return try {
+            if (requestToken.key.bookUrl != book.bookUrl ||
+                requestToken.key.chapterIndex != chapter.index ||
+                requestToken.folderName != book.getFolderName()
+            ) return false
+            runCatching {
+                val fileName = chapter.getFileName()
+                contentSaveFence.writeIfCurrent(requestToken.key, requestToken.version, fileName) {
+                    if (content.isNotEmpty()) writeText(requestToken.folderName, fileName, content)
+                    if (saveChapterMetadata) {
+                        appDb.bookChapterDao.updateContentMetadata(
+                            chapter.bookUrl,
+                            chapter.index,
+                            chapter.title,
+                            chapter.imgUrl,
+                        )
+                    }
                 }
-            }
-        }.getOrDefault(false)
+            }.getOrDefault(false)
+        } finally {
+            if (token == null) releaseContentSaveToken(requestToken)
+        }
     }
 
     fun saveContent(
@@ -292,16 +336,19 @@ object BookHelp {
         book: Book,
         chapter: BookChapter,
         content: String,
-        token: ContentSaveToken = contentSaveToken(book, chapter),
+        token: ContentSaveToken? = null,
         saveChapterMetadata: Boolean = false,
     ): Boolean {
+        val requestToken = token ?: contentSaveToken(book, chapter)
         return try {
-            val saved = saveContent(book, chapter, content, token, saveChapterMetadata)
+            val saved = saveContent(book, chapter, content, requestToken, saveChapterMetadata)
             if (saved) postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
             saved
         } catch (error: Exception) {
             AppLog.put("保存正文失败 ${book.name} ${chapter.title}", error)
             false
+        } finally {
+            if (token == null) releaseContentSaveToken(requestToken)
         }
     }
 
@@ -317,7 +364,7 @@ object BookHelp {
     fun delContent(book: Book, chapter: BookChapter) {
         val folderName = book.getFolderName()
         val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()
-        contentSaveFence.replace(contentSaveKey(book, chapter), fileName) {
+        contentSaveFence.replace(contentSaveKey(book, chapter), null) {
             File(bookFolder(folderName), fileName).delete()
             File(bookFolder(folderName), "$fileName.reversed").delete()
         }
@@ -327,6 +374,9 @@ object BookHelp {
         val key = contentSaveKey(book, chapter)
         return ContentSaveToken(key, book.getFolderName(), contentSaveFence.register(key).version)
     }
+
+    internal fun releaseContentSaveToken(token: ContentSaveToken) =
+        contentSaveFence.release(token)
 
     internal fun isContentSaveCurrent(token: ContentSaveToken): Boolean =
         contentSaveFence.state(token.key).version == token.version

@@ -134,7 +134,11 @@ class BatchContentContext(
         saved
     }
 
-    fun close() = synchronized(lock) { closed = true }
+    fun close() = synchronized(lock) {
+        if (closed) return@synchronized
+        closed = true
+        saveTokens.values.forEach(BookHelp::releaseContentSaveToken)
+    }
 
     fun markSaved(chapter: BookChapter) {
         synchronized(lock) {

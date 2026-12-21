@@ -405,108 +405,112 @@ object WebBook {
         } else {
             null
         }
-        if (saveToken != null && saveToken.version > 0L) {
-            BookHelp.getContent(book, bookChapter, saveToken)?.let { return it }
-        }
-        if (bookSource.isJsSource()) {
-            val content = JsSourceBook.getContentAwait(
-                bookSource,
-                book,
-                bookChapter,
-                nextChapterUrl,
-                false,
-            )
+        try {
+            if (saveToken != null && saveToken.version > 0L) {
+                BookHelp.getContent(book, bookChapter, saveToken)?.let { return it }
+            }
+            if (bookSource.isJsSource()) {
+                val content = JsSourceBook.getContentAwait(
+                    bookSource,
+                    book,
+                    bookChapter,
+                    nextChapterUrl,
+                    false,
+                )
+                if (saveToken != null) {
+                    val saved = BookHelp.saveContent(
+                        bookSource, book, bookChapter, content, saveToken
+                    )
+                    BookHelp.getContent(book, bookChapter, saveToken)?.let { return it }
+                    if (!saved) throw NoStackTraceException("正文缓存已更新,请重试")
+                }
+                return content
+            }
+            if (bookChapter.isVolume && bookChapter.url.startsWith(bookChapter.title)) {
+                Debug.log(bookSource.bookSourceUrl, "⇒一级目录正文不解析规则")
+                return ""
+            }
+            val contentRule = bookSource.getContentRule()
+            if (contentRule.content.isNullOrEmpty()) {
+                Debug.log(bookSource.bookSourceUrl, "⇒正文规则为空,使用章节链接:${bookChapter.url}")
+                return bookChapter.url
+            }
+            val content = if (bookChapter.url == book.bookUrl && !book.tocHtml.isNullOrEmpty()) {
+                BookContent.analyzeContent(
+                    bookSource = bookSource,
+                    book = book,
+                    bookChapter = bookChapter,
+                    baseUrl = bookChapter.getAbsoluteURL(),
+                    redirectUrl = bookChapter.getAbsoluteURL(),
+                    body = book.tocHtml,
+                    nextChapterUrl = nextChapterUrl,
+                    needSave = false
+                )
+            } else {
+                val analyzeUrl = AnalyzeUrl(
+                    mUrl = bookChapter.getAbsoluteURL(),
+                    baseUrl = book.tocUrl,
+                    source = bookSource,
+                    ruleData = book,
+                    chapter = bookChapter,
+                    coroutineContext = currentCoroutineContext()
+                )
+                val checkJs = bookSource.loginCheckJs
+                val res = kotlin.runCatching {
+                    analyzeUrl.getStrResponseAwait(
+                        jsStr = contentRule.webJs,
+                        sourceRegex = contentRule.sourceRegex
+                    ).let {
+                        if (!checkJs.isNullOrBlank()) { //检测书源是否已登录
+                            analyzeUrl.evalJS(checkJs, it) as StrResponse
+                        } else {
+                            it
+                        }
+                    }
+                }.getOrElse { throwable ->
+                    if (!checkJs.isNullOrBlank()) {
+                        val errResponse = analyzeUrl.getErrStrResponse(throwable)
+                        try {
+                            (analyzeUrl.evalJS(checkJs, errResponse) as StrResponse).also {
+                                if (it.code() == 500) {
+                                    throw throwable
+                                }
+                            }
+                        } catch (_: Throwable) {
+                            throw throwable
+                        }
+                    } else {
+                        throw throwable
+                    }
+                }
+                checkRedirect(bookSource, res)
+                BookContent.analyzeContent(
+                    bookSource = bookSource,
+                    book = book,
+                    bookChapter = bookChapter,
+                    baseUrl = bookChapter.getAbsoluteURL(),
+                    redirectUrl = res.url,
+                    body = res.body,
+                    nextChapterUrl = nextChapterUrl,
+                    needSave = false
+                )
+            }
             if (saveToken != null) {
                 val saved = BookHelp.saveContent(
-                    bookSource, book, bookChapter, content, saveToken
+                    bookSource,
+                    book,
+                    bookChapter,
+                    content,
+                    saveToken,
+                    saveChapterMetadata = true,
                 )
                 BookHelp.getContent(book, bookChapter, saveToken)?.let { return it }
                 if (!saved) throw NoStackTraceException("正文缓存已更新,请重试")
             }
             return content
+        } finally {
+            saveToken?.let(BookHelp::releaseContentSaveToken)
         }
-        if (bookChapter.isVolume && bookChapter.url.startsWith(bookChapter.title)) {
-            Debug.log(bookSource.bookSourceUrl, "⇒一级目录正文不解析规则")
-            return ""
-        }
-        val contentRule = bookSource.getContentRule()
-        if (contentRule.content.isNullOrEmpty()) {
-            Debug.log(bookSource.bookSourceUrl, "⇒正文规则为空,使用章节链接:${bookChapter.url}")
-            return bookChapter.url
-        }
-        val content = if (bookChapter.url == book.bookUrl && !book.tocHtml.isNullOrEmpty()) {
-            BookContent.analyzeContent(
-                bookSource = bookSource,
-                book = book,
-                bookChapter = bookChapter,
-                baseUrl = bookChapter.getAbsoluteURL(),
-                redirectUrl = bookChapter.getAbsoluteURL(),
-                body = book.tocHtml,
-                nextChapterUrl = nextChapterUrl,
-                needSave = false
-            )
-        } else {
-            val analyzeUrl = AnalyzeUrl(
-                mUrl = bookChapter.getAbsoluteURL(),
-                baseUrl = book.tocUrl,
-                source = bookSource,
-                ruleData = book,
-                chapter = bookChapter,
-                coroutineContext = currentCoroutineContext()
-            )
-            val checkJs = bookSource.loginCheckJs
-            val res = kotlin.runCatching {
-                analyzeUrl.getStrResponseAwait(
-                    jsStr = contentRule.webJs,
-                    sourceRegex = contentRule.sourceRegex
-                ).let {
-                    if (!checkJs.isNullOrBlank()) { //检测书源是否已登录
-                        analyzeUrl.evalJS(checkJs, it) as StrResponse
-                    } else {
-                        it
-                    }
-                }
-            }.getOrElse { throwable ->
-                if (!checkJs.isNullOrBlank()) {
-                    val errResponse = analyzeUrl.getErrStrResponse(throwable)
-                    try {
-                        (analyzeUrl.evalJS(checkJs, errResponse) as StrResponse).also {
-                            if (it.code() == 500) {
-                                throw throwable
-                            }
-                        }
-                    } catch (_: Throwable) {
-                        throw throwable
-                    }
-                } else {
-                    throw throwable
-                }
-            }
-            checkRedirect(bookSource, res)
-            BookContent.analyzeContent(
-                bookSource = bookSource,
-                book = book,
-                bookChapter = bookChapter,
-                baseUrl = bookChapter.getAbsoluteURL(),
-                redirectUrl = res.url,
-                body = res.body,
-                nextChapterUrl = nextChapterUrl,
-                needSave = false
-            )
-        }
-        if (saveToken != null) {
-            val saved = BookHelp.saveContent(
-                bookSource,
-                book,
-                bookChapter,
-                content,
-                saveToken,
-                saveChapterMetadata = true,
-            )
-            BookHelp.getContent(book, bookChapter, saveToken)?.let { return it }
-            if (!saved) throw NoStackTraceException("正文缓存已更新,请重试")
-        }
-        return content
     }
 
     /**

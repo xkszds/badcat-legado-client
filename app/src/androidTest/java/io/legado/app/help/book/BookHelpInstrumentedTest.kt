@@ -28,6 +28,7 @@ class BookHelpInstrumentedTest {
         BookHelp.delContent(book, chapter)
         assertFalse(BookHelp.isContentSaveCurrent(token))
         assertFalse(BookHelp.hasContent(book, chapter))
+        BookHelp.releaseContentSaveToken(token)
         BookHelp.clearCache(book)
     }
 
@@ -48,6 +49,7 @@ class BookHelpInstrumentedTest {
             assertFalse(BookHelp.saveContent(book, chapter, "stale body", token))
             assertFalse(BookHelp.hasContent(book, chapter))
         } finally {
+            BookHelp.releaseContentSaveToken(token)
             BookHelp.clearCache(book)
         }
     }
@@ -64,7 +66,12 @@ class BookHelpInstrumentedTest {
         )
         assertEquals(null, BookHelp.getContent(book, chapter))
         BookHelp.clearCache(book)
-        assertEquals(0L, BookHelp.contentSaveToken(book, chapter).version)
+        val token = BookHelp.contentSaveToken(book, chapter)
+        try {
+            assertEquals(0L, token.version)
+        } finally {
+            BookHelp.releaseContentSaveToken(token)
+        }
     }
 
     @Test
@@ -92,6 +99,7 @@ class BookHelpInstrumentedTest {
             assertEquals(1, events.size)
         } finally {
             subscription.close()
+            BookHelp.releaseContentSaveToken(token)
             BookHelp.clearCache(book)
         }
     }
@@ -153,6 +161,7 @@ class BookHelpInstrumentedTest {
             assertEquals("moved content", BookHelp.getContent(newBook, newChapter))
             assertFalse(BookHelp.isContentSaveCurrent(token))
         } finally {
+            BookHelp.releaseContentSaveToken(token)
             BookHelp.clearCache(oldBook)
             BookHelp.clearCache(newBook)
         }
@@ -230,6 +239,7 @@ class BookHelpInstrumentedTest {
             assertEquals(initialImageVersion + 3L, BookHelp.imageSaveVersion(book, imageUrl))
             assertFalse(imageFile.exists())
         } finally {
+            BookHelp.releaseContentSaveToken(token)
             BookHelp.clearCache(book)
         }
     }
