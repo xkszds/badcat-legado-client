@@ -3,6 +3,7 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.runBlocking
 
 class CssBookInfoOptionalFailureTest {
     @Test
@@ -39,6 +40,44 @@ class CssBookInfoOptionalFailureTest {
         assertEquals(null, detail.kind)
         assertEquals("90万字", detail.wordCount)
         assertEquals("https://reader.example/book/7/toc", detail.tocUrl)
+    }
+
+    @Test
+    fun missingTocRuleDefaultsToFinalResponseUrlInBothParserPaths() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{"name":"h1@text","author":"p.author@text"}""",
+        )
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://reader.example/canonical/book/7",
+            body = "<h1>Canonical Novel</h1><p class='author'>Writer</p>",
+        )
+        val parser = CssBookInfoParser()
+
+        val synchronous = assertIs<EngineResult.Success<BookDetail>>(
+            parser.parse(source, response, "https://reader.example/redirect/book/7"),
+        ).value
+        val scripted = assertIs<EngineResult.Success<BookDetail>>(
+            parser.parseWithScripts(
+                source,
+                response,
+                "https://reader.example/redirect/book/7",
+                object : SourceScriptRuntime {
+                    override suspend fun evaluate(
+                        source: BookSource,
+                        script: String,
+                        bindings: Map<String, String>,
+                    ): EngineResult<String> =
+                        EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "No script expected")
+                },
+            ),
+        ).value
+
+        assertEquals(response.finalUrl, synchronous.tocUrl)
+        assertEquals(response.finalUrl, scripted.tocUrl)
     }
 
     @Test

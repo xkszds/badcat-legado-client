@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.data.entities.BaseBook
+import io.legado.app.data.entities.BaseRssArticle
 import io.legado.app.help.RuleBigDataHelp
 import io.legado.app.modelruntime.host.RuleBigDataStoreProvider
 import io.legado.app.utils.GSON
@@ -25,6 +26,16 @@ class RuleBigDataHelpAndroidTest {
         override var variable: String? = null
         override var infoHtml: String? = null
         override var tocHtml: String? = null
+        override val variableMap: HashMap<String, String> by lazy {
+            GSON.fromJsonObject<HashMap<String, String>>(variable).getOrNull() ?: hashMapOf()
+        }
+    }
+
+    private class TestRssArticle(
+        override var origin: String,
+        override var link: String,
+    ) : BaseRssArticle {
+        override var variable: String? = null
         override val variableMap: HashMap<String, String> by lazy {
             GSON.fromJsonObject<HashMap<String, String>>(variable).getOrNull() ?: hashMapOf()
         }
@@ -59,6 +70,13 @@ class RuleBigDataHelpAndroidTest {
         assertEquals("rss-value", RuleBigDataHelp.getRssVariable(origin, link, "custom"))
         RuleBigDataHelp.putRssVariable(origin, link, "custom", null)
         assertNull(RuleBigDataHelp.getRssVariable(origin, link, "custom"))
+
+        val rssArticle = TestRssArticle(origin, link)
+        val largeRssValue = "r".repeat(10_000)
+        assertTrue(rssArticle.putVariable("custom", largeRssValue))
+        assertEquals(largeRssValue, rssArticle.getVariable("custom"))
+        assertTrue(rssArticle.putVariable("custom", null))
+        assertEquals("", rssArticle.getVariable("custom"))
 
         val book = TestBook("https://rule-data.example/base-book/${UUID.randomUUID()}")
         val largeValue = "v".repeat(10_000)

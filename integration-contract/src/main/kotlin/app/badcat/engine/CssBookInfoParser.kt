@@ -178,7 +178,7 @@ class CssBookInfoParser {
         }
         val toc = when (val result = resolveOptionalUrl("tocUrl")) {
             is EngineResult.Failure -> return result
-            is EngineResult.Success -> result.value
+            is EngineResult.Success -> result.value ?: response.finalUrl
         }
         return EngineResult.Success(
             BookDetail(
@@ -327,7 +327,7 @@ class CssBookInfoParser {
         }
         val resolvedToc = when (val value = resolveUrl(toc)) {
             is EngineResult.Failure -> return value
-            is EngineResult.Success -> value.value
+            is EngineResult.Success -> value.value ?: response.finalUrl
         }
 
         return EngineResult.Success(
