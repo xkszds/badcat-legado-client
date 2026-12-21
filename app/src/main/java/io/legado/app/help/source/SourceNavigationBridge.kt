@@ -122,6 +122,7 @@ internal class SourceNavigationBoundBaseSource(
         chapter: BookChapter?,
     ): String? = super<BaseSource>.evalLoginActionV2(action, stateJson, formJson, book, chapter)
 
+    @JavascriptInterface
     override fun login() = super<BaseSource>.login()
 
     override fun refreshExplore() = originalSource.refreshExplore()
