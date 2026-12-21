@@ -92,4 +92,69 @@ class SharedPreferencesSourceCookieJarAndroidTest {
         assertEquals(true, preferences.getBoolean("__legacy_source_cookie_migration_v1", false))
     }
 
+    @Test
+    fun persistentCookiesShareRegistrableDomainWhileSessionCookiesRemainProcessScoped() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val first = SharedPreferencesSourceCookieJar(context, "cookie-parity-source-a", webViewCookieRemover = {})
+        val readerUrl = "https://reader.example.com/book"
+        val apiUrl = "https://api.example.com/chapter"
+        val domain = cookieStoreKeyForUrl(readerUrl)
+        first.removeForUrl(readerUrl)
+        LegadoCacheMemoryStore.remove(domain + "_session_cookie")
+
+        try {
+            first.setCookie(readerUrl, "persistent=one")
+            val session = okhttp3.Cookie.Builder()
+                .name("session")
+                .value("two")
+                .hostOnlyDomain("reader.example.com")
+                .build()
+            first.saveResponseCookies(readerUrl, listOf(session))
+
+            val second = SharedPreferencesSourceCookieJar(context, "cookie-parity-source-b", webViewCookieRemover = {})
+            assertEquals("persistent=one; session=two", second.getCookie(apiUrl))
+            assertEquals("persistent=one", second.getPersistentCookie(apiUrl))
+            assertEquals("session=two", second.getSessionCookie(apiUrl))
+
+            // Simulate process-memory loss without touching the persistent preferences.
+            LegadoCacheMemoryStore.remove(domain + "_session_cookie")
+            val afterRestart = SharedPreferencesSourceCookieJar(context, "cookie-parity-source-c", webViewCookieRemover = {})
+            assertEquals("persistent=one", afterRestart.getCookie(apiUrl))
+            assertEquals("", afterRestart.getSessionCookie(apiUrl))
+        } finally {
+            first.removeForUrl(readerUrl)
+            LegadoCacheMemoryStore.remove(domain + "_session_cookie")
+        }
+    }
+
+    @Test
+    fun removingOneDomainBucketClearsBothCookieTiersAndInvokesWebViewRemoval() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val url = "https://remove-cookie.example.com/book"
+        val domain = cookieStoreKeyForUrl(url)
+        var removedUrl: String? = null
+        val jar = SharedPreferencesSourceCookieJar(
+            context = context,
+            sourceId = "remove-cookie-parity",
+            webViewCookieRemover = { removedUrl = it },
+        )
+        jar.setCookie(url, "persistent=one")
+        jar.saveResponseCookies(
+            url,
+            listOf(
+                okhttp3.Cookie.Builder()
+                    .name("session")
+                    .value("two")
+                    .hostOnlyDomain("remove-cookie.example.com")
+                    .build(),
+            ),
+        )
+
+        jar.removeForUrl(url)
+
+        assertEquals("", jar.getPersistentCookie(url))
+        assertEquals("", jar.getSessionCookie(url))
+        assertEquals(url, removedUrl)
+    }
+
 }
