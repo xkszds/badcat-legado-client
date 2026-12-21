@@ -108,20 +108,31 @@ class SourceScriptArchiveSupport(
             throw IllegalArgumentException("Unexpected file suffix: Only 7z rar zip Accepted")
         }
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
+        val outputDirectoryAlreadyExisted = fileStore.exists(outputDir)
         fileStore.createDirectory(outputDir)
-        val input = fileStore.openInputStream(archivePath)
-            ?: throw FileNotFoundException(archivePath)
-        forEachEntry(input) { entryName, isDirectory, writeEntry ->
-            if (isDirectory) {
-                fileStore.createArchiveDirectory(outputDir, entryName)
-            } else {
-                fileStore.writeArchiveEntry(outputDir, entryName) { output ->
-                    writeEntry(output)
+        try {
+            val input = fileStore.openInputStream(archivePath)
+                ?: throw FileNotFoundException(archivePath)
+            forEachEntry(input) { entryName, isDirectory, writeEntry ->
+                if (isDirectory) {
+                    fileStore.createArchiveDirectory(outputDir, entryName)
+                } else {
+                    fileStore.writeArchiveEntry(outputDir, entryName) { output ->
+                        writeEntry(output)
+                    }
                 }
+                true
             }
-            true
+            return outputDir
+        } catch (failure: Throwable) {
+            // A failed first extraction must not leave partial files that a later
+            // call with the same archive name could mistake for a complete result.
+            // Preserve an existing successful extraction referenced by source JS.
+            if (!outputDirectoryAlreadyExisted) {
+                runCatching { fileStore.deleteFile(outputDir) }
+            }
+            throw failure
         }
-        return outputDir
     }
 
     fun readEntry(bytes: ByteArray, path: String): ByteArray? {

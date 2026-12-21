@@ -1,3 +1,10 @@
+## 2026-12-21 — Archive extraction failure cleanup (record 334)
+
+- A first extraction that exceeded record 330's entry/output budget could leave earlier entries under the stable ArchiveTemp/<md5(filename)> path; a later same-name extraction could mistake the partial tree for a complete result.
+- SourceScriptArchiveSupport.extract now removes the newly-created output directory on open/extraction failure, preserving any pre-existing successful directory already referenced by source JS. Added a regression that exceeds aggregate output budget after the first entry and verifies partial output removal.
+- Corrected the CookieStore Android test's missing toHttpUrl extension import. No tests were run.
+- Remaining PoC-3 differences: production nested callback disabled; SharedPreferences vs pinned Room cookie persistence and real WebView/process-restart lifecycle unverified; native archive Android packaging/fixtures unverified. PoC-3 NOT APPROVED.
+
 ## 2026-12-21 — Retire per-evaluation Rhino source callbacks and navigation state (record 333)
 
 - `RhinoSourceLoginExtensions` is retained per source, while its source-bound BaseSource wrappers may also be retained by persistent JS globals. The previous implementation captured each invocation's Job, HTTP bridge, Jsoup/nested-AJAX callbacks and evaluator closures in those long-lived objects; closing the HTTP bridge alone did not retire those references.

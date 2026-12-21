@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -131,7 +132,6 @@ class SharedPreferencesSourceCookieJarAndroidTest {
     fun removingOneDomainBucketClearsBothCookieTiersAndInvokesWebViewRemoval() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val url = "https://remove-cookie.example.com/book"
-        val domain = cookieStoreKeyForUrl(url)
         var removedUrl: String? = null
         val jar = SharedPreferencesSourceCookieJar(
             context = context,

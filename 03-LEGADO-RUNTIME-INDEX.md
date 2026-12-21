@@ -1,3 +1,10 @@
+### 第三类专属编号 334｜第三阶段 — 归档首次失败后的部分输出清理
+
+- 日期：2026-12-21；承接记录 333；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：归档配额触发异常时，首次解压可能已写入部分 entry；旧逻辑直接抛错但留下稳定临时目录，同名后续调用可能误读部分文件。
+- 修复：SourceScriptArchiveSupport.extract 记录目标目录是否预先存在；失败时只删除本次新建目录，保留原先已成功且可能被源脚本引用的稳定目录。新增累计预算超限后的部分目录清理回归。
+- 同步修正 CookieStore Android 测试缺失的 toHttpUrl 扩展导入。未运行任何测试/编译/CI；生产 nested callback 仍关闭，PoC-3 NOT APPROVED。
+
 ### 第三类专属编号 333｜第三阶段 — 退役 Rhino 求值结束后残留的 BaseSource 导航与扩展回调
 
 - 日期：2026-12-21；承接记录 332；归属第三类第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
