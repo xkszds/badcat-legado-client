@@ -993,7 +993,12 @@ Current main already has two deliberately distinct HTTP paths:
 - `LegadoSharedJsLibHttpFetcher` is the remote jsLib fetcher. It intentionally uses `CookieJar.NO_COOKIES` and does not touch source CookieStore, while matching the global HttpHelper timeout/TLS/default-header/decompression behavior.
 - App `CookieManager`, `SSLHelper`, `RequestMethod` and the pinned cookie persistence facade already exist.
 
-Still missing from the upstream HttpHelper surface: global `okHttpClient` / `getProxyClient` app APIs, manga progress client/interceptors, and the Cronet interceptor integration. The app source tree does not yet contain the pinned Cronet loader/runtime initialization closure. Do not port the upstream file verbatim as a second client owner. Implement only the missing public compatibility surface by delegating to the existing transport owner; keep the no-cookie jsLib client separate by contract. Cronet requires its actual pinned loader/runtime artifact and initialization/lifecycle dependencies before the helper can be migrated. This is a static boundary audit, not an implementation or validation pass.
+Status reconciled with later source records:
+
+- The current WebViewModel/BottomWebViewDialog response/body call sites now use the global `okHttpClient` / `getProxyClient` compatibility facade documented in §24.64. It delegates to the installed `SourceRequestClient` and exposes only the response/body APIs used in this repository; it does not create a second OkHttpClient or CookieStore.
+- Cronet 152 loader adaptation, engine initialization, callback/upload-provider and direct/no-proxy interceptor integration are implemented in §24.20–24.24. Proxy-scoped clients deliberately bypass Cronet. Artifact acquisition/adaptation remains an explicit bootstrap, not a preBuild/CI side effect.
+- Manga image progress is integrated through `SharedGlideUrlModelLoader` / `ProgressResponseBody`; the separate global `okHttpClientManga` helper facade and its exact upstream rate-limiter/interceptor behavior remain unported. There are no current repository call sites for that property.
+- Keep `LegadoSharedJsLibHttpFetcher` separate and no-cookie by contract. Do not port upstream HttpHelper as a second client owner. The remaining gap is the unused manga-specific global facade, not global HTTP transport or Cronet integration.
 
 
 ## 24.19 — Shared HTTP callback-scoped stream consumption (1457)
