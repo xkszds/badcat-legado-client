@@ -267,4 +267,44 @@ class SourceScriptLocalFileStoreTest {
             root.deleteRecursively()
         }
     }
+    @Test
+    fun archiveReaderRejectsEntryCountBeyondHostBudget() {
+        val bytes = createZipArchive(
+            "first.txt" to "one",
+            "second.txt" to "two",
+        )
+        val archive = SourceScriptArchiveSupport(
+            InMemorySourceScriptLocalFileStore(),
+            SourceScriptArchiveLimits(maxEntries = 1, maxUncompressedBytes = 16),
+        )
+
+        assertThrows(ArchiveExtractionLimitException::class.java) {
+            archive.readEntry(bytes, "second.txt")
+        }
+    }
+
+    @Test
+    fun archiveReaderRejectsDecompressedBytesBeyondHostBudget() {
+        val bytes = createZipArchive("large.txt" to "four")
+        val archive = SourceScriptArchiveSupport(
+            InMemorySourceScriptLocalFileStore(),
+            SourceScriptArchiveLimits(maxEntries = 4, maxUncompressedBytes = 3),
+        )
+
+        assertThrows(ArchiveExtractionLimitException::class.java) {
+            archive.readEntry(bytes, "large.txt")
+        }
+    }
+
+    private fun createZipArchive(vararg entries: Pair<String, String>): ByteArray =
+        java.io.ByteArrayOutputStream().also { output ->
+            java.util.zip.ZipOutputStream(output).use { zip ->
+                entries.forEach { (name, value) ->
+                    zip.putNextEntry(java.util.zip.ZipEntry(name))
+                    zip.write(value.toByteArray())
+                    zip.closeEntry()
+                }
+            }
+        }.toByteArray()
+
 }
