@@ -68,17 +68,27 @@ object LegadoEmbeddedUrlTemplate {
         page: Int? = 1,
         analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
+        if (template.length > MAX_TEMPLATE_CHARS) {
+            return invalidTemplate("template exceeds $MAX_TEMPLATE_CHARS characters")
+        }
         if (!template.contains("{{")) return EngineResult.Success(template)
 
         val output = StringBuilder()
         var searchFrom = 0
         var startX = 0
+        var expressionCount = 0
         while (true) {
             val start = template.indexOf("{{", searchFrom)
             if (start < 0) break
             val expressionStart = start + 2
             val end = if (analyzeUrlMode) template.indexOf("}}", expressionStart) else findExpressionEnd(template, expressionStart)
             if (end < 0) break
+            if (end - expressionStart > MAX_EXPRESSION_CHARS) {
+                return invalidTemplate("expression exceeds $MAX_EXPRESSION_CHARS characters")
+            }
+            if (expressionCount >= MAX_EXPRESSIONS) {
+                return invalidTemplate("template exceeds $MAX_EXPRESSIONS expressions")
+            }
             val expression = template.substring(expressionStart, end)
             // Parser-owned embedded rules may dispatch leading @ expressions to
             // AnalyzeRule. AnalyzeUrl is different: its pinned replaceKeyPageJs()
@@ -109,12 +119,21 @@ object LegadoEmbeddedUrlTemplate {
                 else -> evaluated.toString()
             }
 
+            val prefixLength = start - startX
+            if (output.length.toLong() + prefixLength + replacement.length > MAX_EXPANDED_OUTPUT_CHARS) {
+                return invalidTemplate("expanded output exceeds $MAX_EXPANDED_OUTPUT_CHARS characters")
+            }
             output.append(template, startX, start)
             output.append(replacement)
+            expressionCount++
             startX = end + 2
             searchFrom = startX
         }
 
+        val suffixLength = template.length - startX
+        if (output.length.toLong() + suffixLength > MAX_EXPANDED_OUTPUT_CHARS) {
+            return invalidTemplate("expanded output exceeds $MAX_EXPANDED_OUTPUT_CHARS characters")
+        }
         return if (startX == 0) {
             EngineResult.Success(template)
         } else {
@@ -123,6 +142,16 @@ object LegadoEmbeddedUrlTemplate {
         }
 
     }
+
+    private fun invalidTemplate(reason: String) = EngineResult.Failure(
+        EngineErrorCode.INVALID_SOURCE,
+        "Embedded Legado URL template $reason",
+    )
+
+    private const val MAX_TEMPLATE_CHARS = 256 * 1024
+    private const val MAX_EXPRESSION_CHARS = 64 * 1024
+    private const val MAX_EXPANDED_OUTPUT_CHARS = 512 * 1024
+    private const val MAX_EXPRESSIONS = 512
 
     /**
      * Finds the closing template marker without treating braces inside JavaScript

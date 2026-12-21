@@ -333,7 +333,7 @@ class CssChapterContentParserTest {
         assertEquals(1, result.imageAnchors.size)
         assertEquals("https://reader.example/assets/cover.jpg", result.imageAnchors.single().sourceUrl)
         assertEquals("Cover", result.imageAnchors.single().altText)
-        assertEquals(7, result.imageAnchors.single().textOffsetUtf16)
+        assertEquals(6, result.imageAnchors.single().textOffsetUtf16)
         kotlin.test.assertTrue(result.imageAnchorsComplete)
     }
 

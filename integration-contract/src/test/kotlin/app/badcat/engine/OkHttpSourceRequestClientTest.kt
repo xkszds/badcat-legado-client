@@ -3016,7 +3016,7 @@ private fun ByteArray.toLowerHexForTest(): String = joinToString("") { "%02x".fo
                     url = "http://127.0.0.1:${server.localPort}/owned",
                 ),
             )
-            val owned = assertIs<EngineResult.Success<SourceOwnedHttpResponse>>(result).value
+            val owned = assertIs<EngineResult.Success<SourceOwnedHttpResponse>>(result, "owned response result=$result").value
             assertEquals(200, owned.response.code)
             assertEquals("live!", owned.body!!.string())
             owned.close()
@@ -3062,7 +3062,7 @@ private fun ByteArray.toLowerHexForTest(): String = joinToString("") { "%02x".fo
                     retryCount = 1,
                 ),
             )
-            val owned = assertIs<EngineResult.Success<SourceOwnedHttpResponse>>(result).value
+            val owned = assertIs<EngineResult.Success<SourceOwnedHttpResponse>>(result, "owned response result=$result").value
             assertEquals(2, requests.get())
             assertEquals(200, owned.response.code)
             assertEquals("final", owned.body!!.string())

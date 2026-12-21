@@ -52,11 +52,13 @@ class SourceSearchService(
             if (matches) return parseDirectDetail(source, response)
         }
 
-        val bookListConfigured = when (
-            val rules = SourceRuleResolver.resolveObject(source, SourceRuleStage.SEARCH)
-        ) {
-            is EngineResult.Failure -> return rules
-            is EngineResult.Success -> !rules.value.fields["bookList"].isNullOrBlank()
+        val bookListConfigured = if (source.ruleSearchJson.isNullOrBlank()) {
+            false
+        } else {
+            when (val rules = SourceRuleResolver.resolveObject(source, SourceRuleStage.SEARCH)) {
+                is EngineResult.Failure -> return rules
+                is EngineResult.Success -> !rules.value.fields["bookList"].isNullOrBlank()
+            }
         }
         if (!bookListConfigured && detailPattern == null) {
             return parseDirectDetail(source, response)

@@ -41,6 +41,7 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
                     return@withContext null
                 }
                 output.writeLong(System.currentTimeMillis())
+                output.writeInt(response.statusCode)
                 output.writeInt(urlBytes.size)
                 output.write(urlBytes)
                 output.writeInt(contentType.size)
@@ -71,6 +72,7 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
                 }
                 DataInputStream(FileInputStream(file)).use { input ->
                     val storedAt = input.readLong()
+                    val statusCode = input.readInt()
                     val urlSize = input.readInt()
                     if (urlSize !in 1..MAX_URL_BYTES || urlSize > input.available()) {
                         return@withContext null
@@ -93,7 +95,7 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
                     val bytes = ByteArray(size)
                     input.readFully(bytes)
                     SourceHttpResponse(
-                        statusCode = 200,
+                        statusCode = statusCode,
                         finalUrl = finalUrl,
                         body = bytes.toString(Charsets.UTF_8),
                         contentType = contentType,

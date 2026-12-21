@@ -629,13 +629,17 @@ class OkHttpSourceRequestClient(
     ): SourceHttpResponse {
         val responseBody = response.body
         if (streamConsumer != null) {
-            try {
-                val input = responseBody?.byteStream() ?: java.io.ByteArrayInputStream(ByteArray(0))
-                input.use(streamConsumer)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                throw IOException("Failed to stream AnalyzeUrl response body", failure)
+            if (response.code in 200..299) {
+                try {
+                    val input = responseBody?.byteStream() ?: java.io.ByteArrayInputStream(ByteArray(0))
+                    input.use(streamConsumer)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    throw IOException("Failed to stream AnalyzeUrl response body", failure)
+                }
+            } else {
+                runCatching { responseBody?.close() }
             }
             return SourceHttpResponse(
                 statusCode = response.code,
@@ -694,9 +698,13 @@ class OkHttpSourceRequestClient(
             response.headers.values(name)
         }
         val retainedRawResponse = response.newBuilder().apply {
-            // Keep body-less HTTP responses as valid raw responses; only replace
-            // the entity when a body existed and was consumed above.
-            responseBody?.let { body(bytes.toResponseBody(it.contentType())) }
+            // Keep body-less HTTP responses body-less; only replace an entity when
+            // the HTTP status promises one and the original body was consumed.
+            if (!response.promisesBody()) {
+                body(null)
+            } else {
+                responseBody?.let { body(bytes.toResponseBody(it.contentType())) }
+            }
         }.build()
         return SourceHttpResponse(
             statusCode = response.code,

@@ -352,10 +352,16 @@ class CssSearchResultsParserTest {
                 source: BookSource,
                 script: String,
                 bindings: Map<String, String>,
-            ): EngineResult<String> = EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "No script is expected for required Kuwo search fields",
-            )
+            ): EngineResult<String> = if (script.contains("replace(/30/")) {
+                EngineResult.Success(
+                    bindings.getValue("result").replace("30", "连载").replace("50", "完结"),
+                )
+            } else {
+                EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "Unexpected Kuwo script: $script",
+                )
+            }
         }
 
         val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
@@ -366,6 +372,7 @@ class CssSearchResultsParserTest {
         assertEquals("http://appi.kuwo.cn/novels/api/book/321", books.single().bookUrl)
         assertEquals("跃千愁", books.single().author)
         assertEquals("https://cdn.example/321.jpg", books.single().coverUrl)
+        assertEquals("玄幻,连载", books.single().kind)
     }
 
     @Test

@@ -240,7 +240,7 @@ class SourceSearchServiceTest {
     }
 
     @Test
-    fun acceptsMainJsSourceWhenBoundedRuntimeIsConfigured() = runBlocking {
+    fun rejectsMainJsSourceWhenOnlyBoundedFieldRuntimeIsConfigured() = runBlocking {
         val client = FixtureClient()
         val runtime = object : SourceScriptRuntime {
             override suspend fun evaluate(
@@ -254,15 +254,15 @@ class SourceSearchServiceTest {
             ruleSearchJson = """{"bookList":"div.book","name":"@js:sharedHelper()","bookUrl":"a@href"}""",
         )
 
-        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+        val failure = assertIs<EngineResult.Failure>(
             SourceSearchService(SourceHttpGateway(client), scriptRuntime = runtime).search(
                 scriptedSource,
                 "https://reader.example/search?q=cat",
             ),
         )
 
-        assertEquals(listOf("MainJs title"), result.value.map { it.name })
-        assertEquals(1, client.requestCount)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        assertEquals(0, client.requestCount)
     }
 
     @Test

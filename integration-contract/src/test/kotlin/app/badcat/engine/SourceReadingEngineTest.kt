@@ -523,7 +523,7 @@ class SourceReadingEngineTest {
             engine.chapterContent(
                 "fixture",
                 detail.bookUrl,
-                chapters.single().url,
+                chapters.single(),
                 bookName = detail.name,
             ),
         ).value
@@ -612,7 +612,7 @@ class SourceReadingEngineTest {
         val contentResult = engine.chapterContent(
             "fixture",
             detail.bookUrl,
-            chapters.first().url,
+            chapters.first(),
             bookName = detail.name,
         )
         val content = assertIs<EngineResult.Success<ChapterContent>>(
@@ -937,7 +937,7 @@ class SourceReadingEngineTest {
         ).value
         assertEquals("First Chapter", chapters.single().title)
         val content = assertIs<EngineResult.Success<ChapterContent>>(
-            engine.chapterContent("fallback-fixture", candidate.bookUrl, chapters.single().url, detail.name),
+            engine.chapterContent("fallback-fixture", candidate.bookUrl, chapters.single(), detail.name),
         ).value
         assertEquals("Fixture chapter body.", content.text)
         assertEquals(5, requests.size)

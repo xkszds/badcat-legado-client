@@ -207,7 +207,7 @@ class CssChapterContentParser {
                 imageAnchorsComplete = false
             }
         }
-        if (text.isBlank()) {
+        if (text.isBlank() && imageAnchors.none { !it.sourceUrl.isNullOrBlank() }) {
             return EngineResult.Failure(
                 EngineErrorCode.NOT_FOUND,
                 "Chapter content is empty after HTML cleanup for source '${source.id}'",
@@ -314,7 +314,7 @@ class CssChapterContentParser {
             textBuilder.append(readable.text)
         }
         val text = textBuilder.toString()
-        if (text.isBlank()) {
+        if (text.isBlank() && imageAnchors.none { !it.sourceUrl.isNullOrBlank() }) {
             return EngineResult.Failure(
                 EngineErrorCode.NOT_FOUND,
                 "Chapter content is empty after HTML cleanup for source '${source.id}'",

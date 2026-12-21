@@ -166,7 +166,7 @@ class LegadoLiteralReplacementTest {
     fun bindsNullBookWhenOptionalTitleReplacementBookIsAbsent() {
         val rules = listOf(
             LegadoReplaceRule(
-                LegadoReplaceRuleScope(31),
+                LegadoReplaceRuleScope(31, scopeTitle = true),
                 """\d+""",
                 "@js:result + ':' + (book == null)",
                 isRegex = true,

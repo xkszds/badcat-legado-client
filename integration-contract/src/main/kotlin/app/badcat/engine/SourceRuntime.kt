@@ -38,9 +38,13 @@ interface SourceRequestClient {
         is EngineResult.Failure -> result
         is EngineResult.Success -> {
             val response = result.value
-            val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
-            java.io.ByteArrayInputStream(bytes).use(consumeBody)
-            EngineResult.Success(response.copy(body = "", bodyBytes = null, rawResponse = null))
+            if (response.statusCode !in 200..299) {
+                EngineResult.Success(response)
+            } else {
+                val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
+                java.io.ByteArrayInputStream(bytes).use(consumeBody)
+                EngineResult.Success(response.copy(body = "", bodyBytes = null, rawResponse = null))
+            }
         }
     }
 }
