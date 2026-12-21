@@ -189,7 +189,8 @@ class OkHttpSourceRequestClientTest {
             assertEquals(204, response.statusCode)
             assertTrue(response.body.isEmpty())
             assertTrue(response.rawResponse != null)
-            assertNull(response.rawResponse?.body)
+            assertEquals(0L, response.rawResponse?.body?.contentLength())
+            assertTrue(response.rawResponse?.body?.string().isNullOrEmpty())
         } finally {
             server.close()
             serverThread.join(5_000)

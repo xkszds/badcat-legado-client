@@ -701,7 +701,7 @@ class OkHttpSourceRequestClient(
             // Keep body-less HTTP responses body-less; only replace an entity when
             // the HTTP status promises one and the original body was consumed.
             if (!response.promisesBody()) {
-                body(null)
+                body(ResponseBody.EMPTY)
             } else {
                 responseBody?.let { body(bytes.toResponseBody(it.contentType())) }
             }
