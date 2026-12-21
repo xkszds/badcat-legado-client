@@ -415,6 +415,10 @@ Android instrumentation source covers content cache round-trip, late-write rejec
 The first successful write now materializes ContentSaveState even when the key was previously absent. This ensures subsequent per-book cache migration or global cache clearing can find and invalidate the original token. Global clear now increments all outstanding fence versions before deleting the cache directory. An Android instrumentation regression source covers first-write followed by cache-folder migration; it remains unexecuted.
 
 
+## Outstanding chapter-save token registration (record 1438)
+
+A save token is a request-start snapshot, not merely a value read after a cache write. `ContentSaveFence.state(key)` now materializes the per-(bookUrl, chapterIndex) state on first access. This lets `invalidateBook`, global cache clear and cache-folder migration invalidate an in-flight batch token even if that chapter has never completed its first cache write. The previous record 1432 regression only covered invalidation after the first successful write and did not cover this earlier race. Instrumentation sources cover per-book/global invalidation before first write and the real BookHelp clear-cache path; tests remain unexecuted.
+
 ## Local TXT chapter content reader (record 1433)
 
 LocalTextBookReader resolves file and content URIs, seeks to the exact BookChapter.start/end byte range, decodes using Book.charset and normalizes leading whitespace/padding. BookHelp.getContent falls back to this reader for local TXT books when the per-book cached file is absent. Local TXT hasContent/getChapterFiles behavior is separated from remote chapter cache files.
