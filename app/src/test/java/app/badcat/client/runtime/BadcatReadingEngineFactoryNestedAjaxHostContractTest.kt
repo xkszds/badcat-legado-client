@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
@@ -22,6 +23,16 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
         assertTrue(gateway.contains("javaAjaxAdapter.execute(source, baseUrl, urlAndOptions, timeoutMillis)"))
         assertFalse(source.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
         assertFalse(gateway.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
+    }
+
+    @Test
+    fun nestedWebViewUsesPinnedSourceKeyForItsConsoleTag() {
+        val adapter = projectFile(
+            "src/main/java/app/badcat/client/runtime/LegadoJavaAjaxRequestAdapter.kt",
+        ).readText()
+
+        assertEquals(2, Regex("""tag = activeSource.getKey\\(\\)""").findAll(adapter).count())
+        assertFalse(adapter.contains("tag = activeSource.getTag()"))
     }
 
     private fun projectFile(path: String): File =

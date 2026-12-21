@@ -114,10 +114,15 @@ class LegadoJavaAjaxRequestAdapter(
         }
     }
 
-    internal suspend fun executeTransport(prepared: PreparedLegadoJavaAjaxRequest): SourceHttpResponse {
+    internal suspend fun executeTransport(
+        prepared: PreparedLegadoJavaAjaxRequest,
+        onTransportStarted: (() -> Unit)? = null,
+    ): SourceHttpResponse {
         // Match AnalyzeUrl.init() -> getStrResponseAwait(): request construction precedes
         // admission; acquire exactly once immediately before transport, including failed calls.
         acquireRateLimit(prepared)
+        // AnalyzeUrl.callTime starts after source-rate admission, not before the limiter wait.
+        onTransportStarted?.invoke()
         val response = when (val result = client.execute(prepared.request)) {
             is EngineResult.Failure -> throw RhinoHostFailure(result.code, result.message, result.cause)
             is EngineResult.Success -> result.value
@@ -228,7 +233,8 @@ internal fun createLegadoJavaAjaxHostCall(
         sourceHeaders = sourceHeaders,
         skipRateLimit = skipRateLimit,
     )
-    val startedAt = System.currentTimeMillis()
+    var startedAt = 0L
+    val markTransportStarted = { startedAt = System.currentTimeMillis() }
     try {
         val response = when {
             prepared.webView -> {
@@ -237,7 +243,7 @@ internal fun createLegadoJavaAjaxHostCall(
                     "java.ajax webView requires the source-bound BaseSource host",
                 )
                 if (prepared.request.method == "POST") {
-                    val postResponse = executeTransport { adapter.executeTransport(prepared) }
+                    val postResponse = executeTransport { adapter.executeTransport(prepared, markTransportStarted) }
                     if (prepared.request.followRedirects == false && postResponse.statusCode in 300..399) {
                         postResponse
                     } else {
@@ -245,7 +251,7 @@ internal fun createLegadoJavaAjaxHostCall(
                             BackstageWebView(
                                 url = postResponse.finalUrl,
                                 html = postResponse.body,
-                                tag = activeSource.getTag(),
+                                tag = activeSource.getKey(),
                                 headerMap = HashMap(prepared.request.headers),
                                 javaScript = prepared.webJs,
                                 delayTime = prepared.webViewDelayTimeMillis,
@@ -258,9 +264,10 @@ internal fun createLegadoJavaAjaxHostCall(
                 } else {
                     val webResponse = runBlocking(activeSource.getSourceNavigationContext()) {
                         adapter.acquireRateLimit(prepared)
+                        markTransportStarted()
                         BackstageWebView(
                             url = prepared.request.url,
-                            tag = activeSource.getTag(),
+                            tag = activeSource.getKey(),
                             headerMap = HashMap(prepared.request.headers),
                             javaScript = prepared.webJs,
                             delayTime = prepared.webViewDelayTimeMillis,
@@ -271,9 +278,9 @@ internal fun createLegadoJavaAjaxHostCall(
                     SourceHttpResponse(statusCode = webResponse.code, finalUrl = webResponse.url, body = webResponse.body)
                 }
             }
-            prepared.request.type != null -> executeTransport { adapter.executeTransport(prepared) }
+            prepared.request.type != null -> executeTransport { adapter.executeTransport(prepared, markTransportStarted) }
             else -> {
-                val raw = executeTransport { adapter.executeTransport(prepared) }
+                val raw = executeTransport { adapter.executeTransport(prepared, markTransportStarted) }
                 raw.copy(body = adapter.complete(prepared, raw, evaluateBodyJs))
             }
         }

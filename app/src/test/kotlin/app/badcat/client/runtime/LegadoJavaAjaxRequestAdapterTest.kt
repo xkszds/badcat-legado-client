@@ -83,6 +83,28 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
+    fun transportStartCallbackRunsAfterRateAdmissionAndBeforeHttpExecution() = runBlocking {
+        val events = mutableListOf<String>()
+        val limiter = object : SourceRequestRateLimiter {
+            override suspend fun acquire(sourceKey: String, concurrentRate: String?) {
+                events += "rate-limit"
+            }
+        }
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                events += "transport"
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "ok"))
+            }
+        }
+        val adapter = LegadoJavaAjaxRequestAdapter(client, limiter)
+        val prepared = adapter.prepare(source(), source().baseUrl, "/timed")
+
+        adapter.executeTransport(prepared) { events += "started" }
+
+        assertEquals(listOf("rate-limit", "started", "transport"), events)
+    }
+
+    @Test
     fun defaultOptionsProduceTheSameLegadoGetPolicyForEveryHost() = runBlocking {
         val client = RecordingClient()
         val adapter = LegadoJavaAjaxRequestAdapter(client)
