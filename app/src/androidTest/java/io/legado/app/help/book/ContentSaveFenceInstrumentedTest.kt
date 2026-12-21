@@ -55,6 +55,39 @@ class ContentSaveFenceInstrumentedTest {
     }
 
     @Test
+    fun fileNameSelectionAndOperationAreAtomicAgainstCacheReplacement() {
+        val fence = ContentSaveFence()
+        val key = ContentSaveKey("book-${System.nanoTime()}", 22)
+        fence.replace(key, "old-title.nb") {}
+        val operationEntered = CountDownLatch(1)
+        val finishOperation = CountDownLatch(1)
+        val replacementFinished = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val operation = executor.submit<String> {
+                fence.withCurrentFileName(key, "fallback.nb") { fileName ->
+                    operationEntered.countDown()
+                    check(finishOperation.await(5, TimeUnit.SECONDS))
+                    fileName
+                }
+            }
+            assertTrue(operationEntered.await(5, TimeUnit.SECONDS))
+            val replacement = executor.submit {
+                fence.replace(key, "new-title.nb") {}
+                replacementFinished.countDown()
+            }
+            assertFalse(replacementFinished.await(100, TimeUnit.MILLISECONDS))
+            finishOperation.countDown()
+            assertEquals("old-title.nb", operation.get(5, TimeUnit.SECONDS))
+            assertTrue(replacementFinished.await(5, TimeUnit.SECONDS))
+            replacement.get(5, TimeUnit.SECONDS)
+            assertEquals("new-title.nb", fence.state(key).fileName)
+        } finally {
+            finishOperation.countDown()
+            executor.shutdownNow()
+        }
+    }
+    @Test
     fun releasedUnwrittenRequestTokensArePrunedAndReleaseIsIdempotent() {
         val fence = ContentSaveFence()
         val key = ContentSaveKey("book-${System.nanoTime()}", 12)

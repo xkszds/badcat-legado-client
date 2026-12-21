@@ -615,3 +615,8 @@ WebBook now rejects malformed batches at its public dispatch boundary, but ordin
 ## Public batch Book-to-BookSource identity (third-category record 428)
 
 The production LegadoBookContentProcessor already checks that the persisted Book.origin equals the requested source identity. The public WebBook.getContentBatchAwait boundary previously validated only Book/BookChapter ownership and could be called directly with a BookSource unrelated to the supplied Book. It now requires a nonblank BookSource.bookSourceUrl exactly equal to Book.origin before dispatching ordinary or JS batch rules. Empty batches remain no-op. The contract test asserts this guard precedes source-type dispatch; NOT RUN.
+
+
+## Non-token cache filename snapshot and operation atomicity (third-category record 429)
+
+BookHelp.hasContent/getContent/delContent previously resolved the cache filename via ContentSaveFence.state() before entering the fence critical section used by the actual file operation. A concurrent saveText or title/filename replacement could update the mapping and leave the old file present between that snapshot and the later read/delete, causing stale reads or deletion of the wrong file. ContentSaveFence.withCurrentFileName now resolves the current mapping/fallback and executes the callback under one synchronized transaction. All three non-token call sites use it; delContent's nested replace is reentrant on the same monitor. A concurrency regression source verifies replacement waits for the operation callback; NOT RUN.

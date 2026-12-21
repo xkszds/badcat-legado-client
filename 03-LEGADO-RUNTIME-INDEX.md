@@ -1,3 +1,13 @@
+### 第三类专属编号 429｜第五项 — 缓存文件名快照与读取/删除操作原子化
+
+- 日期：2026-12-22；承接记录 428；起始 main HEAD fe48ffac50e76dda8c0cc3d61a05c1dc8e929dd8；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链：BookHelp.hasContent/getContent/delContent 原先先在 fence 锁外读取 contentSaveFileName，再分别检查、读取或删除文件。并发 saveText/章节标题变更可先提交新文件名映射，旧文件仍存在时，getContent 可能读回旧正文；delContent 也可能删除旧文件而遗漏新映射指向的文件。
+- 修复：ContentSaveFence.withCurrentFileName 在同一同步临界区解析映射/回退文件名并执行操作回调；hasContent、无 token getContent、delContent 均使用该入口。delContent 内部 replace 在同一 monitor 上可重入，文件删除与映射失效保持原子；移除已无调用者的裸文件名快照 helper。
+- 回归源码：新增并发回归，锁定文件名选择与操作回调期间 replace 必须等待，回调结束后才发布新映射。源码已补，未运行。
+- 风险与边界：避免缓存文件名更新与非 token 读/删之间出现过期快照；token-backed getContent 原有临界区不变，不改变缓存文件名、格式或唯一 owner。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：FILENAME SNAPSHOT + READ/DELETE OPERATION ATOMICITY + CONCURRENCY REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 428｜第五项 — WebBook 批量入口绑定书源与书籍归属
 
 - 日期：2026-12-22；承接记录 427；起始 main HEAD 242a08c8b1ea996a05e09485c477ca384d2416cb；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

@@ -58,6 +58,17 @@ internal class ContentSaveFence {
     @Synchronized
     fun state(key: ContentSaveKey): ContentSaveState = states[key] ?: ContentSaveState()
 
+    /** Resolve a cache filename and perform its operation under one fence lock. */
+    @Synchronized
+    fun <T> withCurrentFileName(
+        key: ContentSaveKey,
+        fallbackFileName: String,
+        operation: (String) -> T,
+    ): T {
+        val fileName = states[key]?.fileName ?: fallbackFileName
+        return operation(fileName)
+    }
+
     /** Register and issue the exact request-start token as one atomic operation. */
     @Synchronized
     fun register(key: ContentSaveKey, folderName: String): ContentSaveToken {
@@ -292,13 +303,18 @@ object BookHelp {
         if (book.isLocalTxt || (chapter.isVolume && chapter.url.startsWith(chapter.title))) {
             return true
         }
-        val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()
-        return File(bookFolder(book.getFolderName()), fileName).isFile
+        return contentSaveFence.withCurrentFileName(
+            contentSaveKey(book, chapter), chapter.getFileName()
+        ) { fileName -> File(bookFolder(book.getFolderName()), fileName).isFile }
     }
 
     fun getContent(book: Book, chapter: BookChapter): String? {
-        val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()
-        return readContent(book, chapter, book.getFolderName(), fileName)
+        val folderName = book.getFolderName()
+        return contentSaveFence.withCurrentFileName(
+            contentSaveKey(book, chapter), chapter.getFileName()
+        ) { fileName ->
+            readContent(book, chapter, folderName, fileName)
+        }
     }
 
     internal fun getContent(book: Book, chapter: BookChapter, token: ContentSaveToken): String? {
@@ -444,10 +460,13 @@ object BookHelp {
 
     fun delContent(book: Book, chapter: BookChapter) {
         val folderName = book.getFolderName()
-        val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()
-        contentSaveFence.replace(contentSaveKey(book, chapter), null) {
-            File(bookFolder(folderName), fileName).delete()
-            File(bookFolder(folderName), "$fileName.reversed").delete()
+        contentSaveFence.withCurrentFileName(
+            contentSaveKey(book, chapter), chapter.getFileName()
+        ) { fileName ->
+            contentSaveFence.replace(contentSaveKey(book, chapter), null) {
+                File(bookFolder(folderName), fileName).delete()
+                File(bookFolder(folderName), "$fileName.reversed").delete()
+            }
         }
     }
 
@@ -596,9 +615,6 @@ object BookHelp {
 
     fun removeSameTitle(book: Book, chapter: BookChapter): Boolean =
         !File(bookFolder(book.getFolderName()), chapter.getFileName("nr")).exists()
-
-    private fun contentSaveFileName(book: Book, chapter: BookChapter): String? =
-        contentSaveFence.state(contentSaveKey(book, chapter)).fileName
 
     private fun contentSaveKey(book: Book, chapter: BookChapter) =
         ContentSaveKey(book.bookUrl, chapter.index)

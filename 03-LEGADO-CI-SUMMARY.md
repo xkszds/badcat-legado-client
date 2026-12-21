@@ -1,8 +1,8 @@
-## Current third-category status — record 428
+## Current third-category status — record 429
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 428 binds the public WebBook batch entry to the owning source: nonblank BookSource.bookSourceUrl must exactly match Book.origin before ordinary/JS dispatch. This reuses the production processor's persisted Book/source identity contract. Contract regression source added; NOT RUN.
-- Record 427 validates book/chapter ownership before any cache lease is acquired; record 426 validates the public batch entry's chapter identity and uniqueness; record 425 rejects foreign-book callback objects with colliding indexes. Record 424 pairs token factory/releaser ownership.
+- Record 429 moves non-token hasContent/getContent/delContent filename resolution and the corresponding file operation into one cache-fence critical section. Concurrent saveText/rename replacement cannot interleave between a stale filename snapshot and read/delete. Concurrency regression source added; NOT RUN.
+- Record 428 binds public batch dispatch to Book.origin/BookSource identity; 427 validates book/chapter ownership before lease acquisition; 426 validates the public batch chapter list; 425 rejects foreign-book callback objects; 424 pairs token factory/releaser ownership.
 - Records 419–423 close body commit, token identity/release and SAVE_CONTENT observer lifecycle boundaries; records 410–418 cover production batch dispatch and token lifecycle. Regression sources remain NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
