@@ -31,6 +31,131 @@ class SourceSearchServiceTest {
     )
 
     @Test
+    fun parsesDirectDetailWhenFinalResponseUrlMatchesBookUrlPattern() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = "https://reader.example/book/42",
+                        body = """<h1>Direct novel</h1><p class="author">Writer</p>
+                            <a class="toc" href="/book/42/catalog">Catalog</a>""",
+                    ),
+                )
+        }
+        val source = source().copy(
+            bookUrlPattern = """.*/book/\\d+$""",
+            ruleBookInfoJson = """{"name":"h1@text","author":"p.author@text","tocUrl":"a.toc@href"}""",
+        )
+
+        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            SourceSearchService(SourceHttpGateway(client)).search(
+                source,
+                "https://reader.example/search?q=direct",
+                keyword = "direct",
+            ),
+        )
+
+        assertEquals(1, result.value.size)
+        assertEquals("Direct novel", result.value.single().name)
+        assertEquals("Writer", result.value.single().author)
+        assertEquals("https://reader.example/book/42", result.value.single().bookUrl)
+    }
+
+    @Test
+    fun fallsBackToDetailWhenBookListIsEmptyAndNoPatternIsConfigured() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = """<h1>Fallback novel</h1><p class="author">Fallback writer</p>""",
+                    ),
+                )
+        }
+        val source = source().copy(
+            ruleSearchJson = """{"bookList":".missing","name":"h2@text","bookUrl":"a@href"}""",
+            ruleBookInfoJson = """{"name":"h1@text","author":"p.author@text"}""",
+        )
+
+        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            SourceSearchService(SourceHttpGateway(client)).search(
+                source,
+                "https://reader.example/search?q=fallback",
+                keyword = "fallback",
+            ),
+        )
+
+        assertEquals(listOf("Fallback novel"), result.value.map { it.name })
+        assertEquals("Fallback writer", result.value.single().author)
+    }
+
+    @Test
+    fun missingBookListRuleUsesDetailFallbackWhenNoPatternIsConfigured() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "<h1>Detail only source</h1>"),
+                )
+        }
+        val source = source().copy(
+            ruleSearchJson = null,
+            ruleBookInfoJson = """{"name":"h1@text"}""",
+        )
+
+        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            SourceSearchService(SourceHttpGateway(client)).search(
+                source,
+                "https://reader.example/search?q=detail",
+                keyword = "detail",
+            ),
+        )
+
+        assertEquals("Detail only source", result.value.single().name)
+    }
+
+    @Test
+    fun doesNotUseEmptyListDetailFallbackWhenBookUrlPatternIsConfiguredButDoesNotMatch() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "<h1>Not a detail URL</h1>"),
+                )
+        }
+        val source = source().copy(
+            bookUrlPattern = """.*/book/\\d+$""",
+            ruleSearchJson = """{"bookList":".missing","name":"h2@text","bookUrl":"a@href"}""",
+            ruleBookInfoJson = """{"name":"h1@text"}""",
+        )
+
+        val result = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            SourceSearchService(SourceHttpGateway(client)).search(
+                source,
+                "https://reader.example/search?q=none",
+                keyword = "none",
+            ),
+        )
+
+        assertEquals(emptyList(), result.value)
+    }
+
+    @Test
+    fun malformedBookUrlPatternReturnsTypedParseFailure() = runBlocking {
+        val client = FixtureClient()
+        val result = assertIs<EngineResult.Failure>(
+            SourceSearchService(SourceHttpGateway(client)).search(
+                source().copy(bookUrlPattern = "["),
+                "https://reader.example/search?q=bad",
+                keyword = "bad",
+            ),
+        )
+
+        assertEquals(EngineErrorCode.PARSE, result.code)
+        assertEquals(1, client.requestCount)
+    }
+
+    @Test
     fun rejectsDisabledSourceBeforeNetworkRequest() = runBlocking {
         val client = FixtureClient()
         val result = SourceSearchService(SourceHttpGateway(client)).search(

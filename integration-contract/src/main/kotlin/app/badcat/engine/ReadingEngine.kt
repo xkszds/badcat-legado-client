@@ -127,6 +127,8 @@ data class BookSource(
     val enabled: Boolean = true,
     val group: String? = null,
     val sourceType: Int = 0,
+    /** Pinned BookSource.bookUrlPattern used to detect detail pages returned by search. */
+    val bookUrlPattern: String? = null,
     val enabledExplore: Boolean = true,
     var enabledCookieJar: Boolean? = true,
     var header: String? = null,

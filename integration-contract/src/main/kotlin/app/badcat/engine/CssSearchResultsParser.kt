@@ -6,8 +6,9 @@ package app.badcat.engine
  * selectors are not accidentally applied to the whole response document.
  *
  * Bounded regex is supported for collection roots and scalar fields. Full
- * AnalyzeRule semantics (JS, variable interpolation, filters, chained per-item
- * rule modes and direct-detail detection) remain unsupported.
+ * AnalyzeRule semantics (JS, variable interpolation, filters and chained
+ * per-item rule modes) remain outside this parser; direct-detail detection is
+ * orchestrated by SourceSearchService before this collection parser is called.
  */
 class CssSearchResultsParser {
 
