@@ -55,6 +55,7 @@ kotlin {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    implementation("cn.wanghaomiao:JsoupXpath:2.5.3")
     // Pinned upstream application-context and Android system-service helpers.
     implementation("com.louiscad.splitties:splitties-appctx:3.0.0")
     implementation("com.louiscad.splitties:splitties-systemservices:3.0.0")
