@@ -34,6 +34,8 @@ class SourceNavigationBridgeTest {
         assertEquals("nested-response", bound.ajax("/nested", 1_234L))
         assertSame(bound, receivedSource)
         assertSame(EmptyCoroutineContext, receivedSource?.getSourceNavigationContext())
+        assertEquals(io.legado.app.constant.SourceType.book, bound.getSourceType())
+        assertEquals(original.getKey(), bound.evalJS("java.getSource().getKey()"))
     }
 
     @Test
