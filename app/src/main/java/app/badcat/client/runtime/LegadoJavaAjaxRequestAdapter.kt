@@ -14,6 +14,7 @@ import app.badcat.engine.SourceRequestRateLimiter
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.help.http.BackstageWebView
 import io.legado.app.utils.NetworkUtils
+import io.legado.app.constant.AppPattern
 import com.script.rhino.runScriptWithContext
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoBase64DataUri
@@ -60,14 +61,11 @@ class LegadoJavaAjaxRequestAdapter(
             is EngineResult.Failure -> throw RhinoHostFailure(parsed.code, parsed.message, parsed.cause)
             is EngineResult.Success -> parsed.value
         }
-        if (resolved.bodyJs != null && evaluateBodyJs == null) {
+        if (resolved.bodyJs != null && evaluateBodyJs == null && resolved.type == null) {
             throw unsupportedScriptOption("bodyJs")
         }
         if (resolved.webView && !useWebView && resolved.type == null) {
             throw unsupportedScriptOption("webView")
-        }
-        if (!resolved.webJs.isNullOrBlank() && (!resolved.webView || resolved.type != null)) {
-            throw unsupportedScriptOption("webJs")
         }
         val urlJs = resolved.js
         if (urlJs != null) {
@@ -97,11 +95,11 @@ class LegadoJavaAjaxRequestAdapter(
             LegadoBase64DataUri.isBase64(request.url, request.method)
         return PreparedLegadoJavaAjaxRequest(
             request = request,
-            bodyJs = resolved.bodyJs,
+            bodyJs = resolved.bodyJs.takeIf { resolved.type == null },
             concurrentRate = source.concurrentRate,
             shouldAcquireRateLimit = !bypassRateLimitForDataUri,
             skipRateLimit = skipRateLimit,
-            webJs = resolved.webJs,
+            webJs = resolved.webJs.takeIf { resolved.webView && useWebView && resolved.type == null },
             webViewDelayTimeMillis = resolved.webViewDelayTimeMillis,
             webView = resolved.webView && useWebView && resolved.type == null,
             scriptBaseUrl = resolved.baseUrl ?: baseUrl,
@@ -140,6 +138,13 @@ class LegadoJavaAjaxRequestAdapter(
         response: SourceHttpResponse,
         evaluateBodyJs: ((script: String, result: String, baseUrl: String?) -> String)? = null,
     ): String {
+        if (prepared.request.type != null) return response.body
+        if (
+            response.contentType?.matches(AppPattern.xmlContentTypeRegex) == true &&
+            !response.body.trim().startsWith("<?xml", ignoreCase = true)
+        ) {
+            return """<?xml version="1.0"?>""" + response.body
+        }
         val script = prepared.bodyJs ?: return response.body
         val evaluator = evaluateBodyJs ?: throw unsupportedScriptOption("bodyJs")
         return evaluator(script, response.body, prepared.scriptBaseUrl)

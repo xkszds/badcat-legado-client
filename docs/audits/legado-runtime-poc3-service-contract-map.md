@@ -1461,3 +1461,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned `AnalyzeUrl` constructs `BackstageWebView` without passing the URL-option HTTP read timeout; the WebView therefore uses its own 60-second default. The nested host previously passed `prepared.request.timeoutMillis` into both GET and POST WebView calls, causing a short HTTP read timeout to truncate page loading.
 - Removed that argument from both WebView branches. HTTP transport timeout remains applied to the HTTP request; page loading retains the pinned WebView default.
 - Added a source-contract regression that prevents reintroducing the read-timeout argument. Source/test authored; NOT RUN. Production nested host remains gated; all six PoC-3 gates remain NOT VERIFIED / NOT APPROVED.
+
+## 24.76 Nested AnalyzeUrl XML, binary type and ignored webJs parity (record 376; source + regression added, not run)
+
+- Pinned `AnalyzeUrl.executeStrRequest()` inserts an XML declaration for XML Content-Types before considering `bodyJs`; when the body lacks a declaration, `bodyJs` is skipped. The nested adapter now uses the pinned `AppPattern.xmlContentTypeRegex` and the same branch order.
+- Pinned `type != null` returns the binary/hex response before WebView and bodyJs processing. The adapter no longer requires a bodyJs evaluator for that path and clears bodyJs/webJs from the prepared plan. `webJs` without an active WebView, or on the binary path, is ignored rather than rejected, matching upstream behavior.
+- Added regressions for XML declaration precedence, binary type ignoring bodyJs/webJs, and webJs being ignored when WebView is not enabled. Source/test authored; NOT RUN. This does not activate the production nested host; all six PoC-3 gates remain NOT VERIFIED / NOT APPROVED.

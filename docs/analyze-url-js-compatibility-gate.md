@@ -1,3 +1,9 @@
+## Current parity correction — third-category record 376 (2026-12-21)
+
+- `webJs` without an active `webView` and `webJs` on a binary `type` response are ignored by pinned `AnalyzeUrl`; they are not standalone executable script stages. The nested adapter now ignores them rather than rejecting the request.
+- Binary `type != null` returns before `bodyJs`; XML declaration insertion precedes `bodyJs` for ordinary text responses. The nested adapter now follows this order.
+- This does not enable the production nested host. PoC-3 gates remain NOT VERIFIED / NOT APPROVED; tests are authored but NOT RUN.
+
 # AnalyzeUrl JavaScript compatibility gate
 
 Pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`

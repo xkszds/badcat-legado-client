@@ -493,7 +493,7 @@ Last updated: 2026-11-15
 
 ## Third-category record 303 — java.ajax option parity (unverified)
 
-- java.ajax webJs now fails closed before network rather than being silently ignored. dnsIp/resolveIp and binary type are confirmed to flow through the shared resolver/factory/transport; IPv4-mapped IPv6 dnsIp remains explicitly deferred.
+- Historical correction: record 376 restores pinned behavior for webJs when WebView is not active (ignored), binary type (bypasses bodyJs/webJs), and XML declaration precedence. dnsIp/resolveIp and binary type flow through the shared resolver/factory/transport; IPv4-mapped IPv6 dnsIp remains explicitly deferred.
 - Adapter regressions added for webJs no-network, dnsIp/resolveIp propagation and binary type method normalization. Tests/build/CI/device validation not run.
 
 ## Third-category record 304 — opt-in BackstageWebView host (unverified)

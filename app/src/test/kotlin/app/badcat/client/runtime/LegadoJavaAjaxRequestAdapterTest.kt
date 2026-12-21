@@ -149,6 +149,46 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
+    fun binaryTypeIgnoresBodyJsAndWebJsBeforeTransport() = runBlocking {
+        val client = RecordingClient(
+            SourceHttpResponse(200, "https://ajax.example/image", body = "00ff"),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/image,{"type":"base64","bodyJs":"throw new Error('ignored')","webJs":"throw new Error('ignored')}""",
+        )
+
+        assertEquals(null, prepared.bodyJs)
+        assertEquals(null, prepared.webJs)
+        val response = adapter.executeTransport(prepared)
+        assertEquals("00ff", adapter.complete(prepared, response))
+    }
+
+    @Test
+    fun xmlDeclarationIsInsertedBeforeBodyJsLikePinnedAnalyzeUrl() = runBlocking {
+        val client = RecordingClient(
+            SourceHttpResponse(
+                statusCode = 200,
+                finalUrl = "https://ajax.example/feed",
+                body = "<feed/>",
+                contentType = "application/atom+xml; charset=utf-8",
+            ),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/feed,{"bodyJs":"return 'transformed'"}""",
+            evaluateBodyJs = { _, _, _ -> "transformed" },
+        )
+        val response = adapter.executeTransport(prepared)
+
+        assertEquals("""<?xml version="1.0"?><feed/>""", adapter.complete(prepared, response))
+    }
+
+    @Test
     fun oversizedResponseIsRejectedBeforeReturningToRhino() = runBlocking {
         val client = RecordingClient(
             SourceHttpResponse(
@@ -201,19 +241,19 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
-    fun webJsWithoutWebViewFailsClosedBeforeTransport() = runBlocking {
+    fun webJsWithoutWebViewIsIgnoredLikePinnedAnalyzeUrl() = runBlocking {
         val client = RecordingClient()
-        val error = runCatching {
-            LegadoJavaAjaxRequestAdapter(client).execute(
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+
+        assertEquals(
+            "ok",
+            adapter.execute(
                 source(),
                 source().baseUrl,
                 """ /search,{"webJs":"return result"} """.trim(),
-            )
-        }.exceptionOrNull()
-
-        assertTrue(error is RhinoHostFailure)
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
-        assertTrue(client.requests.isEmpty())
+            ),
+        )
+        assertEquals(1, client.requests.size)
     }
 
     @Test
