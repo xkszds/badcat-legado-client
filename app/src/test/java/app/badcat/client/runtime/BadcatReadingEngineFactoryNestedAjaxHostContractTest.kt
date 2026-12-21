@@ -35,6 +35,15 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
         assertFalse(adapter.contains("tag = activeSource.getTag()"))
     }
 
+    @Test
+    fun nestedWebViewRetainsPinnedDefaultTimeoutInsteadOfAnalyzeUrlReadTimeout() {
+        val adapter = projectFile(
+            "src/main/java/app/badcat/client/runtime/LegadoJavaAjaxRequestAdapter.kt",
+        ).readText()
+
+        assertFalse(adapter.contains("timeout = prepared.request.timeoutMillis"))
+    }
+
     private fun projectFile(path: String): File =
         listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
             ?: error("Missing project file: $path")

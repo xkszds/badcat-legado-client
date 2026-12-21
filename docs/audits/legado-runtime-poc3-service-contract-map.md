@@ -1455,3 +1455,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned `AnalyzeUrl` passes `source.getKey()` to `BackstageWebView.tag`; the nested host previously passed `getTag()` (the display name). Both GET and POST WebView branches now pass the source key.
 - Pinned `getStrResponseAwait` starts `StrResponse.callTime` only after source rate-limit admission. The nested host previously captured its start timestamp before `adapter.executeTransport()` acquired the limiter, counting queue wait as request time. `executeTransport` now exposes a callback after admission and before HTTP execution; GET WebView marks start after admission and before page loading. The returned duration therefore excludes the limiter wait.
 - Added ordering and static WebView tag regressions. Source/test authored; NOT RUN. No production nested host activation; all six PoC-3 gates remain NOT VERIFIED / NOT APPROVED.
+
+## 24.75 Nested AnalyzeUrl WebView default page timeout (record 375; source + regression added, not run)
+
+- Pinned `AnalyzeUrl` constructs `BackstageWebView` without passing the URL-option HTTP read timeout; the WebView therefore uses its own 60-second default. The nested host previously passed `prepared.request.timeoutMillis` into both GET and POST WebView calls, causing a short HTTP read timeout to truncate page loading.
+- Removed that argument from both WebView branches. HTTP transport timeout remains applied to the HTTP request; page loading retains the pinned WebView default.
+- Added a source-contract regression that prevents reintroducing the read-timeout argument. Source/test authored; NOT RUN. Production nested host remains gated; all six PoC-3 gates remain NOT VERIFIED / NOT APPROVED.
