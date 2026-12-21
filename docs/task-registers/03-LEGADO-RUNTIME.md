@@ -1,3 +1,12 @@
+### 第三类专属编号 405｜第四项 — 修正目录回退结果解包与失败原因传递
+
+- 日期：2026-12-22；承接记录 404；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：记录 400 将阅读器目录任务结果扩展为“有效目录结果 + 刷新失败原因”二元组后，正文目标章节缺失分支仍按旧的单一 EngineResult 读取；这会丢失网络刷新失败的真实原因，并使回退结果类型处理不一致。
+- 修复：目标章节缺失分支与正常导航合并分支统一解包目录结果及刷新失败原因；优先显示目录解析错误，其次显示刷新错误，最后才使用章节未找到提示。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定二元组解包并禁止旧单结果读取。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：TOC FALLBACK RESULT/ERROR PROPAGATION PATCH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 404｜第四项 — 将目录卷标题排除在正文阅读与前后章导航之外
 
 - 日期：2026-12-22；承接记录 403；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
