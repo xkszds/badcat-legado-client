@@ -223,11 +223,14 @@ object SourceVerificationHelp {
 
     internal fun cancelVerificationAttempt(verificationResultKey: String) {
         val attempt = verificationAttempts[verificationResultKey] ?: return
-        attempt.result.compareAndSet(null, "" to "")
-        LockSupport.unpark(attempt.waiter)
+        // Publish cancellation and detach the UI callback atomically with respect
+        // to clearResult/late attachment. Unpark only after capturing the callback:
+        // otherwise the waiter can clear the attempt before the UI is closed.
         val closeUi = synchronized(attempt) {
+            attempt.result.compareAndSet(null, "" to "")
             attempt.closeUi.also { attempt.closeUi = null }
         }
+        LockSupport.unpark(attempt.waiter)
         closeUi?.invoke()
     }
 
