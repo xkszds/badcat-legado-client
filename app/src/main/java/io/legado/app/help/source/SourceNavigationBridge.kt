@@ -12,7 +12,6 @@ import io.legado.app.help.parseJsRequestHeaders
 import io.legado.app.model.BatchContentContext
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
-import io.legado.app.help.http.StrResponse
 import io.legado.app.model.VideoPlay
 import kotlin.coroutines.CoroutineContext
 import org.jsoup.Connection
