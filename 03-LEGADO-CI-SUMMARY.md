@@ -1,60 +1,24 @@
-### 第三类专属编号 337｜第三阶段 — CookieStore 域名键遵循固定上游 @js: URL 解析
-
-- 日期：2026-12-21；承接记录 336；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 根因：记录 336 只修正 `setWebCookie()` 的 transport origin。其余 CookieStore 读写、删除和请求合并仍经 `cookieStoreKeyForUrl()` 直接调用 OkHttp `HttpUrl` 解析；固定上游 `NetworkUtils.getSubDomain()` 会先调用 `getBaseUrl()` 剥离 `@js:` 载荷。对 `https://host@js:'data:...'`，本地普通 Cookie 路径仍可能把包装地址作为错误键，导致同一 transport host 的 cookie 读写/删除/请求合并不一致。
-- 修复：`cookieStoreKeyForUrl()` 统一委托固定上游 `NetworkUtils.getSubDomain(value)`。普通 HTTP(S)、IP、无效/非 URL 合成键及 `@js:` 包装地址均沿用同一上游解析规则；响应 Set-Cookie 仍按实际 HTTP 响应 `HttpUrl` 归桶，不新增第二个持久化 owner。
-- 回归：新增 `@js:` 包装地址与普通 transport URL 得到相同 registrable-domain 键的契约用例，并保留非 URL 合成键用例。
-- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；SharedPreferences 单一持久层与上游 Room 的实现差异、真实进程死亡/重启及 WebView Cookie 全生命周期仍未验证；PoC-3 仍 NOT APPROVED。
+# 第三类 Legado 运行时与验证边界摘要
 
 ## Purpose
 
-第三类 Legado 运行时迁移与第一层验证边界摘要。此文件只保留第三类范围、当前源码记录和验证状态，不作为逐次 CI/提交流水账。
+本文件只记录第三类范围、当前源码状态和验证授权边界；不作为逐条任务登记或 CI 流水账。逐项源码记录以 `03-LEGADO-RUNTIME-INDEX.md` 和 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准。
 
 ## Current status — third-category record 363
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- Record 339 corrects record 338's cookie-retention decision against pinned `BaseSource.removeLoginHeader()`: the source-catalog login-clear action now uses the process-wide `SharedPreferencesSourceCookieJarOwner` to remove the source URL's registrable-domain bucket (persistent, session and WebView cookies), and warns that same-domain sources are affected. It no longer constructs a second jar. Contract regression updated, NOT RUN.
-- Record 340 maps wrapped `UnsupportedOperationException` from unavailable Rhino host capabilities to typed `UNSUPPORTED_RULE`; runtime regression authored, NOT RUN.
-- Record 341 preserves selector dispatcher failures and request-helper EngineErrorCode/cancellation through RhinoHostFailure; focused runtime regressions authored, NOT RUN.
-- Record 342 makes unconnected cookie read/remove fail closed, maps absent BaseSource context to typed UNSUPPORTED_RULE, and matches pinned connect malformed-header fallback; regressions authored, NOT RUN.
-- Record 343 aligns AnalyzeRule/AnalyzeUrl List/null/empty, isUrl/redirect URL, unescape, setContent chaining and helper fail-closed semantics; ABI manifest and focused regressions updated, NOT RUN.
-- Record 344 adds Jsoup Connection.Response facade and URI/Base64/digest/HMAC/timezone golden-vector tests; corrects response model and confirms archive entry/output quotas are enforced, NOT RUN.
-- Record 345 aligns `java.getTag()` null semantics with pinned JsExtensions and adds regression; static API surface comparison found no missing JsExtensions/JsEncodeUtils method names, NOT RUN.
-- Record 346 preserves the pre-existing Jsoup response test cases, adds stream/byte-copy assertions, and corrects required helper constructor arguments in new regressions; NOT RUN.
-- Record 347 changes ajaxAll scheduling from submit-all to a workerCount-sized in-flight Future window while preserving result order and cancellation; existing batch regressions not run.
-- Record 348 aligns Rhino java.get/head/post and source-bound BaseSource on pinned Jsoup status handling: 4xx/5xx throw HttpStatusException, 3xx remain responses; focused adapter/runtime regressions authored, NOT RUN.
-- Record 349 restores pinned `AnalyzeRule.getStringList(isUrl = true)` semantics: resolve each value against `redirectUrl`, discard empty results and deduplicate in first-seen order. Focused helper regression added, NOT RUN.
-- Record 350 centralizes Jsoup default User-Agent/Accept-Encoding headers and case-insensitive caller overrides for both Rhino and source-bound helper paths; focused regressions authored, NOT RUN.
-- Record 351 makes Rhino `setRedirectUrl` preserve the last valid URL when a later value is malformed, matching pinned `AnalyzeRule`; data URLs remain no-ops. Focused regression added, NOT RUN.
-- Record 352 adds Android instrumentation source for SharedPreferences login header/encrypted-info persistence, store recreation and per-source clear isolation; NOT RUN.
-- Record 353 preserves ordinary non-empty WebView navigation CoroutineContext/Job through the source-bound BaseSource wrapper; regression source authored, NOT RUN.
-- Record 354 adds Android instrumentation for CookieManager.applyToWebView export of merged persistent/session jar cookies into the platform CookieManager; NOT RUN.
-- Record 355 corrects the audit boundary: ordinary URL-option js/bodyJs vs gated nested java.ajax host bridge, and platform CookieManager export vs full BackstageWebView page E2E; NOT RUN.
-- Record 356 adds a shared-transport global HttpHelper facade for current WebView response/body call sites and getProxyClient; no second OkHttpClient/CookieStore; focused regression added, NOT RUN.
-- Record 357 normalizes global helper Content-Type header casing before SourceHttpRequest DTO conversion; lowercase-header POST regression updated, NOT RUN.
-- Record 358 forwards RequestBody.contentType() when the caller did not add an explicit Content-Type header; raw POST regression added, NOT RUN.
-- Record 359 distinguishes WebView request-local cancellation from owning navigation cancellation: local timeout/cancel publishes the JS failure callback; cancelled owner suppresses stale callbacks; focused regressions authored, NOT RUN.
-- Record 360 adds a real BackstageWebView page-completion cookie-writeback instrumentation source using document.cookie and the shared CookieStore; NOT RUN.
-- Record 361 adds Android instrumentation for SourceScriptArchiveSupport.extract through the production app-private FileSourceScriptLocalFileStore and native libarchive, checking nested ZIP extraction and output cleanup; NOT RUN.
-- Record 362 confines both in-memory and production JS local-file path resolution to the configured canonical cache root, rejecting parent/sibling app-private directory traversal while preserving root-relative leading-slash semantics; regression sources added, NOT RUN.
-- Record 363 serializes Scriptable setContent values using the actual Rhino top-level scope and extends nested-object AnalyzeRule selector regression, NOT RUN.
-- Third-category item 3 remains active: Record 336 aligns CookieStore.setWebCookie with pinned NetworkUtils.getBaseUrl; record 337 aligns cookieStoreKeyForUrl with pinned NetworkUtils.getSubDomain for all CookieStore read/write/remove/request-merge paths, including @js:-wrapped source URLs. Focused regressions authored, NOT RUN.  Rhino Java helper ABI, source-bound BaseSource, nested scope ownership, request lifecycle and cancellation. Record 335 fixes the independent pure-JS JsSourceEngine root-scope binding so source/sourceApi use the real BookSource while java.getSource()/Jsoup retain the navigation BaseSource; regression authored, NOT RUN. Record 333 retires per-evaluation navigation/host callbacks through shared SourceNavigationRuntimeState, including wrappers retained by persistent JS globals, and removes the unused long-lived javaExtensions bridge map; regression authored, NOT RUN. Record 307 routes `java.ajaxAll/ajaxTestAll` through the installed source-bound nested batch host and retains that host across source/navigation refreshes. Record 308 restores pinned `java.openUrl` online-import dispatch; record 309 forwards source identity/name/type into the confirmation flow and reconnects disable/delete actions; record 310 makes `java.cacheContent` call the active typed BatchContentContext directly; record 311 makes the source-aware URL confirmation activity internal-only so external apps cannot spoof source-management extras; record 312 wires BookSource deletion into every live Rhino runtime's source-state cleanup; record 313 corrects the frozen JVM return types for BaseSource and typed BatchContentContext; record 314 routes the actual source-catalog deletion button through SourceHelp and the live Rhino runtime invalidation registry; record 315 also clears the durable login store when no runtime instance is alive; record 316 directly clears durable source JS key/value preferences even when no runtime instance is alive; record 317 reconciles stale host-capability status descriptions with current production browser/verification/font/media wiring.
-- Batch URL/body JavaScript is dispatched back to the owning Rhino caller thread while HTTP transport remains concurrent on IO workers. The production `sourceAjaxHostCall` callback remains disabled; all PoC-3 gates must pass before production activation. Video overlay/GSY/episode-selection parity belongs to fifth-category PPRule, not third-category item 3. Actual batch-context injection/persistence remains third-category item 5.
-- Record 318 corrected the nested AnalyzeUrl Java helper binding; record 319 aligned child-scope defaults and request-local get/put. Record 320 propagates AnalyzeUrl's resolved baseUrl to URL-option JS/bodyJs through recursive and batch evaluators. Record 321's recursive baseUrl inheritance assumption was corrected by record 323 after inspecting pinned AnalyzeUrl/JsExtensions: URL-option/bodyJs receive the resolved instance baseUrl, but a new recursive java.ajax AnalyzeUrl is created from source and does not inherit that instance baseUrl. Record 322's timeout-aware dispatch remains, using the source rule request baseUrl. Record 324 fixes the production no-nested-host explicit-timeout path by routing it through the same adapter with callTimeout, and passes the active source-bound BaseSource into the optional nested host so WebView/header/navigation context is not lost. Focused regression sources are added but unexecuted. Production sourceAjaxHostCall remains disabled; PoC-3 remains NOT APPROVED. Records 325–326 correct and lock the pure-JS BookSource versus navigation-bound BaseSource identity split, and confirm the real pinned BaseSource/BookSource/JsExtensions dependency chain. Records 327–328 repair and contract-test the Kotlin delegation receiver loss across all source-sensitive overloads, including archive/font helpers. Record 329 corrects the file/archive capability inventory and adds CookieStore lifecycle regression sources; SharedPreferences remains the deliberate single cookie persistence owner and differs from pinned Room. Record 330 adds 10,000-entry and 64 MiB aggregate decompressed-output quotas for archive extraction and JS entry reads. These source/contract regressions remain unexecuted; native archive Android fixtures and actual process-death/WebView cookie lifecycle remain unverified. Production sourceAjaxHostCall remains disabled; PoC-3 remains NOT APPROVED. Record 331 fixes the cancellation-before-Activity-attachment race in SourceVerificationHelp and adds a focused regression; it remains unexecuted. Activity/WebView end-to-end lifecycle and all PoC-3 gates remain unverified. Record 332 makes cancellation-result publication and UI-close callback capture atomic before unparking the waiter, and adds a 64-iteration waiter-cleanup race regression; also unexecuted. Full Android Activity/WebView lifecycle remains unverified.
+- 当前活动任务：第三类六项顺序中的第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；不包含第二类原生阅读器/屏幕分页。
+- 记录 313–363 已登记；最新源码修复包括 CookieStore 的 pinned `@js:` URL 解析、WebView Cookie 写回与导出回归源码、生产文件存储上的 ZIP 解压 instrumentation、JS 文件路径 canonical-root 限制，以及 Rhino Scriptable content 顶层 scope 序列化。
+- 真实 BaseSource/BookSource/JsExtensions 类型与 source-bound receiver、纯 JS 根作用域身份、source runtime 回调回收、登录/缓存/文件 helper ABI、请求与取消生命周期已有源码及回归覆盖；回归仍未执行。
+- CookieStore 保持单一进程级 SharedPreferences 持久后端，行为按 pinned Legado 域名共享语义适配；与上游 Room 存储实现不同。真实进程重启、跨导航 WebView Cookie roundtrip、RAR/7z 生产解压及 API 28/API 35 native ABI 仍未验证。
+- 生产 `sourceAjaxHostCall` 仍未接线，nested URL-option JS/bodyJs/WebView host 维持 fail-closed。PoC-3 六项门禁均为 NOT VERIFIED / NOT APPROVED；不得据源码或未执行的回归声称通过。
+- 本轮仅做源码静态复核与本摘要整理；未运行 Gradle/JUnit/编译/模拟器/CI/APK/设备/真实书源验证。
 
-## Unintended push-triggered CI runs — 2026-12-21
+## Validation boundary
 
-- Early sequential GitHub Contents API commits unintentionally triggered 13 push workflow runs: 9 Legado Stage 1 runs and 4 Android debug builds.
-- Three runs completed with failure: `50687480269`, `50687628395`, `50687749383`. Ten runs completed with `cancelled`; none were manually cancelled by the assistant.
-- Failure logs were not inspected. These runs were not authorized validation and are not treated as PoC-3 gate evidence or a pass. Later `[skip ci]` atomic commits produced no workflow runs.
-- A later push on commit `1f8bc43a93f1cc85fdaf9c6684e949bf1049c6f8` also produced Android debug build run `50700853377` (workflow run #6017), which completed with failure. Logs were not inspected; no rerun or cancellation was issued. This was not authorized validation and is not PoC-3 gate evidence.
-- No further workflow was started or modified.
+第一层验证须在第三类源码迁移完成并取得该次明确授权后进行，范围仅限：
+1. 已实现功能与契约测试；
+2. 固定版本 Rhino 依赖检查及受限 Rhino host 测试；
+3. 第三类 app 单元测试。
 
-## First-layer validation boundary
-
-Only after the entire third-category source migration is complete and explicitly authorized:
-1. Current implemented-feature tests and contract tests.
-2. Fixed-version Rhino dependency check and restricted Rhino host tests.
-3. Third-category app unit tests.
-
-Do not add unrelated tests, start full acceptance early, change workflow triggers, or run the first-layer workflow while third-category implementation remains open. After first-layer completion, the separately defined eight-category full acceptance is the next authorized stage.
+当前不得启动/取消 CI、修改 workflow、构建 APK 或提前进入第二层八大类完整验收。不得访问服务器；原始 APK 与原始本地数据保持只读。
