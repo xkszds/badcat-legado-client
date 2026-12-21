@@ -120,6 +120,96 @@ class SourceLoginSessionTest {
         assertTrue(runCatching { bridge.evalJS("ignored") }.isFailure)
     }
 
+    @Test
+    fun retainedSourceWrapperRebindsToTheNextEvaluationWithoutCallingRetiredCallbacks() {
+        val sourceId = "https://rebound-runtime-state.example/"
+        val model = BookSource(
+            id = sourceId,
+            name = "Rebound runtime state",
+            baseUrl = sourceId,
+            rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Rebound runtime state"}""",
+        )
+        val firstJob = Job()
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceLoginSessionStore,
+            sourceModel = model,
+            sourceNavigationContext = firstJob,
+        )
+        var firstNestedCalls = 0
+        var secondNestedCalls = 0
+        bridge.updateEvaluationCallbacks(
+            loginInfoMapInitializer = null,
+            loginRunner = null,
+            headerMapProvider = null,
+            sourceScriptEvaluator = { "first-evaluation" },
+            sourceScriptEvaluatorWithBindings = null,
+            loginUiV2Evaluator = null,
+            loginActionV2Evaluator = null,
+            refreshExploreAction = null,
+            refreshJSLibAction = null,
+            batchContextProvider = { null },
+        )
+        val retainedWrapper = requireNotNull(
+            bridge.getPinnedSourceForRuntime(
+                sourceJsoupRequest = { _, url, _, _, _ ->
+                    SourceHttpResponse(200, url, body = "first-response")
+                },
+                sourceNestedAjaxRequest = SourceNestedAjaxRequest { _, _, _ ->
+                    firstNestedCalls++
+                    "first-nested"
+                },
+            ),
+        )
+        val retainedHost = retainedWrapper as SourceNestedAjaxHost
+        assertSame(firstJob, retainedWrapper.getSourceNavigationContext()[Job])
+        assertEquals("first-nested", retainedHost.executeNestedAjax("/first", null))
+        assertEquals(1, firstNestedCalls)
+
+        bridge.clearRuntimeEvaluationState()
+        assertFalse(retainedHost.hasNestedAjaxHost)
+        assertEquals(EmptyCoroutineContext, retainedWrapper.getSourceNavigationContext())
+
+        val secondJob = Job()
+        bridge.updateEvaluationCallbacks(
+            loginInfoMapInitializer = null,
+            loginRunner = null,
+            headerMapProvider = null,
+            sourceScriptEvaluator = { "second-evaluation" },
+            sourceScriptEvaluatorWithBindings = null,
+            loginUiV2Evaluator = null,
+            loginActionV2Evaluator = null,
+            refreshExploreAction = null,
+            refreshJSLibAction = null,
+            batchContextProvider = { null },
+        )
+        bridge.updateSourceNavigationContext(secondJob)
+        val currentWrapper = requireNotNull(
+            bridge.getPinnedSourceForRuntime(
+                sourceJsoupRequest = { _, url, _, _, _ ->
+                    SourceHttpResponse(200, url, body = "second-response")
+                },
+                sourceNestedAjaxRequest = SourceNestedAjaxRequest { _, _, _ ->
+                    secondNestedCalls++
+                    "second-nested"
+                },
+            ),
+        )
+
+        // Persistent JS globals can retain the wrapper from the previous evaluation.
+        // It must resolve the new invocation state, never the retired callback closures.
+        assertSame(secondJob, retainedWrapper.getSourceNavigationContext()[Job])
+        assertSame(secondJob, currentWrapper.getSourceNavigationContext()[Job])
+        assertEquals("second-nested", retainedHost.executeNestedAjax("/second", null))
+        assertEquals(1, firstNestedCalls)
+        assertEquals(1, secondNestedCalls)
+        assertEquals("second-evaluation", bridge.evalJS("ignored"))
+
+        bridge.clearRuntimeEvaluationState()
+        assertFalse(retainedHost.hasNestedAjaxHost)
+        assertEquals(EmptyCoroutineContext, retainedWrapper.getSourceNavigationContext())
+    }
+
     private class RecordingClient : SourceRequestClient {
         var lastRequest: SourceHttpRequest? = null
         var ownedResponse: EngineResult<SourceOwnedHttpResponse>? = null
