@@ -302,11 +302,16 @@ class SourceBookActivity : Activity() {
             ).show()
             return
         }
+        val firstReadableChapter = allChapters.firstOrNull { !it.isVolume }
+        if (firstReadableChapter == null) {
+            status.text = "当前目录没有可阅读的正文章节"
+            return
+        }
         pendingStartReading = false
         val progressPreferences = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
         val progressKey = readingProgressKey(sourceId, bookUrl)
         val saved = progressPreferences.getString(progressKey, null)
-        if (!saved.isNullOrBlank() && allChapters.any { it.url == saved }) {
+        if (!saved.isNullOrBlank() && allChapters.any { it.url == saved && !it.isVolume }) {
             startActivity(Intent(this, SourceChapterActivity::class.java).apply {
                 putExtra(SourceChapterActivity.EXTRA_SOURCE_ID, sourceId)
                 putExtra(SourceChapterActivity.EXTRA_BOOK_URL, bookUrl)
@@ -322,7 +327,7 @@ class SourceBookActivity : Activity() {
                     android.widget.Toast.LENGTH_SHORT,
                 ).show()
             }
-            openChapter(allChapters.first())
+            openChapter(firstReadableChapter)
         }
     }
 
@@ -508,17 +513,21 @@ class SourceBookActivity : Activity() {
     private fun showChapters(chapters: List<BookChapter>) {
         allChapters = chapters
         startReadingButton.text = "开始阅读"
-        startReadingButton.isEnabled = chapters.isNotEmpty()
+        val firstReadableChapter = chapters.firstOrNull { !it.isVolume }
+        startReadingButton.isEnabled = firstReadableChapter != null
         startReadingButton.setOnClickListener { beginReadingOrQueue() }
-        if (pendingStartReading && chapters.isNotEmpty()) {
+        if (pendingStartReading && firstReadableChapter != null) {
             pendingStartReading = false
-            openChapter(chapters.first())
+            openChapter(firstReadableChapter)
+        } else if (pendingStartReading && chapters.isNotEmpty()) {
+            pendingStartReading = false
+            status.append("\n目录没有可阅读的正文章节")
         }
         chapterList.removeAllViews()
         status.append("\n\n目录：${chapters.size} 章（点击章节开始阅读）")
         val savedChapterUrl = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
             .getString(readingProgressKey(sourceId, bookUrl), null)
-        if (!savedChapterUrl.isNullOrBlank() && chapters.any { it.url == savedChapterUrl }) {
+        if (!savedChapterUrl.isNullOrBlank() && chapters.any { it.url == savedChapterUrl && !it.isVolume }) {
             chapterList.addView(Button(this).apply {
                 text = "继续上次阅读"
                 setOnClickListener {
@@ -580,6 +589,7 @@ class SourceBookActivity : Activity() {
     }
 
     private fun openChapter(chapter: BookChapter) {
+        if (chapter.isVolume) return
         startActivity(Intent(this, SourceChapterActivity::class.java).apply {
             putExtra(SourceChapterActivity.EXTRA_SOURCE_ID, sourceId)
             putExtra(SourceChapterActivity.EXTRA_BOOK_URL, bookUrl)
@@ -605,11 +615,12 @@ class SourceBookActivity : Activity() {
         }
         ordered.forEach { chapter ->
             chapterRows.addView(TextView(this).apply {
-                text = "${chapter.index + 1}. ${chapter.title}"
-                textSize = 16f
-                setPadding(0, 12, 0, 12)
-                isClickable = true
-                setOnClickListener { openChapter(chapter) }
+                text = if (chapter.isVolume) chapter.title else "${chapter.index + 1}. ${chapter.title}"
+                textSize = if (chapter.isVolume) 14f else 16f
+                setPadding(if (chapter.isVolume) dpBook(4) else 0, 12, 0, 12)
+                isClickable = !chapter.isVolume
+                isFocusable = !chapter.isVolume
+                if (!chapter.isVolume) setOnClickListener { openChapter(chapter) }
             }, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1407,7 +1418,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         runCatching {
                             appDb.bookChapterDao.getChapterList(bookUrl)
                                 .asSequence()
-                                .filter { it.bookUrl == bookUrl }
+                                .filter { it.bookUrl == bookUrl && !it.isVolume }
                                 .map { it.toEngineBookChapter() }
                                 .sortedBy { it.index }
                                 .toList()
@@ -1429,7 +1440,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 null
                             } else {
                                 appDb.bookChapterDao.getChapterList(bookUrl)
-                                    .firstOrNull { it.url == currentChapterUrl }
+                                    .firstOrNull { it.url == currentChapterUrl && !it.isVolume }
                                     ?.toEngineBookChapter()
                             }
                         }.getOrNull()
@@ -1440,7 +1451,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             val (toc, _) = tocTask.await()
                             when (toc) {
                                 is EngineResult.Failure -> null
-                                is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl }
+                                is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl && !it.isVolume }
                             }
                         }
                         if (chapter == null) {
@@ -1489,7 +1500,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // Navigation metadata can arrive later without blocking the text
                     // when the persisted chapter identity was already available.
                     val (toc, catalogRefreshFailure) = tocTask.await()
-                    val loadedCatalog = (toc as? EngineResult.Success)?.value.orEmpty()
+                    val loadedCatalog = (toc as? EngineResult.Success)?.value.orEmpty().filterNot { it.isVolume }
                     val chapterList = if (loadedCatalog.any { it.url == currentChapterUrl }) {
                         loadedCatalog
                     } else {
