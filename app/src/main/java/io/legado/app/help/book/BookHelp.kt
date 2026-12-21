@@ -36,7 +36,8 @@ internal class ContentSaveFence {
     private val states = ConcurrentHashMap<ContentSaveKey, ContentSaveState>()
 
     @Synchronized
-    fun state(key: ContentSaveKey): ContentSaveState = states[key] ?: ContentSaveState()
+    fun state(key: ContentSaveKey): ContentSaveState =
+        states.computeIfAbsent(key) { ContentSaveState() }
 
     fun <T> exclusive(block: () -> T): T = synchronized(this, block)
 
