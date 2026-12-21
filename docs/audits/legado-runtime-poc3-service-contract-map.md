@@ -555,7 +555,7 @@ Inventory is based on the current Kotlin declarations, not an assertion of upstr
 
 ### 20.1 `java` selector and content methods
 
-- `getString(rule)`, `getString(rule,content)`, `getString(rule,unescape)`, `getString(rule,content,isUrl)`; `getStringList` has the three AnalyzeRule overload shapes and returns a nullable Java List. `isUrl` resolves the extracted value against `redirectUrl`; it does not GET `mContent`. `getString` defaults to HTML unescaping.
+- `getString(rule)`, `getString(rule,content)`, `getString(rule,unescape)`, `getString(rule,content,isUrl)`; `getStringList` has the three AnalyzeRule overload shapes and returns a nullable Java List. Scalar and list `isUrl` modes resolve values against `redirectUrl` without GETting `mContent`; list mode also discards empty URLs and deduplicates in first-seen order (record 349). `getString` defaults to HTML unescaping.
 - `getElement(rule)`, `getElement(rule,content)`, `getElements(rule)`, `getElements(rule,content)` return bounded wrappers; `getElement` is nullable on no match and `getElements` returns an empty list. Record 341 preserves dispatcher failures as typed RhinoHostFailure; record 343 aligns blank-rule and null/empty return semantics.
 - `setContent(content)` and `setContent(content,baseUrl)` mutate the current evaluation's content/base URL closure and return the helper for chaining; `setBaseUrl` and `setRedirectUrl` preserve the separate base/redirect URL roles. String, Map, Scriptable and array content are normalized to bounded text/JSON. Per-call bindings are deleted and HTTP bridge closed in finally.
 - `getStoredString/getVariable/putString/put` use `SourceScriptKeyValueStore` partitioned by sourceId, with key/value quotas.

@@ -615,13 +615,24 @@ class RhinoSafeSourceJavaExtensions(
     fun getStringList(rule: String?): List<String>? = getStringList(rule, null, false)
     fun getStringList(rule: String?, content: Any?): List<String>? = getStringList(rule, content, false)
 
-    @Suppress("UNUSED_PARAMETER")
     fun getStringList(rule: String?, content: Any?, isUrl: Boolean): List<String>? {
         val normalizedRule = rule.orEmpty()
         if (normalizedRule.isEmpty()) return null
         val suppliedContent = content?.let(::sourceRuleContentString)
-        return if (suppliedContent == null) ruleStringListReader(normalizedRule)
+        val values = if (suppliedContent == null) ruleStringListReader(normalizedRule)
         else ruleStringListReaderWithContent(normalizedRule, suppliedContent)
+        if (!isUrl) return values
+
+        // Match pinned AnalyzeRule.getStringList(isUrl = true): resolve each entry
+        // against the active redirect URL, discard empty results and keep first occurrence.
+        val resolved = ArrayList<String>(values.size)
+        values.forEach { value ->
+            val absoluteUrl = NetworkUtils.getAbsoluteURL(redirectUrl, value)
+            if (absoluteUrl.isNotEmpty() && absoluteUrl !in resolved) {
+                resolved += absoluteUrl
+            }
+        }
+        return resolved
     }
 
     /** Safe element wrappers preserve AnalyzeRule's null-on-no-match contract. */

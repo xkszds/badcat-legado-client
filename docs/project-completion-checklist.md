@@ -1,3 +1,11 @@
+### 第三类专属编号 349｜第三阶段 — 对齐 AnalyzeRule.getStringList(isUrl) URL 解析语义
+
+- 日期：2026-12-21；承接记录 348；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 343 已补齐 `getStringList` 的 Java List/null 形状，但三参数重载仍忽略 `isUrl`。固定上游 `AnalyzeRule.getStringList(..., isUrl = true)` 会逐项按 `redirectUrl` 解析绝对地址、丢弃空结果并按首次出现顺序去重；本地此前原样返回相对 URL 和重复项，影响多页目录/正文 nextUrl 链。
+- 修复：保留 `isUrl=false` 原始列表语义；`isUrl=true` 使用固定上游 `NetworkUtils.getAbsoluteURL(redirectUrl, value)` 逐项解析、过滤空结果并稳定去重，不发起额外网络请求。
+- 回归：新增 helper 级测试覆盖相对路径、根路径、绝对 URL、重复项、非 URL 模式原样返回及空规则 null。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 348｜第三阶段 — Rhino Jsoup HTTP 错误状态与上游默认行为对齐
 
 - 日期：2026-12-21；承接记录 347；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
