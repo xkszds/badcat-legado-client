@@ -118,6 +118,17 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
     }
 
     @Test
+    fun loginUiV2ActivityBorrowsTheApplicationHostRuntimeAndCatalog() {
+        val activity = projectFile("src/main/java/app/badcat/client/SourceLoginUiV2Activity.kt")
+            .readText()
+        assertTrue(activity.contains("BadcatRuntimeBootstrap.factory(applicationContext)"))
+        assertTrue(activity.contains("hostFactory.loginUiService()"))
+        assertTrue(activity.contains("hostFactory.sourceCatalog().all()"))
+        assertFalse(activity.contains("RhinoSourceScriptRuntime("))
+        assertFalse(activity.contains("FileBookSourceCatalog(applicationContext).all()"))
+    }
+
+    @Test
     fun productionCompositionSharesOneRequestAndScriptContextAcrossEngineStages() {
         val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
             .readText()

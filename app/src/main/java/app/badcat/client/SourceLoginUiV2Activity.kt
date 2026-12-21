@@ -1,10 +1,5 @@
 package app.badcat.client
 
-import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
-import app.badcat.client.runtime.SharedPreferencesRhinoSourceHostCapabilities
-import app.badcat.client.runtime.createSharedJsLibFetcher
-import app.badcat.client.runtime.FileSourceScriptCacheStore
-import app.badcat.client.runtime.FileSourceScriptLocalFileStore
 
 import android.app.Activity
 import android.os.Bundle
@@ -18,11 +13,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
-import app.badcat.client.runtime.LegadoSourceLoginUiV2Service
-import app.badcat.client.runtime.RhinoSourceScriptRuntime
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
-import app.badcat.client.runtime.SharedPreferencesSourceCookieJarOwner
-import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoLoginUiV2
@@ -43,31 +34,8 @@ import org.json.JSONObject
 class SourceLoginUiV2Activity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val loginSessions by lazy { SharedPreferencesSourceLoginSessionStore(applicationContext) }
-    private val service by lazy {
-        val cookieJar = SharedPreferencesSourceCookieJarOwner.get(applicationContext)
-        LegadoSourceLoginUiV2Service(
-            RhinoSourceScriptRuntime(
-                sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
-                sourceLocalFileStore = FileSourceScriptLocalFileStore(applicationContext),
-                sourceFileCacheStore = FileSourceScriptCacheStore(applicationContext, "ACache"),
-                remoteJsLibFileCacheStore = FileSourceScriptCacheStore(applicationContext, "shareJs"),
-                remoteJsLibFetcher = createSharedJsLibFetcher(applicationContext),
-                webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
-                sourceLoginSessionStore = loginSessions,
-                sourceHostCapabilities = SharedPreferencesRhinoSourceHostCapabilities(applicationContext),
-                androidIdProvider = {
-                    android.provider.Settings.System.getString(
-                        applicationContext.contentResolver,
-                        android.provider.Settings.Secure.ANDROID_ID,
-                    ) ?: "null"
-                },
-                sourceCookieReader = { _, url -> cookieJar.getCookie(url) },
-                sourceCookieRemover = { _, key -> cookieJar.removeForUrl(key) },
-                sourceCookieWriter = { _, url, cookie -> cookieJar.setCookie(url, cookie) },
-                sourceCookieReplacer = { _, key, cookie -> cookieJar.replaceCookie(key, cookie) },
-            ),
-        )
-    }
+    private val hostFactory by lazy { BadcatRuntimeBootstrap.factory(applicationContext) }
+    private val service by lazy { hostFactory.loginUiService() }
     private val preferences by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
     private lateinit var sourceId: String
     private lateinit var content: LinearLayout
@@ -103,7 +71,7 @@ class SourceLoginUiV2Activity : Activity() {
         scope.launch {
             val found = try {
                 withContext(Dispatchers.IO) {
-                    when (val result = FileBookSourceCatalog(applicationContext).all()) {
+                    when (val result = hostFactory.sourceCatalog().all()) {
                         is EngineResult.Success -> result.value.firstOrNull { it.id == sourceId }
                         is EngineResult.Failure -> throw IllegalStateException(result.message)
                     }
