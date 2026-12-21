@@ -1,3 +1,11 @@
+### 第三类专属编号 385｜第四项 — 关闭目录分页提前开放阅读导致的 DAO 竞态
+
+- 日期：2026-12-21；承接记录 384；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`SourceTocService` 的增量回调会在每个目录页后立即调用 `showChapters(partial)`，该 UI 会开放章节点击；但 `SourceBookActivity` 原先等完整目录成功后才写入 Book/BookChapter DAO。用户在分页仍进行时打开章节，正文 `LegadoBookContentProcessor` 查不到父 Book/章节记录，形成可复现的时序失败窗口。
+- 修复：不再把未持久化的分页片段发布为可点击目录；完整 TOC 成功后先原子提交 Book+BookChapter，再显示章节列表。目录成功但详情请求失败时，使用 SearchBook/候选元数据构造合法 fallback BookDetail，仍可持久化 Book+TOC；只有目录快照持久化成功才开放阅读。将目录保存失败与 SearchBook 元数据保存失败分开处理，后者不阻断已持久化章节的阅读。
+- 回归源码：新增 SourceBookActivity contract test，锁定章节展示晚于 Book/BookChapter 提交，并覆盖详情失败时的 fallback Book 路径。
+- 状态：PRODUCTION DAO RACE FIX + REGRESSION SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；第一层验证及 PoC-3 六项门禁仍未获本次授权；未访问服务器、未修改 workflow、未触碰原始 APK/数据。
+
 ### 第三类专属编号 384｜第四项 — 接通 SearchBook 搜索结果与详情持久化
 
 - 日期：2026-12-21；承接记录 383；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -465,7 +473,7 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 4 项——搜索、详情、目录、正文统一执行链；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一至第三项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：384。记录 383 补齐 BookList 的 bookUrlPattern 详情页识别与空列表回退；记录 384 将搜索候选、详情元数据接入 SearchBook typed/raw Room 持久化，回归源码已添加但未运行。第三类第 4 项仍有完整上游 WebBook/AnalyzeRule 执行链与目录/正文边界待继续闭合。
+- 最新第三类专属记录：385。记录 383 补齐 BookList 的 bookUrlPattern 详情页识别与空列表回退；记录 384 接通 SearchBook typed/raw Room 持久化；记录 385 关闭分页目录提前开放阅读造成的 Book/BookChapter DAO 竞态，并补上详情失败时的目录持久化兜底。回归源码已添加但未运行；完整上游 WebBook/AnalyzeRule 执行链仍待继续闭合。
 - Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
 - 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
 - 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。

@@ -1,0 +1,27 @@
+package app.badcat.client
+
+import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SourceBookActivityCatalogPersistenceContractTest {
+    @Test
+    fun chapterRowsAreNotPublishedBeforeBookAndChapterSnapshotCommit() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertFalse(source.contains("showChapters(partial)"))
+        val save = source.indexOf("replaceBookAndChaptersBlocking(")
+        val publish = source.indexOf("showChapters(toc.value)")
+        assertTrue(save >= 0)
+        assertTrue(publish > save)
+        assertTrue(source.contains("catalogPersistenceFailure == null"))
+    }
+
+    @Test
+    fun successfulTocCanPersistFallbackBookWhenDetailFetchFails() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(source.contains("val catalogDetail = detailValue ?: BookDetail("))
+        assertTrue(source.contains("persistedSearchBook?.name"))
+        assertTrue(source.contains("if (tocResult is EngineResult.Success)"))
+    }
+}

@@ -56,6 +56,7 @@ import io.legado.app.utils.ColorUtils
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
 import app.badcat.engine.BookChapter
+import app.badcat.engine.BookDetail
 import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.ProcessedBookContent
 import io.legado.app.data.entities.BookSource as LegadoBookSource
@@ -311,9 +312,9 @@ class SourceBookActivity : Activity() {
         startReadingButton.isEnabled = false
         startReadingButton.text = "正在加载目录…"
         worker.execute {
-            val (detail, toc, persistenceFailure) = runBlocking {
-                // Fetch detail once, then reuse its TOC URL/name. The old parallel path
-                // fetched the same detail page again inside chaptersIncrementalWithFallback.
+            val (detail, toc, persistenceFailures) = runBlocking {
+                // Resolve a fallback SearchBook before network work so a detail failure
+                // can still produce a valid Book parent for the successfully loaded TOC.
                 val persistedSearchBook = runCatching { appDb.coreModelStore.searchBook(bookUrl) }
                     .getOrNull()?.takeIf { it.origin == sourceId }
                 val fallbackName = bookName.ifBlank { persistedSearchBook?.name.orEmpty() }
@@ -325,15 +326,27 @@ class SourceBookActivity : Activity() {
                     engine.chaptersIncrementalFromDetail(
                         sourceId = sourceId,
                         bookUrl = bookUrl,
-                        tocUrl = detailValue?.tocUrl,
+                        tocUrl = detailValue?.tocUrl ?: persistedSearchBook?.tocUrl,
                         bookName = detailValue?.name?.ifBlank { fallbackName } ?: fallbackName,
-                    ) { partial ->
-                        mainHandler.post {
-                            if (!isFinishing && !isDestroyed) showChapters(partial)
-                        }
+                    ) { _ ->
+                        // Do not publish tappable partial chapters before the parent Book
+                        // and the matching BookChapter snapshot have been committed.
                     }
                 }
-                val saveFailure = if (detailValue != null && tocResult is EngineResult.Success) {
+                val catalogDetail = detailValue ?: BookDetail(
+                    sourceId = sourceId,
+                    name = fallbackName,
+                    author = persistedSearchBook?.author ?: candidateAuthor,
+                    bookUrl = bookUrl,
+                    coverUrl = persistedSearchBook?.coverUrl ?: currentCoverUrl,
+                    intro = persistedSearchBook?.intro ?: candidateIntro,
+                    latestChapter = persistedSearchBook?.latestChapterTitle ?: candidateLatestChapter,
+                    tocUrl = persistedSearchBook?.tocUrl?.takeIf(String::isNotBlank) ?: bookUrl,
+                    status = currentBookStatus,
+                    kind = persistedSearchBook?.kind,
+                    wordCount = persistedSearchBook?.wordCount,
+                )
+                val catalogSaveFailure = if (tocResult is EngineResult.Success) {
                     runCatching {
                         val source = SourceHelp.getSource(sourceId) as? LegadoBookSource
                             ?: error("未找到当前书源，无法保存书籍目录")
@@ -346,8 +359,8 @@ class SourceBookActivity : Activity() {
                             sourceId = sourceId,
                             sourceName = source.bookSourceName,
                             bookUrl = bookUrl,
-                            fallbackBookName = bookName,
-                            detail = detailValue,
+                            fallbackBookName = fallbackName,
+                            detail = catalogDetail,
                             chapters = tocResult.value,
                             previousBook = previousBook,
                             previousChapters = previousChapters,
@@ -358,18 +371,30 @@ class SourceBookActivity : Activity() {
                             snapshot.first,
                             snapshot.second,
                         )
+                    }.exceptionOrNull()?.message
+                } else {
+                    null
+                }
+                val searchSaveFailure = if (tocResult is EngineResult.Success && catalogSaveFailure == null) {
+                    runCatching {
+                        val source = SourceHelp.getSource(sourceId) as? LegadoBookSource
+                            ?: error("未找到当前书源，无法更新搜索记录")
                         val searchSnapshot = appDb.coreModelStore.searchBook(bookUrl)
-                        val updatedSearchBook = detailValue.mergeIntoSearchBook(
-                            sourceId = sourceId, sourceName = source.bookSourceName,
-                            sourceOrder = source.customOrder, existing = searchSnapshot,
+                        val updatedSearchBook = catalogDetail.mergeIntoSearchBook(
+                            sourceId = sourceId,
+                            sourceName = source.bookSourceName,
+                            sourceOrder = source.customOrder,
+                            existing = searchSnapshot,
                         )
                         appDb.coreModelStore.saveSearchBooks(listOf(updatedSearchBook))
                     }.exceptionOrNull()?.message
                 } else {
                     null
                 }
-                Triple(loadedDetail, tocResult, saveFailure)
+                Triple(loadedDetail, tocResult, catalogSaveFailure to searchSaveFailure)
             }
+            val catalogPersistenceFailure = persistenceFailures.first
+            val searchPersistenceFailure = persistenceFailures.second
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 bookLoading = false
@@ -403,14 +428,21 @@ class SourceBookActivity : Activity() {
                         introExpanded = false
                     }
                 }
-                persistenceFailure?.let { message ->
-                    status.append("\n\n目录已加载，但保存书籍记录失败：$message")
+                searchPersistenceFailure?.let { message ->
+                    status.append("\n\n搜索元数据保存失败：$message")
                 }
                 when (toc) {
-                    is EngineResult.Success -> showChapters(toc.value)
+                    is EngineResult.Success -> if (catalogPersistenceFailure == null) {
+                        showChapters(toc.value)
+                    } else {
+                        status.append("\n\n目录已加载，但保存失败：$catalogPersistenceFailure")
+                        allChapters = emptyList()
+                        chapterList.removeAllViews()
+                        startReadingButton.text = "重试目录保存"
+                        startReadingButton.isEnabled = true
+                        startReadingButton.setOnClickListener { loadBook() }
+                    }
                     is EngineResult.Failure -> {
-                        // Do not leave a failed catalog in the "waiting to read" state.
-                        // If no chapters arrived, turn the primary action into an explicit retry.
                         pendingStartReading = false
                         if (status.text.isNotBlank()) status.append("\n\n")
                         status.append("目录加载失败（${toc.code}）：${toc.message}")
