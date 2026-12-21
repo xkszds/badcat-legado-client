@@ -1,3 +1,12 @@
+## Current third-category status — record 414
+
+- Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
+- Record 414 makes token release revoke the lease's read/write authority: released tokens are rejected by the write gate and current-token check; token-backed cache reads verify the version and lease while holding the cache-fence exclusive lock.
+- Regression sources cover post-release read/write rejection and stale-token isolation from content written by a newer lease. Tests/compile/first-layer validation have NOT RUN.
+- Record 413 closes duplicate-index token acquisition and partial-construction rollback; 412 closes request release/pruning; 411 closes request-start registration, atomic cache mutation and SAVE_CONTENT publication; 410 connects the batch engine entry to pinned ordinary/JS dispatch and persisted models.
+- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 413
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
@@ -263,13 +272,12 @@
 
 本文件只记录第三类范围、当前源码状态和验证授权边界；不作为逐条任务登记或 CI 流水账。逐项源码记录以 `03-LEGADO-RUNTIME-INDEX.md` 和 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准。
 
-## Current status — third-category record 413
+## Current status — third-category record 414
 
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 当前活动任务：第三类第 5 项——批量正文、缓存 token 与持久化。记录 410 接通统一批量正文入口；411 补齐请求开始登记、缓存失效/目录迁移原子化及 SAVE_CONTENT 事件；412 补齐单章与普通/JS 批量令牌释放及未持久化状态回收；413 修复重复章节 index 覆盖令牌与批次构造异常泄漏。
-- 普通源与 JS 源批量入口现统一经 BatchContentContext.withRequestTokens() 获取 token；按 index 去重，并在令牌获取/上下文构造失败时回滚已创建令牌。共享 key 并发租约分别释放。
-- 新增/扩展的引擎契约、上下文与 Android 持久化回归源码尚未运行。第四项记录 400–409 的回归也仍为 NOT RUN。
-- Rhino nested AJAX/WebView host 仍保持 fail-closed；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
+- 当前活动任务：第三类第 5 项——批量正文、缓存 token 与持久化。记录 410 接通统一批量正文入口；411 补齐请求开始登记、缓存失效/目录迁移原子化及 SAVE_CONTENT 事件；412 补齐请求令牌释放与状态回收；413 修复批次重复 index 令牌覆盖及异常回滚；414 进一步使释放后的 token 失去读写权限，并隔离旧 token 对新版本缓存的读取。
+- token-aware 写入与读取现均校验租约状态/版本；普通无 token 缓存读取语义保持不变。相关回归源码已补齐，未运行。
+- 第四项记录 400–409 的回归也仍为 NOT RUN；Rhino nested AJAX/WebView host 仍保持 fail-closed；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
 - 当前没有新的 CI 运行或验证结果；未启动 CI、未修改 workflow、未构建 APK、未访问服务器，原始 APK/原始数据保持只读。
 
 ## Validation boundary

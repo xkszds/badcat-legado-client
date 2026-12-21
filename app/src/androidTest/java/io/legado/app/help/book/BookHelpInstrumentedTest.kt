@@ -244,4 +244,53 @@ class BookHelpInstrumentedTest {
         }
     }
 
+    @Test
+    fun releasedRequestTokenCannotReadOrWriteAfterLeaseEnds() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "released-token-$suffix", name = "Released $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://released.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 15,
+        )
+        val token = BookHelp.contentSaveToken(book, chapter)
+        BookHelp.releaseContentSaveToken(token)
+
+        assertFalse(BookHelp.isContentSaveCurrent(token))
+        assertFalse(BookHelp.saveContent(book, chapter, "late body", token))
+        assertEquals(null, BookHelp.getContent(book, chapter, token))
+        assertFalse(BookHelp.hasContent(book, chapter))
+        BookHelp.clearCache(book)
+    }
+
+    @Test
+    fun staleTokenCannotReadContentWrittenByNewerLease() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "stale-read-$suffix", name = "Stale $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://stale.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 16,
+        )
+        val oldToken = BookHelp.contentSaveToken(book, chapter)
+        val newToken = try {
+            BookHelp.clearCache(book)
+            BookHelp.contentSaveToken(book, chapter)
+        } catch (error: Throwable) {
+            BookHelp.releaseContentSaveToken(oldToken)
+            throw error
+        }
+        try {
+            assertTrue(BookHelp.saveContent(book, chapter, "new body", newToken))
+            assertNull(BookHelp.getContent(book, chapter, oldToken))
+            assertEquals("new body", BookHelp.getContent(book, chapter, newToken))
+        } finally {
+            BookHelp.releaseContentSaveToken(oldToken)
+            BookHelp.releaseContentSaveToken(newToken)
+            BookHelp.clearCache(book)
+        }
+    }
+
 }

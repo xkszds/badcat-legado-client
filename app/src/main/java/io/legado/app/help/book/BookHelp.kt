@@ -87,6 +87,12 @@ internal class ContentSaveFence {
     fun <T> exclusive(block: () -> T): T = synchronized(this, block)
 
     @Synchronized
+    fun writeIfCurrent(token: ContentSaveToken, fileName: String, write: () -> Unit): Boolean {
+        if (token.released.get()) return false
+        return writeIfCurrent(token.key, token.version, fileName, write)
+    }
+
+    @Synchronized
     fun writeIfCurrent(key: ContentSaveKey, expectedVersion: Long, fileName: String, write: () -> Unit): Boolean {
         var written = false
         states.compute(key) { _, current ->
@@ -98,6 +104,10 @@ internal class ContentSaveFence {
         }
         return written
     }
+
+    @Synchronized
+    fun isCurrent(token: ContentSaveToken): Boolean =
+        !token.released.get() && state(token.key).version == token.version
 
     @Synchronized
     fun replace(key: ContentSaveKey, fileName: String?, write: () -> Unit) {
@@ -259,8 +269,11 @@ object BookHelp {
             token.key.chapterIndex != chapter.index ||
             token.folderName != book.getFolderName()
         ) return null
-        val fileName = contentSaveFence.state(token.key).fileName ?: chapter.getFileName()
-        return readContent(book, chapter, token.folderName, fileName)
+        return contentSaveFence.exclusive {
+            if (!contentSaveFence.isCurrent(token)) return@exclusive null
+            val fileName = contentSaveFence.state(token.key).fileName ?: chapter.getFileName()
+            readContent(book, chapter, token.folderName, fileName)
+        }
     }
 
     private fun readContent(
@@ -314,7 +327,7 @@ object BookHelp {
             ) return false
             runCatching {
                 val fileName = chapter.getFileName()
-                contentSaveFence.writeIfCurrent(requestToken.key, requestToken.version, fileName) {
+                contentSaveFence.writeIfCurrent(requestToken, fileName) {
                     if (content.isNotEmpty()) writeText(requestToken.folderName, fileName, content)
                     if (saveChapterMetadata) {
                         appDb.bookChapterDao.updateContentMetadata(
@@ -379,7 +392,7 @@ object BookHelp {
         contentSaveFence.release(token)
 
     internal fun isContentSaveCurrent(token: ContentSaveToken): Boolean =
-        contentSaveFence.state(token.key).version == token.version
+        contentSaveFence.isCurrent(token)
 
 
     /** Resolve the pinned per-book image cache path from the absolute resource URL. */
