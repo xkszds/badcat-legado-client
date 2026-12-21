@@ -1389,22 +1389,29 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Added a focused regression using `Dispatchers.IO + Job` without `SuppressSourceNavigation`; it asserts wrapper identity, exact context/Job identity and visibility of cancellation. Test source is NOT RUN. PoC-3 remains NOT APPROVED; no Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.
 
 
-## 24.64 Global HttpHelper response/body compatibility facade (2026-12-21; record 356; source + regression added, not run)
+## 24.65 Global HttpHelper response/body compatibility facade (2026-12-21; record 356; source + regression added, not run)
 
 - Pinned HttpHelper exposes global okHttpClient/getProxyClient, and the current app call sites in WebViewModel and BottomWebViewDialog import newCallResponseBody/newCallResponse. The global client uses the same transport policy family as the app's source client: timeout/TLS/redirect/default-UA/decompression, domain CookieStore marker and proxy-scoped client behavior.
 - Badcat had the UI call-site imports but no local global facade definition. Creating another OkHttpClient would fork TLS, cookie, proxy, Cronet and lifecycle ownership. Added SharedOkHttpClientFacade over AnalyzeUrlHttpRuntime.requestClient() and SharedHttpHelperAdapter; Request.Builder inputs are translated into SourceHttpRequest through SourceRequestFactory, live response ownership remains in SourceOwnedHttpResponse, explicit CookieJar marker is converted to the request flag, source login headers are bypassed for global helper requests, and getProxyClient uses the existing per-proxy transport cache.
 - Added focused tests for live Response/ResponseBody, repeated headers, CookieJar marker, login-header bypass, proxy selection and raw request-body bytes. Current facade intentionally exposes the response/body API used by the repository; the separate manga progress-client facade remains outstanding. Source/test/docs authored; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action. PoC-3 remains NOT APPROVED.
 
 
-## 24.65 Global HttpHelper Content-Type casing at the DTO boundary (2026-12-21; record 357; source + regression updated, not run)
+## 24.66 Global HttpHelper Content-Type casing at the DTO boundary (2026-12-21; record 357; source + regression updated, not run)
 
 - OkHttp Request headers are case-insensitive, while SourceHttpRequest.headers is a case-sensitive Map and the shared raw-body transport reads the exact Content-Type key. Directly copying a caller's lowercase content-type would therefore drop the body media type.
 - SharedOkHttpClientFacade now reads the final Request.header("Content-Type") value and normalizes it to the DTO's canonical Content-Type key before dispatch. Other header names retain their original spelling; Cookie and repeated header values keep their respective merge semantics.
 - The proxy POST regression now supplies lowercase content-type and asserts the shared transport still receives the explicit media type and raw body bytes. Source/test/docs updated; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.
 
 
-## 24.66 Global HttpHelper RequestBody media-type propagation (2026-12-21; record 358; source + regression updated, not run)
+## 24.67 Global HttpHelper RequestBody media-type propagation (2026-12-21; record 358; source + regression updated, not run)
 
 - OkHttp's BridgeInterceptor normally forwards RequestBody.contentType() as the Content-Type request header when the caller has not set one explicitly. SharedOkHttpClientFacade bypasses BridgeInterceptor because SourceRequestClient owns execution, so it must preserve this behavior while translating Request.Builder to SourceHttpRequest.
 - The facade now uses the explicit case-insensitive Request.header("Content-Type") value first, otherwise Request.body.contentType(), then stores the result under the canonical DTO key. This keeps raw body bytes and media type aligned without creating an OkHttpClient.
 - Added a POST regression with no explicit header to assert RequestBody's application/json media type reaches the shared transport. Source/test/docs updated; NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.
+
+## 24.68 WebView request-local cancellation must reject the JS Promise (record 359; source + regression added, not run)
+
+- Pinned `WebJsExtensions.request()` uses the Activity lifecycle scope and routes failures through its `onError` callback, which stores the error result and invokes the JavaScript bridge's failure callback. Badcat's rule-WebView adaptation replaces the Activity owner with the cancellable BackstageWebView navigation Job and launches each request as a child on IO.
+- The local catch previously rethrew every `CancellationException`. That is correct when the owning navigation Job is cancelled (the pooled WebView is being released and no callback may touch it), but wrong for a request-local timeout/cancellation while the owner remains active: it skipped the failure result and left the corresponding JS Promise pending forever.
+- Added `isWebJsNavigationOwnerCancelled(requestOwner)`. Owner cancellation still rethrows and suppresses callbacks. If the owner remains active or is absent, a request-local cancellation now stores its message and calls the existing UI-thread `deliverResult(id, success = false, requestOwner)` path, allowing the injected JS Promise to reject.
+- Added a direct Job-parent/child regression for local versus owner cancellation and source-contract assertions for the failure callback. Tests are NOT RUN. No CI/workflow/APK/server/device/live-source/original-app/data action; PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains disabled.

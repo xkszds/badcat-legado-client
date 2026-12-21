@@ -1,6 +1,8 @@
 package io.legado.app.help.webView
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.Job
 import org.junit.Test
 import java.io.File
 
@@ -27,6 +29,30 @@ class WebJsExtensionsContractTest {
             "WebViewJavascriptInterfaceNames.nameJava", "WebViewJavascriptInterfaceNames.nameCache",
             "WebViewJavascriptInterfaceNames.nameSource", "WebViewJavascriptInterfaceNames.nameBasic"
         ).forEach { assertTrue("Missing pinned WebJsExtensions contract: $it", source.contains(it)) }
+    }
+
+    @Test
+    fun localRequestCancellationIsReportedUnlessTheNavigationOwnerWasCancelled() {
+        val navigationOwner = Job()
+        val requestJob = Job(navigationOwner)
+
+        assertFalse(isWebJsNavigationOwnerCancelled(navigationOwner))
+        assertFalse(isWebJsNavigationOwnerCancelled(null))
+
+        // A request-local timeout/cancellation does not cancel the owning page.
+        requestJob.cancel()
+        assertFalse(isWebJsNavigationOwnerCancelled(navigationOwner))
+
+        navigationOwner.cancel()
+        assertTrue(isWebJsNavigationOwnerCancelled(navigationOwner))
+    }
+
+    @Test
+    fun requestTimeoutPublishesTheJavascriptFailureInsteadOfLeavingThePromisePending() {
+        val source = File("src/main/java/io/legado/app/help/webView/WebJsExtensions.kt").readText()
+        assertTrue(source.contains("if (isWebJsNavigationOwnerCancelled(requestOwner)) throw cancelled"))
+        assertTrue(source.contains("CacheManager.putMemory(id, cancelled.localizedMessage ?: \"err\")"))
+        assertTrue(source.contains("deliverResult(id, success = false, requestOwner)"))
     }
 
     @Test

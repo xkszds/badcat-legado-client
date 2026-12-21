@@ -1,3 +1,12 @@
+### 第三类专属编号 359｜第三阶段 — WebView 请求局部取消回传失败，导航取消才静默终止
+
+- 日期：2026-12-21；承接记录 358；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：rule WebView 的 `WebJsExtensions.request()` 已将请求挂到导航/Activity owner Job，但 catch 分支把所有 `CancellationException` 无条件重新抛出。单次请求的超时或局部取消会因此跳过 `CacheManager` 错误结果与 JS bridge failure callback，Promise 永久 pending；只有 owner Job 已取消才表示页面/导航生命周期结束，应抑制回调。
+- 修复：新增 owner 状态判定。owner 已取消时仍原样传播取消并不触碰失效 WebView；owner 仍活动（或不存在）时，将局部取消消息写入结果缓存并通过既有 UI-thread `deliverResult(success=false)` 拒绝 Promise。
+- 回归：新增父导航 Job/子请求 Job 分离用例，验证局部子 Job 取消不会被误判为导航取消、owner 取消会被识别；新增源码契约断言锁定局部取消错误回传分支。
+- 上游边界：pinned `WebJsExtensions` 使用 Activity lifecycleScope 的 `Coroutine.async().onError` 回传错误；本地 rule-WebView 无 Activity 适配仍保留导航 owner 取消时不回调已回收 WebView 的生命周期保护。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 开关未改变。
+
 ### 第三类专属编号 358｜第三阶段 — 全局 OkHttp RequestBody 默认 Content-Type 保留
 
 - 日期：2026-12-21；承接记录 357。

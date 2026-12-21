@@ -23,6 +23,13 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
+/**
+ * A child request may time out while its owning page/navigation remains alive.
+ * Only cancellation of the owner means the WebView is gone and callbacks must be suppressed.
+ */
+internal fun isWebJsNavigationOwnerCancelled(requestOwner: Job?): Boolean =
+    requestOwner?.isActive == false
+
 @Suppress("unused")
 class WebJsExtensions(
     source: BaseSource,
@@ -132,7 +139,10 @@ class WebJsExtensions(
                     else -> throw NoStackTraceException("error funName")
                 }
             } catch (cancelled: CancellationException) {
-                throw cancelled
+                if (isWebJsNavigationOwnerCancelled(requestOwner)) throw cancelled
+                CacheManager.putMemory(id, cancelled.localizedMessage ?: "err")
+                deliverResult(id, success = false, requestOwner)
+                return@launch
             } catch (error: Throwable) {
                 currentCoroutineContext().ensureActive()
                 CacheManager.putMemory(id, error.localizedMessage ?: "err")
