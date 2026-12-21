@@ -1,3 +1,11 @@
+### 第三类专属编号 332｜第三阶段 — 原子化验证取消与 UI 关闭回调交接
+
+- 日期：2026-12-21；承接记录 331；归属第三类第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期。
+- 根因：记录 331 修复了取消后 Activity 迟到绑定，但复查发现 `cancelVerificationAttempt` 原先先写入终止结果并 unpark 等待线程，再取得 UI 关闭回调。等待线程可能先醒来执行 `clearResult` 并清空回调，造成取消已结束请求却没有关闭已打开的验证码/WebView UI。
+- 修复：现在在同一个 attempt 锁内原子完成取消结果发布与关闭回调摘取；释放锁后才 unpark 等待线程并执行关闭回调。这样 waiter 的清理即使立即发生，也不能抢先吞掉 UI 关闭动作。与记录 331 的迟到绑定检查共用同一 attempt 锁。
+- 回归源码：新增并发回归，等待线程观察到取消结果后立即清理 attempt，断言 64 次竞争循环中 UI 关闭回调均在清理前被可靠摘取/调用；测试尚未运行。
+- 状态：SOURCE FIX + CONCURRENCY REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/compile/CI/APK/emulator/device；完整 Activity/WebView 生命周期仍未端到端验证，PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 331｜第三阶段 — 修复验证取消与 Activity UI 迟到绑定竞态
 
 - 日期：2026-12-21；承接记录 330；归属第三类第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期。
