@@ -15,6 +15,7 @@ import io.legado.app.data.entities.BookChapter
 import io.legado.app.model.VideoPlay
 import io.legado.app.model.analyzeRule.QueryTTF
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import org.jsoup.Connection
 import org.jsoup.HttpStatusException
 
@@ -54,6 +55,19 @@ internal interface SourceNestedAjaxHost {
 }
 
 /**
+ * Mutable per-source invocation state. Navigation-bound wrappers retained by a persistent
+ * Rhino global resolve through this object, so an old wrapper never pins a completed
+ * invocation's coroutine, HTTP bridge or nested-AJAX closures.
+ */
+internal class SourceNavigationRuntimeState(
+    @Volatile var navigationContext: CoroutineContext = EmptyCoroutineContext,
+    @Volatile var batchContextProvider: (() -> BatchContentContext?)? = null,
+    @Volatile var sourceJsoupRequest: SourceJsoupRequest? = null,
+    @Volatile var sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
+    @Volatile var sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
+)
+
+/**
  * A source-scoped BaseSource view that carries the caller's navigation policy
  * across WebView/Rhino thread handoffs without losing BaseSource.getSource() identity.
  */
@@ -64,19 +78,35 @@ internal class SourceNavigationBoundBaseSource(
     private val sourceJsoupRequest: SourceJsoupRequest? = null,
     private val sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
     private val sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
+    private val runtimeState: SourceNavigationRuntimeState? = null,
 ) : BaseSource by original, SourceNestedAjaxHost {
 
     internal val originalSource: BaseSource = original
 
+    private fun activeNavigationContext(): CoroutineContext =
+        runtimeState?.navigationContext ?: navigationContext
+
+    private fun activeBatchContextProvider(): (() -> BatchContentContext?)? =
+        runtimeState?.batchContextProvider ?: batchContextProvider
+
+    private fun activeJsoupRequest(): SourceJsoupRequest? =
+        runtimeState?.sourceJsoupRequest ?: sourceJsoupRequest
+
+    private fun activeNestedAjaxRequest(): SourceNestedAjaxRequest? =
+        runtimeState?.sourceNestedAjaxRequest ?: sourceNestedAjaxRequest
+
+    private fun activeNestedAjaxBatchRequest(): SourceNestedAjaxBatchRequest? =
+        runtimeState?.sourceNestedAjaxBatchRequest ?: sourceNestedAjaxBatchRequest
+
     override val hasNestedAjaxHost: Boolean
-        get() = sourceNestedAjaxRequest != null
+        get() = activeNestedAjaxRequest() != null
 
     override fun executeNestedAjax(urlAndOptions: String, callTimeoutMillis: Long?): String? =
-        sourceNestedAjaxRequest?.execute(this, urlAndOptions, callTimeoutMillis)
+        activeNestedAjaxRequest()?.execute(this, urlAndOptions, callTimeoutMillis)
             ?: throw UnsupportedOperationException("Nested java.ajax host is not installed")
 
     override val hasNestedAjaxBatchHost: Boolean
-        get() = sourceNestedAjaxBatchRequest != null
+        get() = activeNestedAjaxBatchRequest() != null
 
     override fun executeNestedAjaxBatch(
         urlList: Array<String>,
@@ -84,26 +114,26 @@ internal class SourceNavigationBoundBaseSource(
         callTimeoutMillis: Long?,
         isTest: Boolean,
     ): Array<StrResponse> =
-        sourceNestedAjaxBatchRequest?.execute(this, urlList, skipRateLimit, callTimeoutMillis, isTest)
+        activeNestedAjaxBatchRequest()?.execute(this, urlList, skipRateLimit, callTimeoutMillis, isTest)
             ?: throw UnsupportedOperationException("Nested java.ajax batch host is not installed")
 
 
     private fun allowed(): Boolean =
-        !shouldSuppressSourceNavigation(AppConfig.blockSourceNavigation, navigationContext)
+        !shouldSuppressSourceNavigation(AppConfig.blockSourceNavigation, activeNavigationContext())
 
     override fun getSource(): BaseSource = this
 
-    override fun getSourceNavigationContext(): CoroutineContext = navigationContext
+    override fun getSourceNavigationContext(): CoroutineContext = activeNavigationContext()
 
     override fun getBatchContext(): BatchContentContext? =
-        batchContextProvider?.invoke() ?: originalSource.getBatchContext()
+        activeBatchContextProvider()?.invoke() ?: originalSource.getBatchContext()
 
     // Kotlin interface delegation invokes JsExtensions defaults on 'original'. That
     // silently loses this navigation-bound receiver: getSource() then returns the
     // unbound BookSource and nested hosts/cancellation policy are bypassed. Re-enter
     // the pinned defaults through super so their virtual calls resolve against 'this'.
     override fun evalJS(jsStr: String, bindingsConfig: com.script.ScriptBindings.() -> Unit): Any? =
-        runScriptWithContext(navigationContext) { super<BaseSource>.evalJS(jsStr, bindingsConfig) }
+        runScriptWithContext(activeNavigationContext()) { super<BaseSource>.evalJS(jsStr, bindingsConfig) }
 
     override fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String> =
         super<BaseSource>.getHeaderMap(hasLoginHeader)
@@ -289,7 +319,7 @@ internal class SourceNavigationBoundBaseSource(
         headers: Any?,
         timeout: Int?,
     ): Connection.Response {
-        val callback = sourceJsoupRequest ?: return when (method) {
+        val callback = activeJsoupRequest() ?: return when (method) {
             "GET" -> super<BaseSource>.get(url, headers, timeout)
             "HEAD" -> super<BaseSource>.head(url, headers, timeout)
             "POST" -> super<BaseSource>.post(url, body.orEmpty(), headers, timeout)
@@ -371,3 +401,7 @@ internal fun BaseSource.withSourceNavigationContext(
         this, context, batchContextProvider, sourceJsoupRequest, sourceNestedAjaxRequest, sourceNestedAjaxBatchRequest,
     )
 }
+
+/** Creates a wrapper whose invocation-specific host state can be safely retired or refreshed. */
+internal fun BaseSource.withSourceNavigationRuntimeState(state: SourceNavigationRuntimeState): BaseSource =
+    SourceNavigationBoundBaseSource(this, state.navigationContext, runtimeState = state)
