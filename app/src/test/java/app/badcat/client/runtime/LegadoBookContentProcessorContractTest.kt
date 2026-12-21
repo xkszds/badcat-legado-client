@@ -7,6 +7,14 @@ import java.io.File
 
 class LegadoBookContentProcessorContractTest {
     @Test
+    fun publicBatchEntryRejectsBookSourceMismatchBeforeDispatch() {
+        val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        val sourceIdentityGuard = webBook.indexOf("bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl")
+        val dispatch = webBook.indexOf("if (bookSource.isJsSource())")
+
+        assertTrue(sourceIdentityGuard in 0 until dispatch)
+    }
+    @Test
     fun productionEngineUsesOnePersistedLegadoContentProcessor() {
         val processor = projectFile("src/main/java/app/badcat/client/runtime/LegadoBookContentProcessor.kt").readText()
         val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt").readText()

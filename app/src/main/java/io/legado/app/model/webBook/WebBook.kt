@@ -527,11 +527,12 @@ object WebBook {
     ): List<BookChapter> {
         if (chapters.isEmpty()) return emptyList()
         if (book.bookUrl.isBlank() ||
+            bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl ||
             chapters.any { it.bookUrl != book.bookUrl || it.url.isBlank() || it.isVolume } ||
             chapters.map { it.index }.distinct().size != chapters.size
         ) {
             throw NoStackTraceException(
-                "批量章节必须是当前书籍中 URL 有效且 index 唯一的正文目录项"
+                "批量正文必须使用当前书源所属书籍，且章节须为 URL 有效、index 唯一的正文目录项"
             )
         }
         if (bookSource.isJsSource()) {

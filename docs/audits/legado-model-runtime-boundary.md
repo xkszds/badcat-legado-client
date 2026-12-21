@@ -610,3 +610,8 @@ SourceChapterContentService and LegadoBookContentProcessor already validate batc
 ## Batch cache-lease factory ownership validation (third-category record 427)
 
 WebBook now rejects malformed batches at its public dispatch boundary, but ordinary/JS batch helpers and future callers can reach BatchContentContext.withRequestTokens directly. createWithTokens is the final common point before request-start cache leases are acquired. It now rejects a blank Book.bookUrl, any chapter whose bookUrl differs, blank chapter URLs, and volume rows before invoking tokenFactory. Duplicate chapter-index lease deduplication remains unchanged to preserve the established context contract; the public WebBook boundary separately rejects duplicate batch indexes. Regression source asserts a foreign chapter is rejected with zero token-factory invocations; NOT RUN.
+
+
+## Public batch Book-to-BookSource identity (third-category record 428)
+
+The production LegadoBookContentProcessor already checks that the persisted Book.origin equals the requested source identity. The public WebBook.getContentBatchAwait boundary previously validated only Book/BookChapter ownership and could be called directly with a BookSource unrelated to the supplied Book. It now requires a nonblank BookSource.bookSourceUrl exactly equal to Book.origin before dispatching ordinary or JS batch rules. Empty batches remain no-op. The contract test asserts this guard precedes source-type dispatch; NOT RUN.

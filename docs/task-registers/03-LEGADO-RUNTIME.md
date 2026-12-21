@@ -1,3 +1,13 @@
+### 第三类专属编号 428｜第五项 — WebBook 批量入口绑定书源与书籍归属
+
+- 日期：2026-12-22；承接记录 427；起始 main HEAD 242a08c8b1ea996a05e09485c477ca384d2416cb；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链复核：LegadoBookContentProcessor 已要求持久化 Book.origin == 请求 source.id；但公开 WebBook.getContentBatchAwait 只验证章节 bookUrl 属于 Book，没有验证 Book 本身是否属于传入 BookSource。直接调用该入口可将另一书源的 Book/章节交给当前 BookSource 的正文规则执行。
+- 修复：WebBook 在普通源/JS 源分派前同时要求 bookSource.bookSourceUrl 非空且 book.origin 与之完全相等；空批次仍先返回 emptyList，不改变既有 no-op 语义。错误输入 fail-closed，不获取缓存 token、不执行书源脚本。
+- 回归源码：扩展 LegadoBookContentProcessorContractTest，验证 source identity guard 位于普通/JS 分派之前。源码已补，未运行。
+- 上游边界：复用当前项目 LegadoBookContentProcessor 已有的 Book.origin/source.id 精确身份契约；不改变有效书源的规则、批量分派或缓存 owner。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：BOOK-TO-SOURCE IDENTITY GUARD + CONTRACT REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 427｜第五项 — 缓存租约工厂独立校验章节归属
 
 - 日期：2026-12-22；承接记录 426；起始 main HEAD efe0d63ab8d38d16ccd641db674cfcc19e60bf66；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
