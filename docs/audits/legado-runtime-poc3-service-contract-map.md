@@ -1,3 +1,8 @@
+## 2026-12-21 — Verification UI late-attachment cancellation race (record 331)
+
+- `SourceVerificationHelp.attachVerificationUi` now checks, under the attempt lock, both that the attempt is still the current map entry and that no result/terminal cancellation has been recorded. A late Activity attachment is rejected, allowing the existing Activity owner to finish instead of binding UI to an already-ended request.
+- Added a regression for cancellation-before-attach. The test is authored but NOT RUN. This closes only the late-attachment race; Activity/WebView end-to-end lifecycle and PoC-3 remain unverified/unapproved.
+
 ## 2026-12-21 — Archive extraction resource quotas (record 330)
 
 - `SourceScriptArchiveSupport` now enforces a default 10,000-entry ceiling (directories included) and a 64 MiB aggregate decompressed-output budget. The same bounded stream protects file extraction and JS archive-entry reads; limits are injectable for deterministic regression fixtures.
