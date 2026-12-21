@@ -4,11 +4,13 @@ import androidx.core.util.AtomicFile
 import android.os.ParcelFileDescriptor
 import androidx.documentfile.provider.DocumentFile
 import io.legado.app.constant.AppPattern
+import io.legado.app.constant.EventBus
 import io.legado.app.utils.BitmapUtils
 import io.legado.app.utils.MD5Utils
 import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.SvgUtils
 import io.legado.app.utils.UrlUtil
+import io.legado.app.utils.postEvent
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.util.zip.ZipFile
@@ -267,7 +269,6 @@ object BookHelp {
         }.getOrDefault(false)
     }
 
-    @Suppress("UNUSED_PARAMETER")
     fun saveContent(
         bookSource: BookSource,
         book: Book,
@@ -275,7 +276,11 @@ object BookHelp {
         content: String,
         token: ContentSaveToken = contentSaveToken(book, chapter),
         saveChapterMetadata: Boolean = false,
-    ): Boolean = saveContent(book, chapter, content, token, saveChapterMetadata)
+    ): Boolean {
+        val saved = saveContent(book, chapter, content, token, saveChapterMetadata)
+        if (saved) postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
+        return saved
+    }
 
     fun saveText(book: Book, chapter: BookChapter, content: String) {
         if (content.isEmpty()) return
