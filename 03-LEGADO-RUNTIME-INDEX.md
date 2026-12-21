@@ -7,7 +7,8 @@
 - 允许修改：仅 BatchContentContextTest.kt、任务登记文件、第三类索引、quick-start、CI 摘要及完成清单。生产源码、Gradle、依赖、workflow、CI、构建/APK/设备/真实书源均不在范围内。
 - 风险：测试必须让身份校验通过、仅由 closed guard 拒绝；不得把测试源码添加误报为已验证。
 - 验收：回归源码静态检查通过；验证状态保持 NOT RUN，直到另行授权。
-- 状态：REGISTERED / IMPLEMENTATION PENDING / NOT RUN。
+- 实现：新增独立回归 `closed batch rejects late markSaved for a valid member chapter`；close 前后使用同一有效批次章节，close 后迟到标记后断言 `isSaved=false`、`savedCount=0`、`missingChapters` 仍包含该章节。该用例让身份校验通过，单独覆盖 closed guard。
+- 状态：IMPLEMENTED / SOURCE REGRESSION ADDED / NOT RUN；未运行 Gradle/JUnit/编译/第一层验证/CI。
 
 ### 第三类专属编号 432｜第五项 — 批次 saved 状态必须绑定本批章节身份
 
