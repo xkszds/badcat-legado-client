@@ -177,7 +177,12 @@ internal class SourceMutexRegistry {
             current
         }
         try {
-            return entry.mutex.withLock { action() }
+            entry.mutex.lock()
+            try {
+                return action()
+            } finally {
+                entry.mutex.unlock()
+            }
         } finally {
             synchronized(entries) {
                 entry.references -= 1
