@@ -1,3 +1,13 @@
+### 第三类专属编号 451｜第六项 — Legado SourceHelp/SourceConfig 仍持有旁路目录实例
+
+- 日期：2026-12-22；承接记录 450；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链复核：在统一在线导入与 Login UI 后，继续检索生产目录实例构造点，发现 pinned Legado 的 SourceHelp 与 SourceConfig 两个进程级 helper 仍各自 lazy 创建 FileBookSourceCatalog(appCtx)。它们最终访问同一 Room BookSource DAO，因此没有第二份持久化数据；但来源查找、删除/启停、评分清理等仍绕过 BadcatRuntimeBootstrap 持有的目录对象，单例目录契约尚未覆盖全部 Legado helper。
+- 修复：SourceHelp 与 SourceConfig 均改为延迟获取 BadcatRuntimeBootstrap.factory(appCtx).sourceCatalog()；保留原有 runBlocking/IO、Room DAO、错误 fail-closed、删除后状态清理及 RSS DAO 行为，不改写入 owner 或数据格式。调用发生在宿主尚未初始化时，bootstrap.factory 会同步完成同一进程唯一宿主初始化；正常宿主路径则直接复用已安装实例。
+- 回归源码：新增 BadcatReadingEngineFactoryNestedAjaxHostContractTest.legadoSourceHelpersBorrowTheApplicationHostCatalog，分别锁定两个 helper 从组合根取 catalog，且不再自行构造 FileBookSourceCatalog。
+- 边界：仅统一 BookSource catalog 对象身份；不改 SourceHelp 的 RSS 独立 DAO、Cookie/JS 状态清理、规则执行、WebView/nested AJAX 能力或阅读器 UI。PoC-3 未批准能力继续 fail-closed。
+- 验证边界：完成源码及文档静态审查；未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未访问服务器、未修改 workflow、未触碰原始 APK/原始数据。
+- 状态：SOURCEHELP + SOURCECONFIG REUSE APPLICATION CATALOG + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 449｜第六项 — Login UI v2 Activity 仍绕过唯一宿主运行时
 
 - 日期：2026-12-22；承接记录 448；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -14,13 +24,14 @@
 
 本文件只保留第三类当前活动范围、关键源码状态和验证授权边界；逐项实施记录以 `03-LEGADO-RUNTIME-INDEX.md` 与 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准，不在此重复历史任务或 CI 流水账。
 
-## Current status — record 450
+## Current status — record 451
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 当前活动范围：第三类第六项，Legado Android 宿主接入与引擎端到端验收。
 - 记录 448：进程级唯一 factory/engine，所有生产入口借用；SourceCatalogActivity 登录检查使用已安装的 source-scoped runtime；search/detail/TOC/content 共用 gateway、脚本 runtime 和初始目录响应存储。宿主 Android instrumentation 与组合根契约源码已添加，NOT RUN。
 - 记录 449：修复遗漏的 SourceLoginUiV2Activity 独立 Rhino/Cookie/目录组合根，登录表单 render/action/checkLogin 现在复用 BadcatRuntimeBootstrap 的生产 SourceScriptRuntime 与 FileBookSourceCatalog；新增 Activity 组合根契约测试，NOT RUN。
 - 记录 450：在线书源导入改为复用应用组合根的 FileBookSourceCatalog 实例；新增导入路径契约回归，NOT RUN。
+- 记录 451：SourceHelp 与 SourceConfig 改为复用应用组合根目录实例；新增两个 helper 的宿主目录契约回归，NOT RUN。
 - 引擎 search → detail → TOC → chapter 已有 SourceReadingEngineTest 确定性假传输回归源码；未运行，不得视为端到端验收通过。
 - 第三类第 1–5 项已有源码与任务记录；相关回归/验证仍按各记录标记 NOT RUN。第六项推进不改变其验证状态。
 - PoC-3 尚未获批准的 nested AJAX/WebView/相关 host 能力继续 fail-closed；单例化宿主不构成门禁批准。

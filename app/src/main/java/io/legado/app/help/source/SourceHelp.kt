@@ -1,6 +1,6 @@
 package io.legado.app.help.source
 
-import app.badcat.client.FileBookSourceCatalog
+import app.badcat.client.BadcatRuntimeBootstrap
 import io.legado.app.data.appDb
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUpstreamBookSource
@@ -36,7 +36,7 @@ import splitties.init.appCtx
  */
 object SourceHelp {
 
-    private val catalog by lazy { FileBookSourceCatalog(appCtx) }
+    private val catalog by lazy { BadcatRuntimeBootstrap.factory(appCtx).sourceCatalog() }
 
     private val list18Plus by lazy {
         try {

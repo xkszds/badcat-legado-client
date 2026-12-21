@@ -140,6 +140,21 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
     }
 
     @Test
+    fun legadoSourceHelpersBorrowTheApplicationHostCatalog() {
+        val sourceHelp = projectFile("src/main/java/io/legado/app/help/source/SourceHelp.kt").readText()
+        assertTrue(sourceHelp.contains(
+            "BadcatRuntimeBootstrap.factory(appCtx).sourceCatalog()",
+        ))
+        assertFalse(sourceHelp.contains("FileBookSourceCatalog(appCtx)"))
+
+        val sourceConfig = projectFile("src/main/java/io/legado/app/help/config/SourceConfig.kt").readText()
+        assertTrue(sourceConfig.contains(
+            "BadcatRuntimeBootstrap.factory(appCtx).sourceCatalog()",
+        ))
+        assertFalse(sourceConfig.contains("FileBookSourceCatalog(appCtx)"))
+    }
+
+    @Test
     fun productionCompositionSharesOneRequestAndScriptContextAcrossEngineStages() {
         val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
             .readText()

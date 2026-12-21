@@ -2,7 +2,7 @@ package io.legado.app.help.config
 
 import android.content.Context.MODE_PRIVATE
 import androidx.core.content.edit
-import app.badcat.client.FileBookSourceCatalog
+import app.badcat.client.BadcatRuntimeBootstrap
 import app.badcat.engine.EngineResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -17,7 +17,7 @@ import splitties.init.appCtx
  */
 object SourceConfig {
     private val sp by lazy { appCtx.getSharedPreferences("SourceConfig", MODE_PRIVATE) }
-    private val catalog by lazy { FileBookSourceCatalog(appCtx) }
+    private val catalog by lazy { BadcatRuntimeBootstrap.factory(appCtx).sourceCatalog() }
 
     fun setBookScore(origin: String, name: String, author: String, score: Int) {
         sp.edit {
