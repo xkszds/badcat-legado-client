@@ -68,4 +68,20 @@ object EventBus {
     fun post(event: String, data: Any?) {
         listeners[event]?.forEach { listener -> listener(data) }
     }
+
+    /**
+     * Deliver an event to every current observer without allowing one observer failure
+     * to suppress later observers. The caller owns reporting the returned failures.
+     */
+    fun postSafely(event: String, data: Any?): List<Exception> {
+        val failures = mutableListOf<Exception>()
+        listeners[event]?.forEach { listener ->
+            try {
+                listener(data)
+            } catch (error: Exception) {
+                failures += error
+            }
+        }
+        return failures
+    }
 }

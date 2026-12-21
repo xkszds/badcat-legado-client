@@ -33,7 +33,6 @@ import com.script.rhino.runScriptWithContext
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.EventBus
 import io.legado.app.utils.ImageUtils
-import io.legado.app.utils.postEvent
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.model.localBook.EpubFile
 import io.legado.app.model.localBook.LocalBook
@@ -382,16 +381,17 @@ object BookHelp {
         return try {
             val saved = saveContent(book, chapter, content, requestToken, saveChapterMetadata)
             if (saved) {
-                try {
-                    postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
-                } catch (error: Exception) {
-                    // Persistence has already committed. A failing observer must not
-                    // turn a successful cache write into a retryable batch miss.
-                    AppLog.put(
-                        "正文已保存，但 SAVE_CONTENT 事件监听器处理失败 ${book.name} ${chapter.title}",
-                        error,
-                    )
-                }
+                EventBus.postSafely(EventBus.SAVE_CONTENT, Pair(book, chapter))
+                    .forEach { error ->
+                        // Persistence has already committed. Report each observer failure
+                        // without preventing later observers from receiving the event.
+                        runCatching {
+                            AppLog.put(
+                                "正文已保存，但 SAVE_CONTENT 事件监听器处理失败 ${book.name} ${chapter.title}",
+                                error,
+                            )
+                        }
+                    }
             }
             saved
         } catch (error: Exception) {
