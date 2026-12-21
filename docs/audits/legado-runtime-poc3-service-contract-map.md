@@ -1422,3 +1422,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned `SharedJsScope.getScope/getCryptoScope` initializes the CryptoJS/jsLib scope and prevents later extensions; it does not install `String.prototype.getBytes`. Badcat had injected this shim into every shared jsLib scope, CryptoJS scope and fallback scope through `RhinoSharedJsScopeManager.compatibilityScript`, making a host-only helper visible across sources sharing the process-global scope.
 - Removed the compatibility-script constructor input and all three injection paths. The AES interop regression now uses the actual Java `java.lang.String.getBytes()` method, and the runtime contract assertion expects `String.prototype.getBytes` to remain undefined unless a source defines it itself.
 - This restores the pinned shared-scope boundary without changing the public `JsExtensions` ABI or enabling nested AJAX. Source/test authored; NOT RUN. PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains fail-closed.
+
+## 24.70 Remove the retired SharedJsScope constructor argument from the runtime regression (record 365; test source fixed, not run)
+
+- Record 364 removed `compatibilityScript` from `RhinoSharedJsScopeManager` and removed all shared-scope injection paths. A remaining `RhinoSourceScriptRuntimeTest.cryptoScopeUsesRetainedPinnedBookSourceOwnerAcrossRuntimeModelSnapshots` call still supplied the removed named argument, so the test source no longer matched the current production constructor.
+- Removed only the stale named argument. The regression continues to assert that CryptoScope is keyed by the retained pinned BookSource owner across runtime model snapshots; no compatibility shim or shared global mutation was reintroduced.
+- Test source fixed, NOT RUN. No Gradle/JUnit/compile/CI/APK/device validation. PoC-3 remains NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView remains fail-closed.

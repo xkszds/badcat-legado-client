@@ -1066,7 +1066,6 @@ text + re.test('aa}}')"""
         val manager = RhinoSharedJsScopeManager(
             cryptoJsTextProvider = { cryptoJs },
             remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-            compatibilityScript = "",
         )
         val retainedPinnedBookSource = Any()
         val firstRuntimeModelSnapshot = Any()

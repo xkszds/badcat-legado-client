@@ -1,3 +1,10 @@
+### 第三类专属编号 365｜第三阶段 — 清理 SharedJsScope 测试中的已退役构造参数
+
+- 日期：2026-12-21；承接记录 364；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 364 已从 `RhinoSharedJsScopeManager` 移除非上游 `compatibilityScript` 构造参数和注入逻辑，但 `RhinoSourceScriptRuntimeTest.cryptoScopeUsesRetainedPinnedBookSourceOwnerAcrossRuntimeModelSnapshots` 仍传入旧参数。当前生产构造器不再声明该参数，因此测试源码与构造器签名不一致。
+- 修复：删除该测试调用中的过期命名参数，保留 CryptoScope owner 身份/跨 runtime snapshot 复用断言；不恢复兼容脚本或任何共享 scope 注入。
+- 状态：TEST SOURCE FIXED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证。PoC-3 六门禁仍 NOT VERIFIED / NOT APPROVED；生产 nested AJAX/WebView 仍 fail-closed。
+
 ### 第三类专属编号 364｜第三阶段 — 移除 SharedJsScope 非上游 String 原型全局注入
 
 - 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接记录 363。
@@ -314,11 +321,11 @@
 
 ## 当前执行状态（2026-12-21）
 
-- 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；六项顺序不变。用户已明确关闭第二项实现阶段用于当前任务排序，第二项验证仍未执行；不得仅因前置验证未执行而倒回第二项。
-- 最新第三类专属记录：337。记录 326–328 关闭真实 BaseSource/BookSource/JsExtensions 类型与 source-bound receiver 差异；记录 329 校正文件/归档 ABI 并补充 CookieStore 生命周期回归；记录 330 增加归档 10,000-entry/64 MiB 配额；记录 331–333 修复验证 UI 取消交接及 source-runtime callback 生命周期；记录 334 清理首次失败解压的部分输出。
-- RhinoScriptEngine.evalNested 复用当前 Context/thread 并恢复执行标记、coroutine context 和 recursion count；嵌套 adapter 按 URL-js → transport → bodyJs 顺序执行。两个生产根共用 createLegadoJavaAjaxRequestAdapter 与 timeout seam，但 sourceAjaxHostCall 保持 null。
-- Source-keyed concurrentRate、BaseSource/Java putConcurrent、blocking helpers、ajaxAll/ajaxTestAll skipRateLimit 接线已存在；HTTP redirect 与 pinned upstream 一致，scoped dnsIp/proxy、binary type、escapeCharset 已实现，IPv4-mapped IPv6 dnsIp 仍 deferred。
-- CookieStore 仍采用单一 SharedPreferences backend（与 pinned Room backend 存在持久层差异）；真实进程死亡/重启和 WebView import/export 仍未验证。归档限制 10,000 个 entry 和 64 MiB 聚合解压输出；首次失败清除新建部分目录，既有成功目录保留。native Android packaging/fixture 和全部测试仍未运行。
+- 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一、二项验证未执行而倒退任务顺序。
+- 最新第三类专属记录：365。记录 364 已移除 SharedJsScope 非上游 String 原型注入；记录 365 清理该修复后遗留的测试构造参数，恢复测试调用与当前构造器签名一致。记录 313–365 的源码/回归状态以本索引和专属登记为准。
+- Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
+- 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
+- 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。
 
 ## 第三类第 3 项状态（按用户当前任务顺序继续）
 

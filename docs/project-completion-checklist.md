@@ -1,3 +1,8 @@
+### 第三类专属编号 365｜第三阶段 — 清理 SharedJsScope 测试中的已退役构造参数
+
+- 日期：2026-12-21；承接记录 364；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 删除 RhinoSourceScriptRuntimeTest 中已退役的 `compatibilityScript` 命名参数，保持 CryptoScope owner 身份回归不变；此处仅登记测试源码修正，不登记测试执行或验证结果。
+
 ### 第三类专属编号 364｜第三阶段 — 移除 SharedJsScope 非上游 String 原型全局注入
 
 - 日期：2026-12-21；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接记录 363。
