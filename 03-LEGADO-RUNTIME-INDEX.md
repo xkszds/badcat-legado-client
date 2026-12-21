@@ -1,3 +1,11 @@
+### 第三类专属编号 381｜第三阶段 — 清理被替换引擎遗留的全局 Rhino 任务运行时
+
+- 日期：2026-12-21；承接记录 380；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`BadcatReadingEngineFactory.create()` 每次都安装新的 `ReadingEngine`，但仅当新 `SourceScriptRuntime` 是 Rhino 时才更新 `BadcatReadingEngineRegistry.currentTaskScriptRuntime`。当新引擎注入非 Rhino runtime 时，旧 Rhino task runtime 留在进程级 registry；`AutoTaskScriptExecutor` 与 `SourceBookActivity` 的任务脚本入口仍可能取到旧实例。
+- 修复：registry 安装入口允许显式传入 null；工厂每次创建引擎时都将当前 runtime（Rhino 或 null）同步写入 registry。非 Rhino runtime 会清空旧 Rhino task runtime；Rhino runtime 仍先安装默认 CacheManager backend 再注册。
+- 范围：只修复全局 task-runtime 引用的替换/退休，不改变 Rhino eval、source Mutex、BaseSource ABI、nested AJAX 或 PoC-3 gate。
+- 状态：PRODUCTION SOURCE PATCHED; STATIC CALL-SITE REVIEW ONLY; TESTS/COMPILE NOT RUN. PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED；生产 nested AJAX、URL-option JS/bodyJs 与 WebView 仍 fail-closed。
+
 ### 第三类专属编号 380｜第三阶段 — 核对 BaseSource/JsExtensions 固定上游 ABI 并纠正第二类索引归属
 
 - 日期：2026-12-21；承接记录 379；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

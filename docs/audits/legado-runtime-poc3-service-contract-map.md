@@ -1477,3 +1477,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned `AnalyzeUrl` calls `isLoginHeaderSite(mUrl)` in its constructor before `initUrl()` expands `{{...}}` templates and URL-option `js`. The nested host had correctly selected `sourceHeaders` from the raw input, but then passed the expanded string into `LegadoUrlResolver`; `SourceRequestFactory` recomputed `loginHeaderEligible` from that later URL. The login-session wrapper could therefore undo the constructor-time decision.
 - `LegadoJavaAjaxRequestAdapter.prepare` now accepts a separate `loginHeaderCheckUrl`, passes it to the resolver, and the nested host supplies the original unexpanded `urlAndOptions`. The actual transport URL continues to use the expanded/template- and js-resolved value.
 - Regression covers both directions: an original cross-site URL rewritten to same-site remains ineligible; an original same-site URL rewritten cross-site retains the constructor-time eligibility, matching pinned behavior. Source/test authored; NOT RUN. No production nested host activation; all six PoC-3 gates remain NOT VERIFIED / NOT APPROVED.
+
+
+### 24.40 Retire stale task Rhino runtime when the engine runtime is replaced (record 381)
+
+- `BadcatReadingEngineFactory.create()` installs a new engine each time. Previously it updated `BadcatReadingEngineRegistry.currentTaskScriptRuntime` only for Rhino runtimes; a newly injected non-Rhino `SourceScriptRuntime` therefore left the old Rhino task runtime reachable by `AutoTaskScriptExecutor` and `SourceBookActivity`.
+- The registry setter now accepts nullable Rhino runtime, and every factory creation installs the current cast result (including null). This makes task-runtime lifetime follow the active engine creation.
+- Static call-site review only. Tests/compile NOT RUN. This does not alter nested AJAX activation or any PoC-3 gate; all six remain NOT VERIFIED / NOT APPROVED.
