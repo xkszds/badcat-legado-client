@@ -1,7 +1,7 @@
 ## 2026-12-21 — Retire per-evaluation Rhino source callbacks and navigation state (record 333)
 
 - `RhinoSourceLoginExtensions` is retained per source, while its source-bound BaseSource wrappers may also be retained by persistent JS globals. The previous implementation captured each invocation's Job, HTTP bridge, Jsoup/nested-AJAX callbacks and evaluator closures in those long-lived objects; closing the HTTP bridge alone did not retire those references.
-- Added shared `SourceNavigationRuntimeState`; runtime-created wrappers dynamically resolve navigation context and host callbacks through that state. The Rhino evaluation `finally` path closes the bridge and clears the callbacks/context, so even an older JS-retained wrapper becomes inert and fails closed instead of retaining the completed invocation.
+- Added shared `SourceNavigationRuntimeState`; runtime-created wrappers dynamically resolve navigation context and host callbacks through that state. The Rhino evaluation `finally` path closes the bridge and clears the callbacks/context, so even an older JS-retained wrapper becomes inert and fails closed instead of retaining the completed invocation. Also removed the unused per-source `javaExtensions` map, which had no read sites and unnecessarily kept each evaluation's `RhinoSafeSourceJavaExtensions`/`javaBridge` and closed-transport closures strongly reachable.
 - Added `SourceLoginSessionTest.retainedSourceWrapperRetiresInvocationCallbacksAndNavigationContext`. Authored, NOT RUN. Static/non-runtime WebView wrappers retain their existing fixed-context behavior. PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains disabled.
 
 ## 2026-12-21 — Atomic verification cancellation/UI callback handoff (record 332)
