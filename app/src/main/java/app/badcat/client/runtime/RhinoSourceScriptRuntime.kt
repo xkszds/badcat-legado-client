@@ -1301,8 +1301,16 @@ class RhinoSourceScriptRuntime(
                     // Ordinary sources use the pinned BaseSource as java; pure-JS sources use
                     // JsSourceEngine with the same context-bound source and typed batch provider.
                     scope["java"] = activeJavaBinding
-                    scope["source"] = activeSourceBinding
-                    scope["sourceApi"] = activeSourceBinding
+                    // Pinned JsSourceEngine.buildScope binds the retained BookSource itself
+                    // to source/sourceApi. Its separate sourceBinding is only the navigation-
+                    // aware BaseSource used by java helpers and nested AnalyzeUrl requests.
+                    val rootSourceBinding = if (pinnedBookSource?.isJsSource() == true) {
+                        pinnedBookSource
+                    } else {
+                        activeSourceBinding
+                    }
+                    scope["source"] = rootSourceBinding
+                    scope["sourceApi"] = rootSourceBinding
                     scope["cookie"] = activeCookieBinding
                     connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
                     io.legado.app.help.CacheManager.install(connectCacheBridge)
