@@ -57,7 +57,7 @@ internal interface SourceNestedAjaxHost {
  * across WebView/Rhino thread handoffs without losing BaseSource.getSource() identity.
  */
 internal class SourceNavigationBoundBaseSource(
-    private val original: BaseSource,
+    internal val originalSource: BaseSource,
     private val navigationContext: CoroutineContext,
     private val batchContextProvider: (() -> BatchContentContext?)? = null,
     private val sourceJsoupRequest: SourceJsoupRequest? = null,
@@ -93,7 +93,7 @@ internal class SourceNavigationBoundBaseSource(
     override fun getSourceNavigationContext(): CoroutineContext = navigationContext
 
     override fun getBatchContext(): BatchContentContext? =
-        batchContextProvider?.invoke() ?: original.getBatchContext()
+        batchContextProvider?.invoke() ?: originalSource.getBatchContext()
 
     // Kotlin interface delegation invokes JsExtensions defaults on 'original'. That
     // silently loses this navigation-bound receiver: getSource() then returns the
@@ -124,7 +124,7 @@ internal class SourceNavigationBoundBaseSource(
 
     override fun login() = super<BaseSource>.login()
 
-    override fun refreshExplore() = original.refreshExplore()
+    override fun refreshExplore() = originalSource.refreshExplore()
 
     override fun refreshJSLib() = super<BaseSource>.refreshJSLib()
 
@@ -248,9 +248,9 @@ internal class SourceNavigationBoundBaseSource(
         timeout: Int?,
     ): Connection.Response {
         val callback = sourceJsoupRequest ?: return when (method) {
-            "GET" -> original.get(url, headers, timeout)
-            "HEAD" -> original.head(url, headers, timeout)
-            "POST" -> original.post(url, body.orEmpty(), headers, timeout)
+            "GET" -> originalSource.get(url, headers, timeout)
+            "HEAD" -> originalSource.head(url, headers, timeout)
+            "POST" -> originalSource.post(url, body.orEmpty(), headers, timeout)
             else -> error("Unsupported Jsoup method: $method")
         }
         // Match Jsoup 1.23.2 HttpConnection.Request defaults before applying
@@ -266,7 +266,7 @@ internal class SourceNavigationBoundBaseSource(
                 ?.let(requestHeaders::remove)
             requestHeaders[name] = value
         }
-        if (original.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
+        if (originalSource.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
         val response = callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
         // Jsoup's default ignoreHttpErrors=false rejects every status outside 200..399.
         if (response.statusCode !in 200..399) {
@@ -301,7 +301,7 @@ internal class SourceNavigationBoundBaseSource(
         if (hasNestedAjaxBatchHost) {
             executeNestedAjaxBatch(urlList, skipRateLimit, null, false)
         } else {
-            original.ajaxAll(urlList, skipRateLimit)
+            originalSource.ajaxAll(urlList, skipRateLimit)
         }
 
     @JavascriptInterface
@@ -317,11 +317,11 @@ internal class SourceNavigationBoundBaseSource(
         if (hasNestedAjaxBatchHost) {
             executeNestedAjaxBatch(urlList, skipRateLimit, timeout.toLong(), true)
         } else {
-            original.ajaxTestAll(urlList, timeout, skipRateLimit)
+            originalSource.ajaxTestAll(urlList, timeout, skipRateLimit)
         }
 
     @JavascriptInterface
-    override fun login() = runScriptWithContext(navigationContext) { original.login() }
+    override fun login() = runScriptWithContext(navigationContext) { originalSource.login() }
 
     @JavascriptInterface
     override fun openVideoPlayer(url: String, title: String) =
