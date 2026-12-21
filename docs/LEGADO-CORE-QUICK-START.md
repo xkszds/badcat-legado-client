@@ -1,3 +1,12 @@
+### 第三类专属编号 344｜第三阶段 — HTTP Response 双门面与工具兼容向量回归补齐
+
+- 日期：2026-12-21；承接记录 343；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 纠正响应门面模型：`java.connect` 返回 pinned `StrResponse`（body/raw/code/message/headers/callTime/url/errorBody）；`java.get/head/post` 返回 Jsoup `Connection.Response` 安全适配器（状态、方法、重复头、Cookie、charset、HTML/XML parse、内存 body bytes/stream）。此前审计把两类响应包装器及 raw/socket 能力混写。
+- 测试：新增 `RhinoJsoupConnectionResponseTest`，真实覆盖重复响应头、Set-Cookie、ISO-8859-1 解码、HTML/XML parser、bodyStream/bodyAsBytes 副本隔离和 header 增删；保留既有 StrResponse compatibility test。
+- 工具向量：新增 `RhinoSourceUtilityCompatibilityVectorTest`，用固定 golden vectors 覆盖 URI/URIComponent 编码解码、UTF-8 Base64、SHA-256、HmacSHA256、正负时区偏移；既有 runtime tests 继续覆盖 AES/DES 和中简繁转换。
+- 资源边界：核实 `SourceScriptArchiveLimits` 已执行 maxEntries 与 maxUncompressedBytes/ArchiveOutputBudget，审计不再把扩展输出/条目数配额标为未实现。
+- 状态：TEST SOURCE ADDED + AUDIT CORRECTED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 343｜第三阶段 — AnalyzeRule/AnalyzeUrl 内容、列表、URL 与链式 API 对齐
 
 - 日期：2026-12-21；承接记录 342；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
