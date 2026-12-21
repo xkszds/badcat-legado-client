@@ -1,3 +1,12 @@
+### 第三类专属编号 401｜第四项 — 已持久化章节不再等待目录刷新后才加载正文
+
+- 日期：2026-12-22；承接记录 400；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`SourceChapterActivity.loadInitial()` 虽已从 Room 读取真实 BookChapter，但随后无条件等待并发目录刷新任务，再调用 `chapterContent()`；这使“先显示已保存章节正文、目录导航稍后补齐”的设计无法成立，慢书源/离线时会让可用缓存正文一起等待目录请求。
+- 修复：仅当本地没有目标 BookChapter 时才等待 TOC 结果来解析章节；已有持久化章节时立即加载正文，目录刷新仍并发进行，并在正文首次渲染后补齐导航列表。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定 persisted-chapter 分支先于 TOC await，并保留正文加载路径。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PERSISTED CHAPTER EARLY-CONTENT LOAD PATCH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 400｜第四项 — 阅读器目录刷新失败时回退到已持久化目录
 
 - 日期：2026-12-22；承接记录 399；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
