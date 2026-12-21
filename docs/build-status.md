@@ -1,3 +1,9 @@
+## 2026-12-21 — Real BaseSource / BookSource / JsExtensions closure review (record 326; regression authored, not run)
+
+- Compared local `BaseSource.kt` byte-for-byte with pinned upstream: identical. `BookSource.kt` matches pinned runtime fields/behavior; only the upstream's unused `AudioPlay` import is absent locally.
+- Local `JsExtensions.kt` retains the full pinned interface/default-method ABI, with only the source-aware nested AJAX/call-timeout host seam added. The actual source object path is `BookSource : BaseSource : JsExtensions`; `RhinoSafeSourceJavaExtensions : JsEncodeUtils` is a separate restricted helper facade, not a substitute for the source object.
+- `SourceLoginSession` decodes the validated source raw JSON into the actual app-runtime BookSource and exposes the navigation-bound BaseSource view separately. `BatchContentContext?` is typed end-to-end at the host/session seam.
+- Added a regression test for those runtime model identities. NOT RUN. This does not pass PoC-3: service-behavior discrepancies and gate evidence remain open. No Gradle/JUnit/compile/CI/APK/device validation.
 ## 2026-12-21 — Pure-JS root BookSource identity correction (record 325; source/regression authored, not run)
 
 - Pinned `JsSourceEngine.buildScope` binds `java=this`, `source=source` and `sourceApi=source`, where `source` is the retained upstream `BookSource`; its separate `sourceBinding: BaseSource` is used by `getSource()` and delegated Jsoup/navigation helpers.
