@@ -1,3 +1,11 @@
+### 第三类专属编号 380｜第三阶段 — 核对 BaseSource/JsExtensions 固定上游 ABI 并纠正第二类索引归属
+
+- 日期：2026-12-21；承接记录 379；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游差异核对：当前 `BaseSource.kt` 与固定上游文件逐行一致；`JsExtensions.kt` 抽取的 122 条函数签名全部匹配，函数体差异仅为 `ajax`、`ajaxAll`、`ajaxTestAll` 增加 nested-host caller 标记/宿主分派，没有发现缺失的 helper ABI。纯 JS `JsSourceEngine` 的 `source/sourceApi` 继续绑定上游原始 `BookSource`，独立 `sourceBinding` 只承担导航上下文与请求 helper；`NativeBaseSource` 保留仅允许写入 `variable` 的上游属性语义。以上均未发现需要新增生产补丁的上游差异。
+- 文档纠正：更新 `docs/legado-compatibility-matrix.md` 中过期的 Search URL、HTTP transport、JavaScript 状态；明确批次预约与 `ajaxAll(skipRateLimit)` 已接线，`mainJs/jsLib` 与 BaseSource/JsExtensions 当前已有实现，同时明确 nested URL-option JS/bodyJs/WebView 仍受 PoC-3 生产门禁限制。
+- 分类索引纠正：将 291 条第二类阅读器/朗读/分页记录按原编号和原文迁入 `02-READER-INDEX.md`，从本索引移出；原编号 1901 已在第二类索引存在，未重复添加。保留第三类 1662–1671 的 Rhino/BaseSource 生命周期记录、第三类 1715 AnalyzeRule/AnalyzeUrl 审计及 1902 BookSource 模型记录；删除混合两类待办的过期“历史下一步”段落。
+- 未改变生产代码或测试。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED；生产 nested AJAX、URL-option JS/bodyJs 与 WebView 继续 fail-closed。
+
 ### 第三类专属编号 379｜第三阶段 — 校正上游 concurrentRate 批量预约与阻塞限流状态
 
 - 日期：2026-12-21；承接记录 378；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

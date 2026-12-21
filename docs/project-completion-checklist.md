@@ -1,3 +1,10 @@
+### 第三类专属编号 380｜第三阶段 — 核对 BaseSource/JsExtensions 固定上游 ABI 并纠正第二类索引归属
+
+- 日期：2026-12-21；承接记录 379；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 当前 `BaseSource.kt` 与固定上游逐行一致；`JsExtensions.kt` 抽取的 122 条函数签名全部匹配，差异仅为三个 nested-host caller 标记/宿主分派；没有发现需新增生产补丁的 helper ABI 缺口。
+- 已纠正第三类索引中第二类阅读器/朗读/分页记录的错误归属，按原编号迁入第二类专属索引；保留第三类 Rhino/BaseSource 生命周期、AnalyzeRule/AnalyzeUrl 和 BookSource 模型记录。
+- 已同步修正 Legado 兼容矩阵中 Search URL、HTTP transport 与 JavaScript 的过期状态。
+
 ### 第三类专属编号 379｜第三阶段 — 校正上游 concurrentRate 批量预约与阻塞限流状态
 
 - 日期：2026-12-21；承接记录 378；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
