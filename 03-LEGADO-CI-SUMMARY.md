@@ -1,3 +1,12 @@
+### 第三类专属编号 444｜第五项 — 校正批量正文任务登记与 SAVE_CONTENT 消费边界
+
+- 日期：2026-12-22；承接记录 443；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 清单审计：当前 main 的总完成清单、第三类索引、quick-start 与 CI 摘要均已记录 442/443，但第三类任务登记文件停留在 441；任务登记因此遗漏最新两项生产修复。CI 摘要还重复列出 438–440 状态，并保留“419 没有专门 DAO 失败测试”的过期描述，与记录 430 已添加的故障注入回归及当前测试源码冲突。
+- 核对：已确认 BookHelpInstrumentedTest.committedBodyRemainsReadableWhenChapterMetadataUpdateThrows 已注入 chapterMetadataUpdater 异常，断言正文保存成功、token 仍有效且正文可读；不重复添加该测试。SAVE_CONTENT 在当前仓库只有测试注册者，没有生产订阅者；固定上游的 CacheActivity、ChapterListFragment、SearchContentActivity 消费者不在当前坏坏猫 UI 树中。阅读器批量正文通过 BookHelp 持久化和 FileChapterContentCache read-through 直接消费，不依赖 UI 事件刷新。
+- 处理：将记录 442/443 补入第三类任务登记；清理 CI 摘要重复段落并把 record 420 历史状态标题校正为 Previous status；将记录 419 的测试状态改为“记录 430 已补专门故障注入回归，源码 NOT RUN”。明确当前无生产 SAVE_CONTENT 订阅者是缺少对应缓存状态 UI 的范围边界，不为第五项虚构无效观察者；未来如实现目录/缓存管理 UI，再由对应 UI 类接入。
+- 验证边界：仅做 GitHub 源码/文档静态审计与文档同步；未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：TASK REGISTER + CI SUMMARY RECONCILED; NO NEW PRODUCTION CODE; REGRESSION SOURCES NOT RUN.
+
 ### 第三类专属编号 443｜第五项 — 批量缺章身份校验必须先于熔断与预留保留
 
 - 日期：2026-12-22；承接记录 442；起始 main HEAD：882ab5472444f849fd549dbd5df42e8f589afa00；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -49,12 +58,6 @@
 - SAVE_CONTENT producer publication is implemented, but current main has no production subscriber: local registrations are test-only. The pinned upstream CacheActivity, ChapterListFragment and SearchContentActivity consumers are not present in this repository's current tree; do not claim the event consumer chain is integrated.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No Gradle/JUnit/Android instrumentation/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
-- Records 438–439 isolate late Rhino fallback mutation and connect already-persisted Legado batch bodies to the reader cache lookup. Record 439 also introduced the production reader-triggered batch prefetch caller.
-- Record 440 fixes the rolling prefetch reservation bug: new candidates are filtered before the 8-chapter cap, a lone trailing chapter is not reserved, and failed/rejected batch tasks release reservations. Regression source added; NOT RUN.
-- The production path is reader navigation → ReadingEngine.batchChapterContent → pinned WebBook/BookContent batch dispatch → BookHelp persistence → FileChapterContentCache lookup → SourceChapterContentService ContentProcessor. Partial batch misses still use the existing single-chapter path.
-- SAVE_CONTENT producer publication is implemented, but current main has no production subscriber: local registrations are test-only. The pinned upstream CacheActivity, ChapterListFragment and SearchContentActivity consumers are not present in this repository's current tree; do not claim the event consumer chain is integrated.
-- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
-- No Gradle/JUnit/Android instrumentation/compile/first-layer CI/workflow/APK/device/server/original-APK/original-data action was performed.
 
 ## Previous status — record 436
 
@@ -93,11 +96,11 @@
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
 
-## Current third-category status — record 420
+## Previous status — record 420
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
 - Record 420 binds token issuance/release/currentness/write checks to the exact fence-issued token identity; reconstructed tokens cannot consume another request's lease. Regression source added; NOT RUN.
-- Record 419 makes the AtomicFile body write/cache-fence commit authoritative; ancillary Room chapter metadata update failures are logged and no longer reverse a committed body save. No dedicated DAO-failure injection test exists; NOT RUN.
+- Record 419 makes the AtomicFile body write/cache-fence commit authoritative; ancillary Room chapter metadata update failures are logged and no longer reverse a committed body save. Record 430 adds a dedicated chapterMetadataUpdater failure-injection regression; source exists but is NOT RUN.
 - Records 410–418 cover production batch dispatch, empty-batch/empty-body behavior, SAVE_CONTENT observer isolation, request lease cleanup, stale-token fencing and JS source identity. Their regression sources remain NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
@@ -105,7 +108,7 @@
 ## Current third-category status — record 419
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 419 makes the AtomicFile body write/cache-fence commit authoritative; ancillary Room chapter metadata update failures are logged and no longer reverse a committed body save. No dedicated DAO-failure injection test exists; source change only, NOT RUN.
+- Record 419 makes the AtomicFile body write/cache-fence commit authoritative; ancillary Room chapter metadata update failures are logged and no longer reverse a committed body save. Record 430 adds a dedicated chapterMetadataUpdater failure-injection regression; source exists but is NOT RUN.
 - Record 418 normalizes empty-batch behavior before ordinary/JS dispatch; 417 restores empty-body save semantics; 416 isolates SAVE_CONTENT observer failures; 410–415 cover production batch dispatch, request leases, stale-token fencing and JS source identity.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
