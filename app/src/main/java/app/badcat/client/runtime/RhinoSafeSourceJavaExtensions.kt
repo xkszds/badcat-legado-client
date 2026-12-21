@@ -424,7 +424,10 @@ class RhinoSafeSourceJavaExtensions(
      */
     private fun activeSourceContext(): RhinoSourceLoginExtensions =
         sourceContextProvider()
-            ?: throw IllegalStateException("BaseSource context is not active")
+            ?: throw RhinoHostFailure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "BaseSource context is not active",
+            )
 
     /** Run nested AnalyzeUrl JavaScript with its request-local get/put behavior. */
     internal fun <T> withNestedAnalyzeUrlBinding(block: () -> T): T {
@@ -860,7 +863,9 @@ class RhinoSafeSourceJavaExtensions(
 
     fun connect(url: String, header: String?, callTimeout: Long?): RhinoSourceHttpResponse {
         if (callTimeout != null) return hostCapabilities.connect(url, header, callTimeout)
-        val parsedHeaders = header?.let(::parseRequestHeaders)
+        // Pinned AnalyzeUrl uses GSON.fromJsonObject(...).getOrNull(); malformed
+        // optional header JSON therefore means "no override", not a thrown parse error.
+        val parsedHeaders = header?.let { runCatching { parseRequestHeaders(it) }.getOrNull() }
         val response = if (parsedHeaders == null) httpConnectRequest(url)
         else httpRequestWithHeaderOverride(url, parsedHeaders)
         return response.toStrResponse()

@@ -187,7 +187,9 @@ class RhinoSourceScriptRuntime(
     private val sourceLoginSessionStore: SourceLoginSessionStore = InMemorySourceLoginSessionStore,
     private val sourceConcurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
-    private val sourceCookieReader: (sourceId: String, url: String) -> String = { _, _ -> "" },
+    private val sourceCookieReader: (sourceId: String, url: String) -> String = { _, _ ->
+        throw UnsupportedOperationException("cookie.getCookie is not connected to the source cookie jar")
+    },
     private val sourceCookieRemover: (sourceId: String, url: String) -> Unit = { _, _ ->
         throw UnsupportedOperationException("cookie.removeCookie is not connected to the source cookie jar")
     },

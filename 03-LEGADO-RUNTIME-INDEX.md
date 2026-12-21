@@ -1,3 +1,13 @@
+### 第三类专属编号 342｜第三阶段 — Cookie 与 BaseSource 宿主缺失 fail-closed、connect 头部解析遵循上游
+
+- 日期：2026-12-21；承接记录 341；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因一：独立 Cookie helper 的默认读取返回空字符串、删除为空操作，运行时默认 sourceCookieReader 也返回空字符串；宿主未接入时会伪装成“没有 Cookie”或“删除成功”，违反 C 能力必须显式拒绝的边界。
+- 根因二：缺失 BaseSource 登录上下文抛出普通 IllegalStateException，最终被 Rhino 误归类为 PARSE。
+- 根因三：固定上游 AnalyzeUrl.connect(url, header, callTimeout) 对可选 header JSON 使用 GSON.fromJsonObject(...).getOrNull()；本地 String 重载却直接抛解析异常，与上游不一致。
+- 修复：未接入 Cookie 读/删默认抛 UnsupportedOperationException（经记录 340 的统一边界映射为 UNSUPPORTED_RULE）；缺失 BaseSource 上下文直接抛 typed RhinoHostFailure(UNSUPPORTED_RULE)；connect 可选 header JSON 解析失败时回退到无 override 请求，与固定上游一致，不发送空 header 覆盖。
+- 回归：新增默认 Cookie helper fail-closed 测试、缺失 BaseSource context typed-error 测试和 connect malformed-header fallback 测试。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 341｜第三阶段 — 规则解析失败与请求错误码不再被静默降级
 
 - 日期：2026-12-21；承接记录 340；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

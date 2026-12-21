@@ -1683,6 +1683,37 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun missingSourceContextIsTypedUnsupportedCapability() {
+        val helper = RhinoSafeSourceJavaExtensions(sourceContextProvider = { null })
+        val failure = runCatching { helper.getLoginHeader() }.exceptionOrNull()
+
+        assertTrue("Expected a typed missing-host failure, got $failure", failure is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (failure as RhinoHostFailure).code)
+    }
+
+    @Test
+    fun connectMalformedOptionalHeaderMatchesPinnedAnalyzeUrlFallback() {
+        var defaultCalls = 0
+        var overrideCalls = 0
+        val helper = RhinoSafeSourceJavaExtensions(
+            httpConnectRequest = { url ->
+                defaultCalls += 1
+                app.badcat.engine.SourceHttpResponse(statusCode = 200, finalUrl = url, body = "default")
+            },
+            httpRequestWithHeaderOverride = { url, _ ->
+                overrideCalls += 1
+                app.badcat.engine.SourceHttpResponse(statusCode = 200, finalUrl = url, body = "override")
+            },
+        )
+
+        val response = helper.connect("https://connect-header.example/", "{malformed-json", null)
+
+        assertEquals("default", response.body)
+        assertEquals(1, defaultCalls)
+        assertEquals(0, overrideCalls)
+    }
+
+    @Test
     fun parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-parent-cancel.example/",

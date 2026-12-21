@@ -5,8 +5,12 @@ package app.badcat.client.runtime
  * source's durable cookie jar and retain OkHttp domain/path/secure matching.
  */
 class RhinoSourceCookieExtensions(
-    private val cookieReader: (String) -> String = { "" },
-    private val cookieRemover: (String) -> Unit = {},
+    private val cookieReader: (String) -> String = { _ ->
+        throw UnsupportedOperationException("cookie.getCookie is not connected to the source cookie jar")
+    },
+    private val cookieRemover: (String) -> Unit = { _ ->
+        throw UnsupportedOperationException("cookie.removeCookie is not connected to the source cookie jar")
+    },
     private val cookieWriter: (String, String) -> Unit = { _, _ ->
         throw UnsupportedOperationException("cookie.setCookie is not connected to the source cookie jar")
     },
