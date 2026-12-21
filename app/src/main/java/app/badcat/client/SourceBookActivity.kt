@@ -1386,13 +1386,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         worker.execute {
             runBlocking {
                 coroutineScope {
+                    val persistedBook = runCatching { appDb.bookDao.getBook(bookUrl) }
+                        .getOrNull()?.takeIf { it.origin == sourceId }
+                    val reverseBookToc = persistedBook?.getReverseToc() == true
                     val tocTask = async(Dispatchers.IO) {
-                        safeEngineCall { engine.chapters(sourceId, bookUrl) }
+                        safeEngineCall { engine.chapters(sourceId, bookUrl, reverseBookToc) }
                     }
                     val contentTask = async(Dispatchers.IO) {
                         val savedChapter = runCatching {
-                            val savedBook = appDb.bookDao.getBook(bookUrl)
-                            if (savedBook?.origin != sourceId) {
+                            if (persistedBook == null) {
                                 null
                             } else {
                                 appDb.bookChapterDao.getChapterList(bookUrl)

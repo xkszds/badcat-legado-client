@@ -59,6 +59,13 @@ interface ReadingEngine {
         bookUrl: String,
     ): EngineResult<List<BookChapter>>
 
+    /** Loads the catalog using the persisted book-level TOC order preference. */
+    suspend fun chapters(
+        sourceId: String,
+        bookUrl: String,
+        reverseBookToc: Boolean,
+    ): EngineResult<List<BookChapter>> = chapters(sourceId, bookUrl)
+
     /** Delivers partial chapter catalogs as paginated TOC responses arrive. */
     suspend fun chaptersIncremental(
         sourceId: String,

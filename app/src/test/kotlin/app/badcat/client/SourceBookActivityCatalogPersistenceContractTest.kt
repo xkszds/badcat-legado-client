@@ -28,6 +28,17 @@ class SourceBookActivityCatalogPersistenceContractTest {
     }
 
     @Test
+    fun readerLoadsCatalogUsingThePersistedBookReverseTocPreference() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substring(source.indexOf("private fun loadInitial("))
+        val readPreference = reader.indexOf("val reverseBookToc = persistedBook?.getReverseToc() == true")
+        val loadCatalog = reader.indexOf("engine.chapters(sourceId, bookUrl, reverseBookToc)")
+        assertTrue(readPreference >= 0)
+        assertTrue(loadCatalog > readPreference)
+        assertTrue(reader.contains("persistedBook?.takeIf { it.origin == sourceId }"))
+    }
+
+    @Test
     fun successfulTocCanPersistFallbackBookWhenDetailFetchFails() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         assertTrue(source.contains("val catalogDetail = detailValue ?: searchCandidate.toCatalogFallbackBookDetail()"))

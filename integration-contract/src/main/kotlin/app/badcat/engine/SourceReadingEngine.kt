@@ -148,7 +148,28 @@ class SourceReadingEngine(
     }
 
     override suspend fun chapters(sourceId: String, bookUrl: String): EngineResult<List<BookChapter>> =
-        chaptersIncremental(sourceId, bookUrl) { }
+        chapters(sourceId, bookUrl, reverseBookToc = false)
+
+    override suspend fun chapters(
+        sourceId: String,
+        bookUrl: String,
+        reverseBookToc: Boolean,
+    ): EngineResult<List<BookChapter>> {
+        val source = when (val result = findSource(sourceId)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        val detail = when (val result = detailService.load(source, bookUrl, null)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        return tocService.load(
+            source = source,
+            bookUrl = bookUrl,
+            tocUrl = detail.tocUrl,
+            reverseBookToc = reverseBookToc,
+        )
+    }
 
     override suspend fun chaptersIncremental(
         sourceId: String,

@@ -1,3 +1,13 @@
+### 第三类专属编号 398｜第四项 — 阅读器目录入口沿用 Book.reverseToc
+
+- 日期：2026-12-22；承接记录 397；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：记录 397 已把详情页目录入口接入已持久化 Book 的 `ReadConfig.reverseToc`，但 `SourceChapterActivity.loadInitial()` 仍调用两参数 `engine.chapters(sourceId, bookUrl)`，默认目录方向可能与详情页/用户偏好不一致，影响阅读器目录导航及前后章顺序。
+- 修复：ReadingEngine 增加三参数兼容重载，旧两参数 API 保留；SourceReadingEngine 将旧入口委托为默认正序，将新入口的偏好传入同一个 SourceTocService；SourceChapterActivity 在读取同源持久化 Book 后快照 `getReverseToc()`，并把值传给目录加载，复用该 Book 快照读取章节记录，避免重复 DAO 查询。
+- 回归源码：新增 SourceReadingEngine 集成测试，使用两章 TOC 断言 reverseBookToc=true 后顺序反转；新增 Android Activity 契约测试，锁定同源 Book 偏好先读取、后传给 engine。
+- 分类：主归属第三类第 4 项（引擎目录排序契约）；第二类仅消费该契约，不新增阅读器分页/排版行为。
+- 验证边界：源码及回归已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：READER TOC ENTRY WIRED TO ENGINE BOOK PREFERENCE + REGRESSION SOURCES ADDED; NOT RUN.
+
 ### 第三类专属编号 397｜第四项 — 对齐 Legado 双重目录排序与 Book.reverseToc
 
 - 日期：2026-12-22；承接记录 396；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -1,3 +1,11 @@
+## Current third-category status — record 398
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 398 closes the second-category reader's TOC call-site gap: the existing same-origin persisted Book.reverseToc preference now flows through a backward-compatible ReadingEngine overload into the same SourceTocService. No second TOC pipeline was added.
+- Regression sources cover SourceReadingEngine's reversed two-chapter result and SourceChapterActivity's persisted-preference handoff. Tests/compile/first-layer validation have NOT RUN.
+- Record 397 covers detail-page preference handoff and two-stage Legado TOC ordering; record 396 connects TOC branch concurrency to AppConfig.threadCount.
+- No CI/workflow/APK/device/server/original-APK/original-data action was authorized or performed here.
+
 ## Current third-category status — record 397
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
