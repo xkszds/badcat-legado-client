@@ -1,3 +1,11 @@
+### 第三类专属编号 333｜第三阶段 — 退役 Rhino 求值结束后残留的 BaseSource 导航与扩展回调
+
+- 日期：2026-12-21；承接记录 332；归属第三类第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`RhinoSourceLoginExtensions` 按书源长期复用，但每次求值都会把当前 Job、HTTP bridge、Jsoup/nested AJAX host 与登录/JS evaluator 闭包装入 source bridge 和 `SourceNavigationBoundBaseSource`。求值结束时原先只关闭 `httpBridge`，持久 JS scope 若保存旧 source wrapper，仍会保留已结束调用的上下文/闭包并暴露已关闭的 transport。
+- 修复：增加 per-source `SourceNavigationRuntimeState`，所有 runtime-bound BaseSource wrapper（包括被 JS 持久变量留存的旧 wrapper）都通过同一状态动态读取导航 context、Jsoup、单条/批量 nested AJAX 与 batch provider。求值退出时，在关闭 HTTP bridge 的 finally 路径清空状态、回调和 evaluator，并重建空上下文 wrapper；旧 wrapper 随即失效，不再持有本次求值的 Job/transport closures。正常 WebView 等静态导航 wrapper 保持原有静态上下文路径。
+- 回归源码：新增 `SourceLoginSessionTest.retainedSourceWrapperRetiresInvocationCallbacksAndNavigationContext`，验证旧 wrapper 在退役前可使用本轮 host，退役后同一 wrapper 观察到空导航上下文、host 不可用、迟到调用 fail-closed，且 login JS evaluator 已清空。测试尚未运行。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/compile/CI/APK/emulator/device；没有启用生产 nested AJAX/WebView，PoC-3 仍 NOT APPROVED。
+
 ### 第三类专属编号 332｜第三阶段 — 原子化验证取消与 UI 关闭回调交接
 
 - 日期：2026-12-21；承接记录 331；归属第三类第 3 项 Rhino 扩展 API、BaseSource 与 JS 生命周期。
