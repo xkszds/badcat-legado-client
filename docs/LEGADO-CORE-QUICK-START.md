@@ -729,16 +729,18 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项最近记录为 409，400–409 的目录/正文统一链修复已登记在第三类索引；不得因为第四项回归尚未运行而倒退到第四项，也不得跳到第六项。
-- 本项记录 410 已接通批量正文引擎入口：`ReadingEngine.batchChapterContent()` → `SourceReadingEngine` → `SourceChapterContentService.loadBatch()` → `BookContentProcessor.processBatch()` → 生产 `LegadoBookContentProcessor` → pinned `WebBook.getContentBatchAwait()`。普通源与 JS 源分别走 pinned `BookContent` / `JsSourceBook`；JS 源批次上限从 `JsSourceConfig` 的 `config.maxBatchSize` 解析。
-- 批次仅返回未回存章节，交给既有普通单章正文链兜底；批次上下文在开始时快照每章 token，持久化仍由 `BookHelp` 单一 owner 负责。限流预约/取消检查现位于上下文 `try/finally` 生命周期内。
-- 新增/扩展的回归源码覆盖批量引擎委派、非法章节/重复索引、无批量规则回退、请求开始 token、删除后的旧回调拒写及关闭后的迟到回调；全部尚未运行。
+- 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项最近记录为 409，400–409 的统一搜索/详情/目录/正文链修复已登记；其回归源码仍 NOT RUN，不得因此倒退到第四项，也不得跳到第六项。
+- 记录 410 已接通批量正文引擎入口：ReadingEngine.batchChapterContent() → SourceReadingEngine → SourceChapterContentService.loadBatch() → BookContentProcessor.processBatch() → 生产 LegadoBookContentProcessor → pinned WebBook.getContentBatchAwait()。普通源与 JS 源分别走 pinned BookContent / JsSourceBook；JS 源批次上限从 JsSourceConfig 的 config.maxBatchSize 解析。
+- 记录 411 补齐请求开始 token 登记、缓存清理/目录迁移原子化和成功保存后的 SAVE_CONTENT 事件；记录 412 补齐单章及普通/JS 批量令牌释放、幂等清理和未持久化状态回收。
+- 记录 413 将普通源与 JS 源批次 token 获取统一到 BatchContentContext.withRequestTokens()：按 BookChapter.index 去重，令牌获取或上下文构造失败时回滚已创建令牌；记录 414 使释放后的 token 失去读写权限，并在同一缓存 fence 临界区隔离旧 token 对新版本缓存的读取。
+- 批量仅返回未回存章节，交给既有普通单章正文链兜底；BookHelp 仍是正文缓存唯一 owner。批次限流预约/取消检查位于上下文 try/finally 生命周期内。
+- 新增/扩展的回归源码覆盖批量引擎委派、非法章节/重复索引、无批量规则回退、共享 key 并发 lease、异常回滚、请求开始 token、删除后的旧回调拒写、释放后的 token 失权及旧版本读取隔离；全部尚未运行。
 - Rhino nested evaluation、source-bound BaseSource 与 host callback 的 PoC-3 六项门禁仍独立维持 NOT VERIFIED / NOT APPROVED；本次批量上下文由普通 AnalyzeRule / JsSourceEngine 的每次调用 owner 直接建立，不把 nullable host capability provider 当作批量 owner。
 - 未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；不得把源码/回归存在标记为验证通过。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
 
-## 第三类第 3 项历史状态（当前活动已进入第 4 项）
+## 第三类第 3 项历史状态（当前活动已进入第 5 项）
 
-- 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。本段仅保留第 3 项实现与遗留门禁的历史状态；当前活动已切换至第 4 项，第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
+- 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。本段仅保留第 3 项实现与遗留门禁的历史状态；当前活动已切换至第 5 项，第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
 - 当前实现覆盖真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新、嵌套 URL/body JS、typed errors、helper ABI、source concurrentRate/putConcurrent/skipRateLimit、文件/归档和资源配额。
 - 第 3 项仍未闭合的历史边界包括 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。记录 373–378 只闭合 nested AnalyzeUrl 的局部上游差异，不等于第三类第 3 项完成。未执行验证的测试继续标记 NOT RUN。
 
