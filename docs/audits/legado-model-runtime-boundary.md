@@ -1,3 +1,13 @@
+## Current main reconciliation — third-category item 3 (record 372)
+
+The 1485–1488 and 1346–1366 paragraphs below are historical snapshots, not the current dependency inventory. Later mainline records supersede their “not migrated/absent” statements:
+
+- The pinned `BaseSource.kt`, `BookSource.kt`, and full `JsExtensions.kt` runtime types are present in the app layer; the local `JsExtensions` delta is the source-aware nested-AJAX/call-timeout seam. `SourceLoginSession` materializes the actual pinned BookSource from its retained raw-JSON snapshot.
+- `SourceHelp` has BookSource and RSS catalog/delete paths; `SourceVerificationHelp` has attempt correlation/cleanup and its Activity-owned verification/browser hosts; `ThemeConfig`, `OnLineImportActivity`, and `BottomWebViewDialog` are present and connected to their current host paths. These are not candidate “missing type” migrations.
+- Ordinary and pure-JS root bindings preserve their distinct pinned identity contracts; the same retained BaseSource view is used for source-bound navigation and `java.getSource()`. `BatchContentContext` is a real typed dependency. Its batch save/cache-token/persistence behavior remains third-category item 5, not item 3.
+- Source-bound wrapper receiver dispatch and archive/font overload coverage are recorded in 327–328; source identity, pure-JS engine binding and global cache/cookie bindings are recorded in 1664–1669; SourceHelp/verification/browser lifecycle corrections are recorded in 305–317; subsequent lifecycle and retained-wrapper work is recorded through 370.
+- The actual open Phase-3 compatibility boundary remains nested AnalyzeUrl URL-option `js/bodyJs` and WebView behavior: production nested host stays fail-closed until all six PoC-3 gates are validated. Source/test presence is not execution evidence; all six gates remain NOT VERIFIED / NOT APPROVED.
+
 ## 2026-12-21 — Remaining source-sensitive archive/font overloads (record 328)
 
 A complete scan of the pinned `JsExtensions` `getSource()`, `context` and `getBatchContext()` call sites found additional delegated methods beyond record 327: deprecated `downloadFile(content,url)`, ZIP/RAR/7z string and byte-array helpers, `queryBase64TTF`, and both `queryTTF` overloads. These now explicitly re-enter the pinned defaults on the navigation-bound wrapper. This ensures AnalyzeUrl-based archive/font URL retrieval and nested helper calls keep the same source receiver. A reflection contract test locks the override set. NOT RUN.

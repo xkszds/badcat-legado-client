@@ -4107,3 +4107,17 @@
 - 复核 369 的 Rhino 集成测试时发现：第一次请求仍通过 java.ajax() 发起，虽然 mainJs 已把 java.getSource() 保存进 globalThis，但首次调用没有经过被保存的 wrapper；因此测试尚未证明两次请求确实使用同一个持久 JS wrapper。
 - 修正测试：第一次和第二次请求均通过 globalThis.__retainedSourceWrapper.ajax(...)；host callback 同时记录底层 BaseSource 引用，并断言两次调用收到的是同一个对象，而两个 evaluation 的 Job、baseUrl、timeout 与 host callback 状态按各自调用动态更新。
 - 本次只收紧 Rhino/runtime 回归证明，不改生产实现。测试/编译/CI/APK/设备验证 NOT RUN；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 继续 fail-closed；未访问服务器或操作原始 APK/数据。
+
+
+### 第三类专属编号 371｜第三阶段 — 校正 PoC-3 Gate 4 请求策略覆盖映射
+
+- 日期：2026-12-21；承接记录 370；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 将 app 层 `SourceRequestPolicyCompositionParityTest` 与 `BadcatReadingEngineFactoryNestedAjaxHostContractTest` 纳入 §21.6 Gate 4 现有证据映射；前者比较 raw client 与 login-session-wrapped client 的准备请求，后者静态检查两个生产组合根使用相同 adapter 与 timeout callback，并保持 nested host 关闭。
+- 证据边界：尚未在真实 Android factory 实例中观察完整请求流；Gate 4 仍 NOT VERIFIED。相关测试未运行。
+
+### 第三类专属编号 372｜第三阶段 — 校正 BaseSource/JsExtensions 依赖审计中的过期状态
+
+- 日期：2026-12-21；承接记录 371；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核并标注模型边界审计中 1485–1488、1346–1366 时期的过期快照，避免将已迁移的 SourceHelp、SourceVerificationHelp、ThemeConfig、在线导入/浏览器 host、真实 BaseSource/BookSource/JsExtensions 与 BatchContentContext 类型误报为缺失。
+- 同步当前依赖边界：真实 BatchContentContext 类型属于第三类第 3 项 ABI，批量持久化/cache token 仍归第 5 项；nested AJAX/URL-option JS/bodyJs/WebView 仍由 PoC-3 六门禁控制。
+- 仅文档审计修正，无生产代码/测试变更；未运行 Gradle/JUnit/编译/CI/APK/设备验证。

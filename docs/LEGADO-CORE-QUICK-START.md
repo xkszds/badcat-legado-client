@@ -1,3 +1,10 @@
+### 第三类专属编号 372｜第三阶段 — 校正 BaseSource/JsExtensions 依赖审计中的过期状态
+
+- 日期：2026-12-21；承接记录 371；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：`docs/audits/legado-model-runtime-boundary.md` 仍保留 1485–1488、1346–1366 时期的历史快照，文字称 SourceHelp、SourceVerificationHelp、ThemeConfig、OnLineImportActivity、BottomWebViewDialog、真实 BaseSource/BookSource、完整 JsExtensions ABI、BatchContentContext 类型以及 source/sourceApi 身份尚未迁移；这些描述已被 main 后续源码和记录覆盖，继续原样呈现会误导后续执行者重复迁移或错误回退。
+- 当前源码复核：固定上游 BaseSource/BookSource/JsExtensions 已在 app 运行时层落地；SourceHelp 的 BookSource/RSS 目录与删除路径、SourceVerificationHelp 尝试状态及 Activity UI host、ThemeConfig JS 读取、legado/yuedu 在线导入分发和 BottomWebViewDialog host 均有当前实现。SourceLoginSession 保留真实 pinned BookSource；普通书源与纯 JS 书源遵循各自 pinned root identity；BatchContentContext 为真实类型，批量内容持久化/缓存 token 的阶段职责仍属于第三类第 5 项。
+- 纠正：在模型边界审计中增加当前状态覆盖说明，并逐处标明旧段落是历史快照及其被后续记录取代的范围；同步 quick-start、第三类索引、总完成清单、第三类专属登记簿和 CI 摘要，防止再次按过期依赖清单重复开发。
+- 未改变生产代码或测试。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED；生产 nested AJAX 与 nested URL-option JS/bodyJs/WebView 继续 fail-closed。未运行 Gradle/JUnit/编译/CI/APK/设备验证；未访问服务器、未修改 workflow、未触碰原始 APK/数据。
 ### 第三类专属编号 371｜第三阶段 — 校正 PoC-3 Gate 4 请求策略覆盖映射
 
 - 日期：2026-12-21；承接记录 370；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
