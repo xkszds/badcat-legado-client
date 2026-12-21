@@ -1,3 +1,12 @@
+### 第三类专属编号 443｜第五项 — 批量缺章身份校验必须先于熔断与预留保留
+
+- 日期：2026-12-22；承接记录 442；起始 main HEAD：882ab5472444f849fd549dbd5df42e8f589afa00；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：阅读器预取先用原始 `missing.size >= candidates.size` 判断书源不支持批量，随后才校验返回缺章是否属于本次候选。重复、外书或伪造缺章条目可能放大原始数量，误触发会话熔断；全部条目身份无效时，`batchCompleted=true` 又会阻止 finally 回收所有候选预留，导致合法后续请求被永久跳过。
+- 修复：删除未经校验的原始数量熔断；先按本批 index、URL、bookUrl 过滤并按 index 去重，再仅以有效缺章数量判断全量缺章熔断。有效缺章为空时不熔断，主动释放全部候选预留，允许后续批次重试。有效全量缺章仍维持当前会话熔断；部分缺章继续走记录 442 的单章兜底及失败释放逻辑。
+- 回归源码：扩展 `SourceBookActivityBatchPrefetchContractTest`，断言原始 missing 数量不再决定熔断、有效缺章数量才决定熔断、空有效缺章释放候选预留。
+- 验证边界：回归源码已补，未运行；未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：VALIDATED-MISSING-IDENTITY BEFORE CIRCUIT BREAKER + INVALID-RESPONSE RESERVATION RELEASE + REGRESSION SOURCE ADDED; NOT RUN。
+
 ### 第三类专属编号 442｜第五项 — 部分批量缺章的单章兜底失败必须释放预留
 
 - 日期：2026-12-22；承接记录 441；起始 main HEAD：9d065f1407f9852c6c82823910f0433f009cb2a8；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -28,13 +37,14 @@
 - 状态：BATCH-TO-READER CACHE READ BRIDGE IMPLEMENTED; REGRESSION SOURCE ADDED; NOT RUN。
 
 
-## Current third-category status — record 442
+## Current third-category status — record 443
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
 - Records 438–439 isolate late Rhino fallback mutation and connect already-persisted Legado batch bodies to the reader cache lookup. Record 439 also introduced the production reader-triggered batch prefetch caller.
 - Record 440 fixes rolling prefetch reservation loss: filter unreserved candidates before the 8-chapter cap, leave a lone trailing chapter unreserved, and release reservations on failed/rejected tasks. Regression source added; NOT RUN.
 - Record 441 adds a reader-session circuit breaker after a successful all-missing batch response, preventing repeated probes for a source without usable batch support while preserving foreground single-chapter loads. Regression source added; NOT RUN.
 - Record 442 validates and deduplicates partial-batch missing chapters; failed/exceptional/cancelled single-chapter fallbacks now release their pending prefetch reservations for retry. Regression source added; NOT RUN.
+- Record 443 moves the unsupported-batch circuit breaker behind strict request chapter identity filtering; malformed/foreign-only missing responses now release every candidate reservation instead of disabling batch prefetch or leaking reservations. Regression source added; NOT RUN.
 - The production path is reader navigation → ReadingEngine.batchChapterContent → pinned WebBook/BookContent batch dispatch → BookHelp persistence → FileChapterContentCache lookup → SourceChapterContentService ContentProcessor. Partial batch misses still use the existing single-chapter path.
 - SAVE_CONTENT producer publication is implemented, but current main has no production subscriber: local registrations are test-only. The pinned upstream CacheActivity, ChapterListFragment and SearchContentActivity consumers are not present in this repository's current tree; do not claim the event consumer chain is integrated.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.

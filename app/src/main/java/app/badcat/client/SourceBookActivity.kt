@@ -1947,12 +1947,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // batch rule; keep it marked to avoid repeating the same unsupported call.
                     batchCompleted = true
                     if (missing.isEmpty()) return@execute
-                    if (missing.size >= candidates.size) {
-                        // This source has no usable batch result. Disable future prefetch
-                        // attempts for this reader session; foreground single loads remain.
-                        batchPrefetchUnsupported = true
-                        return@execute
-                    }
                     val requestedByIndex = candidates.associateBy { it.index }
                     val validMissing = missing.asSequence()
                         .mapNotNull { returned ->
@@ -1961,7 +1955,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         }
                         .distinctBy { it.index }
                         .toList()
-                    if (validMissing.isEmpty()) return@execute
+                    if (validMissing.isEmpty()) {
+                        // Ignore malformed/foreign/duplicate-only missing responses and
+                        // release every reservation so a later valid batch can retry.
+                        synchronized(batchPrefetchScheduledChapterIndexes) {
+                            candidates.forEach { batchPrefetchScheduledChapterIndexes.remove(it.index) }
+                        }
+                        return@execute
+                    }
                     if (validMissing.size >= candidates.size) {
                         // This source has no usable batch result. Disable future prefetch
                         // attempts for this reader session; foreground single loads remain.
