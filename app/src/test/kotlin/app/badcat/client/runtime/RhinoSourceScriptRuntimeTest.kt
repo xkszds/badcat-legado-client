@@ -1631,6 +1631,58 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun selectorHelpersPreserveUnsupportedRuleFailuresAndKeepNoMatchEmpty() = runBlocking {
+        val source = BookSource(
+            id = "https://selector-error-contract.example/",
+            name = "Selector error contract",
+            baseUrl = "https://selector-error-contract.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val bindings = mapOf("result" to "<p>Present</p>", "baseUrl" to source.baseUrl)
+
+        listOf(
+            "java.getString('@js:unsupported')",
+            "java.getStringList('@js:unsupported')",
+            "java.getElement('@js:unsupported')",
+            "java.getElements('@js:unsupported')",
+        ).forEach { script ->
+            val failure = runtime.evaluate(source, script, bindings)
+            assertTrue("Expected typed selector failure for $script, got $failure", failure is EngineResult.Failure)
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (failure as EngineResult.Failure).code)
+        }
+
+        val noMatch = runtime.evaluate(source, "java.getString('p.missing')", bindings)
+        assertTrue("A valid selector with no match remains a successful empty result: $noMatch", noMatch is EngineResult.Success)
+        assertEquals("", (noMatch as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun requestFailureEnvelopePreservesEngineCodesAndCancellation() {
+        listOf(
+            EngineErrorCode.INVALID_SOURCE,
+            EngineErrorCode.UNSUPPORTED_RULE,
+            EngineErrorCode.NETWORK,
+            EngineErrorCode.RULE_TIMEOUT,
+        ).forEach { code ->
+            val cause = java.io.IOException("request failure $code")
+            val thrown = runCatching {
+                EngineResult.Failure(code, "request failure $code", cause).rethrowAsRhinoHostFailure()
+            }.exceptionOrNull()
+            assertTrue("Expected RhinoHostFailure for $code, got $thrown", thrown is RhinoHostFailure)
+            assertEquals(code, (thrown as RhinoHostFailure).code)
+            assertSame(cause, thrown.cause)
+        }
+
+        val cancellation = kotlinx.coroutines.CancellationException("request cancelled")
+        val thrown = runCatching {
+            EngineResult.Failure(EngineErrorCode.CANCELLED, "request cancelled", cancellation)
+                .rethrowAsRhinoHostFailure()
+        }.exceptionOrNull()
+        assertSame(cancellation, thrown)
+    }
+
+    @Test
     fun parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-parent-cancel.example/",

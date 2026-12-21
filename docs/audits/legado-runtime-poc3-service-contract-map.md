@@ -538,7 +538,7 @@ This pass refines the fourth-pass finding after tracing the actual gateway calle
 ### 19.3 Error-path requirements
 
 1. Keep `EngineResult` typed across resolver → factory → gateway → transport. Do not turn a typed NETWORK failure into `IllegalStateException` and then generic PARSE.
-2. At the Rhino Java host boundary, preserve a stable error envelope or typed host exception mapping for `UNSUPPORTED_RULE`, `INVALID_SOURCE`, `NETWORK`, `RULE_TIMEOUT` and `CANCELLED`; do not classify every non-`IllegalArgumentException` as PARSE.
+2. At the Rhino Java host boundary, preserve a stable error envelope or typed host exception mapping for `UNSUPPORTED_RULE`, `INVALID_SOURCE`, `NETWORK`, `RULE_TIMEOUT` and `CANCELLED`; do not classify every non-`IllegalArgumentException` as PARSE. Record 340 covers wrapped unsupported-capability exceptions; record 341 covers typed request-helper failures and cancellation.
 3. Cancellation remains exceptional control flow: propagate it, cancel the active OkHttp Call, close the Rhino bridge in finally, and do not convert it to a user-facing parse failure.
 4. A C capability must fail before transport or other side effects. A returned empty string/list is not an acceptable substitute for unsupported capability.
 
@@ -556,7 +556,7 @@ Inventory is based on the current Kotlin declarations, not an assertion of upstr
 ### 20.1 `java` selector and content methods
 
 - `getString(rule)`, `getString(rule,content)`, `getString(rule,content,isUrl)`; `getStringList` has the same three overload shapes. They delegate to callbacks installed by `RhinoSourceScriptRuntime`; the URL form performs HTTP GET before selector evaluation.
-- `getElement(rule)`, `getElement(rule,content)`, `getElements(rule)`, `getElements(rule,content)` return bounded `LegadoSourceElement` / `LegadoSourceElementList` wrappers. Current callback code can turn parser failures into empty/null results, conflating failure with no match.
+- `getElement(rule)`, `getElement(rule,content)`, `getElements(rule)`, `getElements(rule,content)` return bounded `LegadoSourceElement` / `LegadoSourceElementList` wrappers. Record 341 now preserves dispatcher failures as typed RhinoHostFailure; a valid selector with no match remains an empty/null wrapper result.
 - `setContent(content)` and `setContent(content,baseUrl)` mutate the current evaluation's content/base URL closure; per-call bindings are deleted and HTTP bridge closed in finally.
 - `getStoredString/getVariable/putString/put` use `SourceScriptKeyValueStore` partitioned by sourceId, with key/value quotas.
 
@@ -590,7 +590,7 @@ Current `java` utility declarations include UUID/log/logType; timeFormat/timeFor
 ### 20.5 Composition-root, ownership and error findings
 
 1. `BadcatSourceHttpGatewayFactory` creates a gateway and default Rhino runtime; its `sourceAjax` callback directly executes resolver → factory → client.
-2. `BadcatReadingEngineFactory` injects durable source/login/cookie stores and its own `sourceAjax/sourceGet/sourceHttpRequest` callbacks. It adds separate timeout/retry overrides. Both composition roots convert typed `EngineResult.Failure` into ordinary `IllegalArgumentException/IllegalStateException`; Rhino may then map NETWORK and other typed failures to PARSE.
+2. `BadcatReadingEngineFactory` injects durable source/login/cookie stores and its own `sourceAjax/sourceGet/sourceHttpRequest` callbacks. It adds separate timeout/retry overrides. Record 341 changes its request-failure rethrow boundary to `RhinoHostFailure`, preserving EngineErrorCode and cancellation rather than flattening NETWORK to PARSE.
 3. `RhinoSourceScriptRuntime` owns a per-source Mutex and persistent scope; per-call bindings are deleted in finally; sync HTTP bridge is closed in finally. This ownership/cancellation boundary must be preserved.
 4. Cookie/cache/login helper instances capture sourceId and app-private stores; they must never be shared across source identities.
 5. `BadcatSourceHttpGatewayFactory` class comment says full bodyJs is unsupported, but ordinary `SourceHttpGateway.execute()` does execute URL-option js/bodyJs. The remaining gap is nested `java.ajax` bypassing those stages; the comment is ambiguous/stale.
@@ -1339,9 +1339,16 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The action now uses `SharedPreferencesSourceCookieJarOwner.get(applicationContext).removeForUrl(source.baseUrl)`, preserving the single process-wide backend while applying the pinned URL-domain removal. Confirmation/result text explicitly warns about same-domain source impact.
 - Regression updated to require the singleton owner and domain-wide removal, prohibit second jar construction, and assert the shared-domain warning. Source and regression updated, NOT RUN; no Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action.
 
-### 24.58 Preserve unsupported host-capability typing through Rhino wrappers (2026-12-21; record 340; source + regression added, not run)
+### 24.59 Preserve unsupported host-capability typing through Rhino wrappers (2026-12-21; record 340; source + regression added, not run)
 
 - The host capability interface deliberately throws `UnsupportedOperationException` when an Activity/reader/WebView or other capability is not connected. Rhino can wrap this Java exception before it reaches the runtime catch path.
 - `findRhinoHostFailure()` previously recognized only explicit `RhinoHostFailure`, so a wrapped unsupported-capability exception fell through to the generic `Exception → PARSE` mapping. This contradicted §19.3/§21.4 and made a C-capability failure indistinguishable from malformed source syntax.
 - The cause-chain scan now converts the first `UnsupportedOperationException` into `RhinoHostFailure(UNSUPPORTED_RULE)`, retaining its message and original cause. Explicit typed host envelopes still take precedence; cancellation/timeout precedence is unchanged.
 - Added a runtime-level regression that invokes the unavailable ThemeConfig host through the actual Rhino Java helper and checks the resulting error code, message and cause. Source/test authored; NOT RUN. No Gradle, CI, APK, server, device or live-source action. PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains disabled.
+
+## 24.60 Preserve selector failures and request EngineErrorCode across the Rhino helper boundary (2026-12-21; record 341; source + regressions added, not run)
+
+- Pinned `AnalyzeRule.getString/getElement/getElements` does not convert parser exceptions into a valid empty match. Badcat's selector callbacks previously collapsed every `EngineResult.Failure` from `LegadoRuleExpressionDispatcher` into `""`, `emptyList()` or `null`, so unsupported/invalid rules were indistinguishable from valid selectors with no match.
+- Selector callbacks now throw `RhinoHostFailure` with the dispatcher's exact code/message/cause. Valid no-match results remain empty, preserving normal source-rule behavior.
+- `BadcatReadingEngineFactory.rethrowRequestFailure()` previously rethrew `IOException`/`IllegalArgumentException` based on cause type and discarded the originating `EngineErrorCode`. The shared `EngineResult.Failure.rethrowAsRhinoHostFailure()` now preserves INVALID_SOURCE/UNSUPPORTED_RULE/NETWORK/RULE_TIMEOUT and propagates nested cancellation causes or a CANCELLED result as cancellation control flow.
+- Added runtime regressions for selector failures across scalar/list/element helpers, valid no-match behavior, request error-code preservation and cancellation identity. Source/test authored; NOT RUN. No Gradle, CI, APK, server, device or live-source action. PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains disabled.

@@ -1,3 +1,12 @@
+### 第三类专属编号 341｜第三阶段 — 规则解析失败与请求错误码不再被静默降级
+
+- 日期：2026-12-21；承接记录 340；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因一：`RhinoSourceScriptRuntime` 的 `java.getString/getStringList/getElement/getElements` 回调把 `LegadoRuleExpressionDispatcher` 的 `EngineResult.Failure` 统一折叠成空字符串、空列表或 null；无效/不支持规则因此与合法规则无匹配混为一谈。固定上游 `AnalyzeRule` 不会把解析异常伪装成无结果。
+- 根因二：`BadcatReadingEngineFactory.rethrowRequestFailure()` 根据 cause 类型重抛 `IOException/IllegalArgumentException`，丢失原始 `EngineErrorCode`；NETWORK 可能最终变成 PARSE，CANCELLED 也可能因 cause 缺失被误报为普通输入错误。
+- 修复：所有 selector 回调对 dispatcher Failure 转换为 `RhinoHostFailure`，保留原始 code/message/cause；合法无匹配仍返回上游空结果。新增统一 `EngineResult.Failure.rethrowAsRhinoHostFailure()`，生产请求 helper 使用该入口保留 INVALID_SOURCE/UNSUPPORTED_RULE/NETWORK/RULE_TIMEOUT，并优先原样传播取消链。
+- 回归：新增 selector 错误与 no-match 区分测试，以及请求错误 envelope 对四种错误码和 CANCELLED 的传播测试。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 340｜第三阶段 — 保留 Rhino 包装链中的宿主能力不支持错误类型
 
 - 日期：2026-12-21；承接记录 339；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

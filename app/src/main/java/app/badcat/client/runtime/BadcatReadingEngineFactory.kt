@@ -77,13 +77,7 @@ internal fun createBatchAnalyzeUrlRequest(
 }
 
 private fun app.badcat.engine.EngineResult.Failure.rethrowRequestFailure(): Nothing =
-    when (val failureCause = cause) {
-        is java.util.concurrent.CancellationException -> throw failureCause
-        is java.io.IOException -> throw failureCause
-        is IllegalArgumentException -> throw failureCause
-        null -> throw IllegalArgumentException(message)
-        else -> throw java.io.IOException(message, failureCause)
-    }
+    rethrowAsRhinoHostFailure()
 
 /**
  * Builds the Android host's shared, multi-source reading-engine graph.

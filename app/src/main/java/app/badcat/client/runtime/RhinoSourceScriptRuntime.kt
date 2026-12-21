@@ -994,100 +994,66 @@ class RhinoSourceScriptRuntime(
                             )
                         },
                         ruleStringReader = { rule ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = currentRuleContent,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                    is EngineResult.Failure -> ""
-                                    is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
-                                }
-                            }.getOrDefault("")
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success ->
+                                    LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                            }
                         },
                         ruleStringReaderWithContent = { rule, content ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = content,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                    is EngineResult.Failure -> ""
-                                    is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
-                                }
-                            }.getOrDefault("")
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success ->
+                                    LegadoRuleExpressionDispatcher.firstScalarValue(rule, parsed.value).orEmpty()
+                            }
                         },
                         ruleStringListReader = { rule ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = currentRuleContent,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                    is EngineResult.Failure -> emptyList()
-                                    is EngineResult.Success -> parsed.value
-                                }
-                            }.getOrDefault(emptyList())
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success -> parsed.value
+                            }
                         },
                         ruleStringListReaderWithContent = { rule, content ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = content,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
-                                    is EngineResult.Failure -> emptyList()
-                                    is EngineResult.Success -> parsed.value
-                                }
-                            }.getOrDefault(emptyList())
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success -> parsed.value
+                            }
                         },
                         ruleElementReader = { rule ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = currentRuleContent,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                    is EngineResult.Failure -> null
-                                    is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
-                                }
-                            }.getOrNull()
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success ->
+                                    LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                            }
                         },
                         ruleElementReaderWithContent = { rule, content ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = content,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                    is EngineResult.Failure -> null
-                                    is EngineResult.Success -> LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
-                                }
-                            }.getOrNull()
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success ->
+                                    LegadoSourceElement.fromSelection(parsed.value, document.url).firstOrNull()
+                            }
                         },
                         ruleElementsReader = { rule ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = currentRuleContent,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                    is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                    is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
-                                }
-                            }.getOrDefault(LegadoSourceElementList(emptyList()))
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = currentRuleContent)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success ->
+                                    LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                            }
                         },
                         ruleElementsReaderWithContent = { rule, content ->
-                            runCatching {
-                                val document = SourceDocument(
-                                    url = currentRuleBaseUrl,
-                                    body = content,
-                                )
-                                when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
-                                    is EngineResult.Failure -> LegadoSourceElementList(emptyList())
-                                    is EngineResult.Success -> LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
-                                }
-                            }.getOrDefault(LegadoSourceElementList(emptyList()))
+                            val document = SourceDocument(url = currentRuleBaseUrl, body = content)
+                            when (val parsed = LegadoRuleExpressionDispatcher.evaluateElements(document, rule)) {
+                                is EngineResult.Failure -> parsed.rethrowAsRhinoHostFailure()
+                                is EngineResult.Success ->
+                                    LegadoSourceElementList(LegadoSourceElement.fromSelection(parsed.value, document.url))
+                            }
                         },
                         contentWriter = { content -> currentRuleContent = content },
                         baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
