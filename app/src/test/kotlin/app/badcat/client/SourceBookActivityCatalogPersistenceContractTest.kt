@@ -104,4 +104,22 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(begin.contains("progressPreferences.edit().remove(progressKey).apply()"))
         assertTrue(show.contains("chapters.any { it.url == savedChapterUrl }"))
     }
+
+    @Test
+    fun volumeHeadingsRemainInCatalogButNeverEnterChapterReadingNavigation() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val detail = source.substring(
+            source.indexOf("private fun beginReadingOrQueue("),
+            source.indexOf("private fun dpBook("),
+        )
+        val rows = source.substring(
+            source.indexOf("private fun renderChapterRows("),
+            source.indexOf("override fun onPause()", source.indexOf("private fun renderChapterRows(")),
+        )
+        val reader = source.substring(source.indexOf("private fun loadInitial("))
+        assertTrue(detail.contains("firstOrNull { !it.isVolume }"))
+        assertTrue(source.contains("if (chapter.isVolume) return"))
+        assertTrue(rows.contains("if (!chapter.isVolume) setOnClickListener"))
+        assertTrue(reader.contains(".filterNot { it.isVolume }"))
+    }
 }
