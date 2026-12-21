@@ -136,9 +136,15 @@ class CssBookInfoParser {
         }
 
         val values = linkedMapOf<String, String?>()
+        val optionalMetadataFields = setOf("kind", "wordCount", "intro", "coverUrl", "lastChapter", "bookStatus")
         for (name in listOf("name", "author", "kind", "wordCount", "intro", "coverUrl", "lastChapter", "tocUrl", "bookStatus")) {
             when (val result = field(name)) {
-                is EngineResult.Failure -> return result
+                is EngineResult.Failure -> {
+                    // Pinned BookInfo catches failures for these metadata fields individually,
+                    // then continues with the remaining fields. Cancellation still propagates.
+                    if (name !in optionalMetadataFields || result.code == EngineErrorCode.CANCELLED) return result
+                    values[name] = null
+                }
                 is EngineResult.Success -> values[name] = result.value
             }
         }
@@ -160,7 +166,10 @@ class CssBookInfoParser {
             )
         }
         val cover = when (val result = resolveOptionalUrl("coverUrl")) {
-            is EngineResult.Failure -> return result
+            is EngineResult.Failure -> {
+                if (result.code == EngineErrorCode.CANCELLED) return result
+                null
+            }
             is EngineResult.Success -> result.value
         }
         val toc = when (val result = resolveOptionalUrl("tocUrl")) {
@@ -268,27 +277,31 @@ class CssBookInfoParser {
             )
         }
 
+        fun optionalField(name: String): EngineResult<String?> = when (val value = field(name)) {
+            is EngineResult.Failure -> if (value.code == EngineErrorCode.CANCELLED) value else EngineResult.Success(null)
+            is EngineResult.Success -> value
+        }
         val author = when (val value = field("author")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
-        val kind = when (val value = field("kind")) {
+        val kind = when (val value = optionalField("kind")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
-        val wordCount = when (val value = field("wordCount")) {
+        val wordCount = when (val value = optionalField("wordCount")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
-        val intro = when (val value = field("intro")) {
+        val intro = when (val value = optionalField("intro")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
-        val cover = when (val value = field("coverUrl")) {
+        val cover = when (val value = optionalField("coverUrl")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
-        val latest = when (val value = field("lastChapter")) {
+        val latest = when (val value = optionalField("lastChapter")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
@@ -296,13 +309,16 @@ class CssBookInfoParser {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
-        val bookStatus = when (val value = field("bookStatus")) {
+        val bookStatus = when (val value = optionalField("bookStatus")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
 
         val resolvedCover = when (val value = resolveUrl(cover)) {
-            is EngineResult.Failure -> return value
+            is EngineResult.Failure -> {
+                if (value.code == EngineErrorCode.CANCELLED) return value
+                null
+            }
             is EngineResult.Success -> value.value
         }
         val resolvedToc = when (val value = resolveUrl(toc)) {

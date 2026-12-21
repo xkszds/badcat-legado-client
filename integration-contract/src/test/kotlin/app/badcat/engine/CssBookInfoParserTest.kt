@@ -131,6 +131,65 @@ class CssBookInfoParserTest {
     }
 
     @Test
+    fun optionalMetadataScriptFailureDoesNotAbortBookInfoParsing() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{
+                "name":"h1@text",
+                "kind":"@js:brokenKind()",
+                "wordCount":".words@text",
+                "tocUrl":"a.catalog@href"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/book/7",
+            body = """<h1>Resilient Novel</h1><span class="words">90万字</span><a class="catalog" href="/book/7/toc">TOC</a>""",
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Failure(EngineErrorCode.PARSE, "optional kind selector failed")
+        }
+
+        val detail = assertIs<EngineResult.Success<BookDetail>>(
+            CssBookInfoParser().parseWithScripts(source, response, response.finalUrl, runtime),
+        ).value
+
+        assertEquals("Resilient Novel", detail.name)
+        assertEquals(null, detail.kind)
+        assertEquals("90万字", detail.wordCount)
+        assertEquals("https://reader.example/book/7/toc", detail.tocUrl)
+    }
+
+    @Test
+    fun optionalMetadataCancellationStillPropagates() = runBlocking {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{"name":"h1@text","kind":"@js:cancelKind()"}""",
+        )
+        val response = SourceHttpResponse(200, "https://reader.example/book/7", body = "<h1>Novel</h1>")
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Failure(EngineErrorCode.CANCELLED, "cancelled")
+        }
+
+        val failure = assertIs<EngineResult.Failure>(
+            CssBookInfoParser().parseWithScripts(source, response, response.finalUrl, runtime),
+        )
+        assertEquals(EngineErrorCode.CANCELLED, failure.code)
+    }
+
+    @Test
     fun appliesJsonInitAndStoresBookInfoPutVariables() = runBlocking {
         val source = BookSource(
             id = "https://api-reader.example/",

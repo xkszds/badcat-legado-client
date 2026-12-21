@@ -1,3 +1,12 @@
+### 第三类专属编号 391｜第四项 — 对齐 BookInfo 可选元数据字段异常容错
+
+- 日期：2026-12-21；承接记录 390；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 `main@41a6e04d8a5e49a0bba9612057812e2ff0c194d2`。
+- 上游差异：固定版 `BookInfo.analyzeBookInfo()` 对 kind、wordCount、lastChapter、intro、coverUrl 的字段解析分别 try/catch，单个可选字段失败后继续提取其余元数据；name、author 与 tocUrl 不在这些容错分支内。当前 `CssBookInfoParser` 却在任意字段失败时终止整次详情解析。
+- 修复：`parseWithScripts` 与同步 CSS 解析路径均按上游边界容忍可选元数据字段失败；取消仍立即传播，name/author/tocUrl 继续保留原有失败语义；封面 URL 解析失败按上游可选封面行为忽略，目录 URL 解析失败仍返回错误。
+- 回归源码：增加可选 kind 脚本失败后继续返回名称、字数和目录的测试，以及可选字段取消必须传播的测试。
+- 验证边界：源码与回归测试已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PRODUCTION FIELD-ERROR PARITY PATCH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 390｜第四项 — 复用 direct-detail 响应作为首个目录页
 
 - 日期：2026-12-21；承接记录 389；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；实现提交 `92199939cee433e797c055ec4baaec025cdd028f`，回调签名兼容性复核提交 `dfa2e97ab377b9ec43aa8e358d70c86599f33c36`。
