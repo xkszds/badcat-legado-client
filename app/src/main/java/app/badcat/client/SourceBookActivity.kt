@@ -62,6 +62,7 @@ import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.ProcessedBookContent
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import app.badcat.client.storage.buildLegadoBookCatalogSnapshot
+import app.badcat.client.storage.toCatalogFallbackBookDetail
 import app.badcat.client.storage.toEngineBookChapter
 import app.badcat.client.storage.mergeIntoSearchBook
 import app.badcat.engine.ChapterCatalogQuery
@@ -330,15 +331,22 @@ class SourceBookActivity : Activity() {
                 val searchCandidate = BookCandidate(
                     sourceId = sourceId,
                     name = fallbackName,
-                    author = candidateAuthor ?: persistedSearchBook?.author,
+                    author = candidateAuthor?.takeIf(String::isNotBlank)
+                        ?: persistedSearchBook?.author?.takeIf(String::isNotBlank),
                     bookUrl = bookUrl,
-                    coverUrl = currentCoverUrl ?: persistedSearchBook?.coverUrl,
-                    latestChapter = candidateLatestChapter ?: persistedSearchBook?.latestChapterTitle,
-                    intro = candidateIntro ?: persistedSearchBook?.intro,
-                    status = currentBookStatus,
-                    kind = candidateKind ?: persistedSearchBook?.kind,
-                    wordCount = candidateWordCount ?: persistedSearchBook?.wordCount,
-                    tocUrl = candidateTocUrl ?: persistedSearchBook?.tocUrl,
+                    coverUrl = currentCoverUrl?.takeIf(String::isNotBlank)
+                        ?: persistedSearchBook?.coverUrl?.takeIf(String::isNotBlank),
+                    latestChapter = candidateLatestChapter?.takeIf(String::isNotBlank)
+                        ?: persistedSearchBook?.latestChapterTitle?.takeIf(String::isNotBlank),
+                    intro = candidateIntro?.takeIf(String::isNotBlank)
+                        ?: persistedSearchBook?.intro?.takeIf(String::isNotBlank),
+                    status = currentBookStatus?.takeIf(String::isNotBlank),
+                    kind = candidateKind?.takeIf(String::isNotBlank)
+                        ?: persistedSearchBook?.kind?.takeIf(String::isNotBlank),
+                    wordCount = candidateWordCount?.takeIf(String::isNotBlank)
+                        ?: persistedSearchBook?.wordCount?.takeIf(String::isNotBlank),
+                    tocUrl = candidateTocUrl?.takeIf(String::isNotBlank)
+                        ?: persistedSearchBook?.tocUrl?.takeIf(String::isNotBlank),
                     isDirectDetail = candidateIsDirectDetail,
                 )
                 val loadedDetail = safeEngineCall {
@@ -349,26 +357,14 @@ class SourceBookActivity : Activity() {
                     engine.chaptersIncrementalFromDetail(
                         sourceId = sourceId,
                         bookUrl = bookUrl,
-                        tocUrl = detailValue?.tocUrl ?: persistedSearchBook?.tocUrl,
+                        tocUrl = detailValue?.tocUrl?.takeIf(String::isNotBlank) ?: searchCandidate.tocUrl,
                         bookName = detailValue?.name?.ifBlank { fallbackName } ?: fallbackName,
                     ) { _ ->
                         // Do not publish tappable partial chapters before the parent Book
                         // and the matching BookChapter snapshot have been committed.
                     }
                 }
-                val catalogDetail = detailValue ?: BookDetail(
-                    sourceId = sourceId,
-                    name = fallbackName,
-                    author = persistedSearchBook?.author ?: candidateAuthor,
-                    bookUrl = bookUrl,
-                    coverUrl = persistedSearchBook?.coverUrl ?: currentCoverUrl,
-                    intro = persistedSearchBook?.intro ?: candidateIntro,
-                    latestChapter = persistedSearchBook?.latestChapterTitle ?: candidateLatestChapter,
-                    tocUrl = persistedSearchBook?.tocUrl?.takeIf(String::isNotBlank) ?: bookUrl,
-                    status = currentBookStatus,
-                    kind = persistedSearchBook?.kind,
-                    wordCount = persistedSearchBook?.wordCount,
-                )
+                val catalogDetail = detailValue ?: searchCandidate.toCatalogFallbackBookDetail()
                 val catalogSaveFailure = if (tocResult is EngineResult.Success) {
                     runCatching {
                         val source = SourceHelp.getSource(sourceId) as? LegadoBookSource

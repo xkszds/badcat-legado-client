@@ -23,5 +23,8 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(source.contains("val catalogDetail = detailValue ?: BookDetail("))
         assertTrue(source.contains("persistedSearchBook?.name"))
         assertTrue(source.contains("if (tocResult is EngineResult.Success)"))
+        assertTrue(source.contains("tocUrl = detailValue?.tocUrl?.takeIf(String::isNotBlank) ?: searchCandidate.tocUrl"))
+        assertTrue(source.contains("searchCandidate.toCatalogFallbackBookDetail()"))
+        assertTrue(source.contains("candidateTocUrl?.takeIf(String::isNotBlank)"))
     }
 }

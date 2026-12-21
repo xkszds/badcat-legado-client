@@ -1,6 +1,7 @@
 package app.badcat.client.storage
 
 import app.badcat.engine.BookChapter
+import app.badcat.engine.BookCandidate
 import app.badcat.engine.BookDetail
 import app.badcat.engine.LegadoBook
 import app.badcat.engine.LegadoBookChapter
@@ -112,6 +113,51 @@ class LegadoBookCatalogPersistenceTest {
         assertEquals(null, result.wordCount)
         assertEquals(null, result.variable)
         assertEquals(null, result.imgUrl)
+    }
+
+
+    @Test
+    fun fallbackDetailRetainsSearchMetadataWhenDetailAndSearchPersistenceAreUnavailable() {
+        val candidate = BookCandidate(
+            sourceId = "source",
+            name = "Search title",
+            author = "Search author",
+            bookUrl = "https://source/book",
+            coverUrl = "https://source/cover.jpg",
+            latestChapter = "Latest from search",
+            intro = "Search introduction",
+            status = "连载",
+            kind = "Fantasy",
+            wordCount = "120万字",
+            tocUrl = "https://source/catalog?page=2",
+        )
+
+        val detail = candidate.toCatalogFallbackBookDetail()
+
+        assertEquals("Search title", detail.name)
+        assertEquals("Search author", detail.author)
+        assertEquals("https://source/cover.jpg", detail.coverUrl)
+        assertEquals("Latest from search", detail.latestChapter)
+        assertEquals("Search introduction", detail.intro)
+        assertEquals("连载", detail.status)
+        assertEquals("Fantasy", detail.kind)
+        assertEquals("120万字", detail.wordCount)
+        assertEquals("https://source/catalog?page=2", detail.tocUrl)
+    }
+
+    @Test
+    fun fallbackDetailUsesBookUrlOnlyWhenSearchHasNoTocUrl() {
+        val candidate = BookCandidate(
+            sourceId = "source",
+            name = "Search title",
+            bookUrl = "https://source/book",
+            tocUrl = " ",
+        )
+
+        assertEquals(
+            candidate.bookUrl,
+            candidate.toCatalogFallbackBookDetail().tocUrl,
+        )
     }
 
     @Test

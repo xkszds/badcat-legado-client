@@ -2,8 +2,29 @@ package app.badcat.client.storage
 
 import app.badcat.engine.BookChapter as EngineBookChapter
 import app.badcat.engine.BookDetail
+import app.badcat.engine.BookCandidate
 import app.badcat.engine.LegadoBook
 import app.badcat.engine.LegadoBookChapter
+
+
+/**
+ * Retains metadata already obtained from search when a separate detail request fails.
+ * The search result is the freshest available source when its Room write was unavailable.
+ */
+internal fun BookCandidate.toCatalogFallbackBookDetail(): BookDetail =
+    BookDetail(
+        sourceId = sourceId,
+        name = name,
+        author = author,
+        bookUrl = bookUrl,
+        coverUrl = coverUrl,
+        intro = intro,
+        latestChapter = latestChapter,
+        tocUrl = tocUrl?.takeIf(String::isNotBlank) ?: bookUrl,
+        status = status,
+        kind = kind,
+        wordCount = wordCount,
+    )
 
 /**
  * Builds the complete typed Book/TOC snapshot after a successful detail + full-TOC load.

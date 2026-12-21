@@ -1,3 +1,12 @@
+### 第三类专属编号 389｜第四项 — 详情失败时保留搜索候选目录地址与元数据
+
+- 日期：2026-12-21；承接记录 388；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 `main@24cf17b7a3fe4b5d438af08c5c388595e493fe8a`。
+- 根因：详情请求失败时，`SourceBookActivity` 的目录请求只回退到持久化 SearchBook 的 `tocUrl`，忽略当前 Intent 已携带的搜索候选 `tocUrl`；若 SearchBook 写入失败或旧记录字段为空，目录会错误回退到 `bookUrl`。同一 fallback BookDetail 也优先读取可能陈旧的 SearchBook 字段，未完整保留当前搜索响应的作者、封面、简介、最新章节、状态、分类和字数。
+- 修复：搜索候选字段先按非空值优先、SearchBook 作兜底合并；详情返回缺少目录地址时直接使用合并候选的 `tocUrl`。抽出纯数据映射 `BookCandidate.toCatalogFallbackBookDetail()`，详情失败时用当前候选构造完整 fallback BookDetail，并仅在候选没有目录地址时才回退到书籍 URL。
+- 回归源码：新增映射测试覆盖搜索元数据全量保留及目录地址回退；扩展 Activity contract test 锁定 TOC 调用使用合并候选地址、fallback detail 使用同一候选。
+- 验证边界：仅源码与回归测试变更；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PRODUCTION FALLBACK DATA-PATH FIX + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 388｜第四项 — 复用 direct-detail 搜索响应并闭合详情到目录调用链
 
 - 日期：2026-12-21；承接记录 387；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 `main@44d34013f874c4ca490688294291483aeb8a2b71`。
