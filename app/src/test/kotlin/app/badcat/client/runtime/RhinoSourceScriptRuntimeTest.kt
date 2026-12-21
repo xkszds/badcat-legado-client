@@ -159,11 +159,11 @@ class RhinoSourceScriptRuntimeTest {
 
         val result = runtime.evaluate(
             source,
-            "typeof java.callFunction + '|' + java.getSource().getKey() + '|' + source.getKey() + '|' + sourceApi.getKey()",
+            "typeof java.callFunction + '|' + java.getSource().getKey() + '|' + source.getKey() + '|' + sourceApi.getKey() + '|' + String(source === sourceApi) + '|' + String(source.getMainJs())",
         )
 
         assertTrue("Expected pinned JsSourceEngine binding, got $result", result is EngineResult.Success)
-        assertEquals("function|$sourceId|$sourceId|$sourceId", (result as EngineResult.Success).value)
+        assertEquals("function|$sourceId|$sourceId|$sourceId|true|$mainJs", (result as EngineResult.Success).value)
         runtime.clearSourceState(sourceId)
     }
 
