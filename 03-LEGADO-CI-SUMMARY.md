@@ -1,3 +1,11 @@
+## Current third-category status — record 418
+
+- Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
+- Record 418 normalizes empty-batch behavior at the pinned WebBook dispatch boundary: return emptyList before ordinary/JS dispatch, so an empty batch does not require a batch rule or create runtime work. Contract regression source added; NOT RUN.
+- Record 417 restores pinned empty-body save semantics; 416 isolates SAVE_CONTENT observer failures from committed persistence; 415 validates reconstructed JS source identity; 414 revokes released token authority and isolates stale reads; 413 closes duplicate-index acquisition/rollback; 412 closes lease release/pruning; 411 closes request-start registration and atomic cache mutation; 410 connects the batch engine to pinned ordinary/JS dispatch.
+- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 417
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
@@ -297,11 +305,12 @@
 
 本文件只记录第三类范围、当前源码状态和验证授权边界；不作为逐条任务登记或 CI 流水账。逐项源码记录以 `03-LEGADO-RUNTIME-INDEX.md` 和 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准。
 
-## Current status — third-category record 417
+## Current status — third-category record 418
 
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 当前活动任务：第三类第 5 项。记录 417 对齐上游空正文语义：两个 BookHelp.saveContent 重载在获取 token 前拒绝空字符串，防止创建无文件的 filename 映射、误报保存成功或发布 SAVE_CONTENT。记录 416 隔离事件监听器异常与已提交正文结果；410–415 的批量执行及缓存租约修复继续有效。
-- 对应回归源码已补齐，尚未运行。第四项记录 400–409 回归仍 NOT RUN；Rhino nested AJAX/WebView host 仍保持 fail-closed；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
+- 当前活动任务：第三类第 5 项。记录 418 统一 WebBook 空批次行为：空章节在普通/JS 源分派前直接返回 emptyList，不触发规则读取、网络、token 或 Rhino 执行。已补充契约回归源码，尚未运行。
+- 记录 417 对齐空正文拒写语义；416 隔离 SAVE_CONTENT 监听器异常与已提交正文结果；410–415 的批量执行、缓存 token、JS source identity 修复继续有效。
+- 对应回归源码均 NOT RUN；第四项记录 400–409 回归仍 NOT RUN；Rhino nested AJAX/WebView host 仍保持 fail-closed；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
 - 未启动 CI、未修改 workflow、未构建 APK、未访问服务器，原始 APK/原始数据保持只读。
 
 ## Validation boundary

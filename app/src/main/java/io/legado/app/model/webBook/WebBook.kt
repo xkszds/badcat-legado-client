@@ -525,6 +525,7 @@ object WebBook {
         book: Book,
         chapters: List<BookChapter>
     ): List<BookChapter> {
+        if (chapters.isEmpty()) return emptyList()
         if (bookSource.isJsSource()) {
             return JsSourceBook.getContentBatchAwait(bookSource, book, chapters)
         }

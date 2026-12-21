@@ -23,6 +23,10 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(processor.contains("executionSource.getKey() != source.id"))
         assertTrue(processor.contains("WebBook.getContentBatchAwait(executionSource, book, batch)"))
         assertTrue(processor.contains("executionSource.contentBatchSize()"))
+        val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        assertTrue(webBook.contains("if (chapters.isEmpty()) return emptyList()"))
+        assertTrue(webBook.indexOf("if (chapters.isEmpty()) return emptyList()") <
+            webBook.indexOf("if (bookSource.isJsSource())"))
 
         assertTrue(factory.contains("bookContentProcessor = LegadoBookContentProcessor()"))
         assertFalse(factory.contains("scopedTextReplacement = CatalogLegadoBookTextReplacement("))
