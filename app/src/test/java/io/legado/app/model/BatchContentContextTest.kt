@@ -183,6 +183,30 @@ class BatchContentContextTest {
     }
 
     @Test
+    fun `saved state cannot be changed or observed through foreign or out of batch chapters`() {
+        val own = chapter(11, "/read/11.html", "本批次章节")
+        val context = contextOf(own)
+        val foreign = own.copy(bookUrl = "https://example.com/book/foreign")
+        val unknown = own.copy(index = 12)
+
+        context.markSaved(foreign)
+        context.markSaved(unknown)
+
+        assertFalse(context.isSaved(foreign))
+        assertFalse(context.isSaved(unknown))
+        assertFalse(context.isSaved(own))
+        assertEquals(listOf(own), context.missingChapters())
+
+        context.markSaved(own)
+        assertTrue(context.isSaved(own))
+        assertEquals(emptyList<BookChapter>(), context.missingChapters())
+
+        context.close()
+        val lateUnknown = own.copy(index = 13)
+        context.markSaved(lateUnknown)
+        assertFalse(context.isSaved(lateUnknown))
+    }
+    @Test
     fun `closed context rejects late cache callbacks`() {
         val chapter = chapter(1, "/read/1.html", "第一章")
         val context = contextOf(chapter)

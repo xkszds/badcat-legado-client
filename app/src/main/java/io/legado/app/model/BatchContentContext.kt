@@ -151,14 +151,19 @@ class BatchContentContext(
         saveTokens.values.forEach(releaseSaveToken)
     }
 
+    private fun belongsToBatch(chapter: BookChapter): Boolean =
+        chapter.bookUrl == book.bookUrl &&
+            chapters.any { it.bookUrl == book.bookUrl && it.index == chapter.index }
+
     fun markSaved(chapter: BookChapter) {
         synchronized(lock) {
+            if (closed || !belongsToBatch(chapter)) return@synchronized
             savedIndexes.add(chapter.index)
         }
     }
 
     fun isSaved(chapter: BookChapter): Boolean = synchronized(lock) {
-        savedIndexes.contains(chapter.index)
+        belongsToBatch(chapter) && savedIndexes.contains(chapter.index)
     }
 
     fun savedCount(): Int = synchronized(lock) { savedIndexes.size }

@@ -630,3 +630,8 @@ The body file is committed through AtomicFile and the cache fence before optiona
 ## Batch lease Book-to-BookSource identity (third-category record 431)
 
 Record 428 added an identity guard at the public pinned WebBook batch dispatch boundary, but BatchContentContext.withRequestTokens/createWithTokens is independently callable and is the actual request-start cache lease acquisition boundary. Its previous guard checked only Book/BookChapter ownership. It now also requires, for non-empty batches, a nonblank BookSource.bookSourceUrl exactly equal to Book.origin before invoking tokenFactory. Empty batches acquire no leases and retain their no-op behavior. Regression source covers mismatched source URL, blank source URL and mismatched Book.origin; NOT RUN.
+
+
+## Batch saved-state identity (third-category record 432)
+
+BatchContentContext.resolveChapter/saveContent already bind callback chapters to the current Book and batch index, but markSaved/isSaved previously consulted only the integer index. A foreign-book or out-of-batch BookChapter with a colliding index could falsely mark a current chapter saved and remove it from missingChapters. The new belongsToBatch predicate requires matching bookUrl and an index present in this batch; markSaved also ignores late updates after close, and isSaved returns false for non-members. Same-book refreshed URL snapshots remain valid by index. Regression source added; NOT RUN.

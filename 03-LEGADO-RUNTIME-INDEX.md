@@ -1,3 +1,13 @@
+### 第三类专属编号 432｜第五项 — 批次 saved 状态必须绑定本批章节身份
+
+- 日期：2026-12-22；承接记录 431；起始 main HEAD f9918803e6a85b27ae53300afb36c0c5ec6e84c6；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链复核：BatchContentContext.resolveChapter/saveContent 已按 bookUrl + 本书内 index 解析章节；但公开 markSaved() 和 isSaved() 仅按 index 读写 savedIndexes。外书同序号或本批次不存在的章节对象可被标记为已保存，导致本批次真实章节从 missingChapters 中消失，或外来对象被误报已保存。
+- 修复：新增 belongsToBatch()，要求章节 bookUrl 属于当前 Book 且 index 确实存在于本批次；markSaved 对外书/未知章节及已关闭上下文的迟到标记 fail-closed，isSaved 对非本批章节始终返回 false。保留同书 URL 刷新按 index 识别的既有语义。
+- 回归源码：覆盖外书同 index、同书但不在本批次的 index、正常本批章节，以及 close 后迟到 markSaved 不得改变状态。源码已补，未运行。
+- 边界：仅收紧本地 BatchContentContext 状态账本；不改变 cacheContent 回存、token 生命周期、重复 URL 判定或 pinned WebBook 规则。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：BATCH SAVED-STATE BOOK/CHAPTER IDENTITY GATE + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 431｜第五项 — 缓存租约入口再次绑定书籍与书源身份
 
 - 日期：2026-12-22；承接记录 430；起始 main HEAD c0af7ec920548b7738702b64fe82ae18b9040177；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

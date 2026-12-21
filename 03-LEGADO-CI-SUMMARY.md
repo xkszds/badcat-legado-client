@@ -1,10 +1,9 @@
-## Current third-category status — record 431
+## Current third-category status — record 432
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 431 closes the independent BatchContentContext.withRequestTokens/createWithTokens lease boundary: for non-empty batches, BookSource.bookSourceUrl must be nonblank and exactly equal Book.origin before tokenFactory is called. Regression covers blank/mismatched source URL and mismatched Book.origin; NOT RUN.
-- Record 430 adds a replaceable internal chapter-metadata updater whose production default remains the Room DAO; Android regression injects DAO failure and asserts the committed body remains successful/readable; NOT RUN.
-- Record 429 makes non-token hasContent/getContent/delContent filename resolution and file operations atomic under the cache fence. Records 424–428 close batch token ownership and public book/chapter/source identity guards.
-- Records 419–423 close body commit, token identity/release and SAVE_CONTENT observer lifecycle boundaries; records 410–418 cover production batch dispatch and token lifecycle. Regression sources remain NOT RUN.
+- Record 432 binds BatchContentContext.markSaved/isSaved to the current Book and an index actually present in the batch; foreign-book collisions, out-of-batch indexes and post-close marks cannot corrupt savedIndexes. Regression source added; NOT RUN.
+- Record 431 validates Book/BookSource identity before any non-empty batch request token is acquired; record 430 covers metadata DAO failure after body commit; record 429 makes non-token cache filename operations atomic.
+- Records 424–428 close batch token ownership and public book/chapter/source identity guards; records 419–423 close body commit, token identity/release and SAVE_CONTENT observer lifecycle boundaries; records 410–418 cover production batch dispatch and token lifecycle.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
 
