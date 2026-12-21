@@ -319,6 +319,7 @@ object BookHelp {
         token: ContentSaveToken? = null,
         saveChapterMetadata: Boolean = false,
     ): Boolean {
+        if (content.isEmpty()) return false
         val requestToken = token ?: contentSaveToken(book, chapter)
         return try {
             if (requestToken.key.bookUrl != book.bookUrl ||
@@ -352,6 +353,7 @@ object BookHelp {
         token: ContentSaveToken? = null,
         saveChapterMetadata: Boolean = false,
     ): Boolean {
+        if (content.isEmpty()) return false
         val requestToken = token ?: contentSaveToken(book, chapter)
         return try {
             val saved = saveContent(book, chapter, content, requestToken, saveChapterMetadata)

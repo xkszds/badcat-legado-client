@@ -138,6 +138,33 @@ class BookHelpInstrumentedTest {
     }
 
     @Test
+    fun emptyContentDoesNotCreateCacheEntryOrPublishSaveEvent() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "empty-save-$suffix", name = "Empty $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://empty.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 18,
+        )
+        val source = BookSource(
+            bookSourceUrl = "https://empty.example/source",
+            bookSourceName = "Empty source",
+        )
+        val events = mutableListOf<Any?>()
+        val subscription = EventBus.register(EventBus.SAVE_CONTENT) { events += it }
+        try {
+            assertFalse(BookHelp.saveContent(source, book, chapter, ""))
+            assertFalse(BookHelp.hasContent(book, chapter))
+            assertNull(BookHelp.getContent(book, chapter))
+            assertTrue(events.isEmpty())
+        } finally {
+            subscription.close()
+            BookHelp.clearCache(book)
+        }
+    }
+
+    @Test
     fun batchContentContextPersistsWithRequestStartTokensAndRejectsStaleWrites() {
         val suffix = System.nanoTime()
         val book = Book(bookUrl = "batch-save-$suffix", name = "Batch $suffix", author = "Author")
