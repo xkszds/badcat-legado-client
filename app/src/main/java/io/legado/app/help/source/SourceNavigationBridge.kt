@@ -248,9 +248,9 @@ internal class SourceNavigationBoundBaseSource(
         timeout: Int?,
     ): Connection.Response {
         val callback = sourceJsoupRequest ?: return when (method) {
-            "GET" -> originalSource.get(url, headers, timeout)
-            "HEAD" -> originalSource.head(url, headers, timeout)
-            "POST" -> originalSource.post(url, body.orEmpty(), headers, timeout)
+            "GET" -> super<BaseSource>.get(url, headers, timeout)
+            "HEAD" -> super<BaseSource>.head(url, headers, timeout)
+            "POST" -> super<BaseSource>.post(url, body.orEmpty(), headers, timeout)
             else -> error("Unsupported Jsoup method: $method")
         }
         // Match Jsoup 1.23.2 HttpConnection.Request defaults before applying
@@ -292,36 +292,6 @@ internal class SourceNavigationBoundBaseSource(
 
     override fun post(urlStr: String, body: String, headers: Any?, timeout: Int?): Connection.Response =
         executeJsoupRequest("POST", urlStr, body, headers, timeout)
-
-    @JavascriptInterface
-    override fun ajaxAll(urlList: Array<String>): Array<StrResponse> = ajaxAll(urlList, false)
-
-    @JavascriptInterface
-    override fun ajaxAll(urlList: Array<String>, skipRateLimit: Boolean): Array<StrResponse> =
-        if (hasNestedAjaxBatchHost) {
-            executeNestedAjaxBatch(urlList, skipRateLimit, null, false)
-        } else {
-            originalSource.ajaxAll(urlList, skipRateLimit)
-        }
-
-    @JavascriptInterface
-    override fun ajaxTestAll(urlList: Array<String>, timeout: Int): Array<StrResponse> =
-        ajaxTestAll(urlList, timeout, false)
-
-    @JavascriptInterface
-    override fun ajaxTestAll(
-        urlList: Array<String>,
-        timeout: Int,
-        skipRateLimit: Boolean,
-    ): Array<StrResponse> =
-        if (hasNestedAjaxBatchHost) {
-            executeNestedAjaxBatch(urlList, skipRateLimit, timeout.toLong(), true)
-        } else {
-            originalSource.ajaxTestAll(urlList, timeout, skipRateLimit)
-        }
-
-    @JavascriptInterface
-    override fun login() = runScriptWithContext(navigationContext) { originalSource.login() }
 
     @JavascriptInterface
     override fun openVideoPlayer(url: String, title: String) =
