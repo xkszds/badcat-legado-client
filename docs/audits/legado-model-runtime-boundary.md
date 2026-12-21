@@ -417,7 +417,7 @@ The first successful write now materializes ContentSaveState even when the key w
 
 ## Outstanding chapter-save token registration (record 1438)
 
-A save token is a request-start snapshot, not merely a value read after a cache write. `ContentSaveFence.state(key)` now materializes the per-(bookUrl, chapterIndex) state on first access. This lets `invalidateBook`, global cache clear and cache-folder migration invalidate an in-flight batch token even if that chapter has never completed its first cache write. The previous record 1432 regression only covered invalidation after the first successful write and did not cover this earlier race. Instrumentation sources cover per-book/global invalidation before first write and the real BookHelp clear-cache path; tests remain unexecuted.
+A save token is a request-start snapshot, not merely a value read after a cache write. `BookHelp.contentSaveToken` now calls the explicit `ContentSaveFence.register(key)` operation, which materializes the per-(bookUrl, chapterIndex) state when a request-start token is issued. Read-only `state(key)` lookups remain non-mutating. This lets `invalidateBook`, global cache clear and cache-folder migration invalidate an in-flight batch token even if that chapter has never completed its first cache write. The previous record 1432 regression only covered invalidation after the first successful write and did not cover this earlier race. Instrumentation sources cover per-book/global invalidation before first write and the real BookHelp clear-cache path; tests remain unexecuted.
 
 ## Local TXT chapter content reader (record 1433)
 
