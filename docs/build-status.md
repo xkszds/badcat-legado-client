@@ -1,3 +1,8 @@
+## 2026-12-21 — Source-bound BaseSource receiver dispatch correction (record 327; regression authored, not run)
+
+- Fixed Kotlin interface-delegation receiver loss in `SourceNavigationBoundBaseSource`: source-sensitive pinned defaults now execute on the wrapper, not the original BookSource, preserving `getSource()`, navigation context and nested host discovery. This includes AJAX/batch/connect, WebView/browser/verification, login/header JS, download/cache, `cacheContent`, and source navigation; Jsoup fallback uses the wrapper's pinned default methods.
+- Retained original BookSource identity for source-type classification, shared-global state keys and CryptoScope ownership. Added regression coverage through the public `bound.ajax(url, timeout)` API and `evalJS` source identity. Production nested host remains gated.
+- NOT RUN: no Gradle/JUnit/compile/CI/APK/device validation.
 ## 2026-12-21 — Real BaseSource / BookSource / JsExtensions closure review (record 326; regression authored, not run)
 
 - Compared local `BaseSource.kt` byte-for-byte with pinned upstream: identical. `BookSource.kt` matches pinned runtime fields/behavior; only the upstream's unused `AudioPlay` import is absent locally.
