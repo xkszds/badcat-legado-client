@@ -364,6 +364,13 @@ fun FileDoc.checkWrite(): Boolean {
 /**
  * DocumentFile 的 listFiles() 非常的慢,尽量不要使用
  */
+fun File.listFileDocs(filter: FileDocFilter? = null): ArrayList<FileDoc>? {
+    val children = listFiles() ?: return null
+    return children.mapNotNull { file ->
+        FileDoc.fromFile(file).takeIf { filter == null || filter.invoke(it) }
+    }.toCollection(arrayListOf())
+}
+
 fun DocumentFile.listFileDocs(filter: FileDocFilter? = null): ArrayList<FileDoc>? {
     return FileDoc.fromDocumentFile(this).list(filter)
 }

@@ -15,12 +15,30 @@ object EncodingDetect {
     private val headOpenBytes = "<head>".toByteArray()
     private val headCloseBytes = "</head>".toByteArray()
 
+    private fun ByteArray.indexOfSequence(sequence: ByteArray, startIndex: Int = 0): Int {
+        if (sequence.isEmpty()) return startIndex.coerceIn(0, size)
+        val start = startIndex.coerceAtLeast(0)
+        val lastStart = size - sequence.size
+        if (start > lastStart) return -1
+        for (index in start..lastStart) {
+            var matched = true
+            for (offset in sequence.indices) {
+                if (this[index + offset] != sequence[offset]) {
+                    matched = false
+                    break
+                }
+            }
+            if (matched) return index
+        }
+        return -1
+    }
+
     fun getHtmlEncode(bytes: ByteArray): String {
         try {
             var head: String? = null
-            val startIndex = bytes.indexOf(headOpenBytes)
+            val startIndex = bytes.indexOfSequence(headOpenBytes)
             if (startIndex > -1) {
-                val endIndex = bytes.indexOf(headCloseBytes, startIndex)
+                val endIndex = bytes.indexOfSequence(headCloseBytes, startIndex)
                 if (endIndex > -1) {
                     head = String(bytes.copyOfRange(startIndex, endIndex + headCloseBytes.size))
                 }
