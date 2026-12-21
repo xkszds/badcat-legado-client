@@ -425,7 +425,8 @@ class SourceTocServiceTest {
             }
         }
         val result = assertIs<EngineResult.Success<List<BookChapter>>>(SourceTocService(SourceHttpGateway(client)).load(source, "https://reader.example/book/1"))
-        assertEquals(listOf("https://reader.example/book/1", "https://reader.example/book/1?page=2", "https://reader.example/book/1?page=3"), requests)
+        assertEquals(3, requests.size)
+        assertEquals(setOf("https://reader.example/book/1", "https://reader.example/book/1?page=2", "https://reader.example/book/1?page=3"), requests.toSet())
         assertEquals(listOf("Chapter One", "Chapter Two", "Chapter Three"), result.value.map { it.title })
     }
 }
