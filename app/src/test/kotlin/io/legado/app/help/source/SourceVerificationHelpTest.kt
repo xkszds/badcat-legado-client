@@ -7,6 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class SourceVerificationHelpTest {
 
@@ -42,6 +44,35 @@ class SourceVerificationHelpTest {
         assertTrue(closed)
         SourceVerificationHelp.clearResult(key)
         assertNull(SourceVerificationHelp.getVerificationResultForTest(key))
+    }
+
+    @Test
+    fun cancellationClosesUiBeforeWokenWaiterCanClearAttempt() {
+        repeat(64) {
+            val ready = CountDownLatch(1)
+            val keyHolder = arrayOfNulls<String>(1)
+            var closed = false
+            val waiter = Thread {
+                val key = keyHolder[0] ?: error("verification key missing")
+                ready.countDown()
+                while (SourceVerificationHelp.getResult(key) == null) {
+                    Thread.yield()
+                }
+                SourceVerificationHelp.clearResult(key)
+            }
+            val key = SourceVerificationHelp.registerVerificationAttempt(waiter)
+            keyHolder[0] = key
+            assertTrue(SourceVerificationHelp.attachVerificationUi(key) { closed = true })
+            waiter.start()
+            assertTrue(ready.await(1, TimeUnit.SECONDS))
+
+            SourceVerificationHelp.cancelVerificationAttempt(key)
+            waiter.join(1_000)
+
+            assertFalse("waiter should finish", waiter.isAlive)
+            assertTrue("cancellation must close the attached UI before cleanup", closed)
+            SourceVerificationHelp.clearResult(key)
+        }
     }
 
     @Test
