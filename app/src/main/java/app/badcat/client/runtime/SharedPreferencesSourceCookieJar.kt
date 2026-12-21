@@ -8,6 +8,7 @@ import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.CookieStoreBackend
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import io.legado.app.utils.NetworkUtils
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -310,7 +311,7 @@ object SharedPreferencesSourceCookieJarOwner {
 
 /** Matches NetworkUtils.getSubDomain(): registrable domain, IP/host, or base URL on lookup failure. */
 internal fun cookieStoreKeyForUrl(value: String): String =
-    value.toHttpUrlOrNull()?.let { legadoCookieDomainKey(it) } ?: value
+    NetworkUtils.getSubDomain(value)
 
 internal fun legadoCookieDomainKey(
     url: HttpUrl,

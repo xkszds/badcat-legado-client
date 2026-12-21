@@ -1,3 +1,11 @@
+### 第三类专属编号 337｜第三阶段 — CookieStore 域名键遵循固定上游 @js: URL 解析
+
+- 日期：2026-12-21；承接记录 336；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 336 只修正 `setWebCookie()` 的 transport origin。其余 CookieStore 读写、删除和请求合并仍经 `cookieStoreKeyForUrl()` 直接调用 OkHttp `HttpUrl` 解析；固定上游 `NetworkUtils.getSubDomain()` 会先调用 `getBaseUrl()` 剥离 `@js:` 载荷。对 `https://host@js:'data:...'`，本地普通 Cookie 路径仍可能把包装地址作为错误键，导致同一 transport host 的 cookie 读写/删除/请求合并不一致。
+- 修复：`cookieStoreKeyForUrl()` 统一委托固定上游 `NetworkUtils.getSubDomain(value)`。普通 HTTP(S)、IP、无效/非 URL 合成键及 `@js:` 包装地址均沿用同一上游解析规则；响应 Set-Cookie 仍按实际 HTTP 响应 `HttpUrl` 归桶，不新增第二个持久化 owner。
+- 回归：新增 `@js:` 包装地址与普通 transport URL 得到相同 registrable-domain 键的契约用例，并保留非 URL 合成键用例。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；SharedPreferences 单一持久层与上游 Room 的实现差异、真实进程死亡/重启及 WebView Cookie 全生命周期仍未验证；PoC-3 仍 NOT APPROVED。
+
 ### 第三类专属编号 336｜第三阶段 — CookieStore WebView cookie origin 遵循固定上游 URL 解析
 
 - 日期：2026-12-21；承接记录 335；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -1311,3 +1319,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The optional `SourceAjaxHostCall` previously received null for its source-bound `BaseSource`, although the runtime had already constructed `activeBaseSourceBinding`. It now receives that exact active binding, allowing the adapter's WebView branch to obtain the source navigation context, source headers and source tag rather than failing for lack of owner context.
 - Added runtime regressions for explicit timeout routing with the nested host disabled and for source-bound BaseSource identity in nested-host calls; expanded the production composition-root contract to require both timeout-aware adapter injections while keeping the production nested-host callback absent.
 - Tests/compile NOT RUN. This does not enable production nested URL-js/bodyJs/WebView and does not pass any PoC-3 gate. No CI/workflow/APK/device/server/live-source/original-app/data action.
+
+### 24.56 CookieStore domain-key parsing follows pinned @js: URL semantics (record 337; source + regression added, not run)
+
+- Record 336 corrected only `CookieStore.setWebCookie()` origin extraction. A second comparison found that normal cookie operations still called `cookieStoreKeyForUrl()`, whose direct OkHttp `HttpUrl` parse did not reproduce pinned `NetworkUtils.getSubDomain()`'s initial `getBaseUrl()` normalization.
+- `cookieStoreKeyForUrl()` now delegates to pinned `NetworkUtils.getSubDomain()`. This aligns source-facing get/set/replace/remove, CookieManager request merge, and other cookie-key consumers for `@js:`-wrapped URLs while preserving the pinned fallback of returning non-URL synthetic keys unchanged. Response Set-Cookie handling still uses the actual transport response `HttpUrl`.
+- Added a regression asserting a wrapped source URL resolves to the same registrable-domain key as its ordinary transport URL. Source and regression authored, NOT RUN; no Gradle/JUnit/compile/CI/APK/device/server/live-source/original-app/data action. SharedPreferences remains the single cookie persistence owner; real process-death/WebView lifecycle remains unverified.

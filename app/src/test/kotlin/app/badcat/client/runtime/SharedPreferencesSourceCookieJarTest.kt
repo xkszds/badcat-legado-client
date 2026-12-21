@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.parseLegadoCookieHeader
+import io.legado.app.utils.NetworkUtils
 
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -82,6 +83,16 @@ class SharedPreferencesSourceCookieJarTest {
         assertEquals("tts:voice-1", cookieStoreKeyForUrl("tts:voice-1"))
         val url = "https://www.example.co.uk/chapter".toHttpUrl()
         assertEquals(pinnedCookieDomainKey(url), cookieStoreKeyForUrl(url.toString()))
+    }
+
+    @Test
+    fun jsWrappedSourceCookieKeysUsePinnedTransportDomain() {
+        val wrapped = """https://www.example.com@js:'data:text/plain,ok'"""
+        val transportUrl = "https://www.example.com/book"
+
+        assertEquals("example.com", NetworkUtils.getSubDomain(wrapped))
+        assertEquals(NetworkUtils.getSubDomain(transportUrl), cookieStoreKeyForUrl(wrapped))
+        assertEquals(cookieStoreKeyForUrl(transportUrl), cookieStoreKeyForUrl(wrapped))
     }
 
     @Test
