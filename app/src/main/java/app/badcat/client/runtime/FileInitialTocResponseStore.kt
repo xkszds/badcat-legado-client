@@ -30,12 +30,20 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
             val token = UUID.randomUUID().toString()
             val target = File(directory, "$token.bin")
             val temporary = File(directory, "$token.tmp")
-            DataOutputStream(FileOutputStream(temporary)).use { output ->
+            val fileOutput = FileOutputStream(temporary)
+            DataOutputStream(fileOutput).use { output ->
+                val urlBytes = response.finalUrl.toByteArray(Charsets.UTF_8)
+                if (urlBytes.isEmpty() || urlBytes.size > MAX_URL_BYTES) {
+                    temporary.delete()
+                    return@withContext null
+                }
                 output.writeLong(System.currentTimeMillis())
-                output.writeUTF(response.finalUrl)
+                output.writeInt(urlBytes.size)
+                output.write(urlBytes)
                 output.writeInt(body.size)
                 output.write(body)
-                output.fdSyncIfPossible()
+                output.flush()
+                fileOutput.fd.sync()
             }
             if (!temporary.renameTo(target)) {
                 temporary.delete()
@@ -58,7 +66,13 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
                 }
                 DataInputStream(FileInputStream(file)).use { input ->
                     val storedAt = input.readLong()
-                    val finalUrl = input.readUTF()
+                    val urlSize = input.readInt()
+                    if (urlSize !in 1..MAX_URL_BYTES || urlSize > input.available()) {
+                        return@withContext null
+                    }
+                    val urlBytes = ByteArray(urlSize)
+                    input.readFully(urlBytes)
+                    val finalUrl = urlBytes.toString(Charsets.UTF_8)
                     val size = input.readInt()
                     if (System.currentTimeMillis() - storedAt > TTL_MILLIS ||
                         finalUrl != expectedUrl || size !in 1..MAX_BODY_BYTES ||
@@ -90,13 +104,10 @@ internal class FileInitialTocResponseStore(context: Context) : InitialTocRespons
         retained.drop(MAX_ENTRIES).forEach(File::delete)
     }
 
-    private fun DataOutputStream.fdSyncIfPossible() {
-        flush()
-    }
-
     private companion object {
         const val MAX_BODY_BYTES = 512 * 1024
         const val MAX_URL_CHARS = 32 * 1024
+        const val MAX_URL_BYTES = 64 * 1024
         const val MAX_ENTRIES = 32
         const val TTL_MILLIS = 5 * 60 * 1000L
         val TOKEN_PATTERN = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")

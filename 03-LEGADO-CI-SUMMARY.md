@@ -1,3 +1,12 @@
+### 第三类专属编号 390｜第四项 — 复用 direct-detail 响应作为首个目录页
+
+- 日期：2026-12-21；承接记录 389；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 `main@92199939cee433e797c055ec4baaec025cdd028f`。
+- 上游差异：固定版 `BookList.getInfoItem()` 将详情响应写入临时 `SearchBook.infoHtml`；`BookInfo.analyzeBookInfo()` 在 `tocUrl == baseUrl` 时将同一 body 写入 `Book.tocHtml`。此前 direct-detail 已复用元数据，但没有把原响应交给目录服务，导致详情页和目录页相同的来源重复请求。
+- 修复：增加平台中立的一次性 `InitialTocResponseStore` 契约；搜索解析 direct-detail 时，仅当有效 `tocUrl` 与最终响应 URL 相同时缓存响应并把不透明令牌放入候选。详情 Activity 只传令牌；app-private 文件缓存限制正文 512 KiB、URL 64 KiB、TTL 5 分钟、最多 32 项，原子临时文件写入并校验 URL/长度。TOC 首页面优先消费缓存；缓存缺失、过期、超限或 URL 不匹配时正常 HTTP 回退，后续目录分页仍走原请求链。
+- 回归源码：增加 TOC 首页面零重复请求测试，并扩展 Android direct-detail handoff contract，锁定搜索令牌到详情页和 TOC 调用链。
+- 验证边界：源码与回归测试已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PRODUCTION RESPONSE-REUSE PATH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 388｜第四项 — 复用 direct-detail 搜索响应并闭合详情到目录调用链
 
 - 日期：2026-12-21；承接记录 387；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 `main@44d34013f874c4ca490688294291483aeb8a2b71`。
@@ -78,7 +87,7 @@
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 当前活动任务：第三类六项顺序中的第 4 项——搜索、详情、目录、正文统一执行链（含数据抓取分页）；不包含第二类原生阅读器/屏幕分页。记录 383–385 闭合详情识别、SearchBook 持久化和目录 DAO 时序；记录 386 增加 direct-detail 全链路回归；记录 387 校正第 4/6 项边界；记录 388 复用 direct-detail 响应并接通详情入口；记录 389 修复详情失败时目录 URL 与搜索候选元数据丢失。相关回归源码仍未运行。
-- 记录 313–389 已登记；最新源码修复包括 CookieStore 的 pinned `@js:` URL 解析、WebView Cookie 写回与导出回归源码、生产文件存储上的 ZIP 解压 instrumentation、JS 文件路径 canonical-root 限制，以及 Rhino Scriptable content 顶层 scope 序列化；记录 364 移除了非上游 String 原型对共享 Rhino scope 的全局注入；记录 365 清理其遗留的测试构造参数；记录 366 修复进程级 source Mutex map 不回收已结束书源键的内存滞留，记录 367 补齐持锁 owner 取消后向 waiter 交接及最终 entry 回收的回归源码。
+- 记录 313–390 已登记；最新源码修复包括 CookieStore 的 pinned `@js:` URL 解析、WebView Cookie 写回与导出回归源码、生产文件存储上的 ZIP 解压 instrumentation、JS 文件路径 canonical-root 限制，以及 Rhino Scriptable content 顶层 scope 序列化；记录 364 移除了非上游 String 原型对共享 Rhino scope 的全局注入；记录 365 清理其遗留的测试构造参数；记录 366 修复进程级 source Mutex map 不回收已结束书源键的内存滞留，记录 367 补齐持锁 owner 取消后向 waiter 交接及最终 entry 回收的回归源码。
 - 真实 BaseSource/BookSource/JsExtensions 类型与 source-bound receiver、纯 JS 根作用域身份、source runtime 回调回收、登录/缓存/文件 helper ABI、请求与取消生命周期已有源码及回归覆盖；回归仍未执行。
 - CookieStore 保持单一进程级 SharedPreferences 持久后端，行为按 pinned Legado 域名共享语义适配；与上游 Room 存储实现不同。真实进程重启、跨导航 WebView Cookie roundtrip、RAR/7z 生产解压及 API 28/API 35 native ABI 仍未验证。
 - source-keyed request admission、普通/JS 批量正文的 batch reservation、同步阻塞限流及 `ajaxAll(skipRateLimit)` 的专用绕过均已有源码接线与回归源码（未运行）；生产 `sourceAjaxHostCall` 仍未接线，nested URL-option JS/bodyJs/WebView host 维持 fail-closed。PoC-3 六项门禁均为 NOT VERIFIED / NOT APPROVED；不得据源码或未执行的回归声称通过。

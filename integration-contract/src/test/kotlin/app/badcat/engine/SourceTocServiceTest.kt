@@ -13,9 +13,9 @@ class SourceTocServiceTest {
             name = "Fixture",
             baseUrl = "https://reader.example/",
             ruleTocJson = """{
-                \"chapterList\":\"ul.chapters li\",
-                \"chapterName\":\"a@text\",
-                \"chapterUrl\":\"a@href\"
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href"
             }""",
         )
         var consumed = false
@@ -28,7 +28,7 @@ class SourceTocServiceTest {
                 return SourceHttpResponse(
                     statusCode = 200,
                     finalUrl = expectedUrl,
-                    body = """<ul class=\"chapters\"><li><a href=\"/chapter/1\">Chapter One</a></li></ul>""",
+                    body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>""",
                 )
             }
         }

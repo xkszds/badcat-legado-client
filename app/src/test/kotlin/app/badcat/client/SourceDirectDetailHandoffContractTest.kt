@@ -12,10 +12,13 @@ class SourceDirectDetailHandoffContractTest {
         val contract = File("../integration-contract/src/main/kotlin/app/badcat/engine/ReadingEngine.kt").readText()
 
         assertTrue(search.contains("EXTRA_BOOK_IS_DIRECT_DETAIL, item.isDirectDetail"))
+        assertTrue(search.contains("EXTRA_INITIAL_TOC_RESPONSE_TOKEN, item.initialTocResponseToken"))
         assertTrue(search.contains("EXTRA_BOOK_TOC_URL, item.tocUrl"))
         assertTrue(search.contains(".put(\"isDirectDetail\", item.isDirectDetail)"))
         assertTrue(detail.contains("candidateIsDirectDetail = intent.getBooleanExtra(EXTRA_BOOK_IS_DIRECT_DETAIL, false)"))
         assertTrue(detail.contains("engine.bookDetailFromSearchResult(searchCandidate)"))
+        assertTrue(detail.contains("initialTocResponseToken = candidateInitialTocResponseToken"))
         assertTrue(contract.contains("suspend fun bookDetailFromSearchResult(candidate: BookCandidate)"))
+        assertTrue(contract.contains("initialTocResponseToken: String? = null"))
     }
 }
