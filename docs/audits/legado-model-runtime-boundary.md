@@ -1,3 +1,9 @@
+## 2026-12-21 — Navigation-bound BaseSource receiver dispatch correction (record 327)
+
+`SourceNavigationBoundBaseSource` uses Kotlin interface delegation, which dispatches an unoverridden `JsExtensions` default method to the original BookSource receiver. Such a method then observes the original `getSource()` and loses the navigation-bound wrapper, even though the wrapper itself overrides `getSource()`. Record 327 corrects this by re-entering the relevant pinned defaults through `super<BaseSource>` on the wrapper for request, WebView/browser/verification, login/header script, download/cache, batch cache and navigation methods. Jsoup fallback also executes the pinned default on the wrapper.
+
+The wrapper retains the original BookSource as its identity owner. `getSourceType`, shared-global state key generation and CryptoScope owner normalization use that original identity, while JS-visible `getSource()` remains the wrapper. This is distinct from enabling production nested AJAX: that callback remains opt-in until the PoC-3 gate is approved. Regression source enters through `bound.ajax(url, timeout)` and checks wrapper identity, JS `java.getSource()` and book source type. NOT RUN.
+
 ## 2026-12-21 — Source model/JS ABI dependency-closure correction (record 326)
 
 The older extraction-boundary paragraph and older matrix rows below are historical snapshots. Current `main` was checked against `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`:
