@@ -63,7 +63,7 @@ internal class SourceNavigationBoundBaseSource(
     private val sourceJsoupRequest: SourceJsoupRequest? = null,
     private val sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
     private val sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
-) : BaseSource by original, SourceNestedAjaxHost {
+) : BaseSource by originalSource, SourceNestedAjaxHost {
 
     override val hasNestedAjaxHost: Boolean
         get() = sourceNestedAjaxRequest != null
