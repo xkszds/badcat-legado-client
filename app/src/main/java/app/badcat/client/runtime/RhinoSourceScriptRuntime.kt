@@ -1342,7 +1342,11 @@ class RhinoSourceScriptRuntime(
                             findCancellationCause(error)?.let { throw it }
                             throw error
                         } finally {
-                            httpBridge.close()
+                            try {
+                                httpBridge.close()
+                            } finally {
+                                sourceBridge.clearRuntimeEvaluationState()
+                            }
                         }
                     }
                 } finally {
