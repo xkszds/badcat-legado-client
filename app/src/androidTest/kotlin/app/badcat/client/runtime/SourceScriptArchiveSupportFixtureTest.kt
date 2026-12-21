@@ -1,10 +1,16 @@
 package app.badcat.client.runtime
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import me.zhanghai.android.libarchive.ArchiveException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -92,6 +98,36 @@ class SourceScriptArchiveSupportFixtureTest {
         }
         assertTrue(error.message.orEmpty().contains("InputStream.read"))
         assertTrue(error.suppressed.any { it is IOException && it.message == "archive close failure" })
+    }
+
+    @Test
+    fun extractsZipEntriesThroughTheAndroidFileStoreAndNativeLibarchive() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val root = context.externalCacheDir ?: context.cacheDir
+        val archiveFile = File(root, "source-script-extract-${System.nanoTime()}.zip")
+        val archiveBytes = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("nested/chapter.txt"))
+                zip.write("native-extract-content".toByteArray(StandardCharsets.UTF_8))
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        archiveFile.writeBytes(archiveBytes)
+
+        val store = FileSourceScriptLocalFileStore(context)
+        var outputDirectory: String? = null
+        try {
+            outputDirectory = SourceScriptArchiveSupport(store).extract("/${archiveFile.name}")
+            val extracted = store.resolveFile("$outputDirectory/nested/chapter.txt")
+            assertTrue("Expected native extraction to create the nested chapter file", extracted.isFile)
+            assertEquals(
+                "native-extract-content",
+                extracted.readText(StandardCharsets.UTF_8.name()),
+            )
+        } finally {
+            outputDirectory?.let(store::deleteFile)
+            archiveFile.delete()
+        }
     }
 
     private companion object {

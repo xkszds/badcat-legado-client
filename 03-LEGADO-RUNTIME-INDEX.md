@@ -1,3 +1,10 @@
+### 第三类专属编号 361｜第三阶段 — SourceScriptArchiveSupport Android 原生解压路径回归
+
+- 日期：2026-12-21；承接记录 360；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：现有原生归档 instrumentation 夹具覆盖 RAR/7z/ZIP 的 `readEntry` 与损坏归档错误，但没有通过生产 `FileSourceScriptLocalFileStore` 执行 `SourceScriptArchiveSupport.extract` 的 Android 解压回归；仅凭读条目不能证明应用私有文件写入路径闭合。
+- 回归：扩展既有 `SourceScriptArchiveSupportFixtureTest`，在 Android instrumentation 环境生成 ZIP 输入，调用真实 `FileSourceScriptLocalFileStore` 与 `SourceScriptArchiveSupport.extract`，检查嵌套目录和解压文件内容，并在 finally 清理输入/输出。覆盖 native libarchive + Android 文件存储的实际解压调用链。
+- 边界：这补齐 ZIP 的 Android 解压路径测试源码，不代表 RAR/7z 解压、API28/API35 ABI 矩阵或完整 PoC-3 已通过。
+- 状态：ANDROID INSTRUMENTATION SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED。
 ### 第三类专属编号 360｜第三阶段 — BackstageWebView page-completion CookieStore 写回回归
 
 - 日期：2026-12-21；承接记录 359。
