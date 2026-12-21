@@ -5,7 +5,8 @@
 - 修复：`parseWithScripts` 与同步 CSS 解析路径均按上游边界容忍可选元数据字段失败；除 `EngineResult.Failure` 外，也捕获可选字段抛出的普通异常；`CancellationException` 仍原样传播，name/author/tocUrl 的普通失败不被吞掉。封面 URL 解析失败按上游可选封面行为忽略，目录 URL 解析失败仍返回错误。
 - 追加上游差异：固定版 `BookInfo` 在 tocUrl 规则缺失/空值时将 tocUrl 回退为 `baseUrl`；同步与脚本解析路径现均回退到 `response.finalUrl`。
 - 回归源码：覆盖可选 kind 返回失败与抛异常后继续解析、取消异常传播、缺失 tocUrl 在同步/脚本路径回退最终响应 URL。
-- 第一层验证（run #535，commit `c1a7afd4aa5a5ead269ca855f9f3d204451a9b45`）：integration-contract 测试通过；固定 Rhino artifact 恢复与哈希校验通过；Room KSP/schema 导出通过（数据库版本 11）。app JVM 单元测试在 `compileDebugKotlin` 阶段失败，Android Room instrumentation 编译/运行因此跳过；第一层尚未闭合，未进入 8 大类完整验收、APK、设备或真实书源验收。
+- 上游取消边界补齐：固定版每个可选字段 catch 后立即 `ensureActive()`；脚本解析路径现对普通异常和 `EngineResult.Failure` 都在吞掉可选字段错误前检查父 Job，避免最后一个可选字段失败时吞掉并发取消。新增“父 Job 已取消 + 可选字段抛普通异常”回归。
+- 第一层验证（run #539，commit `58600c73458d3c1799a39bb3834564b3526bcd0c`）：integration-contract 测试通过；固定 Rhino artifact 恢复与哈希校验通过；Room KSP/schema 导出通过（数据库版本 11）。app JVM 单元测试仍在 `compileDebugKotlin` 阶段失败（350 条 Kotlin 编译错误，涉及既有 Android UI/Reader、XPath、Room facade、Rhino host 与资源依赖）；Android Room instrumentation 编译/运行因此跳过。第一层尚未闭合，未进入 8 大类完整验收、APK、设备或真实书源验收。
 - 第一层构建依赖闭环：清理 Android values 资源重复定义，恢复 pinned `RefreshProgressBar` styleable；补回 `BaseRssArticle` RSS 规则变量桥接及 Android instrumentation 回归；将 app namespace 对齐上游 `io.legado.app`、启用 DataBinding、恢复 `EmptyFileException`/`Throwable.asIOException`。CI 的 schema 检查路径从过期 `1.json` 校正为当前数据库版本 `11.json`，未增加验证步骤。
 - 状态：PRODUCTION PARITY PATCH + CONTRACT TESTS PASS; FIRST-LAYER APP COMPILE BLOCKED BY BROADER APP SOURCE/DEPENDENCY GAPS.
 

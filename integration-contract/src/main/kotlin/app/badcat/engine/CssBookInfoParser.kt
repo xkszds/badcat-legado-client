@@ -151,12 +151,17 @@ class CssBookInfoParser {
                 // Pinned BookInfo catches thrown exceptions for optional metadata fields,
                 // then checks cancellation and continues with the remaining fields.
                 if (name !in optionalMetadataFields) throw failure
+                // Pinned BookInfo checks the owning Job immediately after each optional-field catch.
+                currentCoroutineContext().ensureActive()
                 values[name] = null
                 continue
             }
             when (result) {
                 is EngineResult.Failure -> {
-                    if (name !in optionalMetadataFields || result.code == EngineErrorCode.CANCELLED) return result
+                    if (name !in optionalMetadataFields) return result
+                    // A non-cancellation field failure must not mask cancellation of the parent Job.
+                    currentCoroutineContext().ensureActive()
+                    if (result.code == EngineErrorCode.CANCELLED) return result
                     values[name] = null
                 }
                 is EngineResult.Success -> values[name] = result.value

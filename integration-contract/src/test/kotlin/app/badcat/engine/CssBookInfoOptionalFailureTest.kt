@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 
 class CssBookInfoOptionalFailureTest {
@@ -142,6 +144,43 @@ class CssBookInfoOptionalFailureTest {
                 bindings: Map<String, String>,
             ): EngineResult<String> {
                 throw CancellationException("cancelled")
+            }
+        }
+
+        val thrown = runCatching {
+            runBlocking {
+                CssBookInfoParser().parseWithScripts(source, response, response.finalUrl, runtime)
+            }
+        }.exceptionOrNull()
+
+        assertIs<CancellationException>(thrown)
+    }
+
+    @Test
+    fun parentCancellationIsCheckedAfterAnOptionalFieldThrowsOrdinaryException() {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleBookInfoJson = """{
+                "name":"h1@text",
+                "author":"p.author@text",
+                "bookStatus":"@js:cancelAndThrow()"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://reader.example/book/7",
+            body = "<h1>Novel</h1><p class='author'>Writer</p>",
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> {
+                currentCoroutineContext()[Job]?.cancel()
+                throw IllegalStateException("optional field failed while parent was cancelled")
             }
         }
 

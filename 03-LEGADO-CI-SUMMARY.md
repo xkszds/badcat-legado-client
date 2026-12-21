@@ -1,11 +1,13 @@
-## Latest first-layer validation attempt — run 535
+## Latest first-layer validation attempt — run 539
 
-- Commit: `c1a7afd4aa5a5ead269ca855f9f3d204451a9b45`.
+- Commit: `58600c73458d3c1799a39bb3834564b3526bcd0c`.
 - Passed: integration-contract tests; pinned Rhino artifact restore and checksum verification; pinned Rhino extension source restore; Room KSP and schema export (database schema version 11).
-- Failed: complete app JVM unit-test task at `compileDebugKotlin`. The app still has broad source/dependency integration gaps across legacy reader/UI, XPath, Room facade, and Rhino host APIs. Android Room instrumentation compile/run were skipped because app compilation failed.
+- Failed: complete app JVM unit-test task at `compileDebugKotlin` (350 Kotlin compilation errors across legacy reader/UI, XPath, Room facade, Rhino host APIs, and missing resources/dependencies). Android Room instrumentation compile/run were skipped because app compilation failed.
 - First layer is **not closed**. Do not mark app JVM or Android instrumentation as passed; do not begin the 8-class full acceptance, APK, device, or real-source acceptance from this run.
 - Narrow workflow correction: schema gate now checks version `11.json`, matching the current `@Database(version = 11)`; no new workflow steps were added.
 - No user server, original APK, or original local data was accessed.
+
+- This run repeats the earlier boundary: integration contract, Rhino artifact, and Room KSP pass; app compile is still not verified. No 8-class acceptance, APK, device, or real-source acceptance may start.
 
 ### 第三类专属编号 391｜第四项 — 对齐 BookInfo 可选元数据字段异常容错
 
