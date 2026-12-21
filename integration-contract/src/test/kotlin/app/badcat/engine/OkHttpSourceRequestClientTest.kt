@@ -51,9 +51,9 @@ class OkHttpSourceRequestClientTest {
         val text = String(encoded, StandardCharsets.ISO_8859_1)
 
         assertTrue(body.contentType().toString().startsWith("multipart/form-data; boundary="))
-        assertTrue(text.contains("name=\\"upload\\"; filename=\\"payload.bin\\""))
+        assertTrue(text.contains("name=\"upload\"; filename=\"payload.bin\""))
         assertTrue(text.contains("Content-Type: application/octet-stream"))
-        assertTrue(text.contains("name=\\"caption\\""))
+        assertTrue(text.contains("name=\"caption\""))
         assertTrue(text.contains("hello multipart"))
         assertTrue(encoded.toList().windowed(binary.size).contains(binary.toList()))
         assertEquals(encoded.size.toLong(), body.contentLength())

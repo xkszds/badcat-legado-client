@@ -10,12 +10,11 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlinx.coroutines.runBlocking
 
 class SourceHttpRequestBinaryBodyTest {
 
     @Test
-    fun rawRequestBodyBytesReachOkHttpWithoutCharsetReencoding() = runBlocking {
+    fun rawRequestBodyBytesReachOkHttpWithoutCharsetReencoding() {
         val payload = byteArrayOf(0x00, 0xFF.toByte(), 0x41, 0x0D, 0x0A, 0x7F)
         val server = ServerSocket(0)
         server.soTimeout = 5_000
