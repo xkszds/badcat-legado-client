@@ -11,6 +11,7 @@ import io.legado.app.utils.isContentScheme
 import io.legado.app.utils.find
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.FileDoc
+import io.legado.app.utils.exists
 import io.legado.app.utils.ArchiveUtils
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.book.removeLocalUriCache

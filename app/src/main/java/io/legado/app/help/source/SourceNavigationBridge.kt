@@ -331,7 +331,7 @@ internal class SourceNavigationBoundBaseSource(
             else -> error("Unsupported Jsoup method: $method")
         }
         val requestHeaders = jsoupRequestHeaders(parseJsRequestHeaders(headers))
-        if (originalSource.enabledCookieJar == true) requestHeaders[cookieJarHeader] = "1"
+        if (originalSource.enabledCookieJar == true) requestHeaders.toMutableMap()[cookieJarHeader] = "1"
         val response = callback(method, url, body, requestHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse(url)
     }
