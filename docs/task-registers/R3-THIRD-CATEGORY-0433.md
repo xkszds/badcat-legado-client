@@ -8,4 +8,4 @@
 - 禁止：不改生产 BatchContentContext/BookHelp/ContentSaveFence；不改 Gradle、依赖、workflow、CI；不运行测试/编译/构建/APK/设备/真实书源；不访问服务器；不触碰原始 APK/原始数据。
 - 风险：测试必须使用 close 前后完全相同且属于本批次的 BookChapter，避免身份 guard 掩盖 closed guard；不得把测试源码添加误报为已验证。
 - 验收：新增回归明确验证 closed guard；测试源码静态检查通过；验证状态保持 NOT RUN，直到另行授权。
-- 当前状态：REGISTERED / IMPLEMENTATION PENDING / NOT RUN。
+- 当前状态：IMPLEMENTED / SOURCE REGRESSION ADDED / NOT RUN。
