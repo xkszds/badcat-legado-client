@@ -1059,6 +1059,7 @@ class RhinoSourceScriptRuntime(
                         },
                         contentWriter = { content -> currentRuleContent = content },
                         baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
+                        baseUrlProvider = { currentRuleBaseUrl },
                         localFileStore = sourceLocalFileStore,
                         downloadFileTypeResolver = { url ->
                             when (val resolved = LegadoUrlResolver.resolve(

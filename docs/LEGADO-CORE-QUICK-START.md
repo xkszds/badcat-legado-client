@@ -1,3 +1,12 @@
+### 第三类专属编号 343｜第三阶段 — AnalyzeRule/AnalyzeUrl 内容、列表、URL 与链式 API 对齐
+
+- 日期：2026-12-21；承接记录 342；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：本地 `RhinoSafeSourceJavaExtensions` 与上游 `AnalyzeRule/AnalyzeUrl` 的可见语义不一致：`getStringList` 返回 JS Array 而非 Java List；`getString(rule,content,isUrl)` 错把 isUrl 当作“先 GET content”；空规则、空匹配、getElement 无匹配的 null/list 语义不一致；缺少 unescape、setBaseUrl、setRedirectUrl，且 setContent 返回字符串而非可链式 helper。
+- 修复：对齐 nullable/empty 规则结果和 List/element wrapper 语义；isUrl 改为按 redirectUrl 解析最终提取值，不额外发起网络请求；补齐 getString(unescape)、setBaseUrl、setRedirectUrl；setContent 支持 String/Map/Scriptable/数组内容序列化并返回自身以支持链式调用；未连接的 selector/content/baseUrl/cookie 回调默认 fail-closed。
+- ABI：更新冻结 JVM manifest 中 getString/getStringList/getElement/getElements/setContent 的参数与返回签名，并登记新增 setBaseUrl/setRedirectUrl。
+- 回归：更新 List 调用方式；新增空规则/null/empty、URL 不触发 GET、HTML unescape、Scriptable 对象内容、setContent 链式调用和未接入 helper 默认拒绝测试。
+- 状态：SOURCE FIX + ABI/REGRESSION UPDATED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED，生产 nested AJAX/WebView 仍关闭。
+
 ### 第三类专属编号 342｜第三阶段 — Cookie 与 BaseSource 宿主缺失 fail-closed、connect 头部解析遵循上游
 
 - 日期：2026-12-21；承接记录 341；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

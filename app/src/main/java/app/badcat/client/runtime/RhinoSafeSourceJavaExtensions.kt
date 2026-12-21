@@ -9,6 +9,11 @@ import io.legado.app.help.JsEncodeUtils
 import io.legado.app.help.parseJsRequestHeaders
 
 import io.legado.app.utils.JsURL
+import io.legado.app.utils.GSON
+import io.legado.app.utils.NetworkUtils
+import org.apache.commons.text.StringEscapeUtils
+import org.htmlunit.corejs.javascript.NativeJSON
+import java.net.URL
 
 import org.jsoup.Connection
 
@@ -122,7 +127,7 @@ internal fun getZipEntryBytesLikePinnedUpstream(bytes: ByteArray, path: String):
 class RhinoSafeSourceJavaExtensions(
     private val sourceId: String,
     private val store: SourceScriptKeyValueStore,
-    private val cookieReader: (String) -> String = { "" },
+    private val cookieReader: (String) -> String = { _ -> throw UnsupportedOperationException("Cookie reader is not connected to the source cookie jar") },
     private val ajaxRequest: (String) -> String = { throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
     private val ajaxRequestWithTimeout: ((String, Long) -> String?)? = null,
     private val httpGet: (String, Map<String, String>) -> SourceHttpResponse = { _, _ -> throw UnsupportedOperationException("java.get HTTP transport is unavailable") },
@@ -149,16 +154,17 @@ class RhinoSafeSourceJavaExtensions(
     private val httpConnectRequest: (String) -> SourceHttpResponse = { _ ->
         throw UnsupportedOperationException("java.connect AnalyzeUrl request is not connected to the source HTTP transport")
     },
-    private val ruleStringReader: (String) -> String = { "" },
+    private val ruleStringReader: (String) -> String = { _ -> throw UnsupportedOperationException("AnalyzeRule string reader is not connected") },
     private val ruleStringReaderWithContent: (String, String) -> String = { rule, _ -> ruleStringReader(rule) },
-    private val ruleStringListReader: (String) -> List<String> = { emptyList() },
+    private val ruleStringListReader: (String) -> List<String> = { _ -> throw UnsupportedOperationException("AnalyzeRule string-list reader is not connected") },
     private val ruleStringListReaderWithContent: (String, String) -> List<String> = { rule, _ -> ruleStringListReader(rule) },
-    private val ruleElementReader: (String) -> LegadoSourceElement? = { null },
+    private val ruleElementReader: (String) -> LegadoSourceElement? = { _ -> throw UnsupportedOperationException("AnalyzeRule element reader is not connected") },
     private val ruleElementReaderWithContent: (String, String) -> LegadoSourceElement? = { rule, _ -> ruleElementReader(rule) },
-    private val ruleElementsReader: (String) -> LegadoSourceElementList = { LegadoSourceElementList(emptyList()) },
+    private val ruleElementsReader: (String) -> LegadoSourceElementList = { _ -> throw UnsupportedOperationException("AnalyzeRule elements reader is not connected") },
     private val ruleElementsReaderWithContent: (String, String) -> LegadoSourceElementList = { rule, _ -> ruleElementsReader(rule) },
-    private val contentWriter: (String) -> Unit = {},
-    private val baseUrlWriter: (String?) -> Unit = {},
+    private val contentWriter: (String) -> Unit = { _ -> throw UnsupportedOperationException("AnalyzeRule.setContent is not connected") },
+    private val baseUrlWriter: (String?) -> Unit = { _ -> throw UnsupportedOperationException("AnalyzeRule.setBaseUrl is not connected") },
+    private val baseUrlProvider: () -> String? = { null },
     private val localFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
     private val downloadFileTypeResolver: (String) -> String? = { null },
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
@@ -182,6 +188,7 @@ class RhinoSafeSourceJavaExtensions(
     private val sourceRawJson: String? = null,
 ) : JsEncodeUtils {
     private val nestedAnalyzeUrlBindingDepth = ThreadLocal.withInitial { 0 }
+    private var redirectUrl: URL? = null
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
     private val fontExtensions by lazy {
         RhinoSourceFontExtensions(
@@ -584,46 +591,80 @@ class RhinoSafeSourceJavaExtensions(
     /** BaseSource.putConcurrent() alias exposed through the java binding. */
     fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(effectiveSourceKey(), concurrentRate)
 
-    /** Evaluate a Legado selector against the current AnalyzeRule content. */
-    fun getString(rule: String): String = ruleStringReader(rule)
+    /** AnalyzeRule.getString defaults to HTML-unescaping and current content. */
+    fun getString(rule: String?): String = getStringValue(rule, null, isUrl = false, unescape = true)
+    fun getString(rule: String?, content: Any?): String = getStringValue(rule, content, isUrl = false, unescape = true)
+    fun getString(rule: String?, unescape: Boolean): String = getStringValue(rule, null, isUrl = false, unescape = unescape)
+    /** isUrl resolves the extracted value against redirectUrl; it does not fetch mContent. */
+    fun getString(rule: String?, content: Any?, isUrl: Boolean): String =
+        getStringValue(rule, content, isUrl = isUrl, unescape = true)
 
-    /** Legado overload evaluates a selector against an explicitly supplied result fragment. */
-    fun getString(rule: String, content: String): String = ruleStringReaderWithContent(rule, content)
-
-    /** Legado AnalyzeRule overload: optionally fetch mContent as a URL before applying the selector. */
-    fun getString(rule: String, content: Any?, isUrl: Boolean): String {
-        if (content == null) return ruleStringReader(rule)
-        val value = content.toString()
-        val actualContent = if (isUrl) httpRequest("GET", value, null, emptyMap()).body else value
-        return ruleStringReaderWithContent(rule, actualContent)
+    private fun getStringValue(rule: String?, content: Any?, isUrl: Boolean, unescape: Boolean): String {
+        val normalizedRule = rule.orEmpty()
+        if (normalizedRule.isEmpty()) return ""
+        val suppliedContent = content?.let(::sourceRuleContentString)
+        val extracted = if (suppliedContent == null) ruleStringReader(normalizedRule)
+        else ruleStringReaderWithContent(normalizedRule, suppliedContent)
+        val value = if (unescape) StringEscapeUtils.unescapeHtml4(extracted) else extracted
+        if (!isUrl) return value
+        return if (value.isBlank()) baseUrlProvider().orEmpty()
+        else NetworkUtils.getAbsoluteURL(redirectUrl, value)
     }
 
-    /** Legado's list selector helper, returned as a Java-compatible mutable list. */
-    fun getStringList(rule: String): Array<String> = ruleStringListReader(rule).toTypedArray()
+    /** AnalyzeRule returns a nullable Java List; valid no-match remains an empty list. */
+    fun getStringList(rule: String?): List<String>? = getStringList(rule, null, false)
+    fun getStringList(rule: String?, content: Any?): List<String>? = getStringList(rule, content, false)
 
-    fun getStringList(rule: String, content: String): Array<String> =
-        ruleStringListReaderWithContent(rule, content).toTypedArray()
-
-    /** List equivalent of the three-argument AnalyzeRule overload. */
-    fun getStringList(rule: String, content: Any?, isUrl: Boolean): Array<String> {
-        if (content == null) return ruleStringListReader(rule).toTypedArray()
-        val value = content.toString()
-        val actualContent = if (isUrl) httpRequest("GET", value, null, emptyMap()).body else value
-        return ruleStringListReaderWithContent(rule, actualContent).toTypedArray()
+    @Suppress("UNUSED_PARAMETER")
+    fun getStringList(rule: String?, content: Any?, isUrl: Boolean): List<String>? {
+        val normalizedRule = rule.orEmpty()
+        if (normalizedRule.isEmpty()) return null
+        val suppliedContent = content?.let(::sourceRuleContentString)
+        return if (suppliedContent == null) ruleStringListReader(normalizedRule)
+        else ruleStringListReaderWithContent(normalizedRule, suppliedContent)
     }
 
-    /** Legado's element selector helper, exposing only safe text/HTML/attribute methods. */
-    fun getElement(rule: String): LegadoSourceElement =
-        ruleElementReader(rule) ?: LegadoSourceElement("")
+    /** Safe element wrappers preserve AnalyzeRule's null-on-no-match contract. */
+    fun getElement(rule: String?): LegadoSourceElement? {
+        val normalizedRule = rule.orEmpty()
+        return if (normalizedRule.isEmpty()) null else ruleElementReader(normalizedRule)
+    }
 
-    fun getElement(rule: String, content: String): LegadoSourceElement =
-        ruleElementReaderWithContent(rule, content) ?: LegadoSourceElement("")
+    fun getElement(rule: String?, content: Any?): LegadoSourceElement? {
+        val normalizedRule = rule.orEmpty()
+        if (normalizedRule.isEmpty()) return null
+        val suppliedContent = content?.let(::sourceRuleContentString)
+        return if (suppliedContent == null) ruleElementReader(normalizedRule)
+        else ruleElementReaderWithContent(normalizedRule, suppliedContent)
+    }
 
-    /** Legado's multi-element selector helper, supporting size/get/toArray and index access. */
-    fun getElements(rule: String): LegadoSourceElementList = ruleElementsReader(rule)
+    fun getElements(rule: String?): LegadoSourceElementList {
+        val normalizedRule = rule.orEmpty()
+        return if (normalizedRule.isEmpty()) LegadoSourceElementList(emptyList())
+        else ruleElementsReader(normalizedRule)
+    }
 
-    fun getElements(rule: String, content: String): LegadoSourceElementList =
-        ruleElementsReaderWithContent(rule, content)
+    fun getElements(rule: String?, content: Any?): LegadoSourceElementList {
+        val normalizedRule = rule.orEmpty()
+        if (normalizedRule.isEmpty()) return LegadoSourceElementList(emptyList())
+        val suppliedContent = content?.let(::sourceRuleContentString)
+        return if (suppliedContent == null) ruleElementsReader(normalizedRule)
+        else ruleElementsReaderWithContent(normalizedRule, suppliedContent)
+    }
+
+    private fun sourceRuleContentString(content: Any): String {
+        val value = (content as? Wrapper)?.unwrap() ?: content
+        return when (value) {
+            is String -> value
+            is Scriptable -> {
+                val context = Context.getCurrentContext()
+                    ?: throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "AnalyzeRule object content requires an active Rhino context")
+                NativeJSON.stringify(context, value, value, null, null) as? String ?: value.toString()
+            }
+            is Map<*, *>, is Iterable<*>, is Array<*> -> GSON.toJson(value)
+            else -> value.toString()
+        }
+    }
 
     /** Explicit stored-string accessor for host integrations. */
     fun getStoredString(key: String): String {
@@ -634,22 +675,28 @@ class RhinoSafeSourceJavaExtensions(
     /** Explicit variable API for values written by java.put/putString. */
     fun getVariable(key: String): String = getStoredString(key)
 
-    fun setContent(content: String): String {
-        require(content.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
-        contentWriter(content)
-        return content
+    fun setContent(content: Any?): RhinoSafeSourceJavaExtensions = setContent(content, null)
+
+    /** AnalyzeRule.setContent is chainable and may update the current base URL. */
+    fun setContent(content: Any?, baseUrl: String?): RhinoSafeSourceJavaExtensions {
+        val value = content ?: throw AssertionError("内容不可空（Content cannot be null）")
+        val body = sourceRuleContentString(value)
+        require(body.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
+        contentWriter(body)
+        if (baseUrl != null) setBaseUrl(baseUrl)
+        return this
     }
 
-    /** Legado overload also changes the base URL used for subsequent relative-link resolution. */
-    fun setContent(content: Any?, baseUrl: String?): String {
-        val value = content?.toString().orEmpty()
-        require(value.length <= MAX_VALUE_CHARS * 512) { "Legado content exceeds the size limit" }
-        contentWriter(value)
-        if (!baseUrl.isNullOrBlank()) {
-            app.badcat.engine.WebUrlResolver.resolve(baseUrl, baseUrl)
-            baseUrlWriter(baseUrl)
-        }
-        return value
+    fun setBaseUrl(baseUrl: String?): RhinoSafeSourceJavaExtensions {
+        if (baseUrl != null) baseUrlWriter(baseUrl)
+        return this
+    }
+
+    /** AnalyzeUrl redirect URL is independent from the current base URL. */
+    fun setRedirectUrl(url: String): URL? {
+        if (url.startsWith("data:", ignoreCase = true)) return redirectUrl
+        redirectUrl = try { URL(url) } catch (_: Exception) { null }
+        return redirectUrl
     }
 
     /** Download to the shared externalCache-relative file path used by pinned Legado. */

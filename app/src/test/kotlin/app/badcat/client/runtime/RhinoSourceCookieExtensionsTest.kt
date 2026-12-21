@@ -5,6 +5,20 @@ import org.junit.Test
 
 class RhinoSourceCookieExtensionsTest {
     @Test
+    fun unconnectedAnalyzeRuleHelpersFailClosed() {
+        val helper = RhinoSafeSourceJavaExtensions(
+            sourceId = "unconnected-helper",
+            store = InMemorySourceScriptKeyValueStore(),
+        )
+        assertThrows(UnsupportedOperationException::class.java) { helper.getString("p@text") }
+        assertThrows(UnsupportedOperationException::class.java) { helper.getStringList("p@text") }
+        assertThrows(UnsupportedOperationException::class.java) { helper.getElement("p") }
+        assertThrows(UnsupportedOperationException::class.java) { helper.getElements("p") }
+        assertThrows(UnsupportedOperationException::class.java) { helper.setContent("<p>content</p>") }
+        assertThrows(UnsupportedOperationException::class.java) { helper.setBaseUrl("https://example.com/") }
+    }
+
+    @Test
     fun unconnectedCookieReadAndRemoveFailClosed() {
         val helper = RhinoSourceCookieExtensions()
         val url = "https://cookie-host-unavailable.example/"

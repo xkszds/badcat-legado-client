@@ -1714,6 +1714,61 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun analyzeRuleOverloadsPreserveBlankNullUrlAndChainSemantics() = runBlocking {
+        var sourceGetCalls = 0
+        val source = BookSource(
+            id = "https://analyze-rule-overloads.example/",
+            name = "AnalyzeRule overloads",
+            baseUrl = "https://analyze-rule-overloads.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            sourceGet = { _, _, url, _ ->
+                sourceGetCalls += 1
+                app.badcat.engine.SourceHttpResponse(200, url, body = "should not fetch")
+            },
+        )
+
+        val blank = runtime.evaluate(
+            source,
+            "String(java.getString('') === '') + '|' + String(java.getStringList('') === null) + '|' + String(java.getElement('') === null) + '|' + java.getElements('').size()",
+        )
+        assertTrue(blank is EngineResult.Success)
+        assertEquals("true|true|true|0", (blank as EngineResult.Success).value)
+
+        val urlValue = runtime.evaluate(
+            source,
+            "java.setRedirectUrl('https://reader.example/book/1'); java.getString('a@href', '<a href=\"../chapter\">Chapter</a>', true)",
+            mapOf("baseUrl" to source.baseUrl),
+        )
+        assertTrue("isUrl resolves the selected value without fetching mContent: $urlValue", urlValue is EngineResult.Success)
+        assertEquals("https://reader.example/chapter", (urlValue as EngineResult.Success).value)
+        assertEquals(0, sourceGetCalls)
+
+        val unescape = runtime.evaluate(
+            source,
+            "java.getString('$.title') + '|' + java.getString('$.title', false)",
+            mapOf("result" to """{"title":"A&amp;B"}""", "baseUrl" to source.baseUrl),
+        )
+        assertTrue(unescape is EngineResult.Success)
+        assertEquals("A&B|A&amp;B", (unescape as EngineResult.Success).value)
+
+        val objectContent = runtime.evaluate(
+            source,
+            "java.getString('$.title', {title: 'Object content'})",
+        )
+        assertTrue(objectContent is EngineResult.Success)
+        assertEquals("Object content", (objectContent as EngineResult.Success).value)
+
+        val chain = runtime.evaluate(
+            source,
+            "java.setContent('<p>Chained content</p>').getString('p@text')",
+        )
+        assertTrue(chain is EngineResult.Success)
+        assertEquals("Chained content", (chain as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-parent-cancel.example/",
@@ -2460,7 +2515,7 @@ text + re.test('aa}}')"""
         val html = """<ul><li>First</li><li>Second</li></ul>"""
         val result = runtime.evaluate(
             source,
-            "java.getStringList('ul li@text').map(function(v) { return String(v); }).join('|') + '|' + java.getElement('ul li.0').text() + '|' + java.getElement('ul li.1').toString()",
+            "var values = java.getStringList('ul li@text'); values.size() + '|' + values.get(0) + '|' + values.get(1) + '|' + java.getElement('ul li.0').text() + '|' + java.getElement('ul li.1').toString()",
             mapOf("result" to html, "baseUrl" to source.baseUrl),
         )
 
@@ -2713,12 +2768,12 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "java.getStringList('li@text', '<ul><li>A</li><li>B</li></ul>').join('|') + '|' + java.getElement('li.1', '<ul><li>A</li><li>B</li></ul>').text() + '|' + java.getElements('li', '<ul><li>A</li><li>B</li></ul>').get(0).text() + '|' + java.get('/plain').body()",
+            "var values = java.getStringList('li@text', '<ul><li>A</li><li>B</li></ul>'); values.size() + '|' + values.get(0) + '|' + values.get(1) + '|' + java.getElement('li.1', '<ul><li>A</li><li>B</li></ul>').text() + '|' + java.getElements('li', '<ul><li>A</li><li>B</li></ul>').get(0).text() + '|' + java.get('/plain').body()",
             mapOf("baseUrl" to source.baseUrl),
         )
 
         assertTrue("Legado helper overloads failed: $result", result is EngineResult.Success)
-        assertEquals("A|B|B|A|one argument GET", (result as EngineResult.Success).value)
+        assertEquals("2|A|B|B|A|one argument GET", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 

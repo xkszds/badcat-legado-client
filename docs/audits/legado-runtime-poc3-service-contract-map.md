@@ -555,12 +555,12 @@ Inventory is based on the current Kotlin declarations, not an assertion of upstr
 
 ### 20.1 `java` selector and content methods
 
-- `getString(rule)`, `getString(rule,content)`, `getString(rule,content,isUrl)`; `getStringList` has the same three overload shapes. They delegate to callbacks installed by `RhinoSourceScriptRuntime`; the URL form performs HTTP GET before selector evaluation.
-- `getElement(rule)`, `getElement(rule,content)`, `getElements(rule)`, `getElements(rule,content)` return bounded `LegadoSourceElement` / `LegadoSourceElementList` wrappers. Record 341 now preserves dispatcher failures as typed RhinoHostFailure; a valid selector with no match remains an empty/null wrapper result.
-- `setContent(content)` and `setContent(content,baseUrl)` mutate the current evaluation's content/base URL closure; per-call bindings are deleted and HTTP bridge closed in finally.
+- `getString(rule)`, `getString(rule,content)`, `getString(rule,unescape)`, `getString(rule,content,isUrl)`; `getStringList` has the three AnalyzeRule overload shapes and returns a nullable Java List. `isUrl` resolves the extracted value against `redirectUrl`; it does not GET `mContent`. `getString` defaults to HTML unescaping.
+- `getElement(rule)`, `getElement(rule,content)`, `getElements(rule)`, `getElements(rule,content)` return bounded wrappers; `getElement` is nullable on no match and `getElements` returns an empty list. Record 341 preserves dispatcher failures as typed RhinoHostFailure; record 343 aligns blank-rule and null/empty return semantics.
+- `setContent(content)` and `setContent(content,baseUrl)` mutate the current evaluation's content/base URL closure and return the helper for chaining; `setBaseUrl` and `setRedirectUrl` preserve the separate base/redirect URL roles. String, Map, Scriptable and array content are normalized to bounded text/JSON. Per-call bindings are deleted and HTTP bridge closed in finally.
 - `getStoredString/getVariable/putString/put` use `SourceScriptKeyValueStore` partitioned by sourceId, with key/value quotas.
 
-**Gate:** test overload argument coercion, null/empty distinctions, URL fetch failure, selector error preservation, current-content mutation, relative URL base mutation and no cross-evaluation/source state leakage.
+**Gate:** test overload argument coercion, null/empty distinctions, URL resolution without unintended network fetch, selector error preservation, HTML unescape, Scriptable content conversion, chainable current-content mutation, relative URL/base mutation and no cross-evaluation/source state leakage.
 
 ### 20.2 `java` HTTP and response methods
 
@@ -601,7 +601,7 @@ Current `java` utility declarations include UUID/log/logType; timeFormat/timeFor
 |---|---|---|
 | Nested AJAX URL/body stages | `LegadoJavaAjaxRequestAdapterTest` prepare/execute/complete ordering, URL-js failure with zero transport calls and bodyJs failure after exactly one call; `RhinoSourceScriptRuntimeTest` nested-scope/thread/cancellation cases; `AnalyzeUrlSharedTransportTest` production host guard | Source + regressions present, NOT RUN |
 | Typed Rhino host errors | `RhinoSourceScriptRuntimeTest.preservesAllTypedHostFailureCodesThroughRhinoAjaxWrapper`, parent-cancellation and `RhinoSyncHttpBridgeTest` cancellation cases | Source + regressions present, NOT RUN |
-| `LegadoJavaHelperAbiInventoryTest` | runtime-exposed helper signatures match the frozen JVM manifest; no unreviewed public additions | Source + manifest present, NOT RUN |
+| `LegadoJavaHelperAbiInventoryTest` | runtime-exposed helper signatures match the frozen JVM manifest; no unreviewed public additions | Source + manifest updated in record 343, NOT RUN |
 | `LegadoSourceCookieCacheLoginIsolationTest` | two-source isolation; same-source persistence; expiry, merge and clear semantics | Partial tests only |
 | `LegadoJavaHttpResponseFacadeTest` | response metadata/body/header/charset/raw/parse and unsupported stream semantics | Not found as complete suite |
 | `LegadoUtilityCompatibilityVectorTest` | digest/HMAC/Base64/AES/DES/URI/time/Chinese golden vectors | Not found as complete suite |
