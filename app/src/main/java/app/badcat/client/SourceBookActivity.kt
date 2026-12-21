@@ -1530,7 +1530,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         }
                         updateReaderProgress()
                     }
-                    scheduleBatchPrefetch(selected, chapterList)
+                    if (requestGeneration == chapterLoadGeneration) {
+                        scheduleBatchPrefetch(selected, chapterList)
+                    }
                 }
             }
         }
