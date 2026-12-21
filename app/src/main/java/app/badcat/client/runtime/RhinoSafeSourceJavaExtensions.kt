@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.EngineErrorCode
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.source.shouldSuppressSourceNavigation
