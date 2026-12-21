@@ -1,3 +1,12 @@
+### 第三类专属编号 396｜第四项 — 目录分页并发数接入 Legado 全局配置
+
+- 日期：2026-12-22；承接记录 395；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游调用链：固定版 `BookChapterList.analyzeChapterList()` 的多链接目录分支通过 `mapAsync(AppConfig.threadCount)` 调度；`FlowExtensions.mapAsync` 有界并发且按输入发射顺序收集结果。
+- 缺口：`SourceTocService` 已有有界 semaphore 和稳定顺序合并，但 Android 生产组合根没有传入 `AppConfig.threadCount`，导致目录服务使用默认 4，与固定上游配置及正文服务不一致。
+- 修复：`BadcatReadingEngineFactory` 显式注入 `AppConfig.threadCount.coerceAtLeast(1)`；保留服务构造器默认值以兼容平台中立调用方。新增生产组合根契约回归，锁定目录并发配置来源。
+- 验证边界：只增加生产源码与回归源码；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PRODUCTION CONCURRENCY CONFIGURATION WIRED + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 395｜第四项 — 多链接目录分支按上游并发调度
 
 - 日期：2026-12-22；承接记录 394；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

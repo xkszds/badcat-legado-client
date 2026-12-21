@@ -319,6 +319,7 @@ class BadcatReadingEngineFactory(
                 scriptRuntime = activeScriptRuntime,
                 initialTocResponseStore = FileInitialTocResponseStore(context.applicationContext),
                 tocCountWords = io.legado.app.help.config.AppConfig.tocCountWords,
+                maxConcurrentPages = io.legado.app.help.config.AppConfig.threadCount.coerceAtLeast(1),
             ),
             contentService = SourceChapterContentService(
                 http = gateway,

@@ -26,6 +26,16 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
     }
 
     @Test
+    fun productionTocPaginationUsesPinnedLegadoThreadCount() {
+        val source = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
+            .readText()
+
+        assertTrue(source.contains(
+            "maxConcurrentPages = io.legado.app.help.config.AppConfig.threadCount.coerceAtLeast(1)",
+        ))
+    }
+
+    @Test
     fun nestedWebViewUsesPinnedSourceKeyForItsConsoleTag() {
         val adapter = projectFile(
             "src/main/java/app/badcat/client/runtime/LegadoJavaAjaxRequestAdapter.kt",
