@@ -1467,8 +1467,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // resolve the exact chapter from the live TOC instead of fabricating one.
                     val (chapter, content) = contentTask.await()
                     if (chapter == null || content == null) {
-                        val toc = tocTask.await()
+                        val (toc, catalogRefreshFailure) = tocTask.await()
                         val reason = (toc as? EngineResult.Failure)?.message
+                            ?: catalogRefreshFailure?.message
                             ?: "目录中没有找到“${fallbackTitle.ifBlank { bookName }}”对应的真实章节"
                         mainHandler.post {
                             if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
