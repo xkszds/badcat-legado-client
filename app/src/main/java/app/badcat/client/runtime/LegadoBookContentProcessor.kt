@@ -2,14 +2,20 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.BookContentProcessor
 import app.badcat.engine.BookSource
+import app.badcat.engine.BookChapter as EngineBookChapter
 import app.badcat.engine.EffectiveReplaceRuleSnapshot
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ProcessedBookContent
 import io.legado.app.data.appDb
+import io.legado.app.data.entities.BookSource as LegadoBookSource
 import io.legado.app.help.book.ContentProcessor
+import io.legado.app.model.jsSource.JsSourceConfig
+import io.legado.app.model.webBook.WebBook
+import io.legado.app.utils.GSON
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
 /**
@@ -18,6 +24,86 @@ import kotlinx.coroutines.withContext
  * so title matching, per-book settings, rule scope and source context are real.
  */
 class LegadoBookContentProcessor : BookContentProcessor {
+    override suspend fun processBatch(
+        source: BookSource,
+        bookUrl: String,
+        chapters: List<EngineBookChapter>,
+        bookName: String,
+    ): EngineResult<List<EngineBookChapter>> = withContext(Dispatchers.IO) {
+        try {
+            if (chapters.isEmpty()) return@withContext EngineResult.Success(emptyList())
+            val book = appDb.bookDao.getBook(bookUrl)
+                ?: return@withContext EngineResult.Failure(
+                    EngineErrorCode.NOT_FOUND,
+                    "Legado Book model is not persisted for batch content",
+                )
+            if (book.origin != source.id) {
+                return@withContext EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Persisted Book belongs to a different source",
+                )
+            }
+            val rawJson = source.rawJson?.takeIf(String::isNotBlank)
+                ?: return@withContext EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Batch content requires the persisted full BookSource JSON",
+                )
+            val pinnedSource = GSON.fromJson(rawJson, LegadoBookSource::class.java)
+                ?: return@withContext EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Persisted BookSource JSON could not be decoded",
+                )
+            if (pinnedSource.getKey() != source.id) {
+                return@withContext EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Persisted BookSource identity does not match the requested source",
+                )
+            }
+            // JS-source maxBatchSize lives in config inside mainJs, not in the
+            // exported BookSource JSON. Re-run the pinned config extractor before
+            // deciding whether this source has a batch rule or how to chunk it.
+            val executionSource = if (pinnedSource.isJsSource()) {
+                val mainJs = pinnedSource.mainJs?.takeIf(String::isNotBlank)
+                    ?: return@withContext EngineResult.Success(chapters)
+                JsSourceConfig.extract(mainJs, currentCoroutineContext())
+            } else {
+                pinnedSource
+            }
+            if (!executionSource.supportContentBatch()) {
+                return@withContext EngineResult.Success(chapters)
+            }
+            val storedByIndex = appDb.bookChapterDao.getChapterList(bookUrl).associateBy { it.index }
+            val storedChapters = chapters.map { requested ->
+                val stored = storedByIndex[requested.index]
+                    ?: return@withContext EngineResult.Failure(
+                        EngineErrorCode.NOT_FOUND,
+                        "A requested batch chapter is not persisted in the Legado catalog",
+                    )
+                if (stored.bookUrl != bookUrl || stored.url != requested.url || stored.isVolume) {
+                    return@withContext EngineResult.Failure(
+                        EngineErrorCode.INVALID_SOURCE,
+                        "A requested batch chapter does not match its persisted Legado chapter",
+                    )
+                }
+                stored
+            }
+            val missingIndexes = linkedSetOf<Int>()
+            for (batch in storedChapters.chunked(executionSource.contentBatchSize())) {
+                missingIndexes += WebBook.getContentBatchAwait(executionSource, book, batch)
+                    .map { it.index }
+            }
+            EngineResult.Success(chapters.filter { it.index in missingIndexes })
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "Legado batch content processing failed for the persisted Book/BookChapter",
+                error,
+            )
+        }
+    }
+
     override suspend fun process(
         source: BookSource,
         bookUrl: String,

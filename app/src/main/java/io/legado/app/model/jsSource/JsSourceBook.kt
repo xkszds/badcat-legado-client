@@ -156,10 +156,10 @@ object JsSourceBook {
         val batchContext = BatchContentContext(source, book, chapters, coroutineContext,
             chapters.associate { it.index to BookHelp.contentSaveToken(book, it) })
         Debug.log(source.bookSourceUrl, "≡JS源开始批量下载,本批${chapters.size}章")
-        coroutineContext.ensureActive()
-        //每批算一次并发,批内书源自己发的请求由 AnalyzeUrl 各自限流
-        ConcurrentRateLimiter(source).getConcurrentRecord()
         val call = try {
+            coroutineContext.ensureActive()
+            //每批算一次并发,批内书源自己发的请求由 AnalyzeUrl 各自限流
+            ConcurrentRateLimiter(source).getConcurrentRecord()
             JsSourceEngine(source, coroutineContext).callContentBatch(
                 batchContext,
                 listOf("chapters" to chapters, "book" to book),

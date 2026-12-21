@@ -1,3 +1,13 @@
+### 第三类专属编号 410｜第五项 — 接通批量正文执行入口与缓存 token 持久化
+
+- 日期：2026-12-22；承接第三类第四项记录 409；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `WebBook.getContentBatchAwait()`、普通源 `BookContent.analyzeContentBatch()`、JS 源 `JsSourceBook.getContentBatchAwait()` 与 `BatchContentContext` 已有实现，但当前引擎没有批量正文调用入口，生产 `LegadoBookContentProcessor` 也没有把持久化 Book/BookChapter 接入该调用链；批量规则和 token 持久化因此无法从统一引擎服务被调用。
+- 修复：增加向后兼容的 `ReadingEngine.batchChapterContent()`，经 `SourceReadingEngine → SourceChapterContentService → BookContentProcessor.processBatch()` 到达生产处理器；处理器核对真实 Room Book/BookChapter 与原始 BookSource JSON，按 pinned `supportContentBatch()/contentBatchSize()` 分批调用 `WebBook.getContentBatchAwait()`，并仅返回未回存章节供普通单章流程兜底。JS 源先通过 pinned `JsSourceConfig` 解析 `config.maxBatchSize`，避免从原始导出 JSON 漏判 JS 批量配置。
+- 持久化与生命周期：继续使用 pinned `BatchContentContext` 在批次开始时快照每章 `ContentSaveToken`，由既有 `BookHelp` 唯一写入正文缓存；删除/替换后的旧批次回调不能覆盖新内容。普通源与 JS 源的批次取消检查、限流预约均移入 `try/finally`，确保限流等待期间取消也会关闭批次上下文。
+- 回归源码：新增 `SourceReadingEngineBatchContentTest`；扩展 `BatchContentContextTest`、`BookHelpInstrumentedTest` 与 `LegadoBookContentProcessorContractTest`。源码已补齐，尚未运行。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：BATCH ENGINE ENTRY + PINNED WEBBOOK DISPATCH + REQUEST-START CACHE TOKEN/PERSISTENCE + CANCELLATION-SAFE CONTEXT CLEANUP; REGRESSION SOURCES ADDED, NOT RUN.
+
 ### 第三类专属编号 409｜第四项 — 恢复指定章节时清除并发排队的默认首章请求
 
 - 日期：2026-12-22；承接记录 408；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -680,13 +690,14 @@
 - 回归源码：扩展递归 nested AJAX runtime fixture：外层请求的 nested evaluator 切换到跨域 baseUrl 后，内部 `java.ajax('/inner')` 必须把该 baseUrl 传给下一层 host；同时验证递归 evaluator 的 scope 继承与退出恢复。未运行测试/编译。
 - 边界：仅修复嵌套 helper 的请求上下文传递；生产 composition roots 的 `sourceAjaxHostCall` 仍关闭，PoC-3 六项门禁仍未通过。未运行 Gradle/JUnit/CI/APK/设备/真实书源验证。
 
-## 当前执行状态（2026-12-21）
+## 当前执行状态（2026-12-22）
 
-- 当前唯一活动范围：第三类第 4 项——搜索、详情、目录、正文统一执行链；第三类六项顺序不变。当前第四项已继续补齐正文多链接分页与网络失败缓存回退一致性；不得切换到第二类原生阅读器/屏幕分页，也不得因第一至第三项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：393。记录 383–390 已闭合详情识别、SearchBook 持久化、目录 DAO 时序、direct-detail 统一链路及首个目录页响应复用；记录 391 对齐详情字段异常容错；记录 392 补齐 nextContentUrl 多链接正文页；记录 393 统一多链接分页的 NETWORK 失败缓存回退。相关回归源码已添加但未运行。
-- Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
-- 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
-- 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。
+- 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项最近记录为 409，400–409 的目录/正文统一链修复已登记在第三类索引；不得因为第四项回归尚未运行而倒退到第四项，也不得跳到第六项。
+- 本项记录 410 已接通批量正文引擎入口：`ReadingEngine.batchChapterContent()` → `SourceReadingEngine` → `SourceChapterContentService.loadBatch()` → `BookContentProcessor.processBatch()` → 生产 `LegadoBookContentProcessor` → pinned `WebBook.getContentBatchAwait()`。普通源与 JS 源分别走 pinned `BookContent` / `JsSourceBook`；JS 源批次上限从 `JsSourceConfig` 的 `config.maxBatchSize` 解析。
+- 批次仅返回未回存章节，交给既有普通单章正文链兜底；批次上下文在开始时快照每章 token，持久化仍由 `BookHelp` 单一 owner 负责。限流预约/取消检查现位于上下文 `try/finally` 生命周期内。
+- 新增/扩展的回归源码覆盖批量引擎委派、非法章节/重复索引、无批量规则回退、请求开始 token、删除后的旧回调拒写及关闭后的迟到回调；全部尚未运行。
+- Rhino nested evaluation、source-bound BaseSource 与 host callback 的 PoC-3 六项门禁仍独立维持 NOT VERIFIED / NOT APPROVED；本次批量上下文由普通 AnalyzeRule / JsSourceEngine 的每次调用 owner 直接建立，不把 nullable host capability provider 当作批量 owner。
+- 未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；不得把源码/回归存在标记为验证通过。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
 
 ## 第三类第 3 项历史状态（当前活动已进入第 4 项）
 

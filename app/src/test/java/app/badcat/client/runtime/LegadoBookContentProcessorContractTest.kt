@@ -19,6 +19,9 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(processor.contains("processor.upReplaceRules()"))
         assertTrue(processor.contains("includeTitle = false"))
         assertTrue(processor.contains("storedChapter.getDisplayTitle("))
+        assertTrue(processor.contains("JsSourceConfig.extract(mainJs, currentCoroutineContext())"))
+        assertTrue(processor.contains("WebBook.getContentBatchAwait(executionSource, book, batch)"))
+        assertTrue(processor.contains("executionSource.contentBatchSize()"))
 
         assertTrue(factory.contains("bookContentProcessor = LegadoBookContentProcessor()"))
         assertFalse(factory.contains("scopedTextReplacement = CatalogLegadoBookTextReplacement("))

@@ -4,6 +4,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.BookSource
+import io.legado.app.model.BatchContentContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,6 +28,49 @@ class BookHelpInstrumentedTest {
         assertFalse(BookHelp.isContentSaveCurrent(token))
         assertFalse(BookHelp.hasContent(book, chapter))
         BookHelp.clearCache(book)
+    }
+
+    @Test
+    fun batchContentContextPersistsWithRequestStartTokensAndRejectsStaleWrites() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "batch-save-$suffix", name = "Batch $suffix", author = "Author")
+        val source = BookSource(
+            bookSourceUrl = "https://batch.example/source",
+            bookSourceName = "Batch source",
+        )
+        val first = BookChapter(
+            url = "https://batch.example/chapter/1",
+            title = "Chapter One",
+            bookUrl = book.bookUrl,
+            index = 1,
+        )
+        val second = BookChapter(
+            url = "https://batch.example/chapter/2",
+            title = "Chapter Two",
+            bookUrl = book.bookUrl,
+            index = 2,
+        )
+        val tokens = listOf(first, second).associate { it.index to BookHelp.contentSaveToken(book, it) }
+        val context = BatchContentContext(source, book, listOf(first, second), saveTokens = tokens)
+        try {
+            assertTrue(context.saveContent(first, "batch chapter one"))
+            assertEquals("batch chapter one", BookHelp.getContent(book, first, tokens.getValue(first.index)))
+            assertTrue(context.isSaved(first))
+            assertEquals(listOf(second), context.missingChapters())
+
+            // A delete after batch start advances the chapter fence; the stale batch
+            // callback must not recreate content or mark that chapter as completed.
+            BookHelp.delContent(book, second)
+            assertFalse(context.saveContent(second, "stale chapter two"))
+            assertFalse(context.isSaved(second))
+            assertEquals(listOf(second), context.missingChapters())
+
+            context.close()
+            assertFalse(context.saveContent(first, "callback after close"))
+        } finally {
+            context.close()
+            BookHelp.clearCache(book)
+        }
     }
 
     @Test

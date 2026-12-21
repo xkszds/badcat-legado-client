@@ -141,6 +141,17 @@ class BatchContentContextTest {
     }
 
     @Test
+    fun `closed context rejects late cache callbacks`() {
+        val chapter = chapter(1, "/read/1.html", "第一章")
+        val context = contextOf(chapter)
+
+        context.close()
+
+        assertFalse(context.saveContent(chapter, "late body"))
+        assertTrue(context.missingChapters().contains(chapter))
+    }
+
+    @Test
     fun `unknown url resolves to null`() {
         val context = contextOf(chapter(1, "/read/1.html", "第一章"))
 

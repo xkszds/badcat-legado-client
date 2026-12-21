@@ -31,6 +31,42 @@ class SourceChapterContentService(
         }
     }
 
+    /**
+     * Runs one source-configured batch and returns only chapters not persisted
+     * by java.cacheContent. BookHelp remains the sole production cache owner.
+     */
+    suspend fun loadBatch(
+        source: BookSource,
+        bookUrl: String,
+        chapters: List<BookChapter>,
+        bookName: String = "",
+    ): EngineResult<List<BookChapter>> {
+        if (bookUrl.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Book URL must not be blank")
+        }
+        if (chapters.isEmpty()) return EngineResult.Success(emptyList())
+        if (chapters.any { it.bookUrl != bookUrl || it.url.isBlank() || it.isVolume } ||
+            chapters.map { it.index }.distinct().size != chapters.size
+        ) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Batch chapters must be unique real chapters belonging to the requested book",
+            )
+        }
+        val processor = bookContentProcessor ?: return EngineResult.Success(chapters)
+        return try {
+            processor.processBatch(source, bookUrl, chapters, bookName)
+        } catch (cancelled: java.util.concurrent.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "Batch BookContent processing failed for source '${source.id}'",
+                error,
+            )
+        }
+    }
+
     suspend fun load(
         source: BookSource,
         bookUrl: String,

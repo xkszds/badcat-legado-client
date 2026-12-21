@@ -302,10 +302,10 @@ object BookContent {
         analyzeRule.setBatchContext(batchContext)
         analyzeRule.setBaseUrl(book.tocUrl.ifBlank { bookSource.bookSourceUrl })
         Debug.log(bookSource.bookSourceUrl, "≡开始批量下载,本批${chapters.size}章")
-        currentCoroutineContext().ensureActive()
-        //每批算一次并发,批内书源自己发的请求由 AnalyzeUrl 各自限流
-        ConcurrentRateLimiter(bookSource).getConcurrentRecord()
         try {
+            currentCoroutineContext().ensureActive()
+            //每批算一次并发,批内书源自己发的请求由 AnalyzeUrl 各自限流
+            ConcurrentRateLimiter(bookSource).getConcurrentRecord()
             val script = contentBatch.trim()
             if (script.startsWith("<js>", true) || script.startsWith("@js:", true)) {
                 // Reuse ordinary-rule wrappers, including consecutive <js> blocks.

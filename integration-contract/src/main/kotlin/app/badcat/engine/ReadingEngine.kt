@@ -127,6 +127,19 @@ interface ReadingEngine {
     ): EngineResult<ChapterContent> =
         chapterContent(sourceId, bookUrl, chapter.url, bookName)
 
+    /**
+     * Executes the pinned batch-content rule for a persisted chapter group.
+     * The returned chapters were not saved by the batch rule and must be fetched
+     * through [chapterContent] as the ordinary per-chapter fallback.
+     * Engines without batch support return the complete input list.
+     */
+    suspend fun batchChapterContent(
+        sourceId: String,
+        bookUrl: String,
+        chapters: List<BookChapter>,
+        bookName: String? = null,
+    ): EngineResult<List<BookChapter>> = EngineResult.Success(chapters)
+
     /** URL-only compatibility seam; production source engines must fail closed. */
     suspend fun chapterContent(
         sourceId: String,
@@ -301,6 +314,17 @@ fun interface BookContentProcessor {
         bookName: String,
         rawContent: String,
     ): EngineResult<ProcessedBookContent>
+
+    /**
+     * Runs the source's native contentBatch/getContentBatch rule against real
+     * persisted Legado models. Older hosts return all chapters for single fetch.
+     */
+    suspend fun processBatch(
+        source: BookSource,
+        bookUrl: String,
+        chapters: List<BookChapter>,
+        bookName: String,
+    ): EngineResult<List<BookChapter>> = EngineResult.Success(chapters)
 }
 
 /** Typed result keeps engine failures out of UI-specific exception handling. */

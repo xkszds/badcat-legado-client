@@ -244,15 +244,14 @@
 
 本文件只记录第三类范围、当前源码状态和验证授权边界；不作为逐条任务登记或 CI 流水账。逐项源码记录以 `03-LEGADO-RUNTIME-INDEX.md` 和 `docs/task-registers/03-LEGADO-RUNTIME.md` 为准。
 
-## Current status — third-category record 399
+## Current status — third-category record 410
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 当前活动任务：第三类六项顺序中的第 4 项——搜索、详情、目录、正文统一执行链（含数据抓取分页）；不包含第二类原生阅读器/屏幕分页。记录 392–396 补齐多链接正文/目录分页、网络缓存回退、目录分支并发和生产并发配置；记录 397 对齐书源顺序与 Book.reverseToc 双重排序；记录 398 将持久化 Book.reverseToc 接入阅读器目录入口；记录 399 修正倒序偏好重载，复用同一增量详情→目录执行路径并保留分页回调。上述新增回归源码尚未运行。
-- 记录 313–391 已登记；最新源码修复包括 CookieStore 的 pinned `@js:` URL 解析、WebView Cookie 写回与导出回归源码、生产文件存储上的 ZIP 解压 instrumentation、JS 文件路径 canonical-root 限制，以及 Rhino Scriptable content 顶层 scope 序列化；记录 364 移除了非上游 String 原型对共享 Rhino scope 的全局注入；记录 365 清理其遗留的测试构造参数；记录 366 修复进程级 source Mutex map 不回收已结束书源键的内存滞留，记录 367 补齐持锁 owner 取消后向 waiter 交接及最终 entry 回收的回归源码。
-- 真实 BaseSource/BookSource/JsExtensions 类型与 source-bound receiver、纯 JS 根作用域身份、source runtime 回调回收、登录/缓存/文件 helper ABI、请求与取消生命周期已有源码及回归覆盖；回归仍未执行。
-- CookieStore 保持单一进程级 SharedPreferences 持久后端，行为按 pinned Legado 域名共享语义适配；与上游 Room 存储实现不同。真实进程重启、跨导航 WebView Cookie roundtrip、RAR/7z 生产解压及 API 28/API 35 native ABI 仍未验证。
-- source-keyed request admission、普通/JS 批量正文的 batch reservation、同步阻塞限流及 `ajaxAll(skipRateLimit)` 的专用绕过均已有源码接线与回归源码（未运行）；生产 `sourceAjaxHostCall` 仍未接线，nested URL-option JS/bodyJs/WebView host 维持 fail-closed。PoC-3 六项门禁均为 NOT VERIFIED / NOT APPROVED；不得据源码或未执行的回归声称通过。
-- 记录 368 补充 Java wrapper 状态重绑定回归；记录 369 引入真实 Rhino/runtime 集成回归；记录 370 收紧首次调用也必须经过 globalThis 中同一个 BaseSource wrapper，并断言两次 host dispatch 的底层 BaseSource 引用一致、evaluation Job/baseUrl/timeout 随轮次更新。记录 371 校正 Gate 4 现有测试覆盖映射；记录 372 清理模型边界审计中的过期依赖状态；记录 373 修复 opt-in nested AnalyzeUrl host 无条件附带登录头的跨域凭据边界；记录 374 对齐 WebView tag 与限流后的 callTime 起点；记录 375 恢复 WebView 页面加载默认超时；记录 376 对齐 XML、binary type 与 webJs 忽略语义；记录 377 补齐 XML 已有声明时 bodyJs 分支；记录 378 固定登录头资格于 AnalyzeUrl 构造时原始 URL；记录 379 校正批量预约/阻塞限流审计并增加两个批量入口契约回归；记录 380 核对 BaseSource/JsExtensions 上游签名，并把 291 条第二类阅读器记录迁回第二类索引；记录 381 修复引擎替换时全局 Rhino task runtime 未清理的问题。记录 373–381 相关测试均未运行；未运行 Gradle/JUnit/编译/模拟器/CI/APK/设备/真实书源验证。
+- 当前活动任务：第三类第 5 项——批量正文、缓存 token 与持久化。记录 410 新增统一引擎批量入口，生产处理器按 pinned 普通源/JS 源规则和 maxBatchSize 调用 `WebBook.getContentBatchAwait()`，并把未回存章节交给单章 fallback。
+- `BatchContentContext` 的请求开始 token 与 `BookHelp` 单一缓存写入 owner 保持不变；普通源/JS 源限流预约失败或取消时均通过 `finally` 关闭批次上下文。
+- 新增/扩展的引擎契约、上下文与 Android 持久化回归源码尚未运行。第四项记录 400–409 的回归也仍为 NOT RUN。
+- Rhino nested AJAX/WebView host 仍保持 fail-closed；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。批量执行的 per-call owner 不依赖 host capability 在非批次期间提供非空 context。
+- 当前没有新的 CI 运行或验证结果；未启动 CI、未修改 workflow、未构建 APK、未访问服务器，原始 APK/原始数据保持只读。
 
 ## Validation boundary
 

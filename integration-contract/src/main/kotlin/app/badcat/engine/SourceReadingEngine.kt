@@ -273,6 +273,32 @@ class SourceReadingEngine(
         )
     }
 
+    override suspend fun batchChapterContent(
+        sourceId: String,
+        bookUrl: String,
+        chapters: List<BookChapter>,
+        bookName: String?,
+    ): EngineResult<List<BookChapter>> {
+        val source = when (val result = findSource(sourceId)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        if (bookUrl.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Book URL must not be blank")
+        }
+        if (chapters.isEmpty()) return EngineResult.Success(emptyList())
+        if (chapters.any {
+                it.bookUrl != bookUrl || it.url.isBlank() || it.title.isBlank() || it.isVolume
+            } || chapters.map { it.index }.distinct().size != chapters.size
+        ) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Batch chapters must be unique real chapters belonging to the requested book",
+            )
+        }
+        return contentService.loadBatch(source, bookUrl, chapters, bookName.orEmpty())
+    }
+
     override suspend fun fetchCoverImage(
         sourceId: String,
         imageUrl: String,
