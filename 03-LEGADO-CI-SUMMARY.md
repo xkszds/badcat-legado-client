@@ -1,9 +1,10 @@
-## Current third-category status — record 409
+## Current third-category status — record 411
 
-- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
-- Record 409 makes explicit recovery-target opening mutually exclusive with a queued default first-chapter start.
-- Record 408 moves recovery UI updates to main thread; 407 preserves recovery target until catalog commit; 406 rehydrates missing records through detail→TOC persistence; 405 fixes TOC result/error propagation; 404 excludes volume headings; 403 guards removed saved chapters; 402 restores queued start; 401 permits persisted content before TOC refresh; 400 restores persisted catalog navigation. Regression sources were added; tests/compile/first-layer validation have NOT RUN.
-- Records 392–399 cover multi-URL pagination/cache fallback, concurrency configuration, TOC ordering, persisted reverseToc, and incremental detail-to-TOC path.
+- Active scope: third-category item 5, batch chapter content, request-start cache tokens and persistence.
+- Record 410 connected the backward-compatible engine batch entry to the pinned ordinary/JS batch dispatch and the persisted Book/BookChapter processor.
+- Record 411 closes the request-start token gap: tokens register before first write; cache reads do not create phantom registrations; cache clear/folder migration are fenced atomically with filesystem mutation; source-aware accepted saves publish the pinned SAVE_CONTENT event.
+- Regression sources cover pre-write per-book/global invalidation, exclusive registration ordering, read-only misses and SAVE_CONTENT publication. Tests/compile/first-layer validation have NOT RUN.
+- Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN. Do not revert to item 4 solely because validation is unverified.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.
 
 ## Current third-category status — record 408

@@ -412,7 +412,12 @@ Android instrumentation source covers content cache round-trip, late-write rejec
 
 ## ContentSaveFence first-write state correction (record 1432)
 
-The first successful write now materializes ContentSaveState even when the key was previously absent. This ensures subsequent per-book cache migration or global cache clearing can find and invalidate the original token. Global clear now increments all outstanding fence versions before deleting the cache directory. An Android instrumentation regression source covers first-write followed by cache-folder migration; it remains unexecuted.
+The first successful write materializes ContentSaveState even when the key was previously absent. This lets later per-book cache migration or global cache clearing find and invalidate keys that have already reached a successful write. At this stage, however, request-start tokens for chapters not yet written were still not registered; record 411 closes that separate pre-first-write gap. The Android instrumentation regression source remains unexecuted.
+
+
+## Request-start token registration and atomic cache invalidation (record 411)
+
+`ContentSaveFence.register()` now creates the chapter fence when a single-chapter or batch request captures its start token, so deleting/replacing/clearing before the first write still advances the version and rejects the late callback. Read-only cache lookup snapshots the current state without registering a key, avoiding phantom registrations. Global/per-book cache deletion and cache-folder migration hold the same exclusive fence across both version invalidation and the filesystem mutation, preventing a new request from registering between those operations. The source-aware `BookHelp.saveContent(BookSource,...)` overload now emits the pinned `EventBus.SAVE_CONTENT` event only after an accepted write. Regression sources cover pre-write invalidation, exclusive registration ordering, read-only misses and event publication; they remain unexecuted.
 
 
 ## Local TXT chapter content reader (record 1433)

@@ -28,7 +28,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CancellationException
 import com.script.rhino.runScriptWithContext
 import io.legado.app.constant.AppLog
+import io.legado.app.constant.EventBus
 import io.legado.app.utils.ImageUtils
+import io.legado.app.utils.postEvent
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.model.localBook.EpubFile
 import io.legado.app.model.localBook.LocalBook
@@ -47,6 +49,11 @@ internal class ContentSaveFence {
 
     @Synchronized
     fun state(key: ContentSaveKey): ContentSaveState = states[key] ?: ContentSaveState()
+
+    /** Register a request-start fence so invalidation can see tokens before first write. */
+    @Synchronized
+    fun register(key: ContentSaveKey): ContentSaveState =
+        states.computeIfAbsent(key) { ContentSaveState() }
 
     fun <T> exclusive(block: () -> T): T = synchronized(this, block)
 
@@ -123,13 +130,17 @@ object BookHelp {
     private fun bookFolder(folderName: String) = File(File(downloadDir, cacheFolderName), folderName)
 
     fun clearCache() {
-        contentSaveFence.invalidateAll()
-        File(downloadDir, cacheFolderName).deleteRecursively()
+        contentSaveFence.exclusive {
+            contentSaveFence.invalidateAll()
+            File(downloadDir, cacheFolderName).deleteRecursively()
+        }
     }
 
     fun clearCache(book: Book) {
-        contentSaveFence.invalidateBook(book.bookUrl)
-        bookFolder(book.getFolderName()).deleteRecursively()
+        contentSaveFence.exclusive {
+            contentSaveFence.invalidateBook(book.bookUrl)
+            bookFolder(book.getFolderName()).deleteRecursively()
+        }
     }
 
     @Throws(IOException::class, FileNotFoundException::class)
@@ -165,22 +176,24 @@ object BookHelp {
     }
 
     fun updateCacheFolder(oldBook: Book, newBook: Book) {
-        val oldFolderName = oldBook.getFolderName()
-        val newFolderName = newBook.getFolderName()
-        if (oldFolderName == newFolderName) return
-        contentSaveFence.invalidateBook(oldBook.bookUrl)
-        val oldFolder = bookFolder(oldFolderName)
-        if (!oldFolder.exists()) return
-        val newFolder = bookFolder(newFolderName)
-        newFolder.parentFile?.mkdirs()
-        if (newFolder.exists()) {
-            oldFolder.listFiles()?.forEach { source ->
-                val target = File(newFolder, source.name)
-                if (!target.exists()) source.renameTo(target)
+        contentSaveFence.exclusive {
+            val oldFolderName = oldBook.getFolderName()
+            val newFolderName = newBook.getFolderName()
+            if (oldFolderName == newFolderName) return@exclusive
+            contentSaveFence.invalidateBook(oldBook.bookUrl)
+            val oldFolder = bookFolder(oldFolderName)
+            if (!oldFolder.exists()) return@exclusive
+            val newFolder = bookFolder(newFolderName)
+            newFolder.parentFile?.mkdirs()
+            if (newFolder.exists()) {
+                oldFolder.listFiles()?.forEach { source ->
+                    val target = File(newFolder, source.name)
+                    if (!target.exists()) source.renameTo(target)
+                }
+                oldFolder.deleteRecursively()
+            } else if (!oldFolder.renameTo(newFolder)) {
+                throw IOException("Cannot move book cache folder")
             }
-            oldFolder.deleteRecursively()
-        } else if (!oldFolder.renameTo(newFolder)) {
-            throw IOException("Cannot move book cache folder")
         }
     }
 
@@ -218,7 +231,8 @@ object BookHelp {
         fileName: String,
     ): String? = contentSaveFence.exclusive {
         val file = File(bookFolder(folderName), fileName)
-        val token = contentSaveToken(book, chapter)
+        val key = contentSaveKey(book, chapter)
+        val token = ContentSaveToken(key, folderName, contentSaveFence.state(key).version)
         if (file.isFile) {
             val cached = file.readText().takeIf { it.isNotEmpty() } ?: return@exclusive null
             if (book.isEpub) {
@@ -273,7 +287,6 @@ object BookHelp {
         }.getOrDefault(false)
     }
 
-    @Suppress("UNUSED_PARAMETER")
     fun saveContent(
         bookSource: BookSource,
         book: Book,
@@ -281,7 +294,16 @@ object BookHelp {
         content: String,
         token: ContentSaveToken = contentSaveToken(book, chapter),
         saveChapterMetadata: Boolean = false,
-    ): Boolean = saveContent(book, chapter, content, token, saveChapterMetadata)
+    ): Boolean {
+        return try {
+            val saved = saveContent(book, chapter, content, token, saveChapterMetadata)
+            if (saved) postEvent(EventBus.SAVE_CONTENT, Pair(book, chapter))
+            saved
+        } catch (error: Exception) {
+            AppLog.put("保存正文失败 ${book.name} ${chapter.title}", error)
+            false
+        }
+    }
 
     fun saveText(book: Book, chapter: BookChapter, content: String) {
         if (content.isEmpty()) return
@@ -303,7 +325,7 @@ object BookHelp {
 
     internal fun contentSaveToken(book: Book, chapter: BookChapter): ContentSaveToken {
         val key = contentSaveKey(book, chapter)
-        return ContentSaveToken(key, book.getFolderName(), contentSaveFence.state(key).version)
+        return ContentSaveToken(key, book.getFolderName(), contentSaveFence.register(key).version)
     }
 
     internal fun isContentSaveCurrent(token: ContentSaveToken): Boolean =

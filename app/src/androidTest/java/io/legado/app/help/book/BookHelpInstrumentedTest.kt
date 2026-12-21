@@ -1,6 +1,7 @@
 package io.legado.app.help.book
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.legado.app.constant.EventBus
 import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -28,6 +29,71 @@ class BookHelpInstrumentedTest {
         assertFalse(BookHelp.isContentSaveCurrent(token))
         assertFalse(BookHelp.hasContent(book, chapter))
         BookHelp.clearCache(book)
+    }
+
+    @Test
+    fun cacheClearInvalidatesRequestTokenBeforeFirstWrite() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "cache-clear-token-$suffix", name = "Clear $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://cache.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 6,
+        )
+        val token = BookHelp.contentSaveToken(book, chapter)
+        try {
+            BookHelp.clearCache(book)
+            assertFalse(BookHelp.isContentSaveCurrent(token))
+            assertFalse(BookHelp.saveContent(book, chapter, "stale body", token))
+            assertFalse(BookHelp.hasContent(book, chapter))
+        } finally {
+            BookHelp.clearCache(book)
+        }
+    }
+
+    @Test
+    fun readOnlyCacheMissDoesNotRegisterARequestToken() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "cache-read-token-$suffix", name = "Read $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://cache.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 7,
+        )
+        assertEquals(null, BookHelp.getContent(book, chapter))
+        BookHelp.clearCache(book)
+        assertEquals(0L, BookHelp.contentSaveToken(book, chapter).version)
+    }
+
+    @Test
+    fun sourceAwareSavePublishesSaveContentOnlyAfterAcceptedWrite() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "source-save-$suffix", name = "Source $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://source.example/chapter",
+            title = "Chapter",
+            bookUrl = book.bookUrl,
+            index = 8,
+        )
+        val source = BookSource(
+            bookSourceUrl = "https://source.example/source",
+            bookSourceName = "Source",
+        )
+        val events = mutableListOf<Any?>()
+        val subscription = EventBus.register(EventBus.SAVE_CONTENT) { events += it }
+        val token = BookHelp.contentSaveToken(book, chapter)
+        try {
+            assertTrue(BookHelp.saveContent(source, book, chapter, "accepted body", token))
+            assertEquals(listOf(book to chapter), events)
+            BookHelp.delContent(book, chapter)
+            assertFalse(BookHelp.saveContent(source, book, chapter, "stale body", token))
+            assertEquals(1, events.size)
+        } finally {
+            subscription.close()
+            BookHelp.clearCache(book)
+        }
     }
 
     @Test
