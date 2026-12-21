@@ -293,10 +293,10 @@ class BadcatReadingEngineFactory(
                 )
             },
         )
-        (activeScriptRuntime as? RhinoSourceScriptRuntime)?.let { runtime ->
-            runtime.installDefaultCacheManagerBackend()
-            BadcatReadingEngineRegistry.installTaskScriptRuntime(runtime)
-        }
+        val taskScriptRuntime = activeScriptRuntime as? RhinoSourceScriptRuntime
+        taskScriptRuntime?.installDefaultCacheManagerBackend()
+        // Pair the task runtime with this engine creation; null clears a stale Rhino runtime.
+        BadcatReadingEngineRegistry.installTaskScriptRuntime(taskScriptRuntime)
 
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
