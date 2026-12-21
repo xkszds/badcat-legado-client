@@ -3,6 +3,8 @@ package app.badcat.engine
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * Fetches all pages of one chapter's content, then runs exactly one content
@@ -19,8 +21,11 @@ class SourceChapterContentService(
     private val cacheTtlMillis: Long = 12L * 60 * 60 * 1000,
     private val scriptRuntime: SourceScriptRuntime? = null,
     private val bookContentProcessor: BookContentProcessor? = null,
+    /** Bounded branch-page parallelism; appended to preserve positional constructor compatibility. */
+    private val maxConcurrentPages: Int = 32,
 ) {
     init {
+        require(maxConcurrentPages >= 1) { "maxConcurrentPages must be positive" }
         require(bookContentProcessor == null || scopedTextReplacement == null) {
             "BookContentProcessor and scopedTextReplacement cannot both own chapter processing"
         }
@@ -170,41 +175,44 @@ class SourceChapterContentService(
             requestedPages.forEach { (_, identity) -> visited.add(identity) }
 
             val fetchedPages = coroutineScope {
+                val semaphore = Semaphore(maxConcurrentPages)
                 requestedPages.mapIndexed { index, (url, requestedPageIdentity) ->
                     async {
-                        val pageResponse = when (val result = http.execute(source, url)) {
-                            is EngineResult.Failure -> return@async result
-                            is EngineResult.Success -> result.value
-                        }
-                        if (pageResponse.statusCode !in 200..299) {
-                            return@async EngineResult.Failure(
-                                EngineErrorCode.NETWORK,
-                                "Chapter content request for source '${source.id}' returned HTTP ${pageResponse.statusCode}",
-                            )
-                        }
-                        val finalPageIdentity = paginationUrlIdentity(pageResponse.finalUrl)
-                        if (finalPageIdentity.isNotBlank() && finalPageIdentity != requestedPageIdentity &&
-                            finalPageIdentity in visited
-                        ) {
-                            return@async EngineResult.Failure(
-                                EngineErrorCode.PARSE,
-                                "Chapter content pagination contains a redirect URL cycle for source '${source.id}'",
-                            )
-                        }
-                        val pageContent = when (val result = scriptRuntime?.let {
-                            parser.parseWithScripts(
-                                source, pageResponse, chapter, it,
-                                page = pageCount + index + 1,
+                        semaphore.withPermit {
+                            val pageResponse = when (val result = http.execute(source, url)) {
+                                is EngineResult.Failure -> return@async result
+                                is EngineResult.Success -> result.value
+                            }
+                            if (pageResponse.statusCode !in 200..299) {
+                                return@async EngineResult.Failure(
+                                    EngineErrorCode.NETWORK,
+                                    "Chapter content request for source '${source.id}' returned HTTP ${pageResponse.statusCode}",
+                                )
+                            }
+                            val finalPageIdentity = paginationUrlIdentity(pageResponse.finalUrl)
+                            if (finalPageIdentity.isNotBlank() && finalPageIdentity != requestedPageIdentity &&
+                                finalPageIdentity in visited
+                            ) {
+                                return@async EngineResult.Failure(
+                                    EngineErrorCode.PARSE,
+                                    "Chapter content pagination contains a redirect URL cycle for source '${source.id}'",
+                                )
+                            }
+                            val pageContent = when (val result = scriptRuntime?.let {
+                                parser.parseWithScripts(
+                                    source, pageResponse, chapter, it,
+                                    page = pageCount + index + 1,
+                                    includeNextPage = false,
+                                )
+                            } ?: parser.parse(
+                                source, pageResponse, chapter,
                                 includeNextPage = false,
-                            )
-                        } ?: parser.parse(
-                            source, pageResponse, chapter,
-                            includeNextPage = false,
-                        )) {
-                            is EngineResult.Failure -> return@async result
-                            is EngineResult.Success -> result.value
+                            )) {
+                                is EngineResult.Failure -> return@async result
+                                is EngineResult.Success -> result.value
+                            }
+                            EngineResult.Success(Triple(requestedPageIdentity, pageResponse, pageContent))
                         }
-                        EngineResult.Success(Triple(requestedPageIdentity, pageResponse, pageContent))
                     }
                 }.awaitAll()
             }
