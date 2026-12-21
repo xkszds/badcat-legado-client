@@ -117,4 +117,27 @@ class ContentSaveFenceInstrumentedTest {
             executor.shutdownNow()
         }
     }
+
+    @Test
+    fun concurrentRequestLeasesForOneChapterKeyReleaseIndependently() {
+        val fence = ContentSaveFence()
+        val key = ContentSaveKey("book-${System.nanoTime()}", 14)
+        val first = ContentSaveToken(key, "folder", fence.register(key).version)
+        val second = ContentSaveToken(key, "folder", fence.register(key).version)
+
+        assertEquals(2, fence.activeRequestCount())
+        assertEquals(1, fence.trackedKeyCount())
+        fence.invalidateBook(key.bookUrl)
+
+        fence.release(first)
+        assertEquals(1, fence.activeRequestCount())
+        assertEquals(1, fence.trackedKeyCount())
+        assertEquals(1L, fence.state(key).version)
+        assertFalse(fence.writeIfCurrent(key, first.version, "stale.nb") {})
+
+        fence.release(second)
+        assertEquals(0, fence.activeRequestCount())
+        assertEquals(0, fence.trackedKeyCount())
+    }
+
 }

@@ -156,4 +156,44 @@ class BatchContentContext(
     fun missingChapters(): List<BookChapter> = synchronized(lock) {
         chapters.filterNot { savedIndexes.contains(it.index) }
     }
+
+    companion object {
+        /**
+         * Acquire one request-start lease per chapter identity. If token acquisition or
+         * context construction fails, release every lease already acquired.
+         *
+         * Duplicate indices are one identity in this context (resolveChapter and savedIndexes
+         * already use index), so they must share one token rather than overwrite/leak one.
+         */
+        fun withRequestTokens(
+            bookSource: BookSource,
+            book: Book,
+            chapters: List<BookChapter>,
+            coroutineContext: CoroutineContext = EmptyCoroutineContext,
+        ): BatchContentContext = createWithTokens(
+            bookSource, book, chapters, coroutineContext
+        ) { chapter -> BookHelp.contentSaveToken(book, chapter) }
+
+        internal fun createWithTokens(
+            bookSource: BookSource,
+            book: Book,
+            chapters: List<BookChapter>,
+            coroutineContext: CoroutineContext = EmptyCoroutineContext,
+            tokenFactory: (BookChapter) -> ContentSaveToken,
+        ): BatchContentContext {
+            val tokens = linkedMapOf<Int, ContentSaveToken>()
+            try {
+                chapters.forEach { chapter ->
+                    if (!tokens.containsKey(chapter.index)) {
+                        tokens[chapter.index] = tokenFactory(chapter)
+                    }
+                }
+                return BatchContentContext(bookSource, book, chapters, coroutineContext, tokens)
+            } catch (error: Throwable) {
+                tokens.values.forEach(BookHelp::releaseContentSaveToken)
+                throw error
+            }
+        }
+    }
+
 }

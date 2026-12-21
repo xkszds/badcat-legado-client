@@ -179,4 +179,50 @@ class BatchContentContextTest {
         val content = "正文内容\n第二段"
         assertSame(content, context.applyContentReplace(only, content))
     }
+    @Test
+    fun `request token factory creates one lease per distinct chapter index`() {
+        val first = chapter(5, "/read/5.html", "第一份")
+        val duplicate = chapter(5, "/read/5-duplicate.html", "重复索引")
+        val created = mutableListOf<io.legado.app.help.book.ContentSaveToken>()
+        val context = BatchContentContext.createWithTokens(
+            bookSource, book, listOf(first, duplicate)
+        ) { chapter ->
+            io.legado.app.help.book.ContentSaveToken(
+                io.legado.app.help.book.ContentSaveKey(book.bookUrl, chapter.index),
+                "folder",
+                0L,
+            ).also { created.add(it) }
+        }
+
+        assertEquals(1, created.size)
+        context.close()
+        assertTrue(created.single().released.get())
+    }
+
+    @Test
+    fun `request token factory releases acquired leases when acquisition fails`() {
+        val first = chapter(6, "/read/6.html", "第一章")
+        val second = chapter(7, "/read/7.html", "第二章")
+        val created = mutableListOf<io.legado.app.help.book.ContentSaveToken>()
+
+        try {
+            BatchContentContext.createWithTokens(
+                bookSource, book, listOf(first, second)
+            ) { chapter ->
+                if (chapter.index == second.index) error("simulated token acquisition failure")
+                io.legado.app.help.book.ContentSaveToken(
+                    io.legado.app.help.book.ContentSaveKey(book.bookUrl, chapter.index),
+                    "folder",
+                    0L,
+                ).also { created.add(it) }
+            }
+            throw AssertionError("Expected token acquisition to fail")
+        } catch (expected: IllegalStateException) {
+            assertEquals("simulated token acquisition failure", expected.message)
+        }
+
+        assertEquals(1, created.size)
+        assertTrue(created.single().released.get())
+    }
+
 }

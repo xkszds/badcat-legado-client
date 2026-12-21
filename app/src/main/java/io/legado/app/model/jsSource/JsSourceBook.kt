@@ -153,8 +153,7 @@ object JsSourceBook {
         chapters: List<BookChapter>,
     ): List<BookChapter> {
         if (chapters.isEmpty()) return emptyList()
-        val batchContext = BatchContentContext(source, book, chapters, coroutineContext,
-            chapters.associate { it.index to BookHelp.contentSaveToken(book, it) })
+        val batchContext = BatchContentContext.withRequestTokens(source, book, chapters, coroutineContext)
         val call = try {
             Debug.log(source.bookSourceUrl, "≡JS源开始批量下载,本批${chapters.size}章")
             coroutineContext.ensureActive()

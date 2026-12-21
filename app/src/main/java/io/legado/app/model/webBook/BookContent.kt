@@ -294,8 +294,9 @@ object BookContent {
             return emptyList()
         }
         val batchContext =
-            BatchContentContext(bookSource, book, chapters, currentCoroutineContext(),
-                chapters.associate { it.index to BookHelp.contentSaveToken(book, it) })
+            BatchContentContext.withRequestTokens(
+                bookSource, book, chapters, currentCoroutineContext()
+            )
         try {
             val analyzeRule = AnalyzeRule(book, bookSource)
             analyzeRule.setCoroutineContext(currentCoroutineContext())
