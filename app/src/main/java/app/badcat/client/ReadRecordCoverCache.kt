@@ -48,7 +48,7 @@ object ReadRecordCoverCache {
                 val settings = SharedPreferencesSourceHttpSettings(appCtx)
                 val model = SourceCoverModel(sourceId, path, engine, appCtx.cacheDir) { isWifiConnected(appCtx) }
                 val options = RequestOptions().set(SourceCoverModelLoader.loadOnlyWifiOption, settings.loadCoverOnlyWifi())
-                val requestTarget = Glide.with(appCtx).load(model).apply(options).submit()
+                val requestTarget = Glide.with(appCtx).asFile().load(model).apply(options).submit()
                 target = requestTarget
                 val downloaded = requestTarget.get(10, TimeUnit.SECONDS)
                 val validationTarget = Glide.with(appCtx).load(downloaded).submit(1, 1)

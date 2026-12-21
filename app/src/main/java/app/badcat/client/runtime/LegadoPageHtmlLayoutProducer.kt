@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.text.Layout
+import android.text.Spanned
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Build

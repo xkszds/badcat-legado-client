@@ -1,5 +1,8 @@
 package io.legado.app.help.config
 
+import java.io.File
+import splitties.init.appCtx
+
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.util.DisplayMetrics

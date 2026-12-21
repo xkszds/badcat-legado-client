@@ -1,6 +1,7 @@
 package io.legado.app.utils
 
 import android.os.Build
+import android.graphics.Paint
 import android.text.TextPaint
 
 val TextPaint.textHeight: Float
@@ -16,11 +17,11 @@ val TextPaint.textHeight: Float
  * @param text 要测量的文本
  * @param widths 存储每个字符宽度的数组，长度与文本长度一致
  */
-fun TextPaint.getTextWidthsCompat(text: String, widths: FloatArray, reviewCharWidth: Float) {
+fun Paint.getTextWidthsCompat(text: String, widths: FloatArray, reviewCharWidth: Float) {
     getTextWidths(text, widths)
     val lastReview = text.lastOrNull() == '꧁'
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-        val letterSpacing = letterSpacing * textSize
+        val letterSpacing = ((this as? TextPaint)?.letterSpacing ?: 0f) * textSize
         val letterSpacingHalf = letterSpacing * 0.5f
         for (i in widths.indices) {
             if (widths[i] > 0) {

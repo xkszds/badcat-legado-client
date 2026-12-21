@@ -50,7 +50,7 @@ class FileBackedReplaceRuleDao(context: Context) {
         val byId = records.associateBy { it.scopeRule.id }
         return selector(records.map(LegadoReplaceRuleRecord::scopeRule))
             .mapNotNull { byId[it.id] }
-            .map(LegadoReplaceRuleRecord::toReplaceRule)
+            .map { it.toReplaceRule() }
     }
 
     private fun LegadoReplaceRuleRecord.toReplaceRule() = ReplaceRule(

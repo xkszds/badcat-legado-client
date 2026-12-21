@@ -30,9 +30,8 @@ import kotlin.math.min
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 class ACache private constructor(cacheDir: File, max_size: Long, max_count: Int) {
 
-    private val appContext get() = checkNotNull(AppConfig.applicationContextOrNull()) { "ACache host context is not initialized" }
-
     companion object {
+        private val appContext get() = checkNotNull(AppConfig.applicationContextOrNull()) { "ACache host context is not initialized" }
         const val TIME_HOUR = 60 * 60
         const val TIME_DAY = TIME_HOUR * 24
         private const val MAX_SIZE = 1000 * 1000 * 50 // 50 mb

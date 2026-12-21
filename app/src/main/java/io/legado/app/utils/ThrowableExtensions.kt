@@ -1,5 +1,8 @@
 package io.legado.app.utils
 
+import android.app.ForegroundServiceStartNotAllowedException
+import android.os.Build
+
 import app.badcat.client.BuildConfig
 
 val Throwable.stackTraceStr: String
@@ -18,4 +21,10 @@ fun Throwable.asIOException(): java.io.IOException {
     val exception = java.io.IOException(message)
     exception.initCause(this)
     return exception
+}
+
+
+fun Throwable.isForegroundServiceStartDenied(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+    return generateSequence(this) { it.cause }.any { it is ForegroundServiceStartNotAllowedException }
 }

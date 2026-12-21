@@ -85,7 +85,7 @@ internal object LegadoPageHighlightRenderer {
                         is LegadoPageHtmlColumn -> column.text
                         else -> continue
                     }
-                    val basePaint = line.paintMetrics?.createTextPaint() ?: Paint().apply { textSize = baseSize }
+                    val basePaint = line.paintMetrics?.createTextPaint() ?: Paint().apply { this.textSize = baseSize }
                     if (column is LegadoPageHtmlColumn) {
                         basePaint.textSize = column.textSizePx
                         column.typeface?.let { basePaint.typeface = it }

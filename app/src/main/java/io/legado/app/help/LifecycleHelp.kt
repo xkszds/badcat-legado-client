@@ -5,7 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import androidx.annotation.MainThread
 import io.legado.app.base.BaseService
-import io.legado.app.utils.LogUtils
+import io.legado.app.constant.AppLog
 import java.lang.ref.WeakReference
 
 /**
@@ -77,7 +77,7 @@ object LifecycleHelp : Application.ActivityLifecycleCallbacks {
 
     @Synchronized
     override fun onActivityPaused(activity: Activity) {
-        LogUtils.d(TAG, "${activity::class.simpleName} onPause")
+        AppLog.putDebug("$TAG: " + "${activity::class.simpleName} onPause")
         resumedActivities.removeAll { it.get() == null || it.get() === activity }
     }
 

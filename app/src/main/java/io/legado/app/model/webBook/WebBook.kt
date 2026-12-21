@@ -13,6 +13,7 @@ import io.legado.app.help.book.removeAllBookType
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.help.http.StrResponse
 import io.legado.app.help.source.getBookType
+import io.legado.app.help.source.getBookSource
 import io.legado.app.help.source.SuppressSourceNavigation
 import io.legado.app.model.Debug
 import io.legado.app.model.analyzeRule.AnalyzeRule

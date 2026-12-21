@@ -447,7 +447,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             return
         }
         val duration = (240f * abs(target - start) / viewportHeight)
-            .toLong().coerceIn(120L, 480L)
+            .toLong().coerceIn(120L, 480L).toInt()
         scrollScroller.startScroll(0, start.toInt(), 0, (target - start).toInt(), duration)
         postInvalidateOnAnimation()
     }

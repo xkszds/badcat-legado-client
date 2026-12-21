@@ -10,6 +10,7 @@ import app.badcat.engine.*
 import io.legado.app.data.entities.BookSourceCheckState
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.ReadRecord
+import io.legado.app.data.entities.withDisplayMetadata
 import io.legado.app.data.entities.Server
 import io.legado.app.utils.GSON
 import com.google.gson.JsonParser
@@ -1262,7 +1263,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             }
             val old = targetEntity ?: previous ?: db.books().getByNameAuthorBlocking(book.name, book.author)
             val oldRaw = old?.let { entity ->
-                val raw = db.bookRaw().getBlocking(entity.bookUrl)?.rawJson
+                val raw = db.bookRaw().getBlocking(entity.bookUrl)
                     ?: error("Book raw JSON extension is missing; refusing a lossy replacement")
                 checkedBookEntity(entity, raw).rawJson
             }.orEmpty()

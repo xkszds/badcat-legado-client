@@ -30,6 +30,7 @@ import io.legado.app.constant.Theme
 import io.legado.app.help.config.AppConfig
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.help.source.getSourceType
 import io.legado.app.help.source.SourceVerificationUiHost
 import io.legado.app.help.source.SourceVerificationUiHostRegistry
 import io.legado.app.ui.association.VerificationCodeActivity
@@ -70,6 +71,9 @@ abstract class BaseActivity<VB : ViewBinding>(
 ) : AppCompatActivity() {
 
     protected abstract val binding: VB
+
+    protected val titleBar: TitleBar?
+        get() = findViewById(R.id.title_bar) ?: findViewById(R.id.titleBar)
 
     val isInMultiWindow: Boolean
         @SuppressLint("ObsoleteSdkInt")

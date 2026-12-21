@@ -319,7 +319,7 @@ class SharedPreferencesRhinoSourceHostCapabilities(
                 RhinoSourceHttpResponse(result.value.first.ifEmpty { url }, result.value.second)
             io.legado.app.help.source.VerificationResult.Refetch ->
                 runBlocking(navigationContext + Dispatchers.IO) {
-                    io.legado.app.model.analyzeRule.AnalyzeUrl(
+                    AnalyzeUrl(
                         url,
                         source = source,
                         coroutineContext = navigationContext,

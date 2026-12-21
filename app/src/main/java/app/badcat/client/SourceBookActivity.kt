@@ -45,6 +45,7 @@ import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import app.badcat.client.runtime.ParagraphModeCompatibility
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ImageProvider
+import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
 import io.legado.app.model.ParagraphTtsStart
 import io.legado.app.model.ParagraphTtsStopped
 import io.legado.app.constant.BookType
@@ -1565,7 +1566,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 val pieces = mutableListOf<String>()
                 if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)) {
                     if (readerUiPrefs.getString(ReaderSettingsActivity.KEY_PROGRESS_MODE, "percent") == "pages") {
-                        pieces.add("第${page + 1}/$total页 · 第${(currentIndex + 1).coerceAtLeast(1)}/${chapters.size.coerceAtLeast(1)}章")
+                        pieces.add("第${page + 1}/${total}页 · 第${(currentIndex + 1).coerceAtLeast(1)}/${chapters.size.coerceAtLeast(1)}章")
                     } else pieces.add("${percent}%")
                 }
                 if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_TIME, true)) {

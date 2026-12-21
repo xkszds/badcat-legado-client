@@ -142,6 +142,9 @@ class LegadoBookDaoAdapter internal constructor(
     fun getBook(name: String, author: String): Book? =
         store.booksBlocking().firstOrNull { it.name == name && it.author == author }?.toRuntimeBook()
 
+    fun getBookByOrigin(bookName: String, bookOrigin: String): Book? =
+        store.booksBlocking().firstOrNull { it.name == bookName && it.origin == bookOrigin }?.toRuntimeBook()
+
     fun insert(vararg books: Book) {
         books.forEach { store.saveBookBlocking(it.toLegadoBook()) }
     }

@@ -290,7 +290,7 @@ internal object LegadoPageReaderLayoutCoordinator {
         val htmlParagraphEdges = initialSpacing?.paragraphEdges.orEmpty().filter { edge ->
             body.measuredLines.any { line ->
                 line.isHtml &&
-                    edge.startUtf16 < line.chapterPosition + line.charSize &&
+                    edge.startUtf16 < line.chapterPosition + line.text.length &&
                     edge.endUtf16 > line.chapterPosition
             }
         }
