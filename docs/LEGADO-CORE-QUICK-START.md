@@ -418,7 +418,7 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一、二项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：377。记录 364–367 涵盖 SharedJsScope 上游作用域与 source Mutex 生命周期；记录 368–370 覆盖持久 BaseSource wrapper 跨 evaluation 生命周期；记录 373–376 修复 nested AnalyzeUrl 登录头、WebView tag/timing/default timeout、XML/binary/webJs 分支；记录 377 补齐 XML 已有声明时 bodyJs 的互补分支回归。相关源码/回归均未执行。
+- 最新第三类专属记录：378。记录 364–367 涵盖 SharedJsScope 上游作用域与 source Mutex 生命周期；记录 368–370 覆盖持久 BaseSource wrapper 跨 evaluation 生命周期；记录 373–376 修复 nested AnalyzeUrl 登录头、WebView tag/timing/default timeout、XML/binary/webJs 分支；记录 377 补齐 XML 已有声明时 bodyJs 的互补分支回归；记录 378 将 loginHeaderEligible 固定到 AnalyzeUrl 构造时的原始 mUrl，避免模板/URL-option js 展开后被 request factory 二次改写。相关源码/回归均未执行。
 - Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
 - 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
 - 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。
@@ -427,7 +427,7 @@
 
 - 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。用户已明确要求继续第 3 项，第二项实现工作已关闭用于当前排序；第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
 - 当前实现覆盖真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新、嵌套 URL/body JS、typed errors、helper ABI、source concurrentRate/putConcurrent/skipRateLimit、文件/归档和资源配额。
-- 当前真正剩余项是 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。记录 373–377 只闭合 nested AnalyzeUrl 的局部上游差异，不等于第三类第 3 项完成。未执行验证的测试继续标记 NOT RUN.
+- 当前真正剩余项是 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。记录 373–378 只闭合 nested AnalyzeUrl 的局部上游差异，不等于第三类第 3 项完成。未执行验证的测试继续标记 NOT RUN。
 
 ## 第三类六项固定顺序
 
