@@ -267,12 +267,11 @@ class SourceCatalogActivity : Activity() {
                             setOnClickListener {
                                 BadcatTheme.alertBuilder(this@SourceCatalogActivity)
                                     .setTitle("清除登录信息")
-                                    .setMessage("将删除该书源保存的登录请求头、登录信息和 HTTP Cookie，不会删除书源本身。确定继续？")
+                                    .setMessage("将清除该书源保存的登录请求头和登录信息。HTTP Cookie 按固定上游规则在注册域名间全局共享，不能只清除单个书源的 Cookie；为避免影响同域名其他书源，此操作会保留共享 Cookie。确定继续？")
                                     .setNegativeButton("取消", null)
                                     .setPositiveButton("清除") { _, _ ->
                                         SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)
-                                        SharedPreferencesSourceCookieJar(applicationContext, source.id).clear()
-                                        message.text = source.name + "：本机登录信息和 Cookie 已清除"
+                                        message.text = source.name + "：本机登录请求头和登录信息已清除；共享域名 HTTP Cookie 保留"
                                     }
                                     .show()
                             }

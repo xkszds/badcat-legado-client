@@ -25,6 +25,17 @@ class SourceCatalogDeletionLifecycleContractTest {
     }
 
     @Test
+    fun clearingOneSourceLoginDoesNotReplaceOrClearTheGlobalDomainCookieStore() {
+        val activity = File("src/main/java/app/badcat/client/SourceCatalogActivity.kt").readText()
+
+        assertTrue(activity.contains("SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)"))
+        assertFalse(activity.contains("SharedPreferencesSourceCookieJar(applicationContext"))
+        assertFalse(activity.contains("CookieStore.clear()"))
+        assertTrue(activity.contains("HTTP Cookie 按固定上游规则在注册域名间全局共享"))
+        assertTrue(activity.contains("共享域名 HTTP Cookie 保留"))
+    }
+
+    @Test
     fun missingBookSourceDoesNotInvalidateUnrelatedRuntimeState() {
         val sourceHelp = File("src/main/java/io/legado/app/help/source/SourceHelp.kt").readText()
         assertTrue(sourceHelp.contains("val removedCount = runCatalog { catalog.removeAll(sourceKeys) }"))
