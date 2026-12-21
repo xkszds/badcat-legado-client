@@ -50,7 +50,8 @@ class BatchContentContext(
     }
     private val batchChapterByIndex: Map<Int, BookChapter> = buildMap {
         batchChapters.forEach { chapter ->
-            putIfAbsent(chapterIdentityByObject.getValue(chapter).index, chapter)
+            val index = chapterIdentityByObject.getValue(chapter).index
+            if (!containsKey(index)) put(index, chapter)
         }
     }
     private val saveTokens: Map<Int, ContentSaveToken> = saveTokens.toMap()
@@ -191,9 +192,6 @@ class BatchContentContext(
         closed = true
         saveTokens.values.forEach(releaseSaveToken)
     }
-
-    private fun belongsToBatch(chapter: BookChapter): Boolean =
-        identityOf(chapter)?.bookUrl == book.bookUrl
 
     fun markSaved(chapter: BookChapter) {
         synchronized(lock) {
