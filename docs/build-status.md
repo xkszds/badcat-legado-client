@@ -1,3 +1,9 @@
+## 2026-12-21 — Pure-JS root BookSource identity correction (record 325; source/regression authored, not run)
+
+- Pinned `JsSourceEngine.buildScope` binds `java=this`, `source=source` and `sourceApi=source`, where `source` is the retained upstream `BookSource`; its separate `sourceBinding: BaseSource` is used by `getSource()` and delegated Jsoup/navigation helpers.
+- The Badcat runtime now keeps the navigation-bound BaseSource for helper dispatch and nested AnalyzeUrl/login scopes, but binds the actual retained pinned BookSource to root `source/sourceApi` for pure-JS sources. Ordinary source root bindings remain the active BaseSource view.
+- Added regression source for shared source/sourceApi identity and the pinned BookSource mainJs property. Tests/compile/CI/APK/device validation NOT RUN. This does not close the full BaseSource/JsExtensions ABI or authorize production nested AJAX/WebView.
+
 ## 2026-12-21 — Third-category runtime update (record 295; source/tests authored, not run)
 
 - Production BadcatSourceHttpGatewayFactory now wires the nested java.ajax host callback. AnalyzeUrl-mode embedded URL templates and URL-option js/bodyJs execute in the active Rhino source scope; the HTTP transport alone crosses the suspend bridge and acquires the source rate limiter once.
