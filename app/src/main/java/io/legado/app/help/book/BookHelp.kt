@@ -36,7 +36,11 @@ internal class ContentSaveFence {
     private val states = ConcurrentHashMap<ContentSaveKey, ContentSaveState>()
 
     @Synchronized
-    fun state(key: ContentSaveKey): ContentSaveState =
+    fun state(key: ContentSaveKey): ContentSaveState = states[key] ?: ContentSaveState()
+
+    /** Register a request-start token so cache invalidation can fence it before its first write. */
+    @Synchronized
+    fun register(key: ContentSaveKey): ContentSaveState =
         states.computeIfAbsent(key) { ContentSaveState() }
 
     fun <T> exclusive(block: () -> T): T = synchronized(this, block)
@@ -293,7 +297,7 @@ object BookHelp {
 
     internal fun contentSaveToken(book: Book, chapter: BookChapter): ContentSaveToken {
         val key = contentSaveKey(book, chapter)
-        return ContentSaveToken(key, book.getFolderName(), contentSaveFence.state(key).version)
+        return ContentSaveToken(key, book.getFolderName(), contentSaveFence.register(key).version)
     }
 
     internal fun isContentSaveCurrent(token: ContentSaveToken): Boolean =
