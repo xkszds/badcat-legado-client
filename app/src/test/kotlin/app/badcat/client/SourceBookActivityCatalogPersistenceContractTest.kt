@@ -70,13 +70,15 @@ class SourceBookActivityCatalogPersistenceContractTest {
     fun persistedChapterContentDoesNotWaitForIndependentTocRefresh() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val reader = source.substring(source.indexOf("private fun loadInitial("))
-        val savedChapter = reader.indexOf("val chapter = savedChapter ?: run")
-        val tocAwait = reader.indexOf("val (toc, _) = tocTask.await()")
-        val contentLoad = reader.indexOf("engine.chapterContent(sourceId, bookUrl, chapter, bookName)")
-        assertTrue(savedChapter >= 0)
-        assertTrue(tocAwait > savedChapter)
-        assertTrue(contentLoad > savedChapter)
-        assertTrue(reader.contains("navigation metadata is joined below after first render"))
+        val savedChapterCheck = reader.indexOf("if (savedChapter == null)")
+        val contentTask = reader.indexOf("val contentTask = async(Dispatchers.IO)")
+        val contentLoad = reader.indexOf("engine.chapterContent(sourceId, bookUrl, savedChapter, bookName)")
+        val tocAwait = reader.indexOf("tocTask.await()")
+        assertTrue(savedChapterCheck >= 0)
+        assertTrue(contentTask > savedChapterCheck)
+        assertTrue(contentLoad > contentTask)
+        assertTrue(tocAwait > contentLoad)
+        assertTrue(reader.contains("navigation metadata can arrive later without blocking the text"))
     }
 
     @Test
