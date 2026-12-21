@@ -1,3 +1,11 @@
+### 第三类专属编号 394｜第四项 — 对齐 nextTocUrl 多链接目录分页与分支页语义
+
+- 日期：2026-12-22；承接记录 393；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游差异：固定版 `BookChapterList.analyzeChapterList()` 通过 `AnalyzeRule.getStringList(nextTocUrl, isUrl = true)` 保留所有下一页 URL；返回多个 URL 时将它们作为独立分支解析，并以 `getNextUrl=false` 禁止分支页继续递归提取下一页。
+- 修复：同步与脚本目录解析统一保留多 URL 列表，按最终响应 URL 解析、去空去重；`SourceTocService` 将多 URL 识别为独立分支，分支页关闭 nextTocUrl 提取，单 URL 链式分页行为保持不变。
+- 回归源码：新增解析器多链接提取测试及服务级分支页不递归测试；源码已登记，未运行。
+- 状态：PRODUCTION MULTI-URL TOC BRANCH SEMANTICS + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 393｜第四项 — 多链接正文分页的网络失败缓存回退一致性
 
 - 日期：2026-12-22；承接记录 392；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

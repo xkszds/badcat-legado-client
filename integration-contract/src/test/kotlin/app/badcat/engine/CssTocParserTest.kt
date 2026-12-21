@@ -796,4 +796,13 @@ class CssTocParserTest {
     }
 
 
+    @Test
+    fun keepsEveryNextTocUrlFromCollectionRule() {
+        val source = BookSource(id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleTocJson = """{"chapterList":"ul.chapters li","chapterName":"a@text","chapterUrl":"a@href","nextTocUrl":"a.next@href"}""")
+        val response = SourceHttpResponse(200, "https://reader.example/catalog?page=1",
+            body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul><a class="next" href="?page=2">Page 2</a><a class="next" href="?page=3">Page 3</a>""")
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(CssTocParser().parse(source, response, "https://reader.example/book/1")).value
+        assertEquals(listOf("https://reader.example/catalog?page=2", "https://reader.example/catalog?page=3"), page.nextPageUrls)
+    }
 }

@@ -408,4 +408,24 @@ class SourceTocServiceTest {
         )
     }
 
+    @Test
+    fun treatsMultipleTocNextUrlsAsIndependentBranchesWithoutFollowingTheirNextLinks() = runBlocking {
+        val source = BookSource(id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleTocJson = """{"chapterList":"ul.chapters li","chapterName":"a@text","chapterUrl":"a@href","nextTocUrl":"a.next@href"}""")
+        val requests = mutableListOf<String>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request.url
+                val body = when {
+                    request.url.endsWith("page=2") -> """<ul class="chapters"><li><a href="/chapter/2">Chapter Two</a></li></ul><a class="next" href="/unexpected-4">Next</a>"""
+                    request.url.endsWith("page=3") -> """<ul class="chapters"><li><a href="/chapter/3">Chapter Three</a></li></ul><a class="next" href="/unexpected-5">Next</a>"""
+                    else -> """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul><a class="next" href="?page=2">Page 2</a><a class="next" href="?page=3">Page 3</a>"""
+                }
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
+            }
+        }
+        val result = assertIs<EngineResult.Success<List<BookChapter>>>(SourceTocService(SourceHttpGateway(client)).load(source, "https://reader.example/book/1"))
+        assertEquals(listOf("https://reader.example/book/1", "https://reader.example/book/1?page=2", "https://reader.example/book/1?page=3"), requests)
+        assertEquals(listOf("Chapter One", "Chapter Two", "Chapter Three"), result.value.map { it.title })
+    }
 }

@@ -24,6 +24,7 @@ class SourceTocService(
         pending.add(tocUrl?.takeIf(String::isNotBlank) ?: bookUrl)
         val visited = HashSet<String>()
         val chapters = ArrayList<BookChapter>()
+        val branchPages = HashSet<String>()
         var pageCount = 0
         var reverseChapterOrder = false
 
@@ -31,6 +32,7 @@ class SourceTocService(
             val url = pending.removeFirst()
             val requestedIdentity = paginationUrlIdentity(url)
             if (!visited.add(requestedIdentity)) continue
+            val isBranchPage = branchPages.remove(requestedIdentity)
             val cachedResponse = if (pageCount == 0 && !initialTocResponseToken.isNullOrBlank()) {
                 initialTocResponseStore?.consume(initialTocResponseToken, url)
             } else {
@@ -63,8 +65,9 @@ class SourceTocService(
                 parser.parseWithScripts(
                     source, response, bookUrl, it, page = pageCount, fallbackChapterUrl = url,
                     tocCountWords = tocCountWords,
+                    includeNextPage = !isBranchPage,
                 )
-            } ?: parser.parse(source, response, bookUrl, fallbackChapterUrl = url, tocCountWords = tocCountWords)) {
+            } ?: parser.parse(source, response, bookUrl, fallbackChapterUrl = url, tocCountWords = tocCountWords, includeNextPage = !isBranchPage)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
@@ -73,14 +76,11 @@ class SourceTocService(
             val partial = chapters.distinctBy { it.url }
                 .mapIndexed { index, chapter -> chapter.copy(index = index) }
             if (partial.isNotEmpty() && !reverseChapterOrder) onChapters(partial)
-            for (next in page.nextPageUrls) {
+            val nextPages = page.nextPageUrls.distinctBy(::paginationUrlIdentity)
+            for (next in nextPages) {
                 val nextIdentity = paginationUrlIdentity(next)
-                if (nextIdentity in visited) {
-                    return EngineResult.Failure(
-                        EngineErrorCode.PARSE,
-                        "TOC pagination contains a URL cycle",
-                    )
-                }
+                if (nextIdentity in visited) return EngineResult.Failure(EngineErrorCode.PARSE, "TOC pagination contains a URL cycle")
+                if (nextPages.size > 1) branchPages += nextIdentity
                 if (pending.none { paginationUrlIdentity(it) == nextIdentity }) pending.addLast(next)
             }
         }

@@ -16,6 +16,25 @@ data class ParsedTocPage(
  * Pagination links are returned to the service; script formatting, VIP/pay,
  * volume semantics and full AnalyzeRule expressions are not interpreted.
  */
+/** Pinned AnalyzeRule.getStringList(rule, isUrl = true) semantics for TOC links. */
+private fun evaluateNextTocUrls(source: BookSource, response: SourceHttpResponse, rule: String, directGet: Boolean, legacyRegexMode: Boolean, scriptRuntime: SourceScriptRuntime?, page: Int): EngineResult<List<String>> {
+    if (rule.isBlank()) return EngineResult.Success(emptyList())
+    val values: List<String> = when {
+        directGet -> rule.split('\n')
+        rule.startsWith("@js:", true) || rule.startsWith("javascript:", true) -> {
+            val runtime = scriptRuntime ?: return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript nextTocUrl requires the Legado script runtime")
+            when (val result = runtime.evaluate(source, rule.substringAfter(':').trim(), mapOf("result" to response.body, "baseUrl" to response.finalUrl, "sourceUrl" to source.id, "sourceId" to source.id, "sourceName" to source.name, "ruleName" to "nextTocUrl", "page" to page.toString()))) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> { val rendered = result.value.trim(); val array = runCatching { com.google.gson.JsonParser.parseString(rendered).takeIf { it.isJsonArray }?.asJsonArray }.getOrNull(); if (array != null) array.mapNotNull { item -> if (item.isJsonNull) null else if (item.isJsonPrimitive) item.asString else item.toString() } else rendered.split('\n') }
+            }
+        }
+        legacyRegexMode -> { val parsed = LegadoRuleReplacement.parse(rule); val extracted = when (val result = LegadoRegexElementEvaluator.evaluate(response.body, parsed.expression)) { is EngineResult.Failure -> return result; is EngineResult.Success -> result.value }; when (val result = parsed.apply(extracted)) { is EngineResult.Failure -> return result; is EngineResult.Success -> result.value } }
+        else -> { val root = SourceDocument(response.finalUrl, response.body, response.contentType, page = page); when (val result = LegadoRuleExpressionDispatcher.evaluate(root, normalizeLegadoLinkExpression(rule))) { is EngineResult.Failure -> return result; is EngineResult.Success -> result.value } }
+    }
+    val resolved = ArrayList<String>()
+    for (raw in values) { val candidate = raw.trim(); if (candidate.isEmpty()) continue; val absolute = runCatching { WebUrlResolver.resolve(response.finalUrl, candidate) }.getOrElse { return EngineResult.Failure(EngineErrorCode.PARSE, "nextTocUrl must resolve using the pinned Legado URL rules", it) }; if (absolute.isNotBlank() && absolute != response.finalUrl && absolute !in resolved) resolved += absolute }
+    return EngineResult.Success(resolved)
+}
 class CssTocParser {
     /** Executes bounded JavaScript chapter fields for each isolated TOC row. */
     suspend fun parseWithScripts(
@@ -26,6 +45,7 @@ class CssTocParser {
         page: Int = 1,
         fallbackChapterUrl: String = response.finalUrl,
         tocCountWords: Boolean = true,
+        includeNextPage: Boolean = true,
     ): EngineResult<ParsedTocPage> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
             is EngineResult.Failure -> return result
@@ -251,75 +271,9 @@ class CssTocParser {
                     "nameProbe=$nameProbe; urlProbe=$urlProbe; first record: ${items.first().take(180)}",
             )
         }
-        var nextRule = rules["nextTocUrl"]?.trim().orEmpty()
-        val directNextGet = LegadoPutRule.isDirectGet(nextRule)
-        nextRule = when (val put = LegadoPutRule.resolve(
-            source,
-            nextRule,
-            SourceDocument(response.finalUrl, response.body, response.contentType, page = page),
-            scriptRuntime,
-        )) {
-            is EngineResult.Failure -> return put
-            is EngineResult.Success -> put.value
-        }
-        nextRule = when (val expanded = LegadoEmbeddedRuleTemplate.resolve(
-            source = source,
-            template = nextRule,
-            result = response.body,
-            baseUrl = response.finalUrl,
-            ruleName = "nextTocUrl",
-            scriptRuntime = scriptRuntime,
-            page = page,
-        )) {
-            is EngineResult.Failure -> return expanded
-            is EngineResult.Success -> expanded.value
-        }
-        if (!directNextGet && nextRule.isNotBlank() && !nextRule.startsWith("@js:", true) && !nextRule.startsWith("javascript:", true)) {
-            nextRule = normalizeJsonRule(response.body, nextRule)
-        }
-        val nextUrls = if (nextRule.isBlank()) emptyList() else {
-            val raw = if (directNextGet) {
-                nextRule
-            } else if (nextRule.startsWith("@js:", true) || nextRule.startsWith("javascript:", true)) {
-                val script = nextRule.substringAfter(':').trim()
-                when (val result = scriptRuntime.evaluate(
-                    source,
-                    script,
-                    mapOf(
-                        "result" to response.body,
-                        "baseUrl" to response.finalUrl,
-                        "sourceUrl" to source.id,
-                        "sourceId" to source.id,
-                        "sourceName" to source.name,
-                        "ruleName" to "nextTocUrl",
-                        "page" to page.toString(),
-                    ),
-                )) {
-                    is EngineResult.Failure -> return result
-                    is EngineResult.Success -> result.value.trim()
-                }
-            } else if (legacyRegexMode) {
-                val parsed = LegadoRuleReplacement.parse(nextRule)
-                val raw = when (val result = LegadoRegexElementEvaluator.evaluateScalar(response.body, parsed.expression)) {
-                    is EngineResult.Failure -> return result
-                    is EngineResult.Success -> (result.value.getOrNull(1) ?: result.value.firstOrNull()).orEmpty()
-                }
-                when (val replaced = parsed.apply(listOf(raw))) {
-                    is EngineResult.Failure -> return replaced
-                    is EngineResult.Success -> replaced.value.firstOrNull().orEmpty()
-                }
-            } else {
-                val normalized = normalizeLegadoLinkExpression(nextRule)
-                when (val result = LegadoRuleExpressionDispatcher.evaluate(root, normalized)) {
-                    is EngineResult.Failure -> return result
-                    is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(normalized, result.value).orEmpty()
-                }
-            }
-            if (raw.isBlank()) emptyList() else listOf(
-                runCatching { WebUrlResolver.resolve(response.finalUrl, raw) }.getOrElse {
-                    return unsupported(source, "nextTocUrl must resolve using the pinned Legado URL rules")
-                },
-            ).filter { it != response.finalUrl }
+        val nextRule = rules["nextTocUrl"]?.trim().orEmpty()
+        val nextUrls = if (!includeNextPage || nextRule.isBlank()) emptyList() else {
+            when (val evaluated = evaluateNextTocUrls(source, response, normalizeJsonRule(response.body, nextRule), LegadoPutRule.isDirectGet(nextRule), nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), null, 1)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
         }
         return EngineResult.Success(ParsedTocPage(chapters, nextUrls.distinct(), reverseChapterOrder))
     }
@@ -330,6 +284,7 @@ class CssTocParser {
         bookUrl: String,
         fallbackChapterUrl: String = response.finalUrl,
         tocCountWords: Boolean = true,
+        includeNextPage: Boolean = true,
     ): EngineResult<ParsedTocPage> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
             is EngineResult.Failure -> return result
