@@ -1,5 +1,7 @@
 package app.badcat.engine
 
+import java.nio.charset.StandardCharsets
+
 import okhttp3.Cookie
 import okhttp3.Call
 import okhttp3.EventListener
