@@ -1,3 +1,11 @@
+## Current third-category status — record 400
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 400 restores previous/next chapter navigation from the same-origin persisted BookChapter snapshot when the source TOC refresh fails; a successful refresh remains authoritative.
+- Regression source was added. Tests/compile/first-layer validation have NOT RUN.
+- Records 392–395 cover multi-URL content/TOC pagination and cache fallback; 396 connects TOC concurrency to AppConfig.threadCount; 397 aligns two-stage TOC ordering; 398–399 preserve the persisted reverseToc preference and the incremental detail-to-TOC path.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 399
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
