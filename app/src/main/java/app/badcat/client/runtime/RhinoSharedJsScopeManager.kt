@@ -75,10 +75,10 @@ internal class RhinoSharedJsScopeManager(
         try {
             synchronized(creationLock.monitor) {
                 parseJsLibMap(jsLib)?.values?.forEach { value ->
-                    if (value.isAbsoluteHttpUrl()) {
+                    value?.takeIf { it.isAbsoluteHttpUrl() }?.let { url ->
                         remoteJsLibCacheStore.remove(
                             REMOTE_JS_LIB_CACHE_NAMESPACE,
-                            remoteJsLibCacheKey(value),
+                            remoteJsLibCacheKey(url),
                         )
                     }
                 }
@@ -135,7 +135,7 @@ internal class RhinoSharedJsScopeManager(
     private fun createScope(): ScriptBindings =
         RhinoScriptEngine.getRuntimeScope(ScriptBindings())
 
-    private fun installCryptoJs(scope: ScriptBindings, coroutineContext: CoroutineContext?) {
+    internal fun installCryptoJs(scope: ScriptBindings, coroutineContext: CoroutineContext?) {
         getCompiledCryptoJs()?.let { evaluateCryptoJs(it, scope, coroutineContext) }
     }
 
@@ -172,10 +172,10 @@ internal class RhinoSharedJsScopeManager(
         val jsMap = parseJsLibMap(jsLib)
         if (jsMap != null) {
             jsMap.values.forEach { value ->
-                if (value.isAbsoluteHttpUrl()) {
-                    val cacheKey = remoteJsLibCacheKey(value)
+                value?.takeIf { it.isAbsoluteHttpUrl() }?.let { url ->
+                    val cacheKey = remoteJsLibCacheKey(url)
                     val js = remoteJsLibCacheStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, cacheKey)
-                        ?: remoteJsLibFetcher(value).also {
+                        ?: remoteJsLibFetcher(url).also {
                             remoteJsLibCacheStore.put(REMOTE_JS_LIB_CACHE_NAMESPACE, cacheKey, it)
                         }
                     RhinoScriptEngine.eval(js, scope, coroutineContext)
@@ -331,6 +331,9 @@ internal object RhinoSharedJsScopeRegistry {
 
     fun getCryptoScope(owner: Any, coroutineContext: CoroutineContext?): ScriptBindings? =
         requireManager().getCryptoScope(owner, coroutineContext)
+
+    fun installCryptoJs(scope: ScriptBindings, coroutineContext: CoroutineContext?) =
+        requireManager().installCryptoJs(scope, coroutineContext)
 
     fun remove(jsLib: String?) {
         if (jsLib.isNullOrBlank()) return

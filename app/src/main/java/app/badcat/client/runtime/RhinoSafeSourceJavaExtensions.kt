@@ -12,7 +12,6 @@ import io.legado.app.utils.JsURL
 import io.legado.app.utils.GSON
 import io.legado.app.utils.NetworkUtils
 import org.apache.commons.text.StringEscapeUtils
-import org.htmlunit.corejs.javascript.NativeJSON
 import java.net.URL
 
 import org.jsoup.Connection
@@ -67,6 +66,11 @@ import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.Function
 import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.ScriptableObject
+import org.htmlunit.corejs.javascript.NativeArray
+import org.htmlunit.corejs.javascript.Undefined
+import org.htmlunit.corejs.javascript.Function
+import java.util.Collections
+import java.util.IdentityHashMap
 import org.htmlunit.corejs.javascript.Wrapper
 import com.script.rhino.RhinoWrapFactory
 import io.legado.app.help.rhino.NativeBaseSource
@@ -667,6 +671,43 @@ class RhinoSafeSourceJavaExtensions(
         else ruleElementsReaderWithContent(normalizedRule, suppliedContent)
     }
 
+    private fun scriptableJsonValue(value: Any?, seen: MutableSet<Scriptable>): Any? {
+        val unwrapped = (value as? Wrapper)?.unwrap() ?: value
+        return when (unwrapped) {
+            null, is String, is Number, is Boolean -> unwrapped
+            is Scriptable -> {
+                if (!seen.add(unwrapped)) return null
+                try {
+                    if (unwrapped is NativeArray) {
+                        val length = unwrapped.length.toInt().coerceIn(0, 100_000)
+                        List(length) { index ->
+                            scriptableJsonValue(ScriptableObject.getProperty(unwrapped, index), seen)
+                        }
+                    } else {
+                        linkedMapOf<String, Any?>().apply {
+                            unwrapped.ids.forEach { id ->
+                                val key = id.toString()
+                                val child = ScriptableObject.getProperty(unwrapped, key)
+                                if (child !== Undefined.instance && child !is Function) {
+                                    put(key, scriptableJsonValue(child, seen))
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    seen.remove(unwrapped)
+                }
+            }
+            is Map<*, *> -> unwrapped.entries.associate { (key, child) ->
+                key.toString() to scriptableJsonValue(child, seen)
+            }
+            is Iterable<*> -> unwrapped.map { scriptableJsonValue(it, seen) }
+            is Array<*> -> unwrapped.map { scriptableJsonValue(it, seen) }
+            is Function -> null
+            else -> unwrapped.toString()
+        }
+    }
+
     private fun sourceRuleContentString(content: Any): String {
         val value = (content as? Wrapper)?.unwrap() ?: content
         return when (value) {
@@ -674,10 +715,12 @@ class RhinoSafeSourceJavaExtensions(
             is Scriptable -> {
                 val context = Context.getCurrentContext()
                     ?: throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "AnalyzeRule object content requires an active Rhino context")
-                runCatching {
-                    val scope = ScriptableObject.getTopLevelScope(value) as org.htmlunit.corejs.javascript.VarScope
-                    NativeJSON.stringify(context, scope, value, null, null) as? String
-                }.getOrNull() ?: GSON.toJson(value)
+                GSON.toJson(
+                    scriptableJsonValue(
+                        value,
+                        Collections.newSetFromMap(IdentityHashMap<Scriptable, Boolean>()),
+                    ),
+                )
             }
             is Map<*, *>, is Iterable<*>, is Array<*> -> GSON.toJson(value)
             else -> value.toString()

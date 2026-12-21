@@ -288,7 +288,7 @@ internal fun createLegadoJavaAjaxHostCall(
                             source = activeSource,
                         ).getStrResponse()
                     }
-                    SourceHttpResponse(statusCode = webResponse.code, finalUrl = webResponse.url, body = webResponse.body)
+                    SourceHttpResponse(statusCode = webResponse.code(), finalUrl = webResponse.url ?: prepared.request.url, body = webResponse.body)
                 }
             }
             prepared.request.type != null -> executeTransport { adapter.executeTransport(prepared, markTransportStarted) }

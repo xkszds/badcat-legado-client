@@ -18,6 +18,9 @@ object SharedJsScope {
         return RhinoSharedJsScopeRegistry.getCryptoScope(identityOwner, coroutineContext)
     }
 
+    fun installCryptoJs(scope: ScriptBindings, coroutineContext: CoroutineContext?) =
+        RhinoSharedJsScopeRegistry.installCryptoJs(scope, coroutineContext)
+
     fun getScope(jsLib: String?, coroutineContext: CoroutineContext?): ScriptBindings? =
         RhinoSharedJsScopeRegistry.getScope(jsLib, coroutineContext)
 
