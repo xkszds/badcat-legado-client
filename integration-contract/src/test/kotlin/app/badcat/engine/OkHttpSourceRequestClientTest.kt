@@ -11,7 +11,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import okio.Buffer
-import java.nio.charset.StandardCharsets
 import kotlin.test.assertNotSame
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
@@ -227,7 +226,7 @@ class OkHttpSourceRequestClientTest {
             )
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
             assertEquals("ok", response.body)
-            assertTrue("callTime should include delayed server response: ${response.callTime}", response.callTime >= 80)
+            assertTrue(response.callTime >= 80, "callTime should include delayed server response: ${response.callTime}")
         } finally {
             server.close()
             serverThread.join(5_000)

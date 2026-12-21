@@ -101,11 +101,11 @@ class CatalogLegadoBookTextReplacementTest {
             assertEquals("Uppercase digits", ruleName)
             LegadoJsReplacementSession { script, jsContext ->
                 assertEquals("Uppercase digits", jsContext.ruleName)
-                assertEquals("Current Book", jsContext.book.name)
-                assertEquals("Chapter", jsContext.chapter.title)
+                assertEquals("Current Book", jsContext.book?.name.orEmpty())
+                assertEquals("Chapter", jsContext.chapter?.title.orEmpty())
                 assertEquals("foo", jsContext.result)
                 assertEquals("book.name + ':' + chapter.title + ':' + result.toUpperCase()", script)
-                jsContext.book.name + ":" + jsContext.chapter.title + ":" + jsContext.result.uppercase()
+                jsContext.book?.name.orEmpty() + ":" + jsContext.chapter?.title.orEmpty() + ":" + jsContext.result.uppercase()
             }
         }
         val replacement = CatalogLegadoBookTextReplacement(catalog, jsEvaluator = evaluator)
