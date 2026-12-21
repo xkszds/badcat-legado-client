@@ -1,3 +1,12 @@
+### 第三类专属编号 407｜第四项 — 保留章节恢复目标直到目录快照提交并消费
+
+- 日期：2026-12-22；承接记录 406；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：记录 406 新增的恢复目标 URL 在详情页 onCreate 时就从 Intent 移除；若目录加载期间发生 Activity 重建或进程恢复，尚未消费的目标章节会丢失，恢复后只能打开默认首章。
+- 修复：目标 URL 保留在 Intent 与 Activity 状态中，直到 `showChapters()` 收到已持久化目录并尝试打开目标章节时才移除；目录失败/Activity 重建前不会提前丢弃恢复目标。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定 Intent extra 的移除发生在目录结果消费之后。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：RECOVERY TARGET LIFETIME FIX + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 406｜第四项 — 章节记录缺失时重新走详情与目录持久化流程
 
 - 日期：2026-12-22；承接记录 405；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
