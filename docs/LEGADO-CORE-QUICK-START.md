@@ -1,3 +1,10 @@
+### 第三类专属编号 387｜第四项 — 校正第四项统一数据链与第六项 WebBook 宿主接入边界
+
+- 日期：2026-12-21；承接记录 386；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 清单审计：第 4 项负责搜索→详情→目录→正文的数据执行链与 Book/SearchBook/BookChapter 持久化；第 6 项负责固定上游 WebBook/AnalyzeRule 的 Android 宿主接线及真正端到端验收。此前 task-register 第 620 行把 WebBook 完整宿主编排继续挂在第 4 项，和六项固定顺序冲突。
+- 修正：第 4 项当前实现与回归状态按记录 383–386 登记；WebBook/AnalyzeRule 宿主接入明确归第 6 项，不作为第 4 项的未闭合前置。第 4 项回归源码仍 NOT RUN，不据此宣称验证通过。
+- 状态：CHECKLIST SCOPE CORRECTED; NO PRODUCTION CODE CHANGE; NO TEST/BUILD/CI/APK/DEVICE VALIDATION.
+
 ### 第三类专属编号 386｜第四项 — 增加 direct-detail 搜索到正文的统一链路回归
 
 - 日期：2026-12-21；承接记录 385；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -481,7 +488,7 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 4 项——搜索、详情、目录、正文统一执行链；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一至第三项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：386。记录 383 补齐 BookList 的 bookUrlPattern 详情页识别与空列表回退；记录 384 接通 SearchBook typed/raw Room 持久化；记录 385 关闭分页目录提前开放阅读造成的 Book/BookChapter DAO 竞态，并补上详情失败时的目录持久化兜底；记录 386 增加 direct-detail 搜索到正文的 ReadingEngine 统一链路回归。回归源码已添加但未运行；完整上游 WebBook/AnalyzeRule 宿主接入仍属于后续第 6 项，不得与当前第 4 项混淆。
+- 最新第三类专属记录：387。记录 383 补齐 BookList 的 bookUrlPattern 详情页识别与空列表回退；记录 384 接通 SearchBook typed/raw Room 持久化；记录 385 关闭分页目录提前开放阅读造成的 Book/BookChapter DAO 竞态，并补上详情失败时的目录持久化兜底；记录 386 增加 direct-detail 搜索到正文的 ReadingEngine 统一链路回归；记录 387 明确 WebBook/AnalyzeRule Android 宿主接线归第 6 项。第 4 项回归源码已添加但未运行。
 - Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
 - 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
 - 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。
