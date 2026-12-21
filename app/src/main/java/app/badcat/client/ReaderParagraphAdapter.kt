@@ -139,7 +139,7 @@ internal class ReaderParagraphAdapter(
                 )
                 gravity = Gravity.START
                 setPadding(dp(18), dp(8), dp(18), dp(8))
-                textIsSelectable = true
+                setTextIsSelectable(true)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
                 ViewCompat.addAccessibilityAction(this, "阅读操作") { _, _ ->
                     onParagraphMenu?.invoke()
@@ -161,7 +161,7 @@ internal class ReaderParagraphAdapter(
             is ReaderParagraphRow.Text -> (holder.itemView as TextView).apply {
                 text = item.range.text
                 textSize = textSizeSp
-                setTextColor(foreground)
+                setTextColor(this@ReaderParagraphAdapter.foreground)
                 setLineSpacing(0f, lineSpacing)
                 if (item.id == activeId) {
                     background = GradientDrawable().apply {
@@ -176,7 +176,7 @@ internal class ReaderParagraphAdapter(
                 setTypeface(typeface, if (item.id == activeId) Typeface.BOLD else Typeface.NORMAL)
             }
             is ReaderParagraphRow.Image -> (holder.itemView as ImageView).apply {
-                setBackgroundColor(background)
+                setBackgroundColor(this@ReaderParagraphAdapter.background)
                 contentDescription = item.anchor.altText?.let { "章节图片：$it，点击查看大图" } ?: "章节图片，点击查看大图"
                 tag = item.id
                 isClickable = !item.anchor.sourceUrl.isNullOrBlank()
@@ -215,6 +215,7 @@ internal class ReaderParagraphAdapter(
     class Holder(view: View) : RecyclerView.ViewHolder(view)
 
     private companion object {
+        var boundId: String? = null
         const val VIEW_TEXT = 0
         const val VIEW_IMAGE = 1
     }
