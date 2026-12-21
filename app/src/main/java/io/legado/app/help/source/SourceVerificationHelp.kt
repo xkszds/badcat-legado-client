@@ -210,7 +210,12 @@ object SourceVerificationHelp {
         verificationResultKey ?: return true
         val attempt = verificationAttempts[verificationResultKey] ?: return false
         synchronized(attempt) {
-            if (verificationAttempts[verificationResultKey] !== attempt) return false
+            // A cancellation can finish the waiting thread before the Activity's
+            // onCreate attaches its close callback. Reject that late UI owner so
+            // the Activity finishes instead of leaving an orphaned verification UI.
+            if (verificationAttempts[verificationResultKey] !== attempt ||
+                attempt.result.get() != null
+            ) return false
             attempt.closeUi = closeUi
             return true
         }
