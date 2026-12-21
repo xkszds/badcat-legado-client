@@ -47,6 +47,29 @@ class BookHelpInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun cacheClearRejectsBatchTokenIssuedBeforeAnyContentWrite() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "clear-before-save-$suffix", name = "Clear $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "chapter-1",
+            title = "Chapter One",
+            bookUrl = book.bookUrl,
+            index = 11,
+        )
+        val token = BookHelp.contentSaveToken(book, chapter)
+
+        try {
+            BookHelp.clearCache(book)
+            assertFalse(BookHelp.isContentSaveCurrent(token))
+            assertFalse(BookHelp.saveContent(book, chapter, "stale batch content", token))
+            assertFalse(BookHelp.hasContent(book, chapter))
+        } finally {
+            BookHelp.clearCache(book)
+        }
+    }
+
     @Test
     fun localTxtContentReadsPinnedByteRangeFromFileUri() {
         val suffix = System.nanoTime()
