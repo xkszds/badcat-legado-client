@@ -880,6 +880,7 @@ class SourceSearchActivity : Activity() {
                     wordCount = item.optString("wordCount").takeIf { it.isNotBlank() },
                     tocUrl = item.optString("tocUrl").takeIf { it.isNotBlank() },
                     isDirectDetail = item.optBoolean("isDirectDetail", false),
+                    initialTocResponseToken = item.optString("initialTocResponseToken").takeIf { it.isNotBlank() },
                 )
             }
         }.getOrDefault(emptyList())
@@ -924,7 +925,8 @@ class SourceSearchActivity : Activity() {
                 .put("kind", item.kind.orEmpty())
                 .put("wordCount", item.wordCount.orEmpty())
                 .put("tocUrl", item.tocUrl.orEmpty())
-                .put("isDirectDetail", item.isDirectDetail))
+                .put("isDirectDetail", item.isDirectDetail)
+                .put("initialTocResponseToken", item.initialTocResponseToken.orEmpty()))
         }
         outState.putString("saved_search_results", items.toString())
         outState.putString("saved_search_failures", org.json.JSONArray(lastDisplayedFailures).toString())
