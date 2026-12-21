@@ -1,3 +1,9 @@
+## 2026-12-21 — Archive extraction resource quotas (record 330)
+
+- `SourceScriptArchiveSupport` now enforces a default 10,000-entry ceiling (directories included) and a 64 MiB aggregate decompressed-output budget. The same bounded stream protects file extraction and JS archive-entry reads; limits are injectable for deterministic regression fixtures.
+- Added regressions for entry-count overflow, per-read decompressed-byte overflow, and aggregate output overflow across multiple extracted entries.
+- Source and test changes are committed on `main`; tests have not been run. Native archive packaging and Android fixture execution remain unverified. PoC-3 remains NOT APPROVED and production nested AJAX/WebView remains disabled.
+
 ## 2026-12-21 — File/archive capability and CookieStore lifecycle audit correction (record 329)
 
 - Rechecked the current public helper implementation rather than relying on historical §18/§20 snapshots. The full file helper surface is present in `RhinoSafeSourceJavaExtensions`: app-cache-relative `getFile/readFile/readTxtFile/deleteFile/getTxtInFolder/downloadFile/cacheFile`; ZIP/RAR/7z URL-or-hex entry readers; and `unzipFile/un7zFile/unrarFile/unArchiveFile`. The production store uses canonical containment and the archive adapter uses libarchive; traversal/symlink and RAR/7z/ZIP failure fixtures are authored. The former “file/archive ABI absent; reject all calls” C disposition is superseded.
