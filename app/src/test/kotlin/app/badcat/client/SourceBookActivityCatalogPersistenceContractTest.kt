@@ -63,4 +63,17 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(reader.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
         assertTrue(reader.contains("目录刷新失败，已使用本地目录"))
     }
+
+    @Test
+    fun persistedChapterContentDoesNotWaitForIndependentTocRefresh() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substring(source.indexOf("private fun loadInitial("))
+        val savedChapter = reader.indexOf("val chapter = savedChapter ?: run")
+        val tocAwait = reader.indexOf("val (toc, _) = tocTask.await()")
+        val contentLoad = reader.indexOf("engine.chapterContent(sourceId, bookUrl, chapter, bookName)")
+        assertTrue(savedChapter >= 0)
+        assertTrue(tocAwait > savedChapter)
+        assertTrue(contentLoad > savedChapter)
+        assertTrue(reader.contains("navigation metadata is joined below after first render"))
+    }
 }
