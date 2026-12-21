@@ -15,6 +15,20 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(sourceIdentityGuard in 0 until dispatch)
     }
     @Test
+    fun publicSingleChapterEntryRejectsBookSourceMismatchBeforeTokenAcquisition() {
+        val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        val methodStart = webBook.indexOf("suspend fun getContentAwait(")
+        val sourceIdentityGuard = webBook.indexOf(
+            "bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl",
+            methodStart,
+        )
+        val tokenAcquisition = webBook.indexOf("BookHelp.contentSaveToken(book, bookChapter)", methodStart)
+
+        assertTrue(methodStart >= 0)
+        assertTrue(sourceIdentityGuard in (methodStart + 1) until tokenAcquisition)
+    }
+
+    @Test
     fun sourceAwarePersistenceRejectsBookSourceMismatchBeforeTokenAcquisition() {
         val bookHelp = projectFile("src/main/java/io/legado/app/help/book/BookHelp.kt").readText()
         val methodStart = bookHelp.indexOf("fun saveContent(\n        bookSource: BookSource")
