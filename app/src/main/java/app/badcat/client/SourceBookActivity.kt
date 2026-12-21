@@ -1422,10 +1422,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     ?.toEngineBookChapter()
                             }
                         }.getOrNull()
-                        val (toc, _) = tocTask.await()
-                        val chapter = savedChapter ?: when (toc) {
-                            is EngineResult.Failure -> null
-                            is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl }
+                        // A persisted BookChapter is sufficient to start loading its
+                        // content. Do not make the reader wait for the independent TOC
+                        // refresh; navigation metadata is joined below after first render.
+                        val chapter = savedChapter ?: run {
+                            val (toc, _) = tocTask.await()
+                            when (toc) {
+                                is EngineResult.Failure -> null
+                                is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl }
+                            }
                         }
                         if (chapter == null) {
                             null to null
