@@ -1,8 +1,9 @@
 package io.legado.app.help.http
 
-import android.net.Uri
 import android.util.Log
 import androidx.annotation.Keep
+import io.legado.app.utils.NetworkUtils
+import io.legado.app.utils.splitNotBlank
 import okhttp3.Cookie
 
 /**
@@ -115,14 +116,10 @@ object CookieStore {
 
     fun setWebCookie(url: String, cookie: String) {
         try {
-            val parsed = Uri.parse(url)
-            val scheme = parsed.scheme ?: return
-            val host = parsed.host ?: return
-            val port = if (parsed.port >= 0) ":${parsed.port}" else ""
-            val baseUrl = "$scheme://$host$port"
+            val baseUrl = resolveWebCookieBaseUrl(url) ?: return
             val manager = android.webkit.CookieManager.getInstance()
             manager.removeSessionCookies(null)
-            cookie.split(';').map(String::trim).filter(String::isNotEmpty).forEach {
+            cookie.splitNotBlank(";").forEach {
                 manager.setCookie(baseUrl, it)
             }
         } catch (error: Exception) {
