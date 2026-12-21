@@ -1,9 +1,13 @@
 package io.legado.app.model
 
 import io.legado.app.constant.AppLog
+import io.legado.app.help.config.AppConfig
 
 /** Fixed-package logging surface used when the full source-debug UI is not attached. */
 object Debug {
+    /** Debug detail logging follows the user's persisted log-recording switch. */
+    fun isDebugging(sourceUrl: String): Boolean = sourceUrl.isNotBlank() && AppConfig.recordLog
+
     fun log(sourceUrl: String?, msg: String) {
         AppLog.putDebug(if (sourceUrl.isNullOrBlank()) msg else "[$sourceUrl] $msg")
     }

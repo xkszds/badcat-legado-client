@@ -67,8 +67,6 @@ import org.htmlunit.corejs.javascript.Function
 import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.ScriptableObject
 import org.htmlunit.corejs.javascript.NativeArray
-import org.htmlunit.corejs.javascript.Undefined
-import org.htmlunit.corejs.javascript.Function
 import java.util.Collections
 import java.util.IdentityHashMap
 import org.htmlunit.corejs.javascript.Wrapper
@@ -136,7 +134,7 @@ class RhinoSafeSourceJavaExtensions(
     private val sourceId: String,
     private val store: SourceScriptKeyValueStore,
     private val cookieReader: (String) -> String = { _ -> throw UnsupportedOperationException("Cookie reader is not connected to the source cookie jar") },
-    private val ajaxRequest: (String) -> String = { throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
+    private val ajaxRequest: (String) -> String? = { throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
     private val ajaxRequestWithTimeout: ((String, Long) -> String?)? = null,
     private val httpGet: (String, Map<String, String>) -> SourceHttpResponse = { _, _ -> throw UnsupportedOperationException("java.get HTTP transport is unavailable") },
     private val httpRequest: (String, String, String?, Map<String, String>) -> SourceHttpResponse = { method, url, body, headers ->
