@@ -1,3 +1,11 @@
+## Current third-category status — record 402
+
+- Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
+- Record 402 keeps the start-reading control enabled during TOC loading so the existing pending-start queue can actually be triggered and consumed after the catalog snapshot is committed.
+- Record 401 lets a persisted chapter load before the independent TOC refresh; record 400 restores the persisted full catalog when refresh fails. Regression sources were added; tests/compile/first-layer validation have NOT RUN.
+- Records 392–395 cover multi-URL content/TOC pagination and cache fallback; 396 connects TOC concurrency to AppConfig.threadCount; 397 aligns two-stage TOC ordering; 398–399 preserve the persisted reverseToc preference and the incremental detail-to-TOC path.
+- No CI/workflow/APK/device/server/original-APK/original-data action was performed.
+
 ## Current third-category status — record 401
 
 - Active scope: third-category item 4, unified search → detail → TOC → chapter-content execution chain.
