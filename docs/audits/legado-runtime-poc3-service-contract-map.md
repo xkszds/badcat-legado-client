@@ -1467,3 +1467,8 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned `AnalyzeUrl.executeStrRequest()` inserts an XML declaration for XML Content-Types before considering `bodyJs`; when the body lacks a declaration, `bodyJs` is skipped. The nested adapter now uses the pinned `AppPattern.xmlContentTypeRegex` and the same branch order.
 - Pinned `type != null` returns the binary/hex response before WebView and bodyJs processing. The adapter no longer requires a bodyJs evaluator for that path and clears bodyJs/webJs from the prepared plan. `webJs` without an active WebView, or on the binary path, is ignored rather than rejected, matching upstream behavior.
 - Added regressions for XML declaration precedence, binary type ignoring bodyJs/webJs, and webJs being ignored when WebView is not enabled. Source/test authored; NOT RUN. This does not activate the production nested host; all six PoC-3 gates remain NOT VERIFIED / NOT APPROVED.
+
+## 24.77 XML-declared response still executes bodyJs (record 377; regression source added, not run)
+
+- The pinned XML branch prepends a declaration and returns only when the response content type matches XML and the body does not already start with an XML declaration. If the body already has the declaration, control continues to `bodyJs` when present.
+- Added the complementary regression for an XML response with an existing declaration, asserting that the evaluator receives the original XML and its transformed result is returned. Together with record 376 this covers both sides of the upstream branch. Source authored; NOT RUN. Production nested host remains gated; PoC-3 remains NOT APPROVED.

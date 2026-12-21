@@ -1,3 +1,10 @@
+### 第三类专属编号 377｜第三阶段 — 补齐 XML 已有声明时 bodyJs 的上游分支回归
+
+- 日期：2026-12-21；承接记录 376；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核：pinned `AnalyzeUrl.executeStrRequest()` 的 XML 分支不是“所有 XML 都跳过 bodyJs”，而是仅当 Content-Type 匹配 XML 且正文缺少 XML 声明时先补声明并返回；正文已经含 XML 声明时继续进入 `bodyJs` 分支。
+- 补齐：新增回归，使用带 XML 声明的 XML 响应，断言 bodyJs evaluator 收到原始 XML 并执行；与记录 376 的“缺少声明则补声明并跳过 bodyJs”用例形成双向分支覆盖。
+- 状态：TEST SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX、URL-option JS/bodyJs 与 WebView 继续 fail-closed。未修改 workflow、未访问服务器、未触碰原始 APK/数据。
+
 ### 第三类专属编号 376｜第三阶段 — 对齐 AnalyzeUrl XML、binary type 与 webJs 忽略语义
 
 - 日期：2026-12-21；承接记录 375；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -403,7 +410,7 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一、二项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：370。记录 364–365 修复 SharedJsScope 非上游 String 原型注入及其遗留测试参数；记录 366–367 补齐 per-source Mutex 条目回收和 owner 取消交接回归；记录 368–370 补齐持久 BaseSource wrapper 跨 evaluation 生命周期，其中 370 明确断言两次请求使用同一 JS global 所持有的底层 BaseSource 对象。记录 313–370 的源码/回归状态以本索引和专属登记为准。
+- 最新第三类专属记录：377。记录 364–367 涵盖 SharedJsScope 上游作用域与 source Mutex 生命周期；记录 368–370 覆盖持久 BaseSource wrapper 跨 evaluation 生命周期；记录 373–376 修复 nested AnalyzeUrl 登录头、WebView tag/timing/default timeout、XML/binary/webJs 分支；记录 377 补齐 XML 已有声明时 bodyJs 的互补分支回归。相关源码/回归均未执行。
 - Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
 - 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
 - 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。
@@ -412,7 +419,7 @@
 
 - 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。用户已明确要求继续第 3 项，第二项实现工作已关闭用于当前排序；第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
 - 当前实现覆盖真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新、嵌套 URL/body JS、typed errors、helper ABI、source concurrentRate/putConcurrent/skipRateLimit、文件/归档和资源配额。
-- 当前真正剩余项是 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。未执行验证的测试继续标记 NOT RUN.
+- 当前真正剩余项是 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。记录 373–377 只闭合 nested AnalyzeUrl 的局部上游差异，不等于第三类第 3 项完成。未执行验证的测试继续标记 NOT RUN.
 
 ## 第三类六项固定顺序
 

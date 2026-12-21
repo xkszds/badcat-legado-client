@@ -189,6 +189,31 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
+    fun xmlBodyWithExistingDeclarationStillRunsBodyJsLikePinnedAnalyzeUrl() = runBlocking {
+        val client = RecordingClient(
+            SourceHttpResponse(
+                statusCode = 200,
+                finalUrl = "https://ajax.example/feed",
+                body = """<?xml version="1.0"?><feed/>""",
+                contentType = "application/atom+xml; charset=utf-8",
+            ),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/feed,{"bodyJs":"return 'transformed'"}""",
+            evaluateBodyJs = { script, body, _ ->
+                assertEquals("return 'transformed'", script)
+                assertTrue(body.startsWith("<?xml"))
+                "transformed"
+            },
+        )
+        val response = adapter.executeTransport(prepared)
+        assertEquals("transformed", adapter.complete(prepared, response))
+    }
+
+    @Test
     fun oversizedResponseIsRejectedBeforeReturningToRhino() = runBlocking {
         val client = RecordingClient(
             SourceHttpResponse(
