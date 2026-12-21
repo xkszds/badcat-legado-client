@@ -161,6 +161,38 @@ internal fun interface NestedAnalyzeUrlEvaluator {
     operator fun invoke(script: String, result: Any?, baseUrl: String?): Any? = evaluate(script, result, baseUrl)
 }
 
+/**
+ * Process-wide per-source mutex registry with reference-counted leases.
+ * Waiting callers retain the entry too, so cancellation and concurrent arrival
+ * cannot split one source across two mutexes.
+ */
+internal class SourceMutexRegistry {
+    private data class Entry(val mutex: Mutex = Mutex(), var references: Int = 0)
+    private val entries = mutableMapOf<String, Entry>()
+
+    suspend fun <T> withLock(sourceId: String, action: suspend () -> T): T {
+        val entry = synchronized(entries) {
+            val current = entries[sourceId] ?: Entry().also { entries[sourceId] = it }
+            current.references += 1
+            current
+        }
+        try {
+            return entry.mutex.withLock { action() }
+        } finally {
+            synchronized(entries) {
+                entry.references -= 1
+                if (entry.references == 0 && entries[sourceId] === entry) {
+                    entries.remove(sourceId)
+                }
+            }
+        }
+    }
+
+    internal fun retainedKeyCount(): Int = synchronized(entries) { entries.size }
+    internal fun retainedReferenceCount(sourceId: String): Int =
+        synchronized(entries) { entries[sourceId]?.references ?: 0 }
+}
+
 typealias SourceAjaxHostCall = (
     source: BookSource,
     sourceBase: BaseSource?,
@@ -439,7 +471,7 @@ class RhinoSourceScriptRuntime(
         require(sourceId.isNotBlank()) { "AutoTask source key must not be blank" }
         onSourceEvaluationLockRequested(sourceId)
         cacheManagerExecutionLock.withLock {
-            sourceLocks.computeIfAbsent(sourceId) { Mutex() }.withLock {
+            sourceLocks.withLock(sourceId) {
                 val previousBackend = CacheManager.currentBackend()
                 val taskBackend = cacheExtensions.computeIfAbsent(sourceId) {
                     RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore)
@@ -480,7 +512,7 @@ class RhinoSourceScriptRuntime(
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         onSourceEvaluationLockRequested(source.id)
         cacheManagerExecutionLock.withLock {
-            sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
+            sourceLocks.withLock(source.id) {
             try {
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
                 require(bindings.values.all { value ->
@@ -1390,13 +1422,13 @@ class RhinoSourceScriptRuntime(
     }
 
     override suspend fun getString(source: BookSource, key: String): EngineResult<String?> {
-        return sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
+        return sourceLocks.withLock(source.id) {
             EngineResult.Success(sourceKeyValueStore.get(source.id, key))
         }
     }
 
     override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
-        return sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
+        return sourceLocks.withLock(source.id) {
             sourceKeyValueStore.put(source.id, key, value)
             EngineResult.Success(Unit)
         }
@@ -1420,7 +1452,7 @@ class RhinoSourceScriptRuntime(
 
     suspend fun clearSourceState(sourceId: String) {
         if (sourceId.isBlank()) return
-        sourceLocks.computeIfAbsent(sourceId) { Mutex() }.withLock {
+        sourceLocks.withLock(sourceId) {
             // SharedJsScope and ScriptBindings global-state generations are process-global.
             // Derive the pinned source identity instead of relying on this runtime instance
             // having evaluated the source first; another runtime may own the live scope.
@@ -1543,7 +1575,7 @@ class RhinoSourceScriptRuntime(
         }
 
         val BINDING_NAME = Regex("[A-Za-z_$][A-Za-z0-9_$]{0,63}")
-        val sourceLocks = ConcurrentHashMap<String, Mutex>()
+        val sourceLocks = SourceMutexRegistry()
     }
 }
 

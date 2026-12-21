@@ -1428,3 +1428,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Record 364 removed `compatibilityScript` from `RhinoSharedJsScopeManager` and removed all shared-scope injection paths. A remaining `RhinoSourceScriptRuntimeTest.cryptoScopeUsesRetainedPinnedBookSourceOwnerAcrossRuntimeModelSnapshots` call still supplied the removed named argument, so the test source no longer matched the current production constructor.
 - Removed only the stale named argument. The regression continues to assert that CryptoScope is keyed by the retained pinned BookSource owner across runtime model snapshots; no compatibility shim or shared global mutation was reintroduced.
 - Test source fixed, NOT RUN. No Gradle/JUnit/compile/CI/APK/device validation. PoC-3 remains NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView remains fail-closed.
+
+
+## 24.71 Reclaim idle per-source Rhino mutex entries (record 366; source + regression added, not run)
+
+- Static call-site audit found a process-lifetime `ConcurrentHashMap<String, Mutex>` in `RhinoSourceScriptRuntime.sourceLocks`. Evaluation, BaseSource script execution, get/put and clear used `computeIfAbsent`, but no path removed a source key after its final operation. Repeated source import/deletion could retain each old source ID and Mutex for the process lifetime.
+- Replaced the map with a process-wide `SourceMutexRegistry` that reference-counts callers before they suspend on the per-source Mutex. Each caller releases its lease in `finally`; an entry is removed only after the final holder/waiter exits. Cancellation while waiting and exceptions release references too. Distinct source IDs retain independent mutexes; the registry remains shared across runtime instances.
+- Added `SourceMutexRegistryTest` for same-source serialization, different-source concurrency, cancellation of a queued waiter, success/failure cleanup and zero retained keys after completion. Test source is NOT RUN. No Gradle/JUnit/compile/CI/APK/device/server/original-app/data action. PoC-3 remains NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView remains fail-closed.
