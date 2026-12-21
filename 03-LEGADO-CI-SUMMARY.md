@@ -14,6 +14,7 @@
 - Early sequential GitHub Contents API commits unintentionally triggered 13 push workflow runs: 9 Legado Stage 1 runs and 4 Android debug builds.
 - Three runs completed with failure: `50687480269`, `50687628395`, `50687749383`. Ten runs completed with `cancelled`; none were manually cancelled by the assistant.
 - Failure logs were not inspected. These runs were not authorized validation and are not treated as PoC-3 gate evidence or a pass. Later `[skip ci]` atomic commits produced no workflow runs.
+- A later push on commit `1f8bc43a93f1cc85fdaf9c6684e949bf1049c6f8` also produced Android debug build run `50700853377` (workflow run #6017), which completed with failure. Logs were not inspected; no rerun or cancellation was issued. This was not authorized validation and is not PoC-3 gate evidence.
 - No further workflow was started or modified.
 
 ## First-layer validation boundary
