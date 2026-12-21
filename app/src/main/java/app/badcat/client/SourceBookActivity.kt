@@ -1436,11 +1436,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         null
                     }
                     if (savedChapter == null) {
-                        status.text = "当前章节目录记录缺失，正在恢复书籍目录…"
                         mainHandler.post {
                             if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
                                 return@post
                             }
+                            status.text = "当前章节目录记录缺失，正在恢复书籍目录…"
                             startActivity(Intent(this@SourceChapterActivity, SourceBookActivity::class.java).apply {
                                 putExtra(SourceBookActivity.EXTRA_SOURCE_ID, sourceId)
                                 putExtra(SourceBookActivity.EXTRA_BOOK_URL, bookUrl)
