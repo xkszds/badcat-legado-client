@@ -17,11 +17,12 @@ class SourceChapterContentService(
     private val textReplacement: BookTextReplacement = BookTextReplacement { it },
     private val scopedTextReplacement: ScopedBookTextReplacement? = null,
     private val maxPages: Int = 20,
-    private val maxConcurrentPages: Int = 32,
     private val cache: ChapterContentCache? = null,
     private val cacheTtlMillis: Long = 12L * 60 * 60 * 1000,
     private val scriptRuntime: SourceScriptRuntime? = null,
     private val bookContentProcessor: BookContentProcessor? = null,
+    /** Bounded branch-page parallelism; appended to preserve positional constructor compatibility. */
+    private val maxConcurrentPages: Int = 32,
 ) {
     init {
         require(maxConcurrentPages >= 1) { "maxConcurrentPages must be positive" }
