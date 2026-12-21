@@ -1,3 +1,12 @@
+### 第三类专属编号 409｜第四项 — 恢复指定章节时清除并发排队的默认首章请求
+
+- 日期：2026-12-22；承接记录 408；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：恢复目标章节的详情页目录加载期间，用户仍可点击“开始阅读”并设置 `pendingStartReading`；目录完成后指定章节优先打开，但若不清理该标志，后续目录重绘可能再触发一次默认首章打开。
+- 修复：消费恢复目标 URL 时同步清除 `pendingStartReading`，确保指定历史/书签章节与排队的默认首章请求互斥。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定恢复目标分支清除默认首章排队状态。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：RECOVERY TARGET/QUEUED START MUTUAL EXCLUSION + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 408｜第四项 — 将目录恢复提示放回 Android 主线程
 
 - 日期：2026-12-22；承接记录 407；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
