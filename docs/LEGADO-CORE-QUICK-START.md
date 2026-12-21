@@ -1,3 +1,11 @@
+### 第三类专属编号 386｜第四项 — 增加 direct-detail 搜索到正文的统一链路回归
+
+- 日期：2026-12-21；承接记录 385；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 回归缺口：既有完整链路测试覆盖普通 bookList 搜索→详情→目录→正文，记录 383 的 direct-detail 分支则仅由 SourceSearchService 单测覆盖；两者尚未在同一个 ReadingEngine 流程中组合锁定。
+- 补齐：新增 SourceReadingEngine 集成契约测试：搜索请求重定向到匹配 bookUrlPattern 的详情 URL，同一响应体解析 SearchBook 候选，随后继续执行详情、TOC 与章节正文；锁定最终请求顺序和跨阶段 bookUrl/tocUrl。
+- 清单纠偏：将 quick-start 中第三类第 3 项“按当前任务继续”的过期文字改为历史状态，明确当前唯一活动范围为第 4 项，避免误把 Rhino 遗留门禁当成第 4 项前置或切回第 3 项。
+- 状态：END-TO-END REGRESSION SOURCE ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；未访问服务器、未修改 workflow、未触碰原始 APK/数据。
+
 ### 第三类专属编号 385｜第四项 — 关闭目录分页提前开放阅读导致的 DAO 竞态
 
 - 日期：2026-12-21；承接记录 384；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -473,16 +481,16 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 4 项——搜索、详情、目录、正文统一执行链；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一至第三项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：385。记录 383 补齐 BookList 的 bookUrlPattern 详情页识别与空列表回退；记录 384 接通 SearchBook typed/raw Room 持久化；记录 385 关闭分页目录提前开放阅读造成的 Book/BookChapter DAO 竞态，并补上详情失败时的目录持久化兜底。回归源码已添加但未运行；完整上游 WebBook/AnalyzeRule 执行链仍待继续闭合。
+- 最新第三类专属记录：386。记录 383 补齐 BookList 的 bookUrlPattern 详情页识别与空列表回退；记录 384 接通 SearchBook typed/raw Room 持久化；记录 385 关闭分页目录提前开放阅读造成的 Book/BookChapter DAO 竞态，并补上详情失败时的目录持久化兜底；记录 386 增加 direct-detail 搜索到正文的 ReadingEngine 统一链路回归。回归源码已添加但未运行；完整上游 WebBook/AnalyzeRule 宿主接入仍属于后续第 6 项，不得与当前第 4 项混淆。
 - Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
 - 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
 - 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。
 
-## 第三类第 3 项状态（按用户当前任务顺序继续）
+## 第三类第 3 项历史状态（当前活动已进入第 4 项）
 
-- 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。用户已明确要求继续第 3 项，第二项实现工作已关闭用于当前排序；第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
+- 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。本段仅保留第 3 项实现与遗留门禁的历史状态；当前活动已切换至第 4 项，第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
 - 当前实现覆盖真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新、嵌套 URL/body JS、typed errors、helper ABI、source concurrentRate/putConcurrent/skipRateLimit、文件/归档和资源配额。
-- 当前真正剩余项是 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。记录 373–378 只闭合 nested AnalyzeUrl 的局部上游差异，不等于第三类第 3 项完成。未执行验证的测试继续标记 NOT RUN。
+- 第 3 项仍未闭合的历史边界包括 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。记录 373–378 只闭合 nested AnalyzeUrl 的局部上游差异，不等于第三类第 3 项完成。未执行验证的测试继续标记 NOT RUN。
 
 ## 第三类六项固定顺序
 

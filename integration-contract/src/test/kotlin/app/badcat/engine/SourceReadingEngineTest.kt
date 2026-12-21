@@ -357,6 +357,99 @@ class SourceReadingEngineTest {
     }
 
     @Test
+    fun completesDirectDetailSearchThroughDetailTocAndChapterContent() = runBlocking {
+        val detailHtml = """<h1 class="title">Direct novel</h1>
+            <p class="author">Direct author</p><a class="toc" href="/toc">Catalog</a>"""
+        val source = BookSource(
+            id = "direct-detail",
+            name = "Direct detail source",
+            baseUrl = "https://reader.example/",
+            searchUrl = "/search",
+            bookUrlPattern = """.*/book/1$""",
+            ruleBookInfoJson = """{"name":"h1.title@text","author":"p.author@text","tocUrl":"a.toc@href"}""",
+            ruleTocJson = """{"chapterList":"ul.chapters li","chapterName":"a@text","chapterUrl":"a@href"}""",
+            ruleContentJson = """{"content":"div#content@text"}""",
+        )
+        val requests = mutableListOf<String>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request.url
+                val responseUrl: String
+                val body: String
+                when {
+                    request.url.endsWith("/search") -> {
+                        responseUrl = "https://reader.example/book/1"
+                        body = detailHtml
+                    }
+                    request.url.endsWith("/book/1") -> {
+                        responseUrl = request.url
+                        body = detailHtml
+                    }
+                    request.url.endsWith("/toc") -> {
+                        responseUrl = request.url
+                        body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>"""
+                    }
+                    request.url.endsWith("/chapter/1") -> {
+                        responseUrl = request.url
+                        body = """<div id="content"><p>Direct chapter body.</p></div>"""
+                    }
+                    else -> error("Unexpected source request: ${request.url}")
+                }
+                return EngineResult.Success(SourceHttpResponse(200, responseUrl, body = body))
+            }
+        }
+        val gateway = SourceHttpGateway(client)
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = BookSourceSearchUrlResolver(),
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+        )
+
+        val candidate = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            engine.search("direct-detail", "Novel"),
+        ).value.single()
+        assertEquals("Direct novel", candidate.name)
+        assertEquals("https://reader.example/book/1", candidate.bookUrl)
+        assertEquals("https://reader.example/toc", candidate.tocUrl)
+
+        val detail = assertIs<EngineResult.Success<BookDetail>>(
+            engine.bookDetail("direct-detail", candidate.bookUrl),
+        ).value
+        val chapters = assertIs<EngineResult.Success<List<BookChapter>>>(
+            engine.chaptersIncrementalFromDetail(
+                sourceId = "direct-detail",
+                bookUrl = detail.bookUrl,
+                tocUrl = detail.tocUrl,
+                bookName = detail.name,
+            ) {},
+        ).value
+        val content = assertIs<EngineResult.Success<ChapterContent>>(
+            engine.chapterContent(
+                "direct-detail",
+                detail.bookUrl,
+                chapters.single(),
+                bookName = detail.name,
+            ),
+        ).value
+
+        assertEquals("Direct author", detail.author)
+        assertEquals(listOf("Chapter One"), chapters.map { it.title })
+        assertEquals("Direct chapter body.", content.text)
+        assertEquals(
+            listOf(
+                "https://reader.example/search",
+                "https://reader.example/book/1",
+                "https://reader.example/toc",
+                "https://reader.example/chapter/1",
+            ),
+            requests,
+        )
+    }
+
+    @Test
     fun completesBookDetailTocAndChapterContentFlowWithOneImportedSource() = runBlocking {
         val source = BookSource(
             id = "fixture",
