@@ -29,6 +29,24 @@ class LegadoBookContentProcessorContractTest {
     }
 
     @Test
+    fun publicSingleChapterEntryRejectsForeignChapterEvenWhenPersistenceIsDisabled() {
+        val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        val methodStart = webBook.indexOf("suspend fun getContentAwait(")
+        val chapterIdentityGuard = webBook.indexOf(
+            "book.bookUrl.isBlank() || bookChapter.bookUrl != book.bookUrl",
+            methodStart,
+        )
+        val tokenAcquisition = webBook.indexOf("BookHelp.contentSaveToken(book, bookChapter)", methodStart)
+        val persistenceSwitch = webBook.indexOf("val saveToken = if (needSave)", methodStart)
+        val ruleDispatch = webBook.indexOf("if (bookSource.isJsSource())", methodStart)
+
+        assertTrue(methodStart >= 0)
+        assertTrue(chapterIdentityGuard in (methodStart + 1) until tokenAcquisition)
+        assertTrue(chapterIdentityGuard in (methodStart + 1) until persistenceSwitch)
+        assertTrue(chapterIdentityGuard in (methodStart + 1) until ruleDispatch)
+    }
+
+    @Test
     fun sourceAwarePersistenceRejectsBookSourceMismatchBeforeTokenAcquisition() {
         val bookHelp = projectFile("src/main/java/io/legado/app/help/book/BookHelp.kt").readText()
         val methodStart = bookHelp.indexOf("fun saveContent(\n        bookSource: BookSource")

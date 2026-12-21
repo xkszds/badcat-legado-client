@@ -1,3 +1,12 @@
+### 第三类专属编号 447｜第五项 — needSave=false 单章入口仍须校验章节归属
+
+- 日期：2026-12-22；承接记录 446；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：记录 445 已在公开单章入口校验 Book/BookSource 归属，但 BookChapter.bookUrl 的归属检查此前依赖 BookHelp.contentSaveToken()；调用方传 needSave=false 时不会获取 token，因此可能把其他书籍的章节交给当前书源执行正文规则。
+- 修复：WebBook.getContentAwait() 无条件先校验 book.bookUrl 非空且 bookChapter.bookUrl == book.bookUrl，再校验 Book/BookSource 归属；两个门禁均先于 token 获取、needSave 分支和 JS/普通规则分派。needSave=false 的不保存语义保持不变。
+- 回归源码：LegadoBookContentProcessorContractTest 新增 publicSingleChapterEntryRejectsForeignChapterEvenWhenPersistenceIsDisabled，锁定章节归属门禁先于 token 获取、保存开关和规则执行。源码已补，NOT RUN。
+- 验证边界：未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：UNCONDITIONAL SINGLE-CHAPTER OWNERSHIP GATE + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 446｜第五项 — 正文缓存身份必须绑定目录章节序号
 
 - 日期：2026-12-22；承接记录 445；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -64,9 +73,10 @@
 - 状态：BATCH-TO-READER CACHE READ BRIDGE IMPLEMENTED; REGRESSION SOURCE ADDED; NOT RUN。
 
 
-## Current third-category status — record 446
+## Current third-category status — record 447
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
+- Record 447 closes the remaining public single-chapter ownership bypass: chapter/book identity is checked even when needSave=false, before token acquisition or rule dispatch. Regression source added, NOT RUN.
 - Record 446 binds reader cache reads/writes and Legado batch read-through to the stable chapter index as well as source/book/URL. URL-only legacy files are migrated only when the persisted catalog proves an exact unique chapter identity; regression sources added, NOT RUN.
 - Record 445 closes Book/BookSource ownership checks at both the public single-chapter entry and final source-aware persistence overload; regression sources added, NOT RUN.
 - Records 438–444 cover late Rhino fallback isolation, batch-to-reader cache bridging, production reader-triggered batch prefetch, rolling reservation recovery, unsupported-batch circuit breaking, missing-chapter validation and task-register/CI-summary reconciliation. Their regression sources remain NOT RUN.

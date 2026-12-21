@@ -400,6 +400,10 @@ object WebBook {
         nextChapterUrl: String? = null,
         needSave: Boolean = true
     ): String {
+        // These checks are unconditional: needSave=false must not bypass chapter ownership.
+        if (book.bookUrl.isBlank() || bookChapter.bookUrl != book.bookUrl) {
+            throw NoStackTraceException("单章正文请求的章节不属于当前书籍")
+        }
         // Match the batch entry's persisted Book/BookSource ownership gate before
         // acquiring a cache lease or executing a source rule.
         if (bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl) {
