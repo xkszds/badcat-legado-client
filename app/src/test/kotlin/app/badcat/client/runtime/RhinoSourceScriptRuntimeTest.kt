@@ -59,10 +59,12 @@ class RhinoSourceScriptRuntimeTest {
             rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Persistent source wrapper","jsLib":"$jsLib","mainJs":"$mainJs"}""",
         )
         val calls = CopyOnWriteArrayList<Triple<String, String, Job?>>()
+        val retainedBaseSourceWrappers = mutableListOf<Any?>()
         val runtime = RhinoSourceScriptRuntime(
             sourceAjaxHostCall = { requestedSource, sourceBase, baseUrl, urlAndOptions, callTimeoutMillis, _, _, _, _ ->
                 assertEquals(sourceId, requestedSource.id)
                 assertEquals(sourceId, sourceBase?.getKey())
+                retainedBaseSourceWrappers += sourceBase
                 val activeJob = sourceBase?.getSourceNavigationContext()?.get(Job)
                 assertTrue("Retained BaseSource wrapper must resolve the active evaluation Job", activeJob?.isActive == true)
                 calls += Triple(baseUrl, "$urlAndOptions|$callTimeoutMillis", activeJob)
@@ -76,7 +78,7 @@ class RhinoSourceScriptRuntimeTest {
 
         val first = runtime.evaluate(
             source,
-            "java.ajax('/first', 111)",
+            "globalThis.__retainedSourceWrapper.ajax('/first', 111)",
             mapOf("baseUrl" to "https://first-evaluation.example/book/"),
         )
         assertTrue("Expected first evaluation success, got $first", first is EngineResult.Success)
@@ -99,6 +101,11 @@ class RhinoSourceScriptRuntimeTest {
             calls.map { "${it.first}|${it.second}" },
         )
         assertTrue("Each invocation must expose its own active Job", calls[0].third !== calls[1].third)
+        assertSame(
+            "Both calls must dispatch through the exact BaseSource object retained in globalThis",
+            retainedBaseSourceWrappers[0],
+            retainedBaseSourceWrappers[1],
+        )
         runtime.clearSourceState(sourceId)
     }
 
