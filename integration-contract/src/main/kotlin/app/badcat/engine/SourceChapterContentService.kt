@@ -210,7 +210,14 @@ class SourceChapterContentService(
             }
             for (pageResult in fetchedPages) {
                 when (pageResult) {
-                    is EngineResult.Failure -> return pageResult
+                    is EngineResult.Failure -> {
+                        // Match the sequential-page path: stale cached content remains a
+                        // fallback when a parallel pagination request fails at the network layer.
+                        if (pageResult.code == EngineErrorCode.NETWORK) {
+                            return cachedResult() ?: pageResult
+                        }
+                        return pageResult
+                    }
                     is EngineResult.Success -> {
                         val (requestedPageIdentity, pageResponse, pageContent) = pageResult.value
                         val finalPageIdentity = paginationUrlIdentity(pageResponse.finalUrl)

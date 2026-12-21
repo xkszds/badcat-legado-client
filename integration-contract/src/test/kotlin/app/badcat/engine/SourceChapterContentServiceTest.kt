@@ -333,4 +333,67 @@ class SourceChapterContentServiceTest {
         assertEquals("First\n\nSecond\n\nThird", result.text)
     }
 
+    @Test
+    fun fallsBackToExpiredChapterCacheWhenAParallelContentPageReturnsHttpError() =
+        kotlinx.coroutines.runBlocking {
+            val source = BookSource(
+                id = "https://reader.example/",
+                name = "Cached multi-page source",
+                baseUrl = "https://reader.example/",
+                ruleContentJson = """{"content":"article@text","nextContentUrl":"a.next@href"}""",
+            )
+            val chapter = BookChapter(
+                index = 0,
+                title = "Chapter",
+                url = "https://reader.example/chapter/1",
+                bookUrl = "https://reader.example/book",
+            )
+            val cached = CachedChapterContent(
+                content = ChapterContent(title = "Cached chapter", text = "Previously saved body"),
+                savedAtEpochMillis = 1L,
+            )
+            val cache = object : ChapterContentCache {
+                override suspend fun get(sourceId: String, bookUrl: String, chapterUrl: String) = cached
+                override suspend fun put(sourceId: String, bookUrl: String, chapterUrl: String, value: CachedChapterContent) = Unit
+            }
+            val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
+            val gateway = SourceHttpGateway(
+                client = object : SourceRequestClient {
+                    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                        requests += request.url
+                        return when (request.url.substringAfterLast('/')) {
+                            "1" -> EngineResult.Success(
+                                SourceHttpResponse(
+                                    200, request.url,
+                                    body = """<article>First page</article><a class="next" href="/chapter/2">Two</a><a class="next" href="/chapter/3">Three</a>""",
+                                ),
+                            )
+                            "2" -> EngineResult.Success(SourceHttpResponse(503, request.url, body = "Unavailable"))
+                            "3" -> EngineResult.Success(SourceHttpResponse(200, request.url, body = "<article>Third page</article>"))
+                            else -> error("Unexpected content URL: ${request.url}")
+                        }
+                    }
+                },
+            )
+
+            val result = assertIs<EngineResult.Success<ChapterContent>>(
+                SourceChapterContentService(
+                    http = gateway,
+                    cache = cache,
+                    cacheTtlMillis = 1L,
+                ).load(source, chapter.bookUrl, chapter),
+            ).value
+
+            assertEquals(
+                setOf(
+                    "https://reader.example/chapter/1",
+                    "https://reader.example/chapter/2",
+                    "https://reader.example/chapter/3",
+                ),
+                requests.toSet(),
+            )
+            assertEquals("Cached chapter", result.title)
+            assertEquals("Previously saved body", result.text)
+        }
+
 }

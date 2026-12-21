@@ -1,3 +1,12 @@
+### 第三类专属编号 393｜第四项 — 多链接正文分页的网络失败缓存回退一致性
+
+- 日期：2026-12-22；承接记录 392；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：单链接正文分页在任一后续 HTTP 请求失败时会回退到已有章节缓存；记录 392 新增的多链接并发分支对 HTTP 非 2xx/NETWORK 失败却直接返回错误，导致相同章节在单链接与多链接分页模式下缓存降级行为不一致。
+- 修复：多链接分支收集并发结果后，对 NETWORK 失败复用同一 `cachedResult()` 回退路径；规则解析、URL 循环等非网络失败仍保持 fail-fast，不以旧缓存掩盖规则错误。
+- 回归源码：新增过期缓存、首页面成功、并发分支中一个返回 HTTP 503 的测试，锁定所有分支请求完成后回退已缓存章节。未运行测试/编译。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow，未访问服务器，未触碰原始 APK/原始数据。验证记录未写入总清单。
+- 状态：PRODUCTION CACHE-FALLBACK PARITY PATCH + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 392｜第四项 — 保留 nextContentUrl 多链接正文页
 
 - 日期：2026-12-22；承接记录 391；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -535,8 +544,8 @@
 
 ## 当前执行状态（2026-12-21）
 
-- 当前唯一活动范围：第三类第 4 项——搜索、详情、目录、正文统一执行链；第三类六项顺序不变。不得切换到第二类原生阅读器/屏幕分页，也不得因第一至第三项验证未执行而倒退任务顺序。
-- 最新第三类专属记录：389。记录 383–385 闭合详情识别、SearchBook 持久化和目录 DAO 时序；记录 386 增加 direct-detail 全链路回归；记录 387 校正第 4/6 项边界；记录 388 复用 direct-detail 响应并接通详情入口；记录 389 修复详情失败时目录 URL 与搜索候选元数据丢失。相关回归源码已添加但未运行。
+- 当前唯一活动范围：第三类第 4 项——搜索、详情、目录、正文统一执行链；第三类六项顺序不变。当前第四项已继续补齐正文多链接分页与网络失败缓存回退一致性；不得切换到第二类原生阅读器/屏幕分页，也不得因第一至第三项验证未执行而倒退任务顺序。
+- 最新第三类专属记录：393。记录 383–390 已闭合详情识别、SearchBook 持久化、目录 DAO 时序、direct-detail 统一链路及首个目录页响应复用；记录 391 对齐详情字段异常容错；记录 392 补齐 nextContentUrl 多链接正文页；记录 393 统一多链接分页的 NETWORK 失败缓存回退。相关回归源码已添加但未运行。
 - Rhino nested evaluation 复用当前 Context/thread；source-bound BaseSource 通过动态 runtime state 传递导航 context、批量 context 与可选 host callback，求值结束后清空 invocation-owned callback/context。生产 `sourceAjaxHostCall` 仍为 null。
 - 已登记的 source/runtime helper ABI、BookSource/BaseSource 身份、共享 scope、CookieStore、HTTP、文件/归档和取消生命周期修复均未因源码存在而视为验证通过；相关回归仍未执行。
 - 未闭合边界仍包括 CookieStore SharedPreferences 与 pinned Room 的持久层差异、真实进程重启及跨导航 WebView Cookie roundtrip、RAR/7z 生产解压与 API28/API35 native ABI、PoC-3 六项门禁，以及 deferred/out-of-scope host APIs。当前没有测试、Gradle、编译、CI、APK 或设备验证结果。
