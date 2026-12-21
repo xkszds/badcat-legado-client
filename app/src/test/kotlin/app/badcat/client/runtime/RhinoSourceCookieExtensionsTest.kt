@@ -1,9 +1,20 @@
 package app.badcat.client.runtime
 
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RhinoSourceCookieExtensionsTest {
+    @Test
+    fun missingSourceTagRemainsNullInsteadOfFallingBackToSourceId() {
+        val helper = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-id",
+            store = InMemorySourceScriptKeyValueStore(),
+            sourceContextProvider = { null },
+        )
+        assertNull(helper.getTag())
+    }
+
     @Test
     fun unconnectedAnalyzeRuleHelpersFailClosed() {
         val helper = RhinoSafeSourceJavaExtensions(

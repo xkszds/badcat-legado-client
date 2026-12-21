@@ -1,3 +1,11 @@
+### 第三类专属编号 345｜第三阶段 — JsExtensions.getTag nullable 语义对齐
+
+- 日期：2026-12-21；承接记录 344；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：本地 `java.getTag()` 在 source context/tag 缺失时回退到 `sourceId`，而 pinned `JsExtensions.getTag()` 返回 nullable source tag；脚本无法区分“无 tag”和“source id”。
+- 修复：`getTag()` 改为直接返回 `sourceContextProvider()?.getTag()`，保留 null，不再伪造 sourceId。
+- 回归：新增缺失 context/tag 时保持 null 的测试；与 upstream JsExtensions 的其余方法名/参数重载静态对照无缺失，RegexJsExtensions 与 JsEncodeUtils 30 个方法重载静态对照一致。
+- 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED。
+
 ### 第三类专属编号 344｜第三阶段 — HTTP Response 双门面与工具兼容向量回归补齐
 
 - 日期：2026-12-21；承接记录 343；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
