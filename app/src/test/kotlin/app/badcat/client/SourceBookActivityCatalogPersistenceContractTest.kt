@@ -86,7 +86,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
         )
         assertFalse(loadBook.contains("startReadingButton.isEnabled = false"))
         assertTrue(loadBook.contains("startReadingButton.isEnabled = true"))
-        assertTrue(source.contains("if (pendingStartReading && chapters.isNotEmpty())"))
+        assertTrue(source.contains("if (pendingStartReading && firstReadableChapter != null)"))
     }
 
     @Test
@@ -100,9 +100,9 @@ class SourceBookActivityCatalogPersistenceContractTest {
             source.indexOf("private fun showChapters("),
             source.indexOf("private fun openChapter("),
         )
-        assertTrue(begin.contains("allChapters.any { it.url == saved }"))
+        assertTrue(begin.contains("allChapters.any { it.url == saved && !it.isVolume }"))
         assertTrue(begin.contains("progressPreferences.edit().remove(progressKey).apply()"))
-        assertTrue(show.contains("chapters.any { it.url == savedChapterUrl }"))
+        assertTrue(show.contains("chapters.any { it.url == savedChapterUrl && !it.isVolume }"))
     }
 
     @Test
