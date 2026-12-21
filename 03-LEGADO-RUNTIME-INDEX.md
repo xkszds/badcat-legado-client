@@ -1,3 +1,12 @@
+### 第三类专属编号 404｜第四项 — 将目录卷标题排除在正文阅读与前后章导航之外
+
+- 日期：2026-12-22；承接记录 403；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：TOC 按 Legado 模型保留 `isVolume` 卷标题，但详情页把所有目录行都做成可点击章节、开始阅读也直接取首项；正文服务又明确拒绝卷标题作为真实章节，导致卷标题可能成为首章/导航目标并触发正文加载失败。
+- 修复：目录仍保留卷标题作为不可点击分组行；开始阅读与继续阅读只选择非卷章节；阅读器加载持久化/刷新目录时过滤卷标题，前后章与朗读章节列表只接收真实章节；`openChapter` 对卷标题 fail-closed。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定卷标题保留展示但不进入点击、首章选择和阅读器导航。测试源码已提交，未运行。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：VOLUME-HEADING READER-NAVIGATION GUARD + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 403｜第四项 — 避免恢复已从新目录移除的上次阅读章节
 
 - 日期：2026-12-22；承接记录 402；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
