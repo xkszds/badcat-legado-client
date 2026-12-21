@@ -51,8 +51,52 @@ internal fun decodeArchiveEntryName(bytes: ByteArray): String {
  * file store. Entry-content helpers accept bytes supplied by AnalyzeUrl or hex.
  * Canonical child-path checks prevent archive entries escaping their temp folder.
  */
+internal data class SourceScriptArchiveLimits(
+    val maxEntries: Int = 10_000,
+    val maxUncompressedBytes: Long = 64L * 1024L * 1024L,
+) {
+    init {
+        require(maxEntries > 0) { "Archive entry limit must be positive" }
+        require(maxUncompressedBytes > 0) { "Archive output limit must be positive" }
+    }
+}
+
+internal class ArchiveExtractionLimitException(message: String) : IOException(message)
+
+private class ArchiveOutputBudget(private val maximumBytes: Long) {
+    private var writtenBytes = 0L
+
+    @Synchronized
+    fun consume(byteCount: Int) {
+        if (byteCount < 0 || writtenBytes > maximumBytes - byteCount) {
+            throw ArchiveExtractionLimitException(
+                "Archive output exceeds the $maximumBytes-byte extraction limit",
+            )
+        }
+        writtenBytes += byteCount
+    }
+}
+
+private class BudgetedArchiveOutputStream(
+    private val delegate: OutputStream,
+    private val budget: ArchiveOutputBudget,
+) : OutputStream() {
+    override fun write(value: Int) {
+        budget.consume(1)
+        delegate.write(value)
+    }
+
+    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+        budget.consume(length)
+        delegate.write(bytes, offset, length)
+    }
+
+    override fun flush() = delegate.flush()
+}
+
 class SourceScriptArchiveSupport(
     private val fileStore: SourceScriptLocalFileStore,
+    private val limits: SourceScriptArchiveLimits = SourceScriptArchiveLimits(),
 ) {
     fun extract(archivePath: String): String {
         if (archivePath.isEmpty()) return ""
@@ -71,7 +115,9 @@ class SourceScriptArchiveSupport(
             if (isDirectory) {
                 fileStore.createArchiveDirectory(outputDir, entryName)
             } else {
-                fileStore.writeArchiveEntry(outputDir, entryName, writeEntry)
+                fileStore.writeArchiveEntry(outputDir, entryName) { output ->
+                    writeEntry(output)
+                }
             }
             true
         }
@@ -111,6 +157,8 @@ class SourceScriptArchiveSupport(
         Archive.readSupportFormatAll(archive)
         Archive.readSetCallbackData(archive, null)
         val readBuffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
+        val outputBudget = ArchiveOutputBudget(limits.maxUncompressedBytes)
+        var entryCount = 0
         Archive.readSetReadCallback<Any?>(archive) { _, _ ->
             readBuffer.clear()
             val count = try {
@@ -132,11 +180,18 @@ class SourceScriptArchiveSupport(
         while (true) {
             val entry = Archive.readNextHeader(archive)
             if (entry == 0L) break
+            entryCount += 1
+            if (entryCount > limits.maxEntries) {
+                throw ArchiveExtractionLimitException(
+                    "Archive contains more than ${limits.maxEntries} entries",
+                )
+            }
             val name = ArchiveEntry.pathnameUtf8(entry)
                 ?: decodeArchiveEntryName(ArchiveEntry.pathname(entry) ?: continue)
             val stat = ArchiveEntry.stat(entry)
             val isDirectory = OsConstants.S_ISDIR(stat.stMode)
             val shouldContinue = block(name, isDirectory) { output ->
+                val boundedOutput = BudgetedArchiveOutputStream(output, outputBudget)
                 val buffer = ByteBuffer.allocateDirect(DEFAULT_BUFFER_SIZE)
                 while (true) {
                     buffer.clear()
@@ -145,7 +200,7 @@ class SourceScriptArchiveSupport(
                     if (!buffer.hasRemaining()) break
                     val chunk = ByteArray(buffer.remaining())
                     buffer.get(chunk)
-                    output.write(chunk)
+                    boundedOutput.write(chunk)
                 }
             }
             if (!shouldContinue) break
