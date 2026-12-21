@@ -1,3 +1,12 @@
+### 第三类专属编号 406｜第四项 — 章节记录缺失时重新走详情与目录持久化流程
+
+- 日期：2026-12-22；承接记录 405；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：书架删除、历史/书签仍保留时，或旧目录记录不完整时，阅读器会尝试从实时 TOC 临时构造 BookChapter 并直接调用正文处理器；生产 BookContentProcessor 依赖 Room 中真实 Book 与 BookChapter，临时对象无法满足持久化上下文，导致历史/书签入口失效。
+- 修复：阅读器先确认同源 Book 与目标非卷 BookChapter 都存在；任一缺失时转回 SourceBookActivity，复用详情→完整目录→原子持久化链。通过新的目标章节 Intent extra，在目录成功提交后自动打开原目标章节；若该章节已从新目录移除，则回退到首个真实章节并提示。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，锁定缺失记录时必须先回到详情/目录持久化流程，禁止在记录缺失时直接请求正文；并锁定恢复后自动打开目标章节。
+- 验证边界：生产源码与回归源码已提交；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：MISSING CHAPTER CATALOG REHYDRATION VIA DETAIL-TOC PERSISTENCE + REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 405｜第四项 — 修正目录回退结果解包与失败原因传递
 
 - 日期：2026-12-22；承接记录 404；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
