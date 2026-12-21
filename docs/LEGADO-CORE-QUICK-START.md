@@ -51,11 +51,11 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。继续第 3 项，不因第 1/2 项验证未执行而倒退；只有当前 main 源码发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：326。修复普通生产组合根显式 `java.ajax(url, callTimeout)` 绕过共享 adapter，以及 nested host 调用丢失活动 source-bound BaseSource 的问题。生产 `sourceAjaxHostCall` 仍默认关闭；PoC-3 六项门禁未验证。
+- 最新第三类专属记录：326。已按 pinned 上游静态比对确认真实 `BaseSource` / `BookSource` / 完整 `JsExtensions` 类型链，并补充真实模型身份回归源码；记录 324 另已修复生产组合根显式 `java.ajax(url, callTimeout)` 的共享 adapter 路径和 nested host 的 BaseSource handoff。生产 nested host 是否启用仍以 PoC-3 门禁为准；整体门禁尚未批准。
 - 记录 323 的 pinned recursive baseUrl 校正保持有效；记录 320 的 URL-option JS/bodyJs 解析后 baseUrl 传递保持有效。递归 helper 请求仍按 pinned `JsExtensions.ajax` 新建 AnalyzeUrl 的 source-owned baseUrl 语义执行。
 - 记录 317 校正的普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
-- 本轮仅增加源码和回归测试；未运行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问。验证状态 NOT RUN。
+- 记录 326 补充源码和回归测试；未运行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问。验证状态 NOT RUN。
 
 ---
 
