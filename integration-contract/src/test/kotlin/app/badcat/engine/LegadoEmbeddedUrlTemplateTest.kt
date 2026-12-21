@@ -438,14 +438,14 @@ class LegadoEmbeddedUrlTemplateTest {
                 EngineResult.Success("x")
             }
             val oversized = LegadoEmbeddedUrlTemplate.resolve(
-                "x".repeat(256 * 1024 + 1), "k", evaluator,
+                "x".repeat(256 * 1024 + 1), "k", evaluator, boundedMode = true,
             )
             assertEquals(
                 EngineErrorCode.INVALID_SOURCE,
                 assertIs<EngineResult.Failure>(oversized).code,
             )
             val tooMany = LegadoEmbeddedUrlTemplate.resolve(
-                "{{x}}".repeat(513), "k", evaluator,
+                "{{x}}".repeat(513), "k", evaluator, boundedMode = true,
             )
             assertEquals(
                 EngineErrorCode.INVALID_SOURCE,
@@ -459,6 +459,7 @@ class LegadoEmbeddedUrlTemplateTest {
         val longExpression = LegadoEmbeddedUrlTemplate.resolve(
             "{{" + "x".repeat(64 * 1024 + 1) + "}}", "k",
             LegadoEmbeddedScriptEvaluator { _, _, _ -> error("must not evaluate") },
+            boundedMode = true,
         )
         assertEquals(
             EngineErrorCode.INVALID_SOURCE,
@@ -467,6 +468,7 @@ class LegadoEmbeddedUrlTemplateTest {
         val expanded = LegadoEmbeddedUrlTemplate.resolve(
             "{{x}}", "k",
             LegadoEmbeddedScriptEvaluator { _, _, _ -> EngineResult.Success("x".repeat(512 * 1024 + 1)) },
+            boundedMode = true,
         )
         assertEquals(
             EngineErrorCode.INVALID_SOURCE,
@@ -545,6 +547,7 @@ class LegadoEmbeddedUrlTemplateTest {
             baseUrl = "https://example.test/",
             evaluator = evaluator,
             analyzeUrlMode = true,
+            boundedMode = true,
         )
         assertEquals(oversizedOuterTemplate, assertIs<EngineResult.Success<String>>(outer).value)
 

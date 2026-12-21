@@ -67,8 +67,10 @@ object LegadoEmbeddedUrlTemplate {
         evaluator: LegadoEmbeddedScriptEvaluator,
         page: Int? = 1,
         analyzeUrlMode: Boolean = false,
+        boundedMode: Boolean = false,
     ): EngineResult<String> {
-        if (template.length > MAX_TEMPLATE_CHARS) {
+        val enforceBounds = boundedMode && !analyzeUrlMode
+        if (enforceBounds && template.length > MAX_TEMPLATE_CHARS) {
             return invalidTemplate("template exceeds $MAX_TEMPLATE_CHARS characters")
         }
         if (!template.contains("{{")) return EngineResult.Success(template)
@@ -83,10 +85,10 @@ object LegadoEmbeddedUrlTemplate {
             val expressionStart = start + 2
             val end = if (analyzeUrlMode) template.indexOf("}}", expressionStart) else findExpressionEnd(template, expressionStart)
             if (end < 0) break
-            if (end - expressionStart > MAX_EXPRESSION_CHARS) {
+            if (enforceBounds && end - expressionStart > MAX_EXPRESSION_CHARS) {
                 return invalidTemplate("expression exceeds $MAX_EXPRESSION_CHARS characters")
             }
-            if (expressionCount >= MAX_EXPRESSIONS) {
+            if (enforceBounds && expressionCount >= MAX_EXPRESSIONS) {
                 return invalidTemplate("template exceeds $MAX_EXPRESSIONS expressions")
             }
             val expression = template.substring(expressionStart, end)
@@ -120,7 +122,7 @@ object LegadoEmbeddedUrlTemplate {
             }
 
             val prefixLength = start - startX
-            if (output.length.toLong() + prefixLength + replacement.length > MAX_EXPANDED_OUTPUT_CHARS) {
+            if (enforceBounds && output.length.toLong() + prefixLength + replacement.length > MAX_EXPANDED_OUTPUT_CHARS) {
                 return invalidTemplate("expanded output exceeds $MAX_EXPANDED_OUTPUT_CHARS characters")
             }
             output.append(template, startX, start)
@@ -131,7 +133,7 @@ object LegadoEmbeddedUrlTemplate {
         }
 
         val suffixLength = template.length - startX
-        if (output.length.toLong() + suffixLength > MAX_EXPANDED_OUTPUT_CHARS) {
+        if (enforceBounds && output.length.toLong() + suffixLength > MAX_EXPANDED_OUTPUT_CHARS) {
             return invalidTemplate("expanded output exceeds $MAX_EXPANDED_OUTPUT_CHARS characters")
         }
         return if (startX == 0) {

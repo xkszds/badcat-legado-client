@@ -3004,7 +3004,7 @@ private fun ByteArray.toLowerHexForTest(): String = joinToString("") { "%02x".fo
                     if (line.isEmpty()) break
                 }
                 socket.getOutputStream().write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Length: 5\\r\\nConnection: close\\r\\n\\r\\nlive!"
+                    "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nlive!"
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().flush()
@@ -3048,7 +3048,7 @@ private fun ByteArray.toLowerHexForTest(): String = joinToString("") { "%02x".fo
                     val status = if (attempt == 1) "503 Retry" else "200 OK"
                     val body = if (attempt == 1) "retry" else "final"
                     socket.getOutputStream().write(
-                        "HTTP/1.1 $status\\r\\nContent-Length: ${body.length}\\r\\nConnection: close\\r\\n\\r\\n$body"
+                        "HTTP/1.1 $status\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
                             .toByteArray(StandardCharsets.ISO_8859_1),
                     )
                     socket.getOutputStream().flush()
