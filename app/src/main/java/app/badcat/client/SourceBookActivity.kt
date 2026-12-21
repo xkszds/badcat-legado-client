@@ -137,7 +137,6 @@ class SourceBookActivity : Activity() {
         candidateIsDirectDetail = intent.getBooleanExtra(EXTRA_BOOK_IS_DIRECT_DETAIL, false)
         candidateInitialTocResponseToken = intent.getStringExtra(EXTRA_INITIAL_TOC_RESPONSE_TOKEN)
         requestedStartChapterUrl = intent.getStringExtra(EXTRA_START_CHAPTER_URL)?.takeIf(String::isNotBlank)
-        intent.removeExtra(EXTRA_START_CHAPTER_URL)
         val engineFactory = BadcatReadingEngineFactory(applicationContext)
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
@@ -522,6 +521,7 @@ class SourceBookActivity : Activity() {
         val requestedChapterUrl = requestedStartChapterUrl
         if (!requestedChapterUrl.isNullOrBlank()) {
             requestedStartChapterUrl = null
+            intent.removeExtra(EXTRA_START_CHAPTER_URL)
             val requestedChapter = chapters.firstOrNull {
                 it.url == requestedChapterUrl && !it.isVolume
             } ?: firstReadableChapter
