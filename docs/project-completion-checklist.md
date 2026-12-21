@@ -1,3 +1,12 @@
+### 第三类专属编号 356｜第三阶段 — 全局 HttpHelper 调用点接入共享 transport
+
+- 日期：2026-12-21；承接记录 355；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：WebViewModel 与 BottomWebViewDialog 仍导入 pinned `okHttpClient/newCallResponse/newCallResponseBody`，但 Badcat 源码没有这些全局 helper 的定义；同时不能通过再建一个 OkHttpClient 来补符号，否则会产生第二套 CookieStore/TLS/代理/超时/Cronet owner。
+- 修复：新增 `SharedOkHttpClientFacade`，通过 `AnalyzeUrlHttpRuntime.requestClient()` 与 `SharedHttpHelperAdapter` 提供当前真实调用点需要的 live Response/ResponseBody API；请求由 `SourceRequestFactory` 构造，支持代理配置、原始 body bytes、显式 CookieJar marker、默认 UA、全局请求跳过 source login header。新增 `getProxyClient` 兼容入口，空代理复用同一 facade，非空代理交由共享 SourceRequestClient 的 per-proxy client 缓存处理。
+- 回归：新增 facade 单元测试，验证 Response/ResponseBody 所有权、header 合并、CookieJar marker、login header bypass、代理路由及原始 body。
+- 边界：不新增 OkHttpClient、不创建第二个 CookieStore；当前只暴露仓库现有 WebView 调用点需要的 response/body API。manga 专用进度 client 仍单独登记，不伪称已实现。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/设备验证；PoC-3 仍 NOT APPROVED。
+
 ### 第三类专属编号 355｜第三阶段 — 更新 HTTP/JS 与 WebView Cookie 验收边界说明
 
 - 日期：2026-12-21；承接记录 354。
