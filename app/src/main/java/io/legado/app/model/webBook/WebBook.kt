@@ -526,6 +526,14 @@ object WebBook {
         chapters: List<BookChapter>
     ): List<BookChapter> {
         if (chapters.isEmpty()) return emptyList()
+        if (book.bookUrl.isBlank() ||
+            chapters.any { it.bookUrl != book.bookUrl || it.url.isBlank() || it.isVolume } ||
+            chapters.map { it.index }.distinct().size != chapters.size
+        ) {
+            throw NoStackTraceException(
+                "批量章节必须是当前书籍中 URL 有效且 index 唯一的正文目录项"
+            )
+        }
         if (bookSource.isJsSource()) {
             return JsSourceBook.getContentBatchAwait(bookSource, book, chapters)
         }

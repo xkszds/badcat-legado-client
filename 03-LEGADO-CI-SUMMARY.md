@@ -1,8 +1,8 @@
-## Current third-category status — record 425
+## Current third-category status — record 426
 
 - Active scope: third-category item 5, batch chapter content, request-scoped cache tokens and persistence.
-- Record 425 requires BookChapter callback objects to match the current Book.bookUrl and then the chapter index within that book; foreign-book objects with a colliding index are rejected, while same-book refreshed URLs retain index identity. Two regression sources added; NOT RUN.
-- Record 424 pairs BatchContentContext token factory/releaser ownership; production remains bound to BookHelp's fence. Record 423 closes foreign-fence token revocation and read-through maintenance write ownership; 422 isolates SAVE_CONTENT observer fan-out; 421 safely publishes batch-context references; 420 binds token operations to exact fence-issued identity.
+- Record 426 validates the public pinned WebBook batch entry before ordinary/JS dispatch: nonblank book identity, matching chapter bookUrl, nonblank chapter URL, non-volume rows and unique chapter indexes. Empty-list remains a no-op. Contract regression source added; NOT RUN.
+- Record 425 rejects foreign-book callback objects with colliding indexes while retaining same-book URL-refresh index identity. Record 424 pairs token factory/releaser ownership; production remains bound to BookHelp's fence. Records 420–423 close token identity, release and observer lifecycle boundaries.
 - Record 419 separates body-file commit from metadata failure; records 410–418 cover production batch dispatch and token lifecycle. Their regression sources remain NOT RUN.
 - Fourth-item records 400–409 remain source-complete as recorded but their regression/validation evidence is still NOT RUN.
 - No CI/workflow/APK/device/server/original-APK/original-data action was performed.

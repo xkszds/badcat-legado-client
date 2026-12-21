@@ -600,3 +600,8 @@ The local `ContentSaveFence.release(token)` now checks identity membership befor
 ## Batch callback BookChapter book identity (third-category record 425)
 
 JsExtensions.cacheContent() unwraps Rhino wrappers and forwards a chapter object to BatchContentContext. The batch resolver previously rebound any BookChapter whose index matched an entry in the active batch, without checking its owning bookUrl. Because chapter indices are unique only within a book, a stale or foreign-book object could be accepted and its body written to the current book's chapter slot. The resolver now requires both the incoming object's bookUrl and the selected batch chapter's bookUrl to equal the active Book.bookUrl, then matches by index. It deliberately does not require URL equality, preserving the established same-book index identity across TOC URL refreshes. Regression sources cover foreign-book rejection and same-book URL-refresh acceptance; NOT RUN.
+
+
+## Public WebBook batch entry identity validation (third-category record 426)
+
+SourceChapterContentService and LegadoBookContentProcessor already validate batch book/chapter ownership on the Badcat engine path. The public pinned WebBook.getContentBatchAwait entry itself previously only short-circuited an empty list before dispatching ordinary or JS sources. Direct callers could bypass the service/processor checks and reach BatchContentContext token acquisition with foreign-book, blank-URL, volume or duplicate-index chapter rows. WebBook now enforces nonblank book identity, exact chapter bookUrl ownership, nonblank chapter URL, non-volume rows and unique indexes before either source-type branch. Empty lists remain no-op. Contract regression source added; NOT RUN.

@@ -27,6 +27,14 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(webBook.contains("if (chapters.isEmpty()) return emptyList()"))
         assertTrue(webBook.indexOf("if (chapters.isEmpty()) return emptyList()") <
             webBook.indexOf("if (bookSource.isJsSource())"))
+        val emptyBatchGuard = webBook.indexOf("if (chapters.isEmpty()) return emptyList()")
+        val batchIdentityGuard = webBook.indexOf("chapters.any { it.bookUrl != book.bookUrl || it.url.isBlank() || it.isVolume }")
+        val batchIndexUniquenessGuard = webBook.indexOf("chapters.map { it.index }.distinct().size != chapters.size")
+        val batchDispatch = webBook.indexOf("if (bookSource.isJsSource())")
+        assertTrue(emptyBatchGuard in 0 until batchDispatch)
+        assertTrue(batchIdentityGuard in 0 until batchDispatch)
+        assertTrue(batchIndexUniquenessGuard in 0 until batchDispatch)
+
 
         assertTrue(factory.contains("bookContentProcessor = LegadoBookContentProcessor()"))
         assertFalse(factory.contains("scopedTextReplacement = CatalogLegadoBookTextReplacement("))

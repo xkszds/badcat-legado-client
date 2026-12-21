@@ -1,3 +1,13 @@
+### 第三类专属编号 426｜第五项 — WebBook 公共批量入口校验书籍归属与章节身份
+
+- 日期：2026-12-22；承接记录 425；起始 main HEAD a9ff396f22c99426d9f5c23ad44f365e85850883；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 调用链复核：SourceChapterContentService.loadBatch 已拒绝跨书、空 URL、卷标题和重复 index；LegadoBookContentProcessor 也核对数据库章节归属。但 pinned WebBook.getContentBatchAwait 是公开的普通/JS 共用入口，空批次 guard 之后直接按源类型分派，未独立保护调用方。直接调用该入口可将跨书章节送入 BatchContentContext 并取得当前书籍的缓存 token。
+- 修复：WebBook 在源类型分派前统一拒绝空 bookUrl、bookUrl 不匹配、空章节 URL、卷标题和重复 index；空列表仍保持无操作返回。两种书源类型共用同一入口约束，异常 fail-closed，不触碰缓存 token 或脚本执行。
+- 回归源码：扩展 LegadoBookContentProcessorContractTest，锁定空批次和身份/唯一性 guard 均先于普通/JS 分派。测试源码已补，NOT RUN。
+- 上游边界：保留 pinned WebBook 普通源/JS 源分派、规则执行、批次切片和 java.cacheContent 缓存 owner；不改 SourceChapterContentService 既有校验。
+- 验证边界：未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：PUBLIC BATCH ENTRY BOOK/CHAPTER IDENTITY GUARD + CONTRACT REGRESSION SOURCE ADDED; NOT RUN.
+
 ### 第三类专属编号 425｜第五项 — 批量回存拒绝跨书籍同序号章节对象
 
 - 日期：2026-12-22；承接记录 424；起始分支 main；起始 HEAD 87ae8caa3edeaf43e6a287802cc155540acfc012；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
