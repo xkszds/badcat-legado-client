@@ -1,7 +1,6 @@
 package io.legado.app.model
 
 import app.badcat.client.runtime.RhinoSharedJsScopeRegistry
-import io.legado.app.data.entities.BaseSource
 import io.legado.app.help.source.SourceNavigationBoundBaseSource
 import com.script.ScriptBindings
 import kotlin.coroutines.CoroutineContext
