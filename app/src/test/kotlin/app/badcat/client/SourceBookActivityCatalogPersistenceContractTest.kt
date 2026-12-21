@@ -48,4 +48,19 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(source.contains("searchCandidate.toCatalogFallbackBookDetail()"))
         assertTrue(source.contains("candidateTocUrl?.takeIf(String::isNotBlank)"))
     }
+
+    @Test
+    fun readerRetainsPersistedCatalogForNavigationWhenSourceRefreshFails() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substring(source.indexOf("private fun loadInitial("))
+        val persisted = reader.indexOf("val persistedCatalog =")
+        val refresh = reader.indexOf("engine.chapters(sourceId, bookUrl, reverseBookToc)")
+        val fallback = reader.indexOf("persistedCatalog.isNotEmpty()")
+        assertTrue(persisted >= 0)
+        assertTrue(refresh > persisted)
+        assertTrue(fallback > refresh)
+        assertTrue(reader.contains("EngineResult.Success(persistedCatalog) to refreshed"))
+        assertTrue(reader.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
+        assertTrue(reader.contains("目录刷新失败，已使用本地目录"))
+    }
 }
