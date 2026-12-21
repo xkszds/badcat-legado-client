@@ -1,6 +1,8 @@
 package io.legado.app.model
 
 import app.badcat.client.runtime.RhinoSharedJsScopeRegistry
+import io.legado.app.data.entities.BaseSource
+import io.legado.app.help.source.SourceNavigationBoundBaseSource
 import com.script.ScriptBindings
 import kotlin.coroutines.CoroutineContext
 
@@ -12,8 +14,10 @@ import kotlin.coroutines.CoroutineContext
  * BaseSource.getShareScope() extension use the same scopes and invalidation path.
  */
 object SharedJsScope {
-    fun getCryptoScope(owner: Any, coroutineContext: CoroutineContext?): ScriptBindings? =
-        RhinoSharedJsScopeRegistry.getCryptoScope(owner, coroutineContext)
+    fun getCryptoScope(owner: Any, coroutineContext: CoroutineContext?): ScriptBindings? {
+        val identityOwner = (owner as? SourceNavigationBoundBaseSource)?.originalSource ?: owner
+        return RhinoSharedJsScopeRegistry.getCryptoScope(identityOwner, coroutineContext)
+    }
 
     fun getScope(jsLib: String?, coroutineContext: CoroutineContext?): ScriptBindings? =
         RhinoSharedJsScopeRegistry.getScope(jsLib, coroutineContext)
