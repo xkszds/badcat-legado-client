@@ -1,3 +1,7 @@
+## 2026-12-21 — Complete source-sensitive BaseSource receiver scan (record 328; regression authored, not run)
+
+- Added wrapper receiver overrides for deprecated content-to-file download, ZIP/RAR/7z string and byte extraction, `queryBase64TTF` and both `queryTTF` overloads. These were found by scanning every `JsExtensions` source/context/batch-context call site after record 327.
+- Added reflection contract coverage for the source-sensitive wrapper override set. NOT RUN.
 ## 2026-12-21 — Source-bound BaseSource receiver dispatch correction (record 327; regression authored, not run)
 
 - Fixed Kotlin interface-delegation receiver loss in `SourceNavigationBoundBaseSource`: source-sensitive pinned defaults now execute on the wrapper, not the original BookSource, preserving `getSource()`, navigation context and nested host discovery. This includes AJAX/batch/connect, WebView/browser/verification, login/header JS, download/cache, `cacheContent`, and source navigation; Jsoup fallback uses the wrapper's pinned default methods.
