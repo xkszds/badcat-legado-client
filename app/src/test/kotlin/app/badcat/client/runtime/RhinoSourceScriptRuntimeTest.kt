@@ -31,6 +31,12 @@ import org.junit.Assert.assertNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import io.legado.app.help.config.AppConfig
+import io.legado.app.constant.AppConst
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -42,9 +48,13 @@ import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class RhinoSourceScriptRuntimeTest {
     @Before
     fun resetSharedJsScopeRegistryBeforeEachTest() {
+        AppConst.install(RuntimeEnvironment.getApplication())
+        AppConfig.install(RuntimeEnvironment.getApplication())
         RhinoSharedJsScopeRegistry.resetForTests()
     }
 

@@ -7,7 +7,12 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import java.io.File
 import org.junit.Test
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class ExoPlayerHelperTest {
     @Test
     fun createMediaItemPreservesPinnedUrlAndJsonHeadersEncoding() {

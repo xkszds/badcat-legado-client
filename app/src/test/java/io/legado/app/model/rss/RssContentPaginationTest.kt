@@ -8,9 +8,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.legado.app.help.config.AppConfig
+import io.legado.app.constant.AppConst
+import org.junit.Before
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class RssContentPaginationTest {
+    @Before
+    fun initializeAndroidHostForTests() {
+        AppConst.install(RuntimeEnvironment.getApplication())
+        AppConfig.install(RuntimeEnvironment.getApplication())
+    }
+
 
     @Test
     fun `content page returns content and absolute next page url`() = runBlocking {
