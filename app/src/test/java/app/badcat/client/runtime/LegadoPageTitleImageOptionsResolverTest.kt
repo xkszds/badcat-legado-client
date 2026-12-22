@@ -80,9 +80,12 @@ class LegadoPageTitleImageOptionsResolverTest {
     }
     @Test
     fun imageReviewCountRequiresAnInlineStylePositiveCountAndClickAction() {
-        fun resolve(source: String): LegadoPageResolvedImage? {
+        fun resolve(
+            source: String,
+            imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
+        ): LegadoPageResolvedImage? {
             val image = LegadoPageChapterContentPlan.ImageReference(source, 0, 1, "x")
-            return LegadoPageImageOptionsParser.resolve(image, "FULL", emptyMap(), 480)
+            return LegadoPageImageOptionsParser.resolve(image, "FULL", imageSizes, 480)
         }
 
         assertEquals(17, requireNotNull(resolve("""cover.png,{"style":"text","reviewCount":"17","click":"review"}""")!!.reviewCount))
@@ -93,7 +96,8 @@ class LegadoPageTitleImageOptionsResolverTest {
             ), "FULL", emptyMap(), 480,
         )!!.reviewCount!!)
         assertNull(resolve("""cover.png,{"style":"text","reviewCount":"17"}""")!!.reviewCount)
-        assertNull(resolve("""cover.png,{"style":"Text","reviewCount":"17","click":"review"}""")!!.reviewCount)
+        val mixedCase = """cover.png,{"style":"Text","reviewCount":"17","click":"review"}"""
+        assertNull(resolve(mixedCase, mapOf(mixedCase to LegadoPageImageSize(120, 80)))!!.reviewCount)
         assertNull(resolve("""cover.png,{"style":"text","reviewCount":"0","click":"review"}""")!!.reviewCount)
         val implicitSmall = """cover.png,{"reviewCount":"17","click":"review"}"""
         val implicitImage = LegadoPageChapterContentPlan.ImageReference(implicitSmall, 0, 1, "x")

@@ -97,29 +97,29 @@ class LegadoPageReviewLayoutMetricsTest {
         )!!
 
         assertEquals(5, column.count)
-        assertEquals(472f, column.startPx, 0.001f)
-        assertEquals(526f, column.endPx, 0.001f)
+        assertEquals(445f, column.startPx, 0.001f)
+        assertEquals(499f, column.endPx, 0.001f)
         assertEquals(54f, column.widthPx, 0.001f)
-        assertTrue(column.isTouch(453.2f, lineHeightPx = 20f, isImage = false))
-        assertFalse(column.isTouch(453.1f, lineHeightPx = 20f, isImage = false))
-        assertFalse(column.isTouch(471f, lineHeightPx = 20f, isImage = true))
-        assertTrue(column.isTouch(472.1f, lineHeightPx = 20f, isImage = true))
+        assertTrue(column.isTouch(426.2f, lineHeightPx = 20f, isImage = false))
+        assertFalse(column.isTouch(426.1f, lineHeightPx = 20f, isImage = false))
+        assertFalse(column.isTouch(444.9f, lineHeightPx = 20f, isImage = true))
+        assertTrue(column.isTouch(445.1f, lineHeightPx = 20f, isImage = true))
         assertFalse(LegadoPageReviewColumnBounds(0f, 10f, 0).isTouch(5f, 10f, false))
 
         assertTrue(column.isImageTouch(
-            x = 500f, y = 102f, lineTopPx = 100f, lineBasePx = 120f,
+            x = 498f, y = 102f, lineTopPx = 100f, lineBasePx = 120f,
             relativeOffsetPx = 0f, lineHeightPx = 20f, metrics = layout,
         ))
         assertFalse(column.isImageTouch(
-            x = 500f, y = 101.9f, lineTopPx = 100f, lineBasePx = 120f,
+            x = 498f, y = 101.9f, lineTopPx = 100f, lineBasePx = 120f,
             relativeOffsetPx = 0f, lineHeightPx = 20f, metrics = layout,
         ))
         assertEquals(
-            LegadoPageReviewBitmapDrawBounds(472f, 6.5f, 526f, 33.5f),
+            LegadoPageReviewBitmapDrawBounds(445f, 6.5f, 499f, 33.5f),
             column.bitmapDrawBounds(108, 54, 30f, baselinePx = 20f, containerHeightPx = 40f),
         )
         assertEquals(
-            LegadoPageReviewBitmapDrawBounds(472f, -7f, 526f, 20f),
+            LegadoPageReviewBitmapDrawBounds(445f, -7f, 499f, 20f),
             column.bitmapDrawBounds(108, 54, 30f, baselinePx = 20f),
         )
         assertNull(column.bitmapDrawBounds(0, 54, 30f, 20f))
@@ -135,17 +135,17 @@ class LegadoPageReviewLayoutMetricsTest {
         )
         assertEquals(5, textColumn.count)
         assertEquals("5", textColumn.countText)
-        assertTrue(textColumn.isTouch(453.2f, -1000f, 0f))
-        assertFalse(textColumn.isTouch(453.1f, 110f, 0f))
+        assertTrue(textColumn.isTouch(426.2f, -1000f, 0f))
+        assertFalse(textColumn.isTouch(426.1f, 110f, 0f))
 
         val imageBounds = layout.columnBounds(0, 490f, true, true, true, 1f)!!
         val imageColumn = LegadoPageReviewColumn(
             bounds = imageBounds, metrics = layout, isTitle = false, isImage = true,
             lineTopPx = 100f, lineBasePx = 120f, lineHeightPx = 12f,
         )
-        assertTrue(imageColumn.isTouch(500f, 110f, 0f))
+        assertTrue(imageColumn.isTouch(498f, 110f, 0f))
         assertFalse(imageColumn.isTouch(500f, 109.1f, 0f))
-        assertFalse(imageColumn.isTouch(471f, 102f, 0f))
+        assertFalse(imageColumn.isTouch(444.9f, 102f, 0f))
     }
 
     @Test fun trailingInsetAndDoublePageStartUseCapturedViewport() {

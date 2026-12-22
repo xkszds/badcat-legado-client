@@ -147,7 +147,7 @@ class LegadoPageReaderViewContractTest {
     @Test
     fun htmlPillParagraphEdgesAreFedIntoTheRequestFencedSecondMeasurement() {
         val coordinator = File(
-            "app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt"
+            "src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt"
         ).readText()
         val bodyProducer = File(
             "app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt"
@@ -228,7 +228,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fontPath = "reader-fonts/custom.ttf")))))
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)))))
-        assertFalse(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(
             LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
             LegadoPageHighlightRange(2, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf")),

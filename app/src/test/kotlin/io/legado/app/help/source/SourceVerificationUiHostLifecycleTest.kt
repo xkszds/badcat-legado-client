@@ -106,7 +106,11 @@ class SourceVerificationUiHostLifecycleTest {
         assertTrue(activity.contains("SourceVerificationHelp.attachVerificationUi"))
         assertTrue(activity.contains("SourceVerificationHelp.checkResult"))
         assertTrue(model.contains("SourceVerificationHelp.setResult(verificationResultKey, html ?: \"\", baseUrl)"))
-        assertTrue(model.contains("SourceVerificationHelp.setResult(verificationResultKey, html ?: \"\", webView.url ?: \"\")"))
+        assertTrue(
+            Regex(
+                """SourceVerificationHelp\.setResult\(\s*verificationResultKey,\s*html \?: "",\s*webView\.url \?: "",\s*\)""",
+            ).containsMatchIn(model),
+        )
         assertTrue(manifest.contains("io.legado.app.ui.browser.WebViewActivity"))
     }
 

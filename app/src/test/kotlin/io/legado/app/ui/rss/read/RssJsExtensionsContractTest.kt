@@ -28,3 +28,4 @@ class RssJsExtensionsContractTest {
         assertTrue(source.contains("readerContextProvider: (() -> Pair<Book?, BookChapter?>)? = null"))
         assertTrue(source.contains("readerContextProvider?.invoke() ?: run"))
     }
+}

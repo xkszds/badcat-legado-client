@@ -71,10 +71,15 @@ class LegadoBookContentProcessorContractTest {
     @Test
     fun publicBatchEntryRejectsBookSourceMismatchBeforeDispatch() {
         val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
-        val sourceIdentityGuard = webBook.indexOf("bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl")
-        val dispatch = webBook.indexOf("if (bookSource.isJsSource())")
+        val batchMethod = webBook.indexOf("suspend fun getContentBatchAwait(")
+        val sourceIdentityGuard = webBook.indexOf(
+            "bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl",
+            batchMethod,
+        )
+        val dispatch = webBook.indexOf("if (bookSource.isJsSource())", batchMethod)
 
-        assertTrue(sourceIdentityGuard in 0 until dispatch)
+        assertTrue(batchMethod >= 0)
+        assertTrue(sourceIdentityGuard in (batchMethod + 1) until dispatch)
     }
     @Test
     fun publicSingleChapterEntryRejectsBookSourceMismatchBeforeTokenAcquisition() {
