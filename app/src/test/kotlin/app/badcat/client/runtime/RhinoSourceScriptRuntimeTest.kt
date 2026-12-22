@@ -4913,6 +4913,18 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                     bodyBytes = body.toByteArray(Charsets.UTF_8),
                 )
             },
+            sourceConnectAnalyzeUrlBytesStream = { _, url, _, _, consumeBody ->
+                requests++
+                java.io.ByteArrayInputStream(body.toByteArray(Charsets.UTF_8)).use(consumeBody)
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = url,
+                        body = "",
+                        bodyBytes = null,
+                    ),
+                )
+            },
         )
         val firstRuntime = runtime()
         val result = firstRuntime.evaluate(
