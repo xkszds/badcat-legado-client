@@ -6,7 +6,14 @@ import app.badcat.engine.BookChapter as EngineBookChapter
 import app.badcat.engine.EffectiveReplaceRuleSnapshot
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.LegadoRegexTimeoutException
 import app.badcat.engine.ProcessedBookContent
+import io.legado.app.exception.ContentEmptyException
+import java.io.IOException
+import java.util.Collections
+import java.util.IdentityHashMap
+import kotlin.coroutines.cancellation.CancellationException
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import io.legado.app.help.book.ContentProcessor
@@ -23,6 +30,35 @@ import kotlinx.coroutines.withContext
  * BookContent pipeline. It resolves the persisted Book and BookChapter first,
  * so title matching, per-book settings, rule scope and source context are real.
  */
+/**
+ * Keeps typed failures intact while crossing the pinned WebBook/AnalyzeUrl
+ * exception API into the engine's result API. Wrapped Rhino failures are
+ * common because AnalyzeUrl initialization and Rhino add their own wrappers.
+ */
+internal fun mapLegadoContentFailure(error: Exception, message: String): EngineResult.Failure {
+    val chain = ArrayList<Throwable>()
+    val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+    var current: Throwable? = error
+    while (current != null && seen.add(current)) {
+        chain += current
+        current = current.cause
+    }
+    chain.filterIsInstance<CancellationException>().firstOrNull()?.let { throw it }
+    val hostFailure = chain.filterIsInstance<RhinoHostFailure>().firstOrNull()
+    if (hostFailure != null) {
+        return EngineResult.Failure(hostFailure.code, hostFailure.message ?: message, error)
+    }
+    val code = when {
+        chain.any { it is LegadoRegexTimeoutException || it is kotlinx.coroutines.TimeoutCancellationException } ->
+            EngineErrorCode.RULE_TIMEOUT
+        chain.any { it is ContentEmptyException } -> EngineErrorCode.NOT_FOUND
+        chain.any { it is UnsupportedOperationException } -> EngineErrorCode.UNSUPPORTED_RULE
+        chain.any { it is IOException } -> EngineErrorCode.NETWORK
+        else -> EngineErrorCode.PARSE
+    }
+    return EngineResult.Failure(code, message, error)
+}
+
 class LegadoBookContentProcessor : BookContentProcessor {
     override val supportsNativeSingleChapter: Boolean = true
 
@@ -61,8 +97,7 @@ class LegadoBookContentProcessor : BookContentProcessor {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            EngineResult.Failure(EngineErrorCode.PARSE,
-                "Pinned Legado WebBook single-chapter execution failed", error)
+            mapLegadoContentFailure(error, "Pinned Legado WebBook single-chapter execution failed")
         }
     }
 
@@ -144,10 +179,9 @@ class LegadoBookContentProcessor : BookContentProcessor {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "Legado batch content processing failed for the persisted Book/BookChapter",
+            mapLegadoContentFailure(
                 error,
+                "Legado batch content processing failed for the persisted Book/BookChapter",
             )
         }
     }
@@ -234,10 +268,9 @@ class LegadoBookContentProcessor : BookContentProcessor {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "Legado ContentProcessor failed for the persisted Book/BookChapter",
+            mapLegadoContentFailure(
                 error,
+                "Legado ContentProcessor failed for the persisted Book/BookChapter",
             )
         }
     }

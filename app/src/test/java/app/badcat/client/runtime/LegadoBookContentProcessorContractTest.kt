@@ -7,6 +7,51 @@ import java.io.File
 
 class LegadoBookContentProcessorContractTest {
     @Test
+    fun nativeContentFailuresKeepTheirTypedEngineCategories() {
+        val networkCause = java.io.IOException("socket closed")
+        val typedNetwork = RhinoHostFailure(EngineErrorCode.NETWORK, "transport failed", networkCause)
+        val wrapped = app.badcat.engine.AnalyzeUrlInitializationException("URL init failed", typedNetwork)
+
+        val network = mapLegadoContentFailure(wrapped, "native read failed")
+        assertEquals(EngineErrorCode.NETWORK, network.code)
+        assertSame(wrapped, network.cause)
+
+        assertEquals(
+            EngineErrorCode.NOT_FOUND,
+            mapLegadoContentFailure(
+                io.legado.app.exception.ContentEmptyException("empty chapter"),
+                "native read failed",
+            ).code,
+        )
+        assertEquals(
+            EngineErrorCode.RULE_TIMEOUT,
+            mapLegadoContentFailure(
+                app.badcat.engine.LegadoRegexTimeoutException(9L, 100L),
+                "native read failed",
+            ).code,
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            mapLegadoContentFailure(UnsupportedOperationException("unsupported"), "native read failed").code,
+        )
+        assertEquals(
+            EngineErrorCode.PARSE,
+            mapLegadoContentFailure(IllegalStateException("malformed source response"), "native read failed").code,
+        )
+    }
+
+    @Test
+    fun wrappedCoroutineCancellationRemainsCancellationControlFlow() {
+        val cancellation = java.util.concurrent.CancellationException("parent cancelled")
+        try {
+            mapLegadoContentFailure(IllegalStateException("wrapped", cancellation), "native read failed")
+            throw AssertionError("Cancellation must be rethrown, not mapped")
+        } catch (actual: java.util.concurrent.CancellationException) {
+            assertSame(cancellation, actual)
+        }
+    }
+
+    @Test
     fun publicBatchEntryRejectsBookSourceMismatchBeforeDispatch() {
         val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val sourceIdentityGuard = webBook.indexOf("bookSource.bookSourceUrl.isBlank() || book.origin != bookSource.bookSourceUrl")
