@@ -179,4 +179,25 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(source.contains("key.endsWith(\"_native_page\")"))
         assertTrue(source.contains("prefs.getInt(key + \"_chapter_index\", Int.MIN_VALUE)"))
     }
+    @Test
+    fun resumeIndexFallbackRequiresTheRequestedUrlToMatchSavedProgress() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substring(source.indexOf("private fun loadInitial("))
+        assertTrue(reader.contains("takeIf(String::isNotBlank)"))
+        assertTrue(reader.contains("preferences.getString(readingProgressKey(sourceId, bookUrl), null) == savedUrl"))
+        assertTrue(reader.contains("currentChapterUrl.takeIf(String::isNotBlank)"))
+    }
+
+    @Test
+    fun bookmarksUseChapterIndexInTheirStorageIdentityAndKeepLegacyUniqueUrlSupport() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val manager = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
+        assertTrue(source.contains("chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl, bookmarkChapterIndex)"))
+        assertTrue(source.contains("\$sourceId\\n\$bookUrl\\n\$chapterUrl\\n\$chapterIndex"))
+        assertTrue(source.contains("storedIndex == Int.MIN_VALUE && uniqueLegacyUrl"))
+        assertTrue(source.contains("chapterCatalogIdentityComplete = toc is EngineResult.Success && loadedCatalog.isNotEmpty()"))
+        assertTrue(source.contains("val uniqueLegacyUrl = chapterCatalogIdentityComplete &&"))
+        assertTrue(manager.contains("decoded.size !in 3..4"))
+        assertTrue(manager.contains("decoded.getOrNull(3)?.toIntOrNull()"))
+    }
 }

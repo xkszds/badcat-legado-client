@@ -1,3 +1,15 @@
+### 第三类专属编号 457｜第六项 — 修正续读索引回退条件并按章节索引隔离书签
+
+- 日期：2026-12-22；承接记录 456；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因一（续读）：`SourceChapterActivity.loadInitial()` 的索引回退分支误写为 `takeIf(String::isBlank)`。正常章节 URL 非空，因此分支永远不执行；从书架/历史等入口缺少显式 index 时，阅读器无法使用已保存的稳定章节序号。另一个风险是若不比较 URL，旧书籍进度 index 可能被套用到不同章节。
+- 修复一：回退条件改为当前 `currentChapterUrl` 非空且必须与该书持久化阅读进度 URL 完全一致，才读取保存的 index；显式 Intent index 始终优先。避免把别的章节的旧 index 注入当前正文解析。
+- 根因二（书签）：书签主键此前只有 sourceId + bookUrl + chapterUrl，index 仅作为附属字段保存。同一本书出现重复 chapterUrl 时，两个章节共享一个 SharedPreferences key，后保存的章节覆盖先保存的书签位置/页码/视口元数据。
+- 修复二：新书签键把稳定 chapterIndex 纳入编码身份；书签管理页兼容解码旧三段键和新四段键。目录书签列表与阅读器跳转优先精确索引键；旧键只有在存储 index 匹配，或无 index 且已成功加载完整目录并确认 URL 唯一时才接受。书签跳转延迟到目录身份状态加载后，避免用单章临时回退列表误判唯一。删除书签时同步清理位置、页码和展示元数据。
+- 上游契约：固定上游 Room `BookChapter` 对 `(bookUrl, index)` 有唯一约束；URL 并非章节身份主键。修复继续使用该稳定索引，不修改上游模型、Room schema 或正文缓存 owner。
+- 回归源码：扩展 `SourceBookActivityCatalogPersistenceContractTest`，覆盖续读 URL/index 回退门槛、复合书签身份、旧键唯一性兼容、目录完整性门槛和管理页新旧键解码。源码已补，未运行。
+- 范围边界：只修复第三类第六项宿主传递/书签状态身份，不改变第二类阅读器排版/分页或页面 UI；PoC-3 nested AJAX/WebView 继续 fail-closed。
+- 验证边界：完成固定上游模型对照、生产源码静态复核与回归源码编写；未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未访问服务器、未修改 workflow、未触碰原始 APK/原始数据。
+- 状态：RESUME INDEX FALLBACK FIXED + INDEX-SCOPED BOOKMARK KEYS + LEGACY UNIQUE-URL COMPATIBILITY; REGRESSION SOURCES ADDED, NOT RUN.
 ### 第三类专属编号 456｜第六项 — 阅读器宿主传递稳定章节身份，消除同 URL 误绑
 
 - 日期：2026-12-22；承接记录 455；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

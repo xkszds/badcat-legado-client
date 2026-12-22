@@ -89,11 +89,12 @@ class BookmarkActivity : Activity() {
         val decoded = runCatching {
             String(Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8).split("\n")
         }.getOrNull() ?: return@mapNotNull null
-        if (decoded.size != 3 || decoded.any { it.isBlank() }) return@mapNotNull null
+        if (decoded.size !in 3..4 || decoded.take(3).any { it.isBlank() }) return@mapNotNull null
         val titleKey = "chapter_bookmark_title_" + raw
         ReaderBookmark(
             key, decoded[0], decoded[1], decoded[2],
-            prefs.getInt(key + "_chapter_index", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE },
+            decoded.getOrNull(3)?.toIntOrNull()
+                ?: prefs.getInt(key + "_chapter_index", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE },
             prefs.getString("chapter_bookmark_book_" + raw, null).orEmpty().ifBlank { "未命名小说" },
             prefs.getString(titleKey, null).orEmpty().ifBlank { decoded[2].substringAfterLast('/').take(48).ifBlank { "章节书签" } },
             value.coerceAtLeast(0),
@@ -151,7 +152,11 @@ class BookmarkActivity : Activity() {
                                     .remove("chapter_bookmark_title_" + raw)
                                     .remove("chapter_bookmark_book_" + raw)
                                     .remove("chapter_bookmark_time_" + raw)
-                                    .remove(item.key + "_chapter_index").apply()
+                                    .remove(item.key + "_chapter_index")
+                                    .remove(item.key + "_native_page")
+                                    .remove(item.key + "_position_utf16")
+                                    .remove(item.key + "_viewport_item")
+                                    .remove(item.key + "_viewport_offset").apply()
                                 refresh()
                             }.show()
                     })
