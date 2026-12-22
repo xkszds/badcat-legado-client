@@ -12,6 +12,17 @@ import org.junit.Test
 
 class SourceNavigationBridgeTest {
     @Test
+    fun sourceBoundWrapperPreservesPinnedBaseSourceGetAndJsoupGetSignatures() {
+        val sourceValueGet = SourceNavigationBoundBaseSource::class.java
+            .getMethod("get", String::class.java)
+        assertEquals(String::class.java, sourceValueGet.returnType)
+
+        val jsoupRequestGet = SourceNavigationBoundBaseSource::class.java
+            .getMethod("get", String::class.java, Any::class.java)
+        assertEquals(org.jsoup.Connection.Response::class.java, jsoupRequestGet.returnType)
+    }
+
+    @Test
     fun sourceBoundWrapperReentersEverySourceSensitivePinnedDefaultOnItsOwnReceiver() {
         val methods = SourceNavigationBoundBaseSource::class.java.declaredMethods
             .map { it.name }

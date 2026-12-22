@@ -407,8 +407,6 @@ internal class SourceNavigationBoundBaseSource(
         return response.toJsoupConnectionResponse(url)
     }
 
-    fun get(urlStr: String): Connection.Response = get(urlStr, null)
-
     override fun get(urlStr: String, headers: Any?): Connection.Response =
         get(urlStr, headers, null)
 

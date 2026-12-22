@@ -1,5 +1,17 @@
 # 【醒目必读｜自动验证入口】
 
+### 第三类专属编号 491｜修复 BaseSource.get(String) 与非上游 Jsoup 单参重载冲突
+
+- 日期：2026-12-23；承接记录 490；审查基线 main：`b2cfc66972d1cbdb636057f2a091028a3a02c71d`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第一层证据：Run 51131986713（workflow 448736911，event=push，SHA `b2cfc66972d1cbdb636057f2a091028a3a02c71d`）的 integration-contract、固定 Rhino artifact 和 12 个扩展源码校验全部通过；App JVM 阶段尚未运行测试，在 `:app:compileDebugKotlin` 失败。编译器精确指出 `SourceNavigationBridge.kt:410` 的 `get(key: String)` 隐藏 BaseSource 成员且缺少 override。
+- 上游对照：固定 `BaseSource` 定义 `get(key: String): String`，用于源作用域缓存值；固定 `JsExtensions` 的网络 GET 只提供 `get(urlStr, headers)` 与 `get(urlStr, headers, timeout)`，不存在单参数网络 GET。
+- 根因：`SourceNavigationBoundBaseSource` 通过接口委托承接 BaseSource 与 JsExtensions，却额外声明非上游 `get(urlStr: String): Connection.Response`。它与 BaseSource 的单 String 参数缓存 API 在 Kotlin/JVM 签名上冲突，且返回类型不同，不能通过简单增加 override 修复。
+- 修复：删除非上游单参数 Jsoup GET 便捷重载；保留 pinned 的两参数/三参数网络 GET 与真实 BaseSource 单参数缓存 GET 委托，不改变 HTTP 请求路径。
+- 回归：新增反射契约测试，断言单 String 参数 `get` 返回 String，而 `get(String, Any)` 返回 `Connection.Response`；现有真实 Jsoup 404 与 redirect 测试继续覆盖网络 GET。
+- 边界：仅第三类 BaseSource/Jsoup helper ABI 与 App JVM 回归；不改变固定上游、请求语义、workflow、45 分钟限制或第二层范围。Run 511319 的失败是编译失败，不是单元测试失败；本次修复后需由唯一第一层工作流重新验证。
+- 状态：ROOT CAUSE CONFIRMED; SOURCE + REGRESSION UPDATED; CURRENT-SHA FIRST-LAYER REVALIDATION PENDING.
+
+
 **不需要用户手动启动 CI。** 在本轮验证授权已明确的前提下，完成真实且必要的代码/回归测试修复后，将代码、测试和同步文档一次性原子提交并推送到 `main`；只要改动命中 `.github/workflows/legado-stage1-tests.yml` 的 `push.paths` 且提交信息没有 `[skip ci]` / `[ci skip]`，GitHub Actions 就会自动启动第一层验证。推送后按精确 SHA 查询 workflow 448736911 并跟踪结果。不要让用户再手动点击、重复说“开始验证”或重复授权同一轮。
 
 **禁止伪触发：** 文档-only、空提交、dummy/无关改动不能触发；没有真实必要代码/测试变更且无 dispatch 能力时，才如实报告阻塞。不得取消或重复触发 CI。第一层可包含用户明确授权的第二类 App JVM 测试，但第二层八大类验收仍独立。
