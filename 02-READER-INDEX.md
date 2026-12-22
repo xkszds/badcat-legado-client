@@ -20,6 +20,18 @@
 - 1897–1901 已纳入本次顺序核对，不再作为提前预分类；以上编号依次分配。
 - 来源中的重复全局编号以一个全局号归档，重复标题及各自内容均保留并注明，不重复分配类别专属编号。
 
+## 1905 — 第一层失败记录中的原生阅读器测试夹具与主题边界修正
+
+- 日期：2026-12-23；来源：原第三类记录 489 中的第二类内容；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 归类纠正：以下全部属于第二类阅读器，不得计入第三类 Legado runtime 完成项：
+  1. `LegadoPageSourceLayoutMapTest`：原始章节末尾 UTF-16 换行必须先由 `skipSource(1)` 消耗，再追加 synthetic segment。
+  2. 双页 `ReviewColumnGeometry.start`：viewport 1000、左页边界 500、列宽 54、1px edge inset，左栏范围 445–499；paragraph 3 的 review ID 按 `paragraphNum - titleOffset` 得到 2。
+  3. CSS 字体匹配先选择请求的 italic/normal，再按 CSS weight 顺序回退；仅有 400 italic 候选时，700 italic 请求应选 400 italic。
+  4. 图片规则夹具：固定上游 `AppPattern.imgPattern` 会匹配 `data-src` 子串；空 `src` 才能有效验证空图片地址不解析。RIGHT 对齐使用小于 viewport 的图片，避免正常缩放掩盖对齐差异。
+  5. per-image Text 的大小写混合不属于精确 `text/TEXT` inline 分支；验证其 reviewCount 时提供图片尺寸。阅读器静态契约路径统一相对 app module 根目录；批量正文身份守卫限定在 `getContentBatchAwait`。
+- 原始提交：`c986cf35`、`e5fce569`、`1c361e86`、`7155f8b7`。生产主题 BottomWebViewDialog 不在本记录，另归第一类。
+- 验证：上述改动来自旧 SHA 的失败修复；未有当前 main SHA 的第一层运行证明，仍 NOT VERIFIED。不得将旧 Run 511134 的结果当作当前代码结果。
+
 ## 1904 — 高亮相邻多段 after-inset 按最大值合并而不累加
 
 - 日期：2026-12-23；基于 main `e22fd19d7aae326b41acb23e18d0833d2f6fc760`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

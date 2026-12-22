@@ -1,8 +1,8 @@
-## Current first-layer status — record 488
+## Current first-layer status — record 489 (classification-corrected)
 
-- Latest completed run: `51089538998`, workflow 448736911, exact SHA `095e499aeeba62ba49544ad837a106224072bc7a`; integration-contract, pinned Rhino artifact and 12 extension-source checks passed; `:app:testDebugUnitTest` failed after ~2m11s (1,311 tests, 157 failures), not a 45-minute timeout.
-- Failure scope spans Rhino/BaseSource and host fixtures, AppConfig initialization, Room/model contracts, reader/media tests and static source-path assumptions; do not collapse these into one timeout cause.
-- Record 488 corrects three confirmed Rhino gaps: Java-visible one-argument BaseSource `evalJS`, two `downloadFile` direct-runtime fixtures now inject Raw AnalyzeUrl streaming, and Java String length assertions explicitly convert to JS String.
-- The changes are source-reviewed and synchronized with record 488. First-layer revalidation is triggered only by this real app source/test change; verify the exact pushed SHA and workflow ID 448736911 before treating it as active or complete.
-- Workflow `.github/workflows/legado-stage1-tests.yml` and 45-minute limit unchanged. Second-layer eight-category acceptance remains unstarted; PoC-3 remains NOT VERIFIED / NOT APPROVED and production nested AJAX/WebView remains fail-closed.
-- No server access, APK build, original APK/data modification, workflow edit, CI cancellation, or second-layer run.
+- Latest current-main source baseline: `6f4b5d8630cac31b56862f0f2dcf384cafd4b331`; documentation-only checklist automation update: `3d453f66b0a28638b8bf6c819d41254004a36028`.
+- No first-layer Actions run exists for current main HEAD `3d453f66b0a28638b8bf6c819d41254004a36028`. Old Run `51113476535` belongs to SHA `e22fd19d7aae326b41acb23e18d0833d2f6fc760`, failed in `:app:testDebugUnitTest`; logs report 1,311 tests completed, 154 failed. It is historical evidence only.
+- Record 489 classification corrected: reader layout/pagination/geometry/font/image fixtures moved to second-category index record 1905; BottomWebViewDialog theme moved to first-category registry record 1; only SourceVerification/RSS JS host-contract fixtures remain in third-category record 489.
+- Current main has later Rhino source/fixture changes through `6f4b5d8`, but none is verified by a run on that SHA. First layer remains NOT VERIFIED.
+- First-layer workflow: `.github/workflows/legado-stage1-tests.yml` (448736911). It runs `:integration-contract:test`, pinned Rhino artifact/source integrity checks, and `:app:testDebugUnitTest`. The App JVM suite includes second-category tests; user explicitly authorized this round to include second and third categories. The separate second-layer eight-category acceptance remains unstarted.
+- Workflow and 45-minute limit unchanged. No server access, APK build, original APK/data modification, workflow edit, CI cancellation, or second-layer run.
