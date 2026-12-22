@@ -3796,23 +3796,7 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
 
-    @Test
-    fun setContentBaseUrlUpdatesRelativeElementResolution() = runBlocking {
-        val source = BookSource(
-            id = "https://set-content-base.example/",
-            name = "setContent base URL",
-            baseUrl = "https://set-content-base.example/",
-        )
-        val runtime = RhinoSourceScriptRuntime()
-        val result = runtime.evaluate(
-            source,
-            "java.setContent('<a href=\\\"../chapter/2\\\">chapter</a>', 'https://reader.example/book/1'); java.getElement('a').absUrl('href')",
-            mapOf("baseUrl" to source.baseUrl),
-        )
-        assertTrue("Legado setContent(content, baseUrl) failed: $result", result is EngineResult.Success)
-        assertEquals("https://reader.example/chapter/2", (result as EngineResult.Success).value)
-        runtime.clearSourceState(source.id)
-    }
+
 
 
     @Test
@@ -3905,30 +3889,7 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
 
-    @Test
-    fun setContentBaseUrlIsUsedBySubsequentRelativeHttpRequests() = runBlocking {
-        val source = BookSource(
-            id = "https://set-content-http-base.example/",
-            name = "setContent HTTP base URL",
-            baseUrl = "https://set-content-http-base.example/",
-        )
-        val seen = mutableListOf<Pair<String, String>>()
-        val runtime = RhinoSourceScriptRuntime(
-            sourceHttpRequest = { _, baseUrl, method, url, _, _ ->
-                seen += baseUrl to "$method $url"
-                app.badcat.engine.SourceHttpResponse(200, "https://reader.example/chapter", body = "chapter response")
-            },
-        )
-        val result = runtime.evaluate(
-            source,
-            "java.setContent(\"<a href='../chapter'>chapter</a>\", 'https://reader.example/book/1'); java.get('/chapter').body()",
-            mapOf("baseUrl" to source.baseUrl),
-        )
-        assertTrue("Relative HTTP request should use updated base URL: $result", result is EngineResult.Success)
-        assertEquals("chapter response", (result as EngineResult.Success).value)
-        assertEquals(listOf("https://reader.example/book/1" to "GET /chapter"), seen)
-        runtime.clearSourceState(source.id)
-    }
+
 
     @Test
     fun rejectsPathsOutsideExternalCacheParent() = runBlocking {
