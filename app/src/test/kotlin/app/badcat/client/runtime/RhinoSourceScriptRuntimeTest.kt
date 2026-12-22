@@ -4720,7 +4720,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             """
                 source.putLoginInfo('raw-login');
                 source.put('persist', 'yes');
-                source.refreshJSLib();
+                java.getSource().refreshJSLib();
                 source.get('mainRuns')
             """.trimIndent(),
         )
