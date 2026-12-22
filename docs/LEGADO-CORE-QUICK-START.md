@@ -1,3 +1,13 @@
+## 第一层验证启动办法（当前有效）
+
+- 专用工作流：`.github/workflows/legado-stage1-tests.yml`（workflow ID `448736911`）；仅覆盖 `:integration-contract:test`、固定 Rhino artifact/12 个扩展源码完整性校验、`:app:testDebugUnitTest`。
+- 触发优先级：有可用的 workflow-dispatch 操作时，对已审查的当前 `main` HEAD 直接 dispatch；否则复用历史上已成功的 GitHub Push 触发办法：必须有真实且必要的代码/回归测试改动命中该 workflow 的 `on.push.paths`，一次性原子提交并推送到 `main`。用于触发的提交信息不得包含 `[skip ci]` 或 `[ci skip]`。
+- 禁止空提交、虚构测试、无关文件改动或仅为触发 CI 而修改 workflow。仅改文档不命中当前 paths filter；若没有真实代码改动且没有 dispatch 接口，必须如实报告未启动，不得伪报。
+- 启动确认：按本次提交 SHA 查询 event=push 的 Actions runs，并核对 workflow ID/path；再跟踪 jobs、结论和上传的测试报告。旧 SHA 的历史 run 不算当前验证。
+- 第二层 Room KSP/schema/API 35 instrumentation 与八大类完整验收完全分离，不得随第一层启动。
+
+---
+
 ### 第三类专属编号 463｜同步 TOC 兼容入口回归补强
 
 - 日期：2026-12-22；承接记录 462；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

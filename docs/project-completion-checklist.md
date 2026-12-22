@@ -1,3 +1,13 @@
+## 2026-12-22 — 第一层验证启动办法与触发确认规则
+
+- 第一层专用工作流：`.github/workflows/legado-stage1-tests.yml`（ID `448736911`）。仅包含 `:integration-contract:test`、固定版本 Rhino artifact 与扩展源码校验、`:app:testDebugUnitTest`；第二层 Room/API 35/八大类验收不得混入。
+- 已确认的启动办法：优先使用可用的 `workflow_dispatch`；没有 dispatch 操作时，复用历史成功路径——真实且必要的源码/回归测试改动命中工作流的 `on.push.paths` 后，提交并推送到 `main`，且提交信息不能带 `[skip ci]` / `[ci skip]`。必须是单次原子提交。
+- 禁止空提交、无关改动、虚构测试或修改 workflow 来制造触发。纯文档提交不匹配 paths filter。若没有真实代码变更且没有 dispatch 工具，记录阻塞并保持 NOT STARTED。
+- 触发后必须用精确提交 SHA + `event=push` 查询运行记录，并确认 workflow ID 448736911；旧提交的运行记录不得作为当前验证证据。
+- 当前检查基线：`main` = `bbe86eaf4b782a99506ebc4de204f671af99721b`，提交信息带 `[skip ci]`；该 SHA 没有第一层 push run。记录 463 的同步 TOC parser 修复/回归尚未编译执行。因此本次文档更新本身不构成验证启动，也不改变测试状态。
+
+---
+
 ### 第三类专属编号 461｜六项整体源码审查与第一/二层验证拆分
 
 - 日期：2026-12-22；审查基线 main：143a91cf413de89e2d8b5bd10406e9a203b836b8；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

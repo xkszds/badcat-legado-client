@@ -8,7 +8,7 @@ This file records the current third-category six-item aggregate and its two-laye
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
-- Review: the six-item source aggregate remains the reviewed baseline; record 462 closes a compile-time regression exposed by the first-layer run. The first-layer result is FAILURE, not PASS.
+- Review: the six-item source aggregate remains the reviewed baseline; record 462's sync/suspend TOC parser compile regression is fixed in records 462–463, but has not yet been compiled or executed on the current main HEAD.
 - Item 1: pinned models, raw JSON projection, lossless import/export and Room raw companion path reviewed.
 - Item 2: AnalyzeRule/AnalyzeUrl and Phase 2 exclusions reviewed; no recorded reopen condition triggered. Selector/rule compatibility remains partial where the compatibility matrix says so.
 - Item 3: BaseSource blob matches pinned upstream; JsExtensions ABI/source binding and lifecycle reviewed. PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
@@ -18,18 +18,22 @@ This file records the current third-category six-item aggregate and its two-laye
 
 ## First layer — one aggregate run
 
-- Included: `:integration-contract:test`, pinned Rhino artifact and extension-source integrity checks, and `:app:testDebugUnitTest` (restricted Rhino host plus third-category app unit regressions).
-- Workflow: `.github/workflows/legado-stage1-tests.yml`.
-- Run 548 (`50943565983`, commit `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`): FAILURE during `:integration-contract:compileKotlin` at `CssTocParser.kt:414`; synchronous `parse()` called a suspend next-page evaluator. Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast. Records 462–463 separate the synchronous no-script path from the suspend script path, share URL resolution, remove an unused synchronous helper argument, and add an explicit fail-closed regression for JS nextTocUrl on the synchronous API. Source/test edits are not yet compiled or executed. No retry/new CI was started.
+- Included: `:integration-contract:test`, pinned Rhino artifact and 12 extension-source integrity checks, and `:app:testDebugUnitTest` (restricted Rhino host plus third-category app unit regressions).
+- Workflow: `.github/workflows/legado-stage1-tests.yml` (workflow ID `448736911`).
+- Supported triggers: `workflow_dispatch`, or a push to `main` with at least one real changed path matching that workflow's `on.push.paths` filter.
+- Fallback startup method recovered from successful historical runs: when dispatch is unavailable, a genuine necessary code/regression-test change in a matched path can trigger the workflow via one atomic push to `main`; the commit message must not contain `[skip ci]` / `[ci skip]`. Empty commits, dummy tests, unrelated edits and workflow changes solely to trigger CI are prohibited. Documentation-only changes do not match the current path filter.
+- Startup confirmation requires querying Actions runs by the exact commit SHA and `event=push`, then confirming workflow ID 448736911. Runs on old SHAs are not current validation evidence.
+- Current source HEAD before this checklist update: `bbe86eaf4b782a99506ebc4de204f671af99721b`, message `test: assert sync TOC JS rejection code [skip ci]`; no first-layer push run exists for this SHA. This documentation update is not a validation run. No current-source first-layer run has started.
+- Run 548 (`50943565983`, commit `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`): FAILURE during `:integration-contract:compileKotlin` at `CssTocParser.kt:414`; synchronous `parse()` called a suspend next-page evaluator. Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast. Records 462–463 address the defect; verification remains pending.
 
 ## Second layer — separate extra acceptance
 
-- Room KSP/schema export and API 35 Room instrumentation are now isolated in the manual-only `.github/workflows/legado-stage2-room-tests.yml`.
+- Room KSP/schema export and API 35 Room instrumentation are isolated in the manual-only `.github/workflows/legado-stage2-room-tests.yml`.
 - The remaining eight-category full acceptance, API 28/35 WebView/RuleAnalyzer emulator coverage and real-source end-to-end acceptance remain second-layer work.
-- This workflow is not started in this task.
+- This workflow is not started.
 
 ## Safety and authorization
 
-- One first-layer run (548) was user-started and failed; it was not cancelled or rerun. No second-layer run or APK build was started.
+- The first-layer run 548 was user-started and failed; it was not cancelled or rerun. No second-layer run or APK build was started.
 - No server was accessed. The original APK and original local data remain untouched and read-only.
-- Source regressions remain unverified until a subsequent authorized validation run.
+- Current-source regressions remain unverified until a subsequent authorized validation run.

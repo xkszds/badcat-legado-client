@@ -60,6 +60,16 @@ These instructions are persistent requirements for all future work on this repos
 6. Legado runtime host integration and end-to-end engine acceptance only. This closes the engine-to-host contract; it does not include first-category Badcat UI reconstruction or second-category native reader/pagination work.
 
 不得为图方便调换这六项顺序。六项全部属于第三类任务顺序，不是独立的大类或另一套全项目阶段体系。第六项只验收 Legado 引擎在 Android 宿主中的接入和端到端数据链，不包含第一类 UI 重建，也不包含第二类原生阅读器分页。 Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
+
+
+## First-layer validation startup procedure (mandatory)
+
+- The first-layer workflow is `.github/workflows/legado-stage1-tests.yml` (workflow ID 448736911). Its supported triggers are `workflow_dispatch` and a **push to `main`** that changes at least one path listed under that workflow's `on.push.paths` filter.
+- When a direct workflow-dispatch action is available, prefer dispatching this workflow on the reviewed current `main` HEAD. Otherwise use the proven historical fallback: make one real, necessary code or regression-test change in a path matched by the first-layer workflow, include the required synchronized documentation in the same atomic mainline commit, and push `main` once. The commit message must not contain `[skip ci]` or `[ci skip]` when this push is intended to start validation.
+- Never create an empty commit, dummy file, unrelated edit, or artificial test solely to trigger CI. If no genuine change is needed and no dispatch action is available, report the exact blocker; do not claim a run started. A documentation-only commit does not satisfy the workflow path filter.
+- Confirm startup by querying workflow runs for the exact pushed commit SHA with event `push`, then verify the run's workflow ID/path is 448736911 / `.github/workflows/legado-stage1-tests.yml`. Track its jobs, conclusion and uploaded evidence. A historical run or a run for another SHA is not evidence for the current source.
+- Keep the first layer limited to `:integration-contract:test`, pinned Rhino artifact/source integrity checks and `:app:testDebugUnitTest`. Never trigger the separate second-layer workflow as part of this procedure. Do not modify workflow definitions, access servers, build APKs, or touch the original APK/data to obtain a run.
+
 - **用户确认的两层验证边界（2026-12-22）：** 第三类六项作为一个整体完成源码审查与修复后，只执行一次第一层验证。第一层仅包括 implemented-function/contract tests、固定版本 Rhino dependency verification、restricted Rhino host tests 和第三类 app unit tests（`:integration-contract:test`、Rhino artifact/source 校验、`:app:testDebugUnitTest`）。Room KSP/schema export、API 35 Room instrumentation 及其他额外验收全部归第二层，不得作为第一层阻塞条件。第一层与第二层必须使用分离的工作流；第二层不得随第一层自动启动。
 
 ## 五大类边界与第三类六项顺序的强制消歧（优先级高于聊天上下文）
