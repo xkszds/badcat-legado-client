@@ -84,7 +84,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("paragraphAdapter.setActive(item?.id)"))
         assertTrue(source.contains("paragraphAdapter.textItemAt(target)"))
         assertTrue(source.contains("paragraphAdapter.textItemForViewport(it)?.id"))
-        assertTrue(source.contains("paragraphAdapter.indexForViewport"))
+        assertTrue(source.contains("paragraphAdapter::indexForViewport"))
         assertTrue(source.contains("paragraphAdapter.indexForPosition(targetPosition)"))
         assertTrue(source.contains("paragraphAdapter.progressPercentAt(first, normalizedLength)"))
         assertTrue(source.contains("viewport_position_utf16"))

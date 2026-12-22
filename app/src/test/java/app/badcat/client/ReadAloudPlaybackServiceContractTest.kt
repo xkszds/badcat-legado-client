@@ -27,7 +27,7 @@ class ReadAloudPlaybackServiceContractTest {
         assertTrue(service.contains("setMediaButtonReceiver("))
         assertTrue(service.contains("getPrefBoolean(\"mediaButtonPerNext\", false)"))
         assertTrue(service.contains("ParagraphSpeechQueue.adjacentItemStart(speechItems, speechIndex, next)"))
-        assertTrue(service.contains("ReadAloudPlaybackService.dispatchMediaKey(command)"))
+        assertTrue(service.contains("internal fun dispatchMediaKey(command: ReadAloudMediaKey)"))
         assertTrue(service.contains("MediaHelp.buildAudioFocusRequestCompat(this)"))
         assertTrue(service.contains("AudioManager.ACTION_AUDIO_BECOMING_NOISY"))
         assertTrue(service.contains("updatePhoneStateListener()"))
@@ -80,6 +80,7 @@ class ReadAloudPlaybackServiceContractTest {
         assertTrue(receiver.contains("KEYCODE_HEADSETHOOK"))
         assertTrue(receiver.contains("KEYCODE_MEDIA_NEXT"))
         assertTrue(receiver.contains("KEYCODE_MEDIA_PREVIOUS"))
+        assertTrue(receiver.contains("ReadAloudPlaybackService.dispatchMediaKey(command)"))
         assertTrue(constants.contains("channelIdReadAloud"))
     }
 

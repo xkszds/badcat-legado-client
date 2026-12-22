@@ -96,7 +96,7 @@ class HttpTtsSpeechEngineTest {
         assertTrue(source.contains("HttpTtsFailureAction.SILENT_FALLBACK"))
         assertTrue(source.contains("appCtx.resources.openRawResource(R.raw.silent_sound)"))
         assertTrue(source.contains("error is ScriptException || error is WrappedException"))
-        assertTrue(source.contains("response.close()"))
+        assertTrue(source.contains("ownedResponse.close()"))
         assertTrue(source.contains("HttpTtsFileCache.write("))
         assertTrue(source.contains("httpTts.loginCheckJs"))
         assertTrue(source.contains("httpTts.getVariable()"))

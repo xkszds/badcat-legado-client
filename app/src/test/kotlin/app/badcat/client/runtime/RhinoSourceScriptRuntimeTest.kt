@@ -28,6 +28,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertNull
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
@@ -41,6 +43,15 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 class RhinoSourceScriptRuntimeTest {
+    @Before
+    fun resetSharedJsScopeRegistryBeforeEachTest() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+    }
+
+    @After
+    fun resetSharedJsScopeRegistryAfterEachTest() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+    }
 
 
     @Test
@@ -4255,6 +4266,15 @@ text + re.test('aa}}')"""
 
 
 class BadcatSourceHttpGatewayFactoryAjaxTest {
+    @Before
+    fun resetSharedJsScopeRegistryBeforeEachTest() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+    }
+
+    @After
+    fun resetSharedJsScopeRegistryAfterEachTest() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+    }
     @org.junit.Test
     fun javaAjaxUsesTheSameBoundedSourceHttpTransport() = kotlinx.coroutines.runBlocking {
         val requests = mutableListOf<app.badcat.engine.SourceHttpRequest>()
@@ -4418,6 +4438,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             id = "https://login-api-parity.example/",
             name = "Login API parity",
             baseUrl = "https://login-api-parity.example/",
+            rawJson = """{"bookSourceUrl":"https://login-api-parity.example/","bookSourceName":"Login API parity"}""",
         )
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = sessions)
         val result = runtime.evaluate(
@@ -4496,6 +4517,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             baseUrl = "https://login-scope-identity.example/",
             loginUrl = "<js>function login() {}</js>",
             loginUi = "<js>JSON.stringify([{name:'bridgeIdentity',default:String(java === source && source === sourceApi)}])</js>",
+            rawJson = """{"bookSourceUrl":"https://login-scope-identity.example/","bookSourceName":"Login scope identity","loginUrl":"<js>function login() {}</js>","loginUi":"<js>JSON.stringify([{name:'bridgeIdentity',default:String(java === source && source === sourceApi)}])</js>"}""",
         )
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
 
@@ -4558,6 +4580,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             baseUrl = "https://java-map-normalization.example/",
             header = "<js>source.getLoginHeaderMap()</js>",
             loginUrl = "<js>function loginUi(state){return source.getLoginHeaderMap();} function loginAction(action,state,form){return source.getLoginHeaderMap();}</js>",
+            rawJson = """{"bookSourceUrl":"https://java-map-normalization.example/","bookSourceName":"Java map normalization","header":"<js>source.getLoginHeaderMap()</js>","loginUrl":"<js>function loginUi(state){return source.getLoginHeaderMap();} function loginAction(action,state,form){return source.getLoginHeaderMap();}</js>"}""",
         )
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
 
@@ -4647,6 +4670,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             name = "Refresh jsLib",
             baseUrl = "https://refresh-jslib.example/",
             mainJs = "source.put('mainRuns', String(Number(source.get('mainRuns') || '0') + 1))",
+            rawJson = """{"bookSourceUrl":"https://refresh-jslib.example/","bookSourceName":"Refresh jsLib","mainJs":"source.put('mainRuns', String(Number(source.get('mainRuns') || '0') + 1))"}""",
         )
         val sessions = InMemorySourceLoginSessionStore
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = sessions)
@@ -4681,6 +4705,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             name = "Remote jsLib",
             baseUrl = sourceId,
             jsLib = """{"common":"https://cdn.example/common.js"}""",
+            rawJson = """{"bookSourceUrl":"https://remote-jslib.example/","bookSourceName":"Remote jsLib","jsLib":"{\"common\":\"https://cdn.example/common.js\"}"}""",
         )
         val cacheManagerStore = TestSourceScriptFileCacheStore()
         val sharedJsStore = TestSourceScriptFileCacheStore()
@@ -4762,6 +4787,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             id = "https://source-put-get.example/",
             name = "Source put/get",
             baseUrl = "https://source-put-get.example/",
+            rawJson = """{"bookSourceUrl":"https://source-put-get.example/","bookSourceName":"Source put/get"}""",
         )
         val runtime = RhinoSourceScriptRuntime()
         val result = runtime.evaluate(
@@ -4992,7 +5018,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                     ['https://one.example/', 'https://two.example/'],
                     4321
                 );
-                [responses.length, responses[0].body, responses[1].body].join('|')
+                [responses.length, responses[0].body(), responses[1].body()].join('|')
             """.trimIndent(),
         )
         assertTrue("ajaxTestAll runtime failed: $result", result is EngineResult.Success)
@@ -5106,6 +5132,15 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 }
 
 class RhinoSourceLoginLifecycleTest {
+    @Before
+    fun resetSharedJsScopeRegistryBeforeEachTest() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+    }
+
+    @After
+    fun resetSharedJsScopeRegistryAfterEachTest() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+    }
     @Test
     fun legacyLoginUiDefaultsUseNestedSourceScopeAndLoginLifecycle() = runBlocking {
         val source = BookSource(
@@ -5114,6 +5149,7 @@ class RhinoSourceLoginLifecycleTest {
             baseUrl = "https://legacy-login-ui.example/",
             loginUrl = "<js>var loginDefault = 'alice'; function login(){ source.put('loginCalled', 'yes'); }</js>",
             loginUi = "<js>var nested = source.getLoginInfoMap(); JSON.stringify([{type:'text',name:'username',default:nested.get('username') || loginDefault},{type:'button',name:'submit'}])</js>",
+            rawJson = """{"bookSourceUrl":"https://legacy-login-ui.example/","bookSourceName":"Legacy login UI","loginUrl":"<js>var loginDefault = 'alice'; function login(){ source.put('loginCalled', 'yes'); }</js>","loginUi":"<js>var nested = source.getLoginInfoMap(); JSON.stringify([{type:'text',name:'username',default:nested.get('username') || loginDefault},{type:'button',name:'submit'}])</js>"}""",
         )
         val sessions = InMemorySourceLoginSessionStore
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = sessions)
@@ -5147,6 +5183,7 @@ class RhinoSourceLoginLifecycleTest {
             name = "Login UI v2 map",
             baseUrl = "https://login-ui-v2-map.example/",
             loginUi = """{"version":2,"rows":[]}""",
+            rawJson = """{"bookSourceUrl":"https://login-ui-v2-map.example/","bookSourceName":"Login UI v2 map","loginUi":"{\"version\":2,\"rows\":[]}"}""",
         )
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
         val result = runtime.evaluate(
@@ -5168,12 +5205,14 @@ class RhinoSourceLoginLifecycleTest {
             name = "Source A",
             baseUrl = "https://shared-base.example/",
             jsLib = sharedLibrary,
+            rawJson = """{"bookSourceUrl":"https://source-a.example/catalog.json","bookSourceName":"Source A","baseUrl":"https://shared-base.example/","jsLib":"var sharedLibraryReady = true;"}""",
         )
         val secondSource = BookSource(
             id = "https://source-b.example/catalog.json",
             name = "Source B",
             baseUrl = "https://shared-base.example/",
             jsLib = sharedLibrary,
+            rawJson = """{"bookSourceUrl":"https://source-b.example/catalog.json","bookSourceName":"Source B","baseUrl":"https://shared-base.example/","jsLib":"var sharedLibraryReady = true;"}""",
         )
         val runtime = RhinoSourceScriptRuntime()
 

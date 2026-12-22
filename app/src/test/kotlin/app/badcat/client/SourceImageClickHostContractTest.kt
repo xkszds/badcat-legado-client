@@ -32,7 +32,7 @@ class SourceImageClickHostContractTest {
         assertTrue(bridge.contains("override fun showBrowser("))
         assertTrue(bridge.contains("BottomWebViewDialog("))
 
-        assertTrue(rss.contains("readerContextProvider?.invoke() ?: run"))
+        assertTrue(rss.contains("readerContextProvider?.invoke() ?: (null to null)"))
         assertTrue(activityExtensions.contains("FragmentActivity.showDialogFragment"))
     }
 }

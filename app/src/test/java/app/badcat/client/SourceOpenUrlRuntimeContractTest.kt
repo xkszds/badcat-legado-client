@@ -10,6 +10,7 @@ class SourceOpenUrlRuntimeContractTest {
     fun pinnedOnlineImportUrisReachTheExistingImportActivityAndExternalUrisKeepConfirmation() {
         val host = projectFile("src/main/java/app/badcat/client/runtime/RhinoSourceHostCapabilities.kt").readText()
         val importer = projectFile("src/main/java/io/legado/app/ui/association/OnLineImportActivity.kt").readText()
+        val javaBridge = projectFile("src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt").readText()
 
         assertTrue(host.contains("SourceExternalUrlPolicy.isPinnedOnlineImportUri(url)"))
         assertTrue(host.contains("io.legado.app.ui.association.OnLineImportActivity::class.java"))
@@ -18,7 +19,7 @@ class SourceOpenUrlRuntimeContractTest {
         assertTrue(host.contains("putExtra(\"sourceOrigin\", sourceOrigin)"))
         assertTrue(host.contains("putExtra(\"sourceName\", sourceName)"))
         assertTrue(host.contains("putExtra(\"sourceType\", sourceType)"))
-        assertTrue(host.contains("hostCapabilities.openUrl("))
+        assertTrue(javaBridge.contains("hostCapabilities.openUrl("))
         assertTrue(importer.contains("val data = intent.data"))
         assertTrue(importer.contains("data?.getQueryParameter(\"src\")"))
         assertTrue(importer.contains("\"/bookSource\""))

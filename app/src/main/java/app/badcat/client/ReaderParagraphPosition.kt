@@ -32,7 +32,7 @@ internal object ReaderParagraphPosition {
         var precedingPosition = Long.MIN_VALUE
         rows.forEachIndexed { index, _ ->
             val start = positionAt(rows, index)
-            if (start <= position && start.toLong() > precedingPosition) {
+            if (start <= position && start.toLong() >= precedingPosition) {
                 precedingPosition = start.toLong()
                 precedingIndex = index
             }

@@ -25,14 +25,14 @@ class SourceCatalogDeletionLifecycleContractTest {
     }
 
     @Test
-    fun clearingOneSourceLoginDoesNotReplaceOrClearTheGlobalDomainCookieStore() {
+    fun clearingOneSourceLoginUsesPinnedDomainWideCookieRemoval() {
         val activity = File("src/main/java/app/badcat/client/SourceCatalogActivity.kt").readText()
 
         assertTrue(activity.contains("SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)"))
+        assertTrue(activity.contains("SharedPreferencesSourceCookieJarOwner.get(applicationContext).removeForUrl(source.baseUrl)"))
         assertFalse(activity.contains("SharedPreferencesSourceCookieJar(applicationContext"))
         assertFalse(activity.contains("CookieStore.clear()"))
-        assertTrue(activity.contains("HTTP Cookie 按固定上游规则在注册域名间全局共享"))
-        assertTrue(activity.contains("共享域名 HTTP Cookie 保留"))
+        assertTrue(activity.contains("同域名其他书源也会受到影响"))
     }
 
     @Test

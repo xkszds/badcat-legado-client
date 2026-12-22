@@ -20,7 +20,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
     @Test
     fun existingBookReverseTocPreferenceIsPassedIntoTheEngineBeforeCatalogLoad() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        val readPreference = source.indexOf("val reverseBookToc = persistedBookForToc?.getReverseToc() == true")
+        val readPreference = source.indexOf("val reverseBookToc = persistedBookForToc?.readConfig?.reverseToc == true")
         val invokeEngine = source.indexOf("engine.chaptersIncrementalFromDetail(")
         assertTrue(readPreference >= 0)
         assertTrue(invokeEngine > readPreference)
@@ -78,7 +78,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(contentTask > savedChapterCheck)
         assertTrue(contentLoad > contentTask)
         assertTrue(tocAwait > contentLoad)
-        assertTrue(reader.contains("navigation metadata can arrive later without blocking the text"))
+        assertTrue(reader.contains("Navigation metadata can arrive later without blocking the text"))
     }
 
     @Test
@@ -169,7 +169,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(resolver.contains("matches.singleOrNull()"))
         assertTrue(source.contains("该章节 URL 对应多个目录项或序号已变化"))
         assertTrue(source.contains("chapters, requestedChapterUrl, requestedIndex,"))
-        assertTrue(source.contains("val storedIndex = prefs.getInt(chapterBookmarkIndexKey(key), Int.MIN_VALUE)"))
+        assertTrue(source.contains("val storedIndex = prefs.getInt(chapterBookmarkIndexKey(legacyKey), Int.MIN_VALUE)"))
         assertTrue(source.contains("chapters.count { !it.isVolume && it.url == chapter.url } == 1"))
     }
     @Test

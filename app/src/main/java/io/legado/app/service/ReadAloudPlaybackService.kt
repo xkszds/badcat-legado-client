@@ -1095,7 +1095,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         if (startIndex >= speechItems.size) return
         if (httpPrefetchGeneration == generation && httpPrefetchThroughIndex >= startIndex) return
         cancelHttpParagraphPrefetch()
-        val endIndex = (startIndex + MAX_HTTP_TTS_PLAYER_QUEUE_SIZE - 1).coerceAtMost(speechItems.size)
+        val endIndex = httpTtsPrefetchEndIndex(speechItems.size, startIndex)
         val pending = speechItems.subList(startIndex, endIndex).toList()
         if (pending.isEmpty()) return
         httpPrefetchGeneration = generation
