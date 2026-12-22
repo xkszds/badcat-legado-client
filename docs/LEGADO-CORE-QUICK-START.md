@@ -6,19 +6,14 @@
 
 ---
 
-### 第三类专属编号 489｜SourceVerification / RSS JS 宿主契约夹具修正（reader/UI 内容已拆分归类）
+### 第三类专属编号 489｜SourceVerification / RSS JS 宿主契约夹具修正（分类已拆分）
 
-- 日期：2026-12-23；承接记录 488；本轮静态修复基线 main：6936f3ead1ee0e67f3edff528d10fbfd723b0e58；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 失败证据：第一层 Run 51113476535（workflow 448736911，event=push，SHA e22fd19d7aae326b41acb23e18d0833d2f6fc760）在 App JVM 阶段失败；integration-contract、固定 Rhino artifact 与扩展源码校验通过。日志实际为 1,311 tests completed、154 failed；失败跨 Rhino/宿主、Room/模型、阅读器、媒体等类别，不是 45 分钟超时。
-- 重新核对 Run 511134 之后 main 上的既有修复并保留：4253454 将 Room schema acceptance 移到第二层 Android suite；56f9dae 将 native libarchive acceptance 移到 Android instrumentation；2be3cbd 隐藏 Rhino host-only 方法；6936f3e 同步冻结 Java helper ABI。上述提交均为 [skip ci]，尚未重新验证。
-- 本轮确认并修正的夹具/契约问题：
-  1. SourceVerification 的 WebView URL 回传调用按真实多行参数格式验证。
-  2. RSS JS contract 测试类补齐闭合边界。
-- 原记录中第二类阅读器的五项测试夹具修正已迁至 `02-READER-INDEX.md` 专属记录 1905；BottomWebViewDialog 的 BottomSheet theme 修正已迁至第一类登记簿记录 1。
-- 提交：c986cf35da1e1856f6bbb22cd394190e81598230（reader fixtures）；e5fce5696326c20c3c52e8a6064fd6adf39a0868（reader/host contracts）；7c9a086de0d44d67e1a667a8111d2c2e1f950e92（任务记录）；1c361e8655cf87034ac714929746b354f1b9f0b6（空 src 图片夹具）；7155f8b760ad89bc9bc285e67eb080cdeb0fcd8b（剩余 reader 源码路径）。所有提交均带 [skip ci]，没有启动验证；分类拆分只修正任务归属，不改变源码或验证状态。
-- 验证边界：只完成 GitHub 源码静态审查和提交；未运行 Gradle/JUnit、未启动第一层/第二层、未修改 workflow、未构建 APK、未访问服务器、未触碰原始 APK/原始数据。Run 511134 仍是旧 SHA 的失败证据，不能用本轮源码修正宣称通过；第一层仍 NOT VERIFIED。
-- 未闭合项：旧日志中的其余失败类别仍须以当前 main 重新执行第一层后逐项归因；本记录不宣称 155 条失败已全部解决。
-- 状态：CONFIRMED READER/HOST FIXTURE MISMATCHES CORRECTED; BOTTOM SHEET THEME FIXED; SOURCE REVIEWED; NO VALIDATION RUN; FIRST LAYER NOT VERIFIED。
+- 日期：2026-12-23；承接记录 488；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 旧第一层 Run 51113476535（SHA e22fd19d7aae326b41ac23e18d0833d2f6fc760）App JVM 阶段失败；日志实际报告 1,311 tests completed、154 failed，不是 155 项。
+- 第三类仅保留两项：SourceVerification WebView URL 回传源码契约按真实多行参数格式检查；RSS JS contract 测试类补齐闭合边界。
+- 原记录中的五项阅读器测试夹具已迁至第二类记录 1905；BottomWebViewDialog BottomSheet 主题已迁至第一类记录 1。混合提交的类别成果不再互相计数。
+- 原始提交：c986cf35、e5fce569、7c9a086d、1c361e86、7155f8b7；均未触发验证。
+- 状态：SOURCE REVIEWED; CURRENT-MAIN FIRST-LAYER VALIDATION NOT VERIFIED。
 
 ### 第三类专属编号 488｜修复第一层失败中确认的 BaseSource ABI 与 Raw AnalyzeUrl 测试宿主缺口
 
