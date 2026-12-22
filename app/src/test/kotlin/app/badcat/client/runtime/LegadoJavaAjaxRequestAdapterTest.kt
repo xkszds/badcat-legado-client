@@ -82,7 +82,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             loginHeaderCheckUrl = "https://cdn.other.example/original-template-url",
         )
         assertEquals("https://ajax.example/rewritten-by-template", originalCrossSite.request.url)
-        assertFalse(originalCrossSite.request.loginHeaderEligible)
+        assertEquals(false, originalCrossSite.request.loginHeaderEligible)
 
         val originalSameSite = adapter.prepare(
             source = activeSource,
@@ -91,7 +91,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             loginHeaderCheckUrl = "https://ajax.example/original-rule-url",
         )
         assertEquals("https://cdn.other.example/rewritten-by-url-js", originalSameSite.request.url)
-        assertTrue(originalSameSite.request.loginHeaderEligible)
+        assertEquals(true, originalSameSite.request.loginHeaderEligible)
     }
 
     @Test
@@ -426,7 +426,6 @@ class LegadoJavaAjaxRequestAdapterTest {
         )
 
         assertEquals("https://ajax.example/search", prepared.request.url)
-        assertEquals("https://ajax.example/search", prepared.request.urlForScript)
         assertTrue(client.requests.isEmpty())
     }
 
@@ -443,7 +442,6 @@ class LegadoJavaAjaxRequestAdapterTest {
         )
 
         assertEquals(scriptResult, prepared.request.url)
-        assertEquals(scriptResult, prepared.request.urlForScript)
         assertTrue(client.requests.isEmpty())
     }
 

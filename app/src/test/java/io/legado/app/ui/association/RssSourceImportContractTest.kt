@@ -119,4 +119,10 @@ class RssSourceImportContractTest {
         assertEquals(8, result.existingSources[1]?.customOrder)
         assertTrue((parseRssSourceJson("""{"sourceUrls":[]}""") as RssSourceImportJson.SourceUrls).items.isEmpty())
     }
+
+    private fun projectFile(pathInApp: String): java.io.File =
+        sequenceOf(java.io.File(pathInApp), java.io.File("app/$pathInApp"))
+            .firstOrNull(java.io.File::isFile)
+            ?: error("Missing project file: $pathInApp")
+
 }

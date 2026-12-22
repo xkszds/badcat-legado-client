@@ -17,7 +17,7 @@ class LegadoUtilityExtensionsTest {
         assertEquals(listOf("A", "😀", "B"), "A😀B".toStringArray().toList())
     }
     @Test fun fileReplaceAndContainmentUseCanonicalPaths() {
-        val root = createTempDir(prefix = "legado-file-ext")
+        val root = java.nio.file.Files.createTempDirectory("legado-file-ext").toFile()
         try {
             val target = File(root, "nested/value.txt").createFileReplace()
             target.writeText("old")

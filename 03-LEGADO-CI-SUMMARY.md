@@ -1,3 +1,11 @@
+### 第三类专属编号 474｜闭合 Run 561 暴露的 App JVM 测试编译缺口
+
+- 日期：2026-12-22；承接记录 473；失败运行：Run 561（50959543155），提交 f107f83956b06163f27c196c02f55235c567ad7e；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 失败证据：第一层的 :integration-contract:test、固定 Rhino artifact/source 校验均通过；失败发生在 :app:compileDebugUnitTestKotlin，因此 App JVM 测试用例尚未执行。编译日志显示 132 条 Kotlin 诊断，覆盖 18 份测试源码；另有 1 份测试的弃用临时目录 API 警告被当前严格编译策略提升为错误。
+- 根因分类：测试仍链式调用固定上游返回 Unit 的 OkHttp Request.Builder 扩展；测试 fixture 假定 inputs 为 data class；过期请求 DTO 字段/nullable 标志、BaseSource 扩展导入、CookieStore object 成员归属和 BookSource 新必填 baseUrl 未同步；JUnit/Kotlin 测试断言导入、项目文件 helper、Jsoup nullable parse、重复 import、awaitCancellation 泛型及 deprecated createTempDir；Rhino host callback 仍返回 String 而生产 ABI 要求 SourceHttpResponse，构造器已不再接受 timeoutMillis，且一处 Kotlin/JS 字符串转义与文件末尾类闭合不完整。
+- 修复：仅修正受影响的 App JVM 测试源码，使断言和 fixtures 对齐当前生产 API/固定上游；没有更改生产 API 来迎合旧测试，没有删减测试或放宽行为断言。OkHttp 测试现在按 upstream Unit-returning helper 先构造 builder 再 build；Rhino host 测试按 SourceAjaxHostCall 的 SourceHttpResponse 契约返回响应；移除无效 constructor 参数并保留请求 timeout 语义测试；修正项目测试工具与类边界。
+- 审查边界：生产源码未改；第一层 workflow 未改；没有构建 APK、访问服务器、触碰原始 APK/数据或启动第二层。当前修复待第一层复验；不把静态源码修复宣称为编译/测试通过。
+
 ### 第三类专属编号 473｜验证取消时先完成 UI 关闭再允许等待线程清理
 
 - 日期：2026-12-22；承接记录 472；起始 main HEAD：9a57bebd55c51f29fcf845d4f423a7cd17ed13d9；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -13,12 +21,13 @@
 
 This file records only the current third-category six-item aggregate status and the separation between first-layer and second-layer validation. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md. Historical run-by-run diagnoses remain in the task register, not in this summary.
 
-## Current status — record 473
+## Current status — record 474
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Third-category items 1–6 remain the aggregate reviewed scope; item 6 is the latest active implementation item.
-- Records 471–472 close App JVM test-source compilation defects found after Run 558. Record 473 fixes a verification-cancellation/UI-teardown race and adds a deterministic App JVM regression.
-- The record 473 production/test changes match the first-layer push path filter; the single atomic mainline commit is intended to trigger workflow 448736911. Startup must be confirmed against that exact SHA. First layer remains NOT VERIFIED until a matching run completes.
+- Record 473 fixes a verification-cancellation/UI-teardown race and adds a deterministic App JVM regression.
+- Run 561 (SHA f107f83956b06163f27c196c02f55235c567ad7e) passed integration-contract and pinned Rhino artifact/source checks, but failed at App JVM test-source compilation before any App test executed. Record 474 aligns affected test fixtures/adapters with current production APIs; repair awaits a fresh first-layer result.
+- Record 474 contains genuine App JVM regression-source corrections under the first-layer push path filter. First layer remains NOT VERIFIED until a matching run for the repaired SHA completes.
 - PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
 - Second layer remains NOT STARTED.
 

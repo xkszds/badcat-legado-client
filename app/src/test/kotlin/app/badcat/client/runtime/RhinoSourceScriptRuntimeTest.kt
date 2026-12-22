@@ -564,12 +564,13 @@ class RhinoSourceScriptRuntimeTest {
                 )
                 val response = executeTransport { adapter.executeTransport(prepared) }
                 assertSame(callbackContext, Context.getCurrentContext())
-                adapter.complete(prepared, response) { script, result, scriptBaseUrl ->
+                val completed = adapter.complete(prepared, response) { script, result, scriptBaseUrl ->
                     events += "body-js"
                     assertEquals(callbackThreadId, Thread.currentThread().id)
                     assertSame(callbackContext, Context.getCurrentContext())
                     evaluateNested(script, result, scriptBaseUrl).toString()
                 }
+                SourceHttpResponse(statusCode = 200, finalUrl = prepared.request.url, body = completed)
             },
             onSourceEvaluationLockRequested = { requestedId ->
                 assertEquals(source.id, requestedId)
@@ -614,11 +615,12 @@ class RhinoSourceScriptRuntimeTest {
             )
             val runtime = RhinoSourceScriptRuntime(
                 sourceAjaxHostCall = { _, _, _, _, _, _, _, evaluateNested, _ ->
-                    evaluateNested(
+                    val nestedValue = evaluateNested(
                         "let nestedLocal = 'child'; " +
                             "result + ':' + typeof callerLexical + ':' + nestedLocal + ':' + nestedSharedHelper()",
                         "nested-input",
                     ).toString()
+                    SourceHttpResponse(statusCode = 200, finalUrl = source.baseUrl, body = nestedValue)
                 },
             )
             val result = runtime.evaluate(
@@ -646,10 +648,7 @@ class RhinoSourceScriptRuntimeTest {
         )
         val calls = CopyOnWriteArrayList<String>()
         val timeouts = CopyOnWriteArrayList<Long?>()
-        val defaultBindings =
-            "typeof callerExtra + '|' + String(speakText) + '|' + String(speakSpeed) + '|' + " +
-                "String(page) + '|' + String(key) + '|' + String(infoMap) + '|' + typeof book + '|' +
-                "typeof sourceUrl + '|' + typeof sourceId + '|' + typeof sourceName + '|' + typeof sourceApi"
+        val defaultBindings = """typeof callerExtra + '|' + String(speakText) + '|' + String(speakSpeed) + '|' + String(page) + '|' + String(key) + '|' + String(infoMap) + '|' + typeof book + '|' + typeof sourceUrl + '|' + typeof sourceId + '|' + typeof sourceName + '|' + typeof sourceApi"""
         val runtime = RhinoSourceScriptRuntime(
             sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, callTimeoutMillis, _, _, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
@@ -684,10 +683,10 @@ class RhinoSourceScriptRuntimeTest {
             mapOf(
                 "callerExtra" to "outer-secret",
                 "speakText" to "outer-speech",
-                "speakSpeed" to 17,
+                "speakSpeed" to "17",
                 "page" to "88",
                 "key" to "outer-key",
-                "infoMap" to mapOf("outer" to "secret"),
+                "infoMap" to "{\"outer\":\"secret\"}",
                 "sourceUrl" to "outer-source-url",
                 "sourceId" to "outer-source-id",
                 "sourceName" to "outer-source-name",
@@ -766,7 +765,6 @@ class RhinoSourceScriptRuntimeTest {
         val nestedThreadIds = CopyOnWriteArrayList<Long>()
         val nestedContexts = CopyOnWriteArrayList<Context?>()
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 4_000L,
             sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, executeTransport ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
@@ -795,7 +793,8 @@ class RhinoSourceScriptRuntimeTest {
                 )
                 val response = executeTransport { adapter.executeTransport(prepared) }
                 assertSame(callbackContext, Context.getCurrentContext())
-                adapter.complete(prepared, response, evaluateBodyStage)
+                val completed = adapter.complete(prepared, response, evaluateBodyStage)
+                SourceHttpResponse(statusCode = 200, finalUrl = prepared.request.url, body = completed)
             },
             onSourceEvaluationLockRequested = { requestedId ->
                 assertEquals(source.id, requestedId)
@@ -875,7 +874,6 @@ class RhinoSourceScriptRuntimeTest {
         }
         val adapter = LegadoJavaAjaxRequestAdapter(client)
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 4_000L,
             sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, executeTransport ->
                 val prepared = adapter.prepare(
                     requestedSource,
@@ -889,9 +887,10 @@ class RhinoSourceScriptRuntimeTest {
                     },
                 )
                 val response = executeTransport { adapter.executeTransport(prepared) }
-                adapter.complete(prepared, response) { script, result, scriptBaseUrl ->
+                val completed = adapter.complete(prepared, response) { script, result, scriptBaseUrl ->
                     evaluateNested(script, result, scriptBaseUrl).toString()
                 }
+                SourceHttpResponse(statusCode = 200, finalUrl = prepared.request.url, body = completed)
             },
         )
 
@@ -1850,7 +1849,6 @@ text + re.test('aa}}')"""
         val transportStarted = CompletableDeferred<Unit>()
         val transportCancelled = CompletableDeferred<Unit>()
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 5_000L,
             sourceAjaxHostCall = { _, _, _, _, _, _, _, _, executeTransport ->
                 executeTransport {
                     transportStarted.complete(Unit)
@@ -1861,7 +1859,6 @@ text + re.test('aa}}')"""
                         transportCancelled.complete(Unit)
                     }
                 }
-                "unreachable"
             },
         )
 
@@ -1914,7 +1911,7 @@ text + re.test('aa}}')"""
                 )
                 contextAfter = Context.getCurrentContext()
                 threadAfter = Thread.currentThread()
-                nestedValue.toString()
+                SourceHttpResponse(statusCode = 200, finalUrl = baseUrl, body = nestedValue.toString())
             },
         )
 
@@ -2006,7 +2003,6 @@ text + re.test('aa}}')"""
             baseUrl = "https://nested-timeout-ajax.example/",
         )
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 5_000,
             sourceAjax = { _, _, _ ->
                 withTimeout(10) {
                     delay(100)
@@ -2038,7 +2034,6 @@ text + re.test('aa}}')"""
         val genericCancellation = kotlinx.coroutines.CancellationException("intermediate Rhino cancellation")
             .apply { initCause(nestedTimeout) }
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 5_000,
             sourceAjax = { _, _, _ ->
                 throw IllegalStateException("Rhino host wrapper", genericCancellation)
             },
@@ -3183,7 +3178,7 @@ text + re.test('aa}}')"""
         val result = runtime.evaluate(
             source,
             "var a = java.ajax('/ajax', 1234); " +
-                "var c = java.connect('/connect', '{\\"X-Explicit\\":\\"connect-body\\"}', 5678); " +
+                """var c = java.connect('/connect', '{"X-Explicit":"connect-body"}', 5678); """ +
                 "a + '|' + c.body()",
         )
 
@@ -4334,7 +4329,6 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val slowStarted = CompletableDeferred<Unit>()
         val slowCancelled = CompletableDeferred<Unit>()
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 5_000,
             sourceGet = { _, _, url, _ ->
                 if (url.endsWith("/fail")) {
                     withTimeout(2_000) { slowStarted.await() }
@@ -4368,7 +4362,6 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val allStarted = CompletableDeferred<Unit>()
         val allCancelled = CompletableDeferred<Unit>()
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 2_000,
             sourceGet = { _, _, _, _ ->
                 if (startedCount.incrementAndGet() == 2) allStarted.complete(Unit)
                 try {
@@ -4398,7 +4391,6 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val started = CompletableDeferred<Unit>()
         val cancelled = CompletableDeferred<Unit>()
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 2_000,
             sourceAjax = { _, _, _ ->
                 started.complete(Unit)
                 try {
@@ -5193,7 +5185,7 @@ class RhinoSourceLoginLifecycleTest {
         runtime.clearSourceState(firstSource.id)
         runtime.clearSourceState(secondSource.id)
     }
-
+}
 
 private class TestSourceScriptFileCacheStore : SourceScriptFileCacheStore {
     private val values = ConcurrentHashMap<Pair<String, String>, String>()

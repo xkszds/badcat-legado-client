@@ -105,8 +105,9 @@ class RhinoJsoupConnectionResponseTest {
             ),
         )
 
-        assertEquals("feed", response.parse().children().first().tagName())
-        assertEquals("chapter", response.parse().select("entry > title").text())
+        val parsed = requireNotNull(response.parse())
+        assertEquals("feed", parsed.children().first().tagName())
+        assertEquals("chapter", parsed.select("entry > title").text())
         val streamed = response.streamParser().use { it.complete() }
         assertEquals("feed", streamed.children().first().tagName())
     }

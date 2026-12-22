@@ -16,7 +16,7 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.junit.Assert.assertContentEquals
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -99,7 +99,7 @@ class SharedTransportHttpDataSourceTest {
         val payload = byteArrayOf(0x00, 0xFF.toByte(), 0x41, 0x0D, 0x0A)
         val client = RecordingClient { request ->
             assertEquals("POST", request.method)
-            assertContentEquals(payload, request.bodyBytes)
+            assertArrayEquals(payload, request.bodyBytes)
             assertEquals("application/octet-stream", request.headers["Content-Type"])
             ownedResponse(request.url, 200, "ok")
         }

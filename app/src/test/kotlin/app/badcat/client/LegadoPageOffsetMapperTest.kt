@@ -1,11 +1,13 @@
 package app.badcat.client
 
 import app.badcat.client.runtime.LegadoPageOffsetMapper
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import app.badcat.client.runtime.LegadoPageChapterContentPlan
+import app.badcat.client.runtime.LegadoPageChapterSourceLayoutMapper
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class LegadoPageOffsetMapperTest {
 

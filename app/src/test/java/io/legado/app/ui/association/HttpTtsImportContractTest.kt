@@ -2,6 +2,7 @@ package io.legado.app.ui.association
 
 import io.legado.app.data.entities.HttpTTS
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 

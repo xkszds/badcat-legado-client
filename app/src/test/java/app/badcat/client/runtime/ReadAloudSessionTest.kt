@@ -13,7 +13,6 @@ import app.badcat.engine.ProcessedBookContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertIs
 import org.junit.Test
 
 class ReadAloudReaderSessionTest {

@@ -20,7 +20,6 @@ import org.junit.Assert.assertSame
 import io.legado.app.help.source.SourceNestedAjaxBatchRequest
 import io.legado.app.help.source.SourceNestedAjaxRequest
 import io.legado.app.help.source.SourceNestedAjaxHost
-import io.legado.app.help.source.SourceNestedAjaxHost
 import app.badcat.client.runtime.toStrResponse
 import org.junit.Test
 import kotlin.coroutines.EmptyCoroutineContext

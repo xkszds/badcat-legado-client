@@ -67,7 +67,7 @@ class CoroutineRuntimeContractTest {
                 context = Dispatchers.Unconfined,
                 start = CoroutineStart.LAZY,
                 executeContext = Dispatchers.Unconfined,
-            ) { awaitCancellation<Unit>() }
+            ) { awaitCancellation() }
             val composite = CompositeCoroutine(task)
 
             assertEquals(1, composite.size)

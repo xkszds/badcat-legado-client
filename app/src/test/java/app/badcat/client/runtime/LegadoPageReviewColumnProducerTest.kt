@@ -11,6 +11,11 @@ class LegadoPageReviewColumnProducerTest {
         doublePage: Boolean = false,
         leftFlags: List<Boolean> = emptyList(),
         rightTitle: Boolean = true,
+        reviews: LegadoPageReviewSnapshot = LegadoPageReviewSnapshot(
+            counts = mapOf(-1 to 5, 2 to 3),
+            keys = mapOf(-1 to "title-review", 2 to "body-review"),
+            providerAvailable = true,
+        ),
     ) = LegadoPageReviewColumnInputs(
         fence = LegadoPageLayoutFence(
             sessionId = 21,
@@ -21,11 +26,7 @@ class LegadoPageReviewColumnProducerTest {
             chapterIndex = 7,
             chapterTextLength = 4,
         ),
-        reviews = LegadoPageReviewSnapshot(
-            counts = mapOf(-1 to 5, 2 to 3),
-            keys = mapOf(-1 to "title-review", 2 to "body-review"),
-            providerAvailable = true,
-        ),
+        reviews = reviews,
         viewport = LegadoPageViewport(500, 800, 12, 20, 16, 20),
         paints = LegadoPagePaintMetrics(
             bodyTextSizePx = 20f,
@@ -89,7 +90,7 @@ class LegadoPageReviewColumnProducerTest {
         val reviewSnapshot = LegadoPageReviewSnapshot(
             counts = mapOf(3 to 2), keys = mapOf(3 to "body-review"), providerAvailable = true,
         )
-        val reviewInputs = inputs().copy(reviews = reviewSnapshot)
+        val reviewInputs = inputs(reviews = reviewSnapshot)
         val edges = listOf(
             LegadoPageHighlightSpacing.ParagraphEdge(0, 1, 10f, true, 3, 5f),
             LegadoPageHighlightSpacing.ParagraphEdge(1, 2, 20f, true, 3, 15f),

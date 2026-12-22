@@ -11,7 +11,7 @@ import org.junit.Test
 class LegadoSearchBookMapperTest {
     @Test
     fun searchCandidateMapsAllAvailableSearchBookFieldsAndSourceOrder() {
-        val source = BookSource(id = "source://one", name = "Source One", customOrder = 17)
+        val source = BookSource(id = "source://one", name = "Source One", baseUrl = "https://source.example/", customOrder = 17)
         val candidate = BookCandidate(
             sourceId = source.id, name = "Novel", author = "Author",
             bookUrl = "https://reader.example/book/1", coverUrl = "https://reader.example/cover.jpg",
@@ -34,7 +34,7 @@ class LegadoSearchBookMapperTest {
 
     @Test
     fun detailRefreshUpdatesKnownFieldsAndRetainsUnknownSearchBookSnapshot() {
-        val source = BookSource(id = "source://one", name = "Source One", customOrder = 19)
+        val source = BookSource(id = "source://one", name = "Source One", baseUrl = "https://source.example/", customOrder = 19)
         val previous = LegadoSearchBook(
             bookUrl = "https://reader.example/book/1", origin = source.id, originName = source.name,
             name = "Old name", author = "Old author", intro = "Old intro",

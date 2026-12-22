@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
 import io.legado.app.model.BatchContentContext
+import io.legado.app.help.source.withSourceNavigationContext
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import java.io.File

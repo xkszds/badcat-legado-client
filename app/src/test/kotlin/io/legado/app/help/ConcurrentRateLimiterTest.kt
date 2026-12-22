@@ -2,6 +2,7 @@ package io.legado.app.help
 
 import app.badcat.engine.SourceRequestRateLimiter
 import io.legado.app.data.entities.BookSource
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,6 +51,10 @@ class ConcurrentRateLimiterTest {
             calls,
         )
     }
+    private fun projectFile(path: String): File =
+        listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
+
     @Test
     fun bothPinnedBatchContentEntrypointsReserveTheirOwnSourceSlot() {
         val webBook = projectFile("src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()

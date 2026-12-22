@@ -1,3 +1,11 @@
+### 第三类专属编号 474｜闭合 Run 561 暴露的 App JVM 测试编译缺口
+
+- 日期：2026-12-22；承接记录 473；失败运行：Run 561（50959543155），提交 f107f83956b06163f27c196c02f55235c567ad7e；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 失败证据：第一层的 :integration-contract:test、固定 Rhino artifact/source 校验均通过；失败发生在 :app:compileDebugUnitTestKotlin，因此 App JVM 测试用例尚未执行。编译日志显示 132 条 Kotlin 诊断，覆盖 18 份测试源码；另有 1 份测试的弃用临时目录 API 警告被当前严格编译策略提升为错误。
+- 根因分类：测试仍链式调用固定上游返回 Unit 的 OkHttp Request.Builder 扩展；测试 fixture 假定 inputs 为 data class；过期请求 DTO 字段/nullable 标志、BaseSource 扩展导入、CookieStore object 成员归属和 BookSource 新必填 baseUrl 未同步；JUnit/Kotlin 测试断言导入、项目文件 helper、Jsoup nullable parse、重复 import、awaitCancellation 泛型及 deprecated createTempDir；Rhino host callback 仍返回 String 而生产 ABI 要求 SourceHttpResponse，构造器已不再接受 timeoutMillis，且一处 Kotlin/JS 字符串转义与文件末尾类闭合不完整。
+- 修复：仅修正受影响的 App JVM 测试源码，使断言和 fixtures 对齐当前生产 API/固定上游；没有更改生产 API 来迎合旧测试，没有删减测试或放宽行为断言。OkHttp 测试现在按 upstream Unit-returning helper 先构造 builder 再 build；Rhino host 测试按 SourceAjaxHostCall 的 SourceHttpResponse 契约返回响应；移除无效 constructor 参数并保留请求 timeout 语义测试；修正项目测试工具与类边界。
+- 审查边界：生产源码未改；第一层 workflow 未改；没有构建 APK、访问服务器、触碰原始 APK/数据或启动第二层。当前修复待第一层复验；不把静态源码修复宣称为编译/测试通过。
+
 ### 第三类专属编号 473｜验证取消时先完成 UI 关闭再允许等待线程清理
 
 - 日期：2026-12-22；承接记录 472；起始 main HEAD：9a57bebd55c51f29fcf845d4f423a7cd17ed13d9；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -9,9 +17,9 @@
 
 ## 当前第一层状态（2026-12-22）
 
-- Run 558（`50957154391`，commit `fce1f938e2040af37156ce385cd3ff3e79dd636b`，workflow 448736911）失败于 `:app:compileDebugUnitTestKotlin`；记录 471–472 修复了三份测试源码问题，尚待复验。
-- 记录 473 进一步修复验证取消与 UI teardown 的竞态，并将原竞态测试改为确定性双线程门闩回归。
-- 第一层验证已获用户授权；本次真实 App 源码/测试修复提交将按 push fallback 触发第一层。第二层仍未启动。
+- Run 561（50959543155，commit f107f83956b06163f27c196c02f55235c567ad7e，workflow 448736911）失败于 :app:compileDebugUnitTestKotlin；integration-contract 与固定 Rhino artifact/source 校验通过，App JVM 测试尚未执行。
+- 记录 474 修正本次日志暴露的 App JVM 测试编译缺口；修复后的源码尚未取得新一轮第一层验证结果。
+- 第一层验证范围仍仅为 :integration-contract:test、固定版本 Rhino artifact/12 个扩展源码校验、:app:testDebugUnitTest。第一层授权沿用此前明确授权；第二层仍未启动。
 
 ### 第三类专属编号 472｜记录 471 测试源码修复后的残留尾段清理
 

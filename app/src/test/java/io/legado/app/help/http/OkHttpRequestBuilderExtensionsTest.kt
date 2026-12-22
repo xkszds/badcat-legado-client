@@ -13,65 +13,58 @@ import org.junit.Test
 class OkHttpRequestBuilderExtensionsTest {
     @Test
     fun getQueryMapPreservesExistingQueryAndSupportsEncodedValues() {
-        val plain = Request.Builder().get(
-            "https://example.test/search?existing=1",
-            linkedMapOf("q value" to "a/b"),
-        ).build()
-        assertEquals("existing=1&q%20value=a%2Fb", plain.url.encodedQuery)
-
-        val encoded = Request.Builder().get(
-            "https://example.test/search",
-            linkedMapOf("q%20value" to "a%2Fb"),
-            encoded = true,
-        ).build()
-        assertEquals("q%20value=a%2Fb", encoded.url.encodedQuery)
+        val plainBuilder = Request.Builder()
+        plainBuilder.get("https://example.test/search?existing=1", linkedMapOf("q value" to "a/b"))
+        assertEquals("existing=1&q%20value=a%2Fb", plainBuilder.build().url.encodedQuery)
+        val encodedBuilder = Request.Builder()
+        encodedBuilder.get("https://example.test/search", linkedMapOf("q%20value" to "a%2Fb"), encoded = true)
+        assertEquals("q%20value=a%2Fb", encodedBuilder.build().url.encodedQuery)
     }
 
     @Test
     fun getEncodedQueryReplacesExistingQueryIncludingNull() {
-        val request = Request.Builder()
-            .get("https://example.test/search?old=1", "new=a%20b")
-            .build()
-        assertEquals("new=a%20b", request.url.encodedQuery)
-
-        val withoutQuery = Request.Builder()
-            .get("https://example.test/search?old=1", null)
-            .build()
-        assertEquals(null, withoutQuery.url.encodedQuery)
+        val requestBuilder = Request.Builder()
+        requestBuilder.get("https://example.test/search?old=1", "new=a%20b")
+        assertEquals("new=a%20b", requestBuilder.build().url.encodedQuery)
+        val withoutQueryBuilder = Request.Builder()
+        withoutQueryBuilder.get("https://example.test/search?old=1", null)
+        assertEquals(null, withoutQueryBuilder.build().url.encodedQuery)
     }
 
     @Test
     fun headersUseAddHeaderAndFormHelpersPreserveEncodingContract() {
-        val request = Request.Builder()
-            .addHeaders(mapOf("X-Test" to "one"))
-            .addHeaders(mapOf("X-Test" to "two"))
-            .postForm(linkedMapOf("a b" to "x/y"))
-            .build()
+        val builder = Request.Builder()
+        builder.addHeaders(mapOf("X-Test" to "one"))
+        builder.addHeaders(mapOf("X-Test" to "two"))
+        builder.postForm(linkedMapOf("a b" to "x/y"))
+        val request = builder.build()
         assertEquals(listOf("one", "two"), request.headers.values("X-Test"))
         val body = request.body as FormBody
         assertEquals("a b", body.encodedName(0))
         assertEquals("x/y", body.value(0))
-
-        val encoded = Request.Builder()
-            .postForm(linkedMapOf("a%20b" to "x%2Fy"), encoded = true)
-            .build().body as FormBody
+        val encodedBuilder = Request.Builder()
+        encodedBuilder.postForm(linkedMapOf("a%20b" to "x%2Fy"), encoded = true)
+        val encoded = encodedBuilder.build().body as FormBody
         assertEquals("a%20b", encoded.encodedName(0))
         assertEquals("x%2Fy", encoded.encodedValue(0))
     }
 
     @Test
     fun rawFormAndJsonHelpersSetExpectedBodiesAndMediaTypes() {
-        val form = Request.Builder().postForm("a=one%20two").build()
-        assertEquals("application/x-www-form-urlencoded", form.body!!.contentType()!!.type + "/" + form.body!!.contentType()!!.subtype)
+        val formBuilder = Request.Builder()
+        formBuilder.postForm("a=one%20two")
+        val form = formBuilder.build()
+        assertEquals("application/x-www-form-urlencoded", form.body!!.contentType()!!.let { "${it.type}/${it.subtype}" })
         assertEquals("a=one%20two", bodyText(form))
-
-        val json = Request.Builder().postJson("{\"title\":\"book\"}").build()
+        val jsonBuilder = Request.Builder()
+        jsonBuilder.postJson("{\"title\":\"book\"}")
+        val json = jsonBuilder.build()
         assertEquals("application/json", json.body!!.contentType()!!.let { "${it.type}/${it.subtype}" })
         assertEquals("UTF-8", json.body!!.contentType()!!.charset()!!.name())
         assertEquals("{\"title\":\"book\"}", bodyText(json))
-
-        val unchanged = Request.Builder().postJson(null).build()
-        assertEquals(null, unchanged.body)
+        val unchangedBuilder = Request.Builder()
+        unchangedBuilder.postJson(null)
+        assertEquals(null, unchangedBuilder.build().body)
     }
 
     @Test
@@ -79,49 +72,28 @@ class OkHttpRequestBuilderExtensionsTest {
         val file = File.createTempFile("legado-upload-", ".txt")
         try {
             file.writeText("file-content")
-            val request = Request.Builder().postMultipart(
-                null,
-                mapOf(
-                    "upload" to mapOf(
-                        "fileName" to file.name,
-                        "file" to file,
-                        "contentType" to "text/plain",
-                    ),
-                ),
-            ).build()
-            val body = request.body as MultipartBody
+            val builder = Request.Builder()
+            builder.postMultipart(null, mapOf("upload" to mapOf("fileName" to file.name, "file" to file, "contentType" to "text/plain")))
+            val body = builder.build().body as MultipartBody
             val wire = Buffer().also { body.writeTo(it) }.readUtf8()
             assertTrue(wire.contains("filename=\"" + file.name + "\""))
             assertTrue(wire.contains("file-content"))
-        } finally {
-            file.delete()
-        }
+        } finally { file.delete() }
     }
+
     @Test
     fun multipartSupportsFieldsByteArraysStringsAndJsonFallback() {
-        val request = Request.Builder().postMultipart(
+        val builder = Request.Builder()
+        builder.postMultipart(
             "multipart/form-data",
             linkedMapOf(
                 "title" to "Novel",
-                "binary" to mapOf(
-                    "fileName" to "cover.bin",
-                    "file" to byteArrayOf(1, 2, 3),
-                    "contentType" to "application/octet-stream",
-                ),
-                "textFile" to mapOf(
-                    "fileName" to "note.txt",
-                    "file" to "hello",
-                    "contentType" to "text/plain",
-                ),
-                "jsonFile" to mapOf(
-                    "fileName" to "meta.json",
-                    "file" to mapOf("count" to 2),
-                    "contentType" to "application/json",
-                ),
+                "binary" to mapOf("fileName" to "cover.bin", "file" to byteArrayOf(1, 2, 3), "contentType" to "application/octet-stream"),
+                "textFile" to mapOf("fileName" to "note.txt", "file" to "hello", "contentType" to "text/plain"),
+                "jsonFile" to mapOf("fileName" to "meta.json", "file" to mapOf("count" to 2), "contentType" to "application/json"),
             ),
-        ).build()
-
-        val body = request.body as MultipartBody
+        )
+        val body = builder.build().body as MultipartBody
         assertEquals("multipart", body.contentType().type)
         assertEquals("form-data", body.contentType().subtype)
         assertEquals(4, body.size)

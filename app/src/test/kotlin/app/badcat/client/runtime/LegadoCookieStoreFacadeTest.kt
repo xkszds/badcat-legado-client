@@ -2,7 +2,6 @@ package app.badcat.client.runtime
 
 import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.CookieStoreBackend
-import io.legado.app.help.http.resolveWebCookieBaseUrl
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -64,7 +63,7 @@ class LegadoCookieStoreFacadeTest {
     fun webCookieOriginUsesPinnedNetworkBaseUrlForJsWrappedSources() {
         assertEquals(
             "https://reader.example:8443",
-            resolveWebCookieBaseUrl("https://reader.example:8443/book@js:'data:text/plain;base64,QQ=='"),
+            CookieStore.resolveWebCookieBaseUrl("https://reader.example:8443/book@js:'data:text/plain;base64,QQ=='"),
         )
         assertEquals(
             "http://reader.example",
