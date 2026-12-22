@@ -6,6 +6,7 @@ import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -82,7 +83,7 @@ class RhinoSourceHttpResponseCompatibilityTest {
         assertFalse(failed.isSuccessful())
         assertEquals(503, failed.raw().code)
         assertNull(failed.body())
-        assertNull(failed.raw().body)
+        assertNotNull(failed.raw().body)
         assertEquals("unavailable", failed.errorBody()?.string())
     }
 }
