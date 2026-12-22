@@ -50,17 +50,23 @@ class JsSourceEngine(
 
     // The runtime supplies a request-context-bound BaseSource. Keep all Jsoup helpers
     // on that binding so pure-JS rules do not fall back to JsExtensions' direct client.
+    fun get(urlStr: String): Connection.Response = get(urlStr, null)
+
     override fun get(urlStr: String, headers: Any?): Connection.Response =
         sourceBinding.get(urlStr, headers)
 
     override fun get(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
         sourceBinding.get(urlStr, headers, timeout)
 
+    fun head(urlStr: String): Connection.Response = head(urlStr, null)
+
     override fun head(urlStr: String, headers: Any?): Connection.Response =
         sourceBinding.head(urlStr, headers)
 
     override fun head(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
         sourceBinding.head(urlStr, headers, timeout)
+
+    fun post(urlStr: String, body: String): Connection.Response = post(urlStr, body, null)
 
     override fun post(urlStr: String, body: String, headers: Any?): Connection.Response =
         sourceBinding.post(urlStr, body, headers)

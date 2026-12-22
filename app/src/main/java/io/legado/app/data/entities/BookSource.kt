@@ -106,6 +106,9 @@ data class BookSource(
         return bookSourceName
     }
 
+    // BaseSource's optional bindings argument has no JVM one-argument overload for Rhino.
+    fun evalJS(jsStr: String): Any? = super<BaseSource>.evalJS(jsStr) {}
+
     override fun getKey(): String {
         return bookSourceUrl
     }

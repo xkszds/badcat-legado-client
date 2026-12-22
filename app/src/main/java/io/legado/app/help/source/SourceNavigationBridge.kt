@@ -407,17 +407,23 @@ internal class SourceNavigationBoundBaseSource(
         return response.toJsoupConnectionResponse(url)
     }
 
+    fun get(urlStr: String): Connection.Response = get(urlStr, null)
+
     override fun get(urlStr: String, headers: Any?): Connection.Response =
         get(urlStr, headers, null)
 
     override fun get(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
         executeJsoupRequest("GET", urlStr, null, headers, timeout)
 
+    fun head(urlStr: String): Connection.Response = head(urlStr, null)
+
     override fun head(urlStr: String, headers: Any?): Connection.Response =
         head(urlStr, headers, null)
 
     override fun head(urlStr: String, headers: Any?, timeout: Int?): Connection.Response =
         executeJsoupRequest("HEAD", urlStr, null, headers, timeout)
+
+    fun post(urlStr: String, body: String): Connection.Response = post(urlStr, body, null)
 
     override fun post(urlStr: String, body: String, headers: Any?): Connection.Response =
         post(urlStr, body, headers, null)
