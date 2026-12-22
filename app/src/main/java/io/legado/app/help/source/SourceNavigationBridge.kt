@@ -185,9 +185,11 @@ internal class SourceNavigationBoundBaseSource(
         return provider()
     }
 
+    @Suppress("UNCHECKED_CAST")
     override fun getLoginInfoMap(): MutableMap<String, String> {
         val provider = runtimeState?.loginInfoMapProvider ?: return super<BaseSource>.getLoginInfoMap()
-        return provider().mapValuesTo(linkedMapOf()) { (_, value) -> value.orEmpty() }
+        // Stored Gson maps retain JSON null values even though BaseSource declares String values.
+        return provider() as MutableMap<String, String>
     }
 
     override fun putLoginInfo(info: String): Boolean {
@@ -213,6 +215,12 @@ internal class SourceNavigationBoundBaseSource(
         book: Book?,
         chapter: BookChapter?,
     ): String? = super<BaseSource>.evalLoginActionV2(action, stateJson, formJson, book, chapter)
+
+    // Mirror the public convenience overloads on SourceLoginSession for Rhino Java callers.
+    fun evalLoginUiV2(stateJson: String): String? = evalLoginUiV2(stateJson, null, null)
+
+    fun evalLoginActionV2(action: String, stateJson: String, formJson: String): String? =
+        evalLoginActionV2(action, stateJson, formJson, null, null)
 
     @JavascriptInterface
     override fun login() = super<BaseSource>.login()

@@ -1,3 +1,12 @@
+### 第三类专属编号 479｜补齐 BaseSource 便捷重载、登录信息 null 语义与真实本地超时回归
+
+- 日期：2026-12-22；承接记录 478；起始 main HEAD：05cdf6aeeb80fe5e418b10afdc50ce863b97fd34；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- Run 567（51072425665，workflow 448736911，event=push，SHA 05cdf6aeeb80fe5e418b10afdc50ce863b97fd34）前置步骤通过，App JVM 仍在执行；未手动取消。记录 478 的批量桥接 Job 检查保留，用于响应外层 evaluation Job 取消。
+- 重新追踪 Run 565/567 的 `javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest`：测试的 `sourceGet` 永远 `awaitCancellation()`，却没有任何 `withTimeout` 或外层 timeout；运行时只有在请求实际抛出 `TimeoutCancellationException` 时才映射 `RULE_TIMEOUT`，所以测试本身不会产生预期的本地超时。回归改为在请求回调中用 `withTimeout(1_000)` 模拟真实 transport timeout，并新增父 evaluation Job 取消用例，分别覆盖请求超时和外层取消时的 in-flight 清理。
+- Run 566 的登录 UI/action 失败也不是测试参数写错：`SourceLoginSession` 暴露一参数 `evalLoginUiV2` 与三参数 `evalLoginActionV2` 便捷重载，但 `SourceNavigationBoundBaseSource` 只覆盖完整 3/5 参数方法。补齐 wrapper 的公开便捷重载，回归恢复真实书源 JS 调用形式。
+- 继续闭合 BaseSource Map 语义：`getLoginInfoMap()` 原先把已存 JSON null 转成空字符串；固定上游 Gson map 保留 null。改为保留底层 Map 值，并在同一 Rhino 回归中断言 login header、合并 header、login info 三条路径的 null key/value。
+- 本次仅修改 app runtime/测试与第三类文档；不改 workflow、依赖、45 分钟时限、PoC-3 fail-closed 门禁或第二层。Run 567 不取消；本次 push 的第一层验证按 `cancel-in-progress: false` 排队/顺序执行，精确 run 以 SHA 查询为准。第一层仍 NOT VERIFIED，第二层 NOT STARTED；不访问服务器、不构建 APK、不触碰原始 APK/数据。
+
 ### 第三类专属编号 478｜闭合 Run 566 的批量取消、BaseSource Map 空值与测试契约问题
 
 - 日期：2026-12-22；承接记录 477；起始 main HEAD：a4b3dfa90bf613874737eec87de1b1e108cf6600；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -14,13 +23,13 @@
 
 This file records only the current third-category six-item aggregate status and the separation between first-layer and second-layer validation. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and the append-only docs/task-registers/03-LEGADO-RUNTIME*.md records. Historical run-by-run diagnoses remain in the task register, not in this summary.
 
-## Current status — record 478
+## Current status — record 479
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
-- Run 566 (50962210773, SHA a4b3dfa90bf613874737eec87de1b1e108cf6600, workflow 448736911, event push) passed integration-contract and pinned Rhino artifact/12 extension-source checks, then reported two App JVM fixture failures; javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest remained STARTED until the 45-minute job limit and the run was cancelled.
-- Record 478 injects the active evaluation Job into the Rhino Java batch bridge so timeout/cancellation polling can cancel in-flight futures; preserves null-valued header/login Map entries per pinned BaseSource; corrects the Login UI/action test arities and removes an unrelated Android Looper call from the jsLib-only test.
-- A real app main/test source change matches the first-layer push path filter. Confirm the new run by exact pushed SHA + event=push + workflow ID 448736911. First layer remains NOT VERIFIED until that run completes; the 45-minute limit and workflow are unchanged.
-- PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
+- Run 567 (51072425665, SHA 05cdf6aeeb80fe5e418b10afdc50ce863b97fd34, workflow 448736911, event push) passed all pre-App-JVM checks; the complete App JVM suite remains in progress. It is not cancelled.
+- Record 479 restores the pinned one-/three-argument Login UI/action convenience APIs on the navigation wrapper, preserves JSON null values in stored login-info maps, and makes the local batch-timeout fixture actually throw a TimeoutCancellationException. A separate parent-job cancellation regression covers the evaluationJob poll.
+- Run 567 remains untouched. The new source/test push will be ordered by the existing concurrency policy (cancel-in-progress=false); verify the next first-layer run by exact SHA + event=push + workflow ID 448736911.
+- First layer remains NOT VERIFIED until the final SHA completes. The 45-minute limit and workflow are unchanged; PoC-3 remains NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
 - Second layer remains NOT STARTED.
 
 ## First layer — one aggregate run

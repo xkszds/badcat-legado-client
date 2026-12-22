@@ -1,3 +1,12 @@
+### 第三类专属编号 479｜补齐 BaseSource 便捷重载、登录信息 null 语义与真实本地超时回归
+
+- 日期：2026-12-22；承接记录 478；起始 main HEAD：05cdf6aeeb80fe5e418b10afdc50ce863b97fd34；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- Run 567（51072425665，workflow 448736911，event=push，SHA 05cdf6aeeb80fe5e418b10afdc50ce863b97fd34）前置步骤通过，App JVM 仍在执行；未手动取消。记录 478 的批量桥接 Job 检查保留，用于响应外层 evaluation Job 取消。
+- 重新追踪 Run 565/567 的 `javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest`：测试的 `sourceGet` 永远 `awaitCancellation()`，却没有任何 `withTimeout` 或外层 timeout；运行时只有在请求实际抛出 `TimeoutCancellationException` 时才映射 `RULE_TIMEOUT`，所以测试本身不会产生预期的本地超时。回归改为在请求回调中用 `withTimeout(1_000)` 模拟真实 transport timeout，并新增父 evaluation Job 取消用例，分别覆盖请求超时和外层取消时的 in-flight 清理。
+- Run 566 的登录 UI/action 失败也不是测试参数写错：`SourceLoginSession` 暴露一参数 `evalLoginUiV2` 与三参数 `evalLoginActionV2` 便捷重载，但 `SourceNavigationBoundBaseSource` 只覆盖完整 3/5 参数方法。补齐 wrapper 的公开便捷重载，回归恢复真实书源 JS 调用形式。
+- 继续闭合 BaseSource Map 语义：`getLoginInfoMap()` 原先把已存 JSON null 转成空字符串；固定上游 Gson map 保留 null。改为保留底层 Map 值，并在同一 Rhino 回归中断言 login header、合并 header、login info 三条路径的 null key/value。
+- 本次仅修改 app runtime/测试与第三类文档；不改 workflow、依赖、45 分钟时限、PoC-3 fail-closed 门禁或第二层。Run 567 不取消；本次 push 的第一层验证按 `cancel-in-progress: false` 排队/顺序执行，精确 run 以 SHA 查询为准。第一层仍 NOT VERIFIED，第二层 NOT STARTED；不访问服务器、不构建 APK、不触碰原始 APK/数据。
+
 ### 第三类专属编号 478｜闭合 Run 566 的批量取消、BaseSource Map 空值与测试契约问题
 
 - 日期：2026-12-22；承接记录 477；起始 main HEAD：a4b3dfa90bf613874737eec87de1b1e108cf6600；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -39,12 +48,13 @@
 - 变更边界：仅修改 SourceVerificationHelp 生命周期与其 JVM 回归；不改变验证结果格式、UI 路由、书源请求、PoC-3 门禁或第二层范围。源码静态复核完成；Gradle/JUnit 尚未执行。
 - 第一层触发：本次生产源码与 App JVM 回归均命中 `legado-stage1-tests.yml` 的 `app/src/main/**`、`app/src/test/**` push 路径；按清单 fallback，以无 skip 标记的单次原子 main 提交触发第一层。第二层不启动。
 
-## 当前第一层状态（2026-12-22，记录 478）
+## 当前第一层状态（2026-12-22，记录 479）
 
-- Run 561–565 均未通过；Run 566（50962210773，SHA a4b3dfa90bf613874737eec87de1b1e108cf6600）通过 integration-contract、固定 Rhino artifact/12 个扩展源码校验，但 App JVM 两项失败，最后批量 AJAX 超时取消回归持续 STARTED，45 分钟上限后 cancelled。
-- 记录 478 修复 App JVM 的两项测试契约问题、BaseSource header/login Map 的 null 项丢失，并将实际 evaluation Job 注入 Rhino Java batch bridge，确保请求轮询感知超时/取消并清理 in-flight futures。
-- 本次改动命中第一层 workflow 的 app/src/main/** 与 app/src/test/** push 路径；新第一层按本次精确 main SHA + event=push + workflow 448736911 确认。当前仍 NOT VERIFIED，未以源码存在代替测试通过。
-- 第一层仅包含 :integration-contract:test、固定版本 Rhino artifact/12 个扩展源码校验、:app:testDebugUnitTest；45 分钟上限不变。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 保持 fail-closed；第二层未启动。
+- Run 567（51072425665，SHA 05cdf6aeeb80fe5e418b10afdc50ce863b97fd34，workflow 448736911，event=push）前置步骤通过，App JVM 仍在执行；未取消。
+- 记录 479 修复 wrapper 登录 UI/action 便捷重载、login info Map 的 JSON null 丢失，并修正 batch 本地超时测试：请求回调显式触发 `withTimeout`，另加父 evaluation Job 取消回归。
+- 记录 478 的 evaluation Job 轮询保留，用于外层取消；它本身不制造请求超时。新的本地超时回归确保 transport 实际产生 TimeoutCancellationException，再验证批量 in-flight 清理。
+- 本次 app main/test 改动只触发第一层 workflow；Run 567 保持运行，不取消。新 SHA 的第一层按 concurrency `cancel-in-progress: false` 顺序执行，需以精确 SHA + event=push + workflow 448736911 核对。
+- 第一层仍 NOT VERIFIED；45 分钟上限不变。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 保持 fail-closed；第二层未启动。
 
 ### 第三类专属编号 472｜记录 471 测试源码修复后的残留尾段清理
 

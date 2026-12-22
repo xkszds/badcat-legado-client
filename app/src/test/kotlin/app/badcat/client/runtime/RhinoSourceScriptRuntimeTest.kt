@@ -4385,7 +4385,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             sourceGet = { _, _, _, _ ->
                 if (startedCount.incrementAndGet() == 2) allStarted.complete(Unit)
                 try {
-                    awaitCancellation()
+                    withTimeout(1_000) { awaitCancellation() }
                 } finally {
                     if (cancelledCount.incrementAndGet() == 2) allCancelled.complete(Unit)
                 }
@@ -4397,6 +4397,38 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         assertTrue(result is EngineResult.Failure)
         assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
         withTimeout(2_000) { allStarted.await() }
+        withTimeout(2_000) { allCancelled.await() }
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun javaAjaxAllParentCancellationCancelsEveryInFlightHttpRequest() = runBlocking {
+        val source = BookSource(
+            id = "https://rhino-ajax-all-parent-cancel.example/",
+            name = "Rhino ajaxAll parent cancellation fixture",
+            baseUrl = "https://rhino-ajax-all-parent-cancel.example/",
+        )
+        val startedCount = AtomicInteger(0)
+        val cancelledCount = AtomicInteger(0)
+        val allStarted = CompletableDeferred<Unit>()
+        val allCancelled = CompletableDeferred<Unit>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceGet = { _, _, _, _ ->
+                if (startedCount.incrementAndGet() == 2) allStarted.complete(Unit)
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (cancelledCount.incrementAndGet() == 2) allCancelled.complete(Unit)
+                }
+            },
+        )
+
+        val evaluation = async {
+            runtime.evaluate(source, "java.ajaxAll(['/one', '/two']).length")
+        }
+        withTimeout(2_000) { allStarted.await() }
+        evaluation.cancel()
+        evaluation.join()
         withTimeout(2_000) { allCancelled.await() }
         runtime.clearSourceState(source.id)
     }
@@ -4588,17 +4620,19 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             source,
             """
                 source.putLoginHeader('{"X-Java-Map":"preserved","X-Null":null}');
+                source.putLoginInfo('{"X-Info":"preserved","X-Null":null}');
                 var loginHeaders = source.getLoginHeaderMap();
                 var headers = source.getHeaderMap(true);
-                var ui = source.evalLoginUiV2('{}', null, null);
-                var action = source.evalLoginActionV2('submit','{}','{}',null,null);
-                [headers.get('X-Java-Map'), loginHeaders.containsKey('X-Null'), headers.containsKey('X-Null'), ui.indexOf('X-Java-Map') >= 0, action.indexOf('X-Java-Map') >= 0].join('|')
+                var info = source.getLoginInfoMap();
+                var ui = source.evalLoginUiV2('{}');
+                var action = source.evalLoginActionV2('submit','{}','{}');
+                [headers.get('X-Java-Map'), loginHeaders.containsKey('X-Null'), headers.containsKey('X-Null'), info.containsKey('X-Null'), info.get('X-Null') === null, ui.indexOf('X-Java-Map') >= 0, action.indexOf('X-Java-Map') >= 0].join('|')
             """.trimIndent(),
         )
 
         assertTrue("Java Map return values must use upstream Gson normalization: $result", result is EngineResult.Success)
         assertEquals(
-            "preserved|true|true|true|true",
+            "preserved|true|true|true|true|true|true",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
