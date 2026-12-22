@@ -30,21 +30,44 @@ class SourceVerificationUiHostLifecycleTest {
     }
 
     @Test
-    fun registryClearsOnlyTheHostThatOwnsTheActiveSlot() {
-        val host = TestHost()
-        val other = TestHost()
+    fun registryRestoresPreviousResumedHostWhenTopHostPauses() {
+        val underlying = TestHost()
+        val overlay = TestHost()
         try {
-            SourceVerificationUiHostRegistry.install(host)
-            assertSame(host, SourceVerificationUiHostRegistry.requireHost())
-            SourceVerificationUiHostRegistry.clear(other)
-            assertSame(host, SourceVerificationUiHostRegistry.requireHost())
-            SourceVerificationUiHostRegistry.clear(host)
+            SourceVerificationUiHostRegistry.install(underlying)
+            assertSame(underlying, SourceVerificationUiHostRegistry.requireHost())
+
+            SourceVerificationUiHostRegistry.install(overlay)
+            assertSame(overlay, SourceVerificationUiHostRegistry.requireHost())
+
+            SourceVerificationUiHostRegistry.clear(overlay)
+            assertSame(underlying, SourceVerificationUiHostRegistry.requireHost())
+
+            SourceVerificationUiHostRegistry.clear(underlying)
             assertThrows(NoStackTraceException::class.java) {
                 SourceVerificationUiHostRegistry.requireHost()
             }
         } finally {
-            SourceVerificationUiHostRegistry.clear(host)
-            SourceVerificationUiHostRegistry.clear(other)
+            SourceVerificationUiHostRegistry.clear(overlay)
+            SourceVerificationUiHostRegistry.clear(underlying)
+        }
+    }
+
+    @Test
+    fun reinstallingAResumedHostMovesItToTheTopWithoutDuplicatingIt() {
+        val underlying = TestHost()
+        val overlay = TestHost()
+        try {
+            SourceVerificationUiHostRegistry.install(underlying)
+            SourceVerificationUiHostRegistry.install(overlay)
+            SourceVerificationUiHostRegistry.install(underlying)
+            assertSame(underlying, SourceVerificationUiHostRegistry.requireHost())
+
+            SourceVerificationUiHostRegistry.clear(underlying)
+            assertSame(overlay, SourceVerificationUiHostRegistry.requireHost())
+        } finally {
+            SourceVerificationUiHostRegistry.clear(overlay)
+            SourceVerificationUiHostRegistry.clear(underlying)
         }
     }
 

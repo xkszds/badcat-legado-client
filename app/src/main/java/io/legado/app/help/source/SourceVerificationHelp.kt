@@ -53,19 +53,28 @@ internal interface SourceVerificationUiHost {
 }
 
 internal object SourceVerificationUiHostRegistry {
-    @Volatile
-    private var current: SourceVerificationUiHost? = null
+    // More than one Activity can remain resumed/visible (for example, a
+    // non-BaseActivity overlay above a BaseActivity). Keep the most recently
+    // resumed host active and restore the previous host when it pauses.
+    private val hosts = LinkedHashMap<SourceVerificationUiHost, Unit>()
 
     fun install(host: SourceVerificationUiHost) {
-        current = host
+        synchronized(hosts) {
+            hosts.remove(host)
+            hosts[host] = Unit
+        }
     }
 
     fun clear(host: SourceVerificationUiHost) {
-        if (current === host) current = null
+        synchronized(hosts) {
+            hosts.remove(host)
+        }
     }
 
     fun requireHost(): SourceVerificationUiHost =
-        current ?: throw NoStackTraceException("Source verification UI host is not installed")
+        synchronized(hosts) {
+            hosts.keys.lastOrNull()
+        } ?: throw NoStackTraceException("Source verification UI host is not installed")
 }
 
 internal class VerificationFlightRegistry {

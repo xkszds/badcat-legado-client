@@ -1,8 +1,8 @@
-## Current first-layer status — record 489 (classification-corrected)
+## Current first-layer status — record 490
 
-- Current main HEAD: `388bff7eeb3b6efa1ab7555a49ab9834103d7903`; this commit only synchronizes category-correction documentation. Source baseline remains `6f4b5d8630cac31b56862f0f2dcf384cafd4b331`.
-- No first-layer Actions run exists for current main HEAD `388bff7eeb3b6efa1ab7555a49ab9834103d7903`. Old Run `51113476535` belongs to SHA `e22fd19d7aae326b41ac23e18d0833d2f6fc760`, failed in `:app:testDebugUnitTest`; its logs report 1,311 tests completed, 154 failed. Historical evidence only.
-- Record 489 classification corrected: reader layout/pagination/geometry/font/image fixtures moved to second-category index record 1905; BottomWebViewDialog theme moved to first-category registry record 1; only SourceVerification/RSS JS host-contract fixtures remain in third-category record 489.
-- Current main has later Rhino source/fixture changes through `6f4b5d8`, but none is verified by a run on that SHA. First layer remains NOT VERIFIED.
-- First-layer workflow: `.github/workflows/legado-stage1-tests.yml` (448736911). It runs `:integration-contract:test`, pinned Rhino artifact/source integrity checks, and `:app:testDebugUnitTest`. The App JVM suite includes second-category tests; user explicitly authorized this round to include second and third categories. The separate second-layer eight-category acceptance remains unstarted.
-- Workflow and 45-minute limit unchanged. No server access, APK build, original APK/data modification, workflow edit, CI cancellation, or second-layer run.
+- Source baseline before record 490: `c5cd74530f231123e94b924ef88be6a9eec8c24e`; record 490 adds a real third-category host-registry fix and App JVM regressions. The resulting commit SHA is tracked by the exact-SHA Actions query after the atomic main push.
+- Current first-layer status: PENDING for the record 490 source/test commit; no historical run is substituted for this commit.
+- Historical Run 51113476535 belongs to SHA `e22fd19d7aae326b41ac23e18d0833d2f6fc760`; App JVM reported 1,311 tests completed, 154 failed. Historical evidence only.
+- Record 489 classification remains corrected: reader layout/pagination/geometry/font/image fixtures belong to second-category record 1905; BottomWebViewDialog theme belongs to first-category record 1; SourceVerification/RSS JS contracts remain third-category record 489.
+- First-layer workflow: `.github/workflows/legado-stage1-tests.yml` (ID `448736911`); runs `:integration-contract:test`, pinned Rhino artifact/source integrity checks, and `:app:testDebugUnitTest`. This App JVM suite includes second-category tests, covered by the user's existing authorization for this round.
+- The separate second-layer eight-category acceptance remains NOT STARTED. No workflow edits, server access, APK build, original APK/data modification, or CI cancellation.
