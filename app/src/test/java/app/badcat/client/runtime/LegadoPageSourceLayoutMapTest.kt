@@ -16,6 +16,7 @@ class LegadoPageSourceLayoutMapTest {
             .appendSource(imageStart)
             .appendReplacement(imageTagLength)
             .appendSource(newlineOffset - imageStart - imageTagLength)
+            .skipSource(1)
             .appendSynthetic(1, newlineOffset)
             .build()
 

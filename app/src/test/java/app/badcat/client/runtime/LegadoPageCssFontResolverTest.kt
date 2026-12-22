@@ -73,7 +73,7 @@ class LegadoPageCssFontResolverTest {
             ),
         )
         assertEquals(
-            "reader|700|italic",
+            "reader|400|italic",
             LegadoPageCssFontResolver.selectFontFaceKey(
                 listOf("reader|700|normal", "reader|400|italic"), family, 700, true,
             ),

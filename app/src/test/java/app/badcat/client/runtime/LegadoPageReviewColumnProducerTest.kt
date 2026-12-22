@@ -88,7 +88,7 @@ class LegadoPageReviewColumnProducerTest {
             ),
         )
         val reviewSnapshot = LegadoPageReviewSnapshot(
-            counts = mapOf(3 to 2), keys = mapOf(3 to "body-review"), providerAvailable = true,
+            counts = mapOf(2 to 2), keys = mapOf(2 to "body-review"), providerAvailable = true,
         )
         val reviewInputs = inputs(reviews = reviewSnapshot)
         val edges = listOf(

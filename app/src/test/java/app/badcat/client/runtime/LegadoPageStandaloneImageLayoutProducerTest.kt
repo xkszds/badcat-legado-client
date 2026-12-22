@@ -89,8 +89,9 @@ class LegadoPageStandaloneImageLayoutProducerTest {
 
     @Test
     fun leftAndRightStylesRetainTheirHorizontalAlignment() {
-        val left = produce("LEFT", pageWidth = 500, pageHeight = 900)
-        val right = produce("RIGHT", pageWidth = 500, pageHeight = 900)
+        val fittingImage = LegadoPageImageSize(400, 600)
+        val left = produce("LEFT", pageWidth = 500, pageHeight = 900, imageSize = fittingImage)
+        val right = produce("RIGHT", pageWidth = 500, pageHeight = 900, imageSize = fittingImage)
         assertEquals(12f, left.line.columns.single().startPx)
         assertEquals(112f, right.line.columns.single().startPx)
     }

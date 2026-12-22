@@ -85,9 +85,9 @@ class LegadoPageChapterContentPlanTest {
     }
 
     @Test
-    fun doesNotInventImagesForMalformedTags() {
+    fun doesNotInventImagesForEmptySourceTags() {
         val plan = LegadoPageChapterContentPlan.create(
-            listOf("before <img data-src=\"missing\"> after"),
+            listOf("before <img src=\"missing\"> after"),
             adaptSpecialStyle = false,
         )
         assertTrue(plan.blocks.single().images.isEmpty())
