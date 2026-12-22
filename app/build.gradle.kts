@@ -55,6 +55,7 @@ kotlin {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    if (name == "testDebugUnitTest") dependsOn("kspDebugKotlin")
     testLogging {
         events("started", "failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
@@ -125,6 +126,7 @@ dependencies {
     implementation("com.github.liuyueyi:quick-transfer-core:0.2.17")
     implementation("org.jsoup:jsoup:1.23.2")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")

@@ -8,9 +8,9 @@ import java.io.File
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
     fun titleNumberAndBottomSpacingConfigReachTheNativeTitlePipeline() {
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
         assertTrue(activity.contains("titleNumberPaint = titleNumberPaint"))
         assertTrue(activity.contains("titleNumberSpacingPx = ReadBookConfig.titleNumberSpacing * density"))
         assertTrue(activity.contains("splitChapterTitle = ReadBookConfig.splitChapterTitle"))
@@ -26,8 +26,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun nativeTitlePaintUsesPinnedAdditiveTitleSizeAndResolverWeightSemantics() {
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val resolver = File("src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()
         assertTrue(activity.contains("titleTextSizeSp(\n                            textSizeSp, ReadBookConfig.titleSize,"))
         assertFalse(activity.contains("configuredTitleSize"))
         assertTrue(resolver.contains("fun titleWeightValue(titleBold: Int, textBold: Int)"))
@@ -38,7 +38,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun titleTypefaceSnapshotIsResolvedOutsideTheBodyPaintInitializer() {
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val bodyStart = activity.indexOf("val bodyBaseTypeface =")
         val bodyPaintStart = activity.indexOf("val bodyPaint = TextPaint", bodyStart)
         val titlePaintStart = activity.indexOf("val titlePaint = TextPaint", bodyPaintStart)
@@ -51,8 +51,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun nativeReaderLoadsSelectedFontFilesAndContentUrisLikePinnedChapterProvider() {
-        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val resolver = File("src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         assertTrue(resolver.contains("Typeface.createFromFile(fontPath)"))
         assertTrue(resolver.contains("openFileDescriptor(uri, \"r\")"))
         assertTrue(resolver.contains("Typeface.Builder(it.fileDescriptor).build()"))
@@ -66,7 +66,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun detachedReaderCancelsImageRequestsAndSvgFallbackJobs() {
-        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(view.contains("override fun onDetachedFromWindow()"))
         assertTrue(view.contains("clearImageRequests()"))
         assertTrue(view.contains("imageFallbackJobs.values.toList().forEach { it.cancel() }"))
@@ -76,7 +76,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun svgBitmapFallbackAndFailedTargetCleanupAreRequestFenced() {
-        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(view.contains("override fun onLoadFailed(errorDrawable: android.graphics.drawable.Drawable?)"))
         assertTrue(view.contains("cachedFile?.takeIf { it.isFile && it.extension.equals(\"svg\", true) }"))
         assertTrue(view.contains("SvgUtils.createBitmap("))
@@ -99,7 +99,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun successfulGlideImageReleasesTargetAfterRetainingAnIndependentBitmap() {
-        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val readyStart = view.indexOf("override fun onResourceReady")
         val failedStart = view.indexOf("override fun onLoadFailed", readyStart)
         assertTrue(readyStart >= 0 && failedStart > readyStart)
@@ -114,8 +114,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun nativeImageRendererLoadsBookScopedCachedFilesAfterMeasuredImageResolution() {
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(activity.contains("pageReaderView.setImageFileResolver"))
         assertTrue(activity.contains("BookHelp.getImage(models.book, source).takeIf { it.isFile }"))
         assertTrue(view.contains("imageFileResolver?.invoke(url)?.takeIf { it.isFile }"))
@@ -125,8 +125,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun uncachedImagesFallBackToPinnedImageProviderBeforeNativeMeasurement() {
-        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
-        val upstream = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutModels.kt").readText()
+        val resolver = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        val upstream = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutModels.kt").readText()
         assertTrue(resolver.contains("LegadoCachedImageDimensions.readExisting(models.book, source)"))
         assertTrue(resolver.contains("?: ImageProvider.getImageSize(models.book, source, models.source)"))
         assertTrue(resolver.contains("if (!isRequestCurrent()) return null"))
@@ -136,10 +136,10 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun doublePageSettingFlowsIntoHalfWidthLayoutAndSpreadComposition() {
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        val viewport = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()
-        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val composer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageDoublePageComposer.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val viewport = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()
+        val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val composer = File("src/main/java/app/badcat/client/runtime/LegadoPageDoublePageComposer.kt").readText()
         assertTrue(activity.contains("AppConfig.doublePageHorizontal"))
         assertTrue(activity.contains("doublePage = doublePageEnabled"))
         assertTrue(viewport.contains("if (doublePage) widthPx / 2 else widthPx"))
@@ -153,7 +153,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun requestDefensivelySnapshotsMutableTextAndPaintInputs() {
-        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         assertTrue(source.contains("Collections.unmodifiableList(ArrayList(bodyTextList))"))
         assertTrue(source.contains("Collections.unmodifiableList(ArrayList(highlightSourceRanges))"))
         assertTrue(source.contains("highlightTitleSourceLengthUtf16"))
@@ -165,9 +165,9 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun titleMetricHighlightsUseARequestFencedSecondTitleMeasurement() {
-        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val titleProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
-        val titleTextProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTitleTextLayoutProducer.kt").readText()
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val titleProducer = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
+        val titleTextProducer = File("src/main/java/app/badcat/client/runtime/LegadoPageTitleTextLayoutProducer.kt").readText()
         assertTrue(source.contains("val titleMetricRanges"))
         assertTrue(source.contains("if (titleMetricRanges.isNotEmpty())"))
         assertTrue(source.contains("title = produceTitle(titleMetricRanges.map"))
@@ -180,8 +180,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun htmlParagraphEdgesTriggerASecondMappedBodyMeasurement() {
-        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val html = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
         assertTrue(source.contains("needsHtmlParagraphRemeasure"))
         assertTrue(source.contains("produceBody(bodyLayoutRanges, htmlParagraphEdges)"))
         assertTrue(source.contains("secondMapped != mappedHighlights"))
@@ -191,8 +191,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun resolvedTitleImagesCanUseFencedTitleMetricRemeasurement() {
-        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val titleProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
+        val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val titleProducer = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
         assertTrue(coordinator.contains("titleImageMetricSupported"))
         assertTrue(coordinator.contains("LegadoPageImageOptionsParser.resolveTitle("))
         assertTrue(coordinator.contains("request.titleImageSource?.let { source ->"))
@@ -206,8 +206,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun zhLayoutFontSizeMetricHighlightsUsePerLineMetricsForTitleAndBody() {
-        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
+        val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
         assertFalse(coordinator.contains("titleZhMetricsSupported"))
         assertFalse(coordinator.contains("zhBodyMetricsSupported"))
         assertTrue(producer.contains("fontMetricsByUtf16"))
@@ -217,8 +217,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun bodyMetricHighlightsMaySpanImagePlaceholdersAndRemeasureTextSegments() {
-        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
         assertTrue(source.contains("block.kind == LegadoPageChapterContentPlan.Kind.TEXT"))
         assertTrue(source.contains("ImageColumn owns one UTF-16 placeholder"))
         assertFalse(source.contains("bodyImagePositions"))
@@ -230,8 +230,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun htmlMetricHighlightsUseTheRequestFencedSecondBodyMeasurement() {
-        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val html = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
         assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
         assertTrue(source.contains("!request.useZhLayout"))
         assertTrue(html.contains("HtmlHighlightMetricsSpan"))
@@ -241,7 +241,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun coordinatorRunsTheRealTitleBodyAssemblerChainAndRejectsStaleRequests() {
-        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         assertTrue(source.contains("LegadoPageChapterContentPlan.create"))
         assertTrue(source.contains("LegadoPageChapterTitleLayoutProducer.produce"))
         assertTrue(source.contains("LegadoPageChapterBodyLayoutProducer.produce"))
@@ -257,7 +257,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("bodyLayoutRanges = mappedHighlights.filter"))
         assertTrue(source.contains("!request.useZhLayout"))
         assertTrue(source.contains("it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null"))
-        val paragraph = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
+        val paragraph = File("src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
         assertTrue(paragraph.contains("getTextWidthsCompat(runText)"))
         assertTrue(paragraph.contains("letterSpacing * textSize * 0.5f"))
         assertTrue(paragraph.contains("private const val REVIEW_CHAR = '꧁'"))
@@ -268,8 +268,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test fun finalParagraphEdgesReachReviewColumnAssembler() {
-        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        val assembler = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTextLayoutAssembler.kt").readText()
+        val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val assembler = File("src/main/java/app/badcat/client/runtime/LegadoPageTextLayoutAssembler.kt").readText()
         assertTrue(coordinator.contains("paragraphEdges = paragraphEdges"))
         assertTrue(assembler.contains("attach(measuredLines, inputs, paragraphEdges)"))
         assertTrue(coordinator.contains("titleHighlights = mappedHighlights.filter"))
@@ -278,7 +278,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun ordinaryPageNavigationRetainsImageCacheAndPendingRequests() {
-        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val setPageStart = view.indexOf("private fun setPage(")
         val setPageEnd = view.indexOf("\n    fun setReadAloudPosition", setPageStart)
         assertTrue(setPageStart >= 0 && setPageEnd > setPageStart)
@@ -299,7 +299,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun svgFallbackIsRegisteredBeforeDecodeAndDeduplicatedPerImage() {
-        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val requestStart = view.indexOf("private fun requestImage(")
         val targetStart = view.indexOf("val target = object : CustomTarget<Bitmap>()", requestStart)
         assertTrue(requestStart >= 0 && targetStart > requestStart)
@@ -317,8 +317,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
     @Test
     fun glideImageFailureFallsBackThroughPinnedImageProviderWithMeasuredColumnBounds() {
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(activity.contains("pageReaderView.setImageBitmapResolver"))
         assertTrue(activity.contains("ImageProvider.getImage(models.book, source, widthPx, heightPx)"))
         assertTrue(view.contains("private var imageBitmapResolver: ((String, Int, Int) -> Bitmap?)? = null"))
