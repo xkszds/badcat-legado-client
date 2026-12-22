@@ -7,6 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import io.legado.app.exception.NoStackTraceException
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class ReplaceRuleContractTest {
     @Test
     fun identityGroupsAndTimeoutFallbackMatchPinnedModel() {
