@@ -259,7 +259,7 @@ class SourceReadingEngine(
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        if (chapter.bookUrl != bookUrl || chapter.url.isBlank() || chapter.title.isBlank() || chapter.isVolume) {
+        if (chapter.bookUrl != bookUrl || chapter.url.isBlank() || chapter.isVolume) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "A real non-volume chapter belonging to the requested book is required",
@@ -288,7 +288,7 @@ class SourceReadingEngine(
         }
         if (chapters.isEmpty()) return EngineResult.Success(emptyList())
         if (chapters.any {
-                it.bookUrl != bookUrl || it.url.isBlank() || it.title.isBlank() || it.isVolume
+                it.bookUrl != bookUrl || it.url.isBlank() || it.isVolume
             } || chapters.map { it.index }.distinct().size != chapters.size
         ) {
             return EngineResult.Failure(

@@ -357,6 +357,35 @@ class SourceReadingEngineTest {
     }
 
     @Test
+    fun acceptsBlankChapterTitleWhenPinnedBookChapterModelAllowsIt() = runBlocking {
+        val source = BookSource("blank-title", "Blank title source", "https://reader.example/")
+        val gateway = SourceHttpGateway(NoNetworkClient())
+        var receivedTitle: String? = null
+        val processor = object : BookContentProcessor {
+            override val supportsNativeSingleChapter = true
+            override suspend fun loadNativeSingleChapter(source: BookSource, bookUrl: String, chapter: BookChapter, bookName: String): EngineResult<String> {
+                receivedTitle = chapter.title
+                return EngineResult.Success("<p>Blank-title chapter body</p>")
+            }
+            override suspend fun process(source: BookSource, bookUrl: String, chapter: BookChapter, bookName: String, rawContent: String): EngineResult<ProcessedBookContent> =
+                EngineResult.Success(ProcessedBookContent(false, listOf(rawContent), emptyList()))
+        }
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = SearchUrlResolver { _, _ -> EngineResult.Success("") },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway, bookContentProcessor = processor),
+        )
+        val chapter = BookChapter(index = 1, title = "", url = "https://reader.example/chapter/1", bookUrl = "https://reader.example/book")
+        val result = engine.chapterContent("blank-title", "https://reader.example/book", chapter, "Novel")
+        assertIs<EngineResult.Success<ChapterContent>>(result)
+        assertEquals("", receivedTitle)
+        assertEquals("Blank-title chapter body", result.value.text)
+    }
+
+    @Test
     fun completesDirectDetailSearchThroughDetailTocAndChapterContent() = runBlocking {
         val detailHtml = """<h1 class="title">Direct novel</h1>
             <p class="author">Direct author</p><a class="toc" href="/toc">Catalog</a>"""

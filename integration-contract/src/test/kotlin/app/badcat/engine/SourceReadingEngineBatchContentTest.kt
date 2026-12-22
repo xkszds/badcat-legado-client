@@ -77,6 +77,24 @@ class SourceReadingEngineBatchContentTest {
     }
 
     @Test
+    fun acceptsBlankChapterTitlesAndPassesThemToTheBatchProcessor() = runBlocking {
+        val blankTitleChapter = chapter(3, "https://reader.example/chapter/3").copy(title = "")
+        var receivedTitle: String? = null
+        val processor = object : BookContentProcessor {
+            override suspend fun process(source: BookSource, bookUrl: String, chapter: BookChapter, bookName: String, rawContent: String): EngineResult<ProcessedBookContent> =
+                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Single processing not used")
+            override suspend fun processBatch(source: BookSource, bookUrl: String, chapters: List<BookChapter>, bookName: String): EngineResult<List<BookChapter>> {
+                receivedTitle = chapters.single().title
+                return EngineResult.Success(emptyList())
+            }
+        }
+        val result = engine(processor).batchChapterContent("batch", BOOK_URL, listOf(blankTitleChapter), "Novel")
+        assertTrue(result is EngineResult.Success)
+        assertEquals("", receivedTitle)
+        assertEquals(emptyList<BookChapter>(), (result as EngineResult.Success).value)
+    }
+
+    @Test
     fun legacyProcessorFallsBackToEveryChapterAndInvalidBatchIsRejected() = runBlocking {
         val first = chapter(1, "https://reader.example/chapter/1")
         val second = chapter(2, "https://reader.example/chapter/2")

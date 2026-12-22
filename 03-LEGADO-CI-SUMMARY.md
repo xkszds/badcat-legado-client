@@ -4,11 +4,11 @@
 
 This file records only the current third-category scope, concise implementation status, and validation authorization boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 459
+## Current status — record 460
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Active scope: third-category item 6 — Android Legado host integration and end-to-end engine data path.
-- TOC identity: pinned BookChapter.equals/hashCode and Room primary key use URL identity within a book; SourceTocService URL deduplication is upstream-compatible. The incorrect record-458 change was reverted (record 459).
+- Item 6 cross-item dependency repair (record 460): single and batch engine entrypoints now accept pinned BookChapter models with the upstream-default empty title; parent book, chapter URL, volume and batch index guards remain.
 - Host composition: production search/detail/TOC/content and source helpers reuse the application-owned factory, engine, catalog, request gateway, and source script runtime (records 448–451).
 - Single-chapter content: SourceChapterContentService delegates to pinned WebBook.getContentAwait(needSave=true) using persisted Book/BookSource/BookChapter identity. Native reads bypass the auxiliary ChapterContentCache so BookHelp remains the sole token/version/cache owner (record 455).
 - Error propagation: native single/batch and ContentProcessor boundaries preserve wrapped RhinoHostFailure codes, cancellation, NETWORK, RULE_TIMEOUT, NOT_FOUND and UNSUPPORTED_RULE (record 454). Regression sources added, NOT RUN.
@@ -19,6 +19,6 @@ This file records only the current third-category scope, concise implementation 
 
 ## Validation boundary
 
-- No Gradle/JUnit, Android instrumentation, compilation, first-layer validation, CI, APK build, device test, or real-source E2E was run.
+- Source review completed for record 460; regression sources added but not executed. No Gradle/JUnit, Android instrumentation, compilation, first-layer validation, CI, APK build, device test, or real-source E2E was run.
 - Do not start/cancel CI, modify workflows, build APKs, or begin the separate second-layer eight-category acceptance without the required explicit authorization.
 - No server was accessed. The original APK and original local data remain untouched and read-only.
