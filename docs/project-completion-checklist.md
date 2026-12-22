@@ -1,3 +1,13 @@
+### 第三类专属编号 456｜第六项 — 阅读器宿主传递稳定章节身份，消除同 URL 误绑
+
+- 日期：2026-12-22；承接记录 455；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：生产 LegadoBookContentProcessor 已按持久化 BookChapter.index + URL 唯一解析章节，但 SourceBookActivity → SourceChapterActivity 的多个入口只传 URL；SourceChapterActivity.loadInitial() 又用 firstOrNull { url } 选择 Room 行。书源目录允许同一本书的不同章节 URL 重复时，阅读器可能把用户选中的章节映射到另一个 index，进而命中错误正文缓存/章节规则上下文。阅读进度、书签与阅读历史也只保存 URL，无法恢复稳定身份。
+- 修复：新增平台无关 resolveChapterIdentity()：传入 index 时必须同时匹配 index + URL；旧 URL-only 记录仅在唯一匹配时可恢复，重复 URL 或过期 index 不再静默选择第一项。目录打开、续读、书签、阅读历史和缺失目录恢复均传递可用的 chapter index；阅读进度、书签和新历史记录持久化 index。目录刷新后的当前章节定位也改为 index + URL 配对。
+- 兼容：旧进度/历史/书签仍可按 URL 唯一匹配；无法唯一定位的旧记录提示用户从目录重新选择，不会误开同 URL 的其他章节。未改变 Legado 上游规则、Room schema、缓存 owner、阅读器布局或分页行为。
+- 回归源码：新增 ChapterIdentityResolutionTest，覆盖重复 URL 精确索引、URL-only 唯一匹配、过期 index 不回退到其他章节、卷标题排除；扩展 SourceBookActivityCatalogPersistenceContractTest 锁定 Activity 传递和恢复 index。源码已补，未运行。
+- 验证边界：静态调用链复核与回归源码编写；未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未访问服务器、未修改 workflow、未触碰原始 APK/原始数据。
+- 状态：STABLE CHAPTER IDENTITY PROPAGATION + AMBIGUOUS URL FAIL-CLOSED + REGRESSION SOURCES ADDED; NOT RUN.
+
 ### 第三类专属编号 455｜第六项 — 原生正文路径统一由 Legado BookHelp 持有缓存
 
 - 日期：2026-12-22；承接记录 454；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

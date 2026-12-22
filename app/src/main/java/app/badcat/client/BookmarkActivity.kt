@@ -17,6 +17,7 @@ private data class ReaderBookmark(
     val sourceId: String,
     val bookUrl: String,
     val chapterUrl: String,
+    val chapterIndex: Int?,
     val bookName: String,
     val chapterTitle: String,
     val scrollY: Int,
@@ -79,7 +80,11 @@ class BookmarkActivity : Activity() {
     override fun onResume() { super.onResume(); if (::content.isInitialized) refresh(); BadcatTheme.applyTree(this, window.decorView) }
 
     private fun readBookmarks(): List<ReaderBookmark> = prefs.all.mapNotNull { (key, value) ->
-        if (!key.startsWith("chapter_bookmark_") || value !is Int) return@mapNotNull null
+        if (!key.startsWith("chapter_bookmark_") ||
+            key.endsWith("_chapter_index") || key.endsWith("_native_page") ||
+            key.endsWith("_position_utf16") || key.endsWith("_viewport_offset") ||
+            value !is Int
+        ) return@mapNotNull null
         val raw = key.removePrefix("chapter_bookmark_")
         val decoded = runCatching {
             String(Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8).split("\n")
@@ -88,6 +93,7 @@ class BookmarkActivity : Activity() {
         val titleKey = "chapter_bookmark_title_" + raw
         ReaderBookmark(
             key, decoded[0], decoded[1], decoded[2],
+            prefs.getInt(key + "_chapter_index", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE },
             prefs.getString("chapter_bookmark_book_" + raw, null).orEmpty().ifBlank { "未命名小说" },
             prefs.getString(titleKey, null).orEmpty().ifBlank { decoded[2].substringAfterLast('/').take(48).ifBlank { "章节书签" } },
             value.coerceAtLeast(0),
@@ -131,6 +137,7 @@ class BookmarkActivity : Activity() {
                             putExtra(SourceChapterActivity.EXTRA_BOOK_URL, item.bookUrl)
                             putExtra(SourceChapterActivity.EXTRA_BOOK_NAME, item.bookName)
                             putExtra(SourceChapterActivity.EXTRA_CHAPTER_URL, item.chapterUrl)
+                            item.chapterIndex?.let { putExtra(SourceChapterActivity.EXTRA_CHAPTER_INDEX, it) }
                             putExtra(SourceChapterActivity.EXTRA_CHAPTER_TITLE, item.chapterTitle)
                             putExtra(SourceChapterActivity.EXTRA_JUMP_TO_BOOKMARK, true)
                         })
@@ -143,7 +150,8 @@ class BookmarkActivity : Activity() {
                                 prefs.edit().remove(item.key)
                                     .remove("chapter_bookmark_title_" + raw)
                                     .remove("chapter_bookmark_book_" + raw)
-                                    .remove("chapter_bookmark_time_" + raw).apply()
+                                    .remove("chapter_bookmark_time_" + raw)
+                                    .remove(item.key + "_chapter_index").apply()
                                 refresh()
                             }.show()
                     })

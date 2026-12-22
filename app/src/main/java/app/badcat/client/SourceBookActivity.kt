@@ -118,6 +118,7 @@ class SourceBookActivity : Activity() {
     private var candidateIsDirectDetail: Boolean = false
     private var candidateInitialTocResponseToken: String? = null
     private var requestedStartChapterUrl: String? = null
+    private var requestedStartChapterIndex: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -136,6 +137,8 @@ class SourceBookActivity : Activity() {
         candidateIsDirectDetail = intent.getBooleanExtra(EXTRA_BOOK_IS_DIRECT_DETAIL, false)
         candidateInitialTocResponseToken = intent.getStringExtra(EXTRA_INITIAL_TOC_RESPONSE_TOKEN)
         requestedStartChapterUrl = intent.getStringExtra(EXTRA_START_CHAPTER_URL)?.takeIf(String::isNotBlank)
+        requestedStartChapterIndex = intent.getIntExtra(EXTRA_START_CHAPTER_INDEX, Int.MIN_VALUE)
+            .takeIf { it != Int.MIN_VALUE }
         val engineFactory = BadcatRuntimeBootstrap.factory(applicationContext)
         engine = engineFactory.create()
         webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
@@ -312,19 +315,20 @@ class SourceBookActivity : Activity() {
         val progressPreferences = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
         val progressKey = readingProgressKey(sourceId, bookUrl)
         val saved = progressPreferences.getString(progressKey, null)
-        if (!saved.isNullOrBlank() && allChapters.any { it.url == saved && !it.isVolume }) {
-            startActivity(Intent(this, SourceChapterActivity::class.java).apply {
-                putExtra(SourceChapterActivity.EXTRA_SOURCE_ID, sourceId)
-                putExtra(SourceChapterActivity.EXTRA_BOOK_URL, bookUrl)
-                putExtra(SourceChapterActivity.EXTRA_BOOK_NAME, bookName)
-                putExtra(SourceChapterActivity.EXTRA_CHAPTER_URL, saved)
-            })
+        val savedIndex = progressPreferences.getInt(readingProgressIndexKey(sourceId, bookUrl), Int.MIN_VALUE)
+            .takeIf { it != Int.MIN_VALUE }
+        val savedChapter = saved?.let { app.badcat.engine.resolveChapterIdentity(allChapters, it, savedIndex) }
+        if (savedChapter != null) {
+            openChapter(savedChapter)
         } else {
             if (!saved.isNullOrBlank()) {
-                progressPreferences.edit().remove(progressKey).apply()
+                progressPreferences.edit()
+                    .remove(progressKey)
+                    .remove(readingProgressIndexKey(sourceId, bookUrl))
+                    .apply()
                 android.widget.Toast.makeText(
                     this,
-                    "上次阅读章节已不在当前目录，已从第一章开始",
+                    "上次阅读章节无法在当前目录中唯一定位，已从第一章开始",
                     android.widget.Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -519,17 +523,24 @@ class SourceBookActivity : Activity() {
         startReadingButton.setOnClickListener { beginReadingOrQueue() }
         val requestedChapterUrl = requestedStartChapterUrl
         if (!requestedChapterUrl.isNullOrBlank()) {
+            val requestedIndex = requestedStartChapterIndex
             requestedStartChapterUrl = null
+            requestedStartChapterIndex = null
             pendingStartReading = false
             intent.removeExtra(EXTRA_START_CHAPTER_URL)
-            val requestedChapter = chapters.firstOrNull {
-                it.url == requestedChapterUrl && !it.isVolume
-            } ?: firstReadableChapter
+            intent.removeExtra(EXTRA_START_CHAPTER_INDEX)
+            val requestedChapter = app.badcat.engine.resolveChapterIdentity(
+                chapters, requestedChapterUrl, requestedIndex,
+            )
             if (requestedChapter != null) {
-                if (requestedChapter.url != requestedChapterUrl) {
-                    status.append("\n上次阅读章节已不在当前目录，已打开第一章")
-                }
                 openChapter(requestedChapter)
+            } else if (chapters.none { !it.isVolume && it.url == requestedChapterUrl }) {
+                if (firstReadableChapter != null) {
+                    status.append("\n上次阅读章节已不在当前目录，已打开第一章")
+                    openChapter(firstReadableChapter)
+                }
+            } else {
+                status.append("\n该章节 URL 对应多个目录项或序号已变化，请从目录中重新选择，未自动打开其他章节")
             }
         } else if (pendingStartReading && firstReadableChapter != null) {
             pendingStartReading = false
@@ -540,20 +551,17 @@ class SourceBookActivity : Activity() {
         }
         chapterList.removeAllViews()
         status.append("\n\n目录：${chapters.size} 章（点击章节开始阅读）")
-        val savedChapterUrl = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
-            .getString(readingProgressKey(sourceId, bookUrl), null)
-        if (!savedChapterUrl.isNullOrBlank() && chapters.any { it.url == savedChapterUrl && !it.isVolume }) {
+        val progressPrefs = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
+        val savedChapterUrl = progressPrefs.getString(readingProgressKey(sourceId, bookUrl), null)
+        val savedChapterIndex = progressPrefs.getInt(readingProgressIndexKey(sourceId, bookUrl), Int.MIN_VALUE)
+            .takeIf { it != Int.MIN_VALUE }
+        val savedChapter = savedChapterUrl?.let {
+            app.badcat.engine.resolveChapterIdentity(chapters, it, savedChapterIndex)
+        }
+        if (savedChapter != null) {
             chapterList.addView(Button(this).apply {
                 text = "继续上次阅读"
-                setOnClickListener {
-                    startActivity(Intent(this@SourceBookActivity, SourceChapterActivity::class.java).apply {
-                        putExtra(SourceChapterActivity.EXTRA_SOURCE_ID, sourceId)
-                        putExtra(SourceChapterActivity.EXTRA_BOOK_URL, bookUrl)
-                        putExtra(SourceChapterActivity.EXTRA_BOOK_NAME, bookName)
-                        putExtra(SourceChapterActivity.EXTRA_CHAPTER_URL, savedChapterUrl)
-                        putExtra(SourceChapterActivity.EXTRA_CHAPTER_TITLE, "继续阅读")
-                    })
-                }
+                setOnClickListener { openChapter(savedChapter) }
             })
         }
         if (chapters.isEmpty()) {
@@ -561,7 +569,13 @@ class SourceBookActivity : Activity() {
             return
         }
         val prefs = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
-        val bookmarked = chapters.filter { prefs.contains(chapterBookmarkKey(sourceId, bookUrl, it.url)) }
+        val bookmarked = chapters.filter { chapter ->
+            val key = chapterBookmarkKey(sourceId, bookUrl, chapter.url)
+            if (!prefs.contains(key)) return@filter false
+            val storedIndex = prefs.getInt(chapterBookmarkIndexKey(key), Int.MIN_VALUE)
+            if (storedIndex != Int.MIN_VALUE) storedIndex == chapter.index
+            else chapters.count { !it.isVolume && it.url == chapter.url } == 1
+        }
         if (bookmarked.isNotEmpty()) {
             chapterList.addView(Button(this).apply {
                 text = "本书书签（" + bookmarked.size + "）"
@@ -581,11 +595,12 @@ class SourceBookActivity : Activity() {
                                             putExtra(SourceChapterActivity.EXTRA_BOOK_URL, bookUrl)
                                         putExtra(SourceChapterActivity.EXTRA_BOOK_NAME, bookName)
                                             putExtra(SourceChapterActivity.EXTRA_CHAPTER_URL, chapter.url)
+                                            putExtra(SourceChapterActivity.EXTRA_CHAPTER_INDEX, chapter.index)
                                             putExtra(SourceChapterActivity.EXTRA_CHAPTER_TITLE, chapter.title)
                                             putExtra(SourceChapterActivity.EXTRA_JUMP_TO_BOOKMARK, true)
                                         })
                                     } else {
-                                        prefs.edit().remove(key).apply()
+                                        prefs.edit().remove(key).remove(chapterBookmarkIndexKey(key)).apply()
                                         showChapters(chapters)
                                     }
                                 }
@@ -610,6 +625,7 @@ class SourceBookActivity : Activity() {
             putExtra(SourceChapterActivity.EXTRA_BOOK_URL, bookUrl)
             putExtra(SourceChapterActivity.EXTRA_BOOK_NAME, bookName)
             putExtra(SourceChapterActivity.EXTRA_CHAPTER_URL, chapter.url)
+            putExtra(SourceChapterActivity.EXTRA_CHAPTER_INDEX, chapter.index)
             putExtra(SourceChapterActivity.EXTRA_CHAPTER_TITLE, chapter.title)
         })
     }
@@ -691,6 +707,7 @@ class SourceBookActivity : Activity() {
         const val EXTRA_BOOK_IS_DIRECT_DETAIL = "book_is_direct_detail"
         const val EXTRA_INITIAL_TOC_RESPONSE_TOKEN = "initial_toc_response_token"
         const val EXTRA_START_CHAPTER_URL = "start_chapter_url"
+        const val EXTRA_START_CHAPTER_INDEX = "start_chapter_index"
     }
 }
 
@@ -1428,11 +1445,19 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 coroutineScope {
                     val persistedBook = runCatching { appDb.bookDao.getBook(bookUrl) }
                         .getOrNull()?.takeIf { it.origin == sourceId }
+                    val requestedChapterIndex = intent.getIntExtra(EXTRA_CHAPTER_INDEX, Int.MIN_VALUE)
+                        .takeIf { it != Int.MIN_VALUE }
+                        ?: intent.getStringExtra(EXTRA_CHAPTER_URL).orEmpty().takeIf(String::isBlank)?.let {
+                            preferences.getInt(readingProgressIndexKey(sourceId, bookUrl), Int.MIN_VALUE)
+                                .takeIf { savedIndex -> savedIndex != Int.MIN_VALUE }
+                        }
                     val savedChapter = if (persistedBook != null) {
                         runCatching {
-                            appDb.bookChapterDao.getChapterList(bookUrl)
-                                .firstOrNull { it.url == currentChapterUrl && !it.isVolume }
-                                ?.toEngineBookChapter()
+                            app.badcat.engine.resolveChapterIdentity(
+                                appDb.bookChapterDao.getChapterList(bookUrl).map { it.toEngineBookChapter() },
+                                currentChapterUrl,
+                                requestedChapterIndex,
+                            )
                         }.getOrNull()
                     } else {
                         null
@@ -1448,6 +1473,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 putExtra(SourceBookActivity.EXTRA_BOOK_URL, bookUrl)
                                 putExtra(SourceBookActivity.EXTRA_BOOK_NAME, bookName)
                                 putExtra(SourceBookActivity.EXTRA_START_CHAPTER_URL, currentChapterUrl)
+                                requestedChapterIndex?.let {
+                                    putExtra(SourceBookActivity.EXTRA_START_CHAPTER_INDEX, it)
+                                }
                             })
                             finish()
                         }
@@ -1506,12 +1534,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // when the persisted chapter identity was already available.
                     val (toc, catalogRefreshFailure) = tocTask.await()
                     val loadedCatalog = (toc as? EngineResult.Success)?.value.orEmpty().filterNot { it.isVolume }
-                    val chapterList = if (loadedCatalog.any { it.url == currentChapterUrl }) {
+                    val chapterList = if (loadedCatalog.any {
+                            it.url == currentChapterUrl && it.index == chapter.index
+                        }) {
                         loadedCatalog
                     } else {
                         listOf(chapter)
                     }
-                    val selected = chapterList.indexOfFirst { it.url == currentChapterUrl }
+                    val selected = chapterList.indexOfFirst {
+                        it.url == currentChapterUrl && it.index == chapter.index
+                    }
                     mainHandler.post {
                         if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
                             return@post
@@ -2077,8 +2109,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
                 renderReaderDocument()
-                preferences.edit().putString(readingProgressKey(sourceId, bookUrl), chapter.url).apply()
-                ReadingHistoryActivity.save(this, sourceId, bookUrl, bookName.ifBlank { "未命名书籍" }, chapter.url, result.value.title.ifBlank { chapter.title })
+                preferences.edit()
+                    .putString(readingProgressKey(sourceId, bookUrl), chapter.url)
+                    .putInt(readingProgressIndexKey(sourceId, bookUrl), chapter.index)
+                    .apply()
+                ReadingHistoryActivity.save(
+                    this, sourceId, bookUrl, bookName.ifBlank { "未命名书籍" },
+                    chapter.url, result.value.title.ifBlank { chapter.title }, chapter.index,
+                )
             }
             is EngineResult.Failure -> status.text = "正文加载失败（${result.code}）：${result.message}"
         }
@@ -2127,8 +2165,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             0
         } else readerScroll.scrollY.coerceAtLeast(0)
         val encoded = bookmarkKey.removePrefix("chapter_bookmark_")
+        val bookmarkChapterIndex = chapters.getOrNull(currentIndex)
+            ?.takeIf { it.url == currentChapterUrl }?.index ?: currentIndex
         preferences.edit()
             .putInt(bookmarkKey, position)
+            .putInt(chapterBookmarkIndexKey(bookmarkKey), bookmarkChapterIndex)
             .putInt("${bookmarkKey}_native_page", if (nativePageReaderActive) pageReaderView.currentPageIndex else -1)
             .putString("chapter_bookmark_title_" + encoded, currentChapterTitle.ifBlank { "章节书签" })
             .putString("chapter_bookmark_book_" + encoded, bookName.ifBlank { "未命名小说" })
@@ -3039,6 +3080,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         const val EXTRA_BOOK_URL = "reader_book_url"
         const val EXTRA_BOOK_NAME = "reader_book_name"
         const val EXTRA_CHAPTER_URL = "reader_chapter_url"
+        const val EXTRA_CHAPTER_INDEX = "reader_chapter_index"
         const val EXTRA_CHAPTER_TITLE = "reader_chapter_title"
         const val EXTRA_JUMP_TO_BOOKMARK = "reader_jump_to_bookmark"
     }
@@ -3048,6 +3090,11 @@ private fun readingProgressKey(sourceId: String, bookUrl: String): String {
     val raw = "$sourceId\n$bookUrl".toByteArray(Charsets.UTF_8)
     return "last_chapter_" + Base64.encodeToString(raw, Base64.URL_SAFE or Base64.NO_WRAP)
 }
+
+private fun readingProgressIndexKey(sourceId: String, bookUrl: String): String =
+    readingProgressKey(sourceId, bookUrl) + "_index"
+
+private fun chapterBookmarkIndexKey(bookmarkKey: String): String = bookmarkKey + "_chapter_index"
 
 private fun chapterScrollPositionKey(
     sourceId: String,

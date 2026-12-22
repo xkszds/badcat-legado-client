@@ -110,6 +110,9 @@ class ReadingHistoryActivity : Activity() {
                         putExtra(SourceChapterActivity.EXTRA_BOOK_URL, item.optString("bookUrl"))
                         putExtra(SourceChapterActivity.EXTRA_BOOK_NAME, name)
                         putExtra(SourceChapterActivity.EXTRA_CHAPTER_URL, item.optString("chapterUrl"))
+                        item.optInt("chapterIndex", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE }?.let {
+                            putExtra(SourceChapterActivity.EXTRA_CHAPTER_INDEX, it)
+                        }
                         putExtra(SourceChapterActivity.EXTRA_CHAPTER_TITLE, chapterTitle)
                     })
                 }
@@ -164,7 +167,15 @@ class ReadingHistoryActivity : Activity() {
         const val PREFS = "badcat_reading_history"
         const val KEY = "records"
 
-        fun save(context: android.content.Context, sourceId: String, bookUrl: String, bookName: String, chapterUrl: String, chapterTitle: String) {
+        fun save(
+            context: android.content.Context,
+            sourceId: String,
+            bookUrl: String,
+            bookName: String,
+            chapterUrl: String,
+            chapterTitle: String,
+            chapterIndex: Int? = null,
+        ) {
             if (sourceId.isBlank() || bookUrl.isBlank() || chapterUrl.isBlank()) return
             val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
             val old = runCatching { JSONArray(prefs.getString(KEY, "[]").orEmpty()) }.getOrDefault(JSONArray())
@@ -173,13 +184,15 @@ class ReadingHistoryActivity : Activity() {
                 val item = old.optJSONObject(i) ?: continue
                 if (item.optString("sourceId") != sourceId || item.optString("bookUrl") != bookUrl) next.put(item)
             }
-            next.put(JSONObject()
+            val record = JSONObject()
                 .put("sourceId", sourceId)
                 .put("bookUrl", bookUrl)
                 .put("bookName", bookName)
                 .put("chapterUrl", chapterUrl)
                 .put("chapterTitle", chapterTitle)
-                .put("updatedAt", System.currentTimeMillis()))
+                .put("updatedAt", System.currentTimeMillis())
+            chapterIndex?.let { record.put("chapterIndex", it) }
+            next.put(record)
             prefs.edit().putString(KEY, next.toString()).apply()
         }
     }

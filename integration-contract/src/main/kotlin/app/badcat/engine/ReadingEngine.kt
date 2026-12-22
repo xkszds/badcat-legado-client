@@ -357,3 +357,16 @@ enum class EngineErrorCode {
     CANCELLED,
     UNKNOWN,
 }
+
+
+/** Resolve a chapter by stable in-book index and URL; URL-only callers must be unambiguous. */
+fun resolveChapterIdentity(
+    chapters: List<BookChapter>,
+    chapterUrl: String,
+    chapterIndex: Int? = null,
+): BookChapter? {
+    if (chapterUrl.isBlank()) return null
+    val matches = chapters.filter { !it.isVolume && it.url == chapterUrl }
+    return if (chapterIndex == null) matches.singleOrNull()
+    else matches.singleOrNull { it.index == chapterIndex }
+}

@@ -104,9 +104,9 @@ class SourceBookActivityCatalogPersistenceContractTest {
             source.indexOf("private fun showChapters("),
             source.indexOf("private fun openChapter("),
         )
-        assertTrue(begin.contains("allChapters.any { it.url == saved && !it.isVolume }"))
-        assertTrue(begin.contains("progressPreferences.edit().remove(progressKey).apply()"))
-        assertTrue(show.contains("chapters.any { it.url == savedChapterUrl && !it.isVolume }"))
+        assertTrue(begin.contains("resolveChapterIdentity(allChapters, it, savedIndex)"))
+        assertTrue(begin.contains("remove(readingProgressIndexKey(sourceId, bookUrl))"))
+        assertTrue(show.contains("resolveChapterIdentity(chapters, it, savedChapterIndex)"))
     }
 
     @Test
@@ -149,5 +149,34 @@ class SourceBookActivityCatalogPersistenceContractTest {
         val consume = detail.indexOf("val requestedChapterUrl = requestedStartChapterUrl")
         assertTrue(consume >= 0)
         assertTrue(detail.indexOf("intent.removeExtra(EXTRA_START_CHAPTER_URL)") > consume)
+    }
+    @Test
+    fun savedProgressAndReaderEntryCarryStableChapterIndex() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substring(source.indexOf("private fun loadInitial("))
+        assertTrue(source.contains("EXTRA_CHAPTER_INDEX"))
+        assertTrue(source.contains("readingProgressIndexKey(sourceId, bookUrl)"))
+        assertTrue(source.contains("putInt(readingProgressIndexKey(sourceId, bookUrl), chapter.index)"))
+        assertTrue(reader.contains("resolveChapterIdentity("))
+        assertTrue(reader.contains("it.url == currentChapterUrl && it.index == chapter.index"))
+        assertTrue(reader.contains("EXTRA_START_CHAPTER_INDEX"))
+    }
+
+    @Test
+    fun ambiguousLegacyChapterUrlDoesNotSilentlySelectTheFirstDuplicate() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val resolver = File("../integration-contract/src/main/kotlin/app/badcat/engine/ReadingEngine.kt").readText()
+        assertTrue(resolver.contains("matches.singleOrNull()"))
+        assertTrue(source.contains("该章节 URL 对应多个目录项或序号已变化"))
+        assertTrue(source.contains("resolveChapterIdentity(chapters, requestedChapterUrl, requestedIndex)"))
+        assertTrue(source.contains("val storedIndex = prefs.getInt(chapterBookmarkIndexKey(key), Int.MIN_VALUE)"))
+        assertTrue(source.contains("chapters.count { !it.isVolume && it.url == chapter.url } == 1"))
+    }
+    @Test
+    fun bookmarkIndexMetadataIsNotRenderedAsAnIndependentBookmark() {
+        val source = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
+        assertTrue(source.contains("key.endsWith(\"_chapter_index\")"))
+        assertTrue(source.contains("key.endsWith(\"_native_page\")"))
+        assertTrue(source.contains("prefs.getInt(key + \"_chapter_index\", Int.MIN_VALUE)"))
     }
 }
