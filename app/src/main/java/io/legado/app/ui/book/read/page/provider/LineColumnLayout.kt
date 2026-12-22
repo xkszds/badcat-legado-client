@@ -100,7 +100,7 @@ internal object LineColumnLayout {
     ) {
         val residualWidth = visibleWidth - desiredWidth
         val spaceSize = words.indices.count { it != words.lastIndex && words[it] == " " }
-        if (spaceSize > 1) {
+        if (spaceSize > 0) {
             val d = residualWidth / spaceSize
             onJustify(startX, d, true)
             var x = startX
