@@ -3009,3 +3009,16 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Documentation-only update. No production/test/fixture/Gradle/dependency/workflow/manifest/resource/schema/database/UI/data changes; no tests, Layer-1 CI, Layer-2, build, APK, device, live-source or server execution. Commit uses `[skip ci]`; no workflow was triggered.
 - Task 026 remains **IN PROGRESS**; Stage-0 **NOT ACCEPTED**; Stage-1 **NO-GO**; Task 027 **BLOCKED**; full pinned Legado compatibility **NOT ESTABLISHED**.
 - Next dependency-ordered action: consolidate AnalyzeUrl/JsExtensions/AnalyzeRule receiver and returned-object contracts with typed Host Ports and the single-owner/transaction matrix, then finish the remaining dependency/native/resource/license/reflection/R8 closure before Stage-0 GO/NO-GO.
+
+
+### 2026-12-22 — Task 026 checkpoint: current-HEAD source-state and transaction-policy reconciliation (§24.448)
+
+- Revalidated 026FG/026FH/026FI/026FJ/026FK ownership evidence against current production blobs, not only the November snapshots.
+- Current source has process-wide catalog serialization and in-memory pending cleanup IDs, cross-instance cache/runtime invalidation, and owner-tagged chapter-cache source purge. These close parts of the earlier lifecycle map, but the pending retry set is not durable and only retries on a later catalog mutation.
+- Found current behavior conflicts with the accepted 026FH policy: setEnabled invalidates all runtime state; any changed raw source JSON invalidates without separating display-only from execution-affecting fields; runtime cleanup clears effective-domain shared cookies; Login UI v2 state_/login_/form_ preferences are not cleared by SourceLoginSessionStore.clearSource.
+- Full raw-descriptor SHA revisions protect chapter-cache reads/writes; ownerless legacy files are rejected under revision-aware reads but are retained on disk. User-owned favorites/history/bookmarks/progress remain outside runtime cleanup.
+- No single authoritative catalog + generation fence + durable cleanup-intent transaction or complete old-generation HTTP/WebView job cancellation/fence is established by current RuntimeHostPort and store owners.
+- The previous exact-SHA validation source/test commit a5ac2a2... differs from current source/test blobs; its CI result is not current-HEAD validation. This pass did not query Actions or run tests.
+- See §24.448 for exact current blob identities and line-backed ownership findings. Documentation-only update; no product/test/build/dependency/workflow/data change and no CI trigger.
+- Task 026 remains **IN PROGRESS**; Stage-0 **NOT ACCEPTED**; Stage-1 **NO-GO**; Task 027 **BLOCKED**; full pinned Legado compatibility **NOT ESTABLISHED**.
+- Next dependency-ordered action: reconcile current AnalyzeUrl/JsExtensions/AnalyzeRule receiver and returned-object contracts with typed Host Ports and this current owner map. Any change to disable/replacement/cookie/login cleanup requires its own bounded implementation task and explicit acceptance tests; do not make a storage/schema choice in this audit.
