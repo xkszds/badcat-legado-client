@@ -189,6 +189,8 @@ object SourceVerificationHelp {
     private class VerificationAttempt(val waiter: Thread) {
         val result = AtomicReference<Pair<String, String>?>(null)
         var closeUi: (() -> Unit)? = null
+        var closingUi = false
+        val uiCloseComplete = CountDownLatch(1)
     }
 
     private val flightWaitTime = 5.minutes.inWholeNanoseconds
@@ -223,15 +225,21 @@ object SourceVerificationHelp {
 
     internal fun cancelVerificationAttempt(verificationResultKey: String) {
         val attempt = verificationAttempts[verificationResultKey] ?: return
-        // Publish cancellation and detach the UI callback atomically with respect
-        // to clearResult/late attachment. Unpark only after capturing the callback:
-        // otherwise the waiter can clear the attempt before the UI is closed.
+        // Mark UI teardown before publishing the terminal result. The waiter may
+        // observe that result without being parked, so clearResult must wait for
+        // the close callback itself, not merely for an unpark to be issued.
         val closeUi = synchronized(attempt) {
+            if (verificationAttempts[verificationResultKey] !== attempt) return
+            attempt.closingUi = true
             attempt.result.compareAndSet(null, "" to "")
             attempt.closeUi.also { attempt.closeUi = null }
         }
-        LockSupport.unpark(attempt.waiter)
-        closeUi?.invoke()
+        try {
+            closeUi?.invoke()
+        } finally {
+            attempt.uiCloseComplete.countDown()
+            LockSupport.unpark(attempt.waiter)
+        }
     }
 
     private fun lockVerificationUi(coroutineContext: CoroutineContext?) {
@@ -405,9 +413,32 @@ object SourceVerificationHelp {
 
     fun clearResult(verificationResultKey: String?) {
         verificationResultKey ?: return
-        val attempt = verificationAttempts.remove(verificationResultKey) ?: return
-        synchronized(attempt) {
-            attempt.closeUi = null
+        val attempt = verificationAttempts[verificationResultKey] ?: return
+        val waitForUiClose = synchronized(attempt) {
+            if (verificationAttempts[verificationResultKey] !== attempt) return
+            if (attempt.closingUi) {
+                true
+            } else {
+                verificationAttempts.remove(verificationResultKey, attempt)
+                attempt.closeUi = null
+                false
+            }
+        }
+        if (waitForUiClose) {
+            var interrupted = false
+            while (true) {
+                try {
+                    attempt.uiCloseComplete.await()
+                    break
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                }
+            }
+            synchronized(attempt) {
+                verificationAttempts.remove(verificationResultKey, attempt)
+                attempt.closeUi = null
+            }
+            if (interrupted) Thread.currentThread().interrupt()
         }
     }
 }

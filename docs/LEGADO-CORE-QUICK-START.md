@@ -1,8 +1,17 @@
+### 第三类专属编号 473｜验证取消时先完成 UI 关闭再允许等待线程清理
+
+- 日期：2026-12-22；承接记录 472；起始 main HEAD：9a57bebd55c51f29fcf845d4f423a7cd17ed13d9；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 真实缺口：`cancelVerificationAttempt()` 先发布空结果并唤醒等待线程，再执行 Activity/UI 关闭回调。等待线程轮询 `getResult()`，并不依赖 `unpark` 才能继续，因此可能在 UI 关闭完成前进入 `clearResult()`，提前移除 attempt。
+- 修复：为每次验证 attempt 增加 UI teardown 完成门闩；取消路径先标记 closing、发布取消结果并执行 UI close callback，finally 中释放门闩并 unpark。等待线程的 `clearResult()` 在取消关闭期间等待门闩，再移除 attempt；保留中断状态，不因中断泄漏 attempt。若正常清理先取得 attempt 锁，取消路径会识别映射已变化并退出。
+- 回归：将原来依赖重复调度的竞态测试改为确定性双线程门闩测试：人为阻塞 UI close callback，同时让等待线程观察取消结果并尝试清理；断言 callback 返回前 attempt 仍存在，释放 callback 后等待线程才完成清理。
+- 变更边界：仅修改 SourceVerificationHelp 生命周期与其 JVM 回归；不改变验证结果格式、UI 路由、书源请求、PoC-3 门禁或第二层范围。源码静态复核完成；Gradle/JUnit 尚未执行。
+- 第一层触发：本次生产源码与 App JVM 回归均命中 `legado-stage1-tests.yml` 的 `app/src/main/**`、`app/src/test/**` push 路径；按清单 fallback，以无 skip 标记的单次原子 main 提交触发第一层。第二层不启动。
+
 ## 当前第一层状态（2026-12-22）
 
-- Run 558（`50957154391`，commit `fce1f938e2040af37156ce385cd3ff3e79dd636b`，workflow 448736911）已完成但失败：integration-contract、固定 Rhino artifact、12 个扩展源码完整性检查及 App 主源码编译均通过；失败发生在 `:app:compileDebugUnitTestKotlin`，三份测试源码存在语法/旧 helper/字符串插值编译错误，App JVM 测试用例尚未执行。
-- 记录 471 的三项测试源码修复已复核；记录 472 进一步清理 WebJsExtensionsContractTest 类闭合后的残留重复尾段。上述源码修复均尚未执行 Gradle/JUnit，待获得第一层验证授权后复验。
-- 第一层仍为 NOT VERIFIED；第二层未启动。
+- Run 558（`50957154391`，commit `fce1f938e2040af37156ce385cd3ff3e79dd636b`，workflow 448736911）失败于 `:app:compileDebugUnitTestKotlin`；记录 471–472 修复了三份测试源码问题，尚待复验。
+- 记录 473 进一步修复验证取消与 UI teardown 的竞态，并将原竞态测试改为确定性双线程门闩回归。
+- 第一层验证已获用户授权；本次真实 App 源码/测试修复提交将按 push fallback 触发第一层。第二层仍未启动。
 
 ### 第三类专属编号 472｜记录 471 测试源码修复后的残留尾段清理
 

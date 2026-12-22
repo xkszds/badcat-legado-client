@@ -47,32 +47,46 @@ class SourceVerificationHelpTest {
     }
 
     @Test
-    fun cancellationClosesUiBeforeWokenWaiterCanClearAttempt() {
-        repeat(64) {
-            val ready = CountDownLatch(1)
-            val keyHolder = arrayOfNulls<String>(1)
-            var closed = false
-            val waiter = Thread {
-                val key = keyHolder[0] ?: error("verification key missing")
-                ready.countDown()
-                while (SourceVerificationHelp.getResult(key) == null) {
-                    Thread.yield()
-                }
-                SourceVerificationHelp.clearResult(key)
+    fun cancellationClosesUiBeforeWaiterCanClearAttempt() {
+        val uiCloseStarted = CountDownLatch(1)
+        val allowUiClose = CountDownLatch(1)
+        val cleanupStarted = CountDownLatch(1)
+        val cleanupFinished = CountDownLatch(1)
+        lateinit var key: String
+        val waiter = Thread {
+            while (SourceVerificationHelp.getResult(key) == null) {
+                Thread.yield()
             }
-            val key = SourceVerificationHelp.registerVerificationAttempt(waiter)
-            keyHolder[0] = key
-            assertTrue(SourceVerificationHelp.attachVerificationUi(key) { closed = true })
-            waiter.start()
-            assertTrue(ready.await(1, TimeUnit.SECONDS))
-
-            SourceVerificationHelp.cancelVerificationAttempt(key)
-            waiter.join(1_000)
-
-            assertFalse("waiter should finish", waiter.isAlive)
-            assertTrue("cancellation must close the attached UI before cleanup", closed)
+            cleanupStarted.countDown()
             SourceVerificationHelp.clearResult(key)
+            cleanupFinished.countDown()
         }
+        key = SourceVerificationHelp.registerVerificationAttempt(waiter)
+        assertTrue(SourceVerificationHelp.attachVerificationUi(key) {
+            uiCloseStarted.countDown()
+            allowUiClose.await()
+        })
+
+        waiter.start()
+        val canceller = Thread { SourceVerificationHelp.cancelVerificationAttempt(key) }
+        canceller.start()
+        try {
+            assertTrue(uiCloseStarted.await(1, TimeUnit.SECONDS))
+            assertTrue(cleanupStarted.await(1, TimeUnit.SECONDS))
+            // The waiter can observe the cancellation result immediately, but it
+            // must not remove the attempt until the UI teardown callback returns.
+            assertFalse(cleanupFinished.await(50, TimeUnit.MILLISECONDS))
+            assertEquals("" to "", SourceVerificationHelp.getResult(key))
+        } finally {
+            allowUiClose.countDown()
+        }
+
+        canceller.join(1_000)
+        waiter.join(1_000)
+        assertFalse("cancellation should finish", canceller.isAlive)
+        assertFalse("waiter should finish after UI teardown", waiter.isAlive)
+        assertTrue(cleanupFinished.await(1, TimeUnit.SECONDS))
+        assertNull(SourceVerificationHelp.getResult(key))
     }
 
     @Test

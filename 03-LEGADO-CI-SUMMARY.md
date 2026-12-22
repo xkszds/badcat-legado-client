@@ -1,15 +1,24 @@
+### 第三类专属编号 473｜验证取消时先完成 UI 关闭再允许等待线程清理
+
+- 日期：2026-12-22；承接记录 472；起始 main HEAD：9a57bebd55c51f29fcf845d4f423a7cd17ed13d9；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 真实缺口：`cancelVerificationAttempt()` 先发布空结果并唤醒等待线程，再执行 Activity/UI 关闭回调。等待线程轮询 `getResult()`，并不依赖 `unpark` 才能继续，因此可能在 UI 关闭完成前进入 `clearResult()`，提前移除 attempt。
+- 修复：为每次验证 attempt 增加 UI teardown 完成门闩；取消路径先标记 closing、发布取消结果并执行 UI close callback，finally 中释放门闩并 unpark。等待线程的 `clearResult()` 在取消关闭期间等待门闩，再移除 attempt；保留中断状态，不因中断泄漏 attempt。若正常清理先取得 attempt 锁，取消路径会识别映射已变化并退出。
+- 回归：将原来依赖重复调度的竞态测试改为确定性双线程门闩测试：人为阻塞 UI close callback，同时让等待线程观察取消结果并尝试清理；断言 callback 返回前 attempt 仍存在，释放 callback 后等待线程才完成清理。
+- 变更边界：仅修改 SourceVerificationHelp 生命周期与其 JVM 回归；不改变验证结果格式、UI 路由、书源请求、PoC-3 门禁或第二层范围。源码静态复核完成；Gradle/JUnit 尚未执行。
+- 第一层触发：本次生产源码与 App JVM 回归均命中 `legado-stage1-tests.yml` 的 `app/src/main/**`、`app/src/test/**` push 路径；按清单 fallback，以无 skip 标记的单次原子 main 提交触发第一层。第二层不启动。
+
 # Third-category Legado runtime and validation boundary summary
 
 ## Purpose
 
 This file records only the current third-category six-item aggregate status and the separation between first-layer and second-layer validation. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md. Historical run-by-run diagnoses remain in the task register, not in this summary.
 
-## Current status — record 472
+## Current status — record 473
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Third-category items 1–6 remain the aggregate reviewed scope; item 6 is the latest active implementation item.
-- Records 471–472 close residual App JVM test-source compilation defects found after Run 558. Record 472 removes the duplicate top-level tail left after the record 471 WebJsExtensionsContractTest correction.
-- Source-only review; no Gradle/JUnit execution has occurred after these edits. First layer remains NOT VERIFIED.
+- Records 471–472 close App JVM test-source compilation defects found after Run 558. Record 473 fixes a verification-cancellation/UI-teardown race and adds a deterministic App JVM regression.
+- The record 473 production/test changes match the first-layer push path filter; the single atomic mainline commit is intended to trigger workflow 448736911. Startup must be confirmed against that exact SHA. First layer remains NOT VERIFIED until a matching run completes.
 - PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
 - Second layer remains NOT STARTED.
 
