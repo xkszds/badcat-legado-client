@@ -256,6 +256,7 @@ class RhinoSourceScriptRuntimeTest {
 
     @Test
     fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() {
+        val runtime = RhinoSourceScriptRuntime()
         val sourceId = "https://pure-js-engine-binding.example/"
         val mainJs = """
             function inspectBindings() {
@@ -287,6 +288,7 @@ class RhinoSourceScriptRuntimeTest {
         assertEquals("true|true|true|true|true|$sourceId", result)
         assertSame(navigationView, engine.getSource())
         assertTrue(engine.getSource() !== source)
+        runtime.clearSourceState(sourceId)
     }
 
     @Test
@@ -979,15 +981,23 @@ class RhinoSourceScriptRuntimeTest {
             id = "https://shared-java-binding.example/",
             name = "Shared Java binding",
             baseUrl = "https://shared-java-binding.example/",
-            jsLib = "function sharedJavaBindingType() { return typeof java === 'undefined' ? 'undefined' : typeof java.getTag; }",
+            jsLib = "function sharedJavaBindingKey() { return java.getKey(); }",
         )
+        val otherSource = source.copy(
+            id = "https://shared-java-binding-other.example/",
+            name = "Shared Java binding other",
+        ).withPinnedRawJson(force = true)
         val runtime = RhinoSourceScriptRuntime()
 
-        val result = runtime.evaluate(source, "sharedJavaBindingType()")
+        val first = runtime.evaluate(source, "sharedJavaBindingKey()")
+        val second = runtime.evaluate(otherSource, "sharedJavaBindingKey()")
 
-        assertTrue("Shared jsLib binding check failed: $result", result is EngineResult.Success)
-        assertEquals("undefined", (result as EngineResult.Success).value)
+        assertTrue("First shared jsLib binding check failed: $first", first is EngineResult.Success)
+        assertTrue("Second shared jsLib binding check failed: $second", second is EngineResult.Success)
+        assertEquals(source.id, (first as EngineResult.Success).value)
+        assertEquals(otherSource.id, (second as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
+        runtime.clearSourceState(otherSource.id)
     }
 
     @Test
@@ -2365,7 +2375,7 @@ text + re.test('aa}}')"""
         val result = RhinoSourceScriptRuntime().evaluate(source, "'should not run'")
 
         assertTrue(result is EngineResult.Success)
-        assertEquals("must not run", (result as EngineResult.Success).value)
+        assertEquals("should not run", (result as EngineResult.Success).value)
     }
     @Test
     fun serializesConcurrentEvaluationForOneSource() = runBlocking {
