@@ -11,6 +11,9 @@ on:
       - '.github/workflows/android-build.yml'
       - '.github/workflows/search-timeout-diagnostic.yml'
       - '.github/workflows/legado-stage1-tests.yml'
+      # Documentation-only commits (including task registers/checklists) must not launch an APK build.
+      - '*.md'
+      - '**/*.md'
       - 'integration-contract/src/test/**'
       - 'integration-contract/src/main/**'
       - 'app/src/test/**'
