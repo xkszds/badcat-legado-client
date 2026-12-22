@@ -44,7 +44,6 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("LegadoPageParagraphDecoration.Kind.QUOTE"))
         val highlightRenderer = File("src/main/java/app/badcat/client/runtime/LegadoPageHighlightRenderer.kt").readText()
         assertTrue(highlightRenderer.contains("sameBaseTextMetrics"))
-        val highlightRenderer = File("src/main/java/app/badcat/client/runtime/LegadoPageHighlightRenderer.kt").readText()
         assertTrue(highlightRenderer.contains("first.typeface?.let { paint.typeface = it }"))
         assertTrue(highlightRenderer.contains("first.baselineShiftPx"))
         assertTrue(highlightRenderer.contains("first.textScaleX"))

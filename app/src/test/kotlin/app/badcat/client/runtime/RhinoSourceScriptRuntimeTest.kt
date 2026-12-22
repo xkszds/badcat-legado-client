@@ -269,7 +269,6 @@ class RhinoSourceScriptRuntimeTest {
     @Test
     fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
-        runtime.clearSourceState(source.id)
         val sourceId = "https://pure-js-engine-binding.example/"
         val mainJs = """
             function inspectBindings() {
@@ -286,6 +285,7 @@ class RhinoSourceScriptRuntimeTest {
             bookSourceName = "Pure JS engine binding",
             mainJs = mainJs,
         )
+        assertTrue(runtime.evaluate(source, "true") is EngineResult.Success)
         val navigationView = object : io.legado.app.data.entities.BaseSource by source {}
         val engine = io.legado.app.model.jsSource.JsSourceEngine(
             source,
@@ -3254,7 +3254,7 @@ text + re.test('aa}}')"""
 
         assertTrue("fallback host must fail closed for explicit callTimeout: $result", result is EngineResult.Failure)
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (result as EngineResult.Failure).code)
-        assertTrue((result as EngineResult.Failure).message.contains("Explicit AnalyzeUrl callTimeout requires the full AnalyzeUrl gateway"))
+        assertTrue((result as EngineResult.Failure).message.contains("java.ajax callTimeout AnalyzeUrl host is not connected"))
         runtime.clearSourceState(source.id)
     }
     @Test
@@ -3803,9 +3803,8 @@ text + re.test('aa}}')"""
             baseUrl = "https://get-string-url.example/",
         )
         val runtime = RhinoSourceScriptRuntime(
-            sourceHttpRequest = { _, baseUrl, method, url, _, _ ->
+            sourceGet = { _, baseUrl, url, _ ->
                 assertEquals(source.baseUrl, baseUrl)
-                assertEquals("GET", method)
                 assertEquals("/fragment", url)
                 app.badcat.engine.SourceHttpResponse(200, "https://get-string-url.example/fragment", body = "<h1>Fetched title</h1><p>Body</p>")
             },

@@ -2,6 +2,10 @@
 
 ## 2026-12-23 当前闭环状态
 
+- Run 51160031065（workflow 448736911，SHA `97d11dfdafda2bae6d52d5cf0b1e04fc973a0704`）通过集成契约与 pinned Rhino 校验，但在 App JVM 测试源码编译阶段失败；JUnit 未执行。
+- 第二类重复局部变量已归入 1906 并修正；第三类未解析 source 引用及 getString/callTimeout 测试契约已归入 494 并修正。
+- 本轮后续提交只跟踪新 SHA 自动触发的唯一第一层 run；不手动重复 dispatch、不取消 CI、不访问服务器；第二层八大类验收未启动。
+
 - Run 51153556097（workflow 448736911，SHA `fe474bf517096c377d2c937b3a8e45e9ddf7abbb`）第一层失败；第二类问题归 1906，第三类 runtime/host 问题归 494。
 - 本轮修复 push 后只跟踪新 SHA 自动触发的唯一第一层 run；不手动重复 dispatch、不取消 CI、不访问服务器；第二层八大类验收未启动。
 

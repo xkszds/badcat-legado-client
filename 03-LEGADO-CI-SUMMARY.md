@@ -1,3 +1,10 @@
+## First-layer revalidation after run 51160031065
+
+- Run 51160031065 (workflow 448736911, push SHA `97d11dfdafda2bae6d52d5cf0b1e04fc973a0704`) passed integration contracts and pinned Rhino artifact/source checks, then failed at `:app:compileDebugUnitTestKotlin`; JUnit did not execute.
+- Compiler findings were category-separated: second-category ReaderView contract test had a duplicate local `highlightRenderer`; third-category Rhino runtime test referenced `source` before its declaration. Both are corrected in this follow-up.
+- This follow-up also corrects two third-category test fixtures: three-argument `java.getString` uses the runtime's `sourceGet` transport callback, and the fail-closed callTimeout assertion matches the host's actual unsupported-capability error.
+- Next run must be verified against its exact SHA. Do not manually dispatch a duplicate, cancel a run, edit the workflow, or start second-layer eight-category acceptance.
+
 ## First-layer revalidation after run 51153556097
 
 - Run 51153556097 (workflow 448736911, push SHA `fe474bf517096c377d2c937b3a8e45e9ddf7abbb`) completed with failure after App JVM tests began. Failures were separated by category: reader failures in second-category record 1906; Rhino/host/runtime failures in third-category record 494.
