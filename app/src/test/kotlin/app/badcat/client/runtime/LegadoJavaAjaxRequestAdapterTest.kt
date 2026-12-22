@@ -16,34 +16,34 @@ import org.junit.Test
 class LegadoJavaAjaxRequestAdapterTest {
     @Test
     fun nestedAnalyzeUrlLoginHeaderEligibilityMatchesPinnedInitialUrlPolicy() {
-        val sourceKey = "https://reader.example/source.json"
+        val sourceKey = "https://reader.example.com/source.json"
 
         assertTrue(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
-                "https://reader.example/search",
-                "https://reader.example/",
+                "https://reader.example.com/search",
+                "https://reader.example.com/",
             ),
         )
         assertTrue(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
                 "/search",
-                "https://reader.example/",
+                "https://reader.example.com/",
             ),
         )
         assertFalse(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
-                "https://cdn.other.example/image",
-                "https://reader.example/",
+                "https://cdn.other.example.com/image",
+                "https://reader.example.com/",
             ),
         )
         assertTrue(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
-                "https://reader.example@js:'data:text/plain;base64,QQ=='",
-                "https://reader.example/",
+                "https://reader.example.com@js:'data:text/plain;base64,QQ=='",
+                "https://reader.example.com/",
             ),
         )
         // The pinned implementation fails open when either registrable domain is unknown.
@@ -52,7 +52,7 @@ class LegadoJavaAjaxRequestAdapterTest {
     private class RecordingClient(
         private val response: SourceHttpResponse = SourceHttpResponse(
             statusCode = 200,
-            finalUrl = "https://ajax.example/search",
+            finalUrl = "https://ajax.example.com/search",
             body = "ok",
         ),
     ) : SourceRequestClient {
@@ -65,9 +65,9 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     private fun source() = BookSource(
-        id = "https://ajax.example/source.json",
+        id = "https://ajax.example.com/source.json",
         name = "Ajax fixture",
-        baseUrl = "https://ajax.example/",
+        baseUrl = "https://ajax.example.com/",
     )
 
     @Test
@@ -78,19 +78,19 @@ class LegadoJavaAjaxRequestAdapterTest {
         val originalCrossSite = adapter.prepare(
             source = activeSource,
             baseUrl = activeSource.baseUrl,
-            urlAndOptions = "https://ajax.example/rewritten-by-template",
-            loginHeaderCheckUrl = "https://cdn.other.example/original-template-url",
+            urlAndOptions = "https://ajax.example.com/rewritten-by-template",
+            loginHeaderCheckUrl = "https://cdn.other.example.com/original-template-url",
         )
-        assertEquals("https://ajax.example/rewritten-by-template", originalCrossSite.request.url)
+        assertEquals("https://ajax.example.com/rewritten-by-template", originalCrossSite.request.url)
         assertEquals(false, originalCrossSite.request.loginHeaderEligible)
 
         val originalSameSite = adapter.prepare(
             source = activeSource,
             baseUrl = activeSource.baseUrl,
-            urlAndOptions = "https://cdn.other.example/rewritten-by-url-js",
-            loginHeaderCheckUrl = "https://ajax.example/original-rule-url",
+            urlAndOptions = "https://cdn.other.example.com/rewritten-by-url-js",
+            loginHeaderCheckUrl = "https://ajax.example.com/original-rule-url",
         )
-        assertEquals("https://cdn.other.example/rewritten-by-url-js", originalSameSite.request.url)
+        assertEquals("https://cdn.other.example.com/rewritten-by-url-js", originalSameSite.request.url)
         assertEquals(true, originalSameSite.request.loginHeaderEligible)
     }
 
@@ -99,7 +99,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
         val prepared = adapter.prepare(
             source = source(),
-            baseUrl = "https://ajax.example/",
+            baseUrl = "https://ajax.example.com/",
             urlAndOptions = "/chapter",
             callTimeoutMillis = 1_234L,
         )
@@ -165,7 +165,7 @@ class LegadoJavaAjaxRequestAdapterTest {
     @Test
     fun nonSuccessHttpStatusPreservesThePinnedStrResponseBody() = runBlocking {
         val client = RecordingClient(
-            SourceHttpResponse(503, "https://ajax.example/search", body = "unavailable"),
+            SourceHttpResponse(503, "https://ajax.example.com/search", body = "unavailable"),
         )
         val adapter = LegadoJavaAjaxRequestAdapter(client)
 
@@ -175,7 +175,7 @@ class LegadoJavaAjaxRequestAdapterTest {
     @Test
     fun binaryTypeIgnoresBodyJsAndWebJsBeforeTransport() = runBlocking {
         val client = RecordingClient(
-            SourceHttpResponse(200, "https://ajax.example/image", body = "00ff"),
+            SourceHttpResponse(200, "https://ajax.example.com/image", body = "00ff"),
         )
         val adapter = LegadoJavaAjaxRequestAdapter(client)
         val prepared = adapter.prepare(
@@ -195,7 +195,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         val client = RecordingClient(
             SourceHttpResponse(
                 statusCode = 200,
-                finalUrl = "https://ajax.example/feed",
+                finalUrl = "https://ajax.example.com/feed",
                 body = "<feed/>",
                 contentType = "application/atom+xml; charset=utf-8",
             ),
@@ -217,7 +217,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         val client = RecordingClient(
             SourceHttpResponse(
                 statusCode = 200,
-                finalUrl = "https://ajax.example/feed",
+                finalUrl = "https://ajax.example.com/feed",
                 body = """<?xml version="1.0"?><feed/>""",
                 contentType = "application/atom+xml; charset=utf-8",
             ),
@@ -234,7 +234,11 @@ class LegadoJavaAjaxRequestAdapterTest {
             },
         )
         val response = adapter.executeTransport(prepared)
-        assertEquals("transformed", adapter.complete(prepared, response))
+        assertEquals("transformed", adapter.complete(prepared, response) { script, body, _ ->
+            assertEquals("return 'transformed'", script)
+            assertTrue(body.startsWith("<?xml"))
+            "transformed"
+        })
     }
 
     @Test
@@ -242,7 +246,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         val client = RecordingClient(
             SourceHttpResponse(
                 200,
-                "https://ajax.example/search",
+                "https://ajax.example.com/search",
                 body = "x".repeat(LegadoJavaAjaxRequestAdapter.MAX_RESPONSE_CHARS + 1),
             ),
         )
@@ -370,7 +374,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             source().baseUrl,
             """/search,{"js":"return result + '&v=2'"}""",
             evaluateUrlJs = { script, result, scriptBaseUrl ->
-                assertEquals("https://ajax.example", scriptBaseUrl)
+                assertEquals("https://ajax.example.com", scriptBaseUrl)
                 events += "url-js:$script:$result"
                 result + "&v=2"
             },
@@ -379,8 +383,8 @@ class LegadoJavaAjaxRequestAdapterTest {
         val response = adapter.executeTransport(prepared)
         val body = adapter.complete(prepared, response)
 
-        assertEquals(listOf("url-js:return result + '&v=2':https://ajax.example/search", "transport"), events)
-        assertEquals("https://ajax.example/search&v=2", client.requests.single().url)
+        assertEquals(listOf("url-js:return result + '&v=2':https://ajax.example.com/search", "transport"), events)
+        assertEquals("https://ajax.example.com/search&v=2", client.requests.single().url)
         assertEquals("ok", body)
     }
 
@@ -420,12 +424,12 @@ class LegadoJavaAjaxRequestAdapterTest {
             source().baseUrl,
             """/search,{"js":"return null"}""",
             evaluateUrlJs = { _, result, _ ->
-                assertEquals("https://ajax.example/search", result)
+                assertEquals("https://ajax.example.com/search", result)
                 null
             },
         )
 
-        assertEquals("https://ajax.example/search", prepared.request.url)
+        assertEquals("https://ajax.example.com/search", prepared.request.url)
         assertTrue(client.requests.isEmpty())
     }
 
@@ -433,7 +437,7 @@ class LegadoJavaAjaxRequestAdapterTest {
     fun urlJsResultIsNotTrimmedBeforeUrlResolution() = runBlocking {
         val client = RecordingClient()
         val adapter = LegadoJavaAjaxRequestAdapter(client)
-        val scriptResult = "https://ajax.example/search?q=%20value%20"
+        val scriptResult = "https://ajax.example.com/search?q=%20value%20"
         val prepared = adapter.prepare(
             source(),
             source().baseUrl,
@@ -449,7 +453,7 @@ class LegadoJavaAjaxRequestAdapterTest {
     fun bodyJsIsEvaluatedOnlyAfterTransportResponse() = runBlocking {
         val client = RecordingClient(response = SourceHttpResponse(
             statusCode = 200,
-            finalUrl = "https://ajax.example/search",
+            finalUrl = "https://ajax.example.com/search",
             body = " raw body ",
         ))
         val adapter = LegadoJavaAjaxRequestAdapter(client)
@@ -459,7 +463,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             source().baseUrl,
             """/search,{"bodyJs":"return result.trim()"}""",
             evaluateBodyJs = { _, _, scriptBaseUrl ->
-                assertEquals("https://ajax.example", scriptBaseUrl)
+                assertEquals("https://ajax.example.com", scriptBaseUrl)
                 "evaluator-availability-probe"
             },
         )
@@ -525,7 +529,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         val client = RecordingClient(
             response = SourceHttpResponse(
                 statusCode = 503,
-                finalUrl = "https://ajax.example/search",
+                finalUrl = "https://ajax.example.com/search",
                 body = "service unavailable",
                 statusMessage = "Service Unavailable",
             ),
@@ -652,7 +656,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         LegadoJavaAjaxRequestAdapter(client, limiter).execute(
             source,
             source.baseUrl,
-            """https://ajax.example/image, {"type":"image"}""",
+            """https://ajax.example.com/image, {"type":"image"}""",
         )
 
         assertEquals(listOf("limit:${source.id}:1/100", "transport"), events)

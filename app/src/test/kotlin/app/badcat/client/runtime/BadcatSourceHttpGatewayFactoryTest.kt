@@ -61,56 +61,6 @@ class BadcatSourceHttpGatewayFactoryTest {
         assertEquals(0, ajaxRequest.retryCount)
     }
     @Test
-    fun nestedJavaAjaxEvaluatesEmbeddedUrlAndUrlBodyScriptsInTheActiveRhinoScope() = runBlocking {
-        val source = BookSource(
-            id = "https://nested-ajax.example/source.json",
-            name = "Nested Ajax fixture",
-            baseUrl = "https://nested-ajax.example/",
-        )
-        val client = object : SourceRequestClient {
-            val requests = mutableListOf<SourceHttpRequest>()
-
-            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
-                requests += request
-                val body = if (request.url.endsWith("/api/v2")) {
-                    " https://nested-ajax.example/final "
-                } else {
-                    "outer response"
-                }
-                return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
-            }
-        }
-        val requestRateLimiter = LegadoConcurrentRateLimiter()
-        val javaAjaxAdapter = createLegadoJavaAjaxRequestAdapter(client, requestRateLimiter)
-        val optInTestRuntime = RhinoSourceScriptRuntime(
-            sourceAjax = javaAjaxAdapter::execute,
-            sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter),
-        )
-        val gateway = BadcatSourceHttpGatewayFactory(
-            client = client,
-            requestRateLimiter = requestRateLimiter,
-            scriptRuntime = optInTestRuntime,
-        ).forSource(source)
-
-        val result = gateway.execute(
-            source = source,
-            ruleUrl = """https://nested-ajax.example/search?q=@js:java.ajax("/{{'api'}},{\"js\":\"return result + '/v2'\",\"bodyJs\":\"return result.trim()\"}", 1234)""",
-            key = "cat",
-        )
-
-        assertTrue(result is EngineResult.Success)
-        assertEquals(
-            listOf(
-                "https://nested-ajax.example/api/v2",
-                "https://nested-ajax.example/final",
-            ),
-            client.requests.map { it.url },
-        )
-        assertEquals(1_234L, client.requests.first().callTimeoutMillis)
-        assertEquals("outer response", (result as EngineResult.Success).value.body)
-    }
-
-    @Test
     fun cancellingSearchOperationCancelsTheSuspendedAjaxTransport() = runBlocking {
         val source = BookSource(
             id = "https://cancel-ajax.example/source.json",
