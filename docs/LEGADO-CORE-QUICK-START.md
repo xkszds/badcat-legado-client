@@ -1,8 +1,8 @@
 ## 当前第一层状态（2026-12-22）
 
-- Run 550（`50947692650`，commit `440a4916c142e0881cec5d78202ec96239081ae2`）已完成但失败：`:integration-contract:compileTestKotlin` 有 4 个测试源码编译错误（3 处 BookChapter 位置参数错位、1 处 assertTrue 未导入）；测试执行、Rhino artifact/source checks 和 app JVM tests 均未开始。
-- 已将三处 fixture 改为命名参数并补齐断言导入；需由新的第一层 run 验证。额外 Android debug workflow Run 6028（`50947692854`）也因相同契约测试编译失败而停止，未组装 APK、未运行真实书源探测。
-- 不将 Run 548 或 Run 550 标记为通过；第二层未启动。
+- Run 554（`50951240612`，commit `20490509c7e97815de2b598d0502e4dbb90e092f`，workflow 448736911）已完成但失败：integration-contract 测试、固定 Rhino artifact 和 12 个扩展源码检查通过；App JVM 测试未启动，失败在 `:app:compileDebugKotlin`。编译日志为 147 条诊断、涉及 19 个源文件。
+- 记录 467 已按固定 Legado 上游和当前坏坏猫宿主边界修复缺失 UI/工具源、Gradle 依赖、DAO 旧入口、页面路由及类型/导入错误；新源码尚待重新编译与第一层复验。
+- 第一层仍为 NOT VERIFIED；第二层未启动。
 
 ## 第一层验证启动办法（当前有效）
 

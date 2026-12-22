@@ -49,7 +49,7 @@ class ImportThemeDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
 
     @SuppressLint("NotifyDataSetChanged")
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(requireContext().primaryColor)
         binding.toolBar.setTitle(R.string.import_theme)
         binding.rotateLoading.visible()
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
@@ -161,7 +161,7 @@ class ImportThemeDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
                 }
                 tvOpen.setOnClickListener {
                     val source = viewModel.allSources[holder.layoutPosition]
-                    showDialogFragment(
+                    requireActivity().showDialogFragment(
                         CodeDialog(
                             GSON.toJson(source),
                             disableEdit = false,

@@ -80,7 +80,7 @@ class BadcatApplication : Application() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             AppConst.channelIdWeb,
-            getString(R.string.web_service),
+            getString(R.string.app_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
             enableLights(false)

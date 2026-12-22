@@ -73,7 +73,7 @@ abstract class BaseActivity<VB : ViewBinding>(
     protected abstract val binding: VB
 
     protected val titleBar: TitleBar?
-        get() = findViewById(R.id.title_bar) ?: findViewById(R.id.titleBar)
+        get() = findViewById(R.id.title_bar)
 
     val isInMultiWindow: Boolean
         @SuppressLint("ObsoleteSdkInt")
@@ -173,8 +173,7 @@ abstract class BaseActivity<VB : ViewBinding>(
 
     final override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val bool = onCompatCreateOptionsMenu(menu)
-        val titleBar: TitleBar? = findViewById<TitleBar>(R.id.title_bar)
-            ?: findViewById(R.id.titleBar)
+        val titleBar: TitleBar? = findViewById(R.id.title_bar)
         menu.applyTint(
             this,
             toolBarTheme,

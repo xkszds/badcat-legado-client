@@ -20,6 +20,7 @@ import io.legado.app.databinding.DialogVerificationCodeViewBinding
 import io.legado.app.help.glide.ImageLoader
 import io.legado.app.help.glide.OkHttpModelLoader
 import io.legado.app.help.source.SourceVerificationHelp
+import io.legado.app.model.VerificationImageCache
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.widget.dialog.PhotoDialog
@@ -67,13 +68,13 @@ class VerificationCodeDialog() : BaseDialogFragment(R.layout.dialog_verification
         initMenu()
         val arguments = arguments ?: return@run
         viewModel.initData(arguments)
-        toolBar.setBackgroundColor(primaryColor)
+        toolBar.setBackgroundColor(requireContext().primaryColor)
         toolBar.subtitle = arguments.getString("sourceName")
         sourceOrigin = arguments.getString("sourceOrigin")
         val imageUrl = arguments.getString("imageUrl") ?: return@run
         loadImage(imageUrl, sourceOrigin)
         verificationCodeImageView.setOnClickListener {
-            showDialogFragment(PhotoDialog(imageUrl, sourceOrigin))
+            requireActivity().showDialogFragment(PhotoDialog(imageUrl, sourceOrigin))
         }
     }
 

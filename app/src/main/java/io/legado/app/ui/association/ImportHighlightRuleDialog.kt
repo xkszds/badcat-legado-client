@@ -54,7 +54,7 @@ class ImportHighlightRuleDialog() : BaseDialogFragment(R.layout.dialog_recycler_
 
     @SuppressLint("NotifyDataSetChanged")
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(requireContext().primaryColor)
         binding.toolBar.setTitle(R.string.highlight_rule)
         binding.rotateLoading.visible()
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())

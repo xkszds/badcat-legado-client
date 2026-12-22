@@ -121,7 +121,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
         if (refetchAfterSuccess) {
             execute {
                 val url = intent!!.getStringExtra("url")!!
-                val source = appDb.bookSourceDao.getBookSource(sourceOrigin)
+                val source = SourceHelp.getSource(sourceOrigin, SourceType.book)
                 if (html == null) {
                     html = AnalyzeUrl(
                         url,

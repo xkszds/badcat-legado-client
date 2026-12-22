@@ -4,7 +4,7 @@
 
 This file records the current third-category six-item aggregate and its two-layer validation boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 466
+## Current status — record 467
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
@@ -16,13 +16,12 @@ This file records the current third-category six-item aggregate and its two-laye
 - Item 5: native batch dispatch, BatchContentContext, request-start cache tokens, BookHelp sole cache owner, fallback and invalidation/release paths reviewed.
 - Item 6: application-owned factory/engine, shared source catalog/login/runtime, native WebBook single/batch content and chapter index resume/bookmark wiring reviewed.
 
-## Current first-layer execution status — Run 552
+## Current first-layer execution status — Run 554
 
-- Run 551 (`50948359072`, SHA `2fb88daa1072a956b894f5358ab906676b81fdc8`) completed with FAILURE: 1,250 tests ran, 6 failed. Two were implementation gaps in nextTocUrl regex capture extraction and selector error classification; four were stale expectations that disagreed with pinned `NetworkUtils.getAbsoluteURL` and `BookChapterList` ordering/deduplication semantics.
-- Record 466 fixes the two implementation gaps and updates the four stale expectations against upstream source. Commit: `e9b60418f303ac1fe118c23c93fc771cf5b543ee`.
-- Run 552 (`50949610107`, same exact SHA, workflow ID `448736911`, event `push`) is IN PROGRESS. No test outcome is available yet; Rhino artifact/source checks and `:app:testDebugUnitTest` remain pending until the contract test task succeeds.
-- This commit triggered only the first-layer workflow. The Android workflow excludes `integration-contract/src/main/**` and `integration-contract/src/test/**`; no Android debug run was created for this SHA. Second layer is not started.
-- The earlier extra Android Run 6029 was caused by Markdown files not being excluded. Commit `3ca1c4edb656aac6f045666a5babfa9d1e9306c1` added `*.md` and `**/*.md` to Android `paths-ignore` while preserving `workflow_dispatch`. No run was cancelled.
+- Run 554 (`50951240612`, SHA `20490509c7e97815de2b598d0502e4dbb90e092f`, workflow ID `448736911`, event `push`) completed with FAILURE. The contract test task, pinned Rhino artifact check and 12 extension-source integrity check passed.
+- App JVM tests did not start: `:app:compileDebugKotlin` failed with 147 compiler diagnostics across 19 source files. This is an App dependency/host-integration compile failure, not a failed test assertion.
+- Record 467 contains the source/Gradle dependency closure and host-route corrections. These changes are not yet verified by a subsequent first-layer run.
+- Second layer remains NOT STARTED.
 
 ## First layer — one aggregate run
 

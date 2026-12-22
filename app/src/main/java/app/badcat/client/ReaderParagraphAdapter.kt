@@ -212,10 +212,11 @@ internal class ReaderParagraphAdapter(
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
-    class Holder(view: View) : RecyclerView.ViewHolder(view)
+    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        var boundId: String? = null
+    }
 
     private companion object {
-        var boundId: String? = null
         const val VIEW_TEXT = 0
         const val VIEW_IMAGE = 1
     }

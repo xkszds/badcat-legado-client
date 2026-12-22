@@ -1265,7 +1265,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val oldRaw = old?.let { entity ->
                 val raw = db.bookRaw().getBlocking(entity.bookUrl)
                     ?: error("Book raw JSON extension is missing; refusing a lossy replacement")
-                checkedBookEntity(entity, raw).rawJson
+                checkedBookEntity(entity, raw.rawJson)
             }.orEmpty()
             val candidateUrls = listOfNotNull(book.bookUrl, previousBookUrl, old?.bookUrl).distinct()
             candidateUrls.forEach { url ->

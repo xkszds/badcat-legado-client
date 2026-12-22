@@ -1,3 +1,15 @@
+### 第三类专属编号 467｜第一层 App 编译失败依赖闭合（Run 554 后续修复，待复验）
+
+- 日期：2026-12-22；承接记录 466；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；起始 main：20490509c7e97815de2b598d0502e4dbb90e092f。
+- 失败证据：第一层 Run 554（50951240612，workflow 448736911，event=push）中，integration-contract、固定 Rhino artifact 与 12 个扩展源码完整性检查均通过；App JVM 测试未开始，失败发生在 :app:compileDebugKotlin。日志包含 147 条诊断，涉及 19 个 App 源文件，主要为缺失的上游 UI/工具源文件与 Gradle 依赖、旧页面路由残留、数据库门面/模型适配不一致，以及若干明确的 Kotlin 类型/导入错误。
+- 根因闭合与修复范围：
+  1. 按 pinned upstream 恢复 ViewExtensions、WaitDialog、CodeDialog、RefreshProgressBar；补齐其 Markwon core/image-glide/html/tables 与 Splitties views 依赖。
+  2. 修复 ReaderParagraphAdapter 的 boundId 所属对象；修复 Room raw JSON 校验调用传入实体而非 rawJson 字符串；处理 WebView 响应 body 可空类型；按当前 Android BulletSpan API 读取颜色；移除不存在的 R.id.titleBar 备用 ID。
+  3. 补齐阅读器朗读 Host 导入、验证码缓存导入与 Context receiver；修正 SourceBookActivity 从持久化 readConfig 读取 reverseToc；恢复 AppConst 的 imagePathKey/fileNameFormat；通知渠道名称使用现有 app_name 资源。
+  4. 恢复 AutoTask 所需的最小 Book.isLocal/isType/update 扩展，并让 WebViewModel 通过 SourceHelp 的权威书源目录查询，不再引用不存在的 appDb.bookSourceDao。
+  5. RssJsExtensions 移除对已裁剪 RSS/旧搜索/旧登录 Activity 的硬引用：搜索接现有 SourceSearchActivity，登录接现有 SourceLoginUiV2Activity，explore 使用现有 WebViewActivity；未接入的 RSS sort/read 页面明确 fail-closed，不伪造空 Activity。
+  6. 补充剪贴板 sendToClip 适配；修正文件选择/导入对话框的 Context 扩展调用边界。
+- 本次状态：源码与依赖修复已准备并完成静态差异检查；尚未执行新一轮 Gradle/第一层验证，不能宣称 App 编译或第一层通过。第二层仍未启动。
 ### 第三类专属编号 465｜第一层编译失败闭环 — 修正正文测试章节构造器与断言导入
 
 - 日期：2026-12-22；承接记录 464；失败运行：第一层 Run 550（50947692650），提交 `440a4916c142e0881cec5d78202ec96239081ae2`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

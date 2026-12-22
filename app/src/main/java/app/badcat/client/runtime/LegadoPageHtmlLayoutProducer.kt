@@ -636,7 +636,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 topPx = centerY - radius,
                 rightPx = centerX + radius,
                 bottomPx = centerY + radius,
-                color = if (bullet.wantColor) bullet.color else paint.color,
+                color = bullet.color.takeIf { it != android.graphics.Color.BLACK } ?: paint.color,
                 radiusPx = radius,
             )
         }

@@ -56,6 +56,7 @@ class SourceSearchActivity : Activity() {
         const val EXTRA_INITIAL_QUERY = "initial_query"
         const val EXTRA_CONTENT_TYPE = "content_type"
         const val EXTRA_FOCUS_SEARCH = "focus_search"
+        const val EXTRA_SOURCE_ID = "source_id"
         private const val SEARCH_HISTORY_PREFS = "badcat_search_history"
         private const val SEARCH_HISTORY_KEY = "queries_v1"
         private const val MAX_SEARCH_HISTORY = 20
@@ -313,18 +314,28 @@ class SourceSearchActivity : Activity() {
                         sourcesLoaded = true
                         allEnabledSources = result.value.filter { it.enabled }
                         enabledSources = allEnabledSources.filter { it.sourceType == 0 && !it.searchUrl.isNullOrBlank() }
+                        val requestedSourceId = intent.getStringExtra(EXTRA_SOURCE_ID)
+                        if (!requestedSourceId.isNullOrBlank()) {
+                            val sourceIndex = enabledSources.indexOfFirst { it.id == requestedSourceId }
+                            selectedSourcePosition = if (sourceIndex >= 0) sourceIndex + 1 else 0
+                        }
                         renderSourceTabs()
                         renderSourceSetupHint()
                         BadcatTheme.applyTree(this@SourceSearchActivity, rootView)
                         // Do not inject source-management notices into the search-history view.
-                        status.text = ""
-                        status.visibility = View.GONE
+                        if (intent.getStringExtra(EXTRA_SOURCE_ID).isNullOrBlank() || selectedSourcePosition > 0) {
+                            status.text = ""
+                            status.visibility = View.GONE
+                        } else {
+                            status.text = "指定书源不可搜索或未启用"
+                            status.visibility = View.VISIBLE
+                        }
                         searchButton.isEnabled = true
                         val availableOperations = SourceSearchPlanner.plan(
                             allEnabledSources,
                             includeExplore = contentType == "综合",
                         )
-                        if (!restoredSearchState && keywordInput.text.toString().isNotBlank() && availableOperations.isNotEmpty()) {
+                        if (!restoredSearchState && keywordInput.text.toString().isNotBlank() && availableOperations.isNotEmpty() && (intent.getStringExtra(EXTRA_SOURCE_ID).isNullOrBlank() || selectedSourcePosition > 0)) {
                             search()
                         }
                     }

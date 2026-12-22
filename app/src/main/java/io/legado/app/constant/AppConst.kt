@@ -17,6 +17,8 @@ object AppConst {
         "androidx.appcompat.view.menu.ListMenuItemView"
     )
     const val UA_NAME = "User-Agent"
+    const val imagePathKey = "imagePath"
+    val fileNameFormat = org.apache.commons.lang3.time.FastDateFormat.getInstance("yy-MM-dd-HH-mm-ss")
     const val channelIdDownload = "channel_download"
     const val channelIdWeb = "channel_web"
     const val channelIdReadAloud = "channel_read_aloud"

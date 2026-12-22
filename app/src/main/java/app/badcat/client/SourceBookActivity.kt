@@ -353,7 +353,7 @@ class SourceBookActivity : Activity() {
                     .getOrNull()?.takeIf { it.origin == sourceId }
                 val persistedBookForToc = runCatching { appDb.coreModelStore.bookBlocking(bookUrl) }
                     .getOrNull()?.takeIf { it.origin == sourceId }
-                val reverseBookToc = persistedBookForToc?.getReverseToc() == true
+                val reverseBookToc = persistedBookForToc?.readConfig?.reverseToc == true
                 val fallbackName = bookName.ifBlank { persistedSearchBook?.name.orEmpty() }
                 val searchCandidate = BookCandidate(
                     sourceId = sourceId,
