@@ -987,7 +987,7 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前活动记录：第三类第 5 项，记录 437；BatchContentContext 已按对象引用固定 BookChapter 的 bookUrl/index 身份快照，阻止 Rhino 修改字段后重绑定错误章节，并在兜底前恢复身份字段。回归源码已补，NOT RUN。
+- 当前活动记录：第三类第 6 项，记录 452；宿主组合根与目录实例已统一到记录 451，但阅读器单章正文仍走 SourceChapterContentService + CssChapterContentParser 受限链路，尚未接入 pinned WebBook.getContentAwait 原生执行链。记录 452 是开放阻塞，不是完成项；所有回归仍 NOT RUN。
 
 - 记录 421：AnalyzeRule 与 JsSourceEngine 的 batchContext owner 引用改为 volatile，新增跨线程可见性契约回归；源码已补，NOT RUN。
 - 记录 422：SAVE_CONTENT 改为逐监听器安全派发，单个监听器异常不再阻断后续订阅者；EventBus 回归源码已补，NOT RUN。
@@ -1003,7 +1003,12 @@
 - 记录 432：BatchContentContext markSaved/isSaved 校验本批次章节身份，外书/未知 index/closed 后迟到标记不再污染 savedIndexes；回归源码已补，NOT RUN。
 - 记录 433：补充有效批次成员在 close 后迟到 markSaved 的独立回归，单独锁定 closed guard；源码已补，NOT RUN。
 - 记录 434：BatchContentContext 固化 chapters 与 saveTokens 集合快照；外部修改原 MutableList/MutableMap 不再影响批次成员和 token 释放；回归源码已补，NOT RUN。
-- 当前唯一活动范围：第三类第 5 项——批量正文、缓存 token 与持久化；第三类六项固定顺序不变。第四项记录 400–409 的搜索/详情/目录/正文链修复已登记，但其回归源码仍 NOT RUN；不得因此倒退到第四项，也不得跳到第六项。
+- 记录 448：进程级唯一 factory/engine，所有生产入口借用；SourceCatalogActivity 登录检查使用已安装 runtime；Search/Detail/TOC/Content 共享 gateway/runtime。宿主 Android instrumentation 与组合根契约源码已添加，NOT RUN。
+- 记录 449：SourceLoginUiV2Activity 改为复用应用级登录服务、脚本 runtime 与 source catalog；回归源码已补，NOT RUN。
+- 记录 450：在线书源导入改为复用应用级 source catalog；回归源码已补，NOT RUN。
+- 记录 451：SourceHelp/SourceConfig 改为复用应用级 source catalog；回归源码已补，NOT RUN。
+- 记录 452：确认阅读器单章正文链尚未接入 pinned WebBook.getContentAwait；当前 CSS parser 拒绝 webJs/sourceRegex 等字段，MainJsSourceGuard 拒绝 mainJs 纯 JS 源。普通/JS 批量正文的 WebBook.getContentBatchAwait 已接入，但批量未回存章节的单章兜底仍走受限 CSS 路径；原生单章/批量一致性仍开放，NOT RUN。
+- 当前唯一活动范围：第三类第 6 项——Android 宿主接入与原生 Legado 正文调用链接合；第三类六项固定顺序不变。第 1–5 项已有源码与任务记录，但其回归/验证仍 NOT RUN，不得因未验证而倒退任务顺序。
 - 记录 410 已接通批量正文引擎入口：ReadingEngine.batchChapterContent() → SourceReadingEngine → SourceChapterContentService.loadBatch() → BookContentProcessor.processBatch() → 生产 LegadoBookContentProcessor → pinned WebBook.getContentBatchAwait()。普通源与 JS 源分别走 pinned BookContent / JsSourceBook；JS 源批次上限从 JsSourceConfig 的 config.maxBatchSize 解析。
 - 记录 411 补齐请求开始 token 登记、缓存清理/目录迁移原子化和成功保存后的 SAVE_CONTENT 事件；记录 412 补齐单章及普通/JS 批量令牌释放、幂等清理和未持久化状态回收。
 - 记录 413 统一批次 token 获取、按章节 index 去重并在异常时回滚；记录 414 使释放后的 token 失去读写权限并隔离旧版本缓存读取；记录 415 在 JS mainJs 配置重建后再次校验 source identity。
@@ -1013,7 +1018,7 @@
 - Rhino nested evaluation、source-bound BaseSource 与 host callback 的 PoC-3 六项门禁仍独立维持 NOT VERIFIED / NOT APPROVED；本次批量上下文由普通 AnalyzeRule / JsSourceEngine 的每次调用 owner 直接建立，不把 nullable host capability provider 当作批量 owner。
 - 未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；不得把源码/回归存在标记为验证通过。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
 
-## 第三类第 3 项历史状态（当前活动已进入第 5 项）
+## 第三类第 3 项历史状态（当前活动已进入第 6 项）
 
 - 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。本段仅保留第 3 项实现与遗留门禁的历史状态；当前活动已切换至第 5 项，第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
 - 当前实现覆盖真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新、嵌套 URL/body JS、typed errors、helper ABI、source concurrentRate/putConcurrent/skipRateLimit、文件/归档和资源配额。
