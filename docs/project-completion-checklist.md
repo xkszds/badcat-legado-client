@@ -4,8 +4,9 @@
 - 已确认的启动办法：优先使用可用的 `workflow_dispatch`；没有 dispatch 操作时，复用历史成功路径——真实且必要的源码/回归测试改动命中工作流的 `on.push.paths` 后，提交并推送到 `main`，且提交信息不能带 `[skip ci]` / `[ci skip]`。必须是单次原子提交。
 - 禁止空提交、无关改动、虚构测试或修改 workflow 来制造触发。纯文档提交不匹配 paths filter。若没有真实代码变更且没有 dispatch 工具，记录阻塞并保持 NOT STARTED。
 - 触发后必须用精确提交 SHA + `event=push` 查询运行记录，并确认 workflow ID 448736911；旧提交的运行记录不得作为当前验证证据。
-- 当前检查结果：第一层 Run 550（`50947692650`，commit `440a4916c142e0881cec5d78202ec96239081ae2`）失败于 `:integration-contract:compileTestKotlin`：3 处 `BookChapter` 测试构造器位置参数错位、1 处 `assertTrue` 未导入；后续测试与 Rhino/App 步骤因 fail-fast 跳过。额外 Android debug Run 6028（`50947692854`）因相同契约测试编译失败停止，未组装 APK。
-- 已修复上述测试源码编译问题：三个 fixture 改用命名参数，补齐 `assertTrue` 导入；源码变更命中第一层 workflow 路径，随本次原子提交重新触发第一层。新 SHA/run 需按精确 SHA 确认。第二层未启动.
+- 当前第一层结果：Run 551（`50948359072`，commit `2fb88daa1072a956b894f5358ab906676b81fdc8`）已完成但失败：测试源码编译已通过，`:integration-contract:test` 执行 1,250 项测试后有 6 项失败；固定 Rhino artifact/12 个扩展源码校验及 `:app:testDebugUnitTest` 因 fail-fast 未执行。当前不能标记第一层通过，第二层未启动。
+- 同一 SHA 额外触发 Android debug Run 6029（`50948359001`），也在 `:integration-contract:test` 的 6 项失败处停止，未组装 APK、未运行真实书源探测。根因已核实：Android 工作流原先只排除了测试/应用源码等路径，却漏排根目录和嵌套目录的 Markdown；本提交同时修改任务记录/必读清单等 Markdown，导致 `paths-ignore` 仍被其他未忽略文件命中。
+- 修复提交 `3ca1c4edb656aac6f045666a5babfa9d1e9306c1` 已在 `.github/workflows/android-build.yml` 的 `paths-ignore` 加入 `*.md` 与 `**/*.md`，保留 `workflow_dispatch`。该提交只改 Android workflow 自身（其路径已被忽略），第一层也不匹配该路径；已按精确 SHA 查询，未产生 push workflow run。
 
 ---
 

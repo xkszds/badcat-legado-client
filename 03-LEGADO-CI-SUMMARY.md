@@ -16,11 +16,12 @@ This file records the current third-category six-item aggregate and its two-laye
 - Item 5: native batch dispatch, BatchContentContext, request-start cache tokens, BookHelp sole cache owner, fallback and invalidation/release paths reviewed.
 - Item 6: application-owned factory/engine, shared source catalog/login/runtime, native WebBook single/batch content and chapter index resume/bookmark wiring reviewed.
 
-## Current first-layer execution status — Run 550
+## Current first-layer execution status — Run 551
 
-- Run 550 (`50947692650`, commit `440a4916c142e0881cec5d78202ec96239081ae2`) completed with FAILURE at `:integration-contract:compileTestKotlin`: three `BookChapter` test fixtures passed `bookUrl` in the fourth positional slot (which is `isVolume: Boolean`), and `SourceReadingEngineTest` omitted the `assertTrue` import. No contract tests executed; Rhino artifact/source checks and app JVM tests were skipped.
-- The unrelated/extra Android debug workflow Run 6028 (`50947692854`) also failed at the same contract test compilation step; APK assembly and live source probes were skipped.
-- Record 465 fixes the test-only compile errors. A fresh first-layer run is required; neither run is a pass.
+- Run 551 (`50948359072`, commit `2fb88daa1072a956b894f5358ab906676b81fdc8`) completed with FAILURE in `:integration-contract:test`: test compilation passed and 1,250 tests ran, with 6 failures. Pinned Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast; this is not a first-layer pass.
+- The extra Android debug workflow Run 6029 (`50948359001`) was triggered by the same push and failed at the same contract test task; APK assembly and live source probes were skipped.
+- Trigger root cause: `android-build.yml` used `paths-ignore` for app/test sources but omitted Markdown documentation. The push changed task-register/checklist Markdown, so those non-ignored paths caused the broad Android workflow to run even though test-source paths were ignored.
+- Fixed in commit `3ca1c4edb656aac6f045666a5babfa9d1e9306c1`: Android build `paths-ignore` now includes root and nested Markdown (`*.md`, `**/*.md`); `workflow_dispatch` remains available. The fix commit changes only the Android workflow file, which is itself ignored by that workflow; exact-SHA push-run lookup returned no runs. No workflow was cancelled.
 
 ## First layer — one aggregate run
 
