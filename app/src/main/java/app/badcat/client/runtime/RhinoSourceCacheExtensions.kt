@@ -83,6 +83,7 @@ class RhinoSourceCacheExtensions(
         return raw.substring(separator + 1)
     }
 
+    @kotlin.jvm.JvmSynthetic
     override fun clearSourceVariables() = LegadoCacheMemoryStore.clearSourceVariables()
 
     override fun delete(key: String) = synchronized(LegadoCacheManagerMonitor) {

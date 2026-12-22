@@ -446,6 +446,7 @@ class RhinoSafeSourceJavaExtensions(
             )
 
     /** Run nested AnalyzeUrl JavaScript with its request-local get/put behavior. */
+    @kotlin.jvm.JvmSynthetic
     internal fun <T> withNestedAnalyzeUrlBinding(block: () -> T): T {
         val previousDepth = nestedAnalyzeUrlBindingDepth.get()
         nestedAnalyzeUrlBindingDepth.set(previousDepth + 1)

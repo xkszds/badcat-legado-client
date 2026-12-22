@@ -393,9 +393,11 @@ class RhinoSourceLoginExtensions(
     }
 
     /** The real pinned BookSource model retained for this source key and raw-JSON snapshot. */
+    @kotlin.jvm.JvmSynthetic
     fun getPinnedBookSource(): LegadoBookSource? = activePinnedSourceModel
 
     /** The real pinned BaseSource snapshot for this source key and current evaluation context. */
+    @kotlin.jvm.JvmSynthetic
     fun getPinnedSource(): BaseSource? = activePinnedSourceBinding
 
     /** Runtime-only source view that routes blocking Jsoup helpers through shared HTTP transport. */
