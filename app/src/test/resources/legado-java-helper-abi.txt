@@ -75,7 +75,6 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheFile(java.lang.Stri
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheFile(java.lang.String,int):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String):io.legado.app.help.http.StrResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.Object):io.legado.app.help.http.StrResponse
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.String):io.legado.app.help.http.StrResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.String,java.lang.Long):io.legado.app.help.http.StrResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#copyByteRange(byte[],int,int):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createAsymmetricCrypto(java.lang.String):io.legado.app.help.crypto.AsymmetricCrypto
@@ -447,3 +446,6 @@ io.legado.app.utils.JsURL#getHost():java.lang.String
 io.legado.app.utils.JsURL#getOrigin():java.lang.String
 io.legado.app.utils.JsURL#getPathname():java.lang.String
 io.legado.app.utils.JsURL#getSearchParams():java.util.Map
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#get(java.lang.String):org.jsoup.Connection.Response
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#head(java.lang.String):org.jsoup.Connection.Response
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#post(java.lang.String,java.lang.String):org.jsoup.Connection.Response
