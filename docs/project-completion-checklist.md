@@ -4,9 +4,23 @@
 - 已确认的启动办法：优先使用可用的 `workflow_dispatch`；没有 dispatch 操作时，复用历史成功路径——真实且必要的源码/回归测试改动命中工作流的 `on.push.paths` 后，提交并推送到 `main`，且提交信息不能带 `[skip ci]` / `[ci skip]`。必须是单次原子提交。
 - 禁止空提交、无关改动、虚构测试或修改 workflow 来制造触发。纯文档提交不匹配 paths filter。若没有真实代码变更且没有 dispatch 工具，记录阻塞并保持 NOT STARTED。
 - 触发后必须用精确提交 SHA + `event=push` 查询运行记录，并确认 workflow ID 448736911；旧提交的运行记录不得作为当前验证证据。
-- 当前第一层结果：Run 551（`50948359072`，commit `2fb88daa1072a956b894f5358ab906676b81fdc8`）已完成但失败：测试源码编译已通过，`:integration-contract:test` 执行 1,250 项测试后有 6 项失败；固定 Rhino artifact/12 个扩展源码校验及 `:app:testDebugUnitTest` 因 fail-fast 未执行。当前不能标记第一层通过，第二层未启动。
-- 同一 SHA 额外触发 Android debug Run 6029（`50948359001`），也在 `:integration-contract:test` 的 6 项失败处停止，未组装 APK、未运行真实书源探测。根因已核实：Android 工作流原先只排除了测试/应用源码等路径，却漏排根目录和嵌套目录的 Markdown；本提交同时修改任务记录/必读清单等 Markdown，导致 `paths-ignore` 仍被其他未忽略文件命中。
-- 修复提交 `3ca1c4edb656aac6f045666a5babfa9d1e9306c1` 已在 `.github/workflows/android-build.yml` 的 `paths-ignore` 加入 `*.md` 与 `**/*.md`，保留 `workflow_dispatch`。该提交只改 Android workflow 自身（其路径已被忽略），第一层也不匹配该路径；已按精确 SHA 查询，未产生 push workflow run。
+- 第一层 Run 551（`50948359072`，SHA `2fb88daa1072a956b894f5358ab906676b81fdc8`）已完成但失败：1,250 项测试中 6 项失败；Rhino artifact/12 个扩展源码校验及 App JVM 测试因 fail-fast 未执行。失败复核后确认 2 项是真正实现缺口（`@regex` 下一页规则未剥离前缀/未取捕获组；非法 nextTocUrl selector 错误分类），另 4 项是测试预期偏离固定上游（Java URL query-only 解析路径、BookChapterList 先排序后 URL 去重保留最后重复项）。
+- 修复提交 `e9b60418f303ac1fe118c23c93fc771cf5b543ee`：统一同步/脚本目录解析的正则分页提取，使用上游 AnalyzeByRegex 捕获行语义；将 nextTocUrl 选择器语法错误分类为 UNSUPPORTED_RULE；将 URL/重复章节测试断言修正为固定上游 `NetworkUtils.getAbsoluteURL` 与 `BookChapterList.analyzeChapterList` 的实际顺序语义。
+- 新第一层 Run 552（`50949610107`，workflow ID `448736911`，同 SHA `e9b60418f303ac1fe118c23c93fc771cf5b543ee`）已按精确 SHA + `event=push` 确认启动，目前仍在运行；尚未取得测试结果，不能标记通过。此 SHA 仅触发第一层，没有触发 Android debug 工作流；`android-build.yml` 已排除 `integration-contract/src/main/**` 与 `integration-contract/src/test/**`，文档提交也不会触发构建。第二层未启动。
+- Android 误触发根因及修复：Android `paths-ignore` 原先漏排 Markdown；已在提交 `3ca1c4edb656aac6f045666a5babfa9d1e9306c1` 加入 `*.md` 与 `**/*.md`，保留 `workflow_dispatch`。文档及 workflow 修复提交均按精确 SHA 查询，未产生 push workflow run。
+
+---
+
+### 第三类专属编号 466｜第一层失败归因与目录分页修复
+
+- 日期：2026-12-22；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；起始 main：602c44416eac48aa315e5245a71cd1f61b5cb691。
+- Run 551 报告：1,250 项测试中 6 项失败。逐项读取 XML 测试报告，并对照固定上游 NetworkUtils.getAbsoluteURL、AnalyzeByRegex.getElements、BookChapterList.analyzeChapterList。
+- 两项真实实现缺口：@regex:/legacy : 前缀未从 nextTocUrl 正则表达式剥离，且取值错误地使用整条匹配而非捕获组；非法 nextTocUrl CSS selector 的 PARSE 错误未在规则边界归类为 UNSUPPORTED_RULE。
+- 四项过期测试预期：query-only URL 由固定上游 URL(baseURL, relativePath) 解析；?page=2 对应的实际路径与旧断言不同。目录合并遵循上游“按 source/reverse 顺序处理后再以 URL 做 LinkedHashSet 去重”，因此重复章节保留项和最终顺序与旧断言不同。没有为通过测试而改动生产 URL 解析/目录顺序。
+- 修复提交 e9b60418f303ac1fe118c23c93fc771cf5b543ee：同步和脚本解析共用正则分页提取，使用 pinned AnalyzeByRegex 捕获行语义；nextTocUrl 选择器 PARSE 错误转换为 UNSUPPORTED_RULE；修正与 pinned 上游一致的 URL 和目录重复项测试预期。
+- 完整审查边界：本次仅改 CssTocParser.kt 与对应两个测试文件；未改目录服务排序算法、缓存、Room、UI、Rhino Host 或第二层内容。
+- 第一层 Run 552：50949610107，workflow ID 448736911，精确 SHA 为本记录修复提交；已启动，当前待结果。已确认该 SHA 只触发第一层，没有额外 Android debug run。第二层未启动。
+- 状态：SOURCE FIX COMMITTED; PINNED-UPSTREAM TEST EXPECTATIONS CORRECTED; FIRST-LAYER RUN 552 IN PROGRESS; NOT YET VERIFIED.
 
 ---
 

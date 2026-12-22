@@ -4,7 +4,7 @@
 
 This file records the current third-category six-item aggregate and its two-layer validation boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 465
+## Current status — record 466
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
@@ -12,16 +12,17 @@ This file records the current third-category six-item aggregate and its two-laye
 - Item 1: pinned models, raw JSON projection, lossless import/export and Room raw companion path reviewed.
 - Item 2: AnalyzeRule/AnalyzeUrl and Phase 2 exclusions reviewed; no recorded reopen condition triggered. Selector/rule compatibility remains partial where the compatibility matrix says so.
 - Item 3: BaseSource blob matches pinned upstream; JsExtensions ABI/source binding and lifecycle reviewed. PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
-- Item 4: shared search/detail/TOC/content engine/runtime/request chain, direct-detail response reuse, pagination, URL identity and typed stage failures reviewed.
+- Item 4: shared search/detail/TOC/content engine/runtime/request chain, direct-detail response reuse, pagination, URL identity and typed stage failures reviewed. Record 466 closes nextTocUrl regex capture extraction and selector error classification; test expectations now follow pinned URL resolution and TOC duplicate-order semantics.
 - Item 5: native batch dispatch, BatchContentContext, request-start cache tokens, BookHelp sole cache owner, fallback and invalidation/release paths reviewed.
 - Item 6: application-owned factory/engine, shared source catalog/login/runtime, native WebBook single/batch content and chapter index resume/bookmark wiring reviewed.
 
-## Current first-layer execution status — Run 551
+## Current first-layer execution status — Run 552
 
-- Run 551 (`50948359072`, commit `2fb88daa1072a956b894f5358ab906676b81fdc8`) completed with FAILURE in `:integration-contract:test`: test compilation passed and 1,250 tests ran, with 6 failures. Pinned Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast; this is not a first-layer pass.
-- The extra Android debug workflow Run 6029 (`50948359001`) was triggered by the same push and failed at the same contract test task; APK assembly and live source probes were skipped.
-- Trigger root cause: `android-build.yml` used `paths-ignore` for app/test sources but omitted Markdown documentation. The push changed task-register/checklist Markdown, so those non-ignored paths caused the broad Android workflow to run even though test-source paths were ignored.
-- Fixed in commit `3ca1c4edb656aac6f045666a5babfa9d1e9306c1`: Android build `paths-ignore` now includes root and nested Markdown (`*.md`, `**/*.md`); `workflow_dispatch` remains available. The fix commit changes only the Android workflow file, which is itself ignored by that workflow; exact-SHA push-run lookup returned no runs. No workflow was cancelled.
+- Run 551 (`50948359072`, SHA `2fb88daa1072a956b894f5358ab906676b81fdc8`) completed with FAILURE: 1,250 tests ran, 6 failed. Two were implementation gaps in nextTocUrl regex capture extraction and selector error classification; four were stale expectations that disagreed with pinned `NetworkUtils.getAbsoluteURL` and `BookChapterList` ordering/deduplication semantics.
+- Record 466 fixes the two implementation gaps and updates the four stale expectations against upstream source. Commit: `e9b60418f303ac1fe118c23c93fc771cf5b543ee`.
+- Run 552 (`50949610107`, same exact SHA, workflow ID `448736911`, event `push`) is IN PROGRESS. No test outcome is available yet; Rhino artifact/source checks and `:app:testDebugUnitTest` remain pending until the contract test task succeeds.
+- This commit triggered only the first-layer workflow. The Android workflow excludes `integration-contract/src/main/**` and `integration-contract/src/test/**`; no Android debug run was created for this SHA. Second layer is not started.
+- The earlier extra Android Run 6029 was caused by Markdown files not being excluded. Commit `3ca1c4edb656aac6f045666a5babfa9d1e9306c1` added `*.md` and `**/*.md` to Android `paths-ignore` while preserving `workflow_dispatch`. No run was cancelled.
 
 ## First layer — one aggregate run
 
