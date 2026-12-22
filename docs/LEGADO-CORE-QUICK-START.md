@@ -1,3 +1,12 @@
+### 第三类专属编号 463｜同步 TOC 兼容入口回归补强
+
+- 日期：2026-12-22；承接记录 462；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 复核：同步 `CssTocParser.parse()` 与脚本型 `parseWithScripts()` 继续保持各自执行边界；同步入口在解析前拒绝 JS/插值规则，普通 XPath/regex/collection 分页走同步 evaluator，脚本分页走 suspend evaluator。
+- 清理：移除同步 evaluator 中未使用的 `BookSource` 参数，避免留下误导性的宿主依赖。
+- 回归：新增 `synchronousParserRejectsJavaScriptNextTocRuleWithoutRuntime`，锁定同步 API 不会静默吞掉或尝试执行 JS nextTocUrl；既有 XPath、regex、collection 和 async script pagination fixtures 继续覆盖各自路径。
+- 静态复查：确认同步 parse 的所有调用点均不再引用 suspend evaluator；唯一 suspend evaluator 调用点仍在 `parseWithScripts()`。未运行编译、JUnit 或 CI。
+- 状态：SYNC/SUSPEND CALL BOUNDARY REVIEWED; FAIL-CLOSED REGRESSION ADDED; NOT EXECUTED.
+
 ### 第三类专属编号 462｜第一层失败闭环 — 保留同步 TOC parser 与异步脚本分页执行边界
 
 - 日期：2026-12-22；承接记录 461；失败验证：Run 548（50943565983），head `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

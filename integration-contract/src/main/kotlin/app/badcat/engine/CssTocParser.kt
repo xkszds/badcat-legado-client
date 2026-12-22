@@ -41,7 +41,6 @@ private fun resolveNextTocUrls(
  * [evaluateNextTocUrls] from [parseWithScripts].
  */
 private fun evaluateNextTocUrlsWithoutScripts(
-    source: BookSource,
     response: SourceHttpResponse,
     rule: String,
     directGet: Boolean,
@@ -551,7 +550,7 @@ class CssTocParser {
         }
         val nextRule = rules["nextTocUrl"]?.trim().orEmpty()
         val nextUrls = if (!includeNextPage || nextRule.isBlank()) emptyList() else {
-            when (val evaluated = evaluateNextTocUrlsWithoutScripts(source, response, normalizeJsonRule(response.body, nextRule), LegadoPutRule.isDirectGet(nextRule), nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), 1)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
+            when (val evaluated = evaluateNextTocUrlsWithoutScripts(response, normalizeJsonRule(response.body, nextRule), LegadoPutRule.isDirectGet(nextRule), nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), 1)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
         }
         return EngineResult.Success(ParsedTocPage(chapters, nextUrls, reverseChapterOrder))
     }

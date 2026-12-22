@@ -435,6 +435,29 @@ class CssTocParserTest {
     }
 
     @Test
+    fun synchronousParserRejectsJavaScriptNextTocRuleWithoutRuntime() {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href",
+                "nextTocUrl":"@js:buildNextPages()"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/catalog?page=1",
+            body = """<ul class="chapters"><li><a href="/chapter/1">One</a></li></ul>""",
+        )
+
+        val result = CssTocParser().parse(source, response, "https://reader.example/book")
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
     fun extractsTocItemsFromLegadoRegexChapterList() {
         val source = BookSource(
             id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",

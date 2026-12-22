@@ -4,7 +4,7 @@
 
 This file records the current third-category six-item aggregate and its two-layer validation boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 462
+## Current status — record 463
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
@@ -20,7 +20,7 @@ This file records the current third-category six-item aggregate and its two-laye
 
 - Included: `:integration-contract:test`, pinned Rhino artifact and extension-source integrity checks, and `:app:testDebugUnitTest` (restricted Rhino host plus third-category app unit regressions).
 - Workflow: `.github/workflows/legado-stage1-tests.yml`.
-- Run 548 (`50943565983`, commit `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`): FAILURE during `:integration-contract:compileKotlin` at `CssTocParser.kt:414`; synchronous `parse()` called a suspend next-page evaluator. Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast. Record 462 separates the synchronous no-script path from the suspend script path and shares URL resolution. Source fix is not yet compiled or tested. No retry/new CI was started.
+- Run 548 (`50943565983`, commit `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`): FAILURE during `:integration-contract:compileKotlin` at `CssTocParser.kt:414`; synchronous `parse()` called a suspend next-page evaluator. Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast. Records 462–463 separate the synchronous no-script path from the suspend script path, share URL resolution, remove an unused synchronous helper argument, and add an explicit fail-closed regression for JS nextTocUrl on the synchronous API. Source/test edits are not yet compiled or executed. No retry/new CI was started.
 
 ## Second layer — separate extra acceptance
 
