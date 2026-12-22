@@ -59,6 +59,7 @@ dependencies {
     // Pinned upstream application-context and Android system-service helpers.
     implementation("com.louiscad.splitties:splitties-appctx:3.0.0")
     implementation("com.louiscad.splitties:splitties-systemservices:3.0.0")
+    implementation("com.louiscad.splitties:splitties-views:3.0.0")
     implementation("com.caverock:androidsvg-aar:1.4")
     // Pinned BitmapUtils stack-blur backend used by ThemeConfig background images.
     implementation("com.github.TomasValenta:renderscript-intrinsics-replacement-toolkit:8eaa829ddd")

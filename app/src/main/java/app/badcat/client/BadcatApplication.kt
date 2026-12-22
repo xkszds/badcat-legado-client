@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import io.legado.app.R
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog

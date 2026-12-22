@@ -16,11 +16,10 @@ import io.legado.app.databinding.DialogRecyclerViewBinding
 import io.legado.app.databinding.ItemSourceImportBinding
 import io.legado.app.help.config.ThemeConfig
 import io.legado.app.lib.theme.primaryColor
-import io.legado.app.ui.widget.dialog.CodeDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.legado.app.ui.widget.dialog.WaitDialog
 import io.legado.app.utils.GSON
 import io.legado.app.utils.setLayout
-import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
 
@@ -161,13 +160,11 @@ class ImportThemeDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
                 }
                 tvOpen.setOnClickListener {
                     val source = viewModel.allSources[holder.layoutPosition]
-                    requireActivity().showDialogFragment(
-                        CodeDialog(
-                            GSON.toJson(source),
-                            disableEdit = false,
-                            requestId = holder.layoutPosition.toString()
-                        )
-                    )
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(source.themeName)
+                        .setMessage(GSON.toJson(source))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
                 }
             }
         }

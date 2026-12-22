@@ -79,7 +79,7 @@ class FilePickerDialog : BaseDialogFragment(R.layout.dialog_file_chooser),
     }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolBar.setBackgroundColor(primaryColor)
+        binding.toolBar.setBackgroundColor(requireContext().primaryColor)
         view.setBackgroundResource(R.color.background_card)
         initMenu()
         initContentView()
@@ -283,7 +283,7 @@ class FilePickerDialog : BaseDialogFragment(R.layout.dialog_file_chooser),
             if (item == selectFile) {
                 binding.root.background = selectDrawable
             } else {
-                binding.root.setBackgroundColor(getCompatColor(R.color.transparent))
+                binding.root.setBackgroundColor(requireContext().getCompatColor(R.color.transparent))
             }
         }
 

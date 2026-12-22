@@ -3,6 +3,7 @@ package io.legado.app.ui.widget.dialog
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.DialogInterface
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -41,7 +42,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.legado.app.R
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
-import io.legado.app.data.appDb
+import io.legado.app.constant.SourceType
+import io.legado.app.help.source.SourceHelp
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.databinding.DialogWebViewBinding
 import io.legado.app.help.WebCacheManager
@@ -842,7 +844,7 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
                         }
                     }
                 }
-                appDb.bookSourceDao.getBookSource(sourceKey).let {
+                SourceHelp.getSource(sourceKey, SourceType.book).let {
                     if (it == null) {
                         withContext(Dispatchers.Main) {
                             activity?.toastOnUi("no find bookSource")
@@ -1214,9 +1216,9 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
             return when (url.scheme) {
                 "http", "https" -> false
                 "legado", "yuedu" -> {
-                    startActivity<OnLineImportActivity> {
+                    startActivity(Intent(requireContext(), OnLineImportActivity::class.java).apply {
                         data = url
-                    }
+                    })
                     true
                 }
 

@@ -116,7 +116,7 @@ object LifecycleHelp : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-        LogUtils.d(TAG, "${activity::class.simpleName} onCreate")
+        AppLog.putDebug("$TAG: ${activity::class.simpleName} onCreate")
         activities.add(WeakReference(activity))
     }
 
