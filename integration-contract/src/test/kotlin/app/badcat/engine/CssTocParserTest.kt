@@ -846,4 +846,37 @@ class CssTocParserTest {
         assertEquals(listOf("https://reader.example/catalog?page=2", "https://reader.example/catalog?page=3"), page.nextPageUrls)
     }
 
+    @Test
+    fun synchronousParserRejectsStatefulPutAndGetRulesWithoutRuntime() {
+        val rules = listOf(
+            "@put:{cursor:a@href} a.next@href",
+            "@get:{cursor}",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/catalog?page=1",
+            body = """<ul class="chapters"><li><a href="/chapter/1">One</a></li></ul>""",
+        )
+
+        for (nextRule in rules) {
+            val source = BookSource(
+                id = "fixture",
+                name = "Fixture",
+                baseUrl = "https://reader.example/",
+                ruleTocJson = """{
+                    "chapterList":"ul.chapters li",
+                    "chapterName":"a@text",
+                    "chapterUrl":"a@href",
+                    "nextTocUrl":"$nextRule"
+                }""",
+            )
+
+            val failure = assertIs<EngineResult.Failure>(
+                CssTocParser().parse(source, response, "https://reader.example/book"),
+                "Synchronous parser must reject stateful nextTocUrl rule: $nextRule",
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        }
+    }
+
 }

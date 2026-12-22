@@ -439,9 +439,23 @@ class CssTocParser {
         if (rules["chapterName"].isNullOrBlank()) {
             return unsupported(source, "missing chapterName rule")
         }
-        if (listOf(listRule, rules["chapterName"], rules["chapterUrl"], rules["nextTocUrl"])
-                .filterNotNull().any { it.contains("@js:", true) || it.contains("{{") || it.contains("}}") }) {
-            return unsupported(source, "JavaScript or interpolation")
+        // This compatibility API has no Legado script/state runtime. Upstream
+        // AnalyzeRule.getStringList applies @put and @get through RuleData and
+        // runtime state; never pass those directives to a selector as plain text.
+        val synchronousRules = rules.values
+        val requiresRuntime = synchronousRules.any { rule ->
+            rule.contains("@js:", true) ||
+                rule.contains("javascript:", true) ||
+                rule.contains("{{") ||
+                rule.contains("}}") ||
+                rule.contains("@put:", true) ||
+                rule.contains("@get:", true)
+        }
+        if (requiresRuntime) {
+            return unsupported(
+                source,
+                "JavaScript, interpolation, or stateful @put/@get rules require the Legado runtime",
+            )
         }
 
         val normalizedListRule = normalizeJsonRule(response.body, listRule)

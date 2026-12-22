@@ -4,11 +4,11 @@
 
 This file records the current third-category six-item aggregate and its two-layer validation boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 463
+## Current status — record 464
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
-- Review: the six-item source aggregate remains the reviewed baseline; record 462's sync/suspend TOC parser compile regression is fixed in records 462–463, but has not yet been compiled or executed on the current main HEAD.
+- Review: the six-item source aggregate remains the reviewed baseline. Record 464 closes an additional sync-API gap: pinned upstream AnalyzeRule.getStringList applies @put/@get through RuleData state, while CssTocParser.parse() has no such runtime; the synchronous API now rejects JS/interpolation/stateful directives explicitly and leaves them to parseWithScripts().
 - Item 1: pinned models, raw JSON projection, lossless import/export and Room raw companion path reviewed.
 - Item 2: AnalyzeRule/AnalyzeUrl and Phase 2 exclusions reviewed; no recorded reopen condition triggered. Selector/rule compatibility remains partial where the compatibility matrix says so.
 - Item 3: BaseSource blob matches pinned upstream; JsExtensions ABI/source binding and lifecycle reviewed. PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
@@ -23,7 +23,7 @@ This file records the current third-category six-item aggregate and its two-laye
 - Supported triggers: `workflow_dispatch`, or a push to `main` with at least one real changed path matching that workflow's `on.push.paths` filter.
 - Fallback startup method recovered from successful historical runs: when dispatch is unavailable, a genuine necessary code/regression-test change in a matched path can trigger the workflow via one atomic push to `main`; the commit message must not contain `[skip ci]` / `[ci skip]`. Empty commits, dummy tests, unrelated edits and workflow changes solely to trigger CI are prohibited. Documentation-only changes do not match the current path filter.
 - Startup confirmation requires querying Actions runs by the exact commit SHA and `event=push`, then confirming workflow ID 448736911. Runs on old SHAs are not current validation evidence.
-- Current source HEAD before this checklist update: `bbe86eaf4b782a99506ebc4de204f671af99721b`, message `test: assert sync TOC JS rejection code [skip ci]`; no first-layer push run exists for this SHA. This documentation update is not a validation run. No current-source first-layer run has started.
+- Source baseline before record 464: `main` HEAD `3da4f533c7451422f9364b3122e6bbf836c9e874`. Record 464 changes `integration-contract/src/main/**` and `integration-contract/src/test/**`, both matched by the first-layer push filter. The intended single atomic push is the validation trigger; confirm the exact resulting SHA with `event=push` and workflow ID 448736911 before claiming startup. Source changes remain unverified until the run completes.
 - Run 548 (`50943565983`, commit `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`): FAILURE during `:integration-contract:compileKotlin` at `CssTocParser.kt:414`; synchronous `parse()` called a suspend next-page evaluator. Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast. Records 462–463 address the defect; verification remains pending.
 
 ## Second layer — separate extra acceptance

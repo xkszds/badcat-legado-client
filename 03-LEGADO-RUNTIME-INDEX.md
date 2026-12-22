@@ -1,3 +1,13 @@
+### 第三类专属编号 464｜同步 TOC 入口明确拒绝需要 Legado 状态运行时的 @put/@get 规则
+
+- 日期：2026-12-22；承接记录 463；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 上游契约：固定上游 `AnalyzeRule.getStringList()` 会在规则求值前调用 `putRule(sourceRule.putMap)`，并在 JSON、XPath、CSS、JS 等规则分派期间读取/写入 RuleData 状态；`BookChapterList` 的 `nextTocUrl` 直接经此入口按 `isUrl=true` 求值。因而 `@put:{...}` / `@get:{...}` 不是普通 CSS/XPath 文本。
+- 真实缺口：同步兼容入口 `CssTocParser.parse()` 没有 RuleData/SourceScriptRuntime，原先只拦截 JS 与插值标记；带状态指令的规则会落入普通 selector dispatcher，错误分类不稳定，且可能被误当作 selector。
+- 修复：同步入口统一扫描 TOC 全部规则字段，凡包含 JS、插值、`@put:` 或 `@get:` 均返回 `UNSUPPORTED_RULE`，要求走具备 Legado runtime 的 `parseWithScripts()`；不伪造空状态，也不改变异步路径行为。
+- 回归：新增 `synchronousParserRejectsStatefulPutAndGetRulesWithoutRuntime`，分别锁定 `@put` 和 `@get` 不会进入同步 selector evaluator；原有异步 `@put/@get` 目录行规则测试继续覆盖具备 runtime 的路径。
+- 范围：只明确同步 API 的能力边界；未修改固定上游语义、异步求值、宿主接线、UI、缓存或持久化。源码静态复核完成；Gradle/JUnit/CI 尚未执行。
+- 状态：STATEFUL TOC RULES FAIL-CLOSED IN SYNC API; ASYNC RUNTIME PATH PRESERVED; FIRST-LAYER TRIGGER COMMIT PREPARED, RUN CONFIRMATION PENDING.
+
 ### 第三类专属编号 463｜同步 TOC 兼容入口回归补强
 
 - 日期：2026-12-22；承接记录 462；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
