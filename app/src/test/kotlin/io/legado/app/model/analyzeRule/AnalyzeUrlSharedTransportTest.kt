@@ -25,6 +25,8 @@ import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class AnalyzeUrlSharedTransportTest {
     @After
     fun resetCookieStore() { CookieStore.install(null) }
@@ -200,7 +202,7 @@ class AnalyzeUrlSharedTransportTest {
         val bytes = AnalyzeUrl("""https://reader.example/bytes, {"method":"HEAD"}""").getByteArrayAwait()
         val stream = AnalyzeUrl("""https://reader.example/stream, {"method":"HEAD"}""").getInputStreamAwait()
         val streamed = stream.use { it.readBytes() }
-        val postBytes = AnalyzeUrl("""https://reader.example/post, {"method":"POST"}""").getByteArrayAwait()
+        val postBytes = AnalyzeUrl("""https://reader.example/post, {"method":"POST","body":"payload"}""").getByteArrayAwait()
 
         assertArrayEquals("payload".toByteArray(), bytes)
         assertArrayEquals("payload".toByteArray(), streamed)
@@ -253,12 +255,13 @@ class AnalyzeUrlSharedTransportTest {
         assertEquals(true, request.injectDefaultUserAgentBeforeHeaders)
         assertNull(request.body)
         assertEquals(2, request.multipartParts.size)
-        val upload = request.multipartParts.first()
+        val upload = request.multipartParts.single { it.name == "avatar" }
+        val caption = request.multipartParts.single { it.name == "caption" }
         assertEquals("avatar", upload.name)
         assertEquals("cover.bin", upload.fileName)
         assertEquals("application/octet-stream", upload.contentType)
         assertArrayEquals(byteArrayOf(1, 2, 3), upload.bytes)
-        assertEquals("hello", request.multipartParts.last().value)
+        assertEquals("hello", caption.value)
     }
 
 

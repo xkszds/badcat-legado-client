@@ -18,6 +18,8 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class AnalyzeUrlNetworkOptionsTest {
 
     @Test
@@ -48,9 +50,10 @@ class AnalyzeUrlNetworkOptionsTest {
     }
 
     private fun cookieDomain(analyzedUrl: AnalyzeUrl): String {
-        return AnalyzeUrl::class.java.getDeclaredField("cookieDomain").apply {
+        val delegateField = AnalyzeUrl::class.java.getDeclaredField("cookieDomain" + "\$delegate").apply {
             isAccessible = true
-        }.get(analyzedUrl) as String
+        }
+        return (delegateField.get(analyzedUrl) as Lazy<*>).value as String
     }
 
     @Test
