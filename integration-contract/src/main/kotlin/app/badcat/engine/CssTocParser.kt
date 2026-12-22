@@ -12,7 +12,7 @@ data class ParsedTocPage(
 )
 
 /** Pinned AnalyzeRule.getStringList(rule, isUrl = true) semantics for TOC links. */
-private fun evaluateNextTocUrls(source: BookSource, response: SourceHttpResponse, rule: String, directGet: Boolean, legacyRegexMode: Boolean, scriptRuntime: SourceScriptRuntime?, page: Int): EngineResult<List<String>> {
+private suspend fun evaluateNextTocUrls(source: BookSource, response: SourceHttpResponse, rule: String, directGet: Boolean, legacyRegexMode: Boolean, scriptRuntime: SourceScriptRuntime?, page: Int): EngineResult<List<String>> {
     if (rule.isBlank()) return EngineResult.Success(emptyList())
     val values: List<String> = when {
         directGet -> rule.split('\n')
