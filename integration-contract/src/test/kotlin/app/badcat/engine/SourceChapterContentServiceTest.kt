@@ -51,6 +51,93 @@ class SourceChapterContentServiceTest {
         }
 
     @Test
+    fun nativeSingleChapterLoaderDoesNotReadOrWriteAuxiliaryChapterCache() =
+        kotlinx.coroutines.runBlocking {
+            val source = BookSource(
+                id = "https://reader.example/",
+                name = "Native cache ownership",
+                baseUrl = "https://reader.example/",
+            )
+            val bookUrl = "https://reader.example/book"
+            val chapter = BookChapter(
+                index = 9,
+                title = "Native cache chapter",
+                url = "https://reader.example/chapter/9",
+                bookUrl = bookUrl,
+                baseUrl = "https://reader.example/chapter/9",
+            )
+            var cacheReads = 0
+            var cacheWrites = 0
+            var nativeLoads = 0
+            val cache = object : ChapterContentCache {
+                override suspend fun get(
+                    sourceId: String,
+                    bookUrl: String,
+                    chapterIndex: Int,
+                    chapterUrl: String,
+                ): CachedChapterContent? {
+                    cacheReads++
+                    return CachedChapterContent(
+                        content = ChapterContent(title = "Stale", text = "Stale cached text"),
+                        savedAtEpochMillis = System.currentTimeMillis(),
+                        rawContent = "Stale cached text",
+                    )
+                }
+
+                override suspend fun put(
+                    sourceId: String,
+                    bookUrl: String,
+                    chapterIndex: Int,
+                    chapterUrl: String,
+                    value: CachedChapterContent,
+                ) {
+                    cacheWrites++
+                }
+            }
+            val processor = object : BookContentProcessor {
+                override val supportsNativeSingleChapter = true
+
+                override suspend fun loadNativeSingleChapter(
+                    source: BookSource,
+                    bookUrl: String,
+                    chapter: BookChapter,
+                    bookName: String,
+                ): EngineResult<String> {
+                    nativeLoads++
+                    return EngineResult.Success("<p>Fresh native text</p>")
+                }
+
+                override suspend fun process(
+                    source: BookSource,
+                    bookUrl: String,
+                    chapter: BookChapter,
+                    bookName: String,
+                    rawContent: String,
+                ): EngineResult<ProcessedBookContent> = EngineResult.Success(
+                    ProcessedBookContent(false, listOf(rawContent), emptyList()),
+                )
+            }
+
+            val result = assertIs<EngineResult.Success<ChapterContent>>(
+                SourceChapterContentService(
+                    http = SourceHttpGateway(client = object : SourceRequestClient {
+                        override suspend fun execute(
+                            request: SourceHttpRequest,
+                        ): EngineResult<SourceHttpResponse> =
+                            EngineResult.Failure(EngineErrorCode.NETWORK, "Native loader owns the request")
+                    }),
+                    cache = cache,
+                    bookContentProcessor = processor,
+                ).load(source, bookUrl, chapter, "Novel"),
+            ).value
+
+            assertEquals(1, nativeLoads)
+            assertEquals(0, cacheReads)
+            assertEquals(0, cacheWrites)
+            assertEquals("Fresh native text", result.text)
+        }
+
+    @Test
     fun imageAnchorsKeepUtf16OffsetsAcrossPaginatedChapterContent() = kotlinx.coroutines.runBlocking {
         val source = BookSource(
             id = "https://reader.example/",
