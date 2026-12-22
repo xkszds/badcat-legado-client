@@ -401,7 +401,7 @@ class SourceTocServiceTest {
 
 
     @Test
-    fun removesDuplicateChapterUrlsAcrossPagesAndReindexesTheMergedToc() = runBlocking {
+    fun preservesDistinctChapterRecordsSharingUrlAndDeduplicatesExactRecordsAcrossPages() = runBlocking {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -420,10 +420,11 @@ class SourceTocServiceTest {
                 val body = if (request.url.contains("page=2")) {
                     """<ul class="chapters">
                         <li><a href="/chapter/2">Chapter Two</a></li>
-                        <li><a href="/chapter/1">Chapter One (duplicate)</a></li>
+                        <li><a href="/chapter/1">Chapter One (duplicate label)</a></li>
                     </ul>"""
                 } else {
                     """<ul class="chapters">
+                        <li><a href="/chapter/1">Chapter One</a></li>
                         <li><a href="/chapter/1">Chapter One</a></li>
                     </ul><a class="next" href="?page=2">Next</a>"""
                 }
@@ -442,10 +443,13 @@ class SourceTocServiceTest {
             listOf("https://reader.example/book/1", "https://reader.example/book/?page=2"),
             requests,
         )
-        assertEquals(listOf("Chapter One", "Chapter Two"), result.value.map { it.title })
-        assertEquals(listOf(0, 1), result.value.map { it.index })
         assertEquals(
-            listOf("https://reader.example/chapter/1", "https://reader.example/chapter/2"),
+            listOf("Chapter One", "Chapter Two", "Chapter One (duplicate label)"),
+            result.value.map { it.title },
+        )
+        assertEquals(listOf(0, 1, 2), result.value.map { it.index })
+        assertEquals(
+            listOf("https://reader.example/chapter/1", "https://reader.example/chapter/2", "https://reader.example/chapter/1"),
             result.value.map { it.url },
         )
     }

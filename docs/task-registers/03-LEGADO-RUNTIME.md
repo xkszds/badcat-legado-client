@@ -1,3 +1,13 @@
+### 第三类专属编号 458｜第四项依赖 — TOC 去重按上游 BookChapter 对象相等性，而非 URL
+
+- 日期：2026-12-22；承接记录 457；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：本地 `SourceTocService` 的增量目录、分支目录和最终目录合并都使用 `distinctBy { it.url }`。固定上游 `BookChapterList.analyzeChapterList()` 则使用 `LinkedHashSet<BookChapter>` 去重，章节身份由完整章节记录相等性决定，而不是 URL。相同 URL 但标题/章节元数据不同的合法目录项会被本地实现错误丢弃；这会让宿主的 index + URL 精确匹配和书签索引隔离无法覆盖被丢弃的章节。
+- 修复：三处目录合并改为按 `BookChapter` 数据对象相等性去重，最终 reindex 保留同 URL 的不同章节记录；相同页面内完全相同的记录仍去重。下一页 URL 的 cycle/dedup 仍继续按规范化请求 URL 处理，不受章节去重修改影响。
+- 上游证据：固定 `BookChapterList.kt` 先 `LinkedHashSet(chapterList)`，再按上游排序规则重新分配 index；固定 `BookChapter.kt` 的 Room 唯一键是 `(bookUrl, index)`，不是 URL。该修复对齐上游可表达字段，不改模型 schema 或持久化结构。
+- 回归源码：替换原“跨页重复 URL 一律删除”测试，改为覆盖同 URL 不同标题/记录必须保留、同页完全相同记录仍去重、合并后 index 连续重排。测试源码已补，未运行。
+- 范围边界：归第三类第 4 项 TOC 数据抓取语义；这是第六项宿主稳定章节身份修复的必要上游依赖，不代表第三类第 4 项或第六项验收完成。未开放 PoC-3 nested AJAX/WebView。
+- 验证边界：固定上游源码对照、生产源码静态复核和回归源码编写；未运行 Gradle/JUnit/编译/第一层验证/CI/APK/设备/真实书源；未访问服务器、未修改 workflow、未触碰原始 APK/原始数据。
+- 状态：UPSTREAM BOOKCHAPTER EQUALITY DEDUPE RESTORED; SAME-URL DISTINCT CHAPTERS PRESERVED; REGRESSION SOURCE ADDED, NOT RUN.
 ### 第三类专属编号 457｜第六项 — 修正续读索引回退条件并按章节索引隔离书签
 
 - 日期：2026-12-22；承接记录 456；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
