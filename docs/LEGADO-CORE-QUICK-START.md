@@ -1,7 +1,7 @@
 ## 当前第一层状态（2026-12-22）
 
-- Run 557（`50956421290`，commit `a792dc2dd6d93834bdd32a70aea83beea1d42329`，workflow 448736911）已完成但失败：integration-contract、固定 Rhino artifact 与 12 个扩展源码完整性检查通过；App 编译失败于 `RhinoSharedJsScopeManager.kt` 的 nullable/non-null URL helper JVM 签名冲突，App JVM 单元测试未启动。
-- 记录 470 已移除无调用者的 nullable helper，保留非空 URL 判断路径；修复与文档已提交，待第一层复验。
+- Run 558（`50957154391`，commit `fce1f938e2040af37156ce385cd3ff3e79dd636b`，workflow 448736911）已完成但失败：integration-contract、固定 Rhino artifact、12 个扩展源码完整性检查及 App 主源码编译均通过；失败发生在 `:app:compileDebugUnitTestKotlin`，三份测试源码存在语法/旧 helper/字符串插值编译错误，App JVM 测试用例尚未执行。
+- 记录 471 已修复 SourceNavigationBridgeTest 类外重复尾段、SourceVerificationHelpTest 过期测试 helper 和 WebJsExtensionsContractTest 的字面量转义；待第一层复验。
 - 第一层仍为 NOT VERIFIED；第二层未启动。
 
 ## 第一层验证启动办法（当前有效）

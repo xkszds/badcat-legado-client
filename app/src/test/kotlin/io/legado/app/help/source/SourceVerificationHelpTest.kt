@@ -43,7 +43,7 @@ class SourceVerificationHelpTest {
         assertEquals("" to "", SourceVerificationHelp.getResult(key))
         assertTrue(closed)
         SourceVerificationHelp.clearResult(key)
-        assertNull(SourceVerificationHelp.getVerificationResultForTest(key))
+        assertNull(SourceVerificationHelp.getResult(key))
     }
 
     @Test
@@ -86,7 +86,7 @@ class SourceVerificationHelpTest {
         assertEquals("" to "", SourceVerificationHelp.getResult(key))
 
         SourceVerificationHelp.clearResult(key)
-        assertNull(SourceVerificationHelp.getVerificationResultForTest(key))
+        assertNull(SourceVerificationHelp.getResult(key))
     }
 
     @Test

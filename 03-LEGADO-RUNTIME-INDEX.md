@@ -1,3 +1,13 @@
+### 第三类专属编号 471｜第一层 App JVM 测试源码编译失败闭环
+
+- 日期：2026-12-22；承接记录 470；失败运行：Run 558（50957154391），head `fce1f938e2040af37156ce385cd3ff3e79dd636b`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 失败证据：Run 558 的 integration-contract、固定 Rhino artifact、12 个扩展源码完整性检查及 App 主源码编译全部通过；失败发生在 `:app:compileDebugUnitTestKotlin`，因此 App JVM 测试用例尚未执行。
+- 根因与修复：
+  1. `SourceNavigationBridgeTest.kt` 在完整测试类结束后残留重复代码片段，导致第 150 行起出现顶层语法错误；删除类外重复尾段，保留完整有效测试类和全部导航/嵌套 AJAX/HTTP 状态回归。
+  2. `SourceVerificationHelpTest.kt` 仍引用已不存在的 `getVerificationResultForTest`。生产 API 的 `getResult(key)` 在 `clearResult(key)` 后应返回 null；两处断言改为验证这一实际边界，不增加仅供测试的生产访问器。
+  3. `WebJsExtensionsContractTest.kt` 的 Kotlin 字符串将反斜杠转义与模板插值混用，触发未解析符号；改为拼接字符 `'$'` 构造字面量，继续验证 JS bridge 全局回调名称，不改变生产代码。
+- 审查边界：仅修正三份 App JVM 测试源码；未删减测试用例、未放宽断言、未改生产行为或工作流。Run 558 的第一层仍 FAILURE，新的测试源码尚待完整第一层复验；第二层未启动。
+
 ### 第三类专属编号 470｜第一层编译失败闭环 — 移除 nullable URL helper 的 JVM 签名冲突
 
 - 日期：2026-12-22；承接记录 469；失败运行：Run 557（50956421290），head `a792dc2dd6d93834bdd32a70aea83beea1d42329`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

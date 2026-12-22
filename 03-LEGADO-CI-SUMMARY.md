@@ -2,9 +2,11 @@
 
 ## Purpose
 
+- First-layer Run 558 (`50957154391`, commit `fce1f938e2040af37156ce385cd3ff3e79dd636b`, workflow `448736911`) completed with FAILURE: integration-contract, pinned Rhino artifact, all 12 extension-source checks, and App production Kotlin compilation passed; `:app:compileDebugUnitTestKotlin` failed on three stale/malformed test sources, so App JVM test cases did not execute. Record 471 repairs only those test sources; rerun pending. Second layer remains unstarted.
+
 This file records the current third-category six-item aggregate and its two-layer validation boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 470
+## Current status — record 471
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
