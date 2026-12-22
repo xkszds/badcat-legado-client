@@ -1,6 +1,7 @@
 package io.legado.app.help.exoplayer
 
 import android.net.Uri
+import io.legado.app.utils.GSON
 import androidx.media3.datasource.DataSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -16,12 +17,10 @@ import org.junit.runner.RunWith
 class ExoPlayerHelperTest {
     @Test
     fun createMediaItemPreservesPinnedUrlAndJsonHeadersEncoding() {
-        val item = ExoPlayerHelper.createMediaItem(
-            "https://media.example/audio.m3u8",
-            linkedMapOf("Referer" to "https://reader.example/", "User-Agent" to "Badcat"),
-        )
+        val headers = linkedMapOf("Referer" to "https://reader.example/", "User-Agent" to "Badcat")
+        val item = ExoPlayerHelper.createMediaItem("https://media.example/audio.m3u8", headers)
         assertEquals(
-            "https://media.example/audio.m3u8🚧{\"Referer\":\"https://reader.example/\",\"User-Agent\":\"Badcat\"}",
+            "https://media.example/audio.m3u8🚧${GSON.toJson(headers)}",
             item.localConfiguration?.uri?.toString(),
         )
     }

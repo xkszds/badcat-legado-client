@@ -1,3 +1,9 @@
+## First-layer revalidation after run 51153556097
+
+- Run 51153556097 (workflow 448736911, push SHA `fe474bf517096c377d2c937b3a8e45e9ddf7abbb`) completed with failure after App JVM tests began. Failures were separated by category: reader failures in second-category record 1906; Rhino/host/runtime failures in third-category record 494.
+- This revision repairs the process-wide Rhino shared-scope manager lifecycle, test isolation for AnalyzeUrl transport, and the remaining pinned API/serialization assertions. The next run must be checked against the exact new SHA.
+- Do not manually dispatch a duplicate, cancel a run, edit the workflow, or start second-layer eight-category acceptance.
+
 ## Current first-layer status — record 493
 
 - Exact-SHA run `51149272187` (workflow `448736911`, event `push`, SHA `839823247a793845800067861ded7635f84a365b`) completed with failure. Production `:app:compileDebugKotlin` passed after record 492; failure occurred at `:app:compileDebugUnitTestKotlin` before JUnit execution.

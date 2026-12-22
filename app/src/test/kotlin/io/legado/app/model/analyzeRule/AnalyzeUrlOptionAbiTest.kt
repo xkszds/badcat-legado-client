@@ -1,5 +1,6 @@
 package io.legado.app.model.analyzeRule
 
+import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -39,7 +40,10 @@ class AnalyzeUrlOptionAbiTest {
         assertEquals(5000L, option.getTimeout())
         assertFalse(option.getFollowRedirects()!!)
         assertEquals("1.1.1.1, 2001:4860:4860::8888", option.getDnsIp())
-        assertEquals("{\"name\":\"reader\"}", option.getBody())
+        assertEquals(
+            JsonParser.parseString("{\"name\":\"reader\"}"),
+            JsonParser.parseString(option.getBody()),
+        )
     }
 
     @Test

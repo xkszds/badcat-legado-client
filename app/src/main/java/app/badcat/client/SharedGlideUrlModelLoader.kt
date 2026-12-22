@@ -53,7 +53,7 @@ internal class SharedGlideUrlModelLoader : ModelLoader<GlideUrl, InputStream> {
     companion object {
         val loadOnlyWifiOption = com.bumptech.glide.load.Option.memory("loadOnlyWifi", false)
         val sourceOriginOption = com.bumptech.glide.load.Option.memory<String>("sourceOrigin")
-        val mangaOption = com.bumptech.glide.load.Option.memory("manga", false)
+        val mangaOption = com.bumptech.glide.load.Option.memory<Boolean>("manga")
     }
 
     override fun handles(model: GlideUrl): Boolean = true

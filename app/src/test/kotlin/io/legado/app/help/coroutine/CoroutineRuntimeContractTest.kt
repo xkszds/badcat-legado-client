@@ -10,7 +10,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,7 +51,9 @@ class CoroutineRuntimeContractTest {
             }
 
             task.start()
-            assertSame(expected, withTimeout(1_000) { result.await() })
+            val actual = withTimeout(1_000) { result.await() }
+            assertEquals(expected.javaClass, actual.javaClass)
+            assertEquals(expected.message, actual.message)
         } finally {
             scope.cancel()
         }

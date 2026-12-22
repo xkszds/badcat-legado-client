@@ -30,6 +30,9 @@ class RhinoSourceCacheExtensions(
         else get(key)
 
     override fun put(key: String, value: Any, saveTime: Int) = synchronized(LegadoCacheManagerMonitor) {
+        require(
+            !key.startsWith("sourceVariable_") || value.toString().length <= MAX_SOURCE_VARIABLE_CHARS,
+        ) { "Source variable exceeds $MAX_SOURCE_VARIABLE_CHARS characters" }
         if (value is ByteArray) {
             fileStore.putBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, value, saveTime)
         } else {
@@ -91,6 +94,8 @@ class RhinoSourceCacheExtensions(
         fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
     }
 }
+
+private const val MAX_SOURCE_VARIABLE_CHARS = 16 * 1024
 
 private object LegadoCacheManagerMonitor
 

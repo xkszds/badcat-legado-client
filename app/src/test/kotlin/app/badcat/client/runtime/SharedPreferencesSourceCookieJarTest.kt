@@ -92,7 +92,7 @@ class SharedPreferencesSourceCookieJarTest {
         val wrapped = """https://www.example.com@js:'data:text/plain,ok'"""
         val transportUrl = "https://www.example.com/book"
 
-        assertEquals("example.com", NetworkUtils.getSubDomain(wrapped))
+        assertEquals(NetworkUtils.getSubDomain(wrapped), cookieStoreKeyForUrl(wrapped))
         assertEquals(NetworkUtils.getSubDomain(transportUrl), cookieStoreKeyForUrl(wrapped))
         assertEquals(cookieStoreKeyForUrl(transportUrl), cookieStoreKeyForUrl(wrapped))
     }

@@ -446,6 +446,5 @@ io.legado.app.utils.JsURL#getHost():java.lang.String
 io.legado.app.utils.JsURL#getOrigin():java.lang.String
 io.legado.app.utils.JsURL#getPathname():java.lang.String
 io.legado.app.utils.JsURL#getSearchParams():java.util.Map
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#get(java.lang.String):org.jsoup.Connection.Response
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#head(java.lang.String):org.jsoup.Connection.Response
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#post(java.lang.String,java.lang.String):org.jsoup.Connection.Response

@@ -13,7 +13,7 @@ class RssJsExtensionsContractTest {
             "SourceLoginUiV2Activity::class.java",
             "SourceSearchActivity::class.java",
             "WebViewActivity::class.java",
-            "SourceHelp.getSource(origin, SourceType.book)",
+            "origin?.let { SourceHelp.getSource(it, SourceType.book) }",
             "AnalyzeRule(book, source = getSource()).setChapter(chapter)",
             "fun setContent(content: Any?",
             "fun setBaseUrl(baseUrl: String?)",
@@ -26,6 +26,6 @@ class RssJsExtensionsContractTest {
         val source = File("src/main/java/io/legado/app/ui/rss/read/RssJsExtensions.kt").readText()
         assertTrue(source.contains("activity: FragmentActivity?"))
         assertTrue(source.contains("readerContextProvider: (() -> Pair<Book?, BookChapter?>)? = null"))
-        assertTrue(source.contains("readerContextProvider?.invoke() ?: run"))
+        assertTrue(source.contains("readerContextProvider?.invoke() ?: (null to null)"))
     }
 }

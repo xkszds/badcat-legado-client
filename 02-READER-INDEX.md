@@ -6,7 +6,7 @@
 - 回归契约复核：ReaderLayoutCoordinator/ReaderView 的部分静态测试仍锁定旧变量名和旧实现形态（旧的 prefix/suffix helper、title highlight offset、distinctBy、旧 detach 顺序等），而当前实现已采用 segmentText/flushTextSegment、逐行 title highlight mapping、requested-set 去重、独立 simulation geometry。将断言改为检查当前真实代码路径，不改生产阅读行为。
 - ReviewColumn 测试原先错误断言左栏无几何；该 fixture 的有效边界是 445–499，修正为明确验证 start/end，避免把正确边界误报为失败。
 - 分类：第二类阅读器；不得登记到第三类 Rhino runtime。没有改动原版 APK/数据、CI workflow 或第二层八大类验收。
-- 状态：HTML 绝对 source offset 生产缺陷已修复；第二类静态契约与几何测试已校准；等待当前 SHA 第一层重验。
+- 状态：HTML 绝对 source offset 生产缺陷已修复；当前提交继续校准 coordinator/view 与 runtime 契约；第一层重验以新 SHA 为准。
 
 # 第二类：原生阅读器与分页任务索引
 

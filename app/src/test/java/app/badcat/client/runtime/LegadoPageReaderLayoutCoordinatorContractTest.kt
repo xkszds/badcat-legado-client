@@ -84,7 +84,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("imageFallbackJobs.values.toList().forEach { it.cancel() }"))
         assertTrue(view.contains("imageFallbackJobs.remove(url)?.cancel()"))
         assertTrue(view.contains(".filter { requested.add(it.source) }"))
-        assertTrue(view.contains("private fun requestImage(column: LegadoPageImageColumn)"))
+        assertTrue(view.contains("private fun requestImage(column: LegadoPageImageColumn, lineHeightPx: Float)"))
         assertTrue(view.contains("val imageSize = column.imageSize"))
         assertTrue(view.contains("val cachedFile = runCatching"))
         assertTrue(view.contains("val intrinsicSize = SvgUtils.getSize(svgFile.absolutePath)"))
@@ -148,7 +148,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(composer.contains("chapter.pages.chunked(2)"))
         assertTrue(composer.contains("it.translated(halfWidth, leftColumn = false)"))
         assertTrue(composer.contains("isLeftLine = line.isLeftLine"))
-        assertTrue(composer.contains("pageChapterPositions = spreadChapter.pages.map { it.chapterPosition }"))
+        assertTrue(coordinator.contains("pageChapterPositions = spreadChapter.pages.map { it.chapterPosition }"))
     }
 
     @Test
@@ -174,7 +174,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("measuredTitle.titleLayoutLengthUtf16 != unstyledTitle.titleLayoutLengthUtf16"))
         assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
         assertTrue(source.contains("plan.blocks.all { block ->"))
-        assertTrue(titleProducer.contains("highlightRanges = highlightRanges"))
+        assertTrue(titleProducer.contains("highlightRanges = lineHighlights"))
         assertTrue(titleTextProducer.contains("highlightRanges = highlightRanges"))
     }
 
@@ -201,7 +201,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(titleProducer.contains("val lineHighlights = highlightRanges.mapNotNull"))
         assertTrue(titleProducer.contains("Math.addExact(cursor, start - titleLine.sourceStartUtf16)"))
         assertTrue(titleProducer.contains("highlightRanges = lineHighlights"))
-        assertTrue(titleProducer.contains("singleImageStyle = globalImageStyle.equals(\"SINGLE\", ignoreCase = true)"))
+        assertTrue(coordinator.contains("singleImageStyle = globalImageStyle.equals(\"SINGLE\", ignoreCase = true)"))
     }
 
     @Test
@@ -255,7 +255,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("body = secondBody"))
         assertTrue(source.contains("if (secondMapped != mappedHighlights) return@withContext null"))
         assertTrue(source.contains("bodyLayoutRanges = mappedHighlights.filter"))
-        assertTrue(source.contains("!request.useZhLayout"))
+        assertTrue(source.contains("useZhLayout = request.useZhLayout"))
         assertTrue(source.contains("it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null"))
         val paragraph = File("src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
         assertTrue(paragraph.contains("getTextWidthsCompat(runText)"))

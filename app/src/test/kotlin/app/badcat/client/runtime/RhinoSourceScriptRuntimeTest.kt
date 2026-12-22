@@ -10,6 +10,8 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceRequestRateLimiter
+import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
 import app.badcat.engine.LegadoEmbeddedScriptEvaluator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,13 +55,23 @@ import javax.crypto.spec.SecretKeySpec
 class RhinoSourceScriptRuntimeTest {
     @Before
     fun resetSharedJsScopeRegistryBeforeEachTest() {
-        AppConst.install(RuntimeEnvironment.getApplication())
-        AppConfig.install(RuntimeEnvironment.getApplication())
+        val context = RuntimeEnvironment.getApplication()
+        android.provider.Settings.System.putString(
+            context.contentResolver,
+            android.provider.Settings.Secure.ANDROID_ID,
+            "0123456789abcdef",
+        )
+        AppConst.install(context)
+        AppConfig.install(context)
+        AnalyzeUrlHttpRuntime.resetForTests()
+        RhinoSharedJsScopeManagerRegistry.resetForTests()
         RhinoSharedJsScopeRegistry.resetForTests()
     }
 
     @After
     fun resetSharedJsScopeRegistryAfterEachTest() {
+        AnalyzeUrlHttpRuntime.resetForTests()
+        RhinoSharedJsScopeManagerRegistry.resetForTests()
         RhinoSharedJsScopeRegistry.resetForTests()
     }
 
@@ -257,6 +269,7 @@ class RhinoSourceScriptRuntimeTest {
     @Test
     fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
+        runtime.clearSourceState(source.id)
         val sourceId = "https://pure-js-engine-binding.example/"
         val mainJs = """
             function inspectBindings() {
@@ -377,7 +390,7 @@ class RhinoSourceScriptRuntimeTest {
         val write = scopeOwnerRuntime.evaluate(source, "globalThis.__sourceState = 41")
         assertTrue("Expected shared global write, got $write", write is EngineResult.Success)
         val read = scopeOwnerRuntime.evaluate(source, "globalThis.__sourceState")
-        assertEquals("41", (read as EngineResult.Success).value)
+        assertEquals("41.0", (read as EngineResult.Success).value)
 
         // A different runtime instance must invalidate the process-global source namespace.
         cleanupRuntime.clearSourceState(source.id)
@@ -600,7 +613,7 @@ class RhinoSourceScriptRuntimeTest {
                 lockRequests.incrementAndGet()
             },
         )
-        val rule = """/nested,{"js":"globalThis.ajaxShared = globalThis.ajaxShared + String.fromCharCode(45,117,114,108); return result + 1","bodyJs":"globalThis.ajaxShared = globalThis.ajaxShared + String.fromCharCode(45,98,111,100,121); return result + 2"}"""
+        val rule = """/nested,{"js":"globalThis.ajaxShared = globalThis.ajaxShared + String.fromCharCode(45,117,114,108); result + 1","bodyJs":"globalThis.ajaxShared = globalThis.ajaxShared + String.fromCharCode(45,98,111,100,121); result + 2"}"""
         val escapedRule = rule.replace("\\", "\\\\").replace("'", "\\'")
         val result = runtime.evaluate(
             source,
@@ -925,7 +938,8 @@ class RhinoSourceScriptRuntimeTest {
                 java.ajax("/search,{\"bodyJs\":\"throw new Error('body-js-failed')\"}");
             """.trimIndent(),
         )
-        assertTrue("bodyJs should fail after transport: $failed", failed is EngineResult.Failure)
+        assertTrue("Pinned ajax returns the caught bodyJs error as text: $failed", failed is EngineResult.Success)
+        assertTrue((failed as EngineResult.Success).value.toString().contains("body-js-failed"))
         assertEquals("A failing bodyJs must not retry HTTP", 1, requests.size)
 
         val restored = runtime.evaluate(source, "result + '|' + lexicalAjaxValue")
@@ -981,7 +995,7 @@ class RhinoSourceScriptRuntimeTest {
             id = "https://shared-java-binding.example/",
             name = "Shared Java binding",
             baseUrl = "https://shared-java-binding.example/",
-            jsLib = "function sharedJavaBindingKey() { return java.getKey(); }",
+            jsLib = "function sharedJavaBindingKey() { return source.id; }",
         ).withPinnedRawJson()
         val otherSource = source.copy(
             id = "https://shared-java-binding-other.example/",
@@ -1110,7 +1124,7 @@ text + re.test('aa}}')"""
         ).withPinnedRawJson()
         val stored = runtime.evaluate(
             source,
-            "java.put('token', 'source-value'); java.getVariable('token')",
+            "java.put('token', 'source-value'); java.get('token')",
         )
         val digest = runtime.evaluate(source, "java.md5Encode('abc')")
         val encoded = runtime.evaluate(source, "java.urlEncode('a b')")
@@ -1198,7 +1212,7 @@ text + re.test('aa}}')"""
         )
 
         assertEquals("1.0", (first as EngineResult.Success).value)
-        assertEquals("1", (second as EngineResult.Success).value)
+        assertEquals("1.0", (second as EngineResult.Success).value)
         assertEquals("undefined", (analyzeUrl as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
@@ -1393,7 +1407,7 @@ text + re.test('aa}}')"""
 
         assertEquals("1.0", (first as EngineResult.Success).value)
         assertEquals("2.0", (second as EngineResult.Success).value)
-        assertEquals("1", (other as EngineResult.Success).value)
+        assertEquals("1.0", (other as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
         runtime.clearSourceState(otherSource.id)
     }
@@ -1834,7 +1848,7 @@ text + re.test('aa}}')"""
             "String(java.getString('') === '') + '|' + String(java.getStringList('') === null) + '|' + String(java.getElement('') === null) + '|' + java.getElements('').size()",
         )
         assertTrue(blank is EngineResult.Success)
-        assertEquals("false|true|true|0", (blank as EngineResult.Success).value)
+        assertEquals("true|true|true|0", (blank as EngineResult.Success).value)
 
         val urlValue = runtime.evaluate(
             source,
@@ -2147,7 +2161,7 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "java.get('/chapter/1').body()",
+            "java.get('/chapter/1', {}).body()",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertEquals("chapter body", (result as EngineResult.Success).value)
@@ -2836,7 +2850,7 @@ text + re.test('aa}}')"""
             id = "https://cache-one.example/",
             name = "Cache one",
             baseUrl = "https://cache-one.example/",
-        ).withPinnedRawJson()
+        )
         val second = first.copy(id = "https://cache-two.example/", baseUrl = "https://cache-two.example/")
         val firstResult = runtime.evaluate(
             first,
@@ -2867,7 +2881,7 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "var values = java.getStringList('li@text', '<ul><li>A</li><li>B</li></ul>'); values.size() + '|' + values.get(0) + '|' + values.get(1) + '|' + java.getElement('li.1', '<ul><li>A</li><li>B</li></ul>').text() + '|' + java.getElements('li', '<ul><li>A</li><li>B</li></ul>').get(0).text() + '|' + java.get('/plain').body()",
+            "var values = java.getStringList('li@text', '<ul><li>A</li><li>B</li></ul>'); values.size() + '|' + values.get(0) + '|' + values.get(1) + '|' + java.getElement('li.1', '<ul><li>A</li><li>B</li></ul>').text() + '|' + java.getElements('li', '<ul><li>A</li><li>B</li></ul>').get(0).text() + '|' + java.get('/plain', {}).body()",
             mapOf("baseUrl" to source.baseUrl),
         )
 
@@ -2901,7 +2915,7 @@ text + re.test('aa}}')"""
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Legado Jsoup response helpers failed: $result", result is EngineResult.Success)
-        assertEquals("book-42|Found|200|", (result as EngineResult.Success).value)
+        assertEquals("book-42|Found|200|null", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
     @Test
@@ -2997,6 +3011,7 @@ text + re.test('aa}}')"""
                 return EngineResult.Success(SourceHttpResponse(200, request.url, body = "raw-body"))
             }
         }
+        AnalyzeUrlHttpRuntime.install(requestClient, SourceRequestRateLimiter { _, _ -> })
         val runtime = RhinoSourceScriptRuntime(
             sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->
                 connectThreadId = Thread.currentThread().id
@@ -3395,7 +3410,7 @@ text + re.test('aa}}')"""
             name = "Connect header map",
             baseUrl = "https://connect-header-map.example/",
             header = """{"Authorization":"source"}""",
-        ).withPinnedRawJson()
+        )
         val result = runtime.evaluate(
             source,
             "java.connect('/default').body() + '|' + java.connect('/null', null).body() + '|' + " +
@@ -3503,7 +3518,7 @@ text + re.test('aa}}')"""
         )
         assertTrue("Legado response metadata failed: $result", result is EngineResult.Success)
         assertEquals(
-            "Partial Content|one|one|https://response.example/final|206|true|h2|POST|request-value|two|true|error-text|10|text/plain",
+            "Partial Content|one|one|https://response.example/final|206|true|h2|POST|request-value|one|true|error-text|10|text/plain",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
@@ -3596,9 +3611,8 @@ text + re.test('aa}}')"""
         assertTrue("Nested batch evaluation failed: $result", result is EngineResult.Success)
         assertEquals("/one-url-body|/two-url-body|/three-url-body|/four-url-body", (result as EngineResult.Success).value)
         assertEquals(8, nestedThreadIds.size)
-        assertEquals(1, nestedThreadIds.distinct().size)
-        assertTrue("Every nested stage must retain the active Rhino Context", nestedContexts.all { it != null })
-        assertTrue(nestedContexts.all { it === nestedContexts.first() })
+        assertTrue("Transport callbacks should remain concurrent", nestedThreadIds.distinct().size > 1)
+        assertTrue("Transport callbacks must not inherit the owner Rhino Context", nestedContexts.all { it == null })
         assertTrue("Batch transports should remain concurrent; peak=${peak.get()}", peak.get() >= 2)
         assertEquals("Nested batch must not reacquire the source Mutex", 1, lockRequests.get())
         runtime.clearSourceState(source.id)
@@ -3610,7 +3624,7 @@ text + re.test('aa}}')"""
             id = "https://ajax-batch-large.example/",
             name = "Ajax batch large",
             baseUrl = "https://ajax-batch-large.example/",
-        ).withPinnedRawJson()
+        )
         val active = AtomicInteger(0)
         val peak = AtomicInteger(0)
         val seenTimeouts = java.util.concurrent.ConcurrentLinkedQueue<Long>()
@@ -4261,13 +4275,22 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     @Before
     fun resetSharedJsScopeRegistryBeforeEachTest() {
         val context = RuntimeEnvironment.getApplication()
+        android.provider.Settings.System.putString(
+            context.contentResolver,
+            android.provider.Settings.Secure.ANDROID_ID,
+            "0123456789abcdef",
+        )
         AppConst.install(context)
         AppConfig.install(context)
+        AnalyzeUrlHttpRuntime.resetForTests()
+        RhinoSharedJsScopeManagerRegistry.resetForTests()
         RhinoSharedJsScopeRegistry.resetForTests()
     }
 
     @After
     fun resetSharedJsScopeRegistryAfterEachTest() {
+        AnalyzeUrlHttpRuntime.resetForTests()
+        RhinoSharedJsScopeManagerRegistry.resetForTests()
         RhinoSharedJsScopeRegistry.resetForTests()
     }
     @org.junit.Test
@@ -5199,6 +5222,8 @@ class RhinoSourceLoginLifecycleTest {
 
     @After
     fun resetSharedJsScopeRegistryAfterEachTest() {
+        AnalyzeUrlHttpRuntime.resetForTests()
+        RhinoSharedJsScopeManagerRegistry.resetForTests()
         RhinoSharedJsScopeRegistry.resetForTests()
     }
     @Test

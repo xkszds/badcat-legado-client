@@ -811,6 +811,11 @@ object AnalyzeUrlHttpRuntime {
         limiter = requestRateLimiter
     }
 
+    internal fun resetForTests() {
+        client = null
+        limiter = null
+    }
+
     internal fun requestClient(): SourceRequestClient =
         checkNotNull(client) { "AnalyzeUrl shared HTTP transport has not been installed" }
 

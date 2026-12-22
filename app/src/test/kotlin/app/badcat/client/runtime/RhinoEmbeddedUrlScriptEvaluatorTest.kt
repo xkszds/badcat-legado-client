@@ -42,7 +42,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             id = "https://dynamic-header-defaults.example/source.json",
             name = "Dynamic header default bindings",
             baseUrl = "https://dynamic-header-defaults.example/",
-            header = "<js>({ 'X-Defaults': (String(baseUrl) === String(source.getKey()) && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
+            header = "<js>({ 'X-Defaults': (String(baseUrl) === String(source.key) && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
         )
         val runtime = RhinoSourceScriptRuntime()
         val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
@@ -161,7 +161,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             id = "https://dynamic-header.example/source.json",
             name = "Dynamic header fixture",
             baseUrl = "https://dynamic-header.example/",
-            header = "<JS>({ 'X-Dynamic': source.getKey() + ':' + baseUrl, 'X-SourceApi': sourceApi.getKey(), 'X-Number': 7 })</JS>",
+            header = "<JS>({ 'X-Dynamic': source.key + ':' + baseUrl, 'X-SourceApi': sourceApi.key, 'X-Number': 7 })</JS>",
         )
         val runtime = RhinoSourceScriptRuntime()
         val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
@@ -174,7 +174,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             ),
             (result as EngineResult.Success).value,
         )
-        val prefixSource = source.copy(header = "  @JS:({ 'X-Prefix': sourceApi.getKey() })  ")
+        val prefixSource = source.copy(header = "  @JS:({ 'X-Prefix': sourceApi.key })  ")
         val prefixResult = RhinoEmbeddedUrlScriptEvaluator(prefixSource, runtime).evaluateSourceHeaders(prefixSource)
         assertEquals(
             mapOf("X-Prefix" to source.id),

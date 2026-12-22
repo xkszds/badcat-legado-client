@@ -23,13 +23,20 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 @org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class AnalyzeUrlSharedTransportTest {
+    @Before
+    fun resetRuntimeBeforeTest() { AnalyzeUrlHttpRuntime.resetForTests() }
+
     @After
-    fun resetCookieStore() { CookieStore.install(null) }
+    fun resetCookieStore() {
+        CookieStore.install(null)
+        AnalyzeUrlHttpRuntime.resetForTests()
+    }
 
     @Test
     fun constructorResolvesStaticUrlOptionsAndUsesTheInstalledSharedClient() = runBlocking {
@@ -126,7 +133,7 @@ class AnalyzeUrlSharedTransportTest {
 
             override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> {
                 captured += request
-                val rawRequest = Request.Builder().url(request.url).method(request.method, null).build()
+                val rawRequest = Request.Builder().url(request.url).method(request.method, request.body?.toRequestBody()).build()
                 val rawResponse = Response.Builder()
                     .request(rawRequest)
                     .protocol(Protocol.HTTP_1_1)
@@ -185,7 +192,7 @@ class AnalyzeUrlSharedTransportTest {
 
             override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> {
                 captured += request
-                val rawRequest = Request.Builder().url(request.url).method(request.method, null).build()
+                val rawRequest = Request.Builder().url(request.url).method(request.method, request.body?.toRequestBody()).build()
                 val rawResponse = Response.Builder()
                     .request(rawRequest)
                     .protocol(Protocol.HTTP_1_1)

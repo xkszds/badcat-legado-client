@@ -235,8 +235,8 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals("Changed name", model.name)
         assertEquals("https://changed.example/", model.baseUrl)
         assertEquals("Changed name", source.getTag())
-        assertEquals("https://changed.example/", source.getKey())
-        assertEquals("https://changed.example/", java.getKey())
+        assertEquals(model.id, source.getKey())
+        assertEquals(model.id, java.getKey())
         java.putConcurrent("4/1000")
         assertEquals("https://changed.example/", updatedConcurrentKey)
         assertEquals("", source.getVariable())
@@ -257,7 +257,7 @@ class RhinoSourceContextCompatibilityTest {
         )
         source.updateSourceModel(replacement)
         assertEquals("Replacement source", source.getTag())
-        assertEquals("https://replacement.example/", source.getKey())
+        assertEquals(replacement.id, source.getKey())
         assertEquals("{\"X-Test\":\"replacement\"}", source.header)
     }
 

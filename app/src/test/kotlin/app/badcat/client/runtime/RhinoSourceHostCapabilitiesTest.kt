@@ -43,39 +43,22 @@ class RhinoSourceHostCapabilitiesTest {
         assertEquals(1, refreshCount)
         assertEquals("loaded:https://example.test/:false", bridge.webView(null, "https://example.test/", ""))
         assertEquals("hello", bridge.log("hello"))
-        assertEquals("null: hello", logged)
+        assertEquals("源: hello", logged)
         assertThrows(UnsupportedOperationException::class.java) { bridge.refreshContent() }
         assertThrows(NoStackTraceException::class.java) { bridge.cacheContent(null, "chapter") }
     }
 
     @Test
-    fun analyzeUrlOverloadsForwardSkipRateLimitAndCallTimeoutToHost() {
+    fun analyzeUrlOverloadsForwardSkipRateLimitAndCallTimeoutToTransport() {
+        val transportCalls = mutableListOf<String>()
+        val hostCalls = mutableListOf<String>()
         val capabilities = object : RhinoSourceHostCapabilities {
-            override fun ajaxAll(
-                urls: Array<String>,
-                skipRateLimit: Boolean,
-            ): Array<RhinoSourceHttpResponse> {
-                assertEquals(true, skipRateLimit)
-                return urls.map { SourceHttpResponse(200, it, body = "all").toStrResponse() }
-                    .toTypedArray()
-            }
-
-            override fun ajaxTestAll(
-                urls: Array<String>,
-                timeout: Int,
-                skipRateLimit: Boolean,
-            ): Array<RhinoSourceHttpResponse> {
-                assertEquals(321, timeout)
-                assertEquals(true, skipRateLimit)
-                return urls.map { SourceHttpResponse(200, it, body = "test").toStrResponse() }
-                    .toTypedArray()
-            }
-
             override fun connect(
                 url: String,
                 header: String?,
                 callTimeout: Long?,
             ): RhinoSourceHttpResponse {
+                hostCalls += "connect"
                 assertEquals("{\"X-Test\":\"1\"}", header)
                 assertEquals(654L, callTimeout)
                 return SourceHttpResponse(200, url, body = "connect").toStrResponse()
@@ -84,12 +67,23 @@ class RhinoSourceHostCapabilitiesTest {
         val bridge = RhinoSafeSourceJavaExtensions(
             sourceId = "analyze-url-capability-test",
             store = InMemorySourceScriptKeyValueStore,
+            httpRequestSkipRateLimit = { _, url, _, _ ->
+                transportCalls += "ajaxAll"
+                SourceHttpResponse(200, url, body = "all")
+            },
+            httpRequestWithTimeoutSkipRateLimit = { _, url, _, _, timeout ->
+                transportCalls += "ajaxTestAll:$timeout"
+                SourceHttpResponse(200, url, body = "test")
+            },
             hostCapabilities = capabilities,
         )
 
         assertEquals(2, bridge.ajaxAll(arrayOf("https://a.test", "https://b.test"), true).size)
         assertEquals(1, bridge.ajaxTestAll(arrayOf("https://a.test"), 321, true).size)
         bridge.connect("https://connect.test", "{\"X-Test\":\"1\"}", 654L)
+        assertEquals(2, transportCalls.count { it == "ajaxAll" })
+        assertEquals(listOf("ajaxTestAll:321"), transportCalls.filter { it.startsWith("ajaxTestAll:") })
+        assertEquals(listOf("connect"), hostCalls)
     }
 
     @Test

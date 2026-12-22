@@ -35,7 +35,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         assertFalse(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
-                "https://cdn.other.example.com/image",
+                "https://cdn.other.net/image",
                 "https://reader.example.com/",
             ),
         )
@@ -79,7 +79,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             source = activeSource,
             baseUrl = activeSource.baseUrl,
             urlAndOptions = "https://ajax.example.com/rewritten-by-template",
-            loginHeaderCheckUrl = "https://cdn.other.example.com/original-template-url",
+            loginHeaderCheckUrl = "https://cdn.other.net/original-template-url",
         )
         assertEquals("https://ajax.example.com/rewritten-by-template", originalCrossSite.request.url)
         assertEquals(false, originalCrossSite.request.loginHeaderEligible)

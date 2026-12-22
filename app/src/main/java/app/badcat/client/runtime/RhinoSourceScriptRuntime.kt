@@ -219,6 +219,24 @@ typealias SourceAjaxHostCall = (
  * Legado-relative app-cache file/archive helpers and source-scoped cookie operations). It never
  * exposes Java package reflection, Android Context, arbitrary filesystem/network, WebView or process APIs.
  */
+internal object RhinoSharedJsScopeManagerRegistry {
+    private val lock = Any()
+    @Volatile private var manager: RhinoSharedJsScopeManager? = null
+
+    fun getOrCreate(factory: () -> RhinoSharedJsScopeManager): RhinoSharedJsScopeManager {
+        manager?.let { return it }
+        return synchronized(lock) {
+            manager ?: factory().also { manager = it }
+        }
+    }
+
+    fun resetForTests() {
+        synchronized(lock) {
+            manager = null
+        }
+    }
+}
+
 class RhinoSourceScriptRuntime(
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
     private val sourceFileCacheStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
@@ -363,13 +381,14 @@ class RhinoSourceScriptRuntime(
     private val sourceHostCapabilitiesProvider: (BookSource) -> RhinoSourceHostCapabilities = { sourceHostCapabilities },
     private val remoteJsLibFetcher: (String) -> String = LegadoSharedJsLibHttpFetcher.default,
 ) : SourceScriptRuntime {
-    private val sharedJsScopeManager by lazy {
-        RhinoSharedJsScopeManager(
-            cryptoJsTextProvider = { sourceLocalFileStore.readAsset("scripts/cryptojs.min.js") },
-            remoteJsLibCacheStore = remoteJsLibFileCacheStore,
-            remoteJsLibFetcher = remoteJsLibFetcher,
-        ).also(RhinoSharedJsScopeRegistry::install)
-    }
+    private val sharedJsScopeManager: RhinoSharedJsScopeManager
+        get() = RhinoSharedJsScopeManagerRegistry.getOrCreate {
+            RhinoSharedJsScopeManager(
+                cryptoJsTextProvider = { sourceLocalFileStore.readAsset("scripts/cryptojs.min.js") },
+                remoteJsLibCacheStore = remoteJsLibFileCacheStore,
+                remoteJsLibFetcher = remoteJsLibFetcher,
+            )
+        }.also(RhinoSharedJsScopeRegistry::install)
 
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
     private val cacheExtensions = ConcurrentHashMap<String, RhinoSourceCacheExtensions>()
