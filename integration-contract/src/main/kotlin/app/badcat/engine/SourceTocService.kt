@@ -62,7 +62,7 @@ class SourceTocService(
             }
             reverseChapterOrder = reverseChapterOrder || page.reverseChapterOrder
             chapters.addAll(page.chapters)
-            val partial = chapters.distinct().mapIndexed { index, chapter -> chapter.copy(index = index) }
+            val partial = chapters.distinctBy { it.url }.mapIndexed { index, chapter -> chapter.copy(index = index) }
             if (partial.isNotEmpty() && !reverseChapterOrder && !reverseBookToc) onChapters(partial)
 
             val nextPages = page.nextPageUrls.distinctBy(::paginationUrlIdentity)
@@ -120,7 +120,7 @@ class SourceTocService(
                             pageCount++
                             reverseChapterOrder = reverseChapterOrder || branchPage.reverseChapterOrder
                             chapters.addAll(branchPage.chapters)
-                            val branchPartial = chapters.distinct().mapIndexed { index, chapter -> chapter.copy(index = index) }
+                            val branchPartial = chapters.distinctBy { it.url }.mapIndexed { index, chapter -> chapter.copy(index = index) }
                             if (branchPartial.isNotEmpty() && !reverseChapterOrder && !reverseBookToc) onChapters(branchPartial)
                         }
                     }
@@ -142,8 +142,8 @@ class SourceTocService(
         // Book.readConfig.reverseToc are independent ordering controls.
         val sourceOrdered = chapters.toMutableList()
         if (!reverseChapterOrder) sourceOrdered.reverse()
-        // Pinned BookChapterList uses LinkedHashSet<BookChapter>: URL alone is not chapter identity.
-        val unique = sourceOrdered.distinct()
+        // Pinned BookChapter.equals/hashCode use URL identity, so URL deduplication is intentional.
+        val unique = sourceOrdered.distinctBy { it.url }
         val ordered = if (reverseBookToc) unique else unique.asReversed()
         val result = ordered.mapIndexed { index, chapter -> chapter.copy(index = index) }
         val formatJs = when (val ruleResult = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
