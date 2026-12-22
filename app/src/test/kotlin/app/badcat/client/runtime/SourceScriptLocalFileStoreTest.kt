@@ -315,6 +315,4 @@ class SourceScriptLocalFileStoreTest {
         }
     }
 
-.toByteArray()
-
 }

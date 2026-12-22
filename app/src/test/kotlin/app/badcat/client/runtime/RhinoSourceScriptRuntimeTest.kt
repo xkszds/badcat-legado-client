@@ -255,7 +255,7 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
-    fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() {
+    fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val sourceId = "https://pure-js-engine-binding.example/"
         val mainJs = """
@@ -1402,7 +1402,7 @@ text + re.test('aa}}')"""
     fun sourceHostCapabilitiesProvideBatchContextAndExploreInvalidation() = runBlocking {
         var exploreRefreshes = 0
         val batchContext = BatchContentContext(
-            io.legado.app.data.entities.BookSource().withPinnedRawJson(),
+            io.legado.app.data.entities.BookSource(),
             io.legado.app.data.entities.Book(),
             emptyList(),
         )

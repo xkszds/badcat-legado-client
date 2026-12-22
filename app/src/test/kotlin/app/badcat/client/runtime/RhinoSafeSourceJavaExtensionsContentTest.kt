@@ -54,7 +54,7 @@ class RhinoSafeSourceJavaExtensionsContentTest {
         )
 
         helper.setContent("<p>book content</p>", "https://reader.example/book/1")
-        val response = helper.get("/chapter/2")
+        val response = helper.get("/chapter/2", emptyMap<String, String>())
 
         assertEquals("GET", capturedMethod)
         assertEquals("https://reader.example/chapter/2", capturedUrl)
