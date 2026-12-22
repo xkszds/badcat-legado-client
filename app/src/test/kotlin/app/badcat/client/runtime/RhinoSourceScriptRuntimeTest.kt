@@ -3811,15 +3811,17 @@ text + re.test('aa}}')"""
         )
         val runtime = RhinoSourceScriptRuntime(
             sourceFileCacheStore = store,
-            sourceConnectRequest = { requestedSource, baseUrl, url ->
+            sourceConnectAnalyzeUrlBytesStream = { requestedSource, url, _, _, consumeBody ->
                 assertEquals(source.id, requestedSource.id)
-                assertEquals(source.baseUrl, baseUrl)
                 assertEquals("/chapter.txt", url)
-                app.badcat.engine.SourceHttpResponse(
-                    200,
-                    "https://download-file.example/chapter.txt",
-                    body = "downloaded chapter text",
-                    bodyBytes = "downloaded chapter text".toByteArray(Charsets.UTF_8),
+                java.io.ByteArrayInputStream("downloaded chapter text".toByteArray(Charsets.UTF_8)).use(consumeBody)
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = "https://download-file.example/chapter.txt",
+                        body = "",
+                        bodyBytes = null,
+                    ),
                 )
             },
         )
@@ -3847,14 +3849,17 @@ text + re.test('aa}}')"""
         )
         val runtime = RhinoSourceScriptRuntime(
             sourceLocalFileStore = localStore,
-            sourceConnectRequest = { _, _, url ->
+            sourceConnectAnalyzeUrlBytesStream = { _, url, _, _, consumeBody ->
                 assertEquals("/text.txt", url)
-                app.badcat.engine.SourceHttpResponse(
-                    200,
-                    "https://injected-file-store.example/text.txt",
-                    body = "from injected store",
-                    bodyBytes = "from injected store".toByteArray(),
-                    analyzeUrlType = "png",
+                java.io.ByteArrayInputStream("from injected store".toByteArray()).use(consumeBody)
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = "https://injected-file-store.example/text.txt",
+                        body = "",
+                        bodyBytes = null,
+                        analyzeUrlType = "png",
+                    ),
                 )
             },
         )
@@ -4811,7 +4816,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                     java.copyByteRange(encrypted, 0, 2097169);
                     encryptedExact = false;
                 } catch (ignored) {}
-                [java.utf8Decode(bytes).length, java.utf8Decode(copied).length, encryptedExact].join('|')
+                [String(java.utf8Decode(bytes)).length, String(java.utf8Decode(copied)).length, encryptedExact].join('|')
             """.trimIndent(),
             mapOf("payload" to payload),
         )

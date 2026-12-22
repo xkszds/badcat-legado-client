@@ -151,6 +151,9 @@ internal class SourceNavigationBoundBaseSource(
     override fun evalJS(jsStr: String, bindingsConfig: com.script.ScriptBindings.() -> Unit): Any? =
         runScriptWithContext(activeNavigationContext()) { super<BaseSource>.evalJS(jsStr, bindingsConfig) }
 
+    // Pinned BaseSource's default parameter does not generate a Java/Rhino one-argument overload.
+    fun evalJS(jsStr: String): Any? = evalJS(jsStr) {}
+
     @Suppress("UNCHECKED_CAST")
     override fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String> {
         val provider = runtimeState?.headerMapProvider ?: return super<BaseSource>.getHeaderMap(hasLoginHeader)
