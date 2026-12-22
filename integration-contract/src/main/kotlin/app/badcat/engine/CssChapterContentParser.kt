@@ -447,6 +447,26 @@ class CssChapterContentParser {
         val imageAnchorsComplete: Boolean,
     )
 
+    fun parseRenderedContent(content: String, baseUrl: String, title: String): EngineResult<ChapterContent> {
+        val readable = if (HTML_TAG_PATTERN.containsMatchIn(content)) {
+            htmlToReadableContent(content, baseUrl)
+        } else {
+            ReadableChapterContent(content.replace('\u00a0', ' '), emptyList(), true)
+        } ?: return EngineResult.Failure(
+            EngineErrorCode.PARSE, "Pinned Legado chapter content could not be converted to readable text",
+        )
+        if (readable.text.isBlank() && readable.imageAnchors.none { !it.sourceUrl.isNullOrBlank() }) {
+            return EngineResult.Failure(
+                EngineErrorCode.NOT_FOUND, "Pinned Legado chapter content is empty after HTML cleanup",
+            )
+        }
+        return EngineResult.Success(ChapterContent(
+            title = title, text = readable.text,
+            imageAnchors = readable.imageAnchors,
+            imageAnchorsComplete = readable.imageAnchorsComplete,
+        ))
+    }
+
     private fun htmlToReadableContent(html: String, baseUrl: String): ReadableChapterContent? = runCatching {
         val body = Jsoup.parseBodyFragment(html).body()
         body.select("script,style,noscript,iframe").remove()
@@ -523,6 +543,7 @@ class CssChapterContentParser {
 
     private companion object {
         val IMAGE_URL_OPTION_PATTERN = Regex("""\s*,\s*(?=\{)""")
+        val HTML_TAG_PATTERN = Regex("""</?[A-Za-z][^>]*>""")
     }
 
     private fun unsupported(source: BookSource, reason: String) =

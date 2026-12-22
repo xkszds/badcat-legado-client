@@ -307,6 +307,9 @@ data class ProcessedBookContent(
 }
 
 fun interface BookContentProcessor {
+    val supportsNativeSingleChapter: Boolean
+        get() = false
+
     suspend fun process(
         source: BookSource,
         bookUrl: String,
@@ -314,6 +317,13 @@ fun interface BookContentProcessor {
         bookName: String,
         rawContent: String,
     ): EngineResult<ProcessedBookContent>
+
+    suspend fun loadNativeSingleChapter(
+        source: BookSource,
+        bookUrl: String,
+        chapter: BookChapter,
+        bookName: String,
+    ): EngineResult<String>? = null
 
     /**
      * Runs the source's native contentBatch/getContentBatch rule against real

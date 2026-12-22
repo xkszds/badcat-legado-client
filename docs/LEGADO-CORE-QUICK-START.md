@@ -1,3 +1,14 @@
+### 第三类专属编号 453｜第六项 — 单章正文接入 pinned Legado WebBook 原生执行链
+
+- 日期：2026-12-22；承接记录 452；起始 main HEAD：c5c38d74fc39fc00b2daa1bc1cb7a11123582fd7；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因闭合：阅读器单章正文此前由 SourceChapterContentService 自行请求并运行受限 CSS parser，随后才把已提取文本交给 ContentProcessor；生产服务没有调用 pinned WebBook.getContentAwait(BookSource, Book, BookChapter)，因此普通源 AnalyzeUrl/webJs/sourceRegex、JS 源 JsSourceBook 分派及原生 BookHelp token/cache/save 生命周期没有进入阅读器正文路径。
+- 实现：BookContentProcessor 增加可选原生单章 loader 契约；生产 LegadoBookContentProcessor 从 Room 解析真实 Book、完整 BookSource JSON，并按章节 index + URL 唯一解析 BookChapter，再调用 WebBook.getContentAwait(..., needSave=true)。pinned WebBook 继续拥有请求/规则/登录/JS 源分派与 BookHelp 持久化 token，不复制第二套请求或缓存 owner。
+- 正文适配：将 WebBook 返回的已格式化 HTML/文本通过共享 HTML 清理器转换为章节纯文本与 UTF-16 图片锚点，再交给现有 Legado ContentProcessor 执行标题、替换规则与段落处理；缓存中的原生 HTML 与既有纯文本缓存均经过同一转换/图片锚点恢复路径。单章处理也改为按 index + URL 唯一匹配持久化章节，避免同 URL 多章节误绑。
+- 回归源码：新增 SourceChapterContentService 原生单章路径回归（断言不再调用 CSS HTTP gateway、图片 URL/偏移保留）；新增生产组合契约回归，锁定 WebBook 委托、needSave=true、精确章节身份与 service 路由。
+- 范围边界：第三类第六项仅关闭引擎宿主到 pinned Legado 单章正文执行链的断点；不改第二类阅读器分页/布局，不开放 PoC-3 未批准的 nested AJAX/WebView 宿主能力，不改批量正文入口或 Room schema，不触碰原始 APK/原始数据。
+- 验证边界：仅完成源码/上游静态对照与回归源码编写；未运行 Gradle/JUnit/Android instrumentation/编译/第一层验证/CI/APK/设备/真实书源；未修改 workflow、未访问服务器。
+- 状态：NATIVE SINGLE-CHAPTER WEBBOOK PATH + HTML/IMAGE-ANCHOR ADAPTER + REGRESSION SOURCES ADDED; NOT RUN.
+
 ### 第三类专属编号 452｜第六项 — 阅读器正文服务尚未接入 pinned Legado 原生单章执行链
 
 - 日期：2026-12-22；承接记录 451；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -987,7 +998,7 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前活动记录：第三类第 6 项，记录 452；宿主组合根与目录实例已统一到记录 451，但阅读器单章正文仍走 SourceChapterContentService + CssChapterContentParser 受限链路，尚未接入 pinned WebBook.getContentAwait 原生执行链。记录 452 是开放阻塞，不是完成项；所有回归仍 NOT RUN。
+- 当前活动记录：第三类第 6 项，记录 453；生产单章 loader 已接入 pinned WebBook.getContentAwait，按持久化 Book/BookSource/BookChapter 身份执行原生请求与规则，并将返回 HTML/文本适配为阅读器正文及图片锚点。回归源码已补，NOT RUN。
 
 - 记录 421：AnalyzeRule 与 JsSourceEngine 的 batchContext owner 引用改为 volatile，新增跨线程可见性契约回归；源码已补，NOT RUN。
 - 记录 422：SAVE_CONTENT 改为逐监听器安全派发，单个监听器异常不再阻断后续订阅者；EventBus 回归源码已补，NOT RUN。
@@ -1007,7 +1018,8 @@
 - 记录 449：SourceLoginUiV2Activity 改为复用应用级登录服务、脚本 runtime 与 source catalog；回归源码已补，NOT RUN。
 - 记录 450：在线书源导入改为复用应用级 source catalog；回归源码已补，NOT RUN。
 - 记录 451：SourceHelp/SourceConfig 改为复用应用级 source catalog；回归源码已补，NOT RUN。
-- 记录 452：确认阅读器单章正文链尚未接入 pinned WebBook.getContentAwait；当前 CSS parser 拒绝 webJs/sourceRegex 等字段，MainJsSourceGuard 拒绝 mainJs 纯 JS 源。普通/JS 批量正文的 WebBook.getContentBatchAwait 已接入，但批量未回存章节的单章兜底仍走受限 CSS 路径；原生单章/批量一致性仍开放，NOT RUN。
+- 记录 452：确认阅读器单章正文链尚未接入 pinned WebBook.getContentAwait；该开放缺口由记录 453 的生产原生 loader 接线处理，相关源码回归仍 NOT RUN。
+- 记录 453：SourceChapterContentService 对生产 native loader 走 WebBook 单章入口；Room 章节按 index + URL 精确匹配，HTML 图片锚点回传并继续走 ContentProcessor；回归源码已补，NOT RUN。
 - 当前唯一活动范围：第三类第 6 项——Android 宿主接入与原生 Legado 正文调用链接合；第三类六项固定顺序不变。第 1–5 项已有源码与任务记录，但其回归/验证仍 NOT RUN，不得因未验证而倒退任务顺序。
 - 记录 410 已接通批量正文引擎入口：ReadingEngine.batchChapterContent() → SourceReadingEngine → SourceChapterContentService.loadBatch() → BookContentProcessor.processBatch() → 生产 LegadoBookContentProcessor → pinned WebBook.getContentBatchAwait()。普通源与 JS 源分别走 pinned BookContent / JsSourceBook；JS 源批次上限从 JsSourceConfig 的 config.maxBatchSize 解析。
 - 记录 411 补齐请求开始 token 登记、缓存清理/目录迁移原子化和成功保存后的 SAVE_CONTENT 事件；记录 412 补齐单章及普通/JS 批量令牌释放、幂等清理和未持久化状态回收。

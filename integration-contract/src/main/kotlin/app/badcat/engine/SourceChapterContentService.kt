@@ -73,7 +73,11 @@ class SourceChapterContentService(
         chapter: BookChapter,
         bookName: String = "",
     ): EngineResult<ChapterContent> {
-        MainJsSourceGuard.failure(source, "chapter content")?.let { return it }
+        val nativeSingleChapterLoader = bookContentProcessor
+            ?.takeIf { it.supportsNativeSingleChapter }
+        if (nativeSingleChapterLoader == null) {
+            MainJsSourceGuard.failure(source, "chapter content")?.let { return it }
+        }
         if (bookUrl.isBlank() || chapter.url.isBlank() || maxPages < 1) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -102,14 +106,19 @@ class SourceChapterContentService(
             val entry = cached ?: return null
             val raw = entry.rawContent
             return if (bookContentProcessor != null && raw != null) {
+                val parsed = when (val result = parser.parseRenderedContent(
+                    raw, chapter.baseUrl.ifBlank { chapter.url }, chapter.title,
+                )) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                val anchors = parsed.imageAnchors.ifEmpty { entry.rawImageAnchors }
+                val anchorsComplete = if (parsed.imageAnchors.isNotEmpty()) parsed.imageAnchorsComplete
+                    else entry.rawImageAnchorsComplete
                 processWithBookContentProcessor(
-                    source = source,
-                    bookUrl = bookUrl,
-                    chapter = chapter,
-                    bookName = bookName,
-                    rawContent = raw,
-                    rawImageAnchors = entry.rawImageAnchors,
-                    rawImageAnchorsComplete = entry.rawImageAnchorsComplete,
+                    source = source, bookUrl = bookUrl, chapter = chapter, bookName = bookName,
+                    rawContent = parsed.text, rawImageAnchors = anchors,
+                    rawImageAnchorsComplete = anchorsComplete, fallbackTitle = parsed.title,
                 )
             } else {
                 EngineResult.Success(entry.content)
@@ -118,6 +127,44 @@ class SourceChapterContentService(
 
         if (cached != null && System.currentTimeMillis() - cached.savedAtEpochMillis in 0..cacheTtlMillis) {
             return cachedResult() ?: EngineResult.Success(cached.content)
+        }
+
+        if (nativeSingleChapterLoader != null) {
+            val rawContent = when (val loaded = nativeSingleChapterLoader.loadNativeSingleChapter(
+                source = source, bookUrl = bookUrl, chapter = chapter, bookName = bookName,
+            )) {
+                null -> return EngineResult.Failure(EngineErrorCode.UNKNOWN,
+                    "Native single-chapter loader advertised support but returned no result")
+                is EngineResult.Failure -> return loaded
+                is EngineResult.Success -> loaded.value
+            }
+            val parsed = when (val result = parser.parseRenderedContent(
+                rawContent, chapter.baseUrl.ifBlank { chapter.url }, chapter.title,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            val processed = when (val result = processWithBookContentProcessor(
+                source = source, bookUrl = bookUrl, chapter = chapter, bookName = bookName,
+                rawContent = parsed.text, rawImageAnchors = parsed.imageAnchors,
+                rawImageAnchorsComplete = parsed.imageAnchorsComplete, fallbackTitle = parsed.title,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            try {
+                cache?.put(source.id, bookUrl, chapter.index, chapter.url,
+                    CachedChapterContent(
+                        content = processed, savedAtEpochMillis = System.currentTimeMillis(),
+                        rawContent = parsed.text, rawImageAnchors = parsed.imageAnchors,
+                        rawImageAnchorsComplete = parsed.imageAnchorsComplete,
+                    ))
+            } catch (cancelled: java.util.concurrent.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Legado BookHelp already owns durable native content persistence.
+            }
+            return EngineResult.Success(processed)
         }
 
         var currentUrl = chapter.url

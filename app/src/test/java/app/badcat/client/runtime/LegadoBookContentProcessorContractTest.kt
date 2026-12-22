@@ -61,6 +61,25 @@ class LegadoBookContentProcessorContractTest {
     }
 
     @Test
+    fun productionSingleChapterLoaderDelegatesToPinnedWebBookWithExactPersistedChapterIdentity() {
+        val processor = projectFile("src/main/java/app/badcat/client/runtime/LegadoBookContentProcessor.kt").readText()
+        val service = listOf(
+            File("../integration-contract/src/main/kotlin/app/badcat/engine/SourceChapterContentService.kt"),
+            File("integration-contract/src/main/kotlin/app/badcat/engine/SourceChapterContentService.kt"),
+        ).firstOrNull { it.isFile }?.readText() ?: error("Missing SourceChapterContentService")
+        assertTrue(processor.contains("override val supportsNativeSingleChapter: Boolean = true"))
+        assertTrue(processor.contains("WebBook.getContentAwait("))
+        assertTrue(processor.contains("bookSource = pinnedSource"))
+        assertTrue(processor.contains("needSave = true"))
+        assertTrue(processor.contains(".filter { it.index == chapter.index && it.url == chapter.url }"))
+        assertTrue(processor.contains(".singleOrNull()"))
+        assertTrue(service.contains("nativeSingleChapterLoader.loadNativeSingleChapter("))
+        assertTrue(service.contains("parser.parseRenderedContent("))
+        assertTrue(service.indexOf("nativeSingleChapterLoader.loadNativeSingleChapter(") <
+            service.indexOf("var currentUrl = chapter.url"))
+    }
+
+    @Test
     fun productionEngineUsesOnePersistedLegadoContentProcessor() {
         val processor = projectFile("src/main/java/app/badcat/client/runtime/LegadoBookContentProcessor.kt").readText()
         val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt").readText()

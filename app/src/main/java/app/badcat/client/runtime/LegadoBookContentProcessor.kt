@@ -24,6 +24,48 @@ import kotlinx.coroutines.withContext
  * so title matching, per-book settings, rule scope and source context are real.
  */
 class LegadoBookContentProcessor : BookContentProcessor {
+    override val supportsNativeSingleChapter: Boolean = true
+
+    override suspend fun loadNativeSingleChapter(
+        source: BookSource,
+        bookUrl: String,
+        chapter: EngineBookChapter,
+        bookName: String,
+    ): EngineResult<String> = withContext(Dispatchers.IO) {
+        try {
+            val book = appDb.bookDao.getBook(bookUrl)
+                ?: return@withContext EngineResult.Failure(EngineErrorCode.NOT_FOUND,
+                    "Legado Book model is not persisted for single-chapter content")
+            if (book.origin != source.id) return@withContext EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE, "Persisted Book belongs to a different source")
+            val rawJson = source.rawJson?.takeIf(String::isNotBlank)
+                ?: return@withContext EngineResult.Failure(EngineErrorCode.INVALID_SOURCE,
+                    "Single-chapter content requires the persisted full BookSource JSON")
+            val pinnedSource = GSON.fromJson(rawJson, LegadoBookSource::class.java)
+                ?: return@withContext EngineResult.Failure(EngineErrorCode.INVALID_SOURCE,
+                    "Persisted BookSource JSON could not be decoded")
+            if (pinnedSource.getKey() != source.id) return@withContext EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE, "Persisted BookSource identity does not match the requested source")
+            val storedChapter = appDb.bookChapterDao.getChapterList(bookUrl)
+                .filter { it.index == chapter.index && it.url == chapter.url }
+                .singleOrNull()
+                ?: return@withContext EngineResult.Failure(EngineErrorCode.NOT_FOUND,
+                    "The requested index/URL pair is not a unique persisted Legado chapter")
+            if (storedChapter.bookUrl != bookUrl || storedChapter.isVolume) {
+                return@withContext EngineResult.Failure(EngineErrorCode.INVALID_SOURCE,
+                    "Persisted chapter does not belong to this book or is a volume row")
+            }
+            EngineResult.Success(WebBook.getContentAwait(
+                bookSource = pinnedSource, book = book, bookChapter = storedChapter, needSave = true,
+            ))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE,
+                "Pinned Legado WebBook single-chapter execution failed", error)
+        }
+    }
+
     override suspend fun processBatch(
         source: BookSource,
         bookUrl: String,
@@ -130,10 +172,10 @@ class LegadoBookContentProcessor : BookContentProcessor {
                 )
             }
             val storedChapter = appDb.bookChapterDao.getChapterList(bookUrl)
-                .firstOrNull { it.url == chapter.url }
+                .singleOrNull { it.index == chapter.index && it.url == chapter.url }
                 ?: return@withContext EngineResult.Failure(
                     EngineErrorCode.NOT_FOUND,
-                    "Legado BookChapter model is not persisted for chapter processing",
+                    "The requested index/URL pair is not a unique persisted Legado chapter",
                 )
             if (storedChapter.bookUrl != bookUrl || storedChapter.isVolume) {
                 return@withContext EngineResult.Failure(

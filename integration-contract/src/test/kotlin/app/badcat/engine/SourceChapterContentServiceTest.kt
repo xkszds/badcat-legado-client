@@ -8,6 +8,49 @@ import kotlin.test.assertTrue
 class SourceChapterContentServiceTest {
 
     @Test
+    fun nativeSingleChapterLoaderUsesLegadoResultWithoutCallingCssHttpGateway() =
+        kotlinx.coroutines.runBlocking {
+            val source = BookSource(id = "https://reader.example/", name = "Native content", baseUrl = "https://reader.example/")
+            val bookUrl = "https://reader.example/book"
+            val chapter = BookChapter(7, "Native chapter", "https://reader.example/chapter/7",
+                bookUrl = bookUrl, baseUrl = "https://reader.example/chapter/7")
+            var networkRequests = 0
+            var nativeLoads = 0
+            val gateway = SourceHttpGateway(client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                    networkRequests++
+                    return EngineResult.Failure(EngineErrorCode.NETWORK, "Native path must own the request")
+                }
+            })
+            val processor = object : BookContentProcessor {
+                override val supportsNativeSingleChapter = true
+                override suspend fun loadNativeSingleChapter(
+                    source: BookSource, bookUrl: String, chapter: BookChapter, bookName: String,
+                ): EngineResult<String> {
+                    nativeLoads++
+                    assertEquals(7, chapter.index)
+                    return EngineResult.Success("""<p>Native body</p><img src="/images/inside.jpg" alt="Inside">""")
+                }
+                override suspend fun process(
+                    source: BookSource, bookUrl: String, chapter: BookChapter, bookName: String, rawContent: String,
+                ): EngineResult<ProcessedBookContent> = EngineResult.Success(
+                    ProcessedBookContent(false, listOf(rawContent), emptyList()),
+                )
+            }
+            val result = assertIs<EngineResult.Success<ChapterContent>>(
+                SourceChapterContentService(http = gateway, bookContentProcessor = processor)
+                    .load(source, bookUrl, chapter, "Novel"),
+            ).value
+            assertEquals(1, nativeLoads)
+            assertEquals(0, networkRequests)
+            assertEquals("Native body", result.text)
+            assertEquals(1, result.imageAnchors.size)
+            assertEquals("https://reader.example/images/inside.jpg", result.imageAnchors.single().sourceUrl)
+            assertEquals(11, result.imageAnchors.single().textOffsetUtf16)
+            assertTrue(result.imageAnchorsComplete)
+        }
+
+    @Test
     fun imageAnchorsKeepUtf16OffsetsAcrossPaginatedChapterContent() = kotlinx.coroutines.runBlocking {
         val source = BookSource(
             id = "https://reader.example/",
