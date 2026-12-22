@@ -1479,6 +1479,9 @@ class RhinoSourceScriptRuntime(
 
     suspend fun clearSourceState(sourceId: String) {
         if (sourceId.isBlank()) return
+        // Reinstall the process-global pinned registry before removing source namespaces.
+        // Another runtime may have replaced the active manager since this instance last ran.
+        sharedJsScopeManager
         sourceLocks.withLock(sourceId) {
             // SharedJsScope and ScriptBindings global-state generations are process-global.
             // Derive the pinned source identity instead of relying on this runtime instance

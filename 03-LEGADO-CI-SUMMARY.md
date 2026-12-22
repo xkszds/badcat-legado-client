@@ -1,3 +1,10 @@
+## First-layer revalidation after run 51161023192
+
+- Run 51161023192 (workflow 448736911, push SHA `609676856a3c45496f6e267742a9c5e57eb7051a`) passed production Kotlin compilation, integration contracts and pinned Rhino artifact/source checks, then failed at `:app:compileDebugUnitTestKotlin`.
+- The sole compiler error was in the third-category pure-JS fixture: an upstream `io.legado.app.data.entities.BookSource` was passed to the app-engine `RhinoSourceScriptRuntime.evaluate`, which correctly requires `app.badcat.engine.BookSource`. The fixture now calls `clearSourceState(sourceId)` to install the shared pinned manager before directly invoking `JsSourceEngine`; no model conversion was introduced.
+- Second-category ReaderView duplicate local declaration is resolved; the second-category tests now pass test-source compilation.
+- Next run must be checked against the exact new SHA. Do not manually dispatch a duplicate, cancel a run, edit the workflow, or start second-layer eight-category acceptance.
+
 ## First-layer revalidation after run 51160031065
 
 - Run 51160031065 (workflow 448736911, push SHA `97d11dfdafda2bae6d52d5cf0b1e04fc973a0704`) passed integration contracts and pinned Rhino artifact/source checks, then failed at `:app:compileDebugUnitTestKotlin`; JUnit did not execute.

@@ -270,6 +270,7 @@ class RhinoSourceScriptRuntimeTest {
     fun pureJsEngineBindsBookSourceToRootAndKeepsNavigationBaseSourceOnJava() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val sourceId = "https://pure-js-engine-binding.example/"
+        runtime.clearSourceState(sourceId)
         val mainJs = """
             function inspectBindings() {
                 return String(source === sourceApi) + '|' +
@@ -285,7 +286,6 @@ class RhinoSourceScriptRuntimeTest {
             bookSourceName = "Pure JS engine binding",
             mainJs = mainJs,
         )
-        assertTrue(runtime.evaluate(source, "true") is EngineResult.Success)
         val navigationView = object : io.legado.app.data.entities.BaseSource by source {}
         val engine = io.legado.app.model.jsSource.JsSourceEngine(
             source,

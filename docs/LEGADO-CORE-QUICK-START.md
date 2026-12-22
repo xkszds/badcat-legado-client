@@ -2,6 +2,10 @@
 
 ## 2026-12-23 当前闭环状态
 
+- Run 51161023192（workflow 448736911，SHA `609676856a3c45496f6e267742a9c5e57eb7051a`）通过生产 Kotlin 编译、集成契约与 pinned Rhino 检查；仅在 App JVM 测试源码编译阶段发现第三类纯 JS fixture 类型不匹配。
+- 第二类 ReaderView 重复局部变量已修正并通过编译；第三类 fixture 已改为使用 sourceId 安装共享 manager，保持 upstream BookSource 与 app engine BookSource 类型边界。
+- 本轮后续提交只跟踪新 SHA 自动触发的唯一第一层 run；不手动重复 dispatch、不取消 CI、不访问服务器；第二层八大类验收未启动。
+
 - Run 51160031065（workflow 448736911，SHA `97d11dfdafda2bae6d52d5cf0b1e04fc973a0704`）通过集成契约与 pinned Rhino 校验，但在 App JVM 测试源码编译阶段失败；JUnit 未执行。
 - 第二类重复局部变量已归入 1906 并修正；第三类未解析 source 引用及 getString/callTimeout 测试契约已归入 494 并修正。
 - 本轮后续提交只跟踪新 SHA 自动触发的唯一第一层 run；不手动重复 dispatch、不取消 CI、不访问服务器；第二层八大类验收未启动。

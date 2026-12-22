@@ -12,5 +12,5 @@
   7. 修正固定上游序列化/ABI 测试：GSON body/header JSON 按语义或当前 GSON 输出校验；移除不存在的单参数 Jsoup GET ABI；POST fake response 构造保留 request body；Glide manga option 缺省为 null，使 Data URL loader 只在显式 false 时拒绝。
   8. SourceVariable 按 pinned BaseSource 的 `sourceVariable_<key>` 缓存路径增加 16 KiB 上限，避免单个脚本变量无界占用持久缓存；RSS contract 测试同步当前 readerContextProvider 与 SourceHelp 调用；HostCapabilities 测试把批量请求断言放在实际 transport callbacks。
 - 分类：第三类 runtime/host；不含第二类阅读器问题。没有更改 CI workflow、没有访问服务器、没有启动第二层八大类验收。
-- 状态：运行时修复与契约校准已提交；Run 51160031065 在 `:app:compileDebugUnitTestKotlin` 暴露第三类测试源码未解析引用，已在后续提交中改为先经 runtime 初始化共享 scope，再执行 pinned JsSourceEngine；等待新 SHA 第一层重验。
+- 状态：Run 51161023192 已通过生产 Kotlin 编译、集成契约与 pinned Rhino 检查，但 App JVM 测试编译发现纯 JS fixture 将 upstream BookSource 传入 app engine runtime。已改为通过 clearSourceState(sourceId) 安装共享 manager 后再运行 pinned JsSourceEngine；等待新 SHA 第一层重验。
 
