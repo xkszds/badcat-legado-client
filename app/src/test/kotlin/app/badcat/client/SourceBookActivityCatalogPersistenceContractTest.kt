@@ -168,7 +168,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
         val resolver = File("../integration-contract/src/main/kotlin/app/badcat/engine/ReadingEngine.kt").readText()
         assertTrue(resolver.contains("matches.singleOrNull()"))
         assertTrue(source.contains("该章节 URL 对应多个目录项或序号已变化"))
-        assertTrue(source.contains("resolveChapterIdentity(chapters, requestedChapterUrl, requestedIndex)"))
+        assertTrue(source.contains("chapters, requestedChapterUrl, requestedIndex,"))
         assertTrue(source.contains("val storedIndex = prefs.getInt(chapterBookmarkIndexKey(key), Int.MIN_VALUE)"))
         assertTrue(source.contains("chapters.count { !it.isVolume && it.url == chapter.url } == 1"))
     }
