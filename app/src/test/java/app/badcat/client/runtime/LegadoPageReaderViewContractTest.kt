@@ -150,10 +150,10 @@ class LegadoPageReaderViewContractTest {
             "src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt"
         ).readText()
         val bodyProducer = File(
-            "app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt"
+            "src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt"
         ).readText()
         val htmlProducer = File(
-            "app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt"
+            "src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt"
         ).readText()
         assertTrue(coordinator.contains("val htmlParagraphEdges = initialSpacing"))
         assertTrue(coordinator.contains("produceBody(bodyLayoutRanges, htmlParagraphEdges)"))
@@ -165,7 +165,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(htmlProducer.contains("HtmlHighlightMetricsSpan"))
         assertTrue(htmlProducer.contains("val measuredClearance = paragraphEdges.asSequence"))
         val paragraphProducer = File(
-            "app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt"
+            "src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt"
         ).readText()
         assertTrue(coordinator.contains("plan.blocks.all { block ->"))
         assertTrue(paragraphProducer.contains("fontMetricsByUtf16"))
