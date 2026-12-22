@@ -1,6 +1,9 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.EngineErrorCode
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -37,6 +40,20 @@ class LegadoBookContentProcessorContractTest {
         assertEquals(
             EngineErrorCode.PARSE,
             mapLegadoContentFailure(IllegalStateException("malformed source response"), "native read failed").code,
+        )
+    }
+
+    @Test
+    fun wrappedTimeoutMapsToRuleTimeoutWithoutSwallowingParentCancellation() = kotlinx.coroutines.runBlocking {
+        val timeout = try {
+            kotlinx.coroutines.withTimeout(1) { kotlinx.coroutines.delay(20) }
+            null
+        } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
+            error
+        } ?: throw AssertionError("Expected timeout")
+        assertEquals(
+            EngineErrorCode.RULE_TIMEOUT,
+            mapLegadoContentFailure(IllegalStateException("wrapped timeout", timeout), "native read failed").code,
         )
     }
 

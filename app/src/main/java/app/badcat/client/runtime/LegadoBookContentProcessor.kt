@@ -6,14 +6,12 @@ import app.badcat.engine.BookChapter as EngineBookChapter
 import app.badcat.engine.EffectiveReplaceRuleSnapshot
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
-import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.LegadoRegexTimeoutException
 import app.badcat.engine.ProcessedBookContent
 import io.legado.app.exception.ContentEmptyException
 import java.io.IOException
 import java.util.Collections
 import java.util.IdentityHashMap
-import kotlin.coroutines.cancellation.CancellationException
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import io.legado.app.help.book.ContentProcessor
@@ -22,14 +20,11 @@ import io.legado.app.model.webBook.WebBook
 import io.legado.app.utils.GSON
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-/**
- * The one production bridge from parsed source text into the pinned Legado
- * BookContent pipeline. It resolves the persisted Book and BookChapter first,
- * so title matching, per-book settings, rule scope and source context are real.
- */
 /**
  * Keeps typed failures intact while crossing the pinned WebBook/AnalyzeUrl
  * exception API into the engine's result API. Wrapped Rhino failures are
@@ -43,13 +38,16 @@ internal fun mapLegadoContentFailure(error: Exception, message: String): EngineR
         chain += current
         current = current.cause
     }
+    chain.filterIsInstance<TimeoutCancellationException>().firstOrNull()?.let {
+        return EngineResult.Failure(EngineErrorCode.RULE_TIMEOUT, message, error)
+    }
     chain.filterIsInstance<CancellationException>().firstOrNull()?.let { throw it }
     val hostFailure = chain.filterIsInstance<RhinoHostFailure>().firstOrNull()
     if (hostFailure != null) {
         return EngineResult.Failure(hostFailure.code, hostFailure.message ?: message, error)
     }
     val code = when {
-        chain.any { it is LegadoRegexTimeoutException || it is kotlinx.coroutines.TimeoutCancellationException } ->
+        chain.any { it is LegadoRegexTimeoutException } ->
             EngineErrorCode.RULE_TIMEOUT
         chain.any { it is ContentEmptyException } -> EngineErrorCode.NOT_FOUND
         chain.any { it is UnsupportedOperationException } -> EngineErrorCode.UNSUPPORTED_RULE
@@ -59,6 +57,11 @@ internal fun mapLegadoContentFailure(error: Exception, message: String): EngineR
     return EngineResult.Failure(code, message, error)
 }
 
+/**
+ * The one production bridge from parsed source text into the pinned Legado
+ * BookContent pipeline. It resolves the persisted Book and BookChapter first,
+ * so title matching, per-book settings, rule scope and source context are real.
+ */
 class LegadoBookContentProcessor : BookContentProcessor {
     override val supportsNativeSingleChapter: Boolean = true
 
@@ -95,8 +98,14 @@ class LegadoBookContentProcessor : BookContentProcessor {
                 bookSource = pinnedSource, book = book, bookChapter = storedChapter, needSave = true,
             ))
         } catch (cancelled: CancellationException) {
-            throw cancelled
+            currentCoroutineContext().ensureActive()
+            if (cancelled is TimeoutCancellationException) {
+                mapLegadoContentFailure(cancelled, "Pinned Legado WebBook single-chapter execution failed")
+            } else {
+                throw cancelled
+            }
         } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
             mapLegadoContentFailure(error, "Pinned Legado WebBook single-chapter execution failed")
         }
     }
@@ -177,12 +186,15 @@ class LegadoBookContentProcessor : BookContentProcessor {
             }
             EngineResult.Success(chapters.filter { it.index in missingIndexes })
         } catch (cancelled: CancellationException) {
-            throw cancelled
+            currentCoroutineContext().ensureActive()
+            if (cancelled is TimeoutCancellationException) {
+                mapLegadoContentFailure(cancelled, "Legado batch content processing failed for the persisted Book/BookChapter")
+            } else {
+                throw cancelled
+            }
         } catch (error: Exception) {
-            mapLegadoContentFailure(
-                error,
-                "Legado batch content processing failed for the persisted Book/BookChapter",
-            )
+            currentCoroutineContext().ensureActive()
+            mapLegadoContentFailure(error, "Legado batch content processing failed for the persisted Book/BookChapter")
         }
     }
 
@@ -266,12 +278,15 @@ class LegadoBookContentProcessor : BookContentProcessor {
                 ),
             )
         } catch (cancelled: CancellationException) {
-            throw cancelled
+            currentCoroutineContext().ensureActive()
+            if (cancelled is TimeoutCancellationException) {
+                mapLegadoContentFailure(cancelled, "Legado ContentProcessor failed for the persisted Book/BookChapter")
+            } else {
+                throw cancelled
+            }
         } catch (error: Exception) {
-            mapLegadoContentFailure(
-                error,
-                "Legado ContentProcessor failed for the persisted Book/BookChapter",
-            )
+            currentCoroutineContext().ensureActive()
+            mapLegadoContentFailure(error, "Legado ContentProcessor failed for the persisted Book/BookChapter")
         }
     }
 }
