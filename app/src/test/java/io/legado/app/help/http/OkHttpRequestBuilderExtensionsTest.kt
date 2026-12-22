@@ -33,14 +33,14 @@ class OkHttpRequestBuilderExtensionsTest {
 
     @Test
     fun headersUseAddHeaderAndFormHelpersPreserveEncodingContract() {
-        val builder = Request.Builder()
+        val builder = Request.Builder().url("https://example.test/")
         builder.addHeaders(mapOf("X-Test" to "one"))
         builder.addHeaders(mapOf("X-Test" to "two"))
         builder.postForm(linkedMapOf("a b" to "x/y"))
         val request = builder.build()
         assertEquals(listOf("one", "two"), request.headers.values("X-Test"))
         val body = request.body as FormBody
-        assertEquals("a b", body.encodedName(0))
+        assertEquals("a b", body.name(0))
         assertEquals("x/y", body.value(0))
         val encodedBuilder = Request.Builder()
         encodedBuilder.postForm(linkedMapOf("a%20b" to "x%2Fy"), encoded = true)
@@ -51,18 +51,18 @@ class OkHttpRequestBuilderExtensionsTest {
 
     @Test
     fun rawFormAndJsonHelpersSetExpectedBodiesAndMediaTypes() {
-        val formBuilder = Request.Builder()
+        val formBuilder = Request.Builder().url("https://example.test/")
         formBuilder.postForm("a=one%20two")
         val form = formBuilder.build()
         assertEquals("application/x-www-form-urlencoded", form.body!!.contentType()!!.let { "${it.type}/${it.subtype}" })
         assertEquals("a=one%20two", bodyText(form))
-        val jsonBuilder = Request.Builder()
+        val jsonBuilder = Request.Builder().url("https://example.test/")
         jsonBuilder.postJson("{\"title\":\"book\"}")
         val json = jsonBuilder.build()
         assertEquals("application/json", json.body!!.contentType()!!.let { "${it.type}/${it.subtype}" })
         assertEquals("UTF-8", json.body!!.contentType()!!.charset()!!.name())
         assertEquals("{\"title\":\"book\"}", bodyText(json))
-        val unchangedBuilder = Request.Builder()
+        val unchangedBuilder = Request.Builder().url("https://example.test/")
         unchangedBuilder.postJson(null)
         assertEquals(null, unchangedBuilder.build().body)
     }
@@ -72,7 +72,7 @@ class OkHttpRequestBuilderExtensionsTest {
         val file = File.createTempFile("legado-upload-", ".txt")
         try {
             file.writeText("file-content")
-            val builder = Request.Builder()
+            val builder = Request.Builder().url("https://example.test/")
             builder.postMultipart(null, mapOf("upload" to mapOf("fileName" to file.name, "file" to file, "contentType" to "text/plain")))
             val body = builder.build().body as MultipartBody
             val wire = Buffer().also { body.writeTo(it) }.readUtf8()
@@ -83,7 +83,7 @@ class OkHttpRequestBuilderExtensionsTest {
 
     @Test
     fun multipartSupportsFieldsByteArraysStringsAndJsonFallback() {
-        val builder = Request.Builder()
+        val builder = Request.Builder().url("https://example.test/")
         builder.postMultipart(
             "multipart/form-data",
             linkedMapOf(
