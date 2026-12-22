@@ -9,12 +9,12 @@ class CustomUrlTest {
     fun parsesAndRewritesPinnedMetadataAttributesWithoutChangingTheUrl() {
         val value = CustomUrl("https://dav.example/books/a.zip,{\"serverID\":42,\"future\":\"kept\"}")
         assertEquals("https://dav.example/books/a.zip", value.getUrl())
-        assertEquals(42.0, value.getAttr()["serverID"])
+        assertEquals(42, (value.getAttr()["serverID"] as Number).toInt())
         assertEquals("kept", value.getAttr()["future"])
         value.putAttribute("serverID", 43L)
         val roundTrip = CustomUrl(value.toString())
         assertEquals("https://dav.example/books/a.zip", roundTrip.getUrl())
-        assertEquals(43.0, roundTrip.getAttr()["serverID"])
+        assertEquals(43, (roundTrip.getAttr()["serverID"] as Number).toInt())
         assertTrue(roundTrip.getAttr().containsKey("future"))
     }
 

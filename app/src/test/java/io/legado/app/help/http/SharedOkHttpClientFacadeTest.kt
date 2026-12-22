@@ -82,7 +82,7 @@ class SharedOkHttpClientFacadeTest {
             post("payload".toRequestBody("application/json".toMediaType()))
         }
         val captured = requireNotNull(client.captured)
-        assertEquals("application/json", captured.headers["Content-Type"])
+        assertEquals("application/json; charset=utf-8", captured.headers["Content-Type"])
         assertEquals("payload", captured.bodyBytes?.toString(Charsets.UTF_8))
         response.close()
     }

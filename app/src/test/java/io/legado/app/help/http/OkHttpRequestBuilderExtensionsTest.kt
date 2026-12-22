@@ -42,7 +42,7 @@ class OkHttpRequestBuilderExtensionsTest {
         val body = request.body as FormBody
         assertEquals("a b", body.name(0))
         assertEquals("x/y", body.value(0))
-        val encodedBuilder = Request.Builder()
+        val encodedBuilder = Request.Builder().url("https://example.test/")
         encodedBuilder.postForm(linkedMapOf("a%20b" to "x%2Fy"), encoded = true)
         val encoded = encodedBuilder.build().body as FormBody
         assertEquals("a%20b", encoded.encodedName(0))
