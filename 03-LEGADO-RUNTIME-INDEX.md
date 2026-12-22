@@ -1,3 +1,10 @@
+### 第三类专属编号 470｜第一层编译失败闭环 — 移除 nullable URL helper 的 JVM 签名冲突
+
+- 日期：2026-12-22；承接记录 469；失败运行：Run 557（50956421290），head `a792dc2dd6d93834bdd32a70aea83beea1d42329`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 失败证据：Run 557 的 integration-contract、固定 Rhino artifact 和 12 个扩展源码完整性检查通过；App Kotlin 编译失败于 `RhinoSharedJsScopeManager.kt` 中两个扩展函数的 JVM 平台签名冲突：`String.isAbsoluteHttpUrl()` 与 `String?.isAbsoluteHttpUrl()` 都映射为 `isAbsoluteHttpUrl(Ljava/lang/String;)Z`。
+- 根因：Kotlin nullability 不参与 JVM 方法签名；同文件的 nullable wrapper 与非 nullable helper 无法以同名扩展共存。复核全部调用点后，现存调用均在 `value?.takeIf { it.isAbsoluteHttpUrl() }` 的非空 lambda 内，nullable overload 没有调用者。
+- 修复：仅删除未使用的 `String?.isAbsoluteHttpUrl()` overload；保留非空 String 的绝对 HTTP(S) URL 判定和全部调用路径，不改变 JS URL 语义或请求处理行为。
+- 状态：单一生产 helper 修复随记录 470 一并提交到 main；Run 557 保持 FAILURE（失败于 App 编译），App JVM 测试尚未启动；第二层未启动。
 ### 第三类专属编号 469｜第一层编译失败闭环 — 补齐可见性 API 与应用标签读取
 
 - 日期：2026-12-22；承接记录 468；失败运行：Run 556（50955836949），head `bd21ddf186140233c5ae116aeed1cdf9afc61eab`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

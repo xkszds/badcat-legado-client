@@ -259,7 +259,6 @@ internal class RhinoSharedJsScopeManager(
     private fun String.isAbsoluteHttpUrl(): Boolean =
         startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
 
-    private fun String?.isAbsoluteHttpUrl(): Boolean = this?.isAbsoluteHttpUrl() ?: false
 
     private companion object {
         // Pinned upstream SharedJsScope is a process-global object. Keep the weak LRU
