@@ -277,6 +277,17 @@ class RhinoSourceLoginExtensions(
             refreshJSLibAction = refreshJSLibAction,
             batchContextProvider = batchContextProvider,
         )
+        runtimeNavigationState.headerMapProvider = headerMapProvider
+        runtimeNavigationState.loginHeaderProvider = ::getLoginHeader
+        runtimeNavigationState.loginHeaderMapProvider = ::getLoginHeaderMap
+        runtimeNavigationState.loginHeaderWriter = ::putLoginHeader
+        runtimeNavigationState.loginHeaderRemover = ::removeLoginHeader
+        runtimeNavigationState.loginInfoProvider = ::getLoginInfo
+        runtimeNavigationState.loginInfoMapProvider = ::getLoginInfoMap
+        runtimeNavigationState.loginInfoWriter = ::putLoginInfo
+        runtimeNavigationState.loginInfoRemover = ::removeLoginInfo
+        runtimeNavigationState.refreshExploreAction = ::refreshExplore
+        runtimeNavigationState.refreshJSLibAction = ::refreshJSLib
     }
 
     @JvmSynthetic
@@ -355,6 +366,17 @@ class RhinoSourceLoginExtensions(
         runtimeNavigationState.sourceJsoupRequest = null
         runtimeNavigationState.sourceNestedAjaxRequest = null
         runtimeNavigationState.sourceNestedAjaxBatchRequest = null
+        runtimeNavigationState.headerMapProvider = null
+        runtimeNavigationState.loginHeaderProvider = null
+        runtimeNavigationState.loginHeaderMapProvider = null
+        runtimeNavigationState.loginHeaderWriter = null
+        runtimeNavigationState.loginHeaderRemover = null
+        runtimeNavigationState.loginInfoProvider = null
+        runtimeNavigationState.loginInfoMapProvider = null
+        runtimeNavigationState.loginInfoWriter = null
+        runtimeNavigationState.loginInfoRemover = null
+        runtimeNavigationState.refreshExploreAction = null
+        runtimeNavigationState.refreshJSLibAction = null
         evaluationCallbacks = EvaluationCallbacks(
             loginInfoMapInitializer = null,
             loginRunner = null,

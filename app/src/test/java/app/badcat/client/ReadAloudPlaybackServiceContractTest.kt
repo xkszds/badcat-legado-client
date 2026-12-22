@@ -33,7 +33,7 @@ class ReadAloudPlaybackServiceContractTest {
         assertTrue(service.contains("updatePhoneStateListener()"))
         assertTrue(service.contains("PreferKey.ignoreAudioFocus"))
         assertTrue(service.contains("PreferKey.pauseReadAloudWhilePhoneCalls"))
-        assertTrue(service.contains("TelephonyManager.LISTEN_CALL_STATE"))
+        assertTrue(service.contains("PhoneStateListener.LISTEN_CALL_STATE"))
         assertTrue(service.contains("defaultSharedPreferences.unregisterOnSharedPreferenceChangeListener(phonePreferenceListener)"))
         assertTrue(service.contains("ACTION_PARAGRAPH_PLAY"))
         assertTrue(service.contains("ACTION_PARAGRAPH_CHAPTER"))

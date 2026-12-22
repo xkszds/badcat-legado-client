@@ -35,7 +35,15 @@
 
 This file records only the current third-category six-item aggregate status and the separation between first-layer and second-layer validation. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md. Historical run-by-run diagnoses remain in the task register, not in this summary.
 
-## Current status — record 476
+## Current status — record 477
+
+- Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
+- Run 565 (50971912925, SHA 75a5cc375f020cef25fbd76df0e335b0b4fa53d9, workflow 448736911, event push) passed integration-contract and pinned Rhino artifact/12 extension-source checks, then exposed App JVM failures recorded in task record 477. The final javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest remained STARTED; the 45-minute workflow ended cancelled.
+- Record 477 repairs BaseSource navigation wrapper callbacks for headers/login/refresh, removes ambiguous non-upstream ajaxTestAll(Object,long), adds cancellation polling on the Rhino owner context, prevents scope cleanup from masking initialization failures, and corrects stale JVM fixtures and the ABI manifest.
+- First layer remains NOT VERIFIED until the exact new pushed SHA completes workflow 448736911. First-layer scope remains :integration-contract:test, pinned Rhino artifact and 12 extension-source checks, and :app:testDebugUnitTest. The 45-minute limit and workflow are unchanged.
+- PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
+- Second layer remains NOT STARTED.
+
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Third-category items 1–6 remain the aggregate reviewed scope; item 6 is the latest active implementation item.

@@ -29,7 +29,13 @@
 - 变更边界：仅修改 SourceVerificationHelp 生命周期与其 JVM 回归；不改变验证结果格式、UI 路由、书源请求、PoC-3 门禁或第二层范围。源码静态复核完成；Gradle/JUnit 尚未执行。
 - 第一层触发：本次生产源码与 App JVM 回归均命中 `legado-stage1-tests.yml` 的 `app/src/main/**`、`app/src/test/**` push 路径；按清单 fallback，以无 skip 标记的单次原子 main 提交触发第一层。第二层不启动。
 
-## 当前第一层状态（2026-12-22）
+## 当前第一层状态（2026-12-22，记录 477）
+
+- Run 561、562、563 均失败；Run 564、565 已结束并 cancelled。Run 565（50971912925，SHA 75a5cc375f020cef25fbd76df0e335b0b4fa53d9）通过 integration-contract、固定 Rhino artifact/12 个扩展源码校验，进入 App JVM 后暴露记录 477 所列失败；最后的批量 AJAX 本地超时取消测试未完成，run 到达 45 分钟上限。
+- 记录 477 已修复 BaseSource 当前 invocation 的 header/login/refresh 回调、ajaxTestAll Rhino 重载歧义、批量等待取消探测、scope 初始化异常遮蔽及相关测试 fixture。
+- 新提交后必须按精确 SHA + event=push + workflow ID 448736911 确认新第一层；新 run 完成前仍为 NOT VERIFIED。
+- 第一层仅包含 :integration-contract:test、固定版本 Rhino artifact/12 个扩展源码校验、:app:testDebugUnitTest。45 分钟上限不变；第二层未启动。
+
 
 - Run 561（50959543155，commit f107f83956b06163f27c196c02f55235c567ad7e）失败于 :app:compileDebugUnitTestKotlin；记录 474 修正了日志暴露的测试编译缺口。
 - Run 562（50961765870，commit 7dbba229fe4f03aef11f90b03bd3202a4535f51d）已通过 integration-contract、固定 Rhino artifact 与扩展源码校验，App JVM 单元测试仍在执行。

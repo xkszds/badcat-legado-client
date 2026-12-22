@@ -1,3 +1,15 @@
+### 第三类专属编号 477｜第一层失败追根：Rhino 批量取消与 BaseSource 宿主回调闭环
+
+- 日期：2026-12-22；承接记录 476；源码审查基线 main：75a5cc375f020cef25fbd76df0e335b0b4fa53d9；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- Run 565（50971912925，workflow 448736911，event=push，SHA 75a5cc375f020cef25fbd76df0e335b0b4fa53d9）已通过 integration-contract、固定 Rhino artifact 和 12 个扩展源码校验，进入 App JVM 执行。App JVM 暴露朗读服务常量契约、在线导入 Manifest FQCN 契约、ajaxTestAll 重载歧义、remote jsLib fixture/初始化异常、BaseSource header/login callback、refreshExplore 静态全局调用、Java String length 属性断言等失败；最后 javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest 保持 STARTED，run 到 45 分钟上限后 cancelled。
+- 真实宿主缺口：SourceNavigationBoundBaseSource 的 header、登录头/登录信息读写与 refresh 方法通过 Kotlin delegation 落到 pinned BaseSource 静态全局，而不是当前 RhinoSourceLoginExtensions/SourceLoginSession。将这些方法绑定到共享 SourceNavigationRuntimeState 的当前回调，并在 evaluation teardown 时清空，避免持久化 Rhino global 保留旧请求 Job/宿主。
+- ABI 缺口：非上游 ajaxTestAll(Object,long) 与 pinned ajaxTestAll(String[],int) 对 Rhino JS array/number 产生反射歧义。移除非上游 public overload，array/int 方法直接调用私有 executeAjaxTestAll；同步更新冻结 ABI manifest。
+- 初始化异常遮蔽：scope 在 jsLib/shared scope 初始化前尚未赋值时 finally 无条件执行 scope::delete，覆盖原始异常。改为 nullable invocation scope，只有成功创建后才清理绑定。
+- 批量取消：同步批量 helper 改为短间隔 poll，并在 Rhino owner thread 检查 RhinoContext.coroutineContext 的父 Job；取消后沿用现有 in-flight Future 清理。未延长工作流时限或弱化超时断言。
+- 测试/契约对齐：remote jsLib 测试注入专用 remoteJsLibFetcher；Java String 包装显式 String(value).length；朗读服务常量改为实际 PhoneStateListener.LISTEN_CALL_STATE；Manifest 测试按实际完全限定 Activity 名称定位。
+- 审查边界：未更改固定上游、工作流、45 分钟时限、PoC-3 六项门禁或第二层；生产 nested AJAX/WebView 仍 fail-closed。当前为源码变更，尚未重新运行 Gradle/JUnit/第一层，不能宣称通过。
+- 状态：SOURCE FIX COMMITTED; FIRST-LAYER REVALIDATION REQUIRED; NOT VERIFIED.
+
 ### 第三类专属编号 473｜验证取消时先完成 UI 关闭再允许等待线程清理
 
 - 日期：2026-12-22；承接记录 472；起始 main HEAD：9a57bebd55c51f29fcf845d4f423a7cd17ed13d9；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

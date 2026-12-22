@@ -4713,13 +4713,9 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val runtime = RhinoSourceScriptRuntime(
             sourceFileCacheStore = cacheManagerStore,
             remoteJsLibFileCacheStore = sharedJsStore,
-            sourceGet = { _, _, url, _ ->
+            remoteJsLibFetcher = { _ ->
                 downloads++
-                SourceHttpResponse(
-                    statusCode = 200,
-                    finalUrl = url,
-                    body = "var remoteSharedValue = 'ready';",
-                )
+                "var remoteSharedValue = 'ready';"
             },
         )
 
@@ -4796,7 +4792,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 var key = 'k'.repeat(257);
                 var value = 'v'.repeat(16 * 1024 + 1);
                 var written = java.put(key, value);
-                [key.length, written.length, java.get(key).length].join('|')
+                [key.length, String(written).length, String(java.get(key)).length].join('|')
             """.trimIndent(),
         )
         assertTrue("BaseSource put/get did not round-trip: $result", result is EngineResult.Success)

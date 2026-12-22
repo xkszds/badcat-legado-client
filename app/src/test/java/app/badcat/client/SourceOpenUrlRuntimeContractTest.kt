@@ -30,7 +30,7 @@ class SourceOpenUrlRuntimeContractTest {
         assertTrue(confirm.contains("SourceHelp.deleteSource(sourceOrigin, sourceType)"))
         assertTrue(confirm.contains("EXTRA_SOURCE_ORIGIN"))
         val manifest = projectFile("src/main/AndroidManifest.xml").readText()
-        val confirmActivity = manifest.substringAfter("android:name=\".SourceOpenUrlConfirmActivity\"")
+        val confirmActivity = manifest.substringAfter("android:name=\"app.badcat.client.SourceOpenUrlConfirmActivity\"")
             .substringBefore("/>")
         assertTrue(confirmActivity.contains("android:exported=\"false\""))
         assertTrue(!confirmActivity.contains("<intent-filter>"))

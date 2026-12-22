@@ -531,7 +531,7 @@ class RhinoSourceScriptRuntime(
                 // Select the shared/crypto scope only after resolving the retained upstream
                 // BookSource; CryptoScopeKey is identity-based on that owner and thread.
                 lateinit var sharedScope: ScriptBindings
-                lateinit var scope: ScriptBindings
+                var scope: ScriptBindings? = null
                 val sourceSharedGlobal = jsLib.takeIf(String::isNotBlank)?.let { library ->
                     val sharedKey = pinnedBaseSourceSharedGlobalStateKey(library, source.id)
                     ScriptBindings.getSharedGlobalStateHandle(sharedKey)
@@ -1295,9 +1295,10 @@ class RhinoSourceScriptRuntime(
                     )
                     // Keep each invocation isolated in a fresh child scope while the pinned
                     // source owner controls the identity-keyed CryptoJS parent scope.
-                    scope = ScriptBindings().apply { chainTo(sharedScope, sourceSharedGlobal) }
+                    val invocationScope = ScriptBindings().apply { chainTo(sharedScope, sourceSharedGlobal) }
+                    scope = invocationScope
                     bindings.forEach { (name, value) ->
-                        scope[name] = if (name == "page" && value is String) value.toIntOrNull() ?: value else value
+                        invocationScope[name] = if (name == "page" && value is String) value.toIntOrNull() ?: value else value
                     }
                     activeSourceBinding = activeBaseSourceBinding
                     activeJavaBinding = when {
@@ -1313,7 +1314,7 @@ class RhinoSourceScriptRuntime(
                     activeSourceBinding?.let { RhinoWrapFactory.register(it.javaClass, NativeBaseSource.factory) }
                     // Ordinary sources use the pinned BaseSource as java; pure-JS sources use
                     // JsSourceEngine with the same context-bound source and typed batch provider.
-                    scope["java"] = activeJavaBinding
+                    invocationScope["java"] = activeJavaBinding
                     // Pinned JsSourceEngine.buildScope binds the retained BookSource itself
                     // to source/sourceApi. Its separate sourceBinding is only the navigation-
                     // aware BaseSource used by java helpers and nested AnalyzeUrl requests.
@@ -1322,12 +1323,12 @@ class RhinoSourceScriptRuntime(
                     } else {
                         activeSourceBinding
                     }
-                    scope["source"] = rootSourceBinding
-                    scope["sourceApi"] = rootSourceBinding
-                    scope["cookie"] = activeCookieBinding
+                    invocationScope["source"] = rootSourceBinding
+                    invocationScope["sourceApi"] = rootSourceBinding
+                    invocationScope["cookie"] = activeCookieBinding
                     connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
                     io.legado.app.help.CacheManager.install(connectCacheBridge)
-                    scope["cache"] = io.legado.app.help.CacheManager
+                    invocationScope["cache"] = io.legado.app.help.CacheManager
     
                         // jsLib is installed in the separate shared scope used by
                         // JsSourceEngine creates a fresh scope and evaluates mainJs before each
@@ -1338,10 +1339,10 @@ class RhinoSourceScriptRuntime(
                         // separately first would redeclare top-level const/let bindings.
                         val mainJsIsAlreadyInScript = mainJs.isNotBlank() && script.startsWith(mainJs)
                         if (!freshScriptBindings && mainJs.isNotBlank() && !mainJsIsAlreadyInScript) {
-                            RhinoSourceScriptCompileCache.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
+                            RhinoSourceScriptCompileCache.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), invocationScope)
                         }
                         CompletedRhinoEvaluation(
-                            RhinoSourceScriptCompileCache.evalSuspend(RhinoRegexCompatibility.normalize(script), scope),
+                            RhinoSourceScriptCompileCache.evalSuspend(RhinoRegexCompatibility.normalize(script), invocationScope),
                         )
                         } catch (error: Exception) {
                             // A Rhino wrapper may hide a nested host timeout. First check the
@@ -1364,7 +1365,7 @@ class RhinoSourceScriptRuntime(
                     }
                 } finally {
                     // Request bindings must not leak into the persistent source scope.
-                    bindings.keys.forEach(scope::delete)
+                    scope?.let { activeScope -> bindings.keys.forEach(activeScope::delete) }
                 }
                 if (timedResult === RhinoEvaluationTimedOut) {
                     return@withLock EngineResult.Failure(

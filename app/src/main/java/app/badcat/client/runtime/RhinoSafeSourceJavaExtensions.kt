@@ -46,6 +46,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ensureActive
+import com.script.rhino.rhinoContextOrNull
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -991,7 +992,7 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun ajaxTestAll(urls: Array<String>, timeout: Int): Array<RhinoSourceHttpResponse> =
-        ajaxTestAll(urls as Any?, timeout.toLong())
+        executeAjaxTestAll(urls, timeout.toLong(), skipRateLimit = false)
 
     fun ajaxTestAll(
         urls: Array<String>,
@@ -999,10 +1000,6 @@ class RhinoSafeSourceJavaExtensions(
         skipRateLimit: Boolean,
     ): Array<RhinoSourceHttpResponse> =
         executeAjaxTestAll(urls as Any?, timeout.toLong(), skipRateLimit)
-
-    /** Pinned ajaxTestAll uses mapAsync(AppConfig.threadCount), explicit timeout and test-mode requests. */
-    fun ajaxTestAll(urls: Any?, timeoutMillis: Long): Array<RhinoSourceHttpResponse> =
-        executeAjaxTestAll(urls, timeoutMillis, skipRateLimit = false)
 
     private fun executeAjaxTestAll(
         urls: Any?,
@@ -1102,7 +1099,12 @@ class RhinoSafeSourceJavaExtensions(
         return try {
             repeat(workerCount) { submitNext() }
             while (completed < urls.size) {
-                val finished = completion.take()
+                val finished = completion.poll(10, TimeUnit.MILLISECONDS)
+                if (finished == null) {
+                    rhinoContextOrNull?.coroutineContext?.ensureActive()
+                    continue
+                }
+                rhinoContextOrNull?.coroutineContext?.ensureActive()
                 inFlight.remove(finished)
                 val (index, response) = finished.get()
                 ordered[index] = response

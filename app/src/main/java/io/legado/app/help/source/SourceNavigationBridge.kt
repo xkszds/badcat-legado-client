@@ -65,6 +65,17 @@ internal class SourceNavigationRuntimeState(
     @Volatile var sourceJsoupRequest: SourceJsoupRequest? = null,
     @Volatile var sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
     @Volatile var sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
+    @Volatile var headerMapProvider: ((Boolean) -> Map<String, String?>)? = null,
+    @Volatile var loginHeaderProvider: (() -> String?)? = null,
+    @Volatile var loginHeaderMapProvider: (() -> Map<String, String?>?)? = null,
+    @Volatile var loginHeaderWriter: ((String) -> Unit)? = null,
+    @Volatile var loginHeaderRemover: (() -> Unit)? = null,
+    @Volatile var loginInfoProvider: (() -> String?)? = null,
+    @Volatile var loginInfoMapProvider: (() -> MutableMap<String, String?>)? = null,
+    @Volatile var loginInfoWriter: ((String) -> Boolean)? = null,
+    @Volatile var loginInfoRemover: (() -> Unit)? = null,
+    @Volatile var refreshExploreAction: (() -> Unit)? = null,
+    @Volatile var refreshJSLibAction: (() -> Unit)? = null,
 )
 
 /**
@@ -140,11 +151,52 @@ internal class SourceNavigationBoundBaseSource(
     override fun evalJS(jsStr: String, bindingsConfig: com.script.ScriptBindings.() -> Unit): Any? =
         runScriptWithContext(activeNavigationContext()) { super<BaseSource>.evalJS(jsStr, bindingsConfig) }
 
-    override fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String> =
-        super<BaseSource>.getHeaderMap(hasLoginHeader)
+    override fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String> {
+        val provider = runtimeState?.headerMapProvider ?: return super<BaseSource>.getHeaderMap(hasLoginHeader)
+        return HashMap<String, String>().apply {
+            provider(hasLoginHeader).forEach { (name, value) -> if (value != null) put(name, value) }
+        }
+    }
 
-    override fun getLoginInfoMap(): MutableMap<String, String> =
-        super<BaseSource>.getLoginInfoMap()
+    override fun getLoginHeader(): String? {
+        val provider = runtimeState?.loginHeaderProvider ?: return super<BaseSource>.getLoginHeader()
+        return provider()
+    }
+
+    override fun getLoginHeaderMap(): Map<String, String>? {
+        val provider = runtimeState?.loginHeaderMapProvider ?: return super<BaseSource>.getLoginHeaderMap()
+        return provider()?.mapNotNull { (name, value) -> value?.let { name to it } }?.toMap()
+    }
+
+    override fun putLoginHeader(header: String) {
+        val writer = runtimeState?.loginHeaderWriter
+        if (writer != null) writer(header) else super<BaseSource>.putLoginHeader(header)
+    }
+
+    override fun removeLoginHeader() {
+        val remover = runtimeState?.loginHeaderRemover
+        if (remover != null) remover() else super<BaseSource>.removeLoginHeader()
+    }
+
+    override fun getLoginInfo(): String? {
+        val provider = runtimeState?.loginInfoProvider ?: return super<BaseSource>.getLoginInfo()
+        return provider()
+    }
+
+    override fun getLoginInfoMap(): MutableMap<String, String> {
+        val provider = runtimeState?.loginInfoMapProvider ?: return super<BaseSource>.getLoginInfoMap()
+        return provider().mapValuesTo(linkedMapOf()) { (_, value) -> value.orEmpty() }
+    }
+
+    override fun putLoginInfo(info: String): Boolean {
+        val writer = runtimeState?.loginInfoWriter ?: return super<BaseSource>.putLoginInfo(info)
+        return writer(info)
+    }
+
+    override fun removeLoginInfo() {
+        val remover = runtimeState?.loginInfoRemover
+        if (remover != null) remover() else super<BaseSource>.removeLoginInfo()
+    }
 
     override fun evalLoginUiV2(
         stateJson: String,
@@ -163,9 +215,15 @@ internal class SourceNavigationBoundBaseSource(
     @JavascriptInterface
     override fun login() = super<BaseSource>.login()
 
-    override fun refreshExplore() = originalSource.refreshExplore()
+    override fun refreshExplore() {
+        val action = runtimeState?.refreshExploreAction
+        if (action != null) action() else originalSource.refreshExplore()
+    }
 
-    override fun refreshJSLib() = super<BaseSource>.refreshJSLib()
+    override fun refreshJSLib() {
+        val action = runtimeState?.refreshJSLibAction
+        if (action != null) action() else super<BaseSource>.refreshJSLib()
+    }
 
     override fun ajax(url: Any): String? = super<BaseSource>.ajax(url)
 

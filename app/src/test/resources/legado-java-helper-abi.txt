@@ -18,7 +18,6 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.String):j
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.Object):io.legado.app.help.http.StrResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.String[]):io.legado.app.help.http.StrResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.String[],boolean):io.legado.app.help.http.StrResponse[]
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.Object,long):io.legado.app.help.http.StrResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.String[],int):io.legado.app.help.http.StrResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.String[],int,boolean):io.legado.app.help.http.StrResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#androidId():java.lang.String
