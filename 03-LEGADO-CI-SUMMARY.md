@@ -1,9 +1,9 @@
-## Current first-layer status — record 486
+## Current first-layer status — record 487
 
-- First-layer scope remains `:integration-contract:test`, pinned Rhino artifact and 12 extension-source integrity checks, and `:app:testDebugUnitTest`.
-- Records 479–480 repair batch/single request timeout test fixtures. Records 481–482 add raw AnalyzeUrl streaming hosts to direct-runtime downloadFile fixtures. Records 483–485 align BaseSource raw snapshots, pinned number/crypto/byte APIs, and pure-JS refresh through the runtime navigation host.
-- Production explicit HTTP call-timeout path is source-reviewed end to end: Rhino `java.ajax(url, callTimeout)` → shared adapter → SourceRequestFactory → SourceHttpRequest.callTimeoutMillis → OkHttp per-request callTimeout. Runtime coroutine RULE_TIMEOUT and transport NETWORK timeout are distinct semantics.
-- Record 486 adds a local ServerSocket integration regression that withholds the response, verifies the explicit 200ms OkHttp call timeout aborts the request, returns NETWORK with timeout InterruptedIOException, and completes within a bounded window. No external network is used.
-- Changes through record 486 are source-reviewed only and have not been compiled or executed. First layer remains **NOT VERIFIED**.
-- Workflow `.github/workflows/legado-stage1-tests.yml` (ID `448736911`) and its 45-minute job limit are unchanged. Second-layer acceptance remains unstarted; PoC-3 remains NOT VERIFIED / NOT APPROVED and production nested AJAX/WebView stays fail-closed.
-- No server access, APK build, original APK/data modification, workflow edit, CI start/cancel, or second-layer run.
+- Scope remains `:integration-contract:test`, pinned Rhino artifact and 12 extension-source integrity checks, and `:app:testDebugUnitTest`.
+- Records 479–485 address timeout fixture correctness, direct-runtime streaming hosts, pinned BaseSource/model/byte API contracts, and runtime refresh lifecycle.
+- Record 486 adds a local ServerSocket regression for explicit whole-call timeout: 10s read timeout, 200ms call timeout, NETWORK + timeout IOException.
+- Record 487 adds the complementary local ServerSocket regression for read timeout: 200ms read timeout, 2s whole-call timeout, NETWORK + timeout IOException. This distinguishes a stalled response body from the whole-call deadline and verifies the read timeout wins.
+- Both transport regressions are source-reviewed only and not yet executed. First layer remains **NOT VERIFIED** until the exact-SHA workflow completes.
+- Workflow `.github/workflows/legado-stage1-tests.yml` (ID `448736911`) and its 45-minute limit are unchanged. Second-layer acceptance remains unstarted; PoC-3 remains NOT VERIFIED / NOT APPROVED and production nested AJAX/WebView stays fail-closed.
+- No server access, APK build, original APK/data modification, workflow edit, CI cancellation, or second-layer run.
