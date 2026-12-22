@@ -20,6 +20,13 @@
 - 1897–1901 已纳入本次顺序核对，不再作为提前预分类；以上编号依次分配。
 - 来源中的重复全局编号以一个全局号归档，重复标题及各自内容均保留并注明，不重复分配类别专属编号。
 
+## 1904 — 高亮相邻多段 after-inset 按最大值合并而不累加
+
+- 日期：2026-12-23；基于 main `e22fd19d7aae326b41acb23e18d0833d2f6fc760`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核：第三类无关；本项属于第二类高亮/原生分页。当前 `LegadoPageHighlightSpacing` 已按 pinned `HighlightSpacing` 的 `max(old.after, padding - distance)` 合并前置图片 after-inset，图片宽度和 UTF-16 占位保持不变；此前 Android 回归只覆盖单段高亮与溢出回退，未锁定多个相邻高亮段同时靠近同一图片时不得把间距累加。
+- 补充回归：新增 `adjacentHighlightRunsMergePrecedingImageAfterInsetsByMaximumNotSum`，将“仅较大高亮段”与“较小段 + 较大段相邻”两种布局比较，锁定图片最终位置一致、图片宽度不变，并保留行宽约束。
+- 状态：ANDROID REGRESSION SOURCE ADDED; NOT RUN。未修改生产渲染逻辑；未运行 Gradle/JUnit/Android instrumentation/编译/API 28/35/真实章节 E2E；未启动 CI、未构建 APK、未访问服务器、未修改 workflow、未触碰原始 APK/原始数据。
+
 ## 1903 — 原生高亮间距补齐前置图片 after-inset 并对溢出安全回退
 
 原生高亮间距补齐前置图片 after-inset 并对溢出安全回退（SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN）

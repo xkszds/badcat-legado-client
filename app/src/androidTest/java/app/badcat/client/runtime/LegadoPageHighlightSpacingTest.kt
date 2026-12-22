@@ -743,4 +743,56 @@ class LegadoPageHighlightSpacingTest {
         assertEquals(60f, adjusted.endPx, 0f)
     }
 
+
+    @Test
+    fun adjacentHighlightRunsMergePrecedingImageAfterInsetsByMaximumNotSum() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "\\uFFFCAB",
+            chapterPosition = 0,
+            paragraphNumber = 1,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isParagraphEnd = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageImageColumn(0f, 40f, 0, "cover.png", LegadoPageImageSize(40, 24), 0f),
+                LegadoPageTextColumn(40f, 50f, 1, 2, "A"),
+                LegadoPageTextColumn(50f, 60f, 2, 3, "B"),
+            ),
+        )
+        val smallerRun = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 2f,
+        )
+        val largerRun = HighlightStyle(
+            fill = Color.BLUE,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 14f,
+        )
+        val onlyLargerRun = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(2, 3, largerRun)),
+            maxLineWidthPx = 100f,
+        )
+        val bothRuns = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(
+                LegadoPageHighlightRange(1, 2, smallerRun),
+                LegadoPageHighlightRange(2, 3, largerRun),
+            ),
+            maxLineWidthPx = 100f,
+        )
+        val onlyImage = onlyLargerRun.measuredLines.single().columns[0] as LegadoPageImageColumn
+        val bothImage = bothRuns.measuredLines.single().columns[0] as LegadoPageImageColumn
+
+        assertEquals(null, onlyLargerRun.unsupportedReason)
+        assertEquals(null, bothRuns.unsupportedReason)
+        assertEquals(onlyImage.endPx, bothImage.endPx, 0.001f)
+        assertEquals(40f, bothImage.endPx - bothImage.startPx, 0.001f)
+        assertTrue(bothImage.endPx > 40f)
+    }
+
 }
