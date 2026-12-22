@@ -1008,7 +1008,7 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前活动记录：第三类第 6 项，记录 453；生产单章 loader 已接入 pinned WebBook.getContentAwait，按持久化 Book/BookSource/BookChapter 身份执行原生请求与规则，并将返回 HTML/文本适配为阅读器正文及图片锚点。回归源码已补，NOT RUN。
+- 当前活动记录：第三类第 6 项，记录 454；记录 453 已将生产单章 loader 接入 pinned WebBook.getContentAwait，按持久化 Book/BookSource/BookChapter 身份执行原生请求与规则，并将返回 HTML/文本适配为阅读器正文及图片锚点。记录 454 修复单章、批量与 ContentProcessor 边界的异常分类，保留 RhinoHostFailure、NETWORK、RULE_TIMEOUT、NOT_FOUND、UNSUPPORTED_RULE 与协程取消语义。回归源码已补，NOT RUN。
 
 - 记录 421：AnalyzeRule 与 JsSourceEngine 的 batchContext owner 引用改为 volatile，新增跨线程可见性契约回归；源码已补，NOT RUN。
 - 记录 422：SAVE_CONTENT 改为逐监听器安全派发，单个监听器异常不再阻断后续订阅者；EventBus 回归源码已补，NOT RUN。
@@ -1042,7 +1042,7 @@
 
 ## 第三类第 3 项历史状态（当前活动已进入第 6 项）
 
-- 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。本段仅保留第 3 项实现与遗留门禁的历史状态；当前活动已切换至第 5 项，第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
+- 第三类第 3 项唯一指 Rhino 扩展 API、BaseSource 与 JS 生命周期；绝不指分页迁移。本段仅保留第 3 项实现与遗留门禁的历史状态；当前活动已进入第 6 项，第一/二项验证仍标记 NOT RUN，不得仅因验证未执行而倒退任务顺序。
 - 当前实现覆盖真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新、嵌套 URL/body JS、typed errors、helper ABI、source concurrentRate/putConcurrent/skipRateLimit、文件/归档和资源配额。
 - 第 3 项仍未闭合的历史边界包括 PoC-3 六项测试执行与失败修复、生产 nested host 门禁决策、CookieStore Room/SharedPreferences 持久层差异和 WebView 同步、native archive Android read/extract instrumentation fixture（源码已补齐，NOT RUN），以及 deferred/out-of-scope host APIs。记录 373–378 只闭合 nested AnalyzeUrl 的局部上游差异，不等于第三类第 3 项完成。未执行验证的测试继续标记 NOT RUN。
 
