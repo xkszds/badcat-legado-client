@@ -1,3 +1,10 @@
+### 第三类专属编号 476｜修正 CookieStore 成员调用与 Jsoup nullable Element 测试断言
+
+- 日期：2026-12-22；承接记录 475；失败运行：Run 562（50961765870），提交 7dbba229fe4f03aef11f90b03bd3202a4535f51d。
+- 失败证据：Run 562 的 integration-contract、固定 Rhino artifact 校验、12 份 Rhino 扩展源码校验全部通过；App JVM 编译错误已从 132 条收敛到 4 条，全部位于两份测试源码：CookieStoreFacadeTest 后两处仍把 CookieStore object 成员当作顶层函数调用；RhinoJsoupConnectionResponseTest 的 Jsoup Elements.first() 返回可空 Element，另两处未判空。
+- 修复：统一将三处 base URL helper 调用限定到 CookieStore object；对 Jsoup first() 结果使用 requireNotNull，保留原本应有的元素存在断言，不改变解析器行为。
+- 状态：源码修复已提交；Run 562 保持 FAILURE，不重跑、不取消。Run 563（commit 1029661f49ec6564796c210aeaa4d815d4bac524）已由前一真实测试改动触发且继续运行；本次修复提交会按 push fallback 触发新的第一层。第二层不启动。
+
 ### 第三类专属编号 475｜按真实 OkHttp Builder 前置 URL 完善测试 fixture
 
 - 日期：2026-12-22；承接记录 474；基线提交：7dbba229fe4f03aef11f90b03bd3202a4535f51d。
@@ -28,13 +35,14 @@
 
 This file records only the current third-category six-item aggregate status and the separation between first-layer and second-layer validation. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md. Historical run-by-run diagnoses remain in the task register, not in this summary.
 
-## Current status — record 475
+## Current status — record 476
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Third-category items 1–6 remain the aggregate reviewed scope; item 6 is the latest active implementation item.
 - Record 473 fixes a verification-cancellation/UI-teardown race and adds a deterministic App JVM regression.
 - Run 561 (SHA f107f83956b06163f27c196c02f55235c567ad7e) passed integration-contract and pinned Rhino artifact/source checks, but failed at App JVM test-source compilation before any App test executed. Record 474 aligns affected test fixtures/adapters with current production APIs.
-- Run 562 (SHA 7dbba229fe4f03aef11f90b03bd3202a4535f51d) has passed the same first-layer setup, integration-contract, and pinned Rhino artifact/source checks; App JVM tests are still running. Record 475 fixes an additional OkHttp Builder fixture issue discovered during final source review; its commit will trigger the next first-layer run. Do not cancel Run 562.
+- Run 562 (SHA 7dbba229fe4f03aef11f90b03bd3202a4535f51d) passed integration-contract and pinned Rhino artifact/source checks but failed App JVM test compilation with four remaining errors. Record 476 fixes the remaining CookieStore member qualification and nullable Jsoup Elements assertions.
+- Run 563 (SHA 1029661f49ec6564796c210aeaa4d815d4bac524) was triggered by the real OkHttp test fixture correction in record 475 and is in progress. Do not cancel Run 562 or 563; record 476's push will trigger a further first-layer run.
 - Records 474–475 contain genuine App JVM regression-source corrections under the first-layer push path filter. First layer remains NOT VERIFIED until a matching run for the latest repaired SHA completes.
 - PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
 - Second layer remains NOT STARTED.

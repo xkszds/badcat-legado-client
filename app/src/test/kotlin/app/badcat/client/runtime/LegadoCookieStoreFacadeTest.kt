@@ -67,9 +67,9 @@ class LegadoCookieStoreFacadeTest {
         )
         assertEquals(
             "http://reader.example",
-            resolveWebCookieBaseUrl("http://reader.example/path?query=1"),
+            CookieStore.resolveWebCookieBaseUrl("http://reader.example/path?query=1"),
         )
-        assertEquals(null, resolveWebCookieBaseUrl("data:text/plain,hello"))
+        assertEquals(null, CookieStore.resolveWebCookieBaseUrl("data:text/plain,hello"))
     }
 
     @Test
