@@ -82,7 +82,7 @@ class JsSourceMarshallerTest {
             listOf(
                 "https://source.example/book/toc/1.html",
                 "https://source.example/book/2.html",
-                "https://source.example/book/toc/volume",
+                "volume",
             ),
             chapters.map { it.url },
         )

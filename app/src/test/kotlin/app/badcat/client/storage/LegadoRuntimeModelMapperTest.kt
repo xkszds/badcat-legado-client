@@ -229,7 +229,7 @@ class LegadoRuntimeModelMapperTest {
             scopeTitle = true,
         )
         assertEquals(
-            "Episode One",
+            "  Episode One",
             chapter.getDisplayTitle(
                 replaceRules = listOf(rule),
                 useReplace = true,

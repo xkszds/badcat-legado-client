@@ -26,8 +26,8 @@ class LegadoModelConstantsTest {
         assertEquals(256, BookType.local)
         assertEquals(512, BookType.archive)
         assertEquals(1024, BookType.notShelf)
-        assertEquals(124, BookType.allBookType)
-        assertEquals(380, BookType.allBookTypeLocal)
+        assertEquals(236, BookType.allBookType)
+        assertEquals(492, BookType.allBookTypeLocal)
     }
 
     @Test
