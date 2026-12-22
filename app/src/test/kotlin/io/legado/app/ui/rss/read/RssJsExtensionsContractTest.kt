@@ -9,19 +9,17 @@ class RssJsExtensionsContractTest {
     fun pinnedHostBridgeKeepsNavigationAndReaderRuleContracts() {
         val source = File("src/main/java/io/legado/app/ui/rss/read/RssJsExtensions.kt").readText()
         listOf(
-            "open(name: String",
-            "resolveLoginSource(",
-            "ReadRssActivity.start(",
-            "SearchActivity.start(",
-            "ExploreShowActivity",
+            "fun open(name: String",
+            "SourceLoginUiV2Activity::class.java",
+            "SourceSearchActivity::class.java",
+            "WebViewActivity::class.java",
+            "SourceHelp.getSource(origin, SourceType.book)",
             "AnalyzeRule(book, source = getSource()).setChapter(chapter)",
             "fun setContent(content: Any?",
             "fun setBaseUrl(baseUrl: String?)",
             "fun setRedirectUrl(url: String)",
-        ).forEach { assertTrue("Missing pinned RssJsExtensions contract: $it", source.contains(it)) }
+        ).forEach { assertTrue("Missing active RSS host contract: $it", source.contains(it)) }
     }
-}
-
 
     @Test
     fun readerHostUsesItsCurrentPersistedBookAndChapterContext() {

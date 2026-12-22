@@ -174,7 +174,7 @@ class SharedHttpHelperAdapterTest {
     }
 
     @Test
-    fun ownedResponseFailsClosedForHostsWithoutLiveResponseSupport() = runBlocking {
+    fun ownedResponseFailsClosedForHostsWithoutLiveResponseSupport(): Unit = runBlocking {
         val client = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
                 EngineResult.Success(SourceHttpResponse(200, request.url, body = "snapshot"))

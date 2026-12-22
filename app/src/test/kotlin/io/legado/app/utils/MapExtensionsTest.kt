@@ -22,8 +22,8 @@ class MapExtensionsTest {
         val values = linkedMapOf("first" to 1, "second" to 2)
         var creations = 0
 
-        assertEquals(3, values.getOrPutLimit("third", 2) { ++creations })
-        assertEquals(0, values.getOrPutLimit("third", 2) { ++creations })
+        assertEquals(1, values.getOrPutLimit("third", 2) { ++creations })
+        assertEquals(2, values.getOrPutLimit("third", 2) { ++creations })
         assertEquals(2, values.size)
         assertEquals(2, creations)
 
