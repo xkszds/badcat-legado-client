@@ -4,7 +4,7 @@
 
 This file records the current third-category six-item aggregate and its two-layer validation boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 464
+## Current status — record 465
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
@@ -15,6 +15,12 @@ This file records the current third-category six-item aggregate and its two-laye
 - Item 4: shared search/detail/TOC/content engine/runtime/request chain, direct-detail response reuse, pagination, URL identity and typed stage failures reviewed.
 - Item 5: native batch dispatch, BatchContentContext, request-start cache tokens, BookHelp sole cache owner, fallback and invalidation/release paths reviewed.
 - Item 6: application-owned factory/engine, shared source catalog/login/runtime, native WebBook single/batch content and chapter index resume/bookmark wiring reviewed.
+
+## Current first-layer execution status — Run 550
+
+- Run 550 (`50947692650`, commit `440a4916c142e0881cec5d78202ec96239081ae2`) completed with FAILURE at `:integration-contract:compileTestKotlin`: three `BookChapter` test fixtures passed `bookUrl` in the fourth positional slot (which is `isVolume: Boolean`), and `SourceReadingEngineTest` omitted the `assertTrue` import. No contract tests executed; Rhino artifact/source checks and app JVM tests were skipped.
+- The unrelated/extra Android debug workflow Run 6028 (`50947692854`) also failed at the same contract test compilation step; APK assembly and live source probes were skipped.
+- Record 465 fixes the test-only compile errors. A fresh first-layer run is required; neither run is a pass.
 
 ## First layer — one aggregate run
 

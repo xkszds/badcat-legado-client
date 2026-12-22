@@ -1,3 +1,12 @@
+### 第三类专属编号 465｜第一层编译失败闭环 — 修正正文测试章节构造器与断言导入
+
+- 日期：2026-12-22；承接记录 464；失败运行：第一层 Run 550（50947692650），提交 `440a4916c142e0881cec5d78202ec96239081ae2`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 失败证据：`:integration-contract:compileTestKotlin` 报 3 处 `SourceChapterContentServiceTest.kt` 将 `bookUrl` 作为 `BookChapter` 第 4 个位置参数传入；该参数实际是 `isVolume: Boolean`。另有 `SourceReadingEngineTest.kt` 使用 `assertTrue` 但未导入。
+- 根因：测试仍沿用旧的四参数构造器位置假设；当前 `BookChapter` 的第 4 个参数是 `isVolume`，`bookUrl` 位于后续参数。该失败发生在测试源码编译阶段，尚未运行任何测试断言。
+- 修复：三处章节 fixture 改为显式命名 `index/title/url/bookUrl` 参数；补充 `kotlin.test.assertTrue` 导入。未改生产代码或上游模型。
+- 复核：对照当前 `ReadingEngine.kt` 的完整构造器签名；三处错误调用均已定位并替换，断言导入缺口已补。待新第一层运行确认编译及后续步骤。
+- 状态：TEST-SOURCE COMPILE DEFECT FIXED IN SOURCE; FIRST-LAYER RERUN PENDING.
+
 ### 第三类专属编号 464｜同步 TOC 入口明确拒绝需要 Legado 状态运行时的 @put/@get 规则
 
 - 日期：2026-12-22；承接记录 463；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

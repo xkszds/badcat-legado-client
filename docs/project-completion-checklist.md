@@ -4,7 +4,8 @@
 - 已确认的启动办法：优先使用可用的 `workflow_dispatch`；没有 dispatch 操作时，复用历史成功路径——真实且必要的源码/回归测试改动命中工作流的 `on.push.paths` 后，提交并推送到 `main`，且提交信息不能带 `[skip ci]` / `[ci skip]`。必须是单次原子提交。
 - 禁止空提交、无关改动、虚构测试或修改 workflow 来制造触发。纯文档提交不匹配 paths filter。若没有真实代码变更且没有 dispatch 工具，记录阻塞并保持 NOT STARTED。
 - 触发后必须用精确提交 SHA + `event=push` 查询运行记录，并确认 workflow ID 448736911；旧提交的运行记录不得作为当前验证证据。
-- 当前检查基线：`main` = `bbe86eaf4b782a99506ebc4de204f671af99721b`，提交信息带 `[skip ci]`；该 SHA 没有第一层 push run。记录 463 的同步 TOC parser 修复/回归尚未编译执行。因此本次文档更新本身不构成验证启动，也不改变测试状态。
+- 当前检查结果：第一层 Run 550（`50947692650`，commit `440a4916c142e0881cec5d78202ec96239081ae2`）失败于 `:integration-contract:compileTestKotlin`：3 处 `BookChapter` 测试构造器位置参数错位、1 处 `assertTrue` 未导入；后续测试与 Rhino/App 步骤因 fail-fast 跳过。额外 Android debug Run 6028（`50947692854`）因相同契约测试编译失败停止，未组装 APK。
+- 已修复上述测试源码编译问题：三个 fixture 改用命名参数，补齐 `assertTrue` 导入；源码变更命中第一层 workflow 路径，随本次原子提交重新触发第一层。新 SHA/run 需按精确 SHA 确认。第二层未启动.
 
 ---
 

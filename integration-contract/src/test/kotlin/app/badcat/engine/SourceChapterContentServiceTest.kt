@@ -456,7 +456,7 @@ class SourceChapterContentServiceTest {
             },
         )
         val bookUrl = "https://reader.example/book"
-        val chapter = BookChapter(0, "Chapter", "https://reader.example/chapter/1", bookUrl)
+        val chapter = BookChapter(index = 0, title = "Chapter", url = "https://reader.example/chapter/1", bookUrl = bookUrl)
 
         val result = assertIs<EngineResult.Success<ChapterContent>>(
             SourceChapterContentService(http = gateway).load(source, bookUrl, chapter, "Novel"),
@@ -498,7 +498,7 @@ class SourceChapterContentServiceTest {
                 },
             )
             val bookUrl = "https://reader.example/book"
-            val chapter = BookChapter(0, "Chapter", "https://reader.example/chapter/1", bookUrl)
+            val chapter = BookChapter(index = 0, title = "Chapter", url = "https://reader.example/chapter/1", bookUrl = bookUrl)
 
             val failure = assertIs<EngineResult.Failure>(
                 SourceChapterContentService(http = gateway, maxPages = 2).load(source, bookUrl, chapter, "Novel"),
@@ -518,7 +518,7 @@ class SourceChapterContentServiceTest {
         )
         val bookUrl = "https://reader.example/book"
         val chapterUrl = "https://reader.example/chapter/1"
-        val chapter = BookChapter(0, "Chapter", chapterUrl, bookUrl)
+        val chapter = BookChapter(index = 0, title = "Chapter", url = chapterUrl, bookUrl = bookUrl)
         val cached = CachedChapterContent(
             content = ChapterContent(title = "Cached chapter", text = "Previously saved body"),
             savedAtEpochMillis = 1L,
