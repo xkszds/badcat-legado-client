@@ -482,7 +482,7 @@ class RhinoSourceScriptRuntimeTest {
             name = "Nested ajax context fixture",
             baseUrl = "https://nested-ajax-context.example/",
             jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
-        )
+        ).withPinnedRawJson()
         val lockRequests = AtomicInteger()
         var callbackThreadId = -1L
         var callbackContext: Context? = null
@@ -542,7 +542,7 @@ class RhinoSourceScriptRuntimeTest {
             name = "Nested ajax adapter fixture",
             baseUrl = "https://nested-ajax-adapter.example/",
             jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
-        )
+        ).withPinnedRawJson()
         val events = CopyOnWriteArrayList<String>()
         val lockRequests = AtomicInteger()
         val client = object : SourceRequestClient {
@@ -635,7 +635,7 @@ class RhinoSourceScriptRuntimeTest {
                 name = "Nested result binding fixture $index",
                 baseUrl = "https://nested-result-binding-$index.example/",
                 jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
-            )
+            ).withPinnedRawJson()
             val runtime = RhinoSourceScriptRuntime(
                 sourceAjaxHostCall = { _, _, _, _, _, _, _, evaluateNested, _ ->
                     val nestedValue = evaluateNested(
@@ -765,7 +765,7 @@ class RhinoSourceScriptRuntimeTest {
             name = "Nested ajax stage fixture",
             baseUrl = "https://nested-ajax-stages.example/",
             jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
-        )
+        ).withPinnedRawJson()
         val requests = CopyOnWriteArrayList<SourceHttpRequest>()
         val events = CopyOnWriteArrayList<String>()
         var transportThreadId = -1L
@@ -885,7 +885,7 @@ class RhinoSourceScriptRuntimeTest {
             id = "https://nested-ajax-body-failure.example/",
             name = "Nested ajax body failure fixture",
             baseUrl = "https://nested-ajax-body-failure.example/",
-        )
+        ).withPinnedRawJson()
         val requests = CopyOnWriteArrayList<SourceHttpRequest>()
         val client = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
@@ -1915,7 +1915,7 @@ text + re.test('aa}}')"""
             id = "https://nested-ajax-scope.example/",
             name = "Nested AJAX source scope",
             baseUrl = "https://nested-ajax-scope.example/",
-        )
+        ).withPinnedRawJson()
         val lockRequests = AtomicInteger()
         var contextBefore: Context? = null
         var contextAfter: Context? = null
@@ -3552,7 +3552,7 @@ text + re.test('aa}}')"""
             id = "https://nested-ajax-batch-context.example/",
             name = "Nested ajax batch context",
             baseUrl = "https://nested-ajax-batch-context.example/",
-        )
+        ).withPinnedRawJson()
         val active = AtomicInteger(0)
         val peak = AtomicInteger(0)
         val nestedThreadIds = CopyOnWriteArrayList<Long>()
