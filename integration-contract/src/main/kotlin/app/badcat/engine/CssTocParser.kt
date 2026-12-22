@@ -11,24 +11,164 @@ data class ParsedTocPage(
     val reverseChapterOrder: Boolean = false,
 )
 
-/** Pinned AnalyzeRule.getStringList(rule, isUrl = true) semantics for TOC links. */
-private suspend fun evaluateNextTocUrls(source: BookSource, response: SourceHttpResponse, rule: String, directGet: Boolean, legacyRegexMode: Boolean, scriptRuntime: SourceScriptRuntime?, page: Int): EngineResult<List<String>> {
+/** Resolve and de-duplicate next-page URLs after rule evaluation. */
+private fun resolveNextTocUrls(
+    response: SourceHttpResponse,
+    values: List<String>,
+): EngineResult<List<String>> {
+    val resolved = ArrayList<String>()
+    for (raw in values) {
+        val candidate = raw.trim()
+        if (candidate.isEmpty()) continue
+        val absolute = runCatching { WebUrlResolver.resolve(response.finalUrl, candidate) }
+            .getOrElse {
+                return EngineResult.Failure(
+                    EngineErrorCode.PARSE,
+                    "nextTocUrl must resolve using the pinned Legado URL rules",
+                    it,
+                )
+            }
+        if (absolute.isNotBlank() && absolute != response.finalUrl && absolute !in resolved) {
+            resolved += absolute
+        }
+    }
+    return EngineResult.Success(resolved)
+}
+
+/**
+ * Synchronous compatibility path used by [parse]. That API intentionally remains
+ * non-suspending and rejects JavaScript rules; script-capable callers use
+ * [evaluateNextTocUrls] from [parseWithScripts].
+ */
+private fun evaluateNextTocUrlsWithoutScripts(
+    source: BookSource,
+    response: SourceHttpResponse,
+    rule: String,
+    directGet: Boolean,
+    legacyRegexMode: Boolean,
+    page: Int,
+): EngineResult<List<String>> {
     if (rule.isBlank()) return EngineResult.Success(emptyList())
-    val values: List<String> = when {
-        directGet -> rule.split('\n')
-        rule.startsWith("@js:", true) || rule.startsWith("javascript:", true) -> {
-            val runtime = scriptRuntime ?: return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript nextTocUrl requires the Legado script runtime")
-            when (val result = runtime.evaluate(source, rule.substringAfter(':').trim(), mapOf("result" to response.body, "baseUrl" to response.finalUrl, "sourceUrl" to source.id, "sourceId" to source.id, "sourceName" to source.name, "ruleName" to "nextTocUrl", "page" to page.toString()))) {
+    if (rule.startsWith("@js:", true) || rule.startsWith("javascript:", true)) {
+        return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "JavaScript nextTocUrl requires the Legado script runtime",
+        )
+    }
+    val values = when {
+        directGet -> rule.split('\\n')
+        legacyRegexMode -> {
+            val parsed = LegadoRuleReplacement.parse(rule)
+            val extracted = when (val result =
+                LegadoRegexElementEvaluator.evaluate(response.body, parsed.expression)
+            ) {
                 is EngineResult.Failure -> return result
-                is EngineResult.Success -> { val rendered = result.value.trim(); val array = runCatching { com.google.gson.JsonParser.parseString(rendered).takeIf { it.isJsonArray }?.asJsonArray }.getOrNull(); if (array != null) array.mapNotNull { item -> if (item.isJsonNull) null else if (item.isJsonPrimitive) item.asString else item.toString() } else rendered.split('\n') }
+                is EngineResult.Success -> result.value
+            }
+            when (val result = parsed.apply(extracted)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
             }
         }
-        legacyRegexMode -> { val parsed = LegadoRuleReplacement.parse(rule); val extracted = when (val result = LegadoRegexElementEvaluator.evaluate(response.body, parsed.expression)) { is EngineResult.Failure -> return result; is EngineResult.Success -> result.value }; when (val result = parsed.apply(extracted)) { is EngineResult.Failure -> return result; is EngineResult.Success -> result.value } }
-        else -> { val root = SourceDocument(response.finalUrl, response.body, response.contentType, page = page); when (val result = LegadoRuleExpressionDispatcher.evaluate(root, normalizeLegadoLinkExpression(rule))) { is EngineResult.Failure -> return result; is EngineResult.Success -> result.value } }
+        else -> {
+            val root = SourceDocument(
+                response.finalUrl,
+                response.body,
+                response.contentType,
+                page = page,
+            )
+            when (val result = LegadoRuleExpressionDispatcher.evaluate(
+                root,
+                normalizeLegadoLinkExpression(rule),
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+        }
     }
-    val resolved = ArrayList<String>()
-    for (raw in values) { val candidate = raw.trim(); if (candidate.isEmpty()) continue; val absolute = runCatching { WebUrlResolver.resolve(response.finalUrl, candidate) }.getOrElse { return EngineResult.Failure(EngineErrorCode.PARSE, "nextTocUrl must resolve using the pinned Legado URL rules", it) }; if (absolute.isNotBlank() && absolute != response.finalUrl && absolute !in resolved) resolved += absolute }
-    return EngineResult.Success(resolved)
+    return resolveNextTocUrls(response, values)
+}
+
+/** Pinned AnalyzeRule.getStringList(rule, isUrl = true) semantics for TOC links. */
+private suspend fun evaluateNextTocUrls(
+    source: BookSource,
+    response: SourceHttpResponse,
+    rule: String,
+    directGet: Boolean,
+    legacyRegexMode: Boolean,
+    scriptRuntime: SourceScriptRuntime?,
+    page: Int,
+): EngineResult<List<String>> {
+    if (rule.isBlank()) return EngineResult.Success(emptyList())
+    val values: List<String> = when {
+        directGet -> rule.split('\\n')
+        rule.startsWith("@js:", true) || rule.startsWith("javascript:", true) -> {
+            val runtime = scriptRuntime ?: return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "JavaScript nextTocUrl requires the Legado script runtime",
+            )
+            when (val result = runtime.evaluate(
+                source,
+                rule.substringAfter(':').trim(),
+                mapOf(
+                    "result" to response.body,
+                    "baseUrl" to response.finalUrl,
+                    "sourceUrl" to source.id,
+                    "sourceId" to source.id,
+                    "sourceName" to source.name,
+                    "ruleName" to "nextTocUrl",
+                    "page" to page.toString(),
+                ),
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> {
+                    val rendered = result.value.trim()
+                    val array = runCatching {
+                        com.google.gson.JsonParser.parseString(rendered)
+                            .takeIf { it.isJsonArray }?.asJsonArray
+                    }.getOrNull()
+                    if (array != null) {
+                        array.mapNotNull { item ->
+                            if (item.isJsonNull) null
+                            else if (item.isJsonPrimitive) item.asString
+                            else item.toString()
+                        }
+                    } else {
+                        rendered.split('\\n')
+                    }
+                }
+            }
+        }
+        legacyRegexMode -> {
+            val parsed = LegadoRuleReplacement.parse(rule)
+            val extracted = when (val result =
+                LegadoRegexElementEvaluator.evaluate(response.body, parsed.expression)
+            ) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            when (val result = parsed.apply(extracted)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+        }
+        else -> {
+            val root = SourceDocument(
+                response.finalUrl,
+                response.body,
+                response.contentType,
+                page = page,
+            )
+            when (val result = LegadoRuleExpressionDispatcher.evaluate(
+                root,
+                normalizeLegadoLinkExpression(rule),
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+        }
+    }
+    return resolveNextTocUrls(response, values)
 }
 /**
  * Bounded parser for official Legado TocRule fields; chapterList supports CSS and regex roots.
@@ -411,7 +551,7 @@ class CssTocParser {
         }
         val nextRule = rules["nextTocUrl"]?.trim().orEmpty()
         val nextUrls = if (!includeNextPage || nextRule.isBlank()) emptyList() else {
-            when (val evaluated = evaluateNextTocUrls(source, response, normalizeJsonRule(response.body, nextRule), LegadoPutRule.isDirectGet(nextRule), nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), null, 1)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
+            when (val evaluated = evaluateNextTocUrlsWithoutScripts(source, response, normalizeJsonRule(response.body, nextRule), LegadoPutRule.isDirectGet(nextRule), nextRule.trimStart().startsWith(":") || nextRule.startsWith("@regex:", true), 1)) { is EngineResult.Failure -> return evaluated; is EngineResult.Success -> evaluated.value }
         }
         return EngineResult.Success(ParsedTocPage(chapters, nextUrls, reverseChapterOrder))
     }

@@ -1,3 +1,13 @@
+### 第三类专属编号 462｜第一层失败闭环 — 保留同步 TOC parser 与异步脚本分页执行边界
+
+- 日期：2026-12-22；承接记录 461；失败验证：Run 548（50943565983），head `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 失败证据：第一层 `:integration-contract:test` 在 `CssTocParser.kt:414` 的 Kotlin 编译阶段失败：同步 `parse()` 调用了 suspend `evaluateNextTocUrls()`。该调用来自 50767bf 将 nextTocUrl evaluator 改为 suspend 以支持脚本运行时，但遗漏了仍保持同步的兼容 parser。后续 Rhino artifact/source checks 和 App JVM tests 因 job fail-fast 被跳过。
+- 根因闭合：`CssTocParser.parse()` 是既有非挂起 API，且在其入口明确拒绝 JS/插值规则；`parseWithScripts()` 才是持有 SourceScriptRuntime 并允许 suspend JS 求值的路径。不能简单把同步 API 改成 suspend，否则会破坏现有同步调用契约。
+- 修复：新增仅供同步 `parse()` 使用的 `evaluateNextTocUrlsWithoutScripts()`，保留 direct-get、正则和普通规则提取，并对 JS 明确 fail-closed；将 URL 解析、去重与错误映射提取为共享 `resolveNextTocUrls()`。异步 `evaluateNextTocUrls()` 继续由 `parseWithScripts()` 调用并保留 JS runtime 行为。同步 parse 的调用点改用同步 evaluator。
+- 回归覆盖：现有 `CssTocParserTest` 已有同步 parse 的 XPath next-page 与 regex next-page 用例，以及脚本分页的独立 suspend 用例；本修复保持这两条路径分离。源码静态检查已完成；未运行测试/编译。
+- 验证边界：Run 548 是本次唯一第一层聚合运行，结果 FAILURE；未重跑、未启动新 CI、未启动第二层、未构建 APK、未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。修复提交后仍需获准执行后续验证。
+- 状态：SYNC/SUSPEND CALL-BOUNDARY FIXED IN SOURCE; REGRESSION COVERAGE PRESENT; NOT COMPILED OR TESTED.
+
 ### 第三类专属编号 461｜六项整体源码审查与第一/二层验证拆分
 
 - 日期：2026-12-22；审查基线 main：143a91cf413de89e2d8b5bd10406e9a203b836b8；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

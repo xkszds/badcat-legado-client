@@ -4,11 +4,11 @@
 
 This file records the current third-category six-item aggregate and its two-layer validation boundary. Detailed implementation records belong in 03-LEGADO-RUNTIME-INDEX.md and docs/task-registers/03-LEGADO-RUNTIME.md.
 
-## Current status — record 461
+## Current status — record 462
 
 - Fixed upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
 - Scope reviewed together: third-category items 1–6, in their fixed order; item 6 remains the latest active implementation item.
-- Review: no new production implementation gap was found in the reviewed six-item call chain. Record 460's upstream-default blank chapter title correction remains part of the aggregate.
+- Review: the six-item source aggregate remains the reviewed baseline; record 462 closes a compile-time regression exposed by the first-layer run. The first-layer result is FAILURE, not PASS.
 - Item 1: pinned models, raw JSON projection, lossless import/export and Room raw companion path reviewed.
 - Item 2: AnalyzeRule/AnalyzeUrl and Phase 2 exclusions reviewed; no recorded reopen condition triggered. Selector/rule compatibility remains partial where the compatibility matrix says so.
 - Item 3: BaseSource blob matches pinned upstream; JsExtensions ABI/source binding and lifecycle reviewed. PoC-3 six gates remain NOT VERIFIED / NOT APPROVED; production nested AJAX/WebView stays fail-closed.
@@ -20,7 +20,7 @@ This file records the current third-category six-item aggregate and its two-laye
 
 - Included: `:integration-contract:test`, pinned Rhino artifact and extension-source integrity checks, and `:app:testDebugUnitTest` (restricted Rhino host plus third-category app unit regressions).
 - Workflow: `.github/workflows/legado-stage1-tests.yml`.
-- Status: workflow scope separated; execution pending manual dispatch. The connected GitHub actions do not expose a workflow-dispatch action in this session. No run is claimed.
+- Run 548 (`50943565983`, commit `50767bf0d4e3a8bfd7fbd87d18a65ca2480cb581`): FAILURE during `:integration-contract:compileKotlin` at `CssTocParser.kt:414`; synchronous `parse()` called a suspend next-page evaluator. Rhino artifact/source checks and `:app:testDebugUnitTest` were skipped by fail-fast. Record 462 separates the synchronous no-script path from the suspend script path and shares URL resolution. Source fix is not yet compiled or tested. No retry/new CI was started.
 
 ## Second layer — separate extra acceptance
 
@@ -30,6 +30,6 @@ This file records the current third-category six-item aggregate and its two-laye
 
 ## Safety and authorization
 
-- No CI run was started or cancelled; no APK was built.
+- One first-layer run (548) was user-started and failed; it was not cancelled or rerun. No second-layer run or APK build was started.
 - No server was accessed. The original APK and original local data remain untouched and read-only.
-- Source regressions remain unexecuted until the first-layer workflow actually runs.
+- Source regressions remain unverified until a subsequent authorized validation run.
