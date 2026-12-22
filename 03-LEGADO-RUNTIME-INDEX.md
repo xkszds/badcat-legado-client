@@ -10,7 +10,7 @@
 ### 第三类专属编号 485｜让纯 JS 源刷新回归通过导航绑定 BaseSource
 
 - 日期：2026-12-22；承接记录 484；基线 main：c96a7802e1aa2e0ad47e6cd7d8a1a2561b0fea83；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- Run 568 中 `refreshJSLibInvalidatesOnlyScriptScopesAndPreservesSourceData` 触发 Android `Looper.getMainLooper()` 未 mock 的 JVM 错误。追踪发现该 fixture 是纯 JS 源（有 mainJs）；按固定上游 `JsSourceEngine.buildScope`，`source/sourceApi` 绑定真实 BookSource，而导航绑定 BaseSource 位于 `java.getSource()`。直接 `source.refreshJSLib()` 调用了原始 BaseSource 的 Android CacheManager 路径，绕过了 runtime lifecycle callback。
+- 历史 App JVM 日志中的 `refreshJSLibInvalidatesOnlyScriptScopesAndPreservesSourceData` 触发 Android `Looper.getMainLooper()` 未 mock 的 JVM 错误。追踪发现该 fixture 是纯 JS 源（有 mainJs）；按固定上游 `JsSourceEngine.buildScope`，`source/sourceApi` 绑定真实 BookSource，而导航绑定 BaseSource 位于 `java.getSource()`。直接 `source.refreshJSLib()` 调用了原始 BaseSource 的 Android CacheManager 路径，绕过了 runtime lifecycle callback。
 - 修复：该生命周期回归通过 `java.getSource().refreshJSLib()` 调用本 runtime 注入的 `SourceNavigationBoundBaseSource`，由 `refreshJSLibAction` 失效当前源的 JS scopes，同时保留 source/sourceApi 对真实 BookSource 的绑定和源数据状态断言。没有修改上游 BookSource 身份或生产 CacheManager。
 - 本次只修改测试调用路径和第三类任务记录/索引/CI 摘要；不改生产代码、workflow、依赖或 45 分钟限制。未运行 Gradle/JUnit/CI；第一层仍 NOT VERIFIED。
 - 状态：PURE-JS REFRESH TEST USES THE RUNTIME NAVIGATION HOST; SOURCE REVIEWED; NOT EXECUTED.
@@ -26,7 +26,7 @@
 ### 第三类专属编号 483｜修正 App JVM 中暴露的 BaseSource/字节 ABI 测试夹具
 
 - 日期：2026-12-22；承接记录 482；基线 main：6388819297f02bf68ddf2503486bba0857a95b85；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- Run 568 的失败清单中，三个 BaseSource 测试 fixture 未提供 `BookSource.rawJson`。当前 runtime 按设计从同一 sourceId 的原始 JSON materialize 固定上游 BookSource；rawJson 缺失时 `getPinnedBookSource()/getPinnedSource()` 为 null，不能用没有原始模型的测试对象假装生产 source。为 header、loginUi defaults、dynamic header fixtures 增加与 sourceId 一致的原始 JSON 快照。
+- 历史 App JVM 失败清单中，三个 BaseSource 测试 fixture 未提供 `BookSource.rawJson`。当前 runtime 按设计从同一 sourceId 的原始 JSON materialize 固定上游 BookSource；rawJson 缺失时 `getPinnedBookSource()/getPinnedSource()` 为 null，不能用没有原始模型的测试对象假装生产 source。为 header、loginUi defaults、dynamic header fixtures 增加与 sourceId 一致的原始 JSON 快照。
 - `toNumChapter` 的混合输入 `０三` 按 pinned `StringUtils.stringToInt` 先 full-to-half 后转整数/中文数；混合阿拉伯数字与中文数无法解析，正确结果是 -1。将测试输入改为纯全角数字 `０３`，仍验证 full-width normalization，而不是改变生产算法去迎合错误预期。
 - Hutool `Sign.verify` 的上游方法签名接收 byte[] data 与 byte[] signature；测试传入 String 导致 Rhino 无匹配重载。改为 `java.utf8Encode(...)`，不增加非上游 overload。
 - ByteArray 从 Java/Rhino 暴露的 `length` 是可调用方法而非测试中假设的 JS 数值属性。回归改用 `utf8Decode(...).length` 检查原始/复制数据长度，并用 Base64 字符串长度验证加密输出大小；copyByteRange 使用已知确切边界，仍验证大于 2MiB 输入不被裁切。
@@ -36,7 +36,7 @@
 ### 第三类专属编号 482｜补齐所有直接 Runtime 的 downloadFile streaming 测试宿主
 
 - 日期：2026-12-22；承接记录 481；基线 main：be88f4d4e6ee58d83f9e42648a849ff553f5189e；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 继续检查 Run 568 日志，发现同一缺失 seam 还影响 `downloadFileUsesUpstreamExtFallbackWhenUrlHasNoLegalSuffix`。它与 source-file/cache manager 测试一样直接 new `RhinoSourceScriptRuntime`，只注入了 text `sourceConnectRequest`，没有注入 raw streaming callback；Pinned `java.downloadFile` 明确走 `httpConnectBytesStreamRequest`，因此该测试也必然命中 fail-closed 默认 callback。
+- 继续检查历史 App JVM 日志，发现同一缺失 seam 还影响 `downloadFileUsesUpstreamExtFallbackWhenUrlHasNoLegalSuffix`。它与 source-file/cache manager 测试一样直接 new `RhinoSourceScriptRuntime`，只注入了 text `sourceConnectRequest`，没有注入 raw streaming callback；Pinned `java.downloadFile` 明确走 `httpConnectBytesStreamRequest`，因此该测试也必然命中 fail-closed 默认 callback。
 - 修复：为该测试注入 `sourceConnectAnalyzeUrlBytesStream`，通过 ByteArrayInputStream 将 payload 交给消费者，返回无 body snapshot。与记录 481 的 source-file/cache fixture 一致；生产 factory 的 streaming host 已在 `BadcatReadingEngineFactory` 和 `BadcatSourceHttpGatewayFactory` 中接通，不添加新生产路径。
 - 本次只修改 App JVM 测试 fixture 和第三类文档索引/状态；未修改生产 transport/runtime、workflow、依赖或 45 分钟限制。未运行 Gradle/JUnit/CI；第一层仍 NOT VERIFIED。未访问服务器、未构建 APK、未触碰原始 APK/数据、未启动第二层。
 - 状态：ALL IDENTIFIED DIRECT-RUNTIME DOWNLOADFILE FIXTURES HAVE STREAM HOST; SOURCE REVIEWED; NOT EXECUTED; FIRST LAYER NOT VERIFIED.
