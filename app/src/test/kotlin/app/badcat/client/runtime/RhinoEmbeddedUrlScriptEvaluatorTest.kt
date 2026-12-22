@@ -7,8 +7,18 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Before
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class RhinoEmbeddedUrlScriptEvaluatorTest {
+    @Before
+    fun initializeAppHost() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        io.legado.app.constant.AppConst.install(context)
+        io.legado.app.help.config.AppConfig.install(context)
+    }
+
     private class CapturingRuntime : SourceScriptRuntime {
         var capturedSource: BookSource? = null
         var capturedScript: String? = null

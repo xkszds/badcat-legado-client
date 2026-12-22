@@ -4280,9 +4280,14 @@ text + re.test('aa}}')"""
 }
 
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class BadcatSourceHttpGatewayFactoryAjaxTest {
     @Before
     fun resetSharedJsScopeRegistryBeforeEachTest() {
+        val context = RuntimeEnvironment.getApplication()
+        AppConst.install(context)
+        AppConfig.install(context)
         RhinoSharedJsScopeRegistry.resetForTests()
     }
 
@@ -4733,7 +4738,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val first = runtime.evaluate(
             source,
             """
-                source.putLoginInfo('raw-login');
+                source.putLoginInfo('{"login":"raw-login"}');
                 source.put('persist', 'yes');
                 java.getSource().refreshJSLib();
                 source.get('mainRuns')
@@ -4747,7 +4752,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             "source.get('mainRuns') + '|' + source.getLoginInfo() + '|' + source.get('persist')",
         )
         assertTrue("Post-refresh evaluation failed: $second", second is EngineResult.Success)
-        assertEquals("2|raw-login|yes", (second as EngineResult.Success).value)
+        assertEquals("""2|{"login":"raw-login"}|yes""", (second as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
