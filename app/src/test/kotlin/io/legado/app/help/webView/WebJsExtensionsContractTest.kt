@@ -25,7 +25,7 @@ class WebJsExtensionsContractTest {
             "webView.post {",
             "webView.evaluateJavascript",
             "val JS_INJECTION by lazy", "val JS_INJECTION2 by lazy", "val basicJs by lazy",
-            "window." + ',
+            "window." + '$' + "JSBridgeResult",
             "WebViewJavascriptInterfaceNames.nameJava", "WebViewJavascriptInterfaceNames.nameCache",
             "WebViewJavascriptInterfaceNames.nameSource", "WebViewJavascriptInterfaceNames.nameBasic"
         ).forEach { assertTrue("Missing pinned WebJsExtensions contract: $it", source.contains(it)) }
