@@ -946,6 +946,8 @@ class RhinoSafeSourceJavaExtensions(
     }
 
 
+    fun get(url: String): Connection.Response = get(url, null)
+
     fun get(url: String, headers: Any?): Connection.Response = get(url, headers, null)
 
     fun get(url: String, headers: Any?, timeout: Int?): Connection.Response {
@@ -954,6 +956,8 @@ class RhinoSafeSourceJavaExtensions(
         return response.toJsoupConnectionResponse(url)
     }
 
+    fun head(url: String): Connection.Response = head(url, null)
+
     fun head(url: String, headers: Any?): Connection.Response = head(url, headers, null)
 
     fun head(url: String, headers: Any?, timeout: Int?): Connection.Response {
@@ -961,6 +965,8 @@ class RhinoSafeSourceJavaExtensions(
         val response = httpRequestForJsoup("HEAD", url, null, parsedHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse(url)
     }
+
+    fun post(url: String, body: String): Connection.Response = post(url, body, null)
 
     fun post(url: String, body: String, headers: Any?): Connection.Response =
         post(url, body, headers, null)
@@ -974,6 +980,7 @@ class RhinoSafeSourceJavaExtensions(
     fun connect(url: String): RhinoSourceHttpResponse =
         httpConnectRequest(url).toStrResponse()
 
+    @kotlin.jvm.JvmSynthetic
     fun connect(url: String, header: String?): RhinoSourceHttpResponse =
         connect(url, header, null)
 
