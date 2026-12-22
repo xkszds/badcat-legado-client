@@ -56,7 +56,7 @@ private fun evaluateNextTocUrlsWithoutScripts(
         )
     }
     val values = when {
-        directGet -> rule.split('\\n')
+        directGet -> rule.split('\n')
         legacyRegexMode -> {
             val parsed = LegadoRuleReplacement.parse(rule)
             val extracted = when (val result =
@@ -101,7 +101,7 @@ private suspend fun evaluateNextTocUrls(
 ): EngineResult<List<String>> {
     if (rule.isBlank()) return EngineResult.Success(emptyList())
     val values: List<String> = when {
-        directGet -> rule.split('\\n')
+        directGet -> rule.split('\n')
         rule.startsWith("@js:", true) || rule.startsWith("javascript:", true) -> {
             val runtime = scriptRuntime ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -134,7 +134,7 @@ private suspend fun evaluateNextTocUrls(
                             else item.toString()
                         }
                     } else {
-                        rendered.split('\\n')
+                        rendered.split('\n')
                     }
                 }
             }
