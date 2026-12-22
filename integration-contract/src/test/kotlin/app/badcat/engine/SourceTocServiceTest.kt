@@ -401,7 +401,7 @@ class SourceTocServiceTest {
 
 
     @Test
-    fun removesDuplicateChapterUrlsAcrossPagesAndReindexesTheMergedToc() = runBlocking {
+    fun keepsPinnedUpstreamLastDuplicateAfterChapterOrderNormalization() = runBlocking {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -442,7 +442,7 @@ class SourceTocServiceTest {
             listOf("https://reader.example/book/1", "https://reader.example/book/?page=2"),
             requests,
         )
-        assertEquals(listOf("Chapter One", "Chapter Two"), result.value.map { it.title })
+        assertEquals(listOf("Chapter Two", "Chapter One (duplicate)"), result.value.map { it.title })
         assertEquals(listOf(0, 1), result.value.map { it.index })
         assertEquals(
             listOf("https://reader.example/chapter/1", "https://reader.example/chapter/2"),
@@ -468,7 +468,7 @@ class SourceTocServiceTest {
         }
         val result = assertIs<EngineResult.Success<List<BookChapter>>>(SourceTocService(SourceHttpGateway(client)).load(source, "https://reader.example/book/1"))
         assertEquals(3, requests.size)
-        assertEquals(setOf("https://reader.example/book/1", "https://reader.example/book/1?page=2", "https://reader.example/book/1?page=3"), requests.toSet())
+        assertEquals(setOf("https://reader.example/book/1", "https://reader.example/book/?page=2", "https://reader.example/book/?page=3"), requests.toSet())
         assertEquals(listOf("Chapter One", "Chapter Two", "Chapter Three"), result.value.map { it.title })
     }
 }

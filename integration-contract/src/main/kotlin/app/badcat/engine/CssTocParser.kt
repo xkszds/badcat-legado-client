@@ -56,18 +56,9 @@ private fun evaluateNextTocUrlsWithoutScripts(
     }
     val values = when {
         directGet -> rule.split('\n')
-        legacyRegexMode -> {
-            val parsed = LegadoRuleReplacement.parse(rule)
-            val extracted = when (val result =
-                LegadoRegexElementEvaluator.evaluate(response.body, parsed.expression)
-            ) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
-            }
-            when (val result = parsed.apply(extracted)) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
-            }
+        legacyRegexMode -> when (val result = evaluateNextTocRegexValues(response.body, rule)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
         }
         else -> {
             val root = SourceDocument(
@@ -80,12 +71,45 @@ private fun evaluateNextTocUrlsWithoutScripts(
                 root,
                 normalizeLegadoLinkExpression(rule),
             )) {
-                is EngineResult.Failure -> return result
+                is EngineResult.Failure -> return unsupportedNextTocSelectorFailure(result)
                 is EngineResult.Success -> result.value
             }
         }
     }
     return resolveNextTocUrls(response, values)
+}
+
+/**
+ * Evaluate the local @regex:/legacy : regex pagination form with the same
+ * capture-row semantics as pinned AnalyzeByRegex.getElements. URL rules need
+ * capture group 1 when present, not the entire matched HTML fragment.
+ */
+private fun evaluateNextTocRegexValues(body: String, rule: String): EngineResult<List<String>> {
+    val expression = when {
+        rule.startsWith("@regex:", ignoreCase = true) -> rule.substringAfter(':').trim()
+        rule.startsWith(":") -> rule.drop(1).trim()
+        else -> rule
+    }
+    val parsed = LegadoRuleReplacement.parse(expression)
+    val rows = when (val result = LegadoRegexElementEvaluator.evaluateSourceRuleRows(body, parsed.expression)) {
+        is EngineResult.Failure -> return result
+        is EngineResult.Success -> result.value
+    }
+    val captures = rows.mapNotNull { row ->
+        (row.getOrNull(1) ?: row.firstOrNull())?.takeIf(String::isNotEmpty)
+    }
+    return parsed.apply(captures)
+}
+
+private fun unsupportedNextTocSelectorFailure(
+    failure: EngineResult.Failure,
+): EngineResult.Failure = if (failure.code == EngineErrorCode.PARSE) {
+    failure.copy(
+        code = EngineErrorCode.UNSUPPORTED_RULE,
+        message = "Invalid nextTocUrl selector: ${failure.message}",
+    )
+} else {
+    failure
 }
 
 /** Pinned AnalyzeRule.getStringList(rule, isUrl = true) semantics for TOC links. */
@@ -138,18 +162,9 @@ private suspend fun evaluateNextTocUrls(
                 }
             }
         }
-        legacyRegexMode -> {
-            val parsed = LegadoRuleReplacement.parse(rule)
-            val extracted = when (val result =
-                LegadoRegexElementEvaluator.evaluate(response.body, parsed.expression)
-            ) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
-            }
-            when (val result = parsed.apply(extracted)) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
-            }
+        legacyRegexMode -> when (val result = evaluateNextTocRegexValues(response.body, rule)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
         }
         else -> {
             val root = SourceDocument(
@@ -162,7 +177,7 @@ private suspend fun evaluateNextTocUrls(
                 root,
                 normalizeLegadoLinkExpression(rule),
             )) {
-                is EngineResult.Failure -> return result
+                is EngineResult.Failure -> return unsupportedNextTocSelectorFailure(result)
                 is EngineResult.Success -> result.value
             }
         }
