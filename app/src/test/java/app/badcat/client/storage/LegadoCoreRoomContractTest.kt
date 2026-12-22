@@ -79,13 +79,7 @@ class LegadoCoreRoomContractTest {
         assertEntityColumns(LegadoSearchBookEntity::class.java, LegadoPinnedRoomSchema.searchBook)
     }
 
-    @Test
-    fun roomKspSchemaMatchesPinnedKeysIndexesForeignKeysAndSqlDefaults() {
-        assertRoomEntityMetadata(LegadoPinnedRoomSchema.bookSource)
-        assertRoomEntityMetadata(LegadoPinnedRoomSchema.book)
-        assertRoomEntityMetadata(LegadoPinnedRoomSchema.bookChapter)
-        assertRoomEntityMetadata(LegadoPinnedRoomSchema.searchBook)
-    }
+
 
     private fun assertRoomEntityMetadata(contract: LegadoRoomEntityContract) {
         val entity = roomSchemaEntity(contract.tableName)
@@ -439,56 +433,9 @@ class LegadoCoreRoomContractTest {
         )
     }
 
-    @Test
-    fun roomDatabaseRegistersPinnedCoreAndRawExtensionTables() {
-        val database = roomSchemaDatabase()
-        assertEquals(1, database.get("version").asInt)
-        assertTrue("Room schema export file must exist", roomSchemaFile().isFile)
-        assertEquals(
-            setOf(
-                "book_sources",
-                "books",
-                "chapters",
-                "searchBooks",
-                "legado_book_source_raw",
-                "legado_book_raw",
-                "legado_chapter_raw",
-                "legado_search_book_raw",
-                "legado_migration_markers",
-            ),
-            database.getAsJsonArray("entities").map {
-                it.asJsonObject.get("tableName").asString
-            }.toSet(),
-        )
-    }
 
-    @Test
-    fun rawJsonExtensionTablesCascadeWithTheirExactParentIdentities() {
-        assertRawExtensionForeignKey(
-            "legado_book_source_raw",
-            "book_sources",
-            listOf("sourceId"),
-            listOf("bookSourceUrl"),
-        )
-        assertRawExtensionForeignKey(
-            "legado_book_raw",
-            "books",
-            listOf("bookUrl"),
-            listOf("bookUrl"),
-        )
-        assertRawExtensionForeignKey(
-            "legado_chapter_raw",
-            "chapters",
-            listOf("url", "bookUrl"),
-            listOf("url", "bookUrl"),
-        )
-        assertRawExtensionForeignKey(
-            "legado_search_book_raw",
-            "searchBooks",
-            listOf("bookUrl"),
-            listOf("bookUrl"),
-        )
-    }
+
+
 
     private fun assertRawExtensionForeignKey(
         rawTableName: String,

@@ -55,7 +55,6 @@ kotlin {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    if (name == "testDebugUnitTest") dependsOn("kspDebugKotlin")
     testLogging {
         events("started", "failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
@@ -131,4 +130,19 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.room:room-testing:2.8.4")
+}
+
+
+// Room schema generation is a second-layer Android acceptance gate. Keep KSP out of
+// the first-layer JVM suite; expose the freshly generated schema only to androidTest.
+val roomSchemaAndroidTestAssets = layout.buildDirectory.dir("generated/roomSchemaAndroidTestAssets")
+android.sourceSets.getByName("androidTest").assets.srcDir(roomSchemaAndroidTestAssets)
+val prepareRoomSchemaAndroidTestAssets = tasks.register<org.gradle.api.tasks.Copy>("prepareRoomSchemaAndroidTestAssets") {
+    dependsOn("kspDebugKotlin")
+    from(layout.projectDirectory.file("schemas/app.badcat.client.storage.LegadoCoreDatabase/11.json"))
+    into(roomSchemaAndroidTestAssets)
+    rename { "room-schema.json" }
+}
+tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
+    dependsOn(prepareRoomSchemaAndroidTestAssets)
 }
