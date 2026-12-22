@@ -19,6 +19,7 @@ import io.legado.app.lib.theme.primaryColor
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.legado.app.ui.widget.dialog.WaitDialog
 import io.legado.app.utils.GSON
+import io.legado.app.utils.gone
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible

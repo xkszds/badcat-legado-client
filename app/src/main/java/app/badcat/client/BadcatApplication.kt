@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
-import io.legado.app.R
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
@@ -81,7 +80,7 @@ class BadcatApplication : Application() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             AppConst.channelIdWeb,
-            getString(R.string.app_name),
+            packageManager.getApplicationLabel(applicationInfo).toString(),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
             enableLights(false)

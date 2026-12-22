@@ -1,3 +1,14 @@
+### 第三类专属编号 469｜第一层编译失败闭环 — 补齐可见性 API 与应用标签读取
+
+- 日期：2026-12-22；承接记录 468；失败运行：Run 556（50955836949），head `bd21ddf186140233c5ae116aeed1cdf9afc61eab`；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 失败证据：Run 556 的 integration-contract、固定 Rhino artifact 和 12 个扩展源码完整性检查通过；App 编译仍未通过，诊断已收敛到 6 个缺失符号/调用点：通知渠道 app_name 资源不存在；ImportThemeDialog 两处未导入 gone；WebViewActivity 与 BottomWebViewDialog 三处依赖 invisible，但当前本地唯一 ViewVisibilityExtensions 未提供该 API。App JVM 测试尚未启动。
+- 修复：
+  1. 通知渠道名称改从 `PackageManager.getApplicationLabel(applicationInfo)` 读取实际应用标签，不再引用不存在的 `R.string.app_name`。
+  2. ImportThemeDialog 显式导入本地既有 `gone` 扩展。
+  3. 在唯一的 `ViewVisibilityExtensions` owner 中补充 `View.invisible()`，沿用 Android `View.INVISIBLE` 语义，不再恢复重复的整份上游 ViewExtensions。
+  4. 同步更新 `BottomWebViewDialogLifecycleContractTest`：验证旧浏览器 source lookup 已由 `SourceHelp.getSource(sourceKey, SourceType.book)` 接管，并明确禁止回退到不存在的 `appDb.bookSourceDao`。
+- 审查边界：不新增第二个 View 扩展 owner；不改 WebView/底部弹窗生命周期；不改书源目录存储实现，只锁定已存在的 SourceHelp 权威读取路径。
+- 当前状态：代码与回归断言已随记录 469 一并提交到 main；Run 556 保持 FAILURE（失败于 App 编译），本次修复尚无新验证结论；第二层未启动。
 ### 第三类专属编号 467｜第一层 App 编译失败依赖闭合（Run 554 后续修复，待复验）
 
 - 日期：2026-12-22；承接记录 466；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；起始 main：20490509c7e97815de2b598d0502e4dbb90e092f。

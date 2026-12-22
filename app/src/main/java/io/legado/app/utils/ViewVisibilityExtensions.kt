@@ -10,6 +10,10 @@ fun View.gone(gone: Boolean) {
     visibility = if (gone) View.GONE else View.VISIBLE
 }
 
+fun View.invisible() {
+    if (visibility != View.INVISIBLE) visibility = View.INVISIBLE
+}
+
 fun View.visible() {
     if (visibility != View.VISIBLE) visibility = View.VISIBLE
 }
