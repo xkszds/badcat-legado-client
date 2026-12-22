@@ -1,0 +1,88 @@
+name: Legado second-layer Room acceptance (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: badcat-legado-stage2-room-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  room-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK
+        run: |
+          : "${ANDROID_HOME:?GitHub runner Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          if [ -z "$sdkmanager_path" ]; then
+            echo "::error::Android SDK command-line tools were not found"
+            exit 1
+          fi
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$sdkmanager_path"):$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Run Room KSP and schema export
+        run: |
+          gradle --no-daemon :app:kspDebugKotlin --rerun-tasks
+          schema_file="app/schemas/app.badcat.client.storage.LegadoCoreDatabase/11.json"
+          if [ ! -s "$schema_file" ]; then
+            echo "::error::Room KSP did not generate the expected schema: $schema_file"
+            find app/schemas -maxdepth 4 -type f -print 2>/dev/null || true
+            exit 1
+          fi
+          echo "Generated Room schema: $schema_file"
+          wc -c "$schema_file"
+
+      - name: Compile Android Room instrumentation tests
+        run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
+
+      - name: Run Android Room instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb shell settings put global package_verifier_enable 0
+            adb shell settings put global verifier_verify_adb_installs 0
+            test "$(adb shell settings get global package_verifier_enable | tr -d '\r')" = "0"
+            test "$(adb shell settings get global verifier_verify_adb_installs | tr -d '\r')" = "0"
+            gradle --no-daemon :app:connectedDebugAndroidTest
+
+      - name: Upload second-layer Room evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcat-legado-stage2-room-evidence
+          path: |
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+            app/schemas/**
+          if-no-files-found: warn
+          retention-days: 14

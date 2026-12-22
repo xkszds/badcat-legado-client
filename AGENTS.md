@@ -60,7 +60,7 @@ These instructions are persistent requirements for all future work on this repos
 6. Legado runtime host integration and end-to-end engine acceptance only. This closes the engine-to-host contract; it does not include first-category Badcat UI reconstruction or second-category native reader/pagination work.
 
 不得为图方便调换这六项顺序。六项全部属于第三类任务顺序，不是独立的大类或另一套全项目阶段体系。第六项只验收 Legado 引擎在 Android 宿主中的接入和端到端数据链，不包含第一类 UI 重建，也不包含第二类原生阅读器分页。 Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
-- The user's first-layer scope is limited to implemented-function/contract tests, pinned Rhino dependency verification, restricted Rhino host tests, and third-category app unit tests. The current `.github/workflows/legado-stage1-tests.yml` additionally runs Room KSP/schema export and Android Room instrumentation; do not trigger it as a first-layer-only run unless those extra checks are explicitly authorized or a genuinely scoped execution path is available. Do not modify the workflow to narrow it without authorization.
+- **用户确认的两层验证边界（2026-12-22）：** 第三类六项作为一个整体完成源码审查与修复后，只执行一次第一层验证。第一层仅包括 implemented-function/contract tests、固定版本 Rhino dependency verification、restricted Rhino host tests 和第三类 app unit tests（`:integration-contract:test`、Rhino artifact/source 校验、`:app:testDebugUnitTest`）。Room KSP/schema export、API 35 Room instrumentation 及其他额外验收全部归第二层，不得作为第一层阻塞条件。第一层与第二层必须使用分离的工作流；第二层不得随第一层自动启动。
 
 ## 五大类边界与第三类六项顺序的强制消歧（优先级高于聊天上下文）
 

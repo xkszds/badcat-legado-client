@@ -22,9 +22,9 @@ import kotlin.coroutines.EmptyCoroutineContext
  * 书源在 contentBatch 规则(或 JS 源的 getContentBatch 函数)里拿到本批章节数组后,
  * 每处理完一章就调用 java.cacheContent(chapter, content) 主动回存。
  *
- * 章节身份一律用 [BookChapter.index] 判定,不用 url:目录允许多章共用同一 url
- * (靠序号/标题/tag 区分),缓存文件名也是按 index + 标题生成的。按 url 认章会把
- * 正文写到错误章节,并让同 url 的其余章节被误判为已完成。
+ * 章节对象回调按 pinned 上游的 [BookChapter.index] 解析；URL 字符串回调仅在本批次唯一命中时接受。
+ * 正常持久化目录按 BookChapter 的 (url, bookUrl) 主键及 (bookUrl, index) 唯一索引约束，
+ * 同一本书不会有合法的重复 URL 章节；候选列表仍保留对瞬态/损坏批次输入的歧义防御。
  *
  * JS 侧可能在多个线程/协程里并发回调,所有可变状态都在 lock 下访问。
  */
