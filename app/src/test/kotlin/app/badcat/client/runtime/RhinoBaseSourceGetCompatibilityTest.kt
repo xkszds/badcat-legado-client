@@ -29,4 +29,20 @@ class RhinoBaseSourceGetCompatibilityTest {
         assertEquals("", java.get("missing"))
         assertEquals(0, httpCalls)
     }
+    @Test
+    fun javaGetOverloadsMatchPinnedBaseSourceAndJsExtensionsContracts() {
+        val oneArgumentGet = RhinoSafeSourceJavaExtensions::class.java.getDeclaredMethod(
+            "get",
+            String::class.java,
+        )
+        assertEquals(String::class.java, oneArgumentGet.returnType)
+
+        val networkGet = RhinoSafeSourceJavaExtensions::class.java.getDeclaredMethod(
+            "get",
+            String::class.java,
+            Any::class.java,
+        )
+        assertEquals(org.jsoup.Connection.Response::class.java, networkGet.returnType)
+    }
+
 }

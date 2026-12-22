@@ -946,8 +946,6 @@ class RhinoSafeSourceJavaExtensions(
     }
 
 
-    fun get(url: String): Connection.Response = get(url, null)
-
     fun get(url: String, headers: Any?): Connection.Response = get(url, headers, null)
 
     fun get(url: String, headers: Any?, timeout: Int?): Connection.Response {
