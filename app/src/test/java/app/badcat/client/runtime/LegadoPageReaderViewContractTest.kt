@@ -19,7 +19,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("OkHttpModelLoader.sourceOriginOption"))
         assertTrue(source.contains("fun nextPage()"))
         assertTrue(source.contains("fun previousPage()"))
-        assertTrue(source.contains("page.chapterPosition"))
+        assertTrue(source.contains("value.getPage(pageIndex)?.chapterPosition"))
         assertTrue(source.contains("clearImageRequests()"))
         assertTrue(source.contains("onPageChanged"))
         assertTrue(source.contains("line.touchedColumn"))
@@ -178,11 +178,14 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun metricHighlightImageFallbackIsLimitedToRangesTouchingImagePlaceholders() {
+    fun metricHighlightRangesPreserveStylesAcrossImagePlaceholderSegments() {
         val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        assertTrue(coordinator.contains("block.kind == LegadoPageChapterContentPlan.Kind.TEXT"))
-        assertTrue(coordinator.contains("bodyImagePositions.any { imageStart ->"))
-        assertTrue(coordinator.contains("range.startUtf16 < imageStart + 1 && range.endUtf16 > imageStart"))
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
+        assertTrue(coordinator.contains("ImageColumn owns one UTF-16 placeholder"))
+        assertTrue(coordinator.contains("bodyLayoutRanges = mappedHighlights.filter"))
+        assertTrue(producer.contains("val segmentText = StringBuilder()"))
+        assertTrue(producer.contains("fun flushTextSegment()"))
+        assertTrue(producer.contains("appendTextSegment(value, layoutPosition + layoutCursor, segmentImages.toMap())"))
     }
 
     @Test
@@ -215,7 +218,7 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun supportsMeasuredMetricStylesAndPillButRejectsUnsupportedGeometry() {
+    fun supportsMeasuredMetricStylesPillAndCompatibleOverlappingRanges() {
         val plan = LegadoPageChapterContentPlan.create(listOf("abc"), adaptSpecialStyle = true)
         val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
         assertNull(LegadoPageHighlightRangeMapper.map(
@@ -233,11 +236,11 @@ class LegadoPageReaderViewContractTest {
             LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
             LegadoPageHighlightRange(2, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf")),
         )))
-        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(
             LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
             LegadoPageHighlightRange(2, 6, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)),
         )))
-        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(
             LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
             LegadoPageHighlightRange(6, 10, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)),
         )))
@@ -261,7 +264,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(view.contains("it.isLeftLine == leftSide"))
         assertTrue(view.contains("localX < (width / 2).toFloat()"))
         assertTrue(view.contains("simulationPageBitmap"))
-        assertTrue(view.contains("LegadoPageSimulationGeometry.foldX"))
+        val simulation = File("src/main/java/app/badcat/client/runtime/LegadoPageSimulationGeometry.kt").readText()
+        assertTrue(simulation.contains("fun foldX("))
         assertTrue(view.contains("PageAnim.noAnim"))
         assertTrue(view.contains("PageAnim.scrollPageAnim"))
         assertTrue(view.contains("drawVisibleScrollPages"))

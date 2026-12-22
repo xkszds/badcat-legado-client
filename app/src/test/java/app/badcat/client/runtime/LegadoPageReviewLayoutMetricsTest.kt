@@ -123,7 +123,9 @@ class LegadoPageReviewLayoutMetricsTest {
             column.bitmapDrawBounds(108, 54, 30f, baselinePx = 20f),
         )
         assertNull(column.bitmapDrawBounds(0, 54, 30f, 20f))
-        assertNull(layout.columnBounds(1, 490f, true, true, true, 1f))
+        val leftColumnBounds = requireNotNull(layout.columnBounds(1, 490f, true, true, true, 1f))
+        assertEquals(445f, leftColumnBounds.startPx, 0.001f)
+        assertEquals(499f, leftColumnBounds.endPx, 0.001f)
     }
 
     @Test fun reviewColumnCapturesImageAndTextLineTouchSemantics() {

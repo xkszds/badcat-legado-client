@@ -81,7 +81,7 @@ internal object LegadoPageChapterContentPlan {
             }
             val html = if (kind == Kind.HTML) extractUseHtmlBody(trimmed, trimStartUtf16) else null
             val sourceText = html?.text ?: source
-            val sourceTextStart = html?.sourceStartUtf16 ?: sourceOffset
+            val sourceTextStart = html?.let { Math.addExact(sourceOffset, it.sourceStartUtf16) } ?: sourceOffset
             val images = if (kind == Kind.TEXT) {
                 imagePattern.findAll(source).mapNotNull { match ->
                     val imageSource = match.groupValues.getOrNull(1)?.takeIf { it.isNotBlank() }

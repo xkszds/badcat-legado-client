@@ -1,3 +1,13 @@
+### 第二类专属编号 1906｜修复正文 HTML 源偏移并校准原生阅读器契约回归
+
+- 日期：2026-12-23；基线 main：`d388e1f9db7b9aee955bb32b3f9a7ee81ef60606`；依据第二类索引与记录 1905。
+- 第一层证据：Run 51150511957（workflow 448736911，SHA `d388e1f9db7b9aee955bb32b3f9a7ee81ef60606`）进入 1,312 项 App JVM tests 后失败。第二类命中包括 ChapterContentPlan、ReaderLayoutCoordinator、ReaderView、ReviewLayoutMetrics 契约。
+- 生产缺陷：`LegadoPageChapterContentPlan.create` 对 `<usehtml>` 内容计算的 `sourceTextStartUtf16` 仅保留块内偏移，未加当前块的 `sourceOffset`。HTML 块位于章节中段时，绝对 source offset 小于 block start，触发模型 invariant 并中断整章阅读布局。修复为 `sourceOffset + html.sourceStartUtf16`，使用 `Math.addExact` 防溢出；现有测试预期的绝对偏移 25 得以成立。
+- 回归契约复核：ReaderLayoutCoordinator/ReaderView 的部分静态测试仍锁定旧变量名和旧实现形态（旧的 prefix/suffix helper、title highlight offset、distinctBy、旧 detach 顺序等），而当前实现已采用 segmentText/flushTextSegment、逐行 title highlight mapping、requested-set 去重、独立 simulation geometry。将断言改为检查当前真实代码路径，不改生产阅读行为。
+- ReviewColumn 测试原先错误断言左栏无几何；该 fixture 的有效边界是 445–499，修正为明确验证 start/end，避免把正确边界误报为失败。
+- 分类：第二类阅读器；不得登记到第三类 Rhino runtime。没有改动原版 APK/数据、CI workflow 或第二层八大类验收。
+- 状态：HTML 绝对 source offset 生产缺陷已修复；第二类静态契约与几何测试已校准；等待当前 SHA 第一层重验。
+
 # 第二类：原生阅读器与分页任务索引
 
 本索引属于项目五大类中的**第二类：阅读器**。原生分页迁移、Canvas 阅读器、章节排版、阅读器图片/字体/高亮和阅读状态均归此类，不属于第三类 Legado 运行时。

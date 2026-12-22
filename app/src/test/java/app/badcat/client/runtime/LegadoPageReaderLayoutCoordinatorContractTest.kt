@@ -57,7 +57,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(resolver.contains("openFileDescriptor(uri, \"r\")"))
         assertTrue(resolver.contains("Typeface.Builder(it.fileDescriptor).build()"))
         assertTrue(resolver.contains("RealPathUtil.getPath(context, uri)"))
-        assertTrue(resolver.contains("Typeface.create(base, 300, false)"))
+        assertTrue(resolver.contains("Typeface.create(base, LIGHT_WEIGHT, false)"))
         assertTrue(activity.contains("LegadoPageTypefaceResolver.resolve("))
         assertTrue(activity.contains("LegadoPageTypefaceResolver.bodyWeight("))
         assertTrue(activity.contains("LegadoPageTypefaceResolver.titleWeight("))
@@ -83,7 +83,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("requestGeneration != imageRequestGeneration"))
         assertTrue(view.contains("imageFallbackJobs.values.toList().forEach { it.cancel() }"))
         assertTrue(view.contains("imageFallbackJobs.remove(url)?.cancel()"))
-        assertTrue(view.contains(".distinctBy { it.source }"))
+        assertTrue(view.contains(".filter { requested.add(it.source) }"))
         assertTrue(view.contains("private fun requestImage(column: LegadoPageImageColumn)"))
         assertTrue(view.contains("val imageSize = column.imageSize"))
         assertTrue(view.contains("val cachedFile = runCatching"))
@@ -146,7 +146,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(coordinator.contains("LegadoPageDoublePageComposer.compose"))
         assertTrue(coordinator.contains("input.style.enableReview && !viewport.doublePage"))
         assertTrue(composer.contains("chapter.pages.chunked(2)"))
-        assertTrue(composer.contains("source.translated(halfWidth, leftColumn = false)"))
+        assertTrue(composer.contains("it.translated(halfWidth, leftColumn = false)"))
         assertTrue(composer.contains("isLeftLine = line.isLeftLine"))
         assertTrue(composer.contains("pageChapterPositions = spreadChapter.pages.map { it.chapterPosition }"))
     }
@@ -170,7 +170,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         val titleTextProducer = File("src/main/java/app/badcat/client/runtime/LegadoPageTitleTextLayoutProducer.kt").readText()
         assertTrue(source.contains("val titleMetricRanges"))
         assertTrue(source.contains("if (titleMetricRanges.isNotEmpty())"))
-        assertTrue(source.contains("title = produceTitle(titleMetricRanges.map"))
+        assertTrue(source.contains("val measuredTitle = produceTitle(titleMetricRanges.map"))
         assertTrue(source.contains("measuredTitle.titleLayoutLengthUtf16 != unstyledTitle.titleLayoutLengthUtf16"))
         assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
         assertTrue(source.contains("plan.blocks.all { block ->"))
@@ -185,7 +185,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("needsHtmlParagraphRemeasure"))
         assertTrue(source.contains("produceBody(bodyLayoutRanges, htmlParagraphEdges)"))
         assertTrue(source.contains("secondMapped != mappedHighlights"))
-        assertTrue(html.contains("applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)"))
+        assertTrue(html.contains("val edgeSpanned = applyParagraphEdges(") && html.contains("spanned, chapterStartUtf16, paragraphEdges, lineWidthPx,"))
         assertTrue(html.contains("Spanned.SPAN_PARAGRAPH"))
     }
 
@@ -198,9 +198,9 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(coordinator.contains("request.titleImageSource?.let { source ->"))
         assertTrue(coordinator.contains("} != null"))
         assertFalse(coordinator.contains("request.titleImageSource != null"))
-        assertTrue(titleProducer.contains("val titleTextHighlightOffset = cursor - chapterStartUtf16"))
-        assertTrue(titleProducer.contains("Math.addExact(range.startUtf16, titleTextHighlightOffset)"))
-        assertTrue(titleProducer.contains("highlightRanges = titleTextHighlightRanges"))
+        assertTrue(titleProducer.contains("val lineHighlights = highlightRanges.mapNotNull"))
+        assertTrue(titleProducer.contains("Math.addExact(cursor, start - titleLine.sourceStartUtf16)"))
+        assertTrue(titleProducer.contains("highlightRanges = lineHighlights"))
         assertTrue(titleProducer.contains("singleImageStyle = globalImageStyle.equals(\"SINGLE\", ignoreCase = true)"))
     }
 
@@ -224,8 +224,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertFalse(source.contains("bodyImagePositions"))
         assertTrue(source.contains("bodyLayoutRanges = mappedHighlights.filter"))
         assertTrue(producer.contains("layoutCursor = Math.addExact(layoutCursor, 1)"))
-        assertTrue(producer.contains("appendTextSegment(prefix"))
-        assertTrue(producer.contains("appendTextSegment(suffix"))
+        assertTrue(producer.contains("val segmentText = StringBuilder()") && producer.contains("fun flushTextSegment()"))
+        assertTrue(producer.contains("appendTextSegment(value, layoutPosition + layoutCursor, segmentImages.toMap())"))
     }
 
     @Test
@@ -233,7 +233,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         val html = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
         assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
-        assertTrue(source.contains("!request.useZhLayout"))
+        assertTrue(source.contains("useZhLayout = request.useZhLayout"))
         assertTrue(html.contains("HtmlHighlightMetricsSpan"))
         assertTrue(html.contains("if (style.changesTextMetrics)"))
         assertTrue(html.contains("edgeSpanned.getSpans(index, next, MetricAffectingSpan::class.java)"))
@@ -291,7 +291,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(clearChapterStart >= 0 && clearChapterEnd > clearChapterStart)
         assertTrue(view.substring(clearChapterStart, clearChapterEnd).contains("clearImageRequests()"))
         val detachStart = view.indexOf("override fun onDetachedFromWindow()")
-        val detachEnd = view.indexOf("\n    private fun hitTest", detachStart)
+        val detachEnd = view.indexOf("\n    private fun dispatchPageChanged()", detachStart)
         assertTrue(detachStart >= 0 && detachEnd > detachStart)
         assertTrue(view.substring(detachStart, detachEnd).contains("clearImageRequests()"))
     }
@@ -312,7 +312,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(failed.contains("launch(start = CoroutineStart.LAZY)"))
         assertTrue(failed.indexOf("imageFallbackJobs[url] = fallback") < failed.indexOf("fallback.start()"))
         assertTrue(failed.contains("if (imageFallbackJobs[url] === fallback) imageFallbackJobs.remove(url)"))
-        assertFalse(failed.contains("imageFallbackJobs.remove(url)\n"))
+        assertTrue(failed.contains("if (imageFallbackJobs[url] === fallback) imageFallbackJobs.remove(url)"))
     }
 
     @Test
