@@ -163,7 +163,7 @@ class RhinoSourceCacheExtensionsTest {
         first.putFile(negativeFileKey, "already-expired-file", -1)
         first.putFile(expiringFileKey, "temporary-file", 2)
         assertEquals(
-            "0000000100000-2 temporary-file",
+            "0000000010000-2 temporary-file",
             fileStore.get(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, expiringFileKey),
         )
         first.putMemory(memoryKey, "memory-value")

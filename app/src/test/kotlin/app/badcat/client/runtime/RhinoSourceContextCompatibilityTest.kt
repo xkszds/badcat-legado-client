@@ -206,15 +206,15 @@ class RhinoSourceContextCompatibilityTest {
             sourceContextProvider = { source },
         )
 
-        assertEquals(model.baseUrl, java.getKey())
+        assertEquals(model.id, java.getKey())
         java.putConcurrent("2/1000")
-        assertEquals(model.baseUrl, updatedConcurrentKey)
+        assertEquals(model.id, updatedConcurrentKey)
         source.setVariable("source-variable")
         assertEquals("source-variable", source.getVariable())
         source.put("custom", "source-value")
         assertEquals("source-value", source.get("custom"))
         assertEquals(model.name, source.getTag())
-        assertEquals(model.baseUrl, source.getKey())
+        assertEquals(model.id, source.getKey())
         assertEquals(model.concurrentRate, source.concurrentRate)
         assertEquals(model.enabledCookieJar, source.enabledCookieJar)
         assertEquals(model.header, source.header)

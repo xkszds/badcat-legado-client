@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.SourceHttpResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RhinoSafeSourceJavaExtensionsHttpOverloadTest {
@@ -58,8 +59,10 @@ class RhinoSafeSourceJavaExtensionsHttpOverloadTest {
                 "X-Array" to "[a, b]",
                 "X-Number" to "3",
             ),
-            capturedHeaders,
+            capturedHeaders.filterKeys { it.startsWith("X-") },
         )
+        assertTrue(capturedHeaders.containsKey("Accept-Encoding"))
+        assertTrue(capturedHeaders.containsKey("User-Agent"))
     }
 
     @Test
