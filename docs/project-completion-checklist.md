@@ -11,7 +11,7 @@
   5. 大小写混合的 per-image Text 不是精确 text/TEXT inline 分支，测试需提供图片尺寸才能验证其 reviewCount 不被接受；阅读器静态契约路径统一相对 app module 根目录；批量正文身份守卫检查限定在 getContentBatchAwait 方法内。
   6. SourceVerification 的 WebView URL 回传调用按真实多行参数格式验证；RSS JS contract 测试类补齐闭合边界。
   7. 生产主题修正：BottomWebViewDialog 的 BottomSheet theme 明确设置 android:windowIsFloating=false，与 edge-to-edge bottom sheet 预期一致。
-- 提交：c986cf35da1e1856f6bbb22cd394190e81598230（reader fixtures）；e5fce5696326c20c3c52e8a6064fd6adf39a0868（reader/host contracts）。两次提交均带 [skip ci]，没有启动验证。
+- 提交：c986cf35da1e1856f6bbb22cd394190e81598230（reader fixtures）；e5fce5696326c20c3c52e8a6064fd6adf39a0868（reader/host contracts）；7c9a086de0d44d67e1a667a8111d2c2e1f950e92（任务记录）；1c361e8655cf87034ac714929746b354f1b9f0b6（空 src 图片夹具）；7155f8b760ad89bc9bc285e67eb080cdeb0fcd8b（剩余 reader 源码路径）。所有提交均带 [skip ci]，没有启动验证。
 - 验证边界：只完成 GitHub 源码静态审查和提交；未运行 Gradle/JUnit、未启动第一层/第二层、未修改 workflow、未构建 APK、未访问服务器、未触碰原始 APK/原始数据。Run 511134 仍是旧 SHA 的失败证据，不能用本轮源码修正宣称通过；第一层仍 NOT VERIFIED。
 - 未闭合项：旧日志中的其余失败类别仍须以当前 main 重新执行第一层后逐项归因；本记录不宣称 155 条失败已全部解决。
 - 状态：CONFIRMED READER/HOST FIXTURE MISMATCHES CORRECTED; BOTTOM SHEET THEME FIXED; SOURCE REVIEWED; NO VALIDATION RUN; FIRST LAYER NOT VERIFIED。
