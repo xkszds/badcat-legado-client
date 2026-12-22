@@ -748,7 +748,7 @@ class LegadoPageHighlightSpacingTest {
     fun adjacentHighlightRunsMergePrecedingImageAfterInsetsByMaximumNotSum() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val line = LegadoPageMeasuredLineInput(
-            text = "\\uFFFCAB",
+            text = "\uFFFCAB",
             chapterPosition = 0,
             paragraphNumber = 1,
             lineTopPx = 0f,
