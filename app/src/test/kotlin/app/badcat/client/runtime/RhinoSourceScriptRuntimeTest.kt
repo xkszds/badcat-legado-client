@@ -4500,7 +4500,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             baseUrl = "https://source-header-api.example/",
             header = "<js>JSON.stringify({'X-Source': baseUrl})</js>",
             loginUrl = "<js>function loginUi(state){return {title:state.title};} function loginAction(action,state,form){return {action:action,user:form.user};}</js>",
-            rawJson = """{"bookSourceUrl":"https://source-header-api.example/source.json","bookSourceName":"Header API fixture","bookSourceUrl":"https://source-header-api.example/source.json","header":"<js>JSON.stringify({'X-Source': baseUrl})</js>","loginUrl":"<js>function loginUi(state){return {title:state.title};} function loginAction(action,state,form){return {action:action,user:form.user};}</js>"}""",
+            rawJson = """{"bookSourceUrl":"https://source-header-api.example/source.json","bookSourceName":"Header API fixture","header":"<js>JSON.stringify({'X-Source': baseUrl})</js>","loginUrl":"<js>function loginUi(state){return {title:state.title};} function loginAction(action,state,form){return {action:action,user:form.user};}</js>"}""",
         )
         val runtime = RhinoSourceScriptRuntime(
             sourceLoginSessionStore = InMemorySourceLoginSessionStore,
@@ -4805,13 +4805,19 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 var key = java.utf8Encode('0123456789abcdef');
                 var iv = java.utf8Encode('0123456789abcdef');
                 var encrypted = java.aesCrypt(copied, key, iv, 1);
-                [java.utf8Decode(bytes).length, java.utf8Decode(copied).length, java.base64Encode(encrypted).length].join('|')
+                java.copyByteRange(encrypted, 0, 2097168);
+                var encryptedExact = true;
+                try {
+                    java.copyByteRange(encrypted, 0, 2097169);
+                    encryptedExact = false;
+                } catch (ignored) {}
+                [java.utf8Decode(bytes).length, java.utf8Decode(copied).length, encryptedExact].join('|')
             """.trimIndent(),
             mapOf("payload" to payload),
         )
         assertTrue("Large Java byte-helper input was rejected: $result", result is EngineResult.Success)
         assertEquals(
-            "2097153|2097153|2796224",
+            "2097153|2097153|true",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
