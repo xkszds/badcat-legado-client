@@ -3,6 +3,8 @@ package app.badcat.client.runtime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class LegadoSourceLogBufferTest {
     @Test
     fun replacementRuleLogUsesPinnedPayloadAndReturnsOriginalValue() {

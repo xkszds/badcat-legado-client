@@ -5,8 +5,18 @@ import io.legado.app.exception.NoStackTraceException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.Before
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class RhinoSourceHostCapabilitiesTest {
+    @Before
+    fun initializeAppHost() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        io.legado.app.constant.AppConst.install(context)
+        io.legado.app.help.config.AppConfig.install(context)
+    }
+
     @Test
     fun sourceUiAndReaderMethodsDelegateOnlyToConnectedCapabilities() {
         var refreshCount = 0
