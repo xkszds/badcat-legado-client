@@ -982,6 +982,7 @@ class RhinoSourceScriptRuntimeTest {
             name = "Shared Java binding",
             baseUrl = "https://shared-java-binding.example/",
             jsLib = "function sharedJavaBindingKey() { return java.getKey(); }",
+        ).withPinnedRawJson()
         )
         val otherSource = source.copy(
             id = "https://shared-java-binding-other.example/",
