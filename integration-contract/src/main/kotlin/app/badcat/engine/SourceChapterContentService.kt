@@ -94,11 +94,17 @@ class SourceChapterContentService(
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "cacheTtlMillis must not be negative")
         }
 
-        val cached = try {
-            cache?.get(source.id, bookUrl, chapter.index, chapter.url)
-        } catch (cancelled: java.util.concurrent.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
+        // Native production reads delegate cache ownership and version fencing to
+        // pinned WebBook/BookHelp. Never let the auxiliary chapter cache shadow it.
+        val cached = if (nativeSingleChapterLoader == null) {
+            try {
+                cache?.get(source.id, bookUrl, chapter.index, chapter.url)
+            } catch (cancelled: java.util.concurrent.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        } else {
             null
         }
 
@@ -152,18 +158,8 @@ class SourceChapterContentService(
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
-            try {
-                cache?.put(source.id, bookUrl, chapter.index, chapter.url,
-                    CachedChapterContent(
-                        content = processed, savedAtEpochMillis = System.currentTimeMillis(),
-                        rawContent = parsed.text, rawImageAnchors = parsed.imageAnchors,
-                        rawImageAnchorsComplete = parsed.imageAnchorsComplete,
-                    ))
-            } catch (cancelled: java.util.concurrent.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // Legado BookHelp already owns durable native content persistence.
-            }
+            // Do not mirror this result into ChapterContentCache: WebBook/BookHelp
+            // is the sole durable cache owner for native single-chapter execution.
             return EngineResult.Success(processed)
         }
 
