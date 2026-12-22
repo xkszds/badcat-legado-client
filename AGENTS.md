@@ -4,6 +4,17 @@
 
 These instructions are persistent requirements for all future work on this repository. Read this file before making changes.
 
+## <span style="color:red">【醒目必读｜第一层自动验证，不要让用户手动操作】</span>
+
+**默认自动路径：真实代码/回归测试改动 → 一次性原子提交并推送 main（命中 workflow 的 push.paths，提交信息不含 [skip ci]/[ci skip]）→ GitHub Actions 自动启动第一层验证 → 按该提交 SHA 自动查询并跟踪结果。** 用户已经明确授权本轮验证时，按此路径直接执行，不再要求用户手动点击 Actions、重复发送“开始验证”或再次授权同一轮验证。
+
+- 唯一第一层工作流：`.github/workflows/legado-stage1-tests.yml`（ID `448736911`）；当前 mainline workflow 的 push filter 是自动触发入口。优先使用可用的 workflow_dispatch；若没有 dispatch 写入能力，必须使用上述**真实且必要的代码/回归测试改动**作为自动 push 触发，不得把“没有 dispatch 工具”直接当成最终阻塞。
+- 提交前必须先读本文件、quick-start、对应类别索引、当前任务记录及固定上游；完成代码审查后，将必要代码/测试与同步文档放进**同一个原子 main 提交**。不要分文件连续提交。
+- 只有真实改动命中 `on.push.paths` 才会启动。文档单独修改、空提交、dummy 文件、无关改动都不会触发；严禁为触发 CI 人为制造改动。若当前没有真实必要代码/测试变更，且没有可用 dispatch，才报告客观阻塞，不得伪造运行。
+- 推送后立即按**精确提交 SHA + event=push**查询 Actions，核对 workflow ID/path；再持续跟踪 jobs、结论和报告 artifact。旧 SHA 的 run 不能代替当前 SHA。
+- 第一层运行的 App JVM 测试可能覆盖第二类阅读器测试；用户明确授权本轮包含第二类测试时，按授权范围执行现有第一层工作流，不要把第二类测试误记为第三类实现成果。第一层与第二层八大类完整验收仍然分开，不能顺带启动第二层。
+- 不得取消运行、不得重复触发；若发现额外 run，先查明触发来源并记录，不要自动取消。
+
 ## Fast-start / bounded reading (mandatory)
 - At the start of every task, read this file and `docs/LEGADO-CORE-QUICK-START.md`.
 - Read `docs/project-completion-checklist.md` only at its quick status summary and latest dated update; do not load the full historical document by default.
