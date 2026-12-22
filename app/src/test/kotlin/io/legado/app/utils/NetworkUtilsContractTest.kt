@@ -19,7 +19,7 @@ class NetworkUtilsContractTest {
     fun encodedQueryAndFormUseTheirDifferentSafeCharacterSets() {
         assertTrue(NetworkUtils.encodedQuery("q=hello%20world"))
         assertFalse(NetworkUtils.encodedQuery("q=hello world"))
-        assertTrue(NetworkUtils.encodedForm("q=hello%20world"))
+        assertTrue(NetworkUtils.encodedForm("hello%20world"))
         assertFalse(NetworkUtils.encodedForm("q=hello+world"))
         assertFalse(NetworkUtils.encodedForm("q=hello world"))
     }

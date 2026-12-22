@@ -23,8 +23,8 @@ internal object ReadAloudParagraphMapper {
         val consumedAnchorIds = HashSet<String>()
         var order = 0
 
-        fun addText(paragraphId: String, segmentIndex: Int, start: Int, end: Int) {
-            if (end <= start) return
+        fun addText(paragraphId: String, segmentIndex: Int, start: Int, end: Int): Boolean {
+            if (end <= start) return false
             val text = snapshot.text.substring(start, end)
             val item = ParagraphItem(
                 id = "$paragraphId:$segmentIndex",
@@ -34,6 +34,7 @@ internal object ReadAloudParagraphMapper {
                 positionRanges = listOf(ParagraphPositionRange(0, text.length, start)),
             )
             positioned += PositionedItem(start, priority = 1, order = order++, item)
+            return true
         }
 
         fun addImage(anchorId: String, sourceUrl: String?, altText: String?, position: Int) {
@@ -58,7 +59,7 @@ internal object ReadAloudParagraphMapper {
             var segmentIndex = 0
             inParagraph.forEach { anchor ->
                 val position = anchor.textOffsetUtf16.coerceIn(start, end)
-                addText(paragraph.id, segmentIndex++, cursor, position)
+                if (addText(paragraph.id, segmentIndex, cursor, position)) segmentIndex++
                 addImage(anchor.id, anchor.sourceUrl, anchor.altText, position)
                 consumedAnchorIds += anchor.id
                 cursor = position

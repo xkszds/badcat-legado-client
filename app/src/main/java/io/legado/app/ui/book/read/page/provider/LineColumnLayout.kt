@@ -99,7 +99,7 @@ internal object LineColumnLayout {
         emit: (index: Int, xStart: Float, xEnd: Float, kind: Int) -> Unit
     ) {
         val residualWidth = visibleWidth - desiredWidth
-        val spaceSize = words.count { it == " " }
+        val spaceSize = words.indices.count { it != words.lastIndex && words[it] == " " }
         if (spaceSize > 1) {
             val d = residualWidth / spaceSize
             onJustify(startX, d, true)
