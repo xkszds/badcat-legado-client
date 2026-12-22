@@ -24,7 +24,7 @@ class LegadoCacheManagerFacadeTest {
             assertEquals(42, CacheManager.getFromMemory("memory"))
             assertEquals(42, CacheManager.getInt("memory"))
             assertEquals("payload", CacheManager.getFile("file"))
-            assertEquals(12, backend.lastSaveTime)
+            assertEquals(listOf(12, 0), backend.saveTimes)
             assertEquals(3, backend.lastFileSaveTime)
         } finally {
             CacheManager.install(null)
@@ -90,9 +90,10 @@ class LegadoCacheManagerFacadeTest {
         private val memory = mutableMapOf<String, Any>()
         private val files = mutableMapOf<String, String>()
         var lastSaveTime = -1
+        val saveTimes = mutableListOf<Int>()
         var lastFileSaveTime = -1
         var lastOnlyDisk = false
-        override fun put(key: String, value: Any, saveTime: Int) { lastSaveTime = saveTime; values[key] = value.toString() }
+        override fun put(key: String, value: Any, saveTime: Int) { lastSaveTime = saveTime; saveTimes += saveTime; values[key] = value.toString() }
         override fun putMemory(key: String, value: Any) { memory[key] = value }
         override fun getFromMemory(key: String): Any? = memory[key]
         override fun deleteMemory(key: String) { memory.remove(key) }

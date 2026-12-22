@@ -93,8 +93,8 @@ class RssSourceImportContractTest {
         val jsRule = ReplaceRule(
             name = "js-source-rule",
             pattern = "Feed",
-            replacement = "@js:result",
-            isRegex = false,
+            replacement = "@js:throw new Error('unsupported')",
+            isRegex = true,
             scopeSource = true,
         )
         val candidate = prepareRssSourceImportCandidate(source, listOf(jsRule))

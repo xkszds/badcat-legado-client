@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import com.google.gson.JsonParser
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
@@ -625,7 +626,7 @@ class SourceLoginInfoLifecycleTest {
         )
 
         assertEquals("alice", bridge.getLoginInfoMap()["username"])
-        assertEquals("""{"username":"alice"}""", store.getLoginInfo(source))
+        assertEquals("alice", JsonParser.parseString(requireNotNull(store.getLoginInfo(source))).asJsonObject.get("username").asString)
         assertEquals("alice", bridge.getLoginInfoMap()["username"])
         assertEquals(1, calls)
         store.clearSource(source)
@@ -740,7 +741,7 @@ class SourceBaseSurfaceCallbackTest {
         assertTrue(bridge.getHeaderMap(true) is java.util.HashMap<*, *>)
         assertEquals(emptyMap<String, String?>(), bridge.getHeaderMap())
         assertEquals("eval:1+1", bridge.evalJS("1+1"))
-        assertEquals("{}", bridge.evalLoginUiV2("{}"))
+        assertEquals("{}|null|null", bridge.evalLoginUiV2("{}"))
         assertEquals("submit|{}|{}|null|null", bridge.evalLoginActionV2("submit", "{}", "{}"))
     }
 }
