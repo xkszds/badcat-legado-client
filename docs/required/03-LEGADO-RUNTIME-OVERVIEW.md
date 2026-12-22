@@ -2998,3 +2998,14 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Documentation-only Stage-0 continuation. No production/test/fixture/Gradle/dependency/workflow/manifest/resource/schema/database/UI/data changes; no tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, network/live-source or server execution.
 - Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
 - Next: close the remaining caller/return-object edges and reconcile all AnalyzeUrl response, byte, stream, upload and image paths into the typed Host Port and single-owner/transaction matrices; then finish dependency/native/resource/license/reflection/R8 closure before Stage-0 GO/NO-GO.
+
+
+### 2026-12-22 — Task 026 checkpoint: residual AnalyzeUrl helper/caller boundary (§24.447)
+
+- Current branch starting HEAD: `3a471e42c58ba57e2c3ba2f86a567187ae6de2a6`; fixed upstream SHA unchanged.
+- Added read-only source/caller classification in `docs/audits/legado-runtime-3.0-stage0-architecture-audit.md` §24.447. It closes the remaining public helper edges `getMediaItem`, `getUserAgent`, `isPost`, `getSource/getTag`, `getGlideUrl` and `UrlUtil.getFileName(AnalyzeUrl)` without duplicating §§24.445–24.446 or Task 010.
+- Confirmed boundary: audio MediaItem, RSS User-Agent, browser POST detection, online-file filename discovery and Glide image loading are App product/host adapters; they are not interchangeable with the novel text Search → Detail → TOC → Content transport. Their public upstream API declarations remain in the compatibility inventory; current product-scope exclusion is not an implementation claim.
+- Reconfirmed receiver identity gap: host `getTag()` returns the source tag, but host `getSource()` returns a descriptor Map rather than the pinned live `BaseSource`; Task 010 already records the receiver/lifecycle consequences.
+- Documentation-only update. No production/test/fixture/Gradle/dependency/workflow/manifest/resource/schema/database/UI/data changes; no tests, Layer-1 CI, Layer-2, build, APK, device, live-source or server execution. Commit uses `[skip ci]`; no workflow was triggered.
+- Task 026 remains **IN PROGRESS**; Stage-0 **NOT ACCEPTED**; Stage-1 **NO-GO**; Task 027 **BLOCKED**; full pinned Legado compatibility **NOT ESTABLISHED**.
+- Next dependency-ordered action: consolidate AnalyzeUrl/JsExtensions/AnalyzeRule receiver and returned-object contracts with typed Host Ports and the single-owner/transaction matrix, then finish the remaining dependency/native/resource/license/reflection/R8 closure before Stage-0 GO/NO-GO.
