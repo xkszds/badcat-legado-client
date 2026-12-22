@@ -1,3 +1,13 @@
+### 第三类专属编号 478｜闭合 Run 566 的批量取消、BaseSource Map 空值与测试契约问题
+
+- 日期：2026-12-22；承接记录 477；起始 main HEAD：a4b3dfa90bf613874737eec87de1b1e108cf6600；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- Run 566（50962210773，workflow 448736911，event=push，SHA a4b3dfa90bf613874737eec87de1b1e108cf6600）通过 integration-contract、固定 Rhino artifact 和 12 个扩展源码校验；App JVM 有两项失败，随后 `javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest` 一直 STARTED，作业到 45 分钟上限后 cancelled。没有手动取消。
+- 批量取消根因：`RhinoSafeSourceJavaExtensions.executeBatchRequests()` 只轮询 `RhinoContext.coroutineContext`，但固定上游 `RhinoScriptEngine.evalSuspend()` 并不设置该字段，故轮询线程看不到实际求值 Job。修复为从 `RhinoSourceScriptRuntime` 显式注入本次 evaluation Job，并在每次 completion poll 时检查；取消后沿用原有 Future cancel / executor shutdown 路径。未改固定上游 Rhino、未延长 45 分钟时限。
+- BaseSource Map 根因：导航 wrapper 的 `getLoginHeaderMap()` 用 `mapNotNull` 丢弃 JSON null 项，`getHeaderMap()` 也过滤 null；固定上游 Gson Map + `putAll` 保留这些键。修复为保留 Map 中的 null 值，并在回归中检查 login/header 两条路径。
+- 两项失败中的测试契约修正：Login UI/action 测试改用固定方法真实的 3/5 参数签名；纯 JS 源的 jsLib 刷新测试移除无关的 `source.refreshExplore()`（它调用 Android Handler/Looper，不属于该测试目标；当前 invocation refresh callback 已由独立回归覆盖）。
+- 回归：扩展批量 AJAX 超时取消测试继续验证两个 in-flight 请求均启动且均被取消；Map 测试增加 null key 保留断言。源码和测试已静态复核；新的第一层由本次真实 app 源码/测试改动触发，具体 Actions run 以精确 SHA 查询为准。
+- 边界：不改 workflow、45 分钟时限、PoC-3 fail-closed 门禁或第二层；不访问服务器、不构建 APK、不触碰原始 APK/原始数据。第一层仍 NOT VERIFIED，第二层 NOT STARTED。
+
 ### 第三类专属编号 476｜修正 CookieStore 成员调用与 Jsoup nullable Element 测试断言
 
 - 日期：2026-12-22；承接记录 475；失败运行：Run 562（50961765870），提交 7dbba229fe4f03aef11f90b03bd3202a4535f51d。
@@ -29,18 +39,12 @@
 - 变更边界：仅修改 SourceVerificationHelp 生命周期与其 JVM 回归；不改变验证结果格式、UI 路由、书源请求、PoC-3 门禁或第二层范围。源码静态复核完成；Gradle/JUnit 尚未执行。
 - 第一层触发：本次生产源码与 App JVM 回归均命中 `legado-stage1-tests.yml` 的 `app/src/main/**`、`app/src/test/**` push 路径；按清单 fallback，以无 skip 标记的单次原子 main 提交触发第一层。第二层不启动。
 
-## 当前第一层状态（2026-12-22，记录 477）
+## 当前第一层状态（2026-12-22，记录 478）
 
-- Run 561、562、563 均失败；Run 564、565 已结束并 cancelled。Run 565（50971912925，SHA 75a5cc375f020cef25fbd76df0e335b0b4fa53d9）通过 integration-contract、固定 Rhino artifact/12 个扩展源码校验，进入 App JVM 后暴露记录 477 所列失败；最后的批量 AJAX 本地超时取消测试未完成，run 到达 45 分钟上限。
-- 记录 477 已修复 BaseSource 当前 invocation 的 header/login/refresh 回调、ajaxTestAll Rhino 重载歧义、批量等待取消探测、scope 初始化异常遮蔽及相关测试 fixture。
-- 新提交后必须按精确 SHA + event=push + workflow ID 448736911 确认新第一层；新 run 完成前仍为 NOT VERIFIED。
-- 第一层仅包含 :integration-contract:test、固定版本 Rhino artifact/12 个扩展源码校验、:app:testDebugUnitTest。45 分钟上限不变；第二层未启动。
-
-
-- Run 561（50959543155，commit f107f83956b06163f27c196c02f55235c567ad7e）失败于 :app:compileDebugUnitTestKotlin；记录 474 修正了日志暴露的测试编译缺口。
-- Run 562（50961765870，commit 7dbba229fe4f03aef11f90b03bd3202a4535f51d）已通过 integration-contract、固定 Rhino artifact 与扩展源码校验，App JVM 单元测试仍在执行。
-- 记录 475 进一步修正 OkHttp Request.Builder 测试 fixture 的 URL 与 encoded-name 断言；修复提交将触发下一次第一层，Run 562 不取消。
-- 第一层验证范围仍仅为 :integration-contract:test、固定版本 Rhino artifact/12 个扩展源码校验、:app:testDebugUnitTest。第一层授权沿用此前明确授权；第二层仍未启动。
+- Run 561–565 均未通过；Run 566（50962210773，SHA a4b3dfa90bf613874737eec87de1b1e108cf6600）通过 integration-contract、固定 Rhino artifact/12 个扩展源码校验，但 App JVM 两项失败，最后批量 AJAX 超时取消回归持续 STARTED，45 分钟上限后 cancelled。
+- 记录 478 修复 App JVM 的两项测试契约问题、BaseSource header/login Map 的 null 项丢失，并将实际 evaluation Job 注入 Rhino Java batch bridge，确保请求轮询感知超时/取消并清理 in-flight futures。
+- 本次改动命中第一层 workflow 的 app/src/main/** 与 app/src/test/** push 路径；新第一层按本次精确 main SHA + event=push + workflow 448736911 确认。当前仍 NOT VERIFIED，未以源码存在代替测试通过。
+- 第一层仅包含 :integration-contract:test、固定版本 Rhino artifact/12 个扩展源码校验、:app:testDebugUnitTest；45 分钟上限不变。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 保持 fail-closed；第二层未启动。
 
 ### 第三类专属编号 472｜记录 471 测试源码修复后的残留尾段清理
 

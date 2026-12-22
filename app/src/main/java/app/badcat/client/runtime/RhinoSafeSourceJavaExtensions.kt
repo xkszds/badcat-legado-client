@@ -193,6 +193,7 @@ class RhinoSafeSourceJavaExtensions(
             response.copy(body = "", bodyBytes = null, rawResponse = null)
         },
     private val sourceRawJson: String? = null,
+    private val evaluationJob: kotlinx.coroutines.Job? = null,
 ) : JsEncodeUtils {
     private val nestedAnalyzeUrlBindingDepth = ThreadLocal.withInitial { 0 }
     private var redirectUrl: URL? = null
@@ -1096,15 +1097,20 @@ class RhinoSafeSourceJavaExtensions(
             inFlight += completion.submit(Callable { index to request(urls[index]) })
         }
 
+        fun ensureEvaluationActive() {
+            evaluationJob?.ensureActive()
+            rhinoContextOrNull?.coroutineContext?.ensureActive()
+        }
+
         return try {
             repeat(workerCount) { submitNext() }
             while (completed < urls.size) {
                 val finished = completion.poll(10, TimeUnit.MILLISECONDS)
                 if (finished == null) {
-                    rhinoContextOrNull?.coroutineContext?.ensureActive()
+                    ensureEvaluationActive()
                     continue
                 }
-                rhinoContextOrNull?.coroutineContext?.ensureActive()
+                ensureEvaluationActive()
                 inFlight.remove(finished)
                 val (index, response) = finished.get()
                 ordered[index] = response

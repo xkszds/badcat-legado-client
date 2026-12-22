@@ -1113,6 +1113,7 @@ class RhinoSourceScriptRuntime(
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
                         sourceContextProvider = { sourceExtensions[source.id] },
                         sourceRawJson = source.rawJson,
+                        evaluationJob = evaluationJob,
                         androidIdProvider = androidIdProvider,
                         hostCapabilities = activeSourceHostCapabilities,
                         isMainThreadProvider = isMainThreadProvider,

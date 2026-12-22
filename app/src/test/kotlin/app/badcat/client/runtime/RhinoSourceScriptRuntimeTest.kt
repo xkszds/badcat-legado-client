@@ -4587,17 +4587,18 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val result = runtime.evaluate(
             source,
             """
-                source.putLoginHeader('{"X-Java-Map":"preserved"}');
-                var headers = source.getHeaderMap(false);
-                var ui = source.evalLoginUiV2('{}');
-                var action = source.evalLoginActionV2('submit','{}','{}');
-                [headers.get('X-Java-Map'), ui, action].join('|')
+                source.putLoginHeader('{"X-Java-Map":"preserved","X-Null":null}');
+                var loginHeaders = source.getLoginHeaderMap();
+                var headers = source.getHeaderMap(true);
+                var ui = source.evalLoginUiV2('{}', null, null);
+                var action = source.evalLoginActionV2('submit','{}','{}',null,null);
+                [headers.get('X-Java-Map'), loginHeaders.containsKey('X-Null'), headers.containsKey('X-Null'), ui.indexOf('X-Java-Map') >= 0, action.indexOf('X-Java-Map') >= 0].join('|')
             """.trimIndent(),
         )
 
         assertTrue("Java Map return values must use upstream Gson normalization: $result", result is EngineResult.Success)
         assertEquals(
-            "preserved|{\"X-Java-Map\":\"preserved\"}|{\"X-Java-Map\":\"preserved\"}",
+            "preserved|true|true|true|true",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
@@ -4679,7 +4680,6 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             """
                 source.putLoginInfo('raw-login');
                 source.put('persist', 'yes');
-                source.refreshExplore();
                 source.refreshJSLib();
                 source.get('mainRuns')
             """.trimIndent(),

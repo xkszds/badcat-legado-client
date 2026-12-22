@@ -151,11 +151,11 @@ internal class SourceNavigationBoundBaseSource(
     override fun evalJS(jsStr: String, bindingsConfig: com.script.ScriptBindings.() -> Unit): Any? =
         runScriptWithContext(activeNavigationContext()) { super<BaseSource>.evalJS(jsStr, bindingsConfig) }
 
+    @Suppress("UNCHECKED_CAST")
     override fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String> {
         val provider = runtimeState?.headerMapProvider ?: return super<BaseSource>.getHeaderMap(hasLoginHeader)
-        return HashMap<String, String>().apply {
-            provider(hasLoginHeader).forEach { (name, value) -> if (value != null) put(name, value) }
-        }
+        // Pinned Gson Map deserialization retains JSON null values; HashMap.putAll does too.
+        return HashMap(provider(hasLoginHeader) as Map<String, String>)
     }
 
     override fun getLoginHeader(): String? {
@@ -163,9 +163,11 @@ internal class SourceNavigationBoundBaseSource(
         return provider()
     }
 
+    @Suppress("UNCHECKED_CAST")
     override fun getLoginHeaderMap(): Map<String, String>? {
         val provider = runtimeState?.loginHeaderMapProvider ?: return super<BaseSource>.getLoginHeaderMap()
-        return provider()?.mapNotNull { (name, value) -> value?.let { name to it } }?.toMap()
+        // Keep entries whose JSON value is null, matching pinned BaseSource's Gson Map.
+        return provider() as Map<String, String>?
     }
 
     override fun putLoginHeader(header: String) {
