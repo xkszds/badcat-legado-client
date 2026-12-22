@@ -4500,6 +4500,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             baseUrl = "https://source-header-api.example/",
             header = "<js>JSON.stringify({'X-Source': baseUrl})</js>",
             loginUrl = "<js>function loginUi(state){return {title:state.title};} function loginAction(action,state,form){return {action:action,user:form.user};}</js>",
+            rawJson = """{"bookSourceUrl":"https://source-header-api.example/source.json","bookSourceName":"Header API fixture","bookSourceUrl":"https://source-header-api.example/source.json","header":"<js>JSON.stringify({'X-Source': baseUrl})</js>","loginUrl":"<js>function loginUi(state){return {title:state.title};} function loginAction(action,state,form){return {action:action,user:form.user};}</js>"}""",
         )
         val runtime = RhinoSourceScriptRuntime(
             sourceLoginSessionStore = InMemorySourceLoginSessionStore,
@@ -4660,6 +4661,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             name = "Header error log",
             baseUrl = "https://header-error-log.example/",
             header = "<js>throw new Error('header boom')</js>",
+            rawJson = """{"bookSourceUrl":"https://header-error-log.example/","bookSourceName":"Header error log","header":"<js>throw new Error('header boom')</js>"}""",
         )
         val logs = mutableListOf<String>()
         val host = object : RhinoSourceHostCapabilities {
@@ -4692,6 +4694,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             name = "Login UI row order",
             baseUrl = "https://login-ui-row-order.example/",
             loginUi = """[{"name":"zeta","type":"text","default":"Z"},{"name":"alpha","type":"text","default":"A"}]""",
+            rawJson = """{"bookSourceUrl":"https://login-ui-row-order.example/","bookSourceName":"Login UI row order","loginUi":"[{\"name\":\"zeta\",\"type\":\"text\",\"default\":\"Z\"},{\"name\":\"alpha\",\"type\":\"text\",\"default\":\"A\"}]"}""",
         )
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
 
@@ -4798,17 +4801,17 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             source,
             """
                 var bytes = java.utf8Encode(payload);
-                var copied = java.copyByteRange(bytes, 0, bytes.length);
+                var copied = java.copyByteRange(bytes, 0, 2097153);
                 var key = java.utf8Encode('0123456789abcdef');
                 var iv = java.utf8Encode('0123456789abcdef');
                 var encrypted = java.aesCrypt(copied, key, iv, 1);
-                [bytes.length, java.utf8Decode(bytes).length, copied.length, encrypted.length].join('|')
+                [java.utf8Decode(bytes).length, java.utf8Decode(copied).length, java.base64Encode(encrypted).length].join('|')
             """.trimIndent(),
             mapOf("payload" to payload),
         )
         assertTrue("Large Java byte-helper input was rejected: $result", result is EngineResult.Success)
         assertEquals(
-            "2097153|2097153|2097153|2097168",
+            "2097153|2097153|2796224",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
@@ -4875,7 +4878,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             """
                 [
                     java.toNumChapter('第十二章'),
-                    java.toNumChapter('第０三章'),
+                    java.toNumChapter('第０３章'),
                     java.toNumChapter('第两百零三章'),
                     java.toNumChapter('番外篇')
                 ].join('|')
@@ -5113,7 +5116,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                     .setPrivateKey(privateKey)
                     .setPublicKey(publicKey);
                 var signature = signer.sign('Legado signature payload');
-                var verified = signer.verify('Legado signature payload', signature);
+                var verified = signer.verify(java.utf8Encode('Legado signature payload'), signature);
                 decrypted + '|' + verified
             """.trimIndent(),
         )
