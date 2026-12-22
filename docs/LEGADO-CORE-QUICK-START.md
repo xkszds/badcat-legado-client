@@ -1008,7 +1008,7 @@
 
 ## 当前执行状态（2026-12-22）
 
-- 当前活动记录：第三类第 6 项，记录 454；记录 453 已将生产单章 loader 接入 pinned WebBook.getContentAwait，按持久化 Book/BookSource/BookChapter 身份执行原生请求与规则，并将返回 HTML/文本适配为阅读器正文及图片锚点。记录 454 修复单章、批量与 ContentProcessor 边界的异常分类，保留 RhinoHostFailure、NETWORK、RULE_TIMEOUT、NOT_FOUND、UNSUPPORTED_RULE 与协程取消语义。回归源码已补，NOT RUN。
+- 当前活动记录：第三类第 6 项，记录 455；记录 453 已将生产单章 loader 接入 pinned WebBook.getContentAwait，记录 454 保留原生正文异常分类，记录 455 关闭 native 单章路径绕过 BookHelp token/version fence 的辅助双缓存问题。native 单章只由 WebBook/BookHelp 管理正文缓存；非 native fallback 保留 ChapterContentCache。回归源码已补，NOT RUN。
 
 - 记录 421：AnalyzeRule 与 JsSourceEngine 的 batchContext owner 引用改为 volatile，新增跨线程可见性契约回归；源码已补，NOT RUN。
 - 记录 422：SAVE_CONTENT 改为逐监听器安全派发，单个监听器异常不再阻断后续订阅者；EventBus 回归源码已补，NOT RUN。
