@@ -11555,3 +11555,54 @@ Current integration branch:
 - The 8 MiB request/response/download limits, metadata-only raw wrapper and missing upload/stream methods are source-visible deltas under §24.441. They are not accepted parity choices. If a platform/security policy prevents exact upstream behavior, retain a hard blocker for explicit decision; do not remove safeguards or widen resource exposure ad hoc.
 - Reconcile this checkpoint with §24.430 and the Task 010 audit: this is a current-HEAD source revalidation and caller/ownership addendum, not a second claim that the older Task 010 receiver graph was newly completed. Continue with the remaining complete AnalyzeUrl caller/returned-object matrix, then typed Host Ports, single-owner/transaction, and dependency/native/resource/license/reflection/R8 closure.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 24.447 — AnalyzeUrl residual helper and product-caller boundary closure (2026-12-22)
+
+### Registration and exact snapshot
+
+- Parent task: `R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026`; this is a read-only Stage-0 continuation after §§24.445–24.446 and receiver audit Task 010.
+- Starting branch / HEAD: `integration/legado-upstream-runtime` / `3a471e42c58ba57e2c3ba2f86a567187ae6de2a6`.
+- Fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Allowed documentation writes: this architecture audit and `docs/required/03-LEGADO-RUNTIME-OVERVIEW.md` only. Production/test/fixture/Gradle/dependency/workflow/manifest/resource/schema/database/UI/data files remain read-only.
+- Scope: close residual public AnalyzeUrl helper declarations and their App callers not fully distinguished in §§24.445–24.446: `getMediaItem`, `getUserAgent`, `isPost`, `getTag/getSource`, and the `UrlUtil.getFileName(AnalyzeUrl)` adapter. Classify source-runtime requirements separately from optional product features; do not broaden the Runtime-3.0 book-text closure by silently importing RSS/audio/video/download product UI.
+- Validation exclusion: static source/tree/caller inspection only. No tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, live-source or server execution.
+
+### Exact source identities
+
+Pinned upstream:
+- `AnalyzeUrl.kt`: `d898c88dfd844d73f06d9396d0b46f39939f7e6c`.
+- `JsExtensions.kt`: `f6808edd2a0d312e8bd13649935dea444cb82581`.
+- `AudioPlayService.kt`: `8fc292d08346006bcf6437567aeda96997f282e3`.
+- `ReviewDetailDialog.kt`: `b960888e876c879d3cde1ecf76b0c0c69a87052a`.
+- `WebViewModel.kt`: `29ec42f2f1e7eee534a6d26a9a3daa3812062f31`.
+- `ReadRssActivity.kt`: `f87efffeef8462e66a46874916f1f8fcc6f00999`.
+- `BookInfoViewModel.kt`: `eb0b5853a7e880eb62e33ea1cca4210262adbbb0`.
+- `OkHttpStreamFetcher.kt`: `dc50fe4c368fd1f948cfb656172ca8f75cfbfd80`.
+
+Current Badcat branch (all blobs confirmed at the starting HEAD):
+- `RhinoSafeSourceJavaExtensions.kt`: `09e23b5ac3a7d4504886a0eef023970d669a322d`.
+- `RhinoSourceScriptRuntime.kt`: `bee968edaf6cb2659f405103da0a16d70a82941e`.
+- `LegadoUrlResolver.kt`: `a2106c2647bf92f0cb80f37acf1ed958f77c34e9`.
+- `SourceRequestFactory.kt`: `9e49630b7a008a749f0336eee8bcc9d7c904e7b7`.
+- `SourceHttpGateway.kt`: `688658236969810861f09ffdb67159d5fd61b66f`.
+- `OkHttpSourceRequestClient.kt`: `ef61720315f15e1a18ecca9eb4d1c81349f73f97`.
+- `BadcatSourceHttpGatewayFactory.kt`: `82dfc5fb781b6f4ebb3d7a43222ecec705004e04`.
+- `BadcatReadingEngineFactory.kt`: `95111a13b6126af0cc19a78c1b5b04cfbc494e17`.
+
+### Residual caller findings and scope classification
+
+1. **`getMediaItem()` is an App media adapter, not an AnalyzeUrl HTTP response API.** The pinned companion extension at `AnalyzeUrl.kt:821–824` calls `setCookie()` and builds an ExoPlayer `MediaItem` from the analyzed URL and header map. The pinned `AudioPlayService.play()` caller constructs it with the active BookSource/Book/BookChapter; `ReviewDetailDialog` also uses it for review voice playback. This is a real upstream App integration edge for audio/media playback, but it returns an Android/media-library object and is not part of the novel text Search → Detail → TOC → Chapter-content contract. Keep MediaItem/ExoPlayer ownership in the App Host layer. Audio playback remains a separate product-parity decision; do not claim it is implemented by the current text reader.
+2. **`getUserAgent()` is currently consumed by the RSS WebView path.** The pinned method returns the resolved User-Agent header (case-insensitive lookup) or the app default; the caller search found `ReadRssActivity` as its App consumer. No corresponding method exists on Badcat's `RhinoSafeSourceJavaExtensions`. The current evidence classifies this as a public AnalyzeUrl surface/ABI gap and an RSS product caller, not a blocker for the scoped novel text path unless a book-source script caller is established. Do not import RSS UI solely to satisfy this call.
+3. **`isPost()` is used by the generic browser host.** The pinned method reports whether the parsed URL option selected POST; `WebViewModel` uses it to fetch POST HTML before loading the browser view. The host Rhino Java facade has no `isPost()` equivalent. This is a browser/WebView integration contract, not a new HTTP transport primitive. Preserve the method in the complete AnalyzeUrl compatibility inventory; classify browser UI ownership separately from the runtime's typed WebView Host Port.
+4. **`UrlUtil.getFileName(AnalyzeUrl)` is a file-download product helper.** It reads the already-resolved `url` and `headerMap`, then falls back to a separate HEAD request to inspect response headers. `BookInfoViewModel.loadWebFile()` uses it for `Book.downloadUrls`, and uses `AnalyzeUrl.type` as a suffix fallback. This path does not call AnalyzeUrl's `getResponseAwait()` and does not prove shared transport/cookie/retry parity for filename discovery. It belongs to the upstream App's online-file download feature; the current Badcat novel reader does not establish that product flow. Keep it as an explicit product/host gap rather than folding it into the chapter-content transport acceptance.
+5. **`getSource()/getTag()` remain receiver-identity contracts.** At the pinned AnalyzeUrl receiver, `getSource()` returns the live `BaseSource` and `getTag()` delegates to that source. The current bridge has `getTag(): String`, but `getSource(): Map<String, Any?>`; it is not the pinned BaseSource instance and does not restore `sourceApi === source` identity. This is not a newly discovered fix; it re-confirms the Task 010 receiver audit and the existing source/login/cache facade split.
+6. **`getGlideUrl()` remains a separate image-loader edge.** It resolves cookies and returns Glide's `GlideUrl`; the pinned `OkHttpStreamFetcher` consumes its URL and headers to construct the image request. The current bridge has no same method. This is an App-owned image-loading path already represented in Task 010's returned-object matrix, not a replacement for raw Response/byte/stream APIs.
+
+### Result and remaining boundary
+
+- The residual helpers are now classified into: (a) source-visible AnalyzeUrl API/receiver compatibility, (b) Android WebView/browser host integration, and (c) optional RSS/audio/video/online-file/image product adapters. These categories must not be collapsed into a generic HTTP response DTO.
+- Public AnalyzeUrl declarations remain part of the pinned compatibility inventory even where the current product caller is outside the novel text flow. Absence of a current Badcat caller does not make a public upstream method implemented; it only affects product-scope prioritization.
+- No production/test/fixture/Gradle/dependency/workflow/manifest/resource/schema/database/UI/data files changed. No tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, live-source or server execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+- Next: reconcile the consolidated AnalyzeUrl/JsExtensions/AnalyzeRule receiver and returned-object matrix with the typed Host Port and single-owner/transaction matrices, then close the remaining dependency/native/resource/license/reflection/R8 closure before a Stage-0 GO/NO-GO decision.
