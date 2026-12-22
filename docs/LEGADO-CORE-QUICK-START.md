@@ -1,7 +1,16 @@
+### 第三类专属编号 480｜修正 Rhino 单请求超时回归的错误 fixture
+
+- 日期：2026-12-22；承接记录 479；基线 main：58940a4b4d71752f6516b3a4c7e6ee4adda259eb；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第一层运行日志定位到 App JVM 的 localRhinoTimeoutCancelsItsInFlightHttpRequest。原测试只注入 sourceAjax 并永久 awaitCancellation()，脚本却调用无显式超时的 java.ajax('/slow')；该测试 seam 不会自行模拟 OkHttp 的 callTimeout，因此没有任何超时事件，测试必然一直等待。这不是生产 HTTP transport 的超时证据，而是回归测试没有真正配置 timeout。
+- 修复：改为调用 java.ajax('/slow', 1_000)，强制进入 sourceAjaxWithTimeout；fixture 在 timeout-aware transport 回调中以 withTimeout(callTimeoutMillis) 模拟真实 transport call timeout，并在 finally 记录请求取消。另以普通 sourceAjax 回调主动报错，确保显式超时不能静默走无超时路径。
+- Run 568 日志显示上一条 javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest 已经结束并推进到后续测试，说明记录 479 对批量测试的修正不再是当前卡点；但单请求 fixture 仍未闭合。日志同时暴露 sourceFileHelpersUseAnalyzeUrlAndGlobalCacheManagerPathMapping 的独立失败：Raw AnalyzeUrl streaming host 未连接，不能混同为 timeout 问题。
+- 变更范围：仅修改 App JVM 回归 fixture；未修改生产 timeout 语义、Rhino bridge、workflow、45 分钟上限或第二层。静态复核已完成；本次未运行 Gradle/JUnit/CI。因验证仍需单独授权，提交使用 [skip ci]，不触发验证。
+- 状态：SINGLE-REQUEST TIMEOUT FIXTURE CORRECTED; SOURCE REVIEWED; NOT EXECUTED; FIRST LAYER NOT VERIFIED.
+
 ### 第三类专属编号 479｜补齐 BaseSource 便捷重载、登录信息 null 语义与真实本地超时回归
 
 - 日期：2026-12-22；承接记录 478；起始 main HEAD：05cdf6aeeb80fe5e418b10afdc50ce863b97fd34；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- Run 567（51072425665，workflow 448736911，event=push，SHA 05cdf6aeeb80fe5e418b10afdc50ce863b97fd34）前置步骤通过，App JVM 仍在执行；未手动取消。记录 478 的批量桥接 Job 检查保留，用于响应外层 evaluation Job 取消。
+- 上一轮第一层的 App JVM 在批量 timeout 回归处未完成；记录 480 随后修正了单请求 timeout fixture。历史取消运行不作为验证证据。
 - 重新追踪 Run 565/567 的 `javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest`：测试的 `sourceGet` 永远 `awaitCancellation()`，却没有任何 `withTimeout` 或外层 timeout；运行时只有在请求实际抛出 `TimeoutCancellationException` 时才映射 `RULE_TIMEOUT`，所以测试本身不会产生预期的本地超时。回归改为在请求回调中用 `withTimeout(1_000)` 模拟真实 transport timeout，并新增父 evaluation Job 取消用例，分别覆盖请求超时和外层取消时的 in-flight 清理。
 - Run 566 的登录 UI/action 失败也不是测试参数写错：`SourceLoginSession` 暴露一参数 `evalLoginUiV2` 与三参数 `evalLoginActionV2` 便捷重载，但 `SourceNavigationBoundBaseSource` 只覆盖完整 3/5 参数方法。补齐 wrapper 的公开便捷重载，回归恢复真实书源 JS 调用形式。
 - 继续闭合 BaseSource Map 语义：`getLoginInfoMap()` 原先把已存 JSON null 转成空字符串；固定上游 Gson map 保留 null。改为保留底层 Map 值，并在同一 Rhino 回归中断言 login header、合并 header、login info 三条路径的 null key/value。
@@ -48,13 +57,11 @@
 - 变更边界：仅修改 SourceVerificationHelp 生命周期与其 JVM 回归；不改变验证结果格式、UI 路由、书源请求、PoC-3 门禁或第二层范围。源码静态复核完成；Gradle/JUnit 尚未执行。
 - 第一层触发：本次生产源码与 App JVM 回归均命中 `legado-stage1-tests.yml` 的 `app/src/main/**`、`app/src/test/**` push 路径；按清单 fallback，以无 skip 标记的单次原子 main 提交触发第一层。第二层不启动。
 
-## 当前第一层状态（2026-12-22，记录 479）
+## 当前第一层状态（2026-12-22，记录 480）
 
-- Run 567（51072425665，SHA 05cdf6aeeb80fe5e418b10afdc50ce863b97fd34，workflow 448736911，event=push）前置步骤通过，App JVM 仍在执行；未取消。
-- 记录 479 修复 wrapper 登录 UI/action 便捷重载、login info Map 的 JSON null 丢失，并修正 batch 本地超时测试：请求回调显式触发 `withTimeout`，另加父 evaluation Job 取消回归。
-- 记录 478 的 evaluation Job 轮询保留，用于外层取消；它本身不制造请求超时。新的本地超时回归确保 transport 实际产生 TimeoutCancellationException，再验证批量 in-flight 清理。
-- 本次 app main/test 改动只触发第一层 workflow；Run 567 保持运行，不取消。新 SHA 的第一层按 concurrency `cancel-in-progress: false` 顺序执行，需以精确 SHA + event=push + workflow 448736911 核对。
-- 第一层仍 NOT VERIFIED；45 分钟上限不变。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 保持 fail-closed；第二层未启动。
+- 批量 timeout fixture 已在后续运行日志中推进到后续测试；单请求 timeout fixture 原先未提供 timeout 事件，记录 480 已改为显式 callTimeout-aware transport。
+- 第一层仍 NOT VERIFIED：记录 480 仅完成源码静态复核，尚未运行编译或 JUnit；不得以历史运行替代本次 SHA 的结果。
+- 第一层 45 分钟上限与工作流保持不变。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 继续 fail-closed；第二层未启动。
 
 ### 第三类专属编号 472｜记录 471 测试源码修复后的残留尾段清理
 

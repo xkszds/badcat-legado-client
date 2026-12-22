@@ -4434,28 +4434,31 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
-    fun localRhinoTimeoutCancelsItsInFlightHttpRequest() = runBlocking {
+    fun explicitRhinoAjaxCallTimeoutCancelsItsInFlightHttpRequest() = runBlocking {
         val source = BookSource(
             id = "https://rhino-timeout.example/",
-            name = "Rhino timeout fixture",
+            name = "Rhino explicit call-timeout fixture",
             baseUrl = "https://rhino-timeout.example/",
         )
         val started = CompletableDeferred<Unit>()
         val cancelled = CompletableDeferred<Unit>()
         val runtime = RhinoSourceScriptRuntime(
             sourceAjax = { _, _, _ ->
+                error("Explicit callTimeout must use the timeout-aware transport")
+            },
+            sourceAjaxWithTimeout = { _, _, _, callTimeoutMillis ->
                 started.complete(Unit)
                 try {
-                    awaitCancellation()
+                    withTimeout(callTimeoutMillis) { awaitCancellation() }
                 } finally {
                     cancelled.complete(Unit)
                 }
             },
         )
 
-        val result = runtime.evaluate(source, "java.ajax('/slow')")
+        val result = runtime.evaluate(source, "java.ajax('/slow', 1_000)")
 
-        assertTrue(result is EngineResult.Failure)
+        assertTrue("Expected timeout failure, got $result", result is EngineResult.Failure)
         assertEquals(EngineErrorCode.RULE_TIMEOUT, (result as EngineResult.Failure).code)
         withTimeout(2_000) { started.await() }
         withTimeout(2_000) { cancelled.await() }
