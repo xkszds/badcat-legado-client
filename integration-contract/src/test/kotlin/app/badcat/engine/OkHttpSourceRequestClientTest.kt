@@ -805,6 +805,52 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun explicitCallTimeoutAbortsAnUnresponsiveHttpCall() = runBlocking {
+        val server = ServerSocket(0)
+        val requestReceived = CountDownLatch(1)
+        val serverThread = thread(isDaemon = true) {
+            runCatching {
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    while (reader.readLine()?.isNotEmpty() == true) Unit
+                    requestReceived.countDown()
+                    Thread.sleep(1_000)
+                }
+            }
+        }
+        try {
+            val startedAt = System.nanoTime()
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "explicit-call-timeout-transport-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/slow",
+                    timeoutMillis = 10_000L,
+                    callTimeoutMillis = 200L,
+                    useCookieJar = false,
+                ),
+            )
+            val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
+            assertTrue(requestReceived.await(1, TimeUnit.SECONDS), "The local server did not receive the request")
+            val failure = assertIs<EngineResult.Failure>(result)
+            assertEquals(EngineErrorCode.NETWORK, failure.code)
+            var cause: Throwable? = failure.cause
+            var sawTransportTimeout = false
+            while (cause != null) {
+                if (cause is java.io.InterruptedIOException && cause.message?.contains("timeout", true) == true) {
+                    sawTransportTimeout = true
+                    break
+                }
+                cause = cause.cause
+            }
+            assertTrue(sawTransportTimeout, "Expected OkHttp call-timeout IOException, got ${failure.cause}")
+            assertTrue(elapsedMillis < 2_000L, "Explicit 200ms call timeout took ${elapsedMillis}ms")
+        } finally {
+            server.close()
+            serverThread.interrupt()
+            serverThread.join(2_000)
+        }
+    }
+    @Test
     fun negativeRetryCountIsAcceptedAndClampedToNoRetries() = runBlocking {
         val server = ServerSocket(0)
         val requestCount = AtomicInteger(0)
