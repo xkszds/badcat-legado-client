@@ -453,8 +453,10 @@ class CssTocParserTest {
             body = """<ul class="chapters"><li><a href="/chapter/1">One</a></li></ul>""",
         )
 
-        val result = CssTocParser().parse(source, response, "https://reader.example/book")
-        assertIs<EngineResult.Failure>(result)
+        val failure = assertIs<EngineResult.Failure>(
+            CssTocParser().parse(source, response, "https://reader.example/book"),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
     }
 
     @Test
