@@ -1,3 +1,11 @@
+# 第二类专属编号 403｜双页 ReviewColumn 覆盖拆分标题 offset=2 的完整回归
+
+- 日期：2026-12-23；基线 main：`4cd36bbb967fc90f4e9cbc88b63f3d0202fc79ab`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：402 已修复 `columnBounds()` 默认从章节 style snapshot 读取动态 `reviewTitleOffset`，单页 producer 已覆盖 offset=2，双页 composer 原有回归只覆盖 offset=0。双页路径虽然共用 metrics，但缺少 offset=2 时 count/key/callback ID 同源的直接执行断言。
+- 补齐：新增 `doublePageReviewUsesCapturedOffsetTwoForCountKeyAndCallbackIds`，构造两页正文段号3/4与 offset=2 的 review snapshot，经过真实 `LegadoPageDoublePageComposer.compose()`，同时断言左右列 reviewId=[1,2]、count=[4,5]、key 与章节快照一致；不以辅助解析器单测替代生产 composer 调用。
+- 边界：仅第二类双页 ReviewColumn 动态标题偏移回归；不改变生产代码、第三类规则/JS、书源数据、WebView fallback、原始 APK/原始数据。
+- 验证：测试源码和生产调用链静态复核；Gradle/JUnit、第一层 CI、API28/35 reader acceptance 待本次授权验证结果。未构建 APK、未访问服务器。
+
 # 第二类专属编号 402｜ReviewColumn 几何计数统一使用章节捕获的动态 offset
 
 - 日期：2026-12-23；基线 main：`c421443d7c8c47b9dc9ea2364a46f28ee9989fe4`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

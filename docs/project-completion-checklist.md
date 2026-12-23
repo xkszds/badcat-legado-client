@@ -1,3 +1,7 @@
+# 2026-12-23｜第二类原生阅读器回归补齐（专属编号 403）
+
+- 专属编号 403：补齐双页 ReviewColumn 的拆分标题 `reviewTitleOffset=2` 覆盖；真实 `LegadoPageDoublePageComposer.compose()` 回归同时断言左右列 count/key/callback ID。测试源码已补，待本次验证；未改变生产代码。
+- 第二类专属编号：已登记 1–403，下一条 404。未将源码添加视为验证通过。
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 402）
 
 - 专属编号 402：修复 ReviewColumn 几何 count 查找遗漏章节动态 `reviewTitleOffset` 的缺口；单页/双页默认统一读取 style snapshot，新增 offset=0/2 的 count/key/callback 回归源码。源码与测试已同步，NOT RUN。

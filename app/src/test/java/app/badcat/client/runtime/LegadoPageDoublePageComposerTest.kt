@@ -87,6 +87,42 @@ class LegadoPageDoublePageComposerTest {
     }
 
     @Test
+    fun doublePageReviewUsesCapturedOffsetTwoForCountKeyAndCallbackIds() {
+        fun reviewedPage(index: Int, text: String, position: Int, paragraphNumber: Int): LegadoPageTextPage {
+            val line = LegadoPageTextLine(
+                text = text, chapterPosition = position, paragraphNumber = paragraphNumber,
+                lineTopPx = 0f, lineBasePx = 12f, lineBottomPx = 16f, touchExtensionPx = 0f,
+            )
+            line.addColumn(LegadoPageTextColumn(10f, 30f, position, position + text.length, text))
+            return LegadoPageTextPage(index, listOf(line), 800f)
+        }
+        val chapter = LegadoPageTextChapter(
+            chapterIndex = 0, chapterUrl = "chapter", title = "title",
+            chapterTextLength = 20, titleLayoutLength = 0,
+            pages = listOf(
+                reviewedPage(0, "left", 0, paragraphNumber = 3),
+                reviewedPage(1, "right", 10, paragraphNumber = 4),
+            ),
+            isCompleted = true,
+        )
+        val reviews = LegadoPageReviewSnapshot(
+            counts = mapOf(1 to 4, 2 to 5),
+            keys = mapOf(1 to "offset-two-left", 2 to "offset-two-right"),
+            providerAvailable = true,
+        )
+        val result = LegadoPageDoublePageComposer.compose(
+            chapter, viewport, reviews, paints,
+            style.copy(enableReview = true, reviewTitleOffset = 2), emptyList(),
+        )
+        val columns = result.pages.single().lines.map { line ->
+            line.columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        }
+        assertEquals(listOf(1, 2), columns.map { it.reviewId })
+        assertEquals(listOf(4, 5), columns.map { it.count })
+        assertEquals(listOf("offset-two-left", "offset-two-right"), columns.map { it.reviewKey })
+    }
+
+    @Test
     fun duplicateParagraphNumbersDoNotLeakReviewGapAcrossDifferentSourceRanges() {
         fun reviewedPage(index: Int, text: String, position: Int): LegadoPageTextPage {
             val line = LegadoPageTextLine(
