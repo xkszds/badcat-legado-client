@@ -4,7 +4,7 @@
 
 ## 当前 mainline 继续补齐记录
 
-# 第二类专属编号 1919｜连续滚动阅读进度按当前可见正文位置计算
+# 第二类专属编号 1920｜连续滚动阅读进度按当前可见正文位置计算
 
 - 日期：2026-12-23；基于 main `1fd5ca50b9493eef8b16dc1807ec373ac21b94cb`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：连续滚动时 `LegadoPageReaderView.currentChapterPositionUtf16` 已随首条可见测量行变化，Activity 的朗读进度同步也映射到原正文 UTF-16 位置；但进度条百分比仍只读取 `ReadAloudPageOffsetTable.pageStarts[pageIndex]`，因此同一屏幕页内滚动不会更新百分比。
