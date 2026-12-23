@@ -66,6 +66,24 @@ internal object LegadoPageChapterBodyLayoutProducer {
         require(imageHorizontalOriginPx.isFinite())
         require(reviewIconScalePercent > 0)
 
+        val unsupportedCssTextBlock = if (additionalCss.isNotBlank()) {
+            plan.blocks.firstOrNull { it.kind == LegadoPageChapterContentPlan.Kind.TEXT }
+        } else null
+        if (unsupportedCssTextBlock != null) {
+            // The plain-text ZhLayout producer does not consume the HTML Spanned CSS tree.
+            // Fail the whole chapter closed so an active profile is never silently ignored
+            // for mixed TEXT/<usehtml> content.
+            return Result(
+                measuredLines = emptyList(),
+                pageBreakOffsets = emptyList(),
+                unsupportedBlockIndex = unsupportedCssTextBlock.index,
+                nextLayoutPositionUtf16 = chapterLayoutStartUtf16,
+                nextParagraphNumber = firstParagraphNumber,
+                chapterLayoutStartUtf16 = chapterLayoutStartUtf16,
+                sourceLayoutMap = null,
+            )
+        }
+
         val capturedImageSizes = imageSizes.toMap()
         var layoutPosition = chapterLayoutStartUtf16
         var paragraphNumber = firstParagraphNumber

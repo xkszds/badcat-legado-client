@@ -47,6 +47,32 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
+    fun activeUserCssFailsClosedForMixedOrPlainTextBlocksNotHandledByTheSpannedProducer() {
+        val plan = LegadoPageChapterContentPlan.create(
+            listOf("plain paragraph", "<usehtml><p>rich paragraph</p></usehtml>"),
+            adaptSpecialStyle = true,
+        )
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 17,
+            firstParagraphNumber = 3,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            additionalCss = ".reader-paragraph { margin-bottom: 12px; }",
+        )
+        assertFalse(result.isComplete)
+        assertEquals(0, result.unsupportedBlockIndex)
+        assertTrue(result.measuredLines.isEmpty())
+        assertEquals(null, result.sourceLayoutMap)
+        assertEquals(17, result.nextLayoutPositionUtf16)
+    }
+
+    @Test
     fun measuresHtmlSpannedBlockWithoutFlatteningItsStyledColumns() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("plain", "<usehtml><b>rich</b><a href='https://example.test'> link</a></usehtml>", "later"),

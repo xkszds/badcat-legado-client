@@ -1,3 +1,11 @@
+## 2026-12-23 — 第二类源码补齐记录 1919｜用户 CSS 与混合/纯文本章节的 fail-closed 边界
+
+- 原生 HTML Spanned CSS 只覆盖 <usehtml> block；如果同一章节还含普通 TEXT block，ZhLayout 分支不消费 additionalCss。现在在 body producer 入口检测并返回 unsupported block，整个章节保留 WebView，而不是悄悄发布部分应用了 CSS 的 Canvas 页面。
+- 同时将块级 inset 的首/末行 LineHeightSpan 判定改为行区间与 span 区间相交，避免 span 起止点位于换行行内时漏掉首/末行间距。
+- 新增混合 TEXT + <usehtml> profile 回退 Android 回归；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
+- 验证边界：新增回归源码，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器、未修改 workflow。
+
 ## 2026-12-23 — 第二类源码补齐记录 1918（NOT RUN）
 
 - 原生 HTML user CSS profile 支持六种有界块级 inset：margin-left/padding-left 映射到每行 LeadingMarginSpan，margin-top/padding-top 与 margin-bottom/padding-bottom 分别扩展首末行 FontMetrics；仅非负 px/pt 或 0，且仅块元素。

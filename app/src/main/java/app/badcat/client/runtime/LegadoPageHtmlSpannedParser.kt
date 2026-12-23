@@ -982,11 +982,11 @@ internal object LegadoPageHtmlSpannedParser {
             text: CharSequence, start: Int, end: Int, spanstartv: Int, v: Int,
             fm: android.graphics.Paint.FontMetricsInt,
         ) {
-            if (start == spanStart && topInsetPx > 0) {
+            if (start <= spanStart && end > spanStart && topInsetPx > 0) {
                 fm.ascent -= topInsetPx
                 fm.top -= topInsetPx
             }
-            if (end >= spanEnd && bottomInsetPx > 0) {
+            if (start < spanEnd && end >= spanEnd && bottomInsetPx > 0) {
                 fm.descent += bottomInsetPx
                 fm.bottom += bottomInsetPx
             }
