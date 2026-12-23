@@ -156,7 +156,7 @@ class SourceChapterReadAloudHostContractTest {
     fun nativePageLayoutRequiresExactChapterTextBeforePublishingOffsets() {
         val source = projectFile().readText()
         val reader = source.substringAfter("private fun scheduleNativePageLayout()")
-            .substringBefore("private fun persistNativePagePosition()")
+            .substringBefore("private fun isNativePageReviewContextCurrent")
         val lengthFence = reader.indexOf("sourceText.length != expectedText.length")
         val contentFence = reader.indexOf("sourceText != ReadAloudTextMap.normalizeText(expectedText)")
         val modelResolution = reader.indexOf("LegadoPageLayoutModels.resolve(")
@@ -191,7 +191,9 @@ class SourceChapterReadAloudHostContractTest {
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
             .substringBefore("private fun renderReaderDocument()")
-        assertTrue(preserve.contains("nativePageReaderActive -> persistNativePagePosition()"))
+        assertTrue(preserve.contains("nativePageReaderActive -> {"))
+        assertTrue(preserve.contains("persistNativePagePosition(snapshot)"))
+        assertTrue(preserve.contains("if (pendingBookmarkY != null) clearPendingNativeFallbackViewport()"))
         assertTrue(preserve.contains("paragraphModeActive -> persistParagraphViewport()"))
         assertTrue(preserve.contains("pendingScrollY = body.scrollY.coerceAtLeast(0)"))
         val render = reader.substringAfter("private fun renderReaderDocument()")
@@ -246,7 +248,7 @@ class SourceChapterReadAloudHostContractTest {
     fun nativeReaderCssRoutesOrdinaryTextThroughTheSpannedLayoutProducer() {
         val activity = projectFile().readText()
         val schedule = activity.substringAfter("private fun scheduleNativePageLayout()")
-            .substringBefore("private fun persistNativePagePosition()")
+            .substringBefore("private fun isNativePageReviewContextCurrent")
         assertTrue(schedule.contains("ReaderCssDocument.nativeCss(this)"))
         assertFalse(schedule.contains("if (nativeReaderCss.isNotBlank() && ("))
         assertTrue(schedule.contains("LegadoPageReaderLayoutCoordinator.layout("))
@@ -267,14 +269,16 @@ class SourceChapterReadAloudHostContractTest {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val schedule = reader.substringAfter("private fun scheduleNativePageLayout()")
-            .substringBefore("private fun persistNativePagePosition()")
+            .substringBefore("private fun isNativePageReviewContextCurrent")
         val fallbackPublished = schedule.indexOf("readerContent.visibility = View.VISIBLE")
-        val cssGate = schedule.indexOf("ReaderCssDocument.nativeCss(this) ?: return")
+        val cssGate = schedule.indexOf("val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: run")
         assertTrue(fallbackPublished >= 0)
         assertTrue(cssGate > fallbackPublished)
         assertTrue(schedule.indexOf("nativePageLayoutJob?.cancel()") in 0 until cssGate)
         assertTrue(schedule.contains("if (!::pageReaderView.isInitialized || paragraphModeActive) return"))
-        assertTrue(schedule.contains("if (nativePageReaderActive) persistNativePagePosition()"))
+        assertTrue(schedule.contains("if (nativePageReaderActive && isNativePageLayoutForCurrentChapter())"))
+        assertTrue(schedule.contains("preserveReaderPositionForRerender()"))
+        assertTrue(schedule.contains("restorePendingNativeFallbackViewportIfReady()"))
 
         val unsupportedAnimation = schedule.substringAfter("} else if (!nativePageAnimationSupported) {")
             .substringBefore("readAloudSession.updateSnapshot")
@@ -282,6 +286,124 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(unsupportedAnimation.contains("readerContent.visibility = View.GONE"))
         val failure = schedule.substringAfter("} catch (error: Exception) {")
         assertTrue(failure.contains("readerContent.visibility = View.VISIBLE"))
+    }
+
+    @Test
+    fun nativeReaderPositionPersistenceIsBoundToChapterIdentityAndSourceOffsets() {
+        val source = projectFile().readText()
+        val identity = source.substringAfter("private fun isNativePageLayoutForCurrentChapter()")
+            .substringBefore("private fun persistNativePagePosition(")
+        assertTrue(identity.contains("nativePageLayoutFence"))
+        assertTrue(identity.contains("chapterUrl = currentChapterUrl"))
+        assertTrue(identity.contains("chapters.getOrNull(currentIndex)?.index ?: currentIndex"))
+        assertTrue(identity.contains("nativePageLayoutSourceHash"))
+        assertTrue(identity.contains("nativePageLayoutBodyContent === currentChapterBookContent"))
+        assertTrue(identity.contains("nativePageLayoutTitleHash"))
+
+        val reviewIdentity = source.substringAfter("private fun isNativePageReviewContextCurrent")
+            .substringBefore("private fun clearNativePageReviewContext")
+        assertTrue(reviewIdentity.contains("fence.chapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex)"))
+        assertTrue(reviewIdentity.contains("context.chapter.index == fence.chapterIndex"))
+
+        val persist = source.substringAfter("private fun persistNativePagePosition(")
+            .substringBefore("private fun preserveReaderPositionForRerender()")
+        assertTrue(persist.contains("isNativePageLayoutForCurrentChapter()"))
+        assertTrue(persist.contains("nativeScrollPositionKey"))
+        assertTrue(persist.contains("chapterScrollPositionKey"))
+        assertTrue(persist.contains("paragraphViewport?.let"))
+        assertFalse(persist.contains("if (nativePageAnimationMode =="))
+
+        val saveNative = source.substringAfter("private fun saveCurrentScrollPosition()")
+            .substringBefore("private fun persistReaderViewport")
+        assertTrue(saveNative.contains("persistNativePagePosition(nativeParagraphViewportSnapshot())"))
+
+        val schedule = source.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun isNativePageReviewContextCurrent")
+        assertTrue(schedule.contains("expectedChapterIndex"))
+        assertTrue(schedule.contains("expectedChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex)"))
+        assertTrue(schedule.contains("bodyBlocks.hashCode() == currentChapterBookContent?.textList?.hashCode()"))
+        assertTrue(schedule.contains("nativePageLayoutFence = input.fence"))
+        assertTrue(schedule.contains("val sourceLayoutMap = layout.layout.sourceLayoutMap ?: run"))
+        assertTrue(schedule.contains("sourceLayoutMap.sourceLengthUtf16 != sourceText.length"))
+        assertTrue(schedule.contains("pageTable.pageIndexForPosition(it)"))
+        assertTrue(schedule.contains("safeSourcePosition"))
+        assertTrue(schedule.contains("sourceRestoredPage.takeIf { it >= 0 } ?: savedPage"))
+        assertTrue(schedule.contains("pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim"))
+
+        val paragraphIdentity = source.substringAfter("private fun isParagraphLayoutForCurrentChapter()")
+            .substringBefore("private fun persistParagraphViewport()")
+        assertTrue(paragraphIdentity.contains("paragraphViewportSourceId == sourceId"))
+        assertTrue(paragraphIdentity.contains("paragraphViewportBookUrl == bookUrl"))
+        assertTrue(paragraphIdentity.contains("paragraphViewportChapterUrl == currentChapterUrl"))
+        assertTrue(paragraphIdentity.contains("paragraphViewportChapterIndex"))
+        assertTrue(paragraphIdentity.contains("paragraphViewportTextHash"))
+        assertTrue(paragraphIdentity.contains("paragraphViewportImageAnchorsHash"))
+
+        val paragraphPersist = source.substringAfter("private fun persistParagraphViewport()")
+            .substringBefore("private fun persistParagraphViewportIfNeeded()")
+        assertTrue(paragraphPersist.contains("isParagraphLayoutForCurrentChapter()"))
+        assertTrue(paragraphPersist.contains("nativeScrollPositionKey"))
+        assertTrue(paragraphPersist.contains("sourcePosition"))
+
+        val paragraphSubmit = source.substringAfter("private fun submitParagraphRows()")
+            .substringBefore("private fun applyParagraphModePreference()")
+        assertTrue(paragraphSubmit.contains("paragraphViewportChapterUrl = currentChapterUrl"))
+    }
+
+    @Test
+    fun nativeViewportFallbackRestoresOnlyTheCurrentWebViewDocument() {
+        val source = projectFile().readText()
+        val restore = source.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
+            .substringBefore("private fun renderReaderDocument()")
+        assertTrue(restore.contains("pendingNativeFallbackSourceId != sourceId"))
+        assertTrue(restore.contains("pendingNativeFallbackBookUrl != bookUrl"))
+        assertTrue(restore.contains("pendingNativeFallbackChapterUrl != currentChapterUrl"))
+        assertTrue(restore.contains("pendingNativeFallbackChapterIndex"))
+        assertTrue(restore.contains("pendingNativeFallbackTextHash"))
+        assertTrue(restore.contains("body.url != latestReaderBaseUrl"))
+        assertTrue(restore.contains("body.evaluateJavascript"))
+
+        val pageFinished = source.substringAfter("override fun onPageFinished")
+            .substringBefore("pageReaderView = LegadoPageReaderView")
+        assertTrue(pageFinished.contains("if (bookmarkTarget != null) clearPendingNativeFallbackViewport()"))
+        assertTrue(pageFinished.contains("nativeFallbackAnchor?.itemId == viewportItemId"))
+        assertTrue(pageFinished.contains("pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex)"))
+
+        val render = source.substringAfter("private fun renderReaderDocument()")
+            .substringBefore("private fun applyReaderTheme()")
+        assertTrue(render.indexOf("preserveReaderPositionForRerender()") <
+            render.indexOf("nativePageLayoutFence = null"))
+        assertTrue(render.contains("pendingNativeFallbackViewportAnchor != null"))
+        assertTrue(render.indexOf("preserveReaderPositionForRerender()") <
+            render.indexOf("submitParagraphRows()"))
+        assertTrue(render.contains("nativePageLayoutBodyContent = null"))
+
+        val loadChapter = source.substringAfter("private fun loadChapterAt(")
+            .substringBefore("private fun scheduleBatchPrefetch")
+        assertTrue(loadChapter.indexOf("saveCurrentScrollPosition()") <
+            loadChapter.indexOf("currentIndex = target"))
+    }
+
+    @Test
+    fun staleDocumentCallbacksAlwaysCompleteTheirProgrammaticScrollGeneration() {
+        val source = projectFile().readText()
+        val pageFinished = source.substringAfter("override fun onPageFinished")
+            .substringBefore("pageReaderView = LegadoPageReaderView")
+        assertTrue(pageFinished.contains("val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)"))
+        assertTrue(pageFinished.contains("if (documentVersion == readerDocumentVersion && completed)"))
+        assertFalse(pageFinished.contains("documentVersion != readerDocumentVersion ||\n                                !readerScrollState.completeProgrammaticScroll"))
+
+        val viewportPersist = source.substringAfter("private fun persistReaderViewport(")
+            .substringBefore("private fun clearReadAloudHighlight()")
+        assertTrue(viewportPersist.contains("val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)"))
+        assertTrue(viewportPersist.indexOf("val completed") <
+            viewportPersist.indexOf("if (documentVersion == readerDocumentVersion"))
+
+        val fallback = source.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
+            .substringBefore("private fun renderReaderDocument()")
+        assertTrue(fallback.contains("val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)"))
+        assertTrue(fallback.indexOf("val completed") <
+            fallback.indexOf("if (documentVersion != readerDocumentVersion"))
     }
 
     private fun projectFile(): File {

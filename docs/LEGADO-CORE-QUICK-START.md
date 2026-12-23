@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 412：native page layout 增加独立章节身份 fence（稳定目录 index、source/book/chapter、正文/标题与 BookContent 身份），所有翻页模式持久化 UTF-16 source anchor 并在重排后反查页码；段落 rows 与 WebView fallback 增加完整章节身份和当前文档 URL 门禁；过期 WebView 回调先完成 programmatic scroll generation，避免滚动状态卡死。
 - 最新任务 411：将 pinned Legado 段首标点悬挂设置从 Activity 配置快照接入 Coordinator/Body/Paragraph；按实际缩进与 RTL 门禁计算悬挂宽度，同时接通 ZhLayout 首行扩宽、StaticLayout right indents 和统一 Canvas 列坐标。新增调用链契约与 ZhLayout/StaticLayout Android 回归源码，NOT RUN；旧 WebView 保留。
 - 最新任务 410：修复原生布局失效/提前 return 时隐藏 WebView fallback 导致空白页，以及 unsupported animation 把 readerContent 父容器设为 GONE 的问题；失效前保存 Canvas UTF-16 位置、取消旧布局任务并先恢复 WebView 父子视图可见性，再执行 CSS/章节门禁。新增 Activity 调用顺序回归源码，NOT RUN；旧 WebView 保留。
 - 最新任务 409：显式 reserveTextSpace 纯文本高亮只补齐 PaddingGlyphSpan 已预留后的剩余 before/after clearance；相邻图片保持原宽，显式 run 后仍有正文时不重复加 ReviewColumn gap，段尾只补 residual。Android instrumentation 回归源码已补，NOT RUN。
@@ -18,7 +19,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–411；下一条使用 412。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–412；下一条使用 413。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

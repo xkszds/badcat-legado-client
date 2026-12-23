@@ -749,6 +749,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var nativePageLayoutGeneration: Long = 0L
     @Volatile private var nativePageOffsetTable: ReadAloudPageOffsetTable? = null
     private var nativePageLayoutResult: app.badcat.client.runtime.LegadoPageTextChapterLayoutResult? = null
+    private var nativePageLayoutFence: LegadoPageLayoutFence? = null
+    private var nativePageLayoutSourceHash: Int? = null
+    private var nativePageLayoutBodyContent: Any? = null
+    private var nativePageLayoutTitleHash: Int? = null
+    private var pendingNativeFallbackViewportAnchor: ReaderViewportSnapshot? = null
+    private var pendingNativeFallbackChapterUrl: String? = null
+    private var pendingNativeFallbackSourceId: String? = null
+    private var pendingNativeFallbackBookUrl: String? = null
+    private var pendingNativeFallbackChapterIndex: Int? = null
+    private var pendingNativeFallbackTextHash: Int? = null
+    private var paragraphViewportSourceId: String? = null
+    private var paragraphViewportBookUrl: String? = null
+    private var paragraphViewportChapterUrl: String? = null
+    private var paragraphViewportChapterIndex: Int? = null
+    private var paragraphViewportTextHash: Int? = null
+    private var paragraphViewportImageAnchorsHash: Int? = null
     @Volatile private var nativePageReady: Boolean = false
     @Volatile private var nativePageReaderActive: Boolean = false
     @Volatile private var nativePageReviewContext: NativePageReviewContext? = null
@@ -907,19 +923,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val fallbackTarget = pendingScrollY
                     val viewportItemId = pendingViewportItemId
                     val viewportOffsetPx = pendingViewportOffsetPx
+                    val nativeFallbackAnchor = pendingNativeFallbackViewportAnchor
                     pendingBookmarkY = null
                     pendingScrollY = null
                     pendingViewportItemId = null
                     pendingViewportOffsetPx = 0
+                    if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
                     val documentVersion = readerDocumentVersion
                     if (bookmarkTarget != null || viewportItemId == null) {
                         val target = bookmarkTarget ?: fallbackTarget
                         if (target != null) {
                             val scrollGeneration = readerScrollState.beginProgrammaticScroll()
                             view.post {
-                                if (documentVersion == readerDocumentVersion &&
-                                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                                ) view.scrollTo(0, target)
+                                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                                if (documentVersion == readerDocumentVersion && completed) {
+                                    view.scrollTo(0, target)
+                                }
                             }
                         }
                     } else {
@@ -938,13 +957,24 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             })($safeItemId, $viewportOffsetPx);
                         """.trimIndent()
                         view.evaluateJavascript(restoreScript) { result ->
-                            if (documentVersion != readerDocumentVersion ||
-                                !readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                            ) return@evaluateJavascript
+                            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                            if (documentVersion != readerDocumentVersion || !completed) {
+                                return@evaluateJavascript
+                            }
                             if (result == "true") {
+                                if (nativeFallbackAnchor?.itemId == viewportItemId &&
+                                    pendingNativeFallbackSourceId == sourceId &&
+                                    pendingNativeFallbackBookUrl == bookUrl &&
+                                    pendingNativeFallbackChapterUrl == currentChapterUrl &&
+                                    pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
+                                    pendingNativeFallbackTextHash == currentChapterText.hashCode()
+                                ) clearPendingNativeFallbackViewport()
                                 saveCurrentScrollPosition()
                             } else if (fallbackTarget != null) {
                                 view.scrollTo(0, fallbackTarget)
+                                if (nativeFallbackAnchor?.itemId == viewportItemId) {
+                                    clearPendingNativeFallbackViewport()
+                                }
                             }
                             updateReaderProgress()
                         }
@@ -1470,11 +1500,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 })($target, $scrollIntoView);
             """.trimIndent()
             body.evaluateJavascript(script) {
-                if (scrollGeneration != null &&
-                    documentVersion == readerDocumentVersion &&
-                    chapterUrl == currentChapterUrl &&
-                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                ) saveCurrentScrollPosition()
+                if (scrollGeneration != null) {
+                    val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                    if (documentVersion == readerDocumentVersion &&
+                        chapterUrl == currentChapterUrl && completed
+                    ) saveCurrentScrollPosition()
+                }
             }
         }
     }
@@ -1645,7 +1676,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun saveCurrentScrollPosition() {
         if (!::readerScroll.isInitialized || currentChapterUrl.isBlank()) return
         if (nativePageReaderActive) {
-            persistNativePagePosition()
+            persistNativePagePosition(nativeParagraphViewportSnapshot())
             return
         }
         if (paragraphModeActive) {
@@ -2432,6 +2463,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             spacing = lineSpacingMultiplier,
             colors = readerColors(),
         )
+        paragraphViewportSourceId = sourceId
+        paragraphViewportBookUrl = bookUrl
+        paragraphViewportChapterUrl = currentChapterUrl
+        paragraphViewportChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+        paragraphViewportTextHash = currentChapterText.hashCode()
+        paragraphViewportImageAnchorsHash = currentChapterImageAnchors.hashCode()
     }
 
     private fun dpReader(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -2528,6 +2565,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun nativeParagraphViewportSnapshot(): ReaderViewportSnapshot? {
+        if (!isNativePageLayoutForCurrentChapter()) return null
         val layout = nativePageLayoutResult ?: return null
         val sourceMap = layout.sourceLayoutMap ?: return null
         if (sourceMap.sourceLengthUtf16 != currentChapterText.length) return null
@@ -2622,8 +2660,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun isParagraphLayoutForCurrentChapter(): Boolean =
+        paragraphViewportSourceId == sourceId &&
+            paragraphViewportBookUrl == bookUrl &&
+            paragraphViewportChapterUrl == currentChapterUrl &&
+            paragraphViewportChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
+            paragraphViewportTextHash == currentChapterText.hashCode() &&
+            paragraphViewportImageAnchorsHash == currentChapterImageAnchors.hashCode()
+
     private fun persistParagraphViewport() {
-        if (!paragraphModeActive || !::paragraphList.isInitialized || currentChapterUrl.isBlank()) return
+        if (!paragraphModeActive || !isParagraphLayoutForCurrentChapter() ||
+            !::paragraphList.isInitialized || currentChapterUrl.isBlank()
+        ) return
         val manager = paragraphList.layoutManager as? LinearLayoutManager ?: return
         val index = manager.findFirstVisibleItemPosition()
         if (index == RecyclerView.NO_POSITION) return
@@ -2631,12 +2679,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val child = manager.findViewByPosition(index)
         val offset = child?.top ?: 0
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
+        val sourcePosition = paragraphAdapter.positionAt(index)
         pendingViewportItemId = item.id
         pendingViewportOffsetPx = offset
         preferences.edit()
             .putString("${key}_viewport_item", item.id)
             .putInt("${key}_viewport_offset", offset)
-            .putInt("${key}_viewport_position_utf16", paragraphAdapter.positionAt(index))
+            .putInt("${key}_viewport_position_utf16", sourcePosition)
+            .putInt(nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl), sourcePosition)
             .apply()
     }
 
@@ -2759,7 +2809,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         // A viewport/style change can invalidate a currently visible Canvas chapter.
         // Persist its source anchor before detaching it, then expose the WebView fallback
         // before any CSS/model/geometry guard can return early.
-        if (nativePageReaderActive) persistNativePagePosition()
+        if (nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
+            preserveReaderPositionForRerender()
+        }
         val generation = ++nativePageLayoutGeneration
         nativePageLayoutJob?.cancel()
         nativePageLayoutJob = null
@@ -2768,15 +2820,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageReaderActive = false
         nativePageOffsetTable = null
         nativePageLayoutResult = null
+        nativePageLayoutFence = null
+        nativePageLayoutSourceHash = null
+        nativePageLayoutBodyContent = null
+        nativePageLayoutTitleHash = null
         pageReaderView.clearChapter()
         pageReaderView.visibility = View.INVISIBLE
         readerContent.visibility = View.VISIBLE
         body.visibility = View.VISIBLE
 
-        val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: return
+        val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: run {
+            restorePendingNativeFallbackViewportIfReady()
+            return
+        }
         if (currentChapterText.isBlank() || currentChapterUrl.isBlank() || currentIndex < 0 ||
             currentHighlightMarkup?.let { it.hasHighlights && !it.hasNativeCompatibleHighlights } == true
-        ) return
+        ) {
+            restorePendingNativeFallbackViewportIfReady()
+            return
+        }
         pageReaderView.post {
             if (generation != nativePageLayoutGeneration || isFinishing || isDestroyed) return@post
             val width = pageReaderView.width
@@ -2785,11 +2847,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val expectedBookUrl = bookUrl
             val expectedChapter = currentChapterUrl
             val expectedIndex = currentIndex
+            val expectedChapterIndex = chapters.getOrNull(expectedIndex)?.index ?: expectedIndex
             val expectedText = currentChapterText
             val expectedTitle = currentChapterTitle
             val expectedHighlightMarkup = currentHighlightMarkup
             val expectedHighlightRanges = expectedHighlightMarkup?.highlightRanges.orEmpty().toList()
-            val expectedBodyContent = currentChapterBookContent ?: return@post
+            val expectedBodyContent = currentChapterBookContent ?: run {
+                restorePendingNativeFallbackViewportIfReady()
+                return@post
+            }
             val bodyContent = expectedBodyContent.immutableCopy()
             val expectedPaddingLeft = pageReaderView.paddingLeft
             val expectedPaddingTop = pageReaderView.paddingTop
@@ -2805,7 +2871,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 sourceText.length != expectedText.length ||
                 sourceText != ReadAloudTextMap.normalizeText(expectedText) ||
                 ReadAloudTextMap.normalizeText(expectedText).length != expectedText.length
-            ) return@post
+            ) {
+                restorePendingNativeFallbackViewportIfReady()
+                return@post
+            }
 
             nativePageLayoutJob = lifecycleScope.launch {
                 val current = {
@@ -2813,9 +2882,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         expectedSourceId == sourceId &&
                         expectedBookUrl == bookUrl &&
                         expectedChapter == currentChapterUrl &&
-                        expectedIndex == currentIndex &&
+                        expectedChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
                         expectedText == currentChapterText &&
+                        expectedText.hashCode() == currentChapterText.hashCode() &&
                         expectedTitle == currentChapterTitle &&
+                        expectedTitle.hashCode() == currentChapterTitle.hashCode() &&
+                        bodyBlocks.hashCode() == currentChapterBookContent?.textList?.hashCode() &&
                         expectedHighlightMarkup === currentHighlightMarkup &&
                         expectedHighlightRanges == currentHighlightMarkup?.highlightRanges.orEmpty() &&
                         expectedBodyContent === currentChapterBookContent &&
@@ -2956,12 +3028,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         sourceId = expectedSourceId,
                         bookUrl = expectedBookUrl,
                         chapterUrl = expectedChapter,
-                        chapterIndex = expectedIndex,
+                        chapterIndex = expectedChapterIndex,
                         chapterTextLength = sourceText.length,
                     )
                     // Unsupported metric/padding/font/PILL highlight geometry must stay on the
                     // established WebView path. Decide before expensive native chapter measurement.
-                    if (currentHighlightMarkup?.hasNativeCompatibleHighlights == false) return@launch
+                    if (currentHighlightMarkup?.hasNativeCompatibleHighlights == false) {
+                        restorePendingNativeFallbackViewportIfReady()
+                        return@launch
+                    }
                     val input = LegadoPageLayoutInputResolver.resolve(
                         models = models,
                         fence = fence,
@@ -2972,7 +3047,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         isRequestCurrent = current,
                         reviewIconSvgTemplate = ReadBookConfig.reviewIconSvg,
                         additionalCss = nativeReaderCss,
-                    ) ?: return@launch
+                    ) ?: run {
+                        restorePendingNativeFallbackViewportIfReady()
+                        return@launch
+                    }
                     val indent = if (currentChapterParagraphIndentApplied) "" else ReadBookConfig.paragraphIndent
                     val indentCount = indent.codePointCount(0, indent.length)
                     val imageSpacing = ReadBookConfig.paragraphSpacing * density
@@ -3021,9 +3099,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         ),
                         isRequestCurrent = current,
                     )
-                    if (!current() || layout?.isPublishable != true) return@launch
-                    val pageTable = layout.layout.pageOffsetTable ?: return@launch
+                    if (!current()) return@launch
+                    if (layout?.isPublishable != true) {
+                        restorePendingNativeFallbackViewportIfReady()
+                        return@launch
+                    }
+                    val pageTable = layout.layout.pageOffsetTable ?: run {
+                        restorePendingNativeFallbackViewportIfReady()
+                        return@launch
+                    }
                     if (pageTable.chapterLength != ReadAloudTextMap.normalizeText(expectedText).length) {
+                        restorePendingNativeFallbackViewportIfReady()
+                        return@launch
+                    }
+                    val sourceLayoutMap = layout.layout.sourceLayoutMap ?: run {
+                        restorePendingNativeFallbackViewportIfReady()
+                        return@launch
+                    }
+                    if (sourceLayoutMap.sourceLengthUtf16 != sourceText.length) {
+                        restorePendingNativeFallbackViewportIfReady()
                         return@launch
                     }
                     val sourceHighlightRanges = expectedHighlightRanges
@@ -3035,10 +3129,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             titleLengthUtf16 = expectedTitle.length,
                             titleLayoutLengthUtf16 = layout.layout.chapter.titleLayoutLength,
                             chapterLengthUtf16 = sourceText.length,
-                            sourceLayoutMap = layout.layout.sourceLayoutMap ?: return@launch,
-                        ) ?: return@launch
+                            sourceLayoutMap = sourceLayoutMap,
+                        ) ?: run {
+                            restorePendingNativeFallbackViewportIfReady()
+                            return@launch
+                        }
                     }
-                    if (!LegadoPageHighlightRenderer.supports(mappedHighlightRanges)) return@launch
+                    if (!LegadoPageHighlightRenderer.supports(mappedHighlightRanges)) {
+                        restorePendingNativeFallbackViewportIfReady()
+                        return@launch
+                    }
                     if (!current()) return@launch
                     nativePageOffsetTable = pageTable
                     nativePageLayoutResult = layout.layout
@@ -3049,6 +3149,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.noAnim
                     if (nativePageAnimationSupported) {
+                        nativePageLayoutFence = input.fence
+                        nativePageLayoutSourceHash = expectedText.hashCode()
+                        nativePageLayoutBodyContent = expectedBodyContent
+                        nativePageLayoutTitleHash = expectedTitle.hashCode()
                         nativePageReviewContext = NativePageReviewContext(
                             book = models.book,
                             chapter = models.chapter,
@@ -3114,34 +3218,45 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         readerContent.visibility = View.VISIBLE
                         body.visibility = View.GONE
                         pageReaderView.visibility = View.VISIBLE
-                        val savedScrollSourcePosition = if (
+                        val savedSourcePosition = preferences.getInt(
+                            nativeScrollPositionKey(expectedSourceId, expectedBookUrl, expectedChapter), -1,
+                        )
+                        val savedPage = preferences.getInt(
+                            nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0,
+                        )
+                        val safeSourcePosition = savedSourcePosition.takeIf { it >= 0 }
+                            ?.coerceIn(0, sourceLayoutMap.sourceLengthUtf16)
+                        val sourceRestoredPage = safeSourcePosition?.let { pageTable.pageIndexForPosition(it) } ?: -1
+                        val restoredPage = sourceRestoredPage.takeIf { it >= 0 } ?: savedPage
+                        pageReaderView.showPage(
+                            restoredPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)),
+                        )
+                        if (safeSourcePosition != null &&
                             pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim
                         ) {
-                            preferences.getInt(
-                                nativeScrollPositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0,
-                            )
-                        } else null
-                        val savedPage = preferences.getInt(nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0)
-                        pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
-                        if (savedScrollSourcePosition != null) {
-                            val sourceMap = layout.layout.sourceLayoutMap
-                            val savedBodyLayoutPosition = sourceMap?.sourceToLayout(savedScrollSourcePosition)
+                            val savedBodyLayoutPosition = sourceLayoutMap.sourceToLayout(safeSourcePosition)
                             if (savedBodyLayoutPosition != null) {
                                 pageReaderView.showLayoutPosition(
                                     layout.layout.chapter.titleLayoutLength + savedBodyLayoutPosition,
                                 )
                             }
                         }
+                        clearPendingNativeFallbackViewport()
                         pageReaderView.publishCurrentPosition()
                     } else if (!nativePageAnimationSupported) {
                         nativePageReady = false
                         clearNativePageReviewContext()
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
+                        nativePageLayoutFence = null
+                        nativePageLayoutSourceHash = null
+                        nativePageLayoutBodyContent = null
+                        nativePageLayoutTitleHash = null
                         nativePageReaderActive = false
                         readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
                         body.visibility = View.VISIBLE
+                        restorePendingNativeFallbackViewportIfReady()
                         status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动、仿真卷页、连续滚动和无动画模式。"
                     }
                     readAloudSession.updateSnapshot(readAloudSnapshot())
@@ -3154,10 +3269,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         clearNativePageReviewContext()
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
+                        nativePageLayoutFence = null
+                        nativePageLayoutSourceHash = null
+                        nativePageLayoutBodyContent = null
+                        nativePageLayoutTitleHash = null
                         nativePageReaderActive = false
                         readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
                         body.visibility = View.VISIBLE
+                        restorePendingNativeFallbackViewportIfReady()
                         status.text = "分页阅读暂不可用，已保留原阅读页面：${error.message.orEmpty()}"
                     }
                 }
@@ -3179,7 +3299,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             fence.sourceId == sourceId &&
             fence.bookUrl == bookUrl &&
             fence.chapterUrl == currentChapterUrl &&
-            fence.chapterIndex == currentIndex &&
+            fence.chapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
             context.source.bookSourceUrl == fence.sourceId &&
             context.source.getKey() == context.sourceKey &&
             context.book.bookUrl == fence.bookUrl &&
@@ -3503,24 +3623,46 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
-    private fun persistNativePagePosition() {
-        if (!nativePageReaderActive || currentChapterUrl.isBlank()) return
+    private fun isNativePageLayoutForCurrentChapter(): Boolean {
+        val fence = nativePageLayoutFence ?: return false
+        return fence.matches(
+            sessionId = readAloudSessionId,
+            requestGeneration = nativePageLayoutGeneration,
+            sourceId = sourceId,
+            bookUrl = bookUrl,
+            chapterUrl = currentChapterUrl,
+            chapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex,
+            chapterTextLength = currentChapterText.length,
+        ) && nativePageLayoutSourceHash == currentChapterText.hashCode() &&
+            nativePageLayoutBodyContent === currentChapterBookContent &&
+            nativePageLayoutTitleHash == currentChapterTitle.hashCode()
+    }
+
+    private fun persistNativePagePosition(paragraphViewport: ReaderViewportSnapshot? = null) {
+        if (!nativePageReaderActive || !isNativePageLayoutForCurrentChapter() ||
+            currentChapterUrl.isBlank()
+        ) return
         val editor = preferences.edit().putInt(
             nativePagePositionKey(sourceId, bookUrl, currentChapterUrl),
             pageReaderView.currentPageIndex,
         )
-        if (nativePageAnimationMode == io.legado.app.constant.PageAnim.scrollPageAnim) {
-            nativePageLayoutResult?.let { result ->
-                result.sourceLayoutMap?.let { sourceMap ->
-                    val bodyLayoutPosition = (pageReaderView.currentChapterPositionUtf16 - result.chapter.titleLayoutLength)
-                        .coerceIn(0, sourceMap.layoutLengthUtf16)
-                    val sourcePosition = sourceMap.layoutToSource(bodyLayoutPosition)
-                        ?: nativePageOffsetTable?.pageStarts?.getOrNull(pageReaderView.currentPageIndex)
-                    if (sourcePosition != null) {
-                        editor.putInt(
-                            nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
-                            sourcePosition,
-                        )
+        nativePageLayoutResult?.let { result ->
+            result.sourceLayoutMap?.let { sourceMap ->
+                val bodyLayoutPosition = (pageReaderView.currentChapterPositionUtf16 - result.chapter.titleLayoutLength)
+                    .coerceIn(0, sourceMap.layoutLengthUtf16)
+                val sourcePosition = sourceMap.layoutToSource(bodyLayoutPosition)
+                    ?: nativePageOffsetTable?.pageStarts?.getOrNull(pageReaderView.currentPageIndex)
+                if (sourcePosition != null) {
+                    // Keep the historical preference key but persist source UTF-16 for every mode.
+                    editor.putInt(
+                        nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
+                        sourcePosition,
+                    )
+                    paragraphViewport?.let { snapshot ->
+                        val viewportKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
+                        editor.putString("${viewportKey}_viewport_item", snapshot.itemId)
+                            .putInt("${viewportKey}_viewport_offset", snapshot.offsetPx)
+                            .putInt("${viewportKey}_viewport_position_utf16", sourcePosition)
                     }
                 }
             }
@@ -3529,23 +3671,95 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
     }
 
-    /**
-     * Preserve the viewport owned by the renderer that is actually visible before a
-     * style/highlight/theme re-layout. The WebView remains only a compatibility renderer;
-     * its scrollY is stale while the Canvas reader or paragraph list owns the viewport.
-     */
     private fun preserveReaderPositionForRerender() {
+        if (pendingBookmarkY != null) clearPendingNativeFallbackViewport()
         when {
-            nativePageReaderActive -> persistNativePagePosition()
+            nativePageReaderActive -> {
+                if (!isNativePageLayoutForCurrentChapter()) return
+                val snapshot = nativeParagraphViewportSnapshot()
+                if (snapshot != null && pendingBookmarkY == null) {
+                    pendingNativeFallbackViewportAnchor = snapshot
+                    pendingNativeFallbackChapterUrl = currentChapterUrl
+                    pendingNativeFallbackSourceId = sourceId
+                    pendingNativeFallbackBookUrl = bookUrl
+                    pendingNativeFallbackChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+                    pendingNativeFallbackTextHash = currentChapterText.hashCode()
+                    pendingViewportItemId = snapshot.itemId
+                    pendingViewportOffsetPx = snapshot.offsetPx
+                }
+                persistNativePagePosition(snapshot)
+            }
             paragraphModeActive -> persistParagraphViewport()
             currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
                 body.contentHeight > 0 -> pendingScrollY = body.scrollY.coerceAtLeast(0)
         }
     }
 
+    private fun clearPendingNativeFallbackViewport() {
+        val itemId = pendingNativeFallbackViewportAnchor?.itemId
+        if (itemId != null && pendingViewportItemId == itemId) {
+            pendingViewportItemId = null
+            pendingViewportOffsetPx = 0
+        }
+        pendingNativeFallbackViewportAnchor = null
+        pendingNativeFallbackChapterUrl = null
+        pendingNativeFallbackSourceId = null
+        pendingNativeFallbackBookUrl = null
+        pendingNativeFallbackChapterIndex = null
+        pendingNativeFallbackTextHash = null
+    }
+
+    private fun restorePendingNativeFallbackViewportIfReady() {
+        val snapshot = pendingNativeFallbackViewportAnchor ?: return
+        if (pendingNativeFallbackSourceId != sourceId || pendingNativeFallbackBookUrl != bookUrl ||
+            pendingNativeFallbackChapterUrl != currentChapterUrl ||
+            pendingNativeFallbackChapterIndex != (chapters.getOrNull(currentIndex)?.index ?: currentIndex) ||
+            pendingNativeFallbackTextHash != currentChapterText.hashCode()
+        ) {
+            clearPendingNativeFallbackViewport()
+            return
+        }
+        if (paragraphModeActive || pendingBookmarkY != null || !::body.isInitialized ||
+            body.url != latestReaderBaseUrl || body.progress < 100
+        ) return
+        val safeItemId = org.json.JSONObject.quote(snapshot.itemId)
+        val offset = snapshot.offsetPx
+        val documentVersion = readerDocumentVersion
+        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+        val restoreScript = """
+            (function(id, offset) {
+                var item = Array.prototype.find.call(
+                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
+                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
+                );
+                if (!item) return false;
+                var rect = item.getBoundingClientRect();
+                window.scrollTo(0, window.scrollY + rect.top - offset);
+                return true;
+            })($safeItemId, $offset);
+        """.trimIndent()
+        body.evaluateJavascript(restoreScript) { result ->
+            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+            if (documentVersion != readerDocumentVersion || !completed) {
+                return@evaluateJavascript
+            }
+            if (result == "true") {
+                clearPendingNativeFallbackViewport()
+                saveCurrentScrollPosition()
+                updateReaderProgress()
+            }
+        }
+    }
+
     private fun renderReaderDocument() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
         preserveReaderPositionForRerender()
+        if (pendingNativeFallbackViewportAnchor != null &&
+            (pendingNativeFallbackSourceId != sourceId || pendingNativeFallbackBookUrl != bookUrl ||
+                pendingNativeFallbackChapterUrl != currentChapterUrl ||
+                pendingNativeFallbackChapterIndex != (chapters.getOrNull(currentIndex)?.index ?: currentIndex) ||
+                pendingNativeFallbackTextHash != currentChapterText.hashCode())
+        ) clearPendingNativeFallbackViewport()
         nativePageLayoutJob?.cancel()
         nativePageLayoutGeneration++
         clearNativePageReviewContext()
@@ -3553,6 +3767,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageReaderActive = false
         nativePageOffsetTable = null
         nativePageLayoutResult = null
+        nativePageLayoutFence = null
+        nativePageLayoutSourceHash = null
+        nativePageLayoutBodyContent = null
+        nativePageLayoutTitleHash = null
         if (::pageReaderView.isInitialized) {
             pageReaderView.clearChapter()
             pageReaderView.visibility = View.INVISIBLE
@@ -3650,6 +3868,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         clearNativePageReviewContext()
         nativePageOffsetTable = null
         nativePageLayoutResult = null
+        nativePageLayoutFence = null
+        nativePageLayoutSourceHash = null
+        nativePageLayoutBodyContent = null
+        nativePageLayoutTitleHash = null
+        clearPendingNativeFallbackViewport()
         if (::pageReaderView.isInitialized) pageReaderView.clearChapter()
         imageClickGeneration++
         imageClickJob?.cancel()
@@ -3680,7 +3903,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 Base64.URL_SAFE or Base64.NO_WRAP,
             )
 
-        private fun nativeScrollPositionKey(sourceId: String, bookUrl: String, chapterUrl: String): String =
+        // Legacy key name retained for compatibility; the value is a source UTF-16 anchor for all native modes.
+    private fun nativeScrollPositionKey(sourceId: String, bookUrl: String, chapterUrl: String): String =
             "native_scroll_" + Base64.encodeToString(
                 "$sourceId|$bookUrl|$chapterUrl".toByteArray(Charsets.UTF_8),
                 Base64.URL_SAFE or Base64.NO_WRAP,

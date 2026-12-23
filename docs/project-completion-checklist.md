@@ -1,3 +1,8 @@
+# 2026-12-23｜第二类原生阅读器章节位置与生命周期闭环（专属编号 412）
+
+- 专属编号 412：原生分页与段落列表增加 source/book/chapter/stable index/content 身份校验；所有翻页模式保存 UTF-16 source anchor 并按新分页恢复；段落 rows 与 WebView fallback 使用完整章节身份和当前文档 URL 门禁；原生 sourceLayoutMap 不完整时继续走 WebView fallback；过期 WebView 回调仍会完成程序化滚动 generation，避免状态卡死。
+- 第二类专属编号：已登记 1–412，下一条 413。此处只记录实现与回归源码同步，不记录验证通过结论；旧 WebView fallback 继续保留。
+
 # 2026-12-23｜第二类原生阅读器段首标点悬挂接线（专属编号 411）
 
 - 专属编号 411：将 Legado 段首标点悬挂开关与实际缩进文本从 Activity 请求快照接入原生正文布局；ZhLayout/StaticLayout 首行扩宽与 Canvas 悬挂列坐标统一。
