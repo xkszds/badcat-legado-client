@@ -8,7 +8,8 @@
 
 ## 第二类：原生阅读器
 - 第二类专属登记簿连续编号为 1–389；下一条使用 390。全局登记号只作括号内追溯，不得替代类别编号。
-- 最新任务 389：修复 WebView 高亮 fallback 的水平间距投影：padding 独立于 fill，且仅 reserveTextSpace=true 时进入 CSS 布局；新增 ReaderHighlightMarkup 回归源码，NOT RUN。\n- 任务 388：校准第二类主登记簿与索引/快速启动状态，补齐 384–387 的主登记簿明细；复核 ZhLayout/TextMeasure 与固定上游逐字一致，并静态复核 PDF 本地资源渲染链。未确认新的生产缺陷；NOT RUN。
+- 最新任务 389：修复 WebView 高亮 fallback 的水平间距投影：padding 独立于 fill，且仅 reserveTextSpace=true 时进入 CSS 布局；新增 ReaderHighlightMarkup 回归源码，NOT RUN。
+- 任务 388：校准第二类主登记簿与索引/快速启动状态，补齐 384–387 的主登记簿明细；复核 ZhLayout/TextMeasure 与固定上游逐字一致，并静态复核 PDF 本地资源渲染链。未确认新的生产缺陷；NOT RUN。
 - 任务 387：强化双页 ReviewColumn 的 UTF-16 完整覆盖回归；同一 ParagraphEdge 完整覆盖左行、仅部分重叠右行，验证 residual reviewGap 不跨行泄漏。回归源码已补，NOT RUN。
 - 任务 386：双页合成器按 paragraphNumber 与 UTF-16 完整范围共同匹配 HighlightSpacing reviewGap；生产修复已在源码，回归进一步由 387 加强，NOT RUN。
 - 任务 385：修复原生连续滚动书签精度；保存时记录 source-map 映射后的原正文 UTF-16 位置，跳转时反向映射到测量布局并恢复准确行位置，旧书签保留页码回退。新增纯 JVM 映射回归与 Activity source contract，NOT RUN。
