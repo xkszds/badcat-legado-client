@@ -1,3 +1,10 @@
+# 2026-12-24｜旧 WebView 阅读器职责迁移与退役门槛复审（第二类专属编号 418）
+
+- 专属编号 418：复审 SourceChapterActivity 的 Canvas、旧 body WebView 与实验段落 RecyclerView 三条正文呈现路径；确认 WebView 仍每章无条件生成/加载 HTML，并承担 native CSS/布局/高亮/动画失败 fallback、DOM 视口采集/恢复、旧书签/滚动分支及朗读 DOM 高亮。Canvas 已接管多项能力，但 CSS/HTML、高亮、特殊资源、DOM 依赖、段落 renderer 与 WebView purification 仍未完成迁移。
+- 明确退役顺序：先建立 renderer-neutral 正文/状态源，迁移 DOM-only 状态与功能，补齐 CSS/HTML/资源/高亮兼容，统一段落 renderer，解耦第四类净化依赖；再把 WebView 改为按需 fallback；完成真实书源及 API28/35 验收后才允许删除。详细证据与门槛见 `docs/task-registers/02-READER-418.md`。
+- 本条仅为源码调用链复审和迁移门槛登记，不代表任何能力迁移完成；未修改生产代码，Gradle/JUnit/Instrumentation/API28/35/CI 均 NOT RUN，未构建 APK。旧 WebView 必须保留。
+- 第二类专属编号：已登记 1–418，下一条 419。
+
 # 2026-12-24｜原生 Canvas 真实视口偏移采集（第二类专属编号 415）
 
 - 专属编号 415：修复原生视口 snapshot 恒定返回 offset=0 的缺口。ReaderView 从与当前 UTF-16 阅读位置共用的首个可见测量行计算外层 viewport Y（top padding + page stack start + line top − scroll offset），Activity 将真实偏移传入 Anchor snapshot，供书签、生命周期持久化、重排版 fallback 与 Canvas→段落模式切换恢复。

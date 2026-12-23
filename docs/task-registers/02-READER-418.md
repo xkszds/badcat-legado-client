@@ -1,0 +1,62 @@
+# 第二类专属编号 418｜旧 WebView 阅读器职责迁移与退役门槛复审
+
+- 日期：2026-12-24；审查基线 main `154282f0d857c16f17cd0825185c69e7adf6006a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 用户目标：先将旧阅读器承担的全部实际用途迁移到新原生阅读器，再删除旧阅读器；不得先删后补，也不得把 Canvas 已有部分功能误判为整体替代。
+- 本记录是源码/调用链复审，不代表迁移完成或验证通过。下一条第二类专属编号为 419。
+
+## 一、当前真实架构（复审结论）
+
+当前 `SourceChapterActivity` 不是“旧阅读器已被新阅读器替换”，而是三种正文呈现路径并存：
+
+1. **Canvas 原生分页阅读器**：`LegadoPageReaderView`，在原生布局请求通过全部门禁后成为主要可见阅读器。
+2. **旧 WebView 正文 renderer / fallback**：`body`，仍由 `ReaderCssDocument.build()` 生成 HTML，并在每次 `renderReaderDocument()` 中调用 `loadDataWithBaseURL()`。即使之后 Canvas 成功并隐藏 WebView，WebView 文档仍会被创建和加载；它还承担 fallback、DOM 锚点、DOM 朗读高亮及净化适配回调，故目前不只是一个未使用的备用 View。
+3. **实验段落列表 renderer**：`ReaderParagraphAdapter + RecyclerView`，由段落模式偏好控制。它不是 WebView，但也是独立正文呈现路径；进入/退出时仍有 DOM snapshot/restore 分支，必须在退役设计中一并处理，不能遗漏。
+
+`readerScroll` 只是指向 `body` 的别名，不是第四个 WebView。
+
+## 二、旧 WebView 当前仍承担的用途
+
+| 旧实现职责 | 当前调用链/证据 | 新原生接管状态 |
+|---|---|---|
+| HTML 正文文档生成与渲染 | `renderReaderDocument → ReaderCssDocument.build → body.loadDataWithBaseURL` | Canvas 有独立测量/绘制管线，但 WebView 仍被无条件加载；尚未解除依赖 |
+| 不支持场景的正文显示 | `scheduleNativePageLayout` 中 CSS、正文/高亮、BookContent、布局、source map、highlight map、动画模式和异常等多个 fail-closed 分支恢复 `body` | 未完全接管；WebView fallback 仍是实际可用路径 |
+| CSS / HTML 兼容 | `ReaderCssDocument.nativeCss()` 对用户 CSS 使用属性白名单、选择器范围与值约束；不支持规则返回 null；源 CSS/HTML 也可能在 native resolver/producer 阶段拒绝 | 部分支持；不能把“普通文本与混合章节可原生排版”解释为完整 CSS/HTML 等价 |
+| 阅读位置和进度 | Canvas 使用 source UTF-16、sourceLayoutMap、page index 和 viewport offset；WebView 使用 scrollY、DOM paragraph ID/offset；段落列表另有 item/offset | Canvas 主路径已接通；旧格式/旧 key 兼容和 fallback 仍依赖 DOM |
+| 书签 | Canvas 保存 source UTF-16/page/viewport anchor；旧路径仍使用 WebView scrollY 并在 DOM 中恢复 | 部分迁移；WebView bookmark restore 分支仍活跃 |
+| 朗读及跟随高亮 | 共享 `ReadAloudReaderHost`；Canvas 有 `setReadAloudPosition`，WebView 仍由 `body.evaluateJavascript` 更新/清理 DOM 高亮 | 朗读进度已接通 Canvas；DOM 高亮/清理仍保留 fallback 分支 |
+| 图片与本地资源 | Canvas 有 PDF bitmap、EPUB/MOBI ImageProvider、图片预览和点击脚本；WebView fallback 保留浏览器文档资源显示 | 主流原生资源路径已有；所有 HTML/SVG/特殊资源、加载失败与生命周期等价尚未证明 |
+| 链接、按钮、评论/书评、文本选择 | Canvas 已接 `onLinkClick/onButtonClick/onReviewClick/onTextSelection`，图片 click 经 Rhino 执行 | 主要交互已迁移；尚缺完整 fixture/E2E 与可访问性等价证据 |
+| 阅读手势/控制 | Canvas 支持封面、滑动、仿真卷页、连续滚动、无动画；Activity 进度条/音量键按当前 renderer 分流 | 已接通五种模式；未支持模式仍回退 WebView |
+| 段落阅读模式 | RecyclerView 独立 renderer；当 Canvas 不可用时仍通过 WebView DOM 取锚点和恢复位置 | 未统一；需要迁入 Canvas 连续滚动能力或在等价体验验收后退役此临时 renderer |
+| 页面净化回调 | WebView `onPageFinished → webViewPurificationAdapter.onPageFinished` | 属于 WebView 与 AdBlock/AdMark 的跨类依赖；不能随阅读器删除而静默丢失，须先明确迁移到数据/原生节点管线或证明阅读器不再需要 |
+
+## 三、原生阅读器当前回退门禁（必须逐项关闭或保留明确兼容边界）
+
+`scheduleNativePageLayout()` 当前在以下情况下不发布 Canvas，恢复 WebView：
+- `ReaderCssDocument.nativeCss()` 返回 null（含超出原生 CSS 属性/选择器/值白名单的用户配置）；
+- 正文/章节 URL 为空、当前章节高亮不兼容，或 `currentChapterBookContent` 缺失；
+- viewport 尺寸无效，布局输入解析失败，布局结果不可发布；
+- page offset table 缺失、章节长度不匹配、sourceLayoutMap 缺失或原文长度不匹配；
+- 高亮 source range 无法映射，或 Canvas 高亮 renderer 不支持映射结果；
+- 当前 PageAnim 不属于 Canvas 已支持的 cover/slide/simulation/scroll/noAnim；
+- 原生布局抛出异常。
+
+这些门禁是当前真实的旧阅读器使用入口。迁移时必须记录每一类实际命中原因、对应原生能力和回归证据；不能简单删除 guard 或让不支持章节显示空白。
+
+## 四、迁移顺序与旧实现删除门槛
+
+1. **建立 renderer-neutral 正文输入与状态源**：正文、标题、原始 HTML/分块、源 CSS、用户 CSS、图片/字体资源、章节身份、source UTF-16 map、高亮与阅读状态只保留一份权威数据；Canvas 不得通过隐藏 WebView DOM 获取状态。
+2. **关闭 WebView-only 功能依赖**：逐项迁移 DOM 位置采集/恢复、书签兼容、朗读高亮、章节进度、seek/volume controls、图片/链接/按钮交互、特殊 HTML/CSS 与资源错误处理。每项必须有实际 Activity → Canvas 调用链和回归。
+3. **补齐原生内容兼容**：对 CSS selector/property/value、源 HTML、特殊标签、SVG/PDF/EPUB/MOBI 资源、高亮类型及特殊书源建立支持矩阵；支持的进入 Canvas，不支持的继续安全 fallback，直到矩阵闭合。
+4. **处理段落列表 renderer**：优先把其连续滚动、稳定段落定位、文本选择和图片能力合并进 Canvas；若保留独立模式，也必须证明它不再依赖 WebView DOM，并统一进度/书签/朗读状态。
+5. **解耦 WebView 净化集成**：先检查 `BadcatWebViewPurificationAdapter` 与 AdBlock/AdMark 的职责归属，迁移或证明其对正文 renderer 不再必要；不可因删除第二类 WebView 而破坏第四类功能。
+6. **延后创建 fallback**：只有前述功能迁移后，才把 WebView 从“每章无条件构建/加载的隐藏 renderer”改为按需兼容 fallback；在完整验收前仍保留 fallback。
+7. **退役验收**：用真实书源/章节 fixture 覆盖 CSS、HTML、图片、字体、链接、按钮、书评、高亮、朗读、书签、进度、跨模式切换、旋转/分屏、进程重建、API 28/35；确认 Canvas 路径无未解释回退、无状态丢失、无空白页。再做旧 renderer 删除审查与回归。
+8. **最后才删除**：删除 WebView View、HTML document builder/DOM scripts、旧 scroll/restore 分支及仅供旧 renderer 使用的依赖；先迁移/兼容历史阅读进度与书签数据，不得丢失用户数据。未经上述验收，不得删除旧实现。
+
+## 五、当前复审判断
+
+- 新 Canvas 已接管多种翻页、部分 CSS/HTML、图片/字体、高亮、进度/书签、朗读、链接/按钮/书评和文本选择路径。
+- 旧 WebView 仍被每章无条件创建/加载，并在明确的布局/CSS/高亮/动画失败路径承担实际显示；DOM 还承担状态采集/恢复与朗读高亮。它目前不能删除。
+- 段落 RecyclerView 与 AdBlock/AdMark WebView 净化是额外退役依赖，必须在迁移中单独处置。
+- 本次仅完成代码调用链复审与迁移门槛登记；没有修改生产代码，没有运行 Gradle/JUnit/Instrumentation/API 28/35/CI，没有构建 APK，也没有访问服务器或触碰原始 APK/数据。

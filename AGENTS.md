@@ -36,6 +36,7 @@ These instructions are persistent requirements for all future work on this repos
 
 ## User requirements
 - Second-category native pagination renderer implementation: a measured-page Canvas host must consume the immutable chapter/page model directly; it must be connected through a request-fenced live Activity pipeline before replacing the existing WebView. Keep WebView fallback until the native chapter is complete and all UI/progress/bookmark/read-aloud/image/link behaviors are wired.
+- **旧阅读器退役顺序（用户明确要求）：** 必须先把旧 WebView renderer 实际承担的所有正文、CSS/HTML、资源、交互、阅读状态、DOM 位置/书签/朗读和兼容用途迁移到新 Canvas/统一原生管线；同时处理实验段落 RecyclerView 与 WebView 净化跨类依赖。先将 WebView 降为按需 fallback，再以真实书源/章节 fixture、API 28/35、完整阅读状态与交互回归证明功能等价；只有所有退役门槛通过后才可删除 WebView 及仅供旧 renderer 使用的代码。审计记录见 `docs/task-registers/02-READER-418.md`。不得因 Canvas 已成为主 renderer 就提前删除 fallback。
 - Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.
 - **代码操作统一授权（用户明确授权，持久规则）：** 用户已统一授权本仓库全部代码相关操作，包括读取/检索源码与上游、差异分析、创建/修改/删除/重构代码及回归测试、同步必要的项目文档，以及按单主线规则在 `main` 上提交和推送；后续不得对这些代码操作逐项重复索取授权。该授权不自动扩大到验证/构建/打包 APK、启动或取消 CI、修改工作流、服务器访问、原始 APK/原始数据操作或第二层八大类完整验收；这些仍按各自既有边界执行。任何验证结果若要写入本总必读清单，必须先取得用户对该次清单写入的明确授权；未获授权时可在任务回复和允许更新的任务状态文档中如实记录，但不得改写本文件的验证记录。用户可随时收窄或撤销授权，以最新明确指令为准。
 - Prioritize fixing reported defects with code changes and regression tests. Do not stop at explanations or merely list likely causes.
