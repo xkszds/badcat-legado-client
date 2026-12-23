@@ -300,7 +300,10 @@ internal object LegadoPageHighlightSpacing {
         lines: List<LegadoPageMeasuredLineInput>,
         punctuationMode: PunctuationCompressMode,
     ) {
-        if (cells.isEmpty() || cells.none { cell -> cell.style?.let { needsSpacing(it) } == true }) return
+        // Pinned HighlightSpacing precomputes paragraph-native advances only when a
+        // style has explicit horizontal padding. PILL-only clearance uses Cell.advance's
+        // ordinary measured text width and must not inherit punctuation compression.
+        if (cells.isEmpty() || cells.none { it.style?.resolvedHorizontalPadding != null }) return
         // Pinned HighlightSpacing gates punctuation compression for the entire paragraph
         // using its first line, even when later lines are native text after an HTML line.
         val paragraphFirstLine = lines[cells.first().lineIndex]

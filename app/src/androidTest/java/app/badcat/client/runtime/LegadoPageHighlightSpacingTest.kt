@@ -278,6 +278,41 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun pillOnlyClearanceDoesNotApplyParagraphPunctuationCompression() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val rawWidths = FloatArray(2)
+        paint.getTextWidths("，（", rawWidths)
+        val compressedWidths = rawWidths.copyOf()
+        io.legado.app.ui.book.read.page.provider.PunctuationCompressor(paint)
+            .beginParagraph("，（", compressedWidths, PunctuationCompressMode.All)
+        assertTrue(compressedWidths.sum() < rawWidths.sum())
+
+        val line = LegadoPageMeasuredLineInput(
+            text = "\uFFFC，（", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            isParagraphEnd = true, paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageImageColumn(0f, 60f, 0, "cover.png", LegadoPageImageSize(60, 30), 0f),
+                LegadoPageTextColumn(60f, 80f, 1, 2, "，"),
+                LegadoPageTextColumn(80f, 100f, 2, 3, "（"),
+            ),
+        )
+        val range = listOf(LegadoPageHighlightRange(
+            2, 3, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL),
+        ))
+        val uncompressed = LegadoPageHighlightSpacing.resolve(
+            listOf(line), range, punctuationMode = PunctuationCompressMode.None,
+        )
+        val compressed = LegadoPageHighlightSpacing.resolve(
+            listOf(line), range, punctuationMode = PunctuationCompressMode.All,
+        )
+        val plainImage = uncompressed.measuredLines.single().columns.first() as LegadoPageImageColumn
+        val allImage = compressed.measuredLines.single().columns.first() as LegadoPageImageColumn
+        assertEquals(plainImage.startPx, allImage.startPx, 0f)
+        assertEquals(plainImage.endPx, allImage.endPx, 0f)
+    }
+
+    @Test
     fun pillHighlightReservesTrailingClearanceAfterPrecedingImageWithoutResizingIt() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val line = LegadoPageMeasuredLineInput(
