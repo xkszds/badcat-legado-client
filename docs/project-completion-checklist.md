@@ -1,3 +1,9 @@
+# 2026-12-24｜原生 CSS word-spacing 迁移到 TextPaint（第二类专属编号 434）
+
+- 专属编号 434：将合法 word-spacing CSS profile 从 WebView-only 降级项迁入 native，支持 bounded px/pt/em/normal；CSS span 同时覆盖 TextPaint measurement/draw，复用现有 HTML layout metrics；calc/超限值继续 fail-closed。
+- 新增 native CSS projection 单测和 HTML parser instrumentation，source offset 保持断言；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 未删除。
+- 第二类专属编号：已登记 1–434，下一条 435。
+
 # 2026-12-24｜旧书签恢复后立即缓存 Canvas 视口锚点（第二类专属编号 433）
 
 - 专属编号 433：当前章节 DOM viewport snapshot 解析成功后立即更新内存 pending anchor，再异步写 SharedPreferences；onPageFinished 与旧 scrollY bookmark 恢复后主动保存当前 viewport，确保 Canvas 重排可立即接管。

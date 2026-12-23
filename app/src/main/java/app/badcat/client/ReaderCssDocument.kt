@@ -148,7 +148,7 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "line-height", "letter-spacing",
-            "text-align", "text-indent", "text-decoration", "vertical-align",
+            "text-align", "text-indent", "text-decoration", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
         return buildString {
             for ((rawSelector, rawDeclarations) in rules) {

@@ -1,3 +1,8 @@
+## 第二类专属编号 434｜原生 CSS word-spacing
+
+- CSS profile 的 word-spacing 现在进入 native allowlist，并由 MetricAffectingSpan 在测量/绘制阶段写入 TextPaint；支持 bounded px/pt/em/normal，非法值仍 fail-closed。
+- 新增 ReaderCssDocument 单测和 HTML parser instrumentation；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 433｜旧书签恢复后立即缓存 Canvas 视口锚点
 
 - DOM viewport snapshot callback 先写入 Activity pending anchor，再持久化；WebView onPageFinished/旧 scrollY 书签恢复后立即保存当前位置，防止重排抢在异步 preferences 写入前丢锚点。

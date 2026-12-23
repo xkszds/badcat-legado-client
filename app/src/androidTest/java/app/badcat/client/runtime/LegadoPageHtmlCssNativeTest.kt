@@ -387,4 +387,41 @@ class LegadoPageHtmlCssNativeTest {
         }
     }
 
+
+    @Test
+    fun cssWordSpacingIsAppliedToNativeTextPaintAfterFontSizeAndPreservesSourceOffsets() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return
+        val html = """
+            <span style='font-size:20px;word-spacing:2px'>Wide words</span>
+            <span style='font-size:20px;word-spacing:0.1em'>Em words</span>
+            <span style='word-spacing:normal'>Normal</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        fun paintFor(value: String): TextPaint {
+            val start = text.indexOf(value)
+            return TextPaint().apply {
+                textSize = 16f
+                text.getSpans(start, start + value.length, MetricAffectingSpan::class.java)
+                    .forEach { it.updateMeasureState(this) }
+            }
+        }
+        val pixelPaint = paintFor("Wide words")
+        assertEquals(20f, pixelPaint.textSize, 0.01f)
+        assertEquals(2f, pixelPaint.wordSpacing, 0.01f)
+        val emPaint = paintFor("Em words")
+        assertEquals(20f, emPaint.textSize, 0.01f)
+        assertEquals(2f, emPaint.wordSpacing, 0.01f)
+        assertEquals(0f, paintFor("Normal").wordSpacing, 0.01f)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val sourceStart = html.indexOf("Wide words")
+        assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
+
+        val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<span style='word-spacing:calc(1px + 1px)'>Unsafe</span>", density = 1f,
+        )
+        assertTrue(unsupported.unsupportedReason != null)
+    }
+
 }

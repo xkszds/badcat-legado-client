@@ -11,6 +11,7 @@ import android.text.style.CharacterStyle
 import android.text.Layout
 import android.text.TextPaint
 import android.graphics.Typeface
+import android.os.Build
 import android.text.style.AlignmentSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
@@ -925,6 +926,7 @@ internal object LegadoPageHtmlSpannedParser {
         val color: Int? = null, val backgroundColor: Int? = null, val fontFamily: String? = null,
         val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
         val relativeSize: Float? = null, val letterSpacingPx: Float? = null, val letterSpacingEm: Float? = null,
+        val wordSpacingPx: Float? = null, val wordSpacingEm: Float? = null,
         val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
         val lineHeightSpecified: Boolean = false, val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
         val textIndentPx: Int? = null,
@@ -1022,6 +1024,16 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
     }
 
+    private class CssWordSpacingSpan(
+        private val pixels: Float?, private val em: Float?,
+    ) : MetricAffectingSpan() {
+        private fun apply(paint: TextPaint) {
+            if (Build.VERSION.SDK_INT >= 26) paint.wordSpacing = em?.times(paint.textSize) ?: pixels ?: 0f
+        }
+        override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
+        override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
+    }
+
     private class CssFontSizeSpan(
         private val absoluteSizePx: Int?, private val relativeSize: Float?,
     ) : MetricAffectingSpan() {
@@ -1093,6 +1105,8 @@ internal object LegadoPageHtmlSpannedParser {
         var relativeSize: Float? = null
         var letterSpacingPx: Float? = null
         var letterSpacingEm: Float? = null
+        var wordSpacingPx: Float? = null
+        var wordSpacingEm: Float? = null
         var lineHeightPx: Int? = null
         var lineHeightMultiplier: Float? = null
         var lineHeightSpecified = false
@@ -1189,6 +1203,26 @@ internal object LegadoPageHtmlSpannedParser {
                         }
                     }
                 }
+                "word-spacing" -> {
+                    if (value.equals("normal", ignoreCase = true)) {
+                        wordSpacingPx = 0f
+                    } else {
+                        val match = Regex("""^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em)?$""", RegexOption.IGNORE_CASE)
+                            .matchEntire(value) ?: return null
+                        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                            it.isFinite() && kotlin.math.abs(it) <= MAX_CSS_METRIC_VALUE
+                        } ?: return null
+                        when (match.groupValues[2].lowercase()) {
+                            "px" -> wordSpacingPx = number * density
+                            "pt" -> wordSpacingPx = number * 96f / 72f * density
+                            "em" -> wordSpacingEm = number.takeIf {
+                                kotlin.math.abs(it) <= MAX_CSS_RELATIVE_SCALE
+                            } ?: return null
+                            "" -> if (number == 0f) wordSpacingPx = 0f else return null
+                            else -> return null
+                        }
+                    }
+                }
                 "font-size" -> {
                     val match = Regex("""^([0-9]+(?:\.[0-9]+)?)(px|pt|em|%)$""", RegexOption.IGNORE_CASE)
                         .matchEntire(value) ?: return null
@@ -1247,7 +1281,7 @@ internal object LegadoPageHtmlSpannedParser {
         val bottomInsetPx = marginBottomPx + paddingBottomPx
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
-            lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
+            wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && textIndentPx == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !hasDecoration && alignment == null) return null
         return CssSpanSpec(
@@ -1255,6 +1289,7 @@ internal object LegadoPageHtmlSpannedParser {
             bold = bold, fontWeight = fontWeight, italic = italic,
             absoluteSizePx = absoluteSize, relativeSize = relativeSize,
             letterSpacingPx = letterSpacingPx, letterSpacingEm = letterSpacingEm,
+            wordSpacingPx = wordSpacingPx, wordSpacingEm = wordSpacingEm,
             lineHeightPx = lineHeightPx, lineHeightMultiplier = lineHeightMultiplier,
             lineHeightSpecified = lineHeightSpecified, verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
             textIndentPx = textIndentPx,
@@ -1549,6 +1584,9 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (spec.letterSpacingPx != null || spec.letterSpacingEm != null) {
             output.setSpan(CssLetterSpacingSpan(spec.letterSpacingPx, spec.letterSpacingEm), start, end, flags)
+        }
+        if (spec.wordSpacingPx != null || spec.wordSpacingEm != null) {
+            output.setSpan(CssWordSpacingSpan(spec.wordSpacingPx, spec.wordSpacingEm), start, end, flags)
         }
         if (spec.lineHeightPx != null || spec.lineHeightMultiplier != null) {
             output.setSpan(CssLineHeightSpan(spec.lineHeightPx, spec.lineHeightMultiplier), start, end, flags)

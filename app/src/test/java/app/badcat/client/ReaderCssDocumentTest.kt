@@ -59,6 +59,14 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsWordSpacingForTheNativeHtmlPaintBridge() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "word-spacing: 2px;"),
+        )
+        assertTrue(css!!.contains(".reader-paragraph{word-spacing:2px}"))
+    }
+
+    @Test
     fun nativeCssProjectionSupportsAbsoluteTextIndentAndRejectsRelativeMetrics() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-indent: 12px;"),
