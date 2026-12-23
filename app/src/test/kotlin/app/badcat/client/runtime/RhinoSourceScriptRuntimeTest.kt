@@ -5330,7 +5330,7 @@ private class TestSourceScriptFileCacheStore : SourceScriptFileCacheStore {
 
 }
 
-private fun BookSource.withPinnedRawJson(force: Boolean = false): BookSource {
+internal fun BookSource.withPinnedRawJson(force: Boolean = false): BookSource {
     if (!force && !rawJson.isNullOrBlank()) return this
     val pinned = linkedMapOf<String, Any?>(
         "bookSourceUrl" to id,

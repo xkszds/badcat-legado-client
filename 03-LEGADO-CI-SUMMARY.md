@@ -1,3 +1,11 @@
+## 2026-12-23 follow-up — Run 51211850389 test-source visibility repair
+
+- Exact-SHA first-layer Run 51211850389 (workflow 448736911, push SHA `bf23826a69df5b57645b8618652c3a8d2c0de98b`) passed integration contracts, pinned Rhino artifact verification and extension-source restoration, then failed before JUnit execution at `:app:compileDebugUnitTestKotlin`.
+- Compiler reported four inaccessible calls in `RhinoEmbeddedUrlScriptEvaluatorTest.kt`: the shared `BookSource.withPinnedRawJson()` top-level fixture helper was declared `private` in `RhinoSourceScriptRuntimeTest.kt`. Kotlin file-private visibility prevents reuse from another test file; this was a test-source visibility defect, not a production runtime failure.
+- Minimal correction: change only that helper's visibility from `private` to `internal`, preserving its implementation and all four fixture assertions. No production source, pinned upstream, reader implementation, workflow, timeout, or second-layer scope changed.
+- Classification: third-category Rhino test fixture. The separate second-category reader contract tests compiled as far as this compiler stage; no reader issue is reclassified into this record.
+- Status: TEST-SOURCE VISIBILITY FIX APPLIED; exact-SHA first-layer revalidation pending. Do not manually dispatch, cancel runs, edit workflow, or start second-layer eight-category acceptance.
+
 ## First-layer revalidation after run 51161023192
 
 - Run 51161023192 (workflow 448736911, push SHA `609676856a3c45496f6e267742a9c5e57eb7051a`) passed production Kotlin compilation, integration contracts and pinned Rhino artifact/source checks, then failed at `:app:compileDebugUnitTestKotlin`.
