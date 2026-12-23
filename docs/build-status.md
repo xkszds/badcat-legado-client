@@ -1,3 +1,8 @@
+## 第二类专属编号 431｜Canvas 恢复旧 WebView 视口锚点
+
+- Canvas 首次接管章节时，若无原生 UTF-16 位置，按当前章节将旧 WebView paragraph ID 映射为 source UTF-16；连续滚动恢复同时传入旧 viewport pixel offset。
+- Activity 接线契约与 paragraph ID 起点断言已补；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 保留。
+
 ## 第二类专属编号 430｜实验段落模式迁入 Canvas 连续滚动
 
 - 历史 paragraph preference 现在覆盖有效 PageAnim 为原生 Canvas `scrollPageAnim`；不再激活独立 RecyclerView renderer。原生不支持章节仍走按需 WebView fallback。

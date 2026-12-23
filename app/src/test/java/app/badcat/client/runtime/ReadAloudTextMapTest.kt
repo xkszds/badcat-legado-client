@@ -21,6 +21,7 @@ class ReadAloudTextMapTest {
         assertEquals(7, paragraphs[1].startUtf16)
         assertEquals(10, paragraphs[1].endUtf16)
         assertEquals("第二段", paragraphs[1].text)
+        assertEquals("p:7:10", paragraphs[1].id)
     }
 
     @Test

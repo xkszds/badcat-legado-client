@@ -1,3 +1,8 @@
+# 第二类专属编号 431｜Canvas 接管旧 WebView 视口锚点与像素偏移
+
+- Canvas 恢复优先使用原生 UTF-16 位置；缺失时把旧 WebView 的稳定 paragraph ID 映射到当前章节 source UTF-16，并通过 sourceLayoutMap 恢复连续滚动位置与 viewport offset。
+- 扩展 Activity 接线契约和 paragraph ID 单元断言；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。WebView fallback 保留。
+
 # 第二类专属编号 430｜实验段落模式迁入原生 Canvas 连续滚动
 
 - 保留旧 preference key，将实验 RecyclerView 模式改为原生 Canvas `PageAnim.scrollPageAnim`；Canvas 成功时不再切换独立段落 renderer，失败仍保留 WebView fallback。

@@ -2530,7 +2530,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         else -> Color.WHITE to Color.rgb(35, 35, 35)
     }
 
-    /** Experimental and removable: the setting gates only the optional in-Activity paragraph list. */
     /**
      * Compatibility hook for the historical preference. It is now consumed by
      * scheduleNativePageLayout(), where it selects Canvas continuous scrolling;
@@ -3291,14 +3290,31 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         readerContent.visibility = View.VISIBLE
                         body.visibility = View.GONE
                         pageReaderView.visibility = View.VISIBLE
+                        val viewportPositionKey = chapterScrollPositionKey(
+                            expectedSourceId, expectedBookUrl, expectedChapter,
+                        )
                         val savedSourcePosition = preferences.getInt(
                             nativeScrollPositionKey(expectedSourceId, expectedBookUrl, expectedChapter), -1,
                         )
+                        val savedLegacyViewportItemId = pendingViewportItemId
+                            ?: preferences.getString("${viewportPositionKey}_viewport_item", null)
+                        // Legacy WebView persisted a DOM paragraph ID + viewport offset, not a
+                        // source UTF-16 position. Resolve that stable ID against the same chapter
+                        // text before the Canvas takes ownership; never fall back to stale scrollY.
+                        val legacyViewportSourcePosition = savedLegacyViewportItemId?.let { itemId ->
+                            ReadAloudTextMap.paragraphs(expectedText)
+                                .firstOrNull { it.id == itemId }
+                                ?.startUtf16
+                        }
                         val savedPage = preferences.getInt(
                             nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0,
                         )
-                        val safeSourcePosition = savedSourcePosition.takeIf { it >= 0 }
+                        val safeSourcePosition = (savedSourcePosition.takeIf { it >= 0 }
+                            ?: legacyViewportSourcePosition)
                             ?.coerceIn(0, sourceLayoutMap.sourceLengthUtf16)
+                        val restoredViewportOffsetPx = preferences.getInt(
+                            "${viewportPositionKey}_viewport_offset", pendingViewportOffsetPx,
+                        )
                         val sourceRestoredPage = safeSourcePosition?.let { pageTable.pageIndexForPosition(it) } ?: -1
                         val restoredPage = sourceRestoredPage.takeIf { it >= 0 } ?: savedPage
                         pageReaderView.showPage(
@@ -3311,9 +3327,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             if (savedBodyLayoutPosition != null) {
                                 pageReaderView.showLayoutPosition(
                                     layout.layout.chapter.titleLayoutLength + savedBodyLayoutPosition,
+                                    restoredViewportOffsetPx,
                                 )
                             }
                         }
+                        pendingViewportItemId = null
+                        pendingViewportOffsetPx = 0
                         clearPendingNativeFallbackViewport()
                         pageReaderView.publishCurrentPosition()
                     } else if (!nativePageAnimationSupported) {

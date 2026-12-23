@@ -637,4 +637,24 @@ class SourceChapterReadAloudHostContractTest {
             File("app/src/main/java/app/badcat/client/SourceBookActivity.kt")
         ).firstOrNull { it.isFile } ?: error("Missing SourceBookActivity.kt")
     }
+
+    @Test
+    fun nativeCanvasRestoresLegacyWebViewParagraphAnchorAndViewportOffset() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val schedule = reader.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun isNativePageReviewContextCurrent")
+        val restore = schedule.substringAfter("val savedSourcePosition =")
+            .substringBefore("val sourceRestoredPage =")
+        assertTrue(restore.contains("pendingViewportItemId"))
+        assertTrue(restore.contains("ReadAloudTextMap.paragraphs(expectedText)"))
+        assertTrue(restore.contains("firstOrNull { it.id == itemId }?.startUtf16"))
+        assertTrue(restore.contains("legacyViewportSourcePosition"))
+        assertTrue(schedule.contains("sourceLayoutMap.sourceToLayout(safeSourcePosition)"))
+        assertTrue(schedule.contains("restoredViewportOffsetPx"))
+        assertTrue(schedule.contains("pageReaderView.showLayoutPosition("))
+        assertTrue(schedule.contains("pendingViewportItemId = null"))
+        assertTrue(schedule.contains("pendingViewportOffsetPx = 0"))
+    }
+
 }
