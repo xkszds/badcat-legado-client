@@ -10,12 +10,11 @@ package app.badcat.client.runtime
  */
 internal object LegadoPageReviewId {
     const val TITLE_REVIEW_ID = -1
-    private const val TITLE_OFFSET = 1
-
-    fun resolve(paragraphNumber: Int, isTitle: Boolean): Int {
+    fun resolve(paragraphNumber: Int, isTitle: Boolean, titleOffset: Int = 1): Int {
         require(paragraphNumber >= 0) { "Paragraph number cannot be negative" }
+        require(titleOffset in 0..2) { "Review title offset must match the pinned chapter-layout range" }
         if (isTitle) return TITLE_REVIEW_ID
-        val offsetReviewId = paragraphNumber - TITLE_OFFSET
+        val offsetReviewId = paragraphNumber - titleOffset
         return if (offsetReviewId > 0) offsetReviewId else paragraphNumber
     }
 }

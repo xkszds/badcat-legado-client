@@ -105,7 +105,7 @@ internal object LegadoPageReviewColumnProducer {
                 lineBasePx = line.lineBasePx,
                 lineHeightPx = line.lineBottomPx - line.lineTopPx,
                 reviewKey = reviewKey,
-                reviewId = LegadoPageReviewId.resolve(line.paragraphNumber, line.isTitle),
+                reviewId = LegadoPageReviewId.resolve(line.paragraphNumber, line.isTitle, inputs.style.reviewTitleOffset),
             )
             line.copy(columns = line.columns + reviewColumn)
         }

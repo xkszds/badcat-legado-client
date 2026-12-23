@@ -11,6 +11,7 @@ class LegadoPageReviewColumnProducerTest {
         doublePage: Boolean = false,
         leftFlags: List<Boolean> = emptyList(),
         rightTitle: Boolean = true,
+        reviewTitleOffset: Int = 1,
         reviews: LegadoPageReviewSnapshot = LegadoPageReviewSnapshot(
             counts = mapOf(-1 to 5, 2 to 3),
             keys = mapOf(-1 to "title-review", 2 to "body-review"),
@@ -52,6 +53,7 @@ class LegadoPageReviewColumnProducerTest {
             reviewIconScalePercent = 100,
             reviewIconMaxPageWidthRatio = 0.5f,
             isRightTitle = rightTitle,
+            reviewTitleOffset = reviewTitleOffset,
         ),
         doublePage = doublePage,
         leftLineFlags = leftFlags,
@@ -127,6 +129,20 @@ class LegadoPageReviewColumnProducerTest {
         assertEquals(listOf("title-review", "body-review"), columns.map { it.reviewKey })
         assertEquals(listOf(-1, 2), columns.map { it.reviewId })
         assertTrue(columns.all { it.endPx > it.startPx })
+    }
+
+    @Test
+    fun producerUsesTheChapterCapturedReviewTitleOffsetForCountKeyAndCallbackId() {
+        val snapshot = LegadoPageReviewSnapshot(
+            counts = mapOf(3 to 4), keys = mapOf(3 to "body-review-offset-zero"), providerAvailable = true,
+        )
+        val attached = LegadoPageReviewColumnProducer.attach(
+            lines(), inputs(reviewTitleOffset = 0, reviews = snapshot),
+        )
+        val body = attached.last().columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        assertEquals(4, body.count)
+        assertEquals("body-review-offset-zero", body.reviewKey)
+        assertEquals(3, body.reviewId)
     }
 
     @Test fun disabledOrUnavailableReviewProviderDoesNotCreateColumns() {

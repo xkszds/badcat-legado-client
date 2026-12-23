@@ -52,6 +52,7 @@ import io.legado.app.model.ParagraphTtsStopped
 import io.legado.app.constant.BookType
 import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.ui.book.read.page.provider.ChapterTitleParser
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.model.analyzeRule.ReviewRuleParser
 import io.legado.app.model.jsSource.JsSourceReview
@@ -2873,8 +2874,21 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         paddingBottomPx = expectedPaddingBottom,
                         doublePage = doublePageEnabled,
                     )
+                    val splitTitle = ChapterTitleParser.split(
+                        expectedTitle,
+                        ReadBookConfig.splitChapterTitle,
+                        models.chapter.isVolume,
+                    )
+                    val reviewTitleOffset = if (
+                        ReadBookConfig.titleMode != 2 || models.chapter.isVolume || bodyBlocks.isEmpty()
+                    ) {
+                        if (splitTitle == null) 1 else 2
+                    } else {
+                        0
+                    }
                     val style = LegadoPageStyleSnapshot(
                         showTitle = ReadBookConfig.titleMode != 2 || models.chapter.isVolume || bodyBlocks.isEmpty(),
+                        reviewTitleOffset = reviewTitleOffset,
                         showTitleImage = true,
                         enableRuby = true,
                         enableReview = true,
@@ -3325,8 +3339,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (page > 1 && nextPageUrl.isNullOrBlank() && nextPageUrlRule == null) {
                 return@withContext NativeReviewDetailPage(emptyList(), null, false)
             }
-            check(!rule.detailListRule.isNullOrBlank()) {
-                "书源段评详情列表规则未配置"
+            check(!rule.detailListRule.isNullOrBlank() && !rule.detailContentRule.isNullOrBlank()) {
+                "书源段评详情列表规则或内容规则未配置"
             }
             val detailUrlRule = when {
                 page > 1 && !nextPageUrl.isNullOrBlank() -> nextPageUrl

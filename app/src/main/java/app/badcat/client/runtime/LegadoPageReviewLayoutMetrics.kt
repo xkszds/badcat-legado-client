@@ -80,11 +80,17 @@ internal class LegadoPageReviewLayoutMetrics(
     private val paints: LegadoPagePaintMetrics,
     private val style: LegadoPageStyleSnapshot,
 ) {
-    fun count(paragraphNum: Int, isTitle: Boolean = false, titleOffset: Int = 1): Int =
-        reviews.countForParagraph(paragraphNum, isTitle, titleOffset)
+    fun count(
+        paragraphNum: Int,
+        isTitle: Boolean = false,
+        titleOffset: Int = style.reviewTitleOffset,
+    ): Int = reviews.countForParagraph(paragraphNum, isTitle, titleOffset)
 
-    fun key(paragraphNum: Int, isTitle: Boolean = false, titleOffset: Int = 1): String? =
-        reviews.keyForParagraph(paragraphNum, isTitle, titleOffset)
+    fun key(
+        paragraphNum: Int,
+        isTitle: Boolean = false,
+        titleOffset: Int = style.reviewTitleOffset,
+    ): String? = reviews.keyForParagraph(paragraphNum, isTitle, titleOffset)
 
     fun height(isTitle: Boolean): Float {
         val textSize = if (isTitle) paints.titleTextSizePx else paints.bodyTextSizePx

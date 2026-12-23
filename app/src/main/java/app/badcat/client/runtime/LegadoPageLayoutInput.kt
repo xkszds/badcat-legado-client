@@ -122,11 +122,14 @@ data class LegadoPageStyleSnapshot(
     val isRightTitle: Boolean = false,
     /** Upstream reviewPaint color captured with the chapter style. */
     val reviewIconColor: Int? = null,
+    /** Exact TextChapterLayout reviewTitleOffset captured for this chapter. */
+    val reviewTitleOffset: Int = 1,
 ) {
     init {
         require(imageScalePercent > 0 && reviewIconScalePercent > 0) {
             "Image and review scales must be positive"
         }
+        require(reviewTitleOffset in 0..2) { "Review title offset must match the pinned chapter-layout range" }
         require(reviewIconMaxPageWidthRatio.isFinite() && reviewIconMaxPageWidthRatio >= 0f) {
             "Review width ratio must be finite and non-negative"
         }

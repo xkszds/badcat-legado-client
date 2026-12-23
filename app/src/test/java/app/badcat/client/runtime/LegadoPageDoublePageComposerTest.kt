@@ -69,6 +69,22 @@ class LegadoPageDoublePageComposerTest {
 
 
     @Test
+    fun doublePageReviewUsesCapturedChapterTitleOffsetForCallbackIds() {
+        val reviews = LegadoPageReviewSnapshot(
+            counts = mapOf(2 to 2, 3 to 3),
+            keys = mapOf(2 to "left", 3 to "right"),
+            providerAvailable = true,
+        )
+        val result = LegadoPageDoublePageComposer.compose(
+            chapter(), viewport, reviews, paints, style.copy(enableReview = true, reviewTitleOffset = 0), emptyList(),
+        )
+        val ids = result.pages.first().lines.mapNotNull { line ->
+            line.columns.filterIsInstance<LegadoPageReviewColumn>().singleOrNull()?.reviewId
+        }
+        assertEquals(listOf(2, 3), ids)
+    }
+
+    @Test
     fun duplicateParagraphNumbersDoNotLeakReviewGapAcrossDifferentSourceRanges() {
         fun reviewedPage(index: Int, text: String, position: Int): LegadoPageTextPage {
             val line = LegadoPageTextLine(
