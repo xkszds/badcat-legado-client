@@ -1040,4 +1040,108 @@ class LegadoPageHighlightSpacingTest {
         }
     }
 
+
+    @Test
+    fun metricHighlightRunSplitsWhenHtmlBasePaintChanges() {
+        val basePaint = TextPaint().apply {
+            textSize = 20f
+            density = 1f
+            typeface = Typeface.create("serif", Typeface.NORMAL)
+        }
+        val metrics = LegadoPageTextPaintMetrics.capture(basePaint)
+        val htmlTypeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        val htmlBasePaint = TextPaint(basePaint).apply {
+            typeface = htmlTypeface
+            textScaleX = 0.8f
+            letterSpacing = -0.05f
+        }
+        val style = HighlightStyle(
+            fontSize = 40f,
+            letterSpacing = 0.2f,
+            horizontalPadding = 8f,
+            reserveTextSpace = true,
+        )
+        val line = LegadoPageMeasuredLineInput(
+            text = "WiZQ",
+            chapterPosition = 0,
+            paragraphNumber = 45,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isParagraphEnd = true,
+            paintMetrics = metrics,
+            columns = listOf(
+                LegadoPageTextColumn(0f, 30f, 0, 1, "W"),
+                LegadoPageHtmlColumn(
+                    startPx = 30f,
+                    endPx = 50f,
+                    chapterStart = 1,
+                    chapterEnd = 2,
+                    text = "i",
+                    textSizePx = 20f,
+                    textColor = null,
+                    linkUrl = null,
+                    typeface = htmlTypeface,
+                    textScaleX = 0.8f,
+                    letterSpacing = -0.05f,
+                ),
+                LegadoPageTextColumn(50f, 80f, 2, 3, "Z"),
+                LegadoPageTextColumn(80f, 110f, 3, 4, "Q"),
+            ),
+        )
+
+        fun expectedCellPadding(base: TextPaint, glyph: String): Float {
+            val styled = HighlightDraw.obtainTextPaint(base, style, base.color, glyph)
+            try {
+                val widths = FloatArray(glyph.length)
+                TextPaint(styled).getTextWidthsCompat(glyph, widths, 0f)
+                val ink = Rect()
+                styled.getTextBounds(glyph, 0, glyph.length, ink)
+                val edgeOffset = if (Build.VERSION.SDK_INT >= 35) {
+                    styled.letterSpacing * styled.textSize * 0.5f
+                } else 0f
+                return maxOf(
+                    0f,
+                    8f - edgeOffset - ink.left,
+                    8f + edgeOffset + ink.right - widths.sum(),
+                )
+            } finally {
+                HighlightDraw.recycleTextPaint(styled)
+            }
+        }
+
+        val combinedPaint = HighlightDraw.obtainTextPaint(basePaint, style, basePaint.color, "WiZ")
+        try {
+            val combinedWidths = FloatArray(3)
+            TextPaint(combinedPaint).getTextWidthsCompat("WiZ", combinedWidths, 0f)
+            val htmlStyledPaint = HighlightDraw.obtainTextPaint(
+                htmlBasePaint, style, htmlBasePaint.color, "i",
+            )
+            try {
+                val htmlWidth = FloatArray(1)
+                TextPaint(htmlStyledPaint).getTextWidthsCompat("i", htmlWidth, 0f)
+                assertTrue(
+                    "Fixture must distinguish CSS HTML shaping from a merged line-paint run",
+                    kotlin.math.abs(combinedWidths[1] - htmlWidth.single()) > 0.001f,
+                )
+            } finally {
+                HighlightDraw.recycleTextPaint(htmlStyledPaint)
+            }
+        } finally {
+            HighlightDraw.recycleTextPaint(combinedPaint)
+        }
+
+        val expectedPadding = maxOf(
+            expectedCellPadding(basePaint, "W"),
+            expectedCellPadding(htmlBasePaint, "i"),
+            expectedCellPadding(basePaint, "Z"),
+        ) + 1f
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(0, 3, style)),
+            PunctuationCompressMode.None,
+        )
+        assertEquals(expectedPadding, result.paragraphEdges.single().paddingPx, 0.001f)
+    }
+
 }

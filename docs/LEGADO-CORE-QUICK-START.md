@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 第二类专属登记簿连续编号为 1–394；下一条使用 395。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–395；下一条使用 396。全局登记号只作括号内追溯，不得替代类别编号。
+- 最新任务 395：MetricAffecting run 按真实基础 shaping paint 分组；HTML/CSS 字体、缩放或字距不同处拆分，兼容相同 paint 的跨列 letterSpacing；新增混合 serif/HTML condensed 字体回归，NOT RUN。
 - 最新任务 394：将 HighlightSpacing 的 MetricAffecting 高亮按连续同样式 run 测量，再按 UTF-16 范围切分各列 advance；新增拆列 serif/letter-spacing padding 回归，NOT RUN。
 - 最新任务 393：将 HighlightSpacing native advance 改为 pinned 上游完整段落字符串测量（含 U+FFFC 图片占位），再按 UTF-16 范围分配各列宽度；新增标题跨列/API 35 letter-spacing 回归，NOT RUN。
 - 最新任务 392：修正标题高亮邻接间距：标题 native advance 按 pinned 上游 `getTextWidthsCompat` 逐 UTF-16 单元累加，不再用整串 `measureText`；新增 kerning/reviewGap 回归，NOT RUN。

@@ -1,3 +1,11 @@
+# 第二类专属编号 395｜MetricAffecting 高亮 run 保留 HTML 基础字形度量边界
+
+- 日期：2026-12-23；基线 main：`691bdcfbdd9d2e648e4711e44de5817ac490f29b`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游的 `TextHtmlColumn` 继承 `TextBaseColumn`，因此可参与 metric run；但本地 `LegadoPageHtmlColumn` 额外保留 HTML/CSS 的 typeface、textScaleX、skew、letterSpacing、font feature/variation、locale 与 fake-bold 状态。原 394 实现只按 style/baseTextSize/UTF-16 连续性合并 run，并始终使用首列所在行的基础 paint；当纯文本与 CSS 字体不同的 HTML 列相邻时，会把 HTML 字形错误地按纯文本字体测量，且可能污染后续纯文本列的宽度。
+- 修复：每列先重建真实未高亮基础 paint；HTML 列叠加其捕获的 CSS shaping 状态。仅当样式、baseTextSize、UTF-16 连续性和基础 shaping paint 状态一致时才合并 metric run；不同 HTML 字体/缩放/字距边界处拆 run。相同 paint 的 HTML 与普通文本仍可合并，保持跨列 Android 15 letterSpacing 边界语义。
+- 回归：新增 `metricHighlightRunSplitsWhenHtmlBasePaintChanges`，用 serif 普通文本、condensed/scaled HTML 字体、后续普通文本构成同一高亮区间，验证按各列真实基础 paint 计算的 padding，并确认混合整串测量与 HTML 独立测量存在差异。
+- 边界：第二类 HighlightSpacing 的 MetricAffecting 高亮 advance；不改变 HTML 布局测量、UTF-16 坐标、图片所有权、书源运行时、WebView fallback 或原始 APK/原始数据。回归源码已补，未运行。
+
 # 第二类专属编号 394｜MetricAffecting 高亮按连续样式 run 测量 advance
 
 - 日期：2026-12-23；基线 main：`7bbe6e3b257cd43a3fc1be8ab3a5e2d31fe94113`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

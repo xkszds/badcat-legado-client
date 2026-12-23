@@ -321,6 +321,7 @@ internal object LegadoPageHighlightSpacing {
                 continue
             }
             val baseSize = baseFontSize(first, lines)
+            val basePaint = metricBasePaint(first, lines)
             var end = start + 1
             while (end < cells.size) {
                 val previous = cells[end - 1]
@@ -328,6 +329,7 @@ internal object LegadoPageHighlightSpacing {
                 val candidateColumn = candidate.column
                 if (!isText(candidateColumn) || candidate.style != style ||
                     baseFontSize(candidate, lines) != baseSize ||
+                    !sameMetricPaintState(basePaint, metricBasePaint(candidate, lines)) ||
                     candidateColumn.chapterStart != previous.column.chapterEnd
                 ) break
                 end++
@@ -340,8 +342,6 @@ internal object LegadoPageHighlightSpacing {
                     else -> ""
                 }
             }
-            val basePaint = lines[first.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
-            basePaint.textSize = baseSize
             val measurePaint = HighlightDraw.obtainTextPaint(basePaint, style, basePaint.color, text)
             try {
                 val widths = FloatArray(text.length)
@@ -474,6 +474,36 @@ internal object LegadoPageHighlightSpacing {
             HighlightDraw.recycleTextPaint(paint)
         }
     }
+
+    /**
+     * Returns the actual unhighlighted shaping paint for a metric-run cell.
+     * HTML columns retain their CSS font/scale/spacing state; treating them as
+     * the surrounding line paint would merge unlike runs and assign false widths.
+     */
+    private fun metricBasePaint(
+        cell: Cell,
+        lines: List<LegadoPageMeasuredLineInput>,
+    ): TextPaint {
+        val paint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+        paint.textSize = baseFontSize(cell, lines)
+        (cell.column as? LegadoPageHtmlColumn)?.let { applyHtmlPaint(paint, it) }
+        return paint
+    }
+
+    private fun sameMetricPaintState(first: TextPaint, next: TextPaint): Boolean =
+        first.textSize == next.textSize &&
+            first.textScaleX == next.textScaleX &&
+            first.textSkewX == next.textSkewX &&
+            first.letterSpacing == next.letterSpacing &&
+            first.typeface == next.typeface &&
+            first.isFakeBoldText == next.isFakeBoldText &&
+            first.fontFeatureSettings == next.fontFeatureSettings &&
+            (Build.VERSION.SDK_INT < 26 ||
+                first.fontVariationSettings == next.fontVariationSettings) &&
+            first.textLocales == next.textLocales &&
+            first.density == next.density &&
+            first.flags == next.flags &&
+            (Build.VERSION.SDK_INT < 29 || first.wordSpacing == next.wordSpacing)
 
     private fun applyHtmlPaint(paint: TextPaint, column: LegadoPageHtmlColumn) {
         paint.textSize = column.textSizePx

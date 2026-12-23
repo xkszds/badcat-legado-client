@@ -1,3 +1,8 @@
+# 2026-12-23｜第二类原生阅读器最新补齐（专属编号 395）
+
+- 专属编号 395：MetricAffecting 高亮 run 在合并前比较每列真实基础 shaping paint；HTML/CSS typeface、scale、skew、letterSpacing、font features/variation、locale、fake-bold 等状态不同时拆分 run，避免 HTML 字形按相邻普通文本字体错误测量；同 paint 的 HTML/普通文本仍可连续 shaping。新增混合 serif/HTML condensed 字体回归源码。
+- 第二类专属编号：已登记 1–395，下一条 396。
+
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 394）
 
 - 专属编号 394：HighlightSpacing 的 MetricAffecting 高亮按连续同样式、同 baseTextSize、UTF-16 连续 run 测量；应用一次完整 styled paint 后再按列切分 advance，避免 Android 15 letterSpacing 首尾补偿在人工列边界重复计算。新增拆列 serif/letter-spacing padding 回归源码。
