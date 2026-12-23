@@ -1,3 +1,8 @@
+## 第二类专属编号 426｜WebView fallback 异步视口恢复当前 URL 门禁
+
+- 书签/滚动 post 与段落 viewport JS 完成回调增加回调 URL + 当前 WebView URL 双重身份校验；旧文档不得向新文档恢复滚动、清理 pending anchor 或更新进度。
+- 新增两条 Activity 源码契约；GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
 ## 第四类专属编号 1｜WebView 净化注入异步回调不得覆盖后续文档设置
 
 - 净化注入适配器按 WebView 跟踪 generation、page URL 与首次注入前 JavaScript 状态；仅最新且 URL 匹配的回调可恢复设置，连续注入和无注入页面均纳入状态接管。

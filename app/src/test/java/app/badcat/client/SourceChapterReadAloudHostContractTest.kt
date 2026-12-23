@@ -397,6 +397,47 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun stalePageFinishedBookmarkPostCannotScrollIntoAnotherWebViewDocument() {
+        val source = projectFile().readText()
+        val pageFinished = source.substringAfter("override fun onPageFinished(")
+            .substringBefore("        pageReaderView =")
+        val bookmarkBranch = pageFinished
+            .substringAfter("if (bookmarkTarget != null || viewportItemId == null) {")
+            .substringBefore("} else {")
+        val post = bookmarkBranch.substringAfter("view.post {")
+        val versionFence = post.indexOf("documentVersion == readerDocumentVersion")
+        val callbackUrlFence = post.indexOf("url == latestReaderBaseUrl")
+        val currentUrlFence = post.indexOf("view.url == latestReaderBaseUrl")
+        val scroll = post.indexOf("view.scrollTo(0, target)")
+        assertTrue(versionFence >= 0)
+        assertTrue(callbackUrlFence > versionFence)
+        assertTrue(currentUrlFence > callbackUrlFence)
+        assertTrue(scroll > currentUrlFence)
+    }
+
+    @Test
+    fun stalePageFinishedViewportRestoreCannotMutateAnotherWebViewDocument() {
+        val source = projectFile().readText()
+        val pageFinished = source.substringAfter("override fun onPageFinished(")
+            .substringBefore("        pageReaderView =")
+        val callback = pageFinished
+            .substringAfter("view.evaluateJavascript(restoreScript) { result ->")
+            .substringBefore("\n                    }\n                    view.post {")
+        val versionFence = callback.indexOf("documentVersion != readerDocumentVersion")
+        val callbackUrlFence = callback.indexOf("url != latestReaderBaseUrl")
+        val currentUrlFence = callback.indexOf("view.url != latestReaderBaseUrl")
+        val mutation = callback.indexOf("if (result == \"true\")")
+        assertTrue(versionFence >= 0)
+        assertTrue(callbackUrlFence > versionFence)
+        assertTrue(currentUrlFence > callbackUrlFence)
+        assertTrue(mutation > currentUrlFence)
+        assertTrue(callback.contains("return@evaluateJavascript"))
+        assertTrue(callback.indexOf("clearPendingNativeFallbackViewport()") > mutation)
+        assertTrue(callback.indexOf("saveCurrentScrollPosition()") > mutation)
+        assertTrue(callback.indexOf("updateReaderProgress()") > mutation)
+    }
+
+    @Test
     fun nativeReaderCleanupAndParagraphExitDoNotQueryHiddenWebView() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

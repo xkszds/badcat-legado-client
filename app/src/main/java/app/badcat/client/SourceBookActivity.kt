@@ -938,7 +938,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             val scrollGeneration = readerScrollState.beginProgrammaticScroll()
                             view.post {
                                 val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                                if (documentVersion == readerDocumentVersion && completed) {
+                                if (documentVersion == readerDocumentVersion &&
+                                    url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
+                                    completed
+                                ) {
                                     view.scrollTo(0, target)
                                 }
                             }
@@ -960,7 +963,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         """.trimIndent()
                         view.evaluateJavascript(restoreScript) { result ->
                             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                            if (documentVersion != readerDocumentVersion || !completed) {
+                            if (documentVersion != readerDocumentVersion ||
+                                url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
+                                !completed
+                            ) {
                                 return@evaluateJavascript
                             }
                             if (result == "true") {
