@@ -1,4 +1,11 @@
-# 第二类专属编号 364（全局登记 1923）｜阅读器图片 LRU 回收 Glide 独立 Bitmap 副本
+# 2026-12-23｜第二类原生阅读器最新补齐
+
+- 编号体系校正：全局登记 1904–1923 的 20 条第二类记录按登记顺序映射为专属编号 360–379；第二类登记簿现连续至 381，下一编号为 382。
+- 专属编号 380：HighlightSpacing 的 HTML native advance 使用同次 StaticLayout 的已测量列宽，保持与 pinned TextHtmlColumn.nativeAdvance 一致。
+- 专属编号 381：PILL-only 高亮不再错误触发段落 native advance/标点压缩预计算，保留显式 horizontal padding 的上游行为。
+- 相关生产代码、Android 回归源码、第二类索引、专属登记簿和快速启动状态已同步。
+
+# 第二类专属编号 379（全局登记 1923）｜阅读器图片 LRU 回收 Glide 独立 Bitmap 副本
 
 - 日期：2026-12-23；基于 main `f050769b75b674ce3a14dc56c92bbb22bb914ef3`；固定上游 Legado：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 归属：第二类原生阅读器图片缓存生命周期；与全局登记 1914–1917 的 PDF 有界渲染、Bitmap 内存预算、所有权回收属于同一阅读器 LRU，但本记录只处理此前遗漏的 Glide 成功解码分支。
@@ -9,12 +16,12 @@
 - 验证：完成源码调用链审查与提交前静态差异复核；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK。提交使用 `[skip ci]`，不启动验证；未修改 workflow，未访问服务器。
 
 
-## 第二类专属编号 362（全局登记 1921）｜unsupportedReason 纳入原生页面发布门禁
+## 第二类专属编号 377（全局登记 1921）｜unsupportedReason 纳入原生页面发布门禁
 
 - 修复 1919 的最后一段调用链：Coordinator.Result.isPublishable 现在要求 unsupportedReason == null；否则 SourceBookActivity 的现有 publishability guard 拒绝 Canvas 发布，保留 WebView 正文。
 - 新增 coordinator-to-Activity JVM 契约，锁定 unsupportedReason 门禁和实际调用点。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
 
-## 2026-12-23 — 第二类源码补齐记录 1919｜用户 CSS 与混合/纯文本章节的 fail-closed 边界
+## 2026-12-23 — 第二类专属编号 375｜用户 CSS 与混合/纯文本章节的 fail-closed 边界
 
 - 原生 HTML Spanned CSS 只覆盖 <usehtml> block；如果同一章节还含普通 TEXT block，ZhLayout 分支不消费 additionalCss。现在在 body producer 入口检测并返回 unsupported block，整个章节保留 WebView，而不是悄悄发布部分应用了 CSS 的 Canvas 页面。
 - 同时将块级 inset 的首/末行 LineHeightSpan 判定改为行区间与 span 区间相交，避免 span 起止点位于换行行内时漏掉首/末行间距。
@@ -22,17 +29,17 @@
 
 - 验证边界：新增回归源码，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器、未修改 workflow。
 
-## 2026-12-23 — 第二类源码补齐记录 1918（NOT RUN）
+## 2026-12-23 — 第二类专属编号 374（NOT RUN）
 
 - 原生 HTML user CSS profile 支持六种有界块级 inset：margin-left/padding-left 映射到每行 LeadingMarginSpan，margin-top/padding-top 与 margin-bottom/padding-bottom 分别扩展首末行 FontMetrics；仅非负 px/pt 或 0，且仅块元素。
 - 新增 profile 投影单测、parser Android 回归与真实 HtmlLayoutProducer 几何回归，锁定左缩进 16px、垂直间距增加、UTF-16/source-map 不变。源码已添加，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
 
-## 2026-12-23 — 第二类源码补齐记录 1915：图片缓存失败保持错误位图回退（NOT RUN）
+## 2026-12-23 — 第二类专属编号 371：图片缓存失败保持错误位图回退（NOT RUN）
 
 - 本地 EPUB/MOBI 资源 fallback 在 IO 中调用 pinned ImageProvider.cacheImage 后再 ImageProvider.getImage；cacheImage 的普通异常不再逃出 reader 的 SupervisorJob 导致未处理协程异常，而是继续走 ImageProvider 标准错误位图；CancellationException 仍传播，保留章节切换/视图 detach 的取消语义。
 - 补充 JVM 源码契约；NOT RUN。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
 
-# 第二类专属编号 1916｜PDF 原生页 Bitmap 与阅读器 LRU 内存预算闭合
+# 第二类专属编号 372｜PDF 原生页 Bitmap 与阅读器 LRU 内存预算闭合
 
 - 日期：2026-12-23；基于 main `b5182c7f0394f65641707b1780da0ef097d06261`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：1914 的 PDF 单页 Bitmap 上限为 8 Mi 像素（ARGB_8888 约 32 MiB），但 `LegadoPageReaderView` 的图片 LRU 容量只有 8 MiB。超出 LRU 容量的最新 Bitmap 会被立即逐出，PDF 页可能无法显示；直接转交给 LRU 的 Bitmap 后续被逐出时也没有明确释放所有权。
@@ -42,13 +49,13 @@
 - 边界：只调整第二类 PDF 原生阅读器资源预算与 Bitmap 所有权；不改 PDF 页内容/比例来源、封面缓存、非 PDF ImageProvider、第三类请求或原版 APK/数据。
 - 验证：只新增测试源码，未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI；未构建 APK、未访问服务器、未修改 workflow。
 
-## 2026-12-23 — 第二类源码补齐记录 1915（NOT RUN）
+## 2026-12-23 — 第二类专属编号 371（NOT RUN）
 
 - 本地 EPUB/MOBI 图片尺寸可由只读 ZIP/PDB 路径成功取得，但此前该路径不落盘；Glide 对相对 archive href 失败后，旧 fallback 只调用 ImageProvider.getImage（仅读缓存），没有调用负责从 archive 提取并写入 BookHelp 的 cacheImage。
 - reader bitmap resolver 改为 suspend；IO fallback 先调用 pinned ImageProvider.cacheImage，再 getImage。PDF 专用分支仍直接 PdfRenderer 渲染，非 PDF 资源使用既有 archive/cache 机制。
 - 新增 JVM 源码契约，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
 
-## 2026-12-23 — 第二类源码补齐记录 1914（NOT RUN）
+## 2026-12-23 — 第二类专属编号 370（NOT RUN）
 
 - 原生 PDF 页图片的调用链已从 `ImageProvider.getImage → cacheImage → PdfFile.getImage → 全页 Bitmap/JPEG → BookHelp 图片缓存` 改为 `PdfFile.renderPageBitmap → PdfRenderer.renderRegion → 有界目标 Bitmap`；按实测列宽高渲染，单边上限 8192px、总像素上限 8MP。Bitmap 所有权交给阅读器 LRU；取消/过期请求会释放未交付结果。
 - 非 PDF 图片仍走原有 ImageProvider；未改 pinned 上游行为、PDF 封面/章节生成、WebView fallback。
