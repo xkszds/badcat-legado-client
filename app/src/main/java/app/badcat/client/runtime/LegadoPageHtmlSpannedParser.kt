@@ -870,13 +870,14 @@ internal object LegadoPageHtmlSpannedParser {
                 quoteScopes += null
                 val declarations = styleValue?.let(::parseCssDeclarations).orEmpty()
                 val declarationMap = declarations.associate { it.first to it.second }
-                if ("text-indent" in declarationMap && name.lowercase() !in setOf(
-                        "p", "div", "blockquote", "li", "pre", "section", "article",
-                        "h1", "h2", "h3", "h4", "h5", "h6",
-                    )
-                ) {
-                    unsupportedReason = unsupportedReason ?: "html-css-text-indent-inline-unsupported"
-                }
+                val blockElement = name.lowercase() in setOf(
+                    "p", "div", "blockquote", "li", "pre", "section", "article",
+                    "h1", "h2", "h3", "h4", "h5", "h6",
+                )
+                if (("text-indent" in declarationMap || declarationMap.keys.any {
+                        it in setOf("margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
+                    }) && !blockElement
+                ) unsupportedReason = unsupportedReason ?: "html-css-block-inset-inline-unsupported"
                 applyCounterDirectives(declarationMap)
                 declarationMap["quotes"]?.value?.let { value ->
                     val parsed = parseCssQuotes(value)
@@ -927,6 +928,7 @@ internal object LegadoPageHtmlSpannedParser {
         val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
         val lineHeightSpecified: Boolean = false, val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
         val textIndentPx: Int? = null,
+        val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
     )
@@ -969,6 +971,25 @@ internal object LegadoPageHtmlSpannedParser {
         }
         override fun updateDrawState(textPaint: TextPaint) {
             textPaint.fontFeatureSettings = settings
+        }
+    }
+
+    private class CssBlockInsetSpan(
+        private val spanStart: Int, private val spanEnd: Int,
+        private val topInsetPx: Int, private val bottomInsetPx: Int,
+    ) : android.text.style.LineHeightSpan {
+        override fun chooseHeight(
+            text: CharSequence, start: Int, end: Int, spanstartv: Int, v: Int,
+            fm: android.graphics.Paint.FontMetricsInt,
+        ) {
+            if (start == spanStart && topInsetPx > 0) {
+                fm.ascent -= topInsetPx
+                fm.top -= topInsetPx
+            }
+            if (end >= spanEnd && bottomInsetPx > 0) {
+                fm.descent += bottomInsetPx
+                fm.bottom += bottomInsetPx
+            }
         }
     }
 
@@ -1078,6 +1099,12 @@ internal object LegadoPageHtmlSpannedParser {
         var verticalAlign: String? = null
         var fontFeatureSettings: String? = null
         var textIndentPx: Int? = null
+        var marginLeftPx = 0
+        var paddingLeftPx = 0
+        var marginTopPx = 0
+        var paddingTopPx = 0
+        var marginBottomPx = 0
+        var paddingBottomPx = 0
         var underline = false
         var strike = false
         var hasDecoration = false
@@ -1188,6 +1215,17 @@ internal object LegadoPageHtmlSpannedParser {
                         else -> return null
                     }
                 }
+                "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom" -> {
+                    val inset = parseCssBoxInsetPx(value, density) ?: return null
+                    when (property) {
+                        "margin-left" -> marginLeftPx = inset
+                        "padding-left" -> paddingLeftPx = inset
+                        "margin-top" -> marginTopPx = inset
+                        "padding-top" -> paddingTopPx = inset
+                        "margin-bottom" -> marginBottomPx = inset
+                        "padding-bottom" -> paddingBottomPx = inset
+                    }
+                }
                 "text-decoration" -> {
                     val tokens = value.lowercase().split(Regex("""\s+""")).toSet()
                     if (tokens.isEmpty() || tokens.any { it !in setOf("underline", "line-through") }) return null
@@ -1204,10 +1242,14 @@ internal object LegadoPageHtmlSpannedParser {
                 else -> return null
             }
         }
+        val leftInsetPx = marginLeftPx + paddingLeftPx
+        val topInsetPx = marginTopPx + paddingTopPx
+        val bottomInsetPx = marginBottomPx + paddingBottomPx
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
-            fontFeatureSettings == null && textIndentPx == null && !hasDecoration && alignment == null) return null
+            fontFeatureSettings == null && textIndentPx == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
+            !hasDecoration && alignment == null) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -1216,9 +1258,26 @@ internal object LegadoPageHtmlSpannedParser {
             lineHeightPx = lineHeightPx, lineHeightMultiplier = lineHeightMultiplier,
             lineHeightSpecified = lineHeightSpecified, verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
             textIndentPx = textIndentPx,
+            leftInsetPx = leftInsetPx.takeIf { it > 0 },
+            topInsetPx = topInsetPx.takeIf { it > 0 },
+            bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
             underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
             alignment = alignment,
         )
+    }
+
+    private fun parseCssBoxInsetPx(value: String, density: Float): Int? {
+        val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt)?$""", RegexOption.IGNORE_CASE)
+            .matchEntire(value.trim()) ?: return null
+        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+            it.isFinite() && it >= 0f && it <= MAX_CSS_METRIC_VALUE
+        } ?: return null
+        return when (match.groupValues[2].lowercase()) {
+            "px" -> (number * density).roundToInt()
+            "pt" -> (number * 96f / 72f * density).roundToInt()
+            "" -> if (number == 0f) 0 else null
+            else -> null
+        }
     }
 
     private fun parseCssColor(value: String): Int? {
@@ -1503,6 +1562,10 @@ internal object LegadoPageHtmlSpannedParser {
         }
         spec.textIndentPx?.let { indent ->
             output.setSpan(LeadingMarginSpan.Standard(indent, 0), start, end, flags)
+        }
+        spec.leftInsetPx?.let { inset -> output.setSpan(LeadingMarginSpan.Standard(inset, inset), start, end, flags) }
+        if (spec.topInsetPx != null || spec.bottomInsetPx != null) {
+            output.setSpan(CssBlockInsetSpan(start, end, spec.topInsetPx ?: 0, spec.bottomInsetPx ?: 0), start, end, flags)
         }
         if (spec.hasDecoration && spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
         if (spec.hasDecoration && spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)

@@ -344,6 +344,33 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun nativeBlockInsetsBecomeMeasuredLeadingMarginAndFirstLastLineSpacing() {
+        val html = """<style>p { margin-left: 12px; padding-left: 4px; margin-top: 6px; padding-bottom: 8px; }</style><p>Inset block</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val start = parsed.spanned.indexOf("Inset block")
+        val end = start + "Inset block".length
+        val margins = parsed.spanned.getSpans(start, end, android.text.style.LeadingMarginSpan::class.java)
+        assertTrue(margins.filterIsInstance<android.text.style.LeadingMarginSpan.Standard>()
+            .any { it.getLeadingMargin(false) == 16 })
+        val insetSpan = parsed.spanned.getSpans(start, end, android.text.style.LineHeightSpan::class.java).single()
+        val metrics = android.graphics.Paint.FontMetricsInt().apply { top = -20; ascent = -18; descent = 5; bottom = 7 }
+        insetSpan.chooseHeight(parsed.spanned, start, end, 0, 0, metrics)
+        assertEquals(-24, metrics.ascent)
+        assertEquals(-26, metrics.top)
+        assertEquals(13, metrics.descent)
+        assertEquals(15, metrics.bottom)
+    }
+
+    @Test
+    fun blockInsetsOnInlineElementsRemainFailClosed() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<span style="margin-left: 8px">Inline inset</span>""", density = 1f,
+        )
+        assertTrue(parsed.unsupportedReason != null)
+    }
+
+    @Test
     fun oversizedCssMetricValuesRemainFailClosed() {
         val invalid = listOf(
             "<span style='line-height:999999px'>Too tall</span>",

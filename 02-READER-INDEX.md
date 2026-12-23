@@ -1,3 +1,8 @@
+## 第二类专属编号 1918｜原生阅读器用户 CSS 的有界块级边距/内边距测量
+
+- Native HTML CSS 支持块元素的 margin-left/padding-left 与 margin-top/padding-top/margin-bottom/padding-bottom；映射到每行 leading inset 和首末行垂直 metrics。只接受有界绝对 px/pt 或 0；未建模属性继续 WebView fallback。
+- 新增 profile 投影、HTML parser 与真实 measured-layout 回归源码；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。混合/纯文本章节的 user CSS 仍未支持。
+
 # 第二类专属编号 1917｜原生图片回退异常隔离与取消语义保持
 
 - 日期：2026-12-23；基于 main `2040c4c2472c1ec9a534795318203bf8df5e0ae4`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -121,7 +121,7 @@ internal object ReaderCssDocument {
 
     internal fun hasActiveCss(context: Context): Boolean = activeCss(context).isNotBlank()
 
-    /** Native pagination accepts text spans only; layout-box CSS remains on WebView. */
+    /** Native pagination accepts text spans and the bounded block-inset subset. */
     internal fun nativeCss(context: Context): String? = runCatching {
         val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)
         val raw = prefs.getString("profiles_v1", "[]") ?: "[]"
@@ -148,7 +148,8 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "line-height", "letter-spacing",
-            "text-align", "text-indent", "text-decoration", "vertical-align")
+            "text-align", "text-indent", "text-decoration", "vertical-align",
+            "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
         return buildString {
             for ((rawSelector, rawDeclarations) in rules) {
                 val selector = sanitizeSelector(rawSelector) ?: return null
@@ -158,9 +159,11 @@ internal object ReaderCssDocument {
                 if (declarationParts.any { declaration ->
                     val property = declaration.substringBefore(':').trim().lowercase()
                     val value = declaration.substringAfter(':', "").trim()
-                    property !in supported || (property == "text-indent" &&
-                        !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&
-                        value.toFloatOrNull() != 0f)
+                    property !in supported ||
+                        (property == "text-indent" &&
+                            !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&
+                            value.toFloatOrNull() != 0f) ||
+                        (property in NATIVE_BOX_INSET_PROPERTIES && !isNativeBoxInsetValue(value))
                 }) return null
                 val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->
                     var value = group.trim()
@@ -188,6 +191,14 @@ internal object ReaderCssDocument {
         }
     }
 
+
+    private fun isNativeBoxInsetValue(value: String): Boolean =
+        Regex("""^(?:0+(?:\.0+)?|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt))$""", RegexOption.IGNORE_CASE)
+            .matches(value.trim())
+
+    private val NATIVE_BOX_INSET_PROPERTIES = setOf(
+        "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom",
+    )
 
     private fun activeCss(context: Context): String = runCatching {
         val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)

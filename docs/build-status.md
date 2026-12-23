@@ -1,3 +1,8 @@
+## 第二类原生阅读器增量（2026-12-23，记录 1918）
+
+- 用户 CSS 原生 HTML 分支新增六种块级 inset：margin-left/padding-left 与 margin-top/padding-top/margin-bottom/padding-bottom，分别测量为逐行左缩进和首末行垂直空间；有界 px/pt/0，非块元素和未建模属性 fail-closed。
+- 新增 profile/parser/layout 回归源码；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。mixed/plain text user CSS 仍未支持。
+
 ## 第二类原生阅读器增量（2026-12-23，记录 1915）
 
 - 修复本地 EPUB/MOBI 图片“只读尺寸测量成功但实际图片未缓存”的链路断点：reader suspend bitmap resolver 在 IO 回退时先走 pinned ImageProvider.cacheImage，再解码 ImageProvider.getImage；缓存异常保留错误位图回退、取消异常继续传播；PDF 保持有界 PdfRenderer 直接渲染。

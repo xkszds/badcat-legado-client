@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类源码补齐记录 1918（NOT RUN）
+
+- 原生 HTML user CSS profile 支持六种有界块级 inset：margin-left/padding-left 映射到每行 LeadingMarginSpan，margin-top/padding-top 与 margin-bottom/padding-bottom 分别扩展首末行 FontMetrics；仅非负 px/pt 或 0，且仅块元素。
+- 新增 profile 投影单测、parser Android 回归与真实 HtmlLayoutProducer 几何回归，锁定左缩进 16px、垂直间距增加、UTF-16/source-map 不变。源码已添加，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
+
 ## 2026-12-23 — 第二类源码补齐记录 1915：图片缓存失败保持错误位图回退（NOT RUN）
 
 - 本地 EPUB/MOBI 资源 fallback 在 IO 中调用 pinned ImageProvider.cacheImage 后再 ImageProvider.getImage；cacheImage 的普通异常不再逃出 reader 的 SupervisorJob 导致未处理协程异常，而是继续走 ImageProvider 标准错误位图；CancellationException 仍传播，保留章节切换/视图 detach 的取消语义。

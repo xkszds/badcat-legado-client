@@ -207,6 +207,24 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun userProfileBlockInsetsChangeNativeColumnAndMeasuredLineGeometry() {
+        val html = "<p>Inset geometry</p>"
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val base = LegadoPageHtmlLayoutProducer.produce(html, paint, 0, 1, 0f, 300, null, emptyMap(), 300)
+        val inset = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 0, 1, 0f, 300, null, emptyMap(), 300,
+            additionalCss = "p { margin-left: 12px; padding-left: 4px; margin-top: 6px; padding-bottom: 8px; }",
+        )
+        val baseColumn = base.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>().first()
+        val insetColumn = inset.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>().first()
+        assertTrue(base.isComplete && inset.isComplete)
+        assertEquals(16f, insetColumn.startPx - baseColumn.startPx, 1f)
+        assertTrue(inset.nextTopPx > base.nextTopPx)
+        assertEquals(base.nextLayoutPositionUtf16, inset.nextLayoutPositionUtf16)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, inset.sourceLayoutMap?.layoutLengthUtf16)
+    }
+
+    @Test
     fun htmlWithInlineOrLinkedCssFailsClosedToWebView() {
         val inputs = listOf(
             "<p style='margin-left:12px;color:red'>styled</p>",

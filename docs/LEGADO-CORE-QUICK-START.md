@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类 1918：原生阅读器用户 CSS 块级边距/内边距（NOT RUN）
+
+- Native HTML profile 支持块元素 margin-left/padding-left 和 margin-top/padding-top/margin-bottom/padding-bottom；分别落实为每行 leading inset 与首末行垂直 metrics。只接受非负有界 px/pt 或 0；其他未建模布局属性继续 WebView fallback。
+- 新增 profile 投影单测、HTML parser Android 回归和真实 measured-layout 回归；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。mixed/plain text user CSS 仍未支持。
+
 # 第二类专属编号 1917｜原生图片回退异常隔离与取消语义保持
 
 - 日期：2026-12-23；基于 main `2040c4c2472c1ec9a534795318203bf8df5e0ae4`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
