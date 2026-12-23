@@ -305,90 +305,42 @@ internal object LegadoPageHighlightSpacing {
         lines: List<LegadoPageMeasuredLineInput>,
         punctuationMode: PunctuationCompressMode,
     ) {
-        // Pinned HighlightSpacing precomputes paragraph-native advances only when a
-        // style has explicit horizontal padding. PILL-only clearance uses Cell.advance's
-        // ordinary measured text width and must not inherit punctuation compression.
+        // Pinned HighlightSpacing measures one complete paragraph string for every
+        // distinct base size. This preserves Android 15 letter-spacing edge advances
+        // across TextColumn boundaries and across intervening image placeholders.
         if (cells.isEmpty() || cells.none { it.style?.resolvedHorizontalPadding != null }) return
-        // Pinned HighlightSpacing gates punctuation compression for the entire paragraph
-        // using its first line, even when later lines are native text after an HTML line.
         val paragraphFirstLine = lines[cells.first().lineIndex]
         val compressParagraph = !paragraphFirstLine.isHtml && !paragraphFirstLine.isTitle
-        var index = 0
-        while (index < cells.size) {
-            val cell = cells[index]
+        val texts = cells.map { cell ->
             when (val column = cell.column) {
-                is LegadoPageTextColumn -> {
-                    val line = lines[cell.lineIndex]
-                    val baseSize = baseFontSize(cell, lines)
-                    if (line.isHtml) {
-                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
-                        paint.textSize = baseSize
-                        cell.nativeAdvancePx = minOf(
-                            (column.endPx - column.startPx).coerceAtLeast(0f),
-                            paint.measureText(column.text),
-                        )
-                        index++
-                        continue
+                is LegadoPageTextColumn -> column.text
+                is LegadoPageHtmlColumn -> column.text
+                else -> "\uFFFC".repeat((column.chapterEnd - column.chapterStart).coerceAtLeast(0))
+            }
+        }
+        val paragraphText = texts.joinToString("")
+        for (size in cells.map { baseFontSize(it, lines) }.distinct()) {
+            val paint = paragraphFirstLine.paintMetrics?.createTextPaint() ?: TextPaint()
+            paint.textSize = size
+            val widths = FloatArray(paragraphText.length)
+            paint.getTextWidthsCompat(paragraphText, widths, 0f)
+            if (compressParagraph) {
+                PunctuationCompressor(paint).beginParagraph(paragraphText, widths, punctuationMode)
+            }
+            var offset = 0
+            cells.forEachIndexed { cellIndex, cell ->
+                val endOffset = offset + texts[cellIndex].length
+                if (baseFontSize(cell, lines) == size) {
+                    val column = cell.column
+                    val nativeHtml = lines[cell.lineIndex].isHtml &&
+                        (column is LegadoPageHtmlColumn || column is LegadoPageImageColumn)
+                    cell.nativeAdvancePx = when {
+                        column is LegadoPageHtmlColumn -> (column.endPx - column.startPx).coerceAtLeast(0f)
+                        nativeHtml -> (column.endPx - column.startPx).coerceAtLeast(0f)
+                        else -> (offset until endOffset).sumOf { widths[it].toDouble() }.toFloat()
                     }
-                    if (line.isTitle) {
-                        // Pinned HighlightSpacing measures title cells with per-UTF-16
-                        // getTextWidthsCompat just like other non-HTML paragraph cells.
-                        // measureText(text) shapes the whole run (kerning), which can
-                        // undercount the native cell advances used for review-gap math.
-                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
-                        paint.textSize = baseSize
-                        val widths = FloatArray(column.text.length)
-                        paint.getTextWidthsCompat(column.text, widths, 0f)
-                        cell.nativeAdvancePx = minOf(
-                            (column.endPx - column.startPx).coerceAtLeast(0f),
-                            widths.sum(),
-                        )
-                        index++
-                        continue
-                    }
-                    val run = ArrayList<Cell>()
-                    var cursor = index
-                    while (cursor < cells.size) {
-                        val candidate = cells[cursor]
-                        if (candidate.column !is LegadoPageTextColumn) break
-                        val candidateLine = lines[candidate.lineIndex]
-                        if (candidateLine.isHtml || candidateLine.isTitle ||
-                            baseFontSize(candidate, lines) != baseSize ||
-                            candidateLine.paintMetrics != line.paintMetrics
-                        ) break
-                        run += candidate
-                        cursor++
-                    }
-                    val runText = run.joinToString("") { (it.column as LegadoPageTextColumn).text }
-                    if (runText.isNotEmpty()) {
-                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
-                        paint.textSize = baseSize
-                        val widths = FloatArray(runText.length)
-                        paint.getTextWidthsCompat(runText, widths, 0f)
-                        if (compressParagraph) {
-                            PunctuationCompressor(paint).beginParagraph(runText, widths, punctuationMode)
-                        }
-                        var offset = 0
-                        run.forEach { runCell ->
-                            val text = (runCell.column as LegadoPageTextColumn).text
-                            val endOffset = offset + text.length
-                            var advance = 0f
-                            for (position in offset until endOffset) advance += widths[position]
-                            runCell.nativeAdvancePx = advance
-                            offset = endOffset
-                        }
-                    }
-                    index = cursor
                 }
-                is LegadoPageHtmlColumn -> {
-                    // Pinned TextHtmlColumn.nativeAdvance is its measured end-start span.
-                    // Re-measuring charData with Paint.measureText drops StaticLayout's
-                    // letter-spacing/edge compensation (notably on API 35), understating
-                    // the native HTML advance used when resolving highlight/image clearance.
-                    cell.nativeAdvancePx = (column.endPx - column.startPx).coerceAtLeast(0f)
-                    index++
-                }
-                else -> index++
+                offset = endOffset
             }
         }
     }

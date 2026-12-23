@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 第二类专属登记簿连续编号为 1–392；下一条使用 393。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–393；下一条使用 394。全局登记号只作括号内追溯，不得替代类别编号。
+- 最新任务 393：将 HighlightSpacing native advance 改为 pinned 上游完整段落字符串测量（含 U+FFFC 图片占位），再按 UTF-16 范围分配各列宽度；新增标题跨列/API 35 letter-spacing 回归，NOT RUN。
 - 最新任务 392：修正标题高亮邻接间距：标题 native advance 按 pinned 上游 `getTextWidthsCompat` 逐 UTF-16 单元累加，不再用整串 `measureText`；新增 kerning/reviewGap 回归，NOT RUN。
 - 最新任务 391：修正 WebView fallback 的 PILL 自动视觉留白：按 pinned 上游胶囊半径增加正 padding，并以等量负 margin 保持 inline advance 不变；新增三分支回归，NOT RUN。
 - 任务 390：修正 389 的过窄投影：所有有效水平 padding 都保留视觉边界；overlay-only 使用等量负 margin 抵消排版 advance；新增四组合回归，NOT RUN。

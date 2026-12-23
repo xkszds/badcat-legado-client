@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.graphics.Color
 import android.text.TextPaint
 import android.graphics.Typeface
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.help.HighlightStyle
 import io.legado.app.constant.PunctuationCompressMode
@@ -912,5 +913,61 @@ class LegadoPageHighlightSpacingTest {
         val edge = result.paragraphEdges.single()
         val expectedReviewGap = (edge.paddingPx - trailingWidths.sum()).coerceAtLeast(0f)
         assertEquals(expectedReviewGap, edge.reviewGapPx, 0.001f)
+    }
+
+    @Test
+    fun titleNativeAdvanceUsesWholeParagraphWidthsAcrossColumnBoundaries() {
+        val paint = TextPaint().apply {
+            textSize = 20f
+            density = 1f
+            letterSpacing = 0.2f
+            typeface = Typeface.create("serif", Typeface.NORMAL)
+        }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val firstWidth = paint.measureText("A")
+        val title = LegadoPageMeasuredLineInput(
+            text = "ATo",
+            chapterPosition = 0,
+            paragraphNumber = 5,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isTitle = true,
+            isParagraphEnd = true,
+            paintMetrics = metrics,
+            columns = listOf(
+                LegadoPageTextColumn(0f, firstWidth, 0, 1, "A"),
+                LegadoPageTextColumn(firstWidth, firstWidth + 100f, 1, 2, "T"),
+                LegadoPageTextColumn(firstWidth + 100f, firstWidth + 200f, 2, 3, "o"),
+            ),
+        )
+        val style = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 1f,
+            reserveTextSpace = true,
+            fontSize = 80f,
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(title),
+            listOf(LegadoPageHighlightRange(0, 1, style)),
+        )
+        val paragraphWidths = FloatArray(3)
+        paint.getTextWidthsCompat("ATo", paragraphWidths, 0f)
+        val isolatedWidths = FloatArray(2)
+        paint.getTextWidthsCompat("To", isolatedWidths, 0f)
+        val expectedTrailingAdvance = paragraphWidths[1] + paragraphWidths[2]
+        val edge = result.paragraphEdges.single()
+        assertEquals(
+            (edge.paddingPx - expectedTrailingAdvance).coerceAtLeast(0f),
+            edge.reviewGapPx,
+            0.001f,
+        )
+        if (Build.VERSION.SDK_INT >= 35) {
+            assertTrue(
+                "API 35 fixture must retain paragraph edge letter spacing",
+                kotlin.math.abs(expectedTrailingAdvance - isolatedWidths.sum()) > 0.001f,
+            )
+        }
     }
 }

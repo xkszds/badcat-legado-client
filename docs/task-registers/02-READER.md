@@ -1,8 +1,17 @@
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–392，下一条必须使用 393。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–393，下一条必须使用 394。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
 ## 当前 mainline 继续补齐记录
+
+# 第二类专属编号 393｜HighlightSpacing 按完整段落测量 UTF-16 advance
+
+- 日期：2026-12-23；基线 main：`81a36113a1cc87385d0378f3aff51cffcb3f80f3`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游先将整个段落（含图片等非文本列的 U+FFFC 占位）拼成一个字符串，再对每种 baseTextSize 调用一次 `getTextWidthsCompat`，之后按各列 UTF-16 范围切片累计。此前本地实现按 TextColumn 连续 run 分段，标题甚至逐列测量，丢失跨列/图片占位上下文；Android 15 的 letter-spacing 边缘 advance 会因此偏差。
+- 修复：改为 pinned 段落级字符串与逐 UTF-16 宽度数组；按 baseTextSize 分配 native advance；HTML 文本列及 HTML 行图片继续采用已测量列宽；标点压缩仍按段落首行是否 HTML/标题统一门控。
+- 回归：新增 `titleNativeAdvanceUsesWholeParagraphWidthsAcrossColumnBoundaries`，覆盖标题被拆成多个文本列时的段落级测量，并在 API 35 检查跨列 letter-spacing 边缘 advance 不丢失。
+- 边界：第二类原生阅读器 HighlightSpacing native advance；不改变章节 UTF-16 坐标、HTML 已测量列宽、图片列宽、书源运行时、WebView fallback 策略或原始 APK/原始数据。
+- 验证：完成 pinned `HighlightSpacing.resolve` 段落测量算法对照与调用链静态复查；Android instrumentation/Gradle/API 28/35/CI NOT RUN。未构建 APK、未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
 
 # 第二类专属编号 392｜标题高亮邻接间距按上游 UTF-16 字符宽度计算
 
