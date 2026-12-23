@@ -357,12 +357,11 @@ internal object LegadoPageHighlightSpacing {
                     index = cursor
                 }
                 is LegadoPageHtmlColumn -> {
-                    val htmlPaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
-                    applyHtmlPaint(htmlPaint, column)
-                    cell.nativeAdvancePx = minOf(
-                        (column.endPx - column.startPx).coerceAtLeast(0f),
-                        htmlPaint.measureText(column.text),
-                    )
+                    // Pinned TextHtmlColumn.nativeAdvance is its measured end-start span.
+                    // Re-measuring charData with Paint.measureText drops StaticLayout's
+                    // letter-spacing/edge compensation (notably on API 35), understating
+                    // the native HTML advance used when resolving highlight/image clearance.
+                    cell.nativeAdvancePx = (column.endPx - column.startPx).coerceAtLeast(0f)
                     index++
                 }
                 else -> index++

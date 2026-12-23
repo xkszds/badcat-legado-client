@@ -237,7 +237,7 @@ class LegadoPageHighlightSpacingTest {
         assertEquals(90f, adjusted.endPx, 0f)
     }
     @Test
-    fun nativeHtmlAdvanceIsUsedWhenPillClearanceCrossesHtmlTextBeforeImage() {
+    fun nativeHtmlAdvanceUsesMeasuredColumnWidthWhenPillClearanceCrossesHtmlText() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val metrics = LegadoPageTextPaintMetrics.capture(paint)
         val highlighted = LegadoPageMeasuredLineInput(
@@ -253,6 +253,7 @@ class LegadoPageHighlightSpacingTest {
             columns = listOf(LegadoPageHtmlColumn(
                 startPx = 10f, endPx = 30f, chapterStart = 1, chapterEnd = 2,
                 text = "i", textSizePx = 20f, textColor = null, linkUrl = null,
+                letterSpacing = 0.25f,
             )),
         )
         val image = LegadoPageMeasuredLineInput(
@@ -270,8 +271,10 @@ class LegadoPageHighlightSpacingTest {
             )),
         )
         val adjusted = result.measuredLines.last().columns.single() as LegadoPageImageColumn
-        assertTrue(adjusted.startPx > 30f)
-        assertTrue(adjusted.startPx < 43f)
+        // The 20px measured HTML column already absorbs the pill clearance.
+        // Re-measuring Paint.measureText("i") would undercount it and shift the image.
+        assertEquals(30f, adjusted.startPx, 0f)
+        assertEquals(90f, adjusted.endPx, 0f)
     }
 
     @Test

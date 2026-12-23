@@ -1,10 +1,20 @@
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–364，下一条必须使用 365。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–380，下一条必须使用 381。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
 ## 当前 mainline 继续补齐记录
 
-# 第二类专属编号 364（全局登记 1923）｜阅读器图片 LRU 回收 Glide 独立 Bitmap 副本
+# 第二类专属编号 380｜修复 HighlightSpacing 对 HTML 原生 advance 的测量偏差
+
+- 日期：2026-12-23；基于 main `f7baf797c63abfda73b28e97fbab354d279eb247`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：本地 `LegadoPageHighlightSpacing.measureNativeAdvances()` 对 `LegadoPageHtmlColumn` 重新调用 `TextPaint.measureText(column.text)`，并以其与列宽的较小值作为 native advance。固定上游 `TextHtmlColumn.nativeAdvance` 明确为已测量的 `end - start`；HTML 列宽来自同一次 `StaticLayout`，已经包含字距和平台边界补偿。重新测量丢失这些信息，在 HTML 字符与高亮/图片相邻时低估 HTML advance，错误地把本应由 HTML 列吸收的间距转嫁给图片；API 35 letter-spacing edge compensation 尤其容易触发。
+- 修复：HTML 列的 native advance 直接使用其已测量 `endPx - startPx`，与 pinned `TextHtmlColumn.nativeAdvance` 一致；普通 TextColumn 仍按段落原生字宽/标点压缩规则计算。没有改图片自身宽度、UTF-16 占位、CSS 样式或上游模型。
+- 回归：扩展 `nativeHtmlAdvanceUsesMeasuredColumnWidthWhenPillClearanceCrossesHtmlText`，给 HTML 列设置 letterSpacing，构造已测量 20px HTML 列并在其后放置图片；断言图片保持原始 30–90px 区间，防止重新测量文本宽度后产生错误平移。
+- 边界：第二类原生阅读器 HighlightSpacing 与 HTML/图片几何；不改第三类请求、WebView fallback、阅读器 UI、原版 APK/原始数据。
+- 验证：完成 pinned 上游字段/调用链静态对照及差异审查；新增 Android instrumentation 回归源码，NOT RUN。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK，未修改 workflow，未访问服务器。
+
+
+# 第二类专属编号 379（全局登记 1923）｜阅读器图片 LRU 回收 Glide 独立 Bitmap 副本
 
 - 日期：2026-12-23；基于 main `f050769b75b674ce3a14dc56c92bbb22bb914ef3`；固定上游 Legado：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 归属：第二类原生阅读器图片缓存生命周期；与全局登记 1914–1917 的 PDF 有界渲染、Bitmap 内存预算、所有权回收属于同一阅读器 LRU，但本记录只处理此前遗漏的 Glide 成功解码分支。
@@ -14,8 +24,7 @@
 - 边界：只修复第二类阅读器 view LRU 的 Glide 独立副本生命周期；不改 PDF 渲染尺寸、PdfRenderer、BookHelp 持久缓存、ImageProvider 上游语义、第三类请求、原版 APK/原始数据或 UI。
 - 验证：完成源码调用链审查与提交前静态差异复核；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK。提交使用 `[skip ci]`，不启动验证；未修改 workflow，未访问服务器。
 
-
-## 第二类专属编号 363（全局登记 1922）｜直接验证 unsupportedReason 的发布资格行为
+# 第二类专属编号 378（全局登记 1922）｜直接验证 unsupportedReason 的发布资格行为
 
 - 日期：2026-12-23；基于 main `2fa989b8c58da631e2608edc227b58126390a039`；承接 1921。
 - 缺口：1921 的回归只用源码字符串断言门禁表达式，未构造有效完成章节和完整页偏移表，因此没有实际执行 `Result.isPublishable` 的 true/false 行为。
@@ -23,17 +32,12 @@
 - 上游边界：`LegadoPageReaderLayoutCoordinator.Result` 是 Badcat request-fenced 发布协调器，不是 pinned Legado 的上游模型；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。本修复只增强项目自身发布门禁回归，不改变上游排版语义。
 - 验证：新增 JVM 行为回归源码，未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未触碰原始 APK/数据。
 
-# 第二类专属编号 362（全局登记 1921）｜unsupportedReason 纳入原生页面发布门禁
+# 第二类专属编号 377（全局登记 1921）｜unsupportedReason 纳入原生页面发布门禁
 
-- 日期：2026-12-23；基于 main `41c7c759916ae669454130cca0629ba469b0e4cc`；承接 1919 的 user CSS fail-closed。
-- 根因：1919 已让带 active user CSS 的 mixed/plain TEXT chapter 在 body producer 返回 unsupportedBlockIndex，但 Coordinator.Result.isPublishable 只检查 chapter 完整性和 pageOffsetTable 完整性，没有检查自身的 unsupportedReason。Activity 虽已有 `layout?.isPublishable != true` 发布门禁，仍可能把标记了 unsupportedReason 的部分 Canvas 页面发布。
-- 修复：将 `unsupportedReason == null` 加入 `isPublishable` 前置条件。所有 body unsupported block、offset map incomplete 等 coordinator 诊断现在都阻止 native page publish，Activity 保持 WebView。
-- 回归：新增 coordinator-to-Activity JVM 源码契约，锁定 unsupportedReason 门禁和现有实际发布调用点。
-- 边界：不更改 native layout 的错误诊断、不清空或改写用户 CSS、不影响无 profile 的 ZhLayout；只修复发布资格判断。
-- 验证：源码和调用链静态复查完成；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未触碰原始 APK/数据。
+- 修复 1919 的最后一段调用链：Coordinator.Result.isPublishable 现在要求 unsupportedReason == null；否则 SourceBookActivity 的现有 publishability guard 拒绝 Canvas 发布，保留 WebView 正文。
+- 新增 coordinator-to-Activity JVM 契约，锁定 unsupportedReason 门禁和实际调用点。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
 
-
-# 第二类专属编号 361（全局登记 1920）｜连续滚动阅读进度按当前可见正文位置计算
+# 第二类专属编号 376（全局登记 1920）｜连续滚动阅读进度按当前可见正文位置计算
 
 - 日期：2026-12-23；基于 main `1fd5ca50b9493eef8b16dc1807ec373ac21b94cb`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：连续滚动时 `LegadoPageReaderView.currentChapterPositionUtf16` 已随首条可见测量行变化，Activity 的朗读进度同步也映射到原正文 UTF-16 位置；但进度条百分比仍只读取 `ReadAloudPageOffsetTable.pageStarts[pageIndex]`，因此同一屏幕页内滚动不会更新百分比。
@@ -42,15 +46,125 @@
 - 边界：仅修复第二类原生阅读器连续滚动进度显示；不改变分页、正文 source map、朗读位置、WebView/段落模式、阅读进度持久化或第三类正文抓取。
 - 验证：仅完成源码静态审查与提交前差异复核；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器、未修改 workflow 或原始 APK/数据。
 
+# 第二类专属编号 375（全局登记 1919）｜用户 CSS 与混合/纯文本章节的 fail-closed 边界
 
-### 第二类专属编号 360（全局登记 1914）｜PDF 原生阅读图片接入有界直接渲染
+- 原生 HTML Spanned CSS 只覆盖 <usehtml> block；如果同一章节还含普通 TEXT block，ZhLayout 分支不消费 additionalCss。现在在 body producer 入口检测并返回 unsupported block，整个章节保留 WebView，而不是悄悄发布部分应用了 CSS 的 Canvas 页面。
+- 同时将块级 inset 的首/末行 LineHeightSpan 判定改为行区间与 span 区间相交，避免 span 起止点位于换行行内时漏掉首/末行间距。
+- 新增混合 TEXT + <usehtml> profile 回退 Android 回归；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
 
-- 原生阅读器 PDF 数字页码 href 不再通过 BookHelp 持久缓存和整页 JPEG 中转；改为调用 PdfRenderer.renderRegion 直接渲染到按测量列尺寸创建的 Bitmap，并限制单边 8192px/总像素 8MP。
-- 非 PDF 图片继续沿用 ImageProvider。源码契约已补；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+# 第二类专属编号 374（全局登记 1918）｜原生阅读器用户 CSS 的有界块级边距/内边距测量
+
+- Native HTML CSS 支持块元素的 margin-left/padding-left 与 margin-top/padding-top/margin-bottom/padding-bottom；映射到每行 leading inset 和首末行垂直 metrics。只接受有界绝对 px/pt 或 0；未建模属性继续 WebView fallback。
+- 新增 profile 投影、HTML parser 与真实 measured-layout 回归源码；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。混合/纯文本章节的 user CSS 仍未支持。
+
+# 第二类专属编号 373（全局登记 1917）｜原生图片回退异常隔离与取消语义保持
+
+- 日期：2026-12-23；基于 main `2040c4c2472c1ec9a534795318203bf8df5e0ae4`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `ImageProvider.cacheImage` 在 IO 上执行 EPUB/PDF/MOBI archive 提取、文件创建与流复制，这些操作可抛出 IOException 等异常；`PdfFile.renderPageBitmap` 也可能在 renderer/文件初始化边界失败。原生 reader 的 `onLoadFailed` 将 resolver 放入 `CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)` 的独立 launch，只捕获 CancellationException；普通异常会成为未处理协程异常并传播到主线程，破坏图片失败应局部降级的边界。
+- 修复：在图片 fallback 的 resolver/SVG 解码边界增加普通 Exception 隔离，失败返回 null 让该图片保持未加载状态，不影响阅读 Activity；CancellationException 仍单独回收转移所有权的 Bitmap 并重新抛出，保持章节切换/detach 的取消语义。只在确实转移所有权时回收 provider Bitmap。
+- 回归：扩展 reader layout contract，验证普通异常隔离分支存在、取消仍重抛且拥有权 Bitmap 会回收。
+- 上游依据：固定 Legado `ImageProvider.cacheImage` 使用 `withContext(IO)` 调用 EpubFile/PdfFile/MobiFile 与文件流复制，没有统一吞掉这些 IO 异常；`getImage` 仅对 Bitmap decode 自身做 runCatching，不能覆盖前置 cacheImage。
+- 边界：第二类阅读器图片 fallback；不改 ImageProvider 上游语义、书源网络请求、Glide 主路径、WebView 回退或第三类实现。
+- 验证：仅完成源码和契约静态审查；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器、未修改 workflow、未改写总必读清单的验证记录。
+
+# 第二类专属编号 372（全局登记 1916）｜PDF 原生页 Bitmap 与阅读器 LRU 内存预算闭合
+
+- 日期：2026-12-23；基于 main `b5182c7f0394f65641707b1780da0ef097d06261`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：1914 的 PDF 单页 Bitmap 上限为 8 Mi 像素（ARGB_8888 约 32 MiB），但 `LegadoPageReaderView` 的图片 LRU 容量只有 8 MiB。超出 LRU 容量的最新 Bitmap 会被立即逐出，PDF 页可能无法显示；直接转交给 LRU 的 Bitmap 后续被逐出时也没有明确释放所有权。
+- 修复：新增纯 Kotlin `PdfReaderBitmapBounds`，将 PDF 页 Bitmap 限制为最多 2 Mi 像素（ARGB_8888 约 8 MiB），同时限制单边 8192px，并在四舍五入后再次校验总像素。尺寸计算独立可测。
+- 生命周期：阅读器 LRU 只追踪显式转交所有权的 PDF/provider Bitmap；条目被替换、淘汰或清空时回收这些自有 Bitmap，不触碰仍由 Glide 管理的资源。
+- 回归：新增 `PdfReaderBitmapBoundsTest` 覆盖原尺寸保留、极端尺寸、像素预算舍入边界和非法尺寸；增加 reader contract 锁定 8 MiB LRU 与自有 Bitmap 淘汰释放。
+- 边界：只调整第二类 PDF 原生阅读器资源预算与 Bitmap 所有权；不改 PDF 页内容/比例来源、封面缓存、非 PDF ImageProvider、第三类请求或原版 APK/数据。
+- 验证：只新增测试源码，未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI；未构建 APK、未访问服务器、未修改 workflow。
+
+# 第二类专属编号 371（全局登记 1915）｜补齐 EPUB/MOBI 原生图片资源缓存落盘与解码链
+
+- 根因：原生布局测量优先用只读 EPUB ZIP/MOBI PDB 探针取得图片尺寸；该路径不会写 BookHelp 图片缓存。阅读时 Glide 对相对 archive href 加载失败后，旧 fallback 直接调用 `ImageProvider.getImage()`，而该方法只解码已有缓存文件，不会读取 EPUB/MOBI archive，最终导致“尺寸测量成功但图片显示为错误占位”。
+- 修复：将 reader bitmap resolver 改为 suspend 回调；PDF 继续使用有界 PdfRenderer 直接渲染并转移 Bitmap 所有权；其他图片在 IO fallback 中先调用 pinned `ImageProvider.cacheImage(book, source, sourceModel)`，再调用 `ImageProvider.getImage()`。缓存写入失败时保留 ImageProvider 错误位图回退，取消异常仍向上传播；该顺序复用现有 EPUB/MOBI archive 资源提取和 BookHelp 缓存，不新增文件格式解析器。
+- 回归：扩展 `LegadoPageReaderLayoutCoordinatorContractTest`，锁定 suspend resolver、cacheImage 先于 getImage、PDF 独立直渲染分支。
+- 状态：源码/契约已提交，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器、未改 workflow/原始 APK/数据。
+
+# 第二类专属编号 370（全局登记 1914）｜PDF 原生阅读图片接入有界直接渲染
+
+- PDF 页码图片在原生阅读器中跳过 BookHelp 持久图片缓存与整页 JPEG 中转，直接通过 PdfRenderer 绘制到按测量列尺寸创建的 Bitmap；单边上限 8192px、总像素上限 8MP。Bitmap 所有权转交阅读器 LRU，取消/过期请求释放未交付结果；非 PDF 图片路径不变。
+- 新增 JVM 源码契约锁定 PDF 直接渲染和非 PDF ImageProvider 路径；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
+# 第二类专属编号 369（全局登记 1913）｜将前台朗读服务接入阅读器工具入口
+
+- 阅读器工具菜单新增“朗读控制”；从当前 reader snapshot 的 UTF-16 progress 启动既有 ReadAloudPlaybackService，并可暂停/继续、段落/章节跳转、停止及切换朗读跟随。
+- 复用同一 ReadAloudReaderSession 与 facade，新增 Activity-to-facade JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
+# 第二类专属编号 368（全局登记 1912）｜原生 Canvas 阅读器选区端点手柄与精确调整
+
+- 选区首尾测量列绘制可触摸端点；拖动时映射到最近的实测文本列，可独立调整起点/终点，端点不能交叉或落入 surrogate pair 内部，文本始终从章节 layout text 的 UTF-16 范围切片。
+- 新增 JVM 回归覆盖端点前后移动和交叉边界夹紧；源码已写入，未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
+# 第二类专属编号 367（全局登记 1911）｜原生 Canvas 阅读器长按选词与复制
+
+- 原生阅读页新增长按文本/HTML 列选中，支持拖动扩展跨词/跨行选区、选区绘制与复制对话框；选择范围沿用 measured column 的 UTF-16 layout offsets，不重算页面布局，不影响图片/按钮/评论点击和翻页手势。
+- 新增 `LegadoPageTextSelectionTest` 覆盖普通文本、HTML 链接文本和非文本/空白列拒绝选择。源码与回归已写入；未运行 Gradle/JUnit/Android instrumentation。
+
+# 第二类专属编号 366（全局登记 1910）｜最终章节发布时冻结页面行与测量列
+
+- `LegadoPageTextChapter` 通过全部坐标/页范围不变量后，冻结其所有页面行；冻结前仍允许测量、ReviewColumn 附加及双页组合。
+- `LegadoPageTextLine.addColumn/removeColumns` 对已发布行 fail-fast，`isLeftLine` 改为只读；新增回归验证发布后无法追加或删除测量列。
+- 当前仅完成源码与回归审查，未运行 Gradle/JUnit/API 28/35/CI；不宣称第二类通过。
+
+# 第二类专属编号 365（全局登记 1909）｜原生阅读器独立验收入口
+
+- 用户已授权第二类验证 workflow 与 Android instrumentation 编译阻塞修复。
+- 新增 reader 专项 workflow：reader JVM 回归 + Android instrumentation 编译 + API 28 与 API 35 模拟器执行；测试范围覆盖分页/Canvas/HTML/CSS/字体/图片/高亮/配置/书签/朗读/BookHelp/EPUB。
+- 上轮 Room 专项编译错误涉及全局 androidTest 源码，已按真实生产 API 修正测试夹具；不更改生产阅读器行为。
+- 从第一层 workflow push paths 移除仅 Android instrumentation 的触发项，避免测试源码修改重复触发第一层 JVM workflow。
+- 当前精确 SHA 结果待运行；第二类仍 NOT VERIFIED，必须以两个 API 版本的 connected test XML 与 reader JVM XML 为准。
+
+# 第二类专属编号 364（全局登记 1908）｜校准 Run 512132 的 SVG fallback 静态契约
+
+- 日期：2026-12-23；承接第二类 1907；基线 main：`36b618703596f9e6feb5b31f977787473cd59aea`。
+- 第一层 Run 51213260502（workflow 448736911，event=push，SHA `36b618703596f9e6feb5b31f977787473cd59aea`）中，`LegadoPageReaderLayoutCoordinatorContractTest.svgBitmapFallbackAndFailedTargetCleanupAreRequestFenced` 失败；这是 13 项失败中唯一第二类阅读器项，必须与第三类 Rhino/host 失败分开登记。
+- 逐行核对生产源码 `LegadoPageReaderView.kt`：SVG fallback 的缓存文件检查在 `let` lambda 中，真实语句是 `return@let null`（源码约第 1258 行），并非 `return@withContext null`。测试只锁定了错误的旧标签，不代表图片 generation fence、fallback job cancel、Glide target cleanup 等运行行为有缺陷。
+- 仅将静态契约断言改为检查真实的 `return@let null`；其余请求代次守卫、失败 target 清理、SVG 尺寸 fallback 和图片去重断言保持不变。不改阅读器生产行为。
+- 分类：第二类原生阅读器静态契约；不得计入第三类 496。提交后由同一第一层 workflow 自动覆盖；本记录不宣称通过。
+- Run 51216991290（workflow 448736911，push SHA `23e22c49dbbc1d0002ea5d2cd75f67edb3c3b7ef`）中该 reader contract 未再失败；该轮 App JVM 失败仅剩第三类 3 项。第二类 1908 的静态契约校准已通过第一层复验。
 
 
+# 第二类专属编号 363（全局登记 1907）｜校准 Run 511616 暴露的原生阅读器静态契约
 
-## 按全局编号升序归类的独立登记
+- 日期：2026-12-23；承接记录 1906；基线 main：f04f23388db6be65149ccd9f6303f7550502974e。
+- 第一层证据：Run 51161680958（workflow 448736911，SHA f04f23388db6be65149ccd9f6303f7550502974e）中 1,312 项 App JVM tests 有 4 项第二类阅读器静态契约失败；没有将它们混入第三类 Rhino runtime。
+- 复核发现这 4 项测试锁定了旧变量名/旧实现形态，而当前生产代码已正确使用：标题图片 producer 明确关闭 standalone singleImageStyle；SVG intrinsic size 从当前 fallback file.absolutePath 读取；段落字距按 letterSpacing * textSize 计算；续读 source map 为 nullable 并通过安全调用执行 sourceMap?.sourceToLayout(...)。
+- 仅更新静态契约断言以检查当前真实生产路径；不修改阅读器布局、图片生命周期、分页或用户可见行为，不删除测试、不放宽运行时行为。
+- 分类：第二类原生阅读器；与第三类 19 项独立。未改 workflow、未访问服务器、未触碰原始 APK/数据、未启动第二层八大类验收。
+- 状态：4 项第二类契约已校准，待新 SHA 第一层自动复验；不宣称通过。
+
+# 第二类专属编号 362（全局登记 1906）｜修复正文 HTML 源偏移并校准原生阅读器契约回归
+
+- 日期：2026-12-23；基线 main：`d388e1f9db7b9aee955bb32b3f9a7ee81ef60606`；依据第二类索引与记录 1905。
+- 第一层证据：Run 51150511957（workflow 448736911，SHA `d388e1f9db7b9aee955bb32b3f9a7ee81ef60606`）进入 1,312 项 App JVM tests 后失败。第二类命中包括 ChapterContentPlan、ReaderLayoutCoordinator、ReaderView、ReviewLayoutMetrics 契约。
+- 生产缺陷：`LegadoPageChapterContentPlan.create` 对 `<usehtml>` 内容计算的 `sourceTextStartUtf16` 仅保留块内偏移，未加当前块的 `sourceOffset`。HTML 块位于章节中段时，绝对 source offset 小于 block start，触发模型 invariant 并中断整章阅读布局。修复为 `sourceOffset + html.sourceStartUtf16`，使用 `Math.addExact` 防溢出；现有测试预期的绝对偏移 25 得以成立。
+- 回归契约复核：ReaderLayoutCoordinator/ReaderView 的部分静态测试仍锁定旧变量名和旧实现形态（旧的 prefix/suffix helper、title highlight offset、distinctBy、旧 detach 顺序等），而当前实现已采用 segmentText/flushTextSegment、逐行 title highlight mapping、requested-set 去重、独立 simulation geometry。将断言改为检查当前真实代码路径，不改生产阅读行为。
+- ReviewColumn 测试原先错误断言左栏无几何；该 fixture 的有效边界是 445–499，修正为明确验证 start/end，避免把正确边界误报为失败。
+- 分类：第二类阅读器；不得登记到第三类 Rhino runtime。没有改动原版 APK/数据、CI workflow 或第二层八大类验收。
+- 状态：HTML 绝对 source offset 与 reader/view 契约修复已通过 `:app:compileDebugUnitTestKotlin` 编译；Run 51161023192 仅剩第三类纯 JS fixture 的模型类型不匹配，等待修订 SHA 第一层重验。
+
+# 第二类专属编号 361（全局登记 1905）｜第一层失败记录中的原生阅读器测试夹具与主题边界修正
+
+- 日期：2026-12-23；来源：原第三类记录 489 中的第二类内容；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 归类纠正：以下全部属于第二类阅读器，不得计入第三类 Legado runtime 完成项：
+  1. `LegadoPageSourceLayoutMapTest`：原始章节末尾 UTF-16 换行必须先由 `skipSource(1)` 消耗，再追加 synthetic segment。
+  2. 双页 `ReviewColumnGeometry.start`：viewport 1000、左页边界 500、列宽 54、1px edge inset，左栏范围 445–499；paragraph 3 的 review ID 按 `paragraphNum - titleOffset` 得到 2。
+  3. CSS 字体匹配先选择请求的 italic/normal，再按 CSS weight 顺序回退；仅有 400 italic 候选时，700 italic 请求应选 400 italic。
+  4. 图片规则夹具：固定上游 `AppPattern.imgPattern` 会匹配 `data-src` 子串；空 `src` 才能有效验证空图片地址不解析。RIGHT 对齐使用小于 viewport 的图片，避免正常缩放掩盖对齐差异。
+  5. per-image Text 的大小写混合不属于精确 `text/TEXT` inline 分支；验证其 reviewCount 时提供图片尺寸。阅读器静态契约路径统一相对 app module 根目录；批量正文身份守卫限定在 `getContentBatchAwait`。
+- 原始提交：`c986cf35`、`e5fce569`、`1c361e86`、`7155f8b7`。生产主题 BottomWebViewDialog 不在本记录，另归第一类。
+- 验证：上述改动来自旧 SHA 的失败修复；未有当前 main SHA 的第一层运行证明，仍 NOT VERIFIED。不得将旧 Run 511134 的结果当作当前代码结果。
+
+# 第二类专属编号 360（全局登记 1904）｜高亮相邻多段 after-inset 按最大值合并而不累加
+
+- 日期：2026-12-23；基于 main `e22fd19d7aae326b41acb23e18d0833d2f6fc760`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核：第三类无关；本项属于第二类高亮/原生分页。当前 `LegadoPageHighlightSpacing` 已按 pinned `HighlightSpacing` 的 `max(old.after, padding - distance)` 合并前置图片 after-inset，图片宽度和 UTF-16 占位保持不变；此前 Android 回归只覆盖单段高亮与溢出回退，未锁定多个相邻高亮段同时靠近同一图片时不得把间距累加。
+- 补充回归：新增 `adjacentHighlightRunsMergePrecedingImageAfterInsetsByMaximumNotSum`，将“仅较大高亮段”与“较小段 + 较大段相邻”两种布局比较，锁定图片最终位置一致、图片宽度不变，并保留行宽约束。
+- 状态：ANDROID REGRESSION SOURCE ADDED; NOT RUN。未修改生产渲染逻辑；未运行 Gradle/JUnit/Android instrumentation/编译/API 28/35/真实章节 E2E；未启动 CI、未构建 APK、未访问服务器、未修改 workflow、未触碰原始 APK/原始数据。
 
 ### 第二类专属编号 1｜全局登记 1388
 
