@@ -11,6 +11,18 @@ internal data class LegadoPageTextSelection(
         require(text.length == endLayoutUtf16 - startLayoutUtf16)
     }
 
+    fun moveStartHandle(content: String, requestedStartUtf16: Int): LegadoPageTextSelection? {
+        if (endLayoutUtf16 > content.length || content.isEmpty()) return null
+        val start = requestedStartUtf16.coerceIn(0, endLayoutUtf16 - 1)
+        return fromRange(content, start, endLayoutUtf16)
+    }
+
+    fun moveEndHandle(content: String, requestedEndUtf16: Int): LegadoPageTextSelection? {
+        if (startLayoutUtf16 >= content.length) return null
+        val end = requestedEndUtf16.coerceIn(startLayoutUtf16 + 1, content.length)
+        return fromRange(content, startLayoutUtf16, end)
+    }
+
     companion object {
         fun fromRange(content: String, startLayoutUtf16: Int, endLayoutUtf16: Int): LegadoPageTextSelection? {
             if (startLayoutUtf16 < 0 || endLayoutUtf16 <= startLayoutUtf16 || endLayoutUtf16 > content.length) {

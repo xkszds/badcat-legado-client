@@ -35,6 +35,34 @@ class LegadoPageTextSelectionTest {
     }
 
     @Test
+    fun startHandleMovesBackwardAndCannotCrossTheEndHandle() {
+        val initial = LegadoPageTextSelection.fromRange("hello brave world", 6, 11)!!
+        val movedBackward = initial.moveStartHandle("hello brave world", 0)
+        assertEquals(0, movedBackward?.startLayoutUtf16)
+        assertEquals(11, movedBackward?.endLayoutUtf16)
+        assertEquals("hello brave", movedBackward?.text)
+
+        val clamped = initial.moveStartHandle("hello brave world", 99)
+        assertEquals(10, clamped?.startLayoutUtf16)
+        assertEquals(11, clamped?.endLayoutUtf16)
+        assertEquals("e", clamped?.text)
+    }
+
+    @Test
+    fun endHandleMovesForwardAndCannotCrossTheStartHandle() {
+        val initial = LegadoPageTextSelection.fromRange("hello brave world", 6, 11)!!
+        val movedForward = initial.moveEndHandle("hello brave world", 17)
+        assertEquals(6, movedForward?.startLayoutUtf16)
+        assertEquals(17, movedForward?.endLayoutUtf16)
+        assertEquals("brave world", movedForward?.text)
+
+        val clamped = initial.moveEndHandle("hello brave world", -4)
+        assertEquals(6, clamped?.startLayoutUtf16)
+        assertEquals(7, clamped?.endLayoutUtf16)
+        assertEquals("b", clamped?.text)
+    }
+
+    @Test
     fun invalidOrBlankDraggedRangesAreRejected() {
         assertNull(LegadoPageTextSelection.fromRange("hello", -1, 2))
         assertNull(LegadoPageTextSelection.fromRange("hello", 1, 9))

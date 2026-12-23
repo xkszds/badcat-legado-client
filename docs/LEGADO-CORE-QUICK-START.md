@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类 1912：原生 Canvas 选区端点手柄与精确调整（NOT RUN）
+
+- 选区首尾现在绘制可触摸端点；在现有选区上按住端点可分别收缩/扩展起止 UTF-16 范围，边界不能交叉；松手仍显示复制操作。
+- 新增 JVM 回归覆盖端点前后移动与边界夹紧。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
 ## 2026-12-23 — 第二类 1911：原生 Canvas 阅读器长按选词与复制（NOT RUN）
 
 - `LegadoPageReaderView` 增加长按文本/HTML 列选择，按测量列的 UTF-16 位置生成选区并在 Canvas 绘制；`SourceChapterActivity` 提供复制/取消操作。移动手指超过 touch slop 会取消长按，不干扰翻页/滚动。

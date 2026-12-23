@@ -57,6 +57,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
+    private enum class SelectionHandle { START, END }
 
     var onPageChanged: ((pageIndex: Int, chapterPositionUtf16: Int) -> Unit)? = null
     var onUserPageNavigation: (() -> Unit)? = null
@@ -104,12 +105,22 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var downAt = 0L
     private var selectionLongPressTriggered = false
     private var selectedTextSelection: LegadoPageTextSelection? = null
+    private var activeSelectionHandle: SelectionHandle? = null
     private var selectionAnchorStartUtf16: Int? = null
     private var selectionAnchorEndUtf16: Int? = null
     private val selectionLongPressRunnable = Runnable { beginTextSelection(downX, downY) }
     private val selectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(112, 72, 132, 224)
         style = Paint.Style.FILL
+    }
+    private val selectionHandlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(38, 104, 210)
+        style = Paint.Style.FILL
+    }
+    private val selectionHandleStemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(38, 104, 210)
+        strokeWidth = resources.displayMetrics.density * 2f
+        style = Paint.Style.STROKE
     }
     private val bitmaps = object : LruCache<String, Bitmap>(8 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
@@ -199,6 +210,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         clearImageRequests()
         chapter = value
         selectedTextSelection = null
+        activeSelectionHandle = null
         selectionAnchorStartUtf16 = null
         selectionAnchorEndUtf16 = null
         selectionLongPressTriggered = false
@@ -228,6 +240,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         clearImageRequests()
         chapter = null
         selectedTextSelection = null
+        activeSelectionHandle = null
         selectionAnchorStartUtf16 = null
         selectionAnchorEndUtf16 = null
         selectionLongPressTriggered = false
@@ -809,8 +822,92 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             LegadoPageHighlightRenderer.drawDecorations(
                 canvas, line, highlightRanges, line.paintMetrics?.createTextPaint() ?: defaultTextPaint,
             )
+            drawSelectionHandles(canvas, line)
         }
         canvas.restoreToCount(save)
+    }
+
+    private fun drawSelectionHandles(canvas: Canvas, line: LegadoPageTextLine) {
+        val selection = selectedTextSelection ?: return
+        val density = resources.displayMetrics.density
+        val radius = density * 5f
+        val stem = density * 9f
+        line.columns.forEach { rawColumn ->
+            val column = rawColumn as? LegadoPageTypedColumn ?: return@forEach
+            if (column !is LegadoPageTextColumn && column !is LegadoPageHtmlColumn) return@forEach
+            val centerY = line.lineBottomPx + stem
+            if (selection.startLayoutUtf16 >= column.chapterStart &&
+                selection.startLayoutUtf16 < column.chapterEnd
+            ) {
+                canvas.drawLine(column.startPx, line.lineBottomPx, column.startPx, centerY, selectionHandleStemPaint)
+                canvas.drawCircle(column.startPx, centerY, radius, selectionHandlePaint)
+            }
+            if (selection.endLayoutUtf16 > column.chapterStart &&
+                selection.endLayoutUtf16 <= column.chapterEnd
+            ) {
+                canvas.drawLine(column.endPx, line.lineBottomPx, column.endPx, centerY, selectionHandleStemPaint)
+                canvas.drawCircle(column.endPx, centerY, radius, selectionHandlePaint)
+            }
+        }
+    }
+
+    private fun selectionHandleAt(x: Float, y: Float): SelectionHandle? {
+        val selection = selectedTextSelection ?: return null
+        val value = chapter ?: return null
+        val density = resources.displayMetrics.density
+        val stem = density * 9f
+        val touchRadiusSquared = density * 24f * density * 24f
+        var bestHandle: SelectionHandle? = null
+        var bestDistance = Float.MAX_VALUE
+        val pageOffsets = if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val pageHeight = scrollPageHeightPx()
+            if (pageHeight <= 0f) return null
+            val heights = scrollPageHeights()
+            val visible = LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, pageHeight, heights) ?: return null
+            visible.map { index -> index to (LegadoPageScrollGeometry.pageOffset(index, heights) - scrollOffsetPx) }
+        } else listOf(pageIndex to 0f)
+
+        fun consider(handle: SelectionHandle, handleX: Float, handleY: Float) {
+            val dx = x - handleX
+            val dy = y - handleY
+            val distance = dx * dx + dy * dy
+            if (distance <= touchRadiusSquared && distance < bestDistance) {
+                bestDistance = distance
+                bestHandle = handle
+            }
+        }
+
+        pageOffsets.forEach { (index, pageOffsetY) ->
+            val page = value.getPage(index) ?: return@forEach
+            page.lines.forEach { line ->
+                line.columns.forEach columnLoop@{ rawColumn ->
+                    val column = rawColumn as? LegadoPageTypedColumn ?: return@columnLoop
+                    if (column !is LegadoPageTextColumn && column !is LegadoPageHtmlColumn) return@columnLoop
+                    val handleY = paddingTop + pageOffsetY + line.lineBottomPx + stem
+                    if (selection.startLayoutUtf16 >= column.chapterStart && selection.startLayoutUtf16 < column.chapterEnd) {
+                        consider(SelectionHandle.START, paddingLeft + column.startPx, handleY)
+                    }
+                    if (selection.endLayoutUtf16 > column.chapterStart && selection.endLayoutUtf16 <= column.chapterEnd) {
+                        consider(SelectionHandle.END, paddingLeft + column.endPx, handleY)
+                    }
+                }
+            }
+        }
+        return bestHandle
+    }
+
+    private fun extendSelectionHandle(handle: SelectionHandle, x: Float, y: Float) {
+        val column = textColumnAt(x, y) ?: return
+        val current = selectedTextSelection ?: return
+        val content = chapter?.getContent() ?: return
+        val updated = when (handle) {
+            SelectionHandle.START -> current.moveStartHandle(content, column.chapterStart)
+            SelectionHandle.END -> current.moveEndHandle(content, column.chapterEnd)
+        } ?: return
+        selectedTextSelection = updated
+        selectionAnchorStartUtf16 = updated.startLayoutUtf16
+        selectionAnchorEndUtf16 = updated.endLayoutUtf16
+        invalidate()
     }
 
     private fun invalidateSimulationBitmaps() {
@@ -1446,6 +1543,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 cancelPageTurn()
                 removeCallbacks(selectionLongPressRunnable)
+                val touchedHandle = selectionHandleAt(event.x, event.y)
+                if (touchedHandle != null) {
+                    activeSelectionHandle = touchedHandle
+                    selectionLongPressTriggered = true
+                    downX = event.x
+                    downY = event.y
+                    downAt = event.eventTime
+                    return true
+                }
+                activeSelectionHandle = null
                 selectionLongPressTriggered = false
                 selectedTextSelection = null
                 selectionAnchorStartUtf16 = null
@@ -1500,7 +1607,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_MOVE -> {
                 if (selectionLongPressTriggered) {
-                    extendTextSelection(event.x, event.y)
+                    val handle = activeSelectionHandle
+                    if (handle != null) extendSelectionHandle(handle, event.x, event.y)
+                    else extendTextSelection(event.x, event.y)
                     return true
                 }
                 if (!selectionLongPressTriggered &&
@@ -1587,6 +1696,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 removeCallbacks(selectionLongPressRunnable)
                 if (selectionLongPressTriggered) {
                     selectionLongPressTriggered = false
+                    activeSelectionHandle = null
                     selectedTextSelection?.let { onTextSelection?.invoke(it) }
                     return true
                 }
@@ -1666,6 +1776,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(selectionLongPressRunnable)
                 selectionLongPressTriggered = false
+                activeSelectionHandle = null
                 if (pageDragging) animatePageTurn(commit = false)
                 if (pageAnimMode == PageAnim.scrollPageAnim && scrollDragging) {
                     velocityTracker?.addMovement(event)
