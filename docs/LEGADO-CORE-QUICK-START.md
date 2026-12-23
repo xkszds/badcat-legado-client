@@ -1,3 +1,4 @@
+- 最新任务 426：WebView 净化注入回调增加逐 WebView generation/URL 门禁，连续注入沿用首次注入前的 JavaScript 原始设置；旧文档回调不能关闭新章节 JavaScript，新增纯 JVM 生命周期回归，未运行验证。
 - 最新任务 425：WebView onPageFinished 的延迟 post 现在再次校验 readerDocumentVersion、回调 URL 与 WebView 当前 URL，防止旧章节回调在新章节更新进度或重新应用段落模式；新增 Activity 源码契约，未运行验证，旧 WebView fallback 保留。
 # 项目快速启动与当前状态
 
@@ -9,6 +10,7 @@
 
 ## 第二类：原生阅读器
 - 最新任务 424：段落模式退出时仅对当前已完成的 WebView fallback 文档执行 DOM 视口恢复；延迟回调重新校验文档版本、章节和 URL，避免旧 DOM 滚动。
+- 最新任务 425：WebView 页面完成后的延迟进度/段落模式回调增加文档版本及 URL 门禁，阻止旧章节回调作用于新章节。
 - 最新任务 423：段落模式进入时只从当前已完成的 fallback 文档读取 DOM 锚点；Canvas 锚点优先，旧 WebView 文档未就绪时不读取旧 DOM。
 - 最新任务 422：原生进度与位置持久化先走 Canvas/段落分支，只有 legacy DOM 路径才要求 WebView/ScrollView 初始化。
 - 历史任务 421：修复任务420延迟初始化路径的 `lateinit pageReaderView` 裸访问；Canvas View 隐藏前检查初始化状态，确保未初始化时可进入按需 WebView fallback。
@@ -32,7 +34,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–425；下一条使用 426。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–426；下一条使用 427。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

@@ -48,17 +48,81 @@ class BadcatPurificationCoordinator(
  * untouched. If injection requires JavaScript, its previous setting is
  * restored after evaluateJavascript completes.
  */
+/**
+ * Serializes temporary JavaScript enablement across consecutive WebView documents.
+ * A completion from an older page must never restore settings over a newer page.
+ */
+internal class WebViewPurificationInjectionLifecycle {
+    data class Ticket internal constructor(
+        val generation: Long,
+        val pageUrl: String,
+        val originalJavaScriptEnabled: Boolean,
+    )
+
+    data class Start(
+        val ticket: Ticket? = null,
+        val restoreJavaScriptEnabled: Boolean? = null,
+    )
+
+    private var generation = 0L
+    private var pendingRestoreJavaScriptEnabled: Boolean? = null
+
+    @Synchronized
+    fun begin(
+        pageUrl: String,
+        currentUrl: String?,
+        currentJavaScriptEnabled: Boolean,
+        hasScript: Boolean,
+    ): Start {
+        generation += 1
+        // onPageFinished can already be stale by the time this adapter is reached.
+        // Keep any pending baseline for the next matching page, but never inject here.
+        if (currentUrl != pageUrl) return Start()
+        if (!hasScript) {
+            val restore = pendingRestoreJavaScriptEnabled
+            pendingRestoreJavaScriptEnabled = null
+            return Start(restoreJavaScriptEnabled = restore)
+        }
+
+        val original = pendingRestoreJavaScriptEnabled ?: currentJavaScriptEnabled
+        pendingRestoreJavaScriptEnabled = original
+        return Start(Ticket(generation, pageUrl, original))
+    }
+
+    /** Returns the original setting only for the latest still-current document. */
+    @Synchronized
+    fun complete(ticket: Ticket, currentUrl: String?): Boolean? {
+        if (ticket.generation != generation || ticket.pageUrl != currentUrl) return null
+        pendingRestoreJavaScriptEnabled = null
+        return ticket.originalJavaScriptEnabled
+    }
+}
+
 class BadcatWebViewPurificationAdapter(
     private val coordinator: BadcatPurificationCoordinator,
 ) {
+    private val lifecycles = java.util.WeakHashMap<WebView, WebViewPurificationInjectionLifecycle>()
+
     fun onPageFinished(webView: WebView, pageUrl: String) {
         val script = BadcatPurificationUrlPolicy.injectionForPage(coordinator.snapshot(), pageUrl)
-            ?: return
-        val wasJavaScriptEnabled = webView.settings.javaScriptEnabled
-        if (!wasJavaScriptEnabled) webView.settings.javaScriptEnabled = true
-        webView.evaluateJavascript(script) {
-            if (!wasJavaScriptEnabled) {
-                runCatching { webView.settings.javaScriptEnabled = false }
+        val lifecycle = synchronized(lifecycles) {
+            lifecycles.getOrPut(webView) { WebViewPurificationInjectionLifecycle() }
+        }
+        val start = lifecycle.begin(
+            pageUrl = pageUrl,
+            currentUrl = webView.url,
+            currentJavaScriptEnabled = webView.settings.javaScriptEnabled,
+            hasScript = script != null,
+        )
+        start.restoreJavaScriptEnabled?.let { enabled ->
+            runCatching { webView.settings.javaScriptEnabled = enabled }
+        }
+        val injection = script ?: return
+        val ticket = start.ticket ?: return
+        if (!webView.settings.javaScriptEnabled) webView.settings.javaScriptEnabled = true
+        webView.evaluateJavascript(injection) {
+            lifecycle.complete(ticket, webView.url)?.let { enabled ->
+                runCatching { webView.settings.javaScriptEnabled = enabled }
             }
         }
     }
