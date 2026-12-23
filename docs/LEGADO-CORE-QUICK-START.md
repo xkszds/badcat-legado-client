@@ -1,3 +1,13 @@
+### 第三类专属编号 503｜第六项：真实 Android 宿主端到端验收测试接线
+
+- 日期：2026-12-23；审查基线 main：`d85956850391e2b67014520dd3e95689a95b1de9`；固定上游：LegadoTeam/legado@`330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 承接记录 499/502：生产宿主已有 `BadcatReadingEngineFactory → SourceReadingEngine → Search/Detail/TOC/SourceChapterContentService → LegadoBookContentProcessor → WebBook.getContentAwait(needSave=true) → BookHelp` 接线；旧 `BadcatRuntimeHostAndroidTest` 只断言 factory/engine/registry 对象身份，没有执行真实数据流。
+- 新增 Android instrumentation 回归：`BadcatRuntimeHostAndroidTest.androidHostRunsSearchDetailTocAndNativeContentThroughBookHelpPersistence`。通过真实 `BadcatReadingEngineFactory`、内存 BookSourceCatalog fixture 和受控 `SourceRequestClient`，依次执行搜索、详情、目录、正文；将详情 Book 和 TOC BookChapter 按真实宿主持久化边界写入目标应用 Room，再调用生产 chapterContent/native WebBook 路径，断言正文返回、BookHelp 缓存存在且可读，并确认四阶段请求均到达受控 transport。
+- 隔离/清理：每次使用唯一书籍 URL、书名、作者和章节 URL；测试只写入 instrumentation 目标应用自己的 Room，不替换进程级 `appDb`，不触碰原始 APK/原始用户数据。finally 先清理该书 BookHelp 缓存，再删除该唯一 Book（Room cascade 删除章节）；同时恢复测试前的 `AnalyzeUrlHttpRuntime` client/limiter 与 `BadcatReadingEngineRegistry` engine/task-runtime 引用，避免污染同进程其他测试。
+- 生产变更边界：仅增加 Registry 的内部测试后恢复入口；不改变默认 Factory/Room/BookHelp 生产行为，不启用 nested AJAX、URL-option JS/bodyJs 或 WebView。
+- 静态审查：核对 Factory 的 catalog/request-client 注入 seam、SourceReadingEngine 的 detail-to-TOC 入口、native loader 对 Room Book/BookChapter/source identity 的校验、pinned WebBook 的保存入口及 BookHelp cache/token owner。测试响应全部由本地 fixture 映射，未知 URL fail closed。
+- 验证状态：测试源码已添加并完成静态结构审查；**NOT RUN**。未运行 Gradle/JUnit/Android instrumentation/CI，未构建 APK。该回归属于第二层 Android instrumentation 证据，不能把源码存在写成 E2E 已通过；第二层八大类仍未启动。
+
 ## 2026-12-23 — PoC-3 六项确定性门禁第一层执行证据（Run #585）
 
 - 精确 SHA：`3394aa3341ed550cc87090e85d6fc70fc8ddbaf4`；workflow `448736911`，event `push`，Run ID `51226671160`，run #585。全部 job/step success。Integration contract 1,252/1,252；App JVM 1,313/1,313；failures/errors/skipped 均为 0。报告 artifact：`17616694774`。

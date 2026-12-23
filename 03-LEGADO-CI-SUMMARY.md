@@ -1,3 +1,9 @@
+## 2026-12-23 当前状态 — 第三类第六项 Android E2E instrumentation 源码已补齐（记录 503）
+
+- 已新增真实宿主链 instrumentation 回归：受控 transport + source catalog fixture，执行 Search → Detail → TOC → Room Book/BookChapter persistence → pinned WebBook chapterContent → BookHelp cache read-back。
+- 测试以唯一书籍身份隔离并在 finally 清理 BookHelp 文件缓存、Room Book/章节；恢复 AnalyzeUrlHttpRuntime 与全局 engine registry。测试源码静态审查完成，**NOT RUN**。
+- 第一层既有 Run #585（SHA `3394aa3341ed550cc87090e85d6fc70fc8ddbaf4`）仍通过；本次提交不触发 CI。第二层八大类和 Android instrumentation 均未启动，未构建 APK、未访问服务器、未改 workflow/原始 APK/数据。
+
 ## 2026-12-23 — PoC-3 六项确定性门禁第一层执行证据（Run #585）
 
 - 精确 SHA：`3394aa3341ed550cc87090e85d6fc70fc8ddbaf4`；workflow `448736911`，event `push`，Run ID `51226671160`，run #585。全部 job/step success。Integration contract 1,252/1,252；App JVM 1,313/1,313；failures/errors/skipped 均为 0。报告 artifact：`17616694774`。

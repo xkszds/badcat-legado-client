@@ -33,6 +33,15 @@ internal object BadcatReadingEngineRegistry {
 
     fun current(): ReadingEngine? = currentEngine
 
+    /** Restore process-global host references after an isolated Android host test. */
+    internal fun restoreForTests(
+        engine: ReadingEngine?,
+        taskRuntime: app.badcat.client.runtime.RhinoSourceScriptRuntime?,
+    ) {
+        currentEngine = engine
+        currentTaskScriptRuntime = taskRuntime
+    }
+
     /**
      * Materialize the pinned BookSource runtime object from the catalog's untouched
      * upstream JSON. The engine DTO is used only to locate the source; it is never
