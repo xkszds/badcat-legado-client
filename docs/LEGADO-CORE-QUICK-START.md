@@ -1,9 +1,16 @@
+## 2026-12-23 当前闭环状态 — Run 51220326325 第一层通过
+
+- Run 51220326325（workflow 448736911，event=push，SHA `ce08dcdbc227f3ff79302969c905d60cc9f2d17b`）全部步骤成功：integration-contract 1,252/1,252；App JVM 1,312/1,312；failures/errors/skipped 全部为 0。
+- 固定 Rhino artifact 与扩展源码恢复/校验通过；完整 App JVM 单元测试与报告上传通过。报告 artifact：17614448738。
+- 第三类 498 两项失败已按真实调用链修正：BaseSource fixture 补 rawJson；AnalyzeUrl 回归明确测试 fallback Java bridge，避免把 pinned BaseSource transport 与 fallback callback 混用。
+- 第一层通过不代表 PoC-3 六项门禁通过，也不代表生产 nested AJAX/WebView 已开放；这些仍保持 NOT VERIFIED / NOT APPROVED / fail-closed。第二层八大类验收未启动。
+
 ## 2026-12-23 当前闭环状态 — Run 51218452660 两项失败归因与修正
 
 - Run 51218452660（workflow 448736911，event=push，SHA `e04c0d4a90872b724e2069cabab03a84b3cc211c`）通过 integration-contract、固定 Rhino artifact 与扩展源码恢复；App JVM 1,312 项中 2 项失败，非超时。
 - BaseSource property 测试的 BookSource fixture 缺少 rawJson，SourceLoginSession 因此按设计无法 materialize pinned BookSource；补充 sourceId 一致的 raw JSON 快照。
 - AnalyzeUrl 测试此前同时提供 rawJson 和 fallback callback，实际绑定 pinned BaseSource，单参数 connect 走 pinned AnalyzeUrlHttpRuntime 而不调用 fallback callback；改为明确测试无 rawJson 时的 fallback Java bridge 路径，保留 Context/thread 与完整 URL-option/bodyJs 断言。
-- 两项修正均只涉及测试夹具/测试路径，不修改生产行为。详情见第三类 498。新 SHA 自动第一层复验待结果；不手动 dispatch、不取消、不启动第二层、不访问服务器。
+- 两项修正均只涉及测试夹具/测试路径，不修改生产行为。详情见第三类 498。后续 Run 51220326325 已按精确 SHA 通过第一层，详见最新状态；不手动 dispatch、不取消、不启动第二层、不访问服务器。
 
 ## 2026-12-23 当前闭环状态 — Run 51216991290 后的第三类三项测试契约校准
 

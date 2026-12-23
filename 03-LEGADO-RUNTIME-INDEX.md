@@ -2,7 +2,7 @@
 - Run 51218452660（workflow 448736911，push SHA `e04c0d4a90872b724e2069cabab03a84b3cc211c`）：integration-contract、固定 Rhino artifact 与扩展源码恢复通过；App JVM 1,312 项中 2 项失败。
 - 根因：BaseSource property fixture 缺少 rawJson，导致 pinned source 按设计为 null；AnalyzeUrl 测试在 pinned BaseSource 路径中错误期待 fallback-only callback 执行。
 - 修正：补齐 sourceId 一致的 rawJson；另一测试明确走无 rawJson 的 fallback Java bridge，保留真实 active Rhino Context/thread 与完整 URL-option/bodyJs 断言。未改生产行为。
-- 详见 `docs/task-registers/03-LEGADO-RUNTIME-498.md`；当前第一层新 SHA 复验待结果。第二类 reader 1908 未受影响。
+- Run 51220326325（workflow 448736911，event=push，SHA `ce08dcdbc227f3ff79302969c905d60cc9f2d17b`）已通过：integration-contract 1,252/1,252、App JVM 1,312/1,312，失败/错误/跳过均为 0。详见 `docs/task-registers/03-LEGADO-RUNTIME-498.md`。第二类 reader 1908 未受影响。
 
 ### 第三类专属编号 497｜Run 512169 的三项剩余失败归因
 - Run 51216991290：1,312 项 App JVM 测试仅 3 项失败；clearSourceState/nested AJAX 回归通过，第二类 reader 1908 通过。

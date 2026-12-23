@@ -1,8 +1,14 @@
-## 当前第一层状态 — Run 51218452660（待修正 SHA 复验）
+## 当前第一层状态 — Run 51220326325（PASSED）
+
+- 精确运行 Run 51220326325（workflow 448736911，event=push，SHA `ce08dcdbc227f3ff79302969c905d60cc9f2d17b`）全部成功：integration-contract 1,252/1,252；App JVM 1,312/1,312；两套 XML 均 failures=0、errors=0、skipped=0。
+- 固定 Rhino artifact 与扩展源码恢复/校验、App JVM 全量测试和报告上传全部成功。测试报告 artifact：17614448738。
+- 第三类两项 fixture/path 问题见记录 498。第一层已通过；第二层八大类仍 NOT STARTED。没有手动 dispatch、取消 CI、改 workflow 或访问服务器。
+
+## Run 51218452660 失败归因（已由 Run 51220326325 复验闭合）
 
 - 精确运行 Run 51218452660（workflow 448736911，event=push，SHA `e04c0d4a90872b724e2069cabab03a84b3cc211c`）已完成：integration-contract、固定 Rhino artifact 与扩展源码恢复全部通过；App JVM 1,312 项中 2 项失败，非超时。
 - 两项均为第三类测试路径/夹具错误，详见记录 498：BaseSource fixture 漏 rawJson；AnalyzeUrl 测试把 pinned BaseSource 的真实 AnalyzeUrl 路径与 fallback Java bridge callback 混用。
-- 已修正测试 fixture 与 fallback 测试边界；下一次仅由真实代码/回归测试改动触发唯一自动第一层验证。第二层八大类仍 NOT STARTED；不手动 dispatch、不取消运行、不改 workflow、不访问服务器。
+- 测试 fixture 与 fallback 测试边界已修正，并由 Run 51220326325 精确 SHA 复验通过。第二层八大类仍 NOT STARTED；不手动 dispatch、不取消运行、不改 workflow、不访问服务器。
 
 ## 当前第一层状态 — Run 51216991290
 
