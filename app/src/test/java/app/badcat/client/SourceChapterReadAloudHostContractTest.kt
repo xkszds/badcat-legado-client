@@ -438,6 +438,45 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun paragraphModeDomAnchorCallbackRequiresFullChapterIdentity() {
+        val source = projectFile().readText()
+        val preference = source.substringAfter("private fun applyParagraphModePreference()")
+            .substringBefore("private fun nativeParagraphViewportSnapshot()")
+        val callback = preference.substringAfter("body.evaluateJavascript(script) { raw ->")
+            .substringBefore("return@evaluateJavascript")
+        val captures = listOf(
+            "val expectedSourceId = sourceId",
+            "val expectedBookUrl = bookUrl",
+            "val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex",
+            "val expectedTextHash = currentChapterText.hashCode()",
+            "val expectedImageAnchorsHash = currentChapterImageAnchors.hashCode()",
+        )
+        captures.forEach { assertTrue(preference.indexOf(it) in 0 until preference.indexOf("body.evaluateJavascript(script)")) }
+        assertTrue(callback.contains("isReaderChapterIdentityCurrent("))
+        assertTrue(callback.indexOf("isReaderChapterIdentityCurrent(") < callback.indexOf("enterParagraphMode("))
+        assertTrue(callback.contains("documentVersion != readerDocumentVersion"))
+    }
+
+    @Test
+    fun paragraphModeQueuedProgressAndViewportRestoreRequireCurrentLayoutIdentity() {
+        val source = projectFile().readText()
+        val enter = source.substringAfter("private fun enterParagraphMode(")
+            .substringBefore("private fun exitParagraphMode()")
+        val restore = source.substringAfter("private fun restoreParagraphViewport()")
+            .substringBefore("private fun isReaderChapterIdentityCurrent(")
+        val identity = source.substringAfter("private fun isParagraphLayoutIdentityCurrent(")
+            .substringBefore("private fun isParagraphLayoutForCurrentChapter()")
+        assertTrue(enter.contains("paragraphList.post {"))
+        assertTrue(enter.indexOf("isParagraphLayoutIdentityCurrent(") < enter.indexOf("updateReaderProgress()"))
+        assertTrue(restore.indexOf("isParagraphLayoutIdentityCurrent(") < restore.indexOf("scrollToPositionWithOffset"))
+        assertTrue(identity.contains("paragraphModeActive"))
+        assertTrue(identity.contains("paragraphViewportChapterUrl == expectedChapterUrl"))
+        assertTrue(identity.contains("isParagraphLayoutForCurrentChapter()"))
+        assertTrue(identity.contains("currentChapterText.hashCode() == expectedTextHash"))
+        assertTrue(identity.contains("currentChapterImageAnchors.hashCode() == expectedImageAnchorsHash"))
+    }
+
+    @Test
     fun nativeReaderCleanupAndParagraphExitDoNotQueryHiddenWebView() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

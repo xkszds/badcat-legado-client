@@ -1,3 +1,8 @@
+## 第二类专属编号 427｜段落 renderer 排队回调绑定完整章节与布局身份
+
+- DOM 锚点异步回调、段落进度 post 与视口恢复 post 校验 source/book/chapter/stable index/text/image-anchor 身份及当前段落布局元数据，阻止旧章节任务跨布局执行。
+- 新增两条 Activity 源码契约；GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
 ## 第二类专属编号 426｜WebView fallback 异步视口恢复当前 URL 门禁
 
 - 书签/滚动 post 与段落 viewport JS 完成回调增加回调 URL + 当前 WebView URL 双重身份校验；旧文档不得向新文档恢复滚动、清理 pending anchor 或更新进度。
