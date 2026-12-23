@@ -1,3 +1,8 @@
+## 第二类专属编号 425｜WebView 页面完成回调的延迟段落模式应用增加文档身份门禁
+
+- `onPageFinished()` 入口捕获 document version；延迟 post 执行进度更新/段落模式切换前，重新校验版本、回调 URL 和 WebView 当前 URL，防止旧文档回调污染新章节。
+- 新增 Activity 源码契约；源码静态审查，Gradle/JUnit/Android instrumentation/API28/35/CI 未运行，未构建 APK。旧 WebView fallback 保留。
+
 ## 第二类专属编号 419｜朗读高亮状态与 Canvas/段落 renderer 解耦
 
 - Canvas/段落 renderer 的朗读高亮设置与清理不再依赖隐藏 WebView 初始化和旧 DOM document version；公共入口保留会话、章节、正文和 speech-generation 校验，WebView-only gate 仅留在 DOM fallback。

@@ -920,6 +920,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // Ignore callbacks from an older HTML load; only the newest document
                     // may consume the pending bookmark/scroll restoration position.
                     if (url != latestReaderBaseUrl) return
+                    val documentVersion = readerDocumentVersion
                     webViewPurificationAdapter.onPageFinished(view, url.orEmpty())
                     val bookmarkTarget = pendingBookmarkY
                     val fallbackTarget = pendingScrollY
@@ -931,7 +932,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     pendingViewportItemId = null
                     pendingViewportOffsetPx = 0
                     if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
-                    val documentVersion = readerDocumentVersion
                     if (bookmarkTarget != null || viewportItemId == null) {
                         val target = bookmarkTarget ?: fallbackTarget
                         if (target != null) {
@@ -982,6 +982,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         }
                     }
                     view.post {
+                        // onPageFinished may be queued just before a chapter/document switch.
+                        // Never apply paragraph-mode state from a callback owned by an older document.
+                        if (documentVersion != readerDocumentVersion ||
+                            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
+                        ) return@post
                         updateReaderProgress()
                         // Re-evaluate only after the matching document and its chapter metadata are ready.
                         applyParagraphModePreference()

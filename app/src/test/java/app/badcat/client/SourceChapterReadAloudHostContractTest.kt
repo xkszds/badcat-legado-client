@@ -376,6 +376,27 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun staleWebViewPageFinishedPostCannotApplyParagraphModeToANewerChapter() {
+        val source = projectFile().readText()
+        val pageFinished = source.substringAfter("override fun onPageFinished(")
+            .substringBefore("        pageReaderView =")
+        val versionCapture = pageFinished.indexOf("val documentVersion = readerDocumentVersion")
+        val postStart = pageFinished.lastIndexOf("view.post {")
+        val post = pageFinished.substring(postStart)
+        val fence = post.indexOf("documentVersion != readerDocumentVersion")
+        val progress = post.indexOf("updateReaderProgress()")
+        val applyMode = post.indexOf("applyParagraphModePreference()")
+        assertTrue(versionCapture >= 0)
+        assertTrue(postStart > versionCapture)
+        assertTrue(fence >= 0)
+        assertTrue(post.contains("url != latestReaderBaseUrl"))
+        assertTrue(post.contains("view.url != latestReaderBaseUrl"))
+        assertTrue(fence < progress)
+        assertTrue(fence < applyMode)
+        assertTrue(post.indexOf("return@post") in (fence + 1) until progress)
+    }
+
+    @Test
     fun nativeReaderCleanupAndParagraphExitDoNotQueryHiddenWebView() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
