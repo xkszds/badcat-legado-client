@@ -1,3 +1,12 @@
+# 第二类专属编号 405｜原生阅读器重排版时保存真实可见视口
+
+- 日期：2026-12-23；起始 main HEAD：`f65e2c0a67bfade24ccfb228d8d9e8774177aea1`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：字体/行距/主题/CSS重排版、Activity onResume 和高亮刷新都直接读取 WebView 的 `body.scrollY`；Canvas 接管后 WebView 隐藏，该值不再代表用户当前可见位置。
+- 修复：新增统一 viewport owner 保存函数：原生 Canvas → `persistNativePagePosition()`（含 source-map UTF-16 连续滚动位置）；段落列表 → `persistParagraphViewport()`；只有 WebView fallback 才读取 `body.scrollY`。在失效原生布局前保存，并移除 onResume/高亮刷新对隐藏 WebView 的读取。
+- 回归：新增 Activity source-contract，锁定 owner 分流、失效前保存顺序及两个刷新入口不再读取隐藏 WebView。
+- 边界：这是阅读器替换过程中的真实状态/生命周期修复，不等于旧阅读器已删除；CSS 混合纯文本、特殊高亮等仍需原生接管后才能退役 WebView。
+- 验证：静态源码复核；Gradle/JUnit/CI/API28/35/Android instrumentation NOT RUN。未构建 APK、未修改 workflow、未访问服务器。第二层八大类验收未启动。
+
 # 第二类专属编号 404｜修复双页阅读器回归测试的 ParagraphEdge 必填参数缺失
 
 - 日期：2026-12-23；基线 main：`e3c32225b12423fdf014aa32d118029bec990f59`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

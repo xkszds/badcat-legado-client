@@ -2150,7 +2150,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 if (currentHighlightMarkup != markup) {
                     currentHighlightMarkup = markup
-                    pendingScrollY = body.scrollY.coerceAtLeast(0)
+                    // renderReaderDocument() snapshots the active native/paragraph viewport
+                    // before invalidating that renderer; never read the hidden WebView here.
                     renderReaderDocument()
                 }
             }
@@ -3498,8 +3499,23 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
     }
 
+    /**
+     * Preserve the viewport owned by the renderer that is actually visible before a
+     * style/highlight/theme re-layout. The WebView remains only a compatibility renderer;
+     * its scrollY is stale while the Canvas reader or paragraph list owns the viewport.
+     */
+    private fun preserveReaderPositionForRerender() {
+        when {
+            nativePageReaderActive -> persistNativePagePosition()
+            paragraphModeActive -> persistParagraphViewport()
+            currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
+                body.contentHeight > 0 -> pendingScrollY = body.scrollY.coerceAtLeast(0)
+        }
+    }
+
     private fun renderReaderDocument() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
+        preserveReaderPositionForRerender()
         nativePageLayoutJob?.cancel()
         nativePageLayoutGeneration++
         clearNativePageReviewContext()
@@ -3515,13 +3531,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             submitParagraphRows()
         }
         readerScrollState.invalidate()
-        // Keep the current reading position when changing font, spacing, theme or CSS.
-        // A saved chapter position/bookmark already queued for restoration takes priority.
-        if (currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
-            body.contentHeight > 0
-        ) {
-            pendingScrollY = body.scrollY.coerceAtLeast(0)
-        }
         val (background, foreground) = when (readerTheme) {
             1 -> Color.rgb(244, 234, 211) to Color.rgb(75, 61, 43)
             2 -> Color.rgb(28, 30, 34) to Color.rgb(220, 222, 226)
@@ -3583,7 +3592,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             mainHandler.postDelayed(infoRefreshRunnable, 60_000L)
         }
         if (::body.isInitialized && currentChapterText.isNotEmpty()) {
-            pendingScrollY = body.scrollY
             renderReaderDocument()
             applyParagraphModePreference()
             refreshHighlightMarkup()

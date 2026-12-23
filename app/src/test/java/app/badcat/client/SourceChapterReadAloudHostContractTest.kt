@@ -185,6 +185,29 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("pageReaderView.setReadAloudPosition("))
     }
 
+    @Test
+    fun nativeReaderViewportIsPersistedBeforeWebViewFallbackIsInvalidated() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
+            .substringBefore("private fun renderReaderDocument()")
+        assertTrue(preserve.contains("nativePageReaderActive -> persistNativePagePosition()"))
+        assertTrue(preserve.contains("paragraphModeActive -> persistParagraphViewport()"))
+        assertTrue(preserve.contains("pendingScrollY = body.scrollY.coerceAtLeast(0)"))
+        val render = reader.substringAfter("private fun renderReaderDocument()")
+            .substringBefore("private fun applyReaderTheme()")
+        assertTrue(render.indexOf("preserveReaderPositionForRerender()") <
+            render.indexOf("nativePageReaderActive = false"))
+        val resume = reader.substringAfter("override fun onResume()")
+            .substringBefore("override fun onPause()")
+        assertTrue(resume.contains("renderReaderDocument()"))
+        assertFalse(resume.contains("pendingScrollY = body.scrollY"))
+        val highlight = reader.substringAfter("private fun refreshHighlightMarkup()")
+            .substringBefore("private fun renderChapter(")
+        assertTrue(highlight.contains("renderReaderDocument()"))
+        assertFalse(highlight.contains("pendingScrollY = body.scrollY"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),
