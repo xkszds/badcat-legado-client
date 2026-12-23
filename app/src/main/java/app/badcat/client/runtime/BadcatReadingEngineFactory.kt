@@ -94,6 +94,8 @@ class BadcatReadingEngineFactory(
     private val scriptRuntime: SourceScriptRuntime? = null,
     private val bookTextReplacement: BookTextReplacement = BookTextReplacement { text -> text },
     private val loginSessionStore: SourceLoginSessionStore = SharedPreferencesSourceLoginSessionStore(context.applicationContext),
+    /** Optional catalog seam for deterministic host-composition tests; production uses Room. */
+    private val engineCatalogOverride: app.badcat.engine.BookSourceCatalog? = null,
 ) {
     private val catalog = FileBookSourceCatalog(context.applicationContext)
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
@@ -314,7 +316,7 @@ class BadcatReadingEngineFactory(
         ).create()
 
         val readingEngine = SourceReadingEngine(
-            catalog = catalog,
+            catalog = engineCatalogOverride ?: catalog,
             searchUrlResolver = BookSourceSearchUrlResolver(),
             searchService = SourceSearchService(
                 gateway,

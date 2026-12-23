@@ -1,4 +1,9 @@
-## 当前第一层状态 — Run 51224635954（PASSED）
+## 当前第一层状态 — Gate 4 双组合根动态回归已添加，待第一层执行
+
+- 第三类 501 新增 BadcatFactoryCompositionRequestParityTest，从两个生产 factory 的真实 Rhino @js:java.ajax(...) 路径观察 recording transport；BadcatReadingEngineFactory 仅替换为内存 catalog fixture，生产 runtime/adapter/login-session wrapper 不替换。
+- 本次测试命中 app/src/test/**，随同一次真实代码提交触发唯一第一层 run；在精确 SHA 结果出来前不宣称 Gate 4 通过。PoC-3 仍 NOT APPROVED，第二层八大类仍 NOT STARTED。
+
+## 上一轮第一层状态 — Run 51224635954（PASSED）
 
 - 精确运行 Run 51224635954（workflow 448736911，event=push，SHA `5bf0acb98179833ab09ccc7088b15aec147aee2d`，run #584）全部成功；所有 job/step 均 success。
 - Integration contract 1,252/1,252；App JVM 1,312/1,312；两套 XML failures=0、errors=0、skipped=0。固定 Rhino artifact 与扩展源码恢复/校验、App JVM 全量测试、报告上传全部成功。
