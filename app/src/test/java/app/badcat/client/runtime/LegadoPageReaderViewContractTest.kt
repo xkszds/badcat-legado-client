@@ -62,6 +62,11 @@ class LegadoPageReaderViewContractTest {
         assertTrue(highlightSpacing.contains("Build.VERSION.SDK_INT >= 26) paint.wordSpacing = column.wordSpacingPx"))
         assertTrue(highlightRenderer.contains("Build.VERSION.SDK_INT >= 26) basePaint.wordSpacing = column.wordSpacingPx"))
         assertTrue(source.contains("android.os.Build.VERSION.SDK_INT >= 26"))
+        val wordSpacingSources = listOf(paintMetrics, htmlProducer, highlightSpacing, highlightRenderer, source,
+            File("src/androidTest/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducerTest.kt").readText(),
+            File("src/androidTest/java/app/badcat/client/runtime/LegadoPageHighlightSpacingTest.kt").readText(),
+            File("src/androidTest/java/app/badcat/client/runtime/LegadoPageHighlightRendererTest.kt").readText()).joinToString("\n")
+        assertFalse(Regex("SDK_INT\\s*[<>]=?\\s*29[^\\n]*wordSpacing|wordSpacing[^\\n]*[<>]=?\\s*29").containsMatchIn(wordSpacingSources))
         assertTrue(htmlProducer.contains("Build.VERSION.SDK_INT < 26 || measured.wordSpacing == drawn.wordSpacing"))
         assertTrue(highlightRenderer.contains("private fun sameBaseTextMetrics"))
         assertTrue(highlightRenderer.contains("sameDecorationMetrics(first, candidate)"))
