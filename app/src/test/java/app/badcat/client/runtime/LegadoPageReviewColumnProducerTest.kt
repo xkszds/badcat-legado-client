@@ -117,6 +117,7 @@ class LegadoPageReviewColumnProducerTest {
         }
         assertEquals(listOf(5, 3), columns.map { it.count })
         assertEquals(listOf("title-review", "body-review"), columns.map { it.reviewKey })
+        assertEquals(listOf(-1, 2), columns.map { it.reviewId })
         assertTrue(columns.all { it.endPx > it.startPx })
     }
 

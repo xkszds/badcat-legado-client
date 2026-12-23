@@ -122,5 +122,7 @@ class LegadoPageDoublePageComposerTest {
         assertTrue(rightReview.startPx >= 190f)
         assertEquals("left-key", leftReview.reviewKey)
         assertEquals("right-key", rightReview.reviewKey)
+        assertEquals(1, leftReview.reviewId)
+        assertEquals(2, rightReview.reviewId)
     }
 }

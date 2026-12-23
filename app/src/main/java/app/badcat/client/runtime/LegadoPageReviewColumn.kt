@@ -21,6 +21,8 @@ internal class LegadoPageReviewColumn(
     private val lineHeightPx: Float,
     /** ChapterProvider review key captured with the same count snapshot. */
     val reviewKey: String? = null,
+    /** Pinned callback ID: title -1, body paragraph number minus the title offset. */
+    val reviewId: Int = if (isTitle) LegadoPageReviewSnapshot.TITLE_REVIEW_ID else 0,
 ) : LegadoPageMeasuredColumn {
     override val startPx: Float get() = bounds.startPx
     override val endPx: Float get() = bounds.endPx
@@ -33,6 +35,7 @@ internal class LegadoPageReviewColumn(
     }
 
     init {
+        require(reviewId >= LegadoPageReviewSnapshot.TITLE_REVIEW_ID)
         require(lineTopPx.isFinite() && lineBasePx.isFinite() && lineHeightPx.isFinite())
         require(lineHeightPx >= 0f)
     }

@@ -53,6 +53,8 @@ import io.legado.app.constant.BookType
 import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.model.analyzeRule.AnalyzeUrl
+import io.legado.app.model.analyzeRule.ReviewRuleParser
+import io.legado.app.model.jsSource.JsSourceReview
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.ColorUtils
 import io.legado.app.constant.EventBus
@@ -71,6 +73,8 @@ import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
+import io.legado.app.data.entities.Book as LegadoBook
+import io.legado.app.data.entities.BookChapter as LegadoBookChapter
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isPdf
 import io.legado.app.help.source.SourceHelp
@@ -85,6 +89,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 /**
  * Book detail and table-of-contents screen backed by the selected reading source.
@@ -743,7 +748,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var nativePageOffsetTable: ReadAloudPageOffsetTable? = null
     private var nativePageLayoutResult: app.badcat.client.runtime.LegadoPageTextChapterLayoutResult? = null
     @Volatile private var nativePageReady: Boolean = false
-    private var nativePageReaderActive: Boolean = false
+    @Volatile private var nativePageReaderActive: Boolean = false
+    @Volatile private var nativePageReviewContext: NativePageReviewContext? = null
+    private var nativePageReviewDialog: android.app.AlertDialog? = null
+    private var nativePageReviewDialogJob: Job? = null
     private var nativePageAnimationMode: Int = io.legado.app.constant.PageAnim.noAnim
     private lateinit var previousButton: android.widget.Button
     private lateinit var nextButton: android.widget.Button
@@ -811,6 +819,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private val preferences by lazy {
         getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
     }
+
+    private data class NativePageReviewContext(
+        val book: LegadoBook,
+        val chapter: LegadoBookChapter,
+        val source: LegadoBookSource,
+        val fence: LegadoPageLayoutFence,
+        val sourceKey: String,
+        val jsSourceHash: Int,
+        val reviewRuleHash: Int,
+    )
+
+    private data class NativeReviewDetailPage(
+        val items: List<ReviewRuleParser.DetailItem>,
+        val nextPageUrl: String?,
+        val hasMore: Boolean,
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -1002,7 +1026,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             onReviewClick = { column ->
-                status.text = column.reviewKey?.let { "评论：$it" } ?: "评论信息不可用"
+                openNativePageReviewDetails(column)
             }
             onTextSelection = { selection ->
                 android.app.AlertDialog.Builder(this@SourceChapterActivity)
@@ -2703,6 +2727,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun scheduleNativePageLayout() {
+        clearNativePageReviewContext()
         val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: return
         if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
             currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive ||
@@ -2978,6 +3003,19 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         pageAnimMode == io.legado.app.constant.PageAnim.simulationPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.noAnim
+                    if (nativePageAnimationSupported) {
+                        nativePageReviewContext = NativePageReviewContext(
+                            book = models.book,
+                            chapter = models.chapter,
+                            source = models.source,
+                            fence = input.fence,
+                            sourceKey = models.source.getKey(),
+                            jsSourceHash = models.source.mainJs.hashCode(),
+                            reviewRuleHash = models.source.ruleReview?.hashCode() ?: 0,
+                        )
+                    } else {
+                        clearNativePageReviewContext()
+                    }
                     pageReaderView.setBackgroundColor(background)
                     if (nativePageAnimationSupported) {
                         pageReaderView.setImageFileResolver { source ->
@@ -3052,6 +3090,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         pageReaderView.publishCurrentPosition()
                     } else if (!nativePageAnimationSupported) {
                         nativePageReady = false
+                        clearNativePageReviewContext()
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
                         nativePageReaderActive = false
@@ -3067,6 +3106,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 } catch (error: Exception) {
                     if (current()) {
                         nativePageReady = false
+                        clearNativePageReviewContext()
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
                         nativePageReaderActive = false
@@ -3075,6 +3115,344 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         status.text = "分页阅读暂不可用，已保留原阅读页面：${error.message.orEmpty()}"
                     }
                 }
+            }
+        }
+    }
+
+    private fun isNativePageReviewContextCurrent(context: NativePageReviewContext): Boolean {
+        val fence = context.fence
+        val sourceRuleCurrent = if (context.source.isJsSource()) {
+            context.source.mainJs.hashCode() == context.jsSourceHash
+        } else {
+            (context.source.ruleReview?.hashCode() ?: 0) == context.reviewRuleHash
+        }
+        return nativePageReviewContext === context &&
+            nativePageReady && nativePageReaderActive &&
+            fence.sessionId == readAloudSessionId &&
+            fence.requestGeneration == nativePageLayoutGeneration &&
+            fence.sourceId == sourceId &&
+            fence.bookUrl == bookUrl &&
+            fence.chapterUrl == currentChapterUrl &&
+            fence.chapterIndex == currentIndex &&
+            context.source.bookSourceUrl == fence.sourceId &&
+            context.source.getKey() == context.sourceKey &&
+            context.book.bookUrl == fence.bookUrl &&
+            context.chapter.bookUrl == fence.bookUrl &&
+            context.chapter.url == fence.chapterUrl &&
+            context.chapter.index == fence.chapterIndex &&
+            !context.chapter.isVolume &&
+            sourceRuleCurrent &&
+            !isFinishing && !isDestroyed
+    }
+
+    private fun clearNativePageReviewContext() {
+        nativePageReviewDialogJob?.cancel()
+        nativePageReviewDialogJob = null
+        nativePageReviewDialog?.dismiss()
+        nativePageReviewDialog = null
+        nativePageReviewContext = null
+    }
+
+    private fun openNativePageReviewDetails(column: app.badcat.client.runtime.LegadoPageReviewColumn) {
+        val context = nativePageReviewContext
+        if (context == null || !isNativePageReviewContextCurrent(context)) {
+            status.text = "评论信息已过期，请等待当前章节排版完成"
+            return
+        }
+        if (column.count <= 0 ||
+            (column.reviewId != LegadoPageReviewSnapshot.TITLE_REVIEW_ID && column.reviewId <= 0)
+        ) {
+            status.text = "评论信息不可用"
+            return
+        }
+        val paragraphData = column.reviewKey?.takeIf(String::isNotBlank)
+        if (paragraphData == null) {
+            status.text = "当前段落没有可用的评论标识"
+            return
+        }
+        if (nativePageReviewDialog?.isShowing == true) return
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpReader(16), dpReader(8), dpReader(16), dpReader(8))
+        }
+        val message = TextView(this).apply {
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, dpReader(8), 0, dpReader(8))
+        }
+        val items = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(items, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+        }
+        val nextPageButton = Button(this).apply {
+            text = "加载更多评论"
+            visibility = View.GONE
+            isEnabled = false
+        }
+        root.addView(message, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        root.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dpReader(420),
+        ))
+        root.addView(nextPageButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("段落评论（${column.count}）")
+            .setView(root)
+            .setNegativeButton("关闭", null)
+            .create()
+        var currentPage = 0
+        var nextPageUrl: String? = null
+        var hasMore = true
+        var loading = false
+
+        fun loadPage(targetPage: Int, append: Boolean) {
+            if (loading || !isNativePageReviewContextCurrent(context)) return
+            loading = true
+            nextPageButton.isEnabled = false
+            nextPageButton.text = "正在加载…"
+            message.text = if (append) "正在加载更多评论…" else "正在加载评论…"
+            message.visibility = View.VISIBLE
+            nativePageReviewDialogJob = lifecycleScope.launch {
+                try {
+                    val result = fetchNativeReviewDetailPage(
+                        context = context,
+                        reviewId = column.reviewId,
+                        paragraphData = paragraphData,
+                        page = targetPage,
+                        nextPageUrl = nextPageUrl,
+                    )
+                    if (!dialog.isShowing || !isNativePageReviewContextCurrent(context)) return@launch
+                    if (!append) items.removeAllViews()
+                    if (result.items.isEmpty() && !append) {
+                        message.text = "暂无评论"
+                        message.visibility = View.VISIBLE
+                    } else if (result.items.isEmpty()) {
+                        message.text = "没有更多评论"
+                        message.visibility = View.VISIBLE
+                    } else {
+                        appendNativeReviewItems(items, result.items, context.fence.sourceId)
+                        message.visibility = View.GONE
+                    }
+                    currentPage = targetPage
+                    nextPageUrl = result.nextPageUrl
+                    hasMore = result.hasMore
+                    nextPageButton.visibility = if (hasMore) View.VISIBLE else View.GONE
+                    nextPageButton.text = "加载更多评论"
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (dialog.isShowing && isNativePageReviewContextCurrent(context)) {
+                        message.text = error.localizedMessage?.takeIf(String::isNotBlank) ?: "评论加载失败"
+                        message.visibility = View.VISIBLE
+                    }
+                } finally {
+                    loading = false
+                    if (dialog.isShowing) {
+                        nextPageButton.isEnabled = hasMore && isNativePageReviewContextCurrent(context)
+                        if (hasMore) nextPageButton.text = "加载更多评论"
+                    }
+                    if (nativePageReviewDialog === dialog) nativePageReviewDialogJob = null
+                }
+            }
+        }
+
+        dialog.setOnDismissListener {
+            nativePageReviewDialogJob?.cancel()
+            nativePageReviewDialogJob = null
+            if (nativePageReviewDialog === dialog) nativePageReviewDialog = null
+        }
+        dialog.show()
+        nativePageReviewDialog = dialog
+        nextPageButton.setOnClickListener {
+            if (hasMore && !loading) loadPage(currentPage + 1, append = true)
+        }
+        loadPage(1, append = false)
+    }
+
+    private suspend fun fetchNativeReviewDetailPage(
+        context: NativePageReviewContext,
+        reviewId: Int,
+        paragraphData: String,
+        page: Int,
+        nextPageUrl: String?,
+    ): NativeReviewDetailPage = withContext(Dispatchers.IO) {
+        val requestContext = currentCoroutineContext()
+        if (!isNativePageReviewContextCurrent(context)) {
+            throw CancellationException("阅读章节已切换，评论请求已取消")
+        }
+        val source = context.source
+        val book = context.book
+        val chapter = context.chapter
+        check(source.getKey() == context.sourceKey) { "评论书源身份已变化，请重新打开评论" }
+
+        if (source.isJsSource()) {
+            check(source.mainJs.hashCode() == context.jsSourceHash) { "JS书源规则已更新，请重新打开评论" }
+            val result = JsSourceReview.getReviewDetailAwait(
+                source = source,
+                book = book,
+                chapter = chapter,
+                paragraphIndex = reviewId,
+                paragraphData = paragraphData,
+                page = page,
+            ) ?: error("当前JS书源没有返回段评详情")
+            check(isNativePageReviewContextCurrent(context)) {
+                "阅读章节已切换，已丢弃过期评论结果"
+            }
+            NativeReviewDetailPage(
+                items = result.items,
+                nextPageUrl = result.nextPageUrl,
+                hasMore = !result.nextPageUrl.isNullOrBlank(),
+            )
+        } else {
+            val rule = source.ruleReview ?: error("当前书源没有段评规则")
+            check(rule.enabled && rule.hashCode() == context.reviewRuleHash) {
+                "段评规则不可用或已更新，请重新打开评论"
+            }
+            val firstPageUrlRule = rule.reviewDetailUrl?.takeIf(String::isNotBlank)
+                ?: error("书源未配置段评详情URL")
+            val nextPageUrlRule = rule.reviewDetailNextPageUrl?.takeIf(String::isNotBlank)
+            if (page > 1 && nextPageUrl.isNullOrBlank() && nextPageUrlRule == null) {
+                return@withContext NativeReviewDetailPage(emptyList(), null, false)
+            }
+            check(!rule.detailListRule.isNullOrBlank() && !rule.detailContentRule.isNullOrBlank()) {
+                "书源段评详情列表规则或内容规则未配置"
+            }
+            val detailUrlRule = when {
+                page > 1 && !nextPageUrl.isNullOrBlank() -> nextPageUrl
+                page > 1 -> nextPageUrlRule ?: firstPageUrlRule
+                else -> firstPageUrlRule
+            }
+            val analyzeUrl = AnalyzeUrl(
+                detailUrlRule.orEmpty(),
+                page = page,
+                extraParams = mapOf(
+                    "paraIndex" to reviewId.toString(),
+                    "paraData" to paragraphData,
+                    "page" to page.toString(),
+                ),
+                baseUrl = chapter.url,
+                source = source,
+                ruleData = book,
+                chapter = chapter,
+                coroutineContext = requestContext,
+            )
+            val body = analyzeUrl.getStrResponseAwait(useWebView = false).body.orEmpty()
+            check(isNativePageReviewContextCurrent(context)) {
+                "阅读章节已切换，已丢弃过期评论结果"
+            }
+            val result = ReviewRuleParser.parseDetailPage(
+                body = body,
+                rule = rule,
+                nextPageRule = nextPageUrlRule,
+                baseUrl = analyzeUrl.url,
+                source = source,
+                book = book,
+                chapter = chapter,
+                context = requestContext,
+                paraIndex = reviewId.toString(),
+                paraData = paragraphData,
+                page = page.toString(),
+            )
+            NativeReviewDetailPage(
+                items = result.items,
+                nextPageUrl = result.nextPageUrl,
+                hasMore = nextPageUrlRule != null && !result.nextPageUrl.isNullOrBlank(),
+            )
+        }
+    }
+
+    private fun appendNativeReviewItems(
+        parent: LinearLayout,
+        reviewItems: List<ReviewRuleParser.DetailItem>,
+        sourceId: String,
+        depth: Int = 0,
+    ) {
+        reviewItems.forEach { item ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dpReader(12 + depth * 12), dpReader(10), dpReader(12), dpReader(10))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.rgb(246, 247, 249))
+                    cornerRadius = dpReader(8).toFloat()
+                }
+            }
+            val meta = buildString {
+                item.name?.takeIf(String::isNotBlank)?.let(::append)
+                item.badges.takeIf { it.isNotEmpty() }?.joinToString(" · ")?.let {
+                    if (isNotEmpty()) append("  ")
+                    append(it)
+                }
+                item.time?.takeIf(String::isNotBlank)?.let {
+                    if (isNotEmpty()) append("  ")
+                    append(it)
+                }
+                item.likeCount?.takeIf { it > 0 }?.let {
+                    if (isNotEmpty()) append("  ")
+                    append("赞 ").append(it)
+                }
+            }
+            if (meta.isNotBlank()) {
+                card.addView(TextView(this).apply {
+                    text = meta
+                    textSize = 12f
+                    setTextColor(Color.DKGRAY)
+                })
+            }
+            val content = item.content.orEmpty().trim()
+            if (content.isNotBlank()) {
+                card.addView(TextView(this).apply {
+                    text = if (item.replyToName.isNullOrBlank()) content
+                    else "回复 ${item.replyToName}：$content"
+                    textSize = 15f
+                    setTextColor(Color.rgb(48, 51, 56))
+                    setPadding(0, dpReader(6), 0, 0)
+                })
+            }
+            item.imageUrl?.takeIf(String::isNotBlank)?.let { imageUrl ->
+                card.addView(TextView(this).apply {
+                    text = "查看评论图片"
+                    textSize = 13f
+                    setTextColor(Color.rgb(45, 112, 180))
+                    setPadding(0, dpReader(6), 0, 0)
+                    setOnClickListener {
+                        ReaderImagePreview.show(this@SourceChapterActivity, imageUrl, sourceId)
+                    }
+                })
+            }
+            item.audioUrl?.takeIf(String::isNotBlank)?.let { audioUrl ->
+                card.addView(TextView(this).apply {
+                    text = "打开评论语音"
+                    textSize = 13f
+                    setTextColor(Color.rgb(45, 112, 180))
+                    setPadding(0, dpReader(6), 0, 0)
+                    setOnClickListener {
+                        val uri = Uri.parse(audioUrl)
+                        if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
+                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                                .onFailure { status.text = "无法打开评论语音：${it.message.orEmpty()}" }
+                        } else {
+                            status.text = "已拦截非网页语音链接"
+                        }
+                    }
+                })
+            }
+            parent.addView(card, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dpReader(8) })
+            if (depth < 4 && item.replies.isNotEmpty()) {
+                appendNativeReviewItems(parent, item.replies, sourceId, depth + 1)
             }
         }
     }
@@ -3109,6 +3487,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
         nativePageLayoutJob?.cancel()
         nativePageLayoutGeneration++
+        clearNativePageReviewContext()
         nativePageReady = false
         nativePageReaderActive = false
         nativePageOffsetTable = null
@@ -3215,6 +3594,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageLayoutJob?.cancel()
         nativePageLayoutJob = null
         nativePageReady = false
+        clearNativePageReviewContext()
         nativePageOffsetTable = null
         nativePageLayoutResult = null
         if (::pageReaderView.isInitialized) pageReaderView.clearChapter()

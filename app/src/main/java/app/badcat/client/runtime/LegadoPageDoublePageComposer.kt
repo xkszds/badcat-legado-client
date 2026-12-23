@@ -59,6 +59,7 @@ internal object LegadoPageDoublePageComposer {
                         lineBasePx = line.lineBasePx,
                         lineHeightPx = line.heightPx,
                         reviewKey = reviewMetrics.key(line.paragraphNumber, line.isTitle),
+                        reviewId = if (line.isTitle) LegadoPageReviewSnapshot.TITLE_REVIEW_ID else line.paragraphNumber - 1,
                     ))
                 }
             }

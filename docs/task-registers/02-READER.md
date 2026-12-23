@@ -1,8 +1,17 @@
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–398，下一条必须使用 399。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–399，下一条必须使用 400。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
 ## 当前 mainline 继续补齐记录
+
+# 第二类专属编号 399｜接通原生 ReviewColumn 段评详情交互
+
+- 日期：2026-12-23；基线 main：`bedc80a646bb931b5ee098ae422d3b2ff545f750`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：原生 Canvas 的 ReviewColumn 已完成计数、SVG 绘制和命中测试，但 Activity 点击回调仅把 reviewKey 写入状态栏；ReviewColumn 没有保留上游回调所需的 reviewId，且没有把当前分页请求的 Book/BookChapter/BookSource 交给详情加载器。
+- 修复：ReviewColumn 在单页与双页路径均保存上游 reviewId（标题 -1，正文 paragraphNumber - titleOffset）和同一摘要快照中的 paragraphData；原生布局发布时由 Activity 保存 request-fenced Book/BookChapter/BookSource 引用（不保留整份正文副本），点击时校验 session/source/book/chapter/index/generation 与书源规则 hash。JS 书源调用 pinned `JsSourceReview.getReviewDetailAwait`，普通书源调用 `AnalyzeUrl + ReviewRuleParser.parseDetailPage`；详情 UI 展示评论、已内嵌回复、图片/语音入口并支持下一页。切章、重新排版、关闭对话框时取消请求；详情链不读取全局 ReadBook/ChapterProvider 游标。
+- 回归：扩展单页/双页 ReviewColumn 测试，锁定标题/正文 reviewId；新增 Activity source-contract 回归，锁定 JS/普通书源详情 API、request fence 与无全局游标访问。源码已补，NOT RUN。
+- 边界：第二类原生阅读器 ReviewColumn 点击/详情交互；复用第三类现有书源详情 API，不修改第三类实现、上游规则或数据获取链。WebView fallback、原始 APK/原始数据均不变。
+- 验证：静态源码审查；Gradle/JUnit/Android instrumentation/API28/35/CI NOT RUN，未构建 APK、未修改 workflow、未访问服务器。
 
 # 第二类专属编号 398｜将 HTML wordSpacing 全链路门槛校准到上游 API 26
 
