@@ -1,3 +1,10 @@
+# 第二类专属编号 407｜原生朗读清理与段落模式退出不再访问隐藏 WebView
+
+- 日期：2026-12-23；起始 main HEAD：`2b4dd1f8f7e1ec450cdf2b80cac4678915df7a7d`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：Canvas/段落模式下清除朗读高亮时，只清理实际 owner（Canvas ReaderView 或 ParagraphAdapter），不再无条件向隐藏 WebView 执行 DOM 脚本；退出段落模式时若 native chapter 已完成，直接用保存的 UTF-16 paragraph anchor 定位 native page，不再先对隐藏 WebView 做 scrollIntoView。仅未完成原生布局时保留旧 WebView scroll restore fallback。
+- 回归：扩展 Activity source-contract，锁定 native cleanup/exit 分支不触发 WebView DOM，fallback 分支仍保留滚动恢复。
+- 边界：减少新阅读器正常路径对旧 WebView 的依赖，不删除旧 WebView；CSS/混合正文/不支持高亮等能力仍需迁移。Gradle/JUnit/CI/API28/35 NOT RUN。
+
 # 第二类专属编号 406｜段落阅读模式从原生 Canvas 位置恢复视口锚点
 
 - 日期：2026-12-23；起始 main HEAD：`ded73188e6990559d8b2fe7691b669b7fcc12684`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

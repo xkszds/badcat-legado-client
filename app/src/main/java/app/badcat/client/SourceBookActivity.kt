@@ -1485,10 +1485,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (!readAloudHostActive || !::body.isInitialized) return@post
             if (paragraphModeActive && ::paragraphAdapter.isInitialized) paragraphAdapter.setActive(null)
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
-            body.evaluateJavascript(
-                "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
-                null,
-            )
+            if (!nativePageReaderActive && !paragraphModeActive) {
+                body.evaluateJavascript(
+                    "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
+                    null,
+                )
+            }
         }
     }
 
@@ -2569,24 +2571,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         val id = pendingViewportItemId?.let { paragraphAdapter.textItemForViewport(it)?.id }
         pendingViewportItemId = id
-        if (id != null && currentChapterText.isNotBlank()) {
-            val safeId = org.json.JSONObject.quote(id)
-            val offset = pendingViewportOffsetPx
-            body.post {
-                body.evaluateJavascript("""
-                    (function(id, offset) {
-                        var item = Array.prototype.find.call(
-                            document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                            function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                        );
-                        if (!item) return false;
-                        var rect = item.getBoundingClientRect();
-                        window.scrollTo(0, window.scrollY + rect.top - offset);
-                        return true;
-                    })($safeId, $offset);
-                """.trimIndent(), null)
-            }
-        }
         if (nativePageReady) {
             val savedUtf16 = pendingViewportItemId?.let { id ->
                 ReadAloudTextMap.paragraphs(currentChapterText).firstOrNull { it.id == id }?.startUtf16
@@ -2596,8 +2580,29 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             readerContent.visibility = View.VISIBLE
             body.visibility = View.GONE
             pageReaderView.visibility = View.VISIBLE
+        } else {
+            // Only the legacy fallback needs a DOM scroll restoration. A completed Canvas
+            // chapter is restored from its UTF-16 paragraph anchor and never touches WebView.
+            if (id != null && currentChapterText.isNotBlank()) {
+                val safeId = org.json.JSONObject.quote(id)
+                val offset = pendingViewportOffsetPx
+                body.post {
+                    body.evaluateJavascript("""
+                        (function(id, offset) {
+                            var item = Array.prototype.find.call(
+                                document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
+                                function(node) { return node.getAttribute('data-read-aloud-id') === id; }
+                            );
+                            if (!item) return false;
+                            var rect = item.getBoundingClientRect();
+                            window.scrollTo(0, window.scrollY + rect.top - offset);
+                            return true;
+                        })($safeId, $offset);
+                    """.trimIndent(), null)
+                }
+            }
+            scheduleNativePageLayout()
         }
-        if (!nativePageReady) scheduleNativePageLayout()
         updateReaderProgress()
     }
 

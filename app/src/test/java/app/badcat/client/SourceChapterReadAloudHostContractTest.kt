@@ -226,6 +226,22 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(anchor.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
     }
 
+    @Test
+    fun nativeReaderCleanupAndParagraphExitDoNotQueryHiddenWebView() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val clear = reader.substringAfter("private fun clearReadAloudHighlight()")
+            .substringBefore("override fun showReadAloudStatus")
+        assertTrue(clear.contains("if (!nativePageReaderActive && !paragraphModeActive)"))
+        val exit = reader.substringAfter("private fun exitParagraphMode()")
+            .substringBefore("private fun restoreParagraphViewport()")
+        val nativeBranch = exit.substringAfter("if (nativePageReady)")
+            .substringBefore("} else {")
+        assertFalse(nativeBranch.contains("body.evaluateJavascript"))
+        assertTrue(exit.indexOf("if (nativePageReady)") < exit.indexOf("body.evaluateJavascript"))
+        assertTrue(exit.contains("scheduleNativePageLayout()"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),
