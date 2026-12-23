@@ -178,6 +178,11 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(fallback.contains("ownedReaderBitmaps.add(bitmap)"))
         assertTrue(fallback.indexOf("ownedReaderBitmaps.add(bitmap)") < fallback.indexOf("bitmaps.put(url, bitmap)"))
         assertFalse(fallback.contains("sourceBitmap.recycle()"))
+        val provider = File("src/main/java/io/legado/app/model/ImageProvider.kt").readText()
+        assertTrue(provider.contains("if (cacheBitmap != null) return cacheBitmap"))
+        assertTrue(provider.contains("put(vFile.absolutePath, bitmap)"))
+        assertTrue(provider.contains("if (oldValue != errorBitmap)"))
+        assertTrue(provider.contains("oldValue.recycle()"))
     }
 
     @Test
