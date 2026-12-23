@@ -27,6 +27,22 @@ class LegadoPageTextSelectionTest {
     }
 
     @Test
+    fun draggedSelectionSpansWordsAndKeepsExactLayoutSubstring() {
+        val selection = LegadoPageTextSelection.fromRange("hello brave world", 6, 11)
+        assertEquals(6, selection?.startLayoutUtf16)
+        assertEquals(11, selection?.endLayoutUtf16)
+        assertEquals("brave", selection?.text)
+    }
+
+    @Test
+    fun invalidOrBlankDraggedRangesAreRejected() {
+        assertNull(LegadoPageTextSelection.fromRange("hello", -1, 2))
+        assertNull(LegadoPageTextSelection.fromRange("hello", 1, 9))
+        assertNull(LegadoPageTextSelection.fromRange("hello", 2, 2))
+        assertNull(LegadoPageTextSelection.fromRange("   ", 0, 3))
+    }
+
+    @Test
     fun nonTextColumnsAndBlankTextCannotBeSelected() {
         val image = LegadoPageImageColumn(0f, 20f, 0, "image.png", null, 0f)
         val blank = LegadoPageTextColumn(0f, 10f, 0, 1, " ")

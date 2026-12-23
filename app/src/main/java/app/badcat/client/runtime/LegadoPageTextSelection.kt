@@ -12,6 +12,15 @@ internal data class LegadoPageTextSelection(
     }
 
     companion object {
+        fun fromRange(content: String, startLayoutUtf16: Int, endLayoutUtf16: Int): LegadoPageTextSelection? {
+            if (startLayoutUtf16 < 0 || endLayoutUtf16 <= startLayoutUtf16 || endLayoutUtf16 > content.length) {
+                return null
+            }
+            val text = content.substring(startLayoutUtf16, endLayoutUtf16)
+            if (text.isBlank()) return null
+            return LegadoPageTextSelection(startLayoutUtf16, endLayoutUtf16, text)
+        }
+
         fun from(column: LegadoPageTypedColumn): LegadoPageTextSelection? {
             val text = when (column) {
                 is LegadoPageTextColumn -> column.text
