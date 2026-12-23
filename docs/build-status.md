@@ -1,3 +1,8 @@
+## 第二类原生阅读器增量（2026-12-23，记录 1915）
+
+- 修复本地 EPUB/MOBI 图片“只读尺寸测量成功但实际图片未缓存”的链路断点：reader suspend bitmap resolver 在 IO 回退时先走 pinned ImageProvider.cacheImage，再解码 ImageProvider.getImage；PDF 保持有界 PdfRenderer 直接渲染。
+- 新增 JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。未构建 APK、未访问服务器、未改 workflow。
+
 ## 第二类原生阅读器增量（2026-12-23，记录 1914）
 
 - PDF 页码图片在原生 Canvas 阅读器中改为 PdfRenderer 直接渲染至按测量列尺寸创建的有界 Bitmap，不再经 BookHelp 持久图片缓存和整页 JPEG 中转；Bitmap 所有权转交阅读器 LRU，取消/过期请求释放未交付结果；非 PDF 图片流程不变。

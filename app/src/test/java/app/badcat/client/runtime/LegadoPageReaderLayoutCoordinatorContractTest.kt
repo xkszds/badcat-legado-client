@@ -132,6 +132,18 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun nativeEpubAndMobiImageFallbackMaterializesArchiveResourcesBeforeBitmapDecode() {
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val materialize = activity.indexOf("ImageProvider.cacheImage(models.book, source, models.source)")
+        val decode = activity.indexOf("ImageProvider.getImage(models.book, source, widthPx, heightPx)", materialize)
+        assertTrue(materialize >= 0 && decode > materialize)
+        assertTrue(view.contains("imageBitmapResolver: (suspend (String, Int, Int) -> Bitmap?)?"))
+        assertTrue(view.contains("bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)"))
+        assertTrue(view.contains("withContext(Dispatchers.IO)"))
+    }
+
+    @Test
     fun nativeImageRendererLoadsBookScopedCachedFilesAfterMeasuredImageResolution() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
@@ -340,7 +352,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(activity.contains("pageReaderView.setImageBitmapResolver"))
         assertTrue(activity.contains("ImageProvider.getImage(models.book, source, widthPx, heightPx)"))
-        assertTrue(view.contains("private var imageBitmapResolver: ((String, Int, Int) -> Bitmap?)? = null"))
+        assertTrue(activity.contains("ImageProvider.cacheImage(models.book, source, models.source)"))
+        assertTrue(view.contains("private var imageBitmapResolver: (suspend (String, Int, Int) -> Bitmap?)? = null"))
         assertTrue(view.contains(".forEach { requestImage(it, line.heightPx) }"))
         assertTrue(view.contains("val fallbackWidthPx = (column.endPx - column.startPx).roundToInt().coerceAtLeast(1)"))
         assertTrue(view.contains("val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)"))

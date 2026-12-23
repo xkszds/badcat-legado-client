@@ -72,7 +72,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
     @Volatile private var imageFileResolver: ((String) -> File?)? = null
-    @Volatile private var imageBitmapResolver: ((String, Int, Int) -> Bitmap?)? = null
+    @Volatile private var imageBitmapResolver: (suspend (String, Int, Int) -> Bitmap?)? = null
     @Volatile private var imageBitmapResolverTransfersOwnership: Boolean = false
     private var reviewPaintColor: Int = Color.DKGRAY
     private var pageIndex: Int = 0
@@ -173,7 +173,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
      * bitmap LRU and is recycled on stale/canceled delivery instead of being copied.
      */
     fun setImageBitmapResolver(
-        resolver: ((String, Int, Int) -> Bitmap?)?,
+        resolver: (suspend (String, Int, Int) -> Bitmap?)?,
         transfersOwnership: Boolean = false,
     ) {
         imageBitmapResolver = resolver

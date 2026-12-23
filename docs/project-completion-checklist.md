@@ -1,3 +1,9 @@
+## 2026-12-23 — 第二类源码补齐记录 1915（NOT RUN）
+
+- 本地 EPUB/MOBI 图片尺寸可由只读 ZIP/PDB 路径成功取得，但此前该路径不落盘；Glide 对相对 archive href 失败后，旧 fallback 只调用 ImageProvider.getImage（仅读缓存），没有调用负责从 archive 提取并写入 BookHelp 的 cacheImage。
+- reader bitmap resolver 改为 suspend；IO fallback 先调用 pinned ImageProvider.cacheImage，再 getImage。PDF 专用分支仍直接 PdfRenderer 渲染，非 PDF 资源使用既有 archive/cache 机制。
+- 新增 JVM 源码契约，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
+
 ## 2026-12-23 — 第二类源码补齐记录 1914（NOT RUN）
 
 - 原生 PDF 页图片的调用链已从 `ImageProvider.getImage → cacheImage → PdfFile.getImage → 全页 Bitmap/JPEG → BookHelp 图片缓存` 改为 `PdfFile.renderPageBitmap → PdfRenderer.renderRegion → 有界目标 Bitmap`；按实测列宽高渲染，单边上限 8192px、总像素上限 8MP。Bitmap 所有权交给阅读器 LRU；取消/过期请求会释放未交付结果。

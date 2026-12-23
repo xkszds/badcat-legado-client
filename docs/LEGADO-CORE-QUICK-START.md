@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类 1915：补齐 EPUB/MOBI 原生图片资源缓存链（NOT RUN）
+
+- 原生 reader 的只读 EPUB ZIP/MOBI PDB 尺寸探针不写 BookHelp 图片缓存；此前图片失败回退只调用 ImageProvider.getImage（只解码缓存文件），导致 archive 图片可能测得尺寸却显示失败。现在 bitmap resolver 改为 suspend，在 IO 回退时先 ImageProvider.cacheImage，再 getImage；PDF 保持有界 PdfRenderer 直接渲染。
+- 新增 JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
 ## 2026-12-23 — 第二类 1914：PDF 原生阅读页直接渲染（NOT RUN）
 
 - PDF 页码图像不再经过 BookHelp 图片缓存/整页 JPEG；原生 reader fallback 直接调用 PdfRenderer，将页渲染到按测量列尺寸创建的 Bitmap，单边最多 8192px、总像素最多 8MP。Bitmap 所有权交给阅读器 LRU，取消/过期结果会释放；非 PDF 图片继续走 ImageProvider。

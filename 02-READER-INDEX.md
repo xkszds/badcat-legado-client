@@ -1,3 +1,10 @@
+## 第二类专属编号 1915｜补齐 EPUB/MOBI 原生图片资源缓存落盘与解码链
+
+- 根因：原生布局测量优先用只读 EPUB ZIP/MOBI PDB 探针取得图片尺寸；该路径不会写 BookHelp 图片缓存。阅读时 Glide 对相对 archive href 加载失败后，旧 fallback 直接调用 `ImageProvider.getImage()`，而该方法只解码已有缓存文件，不会读取 EPUB/MOBI archive，最终导致“尺寸测量成功但图片显示为错误占位”。
+- 修复：将 reader bitmap resolver 改为 suspend 回调；PDF 继续使用有界 PdfRenderer 直接渲染并转移 Bitmap 所有权；其他图片在 IO fallback 中先调用 pinned `ImageProvider.cacheImage(book, source, sourceModel)`，再调用 `ImageProvider.getImage()`。该顺序复用现有 EPUB/MOBI archive 资源提取和 BookHelp 缓存，不新增文件格式解析器。
+- 回归：扩展 `LegadoPageReaderLayoutCoordinatorContractTest`，锁定 suspend resolver、cacheImage 先于 getImage、PDF 独立直渲染分支。
+- 状态：源码/契约已提交，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器、未改 workflow/原始 APK/数据。
+
 ## 第二类专属编号 1914｜PDF 原生阅读图片接入有界直接渲染
 
 - PDF 页码图片在原生阅读器中跳过 BookHelp 持久图片缓存与整页 JPEG 中转，直接通过 PdfRenderer 绘制到按测量列尺寸创建的 Bitmap；单边上限 8192px、总像素上限 8MP。Bitmap 所有权转交阅读器 LRU，取消/过期请求释放未交付结果；非 PDF 图片路径不变。

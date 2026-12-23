@@ -2940,9 +2940,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             if (models.book.isPdf) null
                             else BookHelp.getImage(models.book, source).takeIf { it.isFile }
                         }
-                        pageReaderView.setImageBitmapResolver { source, widthPx, heightPx ->
-                            ImageProvider.getImage(models.book, source, widthPx, heightPx)
-                        }
                         if (models.book.isPdf) {
                             // PdfFile creates this bitmap for the reader; ownership transfers
                             // to the view's bounded LRU rather than copying a second full page.
@@ -2952,6 +2949,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 },
                                 transfersOwnership = true,
                             )
+                        } else {
+                            pageReaderView.setImageBitmapResolver { source, widthPx, heightPx ->
+                                // Read-only EPUB/MOBI dimension probing does not populate
+                                // BookHelp's image cache; materialize the archive resource here
+                                // before ImageProvider.getImage decodes its cached file.
+                                ImageProvider.cacheImage(models.book, source, models.source)
+                                ImageProvider.getImage(models.book, source, widthPx, heightPx)
+                            }
                         }
                     }
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(
