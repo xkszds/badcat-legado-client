@@ -1,6 +1,11 @@
+### 第三类专属编号 497｜Run 512169 的三项剩余失败归因
+- Run 51216991290：1,312 项 App JVM 测试仅 3 项失败；clearSourceState/nested AJAX 回归通过，第二类 reader 1908 通过。
+- 三项均为错误测试契约：BaseSource wrapper 测试误用 helper facade；Jsoup GET 漏断言默认 UA/gzip 头；AnalyzeUrl 的 java=this 不等于 source。
+- 详见 `docs/task-registers/03-LEGADO-RUNTIME-497.md`；修正后待精确 SHA 第一层复验。
+
 ### 第三类专属编号 496｜Run 512132 后的 Rhino helper 包装与上游契约回归
 - 第一层 Run 51213260502：13 项失败中 12 项归第三类；真实生产缺口为 RhinoSafeSourceJavaExtensions 被错误注册为 NativeBaseSource wrapper，导致 setRedirectUrl 不可见。
-- 其余失败按 pinned BaseSource/CacheManager/JsExtensions/AnalyzeUrl 语义校准测试夹具；clearSourceState 的底层 Failure 仍待新 run 诊断。PoC-3 仍 NOT APPROVED。
+- 其余失败按 pinned BaseSource/CacheManager/JsExtensions/AnalyzeUrl 语义校准测试夹具；clearSourceState/source-global 与 nested AJAX 回归已在 Run 51216991290 通过。PoC-3 仍 NOT APPROVED。
 - 详见 `docs/task-registers/03-LEGADO-RUNTIME-496.md`；第一层自动复验待当前 SHA。
 
 ## 2026-12-23 follow-up — Run 51211850389 test-source visibility repair

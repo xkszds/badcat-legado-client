@@ -13,6 +13,6 @@
   7. pinned ajaxAll 在请求前解析相对 URL；并发/批量 fixture 不再对已绝对化 URL 二次拼接域名。
   8. Java `String` 返回值在 Rhino 中可能是包装对象；空字符串 AnalyzeRule 断言先显式 `String(...)` 再比较。
   9. nested AJAX 测试不再假设调用级 lexical/var 变量跨独立 evaluation 持久化；改为在同一次活动 evaluation 中验证 bodyJs 失败后调用方局部绑定不被破坏。该测试 seam 不代表生产 nested AJAX 已启用；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 composition roots 继续 fail-closed。
-  10. clear-source regression 改为直接验证 `globalThis` source-global namespace，并把 `EngineResult.Failure` 输出放入断言消息。旧失败只暴露了 ClassCastException，底层 Failure 原因仍待新 run 的诊断输出确认；不宣称该项已闭合。
+  10. clear-source regression 改为直接验证 `globalThis` source-global namespace，并把 `EngineResult.Failure` 输出放入断言消息。旧失败只暴露了 ClassCastException；Run 51216991290 的新报告中该 clearSourceState/source-global regression 已通过，因此该诊断项关闭。
 - 边界：没有修改固定上游、生产 nested AJAX/WebView 门禁、CI workflow、超时限制、第二层八大类验收、原始 APK/数据或服务器。第一层本次真实代码/回归变更命中 push.paths，提交后自动触发唯一第一层 workflow 448736911。
-- 状态：BASESOURCE HELPER WRAPPER DEFECT FIXED IN SOURCE; UPSTREAM FIXTURE CONTRACTS CORRECTED; CLEAR-SOURCE FAILURE DIAGNOSTIC STILL OPEN; FIRST-LAYER REVALIDATION PENDING.
+- 状态：BASESOURCE HELPER WRAPPER DEFECT FIXED IN SOURCE; UPSTREAM FIXTURE CONTRACTS CORRECTED; CLEAR-SOURCE REGRESSION PASSED IN RUN 51216991290; THREE OTHER TEST CONTRACTS TRACKED IN RECORD 497.

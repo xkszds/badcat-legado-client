@@ -1,3 +1,9 @@
+## 当前第一层状态 — Run 51216991290
+
+- Run 51216991290（workflow 448736911，event=push，SHA `23e22c49dbbc1d0002ea5d2cd75f67edb3c3b7ef`）通过 integration-contract、固定 Rhino artifact 与扩展源码恢复；App JVM 1,312 项中仅 3 项失败，较 Run 51213260502 的 13 项减少 10 项。
+- 3 项均属第三类测试契约校准，见记录 497；clearSourceState/nested AJAX 回归已通过。第二类 SVG reader 1908 在本轮通过，无第二类失败。
+- 当前提交已修正 3 项测试契约；新 SHA 提交后仅跟踪唯一自动第一层运行。第一层范围不变；第二层八大类仍 NOT STARTED。不得手动重复 dispatch、取消 CI、改 workflow 或访问服务器。
+
 ## 当前第一层状态 — Run 51213260502
 
 - Run 51213260502（workflow 448736911，event=push，SHA `36b618703596f9e6feb5b31f977787473cd59aea`）通过集成契约、固定 Rhino artifact 与扩展源码检查；App JVM 1,312 项中 13 项失败（第三类 12、第二类阅读器 1），非超时。

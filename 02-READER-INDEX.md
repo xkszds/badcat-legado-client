@@ -1,6 +1,10 @@
+### 第二类 1908 复验状态｜Run 51216991290
+- `LegadoPageReaderLayoutCoordinatorContractTest.svgBitmapFallbackAndFailedTargetCleanupAreRequestFenced` 在 Run 51216991290 中未再失败；该轮 App JVM 的 3 项失败均属于第三类 Rhino/host，第二类无失败。
+- 记录 1908 的 `return@let null` 静态契约校准已通过第一层复验。
+
 ### 第二类专属编号 1908｜Run 512132 SVG fallback 静态契约校准
 - 唯一第二类失败为 ReaderView SVG fallback 静态断言；生产源码使用 `return@let null`，测试误期望 `return@withContext null`。仅校准断言，其他请求 fencing/清理断言保留。
-- 详见 `docs/task-registers/02-READER-1908.md`；第一层自动复验待当前 SHA。
+- 详见 `docs/task-registers/02-READER-1908.md`；Run 51216991290 已通过第一层复验。
 
 ### 第二类专属编号 1907｜校准 Run 511616 暴露的原生阅读器静态契约
 

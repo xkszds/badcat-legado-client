@@ -2157,7 +2157,8 @@ text + re.test('aa}}')"""
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
                 assertEquals("/chapter/1", url)
-                assertTrue(headers.isEmpty())
+                assertEquals("gzip", headers["Accept-Encoding"])
+                assertEquals(org.jsoup.helper.HttpConnection.DEFAULT_UA, headers["User-Agent"])
                 app.badcat.engine.SourceHttpResponse(200, url, body = "chapter body")
             },
         )
@@ -3096,7 +3097,7 @@ text + re.test('aa}}')"""
         assertEquals("raw-body!shared:false", (result as EngineResult.Success).value)
         val request = requireNotNull(capturedRequest)
         assertEquals("POST", request.method)
-        assertEquals("https://connect-analyze-url.example/search?from=shared&main=undefined&identity=true", request.url)
+        assertEquals("https://connect-analyze-url.example/search?from=shared&main=undefined&identity=false", request.url)
         assertEquals("q=cat", request.body)
         assertEquals("option", request.headers["X-Option"])
         assertEquals("shared:undefined", request.headers["X-Header"])

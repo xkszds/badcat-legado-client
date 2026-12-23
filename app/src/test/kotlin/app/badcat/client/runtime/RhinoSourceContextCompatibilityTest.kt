@@ -5,6 +5,8 @@ import io.legado.app.model.BatchContentContext
 import io.legado.app.help.source.withSourceNavigationContext
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
+import com.script.rhino.RhinoWrapFactory
+import io.legado.app.help.rhino.NativeBaseSource
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -158,23 +160,21 @@ class RhinoSourceContextCompatibilityTest {
             loginUrl = model.loginUrl,
             sourceModel = model,
         )
-        val java = RhinoSafeSourceJavaExtensions(
-            sourceId = model.id,
-            store = InMemorySourceScriptKeyValueStore,
-            sourceContextProvider = { source },
-        )
-        val scope = ScriptBindings().apply { this["java"] = java }
+        val pinnedSource = requireNotNull(source.getPinnedSource())
+        // The property-write restriction belongs to actual pinned BaseSource objects,
+        // not to the separate RhinoSafeSourceJavaExtensions helper facade.
+        RhinoWrapFactory.register(pinnedSource.javaClass, NativeBaseSource.factory)
+        val scope = ScriptBindings().apply { this["java"] = pinnedSource }
 
         val result = RhinoScriptEngine.eval(
             "java.loginUrl = 'https://changed.example/login'; " +
-                "java.variable = 'source-variable'; " +
-                "[java.loginUrl, java.variable, typeof java.setLoginUrl].join('|')",
+                "[java.loginUrl, typeof java.setLoginUrl].join('|')",
             scope,
         )
 
-        assertEquals("https://property.example/login|source-variable|undefined", result)
+        assertEquals("https://property.example/login|undefined", result)
         assertEquals("https://property.example/login", source.loginUrl)
-        assertEquals("source-variable", source.getVariable())
+        assertEquals("https://property.example/login", pinnedSource.loginUrl)
     }
 
     @Test

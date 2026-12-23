@@ -1,3 +1,11 @@
+## 2026-12-23 当前闭环状态 — Run 51216991290 后的第三类三项测试契约校准
+
+- Run 51216991290（workflow 448736911，event=push，SHA `23e22c49dbbc1d0002ea5d2cd75f67edb3c3b7ef`）通过 integration-contract、固定 Rhino artifact 与扩展源码恢复；App JVM 1,312 项中 3 项失败，较前轮 13 项减少 10 项。
+- clearSourceState/source-global 清理与 nested AJAX 调用方绑定回归已通过；第二类 reader SVG 静态契约 1908 也通过本轮复验。
+- 剩余三项是测试契约错误：BaseSource property wrapper 测试原先拿 helper facade 代替真实 BaseSource；Jsoup GET 测试漏掉默认 Accept-Encoding/User-Agent；AnalyzeUrl option 测试错误期待 java===source（固定上游 java=this 为 AnalyzeUrl 实例）。
+- 本轮仅修正测试 fixture/assertion，保留真实 BaseSource wrapper、Jsoup 默认请求头与 pinned AnalyzeUrl 身份语义。详情见第三类 497。
+- 提交后按精确 SHA 跟踪唯一自动第一层验证；不手动 dispatch、不取消运行、不启动第二层、不访问服务器。
+
 ## 2026-12-23 当前闭环状态 — Run 51213260502 后的第一层修复
 
 - 最新失败证据：第一层 Run 51213260502（workflow 448736911，event=push，SHA `36b618703596f9e6feb5b31f977787473cd59aea`）已通过 integration-contract、固定 Rhino artifact 与扩展源码恢复检查，进入 App JVM 后 1,312 项中 13 项失败；不是 45 分钟超时。
