@@ -2463,6 +2463,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::paragraphList.isInitialized) return
         val enabled = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
         if (currentChapterText.isBlank()) return
+        // Capture the Canvas-owned source anchor before hiding it. The WebView DOM may be
+        // stale (or not the visible renderer) after native paging has taken over.
+        val nativeViewportSnapshot = if (enabled && nativePageReaderActive) {
+            nativeParagraphViewportSnapshot()
+        } else null
         if (enabled && nativePageReaderActive) {
             nativePageReaderActive = false
             pageReaderView.visibility = View.GONE
@@ -2505,7 +2510,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     return null;
                 })();
             """.trimIndent()
-            if (::body.isInitialized && currentChapterText.isNotBlank() && body.contentHeight > 0) {
+            if (nativeViewportSnapshot != null) {
+                enterParagraphMode(nativeViewportSnapshot)
+            } else if (::body.isInitialized && currentChapterText.isNotBlank() && body.contentHeight > 0) {
                 body.evaluateJavascript(script) { raw ->
                     if (chapterUrl != currentChapterUrl ||
                         !readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
@@ -2516,6 +2523,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         } else {
             exitParagraphMode()
         }
+    }
+
+    private fun nativeParagraphViewportSnapshot(): ReaderViewportSnapshot? {
+        val layout = nativePageLayoutResult ?: return null
+        val sourceMap = layout.sourceLayoutMap ?: return null
+        if (sourceMap.sourceLengthUtf16 != currentChapterText.length) return null
+        return NativeReaderParagraphAnchor.resolve(
+            currentChapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
+            titleLayoutLengthUtf16 = layout.chapter.titleLayoutLength,
+            sourceMap = sourceMap,
+            paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
+        )
     }
 
     private fun enterParagraphMode(snapshot: ReaderViewportSnapshot?) {

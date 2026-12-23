@@ -208,6 +208,24 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(highlight.contains("pendingScrollY = body.scrollY"))
     }
 
+    @Test
+    fun paragraphModeUsesTheVisibleNativePageAnchorBeforeConsultingWebViewDom() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val mode = reader.substringAfter("private fun applyParagraphModePreference()")
+            .substringBefore("private fun nativeParagraphViewportSnapshot()")
+        assertTrue(mode.indexOf("nativeParagraphViewportSnapshot()") <
+            mode.indexOf("nativePageReaderActive = false"))
+        assertTrue(mode.contains("if (nativeViewportSnapshot != null)"))
+        assertTrue(mode.indexOf("enterParagraphMode(nativeViewportSnapshot)") <
+            mode.indexOf("body.evaluateJavascript(script)"))
+        val anchor = reader.substringAfter("private fun nativeParagraphViewportSnapshot()")
+            .substringBefore("private fun enterParagraphMode(")
+        assertTrue(anchor.contains("pageReaderView.currentChapterPositionUtf16"))
+        assertTrue(anchor.contains("layout.sourceLayoutMap"))
+        assertTrue(anchor.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),

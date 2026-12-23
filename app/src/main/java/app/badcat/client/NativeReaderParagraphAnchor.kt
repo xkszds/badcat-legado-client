@@ -1,0 +1,30 @@
+package app.badcat.client
+
+import app.badcat.client.runtime.LegadoPageSourceLayoutMap
+import app.badcat.client.runtime.ReadAloudParagraphRange
+
+/**
+ * Resolves the visible native Canvas reading position to the stable paragraph identity
+ * used by the optional paragraph-list renderer. Coordinates cross the same source map
+ * used by bookmarks/read-aloud, rather than querying a hidden WebView DOM.
+ */
+internal object NativeReaderParagraphAnchor {
+    fun resolve(
+        currentChapterPositionUtf16: Int,
+        titleLayoutLengthUtf16: Int,
+        sourceMap: LegadoPageSourceLayoutMap,
+        paragraphs: List<ReadAloudParagraphRange>,
+    ): ReaderViewportSnapshot? {
+        if (paragraphs.isEmpty() || titleLayoutLengthUtf16 < 0) return null
+        if (currentChapterPositionUtf16 < 0) return null
+        val bodyLayoutPosition = (currentChapterPositionUtf16 - titleLayoutLengthUtf16)
+            .coerceIn(0, sourceMap.layoutLengthUtf16)
+        val sourcePosition = sourceMap.layoutToSource(bodyLayoutPosition) ?: return null
+        val paragraph = paragraphs.firstOrNull {
+            sourcePosition >= it.startUtf16 && sourcePosition < it.endUtf16
+        } ?: paragraphs.firstOrNull { it.startUtf16 >= sourcePosition }
+            ?: paragraphs.lastOrNull()
+            ?: return null
+        return ReaderViewportSnapshot(paragraph.id, 0)
+    }
+}

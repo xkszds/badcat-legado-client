@@ -1,3 +1,12 @@
+# 第二类专属编号 406｜段落阅读模式从原生 Canvas 位置恢复视口锚点
+
+- 日期：2026-12-23；起始 main HEAD：`ded73188e6990559d8b2fe7691b669b7fcc12684`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：开启实验段落模式时先隐藏 Canvas，再从隐藏 WebView DOM 查询可见段落 ID；WebView 滚动/DOM 位置可能已过期，切换模式会跳回错误段落。
+- 修复：捕获 Canvas 当前章节 UTF-16 位置，经章节标题 offset 与 source-map 映射回正文 source，再匹配稳定 `ReadAloudTextMap` paragraph ID；原生锚点优先进入段落列表，仅在映射不可用时使用旧 DOM 兼容路径。
+- 回归：新增 JVM 映射测试（标题 offset、source-map、空白段落、空章节）与 Activity 调用顺序契约测试。
+- 边界：只移除段落模式的视口定位对隐藏 WebView 的依赖，不删除 WebView fallback；CSS/混合正文/不支持高亮等仍未完成原生迁移。
+- 验证：源码静态审查；Gradle/JUnit/CI/API28/35/Android instrumentation NOT RUN。未构建 APK、未访问服务器。第二层八大类验收未启动。
+
 # 第二类专属编号 405｜原生阅读器重排版时保存真实可见视口
 
 - 日期：2026-12-23；起始 main HEAD：`f65e2c0a67bfade24ccfb228d8d9e8774177aea1`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
