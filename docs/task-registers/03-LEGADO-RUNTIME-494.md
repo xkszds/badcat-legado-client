@@ -14,3 +14,11 @@
 - 分类：第三类 runtime/host；不含第二类阅读器问题。没有更改 CI workflow、没有访问服务器、没有启动第二层八大类验收。
 - 状态：Run 51161023192 已通过生产 Kotlin 编译、集成契约与 pinned Rhino 检查，但 App JVM 测试编译发现纯 JS fixture 将 upstream BookSource 传入 app engine runtime。已改为通过 clearSourceState(sourceId) 安装共享 manager 后再运行 pinned JsSourceEngine；等待新 SHA 第一层重验。
 
+
+## Run 51161680958 follow-up — 2026-12-23
+
+- 第一层 Run 51161680958（SHA f04f23388db6be65149ccd9f6303f7550502974e）进入 1,312 项 App JVM tests 后失败；本第三类记录中归属 19 项，另 4 项原生阅读器静态契约已独立归入第二类 1907。
+- 生产修复：移除非 pinned 的 connect(String, Any?) 重载，避免 JS null 调用与 connect(String, String?) 产生反射歧义；同步更新 Java helper ABI fixture。批量 AJAX fallback 在执行前按当前 baseUrl 解析相对 URL。
+- 测试/fixture 复核：动态 header 测试提供 pinned BookSource raw JSON；完整 AnalyzeUrl connect 测试安装并清理 CookieStore；source-global lifecycle 测试提供 jsLib 以启用 pinned shared-global state；共享 jsLib 测试验证不捕获调用级 source/java；getString 三参数按 content + isUrl 语义覆盖；本地 importScript 使用 InMemorySourceScriptLocalFileStore，不再误用 sourceAjax；其他 API、response headers、URL 编码、source key 与 timeout 断言按固定上游真实语义校正。
+- 登录头域比较回归使用 IP 地址，避免 Robolectric 未加载 PublicSuffixDatabase 时把未知域名错误作为跨站证据；生产 fail-open 行为未改变。
+- 状态：修复与回归夹具已写入待推送提交；尚无新 SHA 第一层结果，不标记通过。

@@ -2846,9 +2846,10 @@ text + re.test('aa}}')"""
 
     @Test
     fun supportsSourceScopedCacheAndCommonStringHelpers() = runBlocking {
-        val runtime = RhinoSourceScriptRuntime(
-            sourceAjax = { _, _, url -> if (url == "/helper.js") "({value:'imported'})" else "" },
-        )
+        val localFiles = InMemorySourceScriptLocalFileStore().apply {
+            writeFile("/helper.js", "({value:'imported'})".toByteArray())
+        }
+        val runtime = RhinoSourceScriptRuntime(sourceLocalFileStore = localFiles)
         val first = BookSource(
             id = "https://cache-one.example/",
             name = "Cache one",
@@ -2857,12 +2858,12 @@ text + re.test('aa}}')"""
         val second = first.copy(id = "https://cache-two.example/", baseUrl = "https://cache-two.example/")
         val firstResult = runtime.evaluate(
             first,
-            "cache.putMemory('token', {value:'cached'}); cache.getFromMemory('token').value + '|' + java.hexDecodeToString('48656c6c6f') + '|' + java.bytesToStr(java.base64DecodeToByteArray('V29ybGQ='))",
+            "cache.putMemory('token', {value:'cached'}); cache.getFromMemory('token').value + '|' + java.hexDecodeToString('48656c6c6f') + '|' + java.bytesToStr(java.base64DecodeToByteArray('V29ybGQ=')) + '|' + java.importScript('/helper.js')",
         )
         val secondResult = runtime.evaluate(second, "String(cache.getFromMemory('token'))")
 
         assertTrue("Source cache/string helpers failed: $firstResult", firstResult is EngineResult.Success)
-        assertEquals("cached|Hello|World", (firstResult as EngineResult.Success).value)
+        assertEquals("cached|Hello|World|({value:'imported'})", (firstResult as EngineResult.Success).value)
         assertTrue(secondResult is EngineResult.Success)
         assertEquals("null", (secondResult as EngineResult.Success).value)
         runtime.clearSourceState(first.id)

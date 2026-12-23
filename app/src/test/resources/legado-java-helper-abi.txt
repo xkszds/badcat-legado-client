@@ -74,7 +74,6 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheContent(java.lang.O
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheFile(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheFile(java.lang.String,int):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String):io.legado.app.help.http.StrResponse
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.Object):io.legado.app.help.http.StrResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.String,java.lang.Long):io.legado.app.help.http.StrResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#copyByteRange(byte[],int,int):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createAsymmetricCrypto(java.lang.String):io.legado.app.help.crypto.AsymmetricCrypto
