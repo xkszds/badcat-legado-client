@@ -22,11 +22,13 @@ class NativePageReviewInteractionSourceTest {
             .substringBefore("private fun appendNativeReviewItems(")
         assertTrue(loader.contains("JsSourceReview.getReviewDetailAwait"))
         assertTrue(loader.contains("ReviewRuleParser.parseDetailPage"))
+        assertFalse(loader.contains("!rule.detailContentRule.isNullOrBlank()"))
         assertTrue(loader.contains("val source = context.source"))
         assertTrue(loader.contains("val book = context.book"))
         assertTrue(loader.contains("val chapter = context.chapter"))
         assertFalse(loader.contains("ReadBook."))
         assertFalse(loader.contains("ChapterProvider."))
         assertTrue(loader.contains("isNativePageReviewContextCurrent(context)"))
+        assertTrue(loader.contains("LegadoPageReviewId.resolve"))
     }
 }

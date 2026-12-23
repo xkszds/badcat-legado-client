@@ -7,8 +7,9 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 400：修正 ReviewColumn 首段 paraIndex：按 pinned `ContentTextView.resolveReviewId` 实现 offset 后仅在结果大于0时采用，否则回退原 paragraphNumber；单页/双页共用解析器。普通书源详情不再错误要求 detailContentRule 必须非空，保持 pinned ReviewRuleParser 的规则容忍度。新增边界回归源码，NOT RUN。
+- 第二类专属登记簿连续编号为 1–400；下一条使用 401。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–399；下一条使用 400。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。
 - 最新任务 396：补齐 HTML wordSpacing（API 26+）从 MetricAffectingSpan 测量到列模型、HighlightSpacing、Canvas 和高亮 run 合并的完整传递；新增捕获、measure/draw fail-closed、metric-run padding 回归，NOT RUN。

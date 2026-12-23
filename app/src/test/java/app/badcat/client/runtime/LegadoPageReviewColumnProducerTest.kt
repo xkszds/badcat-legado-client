@@ -101,6 +101,14 @@ class LegadoPageReviewColumnProducerTest {
         assertEquals(10f, second.startPx - first.startPx, 0.001f)
     }
 
+    @Test
+    fun reviewIdsMatchPinnedResolveReviewIdFallbackAtTheFirstParagraphBoundary() {
+        assertEquals(-1, LegadoPageReviewId.resolve(paragraphNumber = 0, isTitle = true))
+        assertEquals(1, LegadoPageReviewId.resolve(paragraphNumber = 1, isTitle = false))
+        assertEquals(1, LegadoPageReviewId.resolve(paragraphNumber = 2, isTitle = false))
+        assertEquals(2, LegadoPageReviewId.resolve(paragraphNumber = 3, isTitle = false))
+    }
+
     @Test fun assemblerAttachesTitleAndParagraphReviewColumnsWithKeys() {
         val context = LegadoPageTextLayoutContext(
             chapterIndex = 7, chapterUrl = "chapter-7", title = "Title",

@@ -3325,8 +3325,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (page > 1 && nextPageUrl.isNullOrBlank() && nextPageUrlRule == null) {
                 return@withContext NativeReviewDetailPage(emptyList(), null, false)
             }
-            check(!rule.detailListRule.isNullOrBlank() && !rule.detailContentRule.isNullOrBlank()) {
-                "书源段评详情列表规则或内容规则未配置"
+            check(!rule.detailListRule.isNullOrBlank()) {
+                "书源段评详情列表规则未配置"
             }
             val detailUrlRule = when {
                 page > 1 && !nextPageUrl.isNullOrBlank() -> nextPageUrl
