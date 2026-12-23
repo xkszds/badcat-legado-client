@@ -1,3 +1,8 @@
+# 2026-12-24｜原生 Canvas 真实视口偏移采集（第二类专属编号 415）
+
+- 专属编号 415：修复原生视口 snapshot 恒定返回 offset=0 的缺口。ReaderView 从与当前 UTF-16 阅读位置共用的首个可见测量行计算外层 viewport Y（top padding + page stack start + line top − scroll offset），Activity 将真实偏移传入 Anchor snapshot，供书签、生命周期持久化、重排版 fallback 与 Canvas→段落模式切换恢复。
+- 第二类专属编号：已登记 1–415，下一条 416。具体实现、回归源码与验证边界见 `docs/task-registers/02-READER-415.md`。
+
 # 2026-12-23｜第二类原生阅读器章节位置与生命周期闭环（专属编号 412）
 
 - 专属编号 412：原生分页与段落列表增加 source/book/chapter/stable index/content 身份校验；所有翻页模式保存 UTF-16 source anchor 并按新分页恢复；段落 rows 与 WebView fallback 使用完整章节身份和当前文档 URL 门禁；原生 sourceLayoutMap 不完整时继续走 WebView fallback；过期 WebView 回调仍会完成程序化滚动 generation，避免状态卡死。
