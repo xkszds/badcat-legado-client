@@ -1,3 +1,9 @@
+# 第二类专属编号 421｜延迟初始化路径安全隐藏原生阅读器视图
+
+- 修复任务420引入的 `renderReaderDocument()` 延迟初始化路径：隐藏 Canvas 前先检查 `::pageReaderView.isInitialized`，避免 `lateinit` 异常阻断 legacy fallback。
+- 新增 Activity 源码契约，锁定 guard 与无裸顶层 `pageReaderView.visibility` 写入；NOT RUN（Gradle/JUnit/Instrumentation/API28/35/CI），未构建 APK。旧 WebView fallback 保留。
+- 下一条第二类专属编号为 422。
+
 # 第二类专属编号 420｜Canvas 主路径按需创建旧 WebView 正文文档
 
 - Canvas 成功路径直接消费章节模型并进入原生排版，不再先构建/加载隐藏 WebView HTML；实验段落 renderer 同样不物化旧 DOM。

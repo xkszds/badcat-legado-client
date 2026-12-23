@@ -273,6 +273,17 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun lazyReaderViewPathNeverDereferencesUninitializedPageReaderView() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val render = reader.substringAfter("private fun renderReaderDocument()")
+            .substringBefore("private fun applyReaderTheme()")
+        assertTrue(render.contains("if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE"))
+        assertTrue(render.contains("if (::pageReaderView.isInitialized) {"))
+        assertFalse(render.contains("        pageReaderView.visibility = View.GONE\\n"))
+    }
+
+    @Test
     fun paragraphModeUsesTheVisibleNativePageAnchorBeforeConsultingWebViewDom() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

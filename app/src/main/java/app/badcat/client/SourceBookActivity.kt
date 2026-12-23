@@ -3859,7 +3859,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         readerContent.visibility = View.VISIBLE
         body.visibility = View.GONE
-        pageReaderView.visibility = View.GONE
+        if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
         // Canvas consumes the immutable chapter model directly. Do not build/load a
         // hidden WebView document unless a native-layout gate actually needs fallback.
         if (::pageReaderView.isInitialized) {

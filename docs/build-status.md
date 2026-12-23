@@ -603,3 +603,8 @@ Last updated: 2026-11-15
 - `renderReaderDocument()` 不再为每章无条件生成 HTML 并加载隐藏 WebView；Canvas 直接从章节模型进入原生布局，实验段落模式也不物化旧 DOM。
 - 原生布局 fail-closed 时通过按 `readerDocumentVersion` 幂等的 `ensureLegacyReaderDocumentLoaded()` 加载 HTML，保留 DOM 位置/书签恢复及 `webViewPurificationAdapter.onPageFinished()` 净化回调。
 - 新增 Activity 源码契约回归。源码静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView 仅降为按需 fallback，尚不可删除。
+
+## 第二类专属编号 421 — 延迟初始化路径安全访问 Canvas View（2026-12-24）
+
+- `renderReaderDocument()` 在访问 `pageReaderView.visibility` 前检查 `::pageReaderView.isInitialized`，修复任务420延迟初始化 fallback 分支被 `lateinit` 异常提前截断的问题。
+- 新增 Activity 源码契约，锁定初始化 guard 和无裸顶层属性写入。静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
