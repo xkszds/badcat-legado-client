@@ -1,8 +1,17 @@
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–389，下一条必须使用 390。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–390，下一条必须使用 391。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
 ## 当前 mainline 继续补齐记录
+
+# 第二类专属编号 390｜WebView fallback 保留非占位高亮的视觉水平边界
+
+- 日期：2026-12-23；基线 main：`df2e122d6ce132ab68c3144572397f27f7724b42`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：389 将 CSS padding 限制为 `reserveTextSpace=true`，避免 overlay-only 样式改变 WebView 行宽，但也一起丢掉了 native `LegadoPageHighlightRenderer.explicitPaddingBounds` 所保留的视觉边界。native 的 `reserveTextSpace=false` 意味着只不改变排版 advance，并不意味着抹掉绘制边界。
+- 修复：只要存在有效 `resolvedHorizontalPadding`，CSS 都输出 `padding-inline` 和 `box-decoration-break:clone`；仅当 `reserveTextSpace=false` 时增加等量负 `margin-inline` 抵消 inline padding 对行宽的贡献。这样保留视觉/装饰边界，同时不把视觉间距计入排版 advance；显式预留空间仍只使用 padding。
+- 回归：替换 389 的过窄断言，覆盖 reserved fill、无 fill 的 overlay-only、带 fill 的 overlay-only 三种组合；检查 clone、padding 和负 margin 的组合及有/无预留差异。
+- 边界：仅第二类现有 WebView fallback 高亮 CSS 投影；不改变 native Canvas 的测量/绘制、书源运行时、用户规则数据、WebView fallback 保留策略或原始 APK/原始数据。
+- 验证：完成生产调用链与 native `explicitPaddingBounds` 语义静态对照；Gradle/JUnit/Android instrumentation/API 28/35/CI NOT RUN，未构建 APK、未修改 workflow、未访问服务器。
 
 # 第二类专属编号 389｜WebView 高亮回退按 reserveTextSpace 投影水平间距
 

@@ -79,7 +79,21 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
-    fun horizontalPaddingIsProjectedIndependentlyOfFillOnlyWhenReserved() {
+    fun horizontalPaddingKeepsVisualBoundsWithoutReservingInlineAdvance() {
+        val reserved = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(
+                fill = 0xFFFF0000.toInt(),
+                horizontalPadding = 6f,
+                reserveTextSpace = true,
+            ))
+        }
+        val reservedMarkup = ReaderHighlightMarkup.build(
+            "Chapter", "A secret body", listOf(reserved),
+        )
+        assertTrue(reservedMarkup.bodyHtml.contains("padding-inline:6.0px"))
+        assertTrue(reservedMarkup.bodyHtml.contains("box-decoration-break:clone"))
+        assertFalse(reservedMarkup.bodyHtml.contains("margin-inline:-6.0px"))
+
         val reservedWithoutFill = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(
                 textColor = 0xFF123456.toInt(),
@@ -87,21 +101,28 @@ class ReaderHighlightMarkupTest {
                 reserveTextSpace = true,
             ))
         }
-        val reservedMarkup = ReaderHighlightMarkup.build(
+        val reservedWithoutFillMarkup = ReaderHighlightMarkup.build(
             "Chapter", "A secret body", listOf(reservedWithoutFill),
         )
-        assertTrue(reservedMarkup.bodyHtml.contains("padding-inline:6.0px"))
-        assertTrue(reservedMarkup.bodyHtml.contains("color:rgba("))
+        assertTrue(reservedWithoutFillMarkup.bodyHtml.contains("padding-inline:6.0px"))
+        assertFalse(reservedWithoutFillMarkup.bodyHtml.contains("margin-inline:-6.0px"))
 
         val overlayWithoutFill = HighlightRule(pattern = "secret").apply {
-            applyStyle(HighlightStyle(horizontalPadding = 6f, reserveTextSpace = false))
+            applyStyle(HighlightStyle(
+                textColor = 0xFF123456.toInt(),
+                horizontalPadding = 6f,
+                reserveTextSpace = false,
+            ))
         }
         val overlayMarkup = ReaderHighlightMarkup.build(
             "Chapter", "A secret body", listOf(overlayWithoutFill),
         )
-        assertFalse(overlayMarkup.bodyHtml.contains("padding-inline:"))
+        assertTrue(overlayMarkup.bodyHtml.contains("padding-inline:6.0px"))
+        assertTrue(overlayMarkup.bodyHtml.contains("margin-inline:-6.0px"))
+        assertTrue(overlayMarkup.bodyHtml.contains("box-decoration-break:clone"))
+        assertTrue(overlayMarkup.bodyHtml.contains("color:rgba("))
 
-        val overlayWithFill = HighlightRule(pattern = "secret").apply {
+        val filledOverlay = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(
                 fill = 0xFFFF0000.toInt(),
                 horizontalPadding = 6f,
@@ -109,10 +130,11 @@ class ReaderHighlightMarkupTest {
             ))
         }
         val filledOverlayMarkup = ReaderHighlightMarkup.build(
-            "Chapter", "A secret body", listOf(overlayWithFill),
+            "Chapter", "A secret body", listOf(filledOverlay),
         )
         assertTrue(filledOverlayMarkup.bodyHtml.contains("background-color:rgba("))
-        assertFalse(filledOverlayMarkup.bodyHtml.contains("padding-inline:"))
+        assertTrue(filledOverlayMarkup.bodyHtml.contains("padding-inline:6.0px"))
+        assertTrue(filledOverlayMarkup.bodyHtml.contains("margin-inline:-6.0px"))
     }
 
     @Test

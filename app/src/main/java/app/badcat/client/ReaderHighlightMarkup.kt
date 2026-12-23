@@ -128,11 +128,15 @@ internal object ReaderHighlightMarkup {
                 }
             }
         }
-        // Horizontal padding is independent of background fill, and only the
-        // explicit reserveTextSpace option may change WebView line layout.
-        style.resolvedHorizontalPadding
-            ?.takeIf { style.reserveTextSpace }
-            ?.let { add("padding-inline:$it" + "px") }
+        // Match native explicitPaddingBounds without changing line advance when the
+        // caller requested visual-only padding. Negative inline margins cancel the
+        // inline padding's layout width while keeping its fill/decoration bounds.
+        style.resolvedHorizontalPadding?.let { padding ->
+            add("-webkit-box-decoration-break:clone")
+            add("box-decoration-break:clone")
+            add("padding-inline:$padding" + "px")
+            if (!style.reserveTextSpace) add("margin-inline:-$padding" + "px")
+        }
         if (style.textColor != 0) add("color:" + cssColor(style.textColor))
         if (style.bold) add("font-weight:700")
         if (style.italic) add("font-style:italic")
