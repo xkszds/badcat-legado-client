@@ -1145,8 +1145,8 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
-    fun metricHighlightAdvanceSplitsHtmlWordSpacingRunsOnApi29Plus() {
-        if (Build.VERSION.SDK_INT < 29) return
+    fun metricHighlightAdvanceSplitsHtmlWordSpacingRunsOnApi26Plus() {
+        if (Build.VERSION.SDK_INT < 26) return
         val basePaint = TextPaint().apply {
             textSize = 20f
             density = 1f

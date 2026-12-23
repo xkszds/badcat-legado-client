@@ -48,7 +48,7 @@ internal data class LegadoPageTextPaintMetrics(
         if (Build.VERSION.SDK_INT >= 26) {
             fontVariationSettings = this@LegadoPageTextPaintMetrics.fontVariationSettings
         }
-        if (Build.VERSION.SDK_INT >= 29 && wordSpacingPx != null) wordSpacing = wordSpacingPx
+        if (Build.VERSION.SDK_INT >= 26 && wordSpacingPx != null) wordSpacing = wordSpacingPx
     }
 
     companion object {
@@ -70,7 +70,7 @@ internal data class LegadoPageTextPaintMetrics(
                 typeface = paint.typeface,
                 fontFeatureSettings = paint.fontFeatureSettings,
                 fontVariationSettings = if (Build.VERSION.SDK_INT >= 26) paint.fontVariationSettings else null,
-                wordSpacingPx = if (Build.VERSION.SDK_INT >= 29) paint.wordSpacing else null,
+                wordSpacingPx = if (Build.VERSION.SDK_INT >= 26) paint.wordSpacing else null,
             )
         }
     }

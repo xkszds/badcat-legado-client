@@ -503,7 +503,7 @@ internal object LegadoPageHighlightSpacing {
             first.textLocales == next.textLocales &&
             first.density == next.density &&
             first.flags == next.flags &&
-            (Build.VERSION.SDK_INT < 29 || first.wordSpacing == next.wordSpacing)
+            (Build.VERSION.SDK_INT < 26 || first.wordSpacing == next.wordSpacing)
 
     private fun applyHtmlPaint(paint: TextPaint, column: LegadoPageHtmlColumn) {
         paint.textSize = column.textSizePx
@@ -511,7 +511,7 @@ internal object LegadoPageHighlightSpacing {
         paint.textScaleX = column.textScaleX
         paint.textSkewX = column.textSkewX
         paint.letterSpacing = column.letterSpacing
-        if (Build.VERSION.SDK_INT >= 29) paint.wordSpacing = column.wordSpacingPx
+        if (Build.VERSION.SDK_INT >= 26) paint.wordSpacing = column.wordSpacingPx
         column.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
         if (Build.VERSION.SDK_INT >= 26) column.fontVariationSettings?.let {
             paint.fontVariationSettings = it

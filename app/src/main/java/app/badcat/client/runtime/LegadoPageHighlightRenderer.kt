@@ -92,7 +92,7 @@ internal object LegadoPageHighlightRenderer {
                         basePaint.textScaleX = column.textScaleX
                         basePaint.textSkewX = column.textSkewX
                         basePaint.letterSpacing = column.letterSpacing
-                        if (Build.VERSION.SDK_INT >= 29) basePaint.wordSpacing = column.wordSpacingPx
+                        if (Build.VERSION.SDK_INT >= 26) basePaint.wordSpacing = column.wordSpacingPx
                         column.fontFeatureSettings?.let { basePaint.fontFeatureSettings = it }
                         column.fontVariationSettings?.let { basePaint.fontVariationSettings = it }
                         column.textLocales?.let { basePaint.textLocales = it }
@@ -196,7 +196,7 @@ internal object LegadoPageHighlightRenderer {
                 paint.textScaleX = first.textScaleX
                 paint.textSkewX = first.textSkewX
                 paint.letterSpacing = first.letterSpacing
-                if (Build.VERSION.SDK_INT >= 29) paint.wordSpacing = first.wordSpacingPx
+                if (Build.VERSION.SDK_INT >= 26) paint.wordSpacing = first.wordSpacingPx
                 first.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
                 first.fontVariationSettings?.let { paint.fontVariationSettings = it }
                 paint.isFakeBoldText = paint.isFakeBoldText || first.isFakeBoldText || first.isBold

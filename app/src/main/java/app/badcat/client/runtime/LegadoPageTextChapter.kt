@@ -58,7 +58,7 @@ internal data class LegadoPageHtmlColumn(
     val textScaleX: Float = 1f,
     val textSkewX: Float = 0f,
     val letterSpacing: Float = 0f,
-    /** API 29+ word spacing captured from the HTML MetricAffectingSpan paint. */
+    /** API 26+ word spacing captured from the HTML MetricAffectingSpan paint. */
     val wordSpacingPx: Float = 0f,
     val isFakeBoldText: Boolean = false,
     val fontFeatureSettings: String? = null,

@@ -31,7 +31,7 @@ class LegadoPageHtmlLayoutProducerTest {
             paint.textScaleX = 1.25f
             paint.textSkewX = -0.12f
             paint.letterSpacing = 0.08f
-            if (Build.VERSION.SDK_INT >= 29) paint.wordSpacing = 2.75f
+            if (Build.VERSION.SDK_INT >= 26) paint.wordSpacing = 2.75f
             paint.isFakeBoldText = true
             paint.fontFeatureSettings = "kern"
             paint.fontVariationSettings = "'wght' 650"
@@ -216,8 +216,8 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
-    fun wordSpacingMeasureDrawMismatchFailsClosedOnApi29Plus() {
-        if (Build.VERSION.SDK_INT < 29) return
+    fun wordSpacingMeasureDrawMismatchFailsClosedOnApi26Plus() {
+        if (Build.VERSION.SDK_INT < 26) return
         val html = "Word spacing"
         val paint = TextPaint().apply { textSize = 20f }
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, 1f, emptyMap(), 300)

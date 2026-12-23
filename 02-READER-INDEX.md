@@ -1,14 +1,23 @@
+# 第二类专属编号 398｜将 HTML wordSpacing 全链路门槛校准到上游 API 26
+
+- 日期：2026-12-23；基线 main：`242016319471c557f0af4dd1079bf4d2fc1aeccb`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务396/397将 HTML `wordSpacing` 的读取、恢复、测量/绘制比较和显式高亮边界恢复统一限制为 API 29+。固定上游 `TextLine.kt` 明确以 `Build.VERSION_CODES.O`（API 26）作为 wordSpacing 可用门槛，并在运行时探测 `wordSpacingWorking`；因此 API 28（项目最低支持 API）之前的完整路径被错误跳过，HTML 字形 advance、HighlightSpacing padding 和 fill ink bounds 会丢失 wordSpacing。
+- 修复：将 paint snapshot capture/restore、HTML producer capture 与 measure/draw parity、HighlightSpacing paint-state comparison/rebuild、HighlightRenderer fill/decorations/explicitPaddingBounds、ReaderView Canvas 绘制全部统一为 API 26+；API 25 以下保持不访问。任务396/397历史说明同步更正，明确旧门槛由本任务纠正。
+- 回归：将 MetricAffectingSpan paint snapshot、measure/draw mismatch fail-closed、HTML metric-run advance/padding 和 explicit fill bounds instrumentation 提升到 API 26+；扩展 ReaderView JVM source-contract，逐一锁定 snapshot、producer、spacing、renderer、Canvas 的 API26 门槛。API28 是项目 minSdk 设备，相关 instrumentation 可在其上执行；本轮未运行。
+- 边界：仅第二类原生 HTML 字形度量/高亮几何的平台 API 门槛；不改变 HTML parser 语义、UTF-16 坐标、书源运行时、WebView fallback、原始 APK/原始数据。
+- 验证：源码静态审查完成；Gradle/JUnit/Android instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 # 第二类专属编号 397｜显式高亮边界测量保留 HTML wordSpacing
 
 - 日期：2026-12-23；基线 main：`939ded16c837ebd06e3602a15c1e3421ff3f649e`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 修复：显式高亮 ink/fill 边界测量重建 HTML paint 时，API 29+ 恢复列捕获的 wordSpacing；新增空格 HTML 文本的 fill 右边界 instrumentation 回归，NOT RUN。
+- 修复：显式高亮 ink/fill 边界测量重建 HTML paint 时，API 26+ 恢复列捕获的 wordSpacing；新增空格 HTML 文本的 fill 右边界 instrumentation 回归，NOT RUN。
 
 # 第二类专属编号 396｜HTML wordSpacing 从测量贯通到原生绘制
 
 - 日期：2026-12-23；基线 main：`ee71aead89f1034afb1a4c065ca69db3403d7a81`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 根因：Android 10（API 29）起 `TextPaint.wordSpacing` 会影响空格字形 advance，但 HTML 列模型没有保存该值。HTML producer 的 measure/draw paint 一致性检查未比较 wordSpacing；即使 StaticLayout 按该值完成测量，列模型、HighlightSpacing metric-run 重建 paint、原生 Canvas 绘制及高亮相邻列合并都丢失该状态，造成空间测量和绘制不一致。
-- 修复：HTML 列增加有限值校验的 `wordSpacingPx`（API 28 及以下固定为 0）；producer 捕获该值并在 API 29+ 比较 measure/draw 两套 paint；HighlightSpacing 重建基础 paint 时恢复 wordSpacing 并按其状态拆分 metric run；ReaderView Canvas 绘制及 HighlightRenderer 的填充/装饰 paint 恢复该值；高亮 run 合并条件也纳入 wordSpacing，防止不同字距列共享同一绘制几何。
-- 回归：扩展 HTML MetricAffectingSpan paint 快照测试；新增 measure/draw wordSpacing 不一致时 fail-closed 的 API 29+ 测试；新增 API 29+ 高亮 metric-run 空格 advance/padding 对照及 ReaderView 源码契约回归。API 28 路径不访问 wordSpacing API。
+- 根因：Android 8.0（API 26）起 `TextPaint.wordSpacing` 会影响空格字形 advance，但 HTML 列模型没有保存该值。HTML producer 的 measure/draw paint 一致性检查未比较 wordSpacing；即使 StaticLayout 按该值完成测量，列模型、HighlightSpacing metric-run 重建 paint、原生 Canvas 绘制及高亮相邻列合并都丢失该状态，造成空间测量和绘制不一致。
+- 修复：HTML 列增加有限值校验的 `wordSpacingPx`（API 25 及以下固定为 0）；producer 捕获该值并在 API 26+ 比较 measure/draw 两套 paint；HighlightSpacing 重建基础 paint 时恢复 wordSpacing 并按其状态拆分 metric run；ReaderView Canvas 绘制及 HighlightRenderer 的填充/装饰 paint 恢复该值；高亮 run 合并条件也纳入 wordSpacing，防止不同字距列共享同一绘制几何。
+- 回归：扩展 HTML MetricAffectingSpan paint 快照测试；新增 measure/draw wordSpacing 不一致时 fail-closed 的 API 26+ 测试；新增 API 29+ 高亮 metric-run 空格 advance/padding 对照及 ReaderView 源码契约回归。API 25 及以下路径不访问 wordSpacing API。
 - 边界：第二类 HTML 原生排版/高亮绘制 paint 状态传递；不改变 Legado 书源/HTML 解析规则、UTF-16 坐标、WebView fallback 策略或原始 APK/原始数据。回归源码已补，未运行。
 
 # 第二类专属编号 395｜MetricAffecting 高亮 run 保留 HTML 基础字形度量边界

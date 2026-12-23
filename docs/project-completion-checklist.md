@@ -1,11 +1,16 @@
+# 2026-12-23｜第二类原生阅读器最新补齐（专属编号 398）
+
+- 专属编号 398：将 HTML wordSpacing 状态传递、测量/绘制一致性检查、HighlightSpacing metric-run、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds 的平台门槛统一修正为 API 26+，与固定上游 TextLine 的 `atLeastApi26` 契约一致；修正396/397中错误的 API29 门槛，API28 现在进入真实捕获/恢复路径。新增/扩展 API26+ instrumentation 与 reader source-contract 回归，NOT RUN。
+- 第二类专属编号：已登记 1–398，下一条 399。
+
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 397）
 
-- 专属编号 397：修复显式高亮 ink/fill 边界测量漏恢复 HTML wordSpacing 的缺口；API 29+ paint 重建恢复列捕获值，新增空格 HTML 文本 fill 边界 instrumentation 回归源码。
+- 专属编号 397：修复显式高亮 ink/fill 边界测量漏恢复 HTML wordSpacing 的缺口；API 26+ paint 重建恢复列捕获值，新增空格 HTML 文本 fill 边界 instrumentation 回归源码。
 - 第二类专属编号：已登记 1–397，下一条 398。
 
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 396）
 
-- 专属编号 396：补齐 HTML wordSpacing（API 29+）从 MetricAffectingSpan 测量到 HTML 列模型、HighlightSpacing metric-run、原生 Canvas 绘制及高亮 run 合并的完整状态传递；新增 capture、measure/draw fail-closed、高亮空格 advance/padding 和 ReaderView 源码契约回归。
+- 专属编号 396：补齐 HTML wordSpacing（API 26+）从 MetricAffectingSpan 测量到 HTML 列模型、HighlightSpacing metric-run、原生 Canvas 绘制及高亮 run 合并的完整状态传递；新增 capture、measure/draw fail-closed、高亮空格 advance/padding 和 ReaderView 源码契约回归。
 - 第二类专属编号：已登记 1–396，下一条 397。
 
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 395）
