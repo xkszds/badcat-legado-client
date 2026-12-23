@@ -65,6 +65,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     var onLinkClick: ((LegadoPageHtmlColumn) -> Unit)? = null
     var onButtonClick: ((LegadoPageButtonColumn) -> Unit)? = null
     var onReviewClick: ((LegadoPageReviewColumn) -> Unit)? = null
+    var onTextSelection: ((LegadoPageTextSelection) -> Unit)? = null
 
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
@@ -101,6 +102,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var downX = 0f
     private var downY = 0f
     private var downAt = 0L
+    private var selectionLongPressTriggered = false
+    private var selectedTextSelection: LegadoPageTextSelection? = null
+    private val selectionLongPressRunnable = Runnable { beginTextSelection(downX, downY) }
+    private val selectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(112, 72, 132, 224)
+        style = Paint.Style.FILL
+    }
     private val bitmaps = object : LruCache<String, Bitmap>(8 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
@@ -188,6 +196,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         chapter = value
+        selectedTextSelection = null
+        selectionLongPressTriggered = false
+        removeCallbacks(selectionLongPressRunnable)
         invalidateSimulationBitmaps()
         sourceId = imageSourceId
         this.pageAnimMode = pageAnimMode
@@ -212,6 +223,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         chapter = null
+        selectedTextSelection = null
+        selectionLongPressTriggered = false
+        removeCallbacks(selectionLongPressRunnable)
         imageFileResolver = null
         imageBitmapResolver = null
         invalidateSimulationBitmaps()
@@ -684,6 +698,21 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             LegadoPageHighlightRenderer.drawFills(
                 canvas, line, highlightRanges, resources.displayMetrics.density,
             )
+            selectedTextSelection?.let { selection ->
+                line.columns.forEach { rawColumn ->
+                    val column = rawColumn as? LegadoPageTypedColumn ?: return@forEach
+                    if (column.chapterStart < selection.endUtf16 &&
+                        column.chapterEnd > selection.startUtf16 &&
+                        column.chapterEnd > column.chapterStart &&
+                        (column is LegadoPageTextColumn || column is LegadoPageHtmlColumn)
+                    ) {
+                        canvas.drawRect(
+                            column.startPx, line.lineTopPx, column.endPx, line.lineBottomPx,
+                            selectionPaint,
+                        )
+                    }
+                }
+            }
             val activePosition = activeLayoutPosition
             if (activePosition != null) {
                 val activeColumn = line.columns.firstOrNull { column ->
@@ -1309,6 +1338,43 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         requestVisiblePageImages()
     }
 
+    private fun beginTextSelection(x: Float, y: Float) {
+        // Consume the long press even on non-text columns so ACTION_UP cannot
+        // fall through into a delayed image/link tap.
+        selectionLongPressTriggered = true
+        val column = textColumnAt(x, y) ?: return
+        val selection = LegadoPageTextSelection.from(column) ?: return
+        selectedTextSelection = selection
+        invalidate()
+        onTextSelection?.invoke(selection)
+    }
+
+    private fun textColumnAt(x: Float, y: Float): LegadoPageTypedColumn? {
+        val value = chapter ?: return null
+        if (value.pageSize == 0) return null
+        val localX = x - paddingLeft
+        val pageAndY = if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val pageHeight = scrollPageHeightPx()
+            if (pageHeight <= 0f) return null
+            val absoluteY = y - paddingTop + scrollOffsetPx
+            val heights = scrollPageHeights()
+            val index = LegadoPageScrollGeometry.pageIndexForOffset(absoluteY, heights, pageHeight)
+            index to (absoluteY - LegadoPageScrollGeometry.pageOffset(index, heights))
+        } else {
+            pageIndex to (y - paddingTop)
+        }
+        val page = value.getPage(pageAndY.first) ?: return null
+        val leftSide = localX < width / 2f
+        val line = page.lines.asReversed().firstOrNull {
+            (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, pageAndY.second, 0f)
+        } ?: return null
+        return when (val column = line.touchedColumn(localX, pageAndY.second, 0f)) {
+            is LegadoPageTextColumn -> column
+            is LegadoPageHtmlColumn -> column
+            else -> null
+        }
+    }
+
     private fun hitTest(x: Float, y: Float): Boolean {
         val value = chapter ?: return false
         if (value.pageSize == 0) return false
@@ -1359,8 +1425,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 cancelPageTurn()
+                removeCallbacks(selectionLongPressRunnable)
+                selectionLongPressTriggered = false
+                selectedTextSelection = null
                 downX = event.x
                 downY = event.y
+                postDelayed(selectionLongPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 if (pageAnimMode == PageAnim.simulationPageAnim && width > 1 && height > 1) {
                     simulationTouchX = event.x.coerceIn(0.1f, width - 0.1f)
                     simulationTouchY = event.y.coerceIn(0.1f, height - 0.1f)
@@ -1375,6 +1445,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                removeCallbacks(selectionLongPressRunnable)
+                selectionLongPressTriggered = false
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     val pointerIndex = event.actionIndex
                     activeScrollPointerId = event.getPointerId(pointerIndex)
@@ -1405,6 +1477,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (selectionLongPressTriggered) return true
+                if (!selectionLongPressTriggered &&
+                    (abs(event.x - downX) > ViewConfiguration.get(context).scaledTouchSlop ||
+                        abs(event.y - downY) > ViewConfiguration.get(context).scaledTouchSlop)
+                ) {
+                    removeCallbacks(selectionLongPressRunnable)
+                }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     velocityTracker?.addMovement(event)
                     val pointerIndex = event.findPointerIndex(activeScrollPointerId)
@@ -1480,6 +1559,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_UP -> {
+                removeCallbacks(selectionLongPressRunnable)
+                if (selectionLongPressTriggered) {
+                    selectionLongPressTriggered = false
+                    return true
+                }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     velocityTracker?.addMovement(event)
                     if (scrollDragging) {
@@ -1554,6 +1638,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(selectionLongPressRunnable)
+                selectionLongPressTriggered = false
                 if (pageDragging) animatePageTurn(commit = false)
                 if (pageAnimMode == PageAnim.scrollPageAnim && scrollDragging) {
                     velocityTracker?.addMovement(event)
@@ -1579,6 +1665,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(selectionLongPressRunnable)
+        selectionLongPressTriggered = false
         cancelPageTurn()
         clearImageRequests()
         invalidateSimulationBitmaps()

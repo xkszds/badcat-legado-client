@@ -998,6 +998,20 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onReviewClick = { column ->
                 status.text = column.reviewKey?.let { "评论：$it" } ?: "评论信息不可用"
             }
+            onTextSelection = { selection ->
+                android.app.AlertDialog.Builder(this@SourceChapterActivity)
+                    .setTitle("已选中文字")
+                    .setMessage(selection.text)
+                    .setPositiveButton("复制") { _, _ ->
+                        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("阅读器选中文字", selection.text),
+                        )
+                        android.widget.Toast.makeText(this@SourceChapterActivity, "已复制", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("取消", null)
+                    .show()
+            }
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                 val sizeChanged = right - left != oldRight - oldLeft ||
                     bottom - top != oldBottom - oldTop

@@ -1,3 +1,8 @@
+## 第二类专属编号 1911｜原生 Canvas 阅读器长按选词与复制
+
+- 原生阅读页新增长按文本/HTML 列选中、选区绘制与复制对话框；选择范围沿用 measured column 的 UTF-16 layout offsets，不重算页面布局，不影响图片/按钮/评论点击和翻页手势。
+- 新增 `LegadoPageTextSelectionTest` 覆盖普通文本、HTML 链接文本和非文本/空白列拒绝选择。源码与回归已写入；未运行 Gradle/JUnit/Android instrumentation。
+
 ### 第二类专属编号 1910｜最终章节发布时冻结页面行与测量列（SOURCE + JVM REGRESSION ADDED; NOT RUN）
 
 - `LegadoPageTextChapter` 通过全部坐标/页范围不变量后，冻结其所有页面行；冻结前仍允许测量、ReviewColumn 附加及双页组合。

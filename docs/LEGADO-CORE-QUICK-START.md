@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类 1911：原生 Canvas 阅读器长按选词与复制（NOT RUN）
+
+- `LegadoPageReaderView` 增加长按文本/HTML 列选择，按测量列的 UTF-16 位置生成选区并在 Canvas 绘制；`SourceChapterActivity` 提供复制/取消操作。移动手指超过 touch slop 会取消长按，不干扰翻页/滚动。
+- 新增 JVM 回归覆盖普通文本、HTML 链接列和不可选图片/空白列。未执行 Gradle/JUnit/Android instrumentation/CI。
+
 ## 2026-12-23 — 第二类 1910：冻结最终发布的测量页面（NOT RUN）
 
 - 修复 `LegadoPageTextChapter` 发布后其内部 `LegadoPageTextLine` 仍可增删列的问题；在章节最终边界冻结行，保留此前测量/高亮/双页构建可变性。
