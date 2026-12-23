@@ -58,6 +58,8 @@ internal data class LegadoPageHtmlColumn(
     val textScaleX: Float = 1f,
     val textSkewX: Float = 0f,
     val letterSpacing: Float = 0f,
+    /** API 29+ word spacing captured from the HTML MetricAffectingSpan paint. */
+    val wordSpacingPx: Float = 0f,
     val isFakeBoldText: Boolean = false,
     val fontFeatureSettings: String? = null,
     val fontVariationSettings: String? = null,
@@ -67,7 +69,8 @@ internal data class LegadoPageHtmlColumn(
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
         require(text.length == chapterEnd - chapterStart)
         require(textSizePx.isFinite() && textSizePx > 0f && baselineShiftPx.isFinite())
-        require(textScaleX.isFinite() && textScaleX > 0f && textSkewX.isFinite() && letterSpacing.isFinite())
+        require(textScaleX.isFinite() && textScaleX > 0f && textSkewX.isFinite() &&
+            letterSpacing.isFinite() && wordSpacingPx.isFinite())
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

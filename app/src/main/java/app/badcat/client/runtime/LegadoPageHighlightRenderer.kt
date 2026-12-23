@@ -92,6 +92,7 @@ internal object LegadoPageHighlightRenderer {
                         basePaint.textScaleX = column.textScaleX
                         basePaint.textSkewX = column.textSkewX
                         basePaint.letterSpacing = column.letterSpacing
+                        if (Build.VERSION.SDK_INT >= 29) basePaint.wordSpacing = column.wordSpacingPx
                         column.fontFeatureSettings?.let { basePaint.fontFeatureSettings = it }
                         column.fontVariationSettings?.let { basePaint.fontVariationSettings = it }
                         column.textLocales?.let { basePaint.textLocales = it }
@@ -195,6 +196,7 @@ internal object LegadoPageHighlightRenderer {
                 paint.textScaleX = first.textScaleX
                 paint.textSkewX = first.textSkewX
                 paint.letterSpacing = first.letterSpacing
+                if (Build.VERSION.SDK_INT >= 29) paint.wordSpacing = first.wordSpacingPx
                 first.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
                 first.fontVariationSettings?.let { paint.fontVariationSettings = it }
                 paint.isFakeBoldText = paint.isFakeBoldText || first.isFakeBoldText || first.isBold
@@ -307,6 +309,7 @@ internal object LegadoPageHighlightRenderer {
                     first.textScaleX == next.textScaleX &&
                     first.textSkewX == next.textSkewX &&
                     first.letterSpacing == next.letterSpacing &&
+                    first.wordSpacingPx == next.wordSpacingPx &&
                     first.isFakeBoldText == next.isFakeBoldText &&
                     first.fontFeatureSettings == next.fontFeatureSettings &&
                     first.fontVariationSettings == next.fontVariationSettings &&
@@ -326,6 +329,7 @@ internal object LegadoPageHighlightRenderer {
                     first.textScaleX == next.textScaleX &&
                     first.textSkewX == next.textSkewX &&
                     first.letterSpacing == next.letterSpacing &&
+                    first.wordSpacingPx == next.wordSpacingPx &&
                     first.isFakeBoldText == next.isFakeBoldText &&
                     first.fontFeatureSettings == next.fontFeatureSettings &&
                     first.fontVariationSettings == next.fontVariationSettings &&

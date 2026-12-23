@@ -1,3 +1,8 @@
+# 2026-12-23｜第二类原生阅读器最新补齐（专属编号 396）
+
+- 专属编号 396：补齐 HTML wordSpacing（API 29+）从 MetricAffectingSpan 测量到 HTML 列模型、HighlightSpacing metric-run、原生 Canvas 绘制及高亮 run 合并的完整状态传递；新增 capture、measure/draw fail-closed、高亮空格 advance/padding 和 ReaderView 源码契约回归。
+- 第二类专属编号：已登记 1–396，下一条 397。
+
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 395）
 
 - 专属编号 395：MetricAffecting 高亮 run 在合并前比较每列真实基础 shaping paint；HTML/CSS typeface、scale、skew、letterSpacing、font features/variation、locale、fake-bold 等状态不同时拆分 run，避免 HTML 字形按相邻普通文本字体错误测量；同 paint 的 HTML/普通文本仍可连续 shaping。新增混合 serif/HTML condensed 字体回归源码。

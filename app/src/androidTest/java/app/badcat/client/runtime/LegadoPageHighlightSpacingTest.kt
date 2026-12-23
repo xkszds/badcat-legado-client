@@ -1144,4 +1144,84 @@ class LegadoPageHighlightSpacingTest {
         assertEquals(expectedPadding, result.paragraphEdges.single().paddingPx, 0.001f)
     }
 
+    @Test
+    fun metricHighlightAdvanceSplitsHtmlWordSpacingRunsOnApi29Plus() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val basePaint = TextPaint().apply {
+            textSize = 20f
+            density = 1f
+            typeface = Typeface.create("serif", Typeface.NORMAL)
+        }
+        val spacedHtmlPaint = TextPaint(basePaint).apply { wordSpacing = -20f }
+        val style = HighlightStyle(
+            fontSize = 40f,
+            letterSpacing = 0.1f,
+            horizontalPadding = 0f,
+            reserveTextSpace = true,
+        )
+        val text = "i i "
+        val cellText = "i "
+        val line = LegadoPageMeasuredLineInput(
+            text = text,
+            chapterPosition = 0,
+            paragraphNumber = 46,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isParagraphEnd = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(basePaint),
+            columns = listOf(
+                LegadoPageHtmlColumn(
+                    startPx = 0f,
+                    endPx = 20f,
+                    chapterStart = 0,
+                    chapterEnd = 2,
+                    text = cellText,
+                    textSizePx = 20f,
+                    textColor = null,
+                    linkUrl = null,
+                ),
+                LegadoPageHtmlColumn(
+                    startPx = 20f,
+                    endPx = 40f,
+                    chapterStart = 2,
+                    chapterEnd = 4,
+                    text = cellText,
+                    textSizePx = 20f,
+                    textColor = null,
+                    linkUrl = null,
+                    wordSpacingPx = -20f,
+                ),
+            ),
+        )
+        fun expectedCellPadding(base: TextPaint): Float {
+            val styled = HighlightDraw.obtainTextPaint(base, style, base.color, cellText)
+            try {
+                val widths = FloatArray(cellText.length)
+                TextPaint(styled).getTextWidthsCompat(cellText, widths, 0f)
+                val ink = Rect()
+                styled.getTextBounds(cellText, 0, cellText.length, ink)
+                val offset = if (Build.VERSION.SDK_INT >= 35) {
+                    styled.letterSpacing * styled.textSize * 0.5f
+                } else 0f
+                return maxOf(0f, -offset - ink.left, offset + ink.right - widths.sum())
+            } finally {
+                HighlightDraw.recycleTextPaint(styled)
+            }
+        }
+        val expectedPlain = expectedCellPadding(basePaint)
+        val expectedSpaced = expectedCellPadding(spacedHtmlPaint)
+        assertTrue("Fixture must expose the HTML word-spacing advance", expectedSpaced > expectedPlain + 0.001f)
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(0, text.length, style)),
+            PunctuationCompressMode.None,
+        )
+        assertEquals(
+            maxOf(expectedPlain, expectedSpaced) + 1f,
+            result.paragraphEdges.single().paddingPx,
+            0.001f,
+        )
+    }
+
 }

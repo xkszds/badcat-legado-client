@@ -791,6 +791,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             paint.textScaleX = column.textScaleX
                             paint.textSkewX = column.textSkewX
                             paint.letterSpacing = column.letterSpacing
+                            if (android.os.Build.VERSION.SDK_INT >= 29) paint.wordSpacing = column.wordSpacingPx
                             column.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
                             column.fontVariationSettings?.let { paint.fontVariationSettings = it }
                             column.textLocales?.let { paint.textLocales = it }
