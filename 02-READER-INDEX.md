@@ -1,3 +1,8 @@
+## 第二类专属编号 1913｜将前台朗读服务接入阅读器工具入口
+
+- 阅读器工具菜单新增“朗读控制”；从当前 reader snapshot 的 UTF-16 progress 启动既有 ReadAloudPlaybackService，并可暂停/继续、段落/章节跳转、停止及切换朗读跟随。
+- 复用同一 ReadAloudReaderSession 与 facade，新增 Activity-to-facade JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
 ## 第二类专属编号 1912｜原生 Canvas 阅读器选区端点手柄与精确调整
 
 - 选区首尾测量列绘制可触摸端点；拖动时映射到最近的实测文本列，可独立调整起点/终点，端点不能交叉或落入 surrogate pair 内部，文本始终从章节 layout text 的 UTF-16 范围切片。

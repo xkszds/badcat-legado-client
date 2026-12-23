@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类 1913：将前台朗读服务接入阅读器工具入口（NOT RUN）
+
+- 阅读器工具菜单现有“朗读控制”入口；启动时复用当前 ReadAloudReaderSession 和 snapshot progress，可暂停/继续、上一段/下一段、上一章/下一章、停止及切换朗读跟随。
+- 新增 Activity-to-facade JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
 ## 2026-12-23 — 第二类 1912：原生 Canvas 选区端点手柄与精确调整（NOT RUN）
 
 - 选区首尾现在绘制可触摸端点；拖动时按手指位置映射到最近的实测文本列，可分别收缩/扩展起止 UTF-16 范围，边界不能交叉或切断 emoji 等补充平面字符；松手仍显示复制操作。

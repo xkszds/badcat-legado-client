@@ -1,3 +1,8 @@
+## 第二类原生阅读器增量（2026-12-23，记录 1913）
+
+- 阅读器工具菜单新增朗读控制入口，复用现有前台 TTS 播放服务与同一 reader session；支持从当前 UTF-16 progress 启动、暂停/继续、段落/章节跳转、停止和朗读跟随开关。
+- 新增 Activity-to-facade JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。未构建 APK、未访问服务器、未改 workflow。
+
 ## 第二类原生阅读器增量（2026-12-23，记录 1912）
 
 - 原生 Canvas 选区增加可见起止端点柄；拖动端点时映射到最近的实测文本列，精确收缩/扩展起止范围，边界不能交叉或切断补充平面字符，继续沿用章节 UTF-16 layout offset。

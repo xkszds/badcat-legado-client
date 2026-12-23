@@ -6,6 +6,21 @@ import java.io.File
 
 class ReadAloudFacadeContractTest {
     @Test
+    fun readerToolsExposeTheForegroundReadAloudControls() {
+        val reader = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(reader.contains("\"朗读控制\""))
+        assertTrue(reader.contains("ReadAloud.play(this, readAloudSessionId, snapshot.progressUtf16)"))
+        assertTrue(reader.contains("ReadAloud.pause(this)"))
+        assertTrue(reader.contains("ReadAloud.resume(this)"))
+        assertTrue(reader.contains("ReadAloud.prevParagraph(this)"))
+        assertTrue(reader.contains("ReadAloud.nextParagraph(this)"))
+        assertTrue(reader.contains("ReadAloud.prevChapter(this)"))
+        assertTrue(reader.contains("ReadAloud.nextChapter(this)"))
+        assertTrue(reader.contains("ReadAloud.stop(this)"))
+        assertTrue(reader.contains("readAloudSession.updateSnapshot(snapshot)"))
+    }
+
+    @Test
     fun facadeRoutesEveryControlToTheSinglePlaybackService() {
         val facade = projectFile("src/main/java/io/legado/app/model/ReadAloud.kt").readText()
         assertTrue(facade.contains("ReadAloudPlaybackService.start"))

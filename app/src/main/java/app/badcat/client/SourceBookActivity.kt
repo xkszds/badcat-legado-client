@@ -2253,7 +2253,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showReaderTools() {
-        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置")
+        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制")
         BadcatTheme.alertBuilder(this)
             .setTitle("阅读设置 · " + textSizeSp.toInt() + "sp · 行距 " + lineSpacingMultiplier)
             .setItems(actions) { _, index ->
@@ -2269,8 +2269,69 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     8 -> saveChapterBookmark()
                     9 -> jumpToChapterBookmark()
                     10 -> resetReaderSettings()
+                    11 -> showReadAloudControls()
                 }
             }.show()
+    }
+
+    private fun showReadAloudControls() {
+        val running = ReadAloud.isRun
+        val actions = if (running) {
+            arrayOf(
+                "从当前位置重新开始", "暂停朗读", "继续朗读", "上一段", "下一段",
+                "上一章", "下一章", "停止朗读",
+                if (ReadAloud.followReadAloudPosition) "关闭朗读跟随" else "恢复朗读跟随",
+            )
+        } else {
+            arrayOf("从当前位置开始朗读")
+        }
+        BadcatTheme.alertBuilder(this)
+            .setTitle("朗读控制")
+            .setItems(actions) { _, index ->
+                if (!running) {
+                    startReadAloudFromCurrentPosition()
+                } else {
+                    val accepted = when (index) {
+                        0 -> {
+                            startReadAloudFromCurrentPosition()
+                            true
+                        }
+                        1 -> ReadAloud.pause(this)
+                        2 -> ReadAloud.resume(this)
+                        3 -> ReadAloud.prevParagraph(this)
+                        4 -> ReadAloud.nextParagraph(this)
+                        5 -> ReadAloud.prevChapter(this)
+                        6 -> ReadAloud.nextChapter(this)
+                        7 -> ReadAloud.stop(this)
+                        8 -> if (ReadAloud.followReadAloudPosition) {
+                            ReadAloud.detachReadAloudFollow()
+                        } else {
+                            ReadAloud.restoreReadAloudFollow()
+                        }
+                        else -> false
+                    }
+                    if (!accepted && ::status.isInitialized) status.text = "朗读控制暂不可用"
+                }
+            }
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    private fun startReadAloudFromCurrentPosition() {
+        val snapshot = readAloudSnapshot()
+        if (snapshot == null) {
+            status.text = "正文尚未加载，暂时无法朗读"
+            return
+        }
+        readAloudSession.updateChapters(chapters)
+        readAloudSession.updateSnapshot(snapshot)
+        runCatching {
+            ReadAloud.play(this, readAloudSessionId, snapshot.progressUtf16)
+        }.onSuccess {
+            status.text = "正在启动朗读…"
+        }.onFailure { error ->
+            status.text = "朗读启动失败：${error.message ?: error.javaClass.simpleName}"
+        }
     }
 
     private fun resetReaderSettings() {
