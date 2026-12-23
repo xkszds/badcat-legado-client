@@ -1,3 +1,10 @@
+## 2026-12-23 当前闭环状态 — Run 51218452660 两项失败归因与修正
+
+- Run 51218452660（workflow 448736911，event=push，SHA `e04c0d4a90872b724e2069cabab03a84b3cc211c`）通过 integration-contract、固定 Rhino artifact 与扩展源码恢复；App JVM 1,312 项中 2 项失败，非超时。
+- BaseSource property 测试的 BookSource fixture 缺少 rawJson，SourceLoginSession 因此按设计无法 materialize pinned BookSource；补充 sourceId 一致的 raw JSON 快照。
+- AnalyzeUrl 测试此前同时提供 rawJson 和 fallback callback，实际绑定 pinned BaseSource，单参数 connect 走 pinned AnalyzeUrlHttpRuntime 而不调用 fallback callback；改为明确测试无 rawJson 时的 fallback Java bridge 路径，保留 Context/thread 与完整 URL-option/bodyJs 断言。
+- 两项修正均只涉及测试夹具/测试路径，不修改生产行为。详情见第三类 498。新 SHA 自动第一层复验待结果；不手动 dispatch、不取消、不启动第二层、不访问服务器。
+
 ## 2026-12-23 当前闭环状态 — Run 51216991290 后的第三类三项测试契约校准
 
 - Run 51216991290（workflow 448736911，event=push，SHA `23e22c49dbbc1d0002ea5d2cd75f67edb3c3b7ef`）通过 integration-contract、固定 Rhino artifact 与扩展源码恢复；App JVM 1,312 项中 3 项失败，较前轮 13 项减少 10 项。

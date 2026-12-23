@@ -3009,7 +3009,7 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
     @Test
-    fun connectRunsFullAnalyzeUrlOptionAndBodyJsPipelineOnActiveRhinoThread() = runBlocking {
+    fun fallbackJavaBridgeConnectRunsFullAnalyzeUrlOptionAndBodyJsPipelineOnActiveRhinoThread() = runBlocking {
         var capturedRequest: SourceHttpRequest? = null
         var connectThreadId: Long? = null
         val requestClient = object : SourceRequestClient {
@@ -3080,6 +3080,9 @@ text + re.test('aa}}')"""
                 )
             },
         )
+        // Intentionally omit rawJson to exercise the runtime's fallback Java bridge.
+        // A pinned BaseSource uses AnalyzeUrlHttpRuntime directly and does not invoke
+        // the sourceConnectAnalyzeUrl fallback callback asserted by this regression.
         val source = BookSource(
             id = "https://connect-analyze-url.example/source.json",
             name = "Connect AnalyzeUrl",
@@ -3087,7 +3090,7 @@ text + re.test('aa}}')"""
             header = "<js>({ 'X-Header': connectShared() + ':' + typeof connectMainOnly })</js>",
             jsLib = "function connectShared() { return 'shared'; }",
             mainJs = "function connectMainOnly() { return 'main'; }",
-        ).withPinnedRawJson()
+        )
         val ruleUrl = """https://connect-analyze-url.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?from=' + connectShared() + '&main=' + typeof connectMainOnly + '&identity=' + String(java === source && source === sourceApi)","bodyJs":"result + '!' + connectShared() + ':' + String(java === source && source === sourceApi)"}"""
 
         val escapedRuleUrl = ruleUrl.replace("\\", "\\\\").replace("'", "\\'")

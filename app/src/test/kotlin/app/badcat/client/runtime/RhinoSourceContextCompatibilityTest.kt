@@ -153,6 +153,7 @@ class RhinoSourceContextCompatibilityTest {
             name = "Property contract",
             baseUrl = "https://property.example/",
             loginUrl = "https://property.example/login",
+            rawJson = """{"bookSourceUrl":"base-source-property-contract","bookSourceName":"Property contract","loginUrl":"https://property.example/login"}""",
         )
         val source = RhinoSourceLoginExtensions(
             sourceId = model.id,

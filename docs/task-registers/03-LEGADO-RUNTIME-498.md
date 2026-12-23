@@ -1,0 +1,10 @@
+### 第三类专属编号 498｜Run 512184 两项失败的真实调用路径校正
+
+- 日期：2026-12-23；承接第三类 497；审查基线 main：`e04c0d4a90872b724e2069cabab03a84b3cc211c`；固定上游：LegadoTeam/legado@`330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 第一层证据：Run 51218452660（workflow 448736911，event=push，SHA `e04c0d4a90872b724e2069cabab03a84b3cc211c`）通过 integration-contract、固定 Rhino artifact 与扩展源码恢复；App JVM 全量 1,312 项中 2 项失败。不是超时；第二类 reader 1908 不在本轮失败项中。
+- 失败 1：`RhinoSourceContextCompatibilityTest.javaBridgeUsesPinnedBaseSourcePropertyWriteRules` 的 app-engine BookSource fixture 未提供 `rawJson`。当前 `SourceLoginSession.materializePinnedSource` 只从有效 raw JSON 还原真实 pinned BookSource；没有快照时 `getPinnedSource()` 按设计为 null，测试的 `requireNotNull` 因而失败。项目既有 quick-start 已记录此契约，但记录 497 的新 fixture 漏加快照。修正为提供与 sourceId 完全一致的 bookSourceUrl/name/loginUrl JSON。
+- 失败 2：`connectRunsFullAnalyzeUrlOptionAndBodyJsPipelineOnActiveRhinoThread` 同时配置了 `sourceConnectAnalyzeUrl` fallback callback 和 `withPinnedRawJson()`。当 rawJson 有效时，`RhinoSourceScriptRuntime` 根作用域绑定真实 pinned `BaseSource`；其单参数 `java.connect(url)` 按固定上游 `JsExtensions.connect` 创建 `AnalyzeUrl`，使用进程级 `AnalyzeUrlHttpRuntime` transport。该路径不会调用仅供 fallback `RhinoSafeSourceJavaExtensions` 使用的 `sourceConnectAnalyzeUrl` callback，因此 callback 里的 `connectThreadId` 保持 null。URL option、bodyJs、method/body/header 和 identity=false 断言此前均通过；真正失败的是错误的 callback-thread assertion。
+- 修正：将该用例明确命名为 fallback Java bridge regression，并有意不提供 rawJson，使 runtime 选中 `RhinoSafeSourceJavaExtensions` fallback；此时 `java.connect` 确实经 `sourceConnectAnalyzeUrl` callback，原有 active Rhino Context/thread 断言仍保留。真实 pinned BaseSource 路径由既有 BaseSource/AnalyzeUrl tests 覆盖，不改变生产绑定或 transport。
+- 上游证据：固定 `BaseSource.evalJS` 将 `sourceApi` 绑定为 BaseSource；固定 `JsExtensions.connect` 一参数与 header/callTimeout overload 均构造 `AnalyzeUrl`；固定 `AnalyzeUrl.evalJS` 将 `java=this`、`source=source` 分别绑定，故 java/source identity 不相等是正确契约。
+- 本次只修正两份 App JVM 测试夹具/用例边界，不修改生产代码、固定上游、工作流、超时、PoC-3 门禁或第二层验收。第二类阅读器问题不混入本记录；PoC-3 六项仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/WebView 继续 fail-closed。
+- 状态：TWO TEST FIXTURES CORRECTED; SOURCE CALL PATH REVIEWED; EXACT-SHA FIRST-LAYER REVALIDATION PENDING.
