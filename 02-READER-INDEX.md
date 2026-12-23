@@ -1,3 +1,12 @@
+### 第二类专属编号 1907｜校准 Run 511616 暴露的原生阅读器静态契约
+
+- 日期：2026-12-23；承接记录 1906；基线 main：f04f23388db6be65149ccd9f6303f7550502974e。
+- 第一层证据：Run 51161680958（workflow 448736911，SHA f04f23388db6be65149ccd9f6303f7550502974e）中 1,312 项 App JVM tests 有 4 项第二类阅读器静态契约失败；没有将它们混入第三类 Rhino runtime。
+- 复核发现这 4 项测试锁定了旧变量名/旧实现形态，而当前生产代码已正确使用：标题图片 producer 明确关闭 standalone singleImageStyle；SVG intrinsic size 从当前 fallback file.absolutePath 读取；段落字距按 letterSpacing * textSize 计算；续读 source map 为 nullable 并通过安全调用执行 sourceMap?.sourceToLayout(...)。
+- 仅更新静态契约断言以检查当前真实生产路径；不修改阅读器布局、图片生命周期、分页或用户可见行为，不删除测试、不放宽运行时行为。
+- 分类：第二类原生阅读器；与第三类 19 项独立。未改 workflow、未访问服务器、未触碰原始 APK/数据、未启动第二层八大类验收。
+- 状态：4 项第二类契约已校准，待新 SHA 第一层自动复验；不宣称通过。
+
 ### 第二类专属编号 1906｜修复正文 HTML 源偏移并校准原生阅读器契约回归
 
 - 日期：2026-12-23；基线 main：`d388e1f9db7b9aee955bb32b3f9a7ee81ef60606`；依据第二类索引与记录 1905。

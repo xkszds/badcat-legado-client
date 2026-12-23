@@ -43,7 +43,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             name = "Dynamic header default bindings",
             baseUrl = "https://dynamic-header-defaults.example/",
             header = "<js>({ 'X-Defaults': (String(baseUrl) === String(source.key) && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
-        )
+        ).withPinnedRawJson()
         val runtime = RhinoSourceScriptRuntime()
         val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
 
@@ -63,7 +63,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             header = "<js>({ 'X-Scope': (typeof headerJsLib === 'function' && headerJsLib() === 'shared' && typeof headerMainJs === 'undefined' && typeof ruleOnlyValue === 'undefined' && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
             jsLib = "function headerJsLib() { return 'shared'; }",
             mainJs = "function headerMainJs() { return 'main'; }",
-        )
+        ).withPinnedRawJson()
         val runtime = RhinoSourceScriptRuntime()
 
         val ruleResult = runtime.evaluate(source, "var ruleOnlyValue = 'private'; 'ready'", emptyMap())
@@ -162,7 +162,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             name = "Dynamic header fixture",
             baseUrl = "https://dynamic-header.example/",
             header = "<JS>({ 'X-Dynamic': source.key + ':' + baseUrl, 'X-SourceApi': sourceApi.key, 'X-Number': 7 })</JS>",
-        )
+        ).withPinnedRawJson()
         val runtime = RhinoSourceScriptRuntime()
         val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
 
@@ -174,7 +174,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             ),
             (result as EngineResult.Success).value,
         )
-        val prefixSource = source.copy(header = "  @JS:({ 'X-Prefix': sourceApi.key })  ")
+        val prefixSource = source.copy(header = "  @JS:({ 'X-Prefix': sourceApi.key })  ").withPinnedRawJson(force = true)
         val prefixResult = RhinoEmbeddedUrlScriptEvaluator(prefixSource, runtime).evaluateSourceHeaders(prefixSource)
         assertEquals(
             mapOf("X-Prefix" to source.id),

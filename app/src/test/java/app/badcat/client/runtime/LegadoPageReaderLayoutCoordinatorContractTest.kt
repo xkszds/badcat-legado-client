@@ -87,7 +87,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("private fun requestImage(column: LegadoPageImageColumn, lineHeightPx: Float)"))
         assertTrue(view.contains("val imageSize = column.imageSize"))
         assertTrue(view.contains("val cachedFile = runCatching"))
-        assertTrue(view.contains("val intrinsicSize = SvgUtils.getSize(svgFile.absolutePath)"))
+        assertTrue(view.contains("val intrinsicSize = SvgUtils.getSize(file.absolutePath)"))
         assertTrue(view.contains("imageSize?.widthPx ?: intrinsicSize.width"))
         assertTrue(view.contains("val targetHeight = imageSize?.heightPx"))
         assertTrue(view.contains("return@withContext null"))
@@ -201,7 +201,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(titleProducer.contains("val lineHighlights = highlightRanges.mapNotNull"))
         assertTrue(titleProducer.contains("Math.addExact(cursor, start - titleLine.sourceStartUtf16)"))
         assertTrue(titleProducer.contains("highlightRanges = lineHighlights"))
-        assertTrue(coordinator.contains("singleImageStyle = globalImageStyle.equals(\"SINGLE\", ignoreCase = true)"))
+        assertTrue(titleProducer.contains("singleImageStyle = false"))
     }
 
     @Test
@@ -259,7 +259,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null"))
         val paragraph = File("src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
         assertTrue(paragraph.contains("getTextWidthsCompat(runText)"))
-        assertTrue(paragraph.contains("letterSpacing * textSize * 0.5f"))
+        assertTrue(paragraph.contains("letterSpacing * textSize"))
         assertTrue(paragraph.contains("private const val REVIEW_CHAR = '꧁'"))
         assertTrue(paragraph.contains("HighlightMetricsSpan"))
         assertTrue(paragraph.contains("PaddingGlyphSpan"))

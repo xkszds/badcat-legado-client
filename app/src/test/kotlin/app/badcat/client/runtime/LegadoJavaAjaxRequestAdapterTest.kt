@@ -16,34 +16,34 @@ import org.junit.Test
 class LegadoJavaAjaxRequestAdapterTest {
     @Test
     fun nestedAnalyzeUrlLoginHeaderEligibilityMatchesPinnedInitialUrlPolicy() {
-        val sourceKey = "https://reader.example.com/source.json"
+        val sourceKey = "https://192.0.2.10/source.json"
 
         assertTrue(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
-                "https://reader.example.com/search",
-                "https://reader.example.com/",
+                "https://192.0.2.10/search",
+                "https://192.0.2.10/",
             ),
         )
         assertTrue(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
                 "/search",
-                "https://reader.example.com/",
+                "https://192.0.2.10/",
             ),
         )
         assertFalse(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
-                "https://cdn.other.net/image",
-                "https://reader.example.com/",
+                "https://192.0.2.20/image",
+                "https://192.0.2.10/",
             ),
         )
         assertTrue(
             isNestedAnalyzeUrlLoginHeaderSite(
                 sourceKey,
-                "https://reader.example.com@js:'data:text/plain;base64,QQ=='",
-                "https://reader.example.com/",
+                "https://192.0.2.10@js:'data:text/plain;base64,QQ=='",
+                "https://192.0.2.10/",
             ),
         )
         // The pinned implementation fails open when either registrable domain is unknown.
@@ -73,24 +73,27 @@ class LegadoJavaAjaxRequestAdapterTest {
     @Test
     fun nestedAnalyzeUrlLoginHeaderEligibilityUsesOriginalUrlBeforeTemplateExpansion() {
         val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
-        val activeSource = source()
+        val activeSource = source().copy(
+            id = "https://192.0.2.10/source.json",
+            baseUrl = "https://192.0.2.10/",
+        )
 
         val originalCrossSite = adapter.prepare(
             source = activeSource,
             baseUrl = activeSource.baseUrl,
-            urlAndOptions = "https://ajax.example.com/rewritten-by-template",
-            loginHeaderCheckUrl = "https://cdn.other.net/original-template-url",
+            urlAndOptions = "https://192.0.2.10/rewritten-by-template",
+            loginHeaderCheckUrl = "https://192.0.2.20/original-template-url",
         )
-        assertEquals("https://ajax.example.com/rewritten-by-template", originalCrossSite.request.url)
+        assertEquals("https://192.0.2.10/rewritten-by-template", originalCrossSite.request.url)
         assertEquals(false, originalCrossSite.request.loginHeaderEligible)
 
         val originalSameSite = adapter.prepare(
             source = activeSource,
             baseUrl = activeSource.baseUrl,
-            urlAndOptions = "https://cdn.other.example.com/rewritten-by-url-js",
-            loginHeaderCheckUrl = "https://ajax.example.com/original-rule-url",
+            urlAndOptions = "https://192.0.2.20/rewritten-by-url-js",
+            loginHeaderCheckUrl = "https://192.0.2.10/original-rule-url",
         )
-        assertEquals("https://cdn.other.example.com/rewritten-by-url-js", originalSameSite.request.url)
+        assertEquals("https://192.0.2.20/rewritten-by-url-js", originalSameSite.request.url)
         assertEquals(true, originalSameSite.request.loginHeaderEligible)
     }
 

@@ -2,9 +2,9 @@
 
 ## 2026-12-23 当前闭环状态
 
-- Run 51161023192（workflow 448736911，SHA `609676856a3c45496f6e267742a9c5e57eb7051a`）通过生产 Kotlin 编译、集成契约与 pinned Rhino 检查；仅在 App JVM 测试源码编译阶段发现第三类纯 JS fixture 类型不匹配。
-- 第二类 ReaderView 重复局部变量已修正并通过编译；第三类 fixture 已改为使用 sourceId 安装共享 manager，保持 upstream BookSource 与 app engine BookSource 类型边界。
-- 本轮后续提交只跟踪新 SHA 自动触发的唯一第一层 run；不手动重复 dispatch、不取消 CI、不访问服务器；第二层八大类验收未启动。
+- Run 51161680958（workflow 448736911，SHA `f04f23388db6be65149ccd9f6303f7550502974e`）已进入 App JVM 测试阶段，1,312 项测试中 23 项失败；其中 4 项属于第二类原生阅读器静态契约，19 项属于第三类 Rhino/宿主/请求链。失败日志已逐项映射到具体测试、断言和调用链，不把第二类问题混记为第三类。
+- 第二类 4 项静态契约归入第二类专属编号 1907；第三类 19 项归入第三类专属编号 494。修复后只推送一次真实代码/回归变更，按新 SHA 跟踪唯一第一层自动运行。
+- 不手动 dispatch、不取消 CI、不制造空提交、不访问服务器；第二层八大类验收未启动。
 
 - Run 51160031065（workflow 448736911，SHA `97d11dfdafda2bae6d52d5cf0b1e04fc973a0704`）通过集成契约与 pinned Rhino 校验，但在 App JVM 测试源码编译阶段失败；JUnit 未执行。
 - 第二类重复局部变量已归入 1906 并修正；第三类未解析 source 引用及 getString/callTimeout 测试契约已归入 494 并修正。
@@ -24,6 +24,16 @@
 - 分类：第二类阅读器；不得登记到第三类 Rhino runtime。没有改动原版 APK/数据、CI workflow 或第二层八大类验收。
 - 状态：HTML 绝对 source offset 生产缺陷已修复；第二类静态契约与几何测试已校准；等待当前 SHA 第一层重验。
 
+
+### 第三类专属编号 494｜闭合 Run 511616 的 Rhino/宿主回归与相对请求差异
+
+- 日期：2026-12-23；承接记录 493；基线 main：f04f23388db6be65149ccd9f6303f7550502974e；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第一层证据：Run 51161680958（workflow 448736911，event=push）执行 1,312 项 App JVM tests 后失败；本类命中 19 项。第二类另有 4 项阅读器静态契约，已独立登记为第二类 1907，不计入本记录。
+- 生产差异：RhinoSafeSourceJavaExtensions.connect(url, headers: Any?) 与 pinned connect(url, header: String?) 在 JS 传入 null 时形成反射重载歧义；删除非上游 Any? 便捷重载，保留 pinned 单/双/三参数入口。批量 AJAX 的直接 transport fallback 原样传递相对 URL，未按当前 source/rule baseUrl 解析；ajaxAll 与 ajaxTestAll 现在先使用活动 baseUrl 解析，再进入共享请求回调。
+- 其余第三类失败逐项复核并修正测试/fixture 契约：动态 header fixture 补齐真实 pinned BookSource raw JSON；connect 完整链测试安装 app-owned CookieStore backend；source-global 清理与 nested AJAX 生命周期 fixture 提供 jsLib 以启用 pinned shared-global handle；shared jsLib 回归改为验证共享作用域不捕获 source-specific java/source；纯 JS mainJs 比较按字符串值而非对象身份；响应重复 header 期望按实际保留的第二个值；getString(rule, content, isUrl) 按 pinned 语义测试内容提取和 URL 解析，不误当成网络抓取；单参/双参 Java helper 与标准 JS encodeURIComponent 区分；importScript 不再错误地用 sourceAjax 模拟本地文件读取；timeout 错误文本与当前 fail-closed transport 一致；AnalyzeRule helper fixture 使用 RhinoSafeSourceJavaExtensions 路径而非真实 BaseSource。
+- 登录头同站测试改用 IPv4 locator，避免 Robolectric 中 PublicSuffixDatabase 未加载导致域名未知而按 pinned 规则 fail-open；生产未知域名策略未放宽。
+- 没有删除测试或放宽生产断言。未改 pinned upstream、工作流、超时阈值、服务器、原版 APK/原始数据；未启动第二层八大类验收。
+- 状态：19 项逐条修复/夹具校正，待新 main SHA 第一层自动复验；不宣称通过。
 
 ### 第三类专属编号 493｜修复 BaseSource ABI 清理后暴露的 App JVM 测试源码缺口
 

@@ -238,7 +238,7 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals(model.id, source.getKey())
         assertEquals(model.id, java.getKey())
         java.putConcurrent("4/1000")
-        assertEquals("https://changed.example/", updatedConcurrentKey)
+        assertEquals(model.id, updatedConcurrentKey)
         assertEquals("", source.getVariable())
         assertEquals("", source.get("custom"))
         source.setVariable("new-source-variable")

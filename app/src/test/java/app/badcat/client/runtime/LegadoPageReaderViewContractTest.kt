@@ -90,7 +90,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(activity.contains("reviewIconColor = input.style.reviewIconColor"))
         assertTrue(activity.contains("nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter)"))
         assertTrue(activity.contains("sourceMap.layoutToSource(bodyLayoutPosition)"))
-        assertTrue(activity.contains("sourceMap.sourceToLayout(savedScrollSourcePosition)"))
+        assertTrue(activity.contains("sourceMap?.sourceToLayout(savedScrollSourcePosition)"))
         assertTrue(activity.contains("nativeScrollPositionKey"))
         assertTrue(activity.contains("nativePageAnimationMode == io.legado.app.constant.PageAnim.scrollPageAnim"))
         assertTrue(activity.indexOf("val savedScrollSourcePosition") < activity.lastIndexOf("pageReaderView.showPage(savedPage"))

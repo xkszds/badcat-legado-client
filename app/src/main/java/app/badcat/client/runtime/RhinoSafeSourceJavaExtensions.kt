@@ -992,12 +992,6 @@ class RhinoSafeSourceJavaExtensions(
         return response.toStrResponse()
     }
 
-    fun connect(url: String, headers: Any?): RhinoSourceHttpResponse {
-        val override = headers?.let { runCatching { parseRequestHeaders(it) }.getOrNull() }
-        return (if (override == null) httpConnectRequest(url)
-            else httpRequestWithHeaderOverride(url, override)).toStrResponse()
-    }
-
     fun ajaxTestAll(urls: Array<String>, timeout: Int): Array<RhinoSourceHttpResponse> =
         executeAjaxTestAll(urls, timeout.toLong(), skipRateLimit = false)
 
@@ -1021,7 +1015,8 @@ class RhinoSafeSourceJavaExtensions(
         val request = if (skipRateLimit) httpRequestWithTimeoutSkipRateLimit else httpRequestWithTimeout
         return executeBatchRequests(normalizedUrls) { url ->
             try {
-                request("GET", url, null, emptyMap(), timeoutMillis).toStrResponse()
+                val resolvedUrl = NetworkUtils.getAbsoluteURL(baseUrlProvider(), url)
+                request("GET", resolvedUrl, null, emptyMap(), timeoutMillis).toStrResponse()
             } catch (failure: Exception) {
                 // Pinned AnalyzeUrl isTest=true returns a synthetic StrResponse and
                 // stores its legacy error code in callTime instead of aborting the batch.
@@ -1053,7 +1048,8 @@ class RhinoSafeSourceJavaExtensions(
         }
         val request = if (skipRateLimit) httpRequestSkipRateLimit else httpRequest
         return executeBatchRequests(normalizedUrls) { url ->
-            request("GET", url, null, emptyMap()).toStrResponse()
+            val resolvedUrl = NetworkUtils.getAbsoluteURL(baseUrlProvider(), url)
+            request("GET", resolvedUrl, null, emptyMap()).toStrResponse()
         }
     }
 
