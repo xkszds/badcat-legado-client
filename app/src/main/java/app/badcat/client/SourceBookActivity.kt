@@ -3016,6 +3016,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             imageTouchExtensionPx = dpReader(24).toFloat(),
                             highlightSourceRanges = expectedHighlightRanges,
                             highlightTitleSourceLengthUtf16 = expectedTitle.length,
+                            hangingPunctuation = ReadBookConfig.hangingPunctuation,
+                            paragraphIndentText = indent,
                         ),
                         isRequestCurrent = current,
                     )

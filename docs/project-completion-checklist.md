@@ -1,7 +1,7 @@
-# 2026-12-23｜第二类原生阅读器显式高亮剩余间距修复（专属编号 409）
+# 2026-12-23｜第二类原生阅读器段首标点悬挂接线（专属编号 411）
 
-- 专属编号 409：显式 reserveTextSpace 纯文本高亮补齐 PaddingGlyphSpan 已预留后的 residual before/after clearance；相邻图片不缩放；段尾 ReviewColumn 仅添加未预留部分，后续仍有正文时不重复加 gap。新增 Android instrumentation 回归源码。
-- 第二类专属编号：已登记 1–409，下一条 410。此处只记录实现和测试源码同步，不记录验证通过结论；旧 WebView fallback 继续保留。
+- 专属编号 411：将 Legado 段首标点悬挂开关与实际缩进文本从 Activity 请求快照接入原生正文布局；ZhLayout/StaticLayout 首行扩宽与 Canvas 悬挂列坐标统一。
+- 第二类专属编号：已登记 1–411，下一条 412。此处只记录实现与回归源码同步，不记录验证通过结论；旧 WebView fallback 继续保留。
 
 # 第二类专属编号 408｜原生 CSS 接管普通文本与混合章节
 

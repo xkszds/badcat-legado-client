@@ -15,6 +15,7 @@ import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.help.HighlightStyle
 import kotlin.math.ceil
 import io.legado.app.ui.book.read.page.HighlightDraw
+import io.legado.app.ui.book.read.page.provider.HangingLineWidth
 import io.legado.app.ui.book.read.page.provider.LineColumnLayout
 import io.legado.app.ui.book.read.page.provider.ParagraphTextMetrics
 import io.legado.app.ui.book.read.page.provider.ZhLayout
@@ -41,6 +42,8 @@ internal object LegadoPageParagraphLayoutProducer {
         punctuationMode: PunctuationCompressMode,
         useZhLayout: Boolean,
         indentCodePoints: Int = 0,
+        paragraphIndentText: String = "",
+        hangingPunctuationEnabled: Boolean = false,
         firstLineExtraPx: Float = 0f,
         isTitle: Boolean = false,
         excludedPunctuationPositions: BooleanArray? = null,
@@ -77,6 +80,17 @@ internal object LegadoPageParagraphLayoutProducer {
             chapterStartUtf16 = chapterStartUtf16,
             widthOverrides = combinedWidthOverrides,
         )
+        val measuredHangingWidth = if (
+            hangingPunctuationEnabled && !isTitle && indentCodePoints > 0 &&
+            metrics.words.size > indentCodePoints &&
+            LegadoPageHangingPunctuationRule.shouldHang(text, paragraphIndentText)
+        ) {
+            LineColumnLayout.hangingWidth(
+                metrics.widths.toFloatArray(), indentCodePoints, indentCharWidthPx,
+            )
+        } else 0f
+        val effectiveHangingWidthPx = hangingWidthPx.takeIf { it > 0f } ?: measuredHangingWidth
+        val effectiveFirstLineExtraPx = maxOf(firstLineExtraPx, effectiveHangingWidthPx)
         val layout: Layout = if (useZhLayout) {
             ZhLayout(
                 text = text,
@@ -85,8 +99,17 @@ internal object LegadoPageParagraphLayoutProducer {
                 words = metrics.words,
                 widths = metrics.widths,
                 indentSize = indentCodePoints,
-                firstLineExtra = firstLineExtraPx,
+                firstLineExtra = effectiveFirstLineExtraPx,
             )
+        } else if (effectiveFirstLineExtraPx > 0f) {
+            val layoutWidth = HangingLineWidth.layoutWidth(lineWidthPx, effectiveFirstLineExtraPx)
+            StaticLayout.Builder
+                .obtain(highlighted.text, 0, text.length, paint, layoutWidth)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0f, 0f)
+                .setIncludePad(true)
+                .setIndents(null, HangingLineWidth.rightIndents(lineWidthPx, layoutWidth))
+                .build()
         } else {
             StaticLayout.Builder
                 .obtain(highlighted.text, 0, text.length, paint, lineWidthPx)
@@ -174,7 +197,7 @@ internal object LegadoPageParagraphLayoutProducer {
                     desiredWidth = line.measuredWidth,
                     indentLength = lineIndentLength,
                     indentCharWidth = indentCharWidthPx,
-                    hangingWidth = hangingWidthPx,
+                    hangingWidth = effectiveHangingWidthPx,
                     hangingPadding = hangingPaddingPx,
                     onIndentWidth = { indentWidth = it },
                     onJustify = { x, gap, wordSpacing ->
@@ -200,7 +223,7 @@ internal object LegadoPageParagraphLayoutProducer {
                     startX = 0f,
                     hasIndent = hasIndent,
                     indentLength = lineIndentLength,
-                    hangingWidth = hangingWidthPx,
+                    hangingWidth = effectiveHangingWidthPx,
                     hangingPadding = hangingPaddingPx,
                     onIndentWidth = { indentWidth = it },
                     emit = emitColumn,
@@ -221,7 +244,7 @@ internal object LegadoPageParagraphLayoutProducer {
                 justifyGapPx = justifyGap,
                 justifyUsesWordSpacing = justifyWordSpacing,
                 indentWidthPx = indentWidth,
-                hangingPunctuation = hangingWidthPx > 0f && hasIndent && words.size > lineIndentLength,
+                hangingPunctuation = effectiveHangingWidthPx > 0f && hasIndent && words.size > lineIndentLength,
             )
         }
     }
@@ -415,5 +438,33 @@ internal object LegadoPageParagraphLayoutProducer {
         }
         finishRun(text.length)
         return HighlightedParagraph(spannable, widths, drawOffsets, fontMetricsByUtf16)
+    }
+}
+
+/**
+ * Pinned TextChapterLayout's paragraph-indent quote gate.
+ */
+internal object LegadoPageHangingPunctuationRule {
+    fun shouldHang(text: String, indent: String): Boolean {
+        if (indent.isEmpty() || text.length <= indent.length || !text.startsWith(indent)) return false
+        if (!isHangingChar(text[indent.length])) return false
+        return !isRightToLeft(text, indent.length + 1)
+    }
+
+    private fun isHangingChar(char: Char): Boolean =
+        char in listOf('“', '‘', '「', '『', '﹁', '﹃') || char.code == 34 || char.code == 39
+
+    private fun isRightToLeft(text: String, start: Int): Boolean {
+        var index = start
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            when (Character.getDirectionality(codePoint)) {
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return false
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return true
+            }
+            index += Character.charCount(codePoint)
+        }
+        return false
     }
 }

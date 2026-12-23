@@ -53,6 +53,8 @@ internal object LegadoPageReaderLayoutCoordinator {
         val titleNumberSpacingPx: Float = 0f,
         val splitChapterTitle: Boolean = false,
         val isVolumeTitle: Boolean = false,
+        val hangingPunctuation: Boolean = false,
+        val paragraphIndentText: String = "",
     ) {
         val bodyTextList: List<String> = Collections.unmodifiableList(ArrayList(bodyTextList))
         val highlightSourceRanges: List<LegadoPageHighlightSourceRange> =
@@ -215,6 +217,8 @@ internal object LegadoPageReaderLayoutCoordinator {
             lineWidthPx = viewport.contentWidthPx, lineHeightPx = request.bodyLineHeightPx,
             lineSpacingMultiplier = request.lineSpacingMultiplier, punctuationMode = request.punctuationMode,
             useZhLayout = request.useZhLayout, indentCodePoints = request.indentCodePoints,
+            paragraphIndentText = request.paragraphIndentText,
+            hangingPunctuationEnabled = request.hangingPunctuation,
             fullJustify = request.fullJustify, indentCharWidthPx = request.indentCharWidthPx,
             imageStyle = request.globalImageStyle, imageSizes = input.imageSizes,
             pagePaddingLeftPx = viewport.paddingLeftPx,
