@@ -1,3 +1,8 @@
+## 第二类专属编号 429｜Canvas 布局与 fallback 章节身份精确快照
+
+- Canvas 布局请求 current predicate、已发布布局身份和待恢复 fallback viewport 使用正文/标题 String、正文块 List 精确比较，移除 chapter identity hash 检查。
+- 扩展 Activity 源码契约；GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
 ## 第二类专属编号 428｜段落 renderer 章节身份精确快照
 
 - DOM 锚点回调、段落进度 post、视口恢复 post 与布局提交身份统一比较正文 String 和图片锚点 List 的不可变快照，移除 hashCode 身份判定。

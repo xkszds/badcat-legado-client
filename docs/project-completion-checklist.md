@@ -1,3 +1,9 @@
+# 2026-12-24｜Canvas 布局与 fallback 章节身份精确快照（第二类专属编号 429）
+
+- 专属编号 429：Canvas 异步布局请求、已发布布局持久化身份及待恢复 fallback viewport 改用正文/标题 String 与正文块 List 精确快照；移除 chapter identity hash 比较，避免碰撞让旧布局或旧视口通过身份校验。
+- 扩展 Activity 源码契约；仅 GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+- 第二类专属编号：已登记 1–429，下一条 430。
+
 # 2026-12-24｜段落 renderer 章节身份精确快照（第二类专属编号 428）
 
 - 专属编号 428：将任务 427 中正文/图片锚点的 hashCode 身份判断替换为不可变 String/List 精确快照；DOM 回调、段落进度 post、视口恢复 post 和已提交布局元数据使用一致的精确相等检查，避免哈希碰撞导致旧章节回调误通过。

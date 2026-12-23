@@ -750,15 +750,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var nativePageOffsetTable: ReadAloudPageOffsetTable? = null
     private var nativePageLayoutResult: app.badcat.client.runtime.LegadoPageTextChapterLayoutResult? = null
     private var nativePageLayoutFence: LegadoPageLayoutFence? = null
-    private var nativePageLayoutSourceHash: Int? = null
+    private var nativePageLayoutSourceTextSnapshot: String? = null
+    private var nativePageLayoutBodyTextSnapshot: List<String>? = null
     private var nativePageLayoutBodyContent: Any? = null
-    private var nativePageLayoutTitleHash: Int? = null
+    private var nativePageLayoutTitleSnapshot: String? = null
     private var pendingNativeFallbackViewportAnchor: ReaderViewportSnapshot? = null
     private var pendingNativeFallbackChapterUrl: String? = null
     private var pendingNativeFallbackSourceId: String? = null
     private var pendingNativeFallbackBookUrl: String? = null
     private var pendingNativeFallbackChapterIndex: Int? = null
-    private var pendingNativeFallbackTextHash: Int? = null
+    private var pendingNativeFallbackTextSnapshot: String? = null
     private var paragraphViewportSourceId: String? = null
     private var paragraphViewportBookUrl: String? = null
     private var paragraphViewportChapterUrl: String? = null
@@ -975,7 +976,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     pendingNativeFallbackBookUrl == bookUrl &&
                                     pendingNativeFallbackChapterUrl == currentChapterUrl &&
                                     pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
-                                    pendingNativeFallbackTextHash == currentChapterText.hashCode()
+                                    pendingNativeFallbackTextSnapshot == currentChapterText
                                 ) clearPendingNativeFallbackViewport()
                                 saveCurrentScrollPosition()
                             } else if (fallbackTarget != null) {
@@ -2955,9 +2956,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageOffsetTable = null
         nativePageLayoutResult = null
         nativePageLayoutFence = null
-        nativePageLayoutSourceHash = null
+        nativePageLayoutSourceTextSnapshot = null
+                        nativePageLayoutBodyTextSnapshot = null
         nativePageLayoutBodyContent = null
-        nativePageLayoutTitleHash = null
+        nativePageLayoutTitleSnapshot = null
         pageReaderView.clearChapter()
         pageReaderView.visibility = View.INVISIBLE
         readerContent.visibility = View.VISIBLE
@@ -3018,10 +3020,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         expectedChapter == currentChapterUrl &&
                         expectedChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
                         expectedText == currentChapterText &&
-                        expectedText.hashCode() == currentChapterText.hashCode() &&
                         expectedTitle == currentChapterTitle &&
-                        expectedTitle.hashCode() == currentChapterTitle.hashCode() &&
-                        bodyBlocks.hashCode() == currentChapterBookContent?.textList?.hashCode() &&
+                        bodyBlocks == currentChapterBookContent?.textList &&
                         expectedHighlightMarkup === currentHighlightMarkup &&
                         expectedHighlightRanges == currentHighlightMarkup?.highlightRanges.orEmpty() &&
                         expectedBodyContent === currentChapterBookContent &&
@@ -3284,9 +3284,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         pageAnimMode == io.legado.app.constant.PageAnim.noAnim
                     if (nativePageAnimationSupported) {
                         nativePageLayoutFence = input.fence
-                        nativePageLayoutSourceHash = expectedText.hashCode()
+                        nativePageLayoutSourceTextSnapshot = expectedText
+                        nativePageLayoutBodyTextSnapshot = bodyBlocks.toList()
                         nativePageLayoutBodyContent = expectedBodyContent
-                        nativePageLayoutTitleHash = expectedTitle.hashCode()
+                        nativePageLayoutTitleSnapshot = expectedTitle
                         nativePageReviewContext = NativePageReviewContext(
                             book = models.book,
                             chapter = models.chapter,
@@ -3383,9 +3384,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
                         nativePageLayoutFence = null
-                        nativePageLayoutSourceHash = null
+                        nativePageLayoutSourceTextSnapshot = null
+                        nativePageLayoutBodyTextSnapshot = null
                         nativePageLayoutBodyContent = null
-                        nativePageLayoutTitleHash = null
+                        nativePageLayoutTitleSnapshot = null
                         nativePageReaderActive = false
                         readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
@@ -3404,9 +3406,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
                         nativePageLayoutFence = null
-                        nativePageLayoutSourceHash = null
+                        nativePageLayoutSourceTextSnapshot = null
+                        nativePageLayoutBodyTextSnapshot = null
                         nativePageLayoutBodyContent = null
-                        nativePageLayoutTitleHash = null
+                        nativePageLayoutTitleSnapshot = null
                         nativePageReaderActive = false
                         readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
@@ -3767,9 +3770,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             chapterUrl = currentChapterUrl,
             chapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex,
             chapterTextLength = currentChapterText.length,
-        ) && nativePageLayoutSourceHash == currentChapterText.hashCode() &&
+        ) && nativePageLayoutSourceTextSnapshot == currentChapterText &&
+            nativePageLayoutBodyTextSnapshot == currentChapterBookContent?.textList &&
             nativePageLayoutBodyContent === currentChapterBookContent &&
-            nativePageLayoutTitleHash == currentChapterTitle.hashCode()
+            nativePageLayoutTitleSnapshot == currentChapterTitle
     }
 
     private fun persistNativePagePosition(paragraphViewport: ReaderViewportSnapshot? = null) {
@@ -3817,7 +3821,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     pendingNativeFallbackSourceId = sourceId
                     pendingNativeFallbackBookUrl = bookUrl
                     pendingNativeFallbackChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-                    pendingNativeFallbackTextHash = currentChapterText.hashCode()
+                    pendingNativeFallbackTextSnapshot = currentChapterText
                     pendingViewportItemId = snapshot.itemId
                     pendingViewportOffsetPx = snapshot.offsetPx
                 }
@@ -3840,7 +3844,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         pendingNativeFallbackSourceId = null
         pendingNativeFallbackBookUrl = null
         pendingNativeFallbackChapterIndex = null
-        pendingNativeFallbackTextHash = null
+        pendingNativeFallbackTextSnapshot = null
     }
 
     /**
@@ -3883,7 +3887,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (pendingNativeFallbackSourceId != sourceId || pendingNativeFallbackBookUrl != bookUrl ||
             pendingNativeFallbackChapterUrl != currentChapterUrl ||
             pendingNativeFallbackChapterIndex != (chapters.getOrNull(currentIndex)?.index ?: currentIndex) ||
-            pendingNativeFallbackTextHash != currentChapterText.hashCode()
+            pendingNativeFallbackTextSnapshot != currentChapterText
         ) {
             clearPendingNativeFallbackViewport()
             return
@@ -3927,7 +3931,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             (pendingNativeFallbackSourceId != sourceId || pendingNativeFallbackBookUrl != bookUrl ||
                 pendingNativeFallbackChapterUrl != currentChapterUrl ||
                 pendingNativeFallbackChapterIndex != (chapters.getOrNull(currentIndex)?.index ?: currentIndex) ||
-                pendingNativeFallbackTextHash != currentChapterText.hashCode())
+                pendingNativeFallbackTextSnapshot != currentChapterText)
         ) clearPendingNativeFallbackViewport()
         nativePageLayoutJob?.cancel()
         nativePageLayoutGeneration++
@@ -3937,9 +3941,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageOffsetTable = null
         nativePageLayoutResult = null
         nativePageLayoutFence = null
-        nativePageLayoutSourceHash = null
+        nativePageLayoutSourceTextSnapshot = null
+                        nativePageLayoutBodyTextSnapshot = null
         nativePageLayoutBodyContent = null
-        nativePageLayoutTitleHash = null
+        nativePageLayoutTitleSnapshot = null
         if (::pageReaderView.isInitialized) {
             pageReaderView.clearChapter()
             pageReaderView.visibility = View.INVISIBLE
@@ -4032,9 +4037,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageOffsetTable = null
         nativePageLayoutResult = null
         nativePageLayoutFence = null
-        nativePageLayoutSourceHash = null
+        nativePageLayoutSourceTextSnapshot = null
+                        nativePageLayoutBodyTextSnapshot = null
         nativePageLayoutBodyContent = null
-        nativePageLayoutTitleHash = null
+        nativePageLayoutTitleSnapshot = null
         clearPendingNativeFallbackViewport()
         if (::pageReaderView.isInitialized) pageReaderView.clearChapter()
         imageClickGeneration++

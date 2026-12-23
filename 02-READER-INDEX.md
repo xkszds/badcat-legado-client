@@ -1,3 +1,8 @@
+# 第二类专属编号 429｜Canvas 布局与 fallback 章节身份改为精确快照
+
+- Canvas 异步布局请求、已发布布局持久化身份与待恢复 fallback viewport 不再使用正文/标题/正文块 hash；统一比较 String/List 精确快照。
+- 扩展原生阅读器 Activity 源码契约；GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
 # 第二类专属编号 428｜段落 renderer 章节身份改为无碰撞精确快照
 
 - 正文 String 与图片锚点 List 改为不可变精确快照；DOM 锚点回调、进度 post、视口恢复 post 和已提交布局身份不再依赖可能碰撞的 hashCode。
