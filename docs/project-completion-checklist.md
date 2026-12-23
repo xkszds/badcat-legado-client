@@ -1,6 +1,6 @@
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 397）
 
-- 专属编号 397：修复显式高亮 ink/fill 边界测量漏恢复 HTML wordSpacing 的缺口；API 29+ paint 重建恢复列捕获值，新增空格 HTML 文本 fill 边界 instrumentation 回归，NOT RUN。
+- 专属编号 397：修复显式高亮 ink/fill 边界测量漏恢复 HTML wordSpacing 的缺口；API 29+ paint 重建恢复列捕获值，新增空格 HTML 文本 fill 边界 instrumentation 回归源码。
 - 第二类专属编号：已登记 1–397，下一条 398。
 
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 396）
