@@ -302,6 +302,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 layoutPositionUtf16,
                 notifyHost = true,
                 viewportOffsetPx = viewportOffsetPx.toFloat(),
+                topInsetPx = paddingTop.toFloat(),
             )
             return abs(scrollOffsetPx - previousOffset) >= 0.5f
         }
@@ -359,6 +360,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         layoutPosition: Int,
         notifyHost: Boolean,
         viewportOffsetPx: Float = 0f,
+        topInsetPx: Float = 0f,
     ) {
         val value = chapter ?: return
         val viewportHeight = scrollPageHeightPx()
@@ -378,6 +380,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         scrollOffsetPx = LegadoPageScrollGeometry.offsetForViewportAnchor(
             lineTopPx = target,
             viewportOffsetPx = viewportOffsetPx,
+            topInsetPx = topInsetPx,
             pageHeightsPx = heights,
             viewportHeightPx = viewportHeight,
         )

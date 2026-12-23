@@ -174,6 +174,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(reader.contains("viewport_position_utf16"))
         assertTrue(reader.contains("sourceLayoutMap?.sourceToLayout(savedUtf16)"))
         assertTrue(reader.contains("pageReaderView.showLayoutPosition(chapterLayoutPosition, pendingViewportOffsetPx)"))
+        assertTrue(reader.contains("topInsetPx = paddingTop.toFloat()"))
         assertTrue(reader.indexOf("sourceLayoutMap?.sourceToLayout(savedUtf16)") <
             reader.indexOf("pageReaderView.showLayoutPosition(chapterLayoutPosition, pendingViewportOffsetPx)"))
     }

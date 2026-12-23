@@ -36,9 +36,12 @@ internal object LegadoPageScrollGeometry {
         viewportOffsetPx: Float,
         pageHeightsPx: List<Float>,
         viewportHeightPx: Float,
+        topInsetPx: Float = 0f,
     ): Float {
-        require(lineTopPx.isFinite() && viewportOffsetPx.isFinite())
-        return clampOffset(lineTopPx - viewportOffsetPx, pageHeightsPx, viewportHeightPx)
+        require(lineTopPx.isFinite() && viewportOffsetPx.isFinite() && topInsetPx.isFinite())
+        // Canvas line coordinates start inside the View's top padding; the saved
+        // RecyclerView offset is relative to the outer viewport.
+        return clampOffset(lineTopPx + topInsetPx - viewportOffsetPx, pageHeightsPx, viewportHeightPx)
     }
 
     /** Active page is the last measured page whose start is not after the scroll offset. */

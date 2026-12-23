@@ -44,6 +44,19 @@ class LegadoPageScrollGeometryTest {
     }
 
     @Test
+    fun viewportAnchorIncludesCanvasTopInsetWhenMatchingRecyclerViewport() {
+        // Canvas draws at paddingTop + lineTop - scrollOffset; keep the outer
+        // viewport-relative line top (-24px) unchanged after restoring.
+        assertEquals(
+            740f,
+            LegadoPageScrollGeometry.offsetForViewportAnchor(
+                700f, -24f, heights, 600f, topInsetPx = 16f,
+            ),
+            0.001f,
+        )
+    }
+
+    @Test
     fun viewportAnchorClampsAtChapterBoundaries() {
         assertEquals(
             0f,
