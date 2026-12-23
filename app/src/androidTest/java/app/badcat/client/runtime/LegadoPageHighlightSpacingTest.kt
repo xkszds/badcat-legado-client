@@ -278,6 +278,37 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun pillOnlyClearanceUsesMeasuredAdvanceInsteadOfJustifiedNeighbourWidth() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "\uFFFC A（", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            isParagraphEnd = true, paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageImageColumn(0f, 60f, 0, "cover.png", LegadoPageImageSize(60, 30), 0f),
+                // The measured 30px bounds include justification; the glyph itself is narrower.
+                LegadoPageTextColumn(60f, 90f, 1, 2, "A"),
+                LegadoPageTextColumn(90f, 110f, 2, 3, "（"),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(
+                2, 3, HighlightStyle(
+                    fill = Color.RED,
+                    fillShape = HighlightStyle.FillShape.PILL,
+                    fontSize = 40f,
+                ),
+            )),
+            punctuationMode = PunctuationCompressMode.None,
+        )
+        val image = result.measuredLines.single().columns[0] as LegadoPageImageColumn
+        val highlighted = result.measuredLines.single().columns[2] as LegadoPageTextColumn
+        assertEquals(60f, image.endPx - image.startPx, 0f)
+        assertTrue("PILL clearance must use the real neighbour advance", highlighted.startPx > 90f)
+    }
+
+    @Test
     fun pillOnlyClearanceDoesNotApplyParagraphPunctuationCompression() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val rawWidths = FloatArray(2)

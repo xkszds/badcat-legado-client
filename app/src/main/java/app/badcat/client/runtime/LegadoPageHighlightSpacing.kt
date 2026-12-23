@@ -273,10 +273,15 @@ internal object LegadoPageHighlightSpacing {
         }
         if (cell.style?.changesTextMetrics != true) {
             cell.nativeAdvancePx?.let { return minOf(measuredWidth, it) }
+            // Pinned Cell.advance falls back to min(column width, measured text width).
+            // Column bounds can include justification that disappears when reflowing.
+            val ordinaryPaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+            ordinaryPaint.textSize = textSize(cell, lines)
+            return minOf(measuredWidth, ordinaryPaint.measureText(text))
         }
         val basePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
         basePaint.textSize = baseFontSize(cell, lines)
-        val style = cell.style ?: return measuredWidth
+        val style = checkNotNull(cell.style)
         // Match pinned metric Insets: apply the complete highlight paint (font size,
         // letter spacing and font face) before measuring per-codepoint advances.
         val measurePaint = HighlightDraw.obtainTextPaint(basePaint, style, basePaint.color, text)

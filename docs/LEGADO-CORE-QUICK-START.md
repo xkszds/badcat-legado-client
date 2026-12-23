@@ -7,9 +7,9 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 第二类专属登记簿连续编号为 1–381；下一条使用 382。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–382；下一条使用 383。全局登记号只作括号内追溯，不得替代类别编号。
 - 全局登记 1904–1923 的 20 条第二类记录已按原顺序映射为专属编号 360–379；独立记录汇总见 `docs/task-registers/02-READER-360-379.md`。
-- 最新任务 381：修复 PILL-only 高亮错误触发段落标点压缩；代码与回归源码已提交，回归 NOT RUN。前一项 380 已修复 HTML native advance 的测量偏差。
+- 最新任务 382：PILL-only 邻接间距按真实文字 advance 计算，避免 justified 列宽虚增。任务 381 修复 PILL-only 标点压缩门禁，任务 380 修复 HTML native advance。相关代码与回归源码已提交，回归 NOT RUN。
 - 当前仍需闭环：ZhLayout 测量/绘制一致性、HighlightSpacing 全量上游 parity、原生 CSS 支持边界、EPUB/MOBI/PDF/SVG 本地资源 E2E、阅读器交互/状态接线及 API 28/35 验收。WebView fallback 必须保留，未闭合能力不得宣称原生替代完成。
 - 第二类独立验收 workflow：`.github/workflows/legado-stage2-reader-tests.yml`；当前不能把源码/测试存在当作验收通过。
 

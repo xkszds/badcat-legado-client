@@ -1,5 +1,6 @@
 # 2026-12-23｜第二类原生阅读器最新补齐
 
+- 专属编号 382：PILL-only 邻接文字 advance 改为 `min(measured column width, Paint.measureText(text))`，防止 justified 列宽被当作真实文字宽度。
 - 编号体系校正：全局登记 1904–1923 的 20 条第二类记录按登记顺序映射为专属编号 360–379；第二类登记簿现连续至 381，下一编号为 382。
 - 专属编号 380：HighlightSpacing 的 HTML native advance 使用同次 StaticLayout 的已测量列宽，保持与 pinned TextHtmlColumn.nativeAdvance 一致。
 - 专属编号 381：PILL-only 高亮不再错误触发段落 native advance/标点压缩预计算，保留显式 horizontal padding 的上游行为。
