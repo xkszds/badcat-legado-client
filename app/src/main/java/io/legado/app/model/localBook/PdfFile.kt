@@ -22,8 +22,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.ceil
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 
 class PdfFile(var book: Book) : AutoCloseable {
@@ -34,9 +32,6 @@ class PdfFile(var book: Book) : AutoCloseable {
          * pdf分页尺寸
          */
         const val PAGE_SIZE = 10
-        private const val MAX_READER_PDF_BITMAP_PIXELS = 8L * 1024L * 1024L
-        private const val MAX_READER_PDF_BITMAP_EDGE = 8192
-
         @Synchronized
         private fun getPFile(book: Book): PdfFile {
             return cache.getOrCreate(
@@ -75,15 +70,9 @@ class PdfFile(var book: Book) : AutoCloseable {
             val pageIndex = href.toIntOrNull() ?: return null
             if (widthPx <= 0 || heightPx <= 0) return null
 
-            val requestedPixels = widthPx.toLong() * heightPx.toLong()
-            val scale = minOf(
-                1.0,
-                MAX_READER_PDF_BITMAP_EDGE.toDouble() / widthPx,
-                MAX_READER_PDF_BITMAP_EDGE.toDouble() / heightPx,
-                sqrt(MAX_READER_PDF_BITMAP_PIXELS.toDouble() / requestedPixels.toDouble()),
-            )
-            val targetWidth = (widthPx * scale).roundToInt().coerceAtLeast(1)
-            val targetHeight = (heightPx * scale).roundToInt().coerceAtLeast(1)
+            val targetSize = PdfReaderBitmapBounds.resolve(widthPx, heightPx) ?: return null
+            val targetWidth = targetSize.widthPx
+            val targetHeight = targetSize.heightPx
             val bitmap = runCatching {
                 Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
             }.getOrNull() ?: return null

@@ -34,6 +34,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Collections
+import java.util.IdentityHashMap
 import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
@@ -124,8 +126,17 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         strokeWidth = resources.displayMetrics.density * 2f
         style = Paint.Style.STROKE
     }
+    // Track only bitmaps whose ownership was explicitly transferred to this view.
+    // Glide resources remain Glide-owned when a defensive copy cannot be made.
+    private val ownedReaderBitmaps = Collections.newSetFromMap(IdentityHashMap<Bitmap, Boolean>())
     private val bitmaps = object : LruCache<String, Bitmap>(8 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+
+        override fun entryRemoved(evicted: Boolean, key: String, oldValue: Bitmap, newValue: Bitmap?) {
+            if (oldValue !== newValue && ownedReaderBitmaps.remove(oldValue) && !oldValue.isRecycled) {
+                oldValue.recycle()
+            }
+        }
     }
     private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
     private val imageDecodeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -1464,6 +1475,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             return@launch
                         }
                         if (bitmap != null) {
+                            if (bitmapResolverTransfersOwnership && ownedProviderBitmap === bitmap) {
+                                ownedReaderBitmaps.add(bitmap)
+                            }
                             bitmaps.put(url, bitmap)
                             invalidateSimulationBitmaps()
                             invalidate()

@@ -365,4 +365,17 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("imageBitmapResolver = null"))
     }
 
+
+    @Test
+    fun pdfOwnedBitmapsFitTheReaderLruAndAreRecycledWhenEvicted() {
+        val bounds = File("src/main/java/io/legado/app/model/localBook/PdfReaderBitmapBounds.kt").readText()
+        val pdf = File("src/main/java/io/legado/app/model/localBook/PdfFile.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(bounds.contains("const val MAX_PIXELS: Long = 2L * 1024L * 1024L"))
+        assertTrue(pdf.contains("PdfReaderBitmapBounds.resolve(widthPx, heightPx)"))
+        assertTrue(view.contains("LruCache<String, Bitmap>(8 * 1024)"))
+        assertTrue(view.contains("ownedReaderBitmaps.add(bitmap)"))
+        assertTrue(view.contains("ownedReaderBitmaps.remove(oldValue)"))
+        assertTrue(view.contains("oldValue.recycle()"))
+    }
 }

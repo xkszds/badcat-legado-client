@@ -1,3 +1,13 @@
+# 第二类专属编号 1916｜PDF 原生页 Bitmap 与阅读器 LRU 内存预算闭合
+
+- 日期：2026-12-23；基于 main `b5182c7f0394f65641707b1780da0ef097d06261`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：1914 的 PDF 单页 Bitmap 上限为 8 Mi 像素（ARGB_8888 约 32 MiB），但 `LegadoPageReaderView` 的图片 LRU 容量只有 8 MiB。超出 LRU 容量的最新 Bitmap 会被立即逐出，PDF 页可能无法显示；直接转交给 LRU 的 Bitmap 后续被逐出时也没有明确释放所有权。
+- 修复：新增纯 Kotlin `PdfReaderBitmapBounds`，将 PDF 页 Bitmap 限制为最多 2 Mi 像素（ARGB_8888 约 8 MiB），同时限制单边 8192px，并在四舍五入后再次校验总像素。尺寸计算独立可测。
+- 生命周期：阅读器 LRU 只追踪显式转交所有权的 PDF/provider Bitmap；条目被替换、淘汰或清空时回收这些自有 Bitmap，不触碰仍由 Glide 管理的资源。
+- 回归：新增 `PdfReaderBitmapBoundsTest` 覆盖原尺寸保留、极端尺寸、像素预算舍入边界和非法尺寸；增加 reader contract 锁定 8 MiB LRU 与自有 Bitmap 淘汰释放。
+- 边界：只调整第二类 PDF 原生阅读器资源预算与 Bitmap 所有权；不改 PDF 页内容/比例来源、封面缓存、非 PDF ImageProvider、第三类请求或原版 APK/数据。
+- 验证：只新增测试源码，未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI；未构建 APK、未访问服务器、未修改 workflow。
+
 ## 第二类专属编号 1915｜补齐 EPUB/MOBI 原生图片资源缓存落盘与解码链
 
 - 根因：原生布局测量优先用只读 EPUB ZIP/MOBI PDB 探针取得图片尺寸；该路径不会写 BookHelp 图片缓存。阅读时 Glide 对相对 archive href 加载失败后，旧 fallback 直接调用 `ImageProvider.getImage()`，而该方法只解码已有缓存文件，不会读取 EPUB/MOBI archive，最终导致“尺寸测量成功但图片显示为错误占位”。
