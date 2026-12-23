@@ -1,3 +1,9 @@
+# 2026-12-24｜段落 renderer 章节身份精确快照（第二类专属编号 428）
+
+- 专属编号 428：将任务 427 中正文/图片锚点的 hashCode 身份判断替换为不可变 String/List 精确快照；DOM 回调、段落进度 post、视口恢复 post 和已提交布局元数据使用一致的精确相等检查，避免哈希碰撞导致旧章节回调误通过。
+- 扩展两条 Activity 源码契约；仅 GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+- 第二类专属编号：已登记 1–428，下一条 429。
+
 # 2026-12-24｜段落模式退出的旧 DOM 视口恢复文档身份门禁（第二类专属编号 424）
 
 - 专属编号 424：修复 `exitParagraphMode()` 在 Canvas 未完成时仍直接对休眠 WebView 执行 DOM 视口恢复的问题。仅当前 fallback 文档 URL 匹配且加载完成时允许 DOM 恢复；UI post 回调再次校验文档版本、章节 URL、当前文档 URL/加载状态。fallback 未就绪时保留 item/offset，由后续按需加载及 onPageFinished 恢复链处理。

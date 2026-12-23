@@ -763,8 +763,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var paragraphViewportBookUrl: String? = null
     private var paragraphViewportChapterUrl: String? = null
     private var paragraphViewportChapterIndex: Int? = null
-    private var paragraphViewportTextHash: Int? = null
-    private var paragraphViewportImageAnchorsHash: Int? = null
+    private var paragraphViewportTextSnapshot: String? = null
+    private var paragraphViewportImageAnchorsSnapshot: List<ChapterImageAnchor>? = null
     @Volatile private var nativePageReady: Boolean = false
     @Volatile private var nativePageReaderActive: Boolean = false
     @Volatile private var nativePageReviewContext: NativePageReviewContext? = null
@@ -2499,8 +2499,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         paragraphViewportBookUrl = bookUrl
         paragraphViewportChapterUrl = currentChapterUrl
         paragraphViewportChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        paragraphViewportTextHash = currentChapterText.hashCode()
-        paragraphViewportImageAnchorsHash = currentChapterImageAnchors.hashCode()
+        paragraphViewportTextSnapshot = currentChapterText
+        paragraphViewportImageAnchorsSnapshot = currentChapterImageAnchors.toList()
     }
 
     private fun dpReader(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -2573,8 +2573,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val expectedSourceId = sourceId
             val expectedBookUrl = bookUrl
             val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-            val expectedTextHash = currentChapterText.hashCode()
-            val expectedImageAnchorsHash = currentChapterImageAnchors.hashCode()
+            val expectedTextSnapshot = currentChapterText
+            val expectedImageAnchorsSnapshot = currentChapterImageAnchors.toList()
             // Only read a DOM anchor from the exact current fallback document. The dormant
             // WebView may still contain the previous chapter after Canvas took over.
             val legacyDocumentReady = ::body.isInitialized &&
@@ -2598,7 +2598,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (documentVersion != readerDocumentVersion ||
                         !isReaderChapterIdentityCurrent(
                             expectedSourceId, expectedBookUrl, chapterUrl, expectedChapterIndex,
-                            expectedTextHash, expectedImageAnchorsHash,
+                            expectedTextSnapshot, expectedImageAnchorsSnapshot,
                         ) ||
                         body.url != latestReaderBaseUrl || body.progress < 100 ||
                         !readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
@@ -2630,8 +2630,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val expectedBookUrl = bookUrl
         val expectedChapterUrl = currentChapterUrl
         val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        val expectedTextHash = currentChapterText.hashCode()
-        val expectedImageAnchorsHash = currentChapterImageAnchors.hashCode()
+        val expectedTextSnapshot = currentChapterText
+        val expectedImageAnchorsSnapshot = currentChapterImageAnchors.toList()
         paragraphModeActive = true
         nativePageReaderActive = false
         readerContent.visibility = View.GONE
@@ -2653,7 +2653,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         paragraphList.post {
             if (!isParagraphLayoutIdentityCurrent(
                     expectedSourceId, expectedBookUrl, expectedChapterUrl, expectedChapterIndex,
-                    expectedTextHash, expectedImageAnchorsHash,
+                    expectedTextSnapshot, expectedImageAnchorsSnapshot,
                 )
             ) return@post
             updateReaderProgress()
@@ -2737,8 +2737,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val expectedBookUrl = bookUrl
         val expectedChapterUrl = currentChapterUrl
         val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        val expectedTextHash = currentChapterText.hashCode()
-        val expectedImageAnchorsHash = currentChapterImageAnchors.hashCode()
+        val expectedTextSnapshot = currentChapterText
+        val expectedImageAnchorsSnapshot = currentChapterImageAnchors.toList()
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         val id = pendingViewportItemId ?: preferences.getString("${key}_viewport_item", null)
         val savedPosition = preferences.getInt("${key}_viewport_position_utf16", -1)
@@ -2751,7 +2751,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         paragraphList.post {
             if (!isParagraphLayoutIdentityCurrent(
                     expectedSourceId, expectedBookUrl, expectedChapterUrl, expectedChapterIndex,
-                    expectedTextHash, expectedImageAnchorsHash,
+                    expectedTextSnapshot, expectedImageAnchorsSnapshot,
                 )
             ) return@post
             (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, offset)
@@ -2763,35 +2763,35 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         expectedBookUrl: String,
         expectedChapterUrl: String,
         expectedChapterIndex: Int,
-        expectedTextHash: Int,
-        expectedImageAnchorsHash: Int,
+        expectedTextSnapshot: String,
+        expectedImageAnchorsSnapshot: List<ChapterImageAnchor>,
     ): Boolean =
         sourceId == expectedSourceId &&
             bookUrl == expectedBookUrl &&
             currentChapterUrl == expectedChapterUrl &&
             (chapters.getOrNull(currentIndex)?.index ?: currentIndex) == expectedChapterIndex &&
-            currentChapterText.hashCode() == expectedTextHash &&
-            currentChapterImageAnchors.hashCode() == expectedImageAnchorsHash
+            currentChapterText == expectedTextSnapshot &&
+            currentChapterImageAnchors == expectedImageAnchorsSnapshot
 
     private fun isParagraphLayoutIdentityCurrent(
         expectedSourceId: String,
         expectedBookUrl: String,
         expectedChapterUrl: String,
         expectedChapterIndex: Int,
-        expectedTextHash: Int,
-        expectedImageAnchorsHash: Int,
+        expectedTextSnapshot: String,
+        expectedImageAnchorsSnapshot: List<ChapterImageAnchor>,
     ): Boolean =
         paragraphModeActive &&
             isReaderChapterIdentityCurrent(
                 expectedSourceId, expectedBookUrl, expectedChapterUrl, expectedChapterIndex,
-                expectedTextHash, expectedImageAnchorsHash,
+                expectedTextSnapshot, expectedImageAnchorsSnapshot,
             ) &&
             paragraphViewportSourceId == expectedSourceId &&
             paragraphViewportBookUrl == expectedBookUrl &&
             paragraphViewportChapterUrl == expectedChapterUrl &&
             paragraphViewportChapterIndex == expectedChapterIndex &&
-            paragraphViewportTextHash == expectedTextHash &&
-            paragraphViewportImageAnchorsHash == expectedImageAnchorsHash &&
+            paragraphViewportTextSnapshot == expectedTextSnapshot &&
+            paragraphViewportImageAnchorsSnapshot == expectedImageAnchorsSnapshot &&
             isParagraphLayoutForCurrentChapter()
 
     private fun isParagraphLayoutForCurrentChapter(): Boolean =
@@ -2799,8 +2799,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             paragraphViewportBookUrl == bookUrl &&
             paragraphViewportChapterUrl == currentChapterUrl &&
             paragraphViewportChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
-            paragraphViewportTextHash == currentChapterText.hashCode() &&
-            paragraphViewportImageAnchorsHash == currentChapterImageAnchors.hashCode()
+            paragraphViewportTextSnapshot == currentChapterText &&
+            paragraphViewportImageAnchorsSnapshot == currentChapterImageAnchors
 
     private fun persistParagraphViewport() {
         if (!paragraphModeActive || !isParagraphLayoutForCurrentChapter() ||

@@ -448,8 +448,8 @@ class SourceChapterReadAloudHostContractTest {
             "val expectedSourceId = sourceId",
             "val expectedBookUrl = bookUrl",
             "val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex",
-            "val expectedTextHash = currentChapterText.hashCode()",
-            "val expectedImageAnchorsHash = currentChapterImageAnchors.hashCode()",
+            "val expectedTextSnapshot = currentChapterText",
+            "val expectedImageAnchorsSnapshot = currentChapterImageAnchors.toList()",
         )
         captures.forEach { assertTrue(preference.indexOf(it) in 0 until preference.indexOf("body.evaluateJavascript(script)")) }
         assertTrue(callback.contains("isReaderChapterIdentityCurrent("))
@@ -472,8 +472,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(identity.contains("paragraphModeActive"))
         assertTrue(identity.contains("paragraphViewportChapterUrl == expectedChapterUrl"))
         assertTrue(identity.contains("isParagraphLayoutForCurrentChapter()"))
-        assertTrue(identity.contains("currentChapterText.hashCode() == expectedTextHash"))
-        assertTrue(identity.contains("currentChapterImageAnchors.hashCode() == expectedImageAnchorsHash"))
+        assertTrue(identity.contains("currentChapterText == expectedTextSnapshot"))
+        assertTrue(identity.contains("currentChapterImageAnchors == expectedImageAnchorsSnapshot"))
     }
 
     @Test

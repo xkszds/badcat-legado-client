@@ -1,3 +1,8 @@
+# 第二类专属编号 428｜段落 renderer 章节身份改为无碰撞精确快照
+
+- 正文 String 与图片锚点 List 改为不可变精确快照；DOM 锚点回调、进度 post、视口恢复 post 和已提交布局身份不再依赖可能碰撞的 hashCode。
+- 扩展两条 Activity 源码契约；GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
 # 第二类专属编号 427｜段落 renderer 排队回调绑定完整章节与布局身份
 
 - 日期：2026-12-24；基于 main `fb494b3054e6d581278c86f3c1b288e1a2b86513`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接第二类 426 的 WebView fallback URL 回调门禁。
