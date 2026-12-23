@@ -170,7 +170,14 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(fallback.contains("throw cancelled"))
         assertTrue(fallback.contains("catch (_: Exception)"))
         assertTrue(fallback.contains("Archive extraction, PDF renderer setup and file IO"))
-        assertTrue(fallback.contains("ownedProviderBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()"))
+        assertTrue(fallback.contains("ownedFallbackBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()"))
+        assertTrue(fallback.contains("sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)"))
+        assertTrue(fallback.contains("?.also { ownedFallbackBitmap = it }"))
+        assertTrue(fallback.contains("SvgUtils.createBitmap(file.absolutePath, targetWidth, targetHeight)"))
+        assertTrue(fallback.contains("if (ownedFallbackBitmap === bitmap)"))
+        assertTrue(fallback.contains("ownedReaderBitmaps.add(bitmap)"))
+        assertTrue(fallback.indexOf("ownedReaderBitmaps.add(bitmap)") < fallback.indexOf("bitmaps.put(url, bitmap)"))
+        assertFalse(fallback.contains("sourceBitmap.recycle()"))
     }
 
     @Test
@@ -183,8 +190,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(activity.contains("ImageProvider.getImage(models.book, source, widthPx, heightPx)"))
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(view.contains("imageBitmapResolverTransfersOwnership"))
-        assertTrue(view.contains("ownedProviderBitmap?.recycle()"))
-        assertTrue(view.contains("if (bitmapResolverTransfersOwnership) bitmap?.recycle()"))
+        assertTrue(view.contains("ownedFallbackBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()"))
+        assertTrue(view.contains("if (ownedFallbackBitmap === bitmap)"))
         assertTrue(pdf.contains("fun renderPageBitmap(book: Book, href: String, widthPx: Int, heightPx: Int): Bitmap?"))
         assertTrue(pdf.contains("MAX_READER_PDF_BITMAP_PIXELS"))
         assertTrue(pdf.contains("MAX_READER_PDF_BITMAP_EDGE"))
