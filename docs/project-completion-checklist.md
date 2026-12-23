@@ -1,3 +1,8 @@
+# 2026-12-23｜第二类原生阅读器最新补齐（专属编号 397）
+
+- 专属编号 397：修复显式高亮 ink/fill 边界测量漏恢复 HTML wordSpacing 的缺口；API 29+ paint 重建恢复列捕获值，新增空格 HTML 文本 fill 边界 instrumentation 回归，NOT RUN。
+- 第二类专属编号：已登记 1–397，下一条 398。
+
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 396）
 
 - 专属编号 396：补齐 HTML wordSpacing（API 29+）从 MetricAffectingSpan 测量到 HTML 列模型、HighlightSpacing metric-run、原生 Canvas 绘制及高亮 run 合并的完整状态传递；新增 capture、measure/draw fail-closed、高亮空格 advance/padding 和 ReaderView 源码契约回归。

@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Build
 import android.text.TextPaint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.help.HighlightStyle
@@ -134,4 +135,59 @@ class LegadoPageHighlightRendererTest {
         assertEquals(Color.RED, bitmap.getPixel(15, 58))
         assertEquals(Color.TRANSPARENT, bitmap.getPixel(15, 18))
     }
+    @Test
+    fun htmlWordSpacingExpandsExplicitHighlightFillBoundsOnApi29Plus() {
+        if (Build.VERSION.SDK_INT < 29) return
+
+        fun rightmostFillPixel(wordSpacingPx: Float): Int {
+            val bitmap = Bitmap.createBitmap(140, 80, Bitmap.Config.ARGB_8888)
+            val line = LegadoPageTextLine(
+                text = "a b",
+                chapterPosition = 0,
+                paragraphNumber = 1,
+                lineTopPx = 24f,
+                lineBasePx = 48f,
+                lineBottomPx = 54f,
+                touchExtensionPx = 0f,
+            )
+            line.addColumn(
+                LegadoPageHtmlColumn(
+                    startPx = 10f,
+                    endPx = 120f,
+                    chapterStart = 0,
+                    chapterEnd = 3,
+                    text = "a b",
+                    textSizePx = 24f,
+                    textColor = null,
+                    linkUrl = null,
+                    typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL),
+                    wordSpacingPx = wordSpacingPx,
+                ),
+            )
+            val range = LegadoPageHighlightRange(
+                0, 3, HighlightStyle(
+                    fill = Color.RED,
+                    fillShape = HighlightStyle.FillShape.RECTANGLE,
+                    horizontalPadding = 0f,
+                ),
+            )
+            LegadoPageHighlightRenderer.drawFills(Canvas(bitmap), line, listOf(range), 1f)
+            var rightmost = -1
+            for (y in 0 until bitmap.height) {
+                for (x in 0 until bitmap.width) {
+                    if (bitmap.getPixel(x, y) == Color.RED) rightmost = maxOf(rightmost, x)
+                }
+            }
+            bitmap.recycle()
+            return rightmost
+        }
+
+        val ordinaryRight = rightmostFillPixel(0f)
+        val spacedRight = rightmostFillPixel(32f)
+        assertTrue(
+            "HTML word spacing must be included in explicit highlight ink bounds: ordinary=$ordinaryRight spaced=$spacedRight",
+            spacedRight > ordinaryRight + 10,
+        )
+    }
+
 }

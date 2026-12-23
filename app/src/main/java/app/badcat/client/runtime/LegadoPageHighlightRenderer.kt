@@ -267,6 +267,7 @@ internal object LegadoPageHighlightRenderer {
                 basePaint.textScaleX = column.textScaleX
                 basePaint.textSkewX = column.textSkewX
                 basePaint.letterSpacing = column.letterSpacing
+                if (Build.VERSION.SDK_INT >= 29) basePaint.wordSpacing = column.wordSpacingPx
                 column.fontFeatureSettings?.let { basePaint.fontFeatureSettings = it }
                 column.fontVariationSettings?.let { basePaint.fontVariationSettings = it }
                 column.textLocales?.let { basePaint.textLocales = it }

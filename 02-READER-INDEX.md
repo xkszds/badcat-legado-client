@@ -1,3 +1,8 @@
+# 第二类专属编号 397｜显式高亮边界测量保留 HTML wordSpacing
+
+- 日期：2026-12-23；基线 main：`939ded16c837ebd06e3602a15c1e3421ff3f649e`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：显式高亮 ink/fill 边界测量重建 HTML paint 时，API 29+ 恢复列捕获的 wordSpacing；新增空格 HTML 文本的 fill 右边界 instrumentation 回归，NOT RUN。
+
 # 第二类专属编号 396｜HTML wordSpacing 从测量贯通到原生绘制
 
 - 日期：2026-12-23；基线 main：`ee71aead89f1034afb1a4c065ca69db3403d7a81`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

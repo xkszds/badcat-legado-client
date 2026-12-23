@@ -1,8 +1,16 @@
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–396，下一条必须使用 397。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–397，下一条必须使用 398。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
 ## 当前 mainline 继续补齐记录
+
+# 第二类专属编号 397｜显式高亮边界测量保留 HTML wordSpacing
+
+- 日期：2026-12-23；基线 main：`939ded16c837ebd06e3602a15c1e3421ff3f649e`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务396已将 HTML `wordSpacingPx` 贯通到列模型、HighlightSpacing、ReaderView Canvas、fill/decorations paint 和 run 合并；但 `LegadoPageHighlightRenderer.explicitPaddingBounds` 为显式高亮水平 padding 重新创建 HTML 基础 paint 时仍遗漏 wordSpacing。含空格的 HTML 文本因此按无 wordSpacing 的 ink bounds 计算 fill 左右边界，可能裁掉实际绘制文字的高亮背景/胶囊边缘。
+- 修复：在显式边界测量的 HTML paint 重建路径中，API 29+ 恢复列捕获的 `wordSpacingPx`；API 28 以下不访问该 API。其余字体、字距、UTF-16 和 fallback 行为不变。
+- 回归：新增 API 29+ Android instrumentation `htmlWordSpacingExpandsExplicitHighlightFillBoundsOnApi29Plus`，用带空格的 serif HTML 列对比普通与加大 wordSpacing 时的显式高亮 fill 右边界，锁定边界随实际字形 advance 扩展。
+- 边界：第二类原生阅读器显式高亮 ink/fill 几何；不改变 HTML 解析、章节坐标、书源运行时、WebView fallback、原始 APK/原始数据。回归源码已补，未运行。
 
 # 第二类专属编号 396｜HTML wordSpacing 从测量贯通到原生绘制
 
