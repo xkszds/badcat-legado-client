@@ -31,6 +31,7 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.client.runtime.LegadoPageReaderView
+import app.badcat.client.runtime.LegadoPageReaderProgress
 import app.badcat.client.runtime.LegadoPageHighlightRangeMapper
 import app.badcat.client.runtime.LegadoPageHighlightRenderer
 import app.badcat.client.runtime.ReadAloudPageOffsetTable
