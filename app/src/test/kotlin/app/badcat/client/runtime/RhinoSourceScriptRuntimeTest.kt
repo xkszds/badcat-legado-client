@@ -3801,19 +3801,13 @@ text + re.test('aa}}')"""
 
 
     @Test
-    fun supportsLegadoGetStringThreeArgumentUrlOverload() = runBlocking {
+    fun supportsLegadoGetStringThreeArgumentContentAndUrlResolution() = runBlocking {
         val source = BookSource(
             id = "https://get-string-url.example/",
             name = "getString URL overload",
             baseUrl = "https://get-string-url.example/",
         )
-        val runtime = RhinoSourceScriptRuntime(
-            sourceGet = { _, baseUrl, url, _ ->
-                assertEquals(source.baseUrl, baseUrl)
-                assertEquals("/fragment", url)
-                app.badcat.engine.SourceHttpResponse(200, "https://get-string-url.example/fragment", body = "<h1>Fetched title</h1><p>Body</p>")
-            },
-        )
+        val runtime = RhinoSourceScriptRuntime()
         val result = runtime.evaluate(
             source,
             "java.setRedirectUrl('https://get-string-url.example/book/1'); " +
