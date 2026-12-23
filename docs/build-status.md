@@ -620,3 +620,10 @@ Last updated: 2026-11-15
 - 段落模式仅在 WebView URL 与当前 readerDocumentVersion 对应的 latestReaderBaseUrl 匹配且页面加载完成时读取 DOM 锚点；异步回调再次校验文档版本、章节 URL、当前文档 URL/加载状态和模式开关。
 - Canvas 原生锚点仍优先；当前 fallback 文档未就绪时不读取休眠 WebView 的上一章 DOM，使用空锚点进入段落列表。
 - 新增 Activity 源码契约；静态审查完成。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
+
+## 第二类专属编号 424 — 段落模式退出 DOM 恢复文档身份门禁（2026-12-24）
+
+- 段落模式退出仅在 WebView URL 匹配当前 latestReaderBaseUrl、页面加载完成且正文有效时执行 DOM 视口恢复；UI post 回调再次校验 readerDocumentVersion、章节 URL、WebView URL/加载状态。
+- fallback 未就绪时不触碰休眠旧 DOM，保留 item/offset 交由按需 fallback 文档 onPageFinished 恢复链处理。
+- 新增 Activity 源码契约；静态审查完成。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。

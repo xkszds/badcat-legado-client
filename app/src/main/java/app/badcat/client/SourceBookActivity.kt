@@ -2667,10 +2667,19 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         } else {
             // Only the legacy fallback needs a DOM scroll restoration. A completed Canvas
             // chapter is restored from its UTF-16 paragraph anchor and never touches WebView.
-            if (id != null && currentChapterText.isNotBlank()) {
+            val chapterUrl = currentChapterUrl
+            val documentVersion = readerDocumentVersion
+            val legacyDocumentReady = ::body.isInitialized &&
+                body.url == latestReaderBaseUrl && body.progress >= 100 && body.contentHeight > 0
+            if (id != null && currentChapterText.isNotBlank() && legacyDocumentReady) {
                 val safeId = org.json.JSONObject.quote(id)
                 val offset = pendingViewportOffsetPx
                 body.post {
+                    // The fallback can be replaced while this post waits in the UI queue.
+                    if (documentVersion != readerDocumentVersion ||
+                        chapterUrl != currentChapterUrl ||
+                        body.url != latestReaderBaseUrl || body.progress < 100
+                    ) return@post
                     body.evaluateJavascript("""
                         (function(id, offset) {
                             var item = Array.prototype.find.call(

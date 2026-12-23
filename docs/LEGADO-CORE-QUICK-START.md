@@ -1,5 +1,4 @@
-- 最新任务 423：段落模式 DOM 锚点只读取当前且加载完成的 WebView fallback 文档；异步回调增加 readerDocumentVersion/章节/URL fence，避免复用上一章休眠 DOM。新增 Activity 源码契约，NOT RUN；旧 WebView fallback 保留。下一条第二类专属编号 424。
-- 最新任务 422：Canvas/段落进度计算不再被 WebView 初始化门禁挡住；Canvas/段落位置持久化不再先要求旧 ScrollView 初始化。新增 Activity 源码契约，NOT RUN；旧 WebView fallback 保留。下一条第二类专属编号 424。
+- 最新任务 424：段落模式退出时，仅对当前且加载完成的 WebView fallback 文档执行 DOM 视口恢复；UI 队列中的延迟回调再次校验文档版本、章节和 URL，避免对休眠旧 DOM 执行滚动。新增 Activity 源码契约，NOT RUN；旧 WebView fallback 保留。
 # 项目快速启动与当前状态
 
 ## 必读与执行边界
@@ -30,7 +29,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–421；下一条使用 422。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–424；下一条使用 425。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

@@ -1,3 +1,9 @@
+# 2026-12-24｜段落模式退出的旧 DOM 视口恢复文档身份门禁（第二类专属编号 424）
+
+- 专属编号 424：修复 `exitParagraphMode()` 在 Canvas 未完成时仍直接对休眠 WebView 执行 DOM 视口恢复的问题。仅当前 fallback 文档 URL 匹配且加载完成时允许 DOM 恢复；UI post 回调再次校验文档版本、章节 URL、当前文档 URL/加载状态。fallback 未就绪时保留 item/offset，由后续按需加载及 onPageFinished 恢复链处理。
+- 新增 Activity 源码契约 `paragraphModeExitRestoresDomAnchorOnlyIntoCurrentCompletedFallbackDocument`。本轮只做源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；旧 WebView fallback 保留。
+- 第二类专属编号：已登记 1–424，下一条 425。
+
 # 2026-12-24｜旧 WebView 阅读器职责迁移与退役门槛复审（第二类专属编号 418）
 
 - 专属编号 418：复审 SourceChapterActivity 的 Canvas、旧 body WebView 与实验段落 RecyclerView 三条正文呈现路径；确认 WebView 仍每章无条件生成/加载 HTML，并承担 native CSS/布局/高亮/动画失败 fallback、DOM 视口采集/恢复、旧书签/滚动分支及朗读 DOM 高亮。Canvas 已接管多项能力，但 CSS/HTML、高亮、特殊资源、DOM 依赖、段落 renderer 与 WebView purification 仍未完成迁移。

@@ -353,6 +353,29 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun paragraphModeExitRestoresDomAnchorOnlyIntoCurrentCompletedFallbackDocument() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("private fun exitParagraphMode()")
+            .substringBefore("private fun restoreParagraphViewport()")
+        val ready = reader.indexOf("val legacyDocumentReady = ::body.isInitialized")
+        val restore = reader.indexOf("if (id != null && currentChapterText.isNotBlank() && legacyDocumentReady)")
+        val post = reader.indexOf("body.post {", restore)
+        val fence = reader.indexOf("documentVersion != readerDocumentVersion", post)
+        val evaluate = reader.indexOf("body.evaluateJavascript(", post)
+        assertTrue(ready >= 0)
+        assertTrue(reader.indexOf("body.url == latestReaderBaseUrl") > ready)
+        assertTrue(reader.indexOf("body.progress >= 100") > ready)
+        assertTrue(restore > ready)
+        assertTrue(post > restore)
+        assertTrue(fence > post)
+        assertTrue(fence < evaluate)
+        assertTrue(reader.indexOf("chapterUrl != currentChapterUrl") > fence)
+        assertTrue(reader.indexOf("body.url != latestReaderBaseUrl") > fence)
+        assertTrue(reader.indexOf("body.progress < 100") > fence)
+        assertTrue(reader.indexOf("scheduleNativePageLayout()") > evaluate)
+    }
+
+    @Test
     fun nativeReaderCleanupAndParagraphExitDoNotQueryHiddenWebView() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
