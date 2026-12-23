@@ -1,17 +1,36 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.parseLegadoCookieHeader
+import io.legado.app.help.http.CookieStore
 import io.legado.app.utils.NetworkUtils
 
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 @org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class SharedPreferencesSourceCookieJarTest {
+
+    @Test
+    fun ownerReinstallsItsSingletonAfterTheGlobalFacadeIsReset() {
+        val context: android.content.Context = org.robolectric.RuntimeEnvironment.getApplication()
+        val previousBackend = CookieStore.currentBackend()
+        try {
+            val owned = SharedPreferencesSourceCookieJarOwner.get(context)
+            assertSame(owned, CookieStore.currentBackend())
+
+            CookieStore.install(null)
+
+            assertSame(owned, SharedPreferencesSourceCookieJarOwner.get(context))
+            assertSame(owned, CookieStore.currentBackend())
+        } finally {
+            CookieStore.install(previousBackend)
+        }
+    }
 
     @Test
     fun cookieBucketsFollowPinnedPublicSuffixLookupAndFallback() {

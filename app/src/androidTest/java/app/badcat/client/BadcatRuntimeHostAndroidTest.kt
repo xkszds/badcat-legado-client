@@ -19,6 +19,7 @@ import io.legado.app.data.entities.Book as LegadoBook
 import io.legado.app.data.entities.BookChapter as LegadoBookChapter
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.http.CookieStore
 import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -144,6 +145,7 @@ class BadcatRuntimeHostAndroidTest {
 
         val previousEngine = BadcatReadingEngineRegistry.current()
         val previousTaskRuntime = BadcatReadingEngineRegistry.taskScriptRuntime()
+        val previousCookieBackend = CookieStore.currentBackend()
         val hadPreviousHttpRuntime = AnalyzeUrlHttpRuntime.isInstalled()
         val previousHttpClient = if (hadPreviousHttpRuntime) AnalyzeUrlHttpRuntime.requestClient() else null
         val previousRateLimiter = if (hadPreviousHttpRuntime) AnalyzeUrlHttpRuntime.rateLimiter() else null
@@ -258,6 +260,7 @@ class BadcatRuntimeHostAndroidTest {
                         AnalyzeUrlHttpRuntime.resetForTests()
                     }
                     BadcatReadingEngineRegistry.restoreForTests(previousEngine, previousTaskRuntime)
+                    CookieStore.install(previousCookieBackend)
                 }
             }
         }

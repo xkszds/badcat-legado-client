@@ -1,3 +1,10 @@
+### 第三类专属编号 504｜第六项：恢复进程级 CookieStore owner 的 facade 绑定
+
+- 修复：SharedPreferencesSourceCookieJarOwner.get() 在复用既有 singleton 时重新将其安装到 pinned CookieStore facade，避免全局 facade 被隔离测试/宿主生命周期清空后，owner 仍返回 jar 却不恢复实际 JS/HTTP CookieStore。
+- 回归：新增 Robolectric 回归，先取得 owner jar、清空 facade，再通过同一 owner 获取并断言对象身份与 facade backend 同时恢复；Android 宿主 Search → Detail → TOC → WebBook E2E 测试现在快照并恢复前置 CookieStore backend，避免跨测试污染。
+- 分类：第三类第六项宿主全局依赖生命周期；不改变 Cookie 持久化格式、域名共享语义或固定上游，不改变 nested AJAX 门禁。
+- 状态：源码与回归已补，尚未运行 Gradle/JUnit/Android instrumentation/CI。第二层八大类验收未启动。
+
 ### 第三类专属编号 503｜第六项：真实 Android 宿主端到端验收测试接线
 
 - 日期：2026-12-23；审查基线 main：`d85956850391e2b67014520dd3e95689a95b1de9`；固定上游：LegadoTeam/legado@`330e606c4d57e08adc056ff8ab7a4132c784da9`。

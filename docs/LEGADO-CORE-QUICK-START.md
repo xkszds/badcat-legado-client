@@ -33,6 +33,11 @@
 - 第二类独立验收 workflow：`.github/workflows/legado-stage2-reader-tests.yml`；当前不能把源码/测试存在当作验收通过。
 
 ## 第三类：Legado 运行时
+### 第三类专属编号 504｜第六项：恢复进程级 CookieStore owner 的 facade 绑定
+
+- 修复 SharedPreferencesSourceCookieJarOwner.get() 复用 singleton 时未重装 pinned CookieStore backend 的生命周期缺口；增加 facade reset → owner reacquire 的 Robolectric 回归。
+- 真实 Android 宿主 E2E 测试现在保存/恢复先前 CookieStore backend，隔离进程级全局状态。源码与测试已补，NOT RUN；第二层八大类验收未启动。
+
 ### 第三类专属编号 503｜第六项：真实 Android 宿主端到端验收测试接线
 
 - 日期：2026-12-23；审查基线 main：`d85956850391e2b67014520dd3e95689a95b1de9`；固定上游：LegadoTeam/legado@`330e606c4d57e08adc056ff8ab7a4132c784da9`。

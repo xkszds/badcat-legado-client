@@ -298,12 +298,17 @@ object SharedPreferencesSourceCookieJarOwner {
     private var instance: SharedPreferencesSourceCookieJar? = null
 
     fun get(context: Context): SharedPreferencesSourceCookieJar {
-        instance?.let { return it }
+        instance?.let {
+            // The facade is process-global and may have been reset by an isolated
+            // host/test lifecycle. Reassert the singleton owner on every acquisition.
+            CookieStore.install(it)
+            return it
+        }
         return synchronized(this) {
             instance ?: SharedPreferencesSourceCookieJar(context.applicationContext).also {
                 instance = it
             }
-        }
+        }.also { CookieStore.install(it) }
     }
 }
 
