@@ -937,10 +937,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onPageChanged = { pageIndex, chapterPosition ->
                 if (nativePageReaderActive) {
                     val sourcePosition = nativePageLayoutResult?.let { result ->
-                        val sourceMap = result.sourceLayoutMap ?: return@let null
-                        val bodyLayoutPosition = (chapterPosition - result.chapter.titleLayoutLength)
-                            .coerceIn(0, sourceMap.layoutLengthUtf16)
-                        sourceMap.layoutToSource(bodyLayoutPosition)
+                        LegadoPageReaderProgress.sourcePosition(
+                            chapterPositionUtf16 = chapterPosition,
+                            titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
+                            sourceLayoutMap = result.sourceLayoutMap,
+                            fallbackSourcePositionUtf16 =
+                                nativePageOffsetTable?.pageStarts?.getOrNull(pageIndex) ?: 0,
+                        )
                     } ?: nativePageOffsetTable?.pageStarts?.getOrNull(pageIndex) ?: 0
                     ReadAloudReaderHostRegistry.updateProgress(
                         readAloudSessionId, sourcePosition, syncVisibleReader = false,
@@ -1695,9 +1698,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val table = nativePageOffsetTable
             val page = pageReaderView.currentPageIndex
             val total = pageReaderView.pageCount.coerceAtLeast(1)
-            val position = table?.pageStarts?.getOrNull(page) ?: 0
             val length = table?.chapterLength?.coerceAtLeast(1) ?: 1
-            val percent = (position.toLong() * 100L / length).toInt().coerceIn(0, 100)
+            val fallbackPosition = table?.pageStarts?.getOrNull(page) ?: 0
+            val position = nativePageLayoutResult?.let { result ->
+                LegadoPageReaderProgress.sourcePosition(
+                    chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
+                    titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
+                    sourceLayoutMap = result.sourceLayoutMap,
+                    fallbackSourcePositionUtf16 = fallbackPosition,
+                )
+            } ?: fallbackPosition
+            val percent = LegadoPageReaderProgress.percent(position, length)
             chapterProgress.progress = percent
             if (::readerInfo.isInitialized) {
                 val pieces = mutableListOf<String>()
