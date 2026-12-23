@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LegadoPageReaderProgressTest {
@@ -48,6 +49,18 @@ class LegadoPageReaderProgressTest {
                 fallbackSourcePositionUtf16 = 7,
             ),
         )
+    }
+
+    @Test
+    fun bookmarkSourcePositionMapsBackToMeasuredLayoutAcrossReplacedHtml() {
+        val sourceMap = LegadoPageSourceLayoutMap.Builder(11)
+            .appendSource(3)
+            .appendReplacement(sourceLengthUtf16 = 5, layoutLengthUtf16 = 1)
+            .appendSource(3)
+            .build()
+
+        assertEquals(7, LegadoPageReaderProgress.layoutPosition(9, 2, sourceMap))
+        assertNull(LegadoPageReaderProgress.layoutPosition(9, 2, null))
     }
 
     @Test

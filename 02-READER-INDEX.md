@@ -1,3 +1,10 @@
+# 第二类专属编号 385｜原生连续滚动书签保存并恢复精确正文位置
+
+- 日期：2026-12-23；基线 main：`38af63d80719c76d6f6d4ca4dc4c2eaf1cde3f8c`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：连续滚动阅读器书签只保存页码，跳转也只恢复页起点；同一测量页内的准确正文位置被丢失。
+- 修复：保存时复用 source/layout map 写入原正文 UTF-16 偏移；跳转时反向映射到测量布局并调用 `showLayoutPosition()`；旧书签继续使用页码 fallback。
+- 回归：补充替换片段 source→layout 位置映射测试及 Activity 保存/恢复 source contract；NOT RUN。
+
 # 第二类专属编号 384｜统一限制原生阅读器图片解码尺寸与 LRU 单图预算
 
 - 日期：2026-12-23；基线 main：`bd37e86e7e7dabc85489bf09c02f5c6a77ce6904`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

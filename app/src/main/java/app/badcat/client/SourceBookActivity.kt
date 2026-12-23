@@ -2192,6 +2192,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val bookmarkChapterIndex = chapters.getOrNull(currentIndex)
             ?.takeIf { !it.isVolume && it.url == currentChapterUrl }?.index ?: currentIndex
         val bookmarkKey = chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl, bookmarkChapterIndex)
+        val nativeBookmarkSourcePosition = if (nativePageReaderActive) {
+            nativePageLayoutResult?.let { result ->
+                LegadoPageReaderProgress.sourcePosition(
+                    chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
+                    titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
+                    sourceLayoutMap = result.sourceLayoutMap,
+                    fallbackSourcePositionUtf16 = nativePageOffsetTable?.pageStarts
+                        ?.getOrNull(pageReaderView.currentPageIndex) ?: 0,
+                )
+            }
+        } else null
         val position = if (paragraphModeActive) {
             val manager = paragraphList.layoutManager as? LinearLayoutManager
             val index = manager?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
@@ -2209,14 +2220,21 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             0
         } else readerScroll.scrollY.coerceAtLeast(0)
         val encoded = bookmarkKey.removePrefix("chapter_bookmark_")
-        preferences.edit()
+        val editor = preferences.edit()
             .putInt(bookmarkKey, position)
             .putInt(chapterBookmarkIndexKey(bookmarkKey), bookmarkChapterIndex)
             .putInt("${bookmarkKey}_native_page", if (nativePageReaderActive) pageReaderView.currentPageIndex else -1)
             .putString("chapter_bookmark_title_" + encoded, currentChapterTitle.ifBlank { "章节书签" })
             .putString("chapter_bookmark_book_" + encoded, bookName.ifBlank { "未命名小说" })
             .putLong("chapter_bookmark_time_" + encoded, System.currentTimeMillis())
-            .apply()
+        if (nativePageReaderActive) {
+            if (nativeBookmarkSourcePosition != null) {
+                editor.putInt("${bookmarkKey}_position_utf16", nativeBookmarkSourcePosition)
+            } else {
+                editor.remove("${bookmarkKey}_position_utf16")
+            }
+        }
+        editor.apply()
         status.text = "书签已保存（当前位置），可在「我的 - 书签管理」查看"
     }
 
@@ -2245,7 +2263,23 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
         if (nativePageReaderActive) {
             val savedPage = preferences.getInt("${key}_native_page", position)
-            pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+            val savedSourcePosition = preferences.getInt("${key}_position_utf16", Int.MIN_VALUE)
+                .takeIf { it != Int.MIN_VALUE }
+            val bookmarkLayoutPosition = savedSourcePosition?.let { sourcePosition ->
+                nativePageLayoutResult?.let { result ->
+                    LegadoPageReaderProgress.layoutPosition(
+                        sourcePosition,
+                        result.chapter.titleLayoutLength,
+                        result.sourceLayoutMap,
+                    )
+                }
+            }
+            if (bookmarkLayoutPosition != null) {
+                pageReaderView.showLayoutPosition(bookmarkLayoutPosition)
+            } else {
+                // Legacy bookmarks contain only a page index; retain their old fallback.
+                pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+            }
         } else if (paragraphModeActive) {
             val itemId = preferences.getString("${key}_viewport_item", null)
             val savedPosition = preferences.getInt("${key}_position_utf16", -1)

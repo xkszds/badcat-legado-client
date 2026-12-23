@@ -25,6 +25,21 @@ internal object LegadoPageReaderProgress {
         }
     }
 
+    /** Maps a persisted source UTF-16 bookmark back into the measured chapter coordinate space. */
+    fun layoutPosition(
+        sourcePositionUtf16: Int,
+        titleLayoutLengthUtf16: Int,
+        sourceLayoutMap: LegadoPageSourceLayoutMap?,
+    ): Int? {
+        if (titleLayoutLengthUtf16 < 0) return null
+        val map = sourceLayoutMap ?: return null
+        val bodyPosition = map.sourceToLayout(
+            sourcePositionUtf16.coerceIn(0, map.sourceLengthUtf16),
+        ) ?: return null
+        if (bodyPosition > Int.MAX_VALUE - titleLayoutLengthUtf16) return null
+        return titleLayoutLengthUtf16 + bodyPosition
+    }
+
     fun percent(sourcePositionUtf16: Int, chapterLengthUtf16: Int): Int {
         val length = chapterLengthUtf16.coerceAtLeast(1)
         return (sourcePositionUtf16.coerceIn(0, length).toLong() * 100L / length)
