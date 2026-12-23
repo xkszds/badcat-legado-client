@@ -1418,6 +1418,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         } catch (_: Exception) {
             copy.recycle()
             null
+        } catch (_: OutOfMemoryError) {
+            copy.recycle()
+            null
         } finally {
             if (transfersOwnership && !source.isRecycled) source.recycle()
         }
@@ -1430,8 +1433,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val fallbackWidthPx = (column.endPx - column.startPx).roundToInt().coerceAtLeast(1)
         val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)
         val decodeSize = LegadoPageReaderBitmapBounds.resolve(
-            imageSize?.widthPx ?: fallbackWidthPx,
-            imageSize?.heightPx ?: fallbackHeightPx,
+            fallbackWidthPx,
+            fallbackHeightPx,
         ) ?: return
         // Capture the book-scoped file and measured dimensions before creating the
         // asynchronous target; both belong to this exact immutable image column.
@@ -1456,7 +1459,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     // replacement, eviction and clearChapter recycle the retained pixels.
                     ownedReaderBitmaps.add(retainedBitmap)
                     bitmaps.put(url, retainedBitmap)
-                } else {
+                } else if (resource.byteCount / 1024 <= bitmaps.maxSize()) {
+                    // Keep an unmodified Glide resource only when it can fit in the LRU;
+                    // never let a failed defensive copy insert an immediately-evicted giant.
                     bitmaps.put(url, resource)
                 }
                 invalidateSimulationBitmaps()
@@ -1484,7 +1489,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     try {
                         val bitmap = try {
                             withContext(Dispatchers.IO) {
-                                val providerBitmap = bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)
+                                val providerBitmap = bitmapResolver?.invoke(url, decodeSize.widthPx, decodeSize.heightPx)
                                 val retainedProviderBitmap = providerBitmap
                                     ?.let { sourceBitmap ->
                                         createReaderOwnedBitmap(
