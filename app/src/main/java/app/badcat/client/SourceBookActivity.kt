@@ -2618,9 +2618,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 ?: 0
             val nativeLayout = nativePageLayoutResult
-            val bodyLayoutPosition = nativeLayout?.sourceLayoutMap?.sourceToLayout(savedUtf16)
-            val chapterLayoutPosition = bodyLayoutPosition?.let {
-                Math.addExact(nativeLayout.chapter.titleLayoutLength, it)
+            val chapterLayoutPosition = nativeLayout?.let { layout ->
+                layout.sourceLayoutMap?.sourceToLayout(savedUtf16)?.let { bodyPosition ->
+                    Math.addExact(layout.chapter.titleLayoutLength, bodyPosition)
+                }
             }
             if (chapterLayoutPosition != null) {
                 // Restore the same source anchor and viewport-relative pixel offset.
