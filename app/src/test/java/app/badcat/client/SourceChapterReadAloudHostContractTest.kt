@@ -8,6 +8,23 @@ import java.io.File
 class SourceChapterReadAloudHostContractTest {
 
     @Test
+    fun nativeAndParagraphReadAloudHighlightsDoNotDependOnTheLegacyWebViewDocument() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val highlight = reader.substringAfter("private fun applyReadAloudHighlight(")
+            .substringBefore("private fun clearReadAloudHighlight()")
+        val nativeBranch = highlight.indexOf("if (nativePageReaderActive)")
+        val paragraphBranch = highlight.indexOf("if (paragraphModeActive)")
+        val webViewGate = highlight.indexOf("if (!::body.isInitialized || documentVersion != readerDocumentVersion)")
+        assertTrue(nativeBranch >= 0)
+        assertTrue(paragraphBranch > nativeBranch)
+        assertTrue(webViewGate > paragraphBranch)
+        val rendererNeutralGuard = highlight.substringBefore("val normalized = ReadAloudTextMap.normalizeText(currentChapterText)")
+        assertFalse(rendererNeutralGuard.contains("!::body.isInitialized"))
+        assertFalse(rendererNeutralGuard.contains("documentVersion != readerDocumentVersion"))
+    }
+
+    @Test
     fun `existing reader exposes typed read aloud state without replacing its WebView UI`() {
         val source = projectFile().readText()
         assertTrue(source.contains("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost"))
