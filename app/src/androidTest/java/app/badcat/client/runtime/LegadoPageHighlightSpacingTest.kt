@@ -2,9 +2,11 @@ package app.badcat.client.runtime
 
 import android.graphics.Color
 import android.text.TextPaint
+import android.graphics.Typeface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.help.HighlightStyle
 import io.legado.app.constant.PunctuationCompressMode
+import io.legado.app.utils.getTextWidthsCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -868,4 +870,47 @@ class LegadoPageHighlightSpacingTest {
         assertTrue(bothImage.endPx > 40f)
     }
 
+
+    @Test
+    fun titleNativeAdvanceUsesPinnedPerUtf16WidthsForReviewGap() {
+        val paint = TextPaint().apply {
+            textSize = 20f
+            density = 1f
+            typeface = Typeface.create("serif", Typeface.NORMAL)
+        }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val firstWidth = paint.measureText("A")
+        val title = LegadoPageMeasuredLineInput(
+            text = "ATo",
+            chapterPosition = 0,
+            paragraphNumber = 4,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isTitle = true,
+            isParagraphEnd = true,
+            paintMetrics = metrics,
+            columns = listOf(
+                LegadoPageTextColumn(0f, firstWidth, 0, 1, "A"),
+                LegadoPageTextColumn(firstWidth, firstWidth + 100f, 1, 3, "To"),
+            ),
+        )
+        val style = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 1f,
+            reserveTextSpace = true,
+            fontSize = 80f,
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(title),
+            listOf(LegadoPageHighlightRange(0, 1, style)),
+        )
+        val trailingWidths = FloatArray(2)
+        paint.getTextWidthsCompat("To", trailingWidths, 0f)
+        assertTrue("Fixture must expose whole-run kerning", paint.measureText("To") < trailingWidths.sum())
+        val edge = result.paragraphEdges.single()
+        val expectedReviewGap = (edge.paddingPx - trailingWidths.sum()).coerceAtLeast(0f)
+        assertEquals(expectedReviewGap, edge.reviewGapPx, 0.001f)
+    }
 }

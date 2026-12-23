@@ -320,12 +320,28 @@ internal object LegadoPageHighlightSpacing {
                 is LegadoPageTextColumn -> {
                     val line = lines[cell.lineIndex]
                     val baseSize = baseFontSize(cell, lines)
-                    if (line.isHtml || line.isTitle) {
+                    if (line.isHtml) {
                         val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
                         paint.textSize = baseSize
                         cell.nativeAdvancePx = minOf(
                             (column.endPx - column.startPx).coerceAtLeast(0f),
                             paint.measureText(column.text),
+                        )
+                        index++
+                        continue
+                    }
+                    if (line.isTitle) {
+                        // Pinned HighlightSpacing measures title cells with per-UTF-16
+                        // getTextWidthsCompat just like other non-HTML paragraph cells.
+                        // measureText(text) shapes the whole run (kerning), which can
+                        // undercount the native cell advances used for review-gap math.
+                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
+                        paint.textSize = baseSize
+                        val widths = FloatArray(column.text.length)
+                        paint.getTextWidthsCompat(column.text, widths, 0f)
+                        cell.nativeAdvancePx = minOf(
+                            (column.endPx - column.startPx).coerceAtLeast(0f),
+                            widths.sum(),
                         )
                         index++
                         continue

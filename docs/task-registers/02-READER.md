@@ -1,8 +1,17 @@
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–391，下一条必须使用 392。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–392，下一条必须使用 393。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
 ## 当前 mainline 继续补齐记录
+
+# 第二类专属编号 392｜标题高亮邻接间距按上游 UTF-16 字符宽度计算
+
+- 日期：2026-12-23；基线 main：`685f130c4138f5fcb92bdbb4c17841b87c50934b`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `HighlightSpacing.resolve` 对非 HTML、非 HTML 列的标题文本同样使用 `getTextWidthsCompat` 逐 UTF-16 单元累加；本地 `measureNativeAdvances` 将 `isTitle` 与 HTML 合并，改用整串 `Paint.measureText`，会把 kerning/shaping 的整串宽度误当作逐单元 native advance，导致标题段落末尾的 reviewGap 计算偏差。
+- 修复：HTML 列仍使用其测量列宽/HTML 专用 advance；标题文本改为与 pinned 上游一致的 `getTextWidthsCompat` 字符宽度累加，并保留列宽上限；不对标题应用标点压缩。
+- 回归：新增 `titleNativeAdvanceUsesPinnedPerUtf16WidthsForReviewGap`，使用 serif “To” 形成整串 kerning 与逐字符宽度差异，验证标题末尾 reviewGap 使用逐 UTF-16 宽度。
+- 边界：第二类原生阅读器 HighlightSpacing；不改变章节文本、UTF-16 锚点、HTML advance、书源运行时、WebView fallback 策略或原始 APK/原始数据。
+- 验证：完成 pinned `HighlightSpacing.resolve` 对照及生产调用链静态审查；Android instrumentation/Gradle/API 28/35/CI NOT RUN。未构建 APK、未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
 
 # 第二类专属编号 391｜WebView fallback 保留 PILL 高亮自动视觉边界且不改变排版宽度
 

@@ -1,3 +1,12 @@
+# 第二类专属编号 392｜标题高亮邻接间距按上游 UTF-16 字符宽度计算
+
+- 日期：2026-12-23；基线 main：`685f130c4138f5fcb92bdbb4c17841b87c50934b`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `HighlightSpacing.resolve` 对非 HTML、非 HTML 列的标题文本同样使用 `getTextWidthsCompat` 逐 UTF-16 单元累加；本地 `measureNativeAdvances` 将 `isTitle` 与 HTML 合并，改用整串 `Paint.measureText`，会把 kerning/shaping 的整串宽度误当作逐单元 native advance，导致标题段落末尾的 reviewGap 计算偏差。
+- 修复：HTML 列仍使用其测量列宽/HTML 专用 advance；标题文本改为与 pinned 上游一致的 `getTextWidthsCompat` 字符宽度累加，并保留列宽上限；不对标题应用标点压缩。
+- 回归：新增 `titleNativeAdvanceUsesPinnedPerUtf16WidthsForReviewGap`，使用 serif “To” 形成整串 kerning 与逐字符宽度差异，验证标题末尾 reviewGap 使用逐 UTF-16 宽度。
+- 边界：第二类原生阅读器 HighlightSpacing；不改变章节文本、UTF-16 锚点、HTML advance、书源运行时、WebView fallback 策略或原始 APK/原始数据。
+- 验证：完成 pinned `HighlightSpacing.resolve` 对照及生产调用链静态审查；Android instrumentation/Gradle/API 28/35/CI NOT RUN。未构建 APK、未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+
 # 第二类专属编号 391｜WebView fallback 保留 PILL 高亮自动视觉边界且不改变排版宽度
 
 - 日期：2026-12-23；基线 main：`d12b57656a319a9016a573154d82a9262ef183e3`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
