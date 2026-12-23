@@ -1,3 +1,10 @@
+# 第二类专属编号 386｜双页合成按 UTF-16 段落范围匹配高亮尾部间距
+
+- 日期：2026-12-23；基线 main：`c018756dc0d0e275e503b4843fcc8ff9af1a1c5e`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：高亮段落编号可能在不同 HTML/title runs 或重建段落间重复；普通 ReviewColumn 路径同时校验 UTF-16 源范围，但双页合成器仅按 paragraphNumber 取 residual review gap，可能把一段高亮间距泄漏到同编号的另一段。
+- 修复：双页合成器现在要求 ParagraphEdge 的 UTF-16 范围完整覆盖当前行，才允许应用其 reviewGapPx；保留 paragraphNumber 作为辅助约束。
+- 回归：新增重复 paragraphNumber、不同 source range 的双页几何回归；验证第一段应用间距、第二段不偏移。NOT RUN。
+
 # 第二类专属编号 385｜原生连续滚动书签保存并恢复精确正文位置
 
 - 日期：2026-12-23；基线 main：`38af63d80719c76d6f6d4ca4dc4c2eaf1cde3f8c`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

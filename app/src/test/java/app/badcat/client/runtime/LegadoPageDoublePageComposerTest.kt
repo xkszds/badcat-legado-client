@@ -67,6 +67,41 @@ class LegadoPageDoublePageComposerTest {
         assertEquals(210f, rightColumn.startPx, 0.001f)
     }
 
+
+    @Test
+    fun duplicateParagraphNumbersDoNotLeakReviewGapAcrossDifferentSourceRanges() {
+        fun reviewedPage(index: Int, text: String, position: Int): LegadoPageTextPage {
+            val line = LegadoPageTextLine(
+                text = text, chapterPosition = position, paragraphNumber = 7,
+                lineTopPx = 0f, lineBasePx = 12f, lineBottomPx = 16f,
+                isParagraphEnd = true, touchExtensionPx = 0f,
+            )
+            line.addColumn(LegadoPageTextColumn(10f, 30f, position, position + text.length, text))
+            return LegadoPageTextPage(index, listOf(line), 800f)
+        }
+        val chapter = LegadoPageTextChapter(
+            chapterIndex = 0, chapterUrl = "chapter", title = "title",
+            chapterTextLength = 20, titleLayoutLength = 0,
+            pages = listOf(reviewedPage(0, "left", 0), reviewedPage(1, "right", 10)),
+            isCompleted = true,
+        )
+        val reviews = LegadoPageReviewSnapshot(
+            counts = mapOf(7 to 3), keys = mapOf(7 to "shared-number"), providerAvailable = true,
+        )
+        val edge = LegadoPageHighlightSpacing.ParagraphEdge(
+            startUtf16 = 0, endUtf16 = 4, paddingPx = 12f,
+            paragraphNumber = 7, reviewGapPx = 8f,
+        )
+        val result = LegadoPageDoublePageComposer.compose(
+            chapter, viewport, reviews, paints, style.copy(enableReview = true), listOf(edge),
+        )
+        val spread = result.pages.single()
+        val leftReview = spread.lines[0].columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        val rightReview = spread.lines[1].columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        assertEquals(38f, leftReview.startPx, 0.001f)
+        assertEquals(230f, rightReview.startPx, 0.001f)
+    }
+
     @Test
     fun reviewColumnsRespectTheActualHalfPageEdge() {
         val reviewedStyle = style.copy(enableReview = true)

@@ -32,8 +32,11 @@ internal object LegadoPageDoublePageComposer {
                     val textEnd = line.columns.filterNot { it is LegadoPageReviewColumn }
                         .maxOfOrNull { it.endPx } ?: 0f
                     val reviewGap = if (line.isParagraphEnd) {
-                        paragraphEdges.asSequence().filter { it.paragraphNumber == line.paragraphNumber }
-                            .maxOfOrNull { it.reviewGapPx } ?: 0f
+                        paragraphEdges.asSequence().filter { edge ->
+                            edge.paragraphNumber == line.paragraphNumber &&
+                                edge.startUtf16 <= line.chapterPosition &&
+                                edge.endUtf16 >= line.chapterPosition + line.text.length
+                        }.maxOfOrNull { it.reviewGapPx } ?: 0f
                     } else 0f
                     val bounds = reviewMetrics.columnBounds(
                         paragraphNum = line.paragraphNumber,
