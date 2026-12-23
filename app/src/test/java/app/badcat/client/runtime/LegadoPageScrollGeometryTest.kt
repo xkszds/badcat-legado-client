@@ -29,4 +29,31 @@ class LegadoPageScrollGeometryTest {
         assertNull(LegadoPageScrollGeometry.visiblePages(0f, 600f, emptyList()))
         assertEquals(0f, LegadoPageScrollGeometry.maxOffset(emptyList(), 600f), 0.001f)
     }
+    @Test
+    fun viewportAnchorRestoresItsSignedPixelOffsetAcrossVariableHeightPages() {
+        assertEquals(
+            724f,
+            LegadoPageScrollGeometry.offsetForViewportAnchor(700f, -24f, heights, 600f),
+            0.001f,
+        )
+        assertEquals(
+            676f,
+            LegadoPageScrollGeometry.offsetForViewportAnchor(700f, 24f, heights, 600f),
+            0.001f,
+        )
+    }
+
+    @Test
+    fun viewportAnchorClampsAtChapterBoundaries() {
+        assertEquals(
+            0f,
+            LegadoPageScrollGeometry.offsetForViewportAnchor(10f, 30f, heights, 600f),
+            0.001f,
+        )
+        assertEquals(
+            1500f,
+            LegadoPageScrollGeometry.offsetForViewportAnchor(1700f, -50f, heights, 600f),
+            0.001f,
+        )
+    }
 }

@@ -291,11 +291,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return setPage(index, notifyHost = true)
     }
 
-    fun showLayoutPosition(layoutPositionUtf16: Int): Boolean {
+    fun showLayoutPosition(
+        layoutPositionUtf16: Int,
+        viewportOffsetPx: Int = 0,
+    ): Boolean {
         val value = chapter ?: return false
         if (pageAnimMode == PageAnim.scrollPageAnim) {
             val previousOffset = scrollOffsetPx
-            scrollToLayoutPosition(layoutPositionUtf16, notifyHost = true)
+            scrollToLayoutPosition(
+                layoutPositionUtf16,
+                notifyHost = true,
+                viewportOffsetPx = viewportOffsetPx.toFloat(),
+            )
             return abs(scrollOffsetPx - previousOffset) >= 0.5f
         }
         val target = value.pages.indexOfLast { it.chapterPosition <= layoutPositionUtf16 }
@@ -348,7 +355,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         invalidate()
     }
 
-    private fun scrollToLayoutPosition(layoutPosition: Int, notifyHost: Boolean) {
+    private fun scrollToLayoutPosition(
+        layoutPosition: Int,
+        notifyHost: Boolean,
+        viewportOffsetPx: Float = 0f,
+    ) {
         val value = chapter ?: return
         val viewportHeight = scrollPageHeightPx()
         if (viewportHeight <= 0f) return
@@ -364,7 +375,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             break
         }
         val target = targetOffset ?: return
-        scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(target, heights, viewportHeight)
+        scrollOffsetPx = LegadoPageScrollGeometry.offsetForViewportAnchor(
+            lineTopPx = target,
+            viewportOffsetPx = viewportOffsetPx,
+            pageHeightsPx = heights,
+            viewportHeightPx = viewportHeight,
+        )
         updatePageIndexFromScroll(notifyHost)
         requestVisiblePageImages()
         invalidate()

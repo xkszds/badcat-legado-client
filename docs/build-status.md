@@ -561,3 +561,10 @@ Last updated: 2026-11-15
 - Inspected failed run #50700853377 logs at commit 1f8bc43a93f1cc85fdaf9c6684e949bf1049c6f8. `:integration-contract:compileTestKotlin` failed before APK assembly.
 - Corrected test-only issues: duplicate StandardCharsets import; malformed multipart assertion escaping; assertTrue argument order; suspend binary request invocation now runs inside runBlocking; nullable replacement context uses safe access.
 - Source edits are awaiting a fresh first-layer CI run. No APK/build success is claimed.
+
+
+## 原生阅读器跨模式视口恢复补齐（2026-12-23；第二类 413）
+
+- 段落模式退出不再只按 page index 恢复：使用持久化 source UTF-16 anchor，经 source/layout map 转为 Canvas layout position，并把 RecyclerView 保存的 viewport-relative pixel offset 传入原生阅读器。
+- 连续滚动模式按测量行位置恢复并执行章节边界 clamp；离散翻页模式保持所属页选择。新增纯几何回归和 Activity 调用链契约回归。
+- 源码/测试已修改，NOT RUN；未执行 Gradle/JUnit/Android instrumentation/API28/35/CI 或 APK 构建。旧 WebView fallback 保留。

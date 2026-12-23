@@ -30,6 +30,17 @@ internal object LegadoPageScrollGeometry {
         return offsetPx.coerceIn(0f, maxOffset(pageHeightsPx, viewportHeightPx))
     }
 
+    /** Scroll so a measured line's top remains at its saved viewport-relative pixel offset. */
+    fun offsetForViewportAnchor(
+        lineTopPx: Float,
+        viewportOffsetPx: Float,
+        pageHeightsPx: List<Float>,
+        viewportHeightPx: Float,
+    ): Float {
+        require(lineTopPx.isFinite() && viewportOffsetPx.isFinite())
+        return clampOffset(lineTopPx - viewportOffsetPx, pageHeightsPx, viewportHeightPx)
+    }
+
     /** Active page is the last measured page whose start is not after the scroll offset. */
     fun pageIndexForOffset(offsetPx: Float, pageHeightsPx: List<Float>, viewportHeightPx: Float): Int {
         require(offsetPx.isFinite())

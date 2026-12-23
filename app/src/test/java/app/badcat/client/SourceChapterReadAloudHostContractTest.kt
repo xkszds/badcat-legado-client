@@ -165,6 +165,19 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(modelResolution > contentFence)
     }
 
+
+    @Test
+    fun paragraphModeExitRestoresCanvasFromSourceAnchorAndViewportOffset() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("private fun exitParagraphMode()")
+            .substringBefore("private fun restoreParagraphViewport()")
+        assertTrue(reader.contains("viewport_position_utf16"))
+        assertTrue(reader.contains("sourceLayoutMap?.sourceToLayout(savedUtf16)"))
+        assertTrue(reader.contains("pageReaderView.showLayoutPosition(chapterLayoutPosition, pendingViewportOffsetPx)"))
+        assertTrue(reader.indexOf("sourceLayoutMap?.sourceToLayout(savedUtf16)") <
+            reader.indexOf("pageReaderView.showLayoutPosition(chapterLayoutPosition, pendingViewportOffsetPx)"))
+    }
+
     @Test
     fun nativeMeasuredPageReaderIsWiredToTheActivityWithWebViewFallback() {
         val source = projectFile().readText()

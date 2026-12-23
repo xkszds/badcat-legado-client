@@ -2610,10 +2610,26 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val id = pendingViewportItemId?.let { paragraphAdapter.textItemForViewport(it)?.id }
         pendingViewportItemId = id
         if (nativePageReady) {
-            val savedUtf16 = pendingViewportItemId?.let { id ->
-                ReadAloudTextMap.paragraphs(currentChapterText).firstOrNull { it.id == id }?.startUtf16
-            } ?: 0
-            nativePageOffsetTable?.pageIndexForPosition(savedUtf16)?.let(pageReaderView::showPage)
+            val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
+            val savedUtf16 = preferences.getInt("${positionKey}_viewport_position_utf16", -1)
+                .takeIf { it >= 0 }
+                ?: pendingViewportItemId?.let { id ->
+                    ReadAloudTextMap.paragraphs(currentChapterText).firstOrNull { it.id == id }?.startUtf16
+                }
+                ?: 0
+            val nativeLayout = nativePageLayoutResult
+            val bodyLayoutPosition = nativeLayout?.sourceLayoutMap?.sourceToLayout(savedUtf16)
+            val chapterLayoutPosition = bodyLayoutPosition?.let {
+                Math.addExact(nativeLayout.chapter.titleLayoutLength, it)
+            }
+            if (chapterLayoutPosition != null) {
+                // Restore the same source anchor and viewport-relative pixel offset.
+                // In scroll-page mode this avoids snapping to the beginning of the page;
+                // in discrete page modes the layout position resolves to its containing page.
+                pageReaderView.showLayoutPosition(chapterLayoutPosition, pendingViewportOffsetPx)
+            } else {
+                nativePageOffsetTable?.pageIndexForPosition(savedUtf16)?.let(pageReaderView::showPage)
+            }
             nativePageReaderActive = true
             readerContent.visibility = View.VISIBLE
             body.visibility = View.GONE
