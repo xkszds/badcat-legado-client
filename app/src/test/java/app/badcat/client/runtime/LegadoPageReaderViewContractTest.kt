@@ -127,6 +127,10 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("val useViewportStep = isImageBook || visibleLines.isEmpty() ||"))
         assertTrue(source.contains("!isTextImageStyle && visibleLines.any { it.second.isImage }"))
         assertTrue(source.contains("currentChapterPositionUtf16"))
+        assertTrue(source.contains("val currentViewportOffsetPx: Int"))
+        assertTrue(source.contains("firstVisibleScrollLine()"))
+        assertTrue(source.contains("LegadoPageScrollGeometry.viewportOffsetForLine("))
+
         assertTrue(source.contains("scrollByPageDirection"))
         assertTrue(source.contains("fun showLayoutPosition("))
         assertTrue(source.contains("scrollToLayoutPosition(activeLayoutPosition!!"))

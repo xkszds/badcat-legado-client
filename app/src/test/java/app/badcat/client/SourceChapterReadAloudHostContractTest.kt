@@ -240,6 +240,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(anchor.contains("pageReaderView.currentChapterPositionUtf16"))
         assertTrue(anchor.contains("layout.sourceLayoutMap"))
         assertTrue(anchor.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
+        assertTrue(anchor.contains("viewportOffsetPx = pageReaderView.currentViewportOffsetPx"))
+
     }
 
     @Test

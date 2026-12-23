@@ -2585,6 +2585,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             titleLayoutLengthUtf16 = layout.chapter.titleLayoutLength,
             sourceMap = sourceMap,
             paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
+            viewportOffsetPx = pageReaderView.currentViewportOffsetPx,
         )
     }
 

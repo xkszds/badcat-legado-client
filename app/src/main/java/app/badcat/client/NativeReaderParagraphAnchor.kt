@@ -14,6 +14,7 @@ internal object NativeReaderParagraphAnchor {
         titleLayoutLengthUtf16: Int,
         sourceMap: LegadoPageSourceLayoutMap,
         paragraphs: List<ReadAloudParagraphRange>,
+        viewportOffsetPx: Int = 0,
     ): ReaderViewportSnapshot? {
         if (paragraphs.isEmpty() || titleLayoutLengthUtf16 < 0) return null
         if (currentChapterPositionUtf16 < 0) return null
@@ -25,6 +26,6 @@ internal object NativeReaderParagraphAnchor {
         } ?: paragraphs.firstOrNull { it.startUtf16 >= sourcePosition }
             ?: paragraphs.lastOrNull()
             ?: return null
-        return ReaderViewportSnapshot(paragraph.id, 0)
+        return ReaderViewportSnapshot(paragraph.id, viewportOffsetPx)
     }
 }

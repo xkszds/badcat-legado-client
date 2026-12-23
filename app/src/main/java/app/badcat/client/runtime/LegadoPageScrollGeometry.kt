@@ -44,6 +44,18 @@ internal object LegadoPageScrollGeometry {
         return clampOffset(lineTopPx + topInsetPx - viewportOffsetPx, pageHeightsPx, viewportHeightPx)
     }
 
+    /** A measured line's top expressed in the outer viewport coordinates. */
+    fun viewportOffsetForLine(
+        lineTopPx: Float,
+        pageStartPx: Float,
+        scrollOffsetPx: Float,
+        topInsetPx: Float,
+    ): Float {
+        require(lineTopPx.isFinite() && pageStartPx.isFinite() &&
+            scrollOffsetPx.isFinite() && topInsetPx.isFinite())
+        return topInsetPx + pageStartPx + lineTopPx - scrollOffsetPx
+    }
+
     /** Active page is the last measured page whose start is not after the scroll offset. */
     fun pageIndexForOffset(offsetPx: Float, pageHeightsPx: List<Float>, viewportHeightPx: Float): Int {
         require(offsetPx.isFinite())

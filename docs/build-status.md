@@ -574,3 +574,9 @@ Last updated: 2026-11-15
 
 - 原生书签现在同时保存 source UTF-16 anchor、可见段落 item ID 与 viewport-relative pixel offset；跳转时通过当前 source/layout map 与 Canvas inset 恢复视口位置。缺失旧 offset 时按 0 兼容，缺失 source map 时保留旧页码回退。
 - Activity 书签保存/跳转契约回归源码已补；NOT RUN，未执行 Gradle/JUnit/Android instrumentation/API28/35/CI 或 APK 构建。旧 WebView fallback 保留。
+
+
+## 原生 Canvas 真实视口偏移采集（2026-12-24；第二类 415）
+
+- 修复 414 保存的 viewport offset 实际恒为 0：ReaderView 现在从当前首个可见测量行计算外层 viewport Y（top padding + page stack start + line top − scroll offset），Activity 将其传入 Anchor snapshot。书签、生命周期持久化、重排版 fallback 与 Canvas→段落模式切换共用同一真实坐标。
+- 新增几何、Anchor 和 ReaderView/Activity 调用链回归源码。**NOT RUN**：未运行 Gradle/JUnit/Android instrumentation/API28/35/CI，未构建 APK。旧 WebView fallback 保留。

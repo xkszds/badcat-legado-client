@@ -26,6 +26,23 @@ class NativeReaderParagraphAnchorTest {
     }
 
     @Test
+    fun preservesMeasuredViewportOffsetForResolvedParagraph() {
+        val text = "first paragraph\nsecond paragraph"
+        val sourceMap = LegadoPageSourceLayoutMap.Builder(text.length)
+            .appendSource(text.length)
+            .build()
+        val snapshot = NativeReaderParagraphAnchor.resolve(
+            currentChapterPositionUtf16 = 7 + text.indexOf("second"),
+            titleLayoutLengthUtf16 = 7,
+            sourceMap = sourceMap,
+            paragraphs = ReadAloudTextMap.paragraphs(text),
+            viewportOffsetPx = -23,
+        )
+        assertEquals("p:${text.indexOf("second")}:${text.length}", snapshot?.itemId)
+        assertEquals(-23, snapshot?.offsetPx)
+    }
+
+    @Test
     fun choosesFollowingParagraphWhenMappedPositionIsOnWhitespace() {
         val text = "first\n\nsecond"
         val sourceMap = LegadoPageSourceLayoutMap.Builder(text.length)

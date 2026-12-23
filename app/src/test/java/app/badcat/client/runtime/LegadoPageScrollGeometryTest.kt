@@ -30,6 +30,20 @@ class LegadoPageScrollGeometryTest {
         assertEquals(0f, LegadoPageScrollGeometry.maxOffset(emptyList(), 600f), 0.001f)
     }
     @Test
+    fun viewportOffsetForLineIncludesPageStackScrollAndTopInset() {
+        assertEquals(
+            -23f,
+            LegadoPageScrollGeometry.viewportOffsetForLine(
+                lineTopPx = 120f,
+                pageStartPx = 700f,
+                scrollOffsetPx = 859f,
+                topInsetPx = 16f,
+            ),
+            0.001f,
+        )
+    }
+
+    @Test
     fun viewportAnchorRestoresItsSignedPixelOffsetAcrossVariableHeightPages() {
         assertEquals(
             724f,

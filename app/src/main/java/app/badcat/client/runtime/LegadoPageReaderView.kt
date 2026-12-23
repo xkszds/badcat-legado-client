@@ -200,20 +200,40 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             if (pageAnimMode != PageAnim.scrollPageAnim) {
                 return value.getPage(pageIndex)?.chapterPosition ?: 0
             }
-            val viewportHeight = scrollPageHeightPx()
-            if (viewportHeight <= 0f) return value.getPage(pageIndex)?.chapterPosition ?: 0
-            val heights = scrollPageHeights()
-            val visible = LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, viewportHeight, heights)
-                ?: return value.getPage(pageIndex)?.chapterPosition ?: 0
-            for (index in visible) {
-                val relativeOffset = LegadoPageScrollGeometry.pageOffset(index, heights) - scrollOffsetPx
-                val line = value.pages[index].lines.firstOrNull {
-                    it.isVisible(0f, viewportHeight, relativeOffset)
-                }
-                if (line != null) return line.chapterPosition
-            }
-            return value.getPage(pageIndex)?.chapterPosition ?: 0
+            return firstVisibleScrollLine()?.second?.chapterPosition
+                ?: value.getPage(pageIndex)?.chapterPosition ?: 0
         }
+
+    /** First visible measured line's top in the same outer-viewport coordinates as RecyclerView. */
+    val currentViewportOffsetPx: Int
+        get() {
+            if (pageAnimMode != PageAnim.scrollPageAnim) return 0
+            val (pageStart, line) = firstVisibleScrollLine() ?: return 0
+            return LegadoPageScrollGeometry.viewportOffsetForLine(
+                lineTopPx = line.lineTopPx,
+                pageStartPx = pageStart,
+                scrollOffsetPx = scrollOffsetPx,
+                topInsetPx = paddingTop.toFloat(),
+            ).roundToInt()
+        }
+
+    private fun firstVisibleScrollLine(): Pair<Float, LegadoPageTextLine>? {
+        val value = chapter ?: return null
+        val viewportHeight = scrollPageHeightPx()
+        if (viewportHeight <= 0f) return null
+        val heights = scrollPageHeights()
+        val visible = LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, viewportHeight, heights)
+            ?: return null
+        for (index in visible) {
+            val pageStart = LegadoPageScrollGeometry.pageOffset(index, heights)
+            val relativeOffset = pageStart - scrollOffsetPx
+            val line = value.pages[index].lines.firstOrNull {
+                it.isVisible(0f, viewportHeight, relativeOffset)
+            } ?: continue
+            return pageStart to line
+        }
+        return null
+    }
 
     /** Publishes a completed immutable chapter; stale-request checks belong to the caller. */
     fun submitChapter(
