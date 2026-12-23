@@ -2,6 +2,8 @@ package app.badcat.client.runtime
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LegadoPageScrollGeometryTest {
@@ -29,6 +31,36 @@ class LegadoPageScrollGeometryTest {
         assertNull(LegadoPageScrollGeometry.visiblePages(0f, 600f, emptyList()))
         assertEquals(0f, LegadoPageScrollGeometry.maxOffset(emptyList(), 600f), 0.001f)
     }
+    @Test
+    fun viewportAnchorKeepsMostlyClippedFirstLineInsteadOfSkippingToNextLine() {
+        // Only 2px of this 20px line remains visible. The TextLine's >60% display
+        // threshold rejects it, but an anchor must still preserve this first intersecting line.
+        assertTrue(
+            LegadoPageScrollGeometry.intersectsViewport(
+                lineTopPx = 0f,
+                lineBottomPx = 20f,
+                relativeOffsetPx = -18f,
+                viewportHeightPx = 600f,
+            ),
+        )
+        assertFalse(
+            LegadoPageScrollGeometry.intersectsViewport(
+                lineTopPx = 0f,
+                lineBottomPx = 20f,
+                relativeOffsetPx = -20f,
+                viewportHeightPx = 600f,
+            ),
+        )
+        assertTrue(
+            LegadoPageScrollGeometry.intersectsViewport(
+                lineTopPx = 590f,
+                lineBottomPx = 610f,
+                relativeOffsetPx = 0f,
+                viewportHeightPx = 600f,
+            ),
+        )
+    }
+
     @Test
     fun viewportOffsetForLineIncludesPageStackScrollAndTopInset() {
         assertEquals(

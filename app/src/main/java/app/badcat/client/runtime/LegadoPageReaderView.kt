@@ -228,7 +228,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             val pageStart = LegadoPageScrollGeometry.pageOffset(index, heights)
             val relativeOffset = pageStart - scrollOffsetPx
             val line = value.pages[index].lines.firstOrNull {
-                it.isVisible(0f, viewportHeight, relativeOffset)
+                LegadoPageScrollGeometry.intersectsViewport(
+                    lineTopPx = it.lineTopPx,
+                    lineBottomPx = it.lineBottomPx,
+                    relativeOffsetPx = relativeOffset,
+                    viewportHeightPx = viewportHeight,
+                )
             } ?: continue
             return pageStart to line
         }

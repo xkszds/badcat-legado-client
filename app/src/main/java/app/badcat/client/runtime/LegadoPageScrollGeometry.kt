@@ -44,6 +44,25 @@ internal object LegadoPageScrollGeometry {
         return clampOffset(lineTopPx + topInsetPx - viewportOffsetPx, pageHeightsPx, viewportHeightPx)
     }
 
+    /**
+     * Anchor selection must retain any line intersecting the viewport, even when most of
+     * it is clipped. The TextLine drawing/touch visibility threshold is intentionally
+     * stricter and must not be reused for reading-position persistence.
+     */
+    fun intersectsViewport(
+        lineTopPx: Float,
+        lineBottomPx: Float,
+        relativeOffsetPx: Float,
+        viewportHeightPx: Float,
+    ): Boolean {
+        require(lineTopPx.isFinite() && lineBottomPx.isFinite() &&
+            relativeOffsetPx.isFinite() && viewportHeightPx.isFinite())
+        require(lineBottomPx >= lineTopPx && viewportHeightPx > 0f)
+        val top = lineTopPx + relativeOffsetPx
+        val bottom = lineBottomPx + relativeOffsetPx
+        return top < viewportHeightPx && bottom > 0f
+    }
+
     /** A measured line's top expressed in the outer viewport coordinates. */
     fun viewportOffsetForLine(
         lineTopPx: Float,

@@ -130,6 +130,9 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("val currentViewportOffsetPx: Int"))
         assertTrue(source.contains("firstVisibleScrollLine()"))
         assertTrue(source.contains("LegadoPageScrollGeometry.viewportOffsetForLine("))
+        assertTrue(source.contains("LegadoPageScrollGeometry.intersectsViewport("))
+        assertFalse(source.contains("it.isVisible(0f, viewportHeight, relativeOffset)"))
+
 
         assertTrue(source.contains("scrollByPageDirection"))
         assertTrue(source.contains("fun showLayoutPosition("))

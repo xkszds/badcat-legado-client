@@ -580,3 +580,9 @@ Last updated: 2026-11-15
 
 - 修复 414 保存的 viewport offset 实际恒为 0：ReaderView 现在从当前首个可见测量行计算外层 viewport Y（top padding + page stack start + line top − scroll offset），Activity 将其传入 Anchor snapshot。书签、生命周期持久化、重排版 fallback 与 Canvas→段落模式切换共用同一真实坐标。
 - 新增几何、Anchor 和 ReaderView/Activity 调用链回归源码。**NOT RUN**：未运行 Gradle/JUnit/Android instrumentation/API28/35/CI，未构建 APK。旧 WebView fallback 保留。
+
+
+## 第二类专属编号 416｜视口锚点不跳过边缘裁切的首行
+
+- `firstVisibleScrollLine()` 不再复用 `LegadoPageTextLine.isVisible()` 的 >60% 部分裁切阈值；新增严格行区间/viewport 相交几何判断，阅读位置和 viewport offset 共用首个相交行。绘制/触摸的既有可见性语义不变。
+- 新增 2/20 px 可见、完全贴边不相交、视口底部相交回归；ReaderView 接线契约锁定不再使用 isVisible 阈值。源码静态审查，**NOT RUN**：未运行 Gradle/JUnit/Android instrumentation/API28/35/CI，未构建 APK。提交使用 [skip ci]，旧 WebView fallback 保留。

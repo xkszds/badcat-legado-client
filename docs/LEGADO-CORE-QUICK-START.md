@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 416：修复视口锚点沿用 TextLine.isVisible() 的 60% 部分裁切阈值，改为严格 viewport 相交判断；确保首行仅少量像素可见时仍保留正确 UTF-16 行与 viewport offset。新增几何边界回归及 ReaderView 接线契约，NOT RUN。
 - 最新任务 415：原生 Canvas 视口 snapshot 不再恒定 offset=0；从与 currentChapterPositionUtf16 共用的 first-visible measured line 计算真实外层 viewport Y，供书签、生命周期/重排版保存和段落模式切换恢复。几何、Anchor 与 Activity 接线回归源码已补，NOT RUN。
 - 最新任务 414：原生 Canvas 书签除 source UTF-16/page index 外，额外保存 request-fenced 段落 item ID 与 viewport pixel offset；跳转时经 source/layout map 恢复同一屏幕位置，旧书签缺少 offset 时兼容回退。Activity 书签保存/跳转契约回归源码已补，NOT RUN。
 - 最新任务 413：段落模式退出按持久化 source UTF-16 位置经 sourceLayoutMap 转为 Canvas layout position，并保留 RecyclerView viewport-relative pixel offset；连续滚动精确恢复到对应行，离散翻页按布局位置选页，映射缺失保留旧页码回退。新增几何与 Activity 接线回归源码，NOT RUN；旧 WebView 保留。
