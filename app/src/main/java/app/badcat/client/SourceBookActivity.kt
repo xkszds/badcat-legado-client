@@ -1430,12 +1430,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val documentVersion = readerDocumentVersion
         val chapterUrl = currentChapterUrl
         mainHandler.post {
-            if (!readAloudHostActive || !::body.isInitialized || currentChapterText.isEmpty() ||
-                documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
+            if (!readAloudHostActive || currentChapterText.isEmpty() || chapterUrl != currentChapterUrl ||
                 (speechGeneration != null && !readerScrollState.isSpeechRequestCurrent(speechGeneration))
             ) return@post
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
+            // Canvas and the optional paragraph renderer own their highlight state.
+            // They must not be gated by a hidden/stale WebView document generation.
             if (nativePageReaderActive) {
                 nativePageOffsetTable?.let { table ->
                     nativePageLayoutResult?.sourceLayoutMap?.let { map ->
@@ -1456,6 +1457,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 return@post
             }
+            // Only the legacy DOM renderer depends on WebView initialization and document version.
+            if (!::body.isInitialized || documentVersion != readerDocumentVersion) return@post
             val scrollGeneration = if (scrollIntoView) {
                 readerScrollState.beginProgrammaticScroll()
             } else null

@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 418：重新审核旧 WebView 阅读器职责并建立退役门槛。当前 Canvas 已接管多种翻页、部分 CSS/HTML、图片/字体、高亮、进度/书签、朗读、链接/按钮/书评/文本选择；但旧 body WebView 仍每章无条件创建/加载，并承担 CSS/布局/高亮/动画失败 fallback、DOM 位置恢复与朗读高亮。段落 RecyclerView 和 AdBlock/AdMark 净化也是退役依赖。复审全文见 `docs/task-registers/02-READER-418.md`；只完成审计登记，未完成迁移，旧 WebView 不可删除。下一条专属编号 419。
+- 最新任务 419：朗读高亮 renderer 解耦。Canvas/段落 renderer 现在先按会话/章节/speech generation 更新状态；只有旧 DOM fallback 才检查 WebView 初始化和 document version。新增 Activity 接线契约，NOT RUN；旧 WebView 及 DOM fallback 仍保留。
+- 最新任务 418：重新审核旧 WebView 阅读器职责并建立退役门槛。当前 Canvas 已接管多种翻页、部分 CSS/HTML、图片/字体、高亮、进度/书签、朗读、链接/按钮/书评/文本选择；但旧 body WebView 仍每章无条件创建/加载，并承担 CSS/布局/高亮/动画失败 fallback、DOM 位置恢复与朗读高亮。段落 RecyclerView 和 AdBlock/AdMark 净化也是退役依赖。复审全文见 `docs/task-registers/02-READER-418.md`；只完成审计登记，未完成迁移，旧 WebView 不可删除。下一条专属编号 420。
 - 最新任务 417：修复原生滚动阅读器在 onSizeChanged 时把 scrollOffsetPx 重置到当前页首的问题；尺寸变化后保留绝对滚动偏移，仅在新 viewport 使其越过章节末端时 clamp，并重算 pageIndex。几何 resize 边界回归与 ReaderView 调用链契约已补，NOT RUN。
 - 最新任务 416：修复视口锚点沿用 TextLine.isVisible() 的 60% 部分裁切阈值，改为严格 viewport 相交判断；确保首行仅少量像素可见时仍保留正确 UTF-16 行与 viewport offset。新增几何边界回归及 ReaderView 接线契约，NOT RUN。
 - 最新任务 415：原生 Canvas 视口 snapshot 不再恒定 offset=0；从与 currentChapterPositionUtf16 共用的 first-visible measured line 计算真实外层 viewport Y，供书签、生命周期/重排版保存和段落模式切换恢复。几何、Anchor 与 Activity 接线回归源码已补，NOT RUN。
