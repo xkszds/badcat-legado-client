@@ -6,11 +6,50 @@ import org.junit.Test
 import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
+    private fun publicationResult(unsupportedReason: String? = null): LegadoPageReaderLayoutCoordinator.Result {
+        val fence = LegadoPageLayoutFence(
+            sessionId = 1L,
+            requestGeneration = 1L,
+            sourceId = "source",
+            bookUrl = "book",
+            chapterUrl = "chapter",
+            chapterIndex = 0,
+            chapterTextLength = 1,
+        )
+        val line = LegadoPageTextLine(
+            text = "x",
+            chapterPosition = 0,
+            paragraphNumber = 1,
+            lineTopPx = 0f,
+            lineBasePx = 8f,
+            lineBottomPx = 10f,
+            touchExtensionPx = 0f,
+        )
+        val chapter = LegadoPageTextChapter(
+            chapterIndex = 0,
+            chapterUrl = "chapter",
+            title = "",
+            chapterTextLength = 1,
+            titleLayoutLength = 0,
+            pages = listOf(LegadoPageTextPage(0, listOf(line), 10f, isComplete = true)),
+            isCompleted = true,
+        )
+        val pageOffsets = requireNotNull(
+            ReadAloudPageOffsetTable.fromMeasuredPageStarts(1, listOf(0), complete = true),
+        )
+        return LegadoPageReaderLayoutCoordinator.Result(
+            fence = fence,
+            layout = LegadoPageTextChapterLayoutResult(chapter, pageOffsets),
+            unsupportedReason = unsupportedReason,
+        )
+    }
+
     @Test
     fun unsupportedLayoutReasonBlocksPublicationAndKeepsTheWebViewFallback() {
-        val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        assertTrue(publicationResult().isPublishable)
+        assertFalse(publicationResult("unsupported-body-block").isPublishable)
+
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        assertTrue(coordinator.contains("get() = unsupportedReason == null && layout.chapter.isCompleted"))
         assertTrue(activity.contains("layout?.isPublishable != true"))
     }
 
