@@ -79,6 +79,43 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
+    fun horizontalPaddingIsProjectedIndependentlyOfFillOnlyWhenReserved() {
+        val reservedWithoutFill = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(
+                textColor = 0xFF123456.toInt(),
+                horizontalPadding = 6f,
+                reserveTextSpace = true,
+            ))
+        }
+        val reservedMarkup = ReaderHighlightMarkup.build(
+            "Chapter", "A secret body", listOf(reservedWithoutFill),
+        )
+        assertTrue(reservedMarkup.bodyHtml.contains("padding-inline:6.0px"))
+        assertTrue(reservedMarkup.bodyHtml.contains("color:rgba("))
+
+        val overlayWithoutFill = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(horizontalPadding = 6f, reserveTextSpace = false))
+        }
+        val overlayMarkup = ReaderHighlightMarkup.build(
+            "Chapter", "A secret body", listOf(overlayWithoutFill),
+        )
+        assertFalse(overlayMarkup.bodyHtml.contains("padding-inline:"))
+
+        val overlayWithFill = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(
+                fill = 0xFFFF0000.toInt(),
+                horizontalPadding = 6f,
+                reserveTextSpace = false,
+            ))
+        }
+        val filledOverlayMarkup = ReaderHighlightMarkup.build(
+            "Chapter", "A secret body", listOf(overlayWithFill),
+        )
+        assertTrue(filledOverlayMarkup.bodyHtml.contains("background-color:rgba("))
+        assertFalse(filledOverlayMarkup.bodyHtml.contains("padding-inline:"))
+    }
+
+    @Test
     fun overlappingMetricAndCustomFontRemainNativeMeasured() {
         val metricRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontSize = 22f)) }
         val fontRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontPath = "reader-fonts/custom.ttf")) }

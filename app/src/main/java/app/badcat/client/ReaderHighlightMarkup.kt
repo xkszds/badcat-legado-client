@@ -127,8 +127,12 @@ internal object ReaderHighlightMarkup {
                     }
                 }
             }
-            style.resolvedHorizontalPadding?.let { add("padding-inline:$it" + "px") }
         }
+        // Horizontal padding is independent of background fill, and only the
+        // explicit reserveTextSpace option may change WebView line layout.
+        style.resolvedHorizontalPadding
+            ?.takeIf { style.reserveTextSpace }
+            ?.let { add("padding-inline:$it" + "px") }
         if (style.textColor != 0) add("color:" + cssColor(style.textColor))
         if (style.bold) add("font-weight:700")
         if (style.italic) add("font-style:italic")
