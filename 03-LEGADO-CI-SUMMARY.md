@@ -1,3 +1,9 @@
+## 2026-12-23 第二层 Room 专项状态 — 首轮编译失败，源码已修正待复验
+
+- Run 51232794928 / workflow 463241372 / SHA e0665a8e23b9d92d1abe99bb4a2d37a3606ea710：KSP/Schema 成功；Android instrumentation 编译失败（8 条 Kotlin 诊断，7 个测试文件）；API 35 emulator 未执行；artifact 上传步骤成功但无测试通过证据。
+- 已修正相关测试源码中的导入、Parcelable 读取、字节范围定位、DataSpec Long 参数、ParagraphTextMetrics 参数名和 Charset 参数。未改生产逻辑。
+- 该 Room 专项工作流不是第二层八大类完整验收；八大类完整验收仍未启动。当前修复提交后的精确 SHA 结果待跟踪。
+
 ## 2026-12-23 当前状态 — 第三类第六项 Android E2E instrumentation 源码已补齐（记录 503）
 
 - 已新增真实宿主链 instrumentation 回归：受控 transport + source catalog fixture，执行 Search → Detail → TOC → Room Book/BookChapter persistence → pinned WebBook chapterContent → BookHelp cache read-back。

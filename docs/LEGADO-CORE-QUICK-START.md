@@ -1,3 +1,10 @@
+## 2026-12-23 — 第二层 Room 专项 instrumentation 编译修复（等待精确 SHA 复验）
+
+- 首轮专项 Run 51232794928（workflow 463241372，push SHA e0665a8e23b9d92d1abe99bb4a2d37a3606ea710）已完成：Room KSP/Schema 导出成功；:app:compileDebugAndroidTestKotlin 失败；API 35 emulator 步骤因编译失败跳过。Artifact 上传成功不代表验收通过。
+- 编译日志确认 8 条 Kotlin 诊断，涉及 7 个 instrumentation 测试文件：共享 Room schema 类型缺少 import、Context externalFiles 扩展缺少 import、Parcelable 合成 CREATOR 在 Kotlin 中不可直接引用、UTF-8 ByteArray 子序列查找误用 indexOf、Media3 DataSpec 长度参数类型、ParagraphTextMetrics 参数名、File.readText Charset 参数。
+- 本次只修正 instrumentation 测试源码：补齐真实依赖/import，改用 Parcel.readParcelable、按 UTF-8 字节子序列查找、Long 长度、当前生产参数名及 Charset；没有修改生产行为、固定上游或工作流。
+- 本专项只覆盖 Room KSP/schema 与 Android instrumentation 编译/API 35 执行，不是第二层八大类完整验收。八大类仍未启动；本次新 SHA 的自动验证结果待回报。
+
 ### 第三类专属编号 503｜第六项：真实 Android 宿主端到端验收测试接线
 
 - 日期：2026-12-23；审查基线 main：`d85956850391e2b67014520dd3e95689a95b1de9`；固定上游：LegadoTeam/legado@`330e606c4d57e08adc056ff8ab7a4132c784da9`。

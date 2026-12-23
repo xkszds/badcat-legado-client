@@ -355,7 +355,11 @@ class BookHelpInstrumentedTest {
             charset = "UTF-8",
         )
         val content = "正文内容\n下一行"
-        val start = bytes.indexOf(content.toByteArray(Charsets.UTF_8))
+        val contentBytes = content.toByteArray(Charsets.UTF_8)
+        val start = bytes.indices.firstOrNull { offset ->
+            offset + contentBytes.size <= bytes.size &&
+                contentBytes.indices.all { index -> bytes[offset + index] == contentBytes[index] }
+        } ?: error("Local chapter content was not found in the UTF-8 byte stream")
         val chapter = BookChapter(
             url = "local-chapter",
             title = "第一章",

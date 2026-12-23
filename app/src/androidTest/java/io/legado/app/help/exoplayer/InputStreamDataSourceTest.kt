@@ -40,7 +40,7 @@ class InputStreamDataSourceTest {
         val spec = DataSpec.Builder()
             .setUri(Uri.parse("https://media.example/live"))
             .setPosition(1)
-            .setLength(C.LENGTH_UNSET)
+            .setLength(C.LENGTH_UNSET.toLong())
             .build()
 
         assertEquals(C.LENGTH_UNSET.toLong(), dataSource.open(spec))

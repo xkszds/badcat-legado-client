@@ -9,6 +9,7 @@ import io.legado.app.constant.AppConst
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.ReadRecord
 import io.legado.app.data.entities.saveWithCover
+import io.legado.app.utils.externalFiles
 import app.badcat.client.ReadRecordCoverCache
 import java.io.File
 import splitties.init.appCtx

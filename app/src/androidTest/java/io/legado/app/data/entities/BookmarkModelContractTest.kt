@@ -24,7 +24,9 @@ class BookmarkModelContractTest {
         try {
             expected.writeToParcel(parcel, 0)
             parcel.setDataPosition(0)
-            assertEquals(expected, Bookmark.CREATOR.createFromParcel(parcel))
+            @Suppress("DEPRECATION")
+            val actual = parcel.readParcelable<Bookmark>(Bookmark::class.java.classLoader)
+            assertEquals(expected, actual)
         } finally {
             parcel.recycle()
         }

@@ -1,6 +1,7 @@
 package app.badcat.client.storage
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.badcat.engine.*
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

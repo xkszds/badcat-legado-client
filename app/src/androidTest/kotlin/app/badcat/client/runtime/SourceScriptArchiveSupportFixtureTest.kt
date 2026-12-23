@@ -122,7 +122,7 @@ class SourceScriptArchiveSupportFixtureTest {
             assertTrue("Expected native extraction to create the nested chapter file", extracted.isFile)
             assertEquals(
                 "native-extract-content",
-                extracted.readText(StandardCharsets.UTF_8.name()),
+                extracted.readText(StandardCharsets.UTF_8),
             )
         } finally {
             outputDirectory?.let(store::deleteFile)

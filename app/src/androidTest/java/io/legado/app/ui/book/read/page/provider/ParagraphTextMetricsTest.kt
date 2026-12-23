@@ -119,7 +119,7 @@ class ParagraphTextMetricsTest {
             paint(), "甲😀乙。", PunctuationCompressMode.LineEnd
         )
 
-        val line = metrics.measureLine(wordStart = 1, wordEnd = 4, compressLineEnd = true)
+        val line = metrics.measureLine(wordStart = 1, wordEnd = 4, compressAtLineEnd = true)
 
         assertEquals("😀乙。", line.text)
         assertEquals(1, line.chapterStartUtf16)
