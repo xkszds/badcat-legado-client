@@ -1516,10 +1516,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun clearReadAloudHighlight() {
         if (!readAloudHostActive) return
         mainHandler.post {
-            if (!readAloudHostActive || !::body.isInitialized) return@post
+            if (!readAloudHostActive) return@post
             if (paragraphModeActive && ::paragraphAdapter.isInitialized) paragraphAdapter.setActive(null)
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
-            if (!nativePageReaderActive && !paragraphModeActive) {
+            // The DOM is consulted only when the legacy renderer owns the visible chapter.
+            if (!nativePageReaderActive && !paragraphModeActive && ::body.isInitialized) {
                 body.evaluateJavascript(
                     "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
                     null,

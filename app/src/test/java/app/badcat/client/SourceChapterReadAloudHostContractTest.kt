@@ -22,6 +22,14 @@ class SourceChapterReadAloudHostContractTest {
         val rendererNeutralGuard = highlight.substringBefore("val normalized = ReadAloudTextMap.normalizeText(currentChapterText)")
         assertFalse(rendererNeutralGuard.contains("!::body.isInitialized"))
         assertFalse(rendererNeutralGuard.contains("documentVersion != readerDocumentVersion"))
+
+        val clear = reader.substringAfter("private fun clearReadAloudHighlight()")
+            .substringBefore("override fun showReadAloudStatus")
+        val nativeClear = clear.indexOf("if (nativePageReady && ::pageReaderView.isInitialized)")
+        val domClear = clear.indexOf("if (!nativePageReaderActive && !paragraphModeActive && ::body.isInitialized)")
+        assertTrue(nativeClear >= 0)
+        assertTrue(domClear > nativeClear)
+        assertFalse(clear.substringBefore("if (nativePageReady && ::pageReaderView.isInitialized)").contains("!::body.isInitialized"))
     }
 
     @Test

@@ -1,3 +1,8 @@
+## 第二类专属编号 419｜朗读高亮状态与 Canvas/段落 renderer 解耦
+
+- Canvas/段落 renderer 的朗读高亮设置与清理不再依赖隐藏 WebView 初始化和旧 DOM document version；公共入口保留会话、章节、正文和 speech-generation 校验，WebView-only gate 仅留在 DOM fallback。
+- 新增 Activity 源码契约回归；未运行 Gradle/JUnit/Android instrumentation/API28/35/CI，未构建 APK。旧 WebView fallback 继续保留。
+
 ## 第二类专属编号 1921｜unsupportedReason 纳入原生页面发布门禁
 
 - 修复 1919 的最后一段调用链：Coordinator.Result.isPublishable 现在要求 unsupportedReason == null；否则 SourceBookActivity 的现有 publishability guard 拒绝 Canvas 发布，保留 WebView 正文。
