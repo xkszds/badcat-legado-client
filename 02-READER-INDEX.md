@@ -5,7 +5,9 @@
 - 修复：将专属登记簿编号状态校准为 1–388、下一条 389；把当前索引已登记的 384–387 详细记录补入主登记簿，并同步快速启动、第二类索引和项目完成清单的当前状态。历史全局编号不替代第二类专属编号。
 - 技术复查：固定上游 `ZhLayout.kt` 与 `TextMeasure.kt` 在当前 main 中逐字一致；复核 `ParagraphTextMetrics` 的 UTF-16 行边界/标点压缩适配、ZhLayout producer 的行高/字体指标和列绘制偏移；复核 `SourceBookActivity → LegadoPageReaderView.requestImage → PdfFile.renderPageBitmap/renderRegion` 的 PDF 本地资源链及 request generation、Bitmap 所有权交接、PdfRenderer 同步锁。未确认新的可复现生产缺陷，因此不做无依据的生产代码改动。
 - 验证：本轮仅静态源码与固定上游对照；Gradle/JUnit/Android instrumentation/API 28/35/CI NOT RUN，未构建 APK、未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
-\n\n# 第二类专属编号 387｜双页 ReviewColumn 回归覆盖部分 UTF-16 范围重叠
+
+
+# 第二类专属编号 387｜双页 ReviewColumn 回归覆盖部分 UTF-16 范围重叠
 
 - 日期：2026-12-23；基线 main：`a83c7559bfe0361e47d641914979b1cfe4c5d811`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 复查 386 后发现回归边界不足：原测试的第二行与 ParagraphEdge 完全不相交，只能证明按段落号匹配会泄漏，不能区分“完整覆盖”与“任意范围相交”两种错误实现。
