@@ -8,6 +8,19 @@ import java.io.File
 
 class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
     @Test
+    fun cachedFactoryReassertsCookieStoreOwnerBeforeReturningItsEngine() {
+        val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
+            .readText()
+        assertTrue(factory.contains(
+            "private val sourceCookieJar: SharedPreferencesSourceCookieJar\n        get() = SharedPreferencesSourceCookieJarOwner.get(context.applicationContext)",
+        ))
+        val create = factory.substringAfter("@Synchronized\n    fun create(): ReadingEngine")
+        assertTrue(create.indexOf("val cookieJar = sourceCookieJar") >= 0)
+        assertTrue(create.indexOf("val cookieJar = sourceCookieJar") <
+            create.indexOf("createdEngine?.let { return it }"))
+    }
+
+    @Test
     fun productionReadingEngineCompositionRootInjectsTheSameNestedAjaxHostFactory() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
             .readText()

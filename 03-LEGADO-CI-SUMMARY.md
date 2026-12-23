@@ -1,3 +1,9 @@
+## 2026-12-23 第三类专属编号 505 — CookieStore factory reuse lifecycle fix
+
+- 修复已缓存 ReadingEngine 的 BadcatReadingEngineFactory 在 CookieStore facade 被替换/清空后直接 early-return，未重新经 singleton owner 安装 backend 的缺口。
+- sourceCookieJar 现为 owner-backed getter，且 create() 在缓存 Engine 检查前重新获取；新增静态调用顺序回归。
+- 当前提交使用 [skip ci]，因为 app/src/test 同时命中第一层和第二类 reader workflow 的 push path；Gradle/JUnit/CI 未运行。没有启动第二层八大类验收。
+
 ## 2026-12-23 第二类原生阅读器独立验收入口（1909，等待执行）
 
 - 新增 `.github/workflows/legado-stage2-reader-tests.yml`：reader JVM 过滤回归、Android instrumentation 编译、API 28 与 API 35 reader instrumentation。

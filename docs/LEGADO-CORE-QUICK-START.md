@@ -41,6 +41,11 @@
 - 第二类独立验收 workflow：`.github/workflows/legado-stage2-reader-tests.yml`；当前不能把源码/测试存在当作验收通过。
 
 ## 第三类：Legado 运行时
+### 第三类专属编号 505｜第六项：缓存 Engine 复用时重新绑定 CookieStore facade
+
+- 修复 BadcatReadingEngineFactory 的 lazy CookieStore 引用在进程级 facade 被替换后无法恢复的问题；每次 create() 均重新经 owner 获取同一 jar，再判断是否返回 cached Engine。
+- 新增 factory 调用顺序契约回归；源码/测试已补，静态复核，NOT RUN。提交使用 [skip ci]，未启动第一层或第二层验证。
+
 ### 第三类专属编号 504｜第六项：恢复进程级 CookieStore owner 的 facade 绑定
 
 - 修复 SharedPreferencesSourceCookieJarOwner.get() 复用 singleton 时未重装 pinned CookieStore backend 的生命周期缺口；增加 facade reset → owner reacquire 的 Robolectric 回归。

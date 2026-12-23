@@ -1,3 +1,9 @@
+### 第三类专属编号 505｜第六项：缓存 Engine 复用时重新绑定 CookieStore facade
+
+- 修复：将 BadcatReadingEngineFactory.sourceCookieJar 从 lazy 缓存属性改为每次访问都调用 SharedPreferencesSourceCookieJarOwner.get()；create() 在 cached Engine early return 前重新获取，确保进程级 CookieStore facade 被恢复。
+- 回归：扩展 BadcatReadingEngineFactoryNestedAjaxHostContractTest，锁定非 lazy owner getter 与 create() 重新获取先于缓存 Engine 返回；继承 504 的 facade reset → owner reacquire 回归。
+- 状态：源码与回归已补，静态复核；Gradle/JUnit/CI NOT RUN。因 app/src/test 同时命中第一层和第二类 reader workflow 的 push path，本次使用 [skip ci]；第二层八大类验收未启动。
+
 ### 第三类专属编号 504｜第六项：恢复进程级 CookieStore owner 的 facade 绑定
 
 - 修复：SharedPreferencesSourceCookieJarOwner.get() 在复用既有 singleton 时重新将其安装到 pinned CookieStore facade，避免全局 facade 被隔离测试/宿主生命周期清空后，owner 仍返回 jar 却不恢复实际 JS/HTTP CookieStore。

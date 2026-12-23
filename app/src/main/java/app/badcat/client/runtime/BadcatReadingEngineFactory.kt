@@ -117,15 +117,15 @@ class BadcatReadingEngineFactory(
      * depend on whichever callback happened to run last. Keep the backend stable and
      * share the same instance with OkHttp and every source-cookie operation.
      */
-    private val sourceCookieJar by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        SharedPreferencesSourceCookieJarOwner.get(context.applicationContext)
-    }
+    private val sourceCookieJar: SharedPreferencesSourceCookieJar
+        get() = SharedPreferencesSourceCookieJarOwner.get(context.applicationContext)
 
     @Synchronized
     fun create(): ReadingEngine {
-        createdEngine?.let { return it }
         io.legado.app.help.config.AppConfig.install(context.applicationContext)
+        // Reassert the process-global facade even when this factory already owns a cached engine.
         val cookieJar = sourceCookieJar
+        createdEngine?.let { return it }
         io.legado.app.help.RuleBigDataHelp.install(context.applicationContext)
         val responseCharsetDetector: (ByteArray) -> String? = { bytes ->
             CharsetDetector().setText(bytes).detect()?.name
