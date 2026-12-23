@@ -896,8 +896,51 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return bestHandle
     }
 
+    private fun nearestTextColumnAt(x: Float, y: Float): LegadoPageTypedColumn? {
+        val value = chapter ?: return null
+        val pageOffsets = if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val pageHeight = scrollPageHeightPx()
+            if (pageHeight <= 0f) return null
+            val heights = scrollPageHeights()
+            val visible = LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, pageHeight, heights) ?: return null
+            visible.map { index -> index to (LegadoPageScrollGeometry.pageOffset(index, heights) - scrollOffsetPx) }
+        } else listOf(pageIndex to 0f)
+
+        fun distanceToRange(point: Float, start: Float, end: Float): Float = when {
+            point < start -> start - point
+            point > end -> point - end
+            else -> 0f
+        }
+
+        var nearest: LegadoPageTypedColumn? = null
+        var nearestDistance = Float.MAX_VALUE
+        pageOffsets.forEach { (index, pageOffsetY) ->
+            val page = value.getPage(index) ?: return@forEach
+            page.lines.forEach { line ->
+                val top = paddingTop + pageOffsetY + line.lineTopPx
+                val bottom = paddingTop + pageOffsetY + line.lineBottomPx
+                val dy = distanceToRange(y, top, bottom)
+                line.columns.forEach columnLoop@{ rawColumn ->
+                    val column = rawColumn as? LegadoPageTypedColumn ?: return@columnLoop
+                    if (column !is LegadoPageTextColumn && column !is LegadoPageHtmlColumn) return@columnLoop
+                    val left = paddingLeft + column.startPx
+                    val right = paddingLeft + column.endPx
+                    val dx = distanceToRange(x, left, right)
+                    val distance = dx * dx + dy * dy
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance
+                        nearest = column
+                    }
+                }
+            }
+        }
+        return nearest
+    }
+
     private fun extendSelectionHandle(handle: SelectionHandle, x: Float, y: Float) {
-        val column = textColumnAt(x, y) ?: return
+        // Handles are drawn below the baseline; resolve the finger to the nearest
+        // measured text column so horizontal drags remain usable at the handle's Y.
+        val column = nearestTextColumnAt(x, y) ?: return
         val current = selectedTextSelection ?: return
         val content = chapter?.getContent() ?: return
         val updated = when (handle) {
