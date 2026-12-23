@@ -1,4 +1,4 @@
-## 第二类专属编号 426｜净化注入异步回调不得覆盖后续 WebView 文档设置
+## 第四类专属编号 1｜WebView 净化注入异步回调不得覆盖后续文档设置
 
 - 净化注入适配器按 WebView 跟踪 generation、page URL 与首次注入前 JavaScript 状态；仅最新且 URL 匹配的回调可恢复设置，连续注入和无注入页面均纳入状态接管。
 - 新增纯 JVM 生命周期回归；仅 GitHub 源码静态复核，Gradle/JUnit/Instrumentation/API28/35/CI 未运行，未构建 APK。旧 WebView fallback 保留。

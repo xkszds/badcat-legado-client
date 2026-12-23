@@ -1,5 +1,3 @@
-# 第二类专属编号 426｜净化注入异步回调不得覆盖后续 WebView 文档设置
-
 - 日期：2026-12-24；基于 main `9476456f679b5a879f05fd06e4b253433a92c038`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接任务 418–425 的旧 WebView fallback 职责迁移。
 - 根因：`BadcatWebViewPurificationAdapter.onPageFinished()` 在注入脚本前临时开启 WebView JavaScript，并在 `evaluateJavascript` 完成回调中无条件按本次调用捕获的 `wasJavaScriptEnabled` 恢复。若章节文档在回调前切换，旧回调可能关闭新文档的 JavaScript；连续注入页面时，第二次调用还可能把第一次临时开启的 `true` 误认为原始设置，造成最终状态泄漏。
 - 修复：新增纯 JVM 可测的 `WebViewPurificationInjectionLifecycle`，按每个 WebView 串行追踪 generation、当前 page URL 和首次注入前的原始 JavaScript 状态。每次页面完成（包括无注入脚本的页面）都会推进 generation；只有最新 generation 且 WebView URL 仍匹配的回调才恢复设置。若回调 URL 与 WebView 当前 URL 已不一致，则不注入且保留待恢复基线，交给下一次匹配页面接管。连续注入沿用最初状态；新页面无脚本时在 URL 匹配后恢复待处理状态。适配器以 WeakHashMap 关联 WebView 生命周期，避免强持有已销毁页面。
