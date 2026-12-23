@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import app.badcat.client.ReaderCssDocument
 import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -467,6 +468,44 @@ class LegadoPageHtmlCssNativeTest {
             )
             assertTrue(invalid.unsupportedReason != null)
         }
+    }
+
+
+    @Test
+    fun readerCssProfileFlowsThroughNativeProjectionParserAndHtmlColumnMetrics() {
+        val html = """<p class="reader-paragraph">Styled words</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(
+                ".reader-paragraph" to
+                    "word-spacing: 2px; font-feature-settings: 'liga' 0, 'kern' 1;",
+            ),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            parsedOverride = parsed,
+        )
+        assertTrue(result.isComplete)
+        val styled = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().first { it.text == "S" }
+        assertEquals(2f, styled.wordSpacingPx, 0.01f)
+        assertEquals("'liga' 0, 'kern' 1", styled.fontFeatureSettings)
+        val map = requireNotNull(result.sourceLayoutMap)
+        val sourceStart = html.indexOf("Styled")
+        assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
     }
 
 }

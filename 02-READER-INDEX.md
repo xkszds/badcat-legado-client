@@ -1,3 +1,8 @@
+# 第二类专属编号 437｜CSS profile 到原生 HTML 列模型端到端回归
+
+- 新增 profile → ReaderCssDocument native projection → parser additionalCss → StaticLayout → LegadoPageHtmlColumn 的真实 instrumentation；断言 wordSpacing/fontFeatureSettings 进入最终列模型且 source UTF-16 映射不变。
+- 仅补测试，不改变生产逻辑；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 436｜HTML parser Kotlin 正则转义修正
 
 - 恢复三个普通 Kotlin 字符串正则的双反斜杠，保留 font-feature-settings raw regex 的单反斜杠；新增源码契约防止再次混淆。

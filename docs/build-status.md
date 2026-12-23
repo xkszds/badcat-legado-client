@@ -1,3 +1,8 @@
+## 第二类专属编号 437｜CSS profile → HTML column 端到端 instrumentation
+
+- 增加真实 profile selector 经 ReaderCssDocument native projection、parser additionalCss、HTML StaticLayout 到最终 LegadoPageHtmlColumn 的回归，验证 wordSpacingPx/fontFeatureSettings 与 source map。
+- 仅测试变更；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 436｜HTML parser Kotlin 正则转义修正
 
 - 修正 HTML closing-tag/attribute 三处普通 Kotlin 字符串正则，恢复双反斜杠；保留新 OpenType raw regex 单反斜杠。新增源码契约。

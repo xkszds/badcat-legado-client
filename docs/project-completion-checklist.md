@@ -1,3 +1,9 @@
+# 2026-12-24｜CSS profile 到原生 HTML 列模型端到端回归（第二类专属编号 437）
+
+- 专属编号 437：新增真实调用链 instrumentation，profile selector 经 native CSS projection → parser additionalCss → StaticLayout → LegadoPageHtmlColumn；断言 wordSpacingPx/fontFeatureSettings 与 source UTF-16 mapping。
+- 仅测试变更，静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+- 第二类专属编号：已登记 1–437，下一条 438。
+
 # 2026-12-24｜HTML parser Kotlin 正则转义修正（第二类专属编号 436）
 
 - 专属编号 436：修复三处普通 Kotlin 字符串中的非法单反斜杠正则转义，恢复 `\\s`；不改动 raw triple-quoted regex；新增源码契约锁定两种转义形态。
