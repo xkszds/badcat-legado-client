@@ -944,6 +944,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     completed
                                 ) {
                                     view.scrollTo(0, target)
+                                    saveCurrentScrollPosition()
                                 }
                             }
                         }
@@ -1739,6 +1740,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 body.url != expectedUrl
             ) return@evaluateJavascript
             val snapshot = ReaderViewportSnapshot.parseEvaluationResult(result) ?: return@evaluateJavascript
+            if (positionKey == chapterScrollPositionKey(sourceId, bookUrl, chapterUrl)) {
+                pendingViewportItemId = snapshot.itemId
+                pendingViewportOffsetPx = snapshot.offsetPx
+            }
             preferences.edit()
                 .putString("${positionKey}_viewport_item", snapshot.itemId)
                 .putInt("${positionKey}_viewport_offset", snapshot.offsetPx)
@@ -2439,6 +2444,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val documentVersion = readerDocumentVersion
         if (viewportItemId == null) {
             body.scrollTo(0, fallbackScrollY)
+            saveCurrentScrollPosition()
             updateReaderProgress()
             return
         }
@@ -2465,6 +2471,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 updateReaderProgress()
             } else {
                 body.scrollTo(0, fallbackScrollY)
+                saveCurrentScrollPosition()
                 updateReaderProgress()
             }
         }

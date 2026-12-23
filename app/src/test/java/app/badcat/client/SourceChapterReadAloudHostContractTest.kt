@@ -684,6 +684,8 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun persistScrollPositionIfNeeded()")
         assertTrue(persist.contains("body.url != expectedUrl"))
         assertTrue(persist.contains("body.progress < 100"))
+        assertTrue(persist.contains("pendingViewportItemId = snapshot.itemId"))
+        assertTrue(fallback.contains("saveCurrentScrollPosition()"))
     }
 
 }

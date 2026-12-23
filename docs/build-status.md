@@ -1,3 +1,8 @@
+## 第二类专属编号 433｜旧书签恢复后立即缓存 Canvas 视口锚点
+
+- DOM viewport snapshot callback 先写入 Activity pending anchor，再持久化；WebView onPageFinished/旧 scrollY 书签恢复后立即保存当前位置，防止重排抢在异步 preferences 写入前丢锚点。
+- 扩展 Activity 契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 432｜书签锚点迁移与旧 scrollY 兼容
 
 - WebView 书签保存时按当前文档 URL/version 持久化 paragraph ID 与 viewport offset；Canvas 跳转优先映射 source UTF-16，缺少锚点的历史 scrollY 书签按需回退 WebView，避免误当页码。
