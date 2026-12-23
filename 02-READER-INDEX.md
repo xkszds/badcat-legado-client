@@ -1,3 +1,13 @@
+# 第二类专属编号 1917｜原生图片回退异常隔离与取消语义保持
+
+- 日期：2026-12-23；基于 main `2040c4c2472c1ec9a534795318203bf8df5e0ae4`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `ImageProvider.cacheImage` 在 IO 上执行 EPUB/PDF/MOBI archive 提取、文件创建与流复制，这些操作可抛出 IOException 等异常；`PdfFile.renderPageBitmap` 也可能在 renderer/文件初始化边界失败。原生 reader 的 `onLoadFailed` 将 resolver 放入 `CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)` 的独立 launch，只捕获 CancellationException；普通异常会成为未处理协程异常并传播到主线程，破坏图片失败应局部降级的边界。
+- 修复：在图片 fallback 的 resolver/SVG 解码边界增加普通 Exception 隔离，失败返回 null 让该图片保持未加载状态，不影响阅读 Activity；CancellationException 仍单独回收转移所有权的 Bitmap 并重新抛出，保持章节切换/detach 的取消语义。只在确实转移所有权时回收 provider Bitmap。
+- 回归：扩展 reader layout contract，验证普通异常隔离分支存在、取消仍重抛且拥有权 Bitmap 会回收。
+- 上游依据：固定 Legado `ImageProvider.cacheImage` 使用 `withContext(IO)` 调用 EpubFile/PdfFile/MobiFile 与文件流复制，没有统一吞掉这些 IO 异常；`getImage` 仅对 Bitmap decode 自身做 runCatching，不能覆盖前置 cacheImage。
+- 边界：第二类阅读器图片 fallback；不改 ImageProvider 上游语义、书源网络请求、Glide 主路径、WebView 回退或第三类实现。
+- 验证：仅完成源码和契约静态审查；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器、未修改 workflow、未改写总必读清单的验证记录。
+
 # 第二类专属编号 1916｜PDF 原生页 Bitmap 与阅读器 LRU 内存预算闭合
 
 - 日期：2026-12-23；基于 main `b5182c7f0394f65641707b1780da0ef097d06261`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。

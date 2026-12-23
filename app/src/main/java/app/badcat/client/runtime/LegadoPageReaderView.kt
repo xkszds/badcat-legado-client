@@ -1467,8 +1467,17 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 }
                             }
                         } catch (cancelled: CancellationException) {
-                            if (bitmapResolverTransfersOwnership) ownedProviderBitmap?.recycle()
+                            if (bitmapResolverTransfersOwnership) {
+                                ownedProviderBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
+                            }
                             throw cancelled
+                        } catch (_: Exception) {
+                            // Archive extraction, PDF renderer setup and file IO are
+                            // image-local failures; never let them crash the reader host.
+                            if (bitmapResolverTransfersOwnership) {
+                                ownedProviderBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
+                            }
+                            null
                         }
                         if (requestGeneration != imageRequestGeneration || chapter == null) {
                             if (bitmapResolverTransfersOwnership) bitmap?.recycle()

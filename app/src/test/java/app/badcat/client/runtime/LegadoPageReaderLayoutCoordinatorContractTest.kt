@@ -113,6 +113,18 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun imageFallbackContainsOrdinaryFailuresButPreservesCancellationAndBitmapOwnership() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val fallback = view.substringAfter("fallback = imageDecodeScope.launch")
+            .substringBefore("finally {")
+        assertTrue(fallback.contains("catch (cancelled: CancellationException)"))
+        assertTrue(fallback.contains("throw cancelled"))
+        assertTrue(fallback.contains("catch (_: Exception)"))
+        assertTrue(fallback.contains("Archive extraction, PDF renderer setup and file IO"))
+        assertTrue(fallback.contains("ownedProviderBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()"))
+    }
+
+    @Test
     fun nativePdfPagesUseBoundedDirectRenderingInsteadOfPersistentFullPageImageCache() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val pdf = File("src/main/java/io/legado/app/model/localBook/PdfFile.kt").readText()
