@@ -145,7 +145,7 @@ internal class LegadoPageReviewLayoutMetrics(
         doublePage: Boolean,
         isLeftLine: Boolean,
         edgeInsetPx: Float,
-        titleOffset: Int = 1,
+        titleOffset: Int = style.reviewTitleOffset,
     ): LegadoPageReviewColumnBounds? {
         val count = count(paragraphNum, isTitle, titleOffset)
         if (count <= 0 || !textEndPx.isFinite() || !edgeInsetPx.isFinite()) return null

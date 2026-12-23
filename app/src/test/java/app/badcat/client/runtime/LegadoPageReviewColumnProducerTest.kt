@@ -145,6 +145,19 @@ class LegadoPageReviewColumnProducerTest {
         assertEquals(3, body.reviewId)
     }
 
+    @Test fun producerUsesOffsetTwoForSplitChapterTitles() {
+        val snapshot = LegadoPageReviewSnapshot(
+            counts = mapOf(1 to 6), keys = mapOf(1 to "body-review-offset-two"), providerAvailable = true,
+        )
+        val attached = LegadoPageReviewColumnProducer.attach(
+            lines(), inputs(reviewTitleOffset = 2, reviews = snapshot),
+        )
+        val body = attached.last().columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        assertEquals(6, body.count)
+        assertEquals("body-review-offset-two", body.reviewKey)
+        assertEquals(1, body.reviewId)
+    }
+
     @Test fun disabledOrUnavailableReviewProviderDoesNotCreateColumns() {
         val disabled = LegadoPageReviewColumnProducer.attach(lines(), inputs(enabled = false))
         assertTrue(disabled.all { line -> line.columns.none { it is LegadoPageReviewColumn } })

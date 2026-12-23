@@ -78,10 +78,12 @@ class LegadoPageDoublePageComposerTest {
         val result = LegadoPageDoublePageComposer.compose(
             chapter(), viewport, reviews, paints, style.copy(enableReview = true, reviewTitleOffset = 0), emptyList(),
         )
-        val ids = result.pages.first().lines.mapNotNull { line ->
-            line.columns.filterIsInstance<LegadoPageReviewColumn>().singleOrNull()?.reviewId
+        val columns = result.pages.first().lines.map { line ->
+            line.columns.filterIsInstance<LegadoPageReviewColumn>().single()
         }
-        assertEquals(listOf(2, 3), ids)
+        assertEquals(listOf(2, 3), columns.map { it.reviewId })
+        assertEquals(listOf(2, 3), columns.map { it.count })
+        assertEquals(listOf("left", "right"), columns.map { it.reviewKey })
     }
 
     @Test

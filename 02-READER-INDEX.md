@@ -1,3 +1,12 @@
+# 第二类专属编号 402｜ReviewColumn 几何计数统一使用章节捕获的动态 offset
+
+- 日期：2026-12-23；基线 main：`c421443d7c8c47b9dc9ea2364a46f28ee9989fe4`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务401已把章节动态 `reviewTitleOffset`（0/1/2）捕获进 `LegadoPageStyleSnapshot`，ReviewSnapshot 的 key 与 callback reviewId 也读取该值；但 `LegadoPageReviewLayoutMetrics.columnBounds()` 的默认参数仍硬编码为1。单页 producer 与双页 composer 都未显式传参，因此实际 count 查找继续按1计算：隐藏标题（offset=0）或拆分标题（offset=2）时，ReviewColumn 可能缺失或绑定到错误计数，造成 count/key/callback 不一致。
+- 修复：`columnBounds` 的默认 offset 改为同一 style snapshot 的 `reviewTitleOffset`，让单页与双页几何查询、count、key、callback ID 共用章节级不可变值；保留显式 offset 参数供定向调用。
+- 回归：Metrics 测试新增 offset=0/2 的 columnBounds count/key 断言；单页 producer 新增 offset=2 的 count/key/reviewId 用例；双页 composer 将 offset=0 回归扩展为同时断言左右两列的 count、key 与 callback ID。测试源码已补，NOT RUN。
+- 边界：仅第二类原生阅读器 ReviewColumn 动态标题偏移；不改第三类 ReviewRuleParser/JsSourceReview、不改书源数据、详情规则门槛、WebView fallback、原始 APK/原始数据。
+- 验证：静态追踪 Activity 捕获 → style snapshot → ReviewLayoutMetrics → 单页 producer/双页 composer → ReviewColumn 点击回调；对照 pinned `TextChapterLayout.reviewTitleOffset` 与 `ChapterProvider.getReviewCount`。Gradle/JUnit/Android instrumentation/API28/35/CI NOT RUN；未构建 APK、未修改 workflow、未访问服务器。
+
 # 第二类专属编号 401｜按章节标题模式捕获动态 ReviewTitleOffset
 
 - 日期：2026-12-23；基线 main：`bdb30dd5f9838f38fa4bd79be5f3ddf4893e649f`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

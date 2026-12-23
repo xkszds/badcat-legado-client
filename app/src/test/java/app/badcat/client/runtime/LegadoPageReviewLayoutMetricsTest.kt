@@ -11,10 +11,11 @@ class LegadoPageReviewLayoutMetricsTest {
         scale: Int = 100,
         aspect: Float? = null,
         maxRatio: Float = 0.5f,
+        reviewTitleOffset: Int = 1,
     ): LegadoPageReviewLayoutMetrics = LegadoPageReviewLayoutMetrics(
         reviews = LegadoPageReviewSnapshot(
-            counts = mapOf(-1 to 5, 2 to 3),
-            keys = mapOf(-1 to "title-key", 2 to "body-key"),
+            counts = mapOf(-1 to 5, 2 to 3, 3 to 4),
+            keys = mapOf(-1 to "title-key", 2 to "body-key", 3 to "body-offset-zero-key"),
             providerAvailable = true,
         ),
         viewport = LegadoPageViewport(1000, 1600, 20, 30, 20, 30),
@@ -42,6 +43,7 @@ class LegadoPageReviewLayoutMetricsTest {
             reviewIconScalePercent = scale,
             reviewIconMaxPageWidthRatio = maxRatio,
             reviewIconAspectRatio = aspect,
+            reviewTitleOffset = reviewTitleOffset,
         ),
     )
 
@@ -52,6 +54,24 @@ class LegadoPageReviewLayoutMetricsTest {
         assertEquals("body-key", layout.key(3))
         assertEquals(0, layout.count(1))
         assertNull(layout.key(1))
+    }
+
+    @Test fun columnBoundsUseTheCapturedDynamicReviewTitleOffset() {
+        val hiddenTitle = metrics(reviewTitleOffset = 0)
+        val hiddenTitleColumn = hiddenTitle.columnBounds(
+            paragraphNum = 3, textEndPx = 100f, isTitle = false,
+            doublePage = false, isLeftLine = false, edgeInsetPx = 1f,
+        )!!
+        assertEquals(4, hiddenTitleColumn.count)
+        assertEquals("body-offset-zero-key", hiddenTitle.key(3))
+
+        val splitTitle = metrics(reviewTitleOffset = 2)
+        val splitTitleColumn = splitTitle.columnBounds(
+            paragraphNum = 4, textEndPx = 100f, isTitle = false,
+            doublePage = false, isLeftLine = false, edgeInsetPx = 1f,
+        )!!
+        assertEquals(3, splitTitleColumn.count)
+        assertEquals("body-key", splitTitle.key(4))
     }
 
     @Test fun reviewHeightUsesPinnedScaleClampAndTitleOrBodyPaint() {
