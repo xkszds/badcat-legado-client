@@ -131,11 +131,24 @@ internal object ReaderHighlightMarkup {
         // Match native explicitPaddingBounds without changing line advance when the
         // caller requested visual-only padding. Negative inline margins cancel the
         // inline padding's layout width while keeping its fill/decoration bounds.
-        style.resolvedHorizontalPadding?.let { padding ->
+        val pillFill = style.fill != 0 &&
+            style.resolvedFillShape == HighlightStyle.FillShape.PILL
+        val useAutomaticPillAdvance = pillFill &&
+            (style.resolvedHorizontalPadding == null || !style.reserveTextSpace)
+        if (useAutomaticPillAdvance) {
+            // Pinned HighlightSpacing.Cell.layoutPadding reserves the full pill radius
+            // for overlay-only PILL fills, even when reserveTextSpace is false.
+            val scale = style.resolvedPillPaddingScale
             add("-webkit-box-decoration-break:clone")
             add("box-decoration-break:clone")
-            add("padding-inline:$padding" + "px")
-            if (!style.reserveTextSpace) add("margin-inline:-$padding" + "px")
+            add("padding-inline:calc(${1.06f * scale / 2f}em + ${2f * scale}px)")
+        } else {
+            style.resolvedHorizontalPadding?.let { padding ->
+                add("-webkit-box-decoration-break:clone")
+                add("box-decoration-break:clone")
+                add("padding-inline:$padding" + "px")
+                if (!style.reserveTextSpace) add("margin-inline:-$padding" + "px")
+            }
         }
         if (style.textColor != 0) add("color:" + cssColor(style.textColor))
         if (style.bold) add("font-weight:700")

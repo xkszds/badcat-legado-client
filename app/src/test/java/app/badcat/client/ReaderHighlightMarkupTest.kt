@@ -138,6 +138,51 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
+    fun pillOverlayPaddingPreservesPinnedAutomaticLayoutAdvance() {
+        val pillWithoutExplicitPadding = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(
+                fill = 0xFFFF0000.toInt(),
+                fillShape = HighlightStyle.FillShape.PILL,
+                reserveTextSpace = false,
+            ))
+        }
+        val automaticMarkup = ReaderHighlightMarkup.build(
+            "Chapter", "A secret body", listOf(pillWithoutExplicitPadding),
+        )
+        assertTrue(automaticMarkup.bodyHtml.contains("border-radius:999px"))
+        assertTrue(automaticMarkup.bodyHtml.contains("padding-inline:calc(0.53em + 2.0px)"))
+        assertFalse(automaticMarkup.bodyHtml.contains("margin-inline:"))
+
+        val pillWithExplicitOverlayPadding = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(
+                fill = 0xFFFF0000.toInt(),
+                fillShape = HighlightStyle.FillShape.PILL,
+                horizontalPadding = 6f,
+                reserveTextSpace = false,
+            ))
+        }
+        val explicitOverlayMarkup = ReaderHighlightMarkup.build(
+            "Chapter", "A secret body", listOf(pillWithExplicitOverlayPadding),
+        )
+        assertTrue(explicitOverlayMarkup.bodyHtml.contains("padding-inline:calc(0.53em + 2.0px)"))
+        assertFalse(explicitOverlayMarkup.bodyHtml.contains("margin-inline:"))
+
+        val reservedPill = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(
+                fill = 0xFFFF0000.toInt(),
+                fillShape = HighlightStyle.FillShape.PILL,
+                horizontalPadding = 6f,
+                reserveTextSpace = true,
+            ))
+        }
+        val reservedMarkup = ReaderHighlightMarkup.build(
+            "Chapter", "A secret body", listOf(reservedPill),
+        )
+        assertTrue(reservedMarkup.bodyHtml.contains("padding-inline:6.0px"))
+        assertFalse(reservedMarkup.bodyHtml.contains("margin-inline:"))
+    }
+
+    @Test
     fun overlappingMetricAndCustomFontRemainNativeMeasured() {
         val metricRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontSize = 22f)) }
         val fontRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontPath = "reader-fonts/custom.ttf")) }
