@@ -1576,6 +1576,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             MotionEvent.ACTION_POINTER_DOWN -> {
                 removeCallbacks(selectionLongPressRunnable)
                 selectionLongPressTriggered = false
+                activeSelectionHandle = null
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     val pointerIndex = event.actionIndex
                     activeScrollPointerId = event.getPointerId(pointerIndex)

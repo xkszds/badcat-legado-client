@@ -63,7 +63,25 @@ class LegadoPageTextSelectionTest {
     }
 
     @Test
-    fun invalidOrBlankDraggedRangesAreRejected() {
+    fun endpointClampingNeverSplitsSupplementaryCharacters() {
+        val content = "A😀B"
+        val initial = LegadoPageTextSelection.fromRange(content, 1, 3)!!
+        val movedStart = initial.moveStartHandle(content, 99)
+        assertEquals(1, movedStart?.startLayoutUtf16)
+        assertEquals(3, movedStart?.endLayoutUtf16)
+        assertEquals("😀", movedStart?.text)
+
+        val movedEnd = initial.moveEndHandle(content, -99)
+        assertEquals(1, movedEnd?.startLayoutUtf16)
+        assertEquals(3, movedEnd?.endLayoutUtf16)
+        assertEquals("😀", movedEnd?.text)
+
+        assertNull(LegadoPageTextSelection.fromRange(content, 1, 2))
+        assertNull(LegadoPageTextSelection.fromRange(content, 2, 3))
+    }
+
+    @Test
+    fun invalidOrBlankDraggedRangesAreRejected()
         assertNull(LegadoPageTextSelection.fromRange("hello", -1, 2))
         assertNull(LegadoPageTextSelection.fromRange("hello", 1, 9))
         assertNull(LegadoPageTextSelection.fromRange("hello", 2, 2))

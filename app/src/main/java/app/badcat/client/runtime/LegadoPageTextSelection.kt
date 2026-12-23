@@ -13,19 +13,28 @@ internal data class LegadoPageTextSelection(
 
     fun moveStartHandle(content: String, requestedStartUtf16: Int): LegadoPageTextSelection? {
         if (endLayoutUtf16 > content.length || content.isEmpty()) return null
-        val start = requestedStartUtf16.coerceIn(0, endLayoutUtf16 - 1)
+        var start = requestedStartUtf16.coerceIn(0, endLayoutUtf16 - 1)
+        if (isInsideSurrogatePair(content, start)) start--
         return fromRange(content, start, endLayoutUtf16)
     }
 
     fun moveEndHandle(content: String, requestedEndUtf16: Int): LegadoPageTextSelection? {
         if (startLayoutUtf16 >= content.length) return null
-        val end = requestedEndUtf16.coerceIn(startLayoutUtf16 + 1, content.length)
+        var end = requestedEndUtf16.coerceIn(startLayoutUtf16 + 1, content.length)
+        if (isInsideSurrogatePair(content, end)) end++
         return fromRange(content, startLayoutUtf16, end)
     }
 
+    private fun isInsideSurrogatePair(content: String, offset: Int): Boolean =
+        offset in 1 until content.length &&
+            Character.isHighSurrogate(content[offset - 1]) &&
+            Character.isLowSurrogate(content[offset])
+
     companion object {
         fun fromRange(content: String, startLayoutUtf16: Int, endLayoutUtf16: Int): LegadoPageTextSelection? {
-            if (startLayoutUtf16 < 0 || endLayoutUtf16 <= startLayoutUtf16 || endLayoutUtf16 > content.length) {
+            if (startLayoutUtf16 < 0 || endLayoutUtf16 <= startLayoutUtf16 || endLayoutUtf16 > content.length ||
+                isInsideSurrogatePair(content, startLayoutUtf16) || isInsideSurrogatePair(content, endLayoutUtf16)
+            ) {
                 return null
             }
             val text = content.substring(startLayoutUtf16, endLayoutUtf16)
