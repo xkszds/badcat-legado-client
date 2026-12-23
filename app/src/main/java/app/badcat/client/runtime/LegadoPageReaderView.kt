@@ -1441,14 +1441,19 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)
                 lateinit var fallback: Job
                 fallback = imageDecodeScope.launch(start = CoroutineStart.LAZY) {
-                    var ownedProviderBitmap: Bitmap? = null
+                    // This is the exact bitmap instance whose pixels are now owned by
+                    // the reader: either a defensive copy, an SVG decode, or an
+                    // explicitly transferred PDF bitmap. ImageProvider's cached source
+                    // bitmap must remain owned by its own LRU.
+                    var ownedFallbackBitmap: Bitmap? = null
                     try {
                         val bitmap = try {
                             withContext(Dispatchers.IO) {
                                 val providerBitmap = bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)
                                 val retainedProviderBitmap = if (bitmapResolverTransfersOwnership) {
-                                    ownedProviderBitmap = providerBitmap
-                                    providerBitmap?.takeUnless { it.isRecycled }
+                                    providerBitmap
+                                        ?.takeUnless { it.isRecycled }
+                                        ?.also { ownedFallbackBitmap = it }
                                 } else {
                                     providerBitmap
                                         ?.takeUnless { it.isRecycled }
@@ -1456,6 +1461,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                             runCatching {
                                                 sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)
                                             }.getOrNull()
+                                                ?.also { ownedFallbackBitmap = it }
                                         }
                                 }
                                 retainedProviderBitmap ?: svgFile?.let { file ->
@@ -1467,27 +1473,26 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                     val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
                                     val targetHeight = imageSize?.heightPx
                                     SvgUtils.createBitmap(file.absolutePath, targetWidth, targetHeight)
+                                        ?.also { ownedFallbackBitmap = it }
                                 }
                             }
                         } catch (cancelled: CancellationException) {
-                            if (bitmapResolverTransfersOwnership) {
-                                ownedProviderBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
-                            }
+                            ownedFallbackBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
                             throw cancelled
                         } catch (_: Exception) {
                             // Archive extraction, PDF renderer setup and file IO are
                             // image-local failures; never let them crash the reader host.
-                            if (bitmapResolverTransfersOwnership) {
-                                ownedProviderBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
-                            }
+                            ownedFallbackBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
                             null
                         }
                         if (requestGeneration != imageRequestGeneration || chapter == null) {
-                            if (bitmapResolverTransfersOwnership) bitmap?.recycle()
+                            if (ownedFallbackBitmap === bitmap) {
+                                ownedFallbackBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
+                            }
                             return@launch
                         }
                         if (bitmap != null) {
-                            if (bitmapResolverTransfersOwnership && ownedProviderBitmap === bitmap) {
+                            if (ownedFallbackBitmap === bitmap) {
                                 ownedReaderBitmaps.add(bitmap)
                             }
                             bitmaps.put(url, bitmap)
