@@ -1,4 +1,13 @@
-## 当前第一层状态 — Gate 4 双组合根动态回归已添加，待第一层执行
+## 2026-12-23 当前闭环状态 — 第三类 501 / 第一层 Run #585（PASSED）
+
+- 精确提交 SHA：`3394aa3341ed550cc87090e85d6fc70fc8ddbaf4`；workflow `448736911`，event=`push`，Run ID `51226671160`，run #585。
+- 所有 job/step 均 success；integration-contract：1,252 tests，failures/errors/skipped 均 0；App JVM：1,313 tests，failures/errors/skipped 均 0。固定 Rhino artifact 与扩展源码恢复/校验、完整 App JVM 测试、报告上传均成功。
+- 报告 artifact：`17616694774`（`badcat-legado-stage1-test-evidence`）。XML 已逐项核验 `BadcatFactoryCompositionRequestParityTest`：1/1 通过、0 failures、0 errors、0 skipped；测试方法 `bothProductionFactoriesDispatchTheSameAnalyzeUrlAjaxPolicyToTheirTransports` 确实执行，耗时约 6.47 秒。该测试从两个生产 factory 根经真实 Rhino `java.ajax` 到 recording transport 比较请求策略。
+- 结论：第三类 501 的 Gate 4 双组合根 transport-dispatch parity 证据通过；不代表 PoC-3 其余门禁通过，也不批准 PoC-3。生产 nested AJAX / URL-option JS / bodyJs / WebView 继续 fail-closed。
+- 第一层通过不替代第二层八大类验收。真实 Android instrumentation Room → Search → Detail → TOC → WebBook Content → BookHelp persistence E2E 仍未执行；第二层未启动，未构建 APK。
+- 本轮没有取消或重复触发 CI，没有修改 workflow、固定上游、原始 APK/数据，也没有访问服务器。
+
+## 已完成状态 — Gate 4 双组合根动态回归已由 Run #585 验证通过
 
 - 第三类 501 新增 BadcatFactoryCompositionRequestParityTest，从两个生产 factory 的真实 Rhino @js:java.ajax(...) 路径观察 recording transport；BadcatReadingEngineFactory 仅替换为内存 catalog fixture，生产 runtime/adapter/login-session wrapper 不替换。
 - 本次测试命中 app/src/test/**，随同一次真实代码提交触发唯一第一层 run；在精确 SHA 结果出来前不宣称 Gate 4 通过。PoC-3 仍 NOT APPROVED，第二层八大类仍 NOT STARTED。
