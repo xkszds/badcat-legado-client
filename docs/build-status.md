@@ -1,3 +1,8 @@
+## 第二类专属编号 432｜书签锚点迁移与旧 scrollY 兼容
+
+- WebView 书签保存时按当前文档 URL/version 持久化 paragraph ID 与 viewport offset；Canvas 跳转优先映射 source UTF-16，缺少锚点的历史 scrollY 书签按需回退 WebView，避免误当页码。
+- 扩展书签保存/跳转 Activity 契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 431｜Canvas 恢复旧 WebView 视口锚点
 
 - Canvas 首次接管章节时，若无原生 UTF-16 位置，按当前章节将旧 WebView paragraph ID 映射为 source UTF-16；连续滚动恢复同时传入旧 viewport pixel offset。

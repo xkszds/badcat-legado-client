@@ -657,4 +657,33 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(schedule.contains("pendingViewportOffsetPx = 0"))
     }
 
+
+    @Test
+    fun webViewBookmarksPersistStableAnchorsAndLegacyScrollIsNotTreatedAsNativePage() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val save = reader.substringAfter("private fun saveChapterBookmark()")
+            .substringBefore("private fun currentChapterBookmarkKey()")
+        assertTrue(save.contains("persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)"))
+
+        val jump = reader.substringAfter("private fun jumpToChapterBookmark()")
+            .substringBefore("private fun restoreLegacyBookmarkInWebView(")
+        assertTrue(jump.contains("val savedNativePage = preferences.getInt("))
+        assertTrue(jump.contains(", -1)"))
+        assertTrue(jump.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
+        assertTrue(jump.contains("restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)"))
+
+        val fallback = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
+            .substringBefore("private fun showReaderTools()")
+        assertTrue(fallback.contains("pendingBookmarkY = fallbackScrollY"))
+        assertTrue(fallback.contains("ensureLegacyReaderDocumentLoaded()"))
+        assertTrue(fallback.contains("body.evaluateJavascript"))
+        assertTrue(fallback.contains("body.url == latestReaderBaseUrl"))
+
+        val persist = reader.substringAfter("private fun persistReaderViewport(")
+            .substringBefore("private fun persistScrollPositionIfNeeded()")
+        assertTrue(persist.contains("body.url != expectedUrl"))
+        assertTrue(persist.contains("body.progress < 100"))
+    }
+
 }

@@ -1715,7 +1715,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         chapterUrl: String = currentChapterUrl,
         documentVersion: Long = readerDocumentVersion,
     ) {
-        if (!::body.isInitialized || chapterUrl.isBlank() || readerScrollState.isProgrammatic) return
+        val expectedUrl = latestReaderBaseUrl
+        if (!::body.isInitialized || chapterUrl.isBlank() || readerScrollState.isProgrammatic ||
+            body.url != expectedUrl || body.progress < 100
+        ) return
         val script = """
             (function() {
                 var paragraphs = document.querySelectorAll('.reader-paragraph[data-read-aloud-id]');
@@ -1732,7 +1735,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             })();
         """.trimIndent()
         body.evaluateJavascript(script) { result ->
-            if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl) return@evaluateJavascript
+            if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
+                body.url != expectedUrl
+            ) return@evaluateJavascript
             val snapshot = ReaderViewportSnapshot.parseEvaluationResult(result) ?: return@evaluateJavascript
             preferences.edit()
                 .putString("${positionKey}_viewport_item", snapshot.itemId)
@@ -2327,6 +2332,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
         }
         editor.apply()
+        if (!nativePageReaderActive && !paragraphModeActive) {
+            // Save the stable DOM anchor alongside legacy scrollY so a later Canvas
+            // takeover can restore the same source paragraph and viewport offset.
+            persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
+        }
         status.text = "书签已保存（当前位置），可在「我的 - 书签管理」查看"
     }
 
@@ -2353,10 +2363,19 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
+        val savedNativePage = preferences.getInt("${key}_native_page", -1)
+        val savedViewportItemId = preferences.getString("${key}_viewport_item", null)
+        val savedViewportOffsetPx = preferences.getInt("${key}_viewport_offset", 0)
+        val bookmarkParagraphs = ReadAloudTextMap.paragraphs(currentChapterText)
+        val savedSourcePosition = preferences.getInt("${key}_position_utf16", Int.MIN_VALUE)
+            .takeIf { it != Int.MIN_VALUE }
+            ?: savedViewportItemId?.let { itemId ->
+                bookmarkParagraphs.firstOrNull { it.id == itemId }?.startUtf16
+            }
+        val bookmarkParagraphId = savedViewportItemId ?: savedSourcePosition?.let { sourcePosition ->
+            bookmarkParagraphs.firstOrNull { sourcePosition in it.startUtf16..it.endUtf16 }?.id
+        }
         if (nativePageReaderActive) {
-            val savedPage = preferences.getInt("${key}_native_page", position)
-            val savedSourcePosition = preferences.getInt("${key}_position_utf16", Int.MIN_VALUE)
-                .takeIf { it != Int.MIN_VALUE }
             val bookmarkLayoutPosition = savedSourcePosition?.let { sourcePosition ->
                 nativePageLayoutResult?.let { result ->
                     LegadoPageReaderProgress.layoutPosition(
@@ -2366,22 +2385,19 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     )
                 }
             }
-            if (bookmarkLayoutPosition != null) {
-                val viewportOffset = preferences.getInt("${key}_viewport_offset", 0)
-                pageReaderView.showLayoutPosition(bookmarkLayoutPosition, viewportOffset)
-            } else {
-                // Legacy bookmarks contain only a page index; retain their old fallback.
-                pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+            when {
+                bookmarkLayoutPosition != null ->
+                    pageReaderView.showLayoutPosition(bookmarkLayoutPosition, savedViewportOffsetPx)
+                savedNativePage >= 0 ->
+                    pageReaderView.showPage(savedNativePage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+                else -> restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)
             }
         } else if (paragraphModeActive) {
-            val itemId = preferences.getString("${key}_viewport_item", null)
-            val savedPosition = preferences.getInt("${key}_position_utf16", -1)
-            val index = itemId?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 }
-                ?: savedPosition.takeIf { it >= 0 }?.let(paragraphAdapter::indexForPosition)
-                    ?.takeIf { it >= 0 }
+            val index = bookmarkParagraphId?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 }
+                ?: savedSourcePosition?.let(paragraphAdapter::indexForPosition)?.takeIf { it >= 0 }
             if (index != null) {
-                val offset = preferences.getInt("${key}_viewport_offset", 0)
-                (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, offset)
+                (paragraphList.layoutManager as? LinearLayoutManager)
+                    ?.scrollToPositionWithOffset(index, savedViewportOffsetPx)
             } else {
                 val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)
                 val fraction = if (maxScroll == 0) 0f else position.toFloat() / maxScroll
@@ -2389,8 +2405,69 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     .toInt().coerceIn(0, (paragraphAdapter.itemCount - 1).coerceAtLeast(0))
                 (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPosition(fallbackIndex)
             }
-        } else readerScroll.post { readerScroll.post { readerScroll.scrollTo(0, position) } }
+        } else if (bookmarkParagraphId != null) {
+            restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)
+        } else {
+            readerScroll.post { readerScroll.post { readerScroll.scrollTo(0, position) } }
+        }
         status.text = "已跳转到本章书签"
+    }
+
+    private fun restoreLegacyBookmarkInWebView(
+        fallbackScrollY: Int,
+        viewportItemId: String?,
+        viewportOffsetPx: Int,
+    ) {
+        nativePageReaderActive = false
+        if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
+        readerContent.visibility = View.VISIBLE
+        if (::body.isInitialized) {
+            body.visibility = View.VISIBLE
+            body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+        val documentReady = ::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100
+        if (!documentReady) {
+            pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }
+            pendingViewportItemId = viewportItemId
+            pendingViewportOffsetPx = viewportOffsetPx
+            if (::body.isInitialized && body.url != latestReaderBaseUrl &&
+                legacyReaderDocumentVersionLoaded == readerDocumentVersion
+            ) legacyReaderDocumentVersionLoaded = -1L
+            ensureLegacyReaderDocumentLoaded()
+            return
+        }
+        val documentVersion = readerDocumentVersion
+        if (viewportItemId == null) {
+            body.scrollTo(0, fallbackScrollY)
+            updateReaderProgress()
+            return
+        }
+        val safeItemId = org.json.JSONObject.quote(viewportItemId)
+        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+        body.evaluateJavascript("""
+            (function(id, offset) {
+                var item = Array.prototype.find.call(
+                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
+                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
+                );
+                if (!item) return false;
+                var rect = item.getBoundingClientRect();
+                window.scrollTo(0, window.scrollY + rect.top - offset);
+                return true;
+            })($safeItemId, $viewportOffsetPx);
+        """.trimIndent()) { result ->
+            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+            if (documentVersion != readerDocumentVersion || body.url != latestReaderBaseUrl || !completed) {
+                return@evaluateJavascript
+            }
+            if (result == "true") {
+                saveCurrentScrollPosition()
+                updateReaderProgress()
+            } else {
+                body.scrollTo(0, fallbackScrollY)
+                updateReaderProgress()
+            }
+        }
     }
 
     private fun showReaderTools() {
