@@ -2263,6 +2263,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 )
             }
         } else null
+        val nativeBookmarkViewport = if (nativePageReaderActive) {
+            nativeParagraphViewportSnapshot()
+        } else null
         val position = if (paragraphModeActive) {
             val manager = paragraphList.layoutManager as? LinearLayoutManager
             val index = manager?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
@@ -2292,6 +2295,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 editor.putInt("${bookmarkKey}_position_utf16", nativeBookmarkSourcePosition)
             } else {
                 editor.remove("${bookmarkKey}_position_utf16")
+            }
+            if (nativeBookmarkViewport != null) {
+                editor.putString("${bookmarkKey}_viewport_item", nativeBookmarkViewport.itemId)
+                    .putInt("${bookmarkKey}_viewport_offset", nativeBookmarkViewport.offsetPx)
+            } else {
+                editor.remove("${bookmarkKey}_viewport_item")
+                    .remove("${bookmarkKey}_viewport_offset")
             }
         }
         editor.apply()
@@ -2335,7 +2345,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             if (bookmarkLayoutPosition != null) {
-                pageReaderView.showLayoutPosition(bookmarkLayoutPosition)
+                val viewportOffset = preferences.getInt("${key}_viewport_offset", 0)
+                pageReaderView.showLayoutPosition(bookmarkLayoutPosition, viewportOffset)
             } else {
                 // Legacy bookmarks contain only a page index; retain their old fallback.
                 pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))

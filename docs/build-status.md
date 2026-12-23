@@ -568,3 +568,9 @@ Last updated: 2026-11-15
 - 段落模式退出不再只按 page index 恢复：使用持久化 source UTF-16 anchor，经 source/layout map 转为 Canvas layout position，并把 RecyclerView 保存的 viewport-relative pixel offset 传入原生阅读器。
 - 连续滚动模式按测量行位置恢复并执行章节边界 clamp；离散翻页模式保持所属页选择。新增纯几何回归和 Activity 调用链契约回归。
 - 源码/测试已修改，NOT RUN；未执行 Gradle/JUnit/Android instrumentation/API28/35/CI 或 APK 构建。旧 WebView fallback 保留。
+
+
+## 原生 Canvas 书签视口精度补齐（2026-12-23；第二类 414）
+
+- 原生书签现在同时保存 source UTF-16 anchor、可见段落 item ID 与 viewport-relative pixel offset；跳转时通过当前 source/layout map 与 Canvas inset 恢复视口位置。缺失旧 offset 时按 0 兼容，缺失 source map 时保留旧页码回退。
+- Activity 书签保存/跳转契约回归源码已补；NOT RUN，未执行 Gradle/JUnit/Android instrumentation/API28/35/CI 或 APK 构建。旧 WebView fallback 保留。

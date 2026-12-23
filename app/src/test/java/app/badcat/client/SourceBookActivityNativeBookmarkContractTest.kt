@@ -16,9 +16,12 @@ class SourceBookActivityNativeBookmarkContractTest {
 
         assertTrue(save.contains("LegadoPageReaderProgress.sourcePosition("))
         assertTrue(save.contains("nativeBookmarkSourcePosition"))
+        assertTrue(save.contains("nativeParagraphViewportSnapshot()"))
         assertTrue(save.contains("_position_utf16"))
+        assertTrue(save.contains("_viewport_item"))
+        assertTrue(save.contains("_viewport_offset"))
         assertTrue(jump.contains("LegadoPageReaderProgress.layoutPosition("))
-        assertTrue(jump.contains("pageReaderView.showLayoutPosition(bookmarkLayoutPosition)"))
+        assertTrue(jump.contains("pageReaderView.showLayoutPosition(bookmarkLayoutPosition, viewportOffset)"))
         assertTrue(jump.contains("pageReaderView.showPage(savedPage"))
     }
 }

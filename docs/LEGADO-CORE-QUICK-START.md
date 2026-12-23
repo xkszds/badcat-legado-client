@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 414：原生 Canvas 书签除 source UTF-16/page index 外，额外保存 request-fenced 段落 item ID 与 viewport pixel offset；跳转时经 source/layout map 恢复同一屏幕位置，旧书签缺少 offset 时兼容回退。Activity 书签保存/跳转契约回归源码已补，NOT RUN。
 - 最新任务 413：段落模式退出按持久化 source UTF-16 位置经 sourceLayoutMap 转为 Canvas layout position，并保留 RecyclerView viewport-relative pixel offset；连续滚动精确恢复到对应行，离散翻页按布局位置选页，映射缺失保留旧页码回退。新增几何与 Activity 接线回归源码，NOT RUN；旧 WebView 保留。
 - 最新任务 412：native page layout 增加独立章节身份 fence（稳定目录 index、source/book/chapter、正文/标题与 BookContent 身份），所有翻页模式持久化 UTF-16 source anchor 并在重排后反查页码；段落 rows 与 WebView fallback 增加完整章节身份和当前文档 URL 门禁；过期 WebView 回调先完成 programmatic scroll generation，避免滚动状态卡死。
 - 最新任务 411：将 pinned Legado 段首标点悬挂设置从 Activity 配置快照接入 Coordinator/Body/Paragraph；按实际缩进与 RTL 门禁计算悬挂宽度，同时接通 ZhLayout 首行扩宽、StaticLayout right indents 和统一 Canvas 列坐标。新增调用链契约与 ZhLayout/StaticLayout Android 回归源码，NOT RUN；旧 WebView 保留。
