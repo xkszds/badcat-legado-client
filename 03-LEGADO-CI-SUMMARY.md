@@ -1,7 +1,10 @@
-## 当前第一层状态 — Gate 4 transport-dispatch 回归待验证
+## 当前第一层状态 — Run 51224635954（PASSED）
 
-- 当前 main 基线：d3b09b14303affe4a97434c90d714d215d0ffcf9；第三类 500 将 app 组合测试从只比较 `prepare()` 请求对象提升为实际调用 `executeTransport()`，并通过 recording clients 比较 transport 收到的请求/响应。
-- 生产代码、nested AJAX 生产接线和 workflow 均未修改；Gate 4 仍 NOT VERIFIED，PoC-3 仍 NOT APPROVED。待本次提交精确 SHA 的第一层结果，不以旧 SHA 运行代替。
+- 精确运行 Run 51224635954（workflow 448736911，event=push，SHA `5bf0acb98179833ab09ccc7088b15aec147aee2d`，run #584）全部成功；所有 job/step 均 success。
+- Integration contract 1,252/1,252；App JVM 1,312/1,312；两套 XML failures=0、errors=0、skipped=0。固定 Rhino artifact 与扩展源码恢复/校验、App JVM 全量测试、报告上传全部成功。
+- `SourceRequestPolicyCompositionParityTest` 的 XML 为 tests=1、failures=0、errors=0、skipped=0；报告 artifact `17616973299`。
+- 第一层通过不代表 PoC-3 Gate 4 或六项门禁通过：尚未从两个完整 Android composition roots 观察 live request，nested AJAX/URL-option JS/bodyJs/WebView 继续 fail-closed。第二层八大类仍 NOT STARTED。
+
 
 ## 当前第一层状态 — Run 51220326325（PASSED）
 

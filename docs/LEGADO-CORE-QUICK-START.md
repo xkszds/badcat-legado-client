@@ -6,7 +6,16 @@
 - 生产边界：没有改生产请求逻辑；两生产组合根仍由现有静态接线契约证明使用同一 adapter，nested `sourceAjaxHostCall` 仍未接线，生产 nested AJAX/URL-option JS/bodyJs/WebView 继续 fail-closed。
 - 证据边界：这补上 adapter 到 recording transport 的真实执行回归，但仍未实例化两个 Android factory 并从完整组合根观察 live request；Gate 4 仍 NOT VERIFIED，PoC-3 仍 NOT APPROVED，不能把本次测试源修改算作门禁通过。
 - 验证：新增/修改的 App JVM 回归命中第一层 `app/src/test/**`；按既有第一层授权随本次真实测试改动一次性推送后，必须只跟踪该精确 SHA 的 workflow 448736911。不得手动重复 dispatch、取消 CI、启动第二层、修改 workflow、访问服务器或构建 APK。
-- 状态：TRANSPORT-DISPATCH REGRESSION ADDED; SOURCE REVIEWED; EXACT-SHA FIRST-LAYER VALIDATION PENDING; GATE 4 NOT VERIFIED.
+- 第一层结果：Run 51224635954（workflow 448736911，event=push，精确 SHA `5bf0acb98179833ab09ccc7088b15aec147aee2d`）全部成功。Integration contract 1,252/1,252、App JVM 1,312/1,312，failures/errors/skipped 均为 0；固定 Rhino artifact 与扩展源码恢复/校验成功。
+- 报告证据：artifact `17616973299`（`badcat-legado-stage1-test-evidence`）；XML 中 `SourceRequestPolicyCompositionParityTest` 为 1/1、零失败/错误/跳过。
+- 状态：TRANSPORT-DISPATCH REGRESSION FIRST-LAYER VERIFIED; GATE 4 NOT VERIFIED; PoC-3 NOT APPROVED.
+
+## 2026-12-23 当前闭环状态 — Run 51224635954 第一层通过
+
+- 精确 SHA：`5bf0acb98179833ab09ccc7088b15aec147aee2d`；workflow 448736911，event=push，run #584。
+- 所有 job/step 成功；integration-contract 1,252/1,252，App JVM 1,312/1,312，failures/errors/skipped 均为 0。固定 Rhino artifact 与 extension source 恢复/校验、报告上传均成功。
+- `SourceRequestPolicyCompositionParityTest` XML 证据为 1/1、零失败/错误/跳过；artifact ID `17616973299`。
+- 本结果只验证第一层。Gate 4 仍未从两个完整 Android composition roots 观察 live request；PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED，生产 nested AJAX/URL-option JS/bodyJs/WebView 保持 fail-closed。第二层八大类未启动。
 
 ### 第三类专属编号 499｜第六项 — 复核 Android 宿主到 pinned WebBook 的真实正文调用链
 
