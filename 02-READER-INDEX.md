@@ -1,3 +1,7 @@
+### 第二类专属编号 1908｜Run 512132 SVG fallback 静态契约校准
+- 唯一第二类失败为 ReaderView SVG fallback 静态断言；生产源码使用 `return@let null`，测试误期望 `return@withContext null`。仅校准断言，其他请求 fencing/清理断言保留。
+- 详见 `docs/task-registers/02-READER-1908.md`；第一层自动复验待当前 SHA。
+
 ### 第二类专属编号 1907｜校准 Run 511616 暴露的原生阅读器静态契约
 
 - 日期：2026-12-23；承接记录 1906；基线 main：f04f23388db6be65149ccd9f6303f7550502974e。

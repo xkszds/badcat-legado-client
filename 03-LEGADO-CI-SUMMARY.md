@@ -1,3 +1,9 @@
+## 当前第一层状态 — Run 51213260502
+
+- Run 51213260502（workflow 448736911，event=push，SHA `36b618703596f9e6feb5b31f977787473cd59aea`）通过集成契约、固定 Rhino artifact 与扩展源码检查；App JVM 1,312 项中 13 项失败（第三类 12、第二类阅读器 1），非超时。
+- 修复与类别拆分见第三类 496、第二类 1908；真实源码/回归变更提交到 main 后按精确 SHA 跟踪唯一自动第一层 run。
+- 第一层仅含 integration-contract、固定 Rhino 校验与 App JVM tests（含已授权第二类测试）；第二层八大类仍 NOT STARTED。不得手动重复 dispatch、取消 CI、改 workflow 或访问服务器。
+
 ## 2026-12-23 follow-up — Run 51211850389 test-source visibility repair
 
 - Exact-SHA first-layer Run 51211850389 (workflow 448736911, push SHA `bf23826a69df5b57645b8618652c3a8d2c0de98b`) passed integration contracts, pinned Rhino artifact verification and extension-source restoration, then failed before JUnit execution at `:app:compileDebugUnitTestKotlin`.

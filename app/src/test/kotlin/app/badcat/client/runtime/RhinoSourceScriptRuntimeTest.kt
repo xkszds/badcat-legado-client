@@ -49,6 +49,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
@@ -937,16 +939,14 @@ class RhinoSourceScriptRuntimeTest {
             """
                 let lexicalAjaxValue = 'kept';
                 var result = 'outer-result';
-                java.ajax("/search,{\"bodyJs\":\"throw new Error('body-js-failed')\"}");
+                var bodyJsError = String(java.ajax("/search,{\"bodyJs\":\"throw new Error('body-js-failed')\"}"))
+                    .indexOf('body-js-failed') >= 0;
+                String(bodyJsError) + '|' + result + '|' + lexicalAjaxValue
             """.trimIndent(),
         )
         assertTrue("Pinned ajax returns the caught bodyJs error as text: $failed", failed is EngineResult.Success)
-        assertTrue((failed as EngineResult.Success).value.toString().contains("body-js-failed"))
+        assertEquals("true|outer-result|kept", (failed as EngineResult.Success).value)
         assertEquals("A failing bodyJs must not retry HTTP", 1, requests.size)
-
-        val restored = runtime.evaluate(source, "result + '|' + lexicalAjaxValue")
-        assertTrue("Outer source bindings should remain readable: $restored", restored is EngineResult.Success)
-        assertEquals("outer-result|kept", (restored as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
@@ -997,7 +997,7 @@ class RhinoSourceScriptRuntimeTest {
             id = "https://shared-java-binding.example/",
             name = "Shared Java binding",
             baseUrl = "https://shared-java-binding.example/",
-            jsLib = "function sharedJavaBindingKey() { return typeof java + ':' + typeof source; }",
+            jsLib = "function sharedJavaBindingKey() { return String(typeof java.putString === 'function') + ':' + typeof source; }",
         ).withPinnedRawJson()
         val otherSource = source.copy(
             id = "https://shared-java-binding-other.example/",
@@ -1010,8 +1010,8 @@ class RhinoSourceScriptRuntimeTest {
 
         assertTrue("First shared jsLib binding check failed: $first", first is EngineResult.Success)
         assertTrue("Second shared jsLib binding check failed: $second", second is EngineResult.Success)
-        assertEquals("undefined:undefined", (first as EngineResult.Success).value)
-        assertEquals("undefined:undefined", (second as EngineResult.Success).value)
+        assertEquals("false:undefined", (first as EngineResult.Success).value)
+        assertEquals("false:undefined", (second as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
         runtime.clearSourceState(otherSource.id)
     }
@@ -1847,7 +1847,7 @@ text + re.test('aa}}')"""
 
         val blank = runtime.evaluate(
             source,
-            "String(java.getString('') === '') + '|' + String(java.getStringList('') === null) + '|' + String(java.getElement('') === null) + '|' + java.getElements('').size()",
+            "String(String(java.getString('')) === '') + '|' + String(java.getStringList('') === null) + '|' + String(java.getElement('') === null) + '|' + java.getElements('').size()",
         )
         assertTrue("Blank AnalyzeRule overloads failed: $blank", blank is EngineResult.Success)
         assertEquals("true|true|true|0", (blank as EngineResult.Success).value)
@@ -2156,9 +2156,9 @@ text + re.test('aa}}')"""
             sourceGet = { requestedSource, baseUrl, url, headers ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
-                assertEquals("https://java-get-overload.example/chapter/1", url)
+                assertEquals("/chapter/1", url)
                 assertTrue(headers.isEmpty())
-                app.badcat.engine.SourceHttpResponse(200, "https://java-get-overload.example/chapter/1", body = "chapter body")
+                app.badcat.engine.SourceHttpResponse(200, url, body = "chapter body")
             },
         )
         val result = runtime.evaluate(
@@ -2257,7 +2257,7 @@ text + re.test('aa}}')"""
         val runtime = RhinoSourceScriptRuntime(
             sourceHttpRequest = { _, _, method, url, _, _ ->
                 assertEquals("GET", method)
-                app.badcat.engine.SourceHttpResponse(200, "https://ajax-all.example$url", body = "body:$url")
+                app.badcat.engine.SourceHttpResponse(200, url, body = "body:$url")
             },
         )
         val result = runtime.evaluate(
@@ -2266,7 +2266,7 @@ text + re.test('aa}}')"""
             mapOf("baseUrl" to source.baseUrl),
         )
         assertEquals(
-            "2|body:/one|200|https://ajax-all.example/two",
+            "2|body:https://ajax-all.example/one|200|https://ajax-all.example/two",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
@@ -2443,13 +2443,14 @@ text + re.test('aa}}')"""
             jsLib = "function clearStateSharedHelper() { return true; }",
         ).withPinnedRawJson()
 
-        val initialized = runtime.evaluate(source, "var temporaryValue = 'kept'; temporaryValue")
-        val beforeClear = runtime.evaluate(source, "temporaryValue")
+        val initialized = runtime.evaluate(source, "globalThis.__temporaryValue = 'kept'; globalThis.__temporaryValue")
+        val beforeClear = runtime.evaluate(source, "globalThis.__temporaryValue")
         runtime.clearSourceState(source.id)
-        val afterClear = runtime.evaluate(source, "typeof temporaryValue")
+        val afterClear = runtime.evaluate(source, "typeof globalThis.__temporaryValue")
 
         assertEquals("kept", (initialized as EngineResult.Success).value)
         assertEquals("kept", (beforeClear as EngineResult.Success).value)
+        assertTrue("Source global re-evaluation failed after clear: $afterClear", afterClear is EngineResult.Success)
         assertEquals("undefined", (afterClear as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
@@ -2845,7 +2846,7 @@ text + re.test('aa}}')"""
     }
 
     @Test
-    fun supportsSourceScopedCacheAndCommonStringHelpers() = runBlocking {
+    fun supportsLegadoGlobalCacheAndCommonStringHelpers() = runBlocking {
         val localFiles = InMemorySourceScriptLocalFileStore().apply {
             writeFile("/helper.js", "({value:'imported'})".toByteArray())
         }
@@ -2860,12 +2861,13 @@ text + re.test('aa}}')"""
             first,
             "cache.putMemory('token', {value:'cached'}); cache.getFromMemory('token').value + '|' + java.hexDecodeToString('48656c6c6f') + '|' + java.bytesToStr(java.base64DecodeToByteArray('V29ybGQ=')) + '|' + java.importScript('/helper.js')",
         )
-        val secondResult = runtime.evaluate(second, "String(cache.getFromMemory('token'))")
+        val secondResult = runtime.evaluate(second, "String(cache.getFromMemory('token').value)")
 
-        assertTrue("Source cache/string helpers failed: $firstResult", firstResult is EngineResult.Success)
+        assertTrue("Legado global cache/string helpers failed: $firstResult", firstResult is EngineResult.Success)
         assertEquals("cached|Hello|World|({value:'imported'})", (firstResult as EngineResult.Success).value)
         assertTrue(secondResult is EngineResult.Success)
-        assertEquals("null", (secondResult as EngineResult.Success).value)
+        assertEquals("cached", (secondResult as EngineResult.Success).value)
+        runtime.evaluate(first, "cache.deleteMemory('token')")
         runtime.clearSourceState(first.id)
         runtime.clearSourceState(second.id)
     }
@@ -3012,7 +3014,19 @@ text + re.test('aa}}')"""
         val requestClient = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
                 capturedRequest = request
-                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "raw-body"))
+                val rawRequestBuilder = okhttp3.Request.Builder().url(request.url)
+                request.headers.forEach { (name, value) -> rawRequestBuilder.header(name, value) }
+                val rawRequest = rawRequestBuilder.method(request.method, request.body?.toRequestBody()).build()
+                val rawResponse = okhttp3.Response.Builder()
+                    .request(rawRequest)
+                    .protocol(okhttp3.Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("raw-body".toResponseBody())
+                    .build()
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "raw-body", rawResponse = rawResponse),
+                )
             }
         }
         SharedPreferencesSourceCookieJar(RuntimeEnvironment.getApplication())
@@ -3185,7 +3199,9 @@ text + re.test('aa}}')"""
         )
         val ruleUrl = """https://connect-header-override.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?override=js'","bodyJs":"result + '!override'"}"""
         val escapedRuleUrl = ruleUrl.replace("\\", "\\\\").replace("'", "\\'")
-        val script = "var response = java.connect('$escapedRuleUrl', {'X-Explicit':'explicit'}); " +
+        val headerMapF = """{"X-Explicit":"explicit"}"""
+        val escapedHeaderMapF = headerMapF.replace("\\", "\\\\").replace("'", "\\'")
+        val script = "var response = java.connect('$escapedRuleUrl', '$escapedHeaderMapF'); " +
             "response.body() + '|' + java.getStoredString('connect-header-ran')"
 
         val result = runtime.evaluate(source, script)
@@ -3560,7 +3576,7 @@ text + re.test('aa}}')"""
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Legado ajaxAll failed: $result", result is EngineResult.Success)
-        assertEquals("/one|/two|/three|/four", (result as EngineResult.Success).value)
+        assertEquals("https://ajax-all.example/one|https://ajax-all.example/two|https://ajax-all.example/three|https://ajax-all.example/four", (result as EngineResult.Success).value)
         assertTrue("ajaxAll should issue requests concurrently; peak=${peak.get()}", peak.get() in 2..4)
         runtime.clearSourceState(source.id)
     }

@@ -90,7 +90,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("val intrinsicSize = SvgUtils.getSize(file.absolutePath)"))
         assertTrue(view.contains("imageSize?.widthPx ?: intrinsicSize.width"))
         assertTrue(view.contains("val targetHeight = imageSize?.heightPx"))
-        assertTrue(view.contains("return@withContext null"))
+        assertTrue(view.contains("return@let null"))
         assertFalse(view.contains("imageSize.widthPx"))
         assertFalse(view.contains("imageSize.heightPx"))
         assertTrue(view.indexOf("val cachedFile = runCatching") < view.indexOf("val target = object : CustomTarget<Bitmap>()"))

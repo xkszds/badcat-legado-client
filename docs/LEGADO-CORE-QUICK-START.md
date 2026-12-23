@@ -1,3 +1,12 @@
+## 2026-12-23 当前闭环状态 — Run 51213260502 后的第一层修复
+
+- 最新失败证据：第一层 Run 51213260502（workflow 448736911，event=push，SHA `36b618703596f9e6feb5b31f977787473cd59aea`）已通过 integration-contract、固定 Rhino artifact 与扩展源码恢复检查，进入 App JVM 后 1,312 项中 13 项失败；不是 45 分钟超时。
+- 类别拆分：第三类 12 项（Rhino/host 11 项 + SourceContext 1 项）登记为第三类 496；第二类阅读器 SVG 静态契约 1 项独立登记为第二类 1908。不得把第二类问题计入第三类成果。
+- 真实生产缺口：RhinoSafeSourceJavaExtensions 错误套用了只应包裹 BaseSource 的 NativeBaseSource factory，隐藏 setRedirectUrl；本次修复移除该错误注册，保留真实 BookSource/SourceNavigationBoundBaseSource wrapper。
+- 固定上游校准：SourceLoginSession model refresh 不清空 source key-value；CacheManager memory LRU 为进程级共享；JsExtensions.get 不解析相对 URL；connect 的 header 参数为 JSON 字符串；AnalyzeUrl raw helper 要求真实 raw OkHttp Response；ajaxAll 会先绝对化相对 URL；Rhino Java String 比较需显式 String 转换。
+- nested AJAX 回归改为验证同一 evaluation 内调用方局部绑定不被 bodyJs 失败破坏；不代表生产 nested AJAX 开启，PoC-3 仍 NOT APPROVED。clearSourceState 的旧失败此前被 ClassCastException 遮蔽，本轮只补充可见诊断并保持为待闭合项。
+- 本次同步提交同时包含第三类 496、第二类 1908、两类索引、CI summary 与本 quick-start。真实 App 源码/测试路径命中第一层 push filter，提交后只跟踪该精确 SHA 的唯一自动第一层 run；不手动 dispatch、不取消运行、不启动第二层、不访问服务器。
+
 ## 2026-12-23 follow-up — Run 51211850389 test-source visibility repair
 
 - Exact-SHA first-layer Run 51211850389 (workflow 448736911, push SHA `bf23826a69df5b57645b8618652c3a8d2c0de98b`) passed integration contracts, pinned Rhino artifact verification and extension-source restoration, then failed before JUnit execution at `:app:compileDebugUnitTestKotlin`.

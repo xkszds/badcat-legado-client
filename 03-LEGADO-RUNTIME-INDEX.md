@@ -1,3 +1,8 @@
+### 第三类专属编号 496｜Run 512132 后的 Rhino helper 包装与上游契约回归
+- 第一层 Run 51213260502：13 项失败中 12 项归第三类；真实生产缺口为 RhinoSafeSourceJavaExtensions 被错误注册为 NativeBaseSource wrapper，导致 setRedirectUrl 不可见。
+- 其余失败按 pinned BaseSource/CacheManager/JsExtensions/AnalyzeUrl 语义校准测试夹具；clearSourceState 的底层 Failure 仍待新 run 诊断。PoC-3 仍 NOT APPROVED。
+- 详见 `docs/task-registers/03-LEGADO-RUNTIME-496.md`；第一层自动复验待当前 SHA。
+
 ## 2026-12-23 follow-up — Run 51211850389 test-source visibility repair
 
 - Exact-SHA first-layer Run 51211850389 (workflow 448736911, push SHA `bf23826a69df5b57645b8618652c3a8d2c0de98b`) passed integration contracts, pinned Rhino artifact verification and extension-source restoration, then failed before JUnit execution at `:app:compileDebugUnitTestKotlin`.
