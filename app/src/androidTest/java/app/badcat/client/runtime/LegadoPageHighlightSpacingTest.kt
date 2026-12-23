@@ -298,7 +298,11 @@ class LegadoPageHighlightSpacingTest {
             ),
         )
         val range = listOf(LegadoPageHighlightRange(
-            2, 3, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL),
+            2, 3, HighlightStyle(
+                fill = Color.RED,
+                fillShape = HighlightStyle.FillShape.PILL,
+                fontSize = 40f,
+            ),
         ))
         val uncompressed = LegadoPageHighlightSpacing.resolve(
             listOf(line), range, punctuationMode = PunctuationCompressMode.None,
