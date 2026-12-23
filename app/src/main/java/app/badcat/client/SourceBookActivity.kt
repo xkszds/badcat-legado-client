@@ -31,6 +31,7 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.client.runtime.LegadoPageReaderView
+import app.badcat.client.runtime.LegadoPageReviewSnapshot
 import app.badcat.client.runtime.LegadoPageReaderProgress
 import app.badcat.client.runtime.LegadoPageHighlightRangeMapper
 import app.badcat.client.runtime.LegadoPageHighlightRenderer
@@ -3048,7 +3049,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 transfersOwnership = true,
                             )
                         } else {
-                            pageReaderView.setImageBitmapResolver { source, widthPx, heightPx ->
+                            pageReaderView.setImageBitmapResolver(resolver = { source, widthPx, heightPx ->
                                 // Read-only EPUB/MOBI dimension probing does not populate
                                 // BookHelp's image cache; materialize the archive resource here
                                 // before ImageProvider.getImage decodes its cached file.
@@ -3061,7 +3062,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     // normal error bitmap when the archive/network cache write fails.
                                 }
                                 ImageProvider.getImage(models.book, source, widthPx, heightPx)
-                            }
+                            })
                         }
                     }
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(
