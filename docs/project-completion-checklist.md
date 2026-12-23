@@ -1,6 +1,6 @@
 ## 2026-12-23 — 第二类源码补齐记录 1914（NOT RUN）
 
-- 原生 PDF 页图片的调用链已从 `ImageProvider.getImage → cacheImage → PdfFile.getImage → 全页 Bitmap/JPEG → BookHelp 图片缓存` 改为 `PdfFile.renderPageBitmap → PdfRenderer.renderRegion → 有界目标 Bitmap`；按实测列宽高渲染，单边上限 8192px、总像素上限 8MP。
+- 原生 PDF 页图片的调用链已从 `ImageProvider.getImage → cacheImage → PdfFile.getImage → 全页 Bitmap/JPEG → BookHelp 图片缓存` 改为 `PdfFile.renderPageBitmap → PdfRenderer.renderRegion → 有界目标 Bitmap`；按实测列宽高渲染，单边上限 8192px、总像素上限 8MP。Bitmap 所有权交给阅读器 LRU；取消/过期请求会释放未交付结果。
 - 非 PDF 图片仍走原有 ImageProvider；未改 pinned 上游行为、PDF 封面/章节生成、WebView fallback。
 - 已增加 JVM 源码契约，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
 

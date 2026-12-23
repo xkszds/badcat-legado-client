@@ -1,6 +1,6 @@
 ## 第二类专属编号 1914｜PDF 原生阅读图片接入有界直接渲染
 
-- PDF 页码图片在原生阅读器中跳过 BookHelp 持久图片缓存与整页 JPEG 中转，直接通过 PdfRenderer 绘制到按测量列尺寸创建的 Bitmap；单边上限 8192px、总像素上限 8MP。非 PDF 图片路径不变。
+- PDF 页码图片在原生阅读器中跳过 BookHelp 持久图片缓存与整页 JPEG 中转，直接通过 PdfRenderer 绘制到按测量列尺寸创建的 Bitmap；单边上限 8192px、总像素上限 8MP。Bitmap 所有权转交阅读器 LRU，取消/过期请求释放未交付结果；非 PDF 图片路径不变。
 - 新增 JVM 源码契约锁定 PDF 直接渲染和非 PDF ImageProvider 路径；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
 
 ## 第二类专属编号 1913｜将前台朗读服务接入阅读器工具入口

@@ -25,6 +25,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +73,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var sourceId: String = ""
     @Volatile private var imageFileResolver: ((String) -> File?)? = null
     @Volatile private var imageBitmapResolver: ((String, Int, Int) -> Bitmap?)? = null
+    @Volatile private var imageBitmapResolverTransfersOwnership: Boolean = false
     private var reviewPaintColor: Int = Color.DKGRAY
     private var pageIndex: Int = 0
     private var pageAnimMode: Int = PageAnim.noAnim
@@ -165,9 +167,17 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageFileResolver = resolver
     }
 
-    /** Uses the pinned ImageProvider fallback after Glide decode failure. */
-    fun setImageBitmapResolver(resolver: ((String, Int, Int) -> Bitmap?)?) {
+    /**
+     * Supplies the pinned ImageProvider fallback after Glide decode failure.
+     * When transfersOwnership is true, the returned bitmap belongs to this view's
+     * bitmap LRU and is recycled on stale/canceled delivery instead of being copied.
+     */
+    fun setImageBitmapResolver(
+        resolver: ((String, Int, Int) -> Bitmap?)?,
+        transfersOwnership: Boolean = false,
+    ) {
         imageBitmapResolver = resolver
+        imageBitmapResolverTransfersOwnership = resolver != null && transfersOwnership
     }
 
     val currentPageIndex: Int get() = pageIndex
@@ -247,6 +257,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         removeCallbacks(selectionLongPressRunnable)
         imageFileResolver = null
         imageBitmapResolver = null
+        imageBitmapResolverTransfersOwnership = false
         invalidateSimulationBitmaps()
         pageIndex = 0
         scrollOffsetPx = 0f
@@ -1406,6 +1417,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (targets[url] === this) targets.remove(url)
                 val svgFile = cachedFile?.takeIf { it.isFile && it.extension.equals("svg", true) }
                 val bitmapResolver = imageBitmapResolver
+                val bitmapResolverTransfersOwnership = imageBitmapResolverTransfersOwnership
                 if (bitmapResolver == null && svgFile == null) return
                 // Pinned ImageColumn.draw asks ImageProvider for a bitmap using the
                 // measured column width and line height. Glide is the fast path; on
@@ -1415,28 +1427,42 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)
                 lateinit var fallback: Job
                 fallback = imageDecodeScope.launch(start = CoroutineStart.LAZY) {
+                    var ownedProviderBitmap: Bitmap? = null
                     try {
-                        val bitmap = withContext(Dispatchers.IO) {
-                            val providerBitmap = bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)
-                            val retainedProviderBitmap = providerBitmap
-                                ?.takeUnless { it.isRecycled }
-                                ?.let { sourceBitmap ->
-                                    runCatching {
-                                        sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)
-                                    }.getOrNull()
+                        val bitmap = try {
+                            withContext(Dispatchers.IO) {
+                                val providerBitmap = bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)
+                                val retainedProviderBitmap = if (bitmapResolverTransfersOwnership) {
+                                    ownedProviderBitmap = providerBitmap
+                                    providerBitmap?.takeUnless { it.isRecycled }
+                                } else {
+                                    providerBitmap
+                                        ?.takeUnless { it.isRecycled }
+                                        ?.let { sourceBitmap ->
+                                            runCatching {
+                                                sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                                            }.getOrNull()
+                                        }
                                 }
-                            retainedProviderBitmap ?: svgFile?.let { file ->
-                                // Keep the existing intrinsic-size SVG fallback when the
-                                // owning Activity did not supply the pinned ImageProvider.
-                                val intrinsicSize = SvgUtils.getSize(file.absolutePath)
-                                    ?.takeIf { it.width > 0 && it.height > 0 }
-                                    ?: return@let null
-                                val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
-                                val targetHeight = imageSize?.heightPx
-                                SvgUtils.createBitmap(file.absolutePath, targetWidth, targetHeight)
+                                retainedProviderBitmap ?: svgFile?.let { file ->
+                                    // Keep the existing intrinsic-size SVG fallback when the
+                                    // owning Activity did not supply the pinned ImageProvider.
+                                    val intrinsicSize = SvgUtils.getSize(file.absolutePath)
+                                        ?.takeIf { it.width > 0 && it.height > 0 }
+                                        ?: return@let null
+                                    val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
+                                    val targetHeight = imageSize?.heightPx
+                                    SvgUtils.createBitmap(file.absolutePath, targetWidth, targetHeight)
+                                }
                             }
+                        } catch (cancelled: CancellationException) {
+                            if (bitmapResolverTransfersOwnership) ownedProviderBitmap?.recycle()
+                            throw cancelled
                         }
-                        if (requestGeneration != imageRequestGeneration || chapter == null) return@launch
+                        if (requestGeneration != imageRequestGeneration || chapter == null) {
+                            if (bitmapResolverTransfersOwnership) bitmap?.recycle()
+                            return@launch
+                        }
                         if (bitmap != null) {
                             bitmaps.put(url, bitmap)
                             invalidateSimulationBitmaps()

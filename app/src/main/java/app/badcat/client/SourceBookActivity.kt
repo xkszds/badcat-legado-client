@@ -2941,11 +2941,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             else BookHelp.getImage(models.book, source).takeIf { it.isFile }
                         }
                         pageReaderView.setImageBitmapResolver { source, widthPx, heightPx ->
-                            if (models.book.isPdf) {
-                                PdfFile.renderPageBitmap(models.book, source, widthPx, heightPx)
-                            } else {
-                                ImageProvider.getImage(models.book, source, widthPx, heightPx)
-                            }
+                            ImageProvider.getImage(models.book, source, widthPx, heightPx)
+                        }
+                        if (models.book.isPdf) {
+                            // PdfFile creates this bitmap for the reader; ownership transfers
+                            // to the view's bounded LRU rather than copying a second full page.
+                            pageReaderView.setImageBitmapResolver(
+                                { source, widthPx, heightPx ->
+                                    PdfFile.renderPageBitmap(models.book, source, widthPx, heightPx)
+                                },
+                                transfersOwnership = true,
+                            )
                         }
                     }
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(
