@@ -7,8 +7,9 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 第二类专属登记簿连续编号为 1–386；下一条使用 387。全局登记号只作括号内追溯，不得替代类别编号。
-- 最新任务 386：修复双页合成器按重复 paragraphNumber 错取 HighlightSpacing reviewGap 的偏差；现要求 ParagraphEdge UTF-16 范围完整覆盖当前行，避免间距跨段落泄漏。新增双页几何回归，NOT RUN。
+- 第二类专属登记簿连续编号为 1–387；下一条使用 388。全局登记号只作括号内追溯，不得替代类别编号。
+- 最新任务 387：强化双页 ReviewColumn 的 UTF-16 完整覆盖回归；同一 ParagraphEdge 完整覆盖左行、仅部分重叠右行，验证 residual reviewGap 不跨行泄漏。回归源码已补，NOT RUN。
+- 任务 386：双页合成器按 paragraphNumber 与 UTF-16 完整范围共同匹配 HighlightSpacing reviewGap；生产修复已在源码，回归进一步由 387 加强，NOT RUN。
 - 任务 385：修复原生连续滚动书签精度；保存时记录 source-map 映射后的原正文 UTF-16 位置，跳转时反向映射到测量布局并恢复准确行位置，旧书签保留页码回退。新增纯 JVM 映射回归与 Activity source contract，NOT RUN。
 - 全局登记 1904–1923 的 20 条第二类记录已按原顺序映射为专属编号 360–379；独立记录汇总见 `docs/task-registers/02-READER-360-379.md`。
 - 任务 383：修复 EPUB/MOBI provider Bitmap 防御性复制品与 SVG fallback Bitmap 未纳入阅读器所有权集合的缺口；取消/过期结果清理及 LRU 回收已闭合。任务 382 修复 PILL-only 邻接文字 advance，381 修复 PILL-only 标点压缩门禁，380 修复 HTML native advance。回归源码已补，NOT RUN。

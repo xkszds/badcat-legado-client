@@ -89,7 +89,9 @@ class LegadoPageDoublePageComposerTest {
             counts = mapOf(7 to 3), keys = mapOf(7 to "shared-number"), providerAvailable = true,
         )
         val edge = LegadoPageHighlightSpacing.ParagraphEdge(
-            startUtf16 = 0, endUtf16 = 4, paddingPx = 12f,
+            // Fully covers the left line (0..4), but only partially overlaps the right (10..15).
+            // The second line must not inherit this edge's residual review gap.
+            startUtf16 = 0, endUtf16 = 12, paddingPx = 12f,
             paragraphNumber = 7, reviewGapPx = 8f,
         )
         val result = LegadoPageDoublePageComposer.compose(
