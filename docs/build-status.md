@@ -1,3 +1,8 @@
+## 第二类专属编号 435｜原生 CSS font-feature-settings
+
+- profile/native CSS allowlist 与现有 CssFontFeatureSpan 接通安全子集 OpenType tags；measure/draw 统一 apply，normal reset 一致；非法/重复/超界值 fail-closed。
+- 新增 projection 单测与 parser instrumentation；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 434｜原生 CSS word-spacing
 
 - CSS profile 的 word-spacing 现在进入 native allowlist，并由 MetricAffectingSpan 在测量/绘制阶段写入 TextPaint；支持 bounded px/pt/em/normal，非法值仍 fail-closed。

@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 435：font-feature-settings 安全子集接入 native CSS profile，复用 CssFontFeatureSpan 与 TextPaint metrics/Canvas 链；normal/on/off/整数规范化，非法/重复/超界值 fail-closed。新增 projection 单测与 parser instrumentation，NOT RUN。
 - 最新任务 434：原生 CSS profile 接通 word-spacing → bounded CSS span → TextPaint measurement/draw，支持 px/pt/em/normal，非法值继续 fail-closed；新增 projection 单测和 parser instrumentation，NOT RUN。
 - 最新任务 433：WebView viewport snapshot 解析后立即更新 Activity pending anchor，再异步写 preferences；onPageFinished/旧 scrollY bookmark 恢复后立即保存当前位置，避免 Canvas 重排先于磁盘写入而丢失视口锚点。源码契约已补，NOT RUN。
 - 最新任务 432：WebView 新书签保存稳定 paragraph ID/viewport offset；Canvas 按 source UTF-16 映射恢复，缺少锚点的旧 scrollY 书签按需使用 WebView fallback，不再将 scrollY 当 native page index。源码契约已补，NOT RUN。
@@ -41,7 +42,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–434；下一条使用 435。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–435；下一条使用 436。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

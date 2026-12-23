@@ -95,7 +95,7 @@ internal object LegadoPageHtmlSpannedParser {
                 if (!tag.startsWith("<!--") && !tag.startsWith("</")) {
                     val name = tagName(tag)
                     if (name.equals("script", true) || name.equals("style", true)) {
-                        val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                        val closing = Regex("(?is)</\s*" + Regex.escape(name) + "\s*>")
                             .find(html, end)
                         cursor = closing?.range?.last?.plus(1) ?: html.length
                         continue
@@ -968,12 +968,11 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     private class CssFontFeatureSpan(private val settings: String?) : MetricAffectingSpan() {
-        override fun updateMeasureState(textPaint: TextPaint) {
+        private fun apply(textPaint: TextPaint) {
             textPaint.fontFeatureSettings = settings?.takeUnless { it == "normal" }
         }
-        override fun updateDrawState(textPaint: TextPaint) {
-            textPaint.fontFeatureSettings = settings
-        }
+        override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
+        override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
     }
 
     private class CssBlockInsetSpan(
@@ -1161,6 +1160,7 @@ internal object LegadoPageHtmlSpannedParser {
                     "small-caps" -> "'smcp' 1"
                     else -> return null
                 }
+                "font-feature-settings" -> fontFeatureSettings = parseCssFontFeatureSettings(value) ?: return null
                 "vertical-align" -> verticalAlign = when (value.lowercase()) {
                     "baseline" -> "baseline"
                     "super" -> "super"
@@ -1313,6 +1313,26 @@ internal object LegadoPageHtmlSpannedParser {
             "" -> if (number == 0f) 0 else null
             else -> null
         }
+    }
+
+    private fun parseCssFontFeatureSettings(value: String): String? {
+        if (value.equals("normal", ignoreCase = true)) return "normal"
+        val entries = value.split(',').map(String::trim)
+        if (entries.isEmpty() || entries.size > 16) return null
+        val seen = mutableSetOf<String>()
+        val parsed = entries.map { entry ->
+            val match = Regex("""^(['"])([A-Za-z0-9]{4})\1(?:\s+(on|off|[0-9]{1,5}))?$""", RegexOption.IGNORE_CASE)
+                .matchEntire(entry) ?: return null
+            val tag = match.groupValues[2]
+            if (!seen.add(tag)) return null
+            val setting = when (match.groupValues[3].lowercase()) {
+                "", "on" -> 1
+                "off" -> 0
+                else -> match.groupValues[3].toIntOrNull()?.takeIf { it in 0..65535 } ?: return null
+            }
+            "'$tag' $setting"
+        }
+        return parsed.joinToString(", ")
     }
 
     private fun parseCssColor(value: String): Int? {
@@ -2022,7 +2042,7 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     if ((name.equals("style", true) || name.equals("script", true)) &&
                         !tag.startsWith("</") && !tag.endsWith("/>")) {
-                        val closingPattern = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                        val closingPattern = Regex("(?is)</\s*" + Regex.escape(name) + "\s*>")
                         val closing = closingPattern.find(html, tagEnd)
                         if (closing != null) {
                             val afterBlock = closing.range.last + 1
@@ -2196,8 +2216,8 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     private fun attribute(tag: String, name: String): String? {
-        val pattern = Regex("(?is)(?:^|\\s)" + Regex.escape(name) +
-            "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))")
+        val pattern = Regex("(?is)(?:^|\s)" + Regex.escape(name) +
+            "\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))")
         val match = pattern.find(tag) ?: return null
         return match.groups[1]?.value ?: match.groups[2]?.value ?: match.groups[3]?.value
     }

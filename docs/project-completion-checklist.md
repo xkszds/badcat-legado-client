@@ -1,3 +1,9 @@
+# 2026-12-24｜原生 CSS font-feature-settings 映射到 TextPaint（第二类专属编号 435）
+
+- 专属编号 435：安全子集 font-feature-settings 接入 native CSS allowlist 与 CssFontFeatureSpan；normal、on/off、整数 feature value 规范化，measure/draw 一致，非法/重复/超界值继续 fail-closed。
+- 新增 CSS projection 单测和 parser instrumentation；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 未删除。
+- 第二类专属编号：已登记 1–435，下一条 436。
+
 # 2026-12-24｜原生 CSS word-spacing 迁移到 TextPaint（第二类专属编号 434）
 
 - 专属编号 434：将合法 word-spacing CSS profile 从 WebView-only 降级项迁入 native，支持 bounded px/pt/em/normal；CSS span 同时覆盖 TextPaint measurement/draw，复用现有 HTML layout metrics；calc/超限值继续 fail-closed。

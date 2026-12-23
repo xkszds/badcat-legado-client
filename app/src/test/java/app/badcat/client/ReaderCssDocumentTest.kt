@@ -59,6 +59,14 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsFontFeatureSettingsForTheNativeTypefaceBridge() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "font-feature-settings: 'liga' 0, 'kern' 1;"),
+        )
+        assertTrue(css!!.contains("font-feature-settings:'liga' 0, 'kern' 1"))
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsWordSpacingForTheNativeHtmlPaintBridge() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "word-spacing: 2px;"),

@@ -424,4 +424,49 @@ class LegadoPageHtmlCssNativeTest {
         assertTrue(unsupported.unsupportedReason != null)
     }
 
+
+    @Test
+    fun cssFontFeatureSettingsUseBoundedOpenTypeTagsForMeasureAndDraw() {
+        val html = """
+            <span style="font-feature-settings:'liga' 0, 'kern' on">Features</span>
+            <span style="font-feature-settings:normal">Normal</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val start = text.indexOf("Features")
+        val featurePaint = TextPaint()
+        text.getSpans(start, start + 8, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(featurePaint) }
+        assertEquals("'liga' 0, 'kern' 1", featurePaint.fontFeatureSettings)
+        val drawPaint = TextPaint()
+        text.getSpans(start, start + 8, MetricAffectingSpan::class.java)
+            .forEach { it.updateDrawState(drawPaint) }
+        assertEquals(featurePaint.fontFeatureSettings, drawPaint.fontFeatureSettings)
+        val normalStart = text.indexOf("Normal")
+        val normalPaint = TextPaint()
+        text.getSpans(normalStart, normalStart + 6, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(normalPaint) }
+        assertEquals(null, normalPaint.fontFeatureSettings)
+        val normalDrawPaint = TextPaint()
+        text.getSpans(normalStart, normalStart + 6, MetricAffectingSpan::class.java)
+            .forEach { it.updateDrawState(normalDrawPaint) }
+        assertEquals(null, normalDrawPaint.fontFeatureSettings)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val sourceStart = html.indexOf("Features")
+        assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
+
+        listOf(
+            "font-feature-settings:'bad' 1",
+            "font-feature-settings:'liga' 65536",
+            "font-feature-settings:'liga' 1, 'liga' 0",
+            "font-feature-settings:calc(1)",
+        ).forEach { declaration ->
+            val invalid = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                "<span style='$declaration'>Invalid</span>", density = 1f,
+            )
+            assertTrue(invalid.unsupportedReason != null)
+        }
+    }
+
 }

@@ -12,7 +12,7 @@ internal object ReaderCssDocument {
     private const val MAX_PROFILE_JSON_CHARS = 8 * 1024 * 1024
     private val allowedProperties = setOf(
         "color", "background-color", "font-size", "font-weight", "font-style",
-        "font-family", "font-variant", "font-variant-caps", "line-height", "letter-spacing", "word-spacing",
+        "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing", "word-spacing",
         "text-align", "text-indent", "text-decoration", "text-transform",
         "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
         "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
@@ -147,7 +147,7 @@ internal object ReaderCssDocument {
         if (rules.isEmpty()) return ""
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
-            "font-family", "font-variant", "font-variant-caps", "line-height", "letter-spacing",
+            "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
             "text-align", "text-indent", "text-decoration", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
         return buildString {

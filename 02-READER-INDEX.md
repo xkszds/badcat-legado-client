@@ -1,3 +1,8 @@
+# 第二类专属编号 435｜原生 CSS font-feature-settings 映射到 TextPaint
+
+- 将安全子集 OpenType font-feature-settings 接入 native CSS profile 与现有 CssFontFeatureSpan/paint metrics/Canvas 链；支持 normal、四字符 tag、on/off、0–65535，非法/重复/超界值 fail-closed。
+- 新增 projection 单测与 parser instrumentation；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。WebView fallback 保留。
+
 # 第二类专属编号 434｜原生 CSS word-spacing 迁移到 TextPaint
 
 - 将合法 word-spacing CSS profile 从 WebView-only 降级项迁入 native：支持 bounded px/pt/em/normal，测量与绘制统一设置 TextPaint.wordSpacing；非法 calc/超限继续 fail-closed。
