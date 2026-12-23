@@ -687,7 +687,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 val pageHeight = scrollPageHeightPx()
                 val heights = scrollPageHeights()
                 if (pageHeight > 0f && heights.isNotEmpty()) {
-                    scrollOffsetPx = LegadoPageScrollGeometry.pageOffset(pageIndex.coerceIn(0, heights.lastIndex), heights)
+                    scrollOffsetPx = LegadoPageScrollGeometry.preserveOffsetForViewportResize(
+                        previousOffsetPx = scrollOffsetPx,
+                        pageHeightsPx = heights,
+                        newViewportHeightPx = pageHeight,
+                    )
+                    updatePageIndexFromScroll(notifyHost = false)
                     requestVisiblePageImages()
                 }
             }

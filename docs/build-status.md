@@ -586,3 +586,9 @@ Last updated: 2026-11-15
 
 - `firstVisibleScrollLine()` 不再复用 `LegadoPageTextLine.isVisible()` 的 >60% 部分裁切阈值；新增严格行区间/viewport 相交几何判断，阅读位置和 viewport offset 共用首个相交行。绘制/触摸的既有可见性语义不变。
 - 新增 2/20 px 可见、完全贴边不相交、视口底部相交回归；ReaderView 接线契约锁定不再使用 isVisible 阈值。源码静态审查，**NOT RUN**：未运行 Gradle/JUnit/Android instrumentation/API28/35/CI，未构建 APK。提交使用 [skip ci]，旧 WebView fallback 保留。
+
+
+## 第二类专属编号 417｜滚动视口 resize 保留阅读锚点
+
+- `LegadoPageReaderView.onSizeChanged()` 不再将连续滚动偏移吸附到当前页首；使用旧绝对 scroll offset，并仅按新 viewport 的章节末端合法边界 clamp，随后重算页索引。修复 Activity 延迟保存快照前因子 View 尺寸回调先重置偏移而保存错误 UTF-16/viewport 锚点的问题。
+- 新增 resize 几何测试（偏移保留、末端 clamp、viewport 缩小不跳位）和 ReaderView 接线契约。**NOT RUN**：未运行 Gradle/JUnit/Android instrumentation/API28/35/CI，未构建 APK。使用 [skip ci]；旧 WebView fallback 保留。

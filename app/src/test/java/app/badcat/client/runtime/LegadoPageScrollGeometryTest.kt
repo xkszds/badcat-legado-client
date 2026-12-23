@@ -32,6 +32,40 @@ class LegadoPageScrollGeometryTest {
         assertEquals(0f, LegadoPageScrollGeometry.maxOffset(emptyList(), 600f), 0.001f)
     }
     @Test
+    fun viewportResizePreservesAbsoluteScrollAnchorInsteadOfSnappingToPageStart() {
+        // The old scroll position is inside page 2, not at its start (1200px).
+        assertEquals(
+            1360f,
+            LegadoPageScrollGeometry.preserveOffsetForViewportResize(
+                previousOffsetPx = 1360f,
+                pageHeightsPx = heights,
+                newViewportHeightPx = 800f,
+            ),
+            0.001f,
+        )
+        // A taller viewport may reduce the legal end offset; clamp only at the chapter boundary.
+        assertEquals(
+            1300f,
+            LegadoPageScrollGeometry.preserveOffsetForViewportResize(
+                previousOffsetPx = 1450f,
+                pageHeightsPx = heights,
+                newViewportHeightPx = 800f,
+            ),
+            0.001f,
+        )
+        // Shrinking the viewport must not reset the reading position either.
+        assertEquals(
+            1450f,
+            LegadoPageScrollGeometry.preserveOffsetForViewportResize(
+                previousOffsetPx = 1450f,
+                pageHeightsPx = heights,
+                newViewportHeightPx = 400f,
+            ),
+            0.001f,
+        )
+    }
+
+    @Test
     fun viewportAnchorKeepsMostlyClippedFirstLineInsteadOfSkippingToNextLine() {
         // Only 2px of this 20px line remains visible. The TextLine's >60% display
         // threshold rejects it, but an anchor must still preserve this first intersecting line.

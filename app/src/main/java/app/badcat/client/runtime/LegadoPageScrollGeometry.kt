@@ -25,6 +25,17 @@ internal object LegadoPageScrollGeometry {
             (pageHeightsPx[lastIndex].coerceAtLeast(1f) - viewportHeightPx).coerceAtLeast(0f)
     }
 
+    /**
+     * Keep the absolute scroll anchor when the viewport is resized. The new viewport may
+     * reduce the legal maximum near the chapter end, so clamp only when the old offset
+     * no longer fits; never snap to the active page's start.
+     */
+    fun preserveOffsetForViewportResize(
+        previousOffsetPx: Float,
+        pageHeightsPx: List<Float>,
+        newViewportHeightPx: Float,
+    ): Float = clampOffset(previousOffsetPx, pageHeightsPx, newViewportHeightPx)
+
     fun clampOffset(offsetPx: Float, pageHeightsPx: List<Float>, viewportHeightPx: Float): Float {
         require(offsetPx.isFinite())
         return offsetPx.coerceIn(0f, maxOffset(pageHeightsPx, viewportHeightPx))

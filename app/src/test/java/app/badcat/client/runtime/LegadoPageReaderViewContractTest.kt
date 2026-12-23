@@ -132,6 +132,11 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("LegadoPageScrollGeometry.viewportOffsetForLine("))
         assertTrue(source.contains("LegadoPageScrollGeometry.intersectsViewport("))
         assertFalse(source.contains("it.isVisible(0f, viewportHeight, relativeOffset)"))
+        val resize = source.substringAfter("override fun onSizeChanged(").substringBefore("override fun computeScroll()")
+        assertTrue(resize.contains("preserveOffsetForViewportResize("))
+        assertTrue(resize.contains("updatePageIndexFromScroll(notifyHost = false)"))
+        assertFalse(resize.contains("pageOffset(pageIndex.coerceIn"))
+
 
 
         assertTrue(source.contains("scrollByPageDirection"))
