@@ -1,3 +1,12 @@
+# 第二类专属编号 404｜修复双页阅读器回归测试的 ParagraphEdge 必填参数缺失
+
+- 日期：2026-12-23；基线 main：`e3c32225b12423fdf014aa32d118029bec990f59`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 失败证据：第一层 Run #589（workflow 448736911，event=push，SHA `e3c32225b12423fdf014aa32d118029bec990f59`）中 integration-contract 与固定 Rhino artifact/source 校验通过；App JVM 套件未能启动，`:app:compileDebugUnitTestKotlin` 在 `LegadoPageDoublePageComposerTest.kt:145:47` 报 `No value passed for parameter 'explicit'`。
+- 根因：双页段评范围回归直接构造 `LegadoPageHighlightSpacing.ParagraphEdge`，只传了 padding 与 reviewGap，漏传必填的 `explicit`。该用例只验证段落范围与 residual reviewGap，不声明显式预留水平 padding；生产解析器中显式标记来自 `resolvedHorizontalPadding != null && reserveTextSpace`。
+- 修复：测试 fixture 明确传入 `explicit = false`。不改生产模型、测量/绘制、段评几何或 WebView fallback。
+- 边界：仅第二类双页 ReviewColumn 回归 fixture；原生阅读器继续保留未接管能力的 WebView fallback，不删除书源 WebView 兼容能力；不改 workflow、依赖、原始 APK/原始数据，不访问服务器。
+- 验证：静态检查本次 fixture 参数与生产 `ParagraphEdge` 定义一致；Gradle/JUnit/第一层 CI **NOT RUN**。当前 first-layer 与 second-category reader workflow 的 push path 都包含 `app/src/test/**`；无可用 workflow_dispatch 写入工具，若按 push 自动触发会同时启动第二层 reader acceptance。为遵守只执行第一层的边界，本提交使用 `[skip ci]`，不触发任一 workflow。
+
 # 第二类专属编号 403｜双页 ReviewColumn 覆盖拆分标题 offset=2 的完整回归
 
 - 日期：2026-12-23；基线 main：`4cd36bbb967fc90f4e9cbc88b63f3d0202fc79ab`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -146,6 +146,7 @@ class LegadoPageDoublePageComposerTest {
             // Fully covers the left line (0..4), but only partially overlaps the right (10..15).
             // The second line must not inherit this edge's residual review gap.
             startUtf16 = 0, endUtf16 = 12, paddingPx = 12f,
+            explicit = false,
             paragraphNumber = 7, reviewGapPx = 8f,
         )
         val result = LegadoPageDoublePageComposer.compose(
