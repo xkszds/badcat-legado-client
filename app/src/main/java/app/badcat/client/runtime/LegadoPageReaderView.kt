@@ -1415,6 +1415,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (retainedBitmap != null) {
                     if (targets[url] === this) targets.remove(url)
                     Glide.with(this@LegadoPageReaderView).clear(this)
+                    // The copy is now owned by this view, not Glide. Track it so LRU
+                    // replacement, eviction and clearChapter recycle the retained pixels.
+                    ownedReaderBitmaps.add(retainedBitmap)
                     bitmaps.put(url, retainedBitmap)
                 } else {
                     bitmaps.put(url, resource)

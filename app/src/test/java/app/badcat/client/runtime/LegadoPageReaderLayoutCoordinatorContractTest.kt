@@ -155,6 +155,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(ready.indexOf("Glide.with(this@LegadoPageReaderView).clear(this)") <
             ready.indexOf("bitmaps.put(url, retainedBitmap)"))
         assertTrue(ready.contains("if (retainedBitmap != null)"))
+        assertTrue(ready.indexOf("ownedReaderBitmaps.add(retainedBitmap)") <
+            ready.indexOf("bitmaps.put(url, retainedBitmap)"))
         assertTrue(ready.contains("bitmaps.put(url, resource)"))
         assertTrue(ready.contains("clearImageRequests/onDetachedFromWindow"))
     }
