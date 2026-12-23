@@ -2842,8 +2842,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::pageReaderView.isInitialized || paragraphModeActive) return
 
         // A viewport/style change can invalidate a currently visible Canvas chapter.
-        // Persist its source anchor before detaching it, then expose the WebView fallback
-        // before any CSS/model/geometry guard can return early.
+        // Persist its source anchor before detaching it. Keep WebView dormant while the
+        // native request runs; each fail-closed branch materializes fallback before return.
         if (nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
             preserveReaderPositionForRerender()
         }
@@ -3752,7 +3752,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      */
     private fun ensureLegacyReaderDocumentLoaded() {
         if (!::body.isInitialized) return
-        readerContent.visibility = View.VISIBLE
+        if (::readerContent.isInitialized) readerContent.visibility = View.VISIBLE
         body.visibility = View.VISIBLE
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
         if (legacyReaderDocumentVersionLoaded == readerDocumentVersion) return
@@ -3854,7 +3854,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (paragraphModeActive) {
             readerContent.visibility = View.GONE
             body.visibility = View.GONE
-            pageReaderView.visibility = View.GONE
+            if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
             return
         }
         readerContent.visibility = View.VISIBLE

@@ -10,7 +10,7 @@
 - 修复：Canvas 与段落 renderer 的朗读高亮设置/清理均不再被隐藏 WebView 初始化状态或旧 DOM document version 门控；只有旧 DOM fallback 分支继续检查 WebView/document generation。
 - 回归：新增 Activity 源码契约锁定 renderer 分支顺序与 WebView-only guard。
 - 边界：只迁移朗读高亮的生命周期门控；WebView fallback、DOM 专用逻辑、段落 renderer 和净化依赖仍未退役。NOT RUN；旧阅读器不可删除。
-- 下一条第二类专属编号为 420。
+- 下一条第二类专属编号为 421。
 
 # 第二类专属编号 418｜旧 WebView 阅读器职责迁移与退役门槛复审
 

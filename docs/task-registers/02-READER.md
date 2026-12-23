@@ -13,7 +13,7 @@
 - 日期：2026-12-24；基于 main `8988bcfa5ad6f54fd7c1cb65efb812ecb10581f0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 修复：Canvas/段落 renderer 的朗读高亮先按会话、章节和 speech generation 更新；仅旧 DOM fallback 依赖 WebView 初始化与 document version。
 - 回归：新增 Activity 源码契约，确保 WebView-only gate 位于原生分支之后。
-- 状态：源码已修改并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；WebView fallback 保留。下一条 420。
+- 状态：源码已修改并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；WebView 按需 fallback 保留。下一条 421。
 
 # 第二类专属编号 418｜旧 WebView 阅读器职责迁移与退役门槛复审
 
