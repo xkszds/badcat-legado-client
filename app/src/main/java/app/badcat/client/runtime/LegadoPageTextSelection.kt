@@ -1,5 +1,10 @@
 package app.badcat.client.runtime
 
+private fun isInsideSurrogatePair(content: String, offset: Int): Boolean =
+    offset in 1 until content.length &&
+        Character.isHighSurrogate(content[offset - 1]) &&
+        Character.isLowSurrogate(content[offset])
+
 /** Immutable UTF-16 selection produced from a measured native text/HTML column. */
 internal data class LegadoPageTextSelection(
     val startLayoutUtf16: Int,
@@ -24,11 +29,6 @@ internal data class LegadoPageTextSelection(
         if (isInsideSurrogatePair(content, end)) end++
         return fromRange(content, startLayoutUtf16, end)
     }
-
-    private fun isInsideSurrogatePair(content: String, offset: Int): Boolean =
-        offset in 1 until content.length &&
-            Character.isHighSurrogate(content[offset - 1]) &&
-            Character.isLowSurrogate(content[offset])
 
     companion object {
         fun fromRange(content: String, startLayoutUtf16: Int, endLayoutUtf16: Int): LegadoPageTextSelection? {

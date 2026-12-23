@@ -81,7 +81,7 @@ class LegadoPageTextSelectionTest {
     }
 
     @Test
-    fun invalidOrBlankDraggedRangesAreRejected()
+    fun invalidOrBlankDraggedRangesAreRejected() {
         assertNull(LegadoPageTextSelection.fromRange("hello", -1, 2))
         assertNull(LegadoPageTextSelection.fromRange("hello", 1, 9))
         assertNull(LegadoPageTextSelection.fromRange("hello", 2, 2))
