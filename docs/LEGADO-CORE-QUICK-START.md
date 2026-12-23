@@ -7,8 +7,9 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 420：Canvas/段落主路径不再无条件构建/加载隐藏 WebView HTML；只有原生 fail-closed 分支才按文档版本幂等加载旧 HTML fallback，并保留 DOM 恢复及净化回调。新增 Activity 源码契约，NOT RUN；WebView 未删除。
 - 最新任务 419：朗读高亮 renderer 解耦。Canvas/段落 renderer 的朗读高亮设置/清理先按会话/章节/speech generation 更新；只有旧 DOM fallback 才检查 WebView 初始化和 document version。新增 Activity 接线契约，NOT RUN；旧 WebView 及 DOM fallback 仍保留。
-- 最新任务 418：重新审核旧 WebView 阅读器职责并建立退役门槛。当前 Canvas 已接管多种翻页、部分 CSS/HTML、图片/字体、高亮、进度/书签、朗读、链接/按钮/书评/文本选择；但旧 body WebView 仍每章无条件创建/加载，并承担 CSS/布局/高亮/动画失败 fallback、DOM 位置恢复与朗读高亮。段落 RecyclerView 和 AdBlock/AdMark 净化也是退役依赖。复审全文见 `docs/task-registers/02-READER-418.md`；只完成审计登记，未完成迁移，旧 WebView 不可删除。下一条专属编号 420。
+- 最新任务 418：重新审核旧 WebView 阅读器职责并建立退役门槛。当前 Canvas 已接管多种翻页、部分 CSS/HTML、图片/字体、高亮、进度/书签、朗读、链接/按钮/书评/文本选择；但旧 body WebView 仍每章无条件创建/加载，并承担 CSS/布局/高亮/动画失败 fallback、DOM 位置恢复与朗读高亮。段落 RecyclerView 和 AdBlock/AdMark 净化也是退役依赖。复审全文见 `docs/task-registers/02-READER-418.md`；只完成审计登记，未完成迁移，旧 WebView 不可删除。下一条专属编号 421。
 - 最新任务 417：修复原生滚动阅读器在 onSizeChanged 时把 scrollOffsetPx 重置到当前页首的问题；尺寸变化后保留绝对滚动偏移，仅在新 viewport 使其越过章节末端时 clamp，并重算 pageIndex。几何 resize 边界回归与 ReaderView 调用链契约已补，NOT RUN。
 - 最新任务 416：修复视口锚点沿用 TextLine.isVisible() 的 60% 部分裁切阈值，改为严格 viewport 相交判断；确保首行仅少量像素可见时仍保留正确 UTF-16 行与 viewport offset。新增几何边界回归及 ReaderView 接线契约，NOT RUN。
 - 最新任务 415：原生 Canvas 视口 snapshot 不再恒定 offset=0；从与 currentChapterPositionUtf16 共用的 first-visible measured line 计算真实外层 viewport Y，供书签、生命周期/重排版保存和段落模式切换恢复。几何、Anchor 与 Activity 接线回归源码已补，NOT RUN。
@@ -26,7 +27,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–418；下一条使用 419。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–420；下一条使用 421。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

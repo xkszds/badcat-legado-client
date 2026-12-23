@@ -597,3 +597,9 @@ Last updated: 2026-11-15
 
 - `LegadoPageReaderView.onSizeChanged()` 不再将连续滚动偏移吸附到当前页首；使用旧绝对 scroll offset，并仅按新 viewport 的章节末端合法边界 clamp，随后重算页索引。修复 Activity 延迟保存快照前因子 View 尺寸回调先重置偏移而保存错误 UTF-16/viewport 锚点的问题。
 - 新增 resize 几何测试（偏移保留、末端 clamp、viewport 缩小不跳位）和 ReaderView 接线契约。**NOT RUN**：未运行 Gradle/JUnit/Android instrumentation/API28/35/CI，未构建 APK。使用 [skip ci]；旧 WebView fallback 保留。
+
+## 第二类专属编号 420 — Canvas 主路径按需加载 WebView fallback（2026-12-24）
+
+- `renderReaderDocument()` 不再为每章无条件生成 HTML 并加载隐藏 WebView；Canvas 直接从章节模型进入原生布局，实验段落模式也不物化旧 DOM。
+- 原生布局 fail-closed 时通过按 `readerDocumentVersion` 幂等的 `ensureLegacyReaderDocumentLoaded()` 加载 HTML，保留 DOM 位置/书签恢复及 `webViewPurificationAdapter.onPageFinished()` 净化回调。
+- 新增 Activity 源码契约回归。源码静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView 仅降为按需 fallback，尚不可删除。

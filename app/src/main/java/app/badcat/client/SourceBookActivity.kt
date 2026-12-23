@@ -830,6 +830,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var pendingViewportOffsetPx: Int = 0
     private var lastScrollPositionPersistedAt: Long = 0L
     private var readerDocumentVersion: Long = 0L
+    /** Version of the HTML document loaded only when the legacy renderer is actually needed. */
+    private var legacyReaderDocumentVersionLoaded: Long = -1L
     private var latestReaderBaseUrl: String = "https://reader.invalid/"
     private var readingSessionStartedAt: Long = 0L
     private var lastBatterySampleAt: Long = 0L
@@ -2860,7 +2862,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         pageReaderView.clearChapter()
         pageReaderView.visibility = View.INVISIBLE
         readerContent.visibility = View.VISIBLE
-        body.visibility = View.VISIBLE
+        body.visibility = View.GONE
 
         val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: run {
             restorePendingNativeFallbackViewportIfReady()
@@ -3742,7 +3744,42 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         pendingNativeFallbackTextHash = null
     }
 
+    /**
+     * Materialize the legacy HTML renderer on demand. A successful Canvas layout and the
+     * independent paragraph renderer must not pay the WebView parse/layout cost per chapter.
+     * Keep the original document builder, DOM restoration and purification callback intact
+     * for chapters that genuinely fall back.
+     */
+    private fun ensureLegacyReaderDocumentLoaded() {
+        if (!::body.isInitialized) return
+        readerContent.visibility = View.VISIBLE
+        body.visibility = View.VISIBLE
+        if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
+        if (legacyReaderDocumentVersionLoaded == readerDocumentVersion) return
+        val (background, foreground) = when (readerTheme) {
+            1 -> Color.rgb(244, 234, 211) to Color.rgb(75, 61, 43)
+            2 -> Color.rgb(28, 30, 34) to Color.rgb(220, 222, 226)
+            else -> Color.WHITE to Color.rgb(35, 35, 35)
+        }
+        val html = ReaderCssDocument.build(
+            context = this,
+            text = currentChapterText,
+            textSizeSp = textSizeSp,
+            lineSpacing = lineSpacingMultiplier,
+            background = background,
+            foreground = foreground,
+            bookTitle = bookName,
+            chapterTitle = currentChapterTitle,
+            bodyMarkup = currentHighlightMarkup?.bodyHtml,
+            chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
+            paragraphIndentHandled = currentChapterParagraphIndentApplied,
+        )
+        legacyReaderDocumentVersionLoaded = readerDocumentVersion
+        body.loadDataWithBaseURL(latestReaderBaseUrl, html, "text/html", "UTF-8", null)
+    }
+
     private fun restorePendingNativeFallbackViewportIfReady() {
+        ensureLegacyReaderDocumentLoaded()
         val snapshot = pendingNativeFallbackViewportAnchor ?: return
         if (pendingNativeFallbackSourceId != sourceId || pendingNativeFallbackBookUrl != bookUrl ||
             pendingNativeFallbackChapterUrl != currentChapterUrl ||
@@ -3812,30 +3849,24 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             submitParagraphRows()
         }
         readerScrollState.invalidate()
-        val (background, foreground) = when (readerTheme) {
-            1 -> Color.rgb(244, 234, 211) to Color.rgb(75, 61, 43)
-            2 -> Color.rgb(28, 30, 34) to Color.rgb(220, 222, 226)
-            else -> Color.WHITE to Color.rgb(35, 35, 35)
-        }
-        val html = ReaderCssDocument.build(
-            context = this,
-            text = currentChapterText,
-            textSizeSp = textSizeSp,
-            lineSpacing = lineSpacingMultiplier,
-            background = background,
-            foreground = foreground,
-            bookTitle = bookName,
-            chapterTitle = currentChapterTitle,
-            bodyMarkup = currentHighlightMarkup?.bodyHtml,
-            chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
-            paragraphIndentHandled = currentChapterParagraphIndentApplied,
-        )
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
-        body.visibility = View.VISIBLE
-        pageReaderView.visibility = View.GONE
         nativePageReaderActive = false
-        body.loadDataWithBaseURL(latestReaderBaseUrl, html, "text/html", "UTF-8", null)
-        scheduleNativePageLayout()
+        if (paragraphModeActive) {
+            readerContent.visibility = View.GONE
+            body.visibility = View.GONE
+            pageReaderView.visibility = View.GONE
+            return
+        }
+        readerContent.visibility = View.VISIBLE
+        body.visibility = View.GONE
+        pageReaderView.visibility = View.GONE
+        // Canvas consumes the immutable chapter model directly. Do not build/load a
+        // hidden WebView document unless a native-layout gate actually needs fallback.
+        if (::pageReaderView.isInitialized) {
+            scheduleNativePageLayout()
+        } else {
+            ensureLegacyReaderDocumentLoaded()
+        }
     }
 
     private fun applyReaderTheme() {

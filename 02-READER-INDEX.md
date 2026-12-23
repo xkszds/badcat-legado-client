@@ -1,3 +1,9 @@
+# 第二类专属编号 420｜Canvas 主路径按需创建旧 WebView 正文文档
+
+- Canvas 成功路径直接消费章节模型并进入原生排版，不再先构建/加载隐藏 WebView HTML；实验段落 renderer 同样不物化旧 DOM。
+- 原生 CSS/内容/布局门禁失败时才按文档版本幂等加载 HTML fallback；旧 DOM 位置恢复和第四类净化回调继续保留。此项仅将 WebView 降为按需 fallback，不代表可删除。
+- 新增 Activity 源码契约回归；NOT RUN（Gradle/JUnit/Instrumentation/API28/35/CI），未构建 APK。下一条第二类专属编号为 421。
+
 # 第二类专属编号 419｜朗读高亮状态与 Canvas/段落 renderer 解耦
 
 - 日期：2026-12-24；基于 main `8988bcfa5ad6f54fd7c1cb65efb812ecb10581f0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -250,6 +250,29 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun canvasAndParagraphRenderersDoNotMaterializeLegacyHtmlUnlessFallbackIsNeeded() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val render = reader.substringAfter("private fun renderReaderDocument()")
+            .substringBefore("private fun applyReaderTheme()")
+        assertFalse(render.contains("ReaderCssDocument.build("))
+        assertFalse(render.contains("body.loadDataWithBaseURL("))
+        assertTrue(render.contains("body.visibility = View.GONE"))
+        assertTrue(render.contains("if (paragraphModeActive)"))
+
+        val loader = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
+            .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
+        assertTrue(loader.contains("legacyReaderDocumentVersionLoaded == readerDocumentVersion"))
+        assertTrue(loader.contains("ReaderCssDocument.build("))
+        assertTrue(loader.contains("body.loadDataWithBaseURL(latestReaderBaseUrl"))
+        val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
+            .substringBefore("private fun renderReaderDocument()")
+        assertTrue(fallback.indexOf("ensureLegacyReaderDocumentLoaded()") <
+            fallback.indexOf("val snapshot = pendingNativeFallbackViewportAnchor"))
+        assertTrue(source.contains("webViewPurificationAdapter.onPageFinished(view, url.orEmpty())"))
+    }
+
+    @Test
     fun paragraphModeUsesTheVisibleNativePageAnchorBeforeConsultingWebViewDom() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
