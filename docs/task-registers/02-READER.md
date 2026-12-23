@@ -18,7 +18,7 @@
 - 日期：2026-12-23；基线 main：`00b8afd9f048b0a91f3a6c4997636333fb52426c`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：任务399在单页 producer 和双页 composer 中直接使用 `paragraphNumber - 1`。固定上游 `ContentTextView.resolveReviewId` 的实际规则是：计算 `paragraphNum - reviewTitleOffset`，仅当结果大于0时采用；否则回退原始 `paragraphNum`。首段边界会被本地错误映射为0，造成首段段评详情使用错误的 paraIndex（Activity 还会将0拒绝为无效 ID）。
 - 修复：新增纯 Kotlin `LegadoPageReviewId.resolve`，标题固定映射为上游段评摘要键 -1；正文严格复刻上游 offset 后大于0才采用、否则回退原 paragraphNumber。单页 producer 与双页 composer 共用该解析器。该记录最初将回退 offset 固定为1；后续任务401按章节标题模式补齐动态0/1/2 offset。普通书源详情仍保留 pinned UI 的 detailListRule + detailContentRule 双重必需门槛。
-- 回归：新增首段边界纯 JVM 测试（paragraphNumber 1、2、3 及标题）；Activity source-contract 锁定两条布局路径调用统一 ID 解析器，并防止恢复过窄的 detailContentRule 门槛。源码已补，NOT RUN。
+- 回归：新增首段边界纯 JVM 测试（paragraphNumber 1、2、3 及标题）；Activity source-contract 锁定两条布局路径调用统一 ID 解析器，并确认普通书源详情保留 pinned detailListRule + detailContentRule 双重必需门槛。源码已补，NOT RUN。
 - 边界：第二类原生阅读器段评点击 ID 与详情规则兼容；不修改第三类 ReviewRuleParser/JsSourceReview、书源数据、WebView fallback、原始 APK/原始数据。
 - 验证：静态源码与 pinned `ContentTextView.resolveReviewId` / `ReviewRuleParser.parseDetailPage` 契约对照；Gradle/JUnit/Android instrumentation/API28/35/CI NOT RUN。未构建 APK、未修改 workflow、未访问服务器。
 
