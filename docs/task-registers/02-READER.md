@@ -1,10 +1,45 @@
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–383，下一条必须使用 384。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–388，下一条必须使用 389。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
-## 当前 mainline 继续补齐记录
+## 当前 mainline 继续补齐记录\n\n# 第二类专属编号 388｜校准第二类专属登记簿并复核 ZhLayout/PDF 资源链
 
-# 第二类专属编号 383｜统一回收 EPUB/MOBI 复制品与 SVG 回退 Bitmap
+- 日期：2026-12-23；基线 main：`f6b5b0f190cad1901340e657803bffe7e35834a8`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 清单缺口：快速启动清单与 `02-READER-INDEX.md` 已到 387，但 `docs/task-registers/02-READER.md` 的登记说明和记录内容停在 383/下一条 384。该冲突会导致第二类专属编号重复或错类。
+- 修复：将专属登记簿编号状态校准为 1–388、下一条 389；把当前索引已登记的 384–387 详细记录补入主登记簿，并同步快速启动、第二类索引和项目完成清单的当前状态。历史全局编号不替代第二类专属编号。
+- 技术复查：固定上游 `ZhLayout.kt` 与 `TextMeasure.kt` 在当前 main 中逐字一致；复核 `ParagraphTextMetrics` 的 UTF-16 行边界/标点压缩适配、ZhLayout producer 的行高/字体指标和列绘制偏移；复核 `SourceBookActivity → LegadoPageReaderView.requestImage → PdfFile.renderPageBitmap/renderRegion` 的 PDF 本地资源链及 request generation、Bitmap 所有权交接、PdfRenderer 同步锁。未确认新的可复现生产缺陷，因此不做无依据的生产代码改动。
+- 验证：本轮仅静态源码与固定上游对照；Gradle/JUnit/Android instrumentation/API 28/35/CI NOT RUN，未构建 APK、未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+\n\n# 第二类专属编号 387｜双页 ReviewColumn 回归覆盖部分 UTF-16 范围重叠
+
+- 日期：2026-12-23；基线 main：`a83c7559bfe0361e47d641914979b1cfe4c5d811`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复查 386 后发现回归边界不足：原测试的第二行与 ParagraphEdge 完全不相交，只能证明按段落号匹配会泄漏，不能区分“完整覆盖”与“任意范围相交”两种错误实现。
+- 加强 `LegadoPageDoublePageComposerTest.duplicateParagraphNumbersDoNotLeakReviewGapAcrossDifferentSourceRanges`：同一个 edge 范围设为 UTF-16 0..12；左行 0..4 被完整覆盖，右行 10..15 仅部分重叠。断言左侧 ReviewColumn 应用 8px residual gap，右侧仍保持无 gap 的原始位置。
+- 生产代码复核：双页 composer 与普通 ReviewColumn producer 均要求 edge 完整覆盖当前行；`LegadoPageTextLine` 初始化约束保证 `chapterPosition + text.length` 不溢出。本次无需重复改动生产逻辑。
+- 边界：仅增强第二类双页高亮尾部间距的防退化回归；不改生产排版、普通单页、review count/key、第三类运行时、UI、WebView fallback、原始 APK/原始数据。
+- 验证：完成固定上游 `HighlightSpacing.resolve` 对照及双页/普通 producer 源码静态审查；Gradle/JUnit/Android instrumentation/API 28/35/CI NOT RUN。未构建 APK、未修改 workflow、未访问服务器。
+
+# 第二类专属编号 386｜双页合成按 UTF-16 段落范围匹配高亮尾部间距
+
+- 日期：2026-12-23；基线 main：`c018756dc0d0e275e503b4843fcc8ff9af1a1c5e`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：高亮段落编号可能在不同 HTML/title runs 或重建段落间重复；普通 ReviewColumn 路径同时校验 UTF-16 源范围，但双页合成器仅按 paragraphNumber 取 residual review gap，可能把一段高亮间距泄漏到同编号的另一段。
+- 修复：双页合成器现在要求 ParagraphEdge 的 UTF-16 范围完整覆盖当前行，才允许应用其 reviewGapPx；保留 paragraphNumber 作为辅助约束。
+- 回归：新增重复 paragraphNumber、不同 source range 的双页几何回归；验证第一段应用间距、第二段不偏移。NOT RUN。
+
+# 第二类专属编号 385｜原生连续滚动书签保存并恢复精确正文位置
+
+- 日期：2026-12-23；基线 main：`38af63d80719c76d6f6d4ca4dc4c2eaf1cde3f8c`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：连续滚动阅读器书签只保存页码，跳转也只恢复页起点；同一测量页内的准确正文位置被丢失。
+- 修复：保存时复用 source/layout map 写入原正文 UTF-16 偏移；跳转时反向映射到测量布局并调用 `showLayoutPosition()`；旧书签继续使用页码 fallback。
+- 回归：补充替换片段 source→layout 位置映射测试及 Activity 保存/恢复 source contract；NOT RUN。
+
+# 第二类专属编号 384｜统一限制原生阅读器图片解码尺寸与 LRU 单图预算
+
+- 日期：2026-12-23；基线 main：`bd37e86e7e7dabc85489bf09c02f5c6a77ce6904`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：第二类 383 已闭合 EPUB/MOBI provider、SVG 与 PDF Bitmap 的所有权登记，但没有闭合图片尺寸与 8 MiB reader LRU 的容量关系。Glide 成功分支直接复制原始解码尺寸；provider 即使收到测量尺寸也可能返回更大的缓存 Bitmap；SVG intrinsic fallback 也可按原图尺寸分配。超过 LRU 容量的单个图片会在 put 时立即淘汰，无法稳定留在 reader cache，且会反复请求/解码。
+- 修复：新增纯 Kotlin `LegadoPageReaderBitmapBounds`，每张 reader-owned ARGB_8888 图片限制为最多 1 Mi 像素/4096px 单边（约 4 MiB），为 8 MiB LRU 至少保留两个最大尺寸条目的空间。Glide 在 measured image size 入口先执行有界 `override`；Glide、provider、SVG 与转移所有权的 Bitmap 在进入 LRU 前统一规范化到该预算。仅回收显式转移所有权的源 Bitmap；Glide/provider 原始缓存 Bitmap 仍由各自 owner 管理。请求代次、取消与过期清理路径不变。
+- 回归：新增 `LegadoPageReaderBitmapBoundsTest`，覆盖普通尺寸保留、超大图像素/边长预算、极端宽高比和非法尺寸；reader source contract 将继续锁定 Glide bounded override、provider/SVG 统一规范化及 LRU 所有权顺序。
+- 边界：第二类原生阅读器图片内存预算；不改变图片 URL/请求语义、BookHelp 持久缓存、pinned ImageProvider 所有权、PDF renderer、阅读器 UI、第三类运行时、原始 APK/原始数据。
+- 验证：源码与固定上游契约静态审查；Gradle/JUnit/Android instrumentation/API 28/35/CI NOT RUN；未构建 APK、未访问服务器、未修改 workflow。\n\n# 第二类专属编号 383｜统一回收 EPUB/MOBI 复制品与 SVG 回退 Bitmap
 
 - 日期：2026-12-23；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：`SourceBookActivity` 的 EPUB/MOBI 图片回退调用 pinned `ImageProvider.getImage()`。上游实现可能返回 `ImageProvider.bitmapLruCache` 中的共享 Bitmap（错误占位图也可能是共享单例）；阅读器为了独立 LRU 生命周期复制它，但复制品此前没有加入 `ownedReaderBitmaps`。同一回退函数中 `SvgUtils.createBitmap()` 创建的 Bitmap 也没有登记。两条路径的 Bitmap 在阅读器 LRU 替换、淘汰或 `clearImageRequests()/clearChapter()/detach` 时会失去引用却不回收。
