@@ -11,6 +11,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.LruCache
@@ -1390,10 +1391,48 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
     }
 
+    private fun createReaderOwnedBitmap(source: Bitmap, transfersOwnership: Boolean): Bitmap? {
+        if (source.isRecycled) return null
+        val size = LegadoPageReaderBitmapBounds.resolve(source.width, source.height)
+        if (size == null) {
+            if (transfersOwnership) source.recycle()
+            return null
+        }
+        if (transfersOwnership && size.widthPx == source.width && size.heightPx == source.height) {
+            return source
+        }
+        val copy = runCatching {
+            Bitmap.createBitmap(size.widthPx, size.heightPx, Bitmap.Config.ARGB_8888)
+        }.getOrNull() ?: run {
+            if (transfersOwnership) source.recycle()
+            return null
+        }
+        return try {
+            Canvas(copy).drawBitmap(
+                source,
+                null,
+                Rect(0, 0, size.widthPx, size.heightPx),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+            )
+            copy
+        } catch (_: Exception) {
+            copy.recycle()
+            null
+        } finally {
+            if (transfersOwnership && !source.isRecycled) source.recycle()
+        }
+    }
+
     private fun requestImage(column: LegadoPageImageColumn, lineHeightPx: Float) {
         val url = column.source
         if (url in targets || url in imageFallbackJobs || bitmaps[url] != null || sourceId.isBlank()) return
         val imageSize = column.imageSize
+        val fallbackWidthPx = (column.endPx - column.startPx).roundToInt().coerceAtLeast(1)
+        val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)
+        val decodeSize = LegadoPageReaderBitmapBounds.resolve(
+            imageSize?.widthPx ?: fallbackWidthPx,
+            imageSize?.heightPx ?: fallbackHeightPx,
+        ) ?: return
         // Capture the book-scoped file and measured dimensions before creating the
         // asynchronous target; both belong to this exact immutable image column.
         val cachedFile = runCatching {
@@ -1409,9 +1448,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 // reader's LRU bitmap independent, then release the Glide target
                 // immediately; if copying fails, retain the tracked target so
                 // clearImageRequests/onDetachedFromWindow still releases it.
-                val retainedBitmap = runCatching {
-                    resource.copy(Bitmap.Config.ARGB_8888, false)
-                }.getOrNull()
+                val retainedBitmap = createReaderOwnedBitmap(resource, transfersOwnership = false)
                 if (retainedBitmap != null) {
                     if (targets[url] === this) targets.remove(url)
                     Glide.with(this@LegadoPageReaderView).clear(this)
@@ -1437,8 +1474,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 // measured column width and line height. Glide is the fast path; on
                 // failure use that same source/book-scoped provider, which also returns
                 // Legado's error bitmap for corrupt or unsupported image formats.
-                val fallbackWidthPx = (column.endPx - column.startPx).roundToInt().coerceAtLeast(1)
-                val fallbackHeightPx = lineHeightPx.roundToInt().coerceAtLeast(1)
                 lateinit var fallback: Job
                 fallback = imageDecodeScope.launch(start = CoroutineStart.LAZY) {
                     // This is the exact bitmap instance whose pixels are now owned by
@@ -1450,29 +1485,28 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         val bitmap = try {
                             withContext(Dispatchers.IO) {
                                 val providerBitmap = bitmapResolver?.invoke(url, fallbackWidthPx, fallbackHeightPx)
-                                val retainedProviderBitmap = if (bitmapResolverTransfersOwnership) {
-                                    providerBitmap
-                                        ?.takeUnless { it.isRecycled }
-                                        ?.also { ownedFallbackBitmap = it }
-                                } else {
-                                    providerBitmap
-                                        ?.takeUnless { it.isRecycled }
-                                        ?.let { sourceBitmap ->
-                                            runCatching {
-                                                sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)
-                                            }.getOrNull()
-                                                ?.also { ownedFallbackBitmap = it }
-                                        }
-                                }
+                                val retainedProviderBitmap = providerBitmap
+                                    ?.let { sourceBitmap ->
+                                        createReaderOwnedBitmap(
+                                            sourceBitmap,
+                                            transfersOwnership = bitmapResolverTransfersOwnership,
+                                        )
+                                    }
+                                    ?.also { ownedFallbackBitmap = it }
                                 retainedProviderBitmap ?: svgFile?.let { file ->
                                     // Keep the existing intrinsic-size SVG fallback when the
                                     // owning Activity did not supply the pinned ImageProvider.
                                     val intrinsicSize = SvgUtils.getSize(file.absolutePath)
                                         ?.takeIf { it.width > 0 && it.height > 0 }
                                         ?: return@let null
-                                    val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
-                                    val targetHeight = imageSize?.heightPx
-                                    SvgUtils.createBitmap(file.absolutePath, targetWidth, targetHeight)
+                                    val svgSize = LegadoPageReaderBitmapBounds.resolve(
+                                        imageSize?.widthPx ?: intrinsicSize.width,
+                                        imageSize?.heightPx ?: intrinsicSize.height,
+                                    ) ?: return@let null
+                                    SvgUtils.createBitmap(file.absolutePath, svgSize.widthPx, svgSize.heightPx)
+                                        ?.let { svgBitmap ->
+                                            createReaderOwnedBitmap(svgBitmap, transfersOwnership = true)
+                                        }
                                         ?.also { ownedFallbackBitmap = it }
                                 }
                             }
@@ -1524,6 +1558,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             // Network/data URLs continue through the existing source-aware Glide loader.
             .load(cachedFile ?: requestUrl)
             .apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, sourceId))
+            .override(decodeSize.widthPx, decodeSize.heightPx)
             .into(target)
     }
 
