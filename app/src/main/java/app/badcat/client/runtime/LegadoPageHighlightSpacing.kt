@@ -39,6 +39,7 @@ internal object LegadoPageHighlightSpacing {
         val column: LegadoPageTypedColumn,
         val style: HighlightStyle?,
         var nativeAdvancePx: Float? = null,
+        var metricAdvancePx: Float? = null,
     )
 
     fun resolve(
@@ -74,6 +75,7 @@ internal object LegadoPageHighlightSpacing {
         val edges = ArrayList<ParagraphEdge>()
         paragraphs.forEach { cells ->
             measureNativeAdvances(cells, measuredLines, punctuationMode)
+            measureMetricAdvances(cells, measuredLines)
             var paragraphEdgePaddingPx = 0f
             var paragraphHasExplicitPadding = false
             var paragraphReviewGapPx = 0f
@@ -268,6 +270,10 @@ internal object LegadoPageHighlightSpacing {
             else -> return (column.endPx - column.startPx).coerceAtLeast(0f)
         }
         val measuredWidth = (column.endPx - column.startPx).coerceAtLeast(0f)
+        // Pinned Cell.advance prefers the styled metric-run width over native paragraph
+        // widths. The run is shaped once across adjacent columns so API 35 edge spacing
+        // is assigned only to the true run boundaries.
+        cell.metricAdvancePx?.let { return it }
         if (column is LegadoPageHtmlColumn) {
             return cell.nativeAdvancePx?.let { minOf(measuredWidth, it) } ?: measuredWidth
         }
@@ -291,6 +297,70 @@ internal object LegadoPageHighlightSpacing {
             return minOf(measuredWidth, widths.sum())
         } finally {
             HighlightDraw.recycleTextPaint(measurePaint)
+        }
+    }
+
+    /**
+     * Mirrors pinned HighlightSpacing's MetricAffectingSpan run measurement.
+     *
+     * The upstream resolver shapes each contiguous, same-style metric run as one
+     * string and only then slices its UTF-16 widths back into columns. Measuring
+     * each column independently duplicates Android 15 letter-spacing edge
+     * compensation at every artificial column boundary.
+     */
+    private fun measureMetricAdvances(
+        cells: List<Cell>,
+        lines: List<LegadoPageMeasuredLineInput>,
+    ) {
+        var start = 0
+        while (start < cells.size) {
+            val first = cells[start]
+            val style = first.style
+            if (!isText(first.column) || style?.changesTextMetrics != true) {
+                start++
+                continue
+            }
+            val baseSize = baseFontSize(first, lines)
+            var end = start + 1
+            while (end < cells.size) {
+                val previous = cells[end - 1]
+                val candidate = cells[end]
+                val candidateColumn = candidate.column
+                if (!isText(candidateColumn) || candidate.style != style ||
+                    baseFontSize(candidate, lines) != baseSize ||
+                    candidateColumn.chapterStart != previous.column.chapterEnd
+                ) break
+                end++
+            }
+            val run = cells.subList(start, end)
+            val text = run.joinToString("") { cell ->
+                when (val column = cell.column) {
+                    is LegadoPageTextColumn -> column.text
+                    is LegadoPageHtmlColumn -> column.text
+                    else -> ""
+                }
+            }
+            val basePaint = lines[first.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+            basePaint.textSize = baseSize
+            val measurePaint = HighlightDraw.obtainTextPaint(basePaint, style, basePaint.color, text)
+            try {
+                val widths = FloatArray(text.length)
+                TextPaint(measurePaint).getTextWidthsCompat(text, widths, 0f)
+                var offset = 0
+                run.forEach { cell ->
+                    val length = when (val column = cell.column) {
+                        is LegadoPageTextColumn -> column.text.length
+                        is LegadoPageHtmlColumn -> column.text.length
+                        else -> 0
+                    }
+                    cell.metricAdvancePx = (offset until offset + length)
+                        .sumOf { widths[it].toDouble() }.toFloat()
+                    offset += length
+                }
+            } finally {
+                HighlightDraw.recycleTextPaint(measurePaint)
+            }
+            start = end
         }
     }
 

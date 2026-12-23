@@ -1,3 +1,11 @@
+# 第二类专属编号 394｜MetricAffecting 高亮按连续样式 run 测量 advance
+
+- 日期：2026-12-23；基线 main：`7bbe6e3b257cd43a3fc1be8ab3a5e2d31fe94113`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `HighlightSpacing.Cell.advance` 优先使用 `metrics.contentWidth`；上游在前置 metric pass 中将连续、同样式、同 baseTextSize 且 UTF-16 连续的 TextBaseColumn 拼成一个 run，应用一次完整 HighlightDraw paint 后测量，再按各列 UTF-16 长度切分。此前本地 advance 对每个列单独调用 `getTextWidthsCompat`，在 Android 15 会把 letterSpacing 首尾补偿重复加到人为列边界，造成高亮 padding/相邻图片净空偏差。
+- 修复：增加与上游一致的 metric-run 测量与每列宽度分配；`advance()` 优先使用 metric-run advance，再回退到 native HTML/paragraph advance。
+- 回归：新增 `metricHighlightAdvanceShapesAdjacentColumnsAsOneStyledRun`，使用 serif “To” 拆成两个连续列，按整段 styled paint 的 UTF-16 宽度计算预期 padding。
+- 边界：仅第二类 HighlightSpacing 的 MetricAffectingSpan advance；不改变章节 UTF-16 坐标、基础段落测量、HTML CSS 支持策略、书源运行时、WebView fallback 或原始 APK/原始数据。
+
 # 第二类专属编号 393｜HighlightSpacing 按完整段落测量 UTF-16 advance
 
 - 日期：2026-12-23；基线 main：`81a36113a1cc87385d0378f3aff51cffcb3f80f3`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

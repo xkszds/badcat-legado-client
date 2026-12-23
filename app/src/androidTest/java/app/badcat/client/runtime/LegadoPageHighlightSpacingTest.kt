@@ -1,11 +1,13 @@
 package app.badcat.client.runtime
 
 import android.graphics.Color
+import android.graphics.Rect
 import android.text.TextPaint
 import android.graphics.Typeface
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.help.HighlightStyle
+import io.legado.app.ui.book.read.page.HighlightDraw
 import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.utils.getTextWidthsCompat
 import org.junit.Assert.assertEquals
@@ -970,4 +972,72 @@ class LegadoPageHighlightSpacingTest {
             )
         }
     }
+
+    @Test
+    fun metricHighlightAdvanceShapesAdjacentColumnsAsOneStyledRun() {
+        val basePaint = TextPaint().apply {
+            textSize = 20f
+            density = 1f
+            typeface = Typeface.create("serif", Typeface.NORMAL)
+        }
+        val metrics = LegadoPageTextPaintMetrics.capture(basePaint)
+        val style = HighlightStyle(
+            fontSize = 40f,
+            letterSpacing = 0.2f,
+            horizontalPadding = 8f,
+            reserveTextSpace = true,
+        )
+        val line = LegadoPageMeasuredLineInput(
+            text = "To",
+            chapterPosition = 0,
+            paragraphNumber = 44,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isParagraphEnd = true,
+            paintMetrics = metrics,
+            columns = listOf(
+                LegadoPageTextColumn(0f, 100f, 0, 1, "T"),
+                LegadoPageTextColumn(100f, 200f, 1, 2, "o"),
+            ),
+        )
+        val styledPaint = HighlightDraw.obtainTextPaint(basePaint, style, basePaint.color, "To")
+        try {
+            val runWidths = FloatArray(2)
+            TextPaint(styledPaint).getTextWidthsCompat("To", runWidths, 0f)
+            if (Build.VERSION.SDK_INT >= 35) {
+                val isolatedWidths = listOf("T", "o").map { glyph ->
+                    val isolated = FloatArray(glyph.length)
+                    TextPaint(styledPaint).getTextWidthsCompat(glyph, isolated, 0f)
+                    isolated.sum()
+                }
+                assertTrue(
+                    "API 35 fixture must distinguish a single styled run from per-column measurement",
+                    kotlin.math.abs(isolatedWidths.sum() - runWidths.sum()) > 0.001f,
+                )
+            }
+            val drawOffset = if (Build.VERSION.SDK_INT >= 35) {
+                styledPaint.letterSpacing * styledPaint.textSize * 0.5f
+            } else 0f
+            val expectedPadding = listOf("T", "o").mapIndexed { index, glyph ->
+                val ink = Rect()
+                styledPaint.getTextBounds(glyph, 0, glyph.length, ink)
+                maxOf(
+                    0f,
+                    8f - drawOffset - ink.left,
+                    8f + drawOffset + ink.right - runWidths[index],
+                )
+            }.maxOrNull()!! + 1f
+
+            val result = LegadoPageHighlightSpacing.resolve(
+                listOf(line),
+                listOf(LegadoPageHighlightRange(0, 2, style)),
+                PunctuationCompressMode.None,
+            )
+            assertEquals(expectedPadding, result.paragraphEdges.single().paddingPx, 0.001f)
+        } finally {
+            HighlightDraw.recycleTextPaint(styledPaint)
+        }
+    }
+
 }

@@ -1,3 +1,8 @@
+# 2026-12-23｜第二类原生阅读器最新补齐（专属编号 394）
+
+- 专属编号 394：HighlightSpacing 的 MetricAffecting 高亮按连续同样式、同 baseTextSize、UTF-16 连续 run 测量；应用一次完整 styled paint 后再按列切分 advance，避免 Android 15 letterSpacing 首尾补偿在人工列边界重复计算。新增拆列 serif/letter-spacing padding 回归源码。
+- 第二类专属编号：已登记 1–394，下一条 395。
+
 # 2026-12-23｜第二类原生阅读器最新补齐（专属编号 391–393）
 
 - 专属编号 393：将 HighlightSpacing native advance 改为固定上游的完整段落字符串测量（含非文本列 U+FFFC 占位），再按 UTF-16 范围分配各列宽度；新增标题跨列及 API 35 letter-spacing 回归源码。
