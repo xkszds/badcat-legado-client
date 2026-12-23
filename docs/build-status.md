@@ -1,3 +1,8 @@
+## 第二类原生阅读器增量（2026-12-23，记录 1914）
+
+- PDF 页码图片在原生 Canvas 阅读器中改为 PdfRenderer 直接渲染至按测量列尺寸创建的有界 Bitmap，不再经 BookHelp 持久图片缓存和整页 JPEG 中转；非 PDF 图片流程不变。
+- 新增 JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。未构建 APK、未访问服务器、未改 workflow。
+
 ## 第二类原生阅读器增量（2026-12-23，记录 1913）
 
 - 阅读器工具菜单新增朗读控制入口，复用现有前台 TTS 播放服务与同一 reader session；支持从当前 UTF-16 progress 启动、暂停/继续、段落/章节跳转、停止和朗读跟随开关。

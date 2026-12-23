@@ -1,3 +1,9 @@
+## 2026-12-23 — 第二类源码补齐记录 1914（NOT RUN）
+
+- 原生 PDF 页图片的调用链已从 `ImageProvider.getImage → cacheImage → PdfFile.getImage → 全页 Bitmap/JPEG → BookHelp 图片缓存` 改为 `PdfFile.renderPageBitmap → PdfRenderer.renderRegion → 有界目标 Bitmap`；按实测列宽高渲染，单边上限 8192px、总像素上限 8MP。
+- 非 PDF 图片仍走原有 ImageProvider；未改 pinned 上游行为、PDF 封面/章节生成、WebView fallback。
+- 已增加 JVM 源码契约，NOT RUN；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
+
 ## 2026-12-23 — PoC-3 六项确定性门禁第一层执行证据（Run #585）
 
 - 精确 SHA：`3394aa3341ed550cc87090e85d6fc70fc8ddbaf4`；workflow `448736911`，event `push`，Run ID `51226671160`，run #585。全部 job/step success。Integration contract 1,252/1,252；App JVM 1,313/1,313；failures/errors/skipped 均为 0。报告 artifact：`17616694774`。

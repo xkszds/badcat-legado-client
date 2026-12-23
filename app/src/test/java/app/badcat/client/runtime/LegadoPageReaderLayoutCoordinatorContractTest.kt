@@ -113,6 +113,20 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun nativePdfPagesUseBoundedDirectRenderingInsteadOfPersistentFullPageImageCache() {
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val pdf = File("src/main/java/io/legado/app/model/localBook/PdfFile.kt").readText()
+        assertTrue(activity.contains("if (models.book.isPdf) null"))
+        assertTrue(activity.contains("PdfFile.renderPageBitmap(models.book, source, widthPx, heightPx)"))
+        assertTrue(activity.contains("ImageProvider.getImage(models.book, source, widthPx, heightPx)"))
+        assertTrue(pdf.contains("fun renderPageBitmap(book: Book, href: String, widthPx: Int, heightPx: Int): Bitmap?"))
+        assertTrue(pdf.contains("MAX_READER_PDF_BITMAP_PIXELS"))
+        assertTrue(pdf.contains("MAX_READER_PDF_BITMAP_EDGE"))
+        assertTrue(pdf.contains("renderRegion(book, pageIndex, bitmap, destination, bounds)"))
+        assertTrue(pdf.contains("bitmap.recycle()"))
+    }
+
+    @Test
     fun nativeImageRendererLoadsBookScopedCachedFilesAfterMeasuredImageResolution() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()

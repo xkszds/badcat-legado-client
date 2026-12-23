@@ -22,6 +22,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.ceil
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 
 class PdfFile(var book: Book) : AutoCloseable {
@@ -32,6 +34,8 @@ class PdfFile(var book: Book) : AutoCloseable {
          * pdf分页尺寸
          */
         const val PAGE_SIZE = 10
+        private const val MAX_READER_PDF_BITMAP_PIXELS = 8L * 1024L * 1024L
+        private const val MAX_READER_PDF_BITMAP_EDGE = 8192
 
         @Synchronized
         private fun getPFile(book: Book): PdfFile {
@@ -59,6 +63,42 @@ class PdfFile(var book: Book) : AutoCloseable {
         @Synchronized
         override fun getImage(book: Book, href: String): InputStream? {
             return getPFile(book).getImage(href)
+        }
+
+        /**
+         * Render a synthetic PDF page href directly into a bitmap sized for the native
+         * reader's measured image column. This avoids full-page JPEG materialization and
+         * the persistent BookHelp image-cache round trip.
+         */
+        @Synchronized
+        fun renderPageBitmap(book: Book, href: String, widthPx: Int, heightPx: Int): Bitmap? {
+            val pageIndex = href.toIntOrNull() ?: return null
+            if (widthPx <= 0 || heightPx <= 0) return null
+
+            val requestedPixels = widthPx.toLong() * heightPx.toLong()
+            val scale = minOf(
+                1.0,
+                MAX_READER_PDF_BITMAP_EDGE.toDouble() / widthPx,
+                MAX_READER_PDF_BITMAP_EDGE.toDouble() / heightPx,
+                sqrt(MAX_READER_PDF_BITMAP_PIXELS.toDouble() / requestedPixels.toDouble()),
+            )
+            val targetWidth = (widthPx * scale).roundToInt().coerceAtLeast(1)
+            val targetHeight = (heightPx * scale).roundToInt().coerceAtLeast(1)
+            val bitmap = runCatching {
+                Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+            }.getOrNull() ?: return null
+            bitmap.eraseColor(Color.WHITE)
+
+            val bounds = Rect(0, 0, targetWidth, targetHeight)
+            val destination = RectF(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat())
+            val rendered = runCatching {
+                renderRegion(book, pageIndex, bitmap, destination, bounds)
+            }.getOrDefault(false)
+            if (!rendered) {
+                bitmap.recycle()
+                return null
+            }
+            return bitmap
         }
 
         /** Render directly into a bounded viewport instead of allocating the enlarged full page. */

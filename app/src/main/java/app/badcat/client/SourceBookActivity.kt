@@ -44,6 +44,7 @@ import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import app.badcat.client.runtime.ParagraphModeCompatibility
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ImageProvider
+import io.legado.app.model.localBook.PdfFile
 import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
 import io.legado.app.model.ParagraphTtsStart
 import io.legado.app.model.ParagraphTtsStopped
@@ -70,6 +71,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
 import io.legado.app.help.book.BookHelp
+import io.legado.app.help.book.isPdf
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.ui.login.SourceLoginJsExtensions
 import java.util.concurrent.Executors
@@ -2933,10 +2935,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     pageReaderView.setBackgroundColor(background)
                     if (nativePageAnimationSupported) {
                         pageReaderView.setImageFileResolver { source ->
-                            BookHelp.getImage(models.book, source).takeIf { it.isFile }
+                            // PDF pages render directly into a bounded reader bitmap; do not
+                            // route synthetic numeric hrefs through the persistent image cache.
+                            if (models.book.isPdf) null
+                            else BookHelp.getImage(models.book, source).takeIf { it.isFile }
                         }
                         pageReaderView.setImageBitmapResolver { source, widthPx, heightPx ->
-                            ImageProvider.getImage(models.book, source, widthPx, heightPx)
+                            if (models.book.isPdf) {
+                                PdfFile.renderPageBitmap(models.book, source, widthPx, heightPx)
+                            } else {
+                                ImageProvider.getImage(models.book, source, widthPx, heightPx)
+                            }
                         }
                     }
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(

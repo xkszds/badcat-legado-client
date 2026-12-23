@@ -2,6 +2,15 @@
 
 专属编号从 1 开始，按全局登记号升序连续分配。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
+## 当前 mainline 继续补齐记录
+
+### 第二类专属编号 1914｜PDF 原生阅读图片接入有界直接渲染
+
+- 原生阅读器 PDF 数字页码 href 不再通过 BookHelp 持久缓存和整页 JPEG 中转；改为调用 PdfRenderer.renderRegion 直接渲染到按测量列尺寸创建的 Bitmap，并限制单边 8192px/总像素 8MP。
+- 非 PDF 图片继续沿用 ImageProvider。源码契约已补；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
+
+
 ## 按全局编号升序归类的独立登记
 
 ### 第二类专属编号 1｜全局登记 1388

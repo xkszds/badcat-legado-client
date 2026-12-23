@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类 1914：PDF 原生阅读页直接渲染（NOT RUN）
+
+- PDF 页码图像不再经过 BookHelp 图片缓存/整页 JPEG；原生 reader fallback 直接调用 PdfRenderer，将页渲染到按测量列尺寸创建的 Bitmap，单边最多 8192px、总像素最多 8MP。非 PDF 图片继续走 ImageProvider。
+- 新增 JVM 源码契约；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
 ## 2026-12-23 — 第二类 1913：将前台朗读服务接入阅读器工具入口（NOT RUN）
 
 - 阅读器工具菜单现有“朗读控制”入口；启动时复用当前 ReadAloudReaderSession 和 snapshot progress，可暂停/继续、上一段/下一段、上一章/下一章、停止及切换朗读跟随。
