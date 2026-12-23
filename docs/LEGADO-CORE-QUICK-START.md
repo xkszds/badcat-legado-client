@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 410：修复原生布局失效/提前 return 时隐藏 WebView fallback 导致空白页，以及 unsupported animation 把 readerContent 父容器设为 GONE 的问题；失效前保存 Canvas UTF-16 位置、取消旧布局任务并先恢复 WebView 父子视图可见性，再执行 CSS/章节门禁。新增 Activity 调用顺序回归源码，NOT RUN；旧 WebView 保留。
 - 最新任务 409：显式 reserveTextSpace 纯文本高亮只补齐 PaddingGlyphSpan 已预留后的剩余 before/after clearance；相邻图片保持原宽，显式 run 后仍有正文时不重复加 ReviewColumn gap，段尾只补 residual。Android instrumentation 回归源码已补，NOT RUN。
 - 最新任务 408：用户 CSS 的 reader-paragraph 样式已接入普通 TEXT 与混合章节原生布局；普通文本 HTML-escape、图片标签保留、原始 UTF-16 source map 精确校验，映射/CSS 不支持仍 fail-closed。新增 Android instrumentation 回归源码，NOT RUN；旧 WebView 不可删除。
 - 最新任务 407：原生/段落模式下朗读清理和段落模式退出不再无条件调用隐藏 WebView DOM；原生章节完成时按 UTF-16 anchor 直接恢复 Canvas 页，未完成时才保留 WebView fallback。Activity 回归契约已补，NOT RUN。

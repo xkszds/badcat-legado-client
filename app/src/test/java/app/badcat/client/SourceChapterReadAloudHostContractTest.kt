@@ -262,6 +262,28 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(producer.contains("line-height: "))
     }
 
+    @Test
+    fun nativeLayoutInvalidationKeepsTheWebViewFallbackVisibleOnEveryEarlyExit() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val schedule = reader.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun persistNativePagePosition()")
+        val fallbackPublished = schedule.indexOf("readerContent.visibility = View.VISIBLE")
+        val cssGate = schedule.indexOf("ReaderCssDocument.nativeCss(this) ?: return")
+        assertTrue(fallbackPublished >= 0)
+        assertTrue(cssGate > fallbackPublished)
+        assertTrue(schedule.indexOf("nativePageLayoutJob?.cancel()") in 0 until cssGate)
+        assertTrue(schedule.contains("if (!::pageReaderView.isInitialized || paragraphModeActive) return"))
+        assertTrue(schedule.contains("if (nativePageReaderActive) persistNativePagePosition()"))
+
+        val unsupportedAnimation = schedule.substringAfter("} else if (!nativePageAnimationSupported) {")
+            .substringBefore("readAloudSession.updateSnapshot")
+        assertTrue(unsupportedAnimation.contains("readerContent.visibility = View.VISIBLE"))
+        assertFalse(unsupportedAnimation.contains("readerContent.visibility = View.GONE"))
+        val failure = schedule.substringAfter("} catch (error: Exception) {")
+        assertTrue(failure.contains("readerContent.visibility = View.VISIBLE"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),

@@ -2754,20 +2754,29 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun scheduleNativePageLayout() {
-        clearNativePageReviewContext()
-        val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: return
-        if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
-            currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive ||
-            currentHighlightMarkup?.let { it.hasHighlights && !it.hasNativeCompatibleHighlights } == true
-        ) return
+        if (!::pageReaderView.isInitialized || paragraphModeActive) return
+
+        // A viewport/style change can invalidate a currently visible Canvas chapter.
+        // Persist its source anchor before detaching it, then expose the WebView fallback
+        // before any CSS/model/geometry guard can return early.
+        if (nativePageReaderActive) persistNativePagePosition()
         val generation = ++nativePageLayoutGeneration
         nativePageLayoutJob?.cancel()
+        nativePageLayoutJob = null
+        clearNativePageReviewContext()
         nativePageReady = false
         nativePageReaderActive = false
         nativePageOffsetTable = null
         nativePageLayoutResult = null
         pageReaderView.clearChapter()
         pageReaderView.visibility = View.INVISIBLE
+        readerContent.visibility = View.VISIBLE
+        body.visibility = View.VISIBLE
+
+        val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: return
+        if (currentChapterText.isBlank() || currentChapterUrl.isBlank() || currentIndex < 0 ||
+            currentHighlightMarkup?.let { it.hasHighlights && !it.hasNativeCompatibleHighlights } == true
+        ) return
         pageReaderView.post {
             if (generation != nativePageLayoutGeneration || isFinishing || isDestroyed) return@post
             val width = pageReaderView.width
@@ -3128,7 +3137,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
                         nativePageReaderActive = false
-                        readerContent.visibility = View.GONE
+                        readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
                         body.visibility = View.VISIBLE
                         status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动、仿真卷页、连续滚动和无动画模式。"
@@ -3144,6 +3153,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         nativePageOffsetTable = null
                         nativePageLayoutResult = null
                         nativePageReaderActive = false
+                        readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
                         body.visibility = View.VISIBLE
                         status.text = "分页阅读暂不可用，已保留原阅读页面：${error.message.orEmpty()}"
