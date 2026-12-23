@@ -2954,7 +2954,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 // Read-only EPUB/MOBI dimension probing does not populate
                                 // BookHelp's image cache; materialize the archive resource here
                                 // before ImageProvider.getImage decodes its cached file.
-                                ImageProvider.cacheImage(models.book, source, models.source)
+                                try {
+                                    ImageProvider.cacheImage(models.book, source, models.source)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    // Keep the reader alive; ImageProvider.getImage returns its
+                                    // normal error bitmap when the archive/network cache write fails.
+                                }
                                 ImageProvider.getImage(models.book, source, widthPx, heightPx)
                             }
                         }

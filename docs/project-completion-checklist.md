@@ -1,3 +1,8 @@
+## 2026-12-23 — 第二类源码补齐记录 1915：图片缓存失败保持错误位图回退（NOT RUN）
+
+- 本地 EPUB/MOBI 资源 fallback 在 IO 中调用 pinned ImageProvider.cacheImage 后再 ImageProvider.getImage；cacheImage 的普通异常不再逃出 reader 的 SupervisorJob 导致未处理协程异常，而是继续走 ImageProvider 标准错误位图；CancellationException 仍传播，保留章节切换/视图 detach 的取消语义。
+- 补充 JVM 源码契约；NOT RUN。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK、未访问服务器或修改 workflow。
+
 # 第二类专属编号 1916｜PDF 原生页 Bitmap 与阅读器 LRU 内存预算闭合
 
 - 日期：2026-12-23；基于 main `b5182c7f0394f65641707b1780da0ef097d06261`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。

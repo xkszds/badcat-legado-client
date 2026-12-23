@@ -353,6 +353,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(activity.contains("pageReaderView.setImageBitmapResolver"))
         assertTrue(activity.contains("ImageProvider.getImage(models.book, source, widthPx, heightPx)"))
         assertTrue(activity.contains("ImageProvider.cacheImage(models.book, source, models.source)"))
+        assertTrue(activity.contains("catch (cancelled: CancellationException)"))
+        assertTrue(activity.contains("ImageProvider.getImage returns its"))
         assertTrue(view.contains("private var imageBitmapResolver: (suspend (String, Int, Int) -> Bitmap?)? = null"))
         assertTrue(view.contains(".forEach { requestImage(it, line.heightPx) }"))
         assertTrue(view.contains("val fallbackWidthPx = (column.endPx - column.startPx).roundToInt().coerceAtLeast(1)"))
