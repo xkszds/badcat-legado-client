@@ -1,3 +1,8 @@
+## 2026-12-23 第三类专属编号 506 — Bootstrap cached Factory owner rebinding
+
+- 补齐 505 的上层调用缺口：Bootstrap.factory() 命中既有 Factory 时先调用幂等 create()，使登录 UI、catalog helper 等直接 factory service 调用也重新绑定 CookieStore backend。
+- 新增两条缓存返回路径的静态契约回归。当前提交使用 [skip ci]，Gradle/JUnit/CI 未运行；未启动第二层八大类验收。
+
 ## 2026-12-23 第三类专属编号 505 — CookieStore factory reuse lifecycle fix
 
 - 修复已缓存 ReadingEngine 的 BadcatReadingEngineFactory 在 CookieStore facade 被替换/清空后直接 early-return，未重新经 singleton owner 安装 backend 的缺口。

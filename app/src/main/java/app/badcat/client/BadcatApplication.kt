@@ -31,9 +31,13 @@ object BadcatRuntimeBootstrap {
 
     /** One process-owned Android host composition root for all source operations. */
     fun factory(context: Context): BadcatReadingEngineFactory {
-        installedFactory?.let { return it }
+        installedFactory?.let {
+            // Re-enter the factory's owner-binding path before exposing cached host services.
+            it.create()
+            return it
+        }
         return synchronized(lock) {
-            installedFactory ?: run {
+            installedFactory?.also { it.create() } ?: run {
                 val appContext = context.applicationContext
                 AppConst.install(appContext)
                 AppConfig.install(appContext)

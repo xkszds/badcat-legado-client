@@ -1,3 +1,9 @@
+### 第三类专属编号 506｜第六项：Bootstrap 复用 Factory 时重新执行宿主 owner 绑定
+
+- 修复：BadcatRuntimeBootstrap.factory() 在已安装 Factory 的快速路径与锁内缓存命中路径都调用幂等 factory.create()，确保登录 UI、SourceHelp/SourceConfig 等直接使用 factory 服务的入口也触发 505 的 CookieStore owner 重绑定。
+- 回归：扩展 factory/bootstrap 静态契约，断言两条缓存返回路径先调用 create()。
+- 状态：源码与回归已补，静态复核；Gradle/JUnit/CI NOT RUN。因 app/src/test 同时命中两个工作流，本次使用 [skip ci]；第二层八大类验收未启动。
+
 ### 第三类专属编号 505｜第六项：缓存 Engine 复用时重新绑定 CookieStore facade
 
 - 修复：将 BadcatReadingEngineFactory.sourceCookieJar 从 lazy 缓存属性改为每次访问都调用 SharedPreferencesSourceCookieJarOwner.get()；create() 在 cached Engine early return 前重新获取，确保进程级 CookieStore facade 被恢复。

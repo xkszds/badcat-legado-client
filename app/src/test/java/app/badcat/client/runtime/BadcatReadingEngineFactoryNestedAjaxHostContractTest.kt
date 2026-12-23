@@ -21,6 +21,16 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
     }
 
     @Test
+    fun cachedRuntimeBootstrapFactoryReassertsOwnerBeforeReturningHostServices() {
+        val bootstrap = projectFile("src/main/java/app/badcat/client/BadcatApplication.kt").readText()
+        val factory = bootstrap.substringAfter("fun factory(context: Context): BadcatReadingEngineFactory")
+        assertTrue(factory.contains(
+            "installedFactory?.let {\n            // Re-enter the factory's owner-binding path before exposing cached host services.\n            it.create()\n            return it\n        }",
+        ))
+        assertTrue(factory.contains("installedFactory?.also { it.create() }"))
+    }
+
+    @Test
     fun productionReadingEngineCompositionRootInjectsTheSameNestedAjaxHostFactory() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
             .readText()
