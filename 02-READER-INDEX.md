@@ -1,3 +1,8 @@
+# 第二类专属编号 436｜HTML parser Kotlin 正则转义修正
+
+- 恢复三个普通 Kotlin 字符串正则的双反斜杠，保留 font-feature-settings raw regex 的单反斜杠；新增源码契约防止再次混淆。
+- 静态逐行审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。未构建 APK。
+
 # 第二类专属编号 435｜原生 CSS font-feature-settings 映射到 TextPaint
 
 - 将安全子集 OpenType font-feature-settings 接入 native CSS profile 与现有 CssFontFeatureSpan/paint metrics/Canvas 链；支持 normal、四字符 tag、on/off、0–65535，非法/重复/超界值 fail-closed。

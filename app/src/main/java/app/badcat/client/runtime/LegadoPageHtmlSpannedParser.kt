@@ -95,7 +95,7 @@ internal object LegadoPageHtmlSpannedParser {
                 if (!tag.startsWith("<!--") && !tag.startsWith("</")) {
                     val name = tagName(tag)
                     if (name.equals("script", true) || name.equals("style", true)) {
-                        val closing = Regex("(?is)</\s*" + Regex.escape(name) + "\s*>")
+                        val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
                             .find(html, end)
                         cursor = closing?.range?.last?.plus(1) ?: html.length
                         continue
@@ -2042,7 +2042,7 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     if ((name.equals("style", true) || name.equals("script", true)) &&
                         !tag.startsWith("</") && !tag.endsWith("/>")) {
-                        val closingPattern = Regex("(?is)</\s*" + Regex.escape(name) + "\s*>")
+                        val closingPattern = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
                         val closing = closingPattern.find(html, tagEnd)
                         if (closing != null) {
                             val afterBlock = closing.range.last + 1
@@ -2216,7 +2216,7 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     private fun attribute(tag: String, name: String): String? {
-        val pattern = Regex("(?is)(?:^|\s)" + Regex.escape(name) +
+        val pattern = Regex("(?is)(?:^|\\s)" + Regex.escape(name) +
             "\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))")
         val match = pattern.find(tag) ?: return null
         return match.groups[1]?.value ?: match.groups[2]?.value ?: match.groups[3]?.value

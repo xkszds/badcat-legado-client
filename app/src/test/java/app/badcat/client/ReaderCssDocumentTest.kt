@@ -190,4 +190,14 @@ class ReaderCssDocumentTest {
         assertFalse(css.contains(".broken"))
     }
 
+
+    @Test
+    fun htmlParserNormalStringRegexesKeepKotlinEscapedWhitespacePatterns() {
+        val parser = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        assertTrue(parser.contains("""Regex("(?is)</\\s*"""))
+        assertTrue(parser.contains("""(?:^|\\s)"""))
+        assertTrue(parser.contains("""\\s*=\\s*"""))
+        assertFalse(parser.contains("""Regex("(?is)</\s*"""))
+    }
+
 }

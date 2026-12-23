@@ -1,3 +1,9 @@
+# 2026-12-24｜HTML parser Kotlin 正则转义修正（第二类专属编号 436）
+
+- 专属编号 436：修复三处普通 Kotlin 字符串中的非法单反斜杠正则转义，恢复 `\\s`；不改动 raw triple-quoted regex；新增源码契约锁定两种转义形态。
+- 静态逐行审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。未触发 CI。
+- 第二类专属编号：已登记 1–436，下一条 437。
+
 # 2026-12-24｜原生 CSS font-feature-settings 映射到 TextPaint（第二类专属编号 435）
 
 - 专属编号 435：安全子集 font-feature-settings 接入 native CSS allowlist 与 CssFontFeatureSpan；normal、on/off、整数 feature value 规范化，measure/draw 一致，非法/重复/超界值继续 fail-closed。

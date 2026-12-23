@@ -1,3 +1,8 @@
+## 第二类专属编号 436｜HTML parser Kotlin 正则转义修正
+
+- 修正 HTML closing-tag/attribute 三处普通 Kotlin 字符串正则，恢复双反斜杠；保留新 OpenType raw regex 单反斜杠。新增源码契约。
+- 静态逐行审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 435｜原生 CSS font-feature-settings
 
 - profile/native CSS allowlist 与现有 CssFontFeatureSpan 接通安全子集 OpenType tags；measure/draw 统一 apply，normal reset 一致；非法/重复/超界值 fail-closed。
