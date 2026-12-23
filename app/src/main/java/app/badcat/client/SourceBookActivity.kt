@@ -1680,7 +1680,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun saveCurrentScrollPosition() {
-        if (!::readerScroll.isInitialized || currentChapterUrl.isBlank()) return
+        if (currentChapterUrl.isBlank()) return
+        // Native renderers own their viewport state; they must not depend on the legacy ScrollView.
         if (nativePageReaderActive) {
             persistNativePagePosition(nativeParagraphViewportSnapshot())
             return
@@ -1689,6 +1690,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             persistParagraphViewport()
             return
         }
+        if (!::readerScroll.isInitialized) return
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         preferences.edit().putInt(key, readerScroll.scrollY.coerceAtLeast(0)).apply()
         persistReaderViewport(key, currentChapterUrl, readerDocumentVersion)
@@ -1759,7 +1761,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun updateReaderProgress() {
-        if (!::chapterProgress.isInitialized || !::body.isInitialized) return
+        if (!::chapterProgress.isInitialized) return
+        // Canvas/paragraph progress is derived from their own measured viewport, not WebView.
         if (nativePageReaderActive) {
             val table = nativePageOffsetTable
             val page = pageReaderView.currentPageIndex
@@ -1816,6 +1819,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             return
         }
+        if (!::body.isInitialized) return
         val progress = ReaderProgressMetrics.calculate(
             scrollY = body.scrollY,
             contentHeight = body.contentHeight,

@@ -1,3 +1,10 @@
+# 第二类专属编号 422｜原生进度与位置持久化脱离旧 WebView/ScrollView
+
+- Canvas/段落进度先按各自测量视口计算；只有 legacy DOM 进度路径才要求 WebView 初始化。
+- Canvas/段落位置保存先走各自持久化路径；只有旧 DOM 路径才检查 legacy ScrollView 并读取 scrollY。
+- 新增 Activity 源码契约；NOT RUN（Gradle/JUnit/Instrumentation/API28/35/CI），未构建 APK。旧 WebView fallback 保留。
+- 下一条第二类专属编号为 423。
+
 # 第二类专属编号 421｜延迟初始化路径安全隐藏原生阅读器视图
 
 - 修复任务420引入的 `renderReaderDocument()` 延迟初始化路径：隐藏 Canvas 前先检查 `::pageReaderView.isInitialized`，避免 `lateinit` 异常阻断 legacy fallback。

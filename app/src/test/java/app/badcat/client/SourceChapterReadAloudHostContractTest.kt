@@ -250,6 +250,35 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun nativeProgressAndPositionPersistenceDoNotRequireLegacyViews() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val save = reader.substringAfter("private fun saveCurrentScrollPosition()")
+            .substringBefore("private fun persistReaderViewport(")
+        val nativeSave = save.indexOf("if (nativePageReaderActive)")
+        val paragraphSave = save.indexOf("if (paragraphModeActive)")
+        val legacyScrollGuard = save.indexOf("if (!::readerScroll.isInitialized)")
+        assertTrue(nativeSave >= 0)
+        assertTrue(paragraphSave > nativeSave)
+        assertTrue(legacyScrollGuard > paragraphSave)
+        assertFalse(save.substringBefore("if (nativePageReaderActive)").contains("::readerScroll.isInitialized"))
+
+        val progress = reader.substringAfter("private fun updateReaderProgress()")
+            .substringBefore("override fun onUserInteraction()")
+        val chapterProgressGuard = progress.indexOf("if (!::chapterProgress.isInitialized) return")
+        val nativeProgress = progress.indexOf("if (nativePageReaderActive)")
+        val paragraphProgress = progress.indexOf("if (paragraphModeActive)")
+        val legacyBodyGuard = progress.indexOf("if (!::body.isInitialized) return")
+        val legacyMetrics = progress.indexOf("ReaderProgressMetrics.calculate(")
+        assertTrue(chapterProgressGuard >= 0)
+        assertTrue(nativeProgress > chapterProgressGuard)
+        assertTrue(paragraphProgress > nativeProgress)
+        assertTrue(legacyBodyGuard > paragraphProgress)
+        assertTrue(legacyMetrics > legacyBodyGuard)
+        assertFalse(progress.substringBefore("if (nativePageReaderActive)").contains("!::body.isInitialized"))
+    }
+
+    @Test
     fun canvasAndParagraphRenderersDoNotMaterializeLegacyHtmlUnlessFallbackIsNeeded() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

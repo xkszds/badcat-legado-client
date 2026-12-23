@@ -1,3 +1,4 @@
+- 最新任务 422：Canvas/段落进度计算不再被 WebView 初始化门禁挡住；Canvas/段落位置持久化不再先要求旧 ScrollView 初始化。新增 Activity 源码契约，NOT RUN；旧 WebView fallback 保留。下一条第二类专属编号 423。
 # 项目快速启动与当前状态
 
 ## 必读与执行边界

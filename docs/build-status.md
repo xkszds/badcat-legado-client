@@ -608,3 +608,8 @@ Last updated: 2026-11-15
 
 - `renderReaderDocument()` 在访问 `pageReaderView.visibility` 前检查 `::pageReaderView.isInitialized`，修复任务420延迟初始化 fallback 分支被 `lateinit` 异常提前截断的问题。
 - 新增 Activity 源码契约，锁定初始化 guard 和无裸顶层属性写入。静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
+## 第二类专属编号 422｜原生进度与位置持久化脱离旧视图（2026-12-24）
+
+- `updateReaderProgress()` 现在先处理 Canvas/段落 renderer，只有 legacy DOM 进度计算才要求 WebView 初始化；`saveCurrentScrollPosition()` 也先处理 Canvas/段落位置，再要求旧 ScrollView 处理 DOM scrollY。
+- 新增 Activity 源码契约，静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView/ScrollView 与旧 DOM fallback 均保留。
