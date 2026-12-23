@@ -208,6 +208,11 @@ internal class LegadoPageTextChapter(
                 line.chapterPosition.toLong() + line.charSize.toLong() <= layoutLength
             }
         }) { "Measured page lines exceed the chapter's UTF-16 layout range" }
+
+        // Page/line builders remain mutable through measurement, review-column
+        // attachment and double-page composition. Freeze only at the final
+        // chapter boundary so the published page graph is actually immutable.
+        this.pages.forEach { page -> page.lines.forEach(LegadoPageTextLine::freeze) }
     }
 
     fun getPage(index: Int): LegadoPageTextPage? = pages.getOrNull(index)

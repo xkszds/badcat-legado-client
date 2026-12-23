@@ -59,11 +59,12 @@ internal class LegadoPageTextLine(
     val reviewTrailingPaddingPx: Float? = null,
     val isReviewTrailingInsetApplied: Boolean = false,
     paragraphDecorations: List<LegadoPageParagraphDecoration> = emptyList(),
-    var isLeftLine: Boolean = true,
+    val isLeftLine: Boolean = true,
 ) {
     val paragraphDecorations: List<LegadoPageParagraphDecoration> =
         java.util.Collections.unmodifiableList(paragraphDecorations.toList())
     private val measuredColumns = ArrayList<LegadoPageMeasuredColumn>()
+    private var frozen: Boolean = false
 
     init {
         require(chapterPosition >= 0 && paragraphNumber >= 0)
@@ -85,6 +86,7 @@ internal class LegadoPageTextLine(
     val lineEndPx: Float get() = measuredColumns.lastOrNull()?.endPx ?: 0f
 
     fun addColumn(column: LegadoPageMeasuredColumn) {
+        check(!frozen) { "Published reader page lines are immutable" }
         require(column.startPx.isFinite() && column.endPx.isFinite() && column.endPx >= column.startPx) {
             "Measured column bounds must be finite and ordered"
         }
@@ -92,11 +94,19 @@ internal class LegadoPageTextLine(
     }
 
     fun addColumns(columns: Collection<LegadoPageMeasuredColumn>) {
+        check(!frozen) { "Published reader page lines are immutable" }
         columns.forEach(::addColumn)
     }
 
-    fun removeColumns(predicate: (LegadoPageMeasuredColumn) -> Boolean): Boolean =
-        measuredColumns.removeAll(predicate)
+    fun removeColumns(predicate: (LegadoPageMeasuredColumn) -> Boolean): Boolean {
+        check(!frozen) { "Published reader page lines are immutable" }
+        return measuredColumns.removeAll(predicate)
+    }
+
+    /** Called only when the owning chapter becomes the published immutable snapshot. */
+    internal fun freeze() {
+        frozen = true
+    }
 
     fun getColumn(index: Int): LegadoPageMeasuredColumn =
         measuredColumns.getOrElse(index) { measuredColumns.last() }

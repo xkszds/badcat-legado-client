@@ -1,3 +1,9 @@
+## 2026-12-23 — 第二类 1910：冻结最终发布的测量页面（NOT RUN）
+
+- 修复 `LegadoPageTextChapter` 发布后其内部 `LegadoPageTextLine` 仍可增删列的问题；在章节最终边界冻结行，保留此前测量/高亮/双页构建可变性。
+- 新增 JVM 回归覆盖发布后 add/remove 列均被拒绝。源码与调用点已静态复查；Gradle/JUnit/CI/API 28/35 尚未运行。
+- 本次提交不启动 CI，原因是 reader runtime 路径会同时命中第一层与 Room 专项 workflow；须先单独去重并取得相应工作流变更授权，避免额外触发。
+
 ## 2026-12-23 — 第二类原生阅读器独立验收入口（1909，等待执行结果）
 
 - 用户已授权第二类验证 workflow 与 Android instrumentation 编译阻塞修复。

@@ -1,3 +1,9 @@
+### 第二类专属编号 1910｜最终章节发布时冻结页面行与测量列（SOURCE + JVM REGRESSION ADDED; NOT RUN）
+
+- `LegadoPageTextChapter` 通过全部坐标/页范围不变量后，冻结其所有页面行；冻结前仍允许测量、ReviewColumn 附加及双页组合。
+- `LegadoPageTextLine.addColumn/removeColumns` 对已发布行 fail-fast，`isLeftLine` 改为只读；新增回归验证发布后无法追加或删除测量列。
+- 当前仅完成源码与回归审查，未运行 Gradle/JUnit/API 28/35/CI；不宣称第二类通过。
+
 ### 第二类 1909 验收入口已建立｜等待本次精确 SHA 结果
 
 - 用户已授权建立第二类独立验证入口并修复阻断 Android instrumentation 编译的测试源码。

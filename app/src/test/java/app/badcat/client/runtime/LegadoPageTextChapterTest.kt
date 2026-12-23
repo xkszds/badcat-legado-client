@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.fail
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -70,6 +71,34 @@ class LegadoPageTextChapterTest {
         assertTrue(image.isTouch(65f, 0f, 0f))
         assertTrue(button.isTouch(70f, 0f, 0f))
         assertFalse(button.isTouch(80f, 0f, 0f))
+    }
+
+    @Test
+    fun publishedChapterFreezesEveryPageLineAndItsMeasuredColumns() {
+        val measuredLine = line("abc", 0, 1).apply {
+            addColumn(LegadoPageTextColumn(0f, 30f, 0, 3, "abc"))
+        }
+        val chapter = LegadoPageTextChapter(
+            chapterIndex = 0, chapterUrl = "chapter", title = "",
+            chapterTextLength = 3, titleLayoutLength = 0,
+            pages = listOf(LegadoPageTextPage(0, listOf(measuredLine), 20f)),
+            isCompleted = true,
+        )
+
+        assertEquals(1, chapter.pages.single().lines.single().columns.size)
+        try {
+            measuredLine.addColumn(LegadoPageTextColumn(30f, 40f, 3, 4, "x"))
+            fail("A published chapter must not allow measured columns to be appended")
+        } catch (_: IllegalStateException) {
+            // Expected: the final chapter owns a frozen page/line graph.
+        }
+        try {
+            measuredLine.removeColumns { true }
+            fail("A published chapter must not allow measured columns to be removed")
+        } catch (_: IllegalStateException) {
+            // Expected: mutation is rejected even when the predicate would match.
+        }
+        assertEquals(1, measuredLine.columns.size)
     }
 
     @Test

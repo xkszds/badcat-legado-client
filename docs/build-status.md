@@ -1,3 +1,8 @@
+## 第二类原生阅读器增量（2026-12-23，记录 1910）
+
+- 最终章节发布边界现会冻结所有页面行与测量列，防止外部保留的行引用在 Canvas 发布后改变页面几何；测量/高亮/双页组合阶段仍保留 builder 可变性。
+- 已新增 JVM 回归源码；当前提交未运行 Gradle/JUnit/Android instrumentation/CI。API 28/35 reader 专项验收仍 NOT VERIFIED。
+
 ### 第三类专属编号 339｜第三阶段 — 按固定上游 removeLoginHeader 清理共享域名 Cookie
 
 - 日期：2026-12-21；修正记录 338 对清理语义的过度保守处理；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
