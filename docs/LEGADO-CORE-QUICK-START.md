@@ -1,7 +1,7 @@
-# 第二类专属编号 1923｜阅读器图片 LRU 回收 Glide 独立 Bitmap 副本
+# 第二类专属编号 364（全局登记 1923）｜阅读器图片 LRU 回收 Glide 独立 Bitmap 副本
 
 - 日期：2026-12-23；基于 main `f050769b75b674ce3a14dc56c92bbb22bb914ef3`；固定上游 Legado：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 归属：第二类原生阅读器图片缓存生命周期；与 1914–1917 的 PDF 有界渲染、Bitmap 内存预算、所有权回收属于同一阅读器 LRU，但本记录只处理此前遗漏的 Glide 成功解码分支。
+- 归属：第二类原生阅读器图片缓存生命周期；与全局登记 1914–1917 的 PDF 有界渲染、Bitmap 内存预算、所有权回收属于同一阅读器 LRU，但本记录只处理此前遗漏的 Glide 成功解码分支。
 - 根因：`LegadoPageReaderView.requestImage()` 的 `onResourceReady` 会将 Glide 的 Bitmap 复制为独立 ARGB_8888 Bitmap，随后立即清除 Glide target 并将副本放入 view LRU；但没有把副本加入 `ownedReaderBitmaps`。LRU 的 `entryRemoved` 只回收登记在该集合中的 Bitmap，因此副本在替换、淘汰或 `clearImageRequests()/clearChapter()/detach` 时会从 LRU 移除却不回收，造成 native pixel 内存滞留。
 - 修复：在释放 Glide target 后、插入 LRU 前，将独立副本登记为 view-owned。现有 `entryRemoved` 统一负责在替换、淘汰和清空时移除所有权记录并回收副本；仍由 Glide 持有的原始 resource 不加入该集合，避免错误回收 Glide 资源。PDF/provider 转移所有权路径保持原样。
 - 回归：扩展 `successfulGlideImageReleasesTargetAfterRetainingAnIndependentBitmap`，要求副本所有权登记先于 LRU 插入；保留原始 Glide resource 与 fallback 所有权边界断言。
@@ -9,7 +9,7 @@
 - 验证：完成源码调用链审查与提交前静态差异复核；未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK。提交使用 `[skip ci]`，不启动验证；未修改 workflow，未访问服务器。
 
 
-## 第二类专属编号 1922｜直接验证 unsupportedReason 的发布资格行为
+## 第二类专属编号 363（全局登记 1922）｜直接验证 unsupportedReason 的发布资格行为
 
 - 日期：2026-12-23；基于 main `2fa989b8c58da631e2608edc227b58126390a039`；承接 1921。
 - 缺口：1921 的回归只用源码字符串断言门禁表达式，未构造有效完成章节和完整页偏移表，因此没有实际执行 `Result.isPublishable` 的 true/false 行为。
@@ -17,12 +17,12 @@
 - 上游边界：`LegadoPageReaderLayoutCoordinator.Result` 是 Badcat request-fenced 发布协调器，不是 pinned Legado 的上游模型；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。本修复只增强项目自身发布门禁回归，不改变上游排版语义。
 - 验证：新增 JVM 行为回归源码，未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未触碰原始 APK/数据。
 
-## 第二类专属编号 1921｜unsupportedReason 纳入原生页面发布门禁
+## 第二类专属编号 362（全局登记 1921）｜unsupportedReason 纳入原生页面发布门禁
 
 - 修复 1919 的最后一段调用链：Coordinator.Result.isPublishable 现在要求 unsupportedReason == null；否则 SourceBookActivity 的现有 publishability guard 拒绝 Canvas 发布，保留 WebView 正文。
 - 新增 coordinator-to-Activity JVM 契约，锁定 unsupportedReason 门禁和实际调用点。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
 
-# 第二类专属编号 1920｜连续滚动阅读进度按当前可见正文位置计算
+# 第二类专属编号 361（全局登记 1920）｜连续滚动阅读进度按当前可见正文位置计算
 
 - 日期：2026-12-23；基于 main `1fd5ca50b9493eef8b16dc1807ec373ac21b94cb`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：连续滚动时 `LegadoPageReaderView.currentChapterPositionUtf16` 已随首条可见测量行变化，Activity 的朗读进度同步也映射到原正文 UTF-16 位置；但进度条百分比仍只读取 `ReadAloudPageOffsetTable.pageStarts[pageIndex]`，因此同一屏幕页内滚动不会更新百分比。
