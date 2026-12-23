@@ -2531,84 +2531,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     /** Experimental and removable: the setting gates only the optional in-Activity paragraph list. */
+    /**
+     * Compatibility hook for the historical preference. It is now consumed by
+     * scheduleNativePageLayout(), where it selects Canvas continuous scrolling;
+     * the standalone RecyclerView renderer is no longer activated.
+     */
     private fun applyParagraphModePreference() {
-        if (!::paragraphList.isInitialized) return
-        val enabled = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
-        if (currentChapterText.isBlank()) return
-        // Capture the Canvas-owned source anchor before hiding it. The WebView DOM may be
-        // stale (or not the visible renderer) after native paging has taken over.
-        val nativeViewportSnapshot = if (enabled && nativePageReaderActive) {
-            nativeParagraphViewportSnapshot()
-        } else null
-        if (enabled && nativePageReaderActive) {
-            nativePageReaderActive = false
-            pageReaderView.visibility = View.GONE
-            body.visibility = View.VISIBLE
-        } else if (!enabled && !paragraphModeActive && nativePageReady) {
-            nativePageReaderActive = true
-            readerContent.visibility = View.VISIBLE
-            body.visibility = View.GONE
-            pageReaderView.visibility = View.VISIBLE
-            updateReaderProgress()
-            return
-        }
-        if (enabled && !ParagraphModeCompatibility.supportsActivation(
-                chapterTextAvailable = true,
-                imageAnchorsComplete = currentChapterImageAnchorsComplete,
-                imageAnchorCount = currentChapterImageAnchors.size,
-            )
-        ) {
-            if (paragraphModeActive) exitParagraphMode()
-            status.text = "本章图片位置不完整，已保留原阅读页面"
-            return
-        }
-        if (enabled == paragraphModeActive) return
-        if (enabled) {
-            val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
-            if (pendingViewportItemId == null && currentChapterUrl.isNotBlank()) {
-                pendingViewportItemId = preferences.getString("${positionKey}_viewport_item", null)
-                pendingViewportOffsetPx = preferences.getInt("${positionKey}_viewport_offset", 0)
-            }
-            val chapterUrl = currentChapterUrl
-            val documentVersion = readerDocumentVersion
-            val expectedSourceId = sourceId
-            val expectedBookUrl = bookUrl
-            val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-            val expectedTextSnapshot = currentChapterText
-            val expectedImageAnchorsSnapshot = currentChapterImageAnchors.toList()
-            // Only read a DOM anchor from the exact current fallback document. The dormant
-            // WebView may still contain the previous chapter after Canvas took over.
-            val legacyDocumentReady = ::body.isInitialized &&
-                body.url == latestReaderBaseUrl && body.progress >= 100 && body.contentHeight > 0
-            val script = """
-                (function() {
-                    var nodes = document.querySelectorAll('.reader-paragraph[data-read-aloud-id]');
-                    for (var i = 0; i < nodes.length; i++) {
-                        var rect = nodes[i].getBoundingClientRect();
-                        if (rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
-                            return {id:nodes[i].getAttribute('data-read-aloud-id'),offset:Math.round(rect.top)};
-                        }
-                    }
-                    return null;
-                })();
-            """.trimIndent()
-            if (nativeViewportSnapshot != null) {
-                enterParagraphMode(nativeViewportSnapshot)
-            } else if (legacyDocumentReady) {
-                body.evaluateJavascript(script) { raw ->
-                    if (documentVersion != readerDocumentVersion ||
-                        !isReaderChapterIdentityCurrent(
-                            expectedSourceId, expectedBookUrl, chapterUrl, expectedChapterIndex,
-                            expectedTextSnapshot, expectedImageAnchorsSnapshot,
-                        ) ||
-                        body.url != latestReaderBaseUrl || body.progress < 100 ||
-                        !readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
-                    ) return@evaluateJavascript
-                    enterParagraphMode(ReaderViewportSnapshot.parseEvaluationResult(raw))
-                }
-            } else enterParagraphMode(null)
-        } else {
-            exitParagraphMode()
+        if (paragraphModeActive) {
+            persistParagraphViewport()
+            paragraphModeActive = false
+            paragraphList.visibility = View.GONE
+            paragraphList.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            renderReaderDocument()
         }
     }
 
@@ -2939,7 +2873,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun scheduleNativePageLayout() {
-        if (!::pageReaderView.isInitialized || paragraphModeActive) return
+        if (!::pageReaderView.isInitialized) return
 
         // A viewport/style change can invalidate a currently visible Canvas chapter.
         // Persist its source anchor before detaching it. Keep WebView dormant while the
@@ -3086,7 +3020,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                     val bodyMetrics = bodyPaint.fontMetrics
                     val titleMetrics = titlePaint.fontMetrics
-                    val pageAnimMode = models.book.getPageAnim()
+                    // The legacy paragraph-mode preference now selects the native Canvas
+                    // continuous-scroll animation instead of a separate RecyclerView renderer.
+                    val pageAnimMode = if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
+                        io.legado.app.constant.PageAnim.scrollPageAnim
+                    } else models.book.getPageAnim()
                     val isLandscape = width > height
                     val isTablet = resources.configuration.smallestScreenWidthDp >= 600
                     val requestedDoublePage = when (AppConfig.doublePageHorizontal) {
@@ -3348,7 +3286,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     )
                     if (!nativePageAnimationSupported) pageReaderView.clearChapter()
                     nativePageReady = true
-                    if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false) && nativePageAnimationSupported) {
+                    if (nativePageAnimationSupported) {
                         nativePageReaderActive = true
                         readerContent.visibility = View.VISIBLE
                         body.visibility = View.GONE
@@ -3955,12 +3893,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerScrollState.invalidate()
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         nativePageReaderActive = false
-        if (paragraphModeActive) {
-            readerContent.visibility = View.GONE
-            body.visibility = View.GONE
-            if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
-            return
-        }
         readerContent.visibility = View.VISIBLE
         body.visibility = View.GONE
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE

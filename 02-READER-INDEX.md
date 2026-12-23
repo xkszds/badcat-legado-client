@@ -1,3 +1,8 @@
+# 第二类专属编号 430｜实验段落模式迁入原生 Canvas 连续滚动
+
+- 保留旧 preference key，将实验 RecyclerView 模式改为原生 Canvas `PageAnim.scrollPageAnim`；Canvas 成功时不再切换独立段落 renderer，失败仍保留 WebView fallback。
+- 扩展 Activity 源码契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。WebView fallback 未删除。
+
 # 第二类专属编号 429｜Canvas 布局与 fallback 章节身份改为精确快照
 
 - Canvas 异步布局请求、已发布布局持久化身份与待恢复 fallback viewport 不再使用正文/标题/正文块 hash；统一比较 String/List 精确快照。

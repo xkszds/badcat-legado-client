@@ -78,7 +78,7 @@ class ReaderSettingsActivity : Activity() {
         divider(group)
         addCoverWifiSwitch(group, fg, secondary)
         divider(group)
-        addSwitch(group, "段落阅读模式（实验）", "临时功能，可随时关闭并恢复原阅读界面", KEY_PARAGRAPH_MODE, false, fg, secondary)
+        addSwitch(group, "连续滚动阅读模式", "使用原生 Canvas 连续滚动排版；保留旧设置自动迁移", KEY_PARAGRAPH_MODE, false, fg, secondary)
         content.addView(group)
 
         val css = LinearLayout(this).apply {

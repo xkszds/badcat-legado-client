@@ -1,3 +1,9 @@
+# 2026-12-24｜实验段落模式迁入原生 Canvas 连续滚动（第二类专属编号 430）
+
+- 专属编号 430：保留历史段落模式 preference key，将其映射为 Canvas `PageAnim.scrollPageAnim`；Canvas 成功路径统一使用原生 renderer，不再切换独立 RecyclerView；WebView 仅保留原生不支持章节的按需 fallback。
+- 更新设置文案与 Activity 源码契约；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、ReaderParagraphAdapter 旧代码和第四类净化依赖均未删除。
+- 第二类专属编号：已登记 1–430，下一条 431。
+
 # 2026-12-24｜Canvas 布局与 fallback 章节身份精确快照（第二类专属编号 429）
 
 - 专属编号 429：Canvas 异步布局请求、已发布布局持久化身份及待恢复 fallback viewport 改用正文/标题 String 与正文块 List 精确快照；移除 chapter identity hash 比较，避免碰撞让旧布局或旧视口通过身份校验。
