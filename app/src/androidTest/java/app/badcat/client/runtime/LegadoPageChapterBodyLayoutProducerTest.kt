@@ -47,11 +47,10 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
-    fun activeUserCssFailsClosedForMixedOrPlainTextBlocksNotHandledByTheSpannedProducer() {
-        val plan = LegadoPageChapterContentPlan.create(
-            listOf("plain paragraph", "<usehtml><p>rich paragraph</p></usehtml>"),
-            adaptSpecialStyle = true,
-        )
+    fun activeUserCssIsAppliedToPlainTextInsideMixedChaptersWithOriginalSourceMapping() {
+        val plain = "plain <tag> & paragraph"
+        val rich = "<usehtml><p>rich paragraph</p></usehtml>"
+        val plan = LegadoPageChapterContentPlan.create(listOf(plain, rich), adaptSpecialStyle = true)
         val result = LegadoPageChapterBodyLayoutProducer.produce(
             plan = plan,
             paint = TextPaint().apply { textSize = 20f },
@@ -63,13 +62,50 @@ class LegadoPageChapterBodyLayoutProducerTest {
             lineSpacingMultiplier = 1f,
             punctuationMode = PunctuationCompressMode.None,
             useZhLayout = false,
-            additionalCss = ".reader-paragraph { margin-bottom: 12px; }",
+            additionalCss = ".reader-root .reader-paragraph { color: #123456; margin-bottom: 12px; }",
         )
-        assertFalse(result.isComplete)
-        assertEquals(0, result.unsupportedBlockIndex)
-        assertTrue(result.measuredLines.isEmpty())
-        assertEquals(null, result.sourceLayoutMap)
-        assertEquals(17, result.nextLayoutPositionUtf16)
+
+        assertTrue(result.isComplete)
+        assertEquals(null, result.unsupportedBlockIndex)
+        assertTrue(result.measuredLines.any { line ->
+            line.columns.filterIsInstance<LegadoPageHtmlColumn>().any {
+                it.text == "p" && it.textColor == android.graphics.Color.rgb(0x12, 0x34, 0x56)
+            }
+        })
+        val sourceMap = requireNotNull(result.sourceLayoutMap)
+        assertEquals(plan.sourceLengthUtf16, sourceMap.sourceLengthUtf16)
+        assertEquals(result.nextLayoutPositionUtf16 - 17, sourceMap.layoutLengthUtf16)
+        assertEquals(0, sourceMap.layoutToSource(0))
+        assertEquals(plain.length, sourceMap.layoutToSource(plain.length))
+    }
+
+    @Test
+    fun activeUserCssPreservesInlineImageSourceCoordinatesInPlainTextBlocks() {
+        val tag = "<img src=\"cover.png\">"
+        val plain = "before $tag after"
+        val plan = LegadoPageChapterContentPlan.create(listOf(plain), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "TEXT",
+            imageSizes = mapOf("cover.png" to LegadoPageImageSize(40, 30)),
+            additionalCss = ".reader-root .reader-paragraph { color: #123456; }",
+        )
+        assertTrue(result.isComplete)
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertEquals("cover.png", image.source)
+        assertEquals(plain.indexOf(tag), image.chapterStart)
+        assertEquals(plain.indexOf(tag), result.sourceLayoutMap?.sourceToLayout(plain.indexOf(tag) + 2))
+        assertEquals(plain.length - tag.length + 2, result.sourceLayoutMap?.layoutLengthUtf16)
     }
 
     @Test

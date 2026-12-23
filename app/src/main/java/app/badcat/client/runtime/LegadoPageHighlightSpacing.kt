@@ -15,7 +15,7 @@ import java.util.Collections
  * Ports the paragraph-neighbour portion of pinned HighlightSpacing.resolve.
  * It runs after the final request-fenced measurement pass and never changes
  * chapter text or UTF-16 offsets; it reserves residual clearance on adjacent
- * image columns while preserving the measured source/layout map.
+ * image columns and residual plain-text boundary cells while preserving the measured source/layout map.
  */
 internal object LegadoPageHighlightSpacing {
     data class ParagraphEdge(
@@ -56,6 +56,10 @@ internal object LegadoPageHighlightSpacing {
         // complete image slot. Never cumulatively trim or squash the bitmap column.
         val imageBeforeInsets = HashMap<Pair<Int, Int>, Float>()
         val imageAfterInsets = HashMap<Pair<Int, Int>, Float>()
+        // Plain-text ReplacementSpans already reserve the configured padding. These
+        // maps add only the remaining per-cell clearance, matching upstream Insets.
+        val textBeforeInsets = HashMap<Pair<Int, Int>, Float>()
+        val textAfterInsets = HashMap<Pair<Int, Int>, Float>()
         // Match upstream paragraph boundaries, not paragraphNumber identity:
         // numbers can repeat across HTML/title runs and across reconstructed lines.
         val paragraphs = ArrayList<MutableList<Cell>>()
@@ -108,10 +112,22 @@ internal object LegadoPageHighlightSpacing {
                     .takeIf { it > 0f }?.plus(1f) ?: 0f
 
                 if (padding > 0f) {
-                    // Explicit reserveTextSpace is already included in the measured text
-                    // advances (native ReplacementSpan or HTML metric spans). Re-applying it
-                    // to neighbouring images would double-reserve the same horizontal padding.
-                    if (!explicit) {
+                    val plainTextRun = run.all { it.column is LegadoPageTextColumn }
+                    if (explicit && plainTextRun) {
+                        // The text producer's ReplacementSpan already contains the requested
+                        // padding. Reserve only the extra ink/cap clearance around its boundary
+                        // cells; HTML Spanned runs are remeasured with their full Insets below.
+                        val density = measuredLines[first.lineIndex].paintMetrics?.density ?: 1f
+                        val alreadyReserved = (style.resolvedHorizontalPadding ?: 0f) * density
+                        val residual = (padding - alreadyReserved).coerceAtLeast(0f)
+                        if (residual > 0f) {
+                            val firstKey = first.lineIndex to first.columnIndex
+                            val last = run.last()
+                            val lastKey = last.lineIndex to last.columnIndex
+                            textBeforeInsets[firstKey] = maxOf(textBeforeInsets[firstKey] ?: 0f, residual)
+                            textAfterInsets[lastKey] = maxOf(textAfterInsets[lastKey] ?: 0f, residual)
+                        }
+                    } else if (!explicit) {
                         reserveFollowingImage(cells, end, padding, imageBeforeInsets, measuredLines)
                         reservePrecedingImage(cells, index, padding, imageAfterInsets, measuredLines)
                     }
@@ -119,7 +135,7 @@ internal object LegadoPageHighlightSpacing {
                     val tail = cells.last()
                     val reviewEligible = measuredLines[tail.lineIndex].isParagraphEnd &&
                         trailingCells.all { isText(it.column) }
-                    val trailingAdvance = if (reviewEligible) {
+                    val trailingAdvance = if (reviewEligible && !explicit) {
                         trailingCells.sumOf { cell ->
                             advance(cell, cell.column, measuredLines).toDouble()
                         }.toFloat()
@@ -127,10 +143,17 @@ internal object LegadoPageHighlightSpacing {
                     paragraphEdgePaddingPx = maxOf(paragraphEdgePaddingPx, padding)
                     paragraphHasExplicitPadding = paragraphHasExplicitPadding || explicit
                     if (reviewEligible) {
-                        paragraphReviewGapPx = maxOf(
-                            paragraphReviewGapPx,
-                            (padding - trailingAdvance).coerceAtLeast(0f),
-                        )
+                        val reviewGap = when {
+                            !explicit -> (padding - trailingAdvance).coerceAtLeast(0f)
+                            trailingCells.isNotEmpty() -> 0f
+                            plainTextRun -> {
+                                val density = measuredLines[first.lineIndex].paintMetrics?.density ?: 1f
+                                (padding - (style.resolvedHorizontalPadding ?: 0f) * density)
+                                    .coerceAtLeast(0f)
+                            }
+                            else -> padding
+                        }
+                        paragraphReviewGapPx = maxOf(paragraphReviewGapPx, reviewGap)
                     }
                 }
                 index = end
@@ -150,15 +173,15 @@ internal object LegadoPageHighlightSpacing {
         }
 
         // Match pinned HighlightSpacing.Insets.before/after. A before inset moves
-        // the image and following columns; an after inset moves only following
-        // columns. The image's measured width and UTF-16 placeholder stay unchanged.
+        // the current cell and following columns; an after inset moves only following
+        // columns. Image widths and UTF-16 placeholders stay unchanged.
         measuredLines.forEachIndexed { lineIndex, line ->
             val columns = mutableColumns[lineIndex]
             var shiftPx = 0f
             columns.indices.forEach { columnIndex ->
                 val key = lineIndex to columnIndex
-                val before = imageBeforeInsets[key] ?: 0f
-                val after = imageAfterInsets[key] ?: 0f
+                val before = maxOf(imageBeforeInsets[key] ?: 0f, textBeforeInsets[key] ?: 0f)
+                val after = maxOf(imageAfterInsets[key] ?: 0f, textAfterInsets[key] ?: 0f)
                 val translated = translateColumn(columns[columnIndex], shiftPx + before)
                     ?: return Result(measuredLines, Collections.unmodifiableList(edges), "highlight-spacing-column-unsupported")
                 columns[columnIndex] = translated

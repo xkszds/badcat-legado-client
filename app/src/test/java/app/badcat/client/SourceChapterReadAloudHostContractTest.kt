@@ -242,6 +242,26 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(exit.contains("scheduleNativePageLayout()"))
     }
 
+    @Test
+    fun nativeReaderCssRoutesOrdinaryTextThroughTheSpannedLayoutProducer() {
+        val activity = projectFile().readText()
+        val schedule = activity.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun persistNativePagePosition()")
+        assertTrue(schedule.contains("ReaderCssDocument.nativeCss(this)"))
+        assertFalse(schedule.contains("if (nativeReaderCss.isNotBlank() && ("))
+        assertTrue(schedule.contains("LegadoPageReaderLayoutCoordinator.layout("))
+
+        val producerFile = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt")
+            .takeIf { it.isFile }
+            ?: File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt")
+        val producer = producerFile.readText()
+        assertTrue(producer.contains("if (additionalCss.isNotBlank())"))
+        assertTrue(producer.contains("parseStyledTextBlock("))
+        assertTrue(producer.contains("parsedOverride = styled.parsed"))
+        assertTrue(producer.contains("sourceMap.appendReplacement(image.endUtf16 - image.startUtf16"))
+        assertTrue(producer.contains("line-height: "))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),

@@ -66,24 +66,6 @@ internal object LegadoPageChapterBodyLayoutProducer {
         require(imageHorizontalOriginPx.isFinite())
         require(reviewIconScalePercent > 0)
 
-        val unsupportedCssTextBlock = if (additionalCss.isNotBlank()) {
-            plan.blocks.firstOrNull { it.kind == LegadoPageChapterContentPlan.Kind.TEXT }
-        } else null
-        if (unsupportedCssTextBlock != null) {
-            // The plain-text ZhLayout producer does not consume the HTML Spanned CSS tree.
-            // Fail the whole chapter closed so an active profile is never silently ignored
-            // for mixed TEXT/<usehtml> content.
-            return Result(
-                measuredLines = emptyList(),
-                pageBreakOffsets = emptyList(),
-                unsupportedBlockIndex = unsupportedCssTextBlock.index,
-                nextLayoutPositionUtf16 = chapterLayoutStartUtf16,
-                nextParagraphNumber = firstParagraphNumber,
-                chapterLayoutStartUtf16 = chapterLayoutStartUtf16,
-                sourceLayoutMap = null,
-            )
-        }
-
         val capturedImageSizes = imageSizes.toMap()
         var layoutPosition = chapterLayoutStartUtf16
         var paragraphNumber = firstParagraphNumber
@@ -197,6 +179,57 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     paragraphNumber = html.nextParagraphNumber ?: (paragraphNumber + if (html.measuredLines.isNotEmpty()) 1 else 0)
                 }
                 LegadoPageChapterContentPlan.Kind.TEXT -> {
+                    if (additionalCss.isNotBlank()) {
+                        val styled = parseStyledTextBlock(
+                            block = block,
+                            paint = paint,
+                            imageSizes = capturedImageSizes,
+                            visibleWidthPx = visibleWidthPx,
+                            externalStylesheets = externalStylesheets,
+                            cssTypefaces = cssTypefaces,
+                            additionalCss = additionalCss,
+                            indentPx = indentCharWidthPx * indentCodePoints.coerceAtLeast(0),
+                            lineSpacingMultiplier = lineSpacingMultiplier,
+                        )
+                        if (styled == null) {
+                            unsupported = block.index
+                            break
+                        }
+                        val html = LegadoPageHtmlLayoutProducer.produce(
+                            html = styled.markup,
+                            paint = paint,
+                            chapterStartUtf16 = layoutPosition,
+                            paragraphNumber = paragraphNumber,
+                            topPx = top,
+                            lineWidthPx = lineWidthPx,
+                            imageStyle = imageStyle,
+                            imageSizes = capturedImageSizes,
+                            visibleWidthPx = visibleWidthPx,
+                            visibleHeightPx = visibleHeightPx,
+                            pagePaddingLeftPx = pagePaddingLeftPx,
+                            pagePaddingRightPx = pagePaddingRightPx,
+                            isScrollPageAnimation = isScrollPageAnimation,
+                            imageParagraphSpacingPx = imageParagraphSpacingPx,
+                            imageTouchExtensionPx = imageTouchExtensionPx,
+                            imageHorizontalOriginPx = imageHorizontalOriginPx,
+                            reviewIconScalePercent = reviewIconScalePercent,
+                            paragraphEdges = paragraphEdges,
+                            highlightRanges = highlightRanges,
+                            externalStylesheets = externalStylesheets,
+                            cssTypefaces = cssTypefaces,
+                            parsedOverride = styled.parsed,
+                        )
+                        if (!html.isComplete || html.sourceLayoutMap == null) {
+                            unsupported = block.index
+                            break
+                        }
+                        lines += html.measuredLines
+                        layoutPosition = html.nextLayoutPositionUtf16
+                        top = html.nextTopPx
+                        paragraphNumber = html.nextParagraphNumber
+                            ?: (paragraphNumber + if (html.measuredLines.isNotEmpty()) 1 else 0)
+                        continue
+                    }
                     val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
                     val resolvedImages = ArrayList<LegadoPageResolvedImage>(block.images.size)
                     for (image in block.images) {
@@ -301,6 +334,130 @@ internal object LegadoPageChapterBodyLayoutProducer {
             chapterLayoutStartUtf16 = chapterLayoutStartUtf16,
             sourceLayoutMap = sourceLayoutMap,
         )
+    }
+
+    private data class StyledTextBlock(
+        val markup: String,
+        val parsed: LegadoPageHtmlSpannedParser.Parsed,
+    )
+
+    /**
+     * Recreates ReaderCssDocument's .reader-paragraph ancestry for an ordinary
+     * TEXT block. The resulting Spanned text is accepted only when every source
+     * character and planned image has an exact measured UTF-16 correspondence.
+     */
+    private fun parseStyledTextBlock(
+        block: LegadoPageChapterContentPlan.Block,
+        paint: TextPaint,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        visibleWidthPx: Int,
+        externalStylesheets: Map<String, String>,
+        cssTypefaces: Map<String, android.graphics.Typeface>,
+        additionalCss: String,
+        indentPx: Float,
+        lineSpacingMultiplier: Float,
+    ): StyledTextBlock? {
+        if (block.sourceText.length != block.sourceLengthUtf16 ||
+            !indentPx.isFinite() || indentPx < 0f ||
+            !lineSpacingMultiplier.isFinite() || lineSpacingMultiplier <= 0f ||
+            lineSpacingMultiplier > 16f
+        ) return null
+        val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
+        val markup = buildString(normalizedSource.length + 128) {
+            append("<main class=\"reader-root\"><article class=\"reader-content\">")
+            append("<p class=\"reader-paragraph\">")
+            var cursor = 0
+            for (image in block.images) {
+                if (image.startUtf16 < cursor || image.endUtf16 > normalizedSource.length ||
+                    normalizedSource.substring(image.startUtf16, image.endUtf16) != image.tag
+                ) return null
+                append(escapeHtmlText(normalizedSource.substring(cursor, image.startUtf16)))
+                append(image.tag)
+                cursor = image.endUtf16
+            }
+            append(escapeHtmlText(normalizedSource.substring(cursor)))
+            append("</p></article></main>")
+        }
+        val blockCss = buildString(additionalCss.length + 96) {
+            append(".reader-root .reader-paragraph { line-height: ")
+            append(lineSpacingMultiplier)
+            append(";")
+            if (indentPx > 0f) {
+                append(" text-indent: ")
+                append(indentPx)
+                append("px;")
+            }
+            append(" }\n")
+            append(additionalCss)
+        }
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = markup,
+            density = paint.density.coerceAtLeast(0.1f),
+            imageSizes = imageSizes,
+            visibleWidthPx = visibleWidthPx,
+            externalStylesheets = externalStylesheets,
+            cssTypefaces = cssTypefaces,
+            additionalCss = blockCss,
+            inlineImagePlaceholderWidthPx = paint.measureText(IMAGE_PLACEHOLDER.toString()).toInt().coerceAtLeast(1),
+            inlineImagePlaceholderHeightPx =
+                (paint.fontMetricsInt.descent - paint.fontMetricsInt.ascent).coerceAtLeast(1),
+        )
+        val spanned = parsed.spanned
+        val rendered = spanned.toString()
+        val imageSpans = spanned.getSpans(0, spanned.length, android.text.style.ImageSpan::class.java)
+            .sortedBy { spanned.getSpanStart(it) }
+        if (imageSpans.size != block.images.size) return null
+        val sourceMap = LegadoPageSourceLayoutMap.Builder(block.sourceLengthUtf16)
+        var sourceCursor = 0
+        var layoutCursor = 0
+        for ((image, span) in block.images.zip(imageSpans)) {
+            val spanStart = spanned.getSpanStart(span)
+            val spanEnd = spanned.getSpanEnd(span)
+            val prefixLength = image.startUtf16 - sourceCursor
+            if (prefixLength < 0 || spanStart != layoutCursor + prefixLength ||
+                spanStart < layoutCursor || spanEnd - spanStart != 1 ||
+                !rendered.regionMatches(layoutCursor, normalizedSource, sourceCursor, prefixLength)
+            ) return null
+            if (prefixLength > 0) sourceMap.appendSource(prefixLength)
+            sourceMap.appendReplacement(image.endUtf16 - image.startUtf16, spanEnd - spanStart)
+            sourceCursor = image.endUtf16
+            layoutCursor = spanEnd
+        }
+        val suffix = normalizedSource.substring(sourceCursor)
+        if (layoutCursor + suffix.length > rendered.length ||
+            !rendered.regionMatches(layoutCursor, suffix, 0, suffix.length)
+        ) return null
+        if (suffix.isNotEmpty()) sourceMap.appendSource(suffix.length)
+        layoutCursor += suffix.length
+        val generatedTail = rendered.substring(layoutCursor)
+        if (generatedTail.any { it != '\n' }) return null
+        val targetLayoutLength = layoutCursor + 1
+        val normalizedSpanned = android.text.SpannableStringBuilder()
+        if (rendered.length >= targetLayoutLength) {
+            normalizedSpanned.append(spanned, 0, targetLayoutLength)
+        } else {
+            normalizedSpanned.append(spanned)
+            normalizedSpanned.append('\n')
+        }
+        if (normalizedSpanned.length != targetLayoutLength) return null
+        sourceMap.appendSynthetic(1, sourceAnchorUtf16 = block.sourceLengthUtf16)
+        val mapped = runCatching { sourceMap.build() }.getOrNull() ?: return null
+        if (mapped.layoutLengthUtf16 != normalizedSpanned.length) return null
+        return StyledTextBlock(
+            markup = markup,
+            parsed = parsed.copy(spanned = normalizedSpanned, sourceLayoutMap = mapped),
+        )
+    }
+
+    private fun escapeHtmlText(value: String): String = buildString(value.length) {
+        value.forEach { char ->
+            when (char) {
+                '&' -> append("&amp;")
+                '<' -> append("&lt;")
+                '>' -> append("&gt;")
+                else -> append(char)
+            }
+        }
     }
 
     private const val IMAGE_PLACEHOLDER = '袮'

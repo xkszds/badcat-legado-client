@@ -95,6 +95,63 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun explicitPlainTextPaddingAddsOnlyResidualClearanceToAdjacentImage() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "A\uFFFC", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f, isParagraphEnd = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageTextColumn(0f, 14f, 0, 1, "A", drawOffsetPx = 2f),
+                LegadoPageImageColumn(14f, 74f, 1, "cover.png", LegadoPageImageSize(60, 30), 0f),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(
+                0, 1, HighlightStyle(horizontalPadding = 2f, reserveTextSpace = true),
+            )),
+        )
+        val text = result.measuredLines.single().columns.first() as LegadoPageTextColumn
+        val image = result.measuredLines.single().columns.last() as LegadoPageImageColumn
+        assertTrue(text.startPx > 0f)
+        assertTrue(image.startPx > 14f)
+        assertEquals(60f, image.endPx - image.startPx, 0.001f)
+        assertEquals(0f, result.paragraphEdges.single().reviewGapPx, 0f)
+    }
+
+    @Test
+    fun explicitPlainTextPaddingLeavesReviewGapOnlyAfterTheParagraphTail() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        fun line(text: String, columns: List<LegadoPageTypedColumn>) =
+            LegadoPageMeasuredLineInput(
+                text = text, chapterPosition = 0, paragraphNumber = 1,
+                lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+                isParagraphEnd = true, paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+                columns = columns,
+            )
+        val style = HighlightStyle(horizontalPadding = 2f, reserveTextSpace = true)
+        val trailingText = LegadoPageHighlightSpacing.resolve(
+            listOf(line("AB", listOf(
+                LegadoPageTextColumn(0f, 14f, 0, 1, "A", drawOffsetPx = 2f),
+                LegadoPageTextColumn(14f, 24f, 1, 2, "B"),
+            ))),
+            listOf(LegadoPageHighlightRange(0, 1, style)),
+        )
+        val shiftedFollowing = trailingText.measuredLines.single().columns[1]
+        assertTrue(shiftedFollowing.startPx > 14f)
+        assertEquals(0f, trailingText.paragraphEdges.single().reviewGapPx, 0f)
+
+        val paragraphTail = LegadoPageHighlightSpacing.resolve(
+            listOf(line("A", listOf(
+                LegadoPageTextColumn(0f, 14f, 0, 1, "A", drawOffsetPx = 2f),
+            ))),
+            listOf(LegadoPageHighlightRange(0, 1, style)),
+        )
+        assertTrue(paragraphTail.paragraphEdges.single().reviewGapPx > 0f)
+    }
+
+    @Test
     fun htmlExplicitPaddingIsNotReservedAgainAfterReplacementSpanMeasurement() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val html = LegadoPageMeasuredLineInput(

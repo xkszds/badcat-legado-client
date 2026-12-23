@@ -7,6 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 409：显式 reserveTextSpace 纯文本高亮只补齐 PaddingGlyphSpan 已预留后的剩余 before/after clearance；相邻图片保持原宽，显式 run 后仍有正文时不重复加 ReviewColumn gap，段尾只补 residual。Android instrumentation 回归源码已补，NOT RUN。
+- 最新任务 408：用户 CSS 的 reader-paragraph 样式已接入普通 TEXT 与混合章节原生布局；普通文本 HTML-escape、图片标签保留、原始 UTF-16 source map 精确校验，映射/CSS 不支持仍 fail-closed。新增 Android instrumentation 回归源码，NOT RUN；旧 WebView 不可删除。
 - 最新任务 407：原生/段落模式下朗读清理和段落模式退出不再无条件调用隐藏 WebView DOM；原生章节完成时按 UTF-16 anchor 直接恢复 Canvas 页，未完成时才保留 WebView fallback。Activity 回归契约已补，NOT RUN。
 - 最新任务 406：实验段落阅读模式从 Canvas 当前章节 UTF-16 位置经 source-map 映射到稳定 paragraph ID，切换段落模式不再优先读取隐藏 WebView DOM；新增映射 JVM 回归与 Activity 接线契约，NOT RUN。
 - 最新任务 405：修复原生阅读器重排版时读取隐藏 WebView.scrollY 的视口错位：统一按当前 viewport owner 保存 Canvas 页码/连续滚动 UTF-16 位置、段落列表视口或 WebView fallback 滚动值；onResume/高亮刷新不再覆盖原生位置。回归源码已补，静态审查完成，NOT RUN；新旧阅读器整体替换仍未完成。
@@ -14,7 +16,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–407；下一条使用 408。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–409；下一条使用 410。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

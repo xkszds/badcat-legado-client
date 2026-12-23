@@ -2787,15 +2787,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val expectedPaddingRight = pageReaderView.paddingRight
             val expectedPaddingBottom = pageReaderView.paddingBottom
             val bodyBlocks = bodyContent.textList.toList()
-            // Mixed/plain chapters keep WebView because Canvas does not yet own paragraph box CSS.
-            if (nativeReaderCss.isNotBlank() && (
-                    !AppConfig.adaptSpecialStyle ||
-                        bodyBlocks.any { block ->
-                            val value = block.trim()
-                            value != "[newpage]" && !value.startsWith("<usehtml>", ignoreCase = true)
-                        }
-                    )
-            ) return@post
+            // Ordinary TEXT blocks are wrapped in the same reader-paragraph CSS scope as
+            // ReaderCssDocument and measured by the native Spanned producer. Unsupported
+            // declarations still fail closed in nativeCss()/the parser and retain WebView.
             val sourceText = bodyBlocks.joinToString("\n")
             if (width <= expectedPaddingLeft + expectedPaddingRight ||
                 height <= expectedPaddingTop + expectedPaddingBottom ||

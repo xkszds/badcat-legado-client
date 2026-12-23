@@ -1,3 +1,25 @@
+# 第二类专属编号 409｜显式高亮的纯文本剩余间距与 ReviewColumn 对齐
+
+- 日期：2026-12-23；基于 main `98ed09a59ba37ce88e25c6db7330824580662d05`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `HighlightSpacing.resolve` 为显式 `reserveTextSpace` run 计算 first/last cell 的 before/after Insets，再由 `TextChapterLayout.applyHighlightSpacing` 移动边界列及后续列。Badcat 纯文本 `PaddingGlyphSpan` 已把用户请求的基础 padding 放进初始测量，但 `LegadoPageHighlightSpacing` 将显式 run 当作“全部已保留”而跳过剩余 inset；当 PILL/字体墨迹需要的 clearance 大于请求 padding 时，文字/相邻图片会缺少剩余间距。另一个偏差是显式 run 后面仍有正文时，错误地把 residual 作为段尾 ReviewColumn gap 再加一次。
+- 修复：显式纯文本 run 按 `cellPadding` 的完整 ink/cap clearance 减去 `PaddingGlyphSpan` 已保留的 requested padding，只把 residual before/after 分别放到 run 首尾 cell；之后的列自然获得位移，图片宽度和 UTF-16 placeholder 不变。HTML Spanned run 继续使用已有的第二次 HTML layout，把完整 Insets 写入 ReplacementSpan 并从列边界扣除，避免重复应用。显式 run 后仍有文本时不产生额外段尾 ReviewColumn gap；run 到达段尾时，纯文本只补 residual，HTML 则使用完整 gap。非显式 overlay/PILL 的图片避让和 residual gap 路径保持不变。
+- 回归：新增 Android instrumentation 覆盖显式纯文本对相邻图片只补 residual、图片宽度不变；覆盖显式 run 后有正文时不重复加 ReviewColumn gap，以及 run 位于段尾时保留 residual gap。
+- 上游差异闭环：按 pinned `HighlightSpacing.resolve` 的 before/after Insets 与 `TextChapterLayout.applyHighlightSpacing` 语义，将“已由 Spanned/ReplacementSpan 预留的部分”和“后置 spacing resolver 需要补齐的部分”区分开；HTML 与 plain-text 两条测量管线分别处理，不混用 padding 语义。
+- 边界：只修复显式高亮间距在原生纯文本布局中的剩余间距/ReviewColumn 位置，不代表所有 HighlightStyle、CSS、分页绘制或旧阅读器功能已经等价；旧 WebView 仍保留。
+- 验证状态：生产算法与 Android instrumentation 回归源码已更新；本轮未运行 Gradle/JUnit/Android instrumentation/API28/35/第一层 CI，未构建 APK。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据；第二层八大类验收未启动。
+
+# 第二类专属编号 408｜原生 CSS 接管普通文本与混合章节
+
+- 日期：2026-12-23；基于 main `98ed09a59ba37ce88e25c6db7330824580662d05`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：ReaderCssDocument 将普通章节文本包装为 `.reader-root > .reader-content > .reader-paragraph`；原生布局却把 TEXT block 送入 ZhLayout，不消费 HTML Spanned CSS，因此 Activity 与 BodyProducer 对任何混合/纯文本 CSS 章节直接回退 WebView。
+- 修复：普通 TEXT block 在用户 CSS 生效时，按相同 DOM ancestry 包装为 reader-paragraph，并复用 pinned HTML Spanned parser / HTML layout producer；普通文本先 HTML-escape，仅保留 ChapterContentPlan 已识别的图片标签。构造 TEXT 原文到 Spanned UTF-16 的显式 source map：普通字符一对一、图片标签映射到 ImageSpan 占位符、段尾合成换行。若 HTML parser 改写非预期字符、图片映射不完整或 CSS 声明不受支持，整章仍 fail-closed 保留 WebView。
+- 生成段落基线同步传递阅读器 line-spacing 与 indentation；用户 profile CSS 在基线之后应用，保持同等 selector 的级联覆盖顺序。
+- Activity 移除“只要存在普通文本就拒绝 native CSS”的早期 guard，真正把混合/纯文本章节交给 native CSS 布局管线；不支持的 CSS 仍由 `ReaderCssDocument.nativeCss()` / parser 拒绝。
+- 新增 Android instrumentation 回归：混合 TEXT + <usehtml> 的普通段落应用颜色/块级 margin 且 source map 完整；含 inline image 的 TEXT block 保留图片列和原文坐标；普通文本的 `<` / `&` 字符通过 HTML escape 后保持原文映射。
+- 上游对照：pinned `TextChapterLayout` 对普通文本走 `setTypeText`，对 `<usehtml>` 走 `setTypeHtml`；Badcat 的 ReaderCssDocument 额外给普通正文建立 `.reader-paragraph` CSS scope。本任务补的是 Badcat CSS profile 与原生 Spanned producer 的接合，不改变 Legado 原始正文分块/图片请求契约。
+- 边界：本记录仅关闭“CSS profile 导致普通文本/混合章节必然回退”的一条缺口；不代表所有 CSS 属性/选择器、分页/绘制差异、图片/链接/按钮/朗读/进度/书签等整体等价，也不允许删除旧 WebView。
+- 验证状态：生产调用链、回归源码和文档已更新；本轮未运行 Gradle/JUnit/Android instrumentation/API 28/35/第一层 CI，未构建 APK。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据；第二层八大类验收未启动。
+
 # 第二类专属编号 404｜修复双页阅读器回归测试的 ParagraphEdge 必填参数缺失
 
 - 日期：2026-12-23；基线 main：`e3c32225b12423fdf014aa32d118029bec990f59`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -26,7 +48,7 @@
 
 # 第二类专属登记簿：阅读器
 
-专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–404，下一条必须使用 405。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
+专属编号从 1 开始，按本登记簿内第二类任务的登记顺序连续递增；不得使用全局登记号作为专属编号。全局登记号仅作为括号内追溯字段。当前已登记 1–409，下一条必须使用 410。归类依据为阅读器页面、章节内容呈现、分页/排版、图片显示、翻页/滚动、阅读高亮、朗读及阅读体验。
 
 ## 当前 mainline 继续补齐记录
 
