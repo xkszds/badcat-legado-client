@@ -1,6 +1,26 @@
-name: Legado second-layer Room acceptance (manual)
+name: Legado second-layer Room acceptance (push + manual)
 
 on:
+  # Run once on relevant mainline changes, including this workflow's own activation.
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/legado-stage2-room-tests.yml'
+      - 'app/src/androidTest/**'
+      - 'app/src/main/java/app/badcat/client/storage/**'
+      - 'app/src/main/java/app/badcat/client/runtime/**'
+      - 'app/src/main/java/app/badcat/client/BadcatReadingEngineRegistry.kt'
+      - 'app/src/main/java/app/badcat/client/FileBookSourceCatalog.kt'
+      - 'app/src/main/java/io/legado/app/data/**'
+      - 'app/src/main/java/io/legado/app/help/book/**'
+      - 'app/src/main/java/io/legado/app/help/source/**'
+      - 'app/src/main/java/io/legado/app/model/webBook/**'
+      - 'app/schemas/**'
+      - 'app/build.gradle.kts'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/libs.versions.toml'
+      - 'integration-contract/src/main/kotlin/app/badcat/engine/**'
   workflow_dispatch:
 
 permissions:
