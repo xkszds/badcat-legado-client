@@ -162,6 +162,23 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun everyNativeReaderImagePathIsBoundedBeforeEnteringTheViewLru() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val bounds = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderBitmapBounds.kt").readText()
+        assertTrue(view.contains("LegadoPageReaderBitmapBounds.resolve("))
+        assertTrue(view.contains(".override(decodeSize.widthPx, decodeSize.heightPx)"))
+        assertTrue(view.contains("createReaderOwnedBitmap(resource, transfersOwnership = false)"))
+        assertTrue(view.contains("createReaderOwnedBitmap(\n                                            sourceBitmap,"))
+        assertTrue(view.contains("createReaderOwnedBitmap(svgBitmap, transfersOwnership = true)"))
+        assertTrue(view.contains("Canvas(copy).drawBitmap("))
+        assertTrue(view.contains("if (transfersOwnership && !source.isRecycled) source.recycle()"))
+        assertTrue(bounds.contains("const val MAX_PIXELS: Long = 1024L * 1024L"))
+        assertTrue(bounds.contains("const val MAX_EDGE: Int = 4096"))
+        assertTrue(view.indexOf("ownedReaderBitmaps.add(retainedBitmap)") < view.indexOf("bitmaps.put(url, retainedBitmap)"))
+        assertTrue(view.indexOf("ownedReaderBitmaps.add(bitmap)") < view.indexOf("bitmaps.put(url, bitmap)"))
+    }
+
+    @Test
     fun imageFallbackContainsOrdinaryFailuresButPreservesCancellationAndBitmapOwnership() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val fallback = view.substringAfter("fallback = imageDecodeScope.launch")
