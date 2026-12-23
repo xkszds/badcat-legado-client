@@ -151,7 +151,7 @@ class ReaderHighlightMarkupTest {
         )
         assertTrue(automaticMarkup.bodyHtml.contains("border-radius:999px"))
         assertTrue(automaticMarkup.bodyHtml.contains("padding-inline:calc(0.53em + 2.0px)"))
-        assertFalse(automaticMarkup.bodyHtml.contains("margin-inline:"))
+        assertTrue(automaticMarkup.bodyHtml.contains("margin-inline:calc(-0.53em - 2.0px)"))
 
         val pillWithExplicitOverlayPadding = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(
@@ -164,8 +164,8 @@ class ReaderHighlightMarkupTest {
         val explicitOverlayMarkup = ReaderHighlightMarkup.build(
             "Chapter", "A secret body", listOf(pillWithExplicitOverlayPadding),
         )
-        assertTrue(explicitOverlayMarkup.bodyHtml.contains("padding-inline:calc(0.53em + 2.0px)"))
-        assertFalse(explicitOverlayMarkup.bodyHtml.contains("margin-inline:"))
+        assertTrue(explicitOverlayMarkup.bodyHtml.contains("padding-inline:6.0px"))
+        assertTrue(explicitOverlayMarkup.bodyHtml.contains("margin-inline:-6.0px"))
 
         val reservedPill = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(
