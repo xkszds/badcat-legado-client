@@ -1,3 +1,8 @@
+## 第二类专属编号 1921｜unsupportedReason 纳入原生页面发布门禁
+
+- 修复 1919 的最后一段调用链：Coordinator.Result.isPublishable 现在要求 unsupportedReason == null；否则 SourceBookActivity 的现有 publishability guard 拒绝 Canvas 发布，保留 WebView 正文。
+- 新增 coordinator-to-Activity JVM 契约，锁定 unsupportedReason 门禁和实际调用点。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
 ## 2026-12-23 — 第二类源码补齐记录 1919｜用户 CSS 与混合/纯文本章节的 fail-closed 边界
 
 - 原生 HTML Spanned CSS 只覆盖 <usehtml> block；如果同一章节还含普通 TEXT block，ZhLayout 分支不消费 additionalCss。现在在 body producer 入口检测并返回 unsupported block，整个章节保留 WebView，而不是悄悄发布部分应用了 CSS 的 Canvas 页面。

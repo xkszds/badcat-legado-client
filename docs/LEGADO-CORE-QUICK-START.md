@@ -1,3 +1,8 @@
+## 第二类专属编号 1921｜unsupportedReason 纳入原生页面发布门禁
+
+- 修复 1919 的最后一段调用链：Coordinator.Result.isPublishable 现在要求 unsupportedReason == null；否则 SourceBookActivity 的现有 publishability guard 拒绝 Canvas 发布，保留 WebView 正文。
+- 新增 coordinator-to-Activity JVM 契约，锁定 unsupportedReason 门禁和实际调用点。未运行 Gradle/JUnit/Android instrumentation/API 28/35/CI。
+
 # 第二类专属编号 1920｜连续滚动阅读进度按当前可见正文位置计算
 
 - 日期：2026-12-23；基于 main `1fd5ca50b9493eef8b16dc1807ec373ac21b94cb`；固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9`。

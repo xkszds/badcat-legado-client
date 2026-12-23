@@ -7,6 +7,14 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun unsupportedLayoutReasonBlocksPublicationAndKeepsTheWebViewFallback() {
+        val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(coordinator.contains("get() = unsupportedReason == null && layout.chapter.isCompleted"))
+        assertTrue(activity.contains("layout?.isPublishable != true"))
+    }
+
+    @Test
     fun titleNumberAndBottomSpacingConfigReachTheNativeTitlePipeline() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val coordinator = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
