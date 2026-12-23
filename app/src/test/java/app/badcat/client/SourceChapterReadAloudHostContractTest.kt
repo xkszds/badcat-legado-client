@@ -333,6 +333,26 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun paragraphModeReadsDomAnchorOnlyFromCurrentCompletedFallbackDocument() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val mode = reader.substringAfter("private fun applyParagraphModePreference()")
+            .substringBefore("private fun nativeParagraphViewportSnapshot()")
+        val ready = mode.indexOf("val legacyDocumentReady = ::body.isInitialized")
+        val evaluate = mode.indexOf("body.evaluateJavascript(script)")
+        val callbackFence = mode.indexOf("documentVersion != readerDocumentVersion")
+        val enter = mode.indexOf("enterParagraphMode(ReaderViewportSnapshot.parseEvaluationResult(raw))")
+        assertTrue(ready >= 0)
+        assertTrue(mode.indexOf("body.url == latestReaderBaseUrl") > ready)
+        assertTrue(mode.indexOf("body.progress >= 100") > ready)
+        assertTrue(evaluate > ready)
+        assertTrue(callbackFence > evaluate)
+        assertTrue(callbackFence < enter)
+        assertTrue(mode.indexOf("body.url != latestReaderBaseUrl") > callbackFence)
+        assertTrue(mode.indexOf("body.progress < 100") > callbackFence)
+    }
+
+    @Test
     fun nativeReaderCleanupAndParagraphExitDoNotQueryHiddenWebView() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

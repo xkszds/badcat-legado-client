@@ -2558,6 +2558,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 pendingViewportOffsetPx = preferences.getInt("${positionKey}_viewport_offset", 0)
             }
             val chapterUrl = currentChapterUrl
+            val documentVersion = readerDocumentVersion
+            // Only read a DOM anchor from the exact current fallback document. The dormant
+            // WebView may still contain the previous chapter after Canvas took over.
+            val legacyDocumentReady = ::body.isInitialized &&
+                body.url == latestReaderBaseUrl && body.progress >= 100 && body.contentHeight > 0
             val script = """
                 (function() {
                     var nodes = document.querySelectorAll('.reader-paragraph[data-read-aloud-id]');
@@ -2572,9 +2577,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             """.trimIndent()
             if (nativeViewportSnapshot != null) {
                 enterParagraphMode(nativeViewportSnapshot)
-            } else if (::body.isInitialized && currentChapterText.isNotBlank() && body.contentHeight > 0) {
+            } else if (legacyDocumentReady) {
                 body.evaluateJavascript(script) { raw ->
-                    if (chapterUrl != currentChapterUrl ||
+                    if (documentVersion != readerDocumentVersion ||
+                        chapterUrl != currentChapterUrl ||
+                        body.url != latestReaderBaseUrl || body.progress < 100 ||
                         !readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
                     ) return@evaluateJavascript
                     enterParagraphMode(ReaderViewportSnapshot.parseEvaluationResult(raw))
