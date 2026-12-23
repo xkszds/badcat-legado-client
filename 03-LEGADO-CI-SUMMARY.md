@@ -1,3 +1,8 @@
+## 当前第一层状态 — Gate 4 transport-dispatch 回归待验证
+
+- 当前 main 基线：d3b09b14303affe4a97434c90d714d215d0ffcf9；第三类 500 将 app 组合测试从只比较 `prepare()` 请求对象提升为实际调用 `executeTransport()`，并通过 recording clients 比较 transport 收到的请求/响应。
+- 生产代码、nested AJAX 生产接线和 workflow 均未修改；Gate 4 仍 NOT VERIFIED，PoC-3 仍 NOT APPROVED。待本次提交精确 SHA 的第一层结果，不以旧 SHA 运行代替。
+
 ## 当前第一层状态 — Run 51220326325（PASSED）
 
 - 精确运行 Run 51220326325（workflow 448736911，event=push，SHA `ce08dcdbc227f3ff79302969c905d60cc9f2d17b`）全部成功：integration-contract 1,252/1,252；App JVM 1,312/1,312；两套 XML 均 failures=0、errors=0、skipped=0。

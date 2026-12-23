@@ -6,15 +6,21 @@ import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class SourceRequestPolicyCompositionParityTest {
     @Test
-    fun rawGatewayAndLoginSessionWrappedClientsPrepareIdenticalRequestPolicies() {
+    fun rawGatewayAndLoginSessionWrappedClientsExecuteIdenticalRequestPolicies() = runBlocking {
         val requestRateLimiter = LegadoConcurrentRateLimiter()
-        val rawClient = NoOpClient()
-        val appClient = SourceLoginSessionRequestClient(NoOpClient(), InMemorySourceLoginSessionStore)
+        val rawClient = RecordingClient()
+        val wrappedTransport = RecordingClient()
+        val appClient = SourceLoginSessionRequestClient(
+            wrappedTransport,
+            InMemorySourceLoginSessionStore,
+        )
         val gatewayAdapter = createLegadoJavaAjaxRequestAdapter(rawClient, requestRateLimiter)
         val appAdapter = createLegadoJavaAjaxRequestAdapter(appClient, requestRateLimiter)
         val source = BookSource(
@@ -24,30 +30,50 @@ class SourceRequestPolicyCompositionParityTest {
         )
         val rawOptions = """/search,{"method":"POST","timeout":7200,"followRedirects":false,"retry":4,"body":"q=cat","headers":{"X-Request":"yes"}}"""
 
-        val gatewayRequest = gatewayAdapter.prepare(
+        val gatewayPrepared = gatewayAdapter.prepare(
             source = source,
             baseUrl = source.baseUrl,
             urlAndOptions = rawOptions,
             callTimeoutMillis = 1_234L,
-        ).request
-        val appRequest = appAdapter.prepare(
+        )
+        val appPrepared = appAdapter.prepare(
             source = source,
             baseUrl = source.baseUrl,
             urlAndOptions = rawOptions,
             callTimeoutMillis = 1_234L,
-        ).request
+        )
 
-        assertEquals(gatewayRequest, appRequest)
-        assertEquals(1_234L, appRequest.callTimeoutMillis)
-        assertEquals(7_200L, appRequest.timeoutMillis)
-        assertEquals(false, appRequest.followRedirects)
-        assertEquals(4, appRequest.retryCount)
-        assertEquals("q=cat", appRequest.body)
-        assertEquals("yes", appRequest.headers["X-Request"])
+        assertEquals(gatewayPrepared.request, appPrepared.request)
+        assertEquals(1_234L, appPrepared.request.callTimeoutMillis)
+        assertEquals(7_200L, appPrepared.request.timeoutMillis)
+        assertEquals(false, appPrepared.request.followRedirects)
+        assertEquals(4, appPrepared.request.retryCount)
+        assertEquals("q=cat", appPrepared.request.body)
+        assertEquals("yes", appPrepared.request.headers["X-Request"])
+
+        val gatewayResponse = gatewayAdapter.executeTransport(gatewayPrepared)
+        val appResponse = appAdapter.executeTransport(appPrepared)
+
+        assertNotNull(rawClient.capturedRequest)
+        assertNotNull(wrappedTransport.capturedRequest)
+        assertEquals(rawClient.capturedRequest, wrappedTransport.capturedRequest)
+        assertEquals(gatewayPrepared.request, rawClient.capturedRequest)
+        assertEquals(appPrepared.request, wrappedTransport.capturedRequest)
+        assertEquals(gatewayResponse, appResponse)
     }
 
-    private class NoOpClient : SourceRequestClient {
-        override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
-            error("Request preparation must not execute transport")
+    private class RecordingClient : SourceRequestClient {
+        var capturedRequest: SourceHttpRequest? = null
+
+        override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+            capturedRequest = request
+            return EngineResult.Success(
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = request.url,
+                    body = "parity-response",
+                ),
+            )
+        }
     }
 }

@@ -1,3 +1,13 @@
+### 第三类专属编号 500｜PoC-3 Gate 4 从请求准备 parity 补到实际 transport dispatch
+
+- 日期：2026-12-23；承接记录 499；审查基线 main：`d3b09b14303affe4a97434c90d714d215d0ffcf9`；固定上游：LegadoTeam/legado@ `330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核 §21.6 Gate 4 发现：原 `SourceRequestPolicyCompositionParityTest` 只比较 `prepare()` 生成的请求对象，两个 fake client 的 `execute()` 都故意抛错；因此不能证明请求真的从 adapter dispatch 到 transport。
+- 修正：将 fake client 改为 recording transport；在相同源/URL options 下，分别通过 raw gateway client 与 login-session-wrapped app client 执行 `executeTransport()`，捕获 transport 实际收到的 `SourceHttpRequest`，并比较请求、响应及显式 callTimeout、read timeout、method/body/header/retry/followRedirects。
+- 生产边界：没有改生产请求逻辑；两生产组合根仍由现有静态接线契约证明使用同一 adapter，nested `sourceAjaxHostCall` 仍未接线，生产 nested AJAX/URL-option JS/bodyJs/WebView 继续 fail-closed。
+- 证据边界：这补上 adapter 到 recording transport 的真实执行回归，但仍未实例化两个 Android factory 并从完整组合根观察 live request；Gate 4 仍 NOT VERIFIED，PoC-3 仍 NOT APPROVED，不能把本次测试源修改算作门禁通过。
+- 验证：新增/修改的 App JVM 回归命中第一层 `app/src/test/**`；按既有第一层授权随本次真实测试改动一次性推送后，必须只跟踪该精确 SHA 的 workflow 448736911。不得手动重复 dispatch、取消 CI、启动第二层、修改 workflow、访问服务器或构建 APK。
+- 状态：TRANSPORT-DISPATCH REGRESSION ADDED; SOURCE REVIEWED; EXACT-SHA FIRST-LAYER VALIDATION PENDING; GATE 4 NOT VERIFIED.
+
 ### 第三类专属编号 499｜第六项 — 复核 Android 宿主到 pinned WebBook 的真实正文调用链
 
 - 日期：2026-12-23；审查基线 main：`8587ef869a6eea5ad0e68ce96f846cdc6e663c9e`；固定上游：LegadoTeam/legado@ `330e606c4d57e08adc056ff8ab7a4132c784da9`。
