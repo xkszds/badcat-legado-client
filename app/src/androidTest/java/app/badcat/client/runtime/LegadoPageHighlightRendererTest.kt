@@ -97,6 +97,8 @@ class LegadoPageHighlightRendererTest {
                 chapterEnd = 1,
                 text = "x",
                 textSizePx = 12f,
+                textColor = null,
+                linkUrl = null,
                 baselineShiftPx = -5f,
             ),
         )

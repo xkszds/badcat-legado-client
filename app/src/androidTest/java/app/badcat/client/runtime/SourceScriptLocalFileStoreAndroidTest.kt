@@ -85,5 +85,5 @@ class SourceScriptLocalFileStoreAndroidTest {
                     zip.closeEntry()
                 }
             }
-        }
+        }.toByteArray()
 }

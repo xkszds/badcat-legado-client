@@ -66,7 +66,7 @@ class SharedPreferencesSourceHttpSettingsTest {
 
             assertEquals(true, AppConfig.isCronet)
             assertEquals("203.0.113.10", AppConfig.hostMap["single"])
-            assertEquals(listOf("203.0.113.11", "203.0.113.12"], AppConfig.hostMap["multiple"])
+            assertEquals(listOf("203.0.113.11", "203.0.113.12"), AppConfig.hostMap["multiple"])
 
             // No stale cache: the next request observes changed preferences immediately.
             preferences.edit()

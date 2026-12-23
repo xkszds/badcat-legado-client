@@ -1,3 +1,11 @@
+### 第二类 1909 验收入口已建立｜等待本次精确 SHA 结果
+
+- 用户已授权建立第二类独立验证入口并修复阻断 Android instrumentation 编译的测试源码。
+- 新增 `.github/workflows/legado-stage2-reader-tests.yml`：按第二类原生阅读器范围运行 JVM 回归，并在 API 28、API 35 分别运行分页、Canvas/HTML/CSS、字体/图片、高亮、阅读器配置、书签、朗读与 BookHelp/EPUB 相关 instrumentation。
+- 修复上一轮全量 Android instrumentation 编译中暴露的测试夹具/API 调用错误；生产阅读器行为未改。
+- 第一层 workflow 不再因仅修改 `app/src/androidTest/**` 而重复触发；第一层仍对自身/JVM/主源码变化保持原门禁。
+- 当前状态：验证 workflow 与测试源码已准备，待提交后对精确 SHA 执行。**未宣称第二类通过**；API 28/35 与真实阅读器验收以报告 XML 为准。
+
 ### 第二类 1908 复验状态｜Run 51216991290
 - `LegadoPageReaderLayoutCoordinatorContractTest.svgBitmapFallbackAndFailedTargetCleanupAreRequestFenced` 在 Run 51216991290 中未再失败；该轮 App JVM 的 3 项失败均属于第三类 Rhino/host，第二类无失败。
 - 记录 1908 的 `return@let null` 静态契约校准已通过第一层复验。

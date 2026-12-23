@@ -255,7 +255,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun htmlInlineImageUsesCapturedDimensionsDuringStaticLayoutMeasurement() {
         val source = """cover.png,{"style":"text","width":"50%","click":"open"}"""
-        val encodedSource = source.replace('"', "&quot;")
+        val encodedSource = source.replace("\"", "&quot;")
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<img src="$encodedSource">""",
             paint = TextPaint().apply { textSize = 20f },
@@ -278,7 +278,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun htmlStandaloneImageUsesPinnedImagePageGeometryAndRetainsClick() {
         val source = """diagram.png,{"style":"SINGLE","click":"open-diagram"}"""
-        val encodedSource = source.replace('"', "&quot;")
+        val encodedSource = source.replace("\"", "&quot;")
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """before<img src="$encodedSource">after""",
             paint = TextPaint().apply { textSize = 20f },
@@ -334,7 +334,7 @@ class LegadoPageHtmlLayoutProducerTest {
     fun htmlTextInlineImageWithoutIntrinsicSizeUsesMeasuredPlaceholderAndKeepsNativeLayout() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val source = """inline.png,{"style":"text","click":"open-inline"}"""
-        val encodedSource = source.replace('"', "&quot;")
+        val encodedSource = source.replace("\"", "&quot;")
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<p>before<img src="$encodedSource">after</p>""",
             paint = paint,

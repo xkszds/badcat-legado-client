@@ -374,7 +374,7 @@ class SharedGlideUrlLoaderIntegrationTest {
         MangaImageContext.install(bookB, sourceB)
         val finished = CountDownLatch(1)
         val failure = AtomicReference<Exception?>()
-        fetcher.loadData(Priority.NORMAL, object : DataFetcher.DataCallback<in java.io.InputStream> {
+        fetcher.loadData(Priority.NORMAL, object : DataFetcher.DataCallback<java.io.InputStream> {
             override fun onDataReady(data: java.io.InputStream?) {
                 data?.close()
                 finished.countDown()

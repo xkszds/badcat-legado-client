@@ -365,7 +365,7 @@ class LegadoPageHtmlSpannedParserTest {
     @Test
     fun imageGetterAppliesCapturedAndPerUrlScaledDimensionsBeforeLayout() {
         val source = """cover.png,{"style":"TEXT","width":"50%"}"""
-        val encodedSource = source.replace('"', "&quot;")
+        val encodedSource = source.replace("\"", "&quot;")
         val parsed = LegadoPageHtmlSpannedParser.parse(
             """<img src="$encodedSource">""",
             density = 1f,

@@ -1,3 +1,11 @@
+## 2026-12-23 第二类原生阅读器独立验收入口（1909，等待执行）
+
+- 新增 `.github/workflows/legado-stage2-reader-tests.yml`：reader JVM 过滤回归、Android instrumentation 编译、API 28 与 API 35 reader instrumentation。
+- 修复上一轮 Android instrumentation 编译日志暴露的测试源码/API 签名问题；未改阅读器生产逻辑。
+- 第一层 push paths 不再包含 `app/src/androidTest/**`，防止仅 instrumentation 源码变化造成第一层重复触发。
+- 验收必须核对精确 SHA、API 28/35 connected XML、reader JVM XML、测试执行数量与失败/跳过项；artifact 上传成功不代表通过。
+- 当前状态：待提交后运行，NOT VERIFIED；不替代第三类 Room 专项或其他类别验收。
+
 ## 2026-12-23 第二层 Room 专项状态 — 首轮编译失败，源码已修正待复验
 
 - Run 51232794928 / workflow 463241372 / SHA e0665a8e23b9d92d1abe99bb4a2d37a3606ea710：KSP/Schema 成功；Android instrumentation 编译失败（8 条 Kotlin 诊断，7 个测试文件）；API 35 emulator 未执行；artifact 上传步骤成功但无测试通过证据。

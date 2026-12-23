@@ -8,7 +8,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import splitties.init.appCtx
-import splitties.systemservices.downloadManager
 
 @RunWith(AndroidJUnit4::class)
 class SplittiesHostServicesAndroidTest {
@@ -21,6 +20,6 @@ class SplittiesHostServicesAndroidTest {
 
     @Test
     fun downloadManagerIsAvailableFromApplicationContext() {
-        assertNotNull(appCtx.downloadManager)
+        assertNotNull(appCtx.getSystemService(Context.DOWNLOAD_SERVICE))
     }
 }

@@ -193,6 +193,7 @@ class BadcatRuntimeHostAndroidTest {
                 bookUrl = detail.bookUrl,
                 tocUrl = detail.tocUrl,
                 bookName = detail.name,
+                onChapters = { },
             )
             assertTrue("The production engine must parse and return the TOC: $tocResult",
                 tocResult is EngineResult.Success)

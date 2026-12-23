@@ -3380,7 +3380,7 @@ class LegadoCoreRoomPersistenceTest {
             assertEquals("After", persisted.name)
 
             // The suspend save path must use the same stored baseline semantics.
-            store.saveBook(persisted.toRuntimeBook().copy(name = "After suspend").toLegadoBook())
+            runBlocking { store.saveBook(persisted.toRuntimeBook().copy(name = "After suspend").toLegadoBook()) }
             persisted = store.bookBlocking("runtime-update-book")!!
             assertEquals("After suspend", persisted.name)
 

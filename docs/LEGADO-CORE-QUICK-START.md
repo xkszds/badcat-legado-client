@@ -1,3 +1,11 @@
+## 2026-12-23 — 第二类原生阅读器独立验收入口（1909，等待执行结果）
+
+- 用户已授权第二类验证 workflow 与 Android instrumentation 编译阻塞修复。
+- 新增 reader 专项 workflow：reader JVM 回归 + Android instrumentation 编译 + API 28 与 API 35 模拟器执行；测试范围覆盖分页/Canvas/HTML/CSS/字体/图片/高亮/配置/书签/朗读/BookHelp/EPUB。
+- 上轮 Room 专项编译错误涉及全局 androidTest 源码，已按真实生产 API 修正测试夹具；不更改生产阅读器行为。
+- 从第一层 workflow push paths 移除仅 Android instrumentation 的触发项，避免测试源码修改重复触发第一层 JVM workflow。
+- 当前精确 SHA 结果待运行；第二类仍 NOT VERIFIED，必须以两个 API 版本的 connected test XML 与 reader JVM XML 为准。
+
 ## 2026-12-23 — 第二层 Room 专项 instrumentation 编译修复（等待精确 SHA 复验）
 
 - 首轮专项 Run 51232794928（workflow 463241372，push SHA e0665a8e23b9d92d1abe99bb4a2d37a3606ea710）已完成：Room KSP/Schema 导出成功；:app:compileDebugAndroidTestKotlin 失败；API 35 emulator 步骤因编译失败跳过。Artifact 上传成功不代表验收通过。
