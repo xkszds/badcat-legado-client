@@ -30,6 +30,13 @@ class LegadoPageImageClickPolicyTest {
     }
 
     @Test
+    fun doubleTapWithoutClickScriptFallsThroughOnSecondTap() {
+        val policy = LegadoPageImageClickPolicy()
+        assertEquals(LegadoPageImageClickPolicy.Decision.CONSUME, policy.decide("4", true, false, 1_000L))
+        assertEquals(LegadoPageImageClickPolicy.Decision.IGNORE, policy.decide("4", true, false, 1_200L))
+    }
+
+    @Test
     fun defaultModeOnlyDispatchesClickScriptsAndDebouncesSecondTap() {
         val policy = LegadoPageImageClickPolicy()
         assertEquals(LegadoPageImageClickPolicy.Decision.IGNORE, policy.decide(null, true, false, 1_000L))

@@ -24,7 +24,7 @@ internal class LegadoPageImageClickPolicy {
             "4" -> when {
                 !doubleClick -> Decision.CONSUME
                 hasClickScript -> Decision.DISPATCH
-                else -> Decision.CONSUME
+                else -> Decision.IGNORE
             }
             else -> if (!debounceClick && hasClickScript) Decision.DISPATCH else Decision.IGNORE
         }
