@@ -1,3 +1,11 @@
+# 第二类专属编号 521｜隔离 SVG/MathML 外来内容中的伪文档 CSS 资源
+
+- 日期：2026-12-24；基线 main `bd342c7bf8348b37b786e0501269d93b1e0b1ba1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：HTML scanner 虽跟踪 SVG/MathML foreignContentDepth，但 base/link/style 收集只检查 templateDepth，外来命名空间同名元素被误认成 HTML 文档资源，可能污染 base URL、CSS 请求和样式顺序。
+- 修复：style 仍跳过 raw-text 内容，但只从非 foreign/non-template 活动 HTML 树收集；base/link 同样要求 foreignContentDepth 与 templateDepth 均为零。
+- 实际接线：共享 scanner 同时服务 document base、stylesheet href、inline style resolve 和 ordered stylesheet；新增 JVM 回归覆盖 SVG/MathML 伪资源及外层真实资源顺序。
+- 状态：静态源码/固定上游与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`，WebView fallback 保留。下一条第二类专属编号 522。
+
 # 第二类专属编号 520｜修正 HTML raw-text 结束标签与属性引号边界
 
 - 日期：2026-12-24；基线 main `8366cfbc7759b03c62da5cf557c1ec186893603f`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

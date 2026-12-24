@@ -177,6 +177,44 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun foreignContentDoesNotContributeDocumentBaseOrStylesheets() {
+        val realCss = ".real { color: green; }"
+        val realKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(realCss)
+        val html = """
+            <base href="https://real.example.test/book/">
+            <svg>
+                <base href="https://svg-fake.example.test/">
+                <link rel="stylesheet" href="svg-fake.css">
+                <style>
+                    .svg-only { fill: red; }
+                    <link rel="stylesheet" href="svg-style-fake.css">
+                </style>
+            </svg>
+            <math>
+                <base href="https://math-fake.example.test/">
+                <link rel="stylesheet" href="math-fake.css">
+                <style>.math-only { color: blue; }</style>
+            </math>
+            <style>$realCss</style>
+            <link rel="stylesheet" href="real.css">
+        """.trimIndent()
+
+        assertEquals(
+            "https://real.example.test/book/",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(listOf(html)),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(html),
+            mapOf(realKey to realCss, "real.css" to "linked"),
+        )
+        assertEquals(listOf(realKey, "real.css"), ordered?.keys?.toList())
+    }
+
+    @Test
     fun orderedStylesheetsIgnoresCommentedAndScriptEmbeddedResourceMarkup() {
         val css = ".real { color: red; }"
         val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css)

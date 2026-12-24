@@ -249,3 +249,11 @@
 - Task520 改为完整元素名 + HTML ASCII whitespace/solidus/`>` 边界扫描 raw-text 结束标签，带属性时继续按引号找到真正的 tag end；属性引号按 HTML 规则遇到匹配引号即结束，不将反斜杠当转义。新增 JVM 回归锁定相似前缀、非法空格、非 ASCII 空白、quoted-`>` 和反斜杠属性值边界。
 - 该修复只收敛 HTML 资源扫描边界，不代表 HTML/CSS 全量等价；AdMark/DOM injection、特殊资源 fixture 与真实书源/API28/35验收仍未闭合，WebView fallback 保留。
 - 仅静态生产源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 521
+
+- 复审 Task516–520 的共享 HTML resource scanner 发现：虽然维护 `foreignContentDepth` 并对 foreign `plaintext` fail-closed，但 base/link 收集仅检查 templateDepth，style 收集也仅检查 templateDepth；SVG/MathML 命名空间中的同名元素会被误当成 HTML document base/stylesheet。
+- Task521 将 foreign-content 状态接入资源收集门禁：foreign style 仍按 raw-text 结束标签跳过其内部文本，但不进入 HTML 文档 stylesheet；foreign base/link 同样不参与文档 base、请求或样式顺序。共享 scanner 同时服务 base href、stylesheet href、inline style 与 ordered stylesheet，故修复贯穿真实消费链。
+- 新增 JVM 回归覆盖 SVG/MathML 内伪 base/link/style、SVG style 内伪 link，以及外层真实资源与 ordered stylesheet 顺序。
+- 此项不证明 SVG 内部 CSS 图形呈现等价，也不解除 AdMark/DOM injection、特殊资源 fixture、真实书源/API28/35 验收阻断；WebView fallback 保留。仅静态源码/固定上游配置与回归源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

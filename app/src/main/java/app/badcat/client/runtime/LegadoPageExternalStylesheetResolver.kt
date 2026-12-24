@@ -747,7 +747,7 @@ internal object LegadoPageExternalStylesheetResolver {
             }
             if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript")) {
                 val closing = findRawTextElementEnd(html, name, tagEnd + 1) ?: return null
-                if (name == "style" && templateDepth == 0) {
+                if (name == "style" && foreignContentDepth == 0 && templateDepth == 0) {
                     resources += HtmlResourceTag(
                         name = name,
                         openingTag = openingTag,
@@ -757,7 +757,7 @@ internal object LegadoPageExternalStylesheetResolver {
                 cursor = closing.last + 1
                 continue
             }
-            if (templateDepth == 0 && (name == "link" || name == "base")) {
+            if (foreignContentDepth == 0 && templateDepth == 0 && (name == "link" || name == "base")) {
                 resources += HtmlResourceTag(name, openingTag)
             }
             cursor = tagEnd + 1

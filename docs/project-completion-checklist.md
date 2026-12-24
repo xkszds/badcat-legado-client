@@ -1,3 +1,7 @@
+# 2026-12-24｜第二类专属任务 521：隔离 SVG/MathML 外来内容中的伪文档 CSS 资源
+
+- 共享 HTML resource scanner 仍将 SVG/MathML 内同名 base/link/style 当作 HTML 文档资源；foreignContentDepth 已跟踪但未参与收集门禁，可能改写 base URL、触发伪 CSS 请求并污染 stylesheet 顺序。
+- 仅从活动 HTML、非 template/foreign 内容收集 base/link/style；foreign style 继续按 raw-text 边界跳过。新增 JVM 回归覆盖 SVG/MathML 伪资源与外层真实资源顺序；NOT RUN。只记录实现范围，不修改验证结果；WebView fallback 保留。
 # 2026-12-24｜第二类专属任务 520：修正 HTML raw-text 结束标签与属性引号边界
 
 - raw-text scanner 按 HTML ASCII whitespace/solidus/`>` 边界识别 appropriate end tag，接受带属性结束标签并正确保留 quoted `>`；HTML 属性引号不把反斜杠视为转义符。
