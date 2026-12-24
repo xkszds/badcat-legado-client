@@ -832,13 +832,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 true
             }
             is PendingScrollTarget.LayoutPosition -> {
+                // The measured chapter may have changed while this anchor was pending.
+                // Only suppress viewport-resize preservation when the anchor was restored.
                 scrollToLayoutPosition(
                     pending.layoutPositionUtf16,
                     notifyHost = false,
                     viewportOffsetPx = pending.viewportOffsetPx,
                     topInsetPx = pending.topInsetPx,
                 )
-                true
             }
         }
     }

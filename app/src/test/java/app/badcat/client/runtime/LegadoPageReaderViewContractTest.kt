@@ -670,6 +670,21 @@ class LegadoPageReaderViewContractTest {
 
 
     @Test
+    fun stalePendingLayoutAnchorFallsBackToViewportResizePreservation() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val applyPending = source.substringAfter("private fun applyPendingScrollTarget(")
+            .substringBefore("fun clearReadAloudPosition()")
+        val layoutTarget = applyPending.substringAfter("is PendingScrollTarget.LayoutPosition ->")
+        val resize = source.substringAfter("override fun onSizeChanged(")
+            .substringBefore("override fun computeScroll()")
+        assertTrue(layoutTarget.contains("return scrollToLayoutPosition("))
+        assertFalse(layoutTarget.contains(")\\n                true"))
+        assertTrue(resize.contains("val restoredPendingTarget = applyPendingScrollTarget(pageHeight, heights)"))
+        assertTrue(resize.indexOf("if (!restoredPendingTarget)") > resize.indexOf("applyPendingScrollTarget(pageHeight, heights)"))
+        assertTrue(resize.contains("preserveOffsetForViewportResize("))
+    }
+
+    @Test
     fun newerUnmappableReadAloudPositionCancelsAnOlderDeferredRestore() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val readAloud = source.substringAfter("fun setReadAloudPosition(")
