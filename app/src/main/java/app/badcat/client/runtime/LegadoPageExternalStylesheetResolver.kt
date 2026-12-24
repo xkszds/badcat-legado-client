@@ -689,6 +689,7 @@ internal object LegadoPageExternalStylesheetResolver {
         val resources = ArrayList<HtmlResourceTag>()
         var cursor = 0
         var foreignContentDepth = 0
+        var templateDepth = 0
         while (cursor < html.length) {
             val open = html.indexOf('<', cursor)
             if (open < 0) break
@@ -708,6 +709,9 @@ internal object LegadoPageExternalStylesheetResolver {
             if (openingTag.startsWith("</")) {
                 val closingName = Regex("""^</\s*([A-Za-z][A-Za-z0-9:-]*)""")
                     .find(openingTag)?.groupValues?.get(1)?.lowercase()
+                if (closingName == "template" && foreignContentDepth == 0 && templateDepth > 0) {
+                    templateDepth--
+                }
                 if (closingName == "svg" || closingName == "math") {
                     foreignContentDepth = (foreignContentDepth - 1).coerceAtLeast(0)
                 }
@@ -728,6 +732,13 @@ internal object LegadoPageExternalStylesheetResolver {
             if ((name == "svg" || name == "math") && !openingTag.trimEnd().endsWith("/>")) {
                 foreignContentDepth++
             }
+            // Template contents are inert DOM: their base/link/style elements are not document resources.
+            // Track nested HTML templates, while raw-text and comments are still skipped by this scanner.
+            if (name == "template" && foreignContentDepth == 0) {
+                templateDepth++
+                cursor = tagEnd + 1
+                continue
+            }
             // HTML plaintext consumes the remainder of the document as text and has no end tag.
             // If its namespace cannot be proven to be HTML, fail closed instead of truncating.
             if (name == "plaintext") {
@@ -737,7 +748,7 @@ internal object LegadoPageExternalStylesheetResolver {
             if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes")) {
                 val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
                     .find(html, tagEnd + 1) ?: return null
-                if (name == "style") {
+                if (name == "style" && templateDepth == 0) {
                     resources += HtmlResourceTag(
                         name = name,
                         openingTag = openingTag,
@@ -747,7 +758,7 @@ internal object LegadoPageExternalStylesheetResolver {
                 cursor = closing.range.last + 1
                 continue
             }
-            if (name == "link" || name == "base") {
+            if (templateDepth == 0 && (name == "link" || name == "base")) {
                 resources += HtmlResourceTag(name, openingTag)
             }
             cursor = tagEnd + 1

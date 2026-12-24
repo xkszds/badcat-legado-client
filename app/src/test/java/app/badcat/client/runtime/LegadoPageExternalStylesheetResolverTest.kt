@@ -46,6 +46,41 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun templateContentsDoNotContributeDocumentBaseOrStylesheets() {
+        val realCss = ".real { color: green; }"
+        val realKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(realCss)
+        val html = """
+            <template>
+                <base href="https://fake.example.test/">
+                <link rel="stylesheet" href="template.css">
+                <style>.template { color: red; }</style>
+                <template>
+                    <base href="https://nested.example.test/">
+                    <link rel="stylesheet" href="nested-template.css">
+                    <style>.nested { color: blue; }</style>
+                </template>
+            </template>
+            <base href="https://real.example.test/book/">
+            <style>$realCss</style>
+            <link rel="stylesheet" href="real.css">
+        """.trimIndent()
+
+        assertEquals(
+            "https://real.example.test/book/",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(listOf(html)),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(html),
+            mapOf(realKey to realCss, "real.css" to "linked"),
+        )
+        assertEquals(listOf(realKey, "real.css"), ordered?.keys?.toList())
+    }
+
+    @Test
     fun plaintextElementEndsResourceScanningAtDocumentEof() {
         val css = ".before { color: green; }"
         val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css)

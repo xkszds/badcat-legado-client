@@ -1,3 +1,7 @@
+# 2026-12-24｜第二类专属任务 518：HTML template 惰性内容不参与文档 CSS 资源扫描
+
+- 外部 CSS resource scanner 增加 template nesting depth；template contents 不属于当前活动文档树，内部 base/link/style 不得改变文档 base URL、触发 CSS 请求或参与 stylesheet 顺序；嵌套 template 按深度跳过，模板外资源维持原顺序。
+- 新增 JVM 回归覆盖外层/嵌套 template 伪资源忽略，以及模板后真实 base、inline style、stylesheet link 正常提取；NOT RUN。仅记录实现范围，不修改验证结果；WebView fallback 保留。
 # 2026-12-24｜第二类专属任务 517：HTML plaintext 终止后续资源扫描
 
 - Task516 的资源 scanner 补齐 HTML `plaintext` tokenizer EOF 语义：确认 HTML 内容后，真实 plaintext 起始标签之后直到文档结束均视为文本，不再提取伪 base/link/style；SVG/MathML 外来内容中的同名标签无法确认 HTML EOF 语义时 fail-closed。

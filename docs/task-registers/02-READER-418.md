@@ -227,3 +227,10 @@
 - Task516 的有界 HTML scanner 仍有一个真实 tokenizer 边界未覆盖：HTML `plaintext` 没有 closing tag，浏览器会将其起点到文档 EOF 全部作为文本；继续扫描会把后续标签形正文误判为资源。
 - Task517 让资源 scanner 在可确认的 HTML `plaintext` opening tag 处终止当前文档扫描；SVG/MathML 外来内容中的同名标签不套用 HTML EOF 语义，而是 fail-closed。新增 base/link/style、ordered stylesheet 与外来内容边界回归。该项仅减少伪资源识别，不改变 CSS/HTML 全量兼容结论；WebView fallback 保留。
 - 仅静态源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView 仍每章承担兼容与状态路径，未达到退役条件。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 518
+
+- Task516/517 的资源 scanner 未跟踪 HTML template contents。template 内容属于惰性 DOM，不参与当前文档 base URL、活动 stylesheet 请求和顺序；嵌套 template 内的 base/link/style 被误认会导致错误资源基准与 CSS 污染。
+- Task518 增加 template nesting depth，仅从活动文档树收集 base/link/style；模板内容中的 script/raw-text/comment 仍由 scanner 的既有分支按 token 边界跳过，嵌套模板退出后恢复外层文档扫描。新增外层/嵌套 template 与模板后真实资源顺序回归。
+- 仅静态源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。此项不代表 HTML/CSS 全量等价，旧 WebView fallback 保留。
