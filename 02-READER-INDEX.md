@@ -1,3 +1,9 @@
+# 第二类专属编号 440｜延迟 WebView 回调的销毁生命周期门禁
+
+- WebView 的 onPageFinished 入口、内部 post/evaluateJavascript 回调，以及 DOM 视口持久化、书签恢复、朗读高亮和 native fallback 视口恢复回调，均在 Activity finishing/destroyed 后退出；音量翻页的排队任务也复核 Activity 与 WebView 初始化状态。
+- 保持 documentVersion/URL/scroll-generation 原有章节竞态门禁；本项额外闭合 Activity 生命周期终止后的 WebView 访问，不改变正常页面行为。
+- 新增 legacyWebViewCallbacksCannotTouchViewsAfterActivityDestruction 源码契约。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 439｜WebView fallback 延迟实例化
 
 - Canvas 阅读器初始化不再创建 WebView；`readerContent` 初始只挂载原生 `LegadoPageReaderView`。仅当 native layout gate 进入 fallback 或需要恢复旧 DOM 书签时，才创建 WebView 并加载 HTML。

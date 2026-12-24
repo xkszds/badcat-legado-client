@@ -487,6 +487,37 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(destroy.contains("body.destroy()"))
     }
 
+    @Test
+    fun legacyWebViewCallbacksCannotTouchViewsAfterActivityDestruction() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val create = reader.substringAfter("private fun createLegacyReaderWebView()")
+            .substringBefore("private fun applyReaderUiSettings()")
+        val pageFinished = create.substringAfter("override fun onPageFinished(")
+        assertTrue(pageFinished.indexOf("if (isFinishing || isDestroyed) return") <
+            pageFinished.indexOf("webViewPurificationAdapter.onPageFinished"))
+        assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@post"))
+        assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
+
+        val persist = reader.substringAfter("private fun persistReaderViewport(")
+            .substringBefore("private fun persistScrollPositionIfNeeded()")
+        assertTrue(persist.indexOf("if (isFinishing || isDestroyed || !::body.isInitialized)") <
+            persist.indexOf("body.url != expectedUrl"))
+        assertTrue(persist.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
+
+        val bookmark = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
+            .substringBefore("private fun showReaderTools()")
+        assertTrue(bookmark.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript"))
+
+        val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
+            .substringBefore("private fun renderReaderDocument()")
+        assertTrue(fallback.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript"))
+
+        val volume = reader.substringAfter("override fun onKeyDown(keyCode: Int")
+            .substringBefore("private fun moveChapter(delta: Int)")
+        assertTrue(volume.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@post"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),

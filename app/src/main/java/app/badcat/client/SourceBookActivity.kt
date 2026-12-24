@@ -1282,6 +1282,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 })($target, $scrollIntoView);
             """.trimIndent()
             body.evaluateJavascript(script) {
+                if (isFinishing || isDestroyed) return@evaluateJavascript
                 if (scrollGeneration != null) {
                     val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
                     if (documentVersion == readerDocumentVersion &&
@@ -1495,6 +1496,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             })();
         """.trimIndent()
         body.evaluateJavascript(script) { result ->
+            if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
             if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
                 body.url != expectedUrl
             ) return@evaluateJavascript
@@ -1663,6 +1665,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             webViewClient = object : android.webkit.WebViewClient() {
                 override fun onPageFinished(view: android.webkit.WebView, url: String?) {
                     super.onPageFinished(view, url)
+                    if (isFinishing || isDestroyed) return
                     // Ignore callbacks from an older HTML load; only the newest document
                     // may consume the pending bookmark/scroll restoration position.
                     if (url != latestReaderBaseUrl) return
@@ -1683,6 +1686,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         if (target != null) {
                             val scrollGeneration = readerScrollState.beginProgrammaticScroll()
                             view.post {
+                                if (isFinishing || isDestroyed) return@post
                                 val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
                                 if (documentVersion == readerDocumentVersion &&
                                     url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
@@ -1709,6 +1713,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             })($safeItemId, $viewportOffsetPx);
                         """.trimIndent()
                         view.evaluateJavascript(restoreScript) { result ->
+                            if (isFinishing || isDestroyed) return@evaluateJavascript
                             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
                             if (documentVersion != readerDocumentVersion ||
                                 url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
@@ -1737,7 +1742,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     view.post {
                         // onPageFinished may be queued just before a chapter/document switch.
                         // Never apply paragraph-mode state from a callback owned by an older document.
-                        if (documentVersion != readerDocumentVersion ||
+                        if (isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
                             url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
                         ) return@post
                         updateReaderProgress()
@@ -1797,6 +1802,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 readerScrollState.onIdle()
             } else if (::body.isInitialized) {
                 body.post {
+                    if (isFinishing || isDestroyed || !::body.isInitialized) return@post
                     readerScrollState.beginUserScroll()
                     ReadAloud.detachReadAloudFollow()
                     val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
@@ -2302,6 +2308,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 return true;
             })($safeItemId, $viewportOffsetPx);
         """.trimIndent()) { result ->
+            if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
             if (documentVersion != readerDocumentVersion || body.url != latestReaderBaseUrl || !completed) {
                 return@evaluateJavascript
@@ -3552,6 +3559,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             })($safeItemId, $offset);
         """.trimIndent()
         body.evaluateJavascript(restoreScript) { result ->
+            if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
             if (documentVersion != readerDocumentVersion || !completed) {
                 return@evaluateJavascript

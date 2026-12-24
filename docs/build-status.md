@@ -1,3 +1,8 @@
+## 第二类专属编号 440｜延迟 WebView 回调的销毁生命周期门禁
+
+- 为 WebViewClient 页面完成回调、DOM 视口/书签/朗读/fallback evaluateJavascript 回调及滚动/音量 post 任务增加 Activity finishing/destroyed 门禁，阻止销毁后继续访问 WebView 或更新 UI/进度。
+- 新增源码契约回归；静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 439｜WebView fallback 延迟实例化
 
 - 常规 Canvas 初始化不再构造 WebView；仅 fallback/旧 DOM 书签恢复需要时创建并加载 HTML。保留原 WebViewClient、净化回调和 DOM anchor 恢复。
