@@ -2295,7 +2295,7 @@ internal object LegadoPageHtmlSpannedParser {
 
     private fun attribute(tag: String, name: String): String? {
         val pattern = Regex("(?is)(?:^|\\s)" + Regex.escape(name) +
-            "\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))")
+            "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))")
         val match = pattern.find(tag) ?: return null
         return match.groups[1]?.value ?: match.groups[2]?.value ?: match.groups[3]?.value
     }

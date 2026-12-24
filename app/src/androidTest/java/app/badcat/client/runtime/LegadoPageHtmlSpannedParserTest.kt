@@ -448,4 +448,13 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(parsed.spanned.toString().indexOf("Alpha"), measured)
     }
 
+    @Test
+    fun htmlFragmentAttributesAcceptWhitespaceAroundEqualsAndUnquotedValues() {
+        val html = "<p id = unquoted>Alpha</p><a name = 'legacy'>Beta</a>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+
+        assertEquals(html.indexOf("Alpha"), parsed.anchorSourceOffsets["unquoted"])
+        assertEquals(html.indexOf("Beta"), parsed.anchorSourceOffsets["legacy"])
+    }
+
 }
