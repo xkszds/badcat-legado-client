@@ -70,5 +70,6 @@
 - 442：HighlightSpacing metric-style（含 letterSpacing）逐行 ascent/descent 与 ZhLayout/StaticLayout line metrics 对齐。
 - 447：标题图和正文图按 showTitle/showTitleImage/enableImage 过滤后再进入 ImageProvider 尺寸解析，隐藏图片不触发 cache/download。
 - 448：启用 Badcat DOM 注入脚本的 HTTP(S) 章节强制走 WebView fallback，避免 Canvas 静默跳过自定义净化脚本。
-- 449：Canvas 相对链接解析并匹配目录章节后在 app 内跳章；同文档 fragment 锚点仍明确未实现。
-- 仍未达到旧 WebView 退役条件：AdMark markRules DOM 删除语义仍未核实/实现；本章 fragment anchor、全部 CSS/特殊资源与真实 EPUB/MOBI/PDF/SVG fixture E2E 尚未完成；Gradle/JUnit/Instrumentation/API28/35/CI 未运行。不得删除 WebView fallback。
+- 449：Canvas 相对链接解析并匹配目录章节后在 app 内跳章；当时同文档 fragment 锚点尚未实现，后由 453 闭环。
+- 450：修正 Canvas 稳定段落锚点 KDoc；451：删除已退役 paragraph renderer 的过时朗读注释；452：净化 adapter 使用 documentVersion 对应的真实章节 URL，不再误用 reader.invalid synthetic base；453：HTML parser 记录 id/a[name] 原始 UTF-16 offset，经 sourceLayoutMap/标题偏移映射到 Canvas layout position，实现同文档 fragment 定位（未知锚点明确提示）。
+- 仍未达到旧 WebView 退役条件：AdMark JSBridge/report/确认 UI/页面 DOM handler 尚未迁移；全部 CSS/特殊资源及真实 EPUB/MOBI/PDF/SVG fixture E2E 尚未完成；Gradle/JUnit/Instrumentation/API28/35/CI 未运行。不得删除 WebView fallback。

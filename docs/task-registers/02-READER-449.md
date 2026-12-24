@@ -6,3 +6,9 @@
 - 回归：新增 resolver JVM tests（relative/protocol-relative/fragment/credential/file/content/javascript/malformed）和 Activity 接线契约。
 - 状态：生产链接调用链与测试源码已更新；静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。下一条第二类专属编号 450。
 
+
+## 后续闭环更新｜第二类专属编号 453
+
+- 本记录中“同文档 fragment 锚点暂不支持”是 449 完成时的真实限制；该限制已由第二类专属编号 453 关闭。
+- 453 在 HTML parser 记录 id / a[name] 与原始正文 UTF-16 offset，经 HTML producer、章节 body sourceLayoutMap 和 assembler 转为绝对 Canvas layout position；Activity 点击同文档 fragment 后调用 showLayoutPosition。未知锚点仍明确提示未找到，不伪称跳转。
+- 453 新增 parser/body producer instrumentation、assembler JVM、fragment decode 单测和 Activity 接线契约；均未运行 Gradle/JUnit/Instrumentation/API28/35/CI。
