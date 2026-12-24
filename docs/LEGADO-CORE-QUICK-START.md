@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 487：修复章节先到、View 尚未测量时 TalkBack 查询导致零高度传入 maxOffset/visiblePages 的崩溃路径；未布局时虚拟目标为空、事件/RangeInfo 安全归零、可见页范围回退当前页。reader contract 已补。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 488。
 - 最新任务 486：修复连续滚动单页超高内容被 `pageCount <= 1` 误判为不可滚动的问题；单页限制仅用于离散翻页，连续滚动按真实 maxOffset 暴露 TalkBack 滚动状态/动作。reader contract 已补。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 487。
 - 最新任务 485：统一短末页最大滚动边界为内容总高减 viewport，避免章节尾部空白；滚动动作、fling/clamp、AccessibilityEvent 与节点 RangeInfo 使用同一 maxOffset；连续滚动 from/to index 报告首末可见测量页，isScrollable 按真实可导航状态判断。新增 geometry 与 reader contract 回归源码。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 486。
 - 最新任务 484：补齐 `TYPE_VIEW_SCROLLED` 事件元数据：连续滚动提供真实 offset/max offset，离散翻页提供 pageIndex/总页数范围，并填充 itemCount、from/to index、scrollable 与 X/Y 范围；reader contract 已补。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 485。

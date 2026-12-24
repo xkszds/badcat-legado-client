@@ -565,6 +565,27 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun accessibilityQueriesTreatAnUnmeasuredScrollViewportAsEmpty() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val targets = source.substringAfter("private fun accessibilityTargets()")
+            .substringBefore("private fun dispatchAccessibilityTargetClick(")
+        assertTrue(targets.contains("val viewportHeight = scrollPageHeightPx()"))
+        assertTrue(targets.contains("if (viewportHeight <= 0f) return emptyList()"))
+        val event = source.substringAfter("override fun onInitializeAccessibilityEvent(")
+            .substringBefore("override fun onInitializeAccessibilityNodeInfo(")
+        assertTrue(event.contains("if (viewportHeight > 0f)"))
+        assertTrue(event.contains("} else 0f"))
+        assertTrue(event.contains("} else 0"))
+        val node = source.substringAfter("override fun onInitializeAccessibilityNodeInfo(")
+            .substringBefore("override fun performAccessibilityAction(")
+        assertTrue(node.contains("if (viewportHeight > 0f)"))
+        assertTrue(node.contains("} else 0f"))
+        val visibleRange = source.substringAfter("private fun accessibilityVisiblePageRange(")
+            .substringBefore("override fun performClick(")
+        assertTrue(visibleRange.contains("if (viewportHeight <= 0f) return currentIndex..currentIndex"))
+    }
+
+    @Test
     fun talkBackViewportChangesRefreshVirtualChildrenEvenWhenReadingAnchorIsUnchanged() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val dispatch = source.substringAfter("private fun dispatchPageChanged()")
