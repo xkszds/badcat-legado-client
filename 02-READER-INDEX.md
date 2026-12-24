@@ -9,6 +9,8 @@
 - 状态：生产代码、Activity 接线契约、第二类索引、quick-start、418 退役审计同步；仅静态源码审查，测试 NOT RUN。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 `[skip ci]`，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 547。
 
 
+# 第二类专属编号 545｜旧版像素进度与书签迁移到 Canvas 源锚点
+
 - 日期：2026-12-25；基线 main：418195203d9885be2bf23b2e1a3e5b157d84ddae；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 544。
 - 根因：旧 WebView 版本可能只持久化章节 `scrollY`，没有 `_viewport_item`；Canvas 只消费 native source UTF-16、native page 或可解析段落 ID，因此首次切换到 Canvas 时会从第 0 页开始，丢失旧阅读位置。旧像素书签在 `jumpToChapterBookmark()` 的无段落 ID 分支还直接 `scrollTo`，没有走原书签 key 的锚点回写。
 - 修复：新增 `LegacyReaderPositionMigration.requiresDomAnchorMigration()`，仅当旧 scrollY 大于 0 且缺少 source position、native page、可解析段落锚点时触发一次性迁移；先按需加载旧 WebView，按旧 scrollY 恢复视口（pending state 未就绪时再从原章节位置 key 读取），再通过共享 `persistReaderViewport()` 将段落 ID/offset 写入章节位置 key。成功回写后以 chapter URL + documentVersion fence 清除迁移状态并重试 Canvas；若没有可用段落锚点则继续留在 WebView，不把页面错误归零。旧像素书签无论是否已有段落 ID，统一经过 `restoreLegacyBookmarkInWebView()`，异步恢复后把锚点回写原书签 key。
