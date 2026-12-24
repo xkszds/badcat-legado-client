@@ -425,6 +425,25 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun talkBackImageClicksUseTheSameConfiguredImageClickPolicyAsTouch() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val accessibility = source.substringAfter("private fun dispatchAccessibilityTargetClick(")
+            .substringBefore("private fun clearAccessibilityFocus(")
+        val imageDispatch = source.substringAfter("private fun dispatchImageClick(column: LegadoPageImageColumn)")
+            .substringBefore("private fun dispatchImageClick(")
+        val touch = source.substringAfter("val imageDecision = imageClickPolicy.decide(")
+            .substringBefore("is LegadoPageHtmlColumn ->")
+        assertTrue(accessibility.contains("is LegadoPageImageColumn -> dispatchImageClick(column)"))
+        assertTrue(imageDispatch.contains("mode = AppConfig.clickImgWay"))
+        assertTrue(imageDispatch.contains("imageClickPolicy.decide("))
+        assertTrue(imageDispatch.contains("LegadoPageImageClickPolicy.Decision.PREVIEW"))
+        assertTrue(imageDispatch.contains("LegadoPageImageClickPolicy.Decision.DISPATCH"))
+        assertTrue(imageDispatch.contains("LegadoPageImageClickPolicy.Decision.CONSUME"))
+        assertTrue(imageDispatch.contains("LegadoPageImageClickPolicy.Decision.IGNORE"))
+        assertTrue(touch.contains("is LegadoPageImageColumn -> dispatchImageClick(column, imageDecision)"))
+    }
+
+    @Test
     fun canvasPublishesIndependentAccessibleNodesForInteractiveMeasuredColumns() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val columns = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()

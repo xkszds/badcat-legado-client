@@ -471,15 +471,38 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         when (val column = target.column) {
             is LegadoPageHtmlColumn -> onLinkClick?.invoke(column)
             is LegadoPageButtonColumn -> onButtonClick?.invoke(column)
-            is LegadoPageImageColumn -> if (column.click.isNullOrBlank()) {
-                onImagePreview?.invoke(column)
-            } else {
-                onImageClick?.invoke(column)
-            }
+            is LegadoPageImageColumn -> dispatchImageClick(column)
             is LegadoPageReviewColumn -> onReviewClick?.invoke(column)
             else -> Unit
         }
     }
+
+    private fun dispatchImageClick(column: LegadoPageImageColumn): Boolean {
+        val decision = imageClickPolicy.decide(
+            mode = AppConfig.clickImgWay,
+            isImage = true,
+            hasClickScript = !column.click.isNullOrBlank(),
+            nowMs = System.currentTimeMillis(),
+        )
+        return dispatchImageClick(column, decision)
+    }
+
+    private fun dispatchImageClick(
+        column: LegadoPageImageColumn,
+        decision: LegadoPageImageClickPolicy.Decision,
+    ): Boolean = when (decision) {
+        LegadoPageImageClickPolicy.Decision.PREVIEW -> {
+            onImagePreview?.invoke(column)
+            true
+        }
+        LegadoPageImageClickPolicy.Decision.DISPATCH -> {
+            onImageClick?.invoke(column)
+            true
+        }
+        LegadoPageImageClickPolicy.Decision.CONSUME -> true
+        LegadoPageImageClickPolicy.Decision.IGNORE -> false
+    }
+
 
     /** Clears the virtual focus before its chapter, viewport, or host view is replaced. */
     private fun clearAccessibilityFocus() {
@@ -2202,18 +2225,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             nowMs = System.currentTimeMillis(),
         )
         return when (column) {
-            is LegadoPageImageColumn -> when (imageDecision) {
-                LegadoPageImageClickPolicy.Decision.PREVIEW -> {
-                    onImagePreview?.invoke(column)
-                    true
-                }
-                LegadoPageImageClickPolicy.Decision.DISPATCH -> {
-                    onImageClick?.invoke(column)
-                    true
-                }
-                LegadoPageImageClickPolicy.Decision.CONSUME -> true
-                LegadoPageImageClickPolicy.Decision.IGNORE -> false
-            }
+            is LegadoPageImageColumn -> dispatchImageClick(column, imageDecision)
             is LegadoPageHtmlColumn -> {
                 if (column.linkUrl.isNullOrBlank()) false
                 else {
