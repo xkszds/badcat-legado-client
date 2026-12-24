@@ -456,6 +456,21 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
     }
 
+    /** Clears the virtual focus before its chapter, viewport, or host view is replaced. */
+    private fun clearAccessibilityFocus() {
+        val focusedId = accessibilityFocusedTargetId
+        val focusedColumn = accessibilityFocusedTargetColumn
+        accessibilityFocusedTargetId = View.NO_ID
+        accessibilityFocusedTargetColumn = null
+        if (focusedId != View.NO_ID) {
+            sendVirtualAccessibilityEvent(
+                focusedId,
+                AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED,
+                focusedColumn,
+            )
+        }
+    }
+
     private fun sendVirtualAccessibilityEvent(
         virtualViewId: Int,
         eventType: Int,
@@ -565,8 +580,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     ) {
         cancelPageTurn()
         clearImageRequests()
-        accessibilityFocusedTargetId = View.NO_ID
-        accessibilityFocusedTargetColumn = null
+        clearAccessibilityFocus()
         chapter = value
         selectedTextSelection = null
         activeSelectionHandle = null
@@ -598,8 +612,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     fun clearChapter() {
         cancelPageTurn()
         clearImageRequests()
-        accessibilityFocusedTargetId = View.NO_ID
-        accessibilityFocusedTargetColumn = null
+        clearAccessibilityFocus()
         chapter = null
         selectedTextSelection = null
         activeSelectionHandle = null
@@ -2390,6 +2403,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         clearImageRequests()
         invalidateSimulationBitmaps()
         reviewIconBitmapCache.clearBitmaps()
+        clearAccessibilityFocus()
         super.onDetachedFromWindow()
     }
 
@@ -2407,15 +2421,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (accessibilityFocusedTargetId != View.NO_ID &&
             accessibilityTargets().none { it.id == accessibilityFocusedTargetId }
         ) {
-            val previousFocus = accessibilityFocusedTargetId
-            val previousColumn = accessibilityFocusedTargetColumn
-            accessibilityFocusedTargetId = View.NO_ID
-            accessibilityFocusedTargetColumn = null
-            sendVirtualAccessibilityEvent(
-                previousFocus,
-                AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED,
-                previousColumn,
-            )
+            clearAccessibilityFocus()
         }
         sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         if (hadPreviousPosition && isAccessibilityFocused) {

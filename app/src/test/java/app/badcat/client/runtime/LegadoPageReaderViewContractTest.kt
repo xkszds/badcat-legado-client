@@ -441,4 +441,28 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("accessibilityFocusedTargetColumn = null"))
     }
 
+
+    @Test
+    fun talkBackFocusIsClearedBeforeChapterReplacementAndViewDetachment() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val clearFocus = source.substringAfter("private fun clearAccessibilityFocus()")
+            .substringBefore("private fun sendVirtualAccessibilityEvent")
+        val submitChapter = source.substringAfter("fun submitChapter(")
+            .substringBefore("fun clearChapter()")
+        val clearChapter = source.substringAfter("fun clearChapter()")
+            .substringBefore("fun showPage(")
+        val detach = source.substringAfter("override fun onDetachedFromWindow()")
+            .substringBefore("private fun dispatchPageChanged()")
+        val pageDispatch = source.substringAfter("private fun dispatchPageChanged()")
+            .substringBefore("private fun updateAccessibilityDescription()")
+        assertTrue(clearFocus.contains("val focusedId = accessibilityFocusedTargetId"))
+        assertTrue(clearFocus.contains("val focusedColumn = accessibilityFocusedTargetColumn"))
+        assertTrue(clearFocus.contains("accessibilityFocusedTargetId = View.NO_ID"))
+        assertTrue(clearFocus.contains("AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED"))
+        assertTrue(clearFocus.contains("focusedColumn,"))
+        assertTrue(submitChapter.indexOf("clearAccessibilityFocus()") < submitChapter.indexOf("chapter = value"))
+        assertTrue(clearChapter.indexOf("clearAccessibilityFocus()") < clearChapter.indexOf("chapter = null"))
+        assertTrue(detach.indexOf("clearAccessibilityFocus()") < detach.indexOf("super.onDetachedFromWindow()"))
+        assertTrue(pageDispatch.contains("clearAccessibilityFocus()"))
+    }
 }

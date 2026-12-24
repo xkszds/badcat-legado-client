@@ -1,3 +1,8 @@
+# 第二类最新任务：474｜章节替换与视图销毁前清理 TalkBack 虚拟焦点
+- 根因：Task473 保存焦点节点角色，但章节替换/清空时直接重置虚拟焦点，View detach 也未清理，TalkBack 可能保留已失效节点。
+- 修复：统一 `clearAccessibilityFocus()`，快照原 virtual ID/column 后发送原语义 focus-cleared event；章节提交、清章、viewport 节点消失和 View detach 共用该路径。
+- 回归源码：reader contract 覆盖快照、事件类型与各生命周期清理顺序；仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行，未构建 APK；使用 [skip ci]，WebView fallback 保留。
+- 下一条第二类专属编号 475。
 # 第二类最新任务：473｜焦点节点离开 viewport 后保留无障碍事件角色
 - 根因：Task472 的事件发送器按 virtual ID 重新查询当前可见 accessibilityTargets；节点滚出 viewport 后查询不到原列，focus-cleared event 的 className 会退化成 ReaderView 类型。
 - 修复：保存当前焦点节点的 measured column 类型；切换/清除焦点及节点离开可见范围时，使用原列类型发送 TextView/ImageView/Button 语义事件；换章/清章时清空快照。点击和当前焦点事件也显式传入目标列。
