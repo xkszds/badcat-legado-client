@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 497：修复 TTS 进度回调缺少章节身份的问题；registry 将 session 快照的 chapter URL/index 与 UTF-16 位置一并传给 Activity，主线程执行时校验章节身份，丢弃切章前排队的迟到回调。扩展 registry 单测与 Activity contract；仅静态源码/上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 498。
+- 最新任务 498：修复 TalkBack/无障碍 ACTION_SCROLL 翻页绕过触摸导航回调的问题；成功翻页后复用 `onUserPageNavigation`，解除 TTS 跟随并清理旧高亮；边界或忙碌状态翻页失败时不解除跟随。新增 reader contract；仅静态源码/Activity 接线复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 499。
+- 前序任务 497：修复 TTS 进度回调缺少章节身份的问题；registry 将 session 快照的 chapter URL/index 与 UTF-16 位置一并传给 Activity，主线程执行时校验章节身份，丢弃切章前排队的迟到回调。扩展 registry 单测与 Activity contract；仅静态源码/上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 498。
 - 前序任务 496：修复 TTS progress host 回调直接触碰 Canvas View/UI 的线程边界缺口；所有进度同步先切回 `mainHandler`，在执行时再次检查 Activity 生命周期与 follow 状态，用户手动导航后已排队的旧回调会被丢弃；native layout 缺失时清理旧高亮/pending restore。新增 SourceChapterReadAloudHost contract；仅静态调用链复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。其线程封送修复由 Task497 补齐章节身份门禁。
 - 最新任务 495：修复首次布局消费 pending UTF-16 锚点时误报恢复成功的问题；LayoutPosition 分支现在传播 `scrollToLayoutPosition()` 的实际结果，锚点因 measured geometry 变化而失效时，`onSizeChanged()` 会执行既有 viewport resize offset preservation，而不再跳过回退。新增 reader contract；仅静态源码/固定上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。前序任务 495。
 - 最新任务 494：修复 Task491 遗留的朗读 latest-wins contract 过期断言；断言现匹配 Task492 的 `?: run { clearReadAloudPosition(); return }` 清理分支，以及 Task493 的 `boundedSourcePositionUtf16` 页表查询，不再要求已废弃的 `sourcePositionUtf16` 调用。生产代码未改；仅静态源码/固定上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。前序任务 494。

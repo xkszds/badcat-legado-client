@@ -400,6 +400,23 @@ class LegadoPageReaderViewContractTest {
 
 
     @Test
+    fun accessibilityPageNavigationDetachesReadAloudFollowOnlyWhenNavigationSucceeds() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val actions = source.substringAfter("override fun performAccessibilityAction(action: Int")
+            .substringBefore("private fun canNavigateAccessibility(")
+        val navigation = source.substringAfter("private fun performAccessibilityPageNavigation(")
+            .substringBefore("override fun performClick()")
+        assertTrue(actions.contains("performAccessibilityPageNavigation(forward = true)"))
+        assertTrue(actions.contains("performAccessibilityPageNavigation(forward = false)"))
+        assertTrue(navigation.contains("val navigated = if (forward) nextPage() else previousPage()"))
+        assertTrue(navigation.indexOf("if (navigated) onUserPageNavigation?.invoke()") >
+            navigation.indexOf("val navigated ="))
+        assertTrue(navigation.contains("return navigated"))
+        assertFalse(actions.contains("nextPage() ||"))
+        assertFalse(actions.contains("previousPage() ||"))
+    }
+
+    @Test
     fun canvasPublishesIndependentAccessibleNodesForInteractiveMeasuredColumns() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val columns = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()

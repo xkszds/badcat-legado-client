@@ -2546,11 +2546,23 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
         return when (action) {
             AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ->
-                nextPage() || super.performAccessibilityAction(action, arguments)
+                performAccessibilityPageNavigation(forward = true) ||
+                    super.performAccessibilityAction(action, arguments)
             AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ->
-                previousPage() || super.performAccessibilityAction(action, arguments)
+                performAccessibilityPageNavigation(forward = false) ||
+                    super.performAccessibilityAction(action, arguments)
             else -> super.performAccessibilityAction(action, arguments)
         }
+    }
+
+    /**
+     * Accessibility scrolling is user navigation too: detach TTS follow only after the
+     * reader accepted the movement, using the same Activity callback as touch navigation.
+     */
+    private fun performAccessibilityPageNavigation(forward: Boolean): Boolean {
+        val navigated = if (forward) nextPage() else previousPage()
+        if (navigated) onUserPageNavigation?.invoke()
+        return navigated
     }
 
     private fun canNavigateAccessibility(forward: Boolean): Boolean {
