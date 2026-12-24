@@ -573,6 +573,28 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun mediaTypeCommentsDoNotForceLegacyFallback() {
+        val html = """<style>
+            @media /* leading */ screen /* trailing */ { p { color: #ff0000; } }
+            @media not /* split */ print { p { text-decoration: underline; } }
+            @media /* unterminated { p { font-weight: bold; } }
+        </style><p>CSS comment media</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("CSS comment media")
+        val end = start + "CSS comment media".length
+        val colors = parsed.spanned.getSpans(
+            start, end, android.text.style.ForegroundColorSpan::class.java,
+        )
+        val decorations = parsed.spanned.getSpans(
+            start, end, android.text.style.UnderlineSpan::class.java,
+        )
+
+        assertTrue(parsed.unsupportedReason != null)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertTrue(decorations.isNotEmpty())
+    }
+
+    @Test
     fun nestedScreenMediaRulesAreFlattenedWithoutChangingSourceOffsets() {
         val html = """<style>@media screen { @media all { p { color: #ff0000; } } }</style><p>Nested media</p>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

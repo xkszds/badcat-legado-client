@@ -111,3 +111,11 @@
 - 459 扩展共享分类器：简单 media type 在 screen 环境只有 all/screen 正向命中；其余类型不命中，not 前缀按确定结果取反。link/style/@import/@media 继续共用；复杂 viewport feature query 仍 fail-closed。
 - 新增 JVM resolver 与 Android parser instrumentation 回归源码；CSS/HTML 全量等价、DOM injection/AdMark、特殊资源 E2E 仍未闭合。WebView fallback 保留。
 - 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 460
+
+- 459 后复审发现 CSS media query 注释未在分类前移除，导致合法注释包围的 screen/not print 查询错误触发 WebView fallback。
+- 460 在共享 classifier 前增加 CSS 注释剥离，保护引号和转义；未闭合注释/引号继续 fail-closed。link/style/@import/@media 共用实现。
+- 新增 JVM 与 parser instrumentation 回归源码；不代表 CSS/HTML 全量等价，AdMark/DOM 迁移和特殊资源验收仍未闭合，WebView fallback 保留。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。

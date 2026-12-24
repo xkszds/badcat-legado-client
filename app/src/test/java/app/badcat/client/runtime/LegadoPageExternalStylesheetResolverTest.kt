@@ -107,6 +107,43 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun cssCommentsAreRemovedBeforeMediaTypeClassification() {
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("/* leading */ screen /* trailing */"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not /* split token */ print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("speech /* branch */, /* branch */ screen"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("screen /* unterminated"),
+        )
+        assertEquals(
+            listOf("screen.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf("""<link rel="stylesheet" media="/*css*/ screen /*tail*/" href="screen.css">"""),
+            ),
+        )
+        assertEquals(
+            listOf("screen.css"),
+            LegadoPageExternalStylesheetResolver.findCssImports(
+                """@import url("screen.css") /* before media */ screen /* after media */;""",
+            )?.map { it.href },
+        )
+        val css = ".reader { color: red; }"
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "screen"),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "/* css */ screen"),
+        )
+    }
+
+    @Test
     fun printOnlyInlineStyleKeysShareTheInactiveMediaIdentity() {
         val css = ".print { color: black; }"
         assertEquals(

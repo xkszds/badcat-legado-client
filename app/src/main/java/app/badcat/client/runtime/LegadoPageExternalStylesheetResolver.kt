@@ -30,8 +30,9 @@ internal object LegadoPageExternalStylesheetResolver {
      * A comma-separated query list is OR: one definitely-active branch makes the list active.
      */
     internal fun classifyScreenMedia(media: String?): ScreenMediaApplicability {
-        val value = media?.trim().orEmpty()
-        if (value.isEmpty()) return ScreenMediaApplicability.ACTIVE
+        val value = stripMediaComments(media?.trim().orEmpty())
+            ?: return ScreenMediaApplicability.UNSUPPORTED
+        if (value.isBlank()) return ScreenMediaApplicability.ACTIVE
         val alternatives = splitMediaAlternatives(value) ?: return ScreenMediaApplicability.UNSUPPORTED
         val normalized = alternatives.map { it.trim().lowercase().replace(Regex("""\s+"""), " ") }
         val alternativesState = normalized.map { query ->
@@ -65,6 +66,45 @@ internal object LegadoPageExternalStylesheetResolver {
                 ScreenMediaApplicability.INACTIVE
             else -> ScreenMediaApplicability.UNSUPPORTED
         }
+    }
+
+    /**
+     * CSS comments are removed before media-query tokenization. Preserve quoted text and
+     * escapes, and reject an unterminated comment rather than guessing at its meaning.
+     */
+    private fun stripMediaComments(media: String): String? {
+        val result = StringBuilder(media.length)
+        var quote: Char? = null
+        var escaped = false
+        var index = 0
+        while (index < media.length) {
+            val char = media[index]
+            if (quote != null) {
+                result.append(char)
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                index++
+                continue
+            }
+            if (char == '"' || char == '\'') {
+                quote = char
+                result.append(char)
+                index++
+                continue
+            }
+            if (char == '/' && media.getOrNull(index + 1) == '*') {
+                val end = media.indexOf("*/", index + 2)
+                if (end < 0) return null
+                index = end + 2
+                continue
+            }
+            result.append(char)
+            index++
+        }
+        return if (quote == null && !escaped) result.toString() else null
     }
 
     private fun splitMediaAlternatives(media: String): List<String>? {
