@@ -7,7 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 544：修复目录卷标题被当作正文章节导航的问题。上一章/下一章按目录显示顺序跳过 isVolume 卷标题和空 URL 项；点选卷标题解析到其后的首个可读章节；按钮可用状态与实际可达章节一致。生产 Activity 加载链、纯 JVM 导航回归与 Activity 接线契约已补；仅静态审查，测试 NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 545。
+- 最新任务 544：修复目录卷标题被当作正文章节导航的问题。上一章/下一章按目录显示顺序跳过 isVolume 卷标题和空 URL 项；点选卷标题解析到其后的首个可读章节；按钮可用状态与实际可达章节一致，批量预取从最终解析的正文章节继续。生产 Activity 加载链、纯 JVM 导航回归与 Activity 接线契约已补；仅静态审查，测试 NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 545。
 - 前序任务 543：普通正文 CSS 的 font-style 仅接受 normal/italic；样式表及 inline CSS 中 plain/带角度 oblique 不再错误映射成 italic，改为 fail-closed 保留 WebView。新增 Android instrumentation，NOT RUN；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。
 - 前序任务 542：原生 @font-face 的 font-style 仅接受 normal/italic；oblique 及带角度 oblique 不再错误映射成 italic，改为 fail-closed 保留 WebView。新增 JVM 回归，NOT RUN；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。承接任务 543。
 - 最新任务 541：原生 @font-face 仅接受已实现的 family/src/weight/style 与标准 font-display 描述符；unicode-range、font-stretch、font-feature/variation、size-adjust、ascent/descent override 等未实现字体匹配/度量条件不再被静默忽略，改为 fail-closed 保留 WebView。新增 JVM 回归，NOT RUN；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 542。

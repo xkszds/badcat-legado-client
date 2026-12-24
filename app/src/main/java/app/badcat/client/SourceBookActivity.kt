@@ -25,6 +25,7 @@ import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
+import app.badcat.client.runtime.ReaderChapterNavigation
 import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.LegadoPageReviewSnapshot
@@ -2066,7 +2067,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 ) return@post
                 if (result is EngineResult.Success) currentIndex = resolvedTarget
                 renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
-                if (result is EngineResult.Success) scheduleBatchPrefetch(target, chapters)
+                if (result is EngineResult.Success) scheduleBatchPrefetch(resolvedTarget, chapters)
                 onLoaded?.invoke(if (result is EngineResult.Success) readAloudSnapshot() else null)
             }
         }

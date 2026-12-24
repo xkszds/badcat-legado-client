@@ -351,3 +351,6 @@
 - 删除旧阅读器主体前，必须把仍被依赖的高级 CSS/HTML、特殊资源、DOM 注入、历史进度/书签迁移和第四类净化职责拆分为独立、按需的兼容适配器；不能把旧主 renderer 原样保留并改名，也不能删除仍被调用的必要兼容能力。
 - Task544 沿目录数据与章节加载链发现卷标题 isVolume 被 moveChapter(currentIndex ± 1) 和按钮边界逻辑误当作正文项；已将可读章节查找接入 Activity 的上一章/下一章、loadChapterAt() 和按钮启用状态，跳过卷标题及空 URL，卷标题点选落到后续首个正文。新增纯 JVM 与 Activity 接线回归源码。
 - Task544 仅静态源码/固定上游审查；测试、Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 保留；此项只关闭基本章节导航缺口，不代表基本迁移整体完成或旧阅读器已可删除。
+
+
+- Task544 提交后静态复核补齐同一解析结果的两个接线点：SourceBookActivity 显式导入 runtime helper；批量正文预取使用 resolvedTarget，而不是原始 TOC 请求索引，避免点选卷标题时从卷标题后重复预取当前正文。Activity 接线契约同步锁定该预取游标。此为同一任务的提交后审查修正；测试仍 NOT RUN。

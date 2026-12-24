@@ -703,6 +703,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(load.contains("ReaderChapterNavigation.resolveRequestedIndex(chapters, target)"))
         assertTrue(load.contains("val chapter = chapters[resolvedTarget]"))
         assertTrue(load.contains("currentIndex = resolvedTarget"))
+        assertTrue(load.contains("scheduleBatchPrefetch(resolvedTarget, chapters)"))
 
         val render = reader.substringAfter("private fun renderChapter(")
             .substringBefore("private fun saveChapterBookmark()")
