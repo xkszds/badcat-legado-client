@@ -284,6 +284,39 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun fontStyleAcceptsNormalAndItalicButFailsClosedForObliqueInStylesheetsAndInlineCss() {
+        val supported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>.normal { font-style: normal; }</style>
+                <p class="normal">Normal</p>
+                <p style="font-style: italic">Italic</p>""".trimIndent(),
+            density = 1f,
+        )
+        assertEquals(null, supported.unsupportedReason)
+        val normalStart = supported.spanned.toString().indexOf("Normal")
+        val italicStart = supported.spanned.toString().indexOf("Italic")
+        val normalStyles = supported.spanned.getSpans(
+            normalStart, normalStart + "Normal".length,
+            android.text.style.StyleSpan::class.java,
+        )
+        val italicStyles = supported.spanned.getSpans(
+            italicStart, italicStart + "Italic".length,
+            android.text.style.StyleSpan::class.java,
+        )
+        assertFalse(normalStyles.any { it.style and android.graphics.Typeface.ITALIC != 0 })
+        assertTrue(italicStyles.any { it.style and android.graphics.Typeface.ITALIC != 0 })
+
+        val unsupportedHtml = listOf(
+            """<style>p { font-style: oblique; }</style><p>Oblique</p>""",
+            """<style>p { font-style: oblique 10deg; }</style><p>Oblique angle</p>""",
+            """<p style="font-style: oblique -12deg">Inline oblique angle</p>""",
+        )
+        unsupportedHtml.forEach { html ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+            assertTrue("Expected WebView fallback for: $html", parsed.unsupportedReason != null)
+        }
+    }
+
+    @Test
     fun textIndentUsesFirstLineLeadingMarginWithDensityAwareAbsoluteUnits() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>

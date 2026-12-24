@@ -337,3 +337,10 @@
 - 542 将 native @font-face font-style 支持范围限制为 normal/italic；plain oblique 与 oblique angle 均 fail-closed 到旧 WebView fallback，不再以错误 Typeface 发布 Canvas 页。
 - 新增 JVM 回归覆盖 oblique、oblique 10deg、oblique -12deg；既有 normal/italic 与字重选择回归保留。
 - 该项只关闭 oblique→italic 的错误映射，不代表所有 CSS 字体样式/变量字体/字体描述符已等价；WebView fallback 保留。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+## 2026-12-25 follow-up｜第二类专属任务 543
+
+- 542 只收紧 @font-face 的 font-style；进一步沿普通正文 CSS 实际调用链检查发现，`LegadoPageHtmlSpannedParser.parseCssSpanSpec()` 仍将普通样式表与 inline CSS 的 plain `oblique` 映射为 italic，形成字体匹配和字形度量偏差。
+- 543 将普通 CSS font-style 的原生支持范围限制为 normal/italic；plain oblique 与带角度 oblique 在样式表和 inline style 中均 fail-closed，保留 WebView fallback。既有 normal/italic 行为不变。
+- 新增 Android instrumentation 覆盖样式表 normal、inline italic、stylesheet oblique/oblique 10deg、inline oblique -12deg。该项仅关闭普通 CSS 的错误映射，不代表所有 CSS 字体语义等价；WebView fallback 保留。
+- 仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

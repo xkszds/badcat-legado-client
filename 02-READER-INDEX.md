@@ -1,3 +1,13 @@
+# 第二类专属编号 543｜普通 CSS oblique 字体样式安全回退
+
+- 日期：2026-12-25；基线 main：de35c4c018e908a3ef2cf388ec9057db3a2bed8c；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 542。
+- 根因：任务 542 只修复 @font-face 描述符解析；继续追踪正文 CSS 入口发现 `LegadoPageHtmlSpannedParser.parseCssSpanSpec()` 仍将普通样式表/inline CSS 的 `font-style: oblique` 映射为 Boolean italic。CSS oblique 与 italic 是不同的字体匹配样式，oblique angle 也无法由当前 Typeface 桥表达。
+- 修复：普通 CSS 的 `font-style` 仅接受 `normal` 和 `italic`；plain oblique 与任意角度 oblique 均拒绝该原生 CSS 投影，触发现有整章 WebView fallback。未改变 normal/italic 和其它 CSS 字体属性。
+- 实际调用链：活动 HTML 的 inline style / embedded stylesheet → `normalizeHtmlCss()` → `applyCssRulesToTag()` → `parseCssSpanSpec()` → Spanned StyleSpan → HTML measured columns → Canvas。失败沿既有 `unsupportedReason` 门禁阻止错误 Typeface 进入 Canvas。
+- 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9/app/src/main/java/io/legado/app/ui/book/read/page/provider/TextChapterLayout.kt` 消费 Android Spanned/Typeface 进行正文测量；当前 Typeface italic Boolean 不表达 CSS oblique 的独立匹配/角度语义。未修改上游。
+- 回归源码：新增 Android instrumentation 覆盖样式表 normal、inline italic、样式表 plain oblique、样式表 oblique 10deg、inline oblique -12deg；断言 normal/italic 保持原行为，所有 oblique 均 fail-closed。
+- 状态：生产代码、Android instrumentation、阅读器索引、quick-start、418 退役审计和 CSS 支持说明同步；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。使用 [skip ci]；WebView fallback 保留；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 544。
+
 # 第二类专属编号 542｜CSS oblique 字体样式不得误映射为 italic
 
 - 日期：2026-12-25；基线 main：6943ff61ec5e306c1663d5ffa23b3ece52b37f81；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

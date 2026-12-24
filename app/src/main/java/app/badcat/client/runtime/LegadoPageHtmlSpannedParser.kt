@@ -1415,7 +1415,9 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 "font-style" -> italic = when (value.lowercase()) {
                     "normal" -> false
-                    "italic", "oblique" -> true
+                    "italic" -> true
+                    // CSS oblique is not equivalent to italic; the native Typeface bridge
+                    // cannot preserve oblique face matching or an authored oblique angle.
                     else -> return null
                 }
                 "font-variant", "font-variant-caps" -> fontFeatureSettings = when (value.lowercase()) {
