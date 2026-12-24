@@ -765,7 +765,7 @@ class LegadoPageHtmlSpannedParserTest {
 
     @Test
     fun imageUrlPreprocessingStripsOnlyC0AndSpaceAndPreservesAltWhitespace() {
-        val html = "<img src=\" \\tcover.png\\r\\n \" alt=\"  Diagram  \">"
+        val html = "<img src=\" \tcover.png\r\n \" alt=\"  Diagram  \">"
         assertEquals(listOf("cover.png"), LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)))
         assertEquals(mapOf("cover.png" to listOf("  Diagram  ")),
             LegadoPageHtmlSpannedParser.collectImageAltTexts(html))
@@ -786,7 +786,7 @@ class LegadoPageHtmlSpannedParserTest {
 
     @Test
     fun imageUrlAndWhitespaceOnlyAltPreserveNbspAsData() {
-        val source = "\\u00A0cover.png\\u00A0"
+        val source = "\u00A0cover.png\u00A0"
         val html = "<img src=\"$source\" alt=\"   \">"
         assertEquals(listOf(source), LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)))
         assertEquals(mapOf(source to listOf("   ")), LegadoPageHtmlSpannedParser.collectImageAltTexts(html))

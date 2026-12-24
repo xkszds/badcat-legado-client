@@ -66,6 +66,7 @@ class LegadoPageAccessibilityLineTextTest {
         touchExtensionPx = 0f,
         altText = altText,
     )
+
     @Test
     fun whitespaceOnlyAltIsPreservedInsteadOfReplacedWithFallback() {
         val inline = line("前祢后", chapterPosition = 0, isImage = false).apply {

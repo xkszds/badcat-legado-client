@@ -547,8 +547,8 @@ class LegadoPageHtmlLayoutProducerTest {
 
     @Test
     fun htmlImageUrlNormalizationAndAltWhitespaceReachCanvasColumns() {
-        val nbspSource = "\\u00A0nbsp-cover.png\\u00A0"
-        val html = "<img src=\" \\tcovers&sol;/first.png\\r\\n \" alt=\"  Chapter diagram  ">" +
+        val nbspSource = "\u00A0nbsp-cover.png\u00A0"
+        val html = "<img src=\" \tcovers&sol;/first.png\r\n \" alt=\"  Chapter diagram  ">" +
             "<img src=\"$nbspSource\" alt=\"   \">"
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html,
