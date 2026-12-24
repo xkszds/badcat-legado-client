@@ -265,3 +265,5 @@
 - Task522 新增按 HTML attribute token 边界判断属性存在的 scanner，准确识别 boolean `disabled` 与带值 disabled；属性值按 HTML quote 边界跳过，不把近似属性名/文本当作 disabled。CSS 请求和最终文档顺序两个真实入口共用此判断。
 - 新增 JVM 回归覆盖 boolean disabled、disabled="false"、data-disabled/aria-disabled/title 文本和实际 extraction 过滤。WebView fallback 保留；该项不构成 HTML/CSS 全量等价或退役验收。
 - 仅静态生产调用链/回归源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+- Task522 静态审查时补齐新增测试的 JUnit `assertFalse/assertTrue` imports；测试仍未执行，不改变 NOT RUN 状态。

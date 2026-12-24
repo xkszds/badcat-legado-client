@@ -9,3 +9,5 @@
 - 迁移边界：仅修正 HTML link attribute token 识别，不宣称 HTML/CSS 完整等价；SVG/MathML、AdMark/DOM injection、特殊资源与真实书源/API28/35仍有独立验收范围。WebView fallback 保留。
 - 验证边界：静态生产调用链与回归源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；提交 `[skip ci]`，不改 workflow、不访问服务器、不操作原始 APK/数据。下一条第二类专属编号 523。
 
+
+- 代码审查补充：检查新增测试 import 后发现 `assertFalse/assertTrue` 未导入；已补齐 JUnit 静态导入。该修正仅是源码静态检查，不代表测试已执行。
