@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 519：修复 scripting-enabled HTML `noscript` raw-text 内容中的伪 base/link/style 被误识别为文档资源；将 noscript 纳入 raw-text 跳过分支，新增 JVM 回归并保留元素后的真实资源顺序；NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 520。
+- 最新任务 520：修复 HTML raw-text 结束标签识别与属性引号扫描边界；按 HTML ASCII whitespace/solidus/`>` 边界识别带属性 appropriate end tag，quoted `>` 不提前结束，属性反斜杠不转义引号；新增 JVM 回归，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 521。
+- 前序任务 519：修复 scripting-enabled HTML `noscript` raw-text 内容中的伪 base/link/style 被误识别为文档资源；将 noscript 纳入 raw-text 跳过分支，新增 JVM 回归并保留元素后的真实资源顺序；NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 520。
 - 前序任务 518：修复嵌套 HTML `template` 惰性内容中的 base/link/style 被误认成活动文档资源；跟踪模板嵌套深度，忽略模板内资源，保留模板外资源顺序；新增 JVM 回归，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。
 - 前序任务 517：修复 HTML `plaintext` 元素后的文档尾部被继续扫描、导致伪 base/link/style 被误认成真实资源；确认 HTML 命名空间后终止扫描，外来内容不确定时 fail-closed；新增 JVM 回归，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。
 - 前序任务 516：修复外部 CSS 资源提取将 HTML 注释和 script/raw-text 中的标签形文本误认作真实资源；统一 base/link/style 提取与文档顺序扫描，新增 JVM 回归，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 517。

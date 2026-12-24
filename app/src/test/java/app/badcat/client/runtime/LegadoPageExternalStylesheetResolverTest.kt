@@ -76,6 +76,34 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun rawTextEndTagsFollowHtmlNameBoundariesAndQuotedAttributes() {
+        val html = """
+            <script>
+                const fake = "</scriptx>< /script></script ><link rel='stylesheet' href='fake.css'>";
+            </script data-note=">">
+            <link rel="stylesheet" href="real.css">
+        """.trimIndent()
+
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+    }
+
+    @Test
+    fun htmlAttributeQuotesAreNotEscapedByBackslashesWhenScanningTags() {
+        val html = """
+            <div data-note="ends-with-backslash\">ignored</div>
+            <link rel="stylesheet" href="real.css">
+        """.trimIndent()
+
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+    }
+
+    @Test
     fun templateContentsDoNotContributeDocumentBaseOrStylesheets() {
         val realCss = ".real { color: green; }"
         val realKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(realCss)

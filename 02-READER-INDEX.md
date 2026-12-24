@@ -1,3 +1,11 @@
+# 第二类专属编号 520｜修正 HTML raw-text 结束标签与属性引号边界
+
+- 日期：2026-12-24；基线 main `8366cfbc7759b03c62da5cf557c1ec186893603f`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：raw-text 结束标签正则不识别带属性/solidus 的 appropriate end tag；HTML 属性引号扫描错误把反斜杠视为转义，可能吞并后续资源标签。
+- 修复：按完整元素名及 HTML ASCII whitespace/solidus/`>` 边界识别 raw-text 结束标签，quoted `>` 留在属性值内；HTML 属性引号不再受反斜杠转义影响。
+- 回归源码：新增 JVM 测试覆盖相似前缀/非法空格/非 ASCII 空白伪结束标签、带 quoted-`>` 属性的结束标签，以及反斜杠属性值后的真实 stylesheet。
+- 状态：仅静态实现/回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`，WebView fallback 保留。下一条第二类专属编号 521。
+
 # 第二类专属编号 519｜忽略 noscript raw-text 中的伪 CSS 资源
 
 - 日期：2026-12-24；基线 main `59451b30beeafcdcc3d727cdd311d782ad6f0f79`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

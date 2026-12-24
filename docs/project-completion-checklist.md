@@ -1,3 +1,7 @@
+# 2026-12-24｜第二类专属任务 520：修正 HTML raw-text 结束标签与属性引号边界
+
+- raw-text scanner 按 HTML ASCII whitespace/solidus/`>` 边界识别 appropriate end tag，接受带属性结束标签并正确保留 quoted `>`；HTML 属性引号不把反斜杠视为转义符。
+- 新增 JVM 回归覆盖相似前缀/非法空格/非 ASCII 空白伪结束标签、真实带属性结束标签及反斜杠属性值后的真实 stylesheet；NOT RUN。仅记录实现范围，不修改验证结果；WebView fallback 保留。
 # 2026-12-24｜第二类专属任务 519：忽略 noscript raw-text 中的伪 CSS 资源
 
 - 外部 CSS resource scanner 漏掉 scripting-enabled HTML 的 `noscript` raw-text 边界；项目 WebView 池启用 JavaScript，noscript 内标签形文本不能作为当前文档 base/link/style 资源。

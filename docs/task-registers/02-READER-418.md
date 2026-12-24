@@ -241,3 +241,11 @@
 - 复审 Task516–518 scanner raw-text 集合并对照项目 WebView 配置，发现遗漏 `noscript`。项目 WebView 池显式启用 JavaScript；在 scripting-enabled HTML tokenizer 状态下，noscript 内容按 raw text 处理，内部 base/link/style 不能影响当前文档资源基准、CSS 请求或 stylesheet 顺序。
 - Task519 将 noscript 纳入既有 raw-text 跳过逻辑，保留元素后真实资源；新增 JVM 回归覆盖伪资源忽略与真实资源顺序。此修复不代表完整 HTML/CSS 等价，WebView fallback 保留。
 - 仅静态源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 520
+
+- 复审 Task516–519 的 HTML resource scanner 时发现 raw-text end-tag 正则只接受无属性的 `</name>`，未按 HTML tokenizer 的 appropriate end-tag boundary 识别带属性/solidus 的结束标签；同时通用 tag-end 扫描错误地把反斜杠当作 HTML 属性引号转义符。
+- Task520 改为完整元素名 + HTML ASCII whitespace/solidus/`>` 边界扫描 raw-text 结束标签，带属性时继续按引号找到真正的 tag end；属性引号按 HTML 规则遇到匹配引号即结束，不将反斜杠当转义。新增 JVM 回归锁定相似前缀、非法空格、非 ASCII 空白、quoted-`>` 和反斜杠属性值边界。
+- 该修复只收敛 HTML 资源扫描边界，不代表 HTML/CSS 全量等价；AdMark/DOM injection、特殊资源 fixture 与真实书源/API28/35验收仍未闭合，WebView fallback 保留。
+- 仅静态生产源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

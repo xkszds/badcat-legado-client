@@ -746,16 +746,15 @@ internal object LegadoPageExternalStylesheetResolver {
                 break
             }
             if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript")) {
-                val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
-                    .find(html, tagEnd + 1) ?: return null
+                val closing = findRawTextElementEnd(html, name, tagEnd + 1) ?: return null
                 if (name == "style" && templateDepth == 0) {
                     resources += HtmlResourceTag(
                         name = name,
                         openingTag = openingTag,
-                        content = html.substring(tagEnd + 1, closing.range.first),
+                        content = html.substring(tagEnd + 1, closing.first),
                     )
                 }
-                cursor = closing.range.last + 1
+                cursor = closing.last + 1
                 continue
             }
             if (templateDepth == 0 && (name == "link" || name == "base")) {
@@ -766,17 +765,46 @@ internal object LegadoPageExternalStylesheetResolver {
         return resources
     }
 
+    /**
+     * In HTML raw-text states, only an appropriate end tag (matching name plus an
+     * ASCII whitespace, solidus, or greater-than boundary) closes the element.
+     * End tags may carry parse-error attributes; quoted greater-than characters
+     * stay inside those attributes until the actual tag delimiter.
+     */
+    private fun findRawTextElementEnd(html: String, name: String, from: Int): IntRange? {
+        var cursor = from
+        while (true) {
+            val start = html.indexOf('<', cursor)
+            if (start < 0) return null
+            if (html.getOrNull(start + 1) == '/') {
+                val nameStart = start + 2
+                val nameEnd = nameStart + name.length
+                val boundary = html.getOrNull(nameEnd)
+                val isHtmlWhitespace = boundary == '\t' || boundary == '\n' ||
+                    boundary == '\u000C' || boundary == '\r' || boundary == ' '
+                if (boundary != null &&
+                    (isHtmlWhitespace || boundary == '/' || boundary == '>') &&
+                    html.regionMatches(nameStart, name, 0, name.length, ignoreCase = true)
+                ) {
+                    val end = findHtmlTagEnd(html, start) ?: return null
+                    return start..end
+                }
+            }
+            cursor = start + 1
+        }
+    }
+
+    /**
+     * HTML attribute quotes are not backslash-escaped. A quote always ends its
+     * quoted attribute value; treating a preceding backslash as an escape can
+     * consume subsequent tags and hide real document resources.
+     */
     private fun findHtmlTagEnd(html: String, start: Int): Int? {
         var quote: Char? = null
-        var escaped = false
         for (index in start + 1 until html.length) {
             val char = html[index]
             if (quote != null) {
-                if (escaped) escaped = false
-                else when (char) {
-                    '\\' -> escaped = true
-                    quote -> quote = null
-                }
+                if (char == quote) quote = null
             } else {
                 when (char) {
                     '"', '\'' -> quote = char
