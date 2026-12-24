@@ -1,3 +1,8 @@
+# 2026-12-24｜第三类专属任务 507：动态验证缓存 Bootstrap 重绑 CookieStore owner
+
+- 扩展真实 Android 宿主 instrumentation：通过缓存 `BadcatRuntimeBootstrap.factory()` 在全局 CookieStore facade reset 后重新取用 factory，断言同一 factory、ReadingEngine、owner backend 与全局 registry identity；finally 恢复 backend。
+- 此项补齐 Task506 静态调用顺序之后的动态宿主回归源码；Gradle/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类均 NOT RUN，未构建 APK；不改变 PoC-3 门禁，WebView/其它兼容边界不受影响。
+
 # 2026-12-24｜第二类专属任务 522：按 HTML 属性名精确识别 disabled
 
 - stylesheet link 的 disabled 子串正则误把 data-disabled/aria-disabled/属性值文本当作真实 boolean disabled，导致合法 CSS 被跳过。改用按 HTML 属性 token 名扫描，并同时接入 CSS 请求筛选和最终 stylesheet 顺序筛选。

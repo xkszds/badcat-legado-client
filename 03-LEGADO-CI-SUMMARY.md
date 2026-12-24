@@ -1,3 +1,8 @@
+## 2026-12-24 第三类专属编号 507 — 动态验证缓存 Bootstrap 的 CookieStore owner 重绑
+
+- 新增 Android instrumentation 实际调用缓存 `BadcatRuntimeBootstrap.factory()`，在 CookieStore facade reset 后确认同一 factory、engine、backend 和 registry 被恢复/保留；finally 恢复 facade。
+- 仅静态源码复核，Gradle/JUnit/Instrumentation/CI NOT RUN；[skip ci]，未启动第二层八大类验收。
+
 ## 2026-12-23 第三类专属编号 506 — Bootstrap cached Factory owner rebinding
 
 - 补齐 505 的上层调用缺口：Bootstrap.factory() 命中既有 Factory 时先调用幂等 create()，使登录 UI、catalog helper 等直接 factory service 调用也重新绑定 CookieStore backend。

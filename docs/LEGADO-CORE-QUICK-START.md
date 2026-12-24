@@ -149,6 +149,10 @@
 - 第二类独立验收 workflow：`.github/workflows/legado-stage2-reader-tests.yml`；当前不能把源码/测试存在当作验收通过。
 
 ## 第三类：Legado 运行时
+### 第三类专属编号 507｜第六项：动态验证缓存 Bootstrap 重绑 CookieStore owner
+
+- 新增真实 Android instrumentation：通过已缓存 `BadcatRuntimeBootstrap.factory()` 在 CookieStore facade reset 后重新获取 host，断言原 factory、ReadingEngine、CookieStore backend 与 registry identity 均保持不变；finally 恢复 facade。静态审查，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类均未运行，未构建 APK；[skip ci]。下一条 508。
+
 ### 第三类专属编号 506｜第六项：Bootstrap 复用 Factory 时重新执行宿主 owner 绑定
 
 - 进一步补齐 505 的外层入口：Bootstrap.factory() 两条缓存 Factory 路径均调用幂等 create()，避免直接使用 loginUiService/catalog 等 factory 服务时绕过 CookieStore owner 重绑定。

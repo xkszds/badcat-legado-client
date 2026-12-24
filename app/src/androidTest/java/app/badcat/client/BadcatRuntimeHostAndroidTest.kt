@@ -47,6 +47,33 @@ class BadcatRuntimeHostAndroidTest {
     }
 
     @Test
+    fun cachedApplicationFactoryRebindsTheSameCookieStoreBackend() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val factory = BadcatRuntimeBootstrap.factory(context)
+        val engine = factory.create()
+        val expectedBackend = CookieStore.currentBackend()
+        assertTrue("The application host must install its CookieStore backend", expectedBackend != null)
+
+        try {
+            // Simulate a lifecycle/test boundary that cleared the process-global upstream facade.
+            CookieStore.install(null)
+            assertTrue("The facade reset must be observable before reacquiring the host", CookieStore.currentBackend() == null)
+
+            val reusedFactory = BadcatRuntimeBootstrap.factory(context)
+
+            assertSame("The application must reuse its installed factory", factory, reusedFactory)
+            assertSame("Rebinding must not replace the cached ReadingEngine", engine, reusedFactory.create())
+            assertSame("The cached factory path must reinstall the original CookieStore owner",
+                expectedBackend, CookieStore.currentBackend())
+            assertSame("The global engine registry must remain attached to the same engine",
+                engine, BadcatReadingEngineRegistry.current())
+        } finally {
+            // Keep the instrumentation process in the same valid host state it had before the reset.
+            CookieStore.install(expectedBackend)
+        }
+    }
+
+    @Test
     fun androidHostRunsSearchDetailTocAndNativeContentThroughBookHelpPersistence() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         AppConst.install(context)
