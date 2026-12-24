@@ -49,12 +49,15 @@ class BadcatRuntimeHostAndroidTest {
     @Test
     fun cachedApplicationFactoryRebindsTheSameCookieStoreBackend() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val factory = BadcatRuntimeBootstrap.factory(context)
-        val engine = factory.create()
-        val expectedBackend = CookieStore.currentBackend()
-        assertTrue("The application host must install its CookieStore backend", expectedBackend != null)
+        // Snapshot before factory acquisition: factory creation itself may install the owner.
+        val previousBackend = CookieStore.currentBackend()
 
         try {
+            val factory = BadcatRuntimeBootstrap.factory(context)
+            val engine = factory.create()
+            val expectedBackend = CookieStore.currentBackend()
+            assertTrue("The application host must install its CookieStore backend", expectedBackend != null)
+
             // Simulate a lifecycle/test boundary that cleared the process-global upstream facade.
             CookieStore.install(null)
             assertTrue("The facade reset must be observable before reacquiring the host", CookieStore.currentBackend() == null)
@@ -68,9 +71,12 @@ class BadcatRuntimeHostAndroidTest {
             assertSame("The global engine registry must remain attached to the same engine",
                 engine, BadcatReadingEngineRegistry.current())
         } finally {
-            // Keep the instrumentation process in the same valid host state it had before the reset.
-            CookieStore.install(expectedBackend)
+            // Restore the process-global facade exactly as it was before this test acquired the host.
+            CookieStore.install(previousBackend)
         }
+
+        assertSame("The test must not leak its temporary CookieStore backend",
+            previousBackend, CookieStore.currentBackend())
     }
 
     @Test
