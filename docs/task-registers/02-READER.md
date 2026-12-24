@@ -1,3 +1,12 @@
+# 第二类专属编号 451｜清理朗读高亮中的已退役段落 renderer 注释
+
+- 日期：2026-12-24；基于 main `c25226c7974a3c9f5ebf64d7c0fc920d9493d5b7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 450。
+- 根因：任务 438 已删除独立 RecyclerView 段落 renderer，但 `SourceChapterActivity.applyReadAloudHighlight()` 仍把 Canvas 与“optional paragraph renderer”并列描述，容易误导维护者认为第二套 renderer 仍存在。
+- 修复：将注释收敛为 Canvas 是当前原生高亮 owner；不改高亮分支、进度同步、WebView fallback 或朗读行为。
+- 回归：扩展 `SourceChapterReadAloudHostContractTest.nativeReadAloudHighlightsDoNotDependOnTheLegacyWebViewDocument`，禁止 Activity 阅读器代码重新出现已退役 renderer 注释。
+- 上游边界：固定上游 `ReadBookActivity/ReadView` 仍是 Legado 正文宿主；本次只清理 Badcat 已退役实现的陈旧描述，不改上游分页/朗读语义。
+- 状态：生产注释、源码契约和第二类状态文档同步；完成静态源码复核。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；未修改 workflow、未访问服务器、未触碰原始 APK/数据。WebView fallback 保留。下一条第二类专属编号 452。
+
 # 第二类专属编号 449｜Canvas 相对链接与目录跳章
 
 - 日期：2026-12-24；基于 main `34c48befdd74cf7d10115eb5aecc4a6255b05513`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

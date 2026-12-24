@@ -1,3 +1,8 @@
+## 第二类专属编号 451｜清理朗读高亮中的已退役 renderer 注释
+
+- `applyReadAloudHighlight()` 的实际 owner 是原生 Canvas；删除“optional paragraph renderer”陈旧描述，并在 Activity 源码契约中锁定该术语不得复现。
+- 仅注释与契约测试变更；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 450｜Canvas 段落锚点注释校正
 
 - 将 `NativeReaderParagraphAnchor` 的过时“optional paragraph-list renderer”描述改为 Canvas 视口/书签锚点；核对 `SourceChapterActivity.nativeParagraphViewportSnapshot()` 与现有 JVM 回归，生产行为不变。

@@ -11,6 +11,7 @@ class SourceChapterReadAloudHostContractTest {
     fun nativeReadAloudHighlightsDoNotDependOnTheLegacyWebViewDocument() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        assertFalse(reader.contains("optional paragraph renderer"))
         val highlight = reader.substringAfter("private fun applyReadAloudHighlight(")
             .substringBefore("private fun clearReadAloudHighlight()")
         val nativeBranch = highlight.indexOf("if (nativePageReaderActive)")

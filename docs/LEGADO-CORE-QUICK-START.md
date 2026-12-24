@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 451：清理 `SourceChapterActivity.applyReadAloudHighlight()` 中把 Canvas 与已退役 paragraph renderer 并列的过时注释；增加源码契约防止回归。仅注释/契约测试，NOT RUN.
 - 最新任务 450：修正 `NativeReaderParagraphAnchor` 过时 KDoc；其真实职责是 Canvas 稳定段落锚点与 viewport/bookmark restoration，非已退役的 RecyclerView paragraph-list renderer。仅注释变更，NOT RUN。
 - 最新任务 449：Canvas 链接点击先按当前章节 URL 解析相对/协议相对链接；匹配目录章节时在阅读器内跳章，外部 HTTP(S) 才交给 ACTION_VIEW；拒绝 javascript/file/content/带凭据 URL，并明确报告本章 fragment 锚点暂不支持。新增纯 JVM resolver 与 Activity 接线契约；NOT RUN。
 - 最新任务 448：Canvas native layout 在 `BadcatWebViewPurificationAdapter` 存在可执行页面注入脚本时强制走 WebView fallback，防止原版 DOM 净化脚本被原生路径静默跳过；脚本启用/URL scheme 由同一 `BadcatPurificationUrlPolicy` 判定。AdMark `markRules` 仍是 opaque data，未宣称执行；NOT RUN。

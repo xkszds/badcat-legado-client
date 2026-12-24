@@ -1249,8 +1249,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             ) return@post
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
-            // Canvas and the optional paragraph renderer own their highlight state.
-            // They must not be gated by a hidden/stale WebView document generation.
+            // The native Canvas renderer owns its highlight state.
+            // It must not be gated by a hidden/stale WebView document generation.
             if (nativePageReaderActive) {
                 nativePageOffsetTable?.let { table ->
                     nativePageLayoutResult?.sourceLayoutMap?.let { map ->
