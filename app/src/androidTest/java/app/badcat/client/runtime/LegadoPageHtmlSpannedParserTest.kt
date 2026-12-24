@@ -43,6 +43,35 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun imageSpanSourceAndDrawableUseSharedHtml5AttributeSemantics() {
+        val html = """<img src="covers&sol;first.png" alt="First"><img src="literal&amp;sol;second.png" alt="Second">"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html,
+            density = 1f,
+            imageSizes = mapOf(
+                "covers/first.png" to LegadoPageImageSize(120, 60),
+                "literal&sol;second.png" to LegadoPageImageSize(80, 40),
+            ),
+            visibleWidthPx = 300,
+        )
+        val images = parsed.spanned.getSpans(0, parsed.spanned.length, ImageSpan::class.java)
+            .sortedBy { parsed.spanned.getSpanStart(it) }
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.sourceLayoutMap != null)
+        assertEquals(listOf("covers/first.png", "literal&sol;second.png"), images.map { it.source })
+        assertEquals(listOf(120, 80), images.map { it.drawable.bounds.width() })
+        assertEquals(listOf(60, 40), images.map { it.drawable.bounds.height() })
+        assertEquals(
+            mapOf(
+                "covers/first.png" to listOf("First"),
+                "literal&sol;second.png" to listOf("Second"),
+            ),
+            parsed.imageAltTexts,
+        )
+    }
+
+    @Test
     fun imageAttributesUseSharedHtmlEntityAndDuplicateAttributeSemantics() {
         val html = """
             <img src="covers&sol;first&#46;png" alt="A &amp; B">

@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 531：统一 ImageGetter/ImageSpan HTML5 图片资源身份
+
+- 将 Android TagSoup 产生的 ImageSpan source 按共享 HTML 属性 tokenizer 的活动 img occurrence 规范化；尺寸 Drawable、source-layout map、alt occurrence 和最终 Canvas ImageColumn 使用同一 src。
+- 对 ImageSpan occurrence 与活动 img 不一致或 src 缺失的输入 fail-closed，保留 WebView fallback。
+
 # 2026-12-24｜第二类专属任务 530：统一 Spanned parser HTML 属性语义
 
 - HTML Spanned parser 的 CSS selector 属性、inline style、img ImageSpan source 映射和 fragment id/name 锚点统一复用资源 resolver 的 HTML tokenizer 属性解析；移除独立正则属性读取及二次局部实体解码。

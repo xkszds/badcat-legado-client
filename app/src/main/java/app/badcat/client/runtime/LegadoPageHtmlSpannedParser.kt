@@ -49,6 +49,11 @@ internal object LegadoPageHtmlSpannedParser {
 
     private data class NormalizedHtml(val html: String, val unsupportedReason: String?)
 
+    private data class NormalizedSpanned(
+        val spanned: Spanned,
+        val imageSourcesConsistent: Boolean,
+    )
+
     fun parseWithSourceMap(
         html: String,
         density: Float,
@@ -62,14 +67,16 @@ internal object LegadoPageHtmlSpannedParser {
     ): Parsed {
         require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
         val normalized = normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, additionalCss)
-        val spanned = parseNormalized(
+        val parsedHtml = parseNormalized(
             normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces,
             inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx,
         )
+        val spanned = parsedHtml.spanned
         return Parsed(
             spanned = spanned,
-            sourceLayoutMap = createSourceLayoutMap(html, spanned),
-            unsupportedReason = normalized.unsupportedReason,
+            sourceLayoutMap = if (parsedHtml.imageSourcesConsistent) createSourceLayoutMap(html, spanned) else null,
+            unsupportedReason = normalized.unsupportedReason
+                ?: if (parsedHtml.imageSourcesConsistent) null else "html-image-source-mismatch",
             anchorSourceOffsets = collectAnchorSourceOffsets(html),
             imageAltTexts = collectImageAltTexts(html),
         )
@@ -86,18 +93,20 @@ internal object LegadoPageHtmlSpannedParser {
         inlineImagePlaceholderHeightPx: Int = 1,
     ): Spanned {
         require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
-        return parseNormalized(
+        val parsed = parseNormalized(
             normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, "").html,
             density, imageSizes, visibleWidthPx, cssTypefaces,
             inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx,
         )
+        require(parsed.imageSourcesConsistent) { "html-image-source-mismatch" }
+        return parsed.spanned
     }
 
     /**
-     * Collect the same active-document img[src] values that Android Html.ImageGetter passes
-     * to parseNormalized, before layout input resolution measures those images. Reuse the
-     * stylesheet resolver's HTML tokenizer so inert template/noscript and foreign-content
-     * markup cannot trigger image requests that the active HTML document does not contain.
+     * Collect canonical active-document img[src] values for image prefetch and post-TagSoup
+     * ImageSpan normalization. Reuse the stylesheet resolver's HTML tokenizer so inert
+     * template/noscript and foreign-content markup cannot trigger image requests or shift
+     * the active ImageSpan occurrence sequence.
      */
     internal fun collectImageSources(htmlDocuments: Iterable<String>): List<String> {
         val sources = LinkedHashSet<String>()
@@ -144,23 +153,73 @@ internal object LegadoPageHtmlSpannedParser {
         cssTypefaces: Map<String, android.graphics.Typeface>,
         inlineImagePlaceholderWidthPx: Int,
         inlineImagePlaceholderHeightPx: Int,
-    ): Spanned {
+    ): NormalizedSpanned {
         require(density.isFinite() && density > 0f)
         require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
         require(visibleWidthPx > 0)
-        val imageGetter = Html.ImageGetter { source ->
+        // Html.fromHtml uses the platform TagSoup entity table. Its ImageGetter source and
+        // ImageSpan.source can therefore differ from the shared HTML5 attribute tokenizer
+        // (for example, named references added after HTML4). Resolve final source identity
+        // only after TagSoup has produced its ordered ImageSpan occurrences.
+        val imageGetter = Html.ImageGetter {
+            ColorDrawable(Color.TRANSPARENT).apply {
+                setBounds(0, 0, inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx)
+            }
+        }
+        val spanned = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density, cssTypefaces))
+        return normalizeImageSpanSources(
+            html = html,
+            spanned = spanned,
+            imageSizes = imageSizes,
+            visibleWidthPx = visibleWidthPx,
+            placeholderWidthPx = inlineImagePlaceholderWidthPx,
+            placeholderHeightPx = inlineImagePlaceholderHeightPx,
+        )
+    }
+
+    /**
+     * Make the ImageGetter/ImageSpan identity agree with the same active-document HTML
+     * attribute tokenizer used for prefetch, alt metadata and source-layout mapping. If
+     * TagSoup emits a different image occurrence set (for example from inert/foreign markup),
+     * do not guess at occurrence alignment: retain the Spanned only for diagnostics and
+     * force the caller onto its existing WebView fallback.
+     */
+    private fun normalizeImageSpanSources(
+        html: String,
+        spanned: Spanned,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        visibleWidthPx: Int,
+        placeholderWidthPx: Int,
+        placeholderHeightPx: Int,
+    ): NormalizedSpanned {
+        val imageTags = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
+            ?.filter { it.name == "img" }
+            ?: return NormalizedSpanned(spanned, false)
+        val imageSpans = spanned.getSpans(0, spanned.length, ImageSpan::class.java)
+            .sortedBy { spanned.getSpanStart(it) }
+        if (imageSpans.size != imageTags.size) return NormalizedSpanned(spanned, false)
+
+        val sources = imageTags.map { it.attributes["src"]?.trim() }
+        if (sources.any { it.isNullOrBlank() }) return NormalizedSpanned(spanned, false)
+        val mutable = android.text.SpannableStringBuilder(spanned)
+        imageSpans.forEachIndexed { index, oldSpan ->
+            val source = requireNotNull(sources[index])
             val size = LegadoPageImageOptionsParser.resolveHtmlImageSize(
                 source, imageSizes, visibleWidthPx,
             )
-            ColorDrawable(Color.TRANSPARENT).apply {
-                setBounds(
-                    0, 0,
-                    size?.widthPx ?: inlineImagePlaceholderWidthPx,
-                    size?.heightPx ?: inlineImagePlaceholderHeightPx,
-                )
-            }
+            val drawable = oldSpan.drawable
+            drawable.setBounds(
+                0, 0,
+                size?.widthPx ?: placeholderWidthPx,
+                size?.heightPx ?: placeholderHeightPx,
+            )
+            val start = spanned.getSpanStart(oldSpan)
+            val end = spanned.getSpanEnd(oldSpan)
+            val flags = spanned.getSpanFlags(oldSpan)
+            mutable.removeSpan(oldSpan)
+            mutable.setSpan(ImageSpan(drawable, source), start, end, flags)
         }
-        return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density, cssTypefaces))
+        return NormalizedSpanned(mutable, true)
     }
 
     internal class ButtonSpan(
@@ -2187,7 +2246,7 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     when {
                         name.equals("img", true) && !tag.startsWith("</") -> {
-                            val source = attribute(tag, "src")
+                            val source = attribute(tag, "src")?.trim()
                             val span = imageSpans.firstOrNull { it !in consumedImages && it.source == source }
                             if (span == null) builder.skipSource(tagEnd - sourceCursor)
                             else {

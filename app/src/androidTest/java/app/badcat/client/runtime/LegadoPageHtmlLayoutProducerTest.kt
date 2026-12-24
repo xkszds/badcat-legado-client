@@ -428,6 +428,29 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun html5ImageSourceUsesCanonicalPrefetchKeyAndAltOnCanvasColumn() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<img src="covers&sol;first.png" alt="Chapter diagram">""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf("covers/first.png" to LegadoPageImageSize(120, 60)),
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+        )
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+
+        assertTrue(result.isComplete)
+        assertEquals("covers/first.png", image.source)
+        assertEquals(LegadoPageImageSize(120, 60), image.imageSize)
+        assertEquals("Chapter diagram", image.altText)
+    }
+
+    @Test
     fun repeatedHtmlImageSourceKeepsOccurrenceSpecificAltText() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<img src="same.png" alt="First"><img src="same.png" alt="Second"><img src="same.png">""",

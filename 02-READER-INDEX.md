@@ -1,3 +1,13 @@
+# 第二类专属编号 531｜统一 Android ImageGetter/ImageSpan 与 HTML5 图片资源身份
+
+- 日期：2026-12-24；基线 main：a0bf99bcd381eee39f8ef47814bece125100c0bf；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接 Task530/529/528/515/418。
+- 根因：Task530 统一了 Badcat 自有属性消费者，但 Android Html.fromHtml 仍由平台 TagSoup/HTMLSchema 解析；其 ImageGetter 回调参数同时被 ImageSpan.source 保存，平台实体表不保证覆盖 Jsoup 已支持的全部 HTML5 命名引用。于是资源预取 key、ImageGetter 尺寸查找、ImageSpan source、source-layout map 与 alt occurrence key 仍可能分叉。固定上游 TextChapterLayout.setTypeHtml() 同样直接使用 Android HTML-to-Spanned 路径，因此这是 Badcat 额外预扫描/Canvas source-map 层必须闭合的边界。
+- 修复：Html.ImageGetter 只创建有界占位 Drawable；TagSoup 生成 Spanned 后，按活动文档共享 tokenizer 的 img occurrence 顺序核对 ImageSpan 数量，并将每个 ImageSpan 重建为共享属性 tokenizer 解码后的规范 src。随后按同一规范 src 从已预取 imageSizes 重新设置 Drawable bounds。createSourceLayoutMap 的 img src 比较同步 trim，与预取/alt key 保持一致。若 TagSoup ImageSpan occurrence 与活动 HTML img occurrence 数量不一致、或存在空/缺失 src，则不猜测映射，返回明确 html-image-source-mismatch 并保留 WebView fallback。
+- 实际闭环：活动章节 HTML → shared HTML scanner/Jsoup attribute-context decode → collectImageSources/ImageProvider 尺寸预取及 collectImageAltTexts → Android Html.fromHtml/TagSoup → canonical ImageSpan source + Drawable bounds → source-layout map → HTML layout producer occurrence alt → Canvas ImageColumn。没有对已解码值做第二次实体解码；&amp;sol; 保留为字面 &sol;，不会被错误变成 /。
+- 回归源码：Android parser instrumentation 覆盖 &sol; 与 &amp;sol; 的 ImageSpan source、预取尺寸 Drawable bounds、source map 和 alt key；HTML layout producer instrumentation 断言规范 source、尺寸和 alt 最终进入 Canvas ImageColumn。NOT RUN。
+- 边界：只闭合 HTML 图片属性解码在 Android Spanned/Canvas 管线中的身份一致性；TagSoup 与浏览器 DOM 对 template/noscript/foreign content 的整体差异、SVG/字体/其它特殊资源、完整 HTML/CSS 等价仍未宣称完成。发生 occurrence 不一致时继续 fail-closed。旧 WebView fallback 保留。
+- 状态：生产代码与 Android instrumentation 回归源码静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。使用 [skip ci]；未改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 532。
+
 # 第二类专属编号 530｜统一原生 HTML 属性语义与 CSS/锚点读取
 
 - 日期：2026-12-24；基线 main `b21539d2e9417fa025f463ca594f80f5a6e17da7`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -313,3 +313,10 @@
 - Task530 继续沿实际 Spanned/Canvas 链检查 Task529 的属性语义边界：CSS selector/prepass、inline style 合并、img ImageSpan source 对齐、fragment id/name 原先仍使用另一套正则与局部 decoder；CSS class 与 `~=` 也未统一 HTML ASCII whitespace。
 - 以上消费者已统一复用外部资源 resolver 的 HTML attribute tokenizer、完整字符引用解码、重复属性 first-wins 与 ASCII token splitter。新增 Android instrumentation 覆盖命名实体、重复属性、CSS selector、fragment anchor 与 NBSP token。
 - 本次仅源码静态复核，验证 NOT RUN；SVG/字体/特殊资源、DOM injection/AdMark 及 WebView 退役门槛仍开放，fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 531
+
+- Task531 对照固定上游 TextChapterLayout.setTypeHtml() 与 Android HtmlToSpannedConverter 的 ImageGetter/ImageSpan 构造链，确认平台 TagSoup 的 src 字符引用解码可能与 Badcat 共享 Jsoup HTML5 attribute tokenizer 不一致。
+- 原生 parser 现按活动 HTML img occurrence 规范化 ImageSpan.source，并用同一 src 回填预取 Drawable bounds、source-layout map 与 alt occurrence；ImageSpan 数量与活动 img 不一致或 src 缺失时 fail-closed 到既有 WebView fallback。
+- 该项关闭 HTML 图片属性在 Spanned/Canvas 中的 source/尺寸/alt 身份分叉，不代表 template/noscript/foreign DOM、SVG/字体/其它特殊资源或完整 HTML/CSS 等价。WebView fallback 仍保留；instrumentation 源码 NOT RUN。
