@@ -6,4 +6,4 @@
 - 修复：HTML measured column 新增可空的绝对 chapter-layout UTF-16 `linkSpanStartUtf16/linkSpanEndUtf16`，由同一个 Spanned URLSpan 的 getSpanStart/getSpanEnd 加 chapterStartUtf16 得出。Canvas 无障碍层在当前可见页/viewport 范围内按 URL + 原始 span range 汇总跨行、跨可见页字形，生成一个聚合标签和覆盖所有可见片段的边界；同 URL 的不同 URLSpan 仍保持独立节点。缺少 span metadata 的旧/手工列保留 Task469 同行连续字形兼容分组。链接节点 className 改为 TextView，避免继续把超链接暴露成 Button 角色；点击仍调用原 onLinkClick。
 - 回归源码：新增 Android producer 回归覆盖同一 URLSpan 跨多行保留同一 range、相同 URL 的两个独立锚点具有不同 range；扩展 reader contract 锁定 range 生产、跨可见行/页分组及链接文本角色。
 - 边界：节点只聚合当前屏幕/连续滚动 viewport 范围内可见的链接片段；非当前页仍不提前暴露，页面翻转动画期间继续隐藏虚拟节点。WebView fallback 保留，未宣称旧阅读器无障碍等价完成。
-- 状态：生产代码与回归源码已更新；仅静态源码/调用链审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。
+- 状态：生产代码与回归源码已更新；仅静态源码/调用链审查；未手动运行 Gradle/JUnit/Instrumentation/API28/35，未手动 dispatch、查询或取消 CI，未构建 APK。注意：本次 main 提交包含 app/src/main/** 与 app/src/test/**，命中第一层 workflow 的 push.paths；Actions 是否自动触发及其结果未核对，不得据此声称 CI 未运行或通过。WebView fallback 保留。 未修改 workflow、未访问服务器、未触碰原始 APK/原始数据。

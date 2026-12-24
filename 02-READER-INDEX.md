@@ -1,7 +1,7 @@
 # 第二类最新任务：471｜按原始 URLSpan 身份合并跨行 Canvas TalkBack 链接节点
 - 根因：Task469 仅按当前测量行内 linkUrl/连续 UTF-16 范围合并；HTML measured columns 未保留原始 URLSpan 起止位置，同一链接跨行/跨可见滚动页仍会拆成多个节点，同 URL 的不同锚点也无法可靠区分。
 - 修复：producer 把 URLSpan 的原始 start/end 转为绝对 chapter-layout UTF-16 range；Canvas 无障碍层按 URL + range 合并当前可见范围内的字形、标签和边界，不同 span 即使 URL 相同仍分开；链接节点以 TextView 语义呈现，点击继续复用 onLinkClick。
-- 回归源码：producer instrumentation 覆盖跨行 range 稳定与相同 URL 的不同锚点身份；reader contract 锁定 metadata 和跨可见行/页聚合。仅静态审查，验证/构建/CI NOT RUN；WebView fallback 保留。
+- 回归源码：producer instrumentation 覆盖跨行 range 稳定与相同 URL 的不同锚点身份；reader contract 锁定 metadata 和跨可见行/页聚合。仅静态源码/调用链审查；未手动运行 Gradle/JUnit/Instrumentation/API28/35，未手动 dispatch、查询或取消 CI，未构建 APK。注意：本次 main 提交包含 app/src/main/** 与 app/src/test/**，命中第一层 workflow 的 push.paths；Actions 是否自动触发及其结果未核对，不得据此声称 CI 未运行或通过。WebView fallback 保留。
 - 下一条第二类专属编号 472。
 ## 第二类必读路线｜先迁移旧阅读器，再建设多阅读器平台，最后做界面
 
