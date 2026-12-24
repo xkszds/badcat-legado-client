@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属编号 462：同章节重排版保留待恢复旧书签身份
+
+- 修复旧书签等待 WebView 加载期间，同章节 onResume/主题/字体重排版递增 documentVersion 后丢失 pending bookmark 的问题；新文档身份只在 bookmark key、scrollY 和 chapter URL 仍匹配时续接，跨章节仍由身份门禁隔离。
+- 同步 SourceChapterReadAloudHostContractTest 源码契约、第二类索引、quick-start 与 418 退役审计。
+
 # 2026-12-24｜第二类专属编号 461：旧 scrollY 书签恢复后回写稳定 Canvas 锚点
 
 - 修复旧书签首次恢复后只更新章节级 scroll key、没有更新原书签 key 的缺口。旧书签首次恢复 scrollY 后，将可见 paragraph ID/viewport offset 回写原书签；WebView 已就绪和等待 onPageFinished 两条路径均覆盖。

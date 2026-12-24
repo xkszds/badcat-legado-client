@@ -128,3 +128,11 @@
 - 该修复只补齐旧书签渐进迁移，不代表 WebView DOM 依赖完全退役；CSS/HTML、AdMark/净化跨类依赖、特殊资源与真实书源/API28/35验收仍未闭合。WebView fallback 保留。
 - 回归源码已扩展并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 
+
+## 2026-12-24 follow-up｜第二类专属任务 462
+
+- 461 的 pending bookmark fence 在同章节重新生成 HTML document 时存在生命周期缺口：`renderReaderDocument()` 会递增 `readerDocumentVersion`，但 pending bookmark 仍持有旧版本；新 `onPageFinished` 因版本不匹配而丢弃有效旧 scrollY 位置并清空 bookmark key。
+- 462 在新 synthetic URL/version 创建后，仅当 pending scrollY、原 bookmark key 与 pending chapter URL 均有效且仍等于当前章节时，更新 pendingBookmarkDocumentVersion；同章节主题/字体/onResume 重排版可继续恢复，跨章节不续接。
+- 新增 Activity 源码契约锁定条件和更新顺序。该项仅补齐旧书签渐进迁移生命周期；首次 DOM 锚点采集仍需 WebView，fallback 保留。
+- 未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
+

@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 462：修复 461 旧 scrollY 书签等待 WebView 时被同章节 onResume/主题/字体重排版递增 documentVersion 误丢弃的问题；新文档 URL 建立后，仅在待恢复 bookmark key、scrollY、chapter URL 仍一致时续接版本身份。跨章节回调仍 fail-closed；扩展 Activity 源码契约；WebView fallback 保留。未运行验证/构建/CI。下一条 463。
 - 最新任务 461：旧 scrollY 书签首次恢复后，将 DOM 段落 ID/viewport offset 回写到原书签 key；同步恢复和延迟 onPageFinished 恢复均覆盖，并以 bookmark key + chapter URL + documentVersion 防止跨章节回调污染。扩展 Activity 源码契约；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。
 - 最新任务 460：共享 CSS media query 分类器增加带引号/转义保护的注释预处理；link/style/@import/@media 对注释包围的 screen/not print 条件统一判定，未闭合注释仍 fail-closed。新增 JVM 与 Android instrumentation 回归源码；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 459：共享 CSS media-type 分类器按 screen 环境语义识别简单媒体类型；speech/projection 等非屏幕类型安全忽略，not speech 反向匹配；link/style/import/@media 共用同一判定，复合 viewport feature query 继续 fail-closed。新增 JVM 与 Android instrumentation 回归源码；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。

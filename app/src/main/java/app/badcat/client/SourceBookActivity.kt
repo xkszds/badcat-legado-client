@@ -3693,6 +3693,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerScrollState.invalidate()
         latestReaderSourceUrl = currentChapterUrl
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
+        // A same-chapter rerender (resume/theme/font changes) replaces the pending
+        // WebView document, but must not invalidate an in-flight legacy bookmark restore.
+        if (pendingBookmarkY != null && pendingBookmarkPositionKey != null &&
+            pendingBookmarkChapterUrl == currentChapterUrl
+        ) {
+            pendingBookmarkDocumentVersion = readerDocumentVersion
+        }
         nativePageReaderActive = false
         readerContent.visibility = View.VISIBLE
         if (::body.isInitialized) body.visibility = View.GONE

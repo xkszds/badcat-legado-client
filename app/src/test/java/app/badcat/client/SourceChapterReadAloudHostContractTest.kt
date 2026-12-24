@@ -641,6 +641,17 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(pageFinished.contains("persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)"))
         assertTrue(pageFinished.contains("pendingBookmarkPositionKey = null"))
 
+        val render = reader.substringAfter("private fun renderReaderDocument()")
+            .substringBefore("private fun applyReaderTheme()")
+        assertTrue(render.contains("pendingBookmarkY != null"))
+        assertTrue(render.contains("pendingBookmarkPositionKey != null"))
+        assertTrue(render.contains("pendingBookmarkChapterUrl == currentChapterUrl"))
+        assertTrue(render.contains("pendingBookmarkDocumentVersion = readerDocumentVersion"))
+        assertTrue(
+            render.indexOf("latestReaderBaseUrl =") <
+                render.indexOf("pendingBookmarkDocumentVersion = readerDocumentVersion")
+        )
+
         val persist = reader.substringAfter("private fun persistReaderViewport(")
             .substringBefore("private fun persistScrollPositionIfNeeded()")
         assertTrue(persist.contains("body.url != expectedUrl"))

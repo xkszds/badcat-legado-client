@@ -1,3 +1,10 @@
+# 第二类专属编号 462｜同章节重排版保留待恢复旧书签身份
+
+- 日期：2026-12-24；基线 main `acd88427ff900711bfa5fc15dd59395809e378e7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 461 的文档版本 fence 会被同章节 onResume/主题/字体重排版递增的 documentVersion 误判为过期；现在新文档 URL 创建后，仅当 pending scrollY、bookmark key 和 chapter URL 仍匹配时同步更新 pendingBookmarkDocumentVersion。跨章节仍 fail-closed。
+- 扩展 Activity 源码契约，锁定同章节身份续接及版本更新顺序；旧 DOM 首次锚点采集和 WebView fallback 保留。
+- 源码静态复核；未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条第二类专属编号 463。
+
 # 第二类专属编号 461｜旧 scrollY 书签恢复后回写稳定 Canvas 锚点
 
 - 日期：2026-12-24；基线 main `15facf06d9b4f74132ea9ac631bb981d23b7d39b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
