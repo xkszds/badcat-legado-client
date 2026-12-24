@@ -465,4 +465,39 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertEquals(imageStart, result.sourceLayoutMap?.sourceToLayout(imageStart + 3))
     }
 
+    @Test
+    fun htmlFragmentAnchorsFlowThroughChapterSourceMapWithTitleOffset() {
+        val html = "<p id='intro'>Alpha &amp; beta</p><a name='legacy'></a><p>Omega</p>"
+        val plan = LegadoPageChapterContentPlan.create(
+            listOf("<usehtml>$html</usehtml>"),
+            adaptSpecialStyle = true,
+        )
+        val titleOffset = 23
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = titleOffset,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+        )
+        assertTrue(result.isComplete)
+        val sourceMap = requireNotNull(result.sourceLayoutMap)
+        val block = plan.blocks.single()
+        val introSource = block.sourceTextStartUtf16 + html.indexOf("Alpha")
+        val legacySource = block.sourceTextStartUtf16 + html.indexOf("Omega")
+        assertEquals(
+            titleOffset + requireNotNull(sourceMap.sourceToLayout(introSource)),
+            result.anchorLayoutPositions["intro"],
+        )
+        assertEquals(
+            titleOffset + requireNotNull(sourceMap.sourceToLayout(legacySource)),
+            result.anchorLayoutPositions["legacy"],
+        )
+    }
+
 }

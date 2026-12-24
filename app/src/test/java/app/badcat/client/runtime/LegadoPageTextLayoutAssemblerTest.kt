@@ -157,6 +157,7 @@ class LegadoPageTextLayoutAssemblerTest {
             nextLayoutPositionUtf16 = 17,
             nextParagraphNumber = 3,
             sourceLayoutMap = map,
+            anchorLayoutPositions = mapOf("fragment" to 6),
         )
         val result = LegadoPageTextLayoutAssembler.assembleBodyResult(
             context = context.copy(
@@ -175,6 +176,7 @@ class LegadoPageTextLayoutAssemblerTest {
         assertEquals(0f, result.chapter.pages[1].lines.first().lineTopPx)
         assertEquals(listOf(0, 16), result.pageOffsetTable?.pageStarts)
         assertTrue(result.pageOffsetTable?.complete == true)
+        assertEquals(mapOf("fragment" to 6), result.anchorLayoutPositions)
     }
 
     @Test
