@@ -206,3 +206,10 @@
 - 固定上游 `ChapterProvider.kt` 定义 `srcReplaceChar='袮'`、`srcReplacementChar='祢'`、`reviewChar='꧁'`；`TextChapterLayout.kt` 在普通正文测量前会先执行 `content.replace(srcReplaceChar, srcReplacementChar)`。Task512 朗读投影遗漏规范化后的 `祢`，因此实际普通 TEXT 图片仍可能泄漏内部占位符。
 - 同时发现升序逐个扩展 alt 字符串会改变后续图片在当前 String 中的 index，违反 chapter UTF-16 原始坐标。514 保持图片列表 chapter 顺序，但对字符串替换按逆序 offset 执行；并覆盖 HTML U+FFFC 与评论占位符。
 - 更新 JVM helper tests 和 ReaderView contract，NOT RUN；仅静态生产链/上游源码复核。此修复不代表 TalkBack/OEM 或旧 WebView 全量等价，WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 515
+
+- 复审 HTML `usehtml` 图片 alt side-channel 时发现，parser 以 decoded img[src] 作为单值 Map key，重复 URL 只保留首个 alt；HTML producer 又按 source 读取，因此同一图片资源在文档中用于不同语义时，所有 ImageColumn 都会错误复用第一张的描述。
+- 515 将 alt metadata 改为 source 对应的 occurrence list，并为缺失 alt 保留 null slot；HTML producer 按同 source ImageSpan 的实际遍历次序消费 occurrence，inline/standalone ImageColumn 共用该分配。
+- 新增 parser 与 HTML producer 回归源码及 reader contract，NOT RUN；仅静态生产调用链/固定上游 ImageSpan 逐个列生成语义复核。WebView fallback 保留。

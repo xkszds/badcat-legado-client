@@ -173,6 +173,16 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun htmlImageAltMetadataPreservesRepeatedSourceOccurrences() {
+        val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        assertTrue(parser.contains("Map<String, List<String?>>"))
+        assertTrue(parser.contains("descriptions.getOrPut(source) { ArrayList() }.add(alt)"))
+        assertTrue(producer.contains("imageAltOccurrences[source] = occurrence + 1"))
+        assertTrue(producer.contains("val altText = nextImageAltText(source)"))
+    }
+
+    @Test
     fun pageAccessibilityDescriptionUsesImageAltTextProjection() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val projection = File("src/main/java/app/badcat/client/runtime/LegadoPageAccessibilityLineText.kt").readText()

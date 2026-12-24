@@ -9,3 +9,8 @@
 - 上游边界：只适配 pinned ChapterProvider 的既有占位符规范化语义，不改变 Legado 正文/分页/图片列模型或图片请求行为。
 - 迁移边界：关闭 Canvas 主 View 正文可访问描述中普通 TEXT 图片规范化占位符遗漏及多图片坐标替换问题；不代表真实 TalkBack/OEM、CSS/HTML、DOM injection/AdMark 或旧 WebView 全量等价。WebView fallback 保留。
 - 验证边界：仅静态生产调用链、固定上游源码和回归源码复核；未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。提交使用 `[skip ci]`；不改 workflow、不访问服务器、不操作原始 APK/数据、不改写验证结果。下一条第二类专属编号 515。
+
+
+## Task515 follow-up
+
+- HTML alt side-channel 不再把相同 img[src] 合并成一个描述；每次出现保留独立 alt/null 槽位，producer 按同 source 的 ImageSpan 顺序消费。相关 parser、producer instrumentation 与 reader contract 已补，NOT RUN。

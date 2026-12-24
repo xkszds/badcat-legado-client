@@ -44,7 +44,7 @@ internal object LegadoPageHtmlSpannedParser {
         /** First visible measured-source UTF-16 position for each HTML id/name fragment. */
         val anchorSourceOffsets: Map<String, Int> = emptyMap(),
         /** Non-empty decoded alt descriptions keyed by decoded img[src]. */
-        val imageAltTexts: Map<String, String> = emptyMap(),
+        val imageAltTexts: Map<String, List<String?>> = emptyMap(),
     )
 
     private data class NormalizedHtml(val html: String, val unsupportedReason: String?)
@@ -130,8 +130,8 @@ internal object LegadoPageHtmlSpannedParser {
      * Preserve img alt metadata before Html.fromHtml turns the element into ImageSpan.
      * The key is decoded exactly like ImageGetter's source argument.
      */
-    internal fun collectImageAltTexts(html: String): Map<String, String> {
-        val descriptions = LinkedHashMap<String, String>()
+    internal fun collectImageAltTexts(html: String): Map<String, List<String?>> {
+        val descriptions = LinkedHashMap<String, MutableList<String?>>()
         var cursor = 0
         while (cursor < html.length) {
             val open = html.indexOf('<', cursor)
@@ -149,14 +149,17 @@ internal object LegadoPageHtmlSpannedParser {
                 if (name.equals("img", true)) {
                     val source = attribute(tag, "src")?.let(::decodeEntities)?.trim()
                     val alt = attribute(tag, "alt")?.let(::decodeEntities)?.trim()
-                    if (!source.isNullOrEmpty() && !alt.isNullOrEmpty()) {
-                        descriptions.putIfAbsent(source, alt)
+                        ?.takeIf(String::isNotEmpty)
+                    if (!source.isNullOrEmpty()) {
+                        // Keep one entry per img occurrence, including missing alt values.
+                        // Repeated src values may legitimately carry different descriptions.
+                        descriptions.getOrPut(source) { ArrayList() }.add(alt)
                     }
                 }
             }
             cursor = end
         }
-        return descriptions.toMap()
+        return descriptions.mapValues { (_, values) -> values.toList() }
     }
 
     private fun parseNormalized(

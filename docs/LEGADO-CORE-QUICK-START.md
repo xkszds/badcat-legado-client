@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 514：修复 Canvas 主 View 图片 alt 朗读遗漏上游规范化字符 `祢`，并修正多张图片按升序扩展 alt 时导致后续 UTF-16 placeholder offset 漂移的问题；识别 `袮/祢/꧁/U+FFFC`，按反向坐标替换。新增多图片/emoji UTF-16/HTML 与评论占位符 JVM 回归并扩展 reader contract，NOT RUN；仅静态源码/固定上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 515。
+- 最新任务 515：修复 HTML 同一 src 重复图片共享第一条 alt 的缺陷；parser side-channel 改为按 source 保存 occurrence alt 列表并保留缺失 alt 槽位，HTML producer 按 ImageSpan 出现次数分配给对应 inline/standalone ImageColumn。新增 parser Android 回归、HTML producer instrumentation 与 reader contract，NOT RUN；仅静态源码/固定上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 516。
+- 前序任务 514：修复 Canvas 主 View 图片 alt 朗读遗漏上游规范化字符 `祢`，并修正多张图片按升序扩展 alt 时导致后续 UTF-16 placeholder offset 漂移的问题；识别 `袮/祢/꧁/U+FFFC`，按反向坐标替换。新增多图片/emoji UTF-16/HTML 与评论占位符 JVM 回归并扩展 reader contract，NOT RUN；仅静态源码/固定上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 515。
 - 前序任务 513：修复 Task511 ReaderImagePreviewContractTest 中未转义字面 `$it` 导致 Kotlin 模板解析失败的问题，并用数量断言锁定 onImageClick/onImagePreview 两处都传入 column.altText；评论图片旧调用保持不变。仅静态测试源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 514。
 - 前序任务 512：修复 Canvas 主 View 的 TalkBack 正文描述仍朗读图片占位符/通用“图片”的问题；按 measured ImageColumn.chapterStart UTF-16 位置将 inline/HTML 占位替换为 alt，standalone image 输出 alt，无 alt 保留通用回退。新增 JVM helper 回归并扩展 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 513。
 - 前序任务 511：修复正文图片全屏预览弹窗丢失 alt 无障碍描述的问题；ReaderImagePreview.show 增加可选 imageDescription，章节兼容预览与直接预览都传入 column.altText，PhotoView 用真实 alt 构造 contentDescription，无 alt 时保留旧默认标签。新增 preview contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 512。
@@ -119,7 +120,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–514；下一条使用 515。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–515；下一条使用 516。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

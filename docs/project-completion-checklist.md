@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 515：HTML 重复 src 图片保留独立 alt
+
+- HTML alt side-channel 从 source→单一描述改为 source→按出现顺序的 alt 列表，缺失 alt 也保留 null 槽位；producer 按 ImageSpan occurrence 将各自描述传入 measured ImageColumn。
+- 新增 parser 重复 URL/实体解码/缺失 alt 测试、HTML producer instrumentation 与 reader contract，NOT RUN。此处只同步实现范围，不修改验证结果；WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 514：修复图片无障碍占位符与多图片坐标替换
 
 - Canvas 正文描述补识别固定上游普通 TEXT 图片规范化字符 `祢`；保留原始 `袮`、评论 `꧁`、HTML U+FFFC。多个图片按逆序 UTF-16 offset 替换，避免前一张 alt 扩展后移动后续图片位置。

@@ -626,7 +626,20 @@ class LegadoPageHtmlSpannedParserTest {
             """<img src="diagram&amp;detail.png" alt="Diagram &amp; detail">""",
             density = 1f,
         )
-        assertEquals("Diagram & detail", parsed.imageAltTexts["diagram&detail.png"])
+        assertEquals(listOf("Diagram & detail"), parsed.imageAltTexts["diagram&detail.png"])
+    }
+
+    @Test
+    fun repeatedImageSourceRetainsEachOccurrenceAltAndMissingAltSlot() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<img src="same.png" alt="First &amp; primary"><img src="same.png" alt="Second"><img src="same.png">""",
+            density = 1f,
+        )
+
+        assertEquals(
+            listOf("First & primary", "Second", null),
+            parsed.imageAltTexts["same.png"],
+        )
     }
 
 }

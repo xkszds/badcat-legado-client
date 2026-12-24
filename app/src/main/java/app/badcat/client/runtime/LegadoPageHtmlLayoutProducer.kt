@@ -133,6 +133,14 @@ internal object LegadoPageHtmlLayoutProducer {
         val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         var durY = topPx
         var currentParagraphNumber = paragraphNumber
+        val imageAltOccurrences = HashMap<String, Int>()
+
+        fun nextImageAltText(source: String): String? {
+            val alternatives = parsed.imageAltTexts[source] ?: return null
+            val occurrence = imageAltOccurrences[source] ?: 0
+            imageAltOccurrences[source] = occurrence + 1
+            return alternatives.getOrNull(occurrence)
+        }
 
         for (lineIndex in 0 until layout.lineCount) {
             val start = layout.getLineStart(lineIndex)
@@ -187,6 +195,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     if (source.isNullOrBlank()) {
                         return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-source-missing")
                     }
+                    val altText = nextImageAltText(source)
                     val resolved = LegadoPageImageOptionsParser.resolveHtml(
                         image = LegadoPageChapterContentPlan.ImageReference(source, index, next, value),
                         globalImageStyle = imageStyle,
@@ -209,7 +218,7 @@ internal object LegadoPageHtmlLayoutProducer {
                             reviewIconHeightPx = resolved.reviewCount?.let {
                                 paint.textSize * reviewIconScalePercent.coerceIn(50, 200) / 100f
                             },
-                            altText = parsed.imageAltTexts[source],
+                            altText = altText,
                         )
                     } else {
                         val standaloneImageSize = resolvedSize
@@ -225,7 +234,7 @@ internal object LegadoPageHtmlLayoutProducer {
                             click = resolved.click,
                             imageSize = standaloneImageSize,
                             imageStyle = resolved.style,
-                            altText = parsed.imageAltTexts[source],
+                            altText = altText,
                             chapterPosition = chapterStartUtf16 + index,
                             paragraphNumber = currentParagraphNumber,
                             currentTopPx = durY,

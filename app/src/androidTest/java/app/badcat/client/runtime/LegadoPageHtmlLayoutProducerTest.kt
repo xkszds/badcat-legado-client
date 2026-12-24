@@ -428,6 +428,27 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun repeatedHtmlImageSourceKeepsOccurrenceSpecificAltText() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<img src="same.png" alt="First"><img src="same.png" alt="Second"><img src="same.png">""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf("same.png" to LegadoPageImageSize(120, 60)),
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+        )
+        val images = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>()
+
+        assertTrue(result.isComplete)
+        assertEquals(listOf("First", "Second", null), images.map { it.altText })
+    }
+
+    @Test
     fun htmlImageAltTextFlowsIntoMeasuredImageColumn() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<img src="diagram.png" alt="Chapter diagram">""",
