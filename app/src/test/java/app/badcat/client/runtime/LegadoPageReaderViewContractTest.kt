@@ -400,18 +400,26 @@ class LegadoPageReaderViewContractTest {
 
 
     @Test
-    fun accessibilityPageNavigationDetachesReadAloudFollowOnlyWhenNavigationSucceeds() {
+    fun accessibilityPageNavigationDetachesReadAloudFollowBeforeSynchronousPageChangeCallbacks() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val actions = source.substringAfter("override fun performAccessibilityAction(action: Int")
             .substringBefore("private fun canNavigateAccessibility(")
         val navigation = source.substringAfter("private fun performAccessibilityPageNavigation(")
-            .substringBefore("override fun performClick()")
+            .substringBefore("private fun canNavigateAccessibility(")
+        val readiness = source.substringAfter("private fun canNavigateAccessibility(")
+            .substringBefore("private fun accessibilityVisiblePageRange(")
         assertTrue(actions.contains("performAccessibilityPageNavigation(forward = true)"))
         assertTrue(actions.contains("performAccessibilityPageNavigation(forward = false)"))
-        assertTrue(navigation.contains("val navigated = if (forward) nextPage() else previousPage()"))
-        assertTrue(navigation.indexOf("if (navigated) onUserPageNavigation?.invoke()") >
-            navigation.indexOf("val navigated ="))
-        assertTrue(navigation.contains("return navigated"))
+        val readinessCheck = navigation.indexOf("if (!canNavigateAccessibility(forward)) return false")
+        val detach = navigation.indexOf("onUserPageNavigation?.invoke()")
+        val pageChange = navigation.indexOf("return if (forward) nextPage() else previousPage()")
+        assertTrue(readinessCheck >= 0)
+        assertTrue(detach > readinessCheck)
+        assertTrue(pageChange > detach)
+        assertTrue(readiness.contains("val value = chapter ?: return false"))
+        assertTrue(readiness.contains("pages.isEmpty() || value.pageSize == 0"))
+        assertTrue(readiness.contains("pageTurnAnimator != null || !scrollScroller.isFinished || pageDragging || scrollDragging"))
+        assertTrue(readiness.contains("LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, viewportHeight, heights) == null"))
         assertFalse(actions.contains("nextPage() ||"))
         assertFalse(actions.contains("previousPage() ||"))
     }

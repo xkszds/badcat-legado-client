@@ -1,3 +1,10 @@
+# 第二类专属编号 499｜无障碍翻页先解绑朗读跟随再触发同步进度回调
+
+- 日期：2026-12-24；基线 main `e1a60df2dbe7648cfeb5137aed7b44e739058504`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Task498 在 `nextPage()/previousPage()` 返回后才调用用户导航回调；但 Activity 的 `onPageChanged` 会同步更新进度并刷新朗读会话快照，无动画翻页可在翻页方法返回前派发该回调，导致 TTS follow 解绑晚于新进度提交。
+- 修复：无障碍翻页先按实际章节/页数据、翻页动画/滚动忙碌状态、viewport 与可见页条件预检；仅预检通过后先解绑 TTS follow/清理旧高亮，再执行 next/previous。忙碌或边界状态不解绑，忙碌期间也不暴露可执行无障碍动作。
+- 回归源码：更新 reader contract，锁定 preflight → Activity detach → page change 的顺序及关键 readiness guards；静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`，WebView fallback 保留。下一条 500。
+
 # 第二类专属编号 498｜TalkBack 翻页同步执行用户导航与朗读跟随解绑
 
 - 日期：2026-12-24；基线 main `57db8b9e04e2d9ba90733d9e71c7c34c3ef9ebd3`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

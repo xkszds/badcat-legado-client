@@ -2560,20 +2560,31 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
      * reader accepted the movement, using the same Activity callback as touch navigation.
      */
     private fun performAccessibilityPageNavigation(forward: Boolean): Boolean {
-        val navigated = if (forward) nextPage() else previousPage()
-        if (navigated) onUserPageNavigation?.invoke()
-        return navigated
+        // Validate the exact navigation preconditions before detaching TTS follow. The page
+        // change can synchronously dispatch onPageChanged (notably with no-animation modes),
+        // so the Activity must leave speech-follow mode before nextPage/previousPage runs.
+        if (!canNavigateAccessibility(forward)) return false
+        onUserPageNavigation?.invoke()
+        return if (forward) nextPage() else previousPage()
     }
 
     private fun canNavigateAccessibility(forward: Boolean): Boolean {
-        if (pageCount <= 0) return false
+        val value = chapter ?: return false
+        val pages = value.pages
+        if (pages.isEmpty() || value.pageSize == 0) return false
+        if (pageTurnAnimator != null || !scrollScroller.isFinished || pageDragging || scrollDragging) {
+            return false
+        }
         if (pageAnimMode != PageAnim.scrollPageAnim) {
-            if (pageCount <= 1) return false
-            return if (forward) pageIndex < pageCount - 1 else pageIndex > 0
+            return if (forward) pageIndex < pages.lastIndex else pageIndex > 0
         }
         val viewportHeight = scrollPageHeightPx()
         if (viewportHeight <= 0f) return false
-        val maximumOffset = LegadoPageScrollGeometry.maxOffset(scrollPageHeights(), viewportHeight)
+        val heights = scrollPageHeights()
+        if (LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, viewportHeight, heights) == null) {
+            return false
+        }
+        val maximumOffset = LegadoPageScrollGeometry.maxOffset(heights, viewportHeight)
         return if (forward) scrollOffsetPx < maximumOffset - 0.5f
         else scrollOffsetPx > 0.5f
     }
