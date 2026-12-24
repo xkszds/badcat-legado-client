@@ -1,3 +1,8 @@
+## 第二类专属编号 446｜生命周期契约测试函数体切片修正
+
+- 修正 loadChapterAt 测试切片：从参数声明结束处提取函数体，再校验入口生命周期 guard 和 worker/completion 回调。
+- 仅测试源码与状态文档；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 445｜回归测试 substring API 修正
 
 - 修正章节加载生命周期契约测试的 String substring API 用法，避免将 Int 错传为 substringAfter 的 missingDelimiterValue。

@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 446：修正 loadChapterAt 生命周期回归的源码切片边界；先提取函数体再断言首个生命周期 guard，避免参数声明导致断言恒失败。生产代码不变；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 445：修正任务444新增契约测试误用 String.substringAfter(delimiter, Int) 的 Kotlin 编译错误，改为 substring(index).substringAfter(...)；保留 completion callback 断言。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 444：补齐 ReadAloudReaderHost 进入 loadChapterAt 后的 worker→mainHandler 完成回调门禁；Activity finishing/destroyed 时不再回调 onLoaded(null)，stale 请求只向仍有效 host 回调。新增源码契约；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 443：朗读 chapter/visible 请求、同步进度、高亮/清理/状态 Handler 回调增加 finishing/destroyed 门禁；SeekBar WebView 滚动 post 增加生命周期、documentVersion、章节 URL 和 WebView URL fence。新增源码契约回归；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
