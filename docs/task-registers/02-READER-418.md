@@ -291,3 +291,11 @@
 - Task526 增加 `trimCssWhitespace()`，复用 ASCII whitespace predicate 修剪 classifier 输入与 media-list 分支；空条件仅在移除 CSS ASCII whitespace 后为空时视为空。未知/复杂条件继续 fail-closed。
 - link/style/@import/@media 均共用该 classifier；新增 JVM 回归覆盖 NBSP 前后缀、ASCII 空白及资源提取 fail-closed。CSS/HTML 全量等价仍未完成，WebView fallback 保留。
 - 生产代码与回归源码静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 527–528
+
+- 527：外部 stylesheet resolver 按 HTML first-href 语义选择首个带 href 属性的 base；空字符串/boolean/C0 空白 href 仍然生效并回落章节文档 URL，不再错误采用后续 base。仅闭合 base URL 选择语义，CSS/HTML 全量等价未完成。
+- 528：原生图片尺寸预取与 HTML 图片 alt occurrence 收集统一复用活动文档 HTML tokenizer；仅活动 HTML img 进入 ImageProvider 尺寸请求与 alt 队列，注释、script/style/其它 raw-text、noscript、template、SVG/MathML foreign content、plaintext 后的伪 img 被排除。真实重复 src 图片仍按文档顺序保留各自 alt。
+- 这两项关闭了 CSS base 选择与 HTML 图片预取/alt 收集中的具体 tokenizer 缺口；不证明图片/字体/SVG/特殊资源及 DOM injection/AdMark 全量等价，也不解除真实书源、API28/35 验收门槛。旧 WebView fallback 保留。
+- Task527/528 的回归源码均已补；Gradle/JUnit/Instrumentation/API28/35/CI 均 NOT RUN，未构建 APK。
