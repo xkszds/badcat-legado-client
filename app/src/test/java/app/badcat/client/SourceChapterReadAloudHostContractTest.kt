@@ -731,6 +731,23 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(jump.contains("readerScroll.post"))
     }
     @Test
+    fun legacyWebViewFallbackIsCreatedAndDestroyedByAnIsolatedCompatibilityHost() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val create = reader.substringAfter("private fun createLegacyReaderWebView()")
+            .substringBefore("private fun handleLegacyReaderTouchEvent(")
+        assertTrue(create.contains("LegacyReaderWebViewHost("))
+        assertTrue(create.contains("readerContent.addView(body"))
+        assertFalse(create.contains("settings.javaScriptEnabled"))
+        val host = File("src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
+        assertTrue(host.contains("settings.javaScriptEnabled = false"))
+        assertTrue(host.contains("settings.allowFileAccess = false"))
+        assertTrue(host.contains("dispatchPageFinished(view, url)"))
+        val destroy = reader.substringAfter("override fun onDestroy()")
+        assertTrue(destroy.contains("legacyReaderWebViewHost.destroy()"))
+        assertFalse(destroy.contains("body.destroy()"))
+    }
+    @Test
     fun nativeCanvasFragmentLinksUseThePublishedHtmlAnchorMap() {
         val source = projectFile().readText()
         val link = source.substringAfter("onLinkClick = { column ->")

@@ -366,3 +366,9 @@
 - Task545 提交后静态复核补齐 `LegacyReaderPositionMigration` 的 Activity 显式 runtime import，确保新迁移决策器从实际阅读器调用链解析；未运行测试/构建。
 
 - Task545 提交后复审补齐 onPageFinished 迁移分支的原章节位置 key 兜底读取，避免异步 WebView 初始化时 pendingScrollY 尚未写入就把旧进度视为 0；Activity 契约同步锁定该 fallback。测试仍 NOT RUN。
+
+## 2026-12-25 follow-up｜第二类专属任务 546：隔离旧 WebView 兼容宿主生命周期
+
+- 在基本阅读能力迁移后，为旧 WebView 主体退役准备兼容边界：新增 `LegacyReaderWebViewHost`，接管 WebView 实例创建、安全配置、触摸/滚动事件转发、WebViewClient page-finished 分发和销毁；Activity 仅接入宿主并处理阅读状态/DOM 兼容业务回调。
+- 旧 WebView 仍只按需用于不支持内容 fallback、历史 DOM/像素位置锚点迁移及净化回调；HTML builder、DOM 恢复逻辑和业务 fence 暂留 Activity，未宣称旧 renderer 已删除。
+- 新增 Activity 接线契约锁定真实创建/挂载、安全设置、事件转发和生命周期销毁；验证 NOT RUN。

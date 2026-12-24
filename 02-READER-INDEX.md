@@ -1,4 +1,13 @@
-# 第二类专属编号 545｜旧版像素进度与书签迁移到 Canvas 源锚点
+# 第二类专属编号 546｜隔离旧 WebView 兼容宿主生命周期
+
+- 日期：2026-12-25；基线 main：764d8cbf34c9818b0076864e57a9141002fb57db；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 545。
+- 目标：在旧阅读器基本能力已接入 Canvas 主路径后，为后续删除旧 WebView renderer 主体建立明确的兼容边界；不能因抽离宿主而删除仍承担旧内容 fallback、DOM 锚点迁移和第四类净化回调的职责。
+- 修复：新增 `LegacyReaderWebViewHost`，实际拥有 WebView 实例、触摸/滚动事件转发、WebViewClient page-finished 分发、安全设置（禁用 JS/DOM storage/file/content access/多窗口）及 destroy 生命周期。`SourceChapterActivity.createLegacyReaderWebView()` 仅创建 host、接入业务回调并挂载 view；旧 DOM 页面完成逻辑移为 Activity 的 `onLegacyReaderPageFinished()`，继续使用原有 chapter/document fence、净化和进度/书签迁移链。Activity `onDestroy()` 统一调用 host.destroy()。
+- 实际调用链：native CSS/内容不支持或旧位置迁移 → `ensureLegacyReaderDocumentLoaded()` → `createLegacyReaderWebView()` → `LegacyReaderWebViewHost` → WebViewClient → `onLegacyReaderPageFinished()` → 原净化/DOM 恢复/锚点持久化；触摸/滚动事件由 host 转发至 Activity 的阅读状态与进度处理。
+- 边界：仅隔离 WebView host 的创建、安全配置、事件和销毁；Activity 仍通过现有 `body` 引用执行受 fence 保护的 DOM 兼容操作，`ReaderCssDocument` HTML fallback 与 WebView fallback 保留。此项不声称旧 WebView renderer 已删除，也不代表高级 CSS/HTML/特殊资源已原生接管。
+- 回归源码：扩展 `SourceChapterReadAloudHostContractTest` 锁定 Activity 真实创建/挂载、host 安全设置、事件分发与销毁路径。
+- 状态：生产代码、Activity 接线契约、第二类索引、quick-start、418 退役审计同步；仅静态源码审查，测试 NOT RUN。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 `[skip ci]`，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 547。
+
 
 - 日期：2026-12-25；基线 main：418195203d9885be2bf23b2e1a3e5b157d84ddae；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 544。
 - 根因：旧 WebView 版本可能只持久化章节 `scrollY`，没有 `_viewport_item`；Canvas 只消费 native source UTF-16、native page 或可解析段落 ID，因此首次切换到 Canvas 时会从第 0 页开始，丢失旧阅读位置。旧像素书签在 `jumpToChapterBookmark()` 的无段落 ID 分支还直接 `scrollTo`，没有走原书签 key 的锚点回写。

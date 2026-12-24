@@ -27,6 +27,7 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReaderChapterCatalogOrder
 import app.badcat.client.runtime.ReadAloudTextMap
+import app.badcat.client.runtime.LegacyReaderWebViewHost
 import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.LegadoPageReviewSnapshot
@@ -740,6 +741,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var webViewPurificationAdapter: app.badcat.client.runtime.BadcatWebViewPurificationAdapter
     private lateinit var status: TextView
     private lateinit var body: android.webkit.WebView
+    private lateinit var legacyReaderWebViewHost: LegacyReaderWebViewHost
     private lateinit var readerContent: FrameLayout
     private lateinit var pageReaderView: LegadoPageReaderView
     private var nativePageLayoutJob: Job? = null
@@ -1718,182 +1720,176 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     /** Create the compatibility WebView only after a native-layout gate requires fallback. */
     private fun createLegacyReaderWebView() {
         if (::body.isInitialized) return
-        body = object : android.webkit.WebView(this) {
-            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-                when (event.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> {
-                        readerTouchStartY = event.y
-                        readerTouchDragging = false
-                    }
-                    android.view.MotionEvent.ACTION_MOVE -> {
-                        if (!readerTouchDragging &&
-                            kotlin.math.abs(event.y - readerTouchStartY) >=
-                            android.view.ViewConfiguration.get(context).scaledTouchSlop
-                        ) {
-                            readerTouchDragging = true
-                            readerScrollState.beginUserScroll()
-                        }
-                    }
-                    android.view.MotionEvent.ACTION_UP,
-                    android.view.MotionEvent.ACTION_CANCEL -> {
-                        readerTouchDragging = false
-                        readerScrollState.onIdle()
-                    }
-                }
-                return super.onTouchEvent(event)
-            }
-
-            override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
-                super.onScrollChanged(l, t, oldl, oldt)
-                if (readerScrollState.onScrolled()) ReadAloud.detachReadAloudFollow()
-                updateReaderProgress()
-                persistScrollPositionIfNeeded()
-            }
-        }.apply {
-            settings.javaScriptEnabled = false
-            settings.domStorageEnabled = false
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.setSupportMultipleWindows(false)
-            isVerticalScrollBarEnabled = false
-            setBackgroundColor(Color.WHITE)
-            webViewClient = object : android.webkit.WebViewClient() {
-                override fun onPageFinished(view: android.webkit.WebView, url: String?) {
-                    super.onPageFinished(view, url)
-                    if (isFinishing || isDestroyed) return
-                    // Ignore callbacks from an older HTML load; only the newest document
-                    // may consume the pending bookmark/scroll restoration position.
-                    if (url != latestReaderBaseUrl) return
-                    val documentVersion = readerDocumentVersion
-                    webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)
-                    val bookmarkMatchesCurrentDocument =
-                        pendingBookmarkPositionKey != null &&
-                            pendingBookmarkChapterUrl == currentChapterUrl &&
-                            pendingBookmarkDocumentVersion == documentVersion
-                    val bookmarkTarget = pendingBookmarkY.takeIf { bookmarkMatchesCurrentDocument }
-                    val bookmarkPositionKey = pendingBookmarkPositionKey
-                        .takeIf { bookmarkMatchesCurrentDocument }
-                    val bookmarkFallbackTarget = pendingBookmarkFallbackY
-                        .takeIf { bookmarkMatchesCurrentDocument }
-                    val migrationChapterUrl = pendingLegacyScrollMigrationChapterUrl
-                    val migrationDocumentVersion = pendingLegacyScrollMigrationDocumentVersion
-                    val legacyScrollMigrationMatches = migrationChapterUrl == currentChapterUrl &&
-                        migrationDocumentVersion == documentVersion
-                    val fallbackTarget = bookmarkFallbackTarget ?: pendingScrollY ?: if (legacyScrollMigrationMatches) {
-                        preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
-                    } else null
-                    // If the stored paragraph ID no longer resolves, restore the original
-                    // pixel offset once, then capture a fresh DOM anchor before Canvas takes over.
-                    val viewportItemId = pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }
-                    val viewportOffsetPx = pendingViewportOffsetPx
-                    val nativeFallbackAnchor = pendingNativeFallbackViewportAnchor
-                    pendingBookmarkY = null
-                    pendingBookmarkFallbackY = null
-                    pendingBookmarkPositionKey = null
-                    pendingBookmarkChapterUrl = null
-                    pendingBookmarkDocumentVersion = -1L
-                    pendingScrollY = null
-                    pendingViewportItemId = null
-                    pendingViewportOffsetPx = 0
-                    if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
-                    if (bookmarkTarget != null || viewportItemId == null) {
-                        val target = bookmarkTarget ?: fallbackTarget
-                        if (target != null) {
-                            val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-                            view.post {
-                                if (isFinishing || isDestroyed) return@post
-                                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                                if (documentVersion == readerDocumentVersion &&
-                                    url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
-                                    completed
-                                ) {
-                                    view.scrollTo(0, target)
-                                    val onLegacyAnchorPersisted: (() -> Unit)? = if (legacyScrollMigrationMatches) {
-                                        {
-                                            if (pendingLegacyScrollMigrationChapterUrl == migrationChapterUrl &&
-                                                pendingLegacyScrollMigrationDocumentVersion == migrationDocumentVersion &&
-                                                currentChapterUrl == migrationChapterUrl &&
-                                                readerDocumentVersion == migrationDocumentVersion
-                                            ) {
-                                                pendingLegacyScrollMigrationChapterUrl = null
-                                                pendingLegacyScrollMigrationDocumentVersion = -1L
-                                                scheduleNativePageLayout()
-                                            }
-                                        }
-                                    } else null
-                                    saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)
-                                    if (bookmarkPositionKey != null) {
-                                        persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-                        val safeItemId = org.json.JSONObject.quote(viewportItemId)
-                        val restoreScript = """
-                            (function(id, offset) {
-                                var item = Array.prototype.find.call(
-                                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                                );
-                                if (!item) return false;
-                                var rect = item.getBoundingClientRect();
-                                window.scrollTo(0, window.scrollY + rect.top - offset);
-                                return true;
-                            })($safeItemId, $viewportOffsetPx);
-                        """.trimIndent()
-                        view.evaluateJavascript(restoreScript) { result ->
-                            if (isFinishing || isDestroyed) return@evaluateJavascript
-                            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                            if (documentVersion != readerDocumentVersion ||
-                                url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
-                                !completed
-                            ) {
-                                return@evaluateJavascript
-                            }
-                            if (result == "true") {
-                                if (nativeFallbackAnchor?.itemId == viewportItemId &&
-                                    pendingNativeFallbackSourceId == sourceId &&
-                                    pendingNativeFallbackBookUrl == bookUrl &&
-                                    pendingNativeFallbackChapterUrl == currentChapterUrl &&
-                                    pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
-                                    pendingNativeFallbackTextSnapshot == currentChapterText
-                                ) clearPendingNativeFallbackViewport()
-                                saveCurrentScrollPosition()
-                            } else if (fallbackTarget != null) {
-                                view.scrollTo(0, fallbackTarget)
-                                saveCurrentScrollPosition()
-                                if (nativeFallbackAnchor?.itemId == viewportItemId) {
-                                    clearPendingNativeFallbackViewport()
-                                }
-                            }
-                            // Match the immediate restore path: refresh the original bookmark key
-                            // after a paragraph restore succeeds or a real scrollY fallback is applied.
-                            if (bookmarkPositionKey != null && (result == "true" || fallbackTarget != null)) {
-                                persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
-                            }
-                            updateReaderProgress()
-                        }
-                    }
-                    view.post {
-                        // onPageFinished may be queued just before a chapter/document switch.
-                        // Never apply paragraph-mode state from a callback owned by an older document.
-                        if (isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
-                            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
-                        ) return@post
-                        updateReaderProgress()
-                        // Re-evaluate only after the matching document and its chapter metadata are ready.
-                    }
-                }
-            }
-        }
+        legacyReaderWebViewHost = LegacyReaderWebViewHost(
+            context = this,
+            dispatchTouchEvent = ::handleLegacyReaderTouchEvent,
+            dispatchScrollChanged = ::handleLegacyReaderScrollChanged,
+            dispatchPageFinished = ::onLegacyReaderPageFinished,
+        )
+        body = legacyReaderWebViewHost.webView
         readerScroll = body
         readerContent.addView(body, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
         ))
     }
+
+    private fun handleLegacyReaderTouchEvent(event: android.view.MotionEvent) {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                readerTouchStartY = event.y
+                readerTouchDragging = false
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (!readerTouchDragging &&
+                    kotlin.math.abs(event.y - readerTouchStartY) >=
+                    android.view.ViewConfiguration.get(this).scaledTouchSlop
+                ) {
+                    readerTouchDragging = true
+                    readerScrollState.beginUserScroll()
+                }
+            }
+            android.view.MotionEvent.ACTION_UP,
+            android.view.MotionEvent.ACTION_CANCEL -> {
+                readerTouchDragging = false
+                readerScrollState.onIdle()
+            }
+        }
+    }
+
+    private fun handleLegacyReaderScrollChanged() {
+        if (readerScrollState.onScrolled()) ReadAloud.detachReadAloudFollow()
+        updateReaderProgress()
+        persistScrollPositionIfNeeded()
+    }
+private fun onLegacyReaderPageFinished(view: android.webkit.WebView, url: String?) {
+    if (isFinishing || isDestroyed) return
+    // Ignore callbacks from an older HTML load; only the newest document
+    // may consume the pending bookmark/scroll restoration position.
+    if (url != latestReaderBaseUrl) return
+    val documentVersion = readerDocumentVersion
+    webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)
+    val bookmarkMatchesCurrentDocument =
+        pendingBookmarkPositionKey != null &&
+            pendingBookmarkChapterUrl == currentChapterUrl &&
+            pendingBookmarkDocumentVersion == documentVersion
+    val bookmarkTarget = pendingBookmarkY.takeIf { bookmarkMatchesCurrentDocument }
+    val bookmarkPositionKey = pendingBookmarkPositionKey
+        .takeIf { bookmarkMatchesCurrentDocument }
+    val bookmarkFallbackTarget = pendingBookmarkFallbackY
+        .takeIf { bookmarkMatchesCurrentDocument }
+    val migrationChapterUrl = pendingLegacyScrollMigrationChapterUrl
+    val migrationDocumentVersion = pendingLegacyScrollMigrationDocumentVersion
+    val legacyScrollMigrationMatches = migrationChapterUrl == currentChapterUrl &&
+        migrationDocumentVersion == documentVersion
+    val fallbackTarget = bookmarkFallbackTarget ?: pendingScrollY ?: if (legacyScrollMigrationMatches) {
+        preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
+    } else null
+    // If the stored paragraph ID no longer resolves, restore the original
+    // pixel offset once, then capture a fresh DOM anchor before Canvas takes over.
+    val viewportItemId = pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }
+    val viewportOffsetPx = pendingViewportOffsetPx
+    val nativeFallbackAnchor = pendingNativeFallbackViewportAnchor
+    pendingBookmarkY = null
+    pendingBookmarkFallbackY = null
+    pendingBookmarkPositionKey = null
+    pendingBookmarkChapterUrl = null
+    pendingBookmarkDocumentVersion = -1L
+    pendingScrollY = null
+    pendingViewportItemId = null
+    pendingViewportOffsetPx = 0
+    if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
+    if (bookmarkTarget != null || viewportItemId == null) {
+        val target = bookmarkTarget ?: fallbackTarget
+        if (target != null) {
+            val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+            view.post {
+                if (isFinishing || isDestroyed) return@post
+                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                if (documentVersion == readerDocumentVersion &&
+                    url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
+                    completed
+                ) {
+                    view.scrollTo(0, target)
+                    val onLegacyAnchorPersisted: (() -> Unit)? = if (legacyScrollMigrationMatches) {
+                        {
+                            if (pendingLegacyScrollMigrationChapterUrl == migrationChapterUrl &&
+                                pendingLegacyScrollMigrationDocumentVersion == migrationDocumentVersion &&
+                                currentChapterUrl == migrationChapterUrl &&
+                                readerDocumentVersion == migrationDocumentVersion
+                            ) {
+                                pendingLegacyScrollMigrationChapterUrl = null
+                                pendingLegacyScrollMigrationDocumentVersion = -1L
+                                scheduleNativePageLayout()
+                            }
+                        }
+                    } else null
+                    saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)
+                    if (bookmarkPositionKey != null) {
+                        persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
+                    }
+                }
+            }
+        }
+    } else {
+        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+        val safeItemId = org.json.JSONObject.quote(viewportItemId)
+        val restoreScript = """
+            (function(id, offset) {
+                var item = Array.prototype.find.call(
+                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
+                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
+                );
+                if (!item) return false;
+                var rect = item.getBoundingClientRect();
+                window.scrollTo(0, window.scrollY + rect.top - offset);
+                return true;
+            })($safeItemId, $viewportOffsetPx);
+        """.trimIndent()
+        view.evaluateJavascript(restoreScript) { result ->
+            if (isFinishing || isDestroyed) return@evaluateJavascript
+            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+            if (documentVersion != readerDocumentVersion ||
+                url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
+                !completed
+            ) {
+                return@evaluateJavascript
+            }
+            if (result == "true") {
+                if (nativeFallbackAnchor?.itemId == viewportItemId &&
+                    pendingNativeFallbackSourceId == sourceId &&
+                    pendingNativeFallbackBookUrl == bookUrl &&
+                    pendingNativeFallbackChapterUrl == currentChapterUrl &&
+                    pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
+                    pendingNativeFallbackTextSnapshot == currentChapterText
+                ) clearPendingNativeFallbackViewport()
+                saveCurrentScrollPosition()
+            } else if (fallbackTarget != null) {
+                view.scrollTo(0, fallbackTarget)
+                saveCurrentScrollPosition()
+                if (nativeFallbackAnchor?.itemId == viewportItemId) {
+                    clearPendingNativeFallbackViewport()
+                }
+            }
+            // Match the immediate restore path: refresh the original bookmark key
+            // after a paragraph restore succeeds or a real scrollY fallback is applied.
+            if (bookmarkPositionKey != null && (result == "true" || fallbackTarget != null)) {
+                persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
+            }
+            updateReaderProgress()
+        }
+    }
+    view.post {
+        // onPageFinished may be queued just before a chapter/document switch.
+        // Never apply paragraph-mode state from a callback owned by an older document.
+        if (isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
+            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
+        ) return@post
+        updateReaderProgress()
+        // Re-evaluate only after the matching document and its chapter metadata are ready.
+    }
+}
+
 
     private fun applyReaderUiSettings() {
         val showProgress = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)
@@ -3918,9 +3914,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         worker.shutdownNow()
-        if (::body.isInitialized) {
-            runCatching { body.stopLoading() }
-            runCatching { body.destroy() }
+        if (::legacyReaderWebViewHost.isInitialized) {
+            runCatching { legacyReaderWebViewHost.destroy() }
         }
         super.onDestroy()
     }
