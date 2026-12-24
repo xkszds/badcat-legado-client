@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 485：统一短末页最大滚动边界为内容总高减 viewport，避免章节尾部空白；滚动动作、fling/clamp、AccessibilityEvent 与节点 RangeInfo 使用同一 maxOffset；连续滚动 from/to index 报告首末可见测量页，isScrollable 按真实可导航状态判断。新增 geometry 与 reader contract 回归源码。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 486。
 - 最新任务 484：补齐 `TYPE_VIEW_SCROLLED` 事件元数据：连续滚动提供真实 offset/max offset，离散翻页提供 pageIndex/总页数范围，并填充 itemCount、from/to index、scrollable 与 X/Y 范围；reader contract 已补。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 485。
 - 最新任务 483：修复 viewport resize 后 TalkBack 虚拟子节点仍持有旧屏幕 bounds 的缺口。`onSizeChanged()` 保留原阅读进度回调隔离，重算连续滚动视口后强制发送窗口内容变更，并在存在无障碍焦点时发送滚动事件；抽出的 viewport 无障碍维护 helper 同时服务普通滚动，不重复触发进度回调。reader contract 已补；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 484。
 - 最新任务 482：修复连续滚动时阅读锚点未变化便提前跳过 TalkBack 虚拟节点维护的问题。每次滚动通知都重新检查当前虚拟目标/焦点；目标集合或标签变化时发送窗口内容变更，连续滚动 offset 变化时发送滚动事件；阅读进度回调仍仅在页码/UTF-16 锚点变化时触发。换章/清章重置快照。扩展 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。

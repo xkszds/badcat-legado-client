@@ -27,6 +27,18 @@ class LegadoPageScrollGeometryTest {
     }
 
     @Test
+    fun shortFinalPageClampsAtContentEndWithoutTrailingBlankViewport() {
+        val shortFinalPages = listOf(500f, 700f, 300f)
+        assertEquals(700f, LegadoPageScrollGeometry.maxOffset(shortFinalPages, 800f), 0.001f)
+        assertEquals(
+            700f,
+            LegadoPageScrollGeometry.clampOffset(1400f, shortFinalPages, 800f),
+            0.001f,
+        )
+        assertEquals(1..2, LegadoPageScrollGeometry.visiblePages(700f, 800f, shortFinalPages))
+    }
+
+    @Test
     fun emptyChapterHasNoVisiblePages() {
         assertNull(LegadoPageScrollGeometry.visiblePages(0f, 600f, emptyList()))
         assertEquals(0f, LegadoPageScrollGeometry.maxOffset(emptyList(), 600f), 0.001f)

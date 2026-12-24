@@ -21,8 +21,8 @@ internal object LegadoPageScrollGeometry {
         if (pageHeightsPx.isEmpty()) return 0f
         val pageStarts = starts(pageHeightsPx)
         val lastIndex = pageStarts.lastIndex
-        return pageStarts[lastIndex] +
-            (pageHeightsPx[lastIndex].coerceAtLeast(1f) - viewportHeightPx).coerceAtLeast(0f)
+        val contentHeight = pageStarts[lastIndex] + pageHeightsPx[lastIndex].coerceAtLeast(1f)
+        return (contentHeight - viewportHeightPx).coerceAtLeast(0f)
     }
 
     /**

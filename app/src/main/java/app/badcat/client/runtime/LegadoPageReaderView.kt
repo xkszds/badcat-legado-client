@@ -2386,12 +2386,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
 
         val currentIndex = pageIndex.coerceIn(0, count - 1)
-        event.fromIndex = currentIndex
-        event.toIndex = currentIndex
+        val visibleRange = accessibilityVisiblePageRange(currentIndex)
+        event.fromIndex = visibleRange.first
+        event.toIndex = visibleRange.last
         event.scrollX = 0
         if (pageAnimMode == PageAnim.scrollPageAnim) {
             val viewportHeight = scrollPageHeightPx()
-            val maximumOffset = (scrollPageHeights().sum() - viewportHeight).coerceAtLeast(0f)
+            val maximumOffset = LegadoPageScrollGeometry.maxOffset(scrollPageHeights(), viewportHeight)
             event.scrollY = scrollOffsetPx.coerceIn(0f, maximumOffset).roundToInt()
             event.maxScrollY = maximumOffset.roundToInt()
         } else {
@@ -2406,13 +2407,26 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         super.onInitializeAccessibilityNodeInfo(info)
         accessibilityTargets().forEach { info.addChild(this, it.id) }
         val count = pageCount
-        info.isScrollable = count > 1
+        info.isScrollable = canNavigateAccessibility(forward = true) ||
+            canNavigateAccessibility(forward = false)
         if (count <= 0) return
+        val currentIndex = pageIndex.coerceIn(0, count - 1)
+        val rangeMax: Float
+        val rangeCurrent: Float
+        if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val viewportHeight = scrollPageHeightPx()
+            val maximumOffset = LegadoPageScrollGeometry.maxOffset(scrollPageHeights(), viewportHeight)
+            rangeMax = maximumOffset.roundToInt().toFloat()
+            rangeCurrent = scrollOffsetPx.coerceIn(0f, maximumOffset).roundToInt().toFloat()
+        } else {
+            rangeMax = (count - 1).toFloat()
+            rangeCurrent = currentIndex.toFloat()
+        }
         info.rangeInfo = AccessibilityNodeInfo.RangeInfo.obtain(
             AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT,
             0f,
-            (count - 1).toFloat(),
-            pageIndex.coerceIn(0, count - 1).toFloat(),
+            rangeMax,
+            rangeCurrent,
         )
         if (canNavigateAccessibility(forward = true)) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
@@ -2439,10 +2453,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
         val viewportHeight = scrollPageHeightPx()
         if (viewportHeight <= 0f) return false
-        val totalHeight = scrollPageHeights().sum()
-        val maximumOffset = (totalHeight - viewportHeight).coerceAtLeast(0f)
+        val maximumOffset = LegadoPageScrollGeometry.maxOffset(scrollPageHeights(), viewportHeight)
         return if (forward) scrollOffsetPx < maximumOffset - 0.5f
         else scrollOffsetPx > 0.5f
+    }
+
+    private fun accessibilityVisiblePageRange(currentIndex: Int): IntRange {
+        if (pageAnimMode != PageAnim.scrollPageAnim) return currentIndex..currentIndex
+        val visible = LegadoPageScrollGeometry.visiblePages(
+            scrollOffsetPx, scrollPageHeightPx(), scrollPageHeights(),
+        ) ?: return currentIndex..currentIndex
+        val lastIndex = (pageCount - 1).coerceAtLeast(currentIndex)
+        return visible.first.coerceIn(0, lastIndex)..visible.last.coerceIn(0, lastIndex)
     }
 
     override fun performClick(): Boolean {
