@@ -8,6 +8,7 @@
 
 ## 第二类：原生阅读器
 - **强制路线：旧 Badcat 阅读器功能完整迁移 → 多阅读器平台地基 → 各阅读器 UI/交互。** 迁移未闭环前不建多阅读器空壳、不先做新风格 UI、不删除 WebView fallback；第一款正式模块为原版 Badcat。完整目标、能力清单、阶段退出条件和定制模块要求见根目录 `02-READER-INDEX.md` 的“第二类必读路线”。
+- 最新任务 472：修复 TalkBack 虚拟节点遍历顺序与 ID 不稳定：链接节点按原始 URLSpan chapter UTF-16 起点排序，按钮/图片/评论按自身 chapterStart 排序；ID 由稳定章节坐标生成，不再依赖当前可见 page/line/column；链接/图片/按钮评论的无障碍事件 className 分别匹配 TextView/ImageView/Button。新增 reader contract；仅静态源码审查，未运行验证/构建/CI，提交使用 [skip ci]；WebView fallback 保留。下一条 473。
 - 最新任务 471：保留每个 HTML URLSpan 的原始 start/end，并映射为绝对 chapter-layout UTF-16 range；Canvas TalkBack 按 URL + span range 合并跨行及当前连续滚动 viewport 内的可见链接片段，同 URL 的不同锚点仍是不同节点；链接节点使用 TextView 语义，点击继续复用 onLinkClick。新增 producer instrumentation 与 reader contract；仅静态源码/调用链审查；未手动运行 Gradle/JUnit/Instrumentation/API28/35，未手动 dispatch、查询或取消 CI，未构建 APK。注意：本次 main 提交包含 app/src/main/** 与 app/src/test/**，命中第一层 workflow 的 push.paths；Actions 是否自动触发及其结果未核对，不得据此声称 CI 未运行或通过。WebView fallback 保留。下一条 472。
 - 最新任务 470：从原始 HTML img 标签保留解码后的 alt 文本，经 Parsed、HTML inline/standalone measured image column 传到 Canvas TalkBack 节点；无 alt 时回退“图片”，不改正文字符或 UTF-16 坐标。新增 parser 与 HTML producer 回归源码；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。相同 src 不同 alt 采用首次非空值；非 HTML 图片仍回退通用标签。WebView fallback 保留。下一条 471。
 - 最新任务 469：修复任务 468 将 URLSpan 的逐字 HTML measured columns 分别暴露为 TalkBack 节点的问题；按相同链接 URL 与连续 UTF-16 范围合并为单一链接标签和聚合命中区域，点击仍复用原 onLinkClick。新增 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。跨行链接仍分行，图片 alt 文本仍待接入；WebView fallback 保留。下一条 470。

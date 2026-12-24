@@ -1,3 +1,8 @@
+# 第二类最新任务：472｜稳定 TalkBack 虚拟节点身份与章节阅读顺序
+- 根因：Task471 将链接组在扫描结束后追加，导致 TalkBack 子节点顺序与章节顺序不一致；虚拟 ID 依赖可见 page/line/column，滚动时同一链接 ID 会变化；虚拟事件对所有节点错误报告 Button className。
+- 修复：目标携带 chapter UTF-16 排序位置；链接以原始 URLSpan 起点为稳定身份，按钮/图片/评论以自身 chapterStart 为身份；ID 由稳定章节坐标生成，不再依赖当前可见几何；返回前按章节位置排序；事件角色按链接 TextView、图片 ImageView、按钮/评论 Button 发送。
+- 回归源码：reader contract 锁定稳定 ID、章节顺序与事件角色；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 [skip ci] 避免未授权验证触发。WebView fallback 保留。
+- 下一条第二类专属编号 473。
 # 第二类最新任务：471｜按原始 URLSpan 身份合并跨行 Canvas TalkBack 链接节点
 - 根因：Task469 仅按当前测量行内 linkUrl/连续 UTF-16 范围合并；HTML measured columns 未保留原始 URLSpan 起止位置，同一链接跨行/跨可见滚动页仍会拆成多个节点，同 URL 的不同锚点也无法可靠区分。
 - 修复：producer 把 URLSpan 的原始 start/end 转为绝对 chapter-layout UTF-16 range；Canvas 无障碍层按 URL + range 合并当前可见范围内的字形、标签和边界，不同 span 即使 URL 相同仍分开；链接节点以 TextView 语义呈现，点击继续复用 onLinkClick。

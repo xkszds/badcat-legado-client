@@ -408,4 +408,17 @@ class LegadoPageReaderViewContractTest {
         assertTrue(reader.contains("android.widget.TextView::class.java.name"))
     }
 
+    @Test
+    fun talkBackVirtualChildrenKeepChapterOrderAndStableChapterPositionIds() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(source.contains("val sortPositionUtf16: Int"))
+        assertTrue(source.contains("val key = sortPositionUtf16.and(0x00ffffff).coerceAtLeast(1)"))
+        assertTrue(source.contains("sortPositionUtf16 = first.column.linkSpanStartUtf16"))
+        assertTrue(source.contains("return result.sortedBy { it.sortPositionUtf16 }"))
+        assertTrue(source.contains("event.className = when (target?.column)"))
+        assertTrue(source.contains("is LegadoPageHtmlColumn -> android.widget.TextView::class.java.name"))
+        assertTrue(source.contains("is LegadoPageImageColumn -> android.widget.ImageView::class.java.name"))
+        assertTrue(source.contains("is LegadoPageButtonColumn, is LegadoPageReviewColumn -> android.widget.Button::class.java.name"))
+    }
+
 }

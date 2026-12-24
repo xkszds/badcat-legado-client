@@ -180,6 +180,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val column: LegadoPageMeasuredColumn,
         val label: String,
         val bounds: Rect,
+        val sortPositionUtf16: Int,
     )
 
     private var accessibilityFocusedTargetId: Int = View.NO_ID
@@ -317,15 +318,15 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             column: LegadoPageMeasuredColumn,
             label: String,
             bounds: Rect,
+            sortPositionUtf16: Int = column.chapterStart,
         ) {
             if (bounds.width() <= 0 || bounds.height() <= 0) return
-            val key = (((pageIndex + 1) * 73856093) xor
-                ((lineIndex + 1) * 19349663) xor
-                ((columnIndex + 1) * 83492791)).and(0x00ffffff).coerceAtLeast(1)
+            // Derive identity from the chapter coordinate, not the first visible glyph.
+            val key = sortPositionUtf16.and(0x00ffffff).coerceAtLeast(1)
             var id = key
             while (!usedIds.add(id)) id = if (id == 0x00ffffff) 1 else id + 1
             result += ReaderAccessibilityTarget(
-                id, pageIndex, lineIndex, columnIndex, column, label, bounds,
+                id, pageIndex, lineIndex, columnIndex, column, label, bounds, sortPositionUtf16,
             )
         }
 
@@ -427,9 +428,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             appendTarget(
                 first.pageIndex, first.lineIndex, first.columnIndex,
                 first.column, label, bounds,
+                sortPositionUtf16 = first.column.linkSpanStartUtf16 ?: first.column.chapterStart,
             )
         }
-        return result
+        // Root-node child order is TalkBack's linear traversal order.
+        return result.sortedBy { it.sortPositionUtf16 }
     }
 
     private fun dispatchAccessibilityTargetClick(target: ReaderAccessibilityTarget) {
@@ -445,7 +448,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun sendVirtualAccessibilityEvent(virtualViewId: Int, eventType: Int) {
         val event = AccessibilityEvent.obtain(eventType)
         event.packageName = context.packageName
-        event.className = android.widget.Button::class.java.name
+        val target = accessibilityTargets().firstOrNull { it.id == virtualViewId }
+        event.className = when (target?.column) {
+            is LegadoPageHtmlColumn -> android.widget.TextView::class.java.name
+            is LegadoPageImageColumn -> android.widget.ImageView::class.java.name
+            is LegadoPageButtonColumn, is LegadoPageReviewColumn -> android.widget.Button::class.java.name
+            else -> javaClass.name
+        }
         event.setSource(this, virtualViewId)
         parent?.requestSendAccessibilityEvent(this, event)
     }
