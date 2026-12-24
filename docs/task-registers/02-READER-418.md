@@ -372,3 +372,4 @@
 - 在基本阅读能力迁移后，为旧 WebView 主体退役准备兼容边界：新增 `LegacyReaderWebViewHost`，接管 WebView 实例创建、安全配置、触摸/滚动事件转发、WebViewClient page-finished 分发和销毁；Activity 仅接入宿主并处理阅读状态/DOM 兼容业务回调。
 - 旧 WebView 仍只按需用于不支持内容 fallback、历史 DOM/像素位置锚点迁移及净化回调；HTML builder、DOM 恢复逻辑和业务 fence 暂留 Activity，未宣称旧 renderer 已删除。
 - 新增 Activity 接线契约锁定真实创建/挂载、安全设置、事件转发和生命周期销毁；验证 NOT RUN。
+- Task546 提交后静态复核统一 `onLegacyReaderPageFinished()` 的 Activity 类内缩进，并让 host 的 stopLoading/destroy 各自独立容错，避免前者异常阻断销毁；契约同步检查两项独立清理。

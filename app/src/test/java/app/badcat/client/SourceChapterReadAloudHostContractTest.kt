@@ -743,6 +743,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(host.contains("settings.javaScriptEnabled = false"))
         assertTrue(host.contains("settings.allowFileAccess = false"))
         assertTrue(host.contains("dispatchPageFinished(view, url)"))
+        assertTrue(host.contains("runCatching { webView.stopLoading() }"))
+        assertTrue(host.contains("runCatching { webView.destroy() }"))
         val destroy = reader.substringAfter("override fun onDestroy()")
         assertTrue(destroy.contains("legacyReaderWebViewHost.destroy()"))
         assertFalse(destroy.contains("body.destroy()"))

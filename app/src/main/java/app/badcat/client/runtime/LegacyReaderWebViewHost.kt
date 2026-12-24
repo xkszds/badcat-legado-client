@@ -43,7 +43,7 @@ internal class LegacyReaderWebViewHost(
     }
 
     fun destroy() {
-        webView.stopLoading()
-        webView.destroy()
+        runCatching { webView.stopLoading() }
+        runCatching { webView.destroy() }
     }
 }
