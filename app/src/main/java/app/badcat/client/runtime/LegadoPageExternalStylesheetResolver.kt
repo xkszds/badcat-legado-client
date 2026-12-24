@@ -881,5 +881,4 @@ internal object LegadoPageExternalStylesheetResolver {
     private fun splitHtmlSpaceSeparatedTokens(value: String): List<String> =
         value.split(Regex("[\\t\\n\\u000C\\r ]+")).filter(String::isNotEmpty)
 
-
 }

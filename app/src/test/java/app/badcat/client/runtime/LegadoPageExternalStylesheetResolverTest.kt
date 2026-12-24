@@ -336,7 +336,7 @@ class LegadoPageExternalStylesheetResolverTest {
         val namedHref = """<link rel="stylesheet" href="theme&sol;dark.css">"""
         assertEquals("theme/dark.css", LegadoPageExternalStylesheetResolver.stylesheetHref(namedHref))
 
-        val encodedRel = """<link rel="style&#115heet" href="real.css">"""
+        val encodedRel = """<link rel="style&#115;heet" href="real.css">"""
         assertTrue(LegadoPageExternalStylesheetResolver.isStylesheetLink(encodedRel))
 
         val encodedAlternate = """<link rel="stylesheet&#32;alternate" href="alternate.css">"""
