@@ -1,3 +1,10 @@
+# 第二类专属编号 441｜Activity finishing 阶段保留最后一次 DOM 视口持久化
+
+- 复审任务 440 后发现：将 viewport evaluateJavascript 完成回调也在 isFinishing 时直接丢弃，会阻断 onPause 发起的最后一次异步 paragraph anchor/offset 写入，旧 scrollY 虽同步保存，但最新稳定锚点可能丢失。
+- 将该持久化回调门禁收窄为 isDestroyed 或 WebView 未初始化；Activity finishing 但尚未 destroyed 时允许完成只写 SharedPreferences 的位置快照。页面完成、书签恢复、朗读/fallback/UI 回调仍在 finishing/destroyed 时退出。
+- 扩展 `legacyWebViewCallbacksCannotTouchViewsAfterActivityDestruction`，锁定 viewport 持久化允许 finishing、禁止 destroyed。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 440｜延迟 WebView 回调的销毁生命周期门禁
 
 - WebView 的 onPageFinished 入口、内部 post/evaluateJavascript 回调，以及 DOM 视口持久化、书签恢复、朗读高亮和 native fallback 视口恢复回调，均在 Activity finishing/destroyed 后退出；音量翻页的排队任务也复核 Activity 与 WebView 初始化状态。

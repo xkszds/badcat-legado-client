@@ -503,7 +503,8 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun persistScrollPositionIfNeeded()")
         assertTrue(persist.indexOf("if (isFinishing || isDestroyed || !::body.isInitialized)") <
             persist.indexOf("body.url != expectedUrl"))
-        assertTrue(persist.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
+        assertTrue(persist.contains("if (isDestroyed || !::body.isInitialized) return@evaluateJavascript"))
+        assertFalse(persist.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
 
         val bookmark = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
             .substringBefore("private fun showReaderTools()")

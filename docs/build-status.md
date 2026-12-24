@@ -1,3 +1,8 @@
+## 第二类专属编号 441｜Activity finishing 阶段保留最后一次 DOM 视口持久化
+
+- 收窄任务 440 的 viewport evaluateJavascript callback 生命周期门禁：Activity finishing 但未 destroyed 时仍完成 onPause 发起的最后一次 anchor/offset SharedPreferences 持久化；destroyed/未初始化时退出。
+- 更新源码契约；静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 440｜延迟 WebView 回调的销毁生命周期门禁
 
 - 为 WebViewClient 页面完成回调、DOM 视口/书签/朗读/fallback evaluateJavascript 回调及滚动/音量 post 任务增加 Activity finishing/destroyed 门禁，阻止销毁后继续访问 WebView 或更新 UI/进度。

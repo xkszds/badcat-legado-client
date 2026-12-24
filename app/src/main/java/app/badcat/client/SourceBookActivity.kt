@@ -1496,7 +1496,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             })();
         """.trimIndent()
         body.evaluateJavascript(script) { result ->
-            if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
+            if (isDestroyed || !::body.isInitialized) return@evaluateJavascript
             if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
                 body.url != expectedUrl
             ) return@evaluateJavascript
