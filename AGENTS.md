@@ -1,5 +1,19 @@
 # Project working instructions
 
+## 工具调用次数的节省与执行安排（必读）
+
+为减少一次工具执行中因调用次数达到上限而中断的风险，执行仓库任务时必须：
+
+1. **先规划调用顺序**：阅读必读清单、任务记录和相关源码时，先确定本轮所需文件与信息，避免查完又重复查、反复探测相同接口。
+2. **减少重复读取**：同一文件在内容未变化时复用本轮已读取结果；需要复核时只读取相关范围，必要时再读取完整文件。
+3. **合并独立读取**：多个互不依赖的文件读取可在一次工具编排中并行完成；先收集完必要信息，再进入修改，不要读取一份就零散调用一次工具。
+4. **批量完成相关写入**：多个文件的同步修改应尽量集中准备，并通过一个原子 Git tree/commit 更新完成，避免逐文件提交和重复更新分支。
+5. **把关键核对留出调用空间**：写入前确认 main 基线 SHA；提交后重新读取 main、提交和变更文件，核实实际结果。不得为了节省调用次数而省略必读清单、基线检查、必要审查或提交后复核。
+6. **遇到工具上限如实收尾**：若工具执行中断，先在可用范围内核实已完成步骤与 main 是否变化；明确报告停止位置和未完成事项，不得把计划或部分操作说成成功，也不得猜测上限数值或重置时间。
+
+上述安排只用于提高工具调用效率，不改变代码操作、验证、构建、APK、CI、workflow、服务器及原始 APK/数据操作的既有授权边界。
+
+
 > **【任务分类与顺序澄清｜防止任务跑偏】** 项目始终按用户定义的五大类分类。本文列出的六项是**第三类（Legado 运行时）的六项既定任务顺序**，不是独立于五大类之外的“Legado 核心六阶段”，也不是另一套全项目阶段体系；不得把六项顺序误说成新的分类。第三类具体工作以这六项顺序、`03-LEGADO-RUNTIME-INDEX.md` 的第三类专属记录及当前任务指令共同确定。旧分支/历史审计中的 `Stage-0`、`Stage-1`、`Runtime-3.0 Stage 0/1`、`Task 026/027` 等，只是旧架构审计或旧验证工作流标签，**不是当前数字任务记录号**。不得因看到这些词就切换到旧门禁或要求先取得旧架构 GO/NO-GO。数字编号（例如 **1051**）是任务记录，不得改称 Stage-0。历史中的 `Stage 1 Run/workflow` 仅是旧 CI 名称，不等于“第一阶段”或“第一层验证”。历史条目只作证据，状态以 main 当前最新记录为准；旧条目的待办/阻断状态不得覆盖后续记录。若用户明确指定某个旧记录，则按该记录本身处理，不自行换成阶段门禁。
 
 These instructions are persistent requirements for all future work on this repository. Read this file before making changes.
@@ -161,18 +175,6 @@ Do not mark a workstream complete based only on compilation. Require focused tes
 - One public rule-execution entry point and one lifecycle invalidation coordinator are the target architecture. Runtime-type adapters may preserve pinned upstream NativeObject/LinkedTreeMap shortcut semantics, but must not create competing rule pipelines or duplicate parser/cache/error-handling logic.
 - Do not claim the two tasks are merged or accepted until the current `main` contains the reconciled implementation and the required focused tests and authorized validation have passed.
 
-## 工具调用次数的节省与执行安排（必读）
-
-为减少一次工具执行中因调用次数达到上限而中断的风险，执行仓库任务时必须：
-
-1. **先规划调用顺序**：阅读必读清单、任务记录和相关源码时，先确定本轮所需文件与信息，避免查完又重复查、反复探测相同接口。
-2. **减少重复读取**：同一文件在内容未变化时复用本轮已读取结果；需要复核时只读取相关范围，必要时再读取完整文件。
-3. **合并独立读取**：多个互不依赖的文件读取可在一次工具编排中并行完成；先收集完必要信息，再进入修改，不要读取一份就零散调用一次工具。
-4. **批量完成相关写入**：多个文件的同步修改应尽量集中准备，并通过一个原子 Git tree/commit 更新完成，避免逐文件提交和重复更新分支。
-5. **把关键核对留出调用空间**：写入前确认 main 基线 SHA；提交后重新读取 main、提交和变更文件，核实实际结果。不得为了节省调用次数而省略必读清单、基线检查、必要审查或提交后复核。
-6. **遇到工具上限如实收尾**：若工具执行中断，先在可用范围内核实已完成步骤与 main 是否变化；明确报告停止位置和未完成事项，不得把计划或部分操作说成成功，也不得猜测上限数值或重置时间。
-
-上述安排只用于提高工具调用效率，不改变代码操作、验证、构建、APK、CI、workflow、服务器及原始 APK/数据操作的既有授权边界。
 # Project working instructions
 
 > **【任务分类与顺序澄清｜防止任务跑偏】** 项目始终按用户定义的五大类分类。本文列出的六项是**第三类（Legado 运行时）的六项既定任务顺序**，不是独立于五大类之外的“Legado 核心六阶段”，也不是另一套全项目阶段体系；不得把六项顺序误说成新的分类。第三类具体工作以这六项顺序、`03-LEGADO-RUNTIME-INDEX.md` 的第三类专属记录及当前任务指令共同确定。旧分支/历史审计中的 `Stage-0`、`Stage-1`、`Runtime-3.0 Stage 0/1`、`Task 026/027` 等，只是旧架构审计或旧验证工作流标签，**不是当前数字任务记录号**。不得因看到这些词就切换到旧门禁或要求先取得旧架构 GO/NO-GO。数字编号（例如 **1051**）是任务记录，不得改称 Stage-0。历史中的 `Stage 1 Run/workflow` 仅是旧 CI 名称，不等于“第一阶段”或“第一层验证”。历史条目只作证据，状态以 main 当前最新记录为准；旧条目的待办/阻断状态不得覆盖后续记录。若用户明确指定某个旧记录，则按该记录本身处理，不自行换成阶段门禁。
@@ -335,13 +337,3 @@ Do not mark a workstream complete based only on compilation. Require focused tes
 - Preserve the authoritative third-category six-item order and the user's latest explicit task selection. The latest explicit selection is third-category item 6 (Legado Android host integration and end-to-end engine acceptance), following the user's explicit 2026-12-22 instruction to continue item 6; continue item 6 even though earlier-item regression evidence remains unverified, and do not revert solely because validation is absent. Keep earlier validation states honestly marked unverified, and reopen an earlier item only when a current-main source audit finds a concrete missing implementation dependency or the user explicitly reopens it. Continue reconciling Task 4.27.484's genuinely missing cache-token/persistence requirements into this single mainline; do not duplicate behavior already covered. This is sequencing within one workstream, not a switch to a second approach.
 - One public rule-execution entry point and one lifecycle invalidation coordinator are the target architecture. Runtime-type adapters may preserve pinned upstream NativeObject/LinkedTreeMap shortcut semantics, but must not create competing rule pipelines or duplicate parser/cache/error-handling logic.
 - Do not claim the two tasks are merged or accepted until the current `main` contains the reconciled implementation and the required focused tests and authorized validation have passed.
-
-## ChatGPT 工具执行限制与 GitHub 限制的区分（必读）
-
-- 遇到 `Code Mode exceeded the maximum number of tool calls`，应准确表述为：**当前 ChatGPT Code Mode 工具执行环境达到本次执行允许的工具调用次数上限**。这不等于 GitHub API rate limit、GitHub 账号额度、GitHub Actions 分钟数耗尽、仓库权限不足，也不能据此推断这些 GitHub 限制已触发。
-- 不得编造或猜测该上限的具体数值、重置时间/窗口或账号剩余额度；除非工具明确返回可核实的数据，否则说明当前无法读取准确数值及重置规则。
-- 必须区分：① Code Mode 单次执行/工具编排的调用次数限制；② ChatGPT 产品或模型的使用额度/速率限制；③ GitHub API 请求速率、权限与 Actions 使用额度。只有对应平台的明确错误或可核实状态，才可判定哪一种限制触发。
-- Code Mode 调用上限触发后，脚本可能在中途停止。必须核实每一步的实际结果：文件是否写入、blob/tree/commit 是否创建、main ref 是否移动；不得把计划执行或部分成功描述为完整提交。未核实前不得声称修改/提交成功。
-- 应通过减少重复读取、批量读取和原子 Git tree/commit 更新来降低调用次数；但不得承诺批量操作不消耗调用次数，也不得为规避上限而跳过必读清单、基线核对、写入前检查或提交后复核。
-- 如果触发上限，明确报告停止位置、已完成与未完成的操作、当前 main SHA 是否变化，以及是否有遗留的未引用 Git 对象；不把它归因于 GitHub 额度，不要求用户为此购买 GitHub 额度或更改 GitHub 设置。
-- 本限制说明不扩大任何授权：代码读写与文档同步按既有统一授权；测试、验证、构建 APK、启动/取消 CI、修改 workflow、服务器及原始 APK/数据操作仍遵守各自独立授权边界。
