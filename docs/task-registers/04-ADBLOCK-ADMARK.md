@@ -24,3 +24,13 @@
 
 - 当 Badcat WebView injection toggle + script 对当前 HTTP(S) page 生效时，Canvas reader 现在会 fail closed 到 WebView fallback，保证已验证的自定义 DOM 注入不被原生 renderer 静默跳过。
 - 这不等于 AdMark 已执行：`markRules` 仍是 opaque values；原始 onDeleteAd bridge 的调用签名、DOM 删除语义、长按标记流程和真实 WebView Provider 验收仍待原始 DEX/运行证据。禁止将 markRules 当 CSS selector 或自行构造回调协议。
+
+
+## 第四类专属编号 2｜恢复 AdMark DEX callback contract（2026-12-24）
+
+- 证据文件：Library 中原版 坏坏猫_1.5.0.5(2).apk SHA-256 a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e；脱壳 DEX ZIP com.hhm.verticalsearch.zip SHA-256 f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10。原 APK 只读检查，未修改。
+- DEX 已确认：registerWebViewHandler 注册 JSBridge handler 名 adMark；handler 进入 WebViewInjectHelper.handleAdMark，读取 JsAdMarkInfo(host, markRule, urlPattern)，校验 markRule/页面 URL 并显示“确定标记该广告？”确认框。
+- 确认后创建 DbAdMark（host、urlPattern、markRule、isServer=false、version=0、时间戳与 ID），经 AdMark presenter/repository 提交报告；API 字符串路径为 adMark/issued 与 adMark/report。Protobuf AdMarkRuleItem 字段为 urlPattern + repeated markRules；AdMarkReportRequest 字段含 host、markRule、urlPattern、base。
+- 报告成功后，原逻辑将单个 markRule 放入一项 ArrayList，序列化成 JSON 字符串（形如 ["rule"]），再调用 CustomWebView.callHandler("onDeleteAd", payload, callback)。原 APK 的 WebViewJavascriptBridge.js 暴露 _handleMessageFromNative；页面侧 onDeleteAd handler 执行 DOM 删除。现有 webViewDeleteCallbackPayloads() 只构造 payload，不执行 transport。
+- 仍未迁移：新 app 尚未接入原 JSBridge queue transport / adMark handler、issued/report API 与认证、确认 UI、页面侧 onDeleteAd handler。不得把 opaque markRules 当 CSS selector；不得仅因 payload 形状正确就宣称广告删除闭环完成。
+- 回归：新增 payload JSON 转义测试；静态 DEX/源码审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。下一条第四类专属编号为 3。

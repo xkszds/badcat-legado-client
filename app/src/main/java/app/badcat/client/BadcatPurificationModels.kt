@@ -51,9 +51,11 @@ data class BadcatAdMarkItem(
     }
 
     /**
-     * The original WebView bridge wraps one selected markRule in a one-item
-     * JSON array before calling "onDeleteAd". This builds that verified payload
-     * shape only; it does not execute the page's DOM-removal callback.
+     * Original DEX-confirmed flow: after AdMark report success, WebViewInjectHelper
+     * serializes a one-item list containing markRule as a JSON string and passes it
+     * to CustomWebView.callHandler("onDeleteAd", payload, callback). This helper
+     * builds only that data string; it does not provide JSBridge transport,
+     * server reporting, handler registration, or page-side DOM removal.
      */
     fun webViewDeleteCallbackPayloads(): List<String> =
         markRules.map { rule ->

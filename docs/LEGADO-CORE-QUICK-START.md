@@ -1652,4 +1652,5 @@
 - **AnalyzeRule/AnalyzeUrl Phase 2 parity audit (2026-12-20, record 1715):** Full function-body comparison against pinned `330e606c` found no new standalone production mismatch beyond recorded transport adaptations. Nested `java.ajax` URL-option scripts/WebView remain an explicit open compatibility gap carried to core Phase 3; removing the gate before same-thread nested Rhino evaluation and re-entrancy/cancellation tests would deadlock or violate scope ownership. No validation was run.
 
 ## 第四类：AdBlock / AdMark
+- 第四类 AdBlock/AdMark：第四类专属编号 2 已恢复原版 DEX adMark → report → onDeleteAd 的调用契约；新 app 的 JSBridge transport、report API 和 DOM handler 仍未实现，禁止将 markRules 视为 CSS selector。
 - 专属编号 1：WebView 净化注入的异步完成回调增加逐 WebView generation/URL 门禁，连续页面共享首次注入前的 JavaScript 原始状态；旧页面回调不得修改新页面设置。新增纯 JVM 回归，NOT RUN。

@@ -1,3 +1,9 @@
+## 第四类专属编号 2｜AdMark DEX callback contract 恢复
+
+- 已只读核对原版 APK / DEX：adMark handler → 确认对话框 → AdMark report → CustomWebView.callHandler("onDeleteAd", JSON.stringify([markRule]))。
+- API path adMark/issued / adMark/report 与 protobuf 字段已确认；新 app 尚未接入 JSBridge transport、report API、确认 UI 和页面 handler。
+- 新增 JSON escaping 单测源码；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 452｜净化脚本使用真实章节 URL
 
 - WebView synthetic base 只用于 loadDataWithBaseURL；Badcat purification adapter 使用 documentVersion 对应的真实 currentChapterUrl，和 Canvas fallback gate 的策略一致。

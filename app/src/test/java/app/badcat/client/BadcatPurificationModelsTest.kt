@@ -224,4 +224,14 @@ class BadcatPurificationModelsTest {
     }
 
 
+    @Test
+    fun webViewDeleteCallbackPayloadEscapesOpaqueRuleTextAsJson() {
+        val mark = mark.copy(markRules = listOf("selector\"quoted\nnext"))
+        assertEquals(
+            listOf("[\"selector\\\"quoted\\nnext\"]"),
+            mark.webViewDeleteCallbackPayloads(),
+        )
+    }
+
+
 }

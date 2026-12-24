@@ -1,3 +1,10 @@
+# 2026-12-24｜第四类专属编号 2：AdMark DEX callback contract
+
+- 原版 DEX 已确认 adMark handler、确认流程、report API 路径、onDeleteAd callHandler payload 形状与 JSBridge transport 入口；markRules 仍为 opaque values。
+- 新 app 尚未实现 JSBridge queue transport、issued/report API 认证、确认 UI 和页面侧 DOM 删除 handler；不能宣称 AdMark 闭环。
+- 新增 payload JSON escaping 测试源码；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+- 第四类专属编号：已登记 1–2，下一条 3。
+
 # 第二类专属编号 453｜Canvas HTML fragment 锚点真实定位
 
 - 日期：2026-12-24；基于 main `9491e55afb0a6dd44c4e047381b1d7e6c9e9e87f`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
