@@ -12,16 +12,19 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
+import androidx.preference.PreferenceManager
 
 /** Persistent controls for the reading screen. */
 class ReaderSettingsActivity : Activity() {
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
+    private val legadoPrefs by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private val ink = Color.rgb(48, 55, 66)
     private val muted = Color.rgb(135, 145, 158)
     private val blue = Color.rgb(55, 137, 222)
     private val page = Color.rgb(247, 249, 252)
     private lateinit var lockSummary: TextView
     private lateinit var progressSummary: TextView
+    private lateinit var imageClickSummary: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +80,15 @@ class ReaderSettingsActivity : Activity() {
         addSwitch(group, "手机状态栏常驻展示", "阅读时保留系统顶部时间、信号和电量状态栏", KEY_STATUS_BAR, true, fg, secondary)
         divider(group)
         addCoverWifiSwitch(group, fg, secondary)
+        divider(group)
+        imageClickSummary = addAction(
+            group,
+            "图片点击方式",
+            imageClickModeLabel(),
+            "控制正文图片预览、书源点击脚本、禁用或双击触发",
+            fg,
+            secondary,
+        ) { chooseImageClickMode() }
         divider(group)
         addSwitch(group, "连续滚动阅读模式", "使用原生 Canvas 连续滚动排版；保留旧设置自动迁移", KEY_PARAGRAPH_MODE, false, fg, secondary)
         content.addView(group)
@@ -179,6 +191,32 @@ class ReaderSettingsActivity : Activity() {
             }.setNegativeButton("取消", null).show()
     }
 
+    private fun chooseImageClickMode() {
+        val values = arrayOf("0", "1", "2", "3", "4")
+        val labels = arrayOf(
+            "默认：执行书源点击脚本",
+            "点击预览图片",
+            "兼容模式：执行脚本或预览",
+            "禁用图片点击",
+            "双击执行书源点击脚本",
+        )
+        val selected = values.indexOf(legadoPrefs.getString(KEY_IMAGE_CLICK_MODE, "0")).coerceAtLeast(0)
+        BadcatTheme.alertBuilder(this).setTitle("图片点击方式")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                legadoPrefs.edit().putString(KEY_IMAGE_CLICK_MODE, values[which]).apply()
+                imageClickSummary.text = labels[which]
+                dialog.dismiss()
+            }.setNegativeButton("取消", null).show()
+    }
+
+    private fun imageClickModeLabel(): String = when (legadoPrefs.getString(KEY_IMAGE_CLICK_MODE, "0")) {
+        "1" -> "点击预览图片"
+        "2" -> "兼容模式：执行脚本或预览"
+        "3" -> "禁用图片点击"
+        "4" -> "双击执行书源点击脚本"
+        else -> "默认：执行书源点击脚本"
+    }
+
     private fun chooseProgressMode() {
         val labels = arrayOf("百分比", "章节页数")
         val selected = if (prefs.getString(KEY_PROGRESS_MODE, "percent") == "pages") 1 else 0
@@ -208,6 +246,7 @@ class ReaderSettingsActivity : Activity() {
         const val PREFS = "badcat_reader_ui"
         const val KEY_VOLUME_PAGE = "volume_page_turn"
         const val KEY_PARAGRAPH_MODE = "experimental_paragraph_read_mode"
+        const val KEY_IMAGE_CLICK_MODE = "clickImgWay"
         const val KEY_LOCK_MINUTES = "reading_lock_minutes"
         const val KEY_SHOW_PROGRESS = "show_reading_progress"
         const val KEY_PROGRESS_MODE = "reading_progress_mode"
