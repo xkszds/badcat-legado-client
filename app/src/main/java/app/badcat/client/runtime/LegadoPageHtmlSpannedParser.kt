@@ -664,13 +664,13 @@ internal object LegadoPageHtmlSpannedParser {
                     ?: return css to "html-css-media-rule-syntax-unsupported"
                 val closeBrace = findBalancedEnd(css, openBrace, '{', '}')
                     ?: return css to "html-css-media-rule-syntax-unsupported"
-                val mediaTypes = splitCssTopLevel(css.substring(index + 6, openBrace).trim(), ',')
-                    .map { it.trim().lowercase().replace(Regex("""\s+"""), " ") }
-                if (mediaTypes.isEmpty() || mediaTypes.any { it !in setOf("all", "screen", "only screen", "print") }) {
+                val media = css.substring(index + 6, openBrace).trim()
+                val applicability = LegadoPageExternalStylesheetResolver.classifyScreenMedia(media)
+                if (applicability == LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED) {
                     return css to "html-css-media-query-unsupported"
                 }
                 output.append(css, cursor, index)
-                if (mediaTypes.any { it in setOf("all", "screen", "only screen") }) {
+                if (applicability == LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE) {
                     val (expanded, error) = expandSupportedMediaRules(
                         css.substring(openBrace + 1, closeBrace), depth + 1,
                     )

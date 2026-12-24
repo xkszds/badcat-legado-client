@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 458：CSS `@media` parser 与 HTML link/style/import 共用 screen media-list 分类器；补齐 `not print` 生效、`not screen`/`not all` 忽略、逗号 OR 与嵌套否定媒体查询，未知 viewport feature query 仍 fail-closed。新增 Android instrumentation 回归源码；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 457：screen media-type 分类器补齐 `not print`（screen 下应用）及 `not screen`/`not all`（screen 下忽略），逗号列表按 OR 归并；复杂否定条件继续 fail-closed。新增 JVM 回归源码；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 456：统一 HTML `<link media>`、`<style media>` 与 CSS `@import media` 的 screen media-list 判定，支持 `only screen`/`screen, print` 等确定组合，print-only 不请求/不应用，未知 viewport 条件继续 fail-closed。新增 JVM 回归源码；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 前序任务 455：原生 CSS parser 安全支持 `@media all/screen/only screen`（含有界嵌套和逗号列表），print-only 规则不进入屏幕布局；未知 viewport feature query 继续 fail-closed。新增 parser instrumentation；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。

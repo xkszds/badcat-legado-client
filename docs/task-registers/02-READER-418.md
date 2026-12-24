@@ -95,3 +95,11 @@
 - 457 补齐三种确定型否定媒体类型，并按 media query list 的 OR 语义归并；复杂 feature query / `not (color)` 继续 fail-closed。
 - link/style/@import 继续共用同一分类器；不改 Legado 测量契约，不表示 CSS/HTML 等价。DOM/AdMark 与特殊资源验收仍未闭合，WebView fallback 保留。
 - 回归源码已添加，静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 458
+
+- 旧 renderer CSS 迁移复核发现 457 只统一了 link/style/import 的媒体条件，CSS parser 的 `@media` 展开仍硬编码正向 media types；`@media not print` 会使本可原生呈现的章节继续 fallback。
+- 458 让 `expandSupportedMediaRules()` 直接复用同一 screen media-list 分类器；ACTIVE 展开、INACTIVE 忽略、UNSUPPORTED fail-closed，嵌套查询也使用同一语义。覆盖否定型、逗号 OR、嵌套规则和 source map。
+- 该项是旧 WebView CSS 呈现职责的一项实际迁移，不表示 CSS/HTML 全量等价；DOM injection/AdMark、特殊资源和真实 EPUB/MOBI/PDF/SVG E2E 仍未闭合。WebView fallback 保留。
+- 回归源码已添加并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。

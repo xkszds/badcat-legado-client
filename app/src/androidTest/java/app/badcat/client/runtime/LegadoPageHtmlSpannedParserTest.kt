@@ -490,6 +490,60 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun negatedMediaTypesUseTheSameScreenClassificationAsStylesheetResources() {
+        val html = """<style>
+            @media not print { p { color: #ff0000; } }
+            @media not screen { p { background-color: #0000ff; } }
+            @media not all { p { font-weight: bold; } }
+            @media not screen, not print { p { text-decoration: underline; } }
+        </style><p>Negated media</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Negated media")
+        val end = start + "Negated media".length
+        val colors = parsed.spanned.getSpans(
+            start, end, android.text.style.ForegroundColorSpan::class.java,
+        )
+        val backgrounds = parsed.spanned.getSpans(
+            start, end, android.text.style.BackgroundColorSpan::class.java,
+        )
+        val styles = parsed.spanned.getSpans(
+            start, end, android.text.style.StyleSpan::class.java,
+        )
+        val decorations = parsed.spanned.getSpans(
+            start, end, android.text.style.UnderlineSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertFalse(backgrounds.any { it.backgroundColor == android.graphics.Color.BLUE })
+        assertFalse(styles.any { it.style and android.graphics.Typeface.BOLD != 0 })
+        assertTrue(decorations.isNotEmpty())
+        assertEquals(html.indexOf("Negated media"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
+    @Test
+    fun nestedNegatedMediaRulesUseTheSameScreenClassificationRecursively() {
+        val html = """<style>
+            @media not print { @media not all { p { color: #ff0000; } } }
+            @media not print { @media screen { p { font-weight: bold; } } }
+        </style><p>Nested negation</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Nested negation")
+        val colors = parsed.spanned.getSpans(
+            start, start + "Nested negation".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        val styles = parsed.spanned.getSpans(
+            start, start + "Nested negation".length,
+            android.text.style.StyleSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertFalse(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertTrue(styles.any { it.style and android.graphics.Typeface.BOLD != 0 })
+    }
+
+    @Test
     fun nestedScreenMediaRulesAreFlattenedWithoutChangingSourceOffsets() {
         val html = """<style>@media screen { @media all { p { color: #ff0000; } } }</style><p>Nested media</p>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
