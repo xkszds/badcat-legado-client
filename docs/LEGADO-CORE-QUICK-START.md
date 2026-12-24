@@ -9,6 +9,7 @@
 ## 第二类：原生阅读器
 - **强制路线：旧 Badcat 阅读器功能完整迁移 → 多阅读器平台地基 → 各阅读器 UI/交互。** 迁移未闭环前不建多阅读器空壳、不先做新风格 UI、不删除 WebView fallback；第一款正式模块为原版 Badcat。完整目标、能力清单、阶段退出条件和定制模块要求见根目录 `02-READER-INDEX.md` 的“第二类必读路线”。
 - 最新任务 469：修复任务 468 将 URLSpan 的逐字 HTML measured columns 分别暴露为 TalkBack 节点的问题；按相同链接 URL 与连续 UTF-16 范围合并为单一链接标签和聚合命中区域，点击仍复用原 onLinkClick。新增 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。跨行链接仍分行，图片 alt 文本仍待接入；WebView fallback 保留。下一条 470。
+- 最新任务 470：从原始 HTML img 标签保留解码后的 alt 文本，经 Parsed、HTML inline/standalone measured image column 传到 Canvas TalkBack 节点；无 alt 时回退“图片”，不改正文字符或 UTF-16 坐标。新增 parser 与 HTML producer 回归源码；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。相同 src 不同 alt 采用首次非空值；非 HTML 图片仍回退通用标签。WebView fallback 保留。下一条 471。
 - 前序任务 467：Canvas 阅读器已暴露 TalkBack 标准前后滚动动作、页范围与可滚动状态，并在焦点位于阅读器时发送滚动事件；仅静态审查，验证/构建/CI NOT RUN，WebView fallback 保留。
 - 最新任务 466：Canvas 阅读器的 TalkBack 描述从单纯页码升级为章节标题 + 页码 + 当前实际可见正文；连续滚动按 viewport/测量行几何更新，即使页索引不变也跟随可见行变化；按钮标签提供文本回退，描述限长并保护 UTF-16 代理对。新增 helper JVM 回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。仅补齐正文朗读描述，交互虚拟节点/图片替代文本仍未等价；WebView fallback 保留。下一条 467。
 - 最新任务 465：Canvas 朗读高亮从单个 measured column 升级为整段跟随；按朗读 UTF-16 位置映射所属 paragraph number，对跨页/连续滚动的该段所有可见行绘制与旧 WebView `.read-aloud-active` 一致的暖黄色背景，双页按左右页分别绘制，无段落 metadata 时保留精确列回退。新增 JVM 段落范围回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 466。

@@ -620,4 +620,13 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
 
+    @Test
+    fun htmlImageAltTextIsPreservedWithDecodedImageSource() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<img src="diagram&amp;detail.png" alt="Diagram &amp; detail">""",
+            density = 1f,
+        )
+        assertEquals("Diagram & detail", parsed.imageAltTexts["diagram&detail.png"])
+    }
+
 }

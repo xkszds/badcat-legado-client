@@ -35,6 +35,16 @@
 
 ---
 
+# 第二类最新任务：470｜将 HTML 图片替代文本迁移到 Canvas 无障碍节点
+
+- 日期：2026-12-24；基线 main `5030b3dd6224c5aa0b516698d8a3824db3e2c71e`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务 468 的图片虚拟节点只有通用“图片”标签；Android `Html.fromHtml` 转成 `ImageSpan` 后不再保留原始 `<img alt>` 属性。
+- 修复：在 HTML 解析前扫描原始 img 标签，按 decoded src 收集 alt；metadata 经 Parsed → HTML inline/standalone measured image column 传递，Canvas 虚拟节点优先播报 alt，缺失时回退“图片”。不改变正文字符、UTF-16 坐标、资源 URL 或点击回调。
+- 边界：同一 decoded src 多次出现且 alt 不同采用首次非空描述；非 HTML 图片仍回退通用标签。WebView fallback 保留。静态审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
+- 下一条第二类专属编号 471。
+
+---
+
 # 第二类最新任务：469｜合并 Canvas 链接字形的 TalkBack 虚拟节点
 
 - 日期：2026-12-24；基线 main `16e7a7742dff530e60303f43f6531ab24db4e92a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

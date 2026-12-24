@@ -305,7 +305,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         is LegadoPageHtmlColumn -> column.linkUrl?.takeIf(String::isNotBlank)
                             ?.let { linkColumns.joinToString("") { part -> part.text }.trim().ifBlank { "链接" } + "，链接" }
                         is LegadoPageButtonColumn -> column.label.trim().ifBlank { "按钮" }
-                        is LegadoPageImageColumn -> "图片"
+                        is LegadoPageImageColumn -> column.altText?.trim()?.takeIf(String::isNotEmpty) ?: "图片"
                         is LegadoPageReviewColumn -> "评论，${column.count}"
                         else -> null
                     }

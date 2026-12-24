@@ -43,6 +43,8 @@ internal object LegadoPageHtmlSpannedParser {
         val unsupportedReason: String? = null,
         /** First visible measured-source UTF-16 position for each HTML id/name fragment. */
         val anchorSourceOffsets: Map<String, Int> = emptyMap(),
+        /** Non-empty decoded alt descriptions keyed by decoded img[src]. */
+        val imageAltTexts: Map<String, String> = emptyMap(),
     )
 
     private data class NormalizedHtml(val html: String, val unsupportedReason: String?)
@@ -69,6 +71,7 @@ internal object LegadoPageHtmlSpannedParser {
             sourceLayoutMap = createSourceLayoutMap(html, spanned),
             unsupportedReason = normalized.unsupportedReason,
             anchorSourceOffsets = collectAnchorSourceOffsets(html),
+            imageAltTexts = collectImageAltTexts(html),
         )
     }
 
@@ -122,6 +125,39 @@ internal object LegadoPageHtmlSpannedParser {
         return sources.toList()
     }
 
+
+    /**
+     * Preserve img alt metadata before Html.fromHtml turns the element into ImageSpan.
+     * The key is decoded exactly like ImageGetter's source argument.
+     */
+    internal fun collectImageAltTexts(html: String): Map<String, String> {
+        val descriptions = LinkedHashMap<String, String>()
+        var cursor = 0
+        while (cursor < html.length) {
+            val open = html.indexOf('<', cursor)
+            if (open < 0) break
+            val end = findTagEnd(html, open) ?: break
+            val tag = html.substring(open, end)
+            if (!tag.startsWith("<!--") && !tag.startsWith("</")) {
+                val name = tagName(tag)
+                if (name.equals("script", true) || name.equals("style", true)) {
+                    val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                        .find(html, end)
+                    cursor = closing?.range?.last?.plus(1) ?: html.length
+                    continue
+                }
+                if (name.equals("img", true)) {
+                    val source = attribute(tag, "src")?.let(::decodeEntities)?.trim()
+                    val alt = attribute(tag, "alt")?.let(::decodeEntities)?.trim()
+                    if (!source.isNullOrEmpty() && !alt.isNullOrEmpty()) {
+                        descriptions.putIfAbsent(source, alt)
+                    }
+                }
+            }
+            cursor = end
+        }
+        return descriptions.toMap()
+    }
 
     private fun parseNormalized(
         html: String,

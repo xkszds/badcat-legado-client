@@ -87,6 +87,7 @@ internal data class LegadoPageImageColumn(
     val click: String? = null,
     val reviewCount: Int? = null,
     val reviewIconHeightPx: Float? = null,
+    val altText: String? = null,
 ) : LegadoPageTypedColumn {
     override val chapterEnd: Int get() = chapterStart + 1
     init {

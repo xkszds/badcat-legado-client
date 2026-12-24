@@ -209,6 +209,7 @@ internal object LegadoPageHtmlLayoutProducer {
                             reviewIconHeightPx = resolved.reviewCount?.let {
                                 paint.textSize * reviewIconScalePercent.coerceIn(50, 200) / 100f
                             },
+                            altText = parsed.imageAltTexts[source],
                         )
                     } else {
                         val standaloneImageSize = resolvedSize
@@ -224,6 +225,7 @@ internal object LegadoPageHtmlLayoutProducer {
                             click = resolved.click,
                             imageSize = standaloneImageSize,
                             imageStyle = resolved.style,
+                            altText = parsed.imageAltTexts[source],
                             chapterPosition = chapterStartUtf16 + index,
                             paragraphNumber = currentParagraphNumber,
                             currentTopPx = durY,

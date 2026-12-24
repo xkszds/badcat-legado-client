@@ -427,4 +427,24 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals("html-image-unresolved", result.unsupportedReason)
     }
 
+    @Test
+    fun htmlImageAltTextFlowsIntoMeasuredImageColumn() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<img src="diagram.png" alt="Chapter diagram">""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf("diagram.png" to LegadoPageImageSize(120, 60)),
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+        )
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(result.isComplete)
+        assertEquals("Chapter diagram", image.altText)
+    }
+
 }

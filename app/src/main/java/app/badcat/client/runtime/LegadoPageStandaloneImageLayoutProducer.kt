@@ -23,6 +23,7 @@ internal object LegadoPageStandaloneImageLayoutProducer {
         click: String?,
         imageSize: LegadoPageImageSize,
         imageStyle: String?,
+        altText: String? = null,
         chapterPosition: Int,
         paragraphNumber: Int,
         currentTopPx: Float,
@@ -122,6 +123,7 @@ internal object LegadoPageStandaloneImageLayoutProducer {
                     imageSize = LegadoPageImageSize(width, height),
                     touchExtensionPx = touchExtensionPx,
                     click = click,
+                    altText = altText,
                 ),
             ),
         )
