@@ -37,6 +37,42 @@ These instructions are persistent requirements for all future work on this repos
 ## User requirements
 - Second-category native pagination renderer implementation: a measured-page Canvas host must consume the immutable chapter/page model directly; it must be connected through a request-fenced live Activity pipeline before replacing the existing WebView. Keep WebView fallback until the native chapter is complete and all UI/progress/bookmark/read-aloud/image/link behaviors are wired.
 - **旧阅读器退役顺序（用户明确要求）：** 必须先把旧 WebView renderer 实际承担的所有正文、CSS/HTML、资源、交互、阅读状态、DOM 位置/书签/朗读和兼容用途迁移到新 Canvas/统一原生管线；同时处理实验段落 RecyclerView 与 WebView 净化跨类依赖。先将 WebView 降为按需 fallback，再以真实书源/章节 fixture、API 28/35、完整阅读状态与交互回归证明功能等价；只有所有退役门槛通过后才可删除 WebView 及仅供旧 renderer 使用的代码。审计记录见 `docs/task-registers/02-READER-418.md`。不得因 Canvas 已成为主 renderer 就提前删除 fallback。
+## 第二类必读路线｜先迁移旧阅读器，再建设多阅读器平台，最后做界面
+
+这是用户明确指定的第二类长期主路线，优先级高于任何先搭空壳架构、先做新阅读器 UI 或先删除旧实现的建议。每次第二类任务开始前必须先读本节，并以 `02-READER-INDEX.md` 与当前专属任务记录追踪执行。
+
+### 总目标
+把当前旧 Badcat 阅读器实际承担的能力完整迁移到新的 Canvas/统一原生阅读器管线，使新实现真正接替旧实现；随后建立可扩展的多阅读器平台，让不同阅读器外观、布局、操作和功能能够独立组合与定制；最终再开发各阅读器的界面和交互。番茄、起点仅是风格示例，不构成数量或类型上限。
+
+### 严格执行顺序
+
+1. **第一步：先完成旧 Badcat 阅读器迁移。**
+   - 以旧 Badcat 阅读器的真实行为、代码调用链、APK/界面证据和固定上游 Legado 契约为迁移基准，不凭类名或文档宣称功能已接管。
+   - 逐项迁移旧实现承担的正文与章节显示、分页/滚动、CSS/HTML/净化、图片/字体/SVG/其它资源、链接/按钮/评论等交互、无障碍、阅读进度与位置、书签及 DOM 锚点兼容、朗读控制/跟随/高亮、选择/手势/翻页动画、阅读设置和生命周期行为。
+   - 追踪旧 WebView、Canvas、Activity、阅读状态存储、净化脚本和资源加载之间的真实调用链；发现缺口必须继续追到根因和上游语义，能修复的直接补齐代码与回归，不把问题清单当作完成成果。
+   - 保留必要的 WebView 按需 fallback，直到所有旧功能已迁移或有明确、经过验证的原生替代；用真实书源/章节 fixture、完整状态与交互回归及 API 28/35 等适用验证证明等价。未达到等价门槛前不得删除 WebView fallback、旧兼容代码或旧数据迁移路径。
+   - 本阶段只聚焦迁移和功能等价，不提前建设多阅读器空壳，不先做番茄/起点等新外观，也不以重做 UI 代替功能迁移。
+
+2. **第二步：旧阅读器迁移闭环后，再建设多阅读器平台地基。**
+   - 第一款正式阅读器模块必须是迁移完成的原版 Badcat 阅读器；公共引擎/数据能力与阅读器表现层分离，避免把 Badcat 专属逻辑写死在公共层。
+   - 建立统一章节/正文/资源/分页/阅读位置/进度/书签/朗读/缓存等公共能力，以及稳定的 Reader API、适配器和扩展点；各阅读器模块可独立定义页面结构、布局、工具栏、菜单、手势、翻页方式/动画、主题和交互策略。
+   - 支持持续增加任意数量的阅读器方案，而非只为番茄或起点做双选；支持从零创建自定义阅读器、复制现有阅读器后修改、组合可复用模块，并对每个方案独立保存、切换、版本升级和回滚。
+   - 规划阅读器模块的 manifest、版本、依赖、冲突检测、迁移与回滚；支持方案导入/导出/分享。配置包优先采用受约束的声明式描述和安全扩展 API，不因定制能力而默认执行任意不可信代码。
+   - 公共能力不得抹平阅读器差异；模块缺少能力时应明确声明并安全降级。第三方专有账号/服务不得在没有授权接口时声称可完整复制。
+
+3. **第三步：平台地基稳定后，才开始各阅读器 UI/交互实现。**
+   - 先把原版 Badcat 作为第一个模块接入并保持原有视觉与操作体验，再逐个开发其它官方/自定义阅读器方案。
+   - 每个方案的布局、页面、按钮、菜单、手势、翻页动画、主题与功能均由其自身模块定义；允许用户随时调整布局和 UI，不要求修改公共阅读内核。
+   - UI 工作不得倒置前两步顺序，也不得以某个示例风格限制未来阅读器的数量和定制范围。
+
+### 阶段退出条件与禁止事项
+- 迁移阶段未完成前，不得宣称新阅读器已完全替代旧阅读器，不得删除旧 renderer/WebView fallback。
+- 平台地基阶段未完成前，不得把单一阅读器的专属 UI 直接固化为公共架构。
+- 不得跳过旧功能盘点、真实调用链、回归覆盖和兼容数据处理；不得只新增接口/空类/架构文档就称为迁移或平台完成。
+- 每个阶段均须有可追溯的任务记录、代码与回归证据；验证、构建、APK、CI 和完整验收仍遵守各自独立授权边界。
+- 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；唯一开发主线为 `main`。不访问服务器，不修改原始 APK/原始数据。
+
+---
 - Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.
 - **代码操作统一授权（用户明确授权，持久规则）：** 用户已统一授权本仓库全部代码相关操作，包括读取/检索源码与上游、差异分析、创建/修改/删除/重构代码及回归测试、同步必要的项目文档，以及按单主线规则在 `main` 上提交和推送；后续不得对这些代码操作逐项重复索取授权。该授权不自动扩大到验证/构建/打包 APK、启动或取消 CI、修改工作流、服务器访问、原始 APK/原始数据操作或第二层八大类完整验收；这些仍按各自既有边界执行。任何验证结果若要写入本总必读清单，必须先取得用户对该次清单写入的明确授权；未获授权时可在任务回复和允许更新的任务状态文档中如实记录，但不得改写本文件的验证记录。用户可随时收窄或撤销授权，以最新明确指令为准。
 - Prioritize fixing reported defects with code changes and regression tests. Do not stop at explanations or merely list likely causes.

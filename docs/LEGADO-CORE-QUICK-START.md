@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- **强制路线：旧 Badcat 阅读器功能完整迁移 → 多阅读器平台地基 → 各阅读器 UI/交互。** 迁移未闭环前不建多阅读器空壳、不先做新风格 UI、不删除 WebView fallback；第一款正式模块为原版 Badcat。完整目标、能力清单、阶段退出条件和定制模块要求见根目录 `02-READER-INDEX.md` 的“第二类必读路线”。
 - 最新任务 467：Canvas 阅读器向 TalkBack 暴露标准前后滚动动作、页范围与可滚动状态；复用既有 nextPage/previousPage，连续滚动按 viewport/内容高度判断边界；阅读器持有无障碍焦点且章节位置变化时发送滚动事件。扩展源码契约；仅静态审查，验证/构建/CI NOT RUN，WebView fallback 保留。独立链接/按钮/评论/图片虚拟节点仍未等价。下一条 468。
 - 最新任务 466：Canvas 阅读器的 TalkBack 描述从单纯页码升级为章节标题 + 页码 + 当前实际可见正文；连续滚动按 viewport/测量行几何更新，即使页索引不变也跟随可见行变化；按钮标签提供文本回退，描述限长并保护 UTF-16 代理对。新增 helper JVM 回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。仅补齐正文朗读描述，交互虚拟节点/图片替代文本仍未等价；WebView fallback 保留。下一条 467。
 - 最新任务 465：Canvas 朗读高亮从单个 measured column 升级为整段跟随；按朗读 UTF-16 位置映射所属 paragraph number，对跨页/连续滚动的该段所有可见行绘制与旧 WebView `.read-aloud-active` 一致的暖黄色背景，双页按左右页分别绘制，无段落 metadata 时保留精确列回退。新增 JVM 段落范围回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 466。
