@@ -21,6 +21,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.Scroller
@@ -171,6 +172,176 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         style = Paint.Style.STROKE
     }
 
+    private data class ReaderAccessibilityTarget(
+        val id: Int,
+        val pageIndex: Int,
+        val lineIndex: Int,
+        val columnIndex: Int,
+        val column: LegadoPageMeasuredColumn,
+        val label: String,
+        val bounds: Rect,
+    )
+
+    private var accessibilityFocusedTargetId: Int = View.NO_ID
+
+    private val readerAccessibilityNodeProvider = object : AccessibilityNodeProvider() {
+        override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? {
+            if (virtualViewId == View.NO_ID) {
+                return AccessibilityNodeInfo.obtain(this@LegadoPageReaderView).also {
+                    this@LegadoPageReaderView.onInitializeAccessibilityNodeInfo(it)
+                }
+            }
+            val target = accessibilityTargets().firstOrNull { it.id == virtualViewId } ?: return null
+            return AccessibilityNodeInfo.obtain().apply {
+                setSource(this@LegadoPageReaderView, target.id)
+                setParent(this@LegadoPageReaderView)
+                className = when (target.column) {
+                    is LegadoPageImageColumn -> android.widget.ImageView::class.java.name
+                    else -> android.widget.Button::class.java.name
+                }
+                text = target.label
+                contentDescription = target.label
+                isFocusable = true
+                isClickable = true
+                isEnabled = this@LegadoPageReaderView.isEnabled
+                isVisibleToUser = true
+                isAccessibilityFocused = accessibilityFocusedTargetId == target.id
+                setBoundsInParent(target.bounds)
+                val location = IntArray(2)
+                this@LegadoPageReaderView.getLocationOnScreen(location)
+                setBoundsInScreen(Rect(target.bounds).apply { offset(location[0], location[1]) })
+                addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                if (accessibilityFocusedTargetId == target.id) {
+                    addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
+                } else {
+                    addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS)
+                }
+            }
+        }
+
+        override fun performAction(
+            virtualViewId: Int,
+            action: Int,
+            arguments: android.os.Bundle?,
+        ): Boolean {
+            if (virtualViewId == View.NO_ID) {
+                return this@LegadoPageReaderView.performAccessibilityAction(action, arguments)
+            }
+            val target = accessibilityTargets().firstOrNull { it.id == virtualViewId } ?: return false
+            return when (action) {
+                AccessibilityNodeInfo.ACTION_CLICK -> {
+                    dispatchAccessibilityTargetClick(target)
+                    sendVirtualAccessibilityEvent(target.id, AccessibilityEvent.TYPE_VIEW_CLICKED)
+                    true
+                }
+                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
+                    if (accessibilityFocusedTargetId == target.id) return true
+                    if (accessibilityFocusedTargetId != View.NO_ID) {
+                        sendVirtualAccessibilityEvent(
+                            accessibilityFocusedTargetId,
+                            AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED,
+                        )
+                    }
+                    accessibilityFocusedTargetId = target.id
+                    sendVirtualAccessibilityEvent(target.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)
+                    true
+                }
+                AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS -> {
+                    if (accessibilityFocusedTargetId != target.id) return false
+                    accessibilityFocusedTargetId = View.NO_ID
+                    sendVirtualAccessibilityEvent(target.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED)
+                    true
+                }
+                else -> false
+            }
+        }
+
+        override fun findFocus(focus: Int): AccessibilityNodeInfo? {
+            if (focus != AccessibilityNodeInfo.FOCUS_ACCESSIBILITY ||
+                accessibilityFocusedTargetId == View.NO_ID
+            ) return null
+            return createAccessibilityNodeInfo(accessibilityFocusedTargetId)
+        }
+    }
+
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider =
+        readerAccessibilityNodeProvider
+
+    private fun accessibilityTargets(): List<ReaderAccessibilityTarget> {
+        val value = chapter ?: return emptyList()
+        if (width <= 0 || height <= 0 || pageTurnAnimator != null || pageDragging) return emptyList()
+        val pageHeights = if (pageAnimMode == PageAnim.scrollPageAnim) scrollPageHeights() else emptyList()
+        val visiblePageIndices = if (pageAnimMode == PageAnim.scrollPageAnim) {
+            LegadoPageScrollGeometry.visiblePages(
+                scrollOffsetPx, scrollPageHeightPx(), pageHeights,
+            ) ?: return emptyList()
+        } else listOf(pageIndex)
+        val result = ArrayList<ReaderAccessibilityTarget>()
+        val usedIds = HashSet<Int>()
+        visiblePageIndices.forEach { visiblePageIndex ->
+            val page = value.getPage(visiblePageIndex) ?: return@forEach
+            val pageTop = if (pageAnimMode == PageAnim.scrollPageAnim) {
+                paddingTop + LegadoPageScrollGeometry.pageOffset(visiblePageIndex, pageHeights) - scrollOffsetPx
+            } else paddingTop.toFloat()
+            page.lines.forEachIndexed { lineIndex, line ->
+                line.columns.forEachIndexed columnLoop@{ columnIndex, measured ->
+                    val column = measured
+                    val label = when (column) {
+                        is LegadoPageHtmlColumn -> column.linkUrl?.takeIf(String::isNotBlank)
+                            ?.let { column.text.trim().ifBlank { "链接" } + "，链接" }
+                        is LegadoPageButtonColumn -> column.label.trim().ifBlank { "按钮" }
+                        is LegadoPageImageColumn -> "图片"
+                        is LegadoPageReviewColumn -> "评论，${column.count}"
+                        else -> null
+                    } ?: return@columnLoop
+                    val callbackAvailable = when (column) {
+                        is LegadoPageHtmlColumn -> onLinkClick != null
+                        is LegadoPageButtonColumn -> onButtonClick != null
+                        is LegadoPageImageColumn -> onImageClick != null
+                        is LegadoPageReviewColumn -> onReviewClick != null
+                        else -> false
+                    }
+                    if (!callbackAvailable) return@columnLoop
+                    val extension = (column as? LegadoPageImageColumn)?.touchExtensionPx ?: 0f
+                    val bounds = Rect(
+                        (paddingLeft + column.startPx).toInt().coerceAtLeast(paddingLeft),
+                        (pageTop + line.lineTopPx).toInt().coerceAtLeast(paddingTop),
+                        (paddingLeft + column.endPx + extension).toInt().coerceAtMost(width - paddingRight),
+                        (pageTop + line.lineBottomPx).toInt().coerceAtMost(height - paddingBottom),
+                    )
+                    if (bounds.width() <= 0 || bounds.height() <= 0) return@columnLoop
+                    val key = (((visiblePageIndex + 1) * 73856093) xor
+                        ((lineIndex + 1) * 19349663) xor
+                        ((columnIndex + 1) * 83492791)).and(0x00ffffff).coerceAtLeast(1)
+                    var id = key
+                    while (!usedIds.add(id)) id = if (id == 0x00ffffff) 1 else id + 1
+                    result += ReaderAccessibilityTarget(
+                        id, visiblePageIndex, lineIndex, columnIndex, column, label, bounds,
+                    )
+                }
+            }
+        }
+        return result
+    }
+
+    private fun dispatchAccessibilityTargetClick(target: ReaderAccessibilityTarget) {
+        when (val column = target.column) {
+            is LegadoPageHtmlColumn -> onLinkClick?.invoke(column)
+            is LegadoPageButtonColumn -> onButtonClick?.invoke(column)
+            is LegadoPageImageColumn -> onImageClick?.invoke(column)
+            is LegadoPageReviewColumn -> onReviewClick?.invoke(column)
+            else -> Unit
+        }
+    }
+
+    private fun sendVirtualAccessibilityEvent(virtualViewId: Int, eventType: Int) {
+        val event = AccessibilityEvent.obtain(eventType)
+        event.packageName = context.packageName
+        event.className = android.widget.Button::class.java.name
+        event.setSource(this, virtualViewId)
+        parent?.requestSendAccessibilityEvent(this, event)
+    }
+
     init {
         setBackgroundColor(Color.WHITE)
         isClickable = true
@@ -259,6 +430,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     ) {
         cancelPageTurn()
         clearImageRequests()
+        accessibilityFocusedTargetId = View.NO_ID
         chapter = value
         selectedTextSelection = null
         activeSelectionHandle = null
@@ -290,6 +462,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     fun clearChapter() {
         cancelPageTurn()
         clearImageRequests()
+        accessibilityFocusedTargetId = View.NO_ID
         chapter = null
         selectedTextSelection = null
         activeSelectionHandle = null
@@ -2027,6 +2200,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
+        accessibilityTargets().forEach { info.addChild(this, it.id) }
         val count = pageCount
         info.isScrollable = count > 1
         if (count <= 0) return
@@ -2093,6 +2267,17 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         lastDispatchedPageIndex = pageIndex
         lastDispatchedChapterPosition = chapterPosition
         onPageChanged?.invoke(pageIndex, chapterPosition)
+        if (accessibilityFocusedTargetId != View.NO_ID &&
+            accessibilityTargets().none { it.id == accessibilityFocusedTargetId }
+        ) {
+            val previousFocus = accessibilityFocusedTargetId
+            accessibilityFocusedTargetId = View.NO_ID
+            sendVirtualAccessibilityEvent(
+                previousFocus,
+                AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED,
+            )
+        }
+        sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         if (hadPreviousPosition && isAccessibilityFocused) {
             sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SCROLLED)
         }

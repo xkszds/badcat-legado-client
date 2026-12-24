@@ -8,7 +8,8 @@
 
 ## 第二类：原生阅读器
 - **强制路线：旧 Badcat 阅读器功能完整迁移 → 多阅读器平台地基 → 各阅读器 UI/交互。** 迁移未闭环前不建多阅读器空壳、不先做新风格 UI、不删除 WebView fallback；第一款正式模块为原版 Badcat。完整目标、能力清单、阶段退出条件和定制模块要求见根目录 `02-READER-INDEX.md` 的“第二类必读路线”。
-- 最新任务 467：Canvas 阅读器向 TalkBack 暴露标准前后滚动动作、页范围与可滚动状态；复用既有 nextPage/previousPage，连续滚动按 viewport/内容高度判断边界；阅读器持有无障碍焦点且章节位置变化时发送滚动事件。扩展源码契约；仅静态审查，验证/构建/CI NOT RUN，WebView fallback 保留。独立链接/按钮/评论/图片虚拟节点仍未等价。下一条 468。
+- 最新任务 468：Canvas 通过 AccessibilityNodeProvider 为当前可见页中的链接、按钮、图片和书评生成独立 TalkBack 节点，按 measured line/column 几何定位并复用原有点击回调；支持节点焦点、点击、页面/视口变化时刷新与陈旧焦点清理。新增 reader contract；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。图片节点暂用通用标签，alt 文本仍需从解析模型补齐；WebView fallback 保留。下一条 469。
+- 前序任务 467：Canvas 阅读器已暴露 TalkBack 标准前后滚动动作、页范围与可滚动状态，并在焦点位于阅读器时发送滚动事件；仅静态审查，验证/构建/CI NOT RUN，WebView fallback 保留。
 - 最新任务 466：Canvas 阅读器的 TalkBack 描述从单纯页码升级为章节标题 + 页码 + 当前实际可见正文；连续滚动按 viewport/测量行几何更新，即使页索引不变也跟随可见行变化；按钮标签提供文本回退，描述限长并保护 UTF-16 代理对。新增 helper JVM 回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。仅补齐正文朗读描述，交互虚拟节点/图片替代文本仍未等价；WebView fallback 保留。下一条 467。
 - 最新任务 465：Canvas 朗读高亮从单个 measured column 升级为整段跟随；按朗读 UTF-16 位置映射所属 paragraph number，对跨页/连续滚动的该段所有可见行绘制与旧 WebView `.read-aloud-active` 一致的暖黄色背景，双页按左右页分别绘制，无段落 metadata 时保留精确列回退。新增 JVM 段落范围回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 466。
 - 最新任务 464：修复已有 paragraph ID 的书签在 WebView 延迟加载后若段落 ID 已失效，会错误回退到章节级 scrollY 而非该书签自身位置的问题；新增 bookmark-key/chapter/documentVersion 绑定的 `pendingBookmarkFallbackY`，仅在段落恢复失败时使用，成功恢复仍优先段落锚点；同章节 rerender 保留待恢复状态。扩展 Activity 源码契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 465。

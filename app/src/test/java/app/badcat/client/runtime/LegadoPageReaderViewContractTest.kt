@@ -349,4 +349,31 @@ class LegadoPageReaderViewContractTest {
         assertTrue(paragraph.contains("hangingWidth = effectiveHangingWidthPx"))
     }
 
+
+    @Test
+    fun canvasPublishesIndependentAccessibleNodesForInteractiveMeasuredColumns() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val columns = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()
+        assertTrue(source.contains("override fun getAccessibilityNodeProvider()"))
+        assertTrue(source.contains("AccessibilityNodeProvider()"))
+        assertTrue(source.contains("info.addChild(this, it.id)"))
+        assertTrue(source.contains("AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS"))
+        assertTrue(source.contains("AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS"))
+        assertTrue(source.contains("AccessibilityNodeInfo.ACTION_CLICK"))
+        assertTrue(source.contains("LegadoPageHtmlColumn -> column.linkUrl"))
+        assertTrue(source.contains("LegadoPageButtonColumn -> column.label"))
+        assertTrue(source.contains("LegadoPageImageColumn -> \"图片\""))
+        assertTrue(source.contains("LegadoPageReviewColumn -> \"评论"))
+        assertTrue(source.contains("dispatchAccessibilityTargetClick"))
+        assertTrue(source.contains("sendVirtualAccessibilityEvent"))
+        assertTrue(source.contains("AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED"))
+        assertTrue(source.contains("accessibilityFocusedTargetId"))
+        assertTrue(columns.contains("data class LegadoPageHtmlColumn"))
+        assertTrue(columns.contains("data class LegadoPageImageColumn"))
+        assertTrue(columns.contains("data class LegadoPageButtonColumn"))
+        assertTrue(source.contains("LegadoPageScrollGeometry.visiblePages("))
+        assertTrue(source.contains("paddingLeft + column.startPx"))
+        assertTrue(source.contains("line.lineTopPx"))
+    }
+
 }
