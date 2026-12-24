@@ -1,3 +1,8 @@
+## 第二类专属编号 443｜朗读与进度排队回调生命周期门禁
+
+- 朗读 chapter/visible 请求与执行回调、sync/highlight/clear/status UI 回调增加 Activity finishing/destroyed 门禁；SeekBar 的 legacy WebView scroll post 增加章节身份和 WebView URL 校验。
+- 新增 readAloudAndSeekCallbacksAreFencedAfterActivityShutdown 源码契约。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 442｜HighlightSpacing metric-style 行高/基线一致性
 
 - 对齐 pinned HighlightSpacing：所有 changesTextMetrics run（含 letterSpacing-only）均捕获 per-UTF16 ascent/descent，供 ZhLayout/StaticLayout 逐行计算 lineHeight 与 baseline。

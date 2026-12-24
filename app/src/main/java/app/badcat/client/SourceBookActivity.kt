@@ -1028,8 +1028,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         table?.pageIndexForPosition(position)?.let(pageReaderView::showPage)
                         readerScrollState.onIdle()
                     } else if (::body.isInitialized) {
+                        val documentVersion = readerDocumentVersion
+                        val chapterUrl = currentChapterUrl
                         val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)
                         body.post {
+                            if (isFinishing || isDestroyed || !::body.isInitialized ||
+                                documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
+                                body.url != latestReaderBaseUrl
+                            ) return@post
                             body.scrollTo(0, (maxScroll * target / 100).coerceAtLeast(0))
                             readerScrollState.onIdle()
                         }
@@ -1132,19 +1138,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         index: Int,
         onLoaded: (ReadAloudReaderSnapshot?) -> Unit,
     ): Boolean {
-        if (!readAloudHostActive) return false
+        if (!readAloudHostActive || isFinishing || isDestroyed) return false
         val requestGeneration = ++readAloudChapterRequestGeneration
         return mainHandler.post {
-            if (requestGeneration != readAloudChapterRequestGeneration) return@post
-            if (!readAloudHostActive) onLoaded(null)
-            else loadChapterAt(index, onLoaded, requestGeneration)
+            if (requestGeneration != readAloudChapterRequestGeneration ||
+                !readAloudHostActive || isFinishing || isDestroyed
+            ) return@post
+            loadChapterAt(index, onLoaded, requestGeneration)
         }
     }
 
     override fun requestVisibleChapter(next: Boolean): Boolean {
-        if (!readAloudHostActive) return false
+        if (!readAloudHostActive || isFinishing || isDestroyed) return false
         return mainHandler.post {
-            if (readAloudHostActive) moveChapter(if (next) 1 else -1)
+            if (readAloudHostActive && !isFinishing && !isDestroyed) {
+                moveChapter(if (next) 1 else -1)
+            }
         }
     }
 
@@ -1167,6 +1176,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     ): Boolean = requestReadAloudChapter(currentIndex + 1, onLoaded)
 
     override fun syncReadAloudProgress(positionUtf16: Int) {
+        if (!readAloudHostActive || isFinishing || isDestroyed) return
         if (nativePageReaderActive) {
             nativePageOffsetTable?.let { table ->
                 nativePageLayoutResult?.sourceLayoutMap?.let { map ->
@@ -1218,7 +1228,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val documentVersion = readerDocumentVersion
         val chapterUrl = currentChapterUrl
         mainHandler.post {
-            if (!readAloudHostActive || currentChapterText.isEmpty() || chapterUrl != currentChapterUrl ||
+            if (!readAloudHostActive || isFinishing || isDestroyed ||
+                currentChapterText.isEmpty() || chapterUrl != currentChapterUrl ||
                 (speechGeneration != null && !readerScrollState.isSpeechRequestCurrent(speechGeneration))
             ) return@post
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
@@ -1296,7 +1307,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun clearReadAloudHighlight() {
         if (!readAloudHostActive) return
         mainHandler.post {
-            if (!readAloudHostActive) return@post
+            if (!readAloudHostActive || isFinishing || isDestroyed) return@post
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
             // The DOM is consulted only when the legacy renderer owns the visible chapter.
             if (!nativePageReaderActive && ::body.isInitialized) {
@@ -1310,7 +1321,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun showReadAloudStatus(message: String) {
         mainHandler.post {
-            if (readAloudHostActive && ::status.isInitialized) status.text = message
+            if (readAloudHostActive && !isFinishing && !isDestroyed && ::status.isInitialized) {
+                status.text = message
+            }
         }
     }
 

@@ -519,6 +519,44 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(volume.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@post"))
     }
 
+    @Test
+    fun readAloudAndSeekCallbacksAreFencedAfterActivityShutdown() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+
+        val chapterRequest = reader.substringAfter("override fun requestReadAloudChapter(")
+            .substringBefore("override fun requestVisibleChapter(")
+        assertTrue(chapterRequest.contains("if (!readAloudHostActive || isFinishing || isDestroyed) return false"))
+        assertTrue(chapterRequest.contains("!readAloudHostActive || isFinishing || isDestroyed"))
+        assertFalse(chapterRequest.contains("if (!readAloudHostActive) onLoaded(null)"))
+
+        val visibleRequest = reader.substringAfter("override fun requestVisibleChapter(")
+            .substringBefore("override fun cancelReadAloudChapterRequest(")
+        assertTrue(visibleRequest.contains("if (!readAloudHostActive || isFinishing || isDestroyed) return false"))
+        assertTrue(visibleRequest.contains("readAloudHostActive && !isFinishing && !isDestroyed"))
+
+        val sync = reader.substringAfter("override fun syncReadAloudProgress(")
+            .substringBefore("private fun registerReadAloudEvents()")
+        assertTrue(sync.startsWith("\n        if (!readAloudHostActive || isFinishing || isDestroyed) return"))
+
+        val highlight = reader.substringAfter("private fun applyReadAloudHighlight(")
+            .substringBefore("private fun clearReadAloudHighlight()")
+        assertTrue(highlight.contains("!readAloudHostActive || isFinishing || isDestroyed"))
+        val clear = reader.substringAfter("private fun clearReadAloudHighlight()")
+            .substringBefore("override fun showReadAloudStatus(")
+        assertTrue(clear.contains("!readAloudHostActive || isFinishing || isDestroyed"))
+        val status = reader.substringAfter("override fun showReadAloudStatus(")
+            .substringBefore("private fun loadInitial(")
+        assertTrue(status.contains("readAloudHostActive && !isFinishing && !isDestroyed"))
+
+        val seek = reader.substringAfter("override fun onStopTrackingTouch(")
+            .substringBefore("})\n        }")
+        assertTrue(seek.contains("val documentVersion = readerDocumentVersion"))
+        assertTrue(seek.contains("val chapterUrl = currentChapterUrl"))
+        assertTrue(seek.contains("if (isFinishing || isDestroyed || !::body.isInitialized"))
+        assertTrue(seek.contains("documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),
