@@ -708,4 +708,17 @@ class LegadoPageReaderViewContractTest {
         assertTrue(clear.indexOf("pendingScrollTarget = null") < clear.indexOf("activeLayoutPosition = null"))
     }
 
+
+    @Test
+    fun readAloudClampsOneSourcePositionForBothLayoutAndPageLookup() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val readAloud = source.substringAfter("fun setReadAloudPosition(")
+            .substringBefore("private fun scrollToLayoutPosition(")
+        assertTrue(readAloud.contains("val boundedSourcePositionUtf16 ="))
+        assertTrue(readAloud.contains("sourcePositionUtf16.coerceIn(0, sourceLayoutMap.sourceLengthUtf16)"))
+        assertTrue(readAloud.contains("sourceLayoutMap.sourceToLayout(\n            boundedSourcePositionUtf16,"))
+        assertTrue(readAloud.contains("pageOffsetTable.pageIndexForPosition(boundedSourcePositionUtf16)"))
+        assertFalse(readAloud.contains("pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)"))
+    }
+
 }

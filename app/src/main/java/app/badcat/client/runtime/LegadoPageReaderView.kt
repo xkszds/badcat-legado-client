@@ -740,8 +740,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         // A newer TTS position supersedes any restore queued by an earlier callback,
         // even when this source position cannot be mapped to the current chapter.
         pendingScrollTarget = null
+        // Use one normalized source coordinate for both layout mapping and page lookup.
+        // Otherwise an out-of-range callback could highlight a clamped edge while the
+        // page table is queried with the original invalid coordinate and refuses to follow.
+        val boundedSourcePositionUtf16 =
+            sourcePositionUtf16.coerceIn(0, sourceLayoutMap.sourceLengthUtf16)
         val bodyPosition = sourceLayoutMap.sourceToLayout(
-            sourcePositionUtf16.coerceIn(0, sourceLayoutMap.sourceLengthUtf16),
+            boundedSourcePositionUtf16,
         ) ?: run {
             // Match Legado's page update semantics: an unmappable newer position
             // clears the previous paragraph marker instead of leaving stale TTS UI.
@@ -753,7 +758,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         activeReadAloudParagraphNumber = chapter?.let { current ->
             LegadoPageReadAloudHighlight.paragraphNumberAt(current, layoutPosition)
         }
-        val targetPage = pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)
+        val targetPage = pageOffsetTable.pageIndexForPosition(boundedSourcePositionUtf16)
         if (targetPage >= 0) {
             cancelPageTurn()
             if (pageAnimMode == PageAnim.scrollPageAnim) {
