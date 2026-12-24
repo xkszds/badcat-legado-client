@@ -776,4 +776,18 @@ class LegadoPageReaderViewContractTest {
         assertFalse(readAloud.contains("pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)"))
     }
 
+    @Test
+    fun nativeImageClickUsesPinnedModePolicyAndSeparatesPreviewFromScriptAction() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val config = File("src/main/java/io/legado/app/help/config/AppConfig.kt").readText()
+        assertTrue(source.contains("imageClickPolicy.decide("))
+        assertTrue(source.contains("LegadoPageImageClickPolicy.Decision.PREVIEW"))
+        assertTrue(source.contains("onImagePreview?.invoke(column)"))
+        assertTrue(source.contains("onImageClick?.invoke(column)"))
+        assertTrue(activity.contains("onImagePreview = { column ->"))
+        assertTrue(activity.contains("executeImageClickScript(clickAnchor.copy(imageClickScript = column.click))"))
+        assertTrue(config.contains("defaultPreferences().getString(PreferKey.clickImgWay, null)"))
+    }
+
 }

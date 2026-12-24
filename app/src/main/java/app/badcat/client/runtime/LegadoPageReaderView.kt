@@ -80,6 +80,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     var onUserPageNavigation: (() -> Unit)? = null
     var onCenterTap: (() -> Unit)? = null
     var onImageClick: ((LegadoPageImageColumn) -> Unit)? = null
+    var onImagePreview: ((LegadoPageImageColumn) -> Unit)? = null
     var onLinkClick: ((LegadoPageHtmlColumn) -> Unit)? = null
     var onButtonClick: ((LegadoPageButtonColumn) -> Unit)? = null
     var onReviewClick: ((LegadoPageReviewColumn) -> Unit)? = null
@@ -87,6 +88,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
+    private val imageClickPolicy = LegadoPageImageClickPolicy()
     @Volatile private var imageFileResolver: ((String) -> File?)? = null
     @Volatile private var imageBitmapResolver: (suspend (String, Int, Int) -> Bitmap?)? = null
     @Volatile private var imageBitmapResolverTransfersOwnership: Boolean = false
@@ -469,7 +471,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         when (val column = target.column) {
             is LegadoPageHtmlColumn -> onLinkClick?.invoke(column)
             is LegadoPageButtonColumn -> onButtonClick?.invoke(column)
-            is LegadoPageImageColumn -> onImageClick?.invoke(column)
+            is LegadoPageImageColumn -> if (column.click.isNullOrBlank()) {
+                onImagePreview?.invoke(column)
+            } else {
+                onImageClick?.invoke(column)
+            }
             is LegadoPageReviewColumn -> onReviewClick?.invoke(column)
             else -> Unit
         }
@@ -2188,10 +2194,25 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val line = page.lines.asReversed().firstOrNull {
             (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, localY, 0f)
         } ?: return false
-        return when (val column = line.touchedColumn(localX, localY, 0f)) {
-            is LegadoPageImageColumn -> {
-                onImageClick?.invoke(column)
-                true
+        val column = line.touchedColumn(localX, localY, 0f)
+        val imageDecision = imageClickPolicy.decide(
+            mode = AppConfig.clickImgWay,
+            isImage = column is LegadoPageImageColumn,
+            hasClickScript = (column as? LegadoPageImageColumn)?.click.isNullOrBlank().not(),
+            nowMs = System.currentTimeMillis(),
+        )
+        return when (column) {
+            is LegadoPageImageColumn -> when (imageDecision) {
+                LegadoPageImageClickPolicy.Decision.PREVIEW -> {
+                    onImagePreview?.invoke(column)
+                    true
+                }
+                LegadoPageImageClickPolicy.Decision.DISPATCH -> {
+                    onImageClick?.invoke(column)
+                    true
+                }
+                LegadoPageImageClickPolicy.Decision.CONSUME -> true
+                LegadoPageImageClickPolicy.Decision.IGNORE -> false
             }
             is LegadoPageHtmlColumn -> {
                 if (column.linkUrl.isNullOrBlank()) false

@@ -118,6 +118,10 @@ object AppConfig {
     val recordLog: Boolean get() = appPreferences().getBoolean("recordLog", false)
 
     /** Pinned ScrollPageDelegate option: skip animated next/previous settling in scroll mode. */
+    /** Pinned ContentTextView image click mode (preview/compat/disabled/double-tap/script). */
+    val clickImgWay: String?
+        get() = defaultPreferences().getString(PreferKey.clickImgWay, null)
+
     /** Pinned ChapterProvider horizontal double-page preference (0/1/2/3). */
     val doublePageHorizontal: String?
         get() = defaultPreferences().getString(PreferKey.doublePageHorizontal, null)
