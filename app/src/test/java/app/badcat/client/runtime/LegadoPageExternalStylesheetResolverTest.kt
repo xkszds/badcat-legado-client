@@ -44,16 +44,20 @@ class LegadoPageExternalStylesheetResolverTest {
                 """<link rel="stylesheet" media="screen, print" href="screen-print.css">""",
                 """<link rel="stylesheet" media="only print" href="only-print.css">""",
                 """<link rel="stylesheet" media="print, only print" href="print-list.css">""",
+                """<link rel="stylesheet" media="speech" href="speech.css">""",
+                """<link rel="stylesheet" media="not speech" href="not-speech.css">""",
             ),
         )
-        assertEquals(listOf("only-screen.css", "screen-print.css"), links)
+        assertEquals(listOf("only-screen.css", "screen-print.css", "not-speech.css"), links)
 
         val imports = LegadoPageExternalStylesheetResolver.findCssImports(
             """@import url("only-screen.css") only screen;
                 @import url("screen-print.css") screen, print;
-                @import url("only-print.css") only print;""",
+                @import url("only-print.css") only print;
+                @import url("speech.css") speech;
+                @import url("not-speech.css") not speech;""",
         )
-        assertEquals(listOf("only-screen.css", "screen-print.css", ""), imports?.map { it.href })
+        assertEquals(listOf("only-screen.css", "screen-print.css", "", "", "not-speech.css"), imports?.map { it.href })
 
         assertEquals(
             LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
@@ -87,6 +91,14 @@ class LegadoPageExternalStylesheetResolverTest {
             LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
             LegadoPageExternalStylesheetResolver.classifyScreenMedia("not (color)"),
         )
+        assertEquals(LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.INACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("speech"))
+        assertEquals(LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.INACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("only projection"))
+        assertEquals(LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not speech"))
+        assertEquals(LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not projection, only print"))
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
                 listOf("""<link rel="stylesheet" media="screen and (min-width: 500px)" href="wide.css">"""),
@@ -113,6 +125,10 @@ class LegadoPageExternalStylesheetResolverTest {
             LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "print"),
             LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "not screen"),
         )
+        assertEquals(LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "print"),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "speech"))
+        assertEquals(LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "screen"),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "not speech"))
     }
 
     @Test

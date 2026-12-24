@@ -103,3 +103,11 @@
 - 458 让 `expandSupportedMediaRules()` 直接复用同一 screen media-list 分类器；ACTIVE 展开、INACTIVE 忽略、UNSUPPORTED fail-closed，嵌套查询也使用同一语义。覆盖否定型、逗号 OR、嵌套规则和 source map。
 - 该项是旧 WebView CSS 呈现职责的一项实际迁移，不表示 CSS/HTML 全量等价；DOM injection/AdMark、特殊资源和真实 EPUB/MOBI/PDF/SVG E2E 仍未闭合。WebView fallback 保留。
 - 回归源码已添加并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 459
+
+- 458 统一 @media parser 与 stylesheet media-type 分类器后，复审发现分类器仍把 speech/projection 等简单但非屏幕媒体类型当成 UNSUPPORTED，造成合法非屏幕规则触发 WebView fallback。
+- 459 扩展共享分类器：简单 media type 在 screen 环境只有 all/screen 正向命中；其余类型不命中，not 前缀按确定结果取反。link/style/@import/@media 继续共用；复杂 viewport feature query 仍 fail-closed。
+- 新增 JVM resolver 与 Android parser instrumentation 回归源码；CSS/HTML 全量等价、DOM injection/AdMark、特殊资源 E2E 仍未闭合。WebView fallback 保留。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。

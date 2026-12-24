@@ -1,3 +1,11 @@
+# 2026-12-24｜第二类专属编号 459：按 CSS media-type 语义忽略非屏幕媒体类型
+
+- 共享 screen media-type 分类器此前只认识 all/screen/print 及少量否定组合；speech/projection 等简单合法非屏幕媒体类型会不必要地触发旧 WebView fallback。
+- 分类器现对简单 media-type identifier 统一处理可选 only/not 前缀；screen/all 正向命中，其他简单媒体类型在 screen 下不命中，not 取反。link/style/@import/@media 共用同一实现；复合 viewport feature query 继续 fail-closed。
+- 新增 JVM resolver 回归和 Android parser instrumentation 源码，覆盖非屏幕媒体忽略、not speech 生效、逗号列表、资源提取、缓存身份与 source UTF-16 map。
+- 仅静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 保留。
+- 第二类专属编号：已登记 1–459，下一条 460。
+
 # 2026-12-24｜第四类专属编号 2：AdMark DEX callback contract
 
 - 原版 DEX 已确认 adMark handler、确认流程、report API 路径、onDeleteAd callHandler payload 形状与 JSBridge transport 入口；markRules 仍为 opaque values。

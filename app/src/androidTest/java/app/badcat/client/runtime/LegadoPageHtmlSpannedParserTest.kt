@@ -544,6 +544,35 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun nonScreenMediaTypesAreIgnoredAndNegatedTypesApplyToCanvas() {
+        val html = """<style>
+            @media speech { p { color: #0000ff; } }
+            @media only projection { p { font-weight: bold; } }
+            @media not speech { p { color: #ff0000; } }
+            @media not projection, only print { p { text-decoration: underline; } }
+        </style><p>Media type fallback</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Media type fallback")
+        val end = start + "Media type fallback".length
+        val colors = parsed.spanned.getSpans(
+            start, end, android.text.style.ForegroundColorSpan::class.java,
+        )
+        val styles = parsed.spanned.getSpans(
+            start, end, android.text.style.StyleSpan::class.java,
+        )
+        val decorations = parsed.spanned.getSpans(
+            start, end, android.text.style.UnderlineSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertFalse(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
+        assertFalse(styles.any { it.style and android.graphics.Typeface.BOLD != 0 })
+        assertTrue(decorations.isNotEmpty())
+        assertEquals(html.indexOf("Media type fallback"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
+    @Test
     fun nestedScreenMediaRulesAreFlattenedWithoutChangingSourceOffsets() {
         val html = """<style>@media screen { @media all { p { color: #ff0000; } } }</style><p>Nested media</p>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

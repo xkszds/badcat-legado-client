@@ -35,12 +35,27 @@ internal object LegadoPageExternalStylesheetResolver {
         val alternatives = splitMediaAlternatives(value) ?: return ScreenMediaApplicability.UNSUPPORTED
         val normalized = alternatives.map { it.trim().lowercase().replace(Regex("""\s+"""), " ") }
         val alternativesState = normalized.map { query ->
-            when (query) {
-                "all", "only all", "screen", "only screen", "not print" ->
-                    ScreenMediaApplicability.ACTIVE
-                "print", "only print", "not all", "not screen" ->
-                    ScreenMediaApplicability.INACTIVE
-                else -> ScreenMediaApplicability.UNSUPPORTED
+            val negated = query.startsWith("not ")
+            val only = query.startsWith("only ")
+            if (negated && only) {
+                ScreenMediaApplicability.UNSUPPORTED
+            } else {
+                val mediaType = when {
+                    negated -> query.removePrefix("not ")
+                    only -> query.removePrefix("only ")
+                    else -> query
+                }
+                // Simple but unknown media types are valid non-matches in this screen-only
+                // reader. Compound feature expressions remain fail-closed until evaluated
+                // against the actual reader viewport.
+                if (!Regex("""-?[_a-z][_a-z0-9-]*""").matches(mediaType)) {
+                    ScreenMediaApplicability.UNSUPPORTED
+                } else {
+                    val matchesScreen = mediaType == "all" || mediaType == "screen"
+                    val applies = if (negated) !matchesScreen else matchesScreen
+                    if (applies) ScreenMediaApplicability.ACTIVE
+                    else ScreenMediaApplicability.INACTIVE
+                }
             }
         }
         return when {
