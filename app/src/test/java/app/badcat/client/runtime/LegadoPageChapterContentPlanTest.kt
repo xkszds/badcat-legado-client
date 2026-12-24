@@ -102,12 +102,13 @@ class LegadoPageChapterContentPlanTest {
         )
         assertTrue(plan.blocks.single().images.isEmpty())
     }
+
     @Test
     fun plainTextImageSourcesUseHtmlUrlBoundaryAndKeepAltWhitespace() {
         val nbspSource = "\u00A0cover.png\u00A0"
         val nbspOnly = "\u00A0"
-        val body = "<img src=\\" \\t$nbspSource\\r\\n \\" alt=\\"  Cover  \\">" +
-            "<img src=\\"$nbspOnly\\" alt=\\"   \\">"
+        val body = "<img src=\" \t$nbspSource\r\n \" alt=\"  Cover  \">" +
+            "<img src=\"$nbspOnly\" alt=\"   \">"
         val images = LegadoPageChapterContentPlan.create(
             listOf(body),
             adaptSpecialStyle = false,
