@@ -163,7 +163,7 @@ class ReadAloudReaderHostTest {
         assertEquals(value, loaded)
         assertTrue(host.requestPreviousReadAloudChapter { loaded = it })
         assertTrue(host.requestNextReadAloudChapter { loaded = it })
-        host.syncReadAloudProgress(3)
+        host.syncReadAloudProgress(3, value.chapterUrl, value.chapterIndex)
         host.showReadAloudStatus("朗读中")
         host.cancelReadAloudChapterRequest()
         assertTrue(host.requestVisibleChapter(next = true))
@@ -171,8 +171,10 @@ class ReadAloudReaderHostTest {
 
         assertEquals(1, host.cancelReadAloudRequestCount)
         assertEquals(3, host.lastProgress)
-        ReadAloudReaderHostRegistry.updateProgress(value.sessionId, 2, syncVisibleReader = false)
-        assertEquals(3, host.lastProgress)
+        ReadAloudReaderHostRegistry.updateProgress(value.sessionId, 2, syncVisibleReader = true)
+        assertEquals(2, host.lastProgress)
+        assertEquals("chapter", host.lastProgressChapterUrl)
+        assertEquals(0, host.lastProgressChapterIndex)
         assertEquals(2, retainedSession.currentSnapshot()?.progressUtf16)
         assertEquals("朗读中", host.lastStatus)
         ReadAloudReaderHostRegistry.detach(host)
@@ -183,6 +185,8 @@ class ReadAloudReaderHostTest {
     ) : ReadAloudReaderHost {
         var lastStatus: String = ""
         var lastProgress: Int = -1
+        var lastProgressChapterUrl: String? = null
+        var lastProgressChapterIndex: Int = -1
         var cancelReadAloudRequestCount: Int = 0
         var visibleChapterDelta: Int = 0
 
@@ -219,8 +223,10 @@ class ReadAloudReaderHostTest {
             return true
         }
 
-        override fun syncReadAloudProgress(positionUtf16: Int) {
+        override fun syncReadAloudProgress(positionUtf16: Int, chapterUrl: String, chapterIndex: Int) {
             lastProgress = positionUtf16
+            lastProgressChapterUrl = chapterUrl
+            lastProgressChapterIndex = chapterIndex
         }
 
         override fun showReadAloudStatus(message: String) {

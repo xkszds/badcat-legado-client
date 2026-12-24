@@ -113,7 +113,7 @@ interface ReadAloudReaderHost {
     fun requestVisibleChapter(next: Boolean): Boolean = false
 
     /** Synchronizes the spoken UTF-16 text offset to the existing reader's scroll position. */
-    fun syncReadAloudProgress(positionUtf16: Int)
+    fun syncReadAloudProgress(positionUtf16: Int, chapterUrl: String, chapterIndex: Int)
 
     fun showReadAloudStatus(message: String)
 }
@@ -229,7 +229,10 @@ object ReadAloudReaderHostRegistry {
         val position = session.updateProgress(positionUtf16)
         session.currentSnapshot()?.let { lastSnapshot = it.immutableCopy() }
         if (syncVisibleReader && activeSessionId == sessionId) {
-            hostReference?.get()?.syncReadAloudProgress(position)
+            val snapshot = session.currentSnapshot() ?: return
+            hostReference?.get()?.syncReadAloudProgress(
+                position, snapshot.chapterUrl, snapshot.chapterIndex,
+            )
         }
     }
 }

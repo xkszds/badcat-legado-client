@@ -1211,13 +1211,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         onLoaded: (ReadAloudReaderSnapshot?) -> Unit,
     ): Boolean = requestReadAloudChapter(currentIndex + 1, onLoaded)
 
-    override fun syncReadAloudProgress(positionUtf16: Int) {
+    override fun syncReadAloudProgress(
+        positionUtf16: Int,
+        chapterUrl: String,
+        chapterIndex: Int,
+    ) {
         if (!readAloudHostActive || isFinishing || isDestroyed) return
-        // Read-aloud progress can arrive from service callbacks. Marshal every View mutation
-        // to the reader thread and drop queued callbacks after follow is detached or the host
-        // has begun shutting down.
+        // Progress carries the session snapshot's chapter identity. A callback queued for the
+        // previous chapter must not be applied to whichever chapter happens to be visible later.
         mainHandler.post {
             if (!readAloudHostActive || isFinishing || isDestroyed ||
+                chapterUrl != currentChapterUrl || chapterIndex != currentIndex ||
                 !ReadAloud.followReadAloudPosition
             ) return@post
             if (nativePageReaderActive) {

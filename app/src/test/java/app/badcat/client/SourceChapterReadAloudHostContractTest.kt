@@ -65,7 +65,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("onLoaded?.invoke(null)"))
         assertTrue(source.contains("override fun requestPreviousReadAloudChapter("))
         assertTrue(source.contains("override fun requestNextReadAloudChapter("))
-        assertTrue(source.contains("override fun syncReadAloudProgress(positionUtf16: Int)"))
+        assertTrue(source.contains("override fun syncReadAloudProgress("))
         assertTrue(source.contains("EventBus.register(EventBus.PARAGRAPH_TTS_START)"))
         assertTrue(source.contains("EventBus.register(EventBus.PARAGRAPH_TTS_STOP)"))
         assertTrue(source.contains("readAloudEventSubscriptions.forEach"))
@@ -673,7 +673,7 @@ class SourceChapterReadAloudHostContractTest {
     @Test
     fun readAloudProgressMarshalsReaderViewUpdatesAndDropsDetachedFollowCallbacks() {
         val source = projectFile().readText()
-        val sync = source.substringAfter("override fun syncReadAloudProgress(positionUtf16: Int)") 
+        val sync = source.substringAfter("override fun syncReadAloudProgress(") 
             .substringBefore("private fun registerReadAloudEvents()")
         val post = sync.indexOf("mainHandler.post {")
         val nativeViewUpdate = sync.indexOf("pageReaderView.setReadAloudPosition(")
@@ -682,6 +682,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(nativeViewUpdate > post)
         assertTrue(progressUpdate > post)
         assertTrue(sync.contains("!ReadAloud.followReadAloudPosition"))
+        assertTrue(sync.contains("chapterUrl != currentChapterUrl || chapterIndex != currentIndex"))
         assertTrue(sync.contains("if (!readAloudHostActive || isFinishing || isDestroyed"))
         assertTrue(sync.contains("pageReaderView.clearReadAloudPosition()"))
         assertTrue(sync.contains("val speechGeneration = readerScrollState.requestSpeechFollow()"))
