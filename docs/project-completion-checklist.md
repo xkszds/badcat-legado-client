@@ -1,3 +1,10 @@
+# 2026-12-24｜第二类专属编号 461：旧 scrollY 书签恢复后回写稳定 Canvas 锚点
+
+- 修复旧书签首次恢复后只更新章节级 scroll key、没有更新原书签 key 的缺口。旧书签首次恢复 scrollY 后，将可见 paragraph ID/viewport offset 回写原书签；WebView 已就绪和等待 onPageFinished 两条路径均覆盖。
+- 延迟回写绑定 bookmark key、chapter URL 与 documentVersion；切章或文档重载后旧回调不再污染新章节。保留原章节进度保存、DOM 兼容恢复和 WebView fallback。
+- 扩展 SourceChapterReadAloudHostContractTest 源码契约；仅静态审查。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+- 第二类专属编号：已登记 1–461，下一条 462。
+
 # 2026-12-24｜第二类专属编号 459：按 CSS media-type 语义忽略非屏幕媒体类型
 
 - 共享 screen media-type 分类器此前只认识 all/screen/print 及少量否定组合；speech/projection 等简单合法非屏幕媒体类型会不必要地触发旧 WebView fallback。

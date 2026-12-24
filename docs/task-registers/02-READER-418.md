@@ -22,7 +22,7 @@
 | 不支持场景的正文显示 | `scheduleNativePageLayout` 中 CSS、正文/高亮、BookContent、布局、source map、highlight map、动画模式和异常等多个 fail-closed 分支恢复 `body` | 未完全接管；WebView fallback 仍是实际可用路径 |
 | CSS / HTML 兼容 | `ReaderCssDocument.nativeCss()` 对用户 CSS 使用属性白名单、选择器范围与值约束；不支持规则返回 null；源 CSS/HTML 也可能在 native resolver/producer 阶段拒绝 | 部分支持；不能把“普通文本与混合章节可原生排版”解释为完整 CSS/HTML 等价 |
 | 阅读位置和进度 | Canvas 使用 source UTF-16、sourceLayoutMap、page index 和 viewport offset；WebView 使用 scrollY、DOM paragraph ID/offset；段落列表另有 item/offset | Canvas 主路径已接通；旧格式/旧 key 兼容和 fallback 仍依赖 DOM |
-| 书签 | Canvas 保存 source UTF-16/page/viewport anchor；旧路径仍使用 WebView scrollY 并在 DOM 中恢复 | 部分迁移；WebView bookmark restore 分支仍活跃 |
+| 书签 | Canvas 保存 source UTF-16/page/viewport anchor；旧 scrollY 书签首次 WebView 恢复后回写原 bookmark key 的 paragraph ID/offset，后续可由 Canvas 映射恢复 | 旧书签仍需首次 DOM 采集；WebView fallback 与历史数据兼容分支保留 |
 | 朗读及跟随高亮 | 共享 `ReadAloudReaderHost`；Canvas 有 `setReadAloudPosition`，WebView 仍由 `body.evaluateJavascript` 更新/清理 DOM 高亮 | 朗读进度已接通 Canvas；DOM 高亮/清理仍保留 fallback 分支 |
 | 图片与本地资源 | Canvas 有 PDF bitmap、EPUB/MOBI ImageProvider、图片预览和点击脚本；WebView fallback 保留浏览器文档资源显示 | 主流原生资源路径已有；所有 HTML/SVG/特殊资源、加载失败与生命周期等价尚未证明 |
 | 链接、按钮、评论/书评、文本选择 | Canvas 已接 `onLinkClick/onButtonClick/onReviewClick/onTextSelection`，图片 click 经 Rhino 执行 | 主要交互已迁移；尚缺完整 fixture/E2E 与可访问性等价证据 |
@@ -119,3 +119,12 @@
 - 460 在共享 classifier 前增加 CSS 注释剥离，保护引号和转义；未闭合注释/引号继续 fail-closed。link/style/@import/@media 共用实现。
 - 新增 JVM 与 parser instrumentation 回归源码；不代表 CSS/HTML 全量等价，AdMark/DOM 迁移和特殊资源验收仍未闭合，WebView fallback 保留。
 - 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
+## 2026-12-24 follow-up｜第二类专属任务 461
+
+- 复审 432/433 后确认一个数据写回缺口：旧书签缺少 viewport anchor 时，恢复 scrollY 后调用 `saveCurrentScrollPosition()` 只更新章节级 position key，没有更新当前书签自己的 key；因此历史书签无法通过首次恢复完成锚点迁移。
+- 461 将 bookmark key 传入兼容恢复链；旧 scrollY 恢复后通过同一 DOM viewport snapshot 采集器将 paragraph ID/offset 写回原书签，覆盖 WebView 已就绪和 onPageFinished 延迟恢复两条路径。
+- 延迟回写绑定 bookmark key、chapter URL、documentVersion；新章节或新文档不会接收旧书签回调。Canvas 后续按 UTF-16/sourceLayoutMap 使用该锚点；首次迁移仍保留 WebView DOM 采集。
+- 该修复只补齐旧书签渐进迁移，不代表 WebView DOM 依赖完全退役；CSS/HTML、AdMark/净化跨类依赖、特殊资源与真实书源/API28/35验收仍未闭合。WebView fallback 保留。
+- 回归源码已扩展并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+

@@ -813,6 +813,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var readerTouchDragging = false
     private var pendingScrollY: Int? = null
     private var pendingBookmarkY: Int? = null
+    /** Bookmark identity retained until the matching legacy document has restored its scrollY. */
+    private var pendingBookmarkPositionKey: String? = null
+    private var pendingBookmarkChapterUrl: String? = null
+    private var pendingBookmarkDocumentVersion: Long = -1L
     private var pendingViewportItemId: String? = null
     private var pendingViewportOffsetPx: Int = 0
     private var lastScrollPositionPersistedAt: Long = 0L
@@ -1714,12 +1718,21 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (url != latestReaderBaseUrl) return
                     val documentVersion = readerDocumentVersion
                     webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)
-                    val bookmarkTarget = pendingBookmarkY
+                    val bookmarkMatchesCurrentDocument =
+                        pendingBookmarkPositionKey != null &&
+                            pendingBookmarkChapterUrl == currentChapterUrl &&
+                            pendingBookmarkDocumentVersion == documentVersion
+                    val bookmarkTarget = pendingBookmarkY.takeIf { bookmarkMatchesCurrentDocument }
+                    val bookmarkPositionKey = pendingBookmarkPositionKey
+                        .takeIf { bookmarkMatchesCurrentDocument }
                     val fallbackTarget = pendingScrollY
                     val viewportItemId = pendingViewportItemId
                     val viewportOffsetPx = pendingViewportOffsetPx
                     val nativeFallbackAnchor = pendingNativeFallbackViewportAnchor
                     pendingBookmarkY = null
+                    pendingBookmarkPositionKey = null
+                    pendingBookmarkChapterUrl = null
+                    pendingBookmarkDocumentVersion = -1L
                     pendingScrollY = null
                     pendingViewportItemId = null
                     pendingViewportOffsetPx = 0
@@ -1737,6 +1750,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 ) {
                                     view.scrollTo(0, target)
                                     saveCurrentScrollPosition()
+                                    if (bookmarkPositionKey != null) {
+                                        persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
+                                    }
                                 }
                             }
                         }
@@ -2304,10 +2320,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     pageReaderView.showLayoutPosition(bookmarkLayoutPosition, savedViewportOffsetPx)
                 savedNativePage >= 0 ->
                     pageReaderView.showPage(savedNativePage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
-                else -> restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)
+                else -> restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)
             }
         } else if (bookmarkParagraphId != null) {
-            restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)
+            restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)
         } else {
             ensureLegacyReaderDocumentLoaded()
             readerScroll.post { readerScroll.post { readerScroll.scrollTo(0, position) } }
@@ -2319,7 +2335,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         fallbackScrollY: Int,
         viewportItemId: String?,
         viewportOffsetPx: Int,
+        bookmarkPositionKey: String? = null,
     ) {
+        // A new restore supersedes any earlier pending legacy bookmark request.
+        pendingBookmarkY = null
+        pendingBookmarkPositionKey = null
+        pendingBookmarkChapterUrl = null
+        pendingBookmarkDocumentVersion = -1L
         nativePageReaderActive = false
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
         readerContent.visibility = View.VISIBLE
@@ -2330,6 +2352,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val documentReady = ::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100
         if (!documentReady) {
             pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }
+            pendingBookmarkPositionKey = bookmarkPositionKey.takeIf { viewportItemId == null }
+            pendingBookmarkChapterUrl = currentChapterUrl.takeIf { viewportItemId == null }
+            pendingBookmarkDocumentVersion =
+                readerDocumentVersion.takeIf { viewportItemId == null } ?: -1L
             pendingViewportItemId = viewportItemId
             pendingViewportOffsetPx = viewportOffsetPx
             if (::body.isInitialized && body.url != latestReaderBaseUrl &&
@@ -2342,6 +2368,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (viewportItemId == null) {
             body.scrollTo(0, fallbackScrollY)
             saveCurrentScrollPosition()
+            if (bookmarkPositionKey != null) {
+                persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
+            }
             updateReaderProgress()
             return
         }
@@ -2366,12 +2395,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             if (result == "true") {
                 saveCurrentScrollPosition()
-                updateReaderProgress()
             } else {
                 body.scrollTo(0, fallbackScrollY)
                 saveCurrentScrollPosition()
-                updateReaderProgress()
             }
+            if (bookmarkPositionKey != null) {
+                persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
+            }
+            updateReaderProgress()
         }
     }
 

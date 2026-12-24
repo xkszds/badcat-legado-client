@@ -1,4 +1,11 @@
-# 第二类专属编号 460｜CSS media query 注释预处理兼容
+# 第二类专属编号 461｜旧 scrollY 书签恢复后回写稳定 Canvas 锚点
+
+- 日期：2026-12-24；基线 main `15facf06d9b4f74132ea9ac631bb981d23b7d39b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 旧书签缺口：432/433 的恢复后保存只更新章节级 scroll key，未更新原书签 key；历史书签因此每次跳转仍只能依赖 WebView scrollY。
+- 修复：jumpToChapterBookmark 将原 bookmark key 贯穿到 legacy restore；恢复旧 scrollY 后（WebView 已就绪或等待 onPageFinished）通过共享 persistReaderViewport 回写原书签 paragraph ID/viewport offset。延迟恢复以 bookmark key + chapter URL + documentVersion 绑定，防止切章后旧回调污染新书签。
+- 回归：扩展 SourceChapterReadAloudHostContractTest，覆盖 key 传递、同步/延迟锚点回写和文档身份 fence。
+- 边界：只完成旧 scrollY 书签的一次性锚点迁移；首次采集仍需兼容 WebView DOM，后续 Canvas 使用现有 UTF-16/sourceLayoutMap 恢复。WebView fallback 保留。
+- 状态：生产代码与源码契约静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。下一条第二类专属编号 462。
 
 - 日期：2026-12-24；基线 main `f9fde9b5c78e5db82d4c582d5d91f379f4c41c2c`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 旧阅读器功能迁移缺口：CSS media query 的注释属于 CSS tokenization 前处理。共享分类器此前直接按空白拆分媒体类型，遇到 `/* ... */` 注释就把本可确定的 screen 条件判为 UNSUPPORTED，导致 HTML link/style、CSS @import 与原生 @media 规则无谓触发 WebView fallback。
