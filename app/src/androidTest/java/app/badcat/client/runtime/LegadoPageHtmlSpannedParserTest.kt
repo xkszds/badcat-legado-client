@@ -64,6 +64,46 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun cssAttributesAndFragmentAnchorsUseSharedHtmlEntityAndDuplicateSemantics() {
+        val html = """
+            <style>p[data-path="covers/first.png"] { color: #ff0000; }</style>
+            <p id="chapter&sol;one" data-path="covers&sol;first.png" data-path="wrong.png">Target</p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val target = parsed.spanned.toString().indexOf("Target")
+        val colors = parsed.spanned.getSpans(
+            target, target + "Target".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertEquals(html.indexOf("Target"), parsed.anchorSourceOffsets["chapter/one"])
+    }
+
+    @Test
+    fun cssClassAndAttributeWordMatchingUseHtmlAsciiWhitespaceOnly() {
+        val html = """
+            <style>.featured { color: #0000ff; } p[data-tags~="featured"] { text-decoration: underline; }</style>
+            <p class="notice featured" data-tags="notice featured">Not a token</p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Not a token")
+        val colors = parsed.spanned.getSpans(
+            start, start + "Not a token".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        val underline = parsed.spanned.getSpans(
+            start, start + "Not a token".length,
+            android.text.style.UnderlineSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertFalse(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
+        assertTrue(underline.isEmpty())
+    }
+
+    @Test
     fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<button>打开目录@onclick:openToc()</button>", density = 1f,

@@ -306,3 +306,10 @@
 - Task529 复审 Task528 的图片 side-channel 后发现，活动 img 虽已共用 HTML tag scanner，但 src/alt 再次由另一套正则和局部 Android entity decoder 读取，与 CSS resolver 的完整 HTML attribute-context decoder / duplicate-attribute first-wins 语义不一致。
 - 共享 HtmlResourceTag 现携带 tokenizer 解析后的 decoded attributes Map；图片尺寸预取和 alt occurrence 直接消费同一份属性结果，避免同一 HTML 属性在图片请求 key、ImageGetter 与 TalkBack 描述之间出现解码差异。
 - 新增 Android parser instrumentation 覆盖完整命名/数字引用、同 decoded src occurrence 与重复 src 属性 first-wins；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 530
+
+- Task530 继续沿实际 Spanned/Canvas 链检查 Task529 的属性语义边界：CSS selector/prepass、inline style 合并、img ImageSpan source 对齐、fragment id/name 原先仍使用另一套正则与局部 decoder；CSS class 与 `~=` 也未统一 HTML ASCII whitespace。
+- 以上消费者已统一复用外部资源 resolver 的 HTML attribute tokenizer、完整字符引用解码、重复属性 first-wins 与 ASCII token splitter。新增 Android instrumentation 覆盖命名实体、重复属性、CSS selector、fragment anchor 与 NBSP token。
+- 本次仅源码静态复核，验证 NOT RUN；SVG/字体/特殊资源、DOM injection/AdMark 及 WebView 退役门槛仍开放，fallback 保留。

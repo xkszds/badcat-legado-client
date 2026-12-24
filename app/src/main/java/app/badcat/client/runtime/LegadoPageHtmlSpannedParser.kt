@@ -998,7 +998,7 @@ internal object LegadoPageHtmlSpannedParser {
                 )
                 parentCounter.add(element)
                 val styledTag = applyCssRulesToTag(tag, rules, ancestors, element)
-                val styleValue = attribute(styledTag, "style")?.let(::decodeEntities)
+                val styleValue = attribute(styledTag, "style")
                 counterScopes += mutableMapOf()
                 quoteScopes += null
                 val declarations = styleValue?.let(::parseCssDeclarations).orEmpty()
@@ -1772,16 +1772,8 @@ internal object LegadoPageHtmlSpannedParser {
     private const val CSS_SPAN_TAG_PREFIX = "badcatcss_"
     private const val SYNTHETIC_TAG_PREFIX = "badcatgen-"
 
-    private fun parseCssAttributes(tag: String): Map<String, String> {
-        val pattern = Regex(
-            """(?is)(?:^|\s)([A-Za-z_:][A-Za-z0-9_:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""",
-        )
-        return pattern.findAll(tag).associate { match ->
-            val name = match.groupValues[1].lowercase()
-            val value = match.groups[2]?.value ?: match.groups[3]?.value ?: match.groups[4]?.value.orEmpty()
-            name to decodeEntities(value)
-        }
-    }
+    private fun parseCssAttributes(tag: String): Map<String, String> =
+        LegadoPageExternalStylesheetResolver.parseHtmlAttributes(tag)
 
     private fun findBalancedEnd(value: String, start: Int, open: Char, close: Char): Int? {
         var depth = 0
@@ -2077,7 +2069,7 @@ internal object LegadoPageHtmlSpannedParser {
             }
         }
         matching.forEach { merge(it.declarations) }
-        attribute(tag, "style")?.let { merge(parseCssDeclarations(decodeEntities(it))) }
+        attribute(tag, "style")?.let { merge(parseCssDeclarations(it)) }
         if (merged.isEmpty()) return tag
         val styleValue = merged.entries.joinToString("; ") { (property, declaration) ->
             property + ": " + declaration.value + if (declaration.important) " !important" else ""
@@ -2195,7 +2187,7 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     when {
                         name.equals("img", true) && !tag.startsWith("</") -> {
-                            val source = attribute(tag, "src")?.let(::decodeEntities)
+                            val source = attribute(tag, "src")
                             val span = imageSpans.firstOrNull { it !in consumedImages && it.source == source }
                             if (span == null) builder.skipSource(tagEnd - sourceCursor)
                             else {
@@ -2277,9 +2269,9 @@ internal object LegadoPageHtmlSpannedParser {
                 cursor = closing?.range?.last?.plus(1) ?: html.length
                 continue
             }
-            val id = attribute(tag, "id")?.let(::decodeEntities)?.trim()?.takeIf(String::isNotEmpty)
+            val id = attribute(tag, "id")?.trim()?.takeIf(String::isNotEmpty)
             val legacyName = if (name.equals("a", true)) {
-                attribute(tag, "name")?.let(::decodeEntities)?.trim()?.takeIf(String::isNotEmpty)
+                attribute(tag, "name")?.trim()?.takeIf(String::isNotEmpty)
             } else null
             if (id != null || legacyName != null) {
                 val targetOffset = if (name.equals("img", true) || name.equals("hr", true)) {
@@ -2414,17 +2406,8 @@ internal object LegadoPageHtmlSpannedParser {
         return tag.substring(start, index)
     }
 
-    private fun attribute(tag: String, name: String): String? {
-        val pattern = Regex("(?is)(?:^|\\s)" + Regex.escape(name) +
-            "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))")
-        val match = pattern.find(tag) ?: return null
-        return match.groups[1]?.value ?: match.groups[2]?.value ?: match.groups[3]?.value
-    }
-
-    private fun decodeEntities(value: String): String {
-        val pattern = Regex("""&(?:#(?:x[0-9a-fA-F]+|[0-9]+)|[A-Za-z][A-Za-z0-9]+);""")
-        return pattern.replace(value) { Html.fromHtml(it.value, Html.FROM_HTML_MODE_COMPACT).toString() }
-    }
+    private fun attribute(tag: String, name: String): String? =
+        LegadoPageExternalStylesheetResolver.parseHtmlAttributes(tag)[name.lowercase()]
 
     private fun dp(value: Int, density: Float): Int = (value * density).roundToInt()
 }

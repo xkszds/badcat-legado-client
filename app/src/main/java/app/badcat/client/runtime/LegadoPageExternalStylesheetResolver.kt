@@ -854,6 +854,12 @@ internal object LegadoPageExternalStylesheetResolver {
      * Attribute names may contain '/', unquoted values retain NBSP and '/', and
      * duplicate attributes are ignored after their first occurrence as in HTML.
      */
+    /** Shared HTML attribute semantics for reader parsing. */
+    internal fun parseHtmlAttributes(tag: String): Map<String, String> = parseAttributes(tag)
+
+    internal fun splitHtmlSpaceSeparatedTokens(value: String): List<String> =
+        value.split(Regex("[\\t\\n\\u000C\\r ]+")).filter(String::isNotEmpty)
+
     private fun parseAttributes(tag: String): Map<String, String> {
         val attributes = LinkedHashMap<String, String>()
         var cursor = 1
@@ -900,8 +906,5 @@ internal object LegadoPageExternalStylesheetResolver {
         }
         return attributes
     }
-
-    private fun splitHtmlSpaceSeparatedTokens(value: String): List<String> =
-        value.split(Regex("[\\t\\n\\u000C\\r ]+")).filter(String::isNotEmpty)
 
 }

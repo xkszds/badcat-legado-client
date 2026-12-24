@@ -1,3 +1,9 @@
+# 2026-12-24｜第二类专属任务 530：统一 Spanned parser HTML 属性语义
+
+- HTML Spanned parser 的 CSS selector 属性、inline style、img ImageSpan source 映射和 fragment id/name 锚点统一复用资源 resolver 的 HTML tokenizer 属性解析；移除独立正则属性读取及二次局部实体解码。
+- CSS class 与 `~=` word matching 改按 HTML ASCII whitespace 切分；新增 instrumentation 覆盖 HTML5 命名实体、重复属性 first-wins、CSS selector、fragment anchor 和 NBSP token。
+- 仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；未改写任何验证通过结论，WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 528：原生 HTML 图片提取遵守活动文档边界
 
 - 图片源预取与 alt occurrence 队列改为共享 CSS resolver 的 HTML tokenizer；注释、script/style/raw-text、noscript、template、SVG/MathML foreign content、plaintext 后的伪 img 不再触发尺寸请求或污染重复 src alt 映射。
