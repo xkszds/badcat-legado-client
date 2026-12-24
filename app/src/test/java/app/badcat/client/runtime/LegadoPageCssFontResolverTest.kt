@@ -58,6 +58,40 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
+    fun rejectsFontFaceDescriptorsThatNativeTypefaceMatchingCannotRepresent() {
+        val unsupportedDescriptors = listOf(
+            "unicode-range: U+4E00-9FFF;",
+            "font-stretch: condensed;",
+            """font-feature-settings: "smcp";""",
+            """font-variation-settings: "wght" 500;""",
+            "size-adjust: 90%;",
+            "ascent-override: 90%;",
+        )
+        unsupportedDescriptors.forEach { descriptor ->
+            val css = """
+                @font-face {
+                    font-family: "Reader";
+                    src: url("reader.ttf");
+                    $descriptor
+                }
+            """.trimIndent()
+            assertNull(LegadoPageCssFontResolver.parseFontFaceRules(listOf(css)))
+        }
+    }
+
+    @Test
+    fun rejectsUnknownFontDisplayValues() {
+        val css = """
+            @font-face {
+                font-family: "Reader";
+                src: url("reader.ttf");
+                font-display: instant;
+            }
+        """.trimIndent()
+        assertNull(LegadoPageCssFontResolver.parseFontFaceRules(listOf(css)))
+    }
+
+    @Test
     fun fontFaceSelectionUsesCssWeightSearchOrderAndPreferredStyle() {
         val family = "reader"
         assertEquals(

@@ -320,3 +320,12 @@
 - Task531 对照固定上游 TextChapterLayout.setTypeHtml() 与 Android HtmlToSpannedConverter 的 ImageGetter/ImageSpan 构造链，确认平台 TagSoup 的 src 字符引用解码可能与 Badcat 共享 Jsoup HTML5 attribute tokenizer 不一致。
 - 原生 parser 现按活动 HTML img occurrence 规范化 ImageSpan.source，并用同一 src 回填预取 Drawable bounds、source-layout map 与 alt occurrence；ImageSpan 数量与活动 img 不一致或 src 缺失时 fail-closed 到既有 WebView fallback。
 - 该项关闭 HTML 图片属性在 Spanned/Canvas 中的 source/尺寸/alt 身份分叉，不代表 template/noscript/foreign DOM、SVG/字体/其它特殊资源或完整 HTML/CSS 等价。WebView fallback 仍保留；instrumentation 源码 NOT RUN。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 541
+
+- 复审原生字体链发现，`parseFontFaceRules()` 仅消费 family/src/weight/style，却对 unicode-range、font-stretch、font-feature/variation settings、size-adjust 和 ascent/descent overrides 等有效描述符静默忽略。它们会改变字体覆盖范围或字形度量；将字体套用于全部字符会造成错误分页。
+- 541 对 @font-face 描述符实施显式白名单；仅允许原生 Typeface 路径已建模的 family/src/weight/style，以及预加载布局中不改变最终字体选择的标准 font-display 值。其它描述符或非法 font-display fail-closed 到 WebView，不再以错误字体发布 Canvas 页。
+- 新增 JVM 回归覆盖 unicode-range、font-stretch、font-feature-settings、font-variation-settings、size-adjust、ascent-override 和非法 font-display；原有 font-display: swap 用例保留。
+- 此项只关闭字体描述符被静默忽略的兼容缺陷，不表示所有字体格式/描述符等价，也不解除真实 EPUB/MOBI/PDF/SVG、AdMark/DOM injection、真实书源及 API28/35 验收门槛。WebView fallback 保留。
+- 仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

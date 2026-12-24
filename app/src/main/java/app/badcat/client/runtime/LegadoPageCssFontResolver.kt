@@ -22,6 +22,10 @@ internal object LegadoPageCssFontResolver {
     private const val REQUEST_TIMEOUT_MILLIS = 15_000L
     private const val CACHE_TTL_MILLIS = 10 * 60 * 1000L
     private const val CACHE_CAPACITY = 32
+    private val SUPPORTED_FONT_FACE_DESCRIPTORS = setOf(
+        "font-family", "src", "font-weight", "font-style", "font-display",
+    )
+    private val SUPPORTED_FONT_DISPLAY_VALUES = setOf("auto", "block", "swap", "fallback", "optional")
 
     internal data class FontFace(
         val family: String,
@@ -93,6 +97,12 @@ internal object LegadoPageCssFontResolver {
                 val (cleanBody, commentsComplete) = LegadoPageHtmlSpannedParser.stripCssComments(block.body)
                 if (!commentsComplete) return null
                 val declarations = parseDeclarations(cleanBody) ?: return null
+                // The native Typeface bridge models only family/source/weight/style.
+                // Ignoring other valid descriptors (notably unicode-range or font-stretch)
+                // would apply a face outside its CSS matching conditions and corrupt metrics.
+                if (declarations.keys.any { it !in SUPPORTED_FONT_FACE_DESCRIPTORS }) return null
+                val fontDisplay = declarations["font-display"]?.trim()?.lowercase()
+                if (fontDisplay != null && fontDisplay !in SUPPORTED_FONT_DISPLAY_VALUES) return null
                 val familyValue = declarations["font-family"] ?: return null
                 val family = familyValue.trim().trim('"', '\'').lowercase()
                 if (family.isBlank()) return null
