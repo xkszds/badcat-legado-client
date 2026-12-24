@@ -638,6 +638,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         reviewPaintColor = defaultTextPaint.color
         invalidate()
         updateAccessibilityDescription()
+        // The virtual descendants have all disappeared; invalidate the accessibility tree.
+        sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
     }
 
     fun showPage(index: Int): Boolean {

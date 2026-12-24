@@ -465,4 +465,14 @@ class LegadoPageReaderViewContractTest {
         assertTrue(detach.indexOf("clearAccessibilityFocus()") < detach.indexOf("super.onDetachedFromWindow()"))
         assertTrue(pageDispatch.contains("clearAccessibilityFocus()"))
     }
+
+    @Test
+    fun clearingChapterInvalidatesTheVirtualAccessibilityTree() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val clearChapter = source.substringAfter("fun clearChapter()")
+            .substringBefore("fun showPage(")
+        assertTrue(clearChapter.indexOf("chapter = null") < clearChapter.indexOf("updateAccessibilityDescription()"))
+        assertTrue(clearChapter.indexOf("updateAccessibilityDescription()") <
+            clearChapter.indexOf("sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)"))
+    }
 }

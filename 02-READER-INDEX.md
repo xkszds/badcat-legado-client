@@ -1,3 +1,8 @@
+# 第二类最新任务：475｜清空章节后通知无障碍树移除虚拟子节点
+- 根因：Activity 在切换 WebView fallback 前调用 `pageReaderView.clearChapter()`；该路径清理焦点但未发送窗口内容变更事件，无焦点时 TalkBack 可能缓存已移除的虚拟节点。
+- 修复：chapter 清空、空章节描述更新后发送 `TYPE_WINDOW_CONTENT_CHANGED`，触发虚拟子节点重新枚举；旧焦点清除仍先于 chapter 清空。
+- 回归源码：reader contract 锁定清章、描述更新和树变更通知顺序；仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行，未构建 APK；使用 [skip ci]，WebView fallback 保留。
+- 下一条第二类专属编号 476。
 # 第二类最新任务：474｜章节替换与视图销毁前清理 TalkBack 虚拟焦点
 - 根因：Task473 保存焦点节点角色，但章节替换/清空时直接重置虚拟焦点，View detach 也未清理，TalkBack 可能保留已失效节点。
 - 修复：统一 `clearAccessibilityFocus()`，快照原 virtual ID/column 后发送原语义 focus-cleared event；章节提交、清章、viewport 节点消失和 View detach 共用该路径。
