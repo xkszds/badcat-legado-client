@@ -376,4 +376,17 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("line.lineTopPx"))
     }
 
+    @Test
+    fun canvasGroupsAdjacentGlyphColumnsIntoOneAccessibleLinkTarget() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(source.contains("var columnIndex = 0"))
+        assertTrue(source.contains("while (columnIndex < line.columns.size)"))
+        assertTrue(source.contains("next.linkUrl != column.linkUrl"))
+        assertTrue(source.contains("next.chapterStart != expectedChapterStart"))
+        assertTrue(source.contains("linkColumns.joinToString(\"\")"))
+        assertTrue(source.contains("groupedColumns.minOf { it.startPx }"))
+        assertTrue(source.contains("groupedColumns.maxOf { it.endPx }"))
+        assertTrue(source.contains("columnIndex += groupedColumns.size"))
+    }
+
 }
