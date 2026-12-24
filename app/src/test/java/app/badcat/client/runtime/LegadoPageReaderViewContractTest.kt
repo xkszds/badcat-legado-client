@@ -683,4 +683,29 @@ class LegadoPageReaderViewContractTest {
         assertTrue(readAloud.contains("if (targetPage >= 0)"))
     }
 
+
+    @Test
+    fun unmappableReadAloudPositionClearsThePreviousHighlight() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val readAloud = source.substringAfter("fun setReadAloudPosition(")
+            .substringBefore("private fun scrollToLayoutPosition(")
+        val unmappable = readAloud.substringAfter("sourceLayoutMap.sourceToLayout(")
+            .substringBefore("val layoutPosition =")
+        assertTrue(unmappable.contains("clearReadAloudPosition()"))
+        assertTrue(unmappable.contains("return"))
+        assertTrue(readAloud.indexOf("pendingScrollTarget = null") < readAloud.indexOf("sourceLayoutMap.sourceToLayout("))
+    }
+
+    @Test
+    fun clearingReadAloudAlwaysCancelsPendingRestoreAndResetsHighlightState() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val clear = source.substringAfter("fun clearReadAloudPosition()")
+            .substringBefore("fun nextPage()")
+        assertTrue(clear.contains("pendingScrollTarget = null"))
+        assertTrue(clear.contains("activeLayoutPosition = null"))
+        assertTrue(clear.contains("activeReadAloudParagraphNumber = null"))
+        assertFalse(clear.contains("if (activeLayoutPosition == null) return"))
+        assertTrue(clear.indexOf("pendingScrollTarget = null") < clear.indexOf("activeLayoutPosition = null"))
+    }
+
 }

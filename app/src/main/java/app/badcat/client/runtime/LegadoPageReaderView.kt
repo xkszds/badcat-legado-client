@@ -742,7 +742,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pendingScrollTarget = null
         val bodyPosition = sourceLayoutMap.sourceToLayout(
             sourcePositionUtf16.coerceIn(0, sourceLayoutMap.sourceLengthUtf16),
-        ) ?: return
+        ) ?: run {
+            // Match Legado's page update semantics: an unmappable newer position
+            // clears the previous paragraph marker instead of leaving stale TTS UI.
+            clearReadAloudPosition()
+            return
+        }
         val layoutPosition = Math.addExact(titleLayoutLengthUtf16, bodyPosition)
         activeLayoutPosition = layoutPosition
         activeReadAloudParagraphNumber = chapter?.let { current ->
@@ -834,10 +839,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     fun clearReadAloudPosition() {
-        if (activeLayoutPosition == null) return
+        val changed = activeLayoutPosition != null ||
+            activeReadAloudParagraphNumber != null ||
+            pendingScrollTarget != null
+        pendingScrollTarget = null
         activeLayoutPosition = null
         activeReadAloudParagraphNumber = null
-        invalidate()
+        if (changed) invalidate()
     }
 
     fun nextPage(): Boolean =
