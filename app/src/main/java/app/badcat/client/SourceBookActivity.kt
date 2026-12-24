@@ -1213,19 +1213,34 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun syncReadAloudProgress(positionUtf16: Int) {
         if (!readAloudHostActive || isFinishing || isDestroyed) return
-        if (nativePageReaderActive) {
-            nativePageOffsetTable?.let { table ->
-                nativePageLayoutResult?.sourceLayoutMap?.let { map ->
+        // Read-aloud progress can arrive from service callbacks. Marshal every View mutation
+        // to the reader thread and drop queued callbacks after follow is detached or the host
+        // has begun shutting down.
+        mainHandler.post {
+            if (!readAloudHostActive || isFinishing || isDestroyed ||
+                !ReadAloud.followReadAloudPosition
+            ) return@post
+            if (nativePageReaderActive) {
+                val table = nativePageOffsetTable
+                val layout = nativePageLayoutResult
+                val map = layout?.sourceLayoutMap
+                if (table != null && map != null && ::pageReaderView.isInitialized) {
                     pageReaderView.setReadAloudPosition(
-                        positionUtf16, map, nativePageLayoutResult?.chapter?.titleLayoutLength ?: 0, table,
+                        positionUtf16, map, layout.chapter.titleLayoutLength, table,
                     )
+                } else if (::pageReaderView.isInitialized) {
+                    // A newer callback with no matching native layout must not leave an older
+                    // highlight or deferred restore alive.
+                    pageReaderView.clearReadAloudPosition()
                 }
+                updateReaderProgress()
+                return@post
             }
-            updateReaderProgress()
-            return
+            val speechGeneration = readerScrollState.requestSpeechFollow()
+            applyReadAloudHighlight(
+                positionUtf16, scrollIntoView = true, speechGeneration = speechGeneration,
+            )
         }
-        val speechGeneration = readerScrollState.requestSpeechFollow()
-        applyReadAloudHighlight(positionUtf16, scrollIntoView = true, speechGeneration = speechGeneration)
     }
 
     private fun registerReadAloudEvents() {

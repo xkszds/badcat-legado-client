@@ -671,6 +671,23 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun readAloudProgressMarshalsReaderViewUpdatesAndDropsDetachedFollowCallbacks() {
+        val source = projectFile().readText()
+        val sync = source.substringAfter("override fun syncReadAloudProgress(positionUtf16: Int)") 
+            .substringBefore("private fun registerReadAloudEvents()")
+        val post = sync.indexOf("mainHandler.post {")
+        val nativeViewUpdate = sync.indexOf("pageReaderView.setReadAloudPosition(")
+        val progressUpdate = sync.indexOf("updateReaderProgress()")
+        assertTrue(post >= 0)
+        assertTrue(nativeViewUpdate > post)
+        assertTrue(progressUpdate > post)
+        assertTrue(sync.contains("!ReadAloud.followReadAloudPosition"))
+        assertTrue(sync.contains("if (!readAloudHostActive || isFinishing || isDestroyed"))
+        assertTrue(sync.contains("pageReaderView.clearReadAloudPosition()"))
+        assertTrue(sync.contains("val speechGeneration = readerScrollState.requestSpeechFollow()"))
+    }
+
+    @Test
     fun nativeCanvasFragmentLinksUseThePublishedHtmlAnchorMap() {
         val source = projectFile().readText()
         val link = source.substringAfter("onLinkClick = { column ->")
