@@ -31,11 +31,13 @@ internal object LegadoPageExternalStylesheetResolver {
      * A comma-separated query list is OR: one definitely-active branch makes the list active.
      */
     internal fun classifyScreenMedia(media: String?): ScreenMediaApplicability {
-        val value = stripMediaComments(media?.trim().orEmpty())
+        val value = stripMediaComments(trimCssWhitespace(media.orEmpty()))
             ?: return ScreenMediaApplicability.UNSUPPORTED
-        if (value.isBlank()) return ScreenMediaApplicability.ACTIVE
+        if (value.isEmpty()) return ScreenMediaApplicability.ACTIVE
         val alternatives = splitMediaAlternatives(value) ?: return ScreenMediaApplicability.UNSUPPORTED
-        val normalized = alternatives.map { it.trim().lowercase().replace(Regex("""\s+"""), " ") }
+        val normalized = alternatives.map { query ->
+            trimCssWhitespace(query).lowercase().replace(Regex("""\\s+"""), " ")
+        }
         val alternativesState = normalized.map { query ->
             val negated = query.startsWith("not ")
             val only = query.startsWith("only ")
@@ -108,6 +110,14 @@ internal object LegadoPageExternalStylesheetResolver {
         return if (quote == null && !escaped) result.toString() else null
     }
 
+    private fun trimCssWhitespace(value: String): String {
+        var start = 0
+        var end = value.length
+        while (start < end && isHtmlWhitespace(value[start])) start++
+        while (end > start && isHtmlWhitespace(value[end - 1])) end--
+        return value.substring(start, end)
+    }
+
     private fun splitMediaAlternatives(media: String): List<String>? {
         val alternatives = ArrayList<String>()
         var start = 0
@@ -144,7 +154,7 @@ internal object LegadoPageExternalStylesheetResolver {
         }
         if (quote != null || escaped || parentheses != 0) return null
         alternatives += media.substring(start)
-        if (alternatives.any { it.isBlank() }) return null
+        if (alternatives.any { trimCssWhitespace(it).isEmpty() }) return null
         return alternatives
     }
 

@@ -283,3 +283,11 @@
 - Task525 在统一 `parseAttributes()` 中使用 app 已有 Jsoup 1.23.2 `Parser.unescapeEntities(value, true)` 对每个首个属性值做 attribute-context 解码；移除 href/base 的局部二次 decoder。Jsoup 1.23.2 源码确认该 API 为 public static，`inAttribute=true`。
 - 新增 JVM 回归覆盖数字/命名 href、数字编码 rel token/空格与 base URL。该项只闭合资源属性字符引用差异，不证明 HTML/CSS 全量等价；WebView fallback 保留。
 - 生产代码与回归源码静态审查，Jsoup API 源码核对；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 526
+
+- 复审统一属性 tokenizer 的 media 下游时发现，`classifyScreenMedia()` 在 CSS tokenization 前使用 Kotlin `trim()` / `isBlank()`；这些方法把 NBSP 等 Unicode 空白当作空白，但 CSS whitespace 仅为 TAB/LF/FF/CR/SPACE。前导 NBSP 会被剥掉，使本应 unsupported 的 `media=" screen"` 错误进入 native screen CSS 路径。
+- Task526 增加 `trimCssWhitespace()`，复用 ASCII whitespace predicate 修剪 classifier 输入与 media-list 分支；空条件仅在移除 CSS ASCII whitespace 后为空时视为空。未知/复杂条件继续 fail-closed。
+- link/style/@import/@media 均共用该 classifier；新增 JVM 回归覆盖 NBSP 前后缀、ASCII 空白及资源提取 fail-closed。CSS/HTML 全量等价仍未完成，WebView fallback 保留。
+- 生产代码与回归源码静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

@@ -364,6 +364,27 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun screenMediaClassificationUsesOnlyCssAsciiWhitespace() {
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("\u00A0screen"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("screen\u00A0"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("\t screen \n"),
+        )
+        assertNull(
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf("""<link rel="stylesheet" media="\u00A0screen" href="ambiguous.css">"""),
+            ),
+        )
+    }
+
+    @Test
     fun screenMediaListsAreConsistentAcrossLinksStylesAndImports() {
         val links = LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
             listOf(

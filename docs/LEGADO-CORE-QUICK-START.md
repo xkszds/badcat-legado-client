@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 526：CSS media classifier 不再使用 Unicode `trim()/isBlank()`；只按 CSS ASCII whitespace（TAB/LF/FF/CR/SPACE）修剪输入与逗号分支，NBSP 不再被误当空格而把非法 media 伪装成 screen。link/style/@import/@media 共用分类器，新增 JVM 回归，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 527。
 - 最新任务 525：统一 HTML 资源属性字符引用解码；所有属性值在 tokenizer 中经现有 Jsoup 1.23.2 `Parser.unescapeEntities(value, true)` 解码完整命名/数字实体，覆盖 rel/media/href/base，移除仅处理五种实体且只用于 href/base 的局部 decoder。新增 JVM 回归，NOT RUN；Jsoup API 源码已核对，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 526。
 - 最新任务 524：将资源标签属性解析从 Unicode `\s` 正则/last-wins Map 改为 HTML ASCII token scanner；NBSP 保留在未加引号属性值中，rel token 仅按 ASCII 空白分隔，重复属性 first-wins，属性名中的斜杠不制造伪 disabled。base/link/style media/rel/href 与 disabled 请求过滤及最终 stylesheet 顺序共用解析器；新增 JVM 回归，NOT RUN；静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 525。
 - 最新任务 523：修正 Task522 属性扫描器把 Unicode isWhitespace 当作 HTML 空白的偏差；仅 TAB/LF/FF/CR/SPACE 可分隔 HTML 属性，NBSP 在未加引号属性值内不得伪造 disabled。共享检测同时约束 CSS 请求和 ordered stylesheet；新增 JVM 回归，NOT RUN；静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 524。

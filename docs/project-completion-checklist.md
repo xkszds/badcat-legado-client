@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 526：CSS media 仅按 ASCII whitespace 修剪
+
+- 修复 CSS media classifier 使用 Kotlin `trim()/isBlank()` 将 NBSP 等 Unicode 空白误当 CSS whitespace 的问题；`trimCssWhitespace()` 仅识别 TAB/LF/FF/CR/SPACE，非法/未知 media 继续 fail-closed。
+- link/style/@import/@media 共用 `classifyScreenMedia()`；新增 JVM 回归覆盖 NBSP 前后缀、正常 ASCII 空白与资源提取 fail-closed。仅静态审查，测试 NOT RUN；不修改验证结果，WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 525：统一 HTML 属性字符引用解码
 
 - 修复资源属性 decoder 仅处理五种常见实体、漏掉数字/其它命名引用，且 rel/media 未解码的问题；属性 tokenizer 统一使用现有 Jsoup 1.23.2 `Parser.unescapeEntities(value, true)`，href/base 不再二次局部替换。
