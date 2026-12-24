@@ -689,6 +689,28 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun chapterNavigationSkipsVolumeRowsInTheProductionReaderPath() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+
+        val move = reader.substringAfter("private fun moveChapter(delta: Int)")
+            .substringBefore("private fun showChapterCatalog()")
+        assertTrue(move.contains("ReaderChapterNavigation.adjacentReadableIndex(chapters, currentIndex, delta)"))
+        assertTrue(move.indexOf("val target =") < move.indexOf("ReadAloud.detachReadAloudFollow()"))
+
+        val load = reader.substringAfter("private fun loadChapterAt(")
+            .substringBefore("private fun scheduleBatchPrefetch(")
+        assertTrue(load.contains("ReaderChapterNavigation.resolveRequestedIndex(chapters, target)"))
+        assertTrue(load.contains("val chapter = chapters[resolvedTarget]"))
+        assertTrue(load.contains("currentIndex = resolvedTarget"))
+
+        val render = reader.substringAfter("private fun renderChapter(")
+            .substringBefore("private fun saveChapterBookmark()")
+        assertTrue(render.contains("adjacentReadableIndex(chapters, currentIndex, -1)"))
+        assertTrue(render.contains("adjacentReadableIndex(chapters, currentIndex, 1)"))
+    }
+
+    @Test
     fun nativeCanvasFragmentLinksUseThePublishedHtmlAnchorMap() {
         val source = projectFile().readText()
         val link = source.substringAfter("onLinkClick = { column ->")

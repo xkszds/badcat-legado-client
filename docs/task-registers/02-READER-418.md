@@ -344,3 +344,10 @@
 - 543 将普通 CSS font-style 的原生支持范围限制为 normal/italic；plain oblique 与带角度 oblique 在样式表和 inline style 中均 fail-closed，保留 WebView fallback。既有 normal/italic 行为不变。
 - 新增 Android instrumentation 覆盖样式表 normal、inline italic、stylesheet oblique/oblique 10deg、inline oblique -12deg。该项仅关闭普通 CSS 的错误映射，不代表所有 CSS 字体语义等价；WebView fallback 保留。
 - 仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+## 2026-12-25 follow-up｜第二类专属任务 544 与旧阅读器退役顺序更新
+
+- 用户最新明确顺序调整为：先迁移旧阅读器基本功能；基本功能闭环后删除旧阅读器主体；再补齐新阅读器高级能力。此顺序替代本登记簿原先“全部高级能力完全等价后才开始删除旧主体”的总顺序。
+- 删除旧阅读器主体前，必须把仍被依赖的高级 CSS/HTML、特殊资源、DOM 注入、历史进度/书签迁移和第四类净化职责拆分为独立、按需的兼容适配器；不能把旧主 renderer 原样保留并改名，也不能删除仍被调用的必要兼容能力。
+- Task544 沿目录数据与章节加载链发现卷标题 isVolume 被 moveChapter(currentIndex ± 1) 和按钮边界逻辑误当作正文项；已将可读章节查找接入 Activity 的上一章/下一章、loadChapterAt() 和按钮启用状态，跳过卷标题及空 URL，卷标题点选落到后续首个正文。新增纯 JVM 与 Activity 接线回归源码。
+- Task544 仅静态源码/固定上游审查；测试、Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 保留；此项只关闭基本章节导航缺口，不代表基本迁移整体完成或旧阅读器已可删除。

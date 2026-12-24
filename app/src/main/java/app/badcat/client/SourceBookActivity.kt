@@ -1924,8 +1924,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun moveChapter(delta: Int) {
+        val target = ReaderChapterNavigation.adjacentReadableIndex(chapters, currentIndex, delta)
+            ?: return
         ReadAloud.detachReadAloudFollow()
-        loadChapterAt(currentIndex + delta)
+        loadChapterAt(target)
     }
 
     private fun showChapterCatalog() {
@@ -2013,12 +2015,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             (readAloudRequestGeneration != null &&
                 (!readAloudHostActive || readAloudRequestGeneration != this.readAloudChapterRequestGeneration))
         ) return
-        if (target !in chapters.indices) {
+        val resolvedTarget = ReaderChapterNavigation.resolveRequestedIndex(chapters, target)
+        if (resolvedTarget == null) {
             onLoaded?.invoke(null)
             return
         }
         val chapterRequestGeneration = ++chapterLoadGeneration
-        if (target == currentIndex) {
+        if (resolvedTarget == currentIndex) {
             onLoaded?.invoke(readAloudSnapshot())
             return
         }
@@ -2026,7 +2029,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         buttonClickJob?.cancel()
         buttonClickJob = null
         saveCurrentScrollPosition()
-        val chapter = chapters[target]
+        val chapter = chapters[resolvedTarget]
         previousButton.isEnabled = false
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
@@ -2061,7 +2064,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     (!readAloudHostActive ||
                         readAloudRequestGeneration != this.readAloudChapterRequestGeneration)
                 ) return@post
-                if (result is EngineResult.Success) currentIndex = target
+                if (result is EngineResult.Success) currentIndex = resolvedTarget
                 renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
                 if (result is EngineResult.Success) scheduleBatchPrefetch(target, chapters)
                 onLoaded?.invoke(if (result is EngineResult.Success) readAloudSnapshot() else null)
@@ -2255,8 +2258,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (tocResult is EngineResult.Failure) {
             status.append("\n目录导航不可用：${tocResult.message}")
         }
-        previousButton.isEnabled = currentIndex > 0
-        nextButton.isEnabled = currentIndex >= 0 && currentIndex < chapters.lastIndex
+        previousButton.isEnabled =
+            ReaderChapterNavigation.adjacentReadableIndex(chapters, currentIndex, -1) != null
+        nextButton.isEnabled =
+            ReaderChapterNavigation.adjacentReadableIndex(chapters, currentIndex, 1) != null
         if (result is EngineResult.Success) {
             restoreCurrentScrollPosition()
         }

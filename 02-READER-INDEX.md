@@ -1,3 +1,14 @@
+# 第二类专属编号 544｜章节导航跳过目录卷标题
+
+- 日期：2026-12-25；基线 main：3d2a2d3d1b52438e752eb78b41a784f02b084ee3；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 543。
+- 根因：SourceChapterActivity.moveChapter() 直接以 currentIndex ± 1 调用章节加载；renderChapter() 又按列表边界启用上一章/下一章。Legado TOC 的 BookChapter.isVolume 表示卷标题，不是正文；目录还可能包含 URL 为空的结构项，因此跨卷时会将卷标题/无效 URL 送入正文请求，且按钮状态与真正可读章节不一致。
+- 修复：新增生产使用的 ReaderChapterNavigation，按当前显示目录顺序查找相邻可读章节；上一章/下一章跳过卷标题和空 URL 项。统一 loadChapterAt() 对目录项的归一化，点选卷标题会落到其后的首个正文，绝不把合成卷 URL 交给引擎。按钮启用状态复用同一查找规则；边界无目标时不先分离朗读跟随。
+- 实际调用链：阅读器上一章/下一章与朗读章节请求 → moveChapter()/loadChapterAt() → ReaderChapterNavigation → engine.chapterContent()；目录选择 → loadChapterAt() 同样经过可读章节归一化；renderChapter() 按同一解析器更新按钮。
+- 固定上游：Legado BookChapter.isVolume（pinned app/src/main/java/io/legado/app/data/entities/BookChapter.kt）明确表示 TOC 卷名；TOC 中该字段是目录结构身份，不是正文内容。未修改上游。
+- 回归源码：新增 ReaderChapterNavigationTest 覆盖正反向跳过卷标题/空 URL、卷标题点选、边界与无效请求；扩展 SourceChapterReadAloudHostContractTest 锁定 Activity 加载和按钮真实接线。
+- 边界：只修复目录卷标题与空 URL 行的章节导航，不改变 TOC 存储顺序、章节身份、阅读进度 key 或书签 key；没有删除旧 WebView fallback。
+- 状态：生产代码、纯 JVM 回归、Activity 接线契约、第二类索引、quick-start、418 退役审计和必读路线已同步；仅静态源码/固定上游审查，测试 NOT RUN。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 [skip ci]，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 545。
+
 # 第二类专属编号 543｜普通 CSS oblique 字体样式安全回退
 
 - 日期：2026-12-25；基线 main：de35c4c018e908a3ef2cf388ec9057db3a2bed8c；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 542。
