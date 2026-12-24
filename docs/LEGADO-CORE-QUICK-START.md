@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 464：修复已有 paragraph ID 的书签在 WebView 延迟加载后若段落 ID 已失效，会错误回退到章节级 scrollY 而非该书签自身位置的问题；新增 bookmark-key/chapter/documentVersion 绑定的 `pendingBookmarkFallbackY`，仅在段落恢复失败时使用，成功恢复仍优先段落锚点；同章节 rerender 保留待恢复状态。扩展 Activity 源码契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 465。
 - 最新任务 463：修复已有 paragraph ID 的书签在 WebView 延迟加载时只恢复位置、不回写原书签 viewport key 的缺口；所有带 bookmark key 的恢复均保留 key/chapter/documentVersion，成功恢复或实际 fallback 后更新原书签 anchor；rerender 仅同章节续接，跨章节 fail-closed。扩展 Activity 源码契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 464。
 - 最新任务 462：修复 461 旧 scrollY 书签等待 WebView 时被同章节 onResume/主题/字体重排版递增 documentVersion 误丢弃的问题；新文档 URL 建立后，仅在待恢复 bookmark key、scrollY、chapter URL 仍一致时续接版本身份。跨章节回调仍 fail-closed；扩展 Activity 源码契约；WebView fallback 保留。未运行验证/构建/CI。下一条 463。
 - 最新任务 461：旧 scrollY 书签首次恢复后，将 DOM 段落 ID/viewport offset 回写到原书签 key；同步恢复和延迟 onPageFinished 恢复均覆盖，并以 bookmark key + chapter URL + documentVersion 防止跨章节回调污染。扩展 Activity 源码契约；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。

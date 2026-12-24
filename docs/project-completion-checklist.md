@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属编号 464：延迟书签段落失效时回退到该书签自身的 scrollY
+
+- 修复 WebView 延迟加载时，已有 paragraph ID 的书签若在当前 HTML 文档中找不到该段落，错误使用章节级 pendingScrollY 的问题；单独保留书签自己的 fallbackScrollY，并在书签身份 fence 匹配后仅于段落恢复失败时应用。
+- 保持段落 ID + viewport offset 优先；回写原书签 key；同章节 rerender 保留待恢复身份。扩展 Activity 源码契约，WebView fallback 保留；本轮未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
+
 # 2026-12-24｜第二类专属编号 463：延迟恢复段落书签后同步原书签视口锚点
 
 - 修复已有 paragraph ID 的书签在 WebView 延迟加载时只恢复位置、不回写原书签 viewport key 的缺口；所有带 bookmark key 的恢复保留 key/chapter/documentVersion，恢复成功或确实执行 fallback 后更新原书签 anchor。无 ID 且无 fallback 不写入任意位置。

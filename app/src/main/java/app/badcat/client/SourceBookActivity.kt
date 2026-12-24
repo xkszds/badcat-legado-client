@@ -813,7 +813,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var readerTouchDragging = false
     private var pendingScrollY: Int? = null
     private var pendingBookmarkY: Int? = null
-    /** Bookmark identity retained until the matching legacy document has restored its scrollY. */
+    /** ScrollY fallback for a bookmark whose saved paragraph identity no longer exists. */
+    private var pendingBookmarkFallbackY: Int? = null
+    /** Bookmark identity retained until the matching legacy document has restored its viewport. */
     private var pendingBookmarkPositionKey: String? = null
     private var pendingBookmarkChapterUrl: String? = null
     private var pendingBookmarkDocumentVersion: Long = -1L
@@ -1725,11 +1727,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val bookmarkTarget = pendingBookmarkY.takeIf { bookmarkMatchesCurrentDocument }
                     val bookmarkPositionKey = pendingBookmarkPositionKey
                         .takeIf { bookmarkMatchesCurrentDocument }
-                    val fallbackTarget = pendingScrollY
+                    val bookmarkFallbackTarget = pendingBookmarkFallbackY
+                        .takeIf { bookmarkMatchesCurrentDocument }
+                    val fallbackTarget = bookmarkFallbackTarget ?: pendingScrollY
                     val viewportItemId = pendingViewportItemId
                     val viewportOffsetPx = pendingViewportOffsetPx
                     val nativeFallbackAnchor = pendingNativeFallbackViewportAnchor
                     pendingBookmarkY = null
+                    pendingBookmarkFallbackY = null
                     pendingBookmarkPositionKey = null
                     pendingBookmarkChapterUrl = null
                     pendingBookmarkDocumentVersion = -1L
@@ -2345,6 +2350,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     ) {
         // A new restore supersedes any earlier pending legacy bookmark request.
         pendingBookmarkY = null
+        pendingBookmarkFallbackY = null
         pendingBookmarkPositionKey = null
         pendingBookmarkChapterUrl = null
         pendingBookmarkDocumentVersion = -1L
@@ -2358,6 +2364,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val documentReady = ::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100
         if (!documentReady) {
             pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }
+            pendingBookmarkFallbackY = fallbackScrollY.takeIf { viewportItemId != null && bookmarkPositionKey != null }
             pendingBookmarkPositionKey = bookmarkPositionKey
             pendingBookmarkChapterUrl = currentChapterUrl.takeIf { bookmarkPositionKey != null }
             pendingBookmarkDocumentVersion =
@@ -3557,12 +3564,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun preserveReaderPositionForRerender() {
-        if (pendingBookmarkY != null) clearPendingNativeFallbackViewport()
+        if (pendingBookmarkY != null || pendingBookmarkFallbackY != null) clearPendingNativeFallbackViewport()
         when {
             nativePageReaderActive -> {
                 if (!isNativePageLayoutForCurrentChapter()) return
                 val snapshot = nativeParagraphViewportSnapshot()
-                if (snapshot != null && pendingBookmarkY == null) {
+                if (snapshot != null && pendingBookmarkY == null && pendingBookmarkFallbackY == null) {
                     pendingNativeFallbackViewportAnchor = snapshot
                     pendingNativeFallbackChapterUrl = currentChapterUrl
                     pendingNativeFallbackSourceId = sourceId
@@ -3574,7 +3581,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 persistNativePagePosition(snapshot)
             }
-            ::body.isInitialized && currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
+            ::body.isInitialized && currentChapterUrl.isNotBlank() && pendingBookmarkY == null &&
+                pendingBookmarkFallbackY == null && pendingScrollY == null &&
                 body.contentHeight > 0 -> pendingScrollY = body.scrollY.coerceAtLeast(0)
         }
     }

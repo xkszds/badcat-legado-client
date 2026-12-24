@@ -500,6 +500,10 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@post"))
         assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
 
+        val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
+            .substringBefore("private fun clearPendingNativeFallbackViewport()")
+        assertTrue(preserve.contains("pendingBookmarkFallbackY == null"))
+
         val persist = reader.substringAfter("private fun persistReaderViewport(")
             .substringBefore("private fun persistScrollPositionIfNeeded()")
         assertTrue(persist.indexOf("if (isFinishing || isDestroyed || !::body.isInitialized)") <
@@ -626,7 +630,9 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun showReaderTools()")
         assertTrue(reader.contains("bookmarkPositionKey: String? = null"))
         assertTrue(fallbackMethod.contains("pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }"))
+        assertTrue(fallbackMethod.contains("pendingBookmarkFallbackY = fallbackScrollY.takeIf { viewportItemId != null && bookmarkPositionKey != null }"))
         assertTrue(fallbackMethod.contains("pendingBookmarkPositionKey = bookmarkPositionKey"))
+        assertTrue(reader.contains("private var pendingBookmarkFallbackY: Int? = null"))
         assertTrue(fallbackMethod.contains("pendingBookmarkChapterUrl = currentChapterUrl.takeIf { bookmarkPositionKey != null }"))
         assertTrue(fallbackMethod.contains("readerDocumentVersion.takeIf { bookmarkPositionKey != null }"))
         assertTrue(fallbackMethod.contains("persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)"))
@@ -638,6 +644,9 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(pageFinished.contains("pendingBookmarkDocumentVersion == documentVersion"))
         assertTrue(pageFinished.contains("pendingBookmarkChapterUrl == currentChapterUrl"))
+        assertTrue(pageFinished.contains("val bookmarkFallbackTarget = pendingBookmarkFallbackY"))
+        assertTrue(pageFinished.contains("val fallbackTarget = bookmarkFallbackTarget ?: pendingScrollY"))
+        assertTrue(pageFinished.contains("pendingBookmarkFallbackY = null"))
         assertTrue(pageFinished.contains("persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)"))
         assertTrue(pageFinished.contains("bookmarkPositionKey != null && (result == \"true\" || fallbackTarget != null)"))
         assertTrue(pageFinished.contains("pendingBookmarkPositionKey = null"))

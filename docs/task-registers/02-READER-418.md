@@ -144,3 +144,10 @@
 - 同章节重排版仅在 bookmark key + chapter URL 仍匹配时续接 documentVersion；跨章节/旧文档仍 fail-closed。WebView 首次 DOM 采集与 fallback 仍保留。
 - 源码契约已扩展；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
 
+
+
+## 2026-12-24 follow-up｜第二类专属任务 464
+
+- 复审 463 的异步 paragraph-ID 恢复分支发现：ID 在当前章节 HTML 中失效时，onPageFinished 使用的是章节级 `pendingScrollY`，而不是 `jumpToChapterBookmark()` 传入的该书签 scrollY；这可能把错误视口写回原书签。
+- 464 增加独立 `pendingBookmarkFallbackY`，与 bookmark key、chapter URL、documentVersion 同步存续；延迟恢复先尝试段落 ID，只有 ID 不存在时才用该书签专属 Y，并在实际 fallback 后更新原书签锚点。同章节 rerender 保留该 pending fallback。
+- 该修复只补齐旧书签段落锚点失效时的兼容回退，不代表 DOM 依赖退役；WebView fallback 保留。AdMark/DOM bridge、特殊资源和真实书源/API28/35验收仍未闭合；本轮未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
