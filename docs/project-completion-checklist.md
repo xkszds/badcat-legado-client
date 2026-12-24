@@ -1,3 +1,7 @@
+# 2026-12-24｜第二类专属任务 517：HTML plaintext 终止后续资源扫描
+
+- Task516 的资源 scanner 补齐 HTML `plaintext` tokenizer EOF 语义：确认 HTML 内容后，真实 plaintext 起始标签之后直到文档结束均视为文本，不再提取伪 base/link/style；SVG/MathML 外来内容中的同名标签无法确认 HTML EOF 语义时 fail-closed。
+- 新增 JVM 回归覆盖 plaintext 前资源保留、后续伪资源忽略、ordered stylesheet 顺序及外来内容 fail-closed；NOT RUN。只记录实现范围，不修改验证结果；WebView fallback 保留。
 # 2026-12-24｜第二类专属任务 516：CSS 资源扫描遵守 HTML 注释与 raw-text 边界
 
 - 外部 CSS resolver 不再用全局正则从完整 HTML 文本提取 base/link/style；改用带引号边界的 HTML tag scanner，跳过注释、script/style、textarea/title 等 raw-text 内容。

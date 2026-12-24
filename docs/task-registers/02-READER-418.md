@@ -220,3 +220,10 @@
 - 外部 CSS resolver 原先通过全局正则扫描 HTML，可能把注释和 script/raw-text 中的标签形文本当成真实 base/link/style；会错误改变资源基准、发起伪 CSS 请求或污染样式顺序。
 - 516 统一用有界 HTML resource scanner 提取 base/link/style，跳过注释与 script/style/textarea/title 等 raw-text 内容；提取 href、inline style 与 ordered stylesheet 共用同一资源序列。畸形边界 fail-closed。
 - 新增 JVM 回归源码；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。只减少伪资源误判，不代表 CSS/HTML 等价；WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 517
+
+- Task516 的有界 HTML scanner 仍有一个真实 tokenizer 边界未覆盖：HTML `plaintext` 没有 closing tag，浏览器会将其起点到文档 EOF 全部作为文本；继续扫描会把后续标签形正文误判为资源。
+- Task517 让资源 scanner 在可确认的 HTML `plaintext` opening tag 处终止当前文档扫描；SVG/MathML 外来内容中的同名标签不套用 HTML EOF 语义，而是 fail-closed。新增 base/link/style、ordered stylesheet 与外来内容边界回归。该项仅减少伪资源识别，不改变 CSS/HTML 全量兼容结论；WebView fallback 保留。
+- 仅静态源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView 仍每章承担兼容与状态路径，未达到退役条件。

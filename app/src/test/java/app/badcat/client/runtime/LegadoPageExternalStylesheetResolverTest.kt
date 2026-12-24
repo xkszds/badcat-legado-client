@@ -46,6 +46,44 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun plaintextElementEndsResourceScanningAtDocumentEof() {
+        val css = ".before { color: green; }"
+        val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css)
+        val html = """
+            <base href="https://real.example.test/book/">
+            <link rel="stylesheet" href="before.css">
+            <style>$css</style>
+            <plaintext>
+            <base href="https://fake.example.test/">
+            <link rel="stylesheet" href="after.css">
+            <style>.fake { color: red; }</style>
+        """.trimIndent()
+
+        assertEquals(
+            "https://real.example.test/book/",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(listOf(html)),
+        )
+        assertEquals(
+            listOf("before.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(html),
+            mapOf("before.css" to "linked", key to css),
+        )
+        assertEquals(listOf("before.css", key), ordered?.keys?.toList())
+    }
+
+    @Test
+    fun plaintextLikeElementInForeignContentFailsClosed() {
+        assertNull(
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf("""<svg><plaintext><link rel="stylesheet" href="fake.css"></plaintext></svg><link rel="stylesheet" href="real.css">"""),
+            ),
+        )
+    }
+
+    @Test
     fun orderedStylesheetsIgnoresCommentedAndScriptEmbeddedResourceMarkup() {
         val css = ".real { color: red; }"
         val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css)

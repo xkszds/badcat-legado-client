@@ -688,6 +688,7 @@ internal object LegadoPageExternalStylesheetResolver {
     private fun scanHtmlResourceTags(html: String): List<HtmlResourceTag>? {
         val resources = ArrayList<HtmlResourceTag>()
         var cursor = 0
+        var foreignContentDepth = 0
         while (cursor < html.length) {
             val open = html.indexOf('<', cursor)
             if (open < 0) break
@@ -704,9 +705,16 @@ internal object LegadoPageExternalStylesheetResolver {
             }
             val tagEnd = findHtmlTagEnd(html, open) ?: return null
             val openingTag = html.substring(open, tagEnd + 1)
-            if (openingTag.startsWith("</") || openingTag.startsWith("<!") ||
-                openingTag.startsWith("<?")
-            ) {
+            if (openingTag.startsWith("</")) {
+                val closingName = Regex("""^</\s*([A-Za-z][A-Za-z0-9:-]*)""")
+                    .find(openingTag)?.groupValues?.get(1)?.lowercase()
+                if (closingName == "svg" || closingName == "math") {
+                    foreignContentDepth = (foreignContentDepth - 1).coerceAtLeast(0)
+                }
+                cursor = tagEnd + 1
+                continue
+            }
+            if (openingTag.startsWith("<!") || openingTag.startsWith("<?")) {
                 cursor = tagEnd + 1
                 continue
             }
@@ -715,6 +723,16 @@ internal object LegadoPageExternalStylesheetResolver {
             if (name == null) {
                 cursor = tagEnd + 1
                 continue
+            }
+            // Track foreign roots so a plaintext-looking SVG/MathML child cannot truncate HTML scanning.
+            if ((name == "svg" || name == "math") && !openingTag.trimEnd().endsWith("/>")) {
+                foreignContentDepth++
+            }
+            // HTML plaintext consumes the remainder of the document as text and has no end tag.
+            // If its namespace cannot be proven to be HTML, fail closed instead of truncating.
+            if (name == "plaintext") {
+                if (foreignContentDepth > 0) return null
+                break
             }
             if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes")) {
                 val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
