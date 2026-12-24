@@ -151,3 +151,11 @@
 - 复审 463 的异步 paragraph-ID 恢复分支发现：ID 在当前章节 HTML 中失效时，onPageFinished 使用的是章节级 `pendingScrollY`，而不是 `jumpToChapterBookmark()` 传入的该书签 scrollY；这可能把错误视口写回原书签。
 - 464 增加独立 `pendingBookmarkFallbackY`，与 bookmark key、chapter URL、documentVersion 同步存续；延迟恢复先尝试段落 ID，只有 ID 不存在时才用该书签专属 Y，并在实际 fallback 后更新原书签锚点。同章节 rerender 保留该 pending fallback。
 - 该修复只补齐旧书签段落锚点失效时的兼容回退，不代表 DOM 依赖退役；WebView fallback 保留。AdMark/DOM bridge、特殊资源和真实书源/API28/35验收仍未闭合；本轮未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 504–506
+
+- 504：Canvas 外部 HTTP(S) 正文链接改为复用 `SourceOpenUrlConfirmActivity(uri)`，用户确认后才调用系统 ACTION_VIEW；同文档 fragment 与目录章节跳转优先在阅读器内部处理。
+- 505：发现 TalkBack 图片虚拟节点 ACTION_CLICK 绕过 `clickImgWay`，已让触摸与无障碍点击共用 `LegadoPageImageClickPolicy`，覆盖预览/兼容/禁用/双击/默认模式。
+- 506：进一步让虚拟节点分派器返回实际动作结果；被策略忽略的图片动作不再发送 TYPE_VIEW_CLICKED 或返回成功。
+- 这三项补齐外部链接确认与图片无障碍交互行为的一部分迁移差异，不构成 CSS/HTML、DOM 注入、AdMark/净化、特殊资源或旧 WebView 全量等价证明；旧 WebView fallback 继续保留。

@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 506：修正无障碍 ACTION_CLICK 对被策略忽略的图片仍无条件返回成功并发送 TYPE_VIEW_CLICKED 的问题；分派器返回实际执行结果，仅成功执行回调才发送点击事件，禁用/无脚本双击忽略不再伪报成功。新增 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 507。
+- 最新任务 507：同步 Task504–506 的外部链接确认与图片无障碍点击迁移事实到 `02-READER-418.md` 退役审计和项目完成清单实现记录；不修改验证结果段落，不宣称测试通过。文档同步，未运行验证/构建/CI；[skip ci]，WebView fallback 保留。下一条 508。
+- 前序任务 506：修正无障碍 ACTION_CLICK 对被策略忽略的图片仍无条件返回成功并发送 TYPE_VIEW_CLICKED 的问题；分派器返回实际执行结果，仅成功执行回调才发送点击事件，禁用/无脚本双击忽略不再伪报成功。新增 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 507。
 - 前序任务 505：修复 TalkBack 图片节点 ACTION_CLICK 绕过 `clickImgWay` 的问题；触摸与无障碍点击共用 `LegadoPageImageClickPolicy`，尊重预览/兼容/禁用/双击/默认模式与统一防抖状态。新增 reader contract，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 506。
 - 前序任务 504：修复 Canvas 外部正文链接直接 ACTION_VIEW、绕过旧阅读器确认页的问题；外部 HTTP(S) 目标改走 `SourceOpenUrlConfirmActivity(uri)`，经 URL policy 与用户确认后才打开；同文档锚点/目录内跳章不变。更新 link contract，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 505。
 - 前序任务 503：在 ReaderSettingsActivity 增加图片点击方式选择，提供默认脚本、点击预览、兼容、禁用、双击脚本五种模式，并写入既有 default SharedPreferences `clickImgWay`，与 AppConfig/Canvas 运行时读取同一 key。新增设置持久化 contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 504。
