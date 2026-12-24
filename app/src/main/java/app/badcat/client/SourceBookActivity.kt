@@ -1791,9 +1791,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 saveCurrentScrollPosition()
                             } else if (fallbackTarget != null) {
                                 view.scrollTo(0, fallbackTarget)
+                                saveCurrentScrollPosition()
                                 if (nativeFallbackAnchor?.itemId == viewportItemId) {
                                     clearPendingNativeFallbackViewport()
                                 }
+                            }
+                            // Match the immediate restore path: refresh the original bookmark key
+                            // after a paragraph restore succeeds or a real scrollY fallback is applied.
+                            if (bookmarkPositionKey != null && (result == "true" || fallbackTarget != null)) {
+                                persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
                             }
                             updateReaderProgress()
                         }
@@ -2352,10 +2358,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val documentReady = ::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100
         if (!documentReady) {
             pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }
-            pendingBookmarkPositionKey = bookmarkPositionKey.takeIf { viewportItemId == null }
-            pendingBookmarkChapterUrl = currentChapterUrl.takeIf { viewportItemId == null }
+            pendingBookmarkPositionKey = bookmarkPositionKey
+            pendingBookmarkChapterUrl = currentChapterUrl.takeIf { bookmarkPositionKey != null }
             pendingBookmarkDocumentVersion =
-                readerDocumentVersion.takeIf { viewportItemId == null } ?: -1L
+                readerDocumentVersion.takeIf { bookmarkPositionKey != null } ?: -1L
             pendingViewportItemId = viewportItemId
             pendingViewportOffsetPx = viewportOffsetPx
             if (::body.isInitialized && body.url != latestReaderBaseUrl &&
@@ -3695,7 +3701,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         // A same-chapter rerender (resume/theme/font changes) replaces the pending
         // WebView document, but must not invalidate an in-flight legacy bookmark restore.
-        if (pendingBookmarkY != null && pendingBookmarkPositionKey != null &&
+        if (pendingBookmarkPositionKey != null &&
             pendingBookmarkChapterUrl == currentChapterUrl
         ) {
             pendingBookmarkDocumentVersion = readerDocumentVersion

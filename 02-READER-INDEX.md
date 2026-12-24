@@ -1,3 +1,10 @@
+# 第二类专属编号 463｜延迟恢复段落书签后同步原书签视口锚点
+
+- 日期：2026-12-24；基线 main `c5ea518412c9fb279546afe29836cba64d8b4969`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 旧书签已有 paragraph ID、但 WebView 尚未就绪时，onPageFinished 的延迟恢复只更新章节级 scroll key，未更新原书签 key；此前仅无 ID 的 scrollY 旧书签保留 pending bookmark identity。
+- 现所有带 bookmark key 的延迟恢复都保留 key/chapter/documentVersion；paragraph-ID 恢复成功或确实执行 scrollY fallback 后回写原书签 viewport anchor。ID 不存在且无 fallback 时不写入任意位置。rerender 续接只依赖 bookmark key + chapter URL；跨章节仍 fail-closed。
+- 扩展 SourceChapterReadAloudHostContractTest；WebView fallback 保留。静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。下一条第二类专属编号 464。
+
 # 第二类专属编号 462｜同章节重排版保留待恢复旧书签身份
 
 - 日期：2026-12-24；基线 main `acd88427ff900711bfa5fc15dd59395809e378e7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

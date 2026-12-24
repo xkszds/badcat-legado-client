@@ -136,3 +136,11 @@
 - 新增 Activity 源码契约锁定条件和更新顺序。该项仅补齐旧书签渐进迁移生命周期；首次 DOM 锚点采集仍需 WebView，fallback 保留。
 - 未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
 
+
+## 2026-12-24 follow-up｜第二类专属任务 463
+
+- 复审 461/462 后发现已有 paragraph ID 的历史书签在 WebView 未就绪时走 onPageFinished 异步 paragraph restore；旧代码只更新章节级位置，没有回写原 bookmark key。立即恢复分支已回写，形成时序不一致。
+- 463 对所有带 bookmark key 的恢复保留 pending key/chapter URL/documentVersion；异步 paragraph restore 成功，或找不到 ID 且实际执行 fallback scrollY 后，调用共享 viewport snapshot 写回原书签 key。ID 失败且没有 fallback target 时不把任意当前位置写成书签。
+- 同章节重排版仅在 bookmark key + chapter URL 仍匹配时续接 documentVersion；跨章节/旧文档仍 fail-closed。WebView 首次 DOM 采集与 fallback 仍保留。
+- 源码契约已扩展；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+

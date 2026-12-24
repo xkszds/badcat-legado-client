@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属编号 463：延迟恢复段落书签后同步原书签视口锚点
+
+- 修复已有 paragraph ID 的书签在 WebView 延迟加载时只恢复位置、不回写原书签 viewport key 的缺口；所有带 bookmark key 的恢复保留 key/chapter/documentVersion，恢复成功或确实执行 fallback 后更新原书签 anchor。无 ID 且无 fallback 不写入任意位置。
+- 同步 SourceChapterReadAloudHostContractTest、第二类索引、quick-start 与 418 退役审计；WebView fallback 保留。仅静态复核，未运行验证/构建/CI。
+
 # 2026-12-24｜第二类专属编号 462：同章节重排版保留待恢复旧书签身份
 
 - 修复旧书签等待 WebView 加载期间，同章节 onResume/主题/字体重排版递增 documentVersion 后丢失 pending bookmark 的问题；新文档身份只在 bookmark key、scrollY 和 chapter URL 仍匹配时续接，跨章节仍由身份门禁隔离。
