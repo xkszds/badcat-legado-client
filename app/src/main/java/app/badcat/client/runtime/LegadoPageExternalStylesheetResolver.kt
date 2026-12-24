@@ -36,7 +36,7 @@ internal object LegadoPageExternalStylesheetResolver {
         if (value.isEmpty()) return ScreenMediaApplicability.ACTIVE
         val alternatives = splitMediaAlternatives(value) ?: return ScreenMediaApplicability.UNSUPPORTED
         val normalized = alternatives.map { query ->
-            trimCssWhitespace(query).lowercase().replace(Regex("""\s+"""), " ")
+            trimCssWhitespace(query).lowercase().replace(Regex("[\\t\\n\\u000C\\r ]+"), " ")
         }
         val alternativesState = normalized.map { query ->
             val negated = query.startsWith("not ")

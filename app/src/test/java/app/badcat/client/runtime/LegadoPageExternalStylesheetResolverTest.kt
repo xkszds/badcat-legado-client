@@ -377,9 +377,13 @@ class LegadoPageExternalStylesheetResolverTest {
             LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
             LegadoPageExternalStylesheetResolver.classifyScreenMedia("\t screen \n"),
         )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not\u000Bprint"),
+        )
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
-                listOf("""<link rel="stylesheet" media="\u00A0screen" href="ambiguous.css">"""),
+                listOf("<link rel=\"stylesheet\" media=\"\u00A0screen\" href=\"ambiguous.css\">"),
             ),
         )
     }
