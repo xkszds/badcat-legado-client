@@ -1,3 +1,8 @@
+## 第二类专属编号 452｜净化脚本使用真实章节 URL
+
+- WebView synthetic base 只用于 loadDataWithBaseURL；Badcat purification adapter 使用 documentVersion 对应的真实 currentChapterUrl，和 Canvas fallback gate 的策略一致。
+- 新增 source URL 捕获/adapter 调用 contract test；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 451｜清理朗读高亮中的已退役 renderer 注释
 
 - `applyReadAloudHighlight()` 的实际 owner 是原生 Canvas；删除“optional paragraph renderer”陈旧描述，并在 Activity 源码契约中锁定该术语不得复现。

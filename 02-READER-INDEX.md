@@ -1,3 +1,9 @@
+# 第二类专属编号 452｜净化脚本使用真实章节 URL
+
+- 根因：WebView 用 `https://reader.invalid/<version>/` 作为 `loadDataWithBaseURL` 的 synthetic base；`onPageFinished` 将该 synthetic URL 传给 Badcat purification adapter，导致 policy 误把本地/file/relative source 当作 HTTPS page，且与 Canvas fallback gate 的真实章节 URL 判断不一致。
+- 修复：新增 `latestReaderSourceUrl`，在生成每个 reader document 时与 documentVersion 一起捕获 `currentChapterUrl`；只有通过既有 URL/document fence 的 onPageFinished 才把该真实 source URL 传给 adapter。synthetic base 继续只用于 WebView document origin/relative resource isolation。
+- 回归：新增源码契约验证 source URL 捕获与 adapter 调用，禁止回退传入 `url.orEmpty()` synthetic base。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 451｜清理朗读高亮中的已退役段落 renderer 注释
 
 - 日期：2026-12-24；基于 main `c25226c7974a3c9f5ebf64d7c0fc920d9493d5b7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 450。

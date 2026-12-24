@@ -1,3 +1,9 @@
+# 2026-12-24｜净化脚本真实章节 URL（第二类专属编号 452）
+
+- onPageFinished 仅在现有 synthetic document URL fence 通过后，将同一 documentVersion 捕获的真实 currentChapterUrl 交给 Badcat purification adapter；不再把 reader.invalid synthetic base 当成来源 URL。
+- 新增 source URL 捕获与 adapter 参数源码契约；静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+- 第二类专属编号：已登记 1–452，下一条 453。
+
 # 2026-12-24｜第二类任务 448–449 同步
 
 - 448：Badcat DOM 注入脚本需要真实 DOM 时，Canvas 路径强制走 WebView fallback；AdMark markRules 仍未实现，不能推断。

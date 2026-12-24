@@ -820,6 +820,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     /** Version of the HTML document loaded only when the legacy renderer is actually needed. */
     private var legacyReaderDocumentVersionLoaded: Long = -1L
     private var latestReaderBaseUrl: String = "https://reader.invalid/"
+    private var latestReaderSourceUrl: String = ""
     private var readingSessionStartedAt: Long = 0L
     private var lastBatterySampleAt: Long = 0L
     private var cachedBatteryPercent: Int? = null
@@ -1698,7 +1699,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // may consume the pending bookmark/scroll restoration position.
                     if (url != latestReaderBaseUrl) return
                     val documentVersion = readerDocumentVersion
-                    webViewPurificationAdapter.onPageFinished(view, url.orEmpty())
+                    webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)
                     val bookmarkTarget = pendingBookmarkY
                     val fallbackTarget = pendingScrollY
                     val viewportItemId = pendingViewportItemId
@@ -3645,6 +3646,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             pageReaderView.visibility = View.INVISIBLE
         }
         readerScrollState.invalidate()
+        latestReaderSourceUrl = currentChapterUrl
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         nativePageReaderActive = false
         readerContent.visibility = View.VISIBLE
