@@ -1,3 +1,9 @@
+# 2026-12-24｜第二类专属任务 536：原生 CSS 资源收集复用活动 HTML tokenizer
+
+- `LegadoPageHtmlSpannedParser.normalizeHtmlCss()` 改为消费共享 `scanHtmlResourceTags()` 的活动 style/link 序列，避免注释、script/raw-text、template、noscript 与 SVG/MathML 中的伪样式污染 Canvas 原生 CSS。
+- 样式资源按统一 media 分类器处理；不支持的 media 或 HTML 资源扫描异常保持 fail-closed，交由既有 WebView fallback，不改变正文 UTF-16/source-map 与上游分页契约。
+- 新增 Android instrumentation fixture 覆盖伪 `!important` 样式、真实 stylesheet、source UTF-16 映射。
+
 # 第二类专属编号 535｜修复原生 CSS text-decoration:none 覆盖与不支持值回退
 
 - 日期：2026-12-24；基线 main：`22ec7b17b6f5258658007b377576e8254a2a5856`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接 Task534/418。
