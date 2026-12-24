@@ -253,7 +253,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             val target = accessibilityTargets().firstOrNull { it.id == virtualViewId } ?: return false
             return when (action) {
                 AccessibilityNodeInfo.ACTION_CLICK -> {
-                    dispatchAccessibilityTargetClick(target)
+                    if (!dispatchAccessibilityTargetClick(target)) return false
                     sendVirtualAccessibilityEvent(
                         target.id, AccessibilityEvent.TYPE_VIEW_CLICKED, target.column,
                     )
@@ -467,13 +467,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return result.sortedBy { LegadoPageAccessibilityOrder.Key(it.sortPositionUtf16, it.identity) }
     }
 
-    private fun dispatchAccessibilityTargetClick(target: ReaderAccessibilityTarget) {
-        when (val column = target.column) {
-            is LegadoPageHtmlColumn -> onLinkClick?.invoke(column)
-            is LegadoPageButtonColumn -> onButtonClick?.invoke(column)
+    private fun dispatchAccessibilityTargetClick(target: ReaderAccessibilityTarget): Boolean {
+        return when (val column = target.column) {
+            is LegadoPageHtmlColumn -> onLinkClick?.let { it(column); true } ?: false
+            is LegadoPageButtonColumn -> onButtonClick?.let { it(column); true } ?: false
             is LegadoPageImageColumn -> dispatchImageClick(column)
-            is LegadoPageReviewColumn -> onReviewClick?.invoke(column)
-            else -> Unit
+            is LegadoPageReviewColumn -> onReviewClick?.let { it(column); true } ?: false
+            else -> false
         }
     }
 

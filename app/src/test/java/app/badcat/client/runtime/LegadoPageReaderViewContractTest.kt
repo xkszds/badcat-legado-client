@@ -425,6 +425,21 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun talkBackDoesNotReportAnIgnoredImageActionAsClicked() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val provider = source.substringAfter("override fun performAction(")
+            .substringBefore("override fun findFocus(")
+        val dispatcher = source.substringAfter("private fun dispatchAccessibilityTargetClick(")
+            .substringBefore("private fun clearAccessibilityFocus(")
+        assertTrue(provider.contains("if (!dispatchAccessibilityTargetClick(target)) return false"))
+        assertTrue(dispatcher.contains("is LegadoPageImageColumn -> dispatchImageClick(column)"))
+        assertTrue(dispatcher.contains("private fun dispatchAccessibilityTargetClick(target: ReaderAccessibilityTarget): Boolean"))
+        assertTrue(dispatcher.contains("else -> false"))
+        assertTrue(provider.indexOf("if (!dispatchAccessibilityTargetClick(target)) return false") <
+            provider.indexOf("AccessibilityEvent.TYPE_VIEW_CLICKED"))
+    }
+
+    @Test
     fun talkBackImageClicksUseTheSameConfiguredImageClickPolicyAsTouch() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val accessibility = source.substringAfter("private fun dispatchAccessibilityTargetClick(")
