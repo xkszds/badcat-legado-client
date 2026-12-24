@@ -181,6 +181,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val label: String,
         val bounds: Rect,
         val sortPositionUtf16: Int,
+        val identity: LegadoPageAccessibilityVirtualId.Identity,
     )
 
     private val accessibilityVirtualIds = LegadoPageAccessibilityVirtualId.Registry()
@@ -326,15 +327,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             if (bounds.width() <= 0 || bounds.height() <= 0) return
             // Identity is semantic and chapter-scoped, not derived from viewport geometry.
             // The registry retains assignments while targets leave and re-enter the viewport.
-            val id = accessibilityVirtualIds.idFor(
-                LegadoPageAccessibilityVirtualId.identityFor(
-                    column,
-                    sortPositionUtf16,
-                    LegadoPageAccessibilityVirtualId.Occurrence(pageIndex, lineIndex, columnIndex),
-                ),
+            val identity = LegadoPageAccessibilityVirtualId.identityFor(
+                column,
+                sortPositionUtf16,
+                LegadoPageAccessibilityVirtualId.Occurrence(pageIndex, lineIndex, columnIndex),
             )
+            val id = accessibilityVirtualIds.idFor(identity)
             result += ReaderAccessibilityTarget(
-                id, pageIndex, lineIndex, columnIndex, column, label, bounds, sortPositionUtf16,
+                id, pageIndex, lineIndex, columnIndex, column, label, bounds, sortPositionUtf16, identity,
             )
         }
 
@@ -445,7 +445,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             )
         }
         // Root-node child order is TalkBack's linear traversal order.
-        return result.sortedBy { it.sortPositionUtf16 }
+        return result.sortedBy { LegadoPageAccessibilityOrder.Key(it.sortPositionUtf16, it.identity) }
     }
 
     private fun dispatchAccessibilityTargetClick(target: ReaderAccessibilityTarget) {

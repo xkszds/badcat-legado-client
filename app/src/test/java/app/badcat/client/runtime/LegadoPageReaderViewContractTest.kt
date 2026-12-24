@@ -519,7 +519,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("private val accessibilityVirtualIds = LegadoPageAccessibilityVirtualId.Registry()"))
         assertTrue(submit.indexOf("accessibilityVirtualIds.clear()") < submit.indexOf("chapter = value"))
         assertTrue(clear.indexOf("accessibilityVirtualIds.clear()") < clear.indexOf("chapter = null"))
-        assertTrue(source.contains("LegadoPageAccessibilityVirtualId.identityFor(column, sortPositionUtf16)"))
+        assertTrue(source.contains("LegadoPageAccessibilityVirtualId.identityFor(\n                column,\n                sortPositionUtf16,\n                LegadoPageAccessibilityVirtualId.Occurrence"))
+        assertTrue(source.contains("LegadoPageAccessibilityOrder.Key(it.sortPositionUtf16, it.identity)"))
     }
 
 }
