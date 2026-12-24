@@ -37,7 +37,13 @@ internal object LegadoPageHtmlSpannedParser {
     private const val MAX_CSS_RELATIVE_SCALE = 16f
     private val DEFAULT_CSS_QUOTES = listOf("“" to "”", "‘" to "’")
 
-    data class Parsed(val spanned: Spanned, val sourceLayoutMap: LegadoPageSourceLayoutMap?, val unsupportedReason: String? = null)
+    data class Parsed(
+        val spanned: Spanned,
+        val sourceLayoutMap: LegadoPageSourceLayoutMap?,
+        val unsupportedReason: String? = null,
+        /** First visible measured-source UTF-16 position for each HTML id/name fragment. */
+        val anchorSourceOffsets: Map<String, Int> = emptyMap(),
+    )
 
     private data class NormalizedHtml(val html: String, val unsupportedReason: String?)
 
@@ -58,7 +64,12 @@ internal object LegadoPageHtmlSpannedParser {
             normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces,
             inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx,
         )
-        return Parsed(spanned, createSourceLayoutMap(html, spanned), normalized.unsupportedReason)
+        return Parsed(
+            spanned = spanned,
+            sourceLayoutMap = createSourceLayoutMap(html, spanned),
+            unsupportedReason = normalized.unsupportedReason,
+            anchorSourceOffsets = collectAnchorSourceOffsets(html),
+        )
     }
 
     fun parse(
@@ -2117,6 +2128,73 @@ internal object LegadoPageHtmlSpannedParser {
             appendOutputGap(plain.length)
             builder.build().also { require(it.layoutLengthUtf16 == spanned.length) }
         }.getOrNull()
+    }
+
+    /**
+     * Records source offsets for HTML fragment targets without deriving them from
+     * visible text. The chapter source/layout map later translates these offsets
+     * through entity decoding, removed markup, images and synthetic layout text.
+     */
+    private fun collectAnchorSourceOffsets(html: String): Map<String, Int> {
+        val anchors = LinkedHashMap<String, Int>()
+        var cursor = 0
+        while (cursor < html.length) {
+            if (html[cursor] != '<') {
+                cursor++
+                continue
+            }
+            val tagEnd = findTagEnd(html, cursor) ?: break
+            val tag = html.substring(cursor, tagEnd)
+            val name = tagName(tag)
+            if (tag.startsWith("<!--") || tag.startsWith("</") || tag.startsWith("<!") || tag.startsWith("<?")) {
+                cursor = tagEnd
+                continue
+            }
+            if (name.equals("script", true) || name.equals("style", true)) {
+                val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                    .find(html, tagEnd)
+                cursor = closing?.range?.last?.plus(1) ?: html.length
+                continue
+            }
+            val id = attribute(tag, "id")?.let(::decodeEntities)?.trim()?.takeIf(String::isNotEmpty)
+            val legacyName = if (name.equals("a", true)) {
+                attribute(tag, "name")?.let(::decodeEntities)?.trim()?.takeIf(String::isNotEmpty)
+            } else null
+            if (id != null || legacyName != null) {
+                val targetOffset = if (name.equals("img", true) || name.equals("hr", true)) {
+                    cursor
+                } else {
+                    firstRenderableSourceOffset(html, tagEnd)
+                }
+                listOfNotNull(id, legacyName).forEach { key ->
+                    if (key !in anchors) anchors[key] = targetOffset
+                }
+            }
+            cursor = tagEnd
+        }
+        return anchors.toMap()
+    }
+
+    /** Finds the first text/replacement source position after an anchor element. */
+    private fun firstRenderableSourceOffset(html: String, start: Int): Int {
+        var cursor = start
+        while (cursor < html.length) {
+            if (html[cursor] != '<') return cursor
+            val tagEnd = findTagEnd(html, cursor) ?: return html.length
+            val tag = html.substring(cursor, tagEnd)
+            val name = tagName(tag)
+            if (!tag.startsWith("</") && (name.equals("img", true) || name.equals("hr", true))) {
+                return cursor
+            }
+            if (!tag.startsWith("</") && (name.equals("script", true) || name.equals("style", true))) {
+                val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                    .find(html, tagEnd)
+                cursor = closing?.range?.last?.plus(1) ?: html.length
+            } else {
+                cursor = tagEnd
+            }
+        }
+        return html.length
     }
 
     private fun appendTextUnits(sourceHtml: String, start: Int, end: Int, builder: LegadoPageSourceLayoutMap.Builder, output: String, getLayoutCursor: () -> Int, setLayoutCursor: (Int) -> Unit): Boolean {

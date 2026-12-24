@@ -84,6 +84,8 @@ internal data class LegadoPageTextChapterLayoutResult(
     val chapter: LegadoPageTextChapter,
     val pageOffsetTable: ReadAloudPageOffsetTable?,
     val sourceLayoutMap: LegadoPageSourceLayoutMap? = null,
+    /** Absolute measured chapter-layout UTF-16 positions keyed by HTML fragment id/name. */
+    val anchorLayoutPositions: Map<String, Int> = emptyMap(),
 )
 
 internal object LegadoPageTextLayoutAssembler {
@@ -122,7 +124,12 @@ internal object LegadoPageTextLayoutAssembler {
                 complete = titleComplete && bodyResult.isComplete,
             )
         }
-        return LegadoPageTextChapterLayoutResult(chapter, pageOffsets, sourceMap)
+        return LegadoPageTextChapterLayoutResult(
+            chapter = chapter,
+            pageOffsetTable = pageOffsets,
+            sourceLayoutMap = sourceMap,
+            anchorLayoutPositions = bodyResult.anchorLayoutPositions,
+        )
     }
 
     /**

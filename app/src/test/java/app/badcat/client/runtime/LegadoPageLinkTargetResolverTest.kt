@@ -53,4 +53,12 @@ class LegadoPageLinkTargetResolverTest {
         assertNull(LegadoPageLinkTargetResolver.resolve("file:///tmp/chapter.html", "next.html"))
         assertTrue(LegadoPageLinkTargetResolver.resolve(base, "https://external.example/page") != null)
     }
+    @Test
+    fun decodesPercentEncodedFragmentAndPreservesPlus() {
+        assertEquals(
+            "章节/一+二",
+            LegadoPageLinkTargetResolver.decodeFragment("%E7%AB%A0%E8%8A%82%2F%E4%B8%80+%E4%BA%8C"),
+        )
+    }
+
 }

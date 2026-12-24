@@ -23,6 +23,8 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val chapterLayoutStartUtf16: Int = 0,
         /** Complete body-local source/layout map; null when HTML or image inputs are unresolved. */
         val sourceLayoutMap: LegadoPageSourceLayoutMap?,
+        /** Absolute chapter-layout UTF-16 positions for HTML id/name fragments. */
+        val anchorLayoutPositions: Map<String, Int> = emptyMap(),
     ) {
         val isComplete: Boolean get() = unsupportedBlockIndex == null
     }
@@ -75,6 +77,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val lines = ArrayList<LegadoPageMeasuredLineInput>()
         val pageBreaks = ArrayList<Int>()
         val htmlSourceMaps = HashMap<Int, LegadoPageSourceLayoutMap>()
+        val htmlAnchorSourceOffsets = LinkedHashMap<String, Int>()
         var unsupported: Int? = null
         val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * LEGADO_PAGE_REVIEW_CHAR_WIDTH_SCALE
 
@@ -178,6 +181,10 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         break
                     }
                     htmlSourceMaps[block.index] = htmlMap
+                    html.anchorSourceOffsets.forEach { (id, sourceOffset) ->
+                        val chapterSourceOffset = Math.addExact(block.sourceTextStartUtf16, sourceOffset)
+                        if (id !in htmlAnchorSourceOffsets) htmlAnchorSourceOffsets[id] = chapterSourceOffset
+                    }
                     layoutPosition = html.nextLayoutPositionUtf16
                     top = html.nextTopPx
                     paragraphNumber = html.nextParagraphNumber ?: (paragraphNumber + if (html.measuredLines.isNotEmpty()) 1 else 0)
@@ -329,6 +336,15 @@ internal object LegadoPageChapterBodyLayoutProducer {
                 "Source/layout map does not match the chapter producer's measured cursor"
             }
         }
+        val anchorLayoutPositions = LinkedHashMap<String, Int>()
+        if (sourceLayoutMap != null) {
+            htmlAnchorSourceOffsets.forEach { (id, sourceOffset) ->
+                val bodyLayoutOffset = sourceLayoutMap.sourceToLayout(sourceOffset)
+                if (bodyLayoutOffset != null && id !in anchorLayoutPositions) {
+                    anchorLayoutPositions[id] = Math.addExact(chapterLayoutStartUtf16, bodyLayoutOffset)
+                }
+            }
+        }
         return Result(
             measuredLines = Collections.unmodifiableList(lines),
             pageBreakOffsets = Collections.unmodifiableList(pageBreaks),
@@ -337,6 +353,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
             nextParagraphNumber = paragraphNumber,
             chapterLayoutStartUtf16 = chapterLayoutStartUtf16,
             sourceLayoutMap = sourceLayoutMap,
+            anchorLayoutPositions = Collections.unmodifiableMap(anchorLayoutPositions),
         )
     }
 

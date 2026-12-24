@@ -637,4 +637,21 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(fallback.contains("saveCurrentScrollPosition()"))
     }
 
+    @Test
+    fun nativeCanvasFragmentLinksUseThePublishedHtmlAnchorMap() {
+        val source = projectFile().readText()
+        val link = source.substringAfter("onLinkClick = { column ->")
+            .substringBefore("onCenterTap = { showReaderTools() }")
+        assertTrue(link.contains("LegadoPageLinkTargetResolver.decodeFragment"))
+        assertTrue(link.contains("anchorLayoutPositions"))
+        assertTrue(link.contains("pageReaderView.showLayoutPosition(targetPosition)"))
+        assertFalse(link.contains("本章内锚点定位暂不支持"))
+
+        val body = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
+        assertTrue(body.contains("block.sourceTextStartUtf16, sourceOffset"))
+        assertTrue(body.contains("sourceLayoutMap.sourceToLayout(sourceOffset)"))
+        val assembler = File("src/main/java/app/badcat/client/runtime/LegadoPageTextLayoutAssembler.kt").readText()
+        assertTrue(assembler.contains("anchorLayoutPositions = bodyResult.anchorLayoutPositions"))
+    }
+
 }

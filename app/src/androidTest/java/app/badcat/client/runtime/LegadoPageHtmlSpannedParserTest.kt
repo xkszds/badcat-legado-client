@@ -432,4 +432,20 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(listOf("single.png", "unquoted.png", "entity&name.png"), sources)
     }
 
+    @Test
+    fun htmlIdAndLegacyAnchorNameMapToVisibleSourceOffsets() {
+        val html = "<p id='sec&amp;tion'>Alpha &amp; beta</p><a name='legacy'></a>" +
+            "<p>Tail</p><p id='duplicate'>first duplicate</p><p id='duplicate'>second duplicate</p>" +
+            "<script><p id='ignored'>not visible</p></script>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val anchors = parsed.anchorSourceOffsets
+        assertEquals(html.indexOf("Alpha"), anchors["sec&tion"])
+        assertEquals(html.indexOf("Tail"), anchors["legacy"])
+        assertEquals(html.indexOf("first duplicate"), anchors["duplicate"])
+        assertFalse(anchors.containsKey("ignored"))
+        val sourceMap = requireNotNull(parsed.sourceLayoutMap)
+        val measured = sourceMap.sourceToLayout(anchors.getValue("sec&tion"))
+        assertEquals(parsed.spanned.toString().indexOf("Alpha"), measured)
+    }
+
 }

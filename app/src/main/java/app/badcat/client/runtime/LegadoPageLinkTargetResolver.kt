@@ -32,6 +32,9 @@ internal object LegadoPageLinkTargetResolver {
         )
     }
 
+    /** Decodes URI fragment escapes while preserving literal '+' characters. */
+    fun decodeFragment(fragment: String): String = android.net.Uri.decode(fragment)
+
     fun canonicalDocumentUrl(baseUrl: String, target: String): String? =
         resolve(baseUrl, target)?.documentUrl
 }

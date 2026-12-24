@@ -928,8 +928,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     resolved.documentUrl
                         }
                         when {
-                            resolved.fragment != null && resolved.documentUrl == currentDocumentUrl ->
-                                status.text = "本章内锚点定位暂不支持"
+                            resolved.fragment != null && resolved.documentUrl == currentDocumentUrl -> {
+                                val fragmentId = LegadoPageLinkTargetResolver.decodeFragment(resolved.fragment)
+                                val anchorPosition = nativePageLayoutResult?.anchorLayoutPositions?.get(fragmentId)
+                                if (anchorPosition == null) {
+                                    status.text = "未找到本章锚点：$fragmentId"
+                                } else {
+                                    val lastLine = nativePageLayoutResult?.chapter?.lastPage?.lines?.lastOrNull()
+                                    val targetPosition = lastLine?.let { line ->
+                                        anchorPosition.coerceAtMost(
+                                            (line.chapterPosition + line.charSize - 1).coerceAtLeast(line.chapterPosition),
+                                        )
+                                    } ?: anchorPosition
+                                    pageReaderView.showLayoutPosition(targetPosition)
+                                    status.text = "已跳转到锚点"
+                                }
+                            }
                             chapterIndex >= 0 && chapterIndex != currentIndex -> loadChapterAt(chapterIndex)
                             chapterIndex >= 0 -> Unit
                             else -> runCatching {

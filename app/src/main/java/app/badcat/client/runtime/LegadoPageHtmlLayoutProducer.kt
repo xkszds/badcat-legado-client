@@ -42,6 +42,7 @@ internal object LegadoPageHtmlLayoutProducer {
         val unsupportedReason: String? = null,
         val sourceLayoutMap: LegadoPageSourceLayoutMap? = null,
         val nextParagraphNumber: Int? = null,
+        val anchorSourceOffsets: Map<String, Int> = emptyMap(),
     )
 
     fun produce(
@@ -88,7 +89,11 @@ internal object LegadoPageHtmlLayoutProducer {
         if (sourceMap.layoutLengthUtf16 != spanned.length) {
             return incomplete(emptyList(), chapterStartUtf16, topPx, "html-span-offset-mismatch")
         }
-        if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16, topPx, true, sourceLayoutMap = sourceMap, nextParagraphNumber = paragraphNumber)
+        if (spanned.isEmpty()) return Result(
+            emptyList(), chapterStartUtf16, topPx, true,
+            sourceLayoutMap = sourceMap, nextParagraphNumber = paragraphNumber,
+            anchorSourceOffsets = parsed.anchorSourceOffsets,
+        )
         val unsupportedLeadingMargin = spanned.getSpans(
             0, spanned.length, LeadingMarginSpan::class.java,
         ).any { it !is LeadingMarginSpan.Standard && it !is BulletSpan && it !is QuoteSpan }
@@ -331,6 +336,7 @@ internal object LegadoPageHtmlLayoutProducer {
             isComplete = true,
             sourceLayoutMap = sourceMap,
             nextParagraphNumber = currentParagraphNumber,
+            anchorSourceOffsets = parsed.anchorSourceOffsets,
         )
     }
 
