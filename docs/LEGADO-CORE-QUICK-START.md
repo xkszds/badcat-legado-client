@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 528：原生 HTML 图片源预取与 alt occurrence 收集改为复用共享 HTML tokenizer；注释、script/style/raw-text、noscript、template、SVG/MathML foreign content 和 plaintext 后的伪 img 不再触发图片尺寸请求或污染重复 src 的 alt 队列。新增 Android parser instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 529。
+- 最新任务 529：图片尺寸预取与 alt occurrence 改为直接消费共享 HTML tokenizer 的 decoded attributes Map，统一完整命名/数字字符引用解码与重复属性 first-wins，避免 src/alt side-channel 和图片请求 key 分歧。新增 Android parser instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 530。
+- 前序任务 528：原生 HTML 图片源预取与 alt occurrence 收集改为复用共享 HTML tokenizer；注释、script/style/raw-text、noscript、template、SVG/MathML foreign content 和 plaintext 后的伪 img 不再触发图片尺寸请求或污染重复 src 的 alt 队列。新增 Android parser instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 529。
 - 前序任务 527：修正 HTML `<base>` 的 first-href 选择语义；第一个带 `href` 属性的 base 即使值为空/boolean/解码后仅含 C0 空白也生效，空 URL reference 回落当前章节文档 URL，不再错误采用后续 base。无 href 属性的 base 仍跳过；新增 JVM 回归，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 528。
 - 前序任务 526：CSS media classifier 不再使用 Unicode `trim()/isBlank()`；只按 CSS ASCII whitespace（TAB/LF/FF/CR/SPACE）修剪输入与逗号分支，NBSP 不再被误当空格而把非法 media 伪装成 screen。link/style/@import/@media 共用分类器，新增 JVM 回归，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 527。
 - 最新任务 525：统一 HTML 资源属性字符引用解码；所有属性值在 tokenizer 中经现有 Jsoup 1.23.2 `Parser.unescapeEntities(value, true)` 解码完整命名/数字实体，覆盖 rel/media/href/base，移除仅处理五种实体且只用于 href/base 的局部 decoder。新增 JVM 回归，NOT RUN；Jsoup API 源码已核对，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 526。

@@ -692,6 +692,8 @@ internal object LegadoPageExternalStylesheetResolver {
         val name: String,
         val openingTag: String,
         val content: String? = null,
+        /** HTML-tokenized, first-duplicate-wins attributes with full character-reference decoding. */
+        val attributes: Map<String, String> = emptyMap(),
     )
 
     /**
@@ -766,6 +768,7 @@ internal object LegadoPageExternalStylesheetResolver {
                         name = name,
                         openingTag = openingTag,
                         content = html.substring(tagEnd + 1, closing.first),
+                        attributes = parseAttributes(openingTag),
                     )
                 }
                 cursor = closing.last + 1
@@ -774,7 +777,11 @@ internal object LegadoPageExternalStylesheetResolver {
             if (foreignContentDepth == 0 && templateDepth == 0 &&
                 (name == "link" || name == "base" || name == "img")
             ) {
-                resources += HtmlResourceTag(name, openingTag)
+                resources += HtmlResourceTag(
+                    name = name,
+                    openingTag = openingTag,
+                    attributes = parseAttributes(openingTag),
+                )
             }
             cursor = tagEnd + 1
         }

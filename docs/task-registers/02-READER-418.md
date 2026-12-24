@@ -299,3 +299,10 @@
 - 528：原生图片尺寸预取与 HTML 图片 alt occurrence 收集统一复用活动文档 HTML tokenizer；仅活动 HTML img 进入 ImageProvider 尺寸请求与 alt 队列，注释、script/style/其它 raw-text、noscript、template、SVG/MathML foreign content、plaintext 后的伪 img 被排除。真实重复 src 图片仍按文档顺序保留各自 alt。
 - 这两项关闭了 CSS base 选择与 HTML 图片预取/alt 收集中的具体 tokenizer 缺口；不证明图片/字体/SVG/特殊资源及 DOM injection/AdMark 全量等价，也不解除真实书源、API28/35 验收门槛。旧 WebView fallback 保留。
 - Task527/528 的回归源码均已补；Gradle/JUnit/Instrumentation/API28/35/CI 均 NOT RUN，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 529
+
+- Task529 复审 Task528 的图片 side-channel 后发现，活动 img 虽已共用 HTML tag scanner，但 src/alt 再次由另一套正则和局部 Android entity decoder 读取，与 CSS resolver 的完整 HTML attribute-context decoder / duplicate-attribute first-wins 语义不一致。
+- 共享 HtmlResourceTag 现携带 tokenizer 解析后的 decoded attributes Map；图片尺寸预取和 alt occurrence 直接消费同一份属性结果，避免同一 HTML 属性在图片请求 key、ImageGetter 与 TalkBack 描述之间出现解码差异。
+- 新增 Android parser instrumentation 覆盖完整命名/数字引用、同 decoded src occurrence 与重复 src 属性 first-wins；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。

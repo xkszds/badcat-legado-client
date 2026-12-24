@@ -43,6 +43,27 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun imageAttributesUseSharedHtmlEntityAndDuplicateAttributeSemantics() {
+        val html = """
+            <img src="covers&sol;first&#46;png" alt="A &amp; B">
+            <img src="covers&#47;first.png" alt="Second">
+            <img src="duplicate.png" src="ignored.png" alt="First attribute wins">
+        """.trimIndent()
+
+        assertEquals(
+            listOf("covers/first.png", "duplicate.png"),
+            LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)),
+        )
+        assertEquals(
+            mapOf(
+                "covers/first.png" to listOf("A & B", "Second"),
+                "duplicate.png" to listOf("First attribute wins"),
+            ),
+            LegadoPageHtmlSpannedParser.collectImageAltTexts(html),
+        )
+    }
+
+    @Test
     fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<button>打开目录@onclick:openToc()</button>", density = 1f,

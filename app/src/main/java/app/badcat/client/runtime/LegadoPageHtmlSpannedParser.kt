@@ -107,8 +107,7 @@ internal object LegadoPageHtmlSpannedParser {
             resources.asSequence()
                 .filter { it.name == "img" }
                 .mapNotNull { resource ->
-                    attribute(resource.openingTag, "src")?.let(::decodeEntities)?.trim()
-                        ?.takeIf(String::isNotEmpty)
+                    resource.attributes["src"]?.trim()?.takeIf(String::isNotEmpty)
                 }
                 .forEach(sources::add)
         }
@@ -127,10 +126,8 @@ internal object LegadoPageHtmlSpannedParser {
         resources.asSequence()
             .filter { it.name == "img" }
             .forEach { resource ->
-                val tag = resource.openingTag
-                val source = attribute(tag, "src")?.let(::decodeEntities)?.trim()
-                val alt = attribute(tag, "alt")?.let(::decodeEntities)?.trim()
-                    ?.takeIf(String::isNotEmpty)
+                val source = resource.attributes["src"]?.trim()
+                val alt = resource.attributes["alt"]?.trim()?.takeIf(String::isNotEmpty)
                 if (!source.isNullOrEmpty()) {
                     // Keep one entry per active img occurrence, including missing alt values.
                     descriptions.getOrPut(source) { ArrayList() }.add(alt)
