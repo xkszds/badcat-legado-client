@@ -24,7 +24,7 @@ internal object LegadoPageAccessibilityDescription {
             add("第 ${safePageIndex + 1} 页，共 ${pageCount} 页")
         }.joinToString("，")
         val content = visibleLineTexts.asSequence()
-            .map(String::trimEnd)
+            .map { it.trimEnd() }
             .filter(String::isNotBlank)
             .joinToString("\n")
         if (content.isBlank()) return heading

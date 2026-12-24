@@ -9,7 +9,7 @@ class LegadoPageAccessibilityDescriptionTest {
     @Test
     fun includesChapterPageAndVisibleText() {
         assertEquals(
-            "第一章，第二页，共 4 页\n当前屏幕正文\n下一行",
+            "第一章，第 2 页，共 4 页\n当前屏幕正文\n下一行",
             LegadoPageAccessibilityDescription.build(
                 chapterTitle = "第一章",
                 pageIndex = 1,
