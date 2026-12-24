@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 484：补齐 `TYPE_VIEW_SCROLLED` 事件元数据：连续滚动提供真实 offset/max offset，离散翻页提供 pageIndex/总页数范围，并填充 itemCount、from/to index、scrollable 与 X/Y 范围；reader contract 已补。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 485。
 - 最新任务 483：修复 viewport resize 后 TalkBack 虚拟子节点仍持有旧屏幕 bounds 的缺口。`onSizeChanged()` 保留原阅读进度回调隔离，重算连续滚动视口后强制发送窗口内容变更，并在存在无障碍焦点时发送滚动事件；抽出的 viewport 无障碍维护 helper 同时服务普通滚动，不重复触发进度回调。reader contract 已补；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 484。
 - 最新任务 482：修复连续滚动时阅读锚点未变化便提前跳过 TalkBack 虚拟节点维护的问题。每次滚动通知都重新检查当前虚拟目标/焦点；目标集合或标签变化时发送窗口内容变更，连续滚动 offset 变化时发送滚动事件；阅读进度回调仍仅在页码/UTF-16 锚点变化时触发。换章/清章重置快照。扩展 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。
 - 最新任务 481：修复 Task480 遗漏的 reader contract 旧排序断言。生产已按 `LegadoPageAccessibilityOrder.Key(position, identity)` 排序，但 contract 仍要求已不存在的 `sortedBy { it.sortPositionUtf16 }`，该测试运行必失败；现改为锁定新排序接线并拒绝旧表达式。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 483。

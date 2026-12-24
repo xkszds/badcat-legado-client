@@ -525,6 +525,22 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun talkBackScrollEventsExposeCurrentViewportAndPageRange() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val event = source.substringAfter("override fun onInitializeAccessibilityEvent(")
+            .substringBefore("override fun onInitializeAccessibilityNodeInfo(")
+        assertTrue(event.contains("AccessibilityEvent.TYPE_VIEW_SCROLLED"))
+        assertTrue(event.contains("event.itemCount = count"))
+        assertTrue(event.contains("event.fromIndex = currentIndex"))
+        assertTrue(event.contains("event.toIndex = currentIndex"))
+        assertTrue(event.contains("event.scrollY = scrollOffsetPx.coerceIn(0f, maximumOffset).roundToInt()"))
+        assertTrue(event.contains("event.maxScrollY = maximumOffset.roundToInt()"))
+        assertTrue(event.contains("event.scrollY = currentIndex"))
+        assertTrue(event.contains("event.maxScrollY = (count - 1).coerceAtLeast(0)"))
+        assertTrue(event.contains("event.isScrollable = canNavigateAccessibility"))
+    }
+
+    @Test
     fun talkBackViewportChangesRefreshVirtualChildrenEvenWhenReadingAnchorIsUnchanged() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val dispatch = source.substringAfter("private fun dispatchPageChanged()")

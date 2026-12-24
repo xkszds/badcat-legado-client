@@ -1,3 +1,11 @@
+# 第二类专属编号 484｜TalkBack 滚动事件提供真实视口范围元数据
+
+- 日期：2026-12-24；基线 main `ba609fa77609481530ccf69f2b5495f0d8faa641`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：滚动/resize 后虽已发送 `TYPE_VIEW_SCROLLED`，但 View 未覆盖 `onInitializeAccessibilityEvent()`，事件缺少当前页范围、itemCount、scrollY/maxScrollY 等位置元数据。
+- 修复：连续滚动事件提供真实 offset 与最大 offset；离散翻页事件提供当前 pageIndex 和总页数范围；统一填充 className、scrollable、itemCount、from/to index 及 X/Y 范围，空章节安全归零。
+- 回归：reader contract 锁定事件类型门禁、连续/离散两种滚动模式元数据。
+- 状态：仅静态源码/固定上游契约审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`；WebView fallback 保留。下一条 485。
+
 # 第二类专属编号 483｜视口尺寸变化时刷新 TalkBack 虚拟节点边界
 
 - 日期：2026-12-24；基线 main `32460b8313d943b3c7285ec575f3e95f716cfadf`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

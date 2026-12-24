@@ -2366,6 +2366,42 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return true
     }
 
+    override fun onInitializeAccessibilityEvent(event: AccessibilityEvent) {
+        super.onInitializeAccessibilityEvent(event)
+        if (event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED) return
+
+        val count = pageCount
+        event.className = javaClass.name
+        event.isScrollable = canNavigateAccessibility(forward = true) ||
+            canNavigateAccessibility(forward = false)
+        event.itemCount = count
+        if (count <= 0) {
+            event.fromIndex = 0
+            event.toIndex = 0
+            event.scrollX = 0
+            event.scrollY = 0
+            event.maxScrollX = 0
+            event.maxScrollY = 0
+            return
+        }
+
+        val currentIndex = pageIndex.coerceIn(0, count - 1)
+        event.fromIndex = currentIndex
+        event.toIndex = currentIndex
+        event.scrollX = 0
+        if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val viewportHeight = scrollPageHeightPx()
+            val maximumOffset = (scrollPageHeights().sum() - viewportHeight).coerceAtLeast(0f)
+            event.scrollY = scrollOffsetPx.coerceIn(0f, maximumOffset).roundToInt()
+            event.maxScrollY = maximumOffset.roundToInt()
+        } else {
+            // Discrete page modes expose the page index as their logical vertical position.
+            event.scrollY = currentIndex
+            event.maxScrollY = (count - 1).coerceAtLeast(0)
+        }
+        event.maxScrollX = 0
+    }
+
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
         accessibilityTargets().forEach { info.addChild(this, it.id) }
