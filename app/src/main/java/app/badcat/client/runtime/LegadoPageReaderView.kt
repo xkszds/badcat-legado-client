@@ -296,7 +296,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             val bounds: Rect,
         )
         val result = ArrayList<ReaderAccessibilityTarget>()
-        val usedIds = HashSet<Int>()
         val linkGroups = LinkedHashMap<LinkKey, MutableList<LinkPart>>()
 
         fun boundsFor(
@@ -324,10 +323,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             sortPositionUtf16: Int = column.chapterStart,
         ) {
             if (bounds.width() <= 0 || bounds.height() <= 0) return
-            // Derive identity from the chapter coordinate, not the first visible glyph.
-            val key = sortPositionUtf16.and(0x00ffffff).coerceAtLeast(1)
-            var id = key
-            while (!usedIds.add(id)) id = if (id == 0x00ffffff) 1 else id + 1
+            // Preserve the complete UTF-16 coordinate; distinct chapter positions must never
+            // alias merely because a chapter is longer than the old 24-bit ID window.
+            val id = LegadoPageAccessibilityVirtualId.fromChapterPosition(sortPositionUtf16)
             result += ReaderAccessibilityTarget(
                 id, pageIndex, lineIndex, columnIndex, column, label, bounds, sortPositionUtf16,
             )

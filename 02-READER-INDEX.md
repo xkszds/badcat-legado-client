@@ -1,3 +1,9 @@
+# 第二类最新任务：477｜TalkBack 虚拟节点 ID 保留完整章节坐标
+- 根因：旧 ID 将 chapter UTF-16 位置截为低 24 位，超过 16,777,215 后不同位置会别名；基于当前可见集合的线性探测还会让碰撞节点在视口变化时换 ID。
+- 修复：改为完整非负 UTF-16 位置 + 1 的正整数 ID，覆盖至 Int.MAX_VALUE；不同章节坐标不再因 24-bit 截断冲突。只保留同一坐标的重复目标冲突边界。
+- 回归源码：新增完整坐标映射边界测试及非法坐标测试；reader contract 锁定生产调用 helper 且不再截断/探测 ID。
+- 固定上游：pinned TextChapterLayout 的 chapterPosition/URLSpan 仍是 Int UTF-16 坐标；本修复只调整 Badcat Android 虚拟节点 ID 编码，不改变分页或正文坐标。
+- 状态：静态源码审查；Gradle/JUnit/Instrumentation/API28/35 未运行，未构建 APK；[skip ci]，WebView fallback 保留。下一条第二类专属编号 478。
 # 第二类最新任务：476｜TalkBack 焦点清除事件前先提交焦点状态
 - 根因：provider 的显式清除与焦点转移分支先发 focus-cleared event、后重置 ID/column；事件回调若立即回查 provider，可能仍读到旧节点 isAccessibilityFocused=true。
 - 修复：统一调用 `clearAccessibilityFocus()`，先清内部焦点 ID/column，再发送保留原角色的清除事件；焦点转移再设置新目标并发 focused event。
