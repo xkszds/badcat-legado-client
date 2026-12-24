@@ -2447,8 +2447,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun canNavigateAccessibility(forward: Boolean): Boolean {
-        if (pageCount <= 1) return false
+        if (pageCount <= 0) return false
         if (pageAnimMode != PageAnim.scrollPageAnim) {
+            if (pageCount <= 1) return false
             return if (forward) pageIndex < pageCount - 1 else pageIndex > 0
         }
         val viewportHeight = scrollPageHeightPx()

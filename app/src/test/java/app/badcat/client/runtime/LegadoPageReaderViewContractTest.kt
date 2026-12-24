@@ -551,6 +551,20 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun oneTallContinuousPageRemainsAccessibilityScrollable() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val navigation = source.substringAfter("private fun canNavigateAccessibility(")
+            .substringBefore("private fun accessibilityVisiblePageRange(")
+        assertTrue(navigation.contains("if (pageCount <= 0) return false"))
+        assertTrue(navigation.contains("if (pageAnimMode != PageAnim.scrollPageAnim)"))
+        assertTrue(navigation.contains("if (pageCount <= 1) return false"))
+        assertTrue(navigation.indexOf("if (pageCount <= 1) return false") >
+            navigation.indexOf("if (pageAnimMode != PageAnim.scrollPageAnim)"))
+        assertFalse(navigation.startsWith("\n        if (pageCount <= 1) return false"))
+        assertTrue(source.contains("if (pageAnimMode == PageAnim.scrollPageAnim) scrollByPageDirection(next = true)"))
+    }
+
+    @Test
     fun talkBackViewportChangesRefreshVirtualChildrenEvenWhenReadingAnchorIsUnchanged() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val dispatch = source.substringAfter("private fun dispatchPageChanged()")
