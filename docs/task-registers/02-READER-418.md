@@ -362,3 +362,5 @@
 - 545 在 native CSS/章节门禁通过后检测 pixel-only legacy progress；只有无 source position、native page、有效 paragraph anchor 且 scrollY > 0 才按需加载 WebView，恢复旧视口并通过共享 `persistReaderViewport()` 写入稳定段落 ID/offset。成功后以 chapter URL/documentVersion fence 重试 Canvas；无可用锚点时保留 WebView，不丢失阅读位置。
 - 像素书签无论是否存在段落 ID统一走 `restoreLegacyBookmarkInWebView()`；原 bookmark key 在真实 DOM restore/fallback scroll 完成后回写锚点。新增 JVM migration predicate 与 Activity 接线契约源码。
 - 该项补齐基本阅读进度/书签历史数据迁移的一条路径；不代表所有旧数据格式、DOM/净化、CSS/HTML/特殊资源已退役。WebView 仍为独立按需兼容路径。测试与所有验证 NOT RUN。
+
+- Task545 提交后静态复核补齐 `LegacyReaderPositionMigration` 的 Activity 显式 runtime import，确保新迁移决策器从实际阅读器调用链解析；未运行测试/构建。

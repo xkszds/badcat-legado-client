@@ -27,6 +27,7 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReaderChapterCatalogOrder
 import app.badcat.client.runtime.ReadAloudTextMap
+import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.LegadoPageReviewSnapshot
 import app.badcat.client.runtime.LegadoPageReaderProgress
