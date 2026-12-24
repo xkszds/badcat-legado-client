@@ -815,26 +815,28 @@ internal object LegadoPageHtmlSpannedParser {
         cssTypefaces: Map<String, android.graphics.Typeface>,
         additionalCss: String,
     ): NormalizedHtml {
-        val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
+        val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
+            ?: return NormalizedHtml(html, "html-css-resource-syntax-unsupported")
         var unsupportedReason: String? = null
         val cssParts = ArrayList<String>()
-        val cssResourcePattern = Regex("""(?is)<style\b[^>]*>.*?</style\s*>|<link\b[^>]*>""")
-        cssResourcePattern.findAll(html).forEach { match ->
-            val block = match.value
-            if (block.startsWith("<style", ignoreCase = true)) {
-                val rawCss = Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
-                    .find(block)?.groupValues?.get(1)
-                if (rawCss != null) {
-                    val media = parseCssAttributes(block.substringBefore('>'))["media"]
-                    cssParts += externalStylesheets[
-                        LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss, media)
-                    ] ?: rawCss
+        htmlResources.forEach { resource ->
+            when (resource.name) {
+                "style" -> if (resource.isActiveDocumentResource) {
+                    val rawCss = resource.content
+                    if (rawCss == null) {
+                        unsupportedReason = unsupportedReason ?: "html-inline-stylesheet-content-unavailable"
+                    } else {
+                        val media = resource.attributes["media"]
+                        val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss, media)
+                        cssParts += externalStylesheets[key] ?: rawCss
+                    }
                 }
-            } else if (LegadoPageExternalStylesheetResolver.isStylesheetLink(block)) {
-                val href = LegadoPageExternalStylesheetResolver.stylesheetHref(block)
-                val css = href?.let(externalStylesheets::get)
-                if (css == null) unsupportedReason = unsupportedReason ?: "html-external-stylesheet-unavailable"
-                else cssParts += css
+                "link" -> if (LegadoPageExternalStylesheetResolver.isStylesheetLink(resource.openingTag)) {
+                    val href = LegadoPageExternalStylesheetResolver.stylesheetHref(resource.openingTag)
+                    val css = href?.let(externalStylesheets::get)
+                    if (css == null) unsupportedReason = unsupportedReason ?: "html-external-stylesheet-unavailable"
+                    else cssParts += css
+                }
             }
         }
         if (additionalCss.isNotBlank()) cssParts += additionalCss
@@ -872,13 +874,23 @@ internal object LegadoPageHtmlSpannedParser {
                 } else if (declarations.isNotEmpty()) rules += CssRule(selector, declarations, order++)
             }
         }
-        fun keepEmptyElement(match: MatchResult, name: String): String {
-            val openingEnd = findTagEnd(match.value, 0) ?: return ""
-            return match.value.substring(0, openingEnd) + "</$name>"
-        }
-        val withoutStyleBlocks = styleBlocks.replace(html) { keepEmptyElement(it, "style") }
-        val scriptBlocks = Regex("""(?is)<script\b[^>]*>.*?</script\s*>""")
-        val normalizedHtml = scriptBlocks.replace(withoutStyleBlocks) { keepEmptyElement(it, "script") }
+        // Remove raw-text bodies from the Spanned input, but collect CSS only from
+        // active-document style elements above. Descending offsets keep every range
+        // anchored to the original document and never rewrite tag-shaped text inside
+        // comments or raw-text content.
+        var normalizedHtml = html
+        htmlResources.asSequence()
+            .filter { it.name == "style" || it.name == "script" }
+            .sortedByDescending { it.contentStart ?: -1 }
+            .forEach { resource ->
+                val start = resource.contentStart ?: return@forEach
+                val end = resource.contentEnd ?: return@forEach
+                if (start in 0..end && end <= normalizedHtml.length) {
+                    normalizedHtml = normalizedHtml.removeRange(start, end)
+                } else {
+                    unsupportedReason = unsupportedReason ?: "html-css-resource-range-invalid"
+                }
+            }
         val hasInlineStyle = Regex("""(?is)\sstyle\s*=""").containsMatchIn(normalizedHtml)
         val hasClassOrId = Regex("""(?is)\s(?:class|id)\s*=""").containsMatchIn(normalizedHtml)
         val elementFacts = buildCssElementFacts(normalizedHtml)

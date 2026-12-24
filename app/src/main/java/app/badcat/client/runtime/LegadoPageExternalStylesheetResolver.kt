@@ -268,7 +268,7 @@ internal object LegadoPageExternalStylesheetResolver {
         for (document in documents) {
             val resources = scanHtmlResourceTags(document) ?: return null
             for (resource in resources) {
-                if (resource.name != "style") continue
+                if (resource.name != "style" || !resource.isActiveDocumentResource) continue
                 if (!isRequestCurrent()) return null
                 val rawCss = resource.content ?: return null
                 if (rawCss.length > MAX_STYLESHEET_CHARS) return null
@@ -315,7 +315,7 @@ internal object LegadoPageExternalStylesheetResolver {
             val resources = scanHtmlResourceTags(document) ?: return null
             for (resource in resources) {
                 when (resource.name) {
-                    "style" -> {
+                    "style" -> if (resource.isActiveDocumentResource) {
                         val rawCss = resource.content ?: return null
                         val media = parseAttributes(resource.openingTag)["media"]
                         val key = inlineStylesheetKey(rawCss, media)
@@ -694,12 +694,18 @@ internal object LegadoPageExternalStylesheetResolver {
         val content: String? = null,
         /** HTML-tokenized, first-duplicate-wins attributes with full character-reference decoding. */
         val attributes: Map<String, String> = emptyMap(),
+        /** Raw-text content offsets in the original HTML source; populated for style/script. */
+        val contentStart: Int? = null,
+        val contentEnd: Int? = null,
+        /** False for raw-text tags inside template or foreign-content subtrees. */
+        val isActiveDocumentResource: Boolean = true,
     )
 
     /**
-     * Collect only real resource elements. Regex-only extraction sees markup-shaped
-     * text inside comments and script strings, which can trigger false CSS requests
-     * or select a fake document base URL.
+     * Collect active document resources plus raw-text source ranges needed by the
+     * native HTML normalizer. Regex-only extraction sees markup-shaped text inside
+     * comments and script strings, which can trigger false CSS requests or select a
+     * fake document base URL.
      */
     internal fun scanHtmlResourceTags(html: String): List<HtmlResourceTag>? {
         val resources = ArrayList<HtmlResourceTag>()
@@ -763,12 +769,15 @@ internal object LegadoPageExternalStylesheetResolver {
             }
             if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript")) {
                 val closing = findRawTextElementEnd(html, name, tagEnd + 1) ?: return null
-                if (name == "style" && foreignContentDepth == 0 && templateDepth == 0) {
+                if (name == "style" || name == "script") {
                     resources += HtmlResourceTag(
                         name = name,
                         openingTag = openingTag,
                         content = html.substring(tagEnd + 1, closing.first),
                         attributes = parseAttributes(openingTag),
+                        contentStart = tagEnd + 1,
+                        contentEnd = closing.first,
+                        isActiveDocumentResource = foreignContentDepth == 0 && templateDepth == 0,
                     )
                 }
                 cursor = closing.last + 1

@@ -93,6 +93,30 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun inlineStylesheetsIgnoreMarkupOutsideTheActiveHtmlDocument() {
+        val html = """
+            <style>.target { color: #0000ff; }</style>
+            <!-- <style>.target { color: #ff0000; }</style> -->
+            <script>const fake = '<style>.target { color: #ff0000; }</style>';</script>
+            <template><style>.target { color: #ff0000; }</style></template>
+            <svg><style>.target { color: #ff0000; }</style></svg>
+            <p class="target">Active content</p>
+        """.trimIndent()
+
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Active content")
+        val colors = parsed.spanned.getSpans(
+            start, start + "Active content".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
+        assertFalse(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertFalse(parsed.spanned.toString().contains("const fake"))
+    }
+
+    @Test
     fun cssAttributesAndFragmentAnchorsUseSharedHtmlEntityAndDuplicateSemantics() {
         val html = """
             <style>p[data-path="covers/first.png"] { color: #ff0000; }</style>
