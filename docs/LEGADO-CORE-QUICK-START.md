@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 508：修正图片预览/脚本 callback 缺失时仍伪报 ACTION_CLICK 成功，以及双击首击仅被物理触摸消费却被 TalkBack 报为已点击的问题；抽取生产实际调用的 `LegadoPageImageClickDispatch`，区分物理触摸消费与无障碍语义动作。新增 JVM dispatch 回归并扩展 reader contract，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 509。
+- 最新任务 509：修复 TalkBack mode 4 等待第二次 ACTION_CLICK 导致脚本无法触发的问题；在同一图片点击策略中增加 semantic activation 入口，遵守 clickImgWay 但不读取/污染物理触摸双击计时；触摸仍保留 300ms 防抖。新增 policy JVM 回归并扩展 reader contract，NOT RUN；仅静态源码/平台语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 510。
+- 前序任务 508：修正图片预览/脚本 callback 缺失时仍伪报 ACTION_CLICK 成功，以及双击首击仅被物理触摸消费却被 TalkBack 报为已点击的问题；抽取生产实际调用的 `LegadoPageImageClickDispatch`，区分物理触摸消费与无障碍语义动作。新增 JVM dispatch 回归并扩展 reader contract，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 509。
 - 前序任务 507：同步 Task504–506 的外部链接确认与图片无障碍点击迁移事实到 `02-READER-418.md` 退役审计和项目完成清单实现记录；不修改验证结果段落，不宣称测试通过。文档同步，未运行验证/构建/CI；[skip ci]，WebView fallback 保留。下一条 508。
 - 前序任务 506：修正无障碍 ACTION_CLICK 对被策略忽略的图片仍无条件返回成功并发送 TYPE_VIEW_CLICKED 的问题；分派器返回实际执行结果，仅成功执行回调才发送点击事件，禁用/无脚本双击忽略不再伪报成功。新增 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 507。
 - 前序任务 505：修复 TalkBack 图片节点 ACTION_CLICK 绕过 `clickImgWay` 的问题；触摸与无障碍点击共用 `LegadoPageImageClickPolicy`，尊重预览/兼容/禁用/双击/默认模式与统一防抖状态。新增 reader contract，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 506。

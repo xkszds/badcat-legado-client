@@ -479,11 +479,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     /** Accessibility activation is semantic: only a real callback reports a click. */
     private fun dispatchImageClick(column: LegadoPageImageColumn): Boolean {
-        val decision = imageClickPolicy.decide(
+        val decision = imageClickPolicy.decideAccessibility(
             mode = AppConfig.clickImgWay,
-            isImage = true,
             hasClickScript = !column.click.isNullOrBlank(),
-            nowMs = System.currentTimeMillis(),
         )
         return dispatchImageClick(column, decision, consumeFirstTap = false)
     }

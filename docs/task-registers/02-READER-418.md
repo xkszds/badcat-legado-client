@@ -165,3 +165,9 @@
 
 - 图片预览/脚本分派的 nullable callback 缺失时，Canvas 无障碍 ACTION_CLICK 不再返回成功或发送 TYPE_VIEW_CLICKED；双击首击仅在物理触摸路径消费，TalkBack 不把尚未触发脚本的首击报告为完成动作。
 - 该修复细化 Task506 的“真实回调执行后才报告成功”语义；不改变 clickImgWay 计时/模式，也不关闭 WebView fallback。新增 dispatch JVM 回归和 reader contract，NOT RUN。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 509
+
+- TalkBack 的一次 ACTION_CLICK 是语义激活，不能套用物理双击计时；图片点击策略现按 clickImgWay 选择对应语义动作，mode 4 有脚本时单次 ACTION_CLICK 即执行，且不改变物理触摸双击状态。
+- 物理触摸仍沿用 pinned ContentTextView 的 300ms 防抖与首击消费；无障碍回调仍只有实际执行才发送 TYPE_VIEW_CLICKED。回归源码已补，NOT RUN；WebView fallback 保留。

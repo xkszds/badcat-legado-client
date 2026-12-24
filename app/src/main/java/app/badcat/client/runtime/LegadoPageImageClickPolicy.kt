@@ -10,6 +10,19 @@ internal class LegadoPageImageClickPolicy {
     private var lastClickAtMs: Long? = null
     private var doubleClick = false
 
+    /**
+     * Accessibility ACTION_CLICK is already a semantic activation (TalkBack has
+     * performed its double-tap gesture). Apply the configured mode without
+     * requiring a second physical click or mutating the touch debounce window.
+     */
+    fun decideAccessibility(mode: String?, hasClickScript: Boolean): Decision = when (mode) {
+        "1" -> Decision.PREVIEW
+        "2" -> Decision.DISPATCH
+        "3" -> Decision.IGNORE
+        "4" -> if (hasClickScript) Decision.DISPATCH else Decision.IGNORE
+        else -> if (hasClickScript) Decision.DISPATCH else Decision.IGNORE
+    }
+
     fun decide(mode: String?, isImage: Boolean, hasClickScript: Boolean, nowMs: Long): Decision {
         val previous = lastClickAtMs
         val debounceClick = previous != null && nowMs - previous < CLICK_DEBOUNCE_MS

@@ -53,6 +53,32 @@ class LegadoPageImageClickPolicyTest {
     }
 
     @Test
+    fun accessibilityUsesSemanticActivationForConfiguredImageModes() {
+        val policy = LegadoPageImageClickPolicy()
+        assertEquals(LegadoPageImageClickPolicy.Decision.PREVIEW, policy.decideAccessibility("1", false))
+        assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decideAccessibility("2", false))
+        assertEquals(LegadoPageImageClickPolicy.Decision.IGNORE, policy.decideAccessibility("3", true))
+        assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decideAccessibility("4", true))
+        assertEquals(LegadoPageImageClickPolicy.Decision.IGNORE, policy.decideAccessibility("4", false))
+        assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decideAccessibility(null, true))
+        assertEquals(LegadoPageImageClickPolicy.Decision.IGNORE, policy.decideAccessibility(null, false))
+    }
+
+    @Test
+    fun accessibilityActivationDoesNotConsumeThePhysicalTouchDoubleTapWindow() {
+        val policy = LegadoPageImageClickPolicy()
+        assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decideAccessibility("4", true))
+        assertEquals(
+            LegadoPageImageClickPolicy.Decision.CONSUME,
+            policy.decide("4", true, true, 1_000L),
+        )
+        assertEquals(
+            LegadoPageImageClickPolicy.Decision.DISPATCH,
+            policy.decide("4", true, true, 1_200L),
+        )
+    }
+
+    @Test
     fun exactlyThreeHundredMillisecondsIsOutsideDebounceWindow() {
         val policy = LegadoPageImageClickPolicy()
         assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decide("2", true, true, 1_000L))

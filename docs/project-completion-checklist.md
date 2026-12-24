@@ -1,4 +1,7 @@
-# 2026-12-24｜第二类专属任务 508：图片无障碍点击结果语义闭环
+# 2026-12-24｜第二类专属任务 509：TalkBack 图片点击采用语义激活
+
+- TalkBack ACTION_CLICK 直接代表辅助技术完成的语义激活；按 clickImgWay 选择预览/脚本/忽略，不再等待第二次 ACTION_CLICK，也不污染物理触摸双击计时。物理触摸仍保留原双击/防抖逻辑。
+- 新增 policy JVM 回归并扩展 reader contract，NOT RUN。此处只记录实现范围，不更新验证结果；WebView fallback 保留。
 
 - 图片预览/脚本回调缺失时不再伪报 ACTION_CLICK 成功；双击首击只对物理触摸消费，TalkBack 不发送虚假的 TYPE_VIEW_CLICKED。
 - 生产调用链使用共享 dispatch helper；新增 JVM dispatch 回归并扩展 reader contract，NOT RUN。此处只记录实现范围，不更新验证结果；WebView fallback 保留。
