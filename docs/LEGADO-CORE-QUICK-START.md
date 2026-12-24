@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 493：修复 TTS 越界坐标被 source-map clamp、却仍以原始值查询页表导致高亮位置与自动跟随分离的问题；统一使用 `boundedSourcePositionUtf16` 驱动 source→layout 映射和 page-offset lookup。新增 reader contract；仅静态源码及固定上游 `TextPage.containPos()` 坐标契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 494。
+- 最新任务 494：修复 Task491 遗留的朗读 latest-wins contract 过期断言；断言现匹配 Task492 的 `?: run { clearReadAloudPosition(); return }` 清理分支，以及 Task493 的 `boundedSourcePositionUtf16` 页表查询，不再要求已废弃的 `sourcePositionUtf16` 调用。生产代码未改；仅静态源码/固定上游契约复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 495。
+- 前序任务 493：修复 TTS 越界坐标被 source-map clamp、却仍以原始值查询页表导致高亮位置与自动跟随分离的问题；统一使用 `boundedSourcePositionUtf16` 驱动 source→layout 映射和 page-offset lookup。新增 reader contract；仅静态源码及固定上游 `TextPage.containPos()` 坐标契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。
 - 前序任务 491：修复朗读跟随调用方早于 `scrollToLayoutPosition()` 的 source-map/page-table 早退绕过 latest-wins 清理的问题；`setReadAloudPosition()` 入口先取消旧 pending，映射失败或页表无对应页时旧目标不会在首次布局时复活。新增 reader contract；仅静态源码/固定上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 492。
 - 前序任务 490：修复连续滚动恢复请求的 latest-wins 缺口。新 `scrollToLayoutPosition()` 请求在任何章节/测量页/UTF-16 锚点校验及提前返回前，先取消旧 pending target；因此后到的无效书签/朗读锚点不会让更早的有效目标在首次布局时意外复活。新增 reader contract；仅静态源码/固定上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 491。
 - 最新任务 489：收紧 Task488 的 pending layout anchor：先在 measured chapter pages/lines 中验证 UTF-16 位置确实可定位，再允许零 viewport 排队；空页或越界/无匹配锚点立即返回 false，避免首次布局后静默丢弃却提前报告成功。新增 reader contract；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。后续任务 490 已接续。
