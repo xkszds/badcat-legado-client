@@ -66,6 +66,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 ) : View(context, attrs) {
     private enum class SelectionHandle { START, END }
 
+    /** A restore request received before the first usable scroll viewport exists. */
+    private sealed class PendingScrollTarget {
+        data class Page(val index: Int) : PendingScrollTarget()
+        data class LayoutPosition(
+            val layoutPositionUtf16: Int,
+            val viewportOffsetPx: Float,
+            val topInsetPx: Float,
+        ) : PendingScrollTarget()
+    }
+
     var onPageChanged: ((pageIndex: Int, chapterPositionUtf16: Int) -> Unit)? = null
     var onUserPageNavigation: (() -> Unit)? = null
     var onCenterTap: (() -> Unit)? = null
@@ -104,6 +114,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var simulationTargetPageIndex: Int = -1
     private val scrollScroller = Scroller(context, LinearInterpolator())
     private var scrollOffsetPx: Float = 0f
+    private var pendingScrollTarget: PendingScrollTarget? = null
     private var scrollDownOffsetPx: Float = 0f
     private var scrollDragging: Boolean = false
     private var activeScrollPointerId: Int = MotionEvent.INVALID_POINTER_ID
@@ -607,6 +618,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         reviewPaintColor = reviewIconColor ?: defaultTextPaint.color
         pageIndex = 0
         scrollOffsetPx = 0f
+        pendingScrollTarget = null
         activeLayoutPosition = null
         activeReadAloudParagraphNumber = null
         lastDispatchedPageIndex = null
@@ -638,6 +650,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         invalidateSimulationBitmaps()
         pageIndex = 0
         scrollOffsetPx = 0f
+        pendingScrollTarget = null
         activeLayoutPosition = null
         activeReadAloudParagraphNumber = null
         isImageBook = false
@@ -667,14 +680,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     ): Boolean {
         val value = chapter ?: return false
         if (pageAnimMode == PageAnim.scrollPageAnim) {
-            val previousOffset = scrollOffsetPx
-            scrollToLayoutPosition(
+            return scrollToLayoutPosition(
                 layoutPositionUtf16,
                 notifyHost = true,
                 viewportOffsetPx = viewportOffsetPx.toFloat(),
                 topInsetPx = paddingTop.toFloat(),
             )
-            return abs(scrollOffsetPx - previousOffset) >= 0.5f
         }
         val target = value.pages.indexOfLast { it.chapterPosition <= layoutPositionUtf16 }
             .coerceAtLeast(0)
@@ -690,12 +701,28 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun setPage(index: Int, notifyHost: Boolean): Boolean {
         val pages = chapter?.pages ?: return false
         if (pageTurnAnimator != null || pageDragging) return false
-        if (index !in pages.indices || index == pageIndex) return false
+        if (index !in pages.indices) return false
+        if (index == pageIndex &&
+            !(pageAnimMode == PageAnim.scrollPageAnim && pendingScrollTarget != null)
+        ) return false
         pageIndex = index
         invalidateSimulationBitmaps()
         if (pageAnimMode == PageAnim.scrollPageAnim) {
             val pageHeight = scrollPageHeightPx()
-            if (pageHeight > 0f) scrollOffsetPx = LegadoPageScrollGeometry.pageOffset(index, scrollPageHeights())
+            val heights = scrollPageHeights()
+            if (pageHeight > 0f && heights.isNotEmpty()) {
+                pendingScrollTarget = null
+                scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(
+                    LegadoPageScrollGeometry.pageOffset(index, heights), heights, pageHeight,
+                )
+                pageIndex = LegadoPageScrollGeometry.pageIndexForOffset(
+                    scrollOffsetPx, heights, pageHeight,
+                )
+            } else {
+                pendingScrollTarget = PendingScrollTarget.Page(index)
+            }
+        } else {
+            pendingScrollTarget = null
         }
         requestVisiblePageImages()
         updateAccessibilityDescription()
@@ -735,12 +762,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         notifyHost: Boolean,
         viewportOffsetPx: Float = 0f,
         topInsetPx: Float = 0f,
-    ) {
-        val value = chapter ?: return
+    ): Boolean {
+        val value = chapter ?: return false
         val viewportHeight = scrollPageHeightPx()
-        if (viewportHeight <= 0f) return
+        if (viewportHeight <= 0f) {
+            pendingScrollTarget = PendingScrollTarget.LayoutPosition(
+                layoutPosition, viewportOffsetPx, topInsetPx,
+            )
+            return true
+        }
+        pendingScrollTarget = null
         val heights = scrollPageHeights()
-        if (heights.isEmpty()) return
+        if (heights.isEmpty()) return false
         var targetOffset: Float? = null
         for (index in value.pages.indices) {
             val page = value.pages[index]
@@ -750,7 +783,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             targetOffset = LegadoPageScrollGeometry.pageOffset(index, heights) + line.lineTopPx
             break
         }
-        val target = targetOffset ?: return
+        val target = targetOffset ?: return false
+        val previousOffset = scrollOffsetPx
         scrollOffsetPx = LegadoPageScrollGeometry.offsetForViewportAnchor(
             lineTopPx = target,
             viewportOffsetPx = viewportOffsetPx,
@@ -761,6 +795,36 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         updatePageIndexFromScroll(notifyHost)
         requestVisiblePageImages()
         invalidate()
+        return abs(scrollOffsetPx - previousOffset) >= 0.5f
+    }
+
+    /** Apply the latest saved page/anchor only after the host has a real viewport. */
+    private fun applyPendingScrollTarget(
+        viewportHeightPx: Float,
+        pageHeightsPx: List<Float>,
+    ): Boolean {
+        val pending = pendingScrollTarget ?: return false
+        pendingScrollTarget = null
+        return when (pending) {
+            is PendingScrollTarget.Page -> {
+                val index = pending.index.takeIf { it in pageHeightsPx.indices } ?: return false
+                scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(
+                    LegadoPageScrollGeometry.pageOffset(index, pageHeightsPx),
+                    pageHeightsPx,
+                    viewportHeightPx,
+                )
+                true
+            }
+            is PendingScrollTarget.LayoutPosition -> {
+                scrollToLayoutPosition(
+                    pending.layoutPositionUtf16,
+                    notifyHost = false,
+                    viewportOffsetPx = pending.viewportOffsetPx,
+                    topInsetPx = pending.topInsetPx,
+                )
+                true
+            }
+        }
     }
 
     fun clearReadAloudPosition() {
@@ -1037,12 +1101,25 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 val pageHeight = scrollPageHeightPx()
                 val heights = scrollPageHeights()
                 if (pageHeight > 0f && heights.isNotEmpty()) {
-                    scrollOffsetPx = LegadoPageScrollGeometry.preserveOffsetForViewportResize(
-                        previousOffsetPx = scrollOffsetPx,
-                        pageHeightsPx = heights,
-                        newViewportHeightPx = pageHeight,
-                    )
+                    val restoredPendingTarget = applyPendingScrollTarget(pageHeight, heights)
+                    if (!restoredPendingTarget) {
+                        scrollOffsetPx = LegadoPageScrollGeometry.preserveOffsetForViewportResize(
+                            previousOffsetPx = scrollOffsetPx,
+                            pageHeightsPx = heights,
+                            newViewportHeightPx = pageHeight,
+                        )
+                    }
                     updatePageIndexFromScroll(notifyHost = false)
+                    if (restoredPendingTarget) {
+                        val chapterPosition = currentChapterPositionUtf16
+                        if (lastDispatchedPageIndex != pageIndex ||
+                            lastDispatchedChapterPosition != chapterPosition
+                        ) {
+                            lastDispatchedPageIndex = pageIndex
+                            lastDispatchedChapterPosition = chapterPosition
+                            onPageChanged?.invoke(pageIndex, chapterPosition)
+                        }
+                    }
                     requestVisiblePageImages()
                 }
             }

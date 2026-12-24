@@ -162,6 +162,28 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun continuousScrollRestorationWaitsForTheFirstMeasuredViewport() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(source.contains("private sealed class PendingScrollTarget"))
+        assertTrue(source.contains("data class Page(val index: Int)"))
+        assertTrue(source.contains("data class LayoutPosition("))
+        assertTrue(source.contains("pendingScrollTarget = PendingScrollTarget.LayoutPosition("))
+        assertTrue(source.contains("pendingScrollTarget = PendingScrollTarget.Page(index)"))
+        val resize = source.substringAfter("override fun onSizeChanged(").substringBefore("override fun computeScroll()")
+        assertTrue(resize.contains("applyPendingScrollTarget(pageHeight, heights)"))
+        assertTrue(resize.contains("if (!restoredPendingTarget)"))
+        assertTrue(resize.contains("if (restoredPendingTarget)"))
+        assertTrue(resize.contains("onPageChanged?.invoke(pageIndex, chapterPosition)"))
+        val restore = source.substringAfter("private fun applyPendingScrollTarget(").substringBefore("private fun animatePageTurn(")
+        assertTrue(restore.contains("LegadoPageScrollGeometry.clampOffset("))
+        assertTrue(restore.contains("layoutPositionUtf16"))
+        assertTrue(source.contains("pendingScrollTarget = null"))
+        val pageRestore = source.substringAfter("private fun setPage(").substringBefore("fun setReadAloudPosition(")
+        assertTrue(pageRestore.contains("LegadoPageScrollGeometry.pageIndexForOffset("))
+        assertTrue(pageRestore.contains("PendingScrollTarget.Page(index)"))
+    }
+
+    @Test
     fun compatibleUserCssFlowsThroughTheLiveRequestFencedNativeHtmlPipeline() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val input = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()
