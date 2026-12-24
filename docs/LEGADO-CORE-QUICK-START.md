@@ -7,6 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 537：CSS 属性存在性预检（style/class/id）改用共享 HTML tokenizer 确认的活动元素属性；注释、script 字符串、template、SVG/MathML 伪属性不再误触发 CSS 预处理或 WebView fallback；真实 class 无内嵌 CSS 仍 fail-closed。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 538。
+- 前序任务 536：内嵌 CSS 收集统一使用共享 HTML 活动资源扫描器；注释、script、template、SVG/MathML 中的伪 style 不再污染 native CSS cascade；所有 style/script raw-text 正文按原文 offset 剥离，扫描不确定时回退 WebView。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 537。
 - 最新任务 536：内嵌 CSS 收集统一使用共享 HTML 活动资源扫描器；注释、script、template、SVG/MathML 中的伪 style 不再污染 native CSS cascade；所有 style/script raw-text 正文按原文 offset 剥离，扫描不确定时回退 WebView。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 537。
 - 最新任务 535：修复原生 CSS `text-decoration:none` 对同一元素 TagSoup 下划线/删除线的覆盖；仅允许 native 支持的 none/underline/line-through token，overline 与非法组合 fail-closed 回退 WebView。新增 JVM projection 与 Android Spanned exact-range regression；NOT RUN，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 536。
 - 前序任务 534：补齐用户 CSS `text-decoration: underline line-through` 经 native CSS projection、Spanned、HTML measured column 到 Canvas 的端到端 instrumentation 回归；断言 underline/strike 标记与 source UTF-16 round-trip。生产代码未改；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 535。

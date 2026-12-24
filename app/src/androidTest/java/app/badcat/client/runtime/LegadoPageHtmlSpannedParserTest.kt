@@ -93,6 +93,26 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun cssAttributeDetectionIgnoresCommentsRawTextTemplatesAndForeignContent() {
+        val inertOnly = """
+            <!-- <p class="comment-only" id="fake" style="color:red">ignored</p> -->
+            <script>const fake = '<p class="script-only" id="fake" style="color:red">';</script>
+            <template><p class="template-only" id="fake" style="color:red">ignored</p></template>
+            <svg><g class="svg-only" id="fake" style="color:red"></g></svg>
+            <math><mi class="math-only" id="fake" style="color:red"></mi></math>
+            <p>Visible text</p>
+        """.trimIndent()
+        val parsedInertOnly = LegadoPageHtmlSpannedParser.parseWithSourceMap(inertOnly, density = 1f)
+        assertEquals(null, parsedInertOnly.unsupportedReason)
+
+        val activeClassWithoutStylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p class="active-class">Visible text</p>""",
+            density = 1f,
+        )
+        assertEquals("html-class-without-embedded-css", activeClassWithoutStylesheet.unsupportedReason)
+    }
+
+    @Test
     fun inlineStylesheetsIgnoreMarkupOutsideTheActiveHtmlDocument() {
         val html = """
             <style>.target { color: #0000ff; }</style>

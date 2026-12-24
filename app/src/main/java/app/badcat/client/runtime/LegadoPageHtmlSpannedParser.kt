@@ -891,8 +891,14 @@ internal object LegadoPageHtmlSpannedParser {
                     unsupportedReason = unsupportedReason ?: "html-css-resource-range-invalid"
                 }
             }
-        val hasInlineStyle = Regex("""(?is)\sstyle\s*=""").containsMatchIn(normalizedHtml)
-        val hasClassOrId = Regex("""(?is)\s(?:class|id)\s*=""").containsMatchIn(normalizedHtml)
+        // Use tokenizer-confirmed active element attributes. Regex checks over the
+        // source also see tag-shaped text inside comments and other inert subtrees,
+        // which can spuriously enter the CSS pass or force a WebView fallback.
+        val activeElements = htmlResources.filter { it.isActiveDocumentResource }
+        val hasInlineStyle = activeElements.any { !it.attributes["style"].isNullOrBlank() }
+        val hasClassOrId = activeElements.any {
+            "class" in it.attributes || "id" in it.attributes
+        }
         val elementFacts = buildCssElementFacts(normalizedHtml)
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"

@@ -769,27 +769,34 @@ internal object LegadoPageExternalStylesheetResolver {
             }
             if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript")) {
                 val closing = findRawTextElementEnd(html, name, tagEnd + 1) ?: return null
-                if (name == "style" || name == "script") {
+                val attributes = parseAttributes(openingTag)
+                val isActiveDocumentResource = foreignContentDepth == 0 && templateDepth == 0
+                if (name == "style" || name == "script" ||
+                    (isActiveDocumentResource && attributes.keys.any { it == "style" || it == "class" || it == "id" })
+                ) {
                     resources += HtmlResourceTag(
                         name = name,
                         openingTag = openingTag,
                         content = html.substring(tagEnd + 1, closing.first),
-                        attributes = parseAttributes(openingTag),
+                        attributes = attributes,
                         contentStart = tagEnd + 1,
                         contentEnd = closing.first,
-                        isActiveDocumentResource = foreignContentDepth == 0 && templateDepth == 0,
+                        isActiveDocumentResource = isActiveDocumentResource,
                     )
                 }
                 cursor = closing.last + 1
                 continue
             }
-            if (foreignContentDepth == 0 && templateDepth == 0 &&
-                (name == "link" || name == "base" || name == "img")
-            ) {
+            val attributes = parseAttributes(openingTag)
+            val isActiveDocumentResource = foreignContentDepth == 0 && templateDepth == 0
+            val isResourceTag = name == "link" || name == "base" || name == "img"
+            val hasCssMarkerAttribute = attributes.keys.any { it == "style" || it == "class" || it == "id" }
+            if (isActiveDocumentResource && (isResourceTag || hasCssMarkerAttribute)) {
                 resources += HtmlResourceTag(
                     name = name,
                     openingTag = openingTag,
-                    attributes = parseAttributes(openingTag),
+                    attributes = attributes,
+                    isActiveDocumentResource = true,
                 )
             }
             cursor = tagEnd + 1
