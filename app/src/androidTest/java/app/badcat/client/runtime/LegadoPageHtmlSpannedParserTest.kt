@@ -118,6 +118,7 @@ class LegadoPageHtmlSpannedParserTest {
             <style>
                 .target:nth-child(2) { color: #0000ff; }
                 .empty-target:empty::before { content: "EMPTY"; }
+                script:empty::before { content: "RAW-EMPTY"; }
             </style>
             <div>
                 <!-- <p class="fake">comment sibling</p> -->
@@ -139,6 +140,7 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, parsed.unsupportedReason)
         assertTrue(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
         assertTrue(text.contains("EMPTY"))
+        assertFalse(text.contains("RAW-EMPTY"))
         assertFalse(text.contains("script sibling"))
 
         val implicitBodyParent = LegadoPageHtmlSpannedParser.parseWithSourceMap(

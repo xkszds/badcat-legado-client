@@ -544,7 +544,10 @@ internal object LegadoPageHtmlSpannedParser {
      * The previous scanner counted tag-shaped text in comments, raw-text, template,
      * and foreign-content subtrees as real DOM siblings/children.
      */
-    private fun buildCssElementFacts(html: String): CssPrepassFacts {
+    private fun buildCssElementFacts(
+        html: String,
+        removedRawTextRanges: List<Pair<Int, Int>>,
+    ): CssPrepassFacts {
         val document = Parser.htmlParser().setTrackPosition(true).parseInput(html, "")
         val elements = document.getAllElements()
         fun isActiveHtmlElement(element: Element): Boolean {
@@ -555,10 +558,22 @@ internal object LegadoPageHtmlSpannedParser {
             }
             return true
         }
+        val orderedRemovedRanges = removedRawTextRanges.sortedBy { it.first }
+        fun normalizedOffset(sourceOffset: Int): Int? {
+            var removedLength = 0
+            orderedRemovedRanges.forEach { (start, end) ->
+                if (sourceOffset < start) return@forEach
+                if (sourceOffset < end) return null
+                removedLength += end - start
+            }
+            return sourceOffset - removedLength
+        }
         fun sourcePosition(element: Element, end: Boolean): Int? {
             val range = if (end) element.endSourceRange() else element.sourceRange()
             if (!range.isTracked || range.isImplicit) return null
-            return range.start().pos().takeIf { it in html.indices }
+            val sourceOffset = range.start().pos()
+            if (sourceOffset !in html.indices) return null
+            return normalizedOffset(sourceOffset)
         }
         val activeElements = elements.filter(::isActiveHtmlElement)
         val starts = activeElements.mapNotNull { sourcePosition(it, end = false) }.toSet()
@@ -894,7 +909,15 @@ internal object LegadoPageHtmlSpannedParser {
         val hasClassOrId = activeElements.any {
             "class" in it.attributes || "id" in it.attributes
         }
-        val cssPrepass = buildCssElementFacts(normalizedHtml)
+        val removedRawTextRanges = htmlResources.asSequence()
+            .filter { it.name == "style" || it.name == "script" }
+            .mapNotNull { resource ->
+                val start = resource.contentStart
+                val end = resource.contentEnd
+                if (start != null && end != null && start <= end) start to end else null
+            }
+            .toList()
+        val cssPrepass = buildCssElementFacts(html, removedRawTextRanges)
         val elementFacts = cssPrepass.facts
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"

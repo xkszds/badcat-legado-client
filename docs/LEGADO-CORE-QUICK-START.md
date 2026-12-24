@@ -7,7 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 538：CSS 结构事实改用 Jsoup 1.23.2 HTML5 parser + source ranges，只计算活动 HTML 树真实元素兄弟/子节点；rewrite pass 仅处理活动 HTML 标签，并按 HTML5 父节点 source offset 重整元素栈以处理隐式闭合；隐式 html/body 包装无法无损映射时 fail-closed，注释、raw-text、template、SVG/MathML 伪标签不再污染结构选择器。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 539。
+- 最新任务 538：CSS 结构事实改用 Jsoup 1.23.2 HTML5 parser + source ranges，只计算活动 HTML 树真实元素兄弟/子节点，并以原始 DOM 状态保留 script/style 的非空语义；rewrite pass 仅处理活动 HTML 标签，并按 HTML5 父节点 source offset 重整元素栈以处理隐式闭合；隐式 html/body 包装无法无损映射时 fail-closed，注释、raw-text、template、SVG/MathML 伪标签不再污染结构选择器。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 539。
 - 最新任务 537：CSS 属性存在性预检（style/class/id）改用共享 HTML tokenizer 确认的活动元素属性；注释、script 字符串、template、SVG/MathML 伪属性不再误触发 CSS 预处理或 WebView fallback；真实 class 无内嵌 CSS 仍 fail-closed。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 538。
 - 前序任务 536：内嵌 CSS 收集统一使用共享 HTML 活动资源扫描器；注释、script、template、SVG/MathML 中的伪 style 不再污染 native CSS cascade；所有 style/script raw-text 正文按原文 offset 剥离，扫描不确定时回退 WebView。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 537。
 - 最新任务 536：内嵌 CSS 收集统一使用共享 HTML 活动资源扫描器；注释、script、template、SVG/MathML 中的伪 style 不再污染 native CSS cascade；所有 style/script raw-text 正文按原文 offset 剥离，扫描不确定时回退 WebView。新增 Android instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 537。
