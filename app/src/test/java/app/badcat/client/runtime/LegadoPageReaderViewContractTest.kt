@@ -421,4 +421,24 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("is LegadoPageButtonColumn, is LegadoPageReviewColumn -> android.widget.Button::class.java.name"))
     }
 
+    @Test
+    fun talkBackFocusClearedEventRetainsRoleAfterTargetLeavesVisibleViewport() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val provider = source.substringAfter("private val readerAccessibilityNodeProvider")
+            .substringBefore("override fun getAccessibilityNodeProvider()")
+        val eventSender = source.substringAfter("private fun sendVirtualAccessibilityEvent")
+            .substringBefore("init {")
+        val pageDispatch = source.substringAfter("private fun dispatchPageChanged()")
+            .substringBefore("private fun ")
+        assertTrue(source.contains("private var accessibilityFocusedTargetColumn: LegadoPageMeasuredColumn? = null"))
+        assertTrue(provider.contains("accessibilityFocusedTargetColumn = target.column"))
+        assertTrue(provider.contains("AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED"))
+        assertTrue(eventSender.contains("focusedColumn ?: accessibilityTargets()"))
+        assertTrue(eventSender.contains("when (column)"))
+        assertTrue(pageDispatch.contains("val previousColumn = accessibilityFocusedTargetColumn"))
+        assertTrue(pageDispatch.contains("accessibilityFocusedTargetColumn = null"))
+        assertTrue(pageDispatch.contains("previousColumn"))
+        assertTrue(source.contains("accessibilityFocusedTargetColumn = null"))
+    }
+
 }

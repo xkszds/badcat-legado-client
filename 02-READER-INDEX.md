@@ -1,3 +1,8 @@
+# 第二类最新任务：473｜焦点节点离开 viewport 后保留无障碍事件角色
+- 根因：Task472 的事件发送器按 virtual ID 重新查询当前可见 accessibilityTargets；节点滚出 viewport 后查询不到原列，focus-cleared event 的 className 会退化成 ReaderView 类型。
+- 修复：保存当前焦点节点的 measured column 类型；切换/清除焦点及节点离开可见范围时，使用原列类型发送 TextView/ImageView/Button 语义事件；换章/清章时清空快照。点击和当前焦点事件也显式传入目标列。
+- 回归源码：新增 reader contract 覆盖焦点角色快照、viewport 失焦清理顺序和事件发送器优先使用快照。仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行，未构建 APK；使用 [skip ci]，WebView fallback 保留。
+- 下一条第二类专属编号 474。
 # 第二类最新任务：472｜稳定 TalkBack 虚拟节点身份与章节阅读顺序
 - 根因：Task471 将链接组在扫描结束后追加，导致 TalkBack 子节点顺序与章节顺序不一致；虚拟 ID 依赖可见 page/line/column，滚动时同一链接 ID 会变化；虚拟事件对所有节点错误报告 Button className。
 - 修复：目标携带 chapter UTF-16 排序位置；链接以原始 URLSpan 起点为稳定身份，按钮/图片/评论以自身 chapterStart 为身份；ID 由稳定章节坐标生成，不再依赖当前可见几何；返回前按章节位置排序；事件角色按链接 TextView、图片 ImageView、按钮/评论 Button 发送。

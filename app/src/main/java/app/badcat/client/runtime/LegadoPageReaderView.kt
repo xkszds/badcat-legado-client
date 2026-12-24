@@ -184,6 +184,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     )
 
     private var accessibilityFocusedTargetId: Int = View.NO_ID
+    /** Retain the focused node role after its virtual target scrolls outside the visible viewport. */
+    private var accessibilityFocusedTargetColumn: LegadoPageMeasuredColumn? = null
 
     private val readerAccessibilityNodeProvider = object : AccessibilityNodeProvider() {
         override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? {
@@ -233,7 +235,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             return when (action) {
                 AccessibilityNodeInfo.ACTION_CLICK -> {
                     dispatchAccessibilityTargetClick(target)
-                    sendVirtualAccessibilityEvent(target.id, AccessibilityEvent.TYPE_VIEW_CLICKED)
+                    sendVirtualAccessibilityEvent(
+                        target.id, AccessibilityEvent.TYPE_VIEW_CLICKED, target.column,
+                    )
                     true
                 }
                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
@@ -242,16 +246,23 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         sendVirtualAccessibilityEvent(
                             accessibilityFocusedTargetId,
                             AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED,
+                            accessibilityFocusedTargetColumn,
                         )
                     }
                     accessibilityFocusedTargetId = target.id
-                    sendVirtualAccessibilityEvent(target.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)
+                    accessibilityFocusedTargetColumn = target.column
+                    sendVirtualAccessibilityEvent(
+                        target.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED, target.column,
+                    )
                     true
                 }
                 AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS -> {
                     if (accessibilityFocusedTargetId != target.id) return false
+                    sendVirtualAccessibilityEvent(
+                        target.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED, target.column,
+                    )
                     accessibilityFocusedTargetId = View.NO_ID
-                    sendVirtualAccessibilityEvent(target.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED)
+                    accessibilityFocusedTargetColumn = null
                     true
                 }
                 else -> false
@@ -445,11 +456,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
     }
 
-    private fun sendVirtualAccessibilityEvent(virtualViewId: Int, eventType: Int) {
+    private fun sendVirtualAccessibilityEvent(
+        virtualViewId: Int,
+        eventType: Int,
+        focusedColumn: LegadoPageMeasuredColumn? = null,
+    ) {
         val event = AccessibilityEvent.obtain(eventType)
         event.packageName = context.packageName
-        val target = accessibilityTargets().firstOrNull { it.id == virtualViewId }
-        event.className = when (target?.column) {
+        // A focus-cleared event can arrive after the node has left the visible target
+        // set. Prefer the retained focused column so the event keeps the original role.
+        val column = focusedColumn ?: accessibilityTargets()
+            .firstOrNull { it.id == virtualViewId }?.column
+        event.className = when (column) {
             is LegadoPageHtmlColumn -> android.widget.TextView::class.java.name
             is LegadoPageImageColumn -> android.widget.ImageView::class.java.name
             is LegadoPageButtonColumn, is LegadoPageReviewColumn -> android.widget.Button::class.java.name
@@ -548,6 +566,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         accessibilityFocusedTargetId = View.NO_ID
+        accessibilityFocusedTargetColumn = null
         chapter = value
         selectedTextSelection = null
         activeSelectionHandle = null
@@ -580,6 +599,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         accessibilityFocusedTargetId = View.NO_ID
+        accessibilityFocusedTargetColumn = null
         chapter = null
         selectedTextSelection = null
         activeSelectionHandle = null
@@ -2388,10 +2408,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             accessibilityTargets().none { it.id == accessibilityFocusedTargetId }
         ) {
             val previousFocus = accessibilityFocusedTargetId
+            val previousColumn = accessibilityFocusedTargetColumn
             accessibilityFocusedTargetId = View.NO_ID
+            accessibilityFocusedTargetColumn = null
             sendVirtualAccessibilityEvent(
                 previousFocus,
                 AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED,
+                previousColumn,
             )
         }
         sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
