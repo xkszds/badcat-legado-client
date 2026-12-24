@@ -357,6 +357,7 @@ internal object LegadoPageHtmlSpannedParser {
 
     private class CssElement(
         val tag: String,
+        val sourceStart: Int,
         val id: String?,
         val classes: Set<String>,
         val attributes: Map<String, String>,
@@ -528,6 +529,7 @@ internal object LegadoPageHtmlSpannedParser {
         val siblingCount: Int,
         val typeSiblingCount: Int,
         val isEmpty: Boolean,
+        val parentSourceStart: Int?,
     )
 
     private data class CssPrepassFacts(
@@ -574,6 +576,7 @@ internal object LegadoPageHtmlSpannedParser {
                 siblingCount = siblings.size,
                 typeSiblingCount = siblings.count { it.normalName() == element.normalName() },
                 isEmpty = !hasContentChild,
+                parentSourceStart = element.parent()?.let { sourcePosition(it, end = false) },
             )
         }
         return CssPrepassFacts(facts, starts, ends)
@@ -1069,11 +1072,24 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 val attributes = parseCssAttributes(tag)
                 val currentElementIndex = ++elementIndex
+                // Reconcile with the HTML5 tree's actual parent, including implicit closures.
+                val expectedParentStart = elementFacts[open]?.parentSourceStart
+                val expectedAncestorCount = if (expectedParentStart == null) 0 else {
+                    ancestors.indexOfLast { it.sourceStart == expectedParentStart }
+                        .let { if (it >= 0) it + 1 else 0 }
+                }
+                if (ancestors.size > expectedAncestorCount) {
+                    closeFramesThrough(expectedAncestorCount)
+                    while (ancestors.size > expectedAncestorCount) {
+                        ancestors.removeAt(ancestors.lastIndex)
+                        siblingCounters.removeAt(siblingCounters.lastIndex)
+                    }
+                }
                 val parentCounter = siblingCounters.lastOrNull() ?: rootCounter
                 val (childIndex, typeIndex) = parentCounter.next(name)
                 val facts = elementFacts[open]
                 val element = CssElement(
-                    tag = name, id = attributes["id"],
+                    tag = name, sourceStart = open, id = attributes["id"],
                     classes = attributes["class"]?.let { LegadoPageExternalStylesheetResolver.splitHtmlSpaceSeparatedTokens(it).toSet() }.orEmpty(),
                     attributes = attributes, childIndex = childIndex, typeIndex = typeIndex,
                     siblingCount = facts?.siblingCount ?: childIndex,

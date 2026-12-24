@@ -113,7 +113,6 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    @Test
     fun cssStructuralFactsIgnoreCommentRawTextTemplateAndForeignMarkup() {
         val html = """
             <style>
@@ -125,8 +124,7 @@ class LegadoPageHtmlSpannedParserTest {
                 <script>const fake = '<p class="fake">script sibling</p>';</script>
                 <template><p class="fake">template sibling</p></template>
                 <svg><p class="fake">foreign sibling</p></svg>
-                <p>First</p>
-                <p class="target">Second</p>
+                <ul><li>First<li class="target">Second</ul>
                 <p class="empty-target"><!-- <span>comment is not a child element</span> --></p>
             </div>
         """.trimIndent()
@@ -144,6 +142,7 @@ class LegadoPageHtmlSpannedParserTest {
         assertFalse(text.contains("script sibling"))
     }
 
+    @Test
     fun inlineStylesheetsIgnoreMarkupOutsideTheActiveHtmlDocument() {
         val html = """
             <style>.target { color: #0000ff; }</style>
