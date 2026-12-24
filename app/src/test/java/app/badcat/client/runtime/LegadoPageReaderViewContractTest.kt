@@ -173,6 +173,12 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun pageAccessibilityDescriptionUsesImageAltTextProjection() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(source.contains("LegadoPageAccessibilityLineText.build(line)"))
+    }
+
+    @Test
     fun continuousScrollRestorationWaitsForTheFirstMeasuredViewport() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(source.contains("private sealed class PendingScrollTarget"))

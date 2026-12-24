@@ -2734,7 +2734,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             value.getPage(pageIndex)?.lines.orEmpty()
         }
         val spokenLines = visibleLines.map { line ->
-            val text = line.text.takeIf(String::isNotBlank) ?: if (line.isImage) "图片" else ""
+            val text = LegadoPageAccessibilityLineText.build(line)
             val buttonLabels = line.columns.filterIsInstance<LegadoPageButtonColumn>()
                 .map { it.label.trim() }
                 .filter(String::isNotBlank)

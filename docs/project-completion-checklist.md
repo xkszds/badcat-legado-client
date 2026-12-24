@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 512：阅读器整体描述使用图片 alt
+
+- Canvas 主 View 的可访问描述按 measured image column 的 UTF-16 chapter offset 将 inline/HTML 图片占位符替换为 alt；独立图片行播报 alt，缺少 alt 仍回退“图片”。
+- 新增 JVM helper 回归与 reader contract 源码，NOT RUN。此处只同步实现范围，不修改验证结果；WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 511：图片预览弹窗沿用正文 alt 描述
 
 - 正文图片打开全屏 PhotoView 时将 measured ImageColumn.altText 传入预览；PhotoView.contentDescription 使用真实替代文本，空 alt 保持原有通用描述。评论图片旧调用不变。

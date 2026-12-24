@@ -185,3 +185,10 @@
 - Task510 将普通正文图片 alt 接入 Canvas/TalkBack 虚拟节点后，继续追踪用户点击图片打开全屏 PhotoView 的 Activity 回调，发现预览 View 仍使用固定通用 contentDescription，图片本身的替代文本在弹窗中丢失。
 - 511 为 ReaderImagePreview 增加可选 imageDescription；章节图片的兼容预览与直接预览回调均传入 column.altText，PhotoView 优先播报实际 alt，无 alt 时保持既有默认描述。评论图片调用不变。
 - 新增 ReaderImagePreview contract 源码，NOT RUN；仅静态调用链复核。WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 512
+
+- 复审 Canvas 主 View 的正文可访问描述时发现，Task510/511 已恢复图片 alt 到虚拟节点与全屏预览，但 `updateAccessibilityDescription()` 仍只拼接 `line.text`；inline 图片会播报内部 placeholder，standalone image 只播报通用“图片”。
+- 512 新增实际接入的 `LegadoPageAccessibilityLineText`，按 ImageColumn.chapterStart 的 UTF-16 位置替换 inline/HTML 图片占位符，独立图片行输出 alt；无 alt 继续回退“图片”。
+- 新增 JVM helper 回归并扩展 reader contract，NOT RUN；仅静态源码复核。该项补齐主 View 文本描述，不代表真实 TalkBack/OEM 或 WebView 全量无障碍等价；WebView fallback 保留。
