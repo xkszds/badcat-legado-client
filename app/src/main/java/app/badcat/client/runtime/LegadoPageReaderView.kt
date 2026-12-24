@@ -419,7 +419,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
                     val label = when (column) {
                         is LegadoPageButtonColumn -> column.label.trim().ifBlank { "按钮" }
-                        is LegadoPageImageColumn -> column.altText?.trim()?.takeIf(String::isNotEmpty) ?: "图片"
+                        is LegadoPageImageColumn -> column.altText?.takeIf(String::isNotEmpty) ?: "图片"
                         is LegadoPageReviewColumn -> "评论，${column.count}"
                         else -> null
                     }

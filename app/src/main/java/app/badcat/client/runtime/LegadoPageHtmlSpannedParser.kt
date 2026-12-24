@@ -116,7 +116,9 @@ internal object LegadoPageHtmlSpannedParser {
             resources.asSequence()
                 .filter { it.name == "img" }
                 .mapNotNull { resource ->
-                    resource.attributes["src"]?.trim()?.takeIf(String::isNotEmpty)
+                    resource.attributes["src"]
+                        ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
+                        ?.takeIf(String::isNotEmpty)
                 }
                 .forEach(sources::add)
         }
@@ -135,8 +137,10 @@ internal object LegadoPageHtmlSpannedParser {
         resources.asSequence()
             .filter { it.name == "img" }
             .forEach { resource ->
-                val source = resource.attributes["src"]?.trim()
-                val alt = resource.attributes["alt"]?.trim()?.takeIf(String::isNotEmpty)
+                val source = resource.attributes["src"]
+                    ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
+                // alt is descriptive text, not a URL/token: preserve every authored space.
+                val alt = resource.attributes["alt"]?.takeIf(String::isNotEmpty)
                 if (!source.isNullOrEmpty()) {
                     // Keep one entry per active img occurrence, including missing alt values.
                     descriptions.getOrPut(source) { ArrayList() }.add(alt)
@@ -199,8 +203,11 @@ internal object LegadoPageHtmlSpannedParser {
             .sortedBy { spanned.getSpanStart(it) }
         if (imageSpans.size != imageTags.size) return NormalizedSpanned(spanned, false)
 
-        val sources = imageTags.map { it.attributes["src"]?.trim() }
-        if (sources.any { it.isNullOrBlank() }) return NormalizedSpanned(spanned, false)
+        val sources = imageTags.map { tag ->
+            tag.attributes["src"]
+                ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
+        }
+        if (sources.any { it.isNullOrEmpty() }) return NormalizedSpanned(spanned, false)
         val mutable = android.text.SpannableStringBuilder(spanned)
         imageSpans.forEachIndexed { index, oldSpan ->
             val source = requireNotNull(sources[index])
@@ -2246,7 +2253,8 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     when {
                         name.equals("img", true) && !tag.startsWith("</") -> {
-                            val source = attribute(tag, "src")?.trim()
+                            val source = attribute(tag, "src")
+                                ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
                             val span = imageSpans.firstOrNull { it !in consumedImages && it.source == source }
                             if (span == null) builder.skipSource(tagEnd - sourceCursor)
                             else {

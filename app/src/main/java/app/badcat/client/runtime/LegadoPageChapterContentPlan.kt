@@ -28,7 +28,7 @@ internal object LegadoPageChapterContentPlan {
         val altText: String? = null,
     ) {
         init {
-            require(source.isNotBlank())
+            require(source.isNotEmpty())
             require(startUtf16 >= 0 && endUtf16 > startUtf16)
             require(tag.length == endUtf16 - startUtf16)
         }
@@ -85,7 +85,10 @@ internal object LegadoPageChapterContentPlan {
             val sourceTextStart = html?.let { Math.addExact(sourceOffset, it.sourceStartUtf16) } ?: sourceOffset
             val images = if (kind == Kind.TEXT) {
                 imagePattern.findAll(source).mapNotNull { match ->
-                    val imageSource = match.groupValues.getOrNull(1)?.takeIf { it.isNotBlank() }
+                    val imageSource = LegadoPageExternalStylesheetResolver
+                        .parseHtmlAttributes(match.value)["src"]
+                        ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
+                        ?.takeIf(String::isNotEmpty)
                         ?: return@mapNotNull null
                     ImageReference(
                         source = imageSource,

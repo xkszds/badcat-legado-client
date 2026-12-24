@@ -12,7 +12,7 @@ class LegadoPageAccessibilityLineTextTest {
             addColumn(imageColumn(chapterStart = 107, altText = "HTML图片"))
         }
 
-        assertEquals("😀前示意图中评论图后HTML图片", LegadoPageAccessibilityLineText.build(line))
+        assertEquals("😀前  示意图  中评论图后HTML图片", LegadoPageAccessibilityLineText.build(line))
     }
 
     @Test
@@ -66,4 +66,17 @@ class LegadoPageAccessibilityLineTextTest {
         touchExtensionPx = 0f,
         altText = altText,
     )
+    @Test
+    fun whitespaceOnlyAltIsPreservedInsteadOfReplacedWithFallback() {
+        val inline = line("前祢后", chapterPosition = 0, isImage = false).apply {
+            addColumn(imageColumn(chapterStart = 1, altText = "   "))
+        }
+        val standalone = line("", chapterPosition = 8, isImage = true).apply {
+            addColumn(imageColumn(chapterStart = 8, altText = "   "))
+        }
+
+        assertEquals("前   后", LegadoPageAccessibilityLineText.build(inline))
+        assertEquals("   ", LegadoPageAccessibilityLineText.build(standalone))
+    }
+
 }

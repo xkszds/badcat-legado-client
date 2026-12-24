@@ -169,7 +169,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(planner.contains("collectImageAltTexts(match.value)"))
         assertTrue(body.contains("altText = image.reference.altText"))
         assertTrue(body.contains("altText = image.altText"))
-        assertTrue(reader.contains("column.altText?.trim()?.takeIf(String::isNotEmpty) ?: \"图片\""))
+        assertTrue(reader.contains("column.altText?.takeIf(String::isNotEmpty) ?: \"图片\""))
     }
 
     @Test
@@ -511,7 +511,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("AccessibilityNodeInfo.ACTION_CLICK"))
         assertTrue(source.contains("column is LegadoPageHtmlColumn && linkUrl != null"))
         assertTrue(source.contains("is LegadoPageButtonColumn -> column.label.trim()"))
-        assertTrue(source.contains("is LegadoPageImageColumn -> column.altText?.trim()"))
+        assertTrue(source.contains("is LegadoPageImageColumn -> column.altText?.takeIf(String::isNotEmpty)"))
         assertTrue(source.contains("is LegadoPageReviewColumn -> \"评论"))
         assertTrue(source.contains("dispatchAccessibilityTargetClick"))
         assertTrue(source.contains("sendVirtualAccessibilityEvent"))

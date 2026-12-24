@@ -545,4 +545,32 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals(2, repeatedRanges.size)
     }
 
+    @Test
+    fun htmlImageUrlNormalizationAndAltWhitespaceReachCanvasColumns() {
+        val nbspSource = "\\u00A0nbsp-cover.png\\u00A0"
+        val html = "<img src=\" \\tcovers&sol;/first.png\\r\\n \" alt=\"  Chapter diagram  ">" +
+            "<img src=\"$nbspSource\" alt=\"   \">"
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf(
+                "covers/first.png" to LegadoPageImageSize(120, 60),
+                nbspSource to LegadoPageImageSize(80, 40),
+            ),
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+        )
+        val images = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageImageColumn>()
+        assertTrue(result.isComplete)
+        assertEquals(listOf("covers/first.png", nbspSource), images.map { it.source })
+        assertEquals(listOf("  Chapter diagram  ", "   "), images.map { it.altText })
+        assertEquals(listOf(LegadoPageImageSize(120, 60), LegadoPageImageSize(80, 40)),
+            images.map { it.imageSize })
+    }
+
 }

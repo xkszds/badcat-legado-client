@@ -857,6 +857,18 @@ internal object LegadoPageExternalStylesheetResolver {
     /** Shared HTML attribute semantics for reader parsing. */
     internal fun parseHtmlAttributes(tag: String): Map<String, String> = parseAttributes(tag)
 
+    /**
+     * Apply the HTML URL-input preprocessing boundary: strip only leading/trailing
+     * C0 controls and U+0020. Unicode whitespace such as NBSP is part of the URL.
+     */
+    internal fun normalizeHtmlUrlAttribute(value: String): String {
+        var start = 0
+        var end = value.length
+        while (start < end && value[start].code <= 0x20) start++
+        while (end > start && value[end - 1].code <= 0x20) end--
+        return value.substring(start, end)
+    }
+
     internal fun splitHtmlSpaceSeparatedTokens(value: String): List<String> =
         value.split(Regex("[\\t\\n\\u000C\\r ]+")).filter(String::isNotEmpty)
 

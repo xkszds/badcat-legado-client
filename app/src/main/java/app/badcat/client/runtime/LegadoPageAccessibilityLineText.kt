@@ -14,15 +14,14 @@ internal object LegadoPageAccessibilityLineText {
         images.asReversed().forEach { image ->
             val localOffset = image.chapterStart - line.chapterPosition
             if (localOffset in text.indices && text[localOffset] in IMAGE_PLACEHOLDERS) {
-                val label = image.altText?.trim()?.takeIf(String::isNotEmpty) ?: IMAGE_FALLBACK
+                val label = image.altText?.takeIf(String::isNotEmpty) ?: IMAGE_FALLBACK
                 text = text.replaceRange(localOffset, localOffset + 1, label)
             }
         }
-        if (text.isNotBlank()) return text
+        if (text.isNotEmpty() && (text.isNotBlank() || images.any { !it.altText.isNullOrEmpty() })) return text
         if (!line.isImage) return ""
-        return images.joinToString("，") {
-            it.altText?.trim()?.takeIf(String::isNotEmpty) ?: IMAGE_FALLBACK
-        }.ifBlank { IMAGE_FALLBACK }
+        val labels = images.map { it.altText?.takeIf(String::isNotEmpty) ?: IMAGE_FALLBACK }
+        return if (images.any { !it.altText.isNullOrEmpty() }) labels.joinToString("，") else IMAGE_FALLBACK
     }
 
     private val IMAGE_PLACEHOLDERS = setOf('袮', '祢', '꧁', '\uFFFC')

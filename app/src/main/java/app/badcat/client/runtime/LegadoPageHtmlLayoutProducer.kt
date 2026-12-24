@@ -192,7 +192,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 val image = measuredSpanned.getSpans(index, next, ImageSpan::class.java).firstOrNull()
                 if (image != null) {
                     val source = image.source
-                    if (source.isNullOrBlank()) {
+                    if (source.isNullOrEmpty()) {
                         return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-source-missing")
                     }
                     val altText = nextImageAltText(source)

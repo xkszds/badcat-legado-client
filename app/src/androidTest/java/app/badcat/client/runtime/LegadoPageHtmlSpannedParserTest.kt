@@ -763,4 +763,46 @@ class LegadoPageHtmlSpannedParserTest {
         )
     }
 
+    @Test
+    fun imageUrlPreprocessingStripsOnlyC0AndSpaceAndPreservesAltWhitespace() {
+        val html = "<img src=\" \\tcover.png\\r\\n \" alt=\"  Diagram  \">"
+        assertEquals(listOf("cover.png"), LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)))
+        assertEquals(mapOf("cover.png" to listOf("  Diagram  ")),
+            LegadoPageHtmlSpannedParser.collectImageAltTexts(html))
+
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html,
+            density = 1f,
+            imageSizes = mapOf("cover.png" to LegadoPageImageSize(90, 45)),
+            visibleWidthPx = 300,
+        )
+        val image = parsed.spanned.getSpans(0, parsed.spanned.length, ImageSpan::class.java).single()
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("cover.png", image.source)
+        assertEquals(90, image.drawable.bounds.width())
+        assertTrue(parsed.sourceLayoutMap != null)
+        assertEquals(listOf("  Diagram  "), parsed.imageAltTexts["cover.png"])
+    }
+
+    @Test
+    fun imageUrlAndWhitespaceOnlyAltPreserveNbspAsData() {
+        val source = "\\u00A0cover.png\\u00A0"
+        val html = "<img src=\"$source\" alt=\"   \">"
+        assertEquals(listOf(source), LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)))
+        assertEquals(mapOf(source to listOf("   ")), LegadoPageHtmlSpannedParser.collectImageAltTexts(html))
+
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html,
+            density = 1f,
+            imageSizes = mapOf(source to LegadoPageImageSize(70, 35)),
+            visibleWidthPx = 300,
+        )
+        val image = parsed.spanned.getSpans(0, parsed.spanned.length, ImageSpan::class.java).single()
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals(source, image.source)
+        assertEquals(70, image.drawable.bounds.width())
+        assertTrue(parsed.sourceLayoutMap != null)
+        assertEquals(listOf("   "), parsed.imageAltTexts[source])
+    }
+
 }
