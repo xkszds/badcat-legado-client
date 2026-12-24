@@ -123,7 +123,10 @@ internal object LegadoPageCssFontResolver {
                 }
                 val italic = when (declarations["font-style"]?.trim()?.lowercase()) {
                     null, "normal" -> false
-                    "italic", "oblique" -> true
+                    "italic" -> true
+                    // CSS oblique is a distinct face-matching style. The native Typeface
+                    // bridge exposes only normal/italic and cannot preserve oblique angles.
+                    "oblique" -> return null
                     else -> return null
                 }
                 faces += FontFace(family, weight, italic, urls)

@@ -92,6 +92,20 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
+    fun rejectsObliqueFontStyleBecauseNativeTypefaceCannotRepresentIt() {
+        listOf("oblique", "oblique 10deg", "oblique -12deg").forEach { style ->
+            val css = """
+                @font-face {
+                    font-family: "Reader";
+                    src: url("reader.ttf");
+                    font-style: $style;
+                }
+            """.trimIndent()
+            assertNull(LegadoPageCssFontResolver.parseFontFaceRules(listOf(css)))
+        }
+    }
+
+    @Test
     fun fontFaceSelectionUsesCssWeightSearchOrderAndPreferredStyle() {
         val family = "reader"
         assertEquals(

@@ -329,3 +329,11 @@
 - 新增 JVM 回归覆盖 unicode-range、font-stretch、font-feature-settings、font-variation-settings、size-adjust、ascent-override 和非法 font-display；原有 font-display: swap 用例保留。
 - 此项只关闭字体描述符被静默忽略的兼容缺陷，不表示所有字体格式/描述符等价，也不解除真实 EPUB/MOBI/PDF/SVG、AdMark/DOM injection、真实书源及 API28/35 验收门槛。WebView fallback 保留。
 - 仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 542
+
+- Task541 收紧 @font-face descriptor 白名单后，继续复核 descriptor value 语义发现 plain `font-style: oblique` 仍被映射为 Boolean italic。CSS oblique 与 italic 是不同字体匹配样式；带角度 oblique 更无法由当前 Android Typeface Boolean italic 表示。
+- 542 将 native @font-face font-style 支持范围限制为 normal/italic；plain oblique 与 oblique angle 均 fail-closed 到旧 WebView fallback，不再以错误 Typeface 发布 Canvas 页。
+- 新增 JVM 回归覆盖 oblique、oblique 10deg、oblique -12deg；既有 normal/italic 与字重选择回归保留。
+- 该项只关闭 oblique→italic 的错误映射，不代表所有 CSS 字体样式/变量字体/字体描述符已等价；WebView fallback 保留。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

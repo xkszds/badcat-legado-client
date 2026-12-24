@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 542：原生 @font-face 的 font-style 仅接受 normal/italic；oblique 及带角度 oblique 不再错误映射成 italic，改为 fail-closed 保留 WebView。新增 JVM 回归，NOT RUN；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 543。
 - 最新任务 541：原生 @font-face 仅接受已实现的 family/src/weight/style 与标准 font-display 描述符；unicode-range、font-stretch、font-feature/variation、size-adjust、ascent/descent override 等未实现字体匹配/度量条件不再被静默忽略，改为 fail-closed 保留 WebView。新增 JVM 回归，NOT RUN；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 542。
 - 最新任务 540：外来内容状态改为按名称匹配的 SVG/MathML 根栈；不匹配的 `</math>`/`</svg>` 不再提前退出 foreign content，避免伪 base/link/style 混入 HTML 文档资源和 CSS 顺序。新增 JVM 回归覆盖两种反向错配及真实资源顺序；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留；后续由任务 541 承接。
 - 最新任务 539：CSS HTML5 结构事实与共享 HTML 活动文档扫描边界对齐，排除 scripting-enabled noscript 惰性子树；noscript 元素自身仍保留父级结构，子树伪标签不参与 native CSS selector/兄弟计数/rewrite。新增 Android instrumentation 回归，NOT RUN；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 540。
