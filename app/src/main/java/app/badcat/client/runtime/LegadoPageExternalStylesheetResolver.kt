@@ -23,13 +23,72 @@ internal object LegadoPageExternalStylesheetResolver {
     internal data class CssImport(val start: Int, val end: Int, val href: String)
     private data class FetchBudget(var files: Int = 0, var chars: Int = 0)
 
+    internal enum class ScreenMediaApplicability { ACTIVE, INACTIVE, UNSUPPORTED }
+
+    /**
+     * Evaluate only media conditions whose result is deterministic for this screen reader.
+     * A comma-separated query list is OR: one definitely-active branch makes the list active.
+     */
+    internal fun classifyScreenMedia(media: String?): ScreenMediaApplicability {
+        val value = media?.trim().orEmpty()
+        if (value.isEmpty()) return ScreenMediaApplicability.ACTIVE
+        val alternatives = splitMediaAlternatives(value) ?: return ScreenMediaApplicability.UNSUPPORTED
+        val normalized = alternatives.map { it.trim().lowercase().replace(Regex("""\s+"""), " ") }
+        if (normalized.any { it in setOf("all", "only all", "screen", "only screen") }) {
+            return ScreenMediaApplicability.ACTIVE
+        }
+        if (normalized.isNotEmpty() && normalized.all { it == "print" || it == "only print" }) {
+            return ScreenMediaApplicability.INACTIVE
+        }
+        return ScreenMediaApplicability.UNSUPPORTED
+    }
+
+    private fun splitMediaAlternatives(media: String): List<String>? {
+        val alternatives = ArrayList<String>()
+        var start = 0
+        var parentheses = 0
+        var quote: Char? = null
+        var escaped = false
+        for (index in media.indices) {
+            val char = media[index]
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                continue
+            }
+            if (escaped) {
+                escaped = false
+                continue
+            }
+            when (char) {
+                '\\' -> escaped = true
+                '"', '\'' -> quote = char
+                '(' -> parentheses++
+                ')' -> {
+                    if (parentheses == 0) return null
+                    parentheses--
+                }
+                ',' -> if (parentheses == 0) {
+                    alternatives += media.substring(start, index)
+                    start = index + 1
+                }
+            }
+        }
+        if (quote != null || escaped || parentheses != 0) return null
+        alternatives += media.substring(start)
+        if (alternatives.any { it.isBlank() }) return null
+        return alternatives
+    }
+
     fun isStylesheetLink(tag: String): Boolean {
         val attributes = parseAttributes(tag)
         val rel = attributes["rel"].orEmpty().lowercase().split(Regex("""\s+"""))
         if ("stylesheet" !in rel || "alternate" in rel) return false
         if (Regex("""(?i)\bdisabled(?:\s|=|/?>)""").containsMatchIn(tag)) return false
-        val media = attributes["media"].orEmpty().trim().lowercase()
-        return media.isBlank() || media == "all" || media == "screen"
+        return classifyScreenMedia(attributes["media"]) == ScreenMediaApplicability.ACTIVE
     }
 
     fun stylesheetHref(tag: String): String? =
@@ -64,9 +123,11 @@ internal object LegadoPageExternalStylesheetResolver {
                 if ("stylesheet" !in rel || "alternate" in rel ||
                     Regex("""(?i)\bdisabled(?:\s|=|/?>)""").containsMatchIn(tag)
                 ) continue
-                val media = attributes["media"].orEmpty().trim().lowercase()
-                if (media == "print") continue
-                if (media.isNotBlank() && media !in setOf("all", "screen")) return null
+                when (classifyScreenMedia(attributes["media"])) {
+                    ScreenMediaApplicability.ACTIVE -> Unit
+                    ScreenMediaApplicability.INACTIVE -> continue
+                    ScreenMediaApplicability.UNSUPPORTED -> return null
+                }
                 val href = stylesheetHref(tag) ?: return null
                 if (href.startsWith("javascript:", true) || href.startsWith("data:", true)) return null
                 hrefs += href
@@ -135,11 +196,14 @@ internal object LegadoPageExternalStylesheetResolver {
                 val openingTag = match.value.substringBefore('>')
                 val media = parseAttributes(openingTag)["media"].orEmpty().trim().lowercase()
                 val key = inlineStylesheetKey(rawCss, media)
-                if (media == "print") {
-                    stylesheets[key] = ""
-                    continue
+                when (classifyScreenMedia(media)) {
+                    ScreenMediaApplicability.INACTIVE -> {
+                        stylesheets[key] = ""
+                        continue
+                    }
+                    ScreenMediaApplicability.UNSUPPORTED -> return null
+                    ScreenMediaApplicability.ACTIVE -> Unit
                 }
-                if (media.isNotBlank() && media !in setOf("all", "screen")) return null
                 val expanded = expandCssImports(
                     css = rawCss,
                     baseUrl = baseUrl,
@@ -159,7 +223,7 @@ internal object LegadoPageExternalStylesheetResolver {
 
     internal fun inlineStylesheetKey(css: String, media: String? = null): String =
         "badcat-inline-style:" + java.security.MessageDigest.getInstance("SHA-256")
-            .digest(((if (media?.trim().equals("print", ignoreCase = true) == true) "print" else "active") + "\u0000" + css).toByteArray(Charsets.UTF_8))
+            .digest(((if (classifyScreenMedia(media) == ScreenMediaApplicability.INACTIVE) "print" else "active") + "\u0000" + css).toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
     internal fun orderedStylesheets(
@@ -405,13 +469,16 @@ internal object LegadoPageExternalStylesheetResolver {
                 val href = (1..5).firstNotNullOfOrNull { group ->
                     parsed.groups[group]?.value?.takeIf(String::isNotBlank)
                 } ?: return null
-                val media = parsed.groups[6]?.value.orEmpty().trim().lowercase()
-                if (media == "print") {
-                    imports += CssImport(index, end + 1, "")
-                    index = end + 1
-                    continue
+                val media = parsed.groups[6]?.value.orEmpty()
+                when (classifyScreenMedia(media)) {
+                    ScreenMediaApplicability.INACTIVE -> {
+                        imports += CssImport(index, end + 1, "")
+                        index = end + 1
+                        continue
+                    }
+                    ScreenMediaApplicability.UNSUPPORTED -> return null
+                    ScreenMediaApplicability.ACTIVE -> Unit
                 }
-                if (media.isNotBlank() && media !in setOf("all", "screen")) return null
                 if (href.startsWith("javascript:", true) || href.startsWith("data:", true)) return null
                 imports += CssImport(index, end + 1, href)
                 index = end + 1

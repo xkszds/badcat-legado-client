@@ -7,6 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 456：统一 HTML `<link media>`、`<style media>` 与 CSS `@import media` 的 screen media-list 判定，支持 `only screen`/`screen, print` 等确定组合，print-only 不请求/不应用，未知 viewport 条件继续 fail-closed。新增 JVM 回归源码；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+- 前序任务 455：原生 CSS parser 安全支持 `@media all/screen/only screen`（含有界嵌套和逗号列表），print-only 规则不进入屏幕布局；未知 viewport feature query 继续 fail-closed。新增 parser instrumentation；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 455：原生 CSS parser 安全支持 `@media all/screen/only screen`（含有界嵌套和逗号列表），print-only 规则不进入屏幕布局；viewport feature query/未知条件继续 fail-closed。新增 parser instrumentation 覆盖样式应用、print 排除、嵌套、source UTF-16 map 与未知 query 回退。静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 454：修复 `LegadoPageHtmlSpannedParser.attribute()` 普通 Kotlin 字符串中的非法 `\s` 转义，恢复属性空白及无引号值正则编译；新增 instrumentation 覆盖带空白的 `id`/`name` 属性与 source offset。静态复核完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 453：HTML parser 提取 `id` / `a[name]` 原始 UTF-16 锚点位置，经 HTML producer、章节 body sourceLayoutMap 与 assembler 发布为绝对 Canvas layout 位置；同文档 fragment 点击按该位置跳转，未知锚点提示未找到。新增 parser/body producer instrumentation、assembler JVM、fragment decode 单测和 Activity 接线契约；NOT RUN。

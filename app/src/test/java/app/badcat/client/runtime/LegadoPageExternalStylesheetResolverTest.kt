@@ -37,6 +37,57 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun screenMediaListsAreConsistentAcrossLinksStylesAndImports() {
+        val links = LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+            listOf(
+                """<link rel="stylesheet" media="only screen" href="only-screen.css">""",
+                """<link rel="stylesheet" media="screen, print" href="screen-print.css">""",
+                """<link rel="stylesheet" media="only print" href="only-print.css">""",
+                """<link rel="stylesheet" media="print, only print" href="print-list.css">""",
+            ),
+        )
+        assertEquals(listOf("only-screen.css", "screen-print.css"), links)
+
+        val imports = LegadoPageExternalStylesheetResolver.findCssImports(
+            """@import url("only-screen.css") only screen;
+                @import url("screen-print.css") screen, print;
+                @import url("only-print.css") only print;""",
+        )
+        assertEquals(listOf("only-screen.css", "screen-print.css", ""), imports?.map { it.href })
+
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("only screen, print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.INACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("print, only print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("screen and (min-width: 500px)"),
+        )
+        assertNull(
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf("""<link rel="stylesheet" media="screen and (min-width: 500px)" href="wide.css">"""),
+            ),
+        )
+    }
+
+    @Test
+    fun printOnlyInlineStyleKeysShareTheInactiveMediaIdentity() {
+        val css = ".print { color: black; }"
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "print"),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "only print, print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "screen"),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "screen, print"),
+        )
+    }
+
+    @Test
     fun stylesheetCountIsBounded() {
         val html = (1..9).joinToString("") { """<link rel="stylesheet" href="s$it.css">""" }
         assertNull(LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)))

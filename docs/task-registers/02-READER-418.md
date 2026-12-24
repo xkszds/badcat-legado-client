@@ -79,3 +79,11 @@
 - 原生 CSS parser 现对可确定的 `@media all`、`screen`、`only screen` 及其逗号组合进行有界展开；`print` 子树忽略；未知 viewport feature query 保持 fail-closed。
 - 该项减少一类不必要的 WebView fallback，但不代表 CSS/HTML 完整等价；DOM injection、AdMark bridge/report/confirm、特殊资源 fixture 与 API28/35 验收仍是退役阻断项。WebView 保留。
 - 任务 455 仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 456
+
+- HTML 样式资源入口此前与 455 的 parser media 支持不一致：link/style/import media 仅识别单独的 all/screen/print，合法 only-screen 与 screen/print 逗号列表导致不必要 fallback。
+- 456 统一采用 screen media-list 分类器：逗号列表按 OR 判定，确定 active 分支进入原生资源链，纯 print-only 忽略，未知 viewport feature query 继续 fail-closed；覆盖 link、style、@import 与缓存 key。
+- 这只闭合媒体类型/列表解析的一致性，不等于 CSS/HTML 等价；DOM injection、AdMark bridge/report/confirm、特殊资源 fixture 与 API28/35 验收仍未闭合。WebView fallback 保留。
+- 回归源码已添加，静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
