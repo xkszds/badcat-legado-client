@@ -579,10 +579,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (pageHeight <= 0f || value.pageSize == 0) return false
         val next = LegadoPageScrollGeometry.pageIndexForOffset(scrollOffsetPx, scrollPageHeights(), pageHeight)
         val changed = next != pageIndex
-        if (changed) {
-            pageIndex = next
-            updateAccessibilityDescription()
-        }
+        if (changed) pageIndex = next
+        // In continuous-scroll mode the visible lines can change before the
+        // first-visible page index does; keep the TalkBack text snapshot current.
+        updateAccessibilityDescription()
         if (notifyHost) dispatchPageChanged()
         return changed
     }
@@ -2051,10 +2051,50 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private fun updateAccessibilityDescription() {
         val value = chapter
-        contentDescription = if (value == null || value.pageSize == 0) {
-            "分页阅读器，暂无内容"
-        } else {
-            "第 ${pageIndex + 1} 页，共 ${value.pageSize} 页"
+        if (value == null || value.pageSize == 0) {
+            contentDescription = LegadoPageAccessibilityDescription.build("", 0, 0, emptyList())
+            return
         }
+        val visibleLines = if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val viewportHeight = scrollPageHeightPx()
+            val heights = scrollPageHeights()
+            if (viewportHeight <= 0f || heights.isEmpty()) {
+                emptyList()
+            } else {
+                val visiblePages = LegadoPageScrollGeometry.visiblePages(
+                    scrollOffsetPx, viewportHeight, heights,
+                ).orEmpty()
+                visiblePages.flatMap { index ->
+                    val pageStart = LegadoPageScrollGeometry.pageOffset(index, heights)
+                    val relativeOffset = pageStart - scrollOffsetPx
+                    value.pages[index].lines.filter { line ->
+                        LegadoPageScrollGeometry.intersectsViewport(
+                            lineTopPx = line.lineTopPx,
+                            lineBottomPx = line.lineBottomPx,
+                            relativeOffsetPx = relativeOffset,
+                            viewportHeightPx = viewportHeight,
+                        )
+                    }
+                }.sortedBy { it.chapterPosition }
+            }
+        } else {
+            value.getPage(pageIndex)?.lines.orEmpty()
+        }
+        val spokenLines = visibleLines.map { line ->
+            val text = line.text.takeIf(String::isNotBlank) ?: if (line.isImage) "图片" else ""
+            val buttonLabels = line.columns.filterIsInstance<LegadoPageButtonColumn>()
+                .map { it.label.trim() }
+                .filter(String::isNotBlank)
+                .filterNot { label -> text.contains(label) }
+            if (buttonLabels.isEmpty()) text
+            else listOf(text, buttonLabels.joinToString("，", prefix = "按钮：")).filter(String::isNotBlank).joinToString("；")
+        }
+        val description = LegadoPageAccessibilityDescription.build(
+            chapterTitle = value.title,
+            pageIndex = pageIndex,
+            pageCount = value.pageSize,
+            visibleLineTexts = spokenLines,
+        )
+        if (contentDescription != description) contentDescription = description
     }
 }

@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 466：Canvas 阅读器的 TalkBack 描述从单纯页码升级为章节标题 + 页码 + 当前实际可见正文；连续滚动按 viewport/测量行几何更新，即使页索引不变也跟随可见行变化；按钮标签提供文本回退，描述限长并保护 UTF-16 代理对。新增 helper JVM 回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。仅补齐正文朗读描述，交互虚拟节点/图片替代文本仍未等价；WebView fallback 保留。下一条 467。
 - 最新任务 465：Canvas 朗读高亮从单个 measured column 升级为整段跟随；按朗读 UTF-16 位置映射所属 paragraph number，对跨页/连续滚动的该段所有可见行绘制与旧 WebView `.read-aloud-active` 一致的暖黄色背景，双页按左右页分别绘制，无段落 metadata 时保留精确列回退。新增 JVM 段落范围回归与 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 466。
 - 最新任务 464：修复已有 paragraph ID 的书签在 WebView 延迟加载后若段落 ID 已失效，会错误回退到章节级 scrollY 而非该书签自身位置的问题；新增 bookmark-key/chapter/documentVersion 绑定的 `pendingBookmarkFallbackY`，仅在段落恢复失败时使用，成功恢复仍优先段落锚点；同章节 rerender 保留待恢复状态。扩展 Activity 源码契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 465。
 - 最新任务 463：修复已有 paragraph ID 的书签在 WebView 延迟加载时只恢复位置、不回写原书签 viewport key 的缺口；所有带 bookmark key 的恢复均保留 key/chapter/documentVersion，成功恢复或实际 fallback 后更新原书签 anchor；rerender 仅同章节续接，跨章节 fail-closed。扩展 Activity 源码契约；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，WebView fallback 保留。下一条 464。
