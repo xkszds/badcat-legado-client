@@ -806,4 +806,56 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(listOf("   "), parsed.imageAltTexts[source])
     }
 
+
+    @Test
+    fun cssResourcesIgnoreMarkupInsideCommentsScriptsTemplatesNoscriptAndForeignContent() {
+        val html = """
+            <!--
+                <style>.target { color: #ff0000 !important; }</style>
+                <link rel="stylesheet" href="fake.css">
+            -->
+            <script>
+                const fake = '<style>.target { color: #ff0000 !important; }</style>' +
+                    '<link rel="stylesheet" href="fake.css">';
+            </script>
+            <template>
+                <style>.target { color: #ff0000 !important; }</style>
+                <link rel="stylesheet" href="fake.css">
+            </template>
+            <noscript>
+                <style>.target { color: #ff0000 !important; }</style>
+                <link rel="stylesheet" href="fake.css">
+            </noscript>
+            <svg>
+                <style>.target { color: #ff0000 !important; }</style>
+                <link rel="stylesheet" href="fake.css">
+            </svg>
+            <style>.target { background-color: #0000ff; }</style>
+            <link rel="stylesheet" href="active.css">
+            <p class="target">Active resource result</p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html,
+            density = 1f,
+            externalStylesheets = mapOf(
+                "fake.css" to ".target { color: #ff0000 !important; }",
+                "active.css" to ".target { color: #00ff00; }",
+            ),
+        )
+        val start = parsed.spanned.toString().indexOf("Active resource result")
+        val end = start + "Active resource result".length
+        val colors = parsed.spanned.getSpans(
+            start, end, android.text.style.ForegroundColorSpan::class.java,
+        )
+        val backgrounds = parsed.spanned.getSpans(
+            start, end, android.text.style.BackgroundColorSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.GREEN })
+        assertFalse(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertTrue(backgrounds.any { it.backgroundColor == android.graphics.Color.BLUE })
+        assertEquals(html.indexOf("Active resource result"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
 }
