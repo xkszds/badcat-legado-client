@@ -570,7 +570,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(stale.contains("readAloudHostActive"))
         assertTrue(stale.contains("readAloudRequestGeneration == this.readAloudChapterRequestGeneration"))
 
-        val complete = load.substringAfter("mainHandler.post {", load.indexOf("val highlightMarkup"))
+        val complete = load.substring(load.indexOf("val highlightMarkup"))
+            .substringAfter("mainHandler.post {")
             .substringBefore("        }\n    }")
         assertTrue(complete.contains("if (isFinishing || isDestroyed) return@post"))
         assertFalse(complete.contains("if (isFinishing || isDestroyed) {\n                    onLoaded?.invoke(null)"))

@@ -1,3 +1,8 @@
+## 第二类专属编号 445｜回归测试 substring API 修正
+
+- 修正章节加载生命周期契约测试的 String substring API 用法，避免将 Int 错传为 substringAfter 的 missingDelimiterValue。
+- 仅测试源码与状态文档；静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 444｜异步章节加载完成回调销毁门禁
 
 - loadChapterAt 入口、stale worker callback 与最终 mainHandler completion 增加 Activity/host/request generation fence；销毁后不再回调 onLoaded(null)。
