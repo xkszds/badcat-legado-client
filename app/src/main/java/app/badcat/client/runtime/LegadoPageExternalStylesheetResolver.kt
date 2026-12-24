@@ -822,11 +822,11 @@ internal object LegadoPageExternalStylesheetResolver {
      */
     private fun hasHtmlAttribute(tag: String, expectedName: String): Boolean {
         var cursor = 1
-        while (cursor < tag.length && !tag[cursor].isWhitespace() && tag[cursor] != '>' && tag[cursor] != '/') {
+        while (cursor < tag.length && !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '>' && tag[cursor] != '/') {
             cursor++
         }
         while (cursor < tag.length) {
-            while (cursor < tag.length && tag[cursor].isWhitespace()) cursor++
+            while (cursor < tag.length && isHtmlWhitespace(tag[cursor])) cursor++
             if (cursor >= tag.length || tag[cursor] == '>') return false
             if (tag[cursor] == '/') {
                 cursor++
@@ -834,7 +834,7 @@ internal object LegadoPageExternalStylesheetResolver {
             }
             val nameStart = cursor
             while (cursor < tag.length &&
-                !tag[cursor].isWhitespace() && tag[cursor] != '=' &&
+                !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '=' &&
                 tag[cursor] != '/' && tag[cursor] != '>'
             ) cursor++
             if (cursor == nameStart) {
@@ -842,23 +842,28 @@ internal object LegadoPageExternalStylesheetResolver {
                 continue
             }
             val name = tag.substring(nameStart, cursor)
-            while (cursor < tag.length && tag[cursor].isWhitespace()) cursor++
+            while (cursor < tag.length && isHtmlWhitespace(tag[cursor])) cursor++
             if (cursor < tag.length && tag[cursor] == '=') {
                 cursor++
-                while (cursor < tag.length && tag[cursor].isWhitespace()) cursor++
+                while (cursor < tag.length && isHtmlWhitespace(tag[cursor])) cursor++
                 val quote = tag.getOrNull(cursor)?.takeIf { it == '"' || it == '\'' }
                 if (quote != null) {
                     cursor++
                     while (cursor < tag.length && tag[cursor] != quote) cursor++
                     if (cursor < tag.length) cursor++
                 } else {
-                    while (cursor < tag.length && !tag[cursor].isWhitespace() && tag[cursor] != '>') cursor++
+                    // In an unquoted value only HTML ASCII whitespace ends the value.
+                    // NBSP and other Unicode spaces are ordinary attribute-value characters.
+                    while (cursor < tag.length && !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '>') cursor++
                 }
             }
             if (name.equals(expectedName, ignoreCase = true)) return true
         }
         return false
     }
+
+    private fun isHtmlWhitespace(char: Char): Boolean =
+        char == '\t' || char == '\n' || char == '\u000C' || char == '\r' || char == ' '
 
     private fun parseAttributes(tag: String): Map<String, String> {
         val pattern = Regex(

@@ -7,7 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 522：修正 stylesheet 的 disabled 属性检测；按 HTML 属性名 token 精确识别 boolean disabled，避免 data-disabled/aria-disabled/其它属性文本误屏蔽合法 CSS；CSS 请求过滤与 ordered stylesheet 共用检测，新增 JVM 回归并补齐 JUnit assert 导入，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 523。
+- 最新任务 523：修正 Task522 属性扫描器把 Unicode isWhitespace 当作 HTML 空白的偏差；仅 TAB/LF/FF/CR/SPACE 可分隔 HTML 属性，NBSP 在未加引号属性值内不得伪造 disabled。共享检测同时约束 CSS 请求和 ordered stylesheet；新增 JVM 回归，NOT RUN；静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 524。
 - 前序任务 521：隔离 SVG/MathML 外来内容中的伪 HTML 文档 base/link/style；共享 scanner 仅从活动 HTML、非 template/foreign 命名空间收集资源，仍跳过 foreign style raw-text；覆盖 base 选择、CSS href 与最终样式顺序的 JVM 回归，NOT RUN；仅静态源码/固定上游复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。
 - 前序任务 520：修复 HTML raw-text 结束标签识别与属性引号扫描边界；按 HTML ASCII whitespace/solidus/`>` 边界识别带属性 appropriate end tag，quoted `>` 不提前结束，属性反斜杠不转义引号；新增 JVM 回归，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。
 - 前序任务 519：修复 scripting-enabled HTML `noscript` raw-text 内容中的伪 base/link/style 被误识别为文档资源；将 noscript 纳入 raw-text 跳过分支，新增 JVM 回归并保留元素后的真实资源顺序；NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 520。

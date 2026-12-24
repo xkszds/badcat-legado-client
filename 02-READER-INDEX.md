@@ -1,3 +1,11 @@
+# 第二类专属编号 523｜按 HTML ASCII 空白识别 disabled 属性边界
+
+- 日期：2026-12-24；基线 main：`3056620c5cfaa71619d2f8328ef4a416a4bea543`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Task522 的属性名扫描仍以 Unicode `isWhitespace()` 判断 HTML token 边界；NBSP 等非 ASCII 空格在未加引号的属性值中是普通字符，可能被错误拆成 `disabled` 属性并屏蔽真实 CSS。
+- 修复：共享属性扫描改用 HTML ASCII whitespace（TAB/LF/FF/CR/SPACE）；保留 ASCII 空白分隔的真实 boolean disabled 语义。
+- 回归：JVM 测试覆盖 NBSP 位于未加引号 title 值内部时保留 stylesheet，以及 TAB 分隔真实 disabled 时排除 stylesheet；同时锁定 link predicate 与 CSS href extraction 一致。
+- 状态：静态源码与回归源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`，WebView fallback 保留。下一条第二类专属编号 524。
+
 # 第二类专属编号 522｜按 HTML 属性名精确识别 disabled
 
 - 日期：2026-12-24；基线 main `99b6b3889c00a92212b0e7d09918ced25bff5866`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -261,6 +261,29 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun disabledAttributeScannerUsesOnlyHtmlAsciiWhitespace() {
+        val nonBreakingSpaceInsideUnquotedValue =
+            "<link rel=\"stylesheet\" href=\"real.css\" title=keep\u00A0disabled>"
+        assertTrue(
+            LegadoPageExternalStylesheetResolver.isStylesheetLink(nonBreakingSpaceInsideUnquotedValue),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf(nonBreakingSpaceInsideUnquotedValue),
+            ),
+        )
+
+        val tabSeparatesARealBooleanAttribute =
+            "<link rel=\"stylesheet\" href=\"disabled.css\" title=keep\t disabled>"
+        assertFalse(LegadoPageExternalStylesheetResolver.isStylesheetLink(tabSeparatesARealBooleanAttribute))
+        assertEquals(
+            emptyList<String>(),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(tabSeparatesARealBooleanAttribute)),
+        )
+    }
+
+    @Test
     fun unsupportedMediaAndMissingHrefFailClosed() {
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(

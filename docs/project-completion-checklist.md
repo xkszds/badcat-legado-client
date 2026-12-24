@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 523：按 HTML ASCII 空白识别 disabled 属性边界
+
+- Task522 的属性 token 扫描仍使用 Unicode `isWhitespace()`，可能把 NBSP 等未加引号属性值字符误判为真实属性分隔符；改用 HTML ASCII whitespace（TAB/LF/FF/CR/SPACE）。
+- 新增 JVM 回归覆盖 NBSP 值内字符保留 stylesheet、TAB 分隔真实 disabled 时排除 stylesheet，并锁定 CSS href extraction 与 ordered link predicate 一致。仅静态审查，测试 NOT RUN；不修改验证结果，WebView fallback 保留。
+
 # 2026-12-24｜第三类专属任务 507：动态验证缓存 Bootstrap 重绑 CookieStore owner
 
 - 扩展真实 Android 宿主 instrumentation：通过缓存 `BadcatRuntimeBootstrap.factory()` 在全局 CookieStore facade reset 后重新取用 factory，断言同一 factory、ReadingEngine、owner backend 与全局 registry identity；finally 恢复 backend。
