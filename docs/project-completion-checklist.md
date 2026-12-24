@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 528：原生 HTML 图片提取遵守活动文档边界
+
+- 图片源预取与 alt occurrence 队列改为共享 CSS resolver 的 HTML tokenizer；注释、script/style/raw-text、noscript、template、SVG/MathML foreign content、plaintext 后的伪 img 不再触发尺寸请求或污染重复 src alt 映射。
+- 新增 Android parser instrumentation，覆盖惰性/外来 img 与活动文档重复 src 顺序；沿用既有 ImageProvider 与 Canvas ImageColumn/TalkBack 链路。仅静态复核，NOT RUN；不修改验证结果，WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 527：按 HTML 首个 base[href] 语义处理空 href
 
 - 修正外部 stylesheet resolver 跳过空/空白 `base[href]`、错误采用后续 base 的问题；第一个具有 href 属性的 base 生效，空 URL reference 回落章节文档 URL；无 href 属性的 base 不阻断后续候选。

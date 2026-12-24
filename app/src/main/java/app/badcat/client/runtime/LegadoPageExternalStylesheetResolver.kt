@@ -688,7 +688,7 @@ internal object LegadoPageExternalStylesheetResolver {
         """(?is)^@import\s+(?:url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)|"([^"]+)"|'([^']+)')\s*([^;]*);$""",
     )
 
-    private data class HtmlResourceTag(
+    internal data class HtmlResourceTag(
         val name: String,
         val openingTag: String,
         val content: String? = null,
@@ -699,7 +699,7 @@ internal object LegadoPageExternalStylesheetResolver {
      * text inside comments and script strings, which can trigger false CSS requests
      * or select a fake document base URL.
      */
-    private fun scanHtmlResourceTags(html: String): List<HtmlResourceTag>? {
+    internal fun scanHtmlResourceTags(html: String): List<HtmlResourceTag>? {
         val resources = ArrayList<HtmlResourceTag>()
         var cursor = 0
         var foreignContentDepth = 0
@@ -771,7 +771,9 @@ internal object LegadoPageExternalStylesheetResolver {
                 cursor = closing.last + 1
                 continue
             }
-            if (foreignContentDepth == 0 && templateDepth == 0 && (name == "link" || name == "base")) {
+            if (foreignContentDepth == 0 && templateDepth == 0 &&
+                (name == "link" || name == "base" || name == "img")
+            ) {
                 resources += HtmlResourceTag(name, openingTag)
             }
             cursor = tagEnd + 1

@@ -12,6 +12,37 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LegadoPageHtmlSpannedParserTest {
     @Test
+    fun imageSourceAndAltExtractionIgnoreInertAndForeignMarkup() {
+        val html = """
+            <!-- <img src="cover.png" alt="comment"> -->
+            <script>const fake = '<img src="cover.png" alt="script">';</script>
+            <style>.fake::before { content: '<img src="cover.png">'; }</style>
+            <template>
+                <img src="cover.png" alt="template">
+                <template><img src="nested.png" alt="nested"></template>
+            </template>
+            <noscript><img src="cover.png" alt="noscript"></noscript>
+            <svg><img src="cover.png" alt="svg"></svg>
+            <math><img src="cover.png" alt="math"></math>
+            <img src="cover.png" alt="visible first">
+            <img src="cover.png" alt="visible second">
+            <img src="other.png" alt="other">
+        """.trimIndent()
+
+        assertEquals(
+            listOf("cover.png", "other.png"),
+            LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)),
+        )
+        assertEquals(
+            mapOf(
+                "cover.png" to listOf("visible first", "visible second"),
+                "other.png" to listOf("other"),
+            ),
+            LegadoPageHtmlSpannedParser.collectImageAltTexts(html),
+        )
+    }
+
+    @Test
     fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<button>打开目录@onclick:openToc()</button>", density = 1f,

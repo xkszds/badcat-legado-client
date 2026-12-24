@@ -94,71 +94,48 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     /**
-     * Collect the same decoded img[src] values that Android Html.ImageGetter passes
-     * to parseNormalized, before layout input resolution measures those images.
+     * Collect the same active-document img[src] values that Android Html.ImageGetter passes
+     * to parseNormalized, before layout input resolution measures those images. Reuse the
+     * stylesheet resolver's HTML tokenizer so inert template/noscript and foreign-content
+     * markup cannot trigger image requests that the active HTML document does not contain.
      */
     internal fun collectImageSources(htmlDocuments: Iterable<String>): List<String> {
         val sources = LinkedHashSet<String>()
         htmlDocuments.forEach { html ->
-            var cursor = 0
-            while (cursor < html.length) {
-                val open = html.indexOf('<', cursor)
-                if (open < 0) break
-                val end = findTagEnd(html, open) ?: break
-                val tag = html.substring(open, end)
-                if (!tag.startsWith("<!--") && !tag.startsWith("</")) {
-                    val name = tagName(tag)
-                    if (name.equals("script", true) || name.equals("style", true)) {
-                        val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
-                            .find(html, end)
-                        cursor = closing?.range?.last?.plus(1) ?: html.length
-                        continue
-                    }
-                    if (name.equals("img", true)) {
-                        attribute(tag, "src")?.let(::decodeEntities)?.trim()
-                            ?.takeIf(String::isNotEmpty)?.let(sources::add)
-                    }
+            val resources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
+                ?: return@forEach
+            resources.asSequence()
+                .filter { it.name == "img" }
+                .mapNotNull { resource ->
+                    attribute(resource.openingTag, "src")?.let(::decodeEntities)?.trim()
+                        ?.takeIf(String::isNotEmpty)
                 }
-                cursor = end
-            }
+                .forEach(sources::add)
         }
         return sources.toList()
     }
 
-
     /**
-     * Preserve img alt metadata before Html.fromHtml turns the element into ImageSpan.
-     * The key is decoded exactly like ImageGetter's source argument.
+     * Preserve active-document img alt metadata before Html.fromHtml turns the element
+     * into ImageSpan. The shared HTML scanner keeps inert/foreign duplicate occurrences
+     * out of the source-keyed occurrence queue.
      */
     internal fun collectImageAltTexts(html: String): Map<String, List<String?>> {
         val descriptions = LinkedHashMap<String, MutableList<String?>>()
-        var cursor = 0
-        while (cursor < html.length) {
-            val open = html.indexOf('<', cursor)
-            if (open < 0) break
-            val end = findTagEnd(html, open) ?: break
-            val tag = html.substring(open, end)
-            if (!tag.startsWith("<!--") && !tag.startsWith("</")) {
-                val name = tagName(tag)
-                if (name.equals("script", true) || name.equals("style", true)) {
-                    val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
-                        .find(html, end)
-                    cursor = closing?.range?.last?.plus(1) ?: html.length
-                    continue
-                }
-                if (name.equals("img", true)) {
-                    val source = attribute(tag, "src")?.let(::decodeEntities)?.trim()
-                    val alt = attribute(tag, "alt")?.let(::decodeEntities)?.trim()
-                        ?.takeIf(String::isNotEmpty)
-                    if (!source.isNullOrEmpty()) {
-                        // Keep one entry per img occurrence, including missing alt values.
-                        // Repeated src values may legitimately carry different descriptions.
-                        descriptions.getOrPut(source) { ArrayList() }.add(alt)
-                    }
+        val resources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
+            ?: return emptyMap()
+        resources.asSequence()
+            .filter { it.name == "img" }
+            .forEach { resource ->
+                val tag = resource.openingTag
+                val source = attribute(tag, "src")?.let(::decodeEntities)?.trim()
+                val alt = attribute(tag, "alt")?.let(::decodeEntities)?.trim()
+                    ?.takeIf(String::isNotEmpty)
+                if (!source.isNullOrEmpty()) {
+                    // Keep one entry per active img occurrence, including missing alt values.
+                    descriptions.getOrPut(source) { ArrayList() }.add(alt)
                 }
             }
-            cursor = end
-        }
         return descriptions.mapValues { (_, values) -> values.toList() }
     }
 
