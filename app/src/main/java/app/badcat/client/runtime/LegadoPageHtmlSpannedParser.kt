@@ -559,6 +559,14 @@ internal object LegadoPageHtmlSpannedParser {
             if (!range.isTracked || range.isImplicit) return null
             return range.start().pos().takeIf { it in html.indices }
         }
+        fun nearestExplicitParentSourceStart(element: Element): Int? {
+            var parent = element.parent()
+            while (parent != null) {
+                sourcePosition(parent, end = false)?.let { return it }
+                parent = parent.parent()
+            }
+            return null
+        }
         val activeElements = elements.filter(::isActiveHtmlElement)
         val starts = activeElements.mapNotNull { sourcePosition(it, end = false) }.toSet()
         val ends = activeElements.mapNotNull { sourcePosition(it, end = true) }.toSet()
@@ -576,7 +584,7 @@ internal object LegadoPageHtmlSpannedParser {
                 siblingCount = siblings.size,
                 typeSiblingCount = siblings.count { it.normalName() == element.normalName() },
                 isEmpty = !hasContentChild,
-                parentSourceStart = element.parent()?.let { sourcePosition(it, end = false) },
+                parentSourceStart = nearestExplicitParentSourceStart(element),
             )
         }
         return CssPrepassFacts(facts, starts, ends)
