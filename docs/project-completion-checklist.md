@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 527：按 HTML 首个 base[href] 语义处理空 href
+
+- 修正外部 stylesheet resolver 跳过空/空白 `base[href]`、错误采用后续 base 的问题；第一个具有 href 属性的 base 生效，空 URL reference 回落章节文档 URL；无 href 属性的 base 不阻断后续候选。
+- 更新生产 resolver 与 JVM 回归，覆盖空字符串、boolean href 和实体解码后仅含 C0 空白；沿用现有 AnalyzeUrl/baseUrl 请求链，不改变 CSS 请求 owner 或 WebView fallback。
+
 # 2026-12-24｜第二类专属任务 526：CSS media 仅按 ASCII whitespace 修剪
 
 - 修复 CSS media classifier 使用 Kotlin `trim()/isBlank()` 将 NBSP 等 Unicode 空白误当 CSS whitespace 的问题；`trimCssWhitespace()` 仅识别 TAB/LF/FF/CR/SPACE，非法/未知 media 继续 fail-closed。

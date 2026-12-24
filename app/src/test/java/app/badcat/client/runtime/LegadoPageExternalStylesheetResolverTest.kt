@@ -602,7 +602,7 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
-    fun documentBaseHrefUsesFirstNonBlankHrefAndDecodesEntities() {
+    fun documentBaseHrefUsesFirstHrefAttributeAndDecodesEntities() {
         val html = listOf(
             """<head><base target="_blank"><base href="https://cdn.example.test/book/?a=1&amp;b=2">""" +
                 """<base href="https://ignored.example.test/"></head>""",
@@ -610,6 +610,33 @@ class LegadoPageExternalStylesheetResolverTest {
         assertEquals(
             "https://cdn.example.test/book/?a=1&b=2",
             LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(html),
+        )
+    }
+
+    @Test
+    fun firstEmptyBaseHrefRemainsActiveAndDoesNotFallThroughToLaterBase() {
+        val emptyHref = listOf(
+            """<head><base target="_blank"><base href=""><base href="https://must-not-win.example.test/"></head>""",
+        )
+        assertEquals(
+            "",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(emptyHref),
+        )
+
+        val booleanHref = listOf(
+            """<head><base href><base href="https://must-not-win.example.test/"></head>""",
+        )
+        assertEquals(
+            "",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(booleanHref),
+        )
+
+        val decodedWhitespaceHref = listOf(
+            """<head><base href="&#32;&#9;"><base href="https://must-not-win.example.test/"></head>""",
+        )
+        assertEquals(
+            "",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(decodedWhitespaceHref),
         )
     }
 

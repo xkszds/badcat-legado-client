@@ -174,9 +174,13 @@ internal object LegadoPageExternalStylesheetResolver {
             val resources = scanHtmlResourceTags(document) ?: return null
             for (resource in resources) {
                 if (resource.name != "base") continue
-                val href = parseAttributes(resource.openingTag)["href"]?.trim()
-                    ?.takeIf(String::isNotBlank)
-                if (href != null) return href
+                val attributes = parseAttributes(resource.openingTag)
+                // HTML uses the first <base> element carrying href, even when empty.
+                // An empty reference resolves to the document URL; it must not expose
+                // a later <base href> as the active element.
+                if (attributes.containsKey("href")) {
+                    return attributes["href"].orEmpty().trim { it.code <= 0x20 }
+                }
             }
         }
         return null
