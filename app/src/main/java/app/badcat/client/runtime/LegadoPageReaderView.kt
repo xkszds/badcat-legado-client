@@ -477,6 +477,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
     }
 
+    /** Accessibility activation is semantic: only a real callback reports a click. */
     private fun dispatchImageClick(column: LegadoPageImageColumn): Boolean {
         val decision = imageClickPolicy.decide(
             mode = AppConfig.clickImgWay,
@@ -484,24 +485,25 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             hasClickScript = !column.click.isNullOrBlank(),
             nowMs = System.currentTimeMillis(),
         )
-        return dispatchImageClick(column, decision)
+        return dispatchImageClick(column, decision, consumeFirstTap = false)
     }
+
+    /** Physical touch still consumes the first double-tap so it cannot fall through to page turning. */
+    private fun dispatchImageClick(
+        column: LegadoPageImageColumn,
+        decision: LegadoPageImageClickPolicy.Decision,
+    ): Boolean = dispatchImageClick(column, decision, consumeFirstTap = true)
 
     private fun dispatchImageClick(
         column: LegadoPageImageColumn,
         decision: LegadoPageImageClickPolicy.Decision,
-    ): Boolean = when (decision) {
-        LegadoPageImageClickPolicy.Decision.PREVIEW -> {
-            onImagePreview?.invoke(column)
-            true
-        }
-        LegadoPageImageClickPolicy.Decision.DISPATCH -> {
-            onImageClick?.invoke(column)
-            true
-        }
-        LegadoPageImageClickPolicy.Decision.CONSUME -> true
-        LegadoPageImageClickPolicy.Decision.IGNORE -> false
-    }
+        consumeFirstTap: Boolean,
+    ): Boolean = LegadoPageImageClickDispatch.dispatch(
+        decision = decision,
+        consumeFirstTap = consumeFirstTap,
+        onPreview = onImagePreview?.let { callback -> { callback(column) } },
+        onScript = onImageClick?.let { callback -> { callback(column) } },
+    )
 
 
     /** Clears the virtual focus before its chapter, viewport, or host view is replaced. */

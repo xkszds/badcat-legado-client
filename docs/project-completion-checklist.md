@@ -1,4 +1,7 @@
-# 2026-12-24｜第二类专属任务 507：阅读器交互迁移记录同步
+# 2026-12-24｜第二类专属任务 508：图片无障碍点击结果语义闭环
+
+- 图片预览/脚本回调缺失时不再伪报 ACTION_CLICK 成功；双击首击只对物理触摸消费，TalkBack 不发送虚假的 TYPE_VIEW_CLICKED。
+- 生产调用链使用共享 dispatch helper；新增 JVM dispatch 回归并扩展 reader contract，NOT RUN。此处只记录实现范围，不更新验证结果；WebView fallback 保留。
 
 - 504：Canvas 外部正文链接复用固定上游打开确认流程；目录章节跳转与同文档锚点继续在阅读器内处理。
 - 505：Canvas 触摸与 TalkBack 图片点击共用 `clickImgWay` 策略，避免无障碍路径绕过用户选择的预览、兼容、禁用、双击和默认模式。

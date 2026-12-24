@@ -159,3 +159,9 @@
 - 505：发现 TalkBack 图片虚拟节点 ACTION_CLICK 绕过 `clickImgWay`，已让触摸与无障碍点击共用 `LegadoPageImageClickPolicy`，覆盖预览/兼容/禁用/双击/默认模式。
 - 506：进一步让虚拟节点分派器返回实际动作结果；被策略忽略的图片动作不再发送 TYPE_VIEW_CLICKED 或返回成功。
 - 这三项补齐外部链接确认与图片无障碍交互行为的一部分迁移差异，不构成 CSS/HTML、DOM 注入、AdMark/净化、特殊资源或旧 WebView 全量等价证明；旧 WebView fallback 继续保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 508
+
+- 图片预览/脚本分派的 nullable callback 缺失时，Canvas 无障碍 ACTION_CLICK 不再返回成功或发送 TYPE_VIEW_CLICKED；双击首击仅在物理触摸路径消费，TalkBack 不把尚未触发脚本的首击报告为完成动作。
+- 该修复细化 Task506 的“真实回调执行后才报告成功”语义；不改变 clickImgWay 计时/模式，也不关闭 WebView fallback。新增 dispatch JVM 回归和 reader contract，NOT RUN。
