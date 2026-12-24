@@ -622,6 +622,112 @@ internal object LegadoPageHtmlSpannedParser {
         return blocks to complete
     }
 
+    /**
+     * Flatten only media conditions whose result is deterministic for the reader's screen
+     * document. Print-only rules are omitted; width/orientation/feature queries fail closed
+     * because this parser does not receive a complete CSS media environment.
+     */
+    private fun expandSupportedMediaRules(css: String, depth: Int = 0): Pair<String, String?> {
+        if (depth > 4) return css to "html-css-media-query-depth-unsupported"
+        val output = StringBuilder(css.length)
+        var cursor = 0
+        var index = 0
+        var braceDepth = 0
+        var quote: Char? = null
+        var escaped = false
+        while (index < css.length) {
+            val char = css[index]
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                index++
+                continue
+            }
+            if (escaped) {
+                escaped = false
+                index++
+                continue
+            }
+            when (char) {
+                '\\' -> escaped = true
+                '"', '\'' -> quote = char
+            }
+            if (braceDepth == 0 &&
+                css.regionMatches(index, "@media", 0, 6, ignoreCase = true) &&
+                css.getOrNull(index + 6)?.let { it.isLetterOrDigit() || it == '-' || it == '_' } != true &&
+                css.getOrNull(index - 1)?.let { it.isWhitespace() || it == '}' || it == ';' } != false
+            ) {
+                val openBrace = findCssMediaOpeningBrace(css, index + 6)
+                    ?: return css to "html-css-media-rule-syntax-unsupported"
+                val closeBrace = findBalancedEnd(css, openBrace, '{', '}')
+                    ?: return css to "html-css-media-rule-syntax-unsupported"
+                val mediaTypes = splitCssTopLevel(css.substring(index + 6, openBrace).trim(), ',')
+                    .map { it.trim().lowercase().replace(Regex("""\s+"""), " ") }
+                if (mediaTypes.isEmpty() || mediaTypes.any { it !in setOf("all", "screen", "only screen", "print") }) {
+                    return css to "html-css-media-query-unsupported"
+                }
+                output.append(css, cursor, index)
+                if (mediaTypes.any { it in setOf("all", "screen", "only screen") }) {
+                    val (expanded, error) = expandSupportedMediaRules(
+                        css.substring(openBrace + 1, closeBrace), depth + 1,
+                    )
+                    if (error != null) return css to error
+                    output.append(expanded)
+                }
+                cursor = closeBrace + 1
+                index = cursor
+                braceDepth = 0
+                quote = null
+                escaped = false
+                continue
+            }
+            when (char) {
+                '{' -> braceDepth++
+                '}' -> if (braceDepth > 0) braceDepth--
+            }
+            index++
+        }
+        // General CSS brace/quote validity remains owned by parseCssRuleBlocks below.
+        output.append(css.substring(cursor))
+        return output.toString() to null
+    }
+
+    private fun findCssMediaOpeningBrace(css: String, start: Int): Int? {
+        var quote: Char? = null
+        var escaped = false
+        var parentheses = 0
+        for (index in start until css.length) {
+            val char = css[index]
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                continue
+            }
+            if (escaped) {
+                escaped = false
+                continue
+            }
+            when (char) {
+                '\\' -> escaped = true
+                '"', '\'' -> quote = char
+                '(' -> parentheses++
+                ')' -> {
+                    parentheses--
+                    if (parentheses < 0) return null
+                }
+                '{' -> if (parentheses == 0) return index
+                ';', '}' -> if (parentheses == 0) return null
+            }
+        }
+        return null
+    }
+
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
     private fun normalizeHtmlCss(
         html: String,
@@ -656,11 +762,13 @@ internal object LegadoPageHtmlSpannedParser {
         val rawCssText = cssParts.joinToString("\n")
         val (cssText, commentsComplete) = stripCssComments(rawCssText)
         if (!commentsComplete) unsupportedReason = unsupportedReason ?: "html-css-comment-syntax-unsupported"
-        val (cssWithoutFontFaces, fontFacesComplete) = stripCssFontFaceRules(cssText)
+        val (mediaExpandedCss, mediaError) = expandSupportedMediaRules(cssText)
+        if (mediaError != null) unsupportedReason = unsupportedReason ?: mediaError
+        val (cssWithoutFontFaces, fontFacesComplete) = stripCssFontFaceRules(mediaExpandedCss)
         if (!fontFacesComplete) {
             unsupportedReason = unsupportedReason ?: "html-css-font-face-unsupported"
         }
-        if (Regex("""(?is)@(?:import|media|supports)\b""").containsMatchIn(cssWithoutFontFaces)) {
+        if (Regex("""(?is)@(?:import|supports)\b""").containsMatchIn(cssWithoutFontFaces)) {
             unsupportedReason = unsupportedReason ?: "html-css-at-rule-unsupported"
         }
         val effectiveCssText = cssWithoutFontFaces

@@ -457,4 +457,62 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(html.indexOf("Beta"), parsed.anchorSourceOffsets["legacy"])
     }
 
+
+    @Test
+    fun screenAndAllMediaRulesAreAppliedWhilePrintRulesAreIgnored() {
+        val html = """<style>
+            @media screen { p { color: #ff0000; } }
+            @media all { p { font-weight: bold; } }
+            @media print { p { color: #0000ff; } }
+            @media only screen, print { p { text-decoration: underline; } }
+        </style><p>Media text</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Media text")
+        val colors = parsed.spanned.getSpans(
+            start, start + "Media text".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        val styles = parsed.spanned.getSpans(
+            start, start + "Media text".length,
+            android.text.style.StyleSpan::class.java,
+        )
+        val decorations = parsed.spanned.getSpans(
+            start, start + "Media text".length,
+            android.text.style.UnderlineSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertFalse(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
+        assertTrue(styles.any { it.style and android.graphics.Typeface.BOLD != 0 })
+        assertTrue(decorations.isNotEmpty())
+        assertEquals(html.indexOf("Media text"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
+    @Test
+    fun nestedScreenMediaRulesAreFlattenedWithoutChangingSourceOffsets() {
+        val html = """<style>@media screen { @media all { p { color: #ff0000; } } }</style><p>Nested media</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Nested media")
+        val colors = parsed.spanned.getSpans(
+            start, start + "Nested media".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertEquals(html.indexOf("Nested media"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
+    @Test
+    fun conditionalMediaFeaturesRemainFailClosedUntilViewportEvaluationExists() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>@media screen and (min-width: 600px) { p { color: #ff0000; } }</style><p>Conditional</p>""",
+            density = 1f,
+        )
+
+        assertEquals("html-css-media-query-unsupported", parsed.unsupportedReason)
+    }
+
+
 }
