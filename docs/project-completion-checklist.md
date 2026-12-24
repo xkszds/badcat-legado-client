@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 516：CSS 资源扫描遵守 HTML 注释与 raw-text 边界
+
+- 外部 CSS resolver 不再用全局正则从完整 HTML 文本提取 base/link/style；改用带引号边界的 HTML tag scanner，跳过注释、script/style、textarea/title 等 raw-text 内容。
+- base URL、外部 stylesheet href、inline style 内容和最终 stylesheet document order 共用同一真实资源扫描结果；不完整注释/tag/raw-text fail-closed。
+- 新增 JVM 回归源码覆盖注释与 script 字符串中的伪标签、真实资源及顺序；NOT RUN。只记录实现范围，不修改验证结果；WebView fallback 保留。
 # 2026-12-24｜第二类专属任务 515：HTML 重复 src 图片保留独立 alt
 
 - HTML alt side-channel 从 source→单一描述改为 source→按出现顺序的 alt 列表，缺失 alt 也保留 null 槽位；producer 按 ImageSpan occurrence 将各自描述传入 measured ImageColumn。

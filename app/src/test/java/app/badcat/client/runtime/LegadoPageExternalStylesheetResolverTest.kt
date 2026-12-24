@@ -23,6 +23,45 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun resourceExtractionIgnoresCommentsAndScriptMarkupStrings() {
+        val html = """
+            <!-- <base href="https://fake.example.test/"> -->
+            <!-- <link rel="stylesheet" href="comment.css"> -->
+            <script>
+                const markup = '<base href="https://script.example.test/"><link rel="stylesheet" href="script.css"><style>.fake{color:red}</style>';
+            </script>
+            <base target="_blank">
+            <base href="https://real.example.test/book/">
+            <link rel="stylesheet" href="real.css">
+            <style>.real { color: red; }</style>
+        """.trimIndent()
+        assertEquals(
+            "https://real.example.test/book/",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(listOf(html)),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+    }
+
+    @Test
+    fun orderedStylesheetsIgnoresCommentedAndScriptEmbeddedResourceMarkup() {
+        val css = ".real { color: red; }"
+        val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css)
+        val html = """
+            <!-- <style>.comment { color: black; }</style><link rel="stylesheet" href="fake.css"> -->
+            <script>const fake = '<style>.script { color: blue; }</style>';</script>
+            <style>$css</style>
+            <link rel="stylesheet" href="real.css">
+        """.trimIndent()
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(html), mapOf(key to css, "real.css" to "linked"),
+        )
+        assertEquals(listOf(key, "real.css"), ordered?.keys?.toList())
+    }
+
+    @Test
     fun unsupportedMediaAndMissingHrefFailClosed() {
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(

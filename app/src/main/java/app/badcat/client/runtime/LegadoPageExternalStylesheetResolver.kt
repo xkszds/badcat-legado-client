@@ -159,10 +159,11 @@ internal object LegadoPageExternalStylesheetResolver {
         parseAttributes(tag)["href"]?.let(::decodeHtmlAttribute)?.takeIf(String::isNotBlank)
 
     internal fun extractDocumentBaseHref(htmlDocuments: Iterable<String>): String? {
-        val pattern = Regex("""(?is)<base\b[^>]*>""")
         for (document in htmlDocuments) {
-            for (match in pattern.findAll(document)) {
-                val href = parseAttributes(match.value)["href"]
+            val resources = scanHtmlResourceTags(document) ?: return null
+            for (resource in resources) {
+                if (resource.name != "base") continue
+                val href = parseAttributes(resource.openingTag)["href"]
                     ?.let(::decodeHtmlAttribute)?.trim()
                     ?.takeIf(String::isNotBlank)
                 if (href != null) return href
@@ -178,10 +179,11 @@ internal object LegadoPageExternalStylesheetResolver {
 
     fun extractStylesheetHrefs(htmlDocuments: Iterable<String>): List<String>? {
         val hrefs = LinkedHashSet<String>()
-        val linkPattern = Regex("""(?is)<link\b[^>]*>""")
         for (document in htmlDocuments) {
-            for (match in linkPattern.findAll(document)) {
-                val tag = match.value
+            val resources = scanHtmlResourceTags(document) ?: return null
+            for (resource in resources) {
+                if (resource.name != "link") continue
+                val tag = resource.openingTag
                 val attributes = parseAttributes(tag)
                 val rel = attributes["rel"].orEmpty().lowercase().split(Regex("""\s+"""))
                 if ("stylesheet" !in rel || "alternate" in rel ||
@@ -249,16 +251,16 @@ internal object LegadoPageExternalStylesheetResolver {
             ) ?: return null
             stylesheets[href] = css
         }
-        val stylePattern = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
         for (document in documents) {
-            for (match in stylePattern.findAll(document)) {
+            val resources = scanHtmlResourceTags(document) ?: return null
+            for (resource in resources) {
+                if (resource.name != "style") continue
                 if (!isRequestCurrent()) return null
-                val rawCss = match.groupValues[1]
+                val rawCss = resource.content ?: return null
                 if (rawCss.length > MAX_STYLESHEET_CHARS) return null
                 budget.chars += rawCss.length
                 if (budget.chars > MAX_TOTAL_STYLESHEET_CHARS) return null
-                val openingTag = match.value.substringBefore('>')
-                val media = parseAttributes(openingTag)["media"].orEmpty().trim().lowercase()
+                val media = parseAttributes(resource.openingTag)["media"].orEmpty().trim().lowercase()
                 val key = inlineStylesheetKey(rawCss, media)
                 when (classifyScreenMedia(media)) {
                     ScreenMediaApplicability.INACTIVE -> {
@@ -295,19 +297,20 @@ internal object LegadoPageExternalStylesheetResolver {
         resolved: Map<String, String>,
     ): Map<String, String>? {
         val ordered = LinkedHashMap<String, String>()
-        val resourcePattern = Regex("""(?is)<style\b[^>]*>.*?</style\s*>|<link\b[^>]*>""")
         for (document in htmlDocuments) {
-            for (match in resourcePattern.findAll(document)) {
-                val tag = match.value
-                if (tag.startsWith("<style", ignoreCase = true)) {
-                    val rawCss = Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
-                        .find(tag)?.groupValues?.get(1) ?: return null
-                    val media = parseAttributes(tag.substringBefore('>'))["media"]
-                    val key = inlineStylesheetKey(rawCss, media)
-                    ordered[key] = resolved[key] ?: return null
-                } else if (isStylesheetLink(tag)) {
-                    val href = stylesheetHref(tag) ?: return null
-                    ordered[href] = resolved[href] ?: return null
+            val resources = scanHtmlResourceTags(document) ?: return null
+            for (resource in resources) {
+                when (resource.name) {
+                    "style" -> {
+                        val rawCss = resource.content ?: return null
+                        val media = parseAttributes(resource.openingTag)["media"]
+                        val key = inlineStylesheetKey(rawCss, media)
+                        ordered[key] = resolved[key] ?: return null
+                    }
+                    "link" -> if (isStylesheetLink(resource.openingTag)) {
+                        val href = stylesheetHref(resource.openingTag) ?: return null
+                        ordered[href] = resolved[href] ?: return null
+                    }
                 }
             }
         }
@@ -670,6 +673,90 @@ internal object LegadoPageExternalStylesheetResolver {
     private val IMPORT_PATTERN = Regex(
         """(?is)^@import\s+(?:url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)|"([^"]+)"|'([^']+)')\s*([^;]*);$""",
     )
+
+    private data class HtmlResourceTag(
+        val name: String,
+        val openingTag: String,
+        val content: String? = null,
+    )
+
+    /**
+     * Collect only real resource elements. Regex-only extraction sees markup-shaped
+     * text inside comments and script strings, which can trigger false CSS requests
+     * or select a fake document base URL.
+     */
+    private fun scanHtmlResourceTags(html: String): List<HtmlResourceTag>? {
+        val resources = ArrayList<HtmlResourceTag>()
+        var cursor = 0
+        while (cursor < html.length) {
+            val open = html.indexOf('<', cursor)
+            if (open < 0) break
+            if (html.startsWith("<!--", open)) {
+                val close = html.indexOf("-->", open + 4)
+                if (close < 0) return null
+                cursor = close + 3
+                continue
+            }
+            val next = html.getOrNull(open + 1)
+            if (next == null || !(next.isLetter() || next == '/' || next == '!' || next == '?')) {
+                cursor = open + 1
+                continue
+            }
+            val tagEnd = findHtmlTagEnd(html, open) ?: return null
+            val openingTag = html.substring(open, tagEnd + 1)
+            if (openingTag.startsWith("</") || openingTag.startsWith("<!") ||
+                openingTag.startsWith("<?")
+            ) {
+                cursor = tagEnd + 1
+                continue
+            }
+            val name = Regex("""^<\s*([A-Za-z][A-Za-z0-9:-]*)""")
+                .find(openingTag)?.groupValues?.get(1)?.lowercase()
+            if (name == null) {
+                cursor = tagEnd + 1
+                continue
+            }
+            if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes")) {
+                val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                    .find(html, tagEnd + 1) ?: return null
+                if (name == "style") {
+                    resources += HtmlResourceTag(
+                        name = name,
+                        openingTag = openingTag,
+                        content = html.substring(tagEnd + 1, closing.range.first),
+                    )
+                }
+                cursor = closing.range.last + 1
+                continue
+            }
+            if (name == "link" || name == "base") {
+                resources += HtmlResourceTag(name, openingTag)
+            }
+            cursor = tagEnd + 1
+        }
+        return resources
+    }
+
+    private fun findHtmlTagEnd(html: String, start: Int): Int? {
+        var quote: Char? = null
+        var escaped = false
+        for (index in start + 1 until html.length) {
+            val char = html[index]
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+            } else {
+                when (char) {
+                    '"', '\'' -> quote = char
+                    '>' -> return index
+                }
+            }
+        }
+        return null
+    }
 
     private fun parseAttributes(tag: String): Map<String, String> {
         val pattern = Regex(

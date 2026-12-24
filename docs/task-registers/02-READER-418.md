@@ -213,3 +213,10 @@
 - 复审 HTML `usehtml` 图片 alt side-channel 时发现，parser 以 decoded img[src] 作为单值 Map key，重复 URL 只保留首个 alt；HTML producer 又按 source 读取，因此同一图片资源在文档中用于不同语义时，所有 ImageColumn 都会错误复用第一张的描述。
 - 515 将 alt metadata 改为 source 对应的 occurrence list，并为缺失 alt 保留 null slot；HTML producer 按同 source ImageSpan 的实际遍历次序消费 occurrence，inline/standalone ImageColumn 共用该分配。
 - 新增 parser 与 HTML producer 回归源码及 reader contract，NOT RUN；仅静态生产调用链/固定上游 ImageSpan 逐个列生成语义复核。WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 516
+
+- 外部 CSS resolver 原先通过全局正则扫描 HTML，可能把注释和 script/raw-text 中的标签形文本当成真实 base/link/style；会错误改变资源基准、发起伪 CSS 请求或污染样式顺序。
+- 516 统一用有界 HTML resource scanner 提取 base/link/style，跳过注释与 script/style/textarea/title 等 raw-text 内容；提取 href、inline style 与 ordered stylesheet 共用同一资源序列。畸形边界 fail-closed。
+- 新增 JVM 回归源码；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。只减少伪资源误判，不代表 CSS/HTML 等价；WebView fallback 保留。
