@@ -475,4 +475,25 @@ class LegadoPageReaderViewContractTest {
         assertTrue(clearChapter.indexOf("updateAccessibilityDescription()") <
             clearChapter.indexOf("sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)"))
     }
+
+    @Test
+    fun talkBackFocusStateIsClearedBeforeFocusClearedEventsAreDispatched() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val provider = source.substringAfter("private val readerAccessibilityNodeProvider")
+            .substringBefore("override fun getAccessibilityNodeProvider()")
+        val focusAction = provider.substringAfter("AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS ->")
+            .substringBefore("AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS ->")
+        val clearAction = provider.substringAfter("AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS ->")
+            .substringBefore("else -> false")
+        val clearFocus = source.substringAfter("private fun clearAccessibilityFocus()")
+            .substringBefore("private fun sendVirtualAccessibilityEvent")
+        assertTrue(focusAction.contains("clearAccessibilityFocus()"))
+        assertTrue(focusAction.indexOf("clearAccessibilityFocus()") < focusAction.indexOf("accessibilityFocusedTargetId = target.id"))
+        assertTrue(clearAction.contains("clearAccessibilityFocus()"))
+        assertFalse(clearAction.contains("sendVirtualAccessibilityEvent("))
+        assertTrue(clearFocus.indexOf("accessibilityFocusedTargetId = View.NO_ID") <
+            clearFocus.indexOf("sendVirtualAccessibilityEvent("))
+        assertTrue(clearFocus.indexOf("accessibilityFocusedTargetColumn = null") <
+            clearFocus.indexOf("sendVirtualAccessibilityEvent("))
+    }
 }

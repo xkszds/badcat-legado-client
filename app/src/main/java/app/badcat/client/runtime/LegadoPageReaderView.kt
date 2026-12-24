@@ -243,11 +243,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
                     if (accessibilityFocusedTargetId == target.id) return true
                     if (accessibilityFocusedTargetId != View.NO_ID) {
-                        sendVirtualAccessibilityEvent(
-                            accessibilityFocusedTargetId,
-                            AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED,
-                            accessibilityFocusedTargetColumn,
-                        )
+                        clearAccessibilityFocus()
                     }
                     accessibilityFocusedTargetId = target.id
                     accessibilityFocusedTargetColumn = target.column
@@ -258,11 +254,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 }
                 AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS -> {
                     if (accessibilityFocusedTargetId != target.id) return false
-                    sendVirtualAccessibilityEvent(
-                        target.id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED, target.column,
-                    )
-                    accessibilityFocusedTargetId = View.NO_ID
-                    accessibilityFocusedTargetColumn = null
+                    clearAccessibilityFocus()
                     true
                 }
                 else -> false

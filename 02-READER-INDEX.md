@@ -1,3 +1,8 @@
+# 第二类最新任务：476｜TalkBack 焦点清除事件前先提交焦点状态
+- 根因：provider 的显式清除与焦点转移分支先发 focus-cleared event、后重置 ID/column；事件回调若立即回查 provider，可能仍读到旧节点 isAccessibilityFocused=true。
+- 修复：统一调用 `clearAccessibilityFocus()`，先清内部焦点 ID/column，再发送保留原角色的清除事件；焦点转移再设置新目标并发 focused event。
+- 回归源码：reader contract 锁定两个 provider 分支复用 helper，并锁定状态清零早于事件发送；固定上游分页/URLSpan 契约不变。仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行，未构建 APK；使用 [skip ci]，WebView fallback 保留。
+- 下一条第二类专属编号 477。
 # 第二类最新任务：475｜清空章节后通知无障碍树移除虚拟子节点
 - 根因：Activity 在切换 WebView fallback 前调用 `pageReaderView.clearChapter()`；该路径清理焦点但未发送窗口内容变更事件，无焦点时 TalkBack 可能缓存已移除的虚拟节点。
 - 修复：chapter 清空、空章节描述更新后发送 `TYPE_WINDOW_CONTENT_CHANGED`，触发虚拟子节点重新枚举；旧焦点清除仍先于 chapter 清空。

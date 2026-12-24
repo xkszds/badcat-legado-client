@@ -8,6 +8,7 @@
 
 ## 第二类：原生阅读器
 - **强制路线：旧 Badcat 阅读器功能完整迁移 → 多阅读器平台地基 → 各阅读器 UI/交互。** 迁移未闭环前不建多阅读器空壳、不先做新风格 UI、不删除 WebView fallback；第一款正式模块为原版 Badcat。完整目标、能力清单、阶段退出条件和定制模块要求见根目录 `02-READER-INDEX.md` 的“第二类必读路线”。
+- 最新任务 476：provider 的显式焦点清除与焦点转移统一先调用 `clearAccessibilityFocus()` 清空内部焦点 ID/column，再发送原角色 focus-cleared event，避免事件分发时 provider 仍报告旧节点已聚焦。新增 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行、未构建 APK；使用 [skip ci]，WebView fallback 保留。下一条 477。
 - 最新任务 475：`clearChapter()` 清空章节并刷新空描述后，发送 `TYPE_WINDOW_CONTENT_CHANGED`，通知 TalkBack 丢弃旧虚拟链接/图片/按钮节点；Activity 的 WebView fallback 切换调用链已核对。新增 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行、未构建 APK；使用 [skip ci]，WebView fallback 保留。下一条 476。
 - 最新任务 474：章节替换、清章、viewport 节点消失和 View detach 前统一清理 TalkBack 虚拟焦点；先保存原 virtual ID/column，再发送正确角色的 focus-cleared event。新增 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行、未构建 APK；使用 [skip ci]，WebView fallback 保留。下一条 475。
 - 最新任务 473：修复 TalkBack 焦点节点滚出 viewport 后 focus-cleared event 丢失原语义角色的问题。保存获得焦点时的 measured column 类型，焦点切换/清除及页面滚动导致节点不可见时继续用原 TextView/ImageView/Button 类型发事件；换章/清章清空快照。新增 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35 未运行、未构建 APK；使用 [skip ci]，WebView fallback 保留。下一条 474。
