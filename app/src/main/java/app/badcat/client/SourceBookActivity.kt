@@ -1915,7 +1915,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         onLoaded: ((ReadAloudReaderSnapshot?) -> Unit)? = null,
         readAloudRequestGeneration: Long? = null,
     ) {
-        if (readAloudRequestGeneration != null && readAloudRequestGeneration != this.readAloudChapterRequestGeneration) return
+        if (isFinishing || isDestroyed ||
+            (readAloudRequestGeneration != null &&
+                (!readAloudHostActive || readAloudRequestGeneration != this.readAloudChapterRequestGeneration))
+        ) return
         if (target !in chapters.indices) {
             onLoaded?.invoke(null)
             return
@@ -1937,8 +1940,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
             if (chapterRequestGeneration != chapterLoadGeneration) {
                 mainHandler.post {
-                    if (readAloudRequestGeneration == null ||
-                        readAloudRequestGeneration == this.readAloudChapterRequestGeneration
+                    if (!isFinishing && !isDestroyed &&
+                        (readAloudRequestGeneration == null ||
+                            (readAloudHostActive &&
+                                readAloudRequestGeneration == this.readAloudChapterRequestGeneration))
                     ) onLoaded?.invoke(null)
                 }
                 return@execute
@@ -1950,15 +1955,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 )
             }
             mainHandler.post {
-                if (isFinishing || isDestroyed) {
-                    onLoaded?.invoke(null)
-                    return@post
-                }
+                if (isFinishing || isDestroyed) return@post
                 if (chapterRequestGeneration != this.chapterLoadGeneration) {
-                    onLoaded?.invoke(null)
+                    if (readAloudRequestGeneration == null ||
+                        (readAloudHostActive &&
+                            readAloudRequestGeneration == this.readAloudChapterRequestGeneration)
+                    ) onLoaded?.invoke(null)
                     return@post
                 }
-                if (readAloudRequestGeneration != null && readAloudRequestGeneration != this.readAloudChapterRequestGeneration) return@post
+                if (readAloudRequestGeneration != null &&
+                    (!readAloudHostActive ||
+                        readAloudRequestGeneration != this.readAloudChapterRequestGeneration)
+                ) return@post
                 if (result is EngineResult.Success) currentIndex = target
                 renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
                 if (result is EngineResult.Success) scheduleBatchPrefetch(target, chapters)

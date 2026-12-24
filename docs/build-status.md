@@ -1,3 +1,8 @@
+## 第二类专属编号 444｜异步章节加载完成回调销毁门禁
+
+- loadChapterAt 入口、stale worker callback 与最终 mainHandler completion 增加 Activity/host/request generation fence；销毁后不再回调 onLoaded(null)。
+- 新增 readAloudChapterLoadCompletionDoesNotCallbackAfterShutdown 源码契约；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 443｜朗读与进度排队回调生命周期门禁
 
 - 朗读 chapter/visible 请求与执行回调、sync/highlight/clear/status UI 回调增加 Activity finishing/destroyed 门禁；SeekBar 的 legacy WebView scroll post 增加章节身份和 WebView URL 校验。

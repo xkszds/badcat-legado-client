@@ -557,6 +557,26 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(seek.contains("documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl"))
     }
 
+    @Test
+    fun readAloudChapterLoadCompletionDoesNotCallbackAfterShutdown() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val load = reader.substringAfter("private fun loadChapterAt(")
+            .substringBefore("private fun scheduleBatchPrefetch(")
+        assertTrue(load.startsWith("\n        if (isFinishing || isDestroyed ||"))
+        val stale = load.substringAfter("if (chapterRequestGeneration != chapterLoadGeneration)")
+            .substringBefore("val highlightMarkup")
+        assertTrue(stale.contains("if (!isFinishing && !isDestroyed"))
+        assertTrue(stale.contains("readAloudHostActive"))
+        assertTrue(stale.contains("readAloudRequestGeneration == this.readAloudChapterRequestGeneration"))
+
+        val complete = load.substringAfter("mainHandler.post {", load.indexOf("val highlightMarkup"))
+            .substringBefore("        }\n    }")
+        assertTrue(complete.contains("if (isFinishing || isDestroyed) return@post"))
+        assertFalse(complete.contains("if (isFinishing || isDestroyed) {\n                    onLoaded?.invoke(null)"))
+        assertTrue(complete.contains("!readAloudHostActive ||"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),
