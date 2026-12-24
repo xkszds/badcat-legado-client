@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 510：修复普通 TEXT 正文图片 alt 在 ImageReference 到 measured ImageColumn 的 inline/standalone 两条生产路径中丢失；复用 HTML parser 已解码 alt 收集器，并接入 TalkBack 虚拟节点 label。新增 planner JVM、producer instrumentation 与 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 511。
+- 最新任务 511：修复正文图片全屏预览弹窗丢失 alt 无障碍描述的问题；ReaderImagePreview.show 增加可选 imageDescription，章节兼容预览与直接预览都传入 column.altText，PhotoView 用真实 alt 构造 contentDescription，无 alt 时保留旧默认标签。新增 preview contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 512。
+- 前序任务 510：修复普通 TEXT 正文图片 alt 在 ImageReference 到 measured ImageColumn 的 inline/standalone 两条生产路径中丢失；复用 HTML parser 已解码 alt 收集器，并接入 TalkBack 虚拟节点 label。新增 planner JVM、producer instrumentation 与 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 511。
 - 前序任务 509：修复 TalkBack mode 4 等待第二次 ACTION_CLICK 导致脚本无法触发的问题；在同一图片点击策略中增加 semantic activation 入口，遵守 clickImgWay 但不读取/污染物理触摸双击计时；触摸仍保留 300ms 防抖。新增 policy JVM 回归并扩展 reader contract，NOT RUN；仅静态源码/平台语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 510。
 - 前序任务 508：修正图片预览/脚本 callback 缺失时仍伪报 ACTION_CLICK 成功，以及双击首击仅被物理触摸消费却被 TalkBack 报为已点击的问题；抽取生产实际调用的 `LegadoPageImageClickDispatch`，区分物理触摸消费与无障碍语义动作。新增 JVM dispatch 回归并扩展 reader contract，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 509。
 - 前序任务 507：同步 Task504–506 的外部链接确认与图片无障碍点击迁移事实到 `02-READER-418.md` 退役审计和项目完成清单实现记录；不修改验证结果段落，不宣称测试通过。文档同步，未运行验证/构建/CI；[skip ci]，WebView fallback 保留。下一条 508。

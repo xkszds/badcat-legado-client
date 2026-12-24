@@ -178,3 +178,10 @@
 - 复审图片无障碍替代文本链时发现，HTML `usehtml` 已通过 Spanned parser 将 alt 传入 ImageColumn，但普通正文 TEXT 图片由 chapter content planner 生成 ImageReference 后，inline 与 standalone 两条路径均丢失 alt，TalkBack 最终只能播报通用“图片”。
 - 510 让 ImageReference 从原始 img tag 复用 HTML parser 的 entity-aware alt collector；ChapterBodyLayoutProducer 两条图片路径都将 alt 传入 measured ImageColumn，AccessibilityNodeProvider 沿用既有 label 生成逻辑。
 - planner JVM、Android producer instrumentation 与 reader contract 已补，NOT RUN；仅静态源码复核。此项只关闭普通正文图片 alt 传播缺口，WebView fallback 保留；CSS/HTML 全量等价、DOM injection、AdMark/净化及特殊资源验收仍未闭合。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 511
+
+- Task510 将普通正文图片 alt 接入 Canvas/TalkBack 虚拟节点后，继续追踪用户点击图片打开全屏 PhotoView 的 Activity 回调，发现预览 View 仍使用固定通用 contentDescription，图片本身的替代文本在弹窗中丢失。
+- 511 为 ReaderImagePreview 增加可选 imageDescription；章节图片的兼容预览与直接预览回调均传入 column.altText，PhotoView 优先播报实际 alt，无 alt 时保持既有默认描述。评论图片调用不变。
+- 新增 ReaderImagePreview contract 源码，NOT RUN；仅静态调用链复核。WebView fallback 保留。

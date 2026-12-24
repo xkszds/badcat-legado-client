@@ -12,12 +12,20 @@ import io.legado.app.ui.widget.image.PhotoView
 
 /** Full-screen, source-aware preview for images in the optional paragraph list. */
 internal object ReaderImagePreview {
-    fun show(activity: Activity, url: String, sourceId: String) {
+    fun show(
+        activity: Activity,
+        url: String,
+        sourceId: String,
+        imageDescription: String? = null,
+    ) {
         if (activity.isFinishing || activity.isDestroyed || url.isBlank()) return
 
+        val accessibleImageDescription = imageDescription?.trim()?.takeIf(String::isNotEmpty)
         val photoView = PhotoView(activity).apply {
             setBackgroundColor(Color.BLACK)
-            contentDescription = "章节图片预览，点击关闭"
+            contentDescription = accessibleImageDescription?.let {
+                "章节图片预览：$it，点击关闭"
+            } ?: "章节图片预览，点击关闭"
             isClickable = true
         }
         val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen).apply {

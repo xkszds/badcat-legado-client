@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 511：图片预览弹窗沿用正文 alt 描述
+
+- 正文图片打开全屏 PhotoView 时将 measured ImageColumn.altText 传入预览；PhotoView.contentDescription 使用真实替代文本，空 alt 保持原有通用描述。评论图片旧调用不变。
+- 新增 ReaderImagePreview contract 源码，NOT RUN。此处仅同步实现范围，不修改验证结果；WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 510：普通正文图片 alt 文本接入 Canvas 无障碍
 
 - 普通正文 `<img alt>` 在 ChapterContentPlan 中保留已解码 alt，并经 inline placeholder/standalone image 两条 ChapterBody producer 路径写入 measured ImageColumn；TalkBack 节点复用该字段作为可访问名称。

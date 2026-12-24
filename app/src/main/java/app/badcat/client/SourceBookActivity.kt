@@ -917,7 +917,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     executeImageClickScript(clickAnchor.copy(imageClickScript = column.click))
                 } else {
                     // Compatibility mode may route an image without a click script here.
-                    ReaderImagePreview.show(this@SourceChapterActivity, imageUrl, sourceId)
+                    ReaderImagePreview.show(
+                        this@SourceChapterActivity, imageUrl, sourceId, column.altText,
+                    )
                 }
             }
             onImagePreview = { column ->
@@ -927,7 +929,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 val matcher = AnalyzeUrl.paramPattern.matcher(column.source)
                 val imageUrl = anchor?.sourceUrl
                     ?: if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
-                ReaderImagePreview.show(this@SourceChapterActivity, imageUrl, sourceId)
+                ReaderImagePreview.show(
+                        this@SourceChapterActivity, imageUrl, sourceId, column.altText,
+                    )
             }
             onLinkClick = { column ->
                 column.linkUrl?.takeIf(String::isNotBlank)?.let { target ->
