@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 512：修复 Canvas 主 View 的 TalkBack 正文描述仍朗读图片占位符/通用“图片”的问题；按 measured ImageColumn.chapterStart UTF-16 位置将 inline/HTML 占位替换为 alt，standalone image 输出 alt，无 alt 保留通用回退。新增 JVM helper 回归并扩展 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 513。
+- 最新任务 513：修复 Task511 ReaderImagePreviewContractTest 中未转义字面 `$it` 导致 Kotlin 模板解析失败的问题，并用数量断言锁定 onImageClick/onImagePreview 两处都传入 column.altText；评论图片旧调用保持不变。仅静态测试源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 514。
+- 前序任务 512：修复 Canvas 主 View 的 TalkBack 正文描述仍朗读图片占位符/通用“图片”的问题；按 measured ImageColumn.chapterStart UTF-16 位置将 inline/HTML 占位替换为 alt，standalone image 输出 alt，无 alt 保留通用回退。新增 JVM helper 回归并扩展 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 513。
 - 前序任务 511：修复正文图片全屏预览弹窗丢失 alt 无障碍描述的问题；ReaderImagePreview.show 增加可选 imageDescription，章节兼容预览与直接预览都传入 column.altText，PhotoView 用真实 alt 构造 contentDescription，无 alt 时保留旧默认标签。新增 preview contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 512。
 - 前序任务 510：修复普通 TEXT 正文图片 alt 在 ImageReference 到 measured ImageColumn 的 inline/standalone 两条生产路径中丢失；复用 HTML parser 已解码 alt 收集器，并接入 TalkBack 虚拟节点 label。新增 planner JVM、producer instrumentation 与 reader contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 511。
 - 前序任务 509：修复 TalkBack mode 4 等待第二次 ACTION_CLICK 导致脚本无法触发的问题；在同一图片点击策略中增加 semantic activation 入口，遵守 clickImgWay 但不读取/污染物理触摸双击计时；触摸仍保留 300ms 防抖。新增 policy JVM 回归并扩展 reader contract，NOT RUN；仅静态源码/平台语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 510。

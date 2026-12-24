@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 513：修复图片预览 contract 的 Kotlin 字符串模板错误
+
+- Task511 的 contract 使用字面 `$it` 匹配生产字符串时未转义，修复为 `\$it`；并锁定两个章节图片预览 callback 都传入 alt，评论图片调用不变。
+- 仅静态测试源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。此处只同步实现范围，不修改验证结果。
+
 # 2026-12-24｜第二类专属任务 512：阅读器整体描述使用图片 alt
 
 - Canvas 主 View 的可访问描述按 measured image column 的 UTF-16 chapter offset 将 inline/HTML 图片占位符替换为 alt；独立图片行播报 alt，缺少 alt 仍回退“图片”。

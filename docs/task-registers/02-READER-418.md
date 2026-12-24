@@ -192,3 +192,10 @@
 - 复审 Canvas 主 View 的正文可访问描述时发现，Task510/511 已恢复图片 alt 到虚拟节点与全屏预览，但 `updateAccessibilityDescription()` 仍只拼接 `line.text`；inline 图片会播报内部 placeholder，standalone image 只播报通用“图片”。
 - 512 新增实际接入的 `LegadoPageAccessibilityLineText`，按 ImageColumn.chapterStart 的 UTF-16 位置替换 inline/HTML 图片占位符，独立图片行输出 alt；无 alt 继续回退“图片”。
 - 新增 JVM helper 回归并扩展 reader contract，NOT RUN；仅静态源码复核。该项补齐主 View 文本描述，不代表真实 TalkBack/OEM 或 WebView 全量无障碍等价；WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 513
+
+- 整体静态审查发现 Task511 的 `ReaderImagePreviewContractTest` 在普通 Kotlin 字符串中直接写字面 `$it`，被解析成模板变量，测试源将无法编译；且原断言未确保两个章节预览回调都传递 alt。
+- 513 将美元符号转义为字面量，并增加精确计数断言锁定 onImageClick/onImagePreview 两条路径；评论图片调用不传 alt 的兼容行为保持。
+- 仅静态测试源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK；WebView fallback 保留。
