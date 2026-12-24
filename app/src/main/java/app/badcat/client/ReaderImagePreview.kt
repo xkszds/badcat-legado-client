@@ -18,9 +18,9 @@ internal object ReaderImagePreview {
         sourceId: String,
         imageDescription: String? = null,
     ) {
-        if (activity.isFinishing || activity.isDestroyed || url.isBlank()) return
+        if (activity.isFinishing || activity.isDestroyed || url.isEmpty()) return
 
-        val accessibleImageDescription = imageDescription?.trim()?.takeIf(String::isNotEmpty)
+        val accessibleImageDescription = imageDescription?.takeIf(String::isNotEmpty)
         val photoView = PhotoView(activity).apply {
             setBackgroundColor(Color.BLACK)
             contentDescription = accessibleImageDescription?.let {

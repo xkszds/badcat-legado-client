@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 533：全屏图片预览保留 alt 原文，PhotoView contentDescription 不再 trim；URL 入口只拒绝空字符串，保留 NBSP 与 Task532 HTML URL 边界一致。扩展 ReaderImagePreviewContractTest；NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 534。
 - 最新任务 532：统一图片 URL 输入规范化，只剥除首尾 C0 控制字符/U+0020，保留 NBSP；图片预取、alt key、ImageSpan、source map、普通文本 img 与 Canvas 使用同一 src。alt 保留已解码原文空格，只有空字符串/缺失时回退；新增 parser/Canvas/accessibility 回归源码，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 533。
 - 最新任务 531：Android Html.fromHtml/TagSoup 的 ImageGetter 与 ImageSpan source 不再直接信任平台实体解码；按共享 HTML tokenizer 的活动 img occurrence 规范化 ImageSpan source，并用同一 canonical src 回填 Drawable 尺寸、source-layout map 与 alt occurrence。&sol;、&amp;sol;、尺寸与 Canvas ImageColumn instrumentation 已补，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，不匹配时 fail-closed，WebView fallback 保留。下一条 532。
 - 前序任务 530：HTML Spanned parser 的 CSS 属性、inline style、图片 source→ImageSpan 映射与 fragment id/name 锚点统一复用资源 tokenizer 的属性解析和完整实体解码；CSS class/~= token 按 HTML ASCII whitespace 切分。新增 Android parser instrumentation，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 531.
