@@ -75,6 +75,23 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsTextDecorationNoneAndRejectsUnsupportedLines() {
+        val none = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: none;"),
+        )
+        assertTrue(none!!.contains("text-decoration:none"))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline line-through;"),
+        ) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: overline;"),
+        ) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: none underline;"),
+        ) == null)
+    }
+
+    @Test
     fun nativeCssProjectionSupportsAbsoluteTextIndentAndRejectsRelativeMetrics() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-indent: 12px;"),

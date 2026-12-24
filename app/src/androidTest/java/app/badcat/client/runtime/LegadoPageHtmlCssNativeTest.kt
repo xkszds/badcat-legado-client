@@ -5,6 +5,7 @@ import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -470,6 +471,44 @@ class LegadoPageHtmlCssNativeTest {
         }
     }
 
+
+    @Test
+    fun nativeTextDecorationOverridesTagSoupDecorationOnTheSameElement() {
+        val html = "<p><u>Plain</u> <s>Emphasized</s></p>"
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(
+                ".reader-root u" to "text-decoration: none;",
+                ".reader-root s" to "text-decoration: underline;",
+            ),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val plainStart = html.indexOf("Plain")
+        val plainEnd = plainStart + "Plain".length
+        val emphasizedStart = html.indexOf("Emphasized")
+        val emphasizedEnd = emphasizedStart + "Emphasized".length
+        val underlines = parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.UnderlineSpan::class.java,
+        )
+        val strikes = parsed.spanned.getSpans(
+            0, parsed.spanned.length, android.text.style.StrikethroughSpan::class.java,
+        )
+        assertFalse(underlines.any {
+            parsed.spanned.getSpanStart(it) == plainStart && parsed.spanned.getSpanEnd(it) == plainEnd
+        })
+        assertFalse(strikes.any {
+            parsed.spanned.getSpanStart(it) == emphasizedStart && parsed.spanned.getSpanEnd(it) == emphasizedEnd
+        })
+        assertTrue(underlines.any {
+            parsed.spanned.getSpanStart(it) == emphasizedStart && parsed.spanned.getSpanEnd(it) == emphasizedEnd
+        })
+        val sourceMap = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals(plainStart, sourceMap.layoutToSource(sourceMap.sourceToLayout(plainStart)!!))
+    }
 
     @Test
     fun readerCssProfileFlowsThroughNativeProjectionParserAndHtmlColumnMetrics() {

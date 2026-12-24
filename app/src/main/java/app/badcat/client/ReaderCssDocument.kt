@@ -160,6 +160,7 @@ internal object ReaderCssDocument {
                     val property = declaration.substringBefore(':').trim().lowercase()
                     val value = declaration.substringAfter(':', "").trim()
                     property !in supported ||
+                        (property == "text-decoration" && !isNativeTextDecorationValue(value)) ||
                         (property == "text-indent" &&
                             !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&
                             value.toFloatOrNull() != 0f) ||
@@ -195,6 +196,16 @@ internal object ReaderCssDocument {
     private fun isNativeBoxInsetValue(value: String): Boolean =
         Regex("""^(?:0+(?:\.0+)?|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt))$""", RegexOption.IGNORE_CASE)
             .matches(value.trim())
+
+    private fun isNativeTextDecorationValue(value: String): Boolean {
+        val tokens = value.lowercase()
+            .split(Regex("""[\t\n\u000C\r ]+"""))
+            .filter(String::isNotEmpty)
+        if (tokens.isEmpty()) return false
+        if ("none" in tokens) return tokens.size == 1
+        return tokens.size == tokens.toSet().size &&
+            tokens.all { it == "underline" || it == "line-through" }
+    }
 
     private val NATIVE_BOX_INSET_PROPERTIES = setOf(
         "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom",

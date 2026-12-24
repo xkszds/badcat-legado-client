@@ -1459,8 +1459,14 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                 }
                 "text-decoration" -> {
-                    val tokens = value.lowercase().split(Regex("""\s+""")).toSet()
-                    if (tokens.isEmpty() || tokens.any { it !in setOf("underline", "line-through") }) return null
+                    val tokens = value.lowercase()
+                        .split(Regex("""[\t\n\u000C\r ]+"""))
+                        .filter(String::isNotEmpty)
+                    if (tokens.isEmpty() ||
+                        ("none" in tokens && tokens.size != 1) ||
+                        tokens.size != tokens.toSet().size ||
+                        tokens.any { it !in setOf("none", "underline", "line-through") }
+                    ) return null
                     hasDecoration = true
                     underline = "underline" in tokens
                     strike = "line-through" in tokens
@@ -1823,8 +1829,19 @@ internal object LegadoPageHtmlSpannedParser {
         if (spec.topInsetPx != null || spec.bottomInsetPx != null) {
             output.setSpan(CssBlockInsetSpan(start, end, spec.topInsetPx ?: 0, spec.bottomInsetPx ?: 0), start, end, flags)
         }
-        if (spec.hasDecoration && spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
-        if (spec.hasDecoration && spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)
+        if (spec.hasDecoration) {
+            // CSS on this element replaces TagSoup's presentational <u>/<s>/<strike>
+            // spans for the exact same text range. Ancestor decoration spans have
+            // a wider range and must continue propagating through descendants.
+            output.getSpans(start, end, UnderlineSpan::class.java)
+                .filter { output.getSpanStart(it) == start && output.getSpanEnd(it) == end }
+                .forEach(output::removeSpan)
+            output.getSpans(start, end, StrikethroughSpan::class.java)
+                .filter { output.getSpanStart(it) == start && output.getSpanEnd(it) == end }
+                .forEach(output::removeSpan)
+            if (spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
+            if (spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)
+        }
         spec.alignment?.let { output.setSpan(AlignmentSpan.Standard(it), start, end, flags) }
     }
 
