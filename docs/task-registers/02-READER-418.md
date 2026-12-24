@@ -355,3 +355,10 @@
 
 
 - Task544 提交后静态复核补齐同一解析结果的两个接线点：SourceBookActivity 显式导入 runtime helper；批量正文预取使用 resolvedTarget，而不是原始 TOC 请求索引，避免点选卷标题时从卷标题后重复预取当前正文。Activity 接线契约同步锁定该预取游标。此为同一任务的提交后审查修正；测试仍 NOT RUN。
+
+## 2026-12-25 follow-up｜第二类专属任务 545：旧 scrollY 进度与书签渐进迁移
+
+- 基本阅读数据兼容复审发现，Canvas 只消费 native source UTF-16/native page/可解析 paragraph ID；旧 WebView 版本若只存章节 scrollY 且无 paragraph metadata，Canvas 首次接管会从第 0 页开始。像素书签在 `jumpToChapterBookmark()` 无段落 ID分支也曾直接滚动而不回写原书签 key。
+- 545 在 native CSS/章节门禁通过后检测 pixel-only legacy progress；只有无 source position、native page、有效 paragraph anchor 且 scrollY > 0 才按需加载 WebView，恢复旧视口并通过共享 `persistReaderViewport()` 写入稳定段落 ID/offset。成功后以 chapter URL/documentVersion fence 重试 Canvas；无可用锚点时保留 WebView，不丢失阅读位置。
+- 像素书签无论是否存在段落 ID统一走 `restoreLegacyBookmarkInWebView()`；原 bookmark key 在真实 DOM restore/fallback scroll 完成后回写锚点。新增 JVM migration predicate 与 Activity 接线契约源码。
+- 该项补齐基本阅读进度/书签历史数据迁移的一条路径；不代表所有旧数据格式、DOM/净化、CSS/HTML/特殊资源已退役。WebView 仍为独立按需兼容路径。测试与所有验证 NOT RUN。

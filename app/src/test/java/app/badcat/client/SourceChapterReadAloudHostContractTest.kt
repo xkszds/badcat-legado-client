@@ -700,6 +700,36 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun legacyPixelOnlyProgressMigratesThroughDomBeforeCanvasTakesOwnership() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val migration = reader.substringAfter("private fun shouldMigrateLegacyScrollPosition()")
+            .substringBefore("private fun scheduleNativePageLayout()")
+        assertTrue(migration.contains("nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl)"))
+        assertTrue(migration.contains("nativePagePositionKey(sourceId, bookUrl, currentChapterUrl)"))
+        assertTrue(migration.contains("ReadAloudTextMap.paragraphs(currentChapterText).any { it.id == itemId }"))
+        val schedule = reader.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun isNativePageReviewContextCurrent(")
+        assertTrue(schedule.contains("shouldMigrateLegacyScrollPosition()"))
+        assertTrue(schedule.indexOf("shouldMigrateLegacyScrollPosition()") < schedule.indexOf("pageReaderView.post"))
+        assertTrue(schedule.contains("ensureLegacyReaderDocumentLoaded()"))
+        val pageFinished = reader.substringAfter("override fun onPageFinished(")
+            .substringBefore("private fun showReaderTools()")
+        assertTrue(pageFinished.contains("legacyScrollMigrationMatches"))
+        assertTrue(pageFinished.contains("saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)"))
+        assertTrue(pageFinished.contains("scheduleNativePageLayout()"))
+    }
+
+    @Test
+    fun pixelOnlyLegacyBookmarksUseTheFencedAnchorMigrationPath() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val jump = reader.substringAfter("private fun jumpToChapterBookmark()")
+            .substringBefore("private fun restoreLegacyBookmarkInWebView(")
+        assertTrue(jump.contains("restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)"))
+        assertFalse(jump.contains("readerScroll.post"))
+    }
+    @Test
     fun nativeCanvasFragmentLinksUseThePublishedHtmlAnchorMap() {
         val source = projectFile().readText()
         val link = source.substringAfter("onLinkClick = { column ->")
