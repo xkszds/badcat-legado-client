@@ -1,3 +1,9 @@
+## 第二类专属编号 439｜WebView fallback 延迟实例化
+
+- 常规 Canvas 初始化不再构造 WebView；仅 fallback/旧 DOM 书签恢复需要时创建并加载 HTML。保留原 WebViewClient、净化回调和 DOM anchor 恢复。
+- 补齐 lazy WebView 生命周期、主题/进度/seek/书签访问保护及 Canvas 音量翻页；新增源码契约测试。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 438｜退役实验 RecyclerView 段落 renderer
 
 - SourceChapterActivity 删除独立段落 RecyclerView、adapter 状态及不可达的进度/书签/朗读/视口分支；历史偏好仍映射 Canvas scrollPageAnim。

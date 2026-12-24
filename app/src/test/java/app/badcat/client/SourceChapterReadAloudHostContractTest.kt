@@ -453,6 +453,40 @@ class SourceChapterReadAloudHostContractTest {
             fallback.indexOf("if (documentVersion != readerDocumentVersion"))
     }
 
+    @Test
+    fun legacyWebViewIsCreatedOnlyForNativeFallback() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val onCreate = reader.substringAfter("override fun onCreate(savedInstanceState: Bundle?)")
+            .substringBefore("private fun createLegacyReaderWebView()")
+        assertFalse(onCreate.contains("body = object : android.webkit.WebView(this)"))
+        assertFalse(onCreate.contains("addView(body"))
+        assertTrue(onCreate.contains("addView(pageReaderView"))
+
+        val create = reader.substringAfter("private fun createLegacyReaderWebView()")
+            .substringBefore("private fun applyReaderUiSettings()")
+        assertTrue(create.contains("body = object : android.webkit.WebView(this)"))
+        assertTrue(create.contains("readerScroll = body"))
+        assertTrue(create.contains("readerContent.addView(body"))
+        assertTrue(create.contains("webViewPurificationAdapter.onPageFinished(view, url.orEmpty())"))
+
+        val ensure = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
+            .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
+        assertTrue(ensure.indexOf("createLegacyReaderWebView()") < ensure.indexOf("body.loadDataWithBaseURL"))
+
+        val render = reader.substringAfter("private fun renderReaderDocument()")
+            .substringBefore("private fun applyReaderTheme()")
+        assertFalse(render.contains("!::body.isInitialized || currentChapterText.isEmpty()"))
+        assertTrue(render.contains("if (::body.isInitialized) body.visibility = View.GONE"))
+
+        val volume = reader.substringAfter("override fun onKeyDown(keyCode: Int")
+            .substringBefore("private fun moveChapter(delta: Int)")
+        assertTrue(volume.indexOf("if (nativePageReaderActive)") < volume.indexOf("else if (::body.isInitialized)"))
+        val destroy = reader.substringAfter("override fun onDestroy()")
+        assertTrue(destroy.contains("body.stopLoading()"))
+        assertTrue(destroy.contains("body.destroy()"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),

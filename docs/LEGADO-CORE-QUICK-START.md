@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 439：将兼容 WebView 从 onCreate 无条件创建改为仅在 Canvas 原生布局失败/不支持时创建；readerContent 默认只挂载 Canvas，fallback 创建后仍复用原 HTML builder、DOM 书签/视口恢复和净化回调。补齐生命周期销毁与 Canvas 音量翻页；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 438：移除已被 Canvas 连续滚动取代的实验 RecyclerView 段落 renderer、Activity 状态/滚动/进度/书签/朗读分支及专用 helper；历史 preference key 继续映射 `PageAnim.scrollPageAnim`。更新 Activity 调用链契约，WebView 仍保留为不支持章节的按需 fallback；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 437：新增 profile → native CSS projection → parser additionalCss → HTML StaticLayout → 最终 HTML column 的端到端 instrumentation，验证 wordSpacing/fontFeatureSettings 实际进入列模型且 source UTF-16 map 不变；测试源码已补，NOT RUN。
 - 最新任务 436：修正 HTML parser 三处普通 Kotlin 字符串正则的双反斜杠，保留 raw regex 转义；增加源码契约，防止编译级回归。静态审查已完成，NOT RUN。
@@ -45,7 +46,7 @@
 - 最新任务 403：补齐双页 ReviewColumn 在拆分标题 `reviewTitleOffset=2` 下的生产 composer 回归，直接断言左右列 count/key/callback ID 同源；测试源码已补，NOT RUN。
 - 任务402：修复 `columnBounds()` 默认仍硬编码 offset=1，导致任务401捕获的章节动态 `reviewTitleOffset`（0/1/2）未进入单页/双页 ReviewColumn count 几何查询；现统一使用 style snapshot，补齐 offset=0/2 的 count/key/callback 回归源码，NOT RUN。
 - 任务401：按 pinned `TextChapterLayout` 捕获动态 reviewTitleOffset（0/1/2），统一用于 ReviewSnapshot count/key、单页/双页 ReviewColumn 与点击 paraIndex；恢复 pinned ReviewDetailDialog 对 detailListRule + detailContentRule 的双重要求。offset 边界及单/双页回归源码已补，NOT RUN。
-- 第二类专属登记簿连续编号为 1–438；下一条使用 439。全局登记号只作括号内追溯，不得替代类别编号。
+- 第二类专属登记簿连续编号为 1–439；下一条使用 440。全局登记号只作括号内追溯，不得替代类别编号。
 - 最新任务 399：原生 ReviewColumn 点击已从状态栏占位接通详情：保留标题/正文 reviewId，使用 request-fenced Book/BookChapter/BookSource 引用调用 JS 与普通书源详情解析，支持评论分页、已内嵌回复及媒体入口；回归源码已补，NOT RUN。
 - 最新任务 398：将 HTML wordSpacing 全链路平台门槛从 API29 校准为上游 API26，覆盖 paint snapshot、HTML producer、HighlightSpacing、ReaderView Canvas、HighlightRenderer fill/decorations/explicit bounds；API28 现在进入真实路径。扩展 API26+回归，NOT RUN。
 - 最新任务 397：显式高亮 ink/fill 边界测量重建 HTML paint 时恢复 API 26+ wordSpacing（平台门槛由398校准）；新增空格 HTML 文本的 fill 边界 instrumentation 回归，NOT RUN。

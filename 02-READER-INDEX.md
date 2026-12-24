@@ -1,3 +1,9 @@
+# 第二类专属编号 439｜WebView fallback 延迟实例化
+
+- Canvas 阅读器初始化不再创建 WebView；`readerContent` 初始只挂载原生 `LegadoPageReaderView`。仅当 native layout gate 进入 fallback 或需要恢复旧 DOM 书签时，才创建 WebView 并加载 HTML。
+- 保留 WebView 原设置、onPageFinished 净化回调、DOM anchor/scroll 恢复；补齐懒创建后的 seek/音量/进度/书签/主题/生命周期防空访问，并在 Activity 销毁时 stopLoading/destroy。
+- 增加源码契约测试覆盖懒创建、fallback builder/净化接入和 Canvas 音量翻页。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 438｜退役实验 RecyclerView 段落 renderer
 
 - 移除已被 Canvas `PageAnim.scrollPageAnim` 接管的独立 RecyclerView renderer、段落 adapter/row/position/compatibility helper 与 Activity 专属状态/生命周期/进度/书签/朗读分支。

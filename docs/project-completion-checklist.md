@@ -1,3 +1,10 @@
+# 2026-12-24｜WebView fallback 延迟实例化（第二类专属编号 439）
+
+- 常规 Canvas 初始化不再构造 WebView；readerContent 初始仅挂载 Canvas。native layout 失败/不支持或旧 DOM 书签恢复时才幂等创建 WebView 并加载原 HTML。
+- 保留 WebView 原安全设置、净化回调、DOM anchor/scroll 恢复；补齐 lazy body 访问保护、Canvas 音量翻页与 onDestroy 销毁。
+- 新增 legacyWebViewIsCreatedOnlyForNativeFallback 源码契约测试；静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+- 第二类专属编号：已登记 1–439，下一条 440。
+
 # 2026-12-24｜退役实验 RecyclerView 段落 renderer（第二类专属编号 438）
 
 - 专属编号 438：Canvas 连续滚动已接管历史段落模式偏好；删除隐藏 RecyclerView/ReaderParagraphAdapter、专属 rows/position/compatibility helper 及不可达的 Activity 切换、视口、进度、书签和朗读分支。保留旧 preference key → `PageAnim.scrollPageAnim` 映射。

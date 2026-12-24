@@ -862,131 +862,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerTheme = preferences.getInt("reader_theme", 1).coerceIn(0, 2)
 
         status = TextView(this).apply { text = "正在加载目录…" }
-        body = object : android.webkit.WebView(this) {
-            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-                when (event.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> {
-                        readerTouchStartY = event.y
-                        readerTouchDragging = false
-                    }
-                    android.view.MotionEvent.ACTION_MOVE -> {
-                        if (!readerTouchDragging &&
-                            kotlin.math.abs(event.y - readerTouchStartY) >=
-                            android.view.ViewConfiguration.get(context).scaledTouchSlop
-                        ) {
-                            readerTouchDragging = true
-                            readerScrollState.beginUserScroll()
-                        }
-                    }
-                    android.view.MotionEvent.ACTION_UP,
-                    android.view.MotionEvent.ACTION_CANCEL -> {
-                        readerTouchDragging = false
-                        readerScrollState.onIdle()
-                    }
-                }
-                return super.onTouchEvent(event)
-            }
-
-            override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
-                super.onScrollChanged(l, t, oldl, oldt)
-                if (readerScrollState.onScrolled()) ReadAloud.detachReadAloudFollow()
-                updateReaderProgress()
-                persistScrollPositionIfNeeded()
-            }
-        }.apply {
-            settings.javaScriptEnabled = false
-            settings.domStorageEnabled = false
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.setSupportMultipleWindows(false)
-            isVerticalScrollBarEnabled = false
-            setBackgroundColor(Color.WHITE)
-            webViewClient = object : android.webkit.WebViewClient() {
-                override fun onPageFinished(view: android.webkit.WebView, url: String?) {
-                    super.onPageFinished(view, url)
-                    // Ignore callbacks from an older HTML load; only the newest document
-                    // may consume the pending bookmark/scroll restoration position.
-                    if (url != latestReaderBaseUrl) return
-                    val documentVersion = readerDocumentVersion
-                    webViewPurificationAdapter.onPageFinished(view, url.orEmpty())
-                    val bookmarkTarget = pendingBookmarkY
-                    val fallbackTarget = pendingScrollY
-                    val viewportItemId = pendingViewportItemId
-                    val viewportOffsetPx = pendingViewportOffsetPx
-                    val nativeFallbackAnchor = pendingNativeFallbackViewportAnchor
-                    pendingBookmarkY = null
-                    pendingScrollY = null
-                    pendingViewportItemId = null
-                    pendingViewportOffsetPx = 0
-                    if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
-                    if (bookmarkTarget != null || viewportItemId == null) {
-                        val target = bookmarkTarget ?: fallbackTarget
-                        if (target != null) {
-                            val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-                            view.post {
-                                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                                if (documentVersion == readerDocumentVersion &&
-                                    url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
-                                    completed
-                                ) {
-                                    view.scrollTo(0, target)
-                                    saveCurrentScrollPosition()
-                                }
-                            }
-                        }
-                    } else {
-                        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-                        val safeItemId = org.json.JSONObject.quote(viewportItemId)
-                        val restoreScript = """
-                            (function(id, offset) {
-                                var item = Array.prototype.find.call(
-                                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                                );
-                                if (!item) return false;
-                                var rect = item.getBoundingClientRect();
-                                window.scrollTo(0, window.scrollY + rect.top - offset);
-                                return true;
-                            })($safeItemId, $viewportOffsetPx);
-                        """.trimIndent()
-                        view.evaluateJavascript(restoreScript) { result ->
-                            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                            if (documentVersion != readerDocumentVersion ||
-                                url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
-                                !completed
-                            ) {
-                                return@evaluateJavascript
-                            }
-                            if (result == "true") {
-                                if (nativeFallbackAnchor?.itemId == viewportItemId &&
-                                    pendingNativeFallbackSourceId == sourceId &&
-                                    pendingNativeFallbackBookUrl == bookUrl &&
-                                    pendingNativeFallbackChapterUrl == currentChapterUrl &&
-                                    pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
-                                    pendingNativeFallbackTextSnapshot == currentChapterText
-                                ) clearPendingNativeFallbackViewport()
-                                saveCurrentScrollPosition()
-                            } else if (fallbackTarget != null) {
-                                view.scrollTo(0, fallbackTarget)
-                                if (nativeFallbackAnchor?.itemId == viewportItemId) {
-                                    clearPendingNativeFallbackViewport()
-                                }
-                            }
-                            updateReaderProgress()
-                        }
-                    }
-                    view.post {
-                        // onPageFinished may be queued just before a chapter/document switch.
-                        // Never apply paragraph-mode state from a callback owned by an older document.
-                        if (documentVersion != readerDocumentVersion ||
-                            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
-                        ) return@post
-                        updateReaderProgress()
-                        // Re-evaluate only after the matching document and its chapter metadata are ready.
-                    }
-                }
-            }
-        }
         pageReaderView = LegadoPageReaderView(this).apply {
             setPadding(dpReader(20), dpReader(16), dpReader(20), dpReader(28))
             visibility = View.INVISIBLE
@@ -1087,9 +962,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
         }
         readerContent = FrameLayout(this).apply {
-            addView(body, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
-            ))
             addView(pageReaderView, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
             ))
@@ -1155,12 +1027,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         val position = (table?.chapterLength?.toLong()?.times(target)?.div(100L))?.toInt() ?: 0
                         table?.pageIndexForPosition(position)?.let(pageReaderView::showPage)
                         readerScrollState.onIdle()
-                    } else {
+                    } else if (::body.isInitialized) {
                         val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)
                         body.post {
                             body.scrollTo(0, (maxScroll * target / 100).coerceAtLeast(0))
                             readerScrollState.onIdle()
                         }
+                    } else {
+                        readerScrollState.onIdle()
                     }
                 }
             })
@@ -1215,7 +1089,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             addView(readerInfo, LinearLayout.LayoutParams(-1, -2))
             addView(bottomBar)
         }
-        readerScroll = body
         applyReaderTheme()
         setContentView(readerRoot)
         applyReaderUiSettings()
@@ -1648,6 +1521,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             persistNativePagePosition()
             return
         }
+        if (!::body.isInitialized) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastScrollPositionPersistedAt < SCROLL_POSITION_SAVE_INTERVAL_MS) return
         val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
@@ -1744,6 +1618,141 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerInfo.visibility = if (pieces.isEmpty()) View.GONE else View.VISIBLE
     }
 
+    /** Create the compatibility WebView only after a native-layout gate requires fallback. */
+    private fun createLegacyReaderWebView() {
+        if (::body.isInitialized) return
+        body = object : android.webkit.WebView(this) {
+            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        readerTouchStartY = event.y
+                        readerTouchDragging = false
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        if (!readerTouchDragging &&
+                            kotlin.math.abs(event.y - readerTouchStartY) >=
+                            android.view.ViewConfiguration.get(context).scaledTouchSlop
+                        ) {
+                            readerTouchDragging = true
+                            readerScrollState.beginUserScroll()
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP,
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        readerTouchDragging = false
+                        readerScrollState.onIdle()
+                    }
+                }
+                return super.onTouchEvent(event)
+            }
+
+            override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
+                super.onScrollChanged(l, t, oldl, oldt)
+                if (readerScrollState.onScrolled()) ReadAloud.detachReadAloudFollow()
+                updateReaderProgress()
+                persistScrollPositionIfNeeded()
+            }
+        }.apply {
+            settings.javaScriptEnabled = false
+            settings.domStorageEnabled = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.setSupportMultipleWindows(false)
+            isVerticalScrollBarEnabled = false
+            setBackgroundColor(Color.WHITE)
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun onPageFinished(view: android.webkit.WebView, url: String?) {
+                    super.onPageFinished(view, url)
+                    // Ignore callbacks from an older HTML load; only the newest document
+                    // may consume the pending bookmark/scroll restoration position.
+                    if (url != latestReaderBaseUrl) return
+                    val documentVersion = readerDocumentVersion
+                    webViewPurificationAdapter.onPageFinished(view, url.orEmpty())
+                    val bookmarkTarget = pendingBookmarkY
+                    val fallbackTarget = pendingScrollY
+                    val viewportItemId = pendingViewportItemId
+                    val viewportOffsetPx = pendingViewportOffsetPx
+                    val nativeFallbackAnchor = pendingNativeFallbackViewportAnchor
+                    pendingBookmarkY = null
+                    pendingScrollY = null
+                    pendingViewportItemId = null
+                    pendingViewportOffsetPx = 0
+                    if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
+                    if (bookmarkTarget != null || viewportItemId == null) {
+                        val target = bookmarkTarget ?: fallbackTarget
+                        if (target != null) {
+                            val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+                            view.post {
+                                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                                if (documentVersion == readerDocumentVersion &&
+                                    url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
+                                    completed
+                                ) {
+                                    view.scrollTo(0, target)
+                                    saveCurrentScrollPosition()
+                                }
+                            }
+                        }
+                    } else {
+                        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+                        val safeItemId = org.json.JSONObject.quote(viewportItemId)
+                        val restoreScript = """
+                            (function(id, offset) {
+                                var item = Array.prototype.find.call(
+                                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
+                                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
+                                );
+                                if (!item) return false;
+                                var rect = item.getBoundingClientRect();
+                                window.scrollTo(0, window.scrollY + rect.top - offset);
+                                return true;
+                            })($safeItemId, $viewportOffsetPx);
+                        """.trimIndent()
+                        view.evaluateJavascript(restoreScript) { result ->
+                            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                            if (documentVersion != readerDocumentVersion ||
+                                url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
+                                !completed
+                            ) {
+                                return@evaluateJavascript
+                            }
+                            if (result == "true") {
+                                if (nativeFallbackAnchor?.itemId == viewportItemId &&
+                                    pendingNativeFallbackSourceId == sourceId &&
+                                    pendingNativeFallbackBookUrl == bookUrl &&
+                                    pendingNativeFallbackChapterUrl == currentChapterUrl &&
+                                    pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
+                                    pendingNativeFallbackTextSnapshot == currentChapterText
+                                ) clearPendingNativeFallbackViewport()
+                                saveCurrentScrollPosition()
+                            } else if (fallbackTarget != null) {
+                                view.scrollTo(0, fallbackTarget)
+                                if (nativeFallbackAnchor?.itemId == viewportItemId) {
+                                    clearPendingNativeFallbackViewport()
+                                }
+                            }
+                            updateReaderProgress()
+                        }
+                    }
+                    view.post {
+                        // onPageFinished may be queued just before a chapter/document switch.
+                        // Never apply paragraph-mode state from a callback owned by an older document.
+                        if (documentVersion != readerDocumentVersion ||
+                            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
+                        ) return@post
+                        updateReaderProgress()
+                        // Re-evaluate only after the matching document and its chapter metadata are ready.
+                    }
+                }
+            }
+        }
+        readerScroll = body
+        readerContent.addView(body, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
+    }
+
     private fun applyReaderUiSettings() {
         val showProgress = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)
         chapterProgress.visibility = if (showProgress) View.VISIBLE else View.GONE
@@ -1773,7 +1782,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onUserInteraction() {
         super.onUserInteraction()
-        if (::body.isInitialized) scheduleReadingLock()
+        if (::readerRoot.isInitialized) scheduleReadingLock()
     }
 
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
@@ -1781,16 +1790,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP)
         ) {
             val direction = if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1
-            if (::body.isInitialized) {
+            if (nativePageReaderActive) {
+                readerScrollState.beginUserScroll()
+                ReadAloud.detachReadAloudFollow()
+                if (direction > 0) pageReaderView.nextPage() else pageReaderView.previousPage()
+                readerScrollState.onIdle()
+            } else if (::body.isInitialized) {
                 body.post {
                     readerScrollState.beginUserScroll()
                     ReadAloud.detachReadAloudFollow()
-                    if (nativePageReaderActive) {
-                        if (direction > 0) pageReaderView.nextPage() else pageReaderView.previousPage()
-                    } else {
-                        val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
-                        body.scrollBy(0, distance * direction)
-                    }
+                    val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
+                    body.scrollBy(0, distance * direction)
                     readerScrollState.onIdle()
                 }
             }
@@ -2155,7 +2165,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         } else null
         val position = if (nativePageReaderActive) {
             0
-        } else readerScroll.scrollY.coerceAtLeast(0)
+        } else if (::readerScroll.isInitialized) readerScroll.scrollY.coerceAtLeast(0) else pendingScrollY ?: 0
         val encoded = bookmarkKey.removePrefix("chapter_bookmark_")
         val editor = preferences.edit()
             .putInt(bookmarkKey, position)
@@ -2242,6 +2252,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         } else if (bookmarkParagraphId != null) {
             restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)
         } else {
+            ensureLegacyReaderDocumentLoaded()
             readerScroll.post { readerScroll.post { readerScroll.scrollTo(0, position) } }
         }
         status.text = "已跳转到本章书签"
@@ -2569,7 +2580,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         pageReaderView.clearChapter()
         pageReaderView.visibility = View.INVISIBLE
         readerContent.visibility = View.VISIBLE
-        body.visibility = View.GONE
+        if (::body.isInitialized) body.visibility = View.GONE
 
         val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: run {
             restorePendingNativeFallbackViewportIfReady()
@@ -2961,7 +2972,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (nativePageAnimationSupported) {
                         nativePageReaderActive = true
                         readerContent.visibility = View.VISIBLE
-                        body.visibility = View.GONE
+                        if (::body.isInitialized) body.visibility = View.GONE
                         pageReaderView.visibility = View.VISIBLE
                         val viewportPositionKey = chapterScrollPositionKey(
                             expectedSourceId, expectedBookUrl, expectedChapter,
@@ -3021,7 +3032,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         nativePageReaderActive = false
                         readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
-                        body.visibility = View.VISIBLE
+                        ensureLegacyReaderDocumentLoaded()
                         restorePendingNativeFallbackViewportIfReady()
                         status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动、仿真卷页、连续滚动和无动画模式。"
                     }
@@ -3043,7 +3054,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         nativePageReaderActive = false
                         readerContent.visibility = View.VISIBLE
                         pageReaderView.visibility = View.GONE
-                        body.visibility = View.VISIBLE
+                        ensureLegacyReaderDocumentLoaded()
                         restorePendingNativeFallbackViewportIfReady()
                         status.text = "分页阅读暂不可用，已保留原阅读页面：${error.message.orEmpty()}"
                     }
@@ -3457,7 +3468,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 persistNativePagePosition(snapshot)
             }
-            currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
+            ::body.isInitialized && currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
                 body.contentHeight > 0 -> pendingScrollY = body.scrollY.coerceAtLeast(0)
         }
     }
@@ -3477,13 +3488,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     /**
-     * Materialize the legacy HTML renderer on demand. A successful Canvas layout and the
-     * independent paragraph renderer must not pay the WebView parse/layout cost per chapter.
+     * Materialize the legacy HTML renderer only after a native Canvas gate needs fallback.
+     * Successful native chapters do not pay the WebView parse/layout cost.
      * Keep the original document builder, DOM restoration and purification callback intact
      * for chapters that genuinely fall back.
      */
     private fun ensureLegacyReaderDocumentLoaded() {
-        if (!::body.isInitialized) return
+        createLegacyReaderWebView()
         if (::readerContent.isInitialized) readerContent.visibility = View.VISIBLE
         body.visibility = View.VISIBLE
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
@@ -3554,7 +3565,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun renderReaderDocument() {
-        if (!::body.isInitialized || currentChapterText.isEmpty()) return
+        if (currentChapterText.isEmpty()) return
         preserveReaderPositionForRerender()
         if (pendingNativeFallbackViewportAnchor != null &&
             (pendingNativeFallbackSourceId != sourceId || pendingNativeFallbackBookUrl != bookUrl ||
@@ -3582,7 +3593,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         nativePageReaderActive = false
         readerContent.visibility = View.VISIBLE
-        body.visibility = View.GONE
+        if (::body.isInitialized) body.visibility = View.GONE
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
         // Canvas consumes the immutable chapter model directly. Do not build/load a
         // hidden WebView document unless a native-layout gate actually needs fallback.
@@ -3600,8 +3611,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             else -> Color.WHITE to Color.rgb(35, 35, 35)
         }
         readerRoot.setBackgroundColor(background)
-        readerScroll.setBackgroundColor(background)
-        body.setBackgroundColor(background)
+        if (::body.isInitialized) body.setBackgroundColor(background)
         if (::pageReaderView.isInitialized) pageReaderView.setBackgroundColor(background)
         window.statusBarColor = background
         window.navigationBarColor = background
@@ -3618,12 +3628,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onResume() {
         super.onResume()
-        if (::body.isInitialized) {
+        if (::readerRoot.isInitialized) {
             applyReaderUiSettings()
             mainHandler.removeCallbacks(infoRefreshRunnable)
             mainHandler.postDelayed(infoRefreshRunnable, 60_000L)
         }
-        if (::body.isInitialized && currentChapterText.isNotEmpty()) {
+        if (::readerRoot.isInitialized && currentChapterText.isNotEmpty()) {
             renderReaderDocument()
             refreshHighlightMarkup()
             if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
@@ -3675,6 +3685,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         worker.shutdownNow()
+        if (::body.isInitialized) {
+            runCatching { body.stopLoading() }
+            runCatching { body.destroy() }
+        }
         super.onDestroy()
     }
 
