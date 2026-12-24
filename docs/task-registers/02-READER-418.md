@@ -171,3 +171,10 @@
 
 - TalkBack 的一次 ACTION_CLICK 是语义激活，不能套用物理双击计时；图片点击策略现按 clickImgWay 选择对应语义动作，mode 4 有脚本时单次 ACTION_CLICK 即执行，且不改变物理触摸双击状态。
 - 物理触摸仍沿用 pinned ContentTextView 的 300ms 防抖与首击消费；无障碍回调仍只有实际执行才发送 TYPE_VIEW_CLICKED。回归源码已补，NOT RUN；WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 510
+
+- 复审图片无障碍替代文本链时发现，HTML `usehtml` 已通过 Spanned parser 将 alt 传入 ImageColumn，但普通正文 TEXT 图片由 chapter content planner 生成 ImageReference 后，inline 与 standalone 两条路径均丢失 alt，TalkBack 最终只能播报通用“图片”。
+- 510 让 ImageReference 从原始 img tag 复用 HTML parser 的 entity-aware alt collector；ChapterBodyLayoutProducer 两条图片路径都将 alt 传入 measured ImageColumn，AccessibilityNodeProvider 沿用既有 label 生成逻辑。
+- planner JVM、Android producer instrumentation 与 reader contract 已补，NOT RUN；仅静态源码复核。此项只关闭普通正文图片 alt 传播缺口，WebView fallback 保留；CSS/HTML 全量等价、DOM injection、AdMark/净化及特殊资源验收仍未闭合。

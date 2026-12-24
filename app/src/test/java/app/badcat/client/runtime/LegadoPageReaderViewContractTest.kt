@@ -162,6 +162,17 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun plainTextImageAltTextFlowsIntoTalkBackVirtualNodeLabels() {
+        val planner = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterContentPlan.kt").readText()
+        val body = File("src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(planner.contains("collectImageAltTexts(match.value)"))
+        assertTrue(body.contains("altText = image.reference.altText"))
+        assertTrue(body.contains("altText = image.altText"))
+        assertTrue(reader.contains("column.altText?.trim()?.takeIf(String::isNotEmpty) ?: \"图片\""))
+    }
+
+    @Test
     fun continuousScrollRestorationWaitsForTheFirstMeasuredViewport() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(source.contains("private sealed class PendingScrollTarget"))

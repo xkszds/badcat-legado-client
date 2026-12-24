@@ -25,6 +25,7 @@ internal object LegadoPageChapterContentPlan {
         val startUtf16: Int,
         val endUtf16: Int,
         val tag: String,
+        val altText: String? = null,
     ) {
         init {
             require(source.isNotBlank())
@@ -91,6 +92,8 @@ internal object LegadoPageChapterContentPlan {
                         startUtf16 = match.range.first,
                         endUtf16 = match.range.last + 1,
                         tag = match.value,
+                        altText = LegadoPageHtmlSpannedParser.collectImageAltTexts(match.value)
+                            .values.firstOrNull(),
                     )
                 }.toList()
             } else {

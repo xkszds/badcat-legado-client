@@ -74,6 +74,16 @@ class LegadoPageChapterContentPlanTest {
     }
 
     @Test
+    fun plainTextImageReferencesRetainTheirAltAttribute() {
+        val image = LegadoPageChapterContentPlan.create(
+            listOf("<img src=\"cover.png\" alt=\"Cover diagram\">"),
+            adaptSpecialStyle = false,
+        ).blocks.single().images.single()
+
+        assertEquals("Cover diagram", image.altText)
+    }
+
+    @Test
     fun specialBlocksRemainOrdinaryTextWhenSpecialStyleIsDisabled() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("[newpage]", "<usehtml><b>x</b></usehtml>"),

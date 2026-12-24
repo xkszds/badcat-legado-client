@@ -126,6 +126,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             reviewIconHeightPx = image.reviewCount?.let {
                                 paint.textSize * reviewIconScalePercent.coerceIn(50, 200) / 100f
                             },
+                            altText = image.reference.altText,
                         )
                     } else {
                         column
@@ -296,6 +297,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                 click = resolved.click,
                                 imageSize = requireNotNull(resolved.imageSize),
                                 imageStyle = resolved.style,
+                                altText = image.altText,
                                 chapterPosition = layoutPosition + layoutCursor,
                                 paragraphNumber = paragraphNumber,
                                 currentTopPx = top,

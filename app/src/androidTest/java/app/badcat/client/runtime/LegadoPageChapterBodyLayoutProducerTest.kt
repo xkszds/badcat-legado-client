@@ -109,6 +109,49 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
+    fun plainTextInlineAndStandaloneImagesRetainDecodedAltText() {
+        val inlineBody = """before <img src="inline.png" alt="Inline &amp; label"> after"""
+        val inlineResult = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = LegadoPageChapterContentPlan.create(listOf(inlineBody), adaptSpecialStyle = true),
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "TEXT",
+        )
+        val inlineImage = inlineResult.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(inlineResult.isComplete)
+        assertEquals("Inline & label", inlineImage.altText)
+
+        val standaloneBody = """<img src="standalone.png" alt="Standalone label">"""
+        val standaloneResult = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = LegadoPageChapterContentPlan.create(listOf(standaloneBody), adaptSpecialStyle = true),
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "FULL",
+            imageSizes = mapOf("standalone.png" to LegadoPageImageSize(120, 80)),
+            visibleHeightPx = 600,
+        )
+        val standaloneImage = standaloneResult.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(standaloneResult.isComplete)
+        assertEquals("Standalone label", standaloneImage.altText)
+    }
+
+    @Test
     fun measuresHtmlSpannedBlockWithoutFlatteningItsStyledColumns() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("plain", "<usehtml><b>rich</b><a href='https://example.test'> link</a></usehtml>", "later"),

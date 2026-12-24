@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 510：普通正文图片 alt 文本接入 Canvas 无障碍
+
+- 普通正文 `<img alt>` 在 ChapterContentPlan 中保留已解码 alt，并经 inline placeholder/standalone image 两条 ChapterBody producer 路径写入 measured ImageColumn；TalkBack 节点复用该字段作为可访问名称。
+- 新增 planner JVM、Android producer instrumentation 与 reader contract 源码，NOT RUN。此处只同步实现范围，不修改验证结果；WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 509：TalkBack 图片点击采用语义激活
 
 - TalkBack ACTION_CLICK 直接代表辅助技术完成的语义激活；按 clickImgWay 选择预览/脚本/忽略，不再等待第二次 ACTION_CLICK，也不污染物理触摸双击计时。物理触摸仍保留原双击/防抖逻辑。
