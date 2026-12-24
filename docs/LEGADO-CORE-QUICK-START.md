@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 481：修复 Task480 遗漏的 reader contract 旧排序断言。生产已按 `LegadoPageAccessibilityOrder.Key(position, identity)` 排序，但 contract 仍要求已不存在的 `sortedBy { it.sortPositionUtf16 }`，该测试运行必失败；现改为锁定新排序接线并拒绝旧表达式。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 482。
+- 最新任务 482：修复连续滚动时阅读锚点未变化便提前跳过 TalkBack 虚拟节点维护的问题。每次滚动通知都重新检查当前虚拟目标/焦点；目标集合或标签变化时发送窗口内容变更，连续滚动 offset 变化时发送滚动事件；阅读进度回调仍仅在页码/UTF-16 锚点变化时触发。换章/清章重置快照。扩展 reader contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 483。
+- 最新任务 481：修复 Task480 遗漏的 reader contract 旧排序断言。生产已按 `LegadoPageAccessibilityOrder.Key(position, identity)` 排序，但 contract 仍要求已不存在的 `sortedBy { it.sortPositionUtf16 }`，该测试运行必失败；现改为锁定新排序接线并拒绝旧表达式。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 483。
 - 最新任务 480：TalkBack 节点按 UTF-16 位置、语义类型/range、immutable occurrence 与语义字段确定性排序，避免同起点目标受链接分组追加顺序或首次 viewport ID 分配顺序影响；并修正 Task479 遗留的过期 contract 字符串断言。新增 helper JVM 回归与生产接线 contract。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 481。
 - 最新任务 479：同坐标且语义字段完全相同的不同 measured column 增加 immutable chapter occurrence 身份（page/line/column）；图片/按钮/评论/无 URLSpan HTML fallback 不再合并；原始 URLSpan 仍按 URL + span range 合并，避免 viewport glyph 改变链接 ID。新增 helper JVM 与 reader contract 回归源码。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 480。
 - 前序任务 478：同坐标无障碍目标改用章节生命周期语义 ID registry；按类型、完整 UTF-16 范围及 URLSpan/图片/按钮/评论语义字段区分，viewport 离开/重入复用同一 ID，仅换章/清章清空映射但不回收旧 ID。新增 helper JVM 回归覆盖同坐标唯一性、重入稳定性和换章重置；reader contract 锁定生产接线。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 479。

@@ -150,6 +150,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var activeReadAloudParagraphNumber: Int? = null
     private var lastDispatchedPageIndex: Int? = null
     private var lastDispatchedChapterPosition: Int? = null
+    /** Last continuous-scroll offset announced to accessibility services. */
+    private var lastDispatchedScrollOffsetPx: Float? = null
+    /** Visible virtual child identity/label snapshot; bounds are refreshed by scroll events. */
+    private var lastAccessibilityTargetSnapshot: List<Pair<Int, String>>? = null
     private var highlightRanges: List<LegadoPageHighlightRange> = emptyList()
     private val defaultTextPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         color = Color.DKGRAY
@@ -605,6 +609,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         activeReadAloudParagraphNumber = null
         lastDispatchedPageIndex = null
         lastDispatchedChapterPosition = null
+        lastDispatchedScrollOffsetPx = null
+        lastAccessibilityTargetSnapshot = null
         highlightRanges = ranges.toList()
         requestVisiblePageImages()
         updateAccessibilityDescription()
@@ -637,6 +643,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         noAnimScrollPage = false
         lastDispatchedPageIndex = null
         lastDispatchedChapterPosition = null
+        lastDispatchedScrollOffsetPx = null
+        lastAccessibilityTargetSnapshot = null
         highlightRanges = emptyList()
         reviewIconBitmapCache.clear()
         reviewPaintColor = defaultTextPaint.color
@@ -2416,21 +2424,41 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun dispatchPageChanged() {
         if (chapter?.getPage(pageIndex) == null) return
         val chapterPosition = currentChapterPositionUtf16
-        if (lastDispatchedPageIndex == pageIndex &&
-            lastDispatchedChapterPosition == chapterPosition
-        ) return
+        val positionChanged = lastDispatchedPageIndex != pageIndex ||
+            lastDispatchedChapterPosition != chapterPosition
         val hadPreviousPosition = lastDispatchedPageIndex != null ||
             lastDispatchedChapterPosition != null
-        lastDispatchedPageIndex = pageIndex
-        lastDispatchedChapterPosition = chapterPosition
-        onPageChanged?.invoke(pageIndex, chapterPosition)
+        if (positionChanged) {
+            lastDispatchedPageIndex = pageIndex
+            lastDispatchedChapterPosition = chapterPosition
+            onPageChanged?.invoke(pageIndex, chapterPosition)
+        }
+
+        // Do not gate accessibility maintenance on the persisted reading anchor: in continuous
+        // scrolling the same first-visible line can remain anchored while other virtual children
+        // enter/leave the viewport or a URLSpan's visible label changes.
+        val targets = accessibilityTargets()
         if (accessibilityFocusedTargetId != View.NO_ID &&
-            accessibilityTargets().none { it.id == accessibilityFocusedTargetId }
+            targets.none { it.id == accessibilityFocusedTargetId }
         ) {
             clearAccessibilityFocus()
         }
-        sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
-        if (hadPreviousPosition && isAccessibilityFocused) {
+        val targetSnapshot = targets.map { it.id to it.label }
+        val targetSetChanged = targetSnapshot != lastAccessibilityTargetSnapshot
+        lastAccessibilityTargetSnapshot = targetSnapshot
+
+        val previousScrollOffset = lastDispatchedScrollOffsetPx
+        val scrollOffsetChanged = pageAnimMode == PageAnim.scrollPageAnim &&
+            previousScrollOffset != null && abs(scrollOffsetPx - previousScrollOffset) > 0.5f
+        lastDispatchedScrollOffsetPx = scrollOffsetPx.takeIf { pageAnimMode == PageAnim.scrollPageAnim }
+
+        if (positionChanged || targetSetChanged) {
+            sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+        }
+        if ((scrollOffsetChanged || (positionChanged && hadPreviousPosition)) &&
+            (accessibilityFocusedTargetId != View.NO_ID || isAccessibilityFocused)
+        ) {
+            // The provider computes fresh bounds when TalkBack queries nodes after scrolling.
             sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SCROLLED)
         }
     }

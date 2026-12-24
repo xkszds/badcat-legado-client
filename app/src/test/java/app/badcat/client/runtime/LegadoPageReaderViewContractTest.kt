@@ -524,4 +524,28 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("LegadoPageAccessibilityOrder.Key(it.sortPositionUtf16, it.identity)"))
     }
 
+    @Test
+    fun talkBackViewportChangesRefreshVirtualChildrenEvenWhenReadingAnchorIsUnchanged() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val dispatch = source.substringAfter("private fun dispatchPageChanged()")
+            .substringBefore("private fun updateAccessibilityDescription()")
+        val submit = source.substringAfter("fun submitChapter(").substringBefore("fun clearChapter()")
+        val clear = source.substringAfter("fun clearChapter()").substringBefore("fun showPage(")
+        assertTrue(dispatch.contains("val positionChanged ="))
+        assertTrue(dispatch.contains("val targets = accessibilityTargets()"))
+        assertTrue(dispatch.indexOf("val targets = accessibilityTargets()") <
+            dispatch.indexOf("val targetSnapshot = targets.map { it.id to it.label }"))
+        assertTrue(dispatch.contains("targets.none { it.id == accessibilityFocusedTargetId }"))
+        assertTrue(dispatch.contains("lastAccessibilityTargetSnapshot"))
+        assertTrue(dispatch.contains("lastDispatchedScrollOffsetPx"))
+        assertTrue(dispatch.contains("abs(scrollOffsetPx - previousScrollOffset) > 0.5f"))
+        assertTrue(dispatch.contains("AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED"))
+        assertTrue(dispatch.contains("AccessibilityEvent.TYPE_VIEW_SCROLLED"))
+        assertTrue(submit.contains("lastDispatchedScrollOffsetPx = null"))
+        assertTrue(submit.contains("lastAccessibilityTargetSnapshot = null"))
+        assertTrue(clear.contains("lastDispatchedScrollOffsetPx = null"))
+        assertTrue(clear.contains("lastAccessibilityTargetSnapshot = null"))
+        assertFalse(dispatch.contains("if (lastDispatchedPageIndex == pageIndex &&"))
+    }
+
 }
