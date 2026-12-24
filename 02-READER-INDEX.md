@@ -15,7 +15,7 @@
 - 实际调用链：`scanHtmlResourceTags()` → `extractDocumentBaseHref()` / `extractStylesheetHrefs()` / `resolve()` inline stylesheet 收集 / `orderedStylesheets()` → `LegadoPageHtmlSpannedParser.normalizeHtmlCss()` → HTML Spanned → measured columns → Canvas。修复位于共享扫描器状态源，所有消费者一致受益。
 - 回归源码：新增 JVM 回归同时覆盖 SVG 内伪 `</math>` 与 MathML 内伪 `</svg>`；断言两种伪 base/link/style 均不进入文档资源，真实 base、inline stylesheet、外部 stylesheet 与原有顺序保持不变。
 - 固定上游边界：固定 Legado `TextChapterLayout.setTypeHtml()` 仍通过 `parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT)` 进入 Android Spanned；本修复只收紧 Badcat CSS/资源预处理的 HTML 文档边界，不宣称 SVG/MathML 图形内容原生渲染等价。
-- 状态：生产扫描器与 JVM 回归源码已修改；静态审查共享调用链及固定上游入口。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 `[skip ci]`，未改 workflow、不访问服务器、不操作原始 APK/原始数据；WebView fallback 保留。下一条第二类专属编号 541。
+- 状态：生产扫描器与 JVM 回归源码已修改；静态审查共享调用链及固定上游入口。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 `[skip ci]`，未改 workflow、不访问服务器、不操作原始 APK/原始数据；WebView fallback 保留。后续由任务 541 承接。
 
 # 第二类专属编号 539｜CSS 结构事实排除 noscript 惰性子树
 
