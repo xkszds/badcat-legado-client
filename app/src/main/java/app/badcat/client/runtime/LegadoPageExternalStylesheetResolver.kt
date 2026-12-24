@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.jsoup.parser.Parser
 
 /**
  * Resolves linked stylesheets through the chapter's real Legado source context.
@@ -156,15 +157,14 @@ internal object LegadoPageExternalStylesheetResolver {
     }
 
     fun stylesheetHref(tag: String): String? =
-        parseAttributes(tag)["href"]?.let(::decodeHtmlAttribute)?.takeIf(String::isNotBlank)
+        parseAttributes(tag)["href"]?.takeIf(String::isNotBlank)
 
     internal fun extractDocumentBaseHref(htmlDocuments: Iterable<String>): String? {
         for (document in htmlDocuments) {
             val resources = scanHtmlResourceTags(document) ?: return null
             for (resource in resources) {
                 if (resource.name != "base") continue
-                val href = parseAttributes(resource.openingTag)["href"]
-                    ?.let(::decodeHtmlAttribute)?.trim()
+                val href = parseAttributes(resource.openingTag)["href"]?.trim()
                     ?.takeIf(String::isNotBlank)
                 if (href != null) return href
             }
@@ -873,7 +873,7 @@ internal object LegadoPageExternalStylesheetResolver {
                     value = tag.substring(valueStart, cursor)
                 }
             }
-            if (!attributes.containsKey(name)) attributes[name] = value
+            if (!attributes.containsKey(name)) attributes[name] = Parser.unescapeEntities(value, true)
         }
         return attributes
     }
@@ -881,10 +881,5 @@ internal object LegadoPageExternalStylesheetResolver {
     private fun splitHtmlSpaceSeparatedTokens(value: String): List<String> =
         value.split(Regex("[\\t\\n\\u000C\\r ]+")).filter(String::isNotEmpty)
 
-    private fun decodeHtmlAttribute(value: String): String =
-        value.replace("&amp;", "&", ignoreCase = true)
-            .replace("&quot;", "\"", ignoreCase = true)
-            .replace("&#39;", "'", ignoreCase = true)
-            .replace("&lt;", "<", ignoreCase = true)
-            .replace("&gt;", ">", ignoreCase = true)
+
 }

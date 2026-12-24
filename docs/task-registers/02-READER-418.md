@@ -275,3 +275,11 @@
 - Task524 将资源属性读取与 disabled 存在判断统一到 HTML ASCII token parser：未加引号值保留 NBSP/斜杠，属性名可含斜杠，重复属性 first-wins，rel token 仅按 HTML ASCII whitespace 分隔。base、link、inline style media、href、CSS 请求过滤和 ordered stylesheet 均使用同一解析结果。
 - 新增 JVM 回归覆盖 NBSP 属性值与 rel token、重复 rel/href、斜杠属性名。该项只闭合资源属性 token 语义，不证明 HTML/CSS 全量等价；AdMark/DOM injection、特殊资源与真实书源/API28/35 验收仍未闭合，WebView fallback 保留。
 - 生产代码与回归源码静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 525
+
+- Task524 统一属性 tokenizer 后继续核查实体语义，发现旧 `decodeHtmlAttribute()` 仅替换 amp/quot/apos/lt/gt，漏掉数字引用和其它命名引用；且只在 href/base 使用，rel/media 未解码。HTML parser 会在所有属性值中执行字符引用解码，导致 CSS link 识别与 base/media 语义偏离旧 WebView。
+- Task525 在统一 `parseAttributes()` 中使用 app 已有 Jsoup 1.23.2 `Parser.unescapeEntities(value, true)` 对每个首个属性值做 attribute-context 解码；移除 href/base 的局部二次 decoder。Jsoup 1.23.2 源码确认该 API 为 public static，`inAttribute=true`。
+- 新增 JVM 回归覆盖数字/命名 href、数字编码 rel token/空格与 base URL。该项只闭合资源属性字符引用差异，不证明 HTML/CSS 全量等价；WebView fallback 保留。
+- 生产代码与回归源码静态审查，Jsoup API 源码核对；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

@@ -325,6 +325,31 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun htmlAttributeValuesDecodeNamedAndNumericCharacterReferences() {
+        val numericHref = """<link rel="stylesheet" href="theme&#x2e;css">"""
+        assertEquals("theme.css", LegadoPageExternalStylesheetResolver.stylesheetHref(numericHref))
+        assertEquals(
+            listOf("theme.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(numericHref)),
+        )
+
+        val namedHref = """<link rel="stylesheet" href="theme&sol;dark.css">"""
+        assertEquals("theme/dark.css", LegadoPageExternalStylesheetResolver.stylesheetHref(namedHref))
+
+        val encodedRel = """<link rel="style&#115heet" href="real.css">"""
+        assertTrue(LegadoPageExternalStylesheetResolver.isStylesheetLink(encodedRel))
+
+        val encodedAlternate = """<link rel="stylesheet&#32;alternate" href="alternate.css">"""
+        assertFalse(LegadoPageExternalStylesheetResolver.isStylesheetLink(encodedAlternate))
+
+        val encodedBase = """<base href="https://example.test/books&#x2f;">"""
+        assertEquals(
+            "https://example.test/books/",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(listOf(encodedBase)),
+        )
+    }
+
+    @Test
     fun unsupportedMediaAndMissingHrefFailClosed() {
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(

@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 525：统一 HTML 属性字符引用解码
+
+- 修复资源属性 decoder 仅处理五种常见实体、漏掉数字/其它命名引用，且 rel/media 未解码的问题；属性 tokenizer 统一使用现有 Jsoup 1.23.2 `Parser.unescapeEntities(value, true)`，href/base 不再二次局部替换。
+- base/link/style media/rel/href 共用已解码属性值；新增 JVM 回归覆盖数字/命名 href、编码 rel token/空格与 base URL。Jsoup API 源码已核对；Gradle/JUnit 等测试 NOT RUN，不修改验证结果，WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 524：统一 HTML 资源属性 tokenizer
 
 - 修复外部 CSS 资源解析器通用属性读取仍使用 Unicode `\s` 正则、重复属性 last-wins 及属性名斜杠误拆分的问题；改为 HTML ASCII whitespace tokenizer，保留 NBSP/斜杠值，按 HTML first-duplicate-wins 语义解析，rel token 同样按 ASCII 空白切分。
