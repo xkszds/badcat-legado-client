@@ -175,7 +175,10 @@ class LegadoPageReaderViewContractTest {
     @Test
     fun pageAccessibilityDescriptionUsesImageAltTextProjection() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val projection = File("src/main/java/app/badcat/client/runtime/LegadoPageAccessibilityLineText.kt").readText()
         assertTrue(source.contains("LegadoPageAccessibilityLineText.build(line)"))
+        assertTrue(projection.contains("images.asReversed().forEach"))
+        assertTrue(projection.contains("'祢'"))
     }
 
     @Test

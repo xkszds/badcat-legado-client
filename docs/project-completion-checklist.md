@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 514：修复图片无障碍占位符与多图片坐标替换
+
+- Canvas 正文描述补识别固定上游普通 TEXT 图片规范化字符 `祢`；保留原始 `袮`、评论 `꧁`、HTML U+FFFC。多个图片按逆序 UTF-16 offset 替换，避免前一张 alt 扩展后移动后续图片位置。
+- 更新 JVM helper 回归与 reader contract，覆盖 emoji UTF-16、多图片扩展、HTML/评论占位符和缺失 alt fallback，NOT RUN。此处只同步实现范围，不修改验证结果；WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 513：修复图片预览 contract 的 Kotlin 字符串模板错误
 
 - Task511 的 contract 使用字面 `$it` 匹配生产字符串时未转义，修复为 `\$it`；并锁定两个章节图片预览 callback 都传入 alt，评论图片调用不变。

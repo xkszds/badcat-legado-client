@@ -9,7 +9,9 @@ internal object LegadoPageAccessibilityLineText {
         var text = line.text
         val images = line.columns.filterIsInstance<LegadoPageImageColumn>()
             .sortedBy { it.chapterStart }
-        images.forEach { image ->
+        // Replace from the end: expanding an earlier alt label must not shift the
+        // chapter-relative UTF-16 offsets of later image placeholders.
+        images.asReversed().forEach { image ->
             val localOffset = image.chapterStart - line.chapterPosition
             if (localOffset in text.indices && text[localOffset] in IMAGE_PLACEHOLDERS) {
                 val label = image.altText?.trim()?.takeIf(String::isNotEmpty) ?: IMAGE_FALLBACK
@@ -23,6 +25,6 @@ internal object LegadoPageAccessibilityLineText {
         }.ifBlank { IMAGE_FALLBACK }
     }
 
-    private val IMAGE_PLACEHOLDERS = setOf('袮', '꧁', '\uFFFC')
+    private val IMAGE_PLACEHOLDERS = setOf('袮', '祢', '꧁', '\uFFFC')
     private const val IMAGE_FALLBACK = "图片"
 }

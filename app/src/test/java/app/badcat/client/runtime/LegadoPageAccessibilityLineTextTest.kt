@@ -5,12 +5,24 @@ import org.junit.Test
 
 class LegadoPageAccessibilityLineTextTest {
     @Test
-    fun inlineImagePlaceholderIsReplacedByItsAltTextAtTheChapterUtf16Offset() {
-        val line = line("前袮后", chapterPosition = 40, isImage = false).apply {
-            addColumn(imageColumn(chapterStart = 41, altText = "示意图"))
+    fun normalizedInlineReviewAndHtmlPlaceholdersUseAltAtOriginalUtf16Offsets() {
+        val line = line("😀前祢中꧁后\uFFFC", chapterPosition = 100, isImage = false).apply {
+            addColumn(imageColumn(chapterStart = 103, altText = "  示意图  "))
+            addColumn(imageColumn(chapterStart = 105, altText = "评论图"))
+            addColumn(imageColumn(chapterStart = 107, altText = "HTML图片"))
         }
 
-        assertEquals("前示意图后", LegadoPageAccessibilityLineText.build(line))
+        assertEquals("😀前示意图中评论图后HTML图片", LegadoPageAccessibilityLineText.build(line))
+    }
+
+    @Test
+    fun originalAndNormalizedImagePlaceholdersBothUseAltText() {
+        val line = line("袮祢", chapterPosition = 8, isImage = false).apply {
+            addColumn(imageColumn(chapterStart = 8, altText = "原始占位"))
+            addColumn(imageColumn(chapterStart = 9, altText = "规范化占位"))
+        }
+
+        assertEquals("原始占位规范化占位", LegadoPageAccessibilityLineText.build(line))
     }
 
     @Test
@@ -24,7 +36,7 @@ class LegadoPageAccessibilityLineTextTest {
 
     @Test
     fun missingAltTextUsesReadableImageFallbackAndLeavesOrdinaryTextUntouched() {
-        val imageLine = line("袮", chapterPosition = 0, isImage = false).apply {
+        val imageLine = line("祢", chapterPosition = 0, isImage = false).apply {
             addColumn(imageColumn(chapterStart = 0, altText = null))
         }
         val textLine = line("普通正文", chapterPosition = 5, isImage = false)

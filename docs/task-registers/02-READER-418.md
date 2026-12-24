@@ -199,3 +199,10 @@
 - 整体静态审查发现 Task511 的 `ReaderImagePreviewContractTest` 在普通 Kotlin 字符串中直接写字面 `$it`，被解析成模板变量，测试源将无法编译；且原断言未确保两个章节预览回调都传递 alt。
 - 513 将美元符号转义为字面量，并增加精确计数断言锁定 onImageClick/onImagePreview 两条路径；评论图片调用不传 alt 的兼容行为保持。
 - 仅静态测试源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK；WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 514
+
+- 固定上游 `ChapterProvider.kt` 定义 `srcReplaceChar='袮'`、`srcReplacementChar='祢'`、`reviewChar='꧁'`；`TextChapterLayout.kt` 在普通正文测量前会先执行 `content.replace(srcReplaceChar, srcReplacementChar)`。Task512 朗读投影遗漏规范化后的 `祢`，因此实际普通 TEXT 图片仍可能泄漏内部占位符。
+- 同时发现升序逐个扩展 alt 字符串会改变后续图片在当前 String 中的 index，违反 chapter UTF-16 原始坐标。514 保持图片列表 chapter 顺序，但对字符串替换按逆序 offset 执行；并覆盖 HTML U+FFFC 与评论占位符。
+- 更新 JVM helper tests 和 ReaderView contract，NOT RUN；仅静态生产链/上游源码复核。此修复不代表 TalkBack/OEM 或旧 WebView 全量等价，WebView fallback 保留。
