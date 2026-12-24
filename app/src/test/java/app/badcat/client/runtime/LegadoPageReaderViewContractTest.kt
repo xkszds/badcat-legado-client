@@ -409,16 +409,17 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun talkBackVirtualChildrenKeepChapterOrderAndStableChapterPositionIds() {
+    fun talkBackVirtualChildrenUseSemanticChapterScopedIdsAndKeepChapterOrder() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
-        assertTrue(source.contains("val sortPositionUtf16: Int"))
-        assertTrue(source.contains("val key = sortPositionUtf16.and(0x00ffffff).coerceAtLeast(1)"))
-        assertTrue(source.contains("sortPositionUtf16 = first.column.linkSpanStartUtf16"))
+        val ids = File("src/main/java/app/badcat/client/runtime/LegadoPageAccessibilityVirtualId.kt").readText()
+        assertTrue(source.contains("accessibilityVirtualIds.idFor("))
+        assertTrue(source.contains("LegadoPageAccessibilityVirtualId.identityFor(column, sortPositionUtf16)"))
         assertTrue(source.contains("return result.sortedBy { it.sortPositionUtf16 }"))
-        assertTrue(source.contains("event.className = when (target?.column)"))
-        assertTrue(source.contains("is LegadoPageHtmlColumn -> android.widget.TextView::class.java.name"))
-        assertTrue(source.contains("is LegadoPageImageColumn -> android.widget.ImageView::class.java.name"))
-        assertTrue(source.contains("is LegadoPageButtonColumn, is LegadoPageReviewColumn -> android.widget.Button::class.java.name"))
+        assertTrue(ids.contains("data class Identity("))
+        assertTrue(ids.contains("private val ids = LinkedHashMap<Identity, Int>()"))
+        assertTrue(ids.contains("ids[identity]"))
+        assertFalse(source.contains("fromChapterPosition(sortPositionUtf16)"))
+        assertFalse(source.contains("0x00ffffff"))
     }
 
     @Test
@@ -498,13 +499,14 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun talkBackVirtualNodeIdsUseFullChapterCoordinatesWithoutViewportCollisionProbing() {
+    fun talkBackVirtualIdRegistryIsResetOnlyWhenChapterIdentityChanges() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
-        val targets = source.substringAfter("private fun accessibilityTargets()")
-            .substringBefore("private fun dispatchAccessibilityTargetClick")
-        assertTrue(targets.contains("LegadoPageAccessibilityVirtualId.fromChapterPosition(sortPositionUtf16)"))
-        assertFalse(targets.contains("0x00ffffff"))
-        assertFalse(targets.contains("usedIds"))
+        val submit = source.substringAfter("fun submitChapter(").substringBefore("fun clearChapter()")
+        val clear = source.substringAfter("fun clearChapter()").substringBefore("fun showPage(")
+        assertTrue(source.contains("private val accessibilityVirtualIds = LegadoPageAccessibilityVirtualId.Registry()"))
+        assertTrue(submit.indexOf("accessibilityVirtualIds.clear()") < submit.indexOf("chapter = value"))
+        assertTrue(clear.indexOf("accessibilityVirtualIds.clear()") < clear.indexOf("chapter = null"))
+        assertTrue(source.contains("LegadoPageAccessibilityVirtualId.identityFor(column, sortPositionUtf16)"))
     }
 
 }

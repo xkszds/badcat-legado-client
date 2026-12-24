@@ -183,6 +183,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val sortPositionUtf16: Int,
     )
 
+    private val accessibilityVirtualIds = LegadoPageAccessibilityVirtualId.Registry()
     private var accessibilityFocusedTargetId: Int = View.NO_ID
     /** Retain the focused node role after its virtual target scrolls outside the visible viewport. */
     private var accessibilityFocusedTargetColumn: LegadoPageMeasuredColumn? = null
@@ -320,12 +321,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             column: LegadoPageMeasuredColumn,
             label: String,
             bounds: Rect,
-            sortPositionUtf16: Int = column.chapterStart,
+            sortPositionUtf16: Int,
         ) {
             if (bounds.width() <= 0 || bounds.height() <= 0) return
-            // Preserve the complete UTF-16 coordinate; distinct chapter positions must never
-            // alias merely because a chapter is longer than the old 24-bit ID window.
-            val id = LegadoPageAccessibilityVirtualId.fromChapterPosition(sortPositionUtf16)
+            // Identity is semantic and chapter-scoped, not derived from viewport geometry.
+            // The registry retains assignments while targets leave and re-enter the viewport.
+            val id = accessibilityVirtualIds.idFor(
+                LegadoPageAccessibilityVirtualId.identityFor(column, sortPositionUtf16),
+            )
             result += ReaderAccessibilityTarget(
                 id, pageIndex, lineIndex, columnIndex, column, label, bounds, sortPositionUtf16,
             )
@@ -407,6 +410,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         appendTarget(
                             visiblePageIndex, lineIndex, columnIndex, column, label,
                             boundsFor(pageTop, line, listOf(column)),
+                            sortPositionUtf16 = when (column) {
+                                is LegadoPageTypedColumn -> column.chapterStart
+                                is LegadoPageReviewColumn -> line.chapterPosition + line.charSize
+                                else -> line.chapterPosition
+                            },
                         )
                     }
                     columnIndex++
@@ -571,6 +579,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         clearAccessibilityFocus()
+        accessibilityVirtualIds.clear()
         chapter = value
         selectedTextSelection = null
         activeSelectionHandle = null
@@ -603,6 +612,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         clearAccessibilityFocus()
+        accessibilityVirtualIds.clear()
         chapter = null
         selectedTextSelection = null
         activeSelectionHandle = null

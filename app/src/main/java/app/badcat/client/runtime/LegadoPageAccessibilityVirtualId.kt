@@ -1,16 +1,79 @@
 package app.badcat.client.runtime
 
 /**
- * Encodes a measured chapter UTF-16 position as a stable positive virtual view ID.
+ * Chapter-scoped, collision-free registry for Android AccessibilityNodeProvider virtual IDs.
  *
- * Valid chapter positions are non-negative Int offsets whose maximum valid index is
- * Int.MAX_VALUE - 1, so adding one is injective and never returns View.NO_ID (-1).
+ * UTF-16 positions alone are not unique: distinct interactive columns can begin at the same
+ * position. IDs are assigned to exact semantic identities and retained until the chapter is
+ * replaced/cleared. Viewport enumeration order and geometry never participate.
  */
 internal object LegadoPageAccessibilityVirtualId {
-    fun fromChapterPosition(positionUtf16: Int): Int {
-        require(positionUtf16 >= 0 && positionUtf16 < Int.MAX_VALUE) {
-            "Chapter UTF-16 position is outside the virtual ID range"
+    enum class Kind { LINK, HTML, BUTTON, IMAGE, REVIEW }
+
+    data class Identity(
+        val kind: Kind,
+        val chapterStartUtf16: Int,
+        val chapterEndUtf16: Int,
+        val semanticParts: List<String?>,
+    ) {
+        init {
+            require(chapterStartUtf16 >= 0 && chapterEndUtf16 >= chapterStartUtf16)
         }
-        return positionUtf16 + 1
+    }
+
+    class Registry {
+        private val ids = LinkedHashMap<Identity, Int>()
+        private var nextId = 1
+
+        fun idFor(identity: Identity): Int {
+            return ids[identity] ?: run {
+                check(nextId > 0) { "Accessibility virtual ID space exhausted for this chapter" }
+                val assigned = nextId
+                check(assigned > 0 && assigned != -1) {
+                    "Accessibility virtual ID collided with the host view sentinel"
+                }
+                check(nextId < Int.MAX_VALUE) { "Accessibility virtual ID space exhausted for this chapter" }
+                nextId += 1
+                ids[identity] = assigned
+                assigned
+            }
+        }
+
+        fun clear() {
+            ids.clear()
+            nextId = 1
+        }
+
+        internal val size: Int get() = ids.size
+    }
+
+    fun identityFor(column: LegadoPageMeasuredColumn, sortPositionUtf16: Int): Identity {
+        val typed = column as? LegadoPageTypedColumn
+        val start = typed?.chapterStart ?: sortPositionUtf16
+        val end = typed?.chapterEnd ?: sortPositionUtf16
+        return when (column) {
+            is LegadoPageHtmlColumn -> {
+                val spanStart = column.linkSpanStartUtf16
+                val spanEnd = column.linkSpanEndUtf16
+                if (!column.linkUrl.isNullOrBlank() && spanStart != null && spanEnd != null && spanEnd > spanStart) {
+                    Identity(Kind.LINK, spanStart, spanEnd, listOf(column.linkUrl))
+                } else {
+                    Identity(Kind.HTML, start, end, listOf(column.linkUrl, column.text))
+                }
+            }
+            is LegadoPageButtonColumn ->
+                Identity(Kind.BUTTON, start, end, listOf(column.action, column.label))
+            is LegadoPageImageColumn ->
+                Identity(
+                    Kind.IMAGE, start, end,
+                    listOf(column.source, column.click, column.altText, column.reviewCount?.toString()),
+                )
+            is LegadoPageReviewColumn ->
+                Identity(
+                    Kind.REVIEW, sortPositionUtf16, sortPositionUtf16,
+                    listOf(column.reviewKey, column.reviewId.toString(), column.count.toString()),
+                )
+            else -> error("Unsupported interactive accessibility column: ${column::class.java.name}")
+        }
     }
 }
