@@ -914,12 +914,27 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             onLinkClick = { column ->
                 column.linkUrl?.takeIf(String::isNotBlank)?.let { target ->
-                    val uri = Uri.parse(target)
-                    if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                            .onFailure { status.text = "无法打开链接：${it.message.orEmpty()}" }
-                    } else {
+                    val resolved = LegadoPageLinkTargetResolver.resolve(currentChapterUrl, target)
+                    if (resolved == null) {
                         status.text = "已拦截非网页链接"
+                    } else {
+                        val currentDocumentUrl = LegadoPageLinkTargetResolver.canonicalDocumentUrl(
+                            currentChapterUrl, currentChapterUrl,
+                        )
+                        val chapterIndex = chapters.indexOfFirst { chapter ->
+                            !chapter.isVolume &&
+                                LegadoPageLinkTargetResolver.canonicalDocumentUrl(currentChapterUrl, chapter.url) ==
+                                    resolved.documentUrl
+                        }
+                        when {
+                            resolved.fragment != null && resolved.documentUrl == currentDocumentUrl ->
+                                status.text = "本章内锚点定位暂不支持"
+                            chapterIndex >= 0 && chapterIndex != currentIndex -> loadChapterAt(chapterIndex)
+                            chapterIndex >= 0 -> Unit
+                            else -> runCatching {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url)))
+                            }.onFailure { status.text = "无法打开链接：${it.message.orEmpty()}" }
+                        }
                     }
                 }
             }

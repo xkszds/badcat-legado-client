@@ -486,4 +486,16 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
 
+    @Test
+    fun canvasLinksResolveRelativeChapterUrlsBeforeOpeningExternalPages() {
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val callback = activity.substringAfter("onLinkClick = { column ->")
+            .substringBefore("onCenterTap =")
+        assertTrue(callback.contains("LegadoPageLinkTargetResolver.resolve(currentChapterUrl, target)"))
+        assertTrue(callback.contains("!chapter.isVolume"))
+        assertTrue(callback.contains("loadChapterAt(chapterIndex)"))
+        assertTrue(callback.contains("Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))"))
+    }
+
+
 }

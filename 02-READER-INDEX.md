@@ -1,3 +1,9 @@
+# 第二类专属编号 449｜Canvas 相对链接与目录跳章
+
+- 根因：Canvas `onLinkClick` 仅接受带 scheme 的绝对 HTTP(S) URL，HTML 中相对章节链接（如 `../2.html`）会被误判为非网页链接；点击同书章节链接也会被直接交给外部浏览器。
+- 修复：新增 `LegadoPageLinkTargetResolver`，基于当前章节 URL 解析相对/协议相对地址，限制 HTTP(S)、有效 host、无 userInfo；Activity 先匹配目录中的非 volume 章节并在 app 内跳转，未匹配的网页链接才使用 ACTION_VIEW。fragment 保留在解析结果中；同文档 fragment 明确提示暂不支持，不伪称已实现锚点滚动。
+- 回归：新增纯 JVM resolver tests 覆盖相对路径、协议相对、fragment、非 web scheme、凭据和非法 URL；新增 Activity 接线契约。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 448｜Badcat DOM 净化脚本 fallback 门禁
 
 - 根因：Canvas 路径不触发 WebView `onPageFinished`，因此用户启用的任意 Badcat DOM 注入脚本会被静默跳过，导致净化行为与旧 WebView reader 不一致。
