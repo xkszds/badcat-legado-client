@@ -487,14 +487,20 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
 
     @Test
-    fun canvasLinksResolveRelativeChapterUrlsBeforeOpeningExternalPages() {
+    fun canvasExternalLinksUseThePinnedUserConfirmationGate() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val callback = activity.substringAfter("onLinkClick = { column ->")
             .substringBefore("onCenterTap =")
+        val confirmation = File("src/main/java/app/badcat/client/SourceOpenUrlConfirmActivity.kt").readText()
         assertTrue(callback.contains("LegadoPageLinkTargetResolver.resolve(currentChapterUrl, target)"))
         assertTrue(callback.contains("!chapter.isVolume"))
         assertTrue(callback.contains("loadChapterAt(chapterIndex)"))
-        assertTrue(callback.contains("Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))"))
+        assertTrue(callback.contains("SourceOpenUrlConfirmActivity::class.java"))
+        assertTrue(callback.contains(".putExtra(\"uri\", resolved.url)"))
+        assertFalse(callback.contains("Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))"))
+        assertTrue(confirmation.contains("intent.getStringExtra(\"uri\")"))
+        assertTrue(confirmation.contains(".setPositiveButton(if (isImport) \"导入\" else \"打开\")"))
+        assertTrue(confirmation.contains("private fun openExternal(uri: Uri)"))
     }
 
 

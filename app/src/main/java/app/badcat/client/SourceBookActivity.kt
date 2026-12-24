@@ -963,7 +963,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             chapterIndex >= 0 && chapterIndex != currentIndex -> loadChapterAt(chapterIndex)
                             chapterIndex >= 0 -> Unit
                             else -> runCatching {
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url)))
+                                // Match the pinned OpenUrlConfirmActivity gate for external chapter links.
+                                startActivity(
+                                    Intent(this@SourceChapterActivity, SourceOpenUrlConfirmActivity::class.java)
+                                        .putExtra("uri", resolved.url),
+                                )
                             }.onFailure { status.text = "无法打开链接：${it.message.orEmpty()}" }
                         }
                     }

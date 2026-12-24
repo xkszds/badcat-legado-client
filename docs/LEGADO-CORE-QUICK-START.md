@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 503：在 ReaderSettingsActivity 增加图片点击方式选择，提供默认脚本、点击预览、兼容、禁用、双击脚本五种模式，并写入既有 default SharedPreferences `clickImgWay`，与 AppConfig/Canvas 运行时读取同一 key。新增设置持久化 contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 504。
+- 最新任务 504：修复 Canvas 外部正文链接直接 ACTION_VIEW、绕过旧阅读器确认页的问题；外部 HTTP(S) 目标改走 `SourceOpenUrlConfirmActivity(uri)`，经 URL policy 与用户确认后才打开；同文档锚点/目录内跳章不变。更新 link contract，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 505。
+- 前序任务 503：在 ReaderSettingsActivity 增加图片点击方式选择，提供默认脚本、点击预览、兼容、禁用、双击脚本五种模式，并写入既有 default SharedPreferences `clickImgWay`，与 AppConfig/Canvas 运行时读取同一 key。新增设置持久化 contract，NOT RUN；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 504。
 - 前序任务 502：修正 Task501 双击模式在无 click 脚本时错误消费第二击的问题；按 pinned `ContentTextView.click()` 语义，仅首击消费，第二击无脚本时交回页面点击/翻页处理。新增纯 JVM 回归，NOT RUN；仅静态源码/上游语义复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 503。
 - 前序任务 501：按固定上游 `ContentTextView.click()` 迁移 Canvas 图片点击模式：模式 1 预览、模式 2 兼容回调及 300ms 防抖、模式 3 禁用、模式 4 双击脚本、默认模式脚本点击；AppConfig 读取既有 `clickImgWay` 偏好，Canvas 与 Activity 分离预览/脚本回调。新增纯 JVM policy 测试与生产接线 contract，源码已补，NOT RUN；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 502。
 - 前序任务 499：修复无障碍翻页在同步 `onPageChanged` 之前解绑 TTS follow 的时序问题；先预检章节/页数据、动画与滚动忙碌状态、viewport 和可见页，再解绑跟随/清理高亮并执行 next/previous，避免同步进度与朗读会话快照先于解绑提交。Task500 进一步确保连续滚动预检与真实翻页共享精确目标算法。更新 reader contract；仅静态源码/Activity 调用链复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 500。
