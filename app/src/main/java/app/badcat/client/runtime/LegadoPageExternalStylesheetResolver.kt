@@ -149,7 +149,7 @@ internal object LegadoPageExternalStylesheetResolver {
 
     fun isStylesheetLink(tag: String): Boolean {
         val attributes = parseAttributes(tag)
-        val rel = attributes["rel"].orEmpty().lowercase().split(Regex("""\s+"""))
+        val rel = attributes["rel"].orEmpty().lowercase().let(::splitHtmlSpaceSeparatedTokens)
         if ("stylesheet" !in rel || "alternate" in rel) return false
         if (hasHtmlAttribute(tag, "disabled")) return false
         return classifyScreenMedia(attributes["media"]) == ScreenMediaApplicability.ACTIVE
@@ -185,7 +185,7 @@ internal object LegadoPageExternalStylesheetResolver {
                 if (resource.name != "link") continue
                 val tag = resource.openingTag
                 val attributes = parseAttributes(tag)
-                val rel = attributes["rel"].orEmpty().lowercase().split(Regex("""\s+"""))
+                val rel = attributes["rel"].orEmpty().lowercase().let(::splitHtmlSpaceSeparatedTokens)
                 if ("stylesheet" !in rel || "alternate" in rel ||
                     hasHtmlAttribute(tag, "disabled")
                 ) continue
@@ -820,63 +820,66 @@ internal object LegadoPageExternalStylesheetResolver {
      * or aria-disabled must not be mistaken for the boolean disabled attribute, and
      * text inside another attribute's quoted value must never count as an attribute.
      */
-    private fun hasHtmlAttribute(tag: String, expectedName: String): Boolean {
+    private fun hasHtmlAttribute(tag: String, expectedName: String): Boolean =
+        parseAttributes(tag).containsKey(expectedName.lowercase())
+
+    private fun isHtmlWhitespace(char: Char): Boolean =
+        char == '\t' || char == '\n' || char == '\u000C' || char == '\r' || char == ' '
+
+    /**
+     * Parse HTML attributes using tokenizer boundaries, not Unicode regex \s.
+     * Attribute names may contain '/', unquoted values retain NBSP and '/', and
+     * duplicate attributes are ignored after their first occurrence as in HTML.
+     */
+    private fun parseAttributes(tag: String): Map<String, String> {
+        val attributes = LinkedHashMap<String, String>()
         var cursor = 1
-        while (cursor < tag.length && !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '>' && tag[cursor] != '/') {
-            cursor++
-        }
+        while (cursor < tag.length &&
+            !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '/' && tag[cursor] != '>'
+        ) cursor++
+
         while (cursor < tag.length) {
             while (cursor < tag.length && isHtmlWhitespace(tag[cursor])) cursor++
-            if (cursor >= tag.length || tag[cursor] == '>') return false
-            if (tag[cursor] == '/') {
-                cursor++
-                continue
-            }
+            if (cursor >= tag.length || tag[cursor] == '>') break
+            if (tag[cursor] == '/' && tag.getOrNull(cursor + 1) == '>') break
+
             val nameStart = cursor
             while (cursor < tag.length &&
-                !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '=' &&
-                tag[cursor] != '/' && tag[cursor] != '>'
+                !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '=' && tag[cursor] != '>'
             ) cursor++
             if (cursor == nameStart) {
                 cursor++
                 continue
             }
-            val name = tag.substring(nameStart, cursor)
+            val name = tag.substring(nameStart, cursor).lowercase()
             while (cursor < tag.length && isHtmlWhitespace(tag[cursor])) cursor++
+
+            var value = ""
             if (cursor < tag.length && tag[cursor] == '=') {
                 cursor++
                 while (cursor < tag.length && isHtmlWhitespace(tag[cursor])) cursor++
                 val quote = tag.getOrNull(cursor)?.takeIf { it == '"' || it == '\'' }
                 if (quote != null) {
                     cursor++
+                    val valueStart = cursor
                     while (cursor < tag.length && tag[cursor] != quote) cursor++
+                    value = tag.substring(valueStart, cursor)
                     if (cursor < tag.length) cursor++
                 } else {
-                    // In an unquoted value only HTML ASCII whitespace ends the value.
-                    // NBSP and other Unicode spaces are ordinary attribute-value characters.
-                    while (cursor < tag.length && !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '>') cursor++
+                    val valueStart = cursor
+                    while (cursor < tag.length &&
+                        !isHtmlWhitespace(tag[cursor]) && tag[cursor] != '>'
+                    ) cursor++
+                    value = tag.substring(valueStart, cursor)
                 }
             }
-            if (name.equals(expectedName, ignoreCase = true)) return true
+            if (!attributes.containsKey(name)) attributes[name] = value
         }
-        return false
+        return attributes
     }
 
-    private fun isHtmlWhitespace(char: Char): Boolean =
-        char == '\t' || char == '\n' || char == '\u000C' || char == '\r' || char == ' '
-
-    private fun parseAttributes(tag: String): Map<String, String> {
-        val pattern = Regex(
-            """(?is)(?:^|\s)([A-Za-z_:][A-Za-z0-9_:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""",
-        )
-        return pattern.findAll(tag).associate { match ->
-            val name = match.groupValues[1].lowercase()
-            val value = match.groupValues[2].ifEmpty {
-                match.groupValues[3].ifEmpty { match.groupValues[4] }
-            }
-            name to value
-        }
-    }
+    private fun splitHtmlSpaceSeparatedTokens(value: String): List<String> =
+        value.split(Regex("[\\t\\n\\u000C\\r ]+")).filter(String::isNotEmpty)
 
     private fun decodeHtmlAttribute(value: String): String =
         value.replace("&amp;", "&", ignoreCase = true)

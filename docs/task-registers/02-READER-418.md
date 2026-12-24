@@ -267,3 +267,11 @@
 - 仅静态生产调用链/回归源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
 
 - Task522 静态审查时补齐新增测试的 JUnit `assertFalse/assertTrue` imports；测试仍未执行，不改变 NOT RUN 状态。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 524
+
+- 复审 Task522/523 后发现专用 disabled 扫描虽已使用 HTML ASCII whitespace，但通用 `parseAttributes()` 仍使用 Unicode 正则 `\s`，并以 `associate` 让后出现的重复属性覆盖首个属性；`rel` token 列表也按 Unicode 空白切分。此外，专用扫描器把属性名中的 `/` 当作边界，可能把 `data/disabled` 拆成伪 `disabled`。
+- Task524 将资源属性读取与 disabled 存在判断统一到 HTML ASCII token parser：未加引号值保留 NBSP/斜杠，属性名可含斜杠，重复属性 first-wins，rel token 仅按 HTML ASCII whitespace 分隔。base、link、inline style media、href、CSS 请求过滤和 ordered stylesheet 均使用同一解析结果。
+- 新增 JVM 回归覆盖 NBSP 属性值与 rel token、重复 rel/href、斜杠属性名。该项只闭合资源属性 token 语义，不证明 HTML/CSS 全量等价；AdMark/DOM injection、特殊资源与真实书源/API28/35 验收仍未闭合，WebView fallback 保留。
+- 生产代码与回归源码静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

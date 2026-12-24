@@ -1,3 +1,8 @@
+# 2026-12-24｜第二类专属任务 524：统一 HTML 资源属性 tokenizer
+
+- 修复外部 CSS 资源解析器通用属性读取仍使用 Unicode `\s` 正则、重复属性 last-wins 及属性名斜杠误拆分的问题；改为 HTML ASCII whitespace tokenizer，保留 NBSP/斜杠值，按 HTML first-duplicate-wins 语义解析，rel token 同样按 ASCII 空白切分。
+- base/link/style media/rel/href 与 disabled 过滤、CSS 请求提取和最终 stylesheet 顺序共用解析结果；新增 JVM 回归覆盖 NBSP、重复属性和斜杠属性名。仅静态审查，测试 NOT RUN；不修改验证结果，WebView fallback 保留。
+
 # 2026-12-24｜第二类专属任务 523：按 HTML ASCII 空白识别 disabled 属性边界
 
 - Task522 的属性 token 扫描仍使用 Unicode `isWhitespace()`，可能把 NBSP 等未加引号属性值字符误判为真实属性分隔符；改用 HTML ASCII whitespace（TAB/LF/FF/CR/SPACE）。

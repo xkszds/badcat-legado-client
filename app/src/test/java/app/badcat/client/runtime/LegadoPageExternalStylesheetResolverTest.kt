@@ -284,6 +284,47 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun htmlAttributeParsingUsesAsciiBoundariesAndFirstDuplicateWins() {
+        val unquotedValueKeepsNbspAndDoesNotInventMediaAttribute =
+            "<link rel=stylesheet href=real.css title=keep\u00A0media=print>"
+        assertTrue(
+            LegadoPageExternalStylesheetResolver.isStylesheetLink(
+                unquotedValueKeepsNbspAndDoesNotInventMediaAttribute,
+            ),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf(unquotedValueKeepsNbspAndDoesNotInventMediaAttribute),
+            ),
+        )
+
+        // rel is an ASCII-whitespace-separated token list: NBSP does not split tokens.
+        val nonAsciiRelSeparator = "<link rel=stylesheet\u00A0alternate href=not-a-stylesheet.css>"
+        assertFalse(LegadoPageExternalStylesheetResolver.isStylesheetLink(nonAsciiRelSeparator))
+        assertEquals(
+            emptyList<String>(),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(nonAsciiRelSeparator)),
+        )
+
+        // HTML ignores later duplicate attributes; the first rel/href value wins.
+        val duplicateAttributes = """<link rel="stylesheet" rel="alternate" href="first.css" href="second.css">"""
+        assertTrue(LegadoPageExternalStylesheetResolver.isStylesheetLink(duplicateAttributes))
+        assertEquals(
+            listOf("first.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(duplicateAttributes)),
+        )
+
+        // A slash inside an attribute name is not a self-closing marker or a new attribute.
+        val slashInAttributeName = """<link rel=stylesheet href=real.css data/disabled=true>"""
+        assertTrue(LegadoPageExternalStylesheetResolver.isStylesheetLink(slashInAttributeName))
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(slashInAttributeName)),
+        )
+    }
+
+    @Test
     fun unsupportedMediaAndMissingHrefFailClosed() {
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
