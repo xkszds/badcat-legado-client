@@ -67,8 +67,8 @@ class LegadoPageAccessibilityVirtualIdTest {
         registry.clear()
         val newId = registry.idFor(new)
 
-        assertEquals(1, newId)
+        assertNotEquals(oldId, newId)
         assertEquals(1, registry.size)
-        assertTrue(oldId > 0)
+        assertTrue(oldId > 0 && newId > oldId)
     }
 }

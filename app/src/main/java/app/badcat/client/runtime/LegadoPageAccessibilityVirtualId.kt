@@ -39,9 +39,9 @@ internal object LegadoPageAccessibilityVirtualId {
             }
         }
 
+        /** Drops chapter mappings but never recycles IDs while this host View is alive. */
         fun clear() {
             ids.clear()
-            nextId = 1
         }
 
         internal val size: Int get() = ids.size

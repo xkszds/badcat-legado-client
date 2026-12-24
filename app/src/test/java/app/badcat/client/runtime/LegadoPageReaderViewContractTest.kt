@@ -418,6 +418,12 @@ class LegadoPageReaderViewContractTest {
         assertTrue(ids.contains("data class Identity("))
         assertTrue(ids.contains("private val ids = LinkedHashMap<Identity, Int>()"))
         assertTrue(ids.contains("ids[identity]"))
+        assertTrue(ids.contains("fun clear() {\n            ids.clear()"))
+        assertTrue(ids.contains("private var nextId = 1"))
+        assertTrue(ids.contains("Identity(Kind.LINK, spanStart, spanEnd, listOf(column.linkUrl))"))
+        assertTrue(ids.contains("Identity(Kind.BUTTON, start, end, listOf(column.action, column.label))"))
+        assertTrue(ids.contains("column.source, column.click, column.altText"))
+        assertTrue(ids.contains("column.reviewKey, column.reviewId.toString(), column.count.toString()"))
         assertFalse(source.contains("fromChapterPosition(sortPositionUtf16)"))
         assertFalse(source.contains("0x00ffffff"))
     }
