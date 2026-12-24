@@ -60,3 +60,15 @@
 - 旧 WebView 仍被每章无条件创建/加载，并在明确的布局/CSS/高亮/动画失败路径承担实际显示；DOM 还承担状态采集/恢复与朗读高亮。它目前不能删除。
 - 段落 RecyclerView 与 AdBlock/AdMark WebView 净化是额外退役依赖，必须在迁移中单独处置。
 - 本次仅完成代码调用链复审与迁移门槛登记；没有修改生产代码，没有运行 Gradle/JUnit/Instrumentation/API 28/35/CI，没有构建 APK，也没有访问服务器或触碰原始 APK/数据。
+
+
+## 2026-12-24 follow-up｜后续专属任务 438–449
+
+- 438：旧 RecyclerView 段落 renderer 已从正常路径退役；Canvas 连续滚动接管。历史段落偏好保留为兼容设置，不再启动旧列表。
+- 439：WebView 改为仅在 native layout fallback/旧 DOM 书签恢复时懒创建；普通 Canvas 章节不创建 WebView。
+- 440–446：补强 WebView 注入回调 generation/URL fence、销毁后的回调隔离与 Activity 生命周期契约。
+- 442：HighlightSpacing metric-style（含 letterSpacing）逐行 ascent/descent 与 ZhLayout/StaticLayout line metrics 对齐。
+- 447：标题图和正文图按 showTitle/showTitleImage/enableImage 过滤后再进入 ImageProvider 尺寸解析，隐藏图片不触发 cache/download。
+- 448：启用 Badcat DOM 注入脚本的 HTTP(S) 章节强制走 WebView fallback，避免 Canvas 静默跳过自定义净化脚本。
+- 449：Canvas 相对链接解析并匹配目录章节后在 app 内跳章；同文档 fragment 锚点仍明确未实现。
+- 仍未达到旧 WebView 退役条件：AdMark markRules DOM 删除语义仍未核实/实现；本章 fragment anchor、全部 CSS/特殊资源与真实 EPUB/MOBI/PDF/SVG fixture E2E 尚未完成；Gradle/JUnit/Instrumentation/API28/35/CI 未运行。不得删除 WebView fallback。

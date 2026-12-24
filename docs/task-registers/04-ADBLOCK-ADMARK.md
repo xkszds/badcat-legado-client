@@ -18,3 +18,9 @@
 ## 待恢复/核对
 
 其余全局登记记录尚待恢复原始正文；不根据文件名或相邻任务编号推断归属。
+
+
+## 2026-12-24 cross-category note｜第二类阅读器 448
+
+- 当 Badcat WebView injection toggle + script 对当前 HTTP(S) page 生效时，Canvas reader 现在会 fail closed 到 WebView fallback，保证已验证的自定义 DOM 注入不被原生 renderer 静默跳过。
+- 这不等于 AdMark 已执行：`markRules` 仍是 opaque values；原始 onDeleteAd bridge 的调用签名、DOM 删除语义、长按标记流程和真实 WebView Provider 验收仍待原始 DEX/运行证据。禁止将 markRules 当 CSS selector 或自行构造回调协议。

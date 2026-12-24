@@ -1,3 +1,10 @@
+# 2026-12-24｜第二类任务 448–449 同步
+
+- 448：Badcat DOM 注入脚本需要真实 DOM 时，Canvas 路径强制走 WebView fallback；AdMark markRules 仍未实现，不能推断。
+- 449：相对链接按当前章节 URL 解析，同书目录链接在 app 内跳章；外部 HTTP(S) 才打开浏览器；本章 fragment anchor 明确未支持。
+- 静态审查和源码契约已完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+- 第二类专属编号：已登记 1–449，下一条 450。
+
 # 2026-12-24｜按显示开关过滤图片尺寸请求（第二类专属编号 447）
 
 - title image 仅在 showTitle && showTitleImage 时参与尺寸解析；body images 仅在 enableImage 时参与。隐藏图片不再触发 ImageProvider.getImageSize/cacheImage 下载与缓存。

@@ -1,3 +1,9 @@
+## 第二类专属编号 448–449｜净化 fallback 与 Canvas 链接
+
+- 448：活动的 Badcat DOM 注入脚本会使该 HTTP(S) 章节保留 WebView fallback；原 onPageFinished adapter 执行脚本，不让 Canvas 静默跳过净化。
+- 449：Canvas 解析相对链接，匹配目录章节时 app 内跳章；外部 HTTP(S) 通过 ACTION_VIEW；非 web/凭据 URL 拒绝；本章 fragment 暂不支持。
+- 新增纯 JVM policy/link resolver tests 和 Activity 接线契约；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 447｜按显示开关过滤图片尺寸请求
 
 - title image 仅在 showTitle && showTitleImage 时进入 image-size resolver；正文图仅在 enableImage 时进入，隐藏资源不再触发 pinned ImageProvider cache/download。
