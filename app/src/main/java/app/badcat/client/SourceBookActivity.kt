@@ -1775,11 +1775,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         .takeIf { bookmarkMatchesCurrentDocument }
                     val bookmarkFallbackTarget = pendingBookmarkFallbackY
                         .takeIf { bookmarkMatchesCurrentDocument }
-                    val fallbackTarget = bookmarkFallbackTarget ?: pendingScrollY
                     val migrationChapterUrl = pendingLegacyScrollMigrationChapterUrl
                     val migrationDocumentVersion = pendingLegacyScrollMigrationDocumentVersion
                     val legacyScrollMigrationMatches = migrationChapterUrl == currentChapterUrl &&
                         migrationDocumentVersion == documentVersion
+                    val fallbackTarget = bookmarkFallbackTarget ?: pendingScrollY ?: if (legacyScrollMigrationMatches) {
+                        preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
+                    } else null
                     // If the stored paragraph ID no longer resolves, restore the original
                     // pixel offset once, then capture a fresh DOM anchor before Canvas takes over.
                     val viewportItemId = pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }

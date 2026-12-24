@@ -716,6 +716,7 @@ class SourceChapterReadAloudHostContractTest {
         val pageFinished = reader.substringAfter("override fun onPageFinished(")
             .substringBefore("private fun showReaderTools()")
         assertTrue(pageFinished.contains("legacyScrollMigrationMatches"))
+        assertTrue(pageFinished.contains("preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)"))
         assertTrue(pageFinished.contains("saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)"))
         assertTrue(pageFinished.contains("scheduleNativePageLayout()"))
     }

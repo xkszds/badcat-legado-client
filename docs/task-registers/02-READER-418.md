@@ -364,3 +364,5 @@
 - 该项补齐基本阅读进度/书签历史数据迁移的一条路径；不代表所有旧数据格式、DOM/净化、CSS/HTML/特殊资源已退役。WebView 仍为独立按需兼容路径。测试与所有验证 NOT RUN。
 
 - Task545 提交后静态复核补齐 `LegacyReaderPositionMigration` 的 Activity 显式 runtime import，确保新迁移决策器从实际阅读器调用链解析；未运行测试/构建。
+
+- Task545 提交后复审补齐 onPageFinished 迁移分支的原章节位置 key 兜底读取，避免异步 WebView 初始化时 pendingScrollY 尚未写入就把旧进度视为 0；Activity 契约同步锁定该 fallback。测试仍 NOT RUN。
