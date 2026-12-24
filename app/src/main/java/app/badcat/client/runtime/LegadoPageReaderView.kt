@@ -763,6 +763,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         viewportOffsetPx: Float = 0f,
         topInsetPx: Float = 0f,
     ): Boolean {
+        // A new restore request supersedes any older deferred target, even when this
+        // request cannot be resolved against the current measured chapter.
+        pendingScrollTarget = null
         val value = chapter ?: return false
         val heights = scrollPageHeights()
         if (heights.isEmpty()) return false

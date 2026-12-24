@@ -195,6 +195,22 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun newerUnresolvableScrollAnchorCancelsAnOlderDeferredRestore() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val restore = source.substringAfter("private fun scrollToLayoutPosition(")
+            .substringBefore("private fun applyPendingScrollTarget(")
+        val clearPending = restore.indexOf("pendingScrollTarget = null")
+        val chapterGuard = restore.indexOf("val value = chapter ?: return false")
+        val emptyPagesGuard = restore.indexOf("if (heights.isEmpty()) return false")
+        val unresolvedAnchorGuard = restore.indexOf("val target = targetOffset ?: return false")
+        assertTrue(clearPending >= 0)
+        assertTrue(chapterGuard > clearPending)
+        assertTrue(emptyPagesGuard > clearPending)
+        assertTrue(unresolvedAnchorGuard > clearPending)
+        assertTrue(restore.contains("pendingScrollTarget = PendingScrollTarget.LayoutPosition("))
+    }
+
+    @Test
     fun compatibleUserCssFlowsThroughTheLiveRequestFencedNativeHtmlPipeline() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val input = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()
