@@ -1,4 +1,14 @@
-# 第二类专属编号 544｜离线目录回退遵守 reverseBookToc 顺序
+# 第二类专属编号 545｜旧版像素进度与书签迁移到 Canvas 源锚点
+
+- 日期：2026-12-25；基线 main：418195203d9885be2bf23b2e1a3e5b157d84ddae；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 544。
+- 根因：旧 WebView 版本可能只持久化章节 `scrollY`，没有 `_viewport_item`；Canvas 只消费 native source UTF-16、native page 或可解析段落 ID，因此首次切换到 Canvas 时会从第 0 页开始，丢失旧阅读位置。旧像素书签在 `jumpToChapterBookmark()` 的无段落 ID 分支还直接 `scrollTo`，没有走原书签 key 的锚点回写。
+- 修复：新增 `LegacyReaderPositionMigration.requiresDomAnchorMigration()`，仅当旧 scrollY 大于 0 且缺少 source position、native page、可解析段落锚点时触发一次性迁移；先按需加载旧 WebView，按旧 scrollY 恢复视口，再通过共享 `persistReaderViewport()` 将段落 ID/offset 写入章节位置 key。成功回写后以 chapter URL + documentVersion fence 清除迁移状态并重试 Canvas；若没有可用段落锚点则继续留在 WebView，不把页面错误归零。旧像素书签无论是否已有段落 ID，统一经过 `restoreLegacyBookmarkInWebView()`，异步恢复后把锚点回写原书签 key。
+- 实际调用链：`renderChapter()` → `restoreCurrentScrollPosition()` → `scheduleNativePageLayout()` → `shouldMigrateLegacyScrollPosition()` → `ensureLegacyReaderDocumentLoaded()` → `onPageFinished()` → `saveCurrentScrollPosition(onViewportPersisted)` → `persistReaderViewport()` → retry `scheduleNativePageLayout()` → Canvas sourceLayoutMap；书签链 `jumpToChapterBookmark()` → `restoreLegacyBookmarkInWebView()` → DOM paragraph restore/scrollY fallback → 原 bookmark key 的 `persistReaderViewport()`。
+- 数据与生命周期：不改旧 key 的意义或用户数据；迁移判断同时尊重已有 native source position、native page 和仍可解析的 paragraph ID。旧文档 callback 必须匹配 chapter URL/documentVersion；切章或重排版的旧回调不能把锚点写进新章节。只有成功捕获段落锚点才重新尝试 Canvas；失败保持旧 WebView 可读。
+- 回归源码：新增 `LegacyReaderPositionMigrationTest` 覆盖 pixel-only、已有 source/native-page/paragraph anchor 与零 scrollY；扩展 `SourceChapterReadAloudHostContractTest` 锁定真实 Activity 调用链、DOM 锚点写回后重试 Canvas、以及像素书签统一走原 key 迁移。
+- 边界：此修复仅补齐旧 scrollY-only 阅读进度/书签的渐进迁移，不宣称 DOM 依赖已全部移除；WebView 仍作为旧数据迁移和不支持内容的独立按需兼容路径保留。测试 NOT RUN。
+- 状态：生产代码、纯 JVM 回归、Activity 接线契约、quick-start、418 退役审计同步；仅静态源码/固定上游审查。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 `[skip ci]`，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 546。
+
 
 - 日期：2026-12-25；基线 main：6bcc8ecfde5dfdb2c0a2612f14c7e1e960481e0a；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 543。
 - 根因：SourceChapterActivity.loadInitial() 在网络目录刷新失败时回退到 Room 持久化目录，但始终按 chapter.index 升序构建 persistedCatalog；正常 engine.chapters(sourceId, bookUrl, reverseBookToc) 则遵守书籍 reverseToc 配置。开启倒序目录的书籍离线打开时，章节顺序因此与在线目录相反，上一章/下一章及朗读章节导航会走错方向。
