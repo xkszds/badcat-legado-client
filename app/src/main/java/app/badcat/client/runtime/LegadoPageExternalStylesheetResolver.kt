@@ -151,7 +151,7 @@ internal object LegadoPageExternalStylesheetResolver {
         val attributes = parseAttributes(tag)
         val rel = attributes["rel"].orEmpty().lowercase().split(Regex("""\s+"""))
         if ("stylesheet" !in rel || "alternate" in rel) return false
-        if (Regex("""(?i)\bdisabled(?:\s|=|/?>)""").containsMatchIn(tag)) return false
+        if (hasHtmlAttribute(tag, "disabled")) return false
         return classifyScreenMedia(attributes["media"]) == ScreenMediaApplicability.ACTIVE
     }
 
@@ -187,7 +187,7 @@ internal object LegadoPageExternalStylesheetResolver {
                 val attributes = parseAttributes(tag)
                 val rel = attributes["rel"].orEmpty().lowercase().split(Regex("""\s+"""))
                 if ("stylesheet" !in rel || "alternate" in rel ||
-                    Regex("""(?i)\bdisabled(?:\s|=|/?>)""").containsMatchIn(tag)
+                    hasHtmlAttribute(tag, "disabled")
                 ) continue
                 when (classifyScreenMedia(attributes["media"])) {
                     ScreenMediaApplicability.ACTIVE -> Unit
@@ -813,6 +813,51 @@ internal object LegadoPageExternalStylesheetResolver {
             }
         }
         return null
+    }
+
+    /**
+     * Attribute presence is token-based in HTML. A substring such as data-disabled
+     * or aria-disabled must not be mistaken for the boolean disabled attribute, and
+     * text inside another attribute's quoted value must never count as an attribute.
+     */
+    private fun hasHtmlAttribute(tag: String, expectedName: String): Boolean {
+        var cursor = 1
+        while (cursor < tag.length && !tag[cursor].isWhitespace() && tag[cursor] != '>' && tag[cursor] != '/') {
+            cursor++
+        }
+        while (cursor < tag.length) {
+            while (cursor < tag.length && tag[cursor].isWhitespace()) cursor++
+            if (cursor >= tag.length || tag[cursor] == '>') return false
+            if (tag[cursor] == '/') {
+                cursor++
+                continue
+            }
+            val nameStart = cursor
+            while (cursor < tag.length &&
+                !tag[cursor].isWhitespace() && tag[cursor] != '=' &&
+                tag[cursor] != '/' && tag[cursor] != '>'
+            ) cursor++
+            if (cursor == nameStart) {
+                cursor++
+                continue
+            }
+            val name = tag.substring(nameStart, cursor)
+            while (cursor < tag.length && tag[cursor].isWhitespace()) cursor++
+            if (cursor < tag.length && tag[cursor] == '=') {
+                cursor++
+                while (cursor < tag.length && tag[cursor].isWhitespace()) cursor++
+                val quote = tag.getOrNull(cursor)?.takeIf { it == '"' || it == '\'' }
+                if (quote != null) {
+                    cursor++
+                    while (cursor < tag.length && tag[cursor] != quote) cursor++
+                    if (cursor < tag.length) cursor++
+                } else {
+                    while (cursor < tag.length && !tag[cursor].isWhitespace() && tag[cursor] != '>') cursor++
+                }
+            }
+            if (name.equals(expectedName, ignoreCase = true)) return true
+        }
+        return false
     }
 
     private fun parseAttributes(tag: String): Map<String, String> {

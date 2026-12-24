@@ -1,3 +1,7 @@
+# 2026-12-24｜第二类专属任务 522：按 HTML 属性名精确识别 disabled
+
+- stylesheet link 的 disabled 子串正则误把 data-disabled/aria-disabled/属性值文本当作真实 boolean disabled，导致合法 CSS 被跳过。改用按 HTML 属性 token 名扫描，并同时接入 CSS 请求筛选和最终 stylesheet 顺序筛选。
+- 新增 JVM 回归覆盖 disabled 存在、disabled="false"、近似属性名和两条真实资源入口；NOT RUN。只记录实现范围，不修改验证结果；WebView fallback 保留。
 # 2026-12-24｜第二类专属任务 521：隔离 SVG/MathML 外来内容中的伪文档 CSS 资源
 
 - 共享 HTML resource scanner 仍将 SVG/MathML 内同名 base/link/style 当作 HTML 文档资源；foreignContentDepth 已跟踪但未参与收集门禁，可能改写 base URL、触发伪 CSS 请求并污染 stylesheet 顺序。

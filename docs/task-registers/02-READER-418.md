@@ -257,3 +257,11 @@
 - Task521 将 foreign-content 状态接入资源收集门禁：foreign style 仍按 raw-text 结束标签跳过其内部文本，但不进入 HTML 文档 stylesheet；foreign base/link 同样不参与文档 base、请求或样式顺序。共享 scanner 同时服务 base href、stylesheet href、inline style 与 ordered stylesheet，故修复贯穿真实消费链。
 - 新增 JVM 回归覆盖 SVG/MathML 内伪 base/link/style、SVG style 内伪 link，以及外层真实资源与 ordered stylesheet 顺序。
 - 此项不证明 SVG 内部 CSS 图形呈现等价，也不解除 AdMark/DOM injection、特殊资源 fixture、真实书源/API28/35 验收阻断；WebView fallback 保留。仅静态源码/固定上游配置与回归源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 522
+
+- 复审 CSS link 过滤链发现，`isStylesheetLink()` 与 `extractStylesheetHrefs()` 均通过整段 tag 子串正则搜索 disabled；`data-disabled`、`aria-disabled` 或 title 等属性文本含 disabled 时会错误忽略合法 link，造成 CSS 请求与 ordered stylesheet 缺失。
+- Task522 新增按 HTML attribute token 边界判断属性存在的 scanner，准确识别 boolean `disabled` 与带值 disabled；属性值按 HTML quote 边界跳过，不把近似属性名/文本当作 disabled。CSS 请求和最终文档顺序两个真实入口共用此判断。
+- 新增 JVM 回归覆盖 boolean disabled、disabled="false"、data-disabled/aria-disabled/title 文本和实际 extraction 过滤。WebView fallback 保留；该项不构成 HTML/CSS 全量等价或退役验收。
+- 仅静态生产调用链/回归源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

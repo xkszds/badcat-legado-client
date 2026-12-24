@@ -1,3 +1,11 @@
+# 第二类专属编号 522｜按 HTML 属性名精确识别 disabled
+
+- 日期：2026-12-24；基线 main `99b6b3889c00a92212b0e7d09918ced25bff5866`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：stylesheet link 的 disabled 检查在完整 opening tag 上做子串正则，误把 data-disabled/aria-disabled 或其它属性文本当作真正 disabled boolean attribute，漏掉合法 CSS。
+- 修复：新增按 HTML 属性 token 边界扫描的 hasHtmlAttribute；boolean disabled 与 disabled="false"（属性存在即禁用）均正确识别，近似属性名和值文本不影响 link。
+- 实际接线：extractStylesheetHrefs 的 CSS 请求过滤与 isStylesheetLink 的 ordered stylesheet 过滤共用精确属性检测；新增 JVM 回归覆盖两条路径。
+- 状态：静态源码/回归源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`，WebView fallback 保留。下一条第二类专属编号 523。
+
 # 第二类专属编号 521｜隔离 SVG/MathML 外来内容中的伪文档 CSS 资源
 
 - 日期：2026-12-24；基线 main `bd342c7bf8348b37b786e0501269d93b1e0b1ba1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

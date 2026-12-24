@@ -231,6 +231,34 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun disabledStylesheetAttributeUsesExactHtmlAttributeName() {
+        assertFalse(
+            LegadoPageExternalStylesheetResolver.isStylesheetLink(
+                """<link rel="stylesheet" href="disabled.css" disabled>""",
+            ),
+        )
+        assertFalse(
+            LegadoPageExternalStylesheetResolver.isStylesheetLink(
+                """<link rel="stylesheet" href="disabled.css" disabled="false">""",
+            ),
+        )
+        assertTrue(
+            LegadoPageExternalStylesheetResolver.isStylesheetLink(
+                """<link rel="stylesheet" href="real.css" data-disabled="true" aria-disabled="true" title="disabled">""",
+            ),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
+                listOf(
+                    """<link rel="stylesheet" href="real.css" data-disabled="true" aria-disabled="true">""",
+                    """<link rel="stylesheet" href="fake.css" disabled>""",
+                ),
+            ),
+        )
+    }
+
+    @Test
     fun unsupportedMediaAndMissingHrefFailClosed() {
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
