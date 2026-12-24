@@ -113,6 +113,37 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    @Test
+    fun cssStructuralFactsIgnoreCommentRawTextTemplateAndForeignMarkup() {
+        val html = """
+            <style>
+                .target:nth-child(2) { color: #0000ff; }
+                .empty-target:empty::before { content: "EMPTY"; }
+            </style>
+            <div>
+                <!-- <p class="fake">comment sibling</p> -->
+                <script>const fake = '<p class="fake">script sibling</p>';</script>
+                <template><p class="fake">template sibling</p></template>
+                <svg><p class="fake">foreign sibling</p></svg>
+                <p>First</p>
+                <p class="target">Second</p>
+                <p class="empty-target"><!-- <span>comment is not a child element</span> --></p>
+            </div>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val text = parsed.spanned.toString()
+        val second = text.indexOf("Second")
+        val colors = parsed.spanned.getSpans(
+            second, second + "Second".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
+        assertTrue(text.contains("EMPTY"))
+        assertFalse(text.contains("script sibling"))
+    }
+
     fun inlineStylesheetsIgnoreMarkupOutsideTheActiveHtmlDocument() {
         val html = """
             <style>.target { color: #0000ff; }</style>

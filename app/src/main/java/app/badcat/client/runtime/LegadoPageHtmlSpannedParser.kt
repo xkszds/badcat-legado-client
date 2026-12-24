@@ -24,6 +24,10 @@ import android.text.style.ReplacementSpan
 import java.util.ArrayDeque
 import org.xml.sax.XMLReader
 import kotlin.math.roundToInt
+import org.jsoup.nodes.DataNode
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
+import org.jsoup.parser.Parser
 
 /**
  * Parses the pinned <usehtml> custom tags without flattening Spanned offsets.
@@ -526,67 +530,53 @@ internal object LegadoPageHtmlSpannedParser {
         val isEmpty: Boolean,
     )
 
-    private class CssPrepassNode(
-        val sourceStart: Int,
-        val tag: String,
-        val parent: CssPrepassNode?,
-    ) {
-        val children = ArrayList<CssPrepassNode>()
-        var hasText = false
-    }
+    private data class CssPrepassFacts(
+        val facts: Map<Int, CssElementFacts>,
+        val activeStartOffsets: Set<Int>,
+        val activeEndOffsets: Set<Int>,
+    )
 
     /**
-     * Structural selectors need the complete sibling set. Build lightweight source-tag facts
-     * before the style pass; visible text and UTF-16 source positions are never rewritten here.
+     * Build structural selector facts from an HTML5 tree, not an angle-bracket scan.
+     * The previous scanner counted tag-shaped text in comments, raw-text, template,
+     * and foreign-content subtrees as real DOM siblings/children.
      */
-    private fun buildCssElementFacts(html: String): Map<Int, CssElementFacts> {
-        val roots = ArrayList<CssPrepassNode>()
-        val stack = ArrayList<CssPrepassNode>()
-        val nodes = ArrayList<CssPrepassNode>()
-        val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
-            "link", "meta", "param", "source", "track", "wbr")
-        fun closeThrough(tagName: String) {
-            val index = stack.indexOfLast { it.tag.equals(tagName, ignoreCase = true) }
-            if (index >= 0) while (stack.size > index) stack.removeAt(stack.lastIndex)
+    private fun buildCssElementFacts(html: String): CssPrepassFacts {
+        val document = Parser.htmlParser().setTrackPosition(true).parseInput(html, "")
+        val elements = document.getAllElements()
+        fun isActiveHtmlElement(element: Element): Boolean {
+            var current: Element? = element
+            while (current != null) {
+                if (current.normalName() in setOf("template", "svg", "math")) return false
+                current = current.parent()
+            }
+            return true
         }
-        var cursor = 0
-        while (cursor < html.length) {
-            val open = html.indexOf('<', cursor)
-            if (open < 0) {
-                if (cursor < html.length) stack.lastOrNull()?.hasText = true
-                break
-            }
-            if (open > cursor) stack.lastOrNull()?.hasText = true
-            val end = findTagEnd(html, open)
-            if (end == null) {
-                stack.lastOrNull()?.hasText = true
-                cursor = open + 1
-                continue
-            }
-            val tag = html.substring(open, end)
-            val name = tagName(tag)
-            when {
-                tag.startsWith("</") -> closeThrough(name)
-                tag.startsWith("<!") || tag.startsWith("<?") || name.isEmpty() -> Unit
-                else -> {
-                    if (name.equals("p", ignoreCase = true)) closeThrough("p")
-                    val parent = stack.lastOrNull()
-                    val node = CssPrepassNode(open, name, parent)
-                    (parent?.children ?: roots).add(node)
-                    nodes += node
-                    if (name.lowercase() !in voidTags && !tag.endsWith("/>")) stack += node
-                }
-            }
-            cursor = end
+        fun sourcePosition(element: Element, end: Boolean): Int? {
+            val range = if (end) element.endSourceRange() else element.sourceRange()
+            if (!range.isTracked || range.isImplicit) return null
+            return range.start().pos().takeIf { it in html.indices }
         }
-        return nodes.associate { node ->
-            val siblings = node.parent?.children ?: roots
-            node.sourceStart to CssElementFacts(
+        val activeElements = elements.filter(::isActiveHtmlElement)
+        val starts = activeElements.mapNotNull { sourcePosition(it, end = false) }.toSet()
+        val ends = activeElements.mapNotNull { sourcePosition(it, end = true) }.toSet()
+        val facts = LinkedHashMap<Int, CssElementFacts>()
+        activeElements.forEach { element ->
+            val sourceStart = sourcePosition(element, end = false) ?: return@forEach
+            val siblings = (element.parent()?.children() ?: document.children())
+                .filter(::isActiveHtmlElement)
+            val hasContentChild = element.childNodes().any { child ->
+                child is Element ||
+                    (child is TextNode && child.getWholeText().isNotEmpty()) ||
+                    (child is DataNode && child.getWholeData().isNotEmpty())
+            }
+            facts[sourceStart] = CssElementFacts(
                 siblingCount = siblings.size,
-                typeSiblingCount = siblings.count { it.tag.equals(node.tag, ignoreCase = true) },
-                isEmpty = node.children.isEmpty() && !node.hasText,
+                typeSiblingCount = siblings.count { it.normalName() == element.normalName() },
+                isEmpty = !hasContentChild,
             )
         }
+        return CssPrepassFacts(facts, starts, ends)
     }
 
     private data class CssDeclaration(val value: String, val important: Boolean)
@@ -899,7 +889,8 @@ internal object LegadoPageHtmlSpannedParser {
         val hasClassOrId = activeElements.any {
             "class" in it.attributes || "id" in it.attributes
         }
-        val elementFacts = buildCssElementFacts(normalizedHtml)
+        val cssPrepass = buildCssElementFacts(normalizedHtml)
+        val elementFacts = cssPrepass.facts
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
             return NormalizedHtml(normalizedHtml, unsupportedReason)
@@ -1035,6 +1026,16 @@ internal object LegadoPageHtmlSpannedParser {
             output.append(normalizedHtml, cursor, open)
             val end = findTagEnd(normalizedHtml, open)
             if (end == null) {
+                output.append(normalizedHtml[open])
+                cursor = open + 1
+                continue
+            }
+            // Only transform tags identified by the HTML5 tree builder as active HTML.
+            // Markup-shaped text in comments, raw-text, template, and foreign subtrees
+            // must remain byte-for-byte unchanged and must not affect CSS matching.
+            val isActiveStartTag = open in cssPrepass.activeStartOffsets
+            val isActiveEndTag = open in cssPrepass.activeEndOffsets
+            if (!isActiveStartTag && !isActiveEndTag) {
                 output.append(normalizedHtml[open])
                 cursor = open + 1
                 continue
