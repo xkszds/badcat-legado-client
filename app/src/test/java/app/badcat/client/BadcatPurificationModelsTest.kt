@@ -1,5 +1,6 @@
 package app.badcat.client
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -183,5 +184,35 @@ class BadcatPurificationModelsTest {
             BadcatPurificationUrlPolicy.injectionForPage(enabled, "https://reader.example/page"),
         )
     }
+
+    @Test
+    fun webViewFallbackIsRequiredOnlyWhenEnabledPageInjectionCanRun() {
+        val enabled = BadcatPurificationSnapshot(
+            webViewAdFilterEnabled = true,
+            webViewInjectionScript = "window.badcatFilter = true;",
+            adMarks = emptyList(),
+        )
+        assertTrue(BadcatPurificationUrlPolicy.requiresWebViewForPage(enabled, "https://reader.example/chapter"))
+        assertFalse(BadcatPurificationUrlPolicy.requiresWebViewForPage(enabled, "file:///reader/chapter"))
+        assertFalse(BadcatPurificationUrlPolicy.requiresWebViewForPage(enabled, "content://reader/chapter"))
+        assertFalse(BadcatPurificationUrlPolicy.requiresWebViewForPage(enabled.copy(webViewAdFilterEnabled = false), "https://reader.example/chapter"))
+        assertFalse(BadcatPurificationUrlPolicy.requiresWebViewForPage(enabled.copy(webViewInjectionScript = null), "https://reader.example/chapter"))
+    }
+
+    @Test
+    fun nativeReaderKeepsDomPurificationOnTheWebViewFallbackPath() {
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val schedule = activity.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun ")
+        assertTrue(schedule.indexOf("if (!::pageReaderView.isInitialized) return") < schedule.indexOf("requiresWebViewForUrl"))
+        assertTrue(schedule.contains("webViewPurificationAdapter.requiresWebViewForUrl(currentChapterUrl)"))
+        assertTrue(schedule.contains("restorePendingNativeFallbackViewportIfReady()"))
+        assertTrue(schedule.indexOf("requiresWebViewForUrl") < schedule.indexOf("ReaderCssDocument.nativeCss"))
+
+        val adapter = File("src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
+        assertTrue(adapter.contains("fun requiresWebViewForUrl(pageUrl: String): Boolean"))
+        assertTrue(adapter.contains("BadcatPurificationUrlPolicy.requiresWebViewForPage(coordinator.snapshot(), pageUrl)"))
+    }
+
 
 }

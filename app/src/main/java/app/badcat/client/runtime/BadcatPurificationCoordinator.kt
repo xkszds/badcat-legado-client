@@ -103,6 +103,10 @@ class BadcatWebViewPurificationAdapter(
 ) {
     private val lifecycles = java.util.WeakHashMap<WebView, WebViewPurificationInjectionLifecycle>()
 
+    /** Native Canvas cannot execute arbitrary DOM scripts; retain the WebView path when required. */
+    fun requiresWebViewForUrl(pageUrl: String): Boolean =
+        BadcatPurificationUrlPolicy.requiresWebViewForPage(coordinator.snapshot(), pageUrl)
+
     fun onPageFinished(webView: WebView, pageUrl: String) {
         val script = BadcatPurificationUrlPolicy.injectionForPage(coordinator.snapshot(), pageUrl)
         val lifecycle = synchronized(lifecycles) {

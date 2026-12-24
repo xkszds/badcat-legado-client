@@ -1,3 +1,10 @@
+# 第二类专属编号 448｜Badcat DOM 净化脚本 fallback 门禁
+
+- 根因：Canvas 路径不触发 WebView `onPageFinished`，因此用户启用的任意 Badcat DOM 注入脚本会被静默跳过，导致净化行为与旧 WebView reader 不一致。
+- 修复：`BadcatPurificationUrlPolicy.requiresWebViewForPage` 与 adapter `requiresWebViewForUrl` 复用同一脚本/URL policy；`scheduleNativePageLayout` 在 native CSS/layout 前检测，若当前 HTTP(S) 页面确实有可执行注入脚本，则通过现有 fallback viewport 恢复链加载 WebView，让原 `onPageFinished` adapter 执行脚本。
+- 边界：不执行或解释 opaque AdMark `markRules`；该语义仍需第四类单独核实，不宣称 AdMark 已实现。WebView fallback 不删除。
+- 回归：新增 policy 单测（开关、脚本、URL scheme）与 Activity→adapter→fallback 源码接线契约。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 447｜按显示开关过滤图片尺寸请求
 
 - 根因：Activity 将 title image 与全部 body image sources 无条件传给布局输入解析器；当 showTitle/showTitleImage/enableImage 组合关闭某类图片时，resolver 仍会对隐藏资源调用 pinned `ImageProvider.getImageSize`（内部先 `cacheImage`），产生不必要的 archive/network 下载和缓存。

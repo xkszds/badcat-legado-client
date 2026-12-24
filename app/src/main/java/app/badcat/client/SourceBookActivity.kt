@@ -2585,6 +2585,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun scheduleNativePageLayout() {
         if (!::pageReaderView.isInitialized) return
+        // Arbitrary Badcat page scripts depend on the DOM and must not be silently
+        // skipped by the Canvas renderer. Keep those chapters on the WebView fallback.
+        if (::webViewPurificationAdapter.isInitialized &&
+            webViewPurificationAdapter.requiresWebViewForUrl(currentChapterUrl)
+        ) {
+            restorePendingNativeFallbackViewportIfReady()
+            return
+        }
 
         // A viewport/style change can invalidate a currently visible Canvas chapter.
         // Persist its source anchor before detaching it. Keep WebView dormant while the

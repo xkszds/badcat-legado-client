@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 448：Canvas native layout 在 `BadcatWebViewPurificationAdapter` 存在可执行页面注入脚本时强制走 WebView fallback，防止原版 DOM 净化脚本被原生路径静默跳过；脚本启用/URL scheme 由同一 `BadcatPurificationUrlPolicy` 判定。AdMark `markRules` 仍是 opaque data，未宣称执行；NOT RUN。
 - 最新任务 447：按 `showTitle/showTitleImage/enableImage` 过滤标题图与正文图后再调用 pinned `ImageProvider.getImageSize`，避免隐藏标题图或关闭正文图片仍触发 archive/network cache 与解码；修正 image resolver 顶部对下载/缓存行为的错误注释。新增可见资源过滤单测和 Activity→resolver 接线契约；NOT RUN。
 - 最新任务 446：修正 loadChapterAt 生命周期回归的源码切片边界；先提取函数体再断言首个生命周期 guard，避免参数声明导致断言恒失败。生产代码不变；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 445：修正任务444新增契约测试误用 String.substringAfter(delimiter, Int) 的 Kotlin 编译错误，改为 substring(index).substringAfter(...)；保留 completion callback 断言。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。

@@ -259,5 +259,9 @@ object BadcatPurificationUrlPolicy {
         snapshot.webViewInjectionScript
             ?.takeIf { snapshot.webViewAdFilterEnabled && it.isNotBlank() && it.length <= MAX_SCRIPT_CHARS }
 
+    /** True when preserving the configured page script requires a DOM-capable WebView. */
+    fun requiresWebViewForPage(snapshot: BadcatPurificationSnapshot, pageUrl: String): Boolean =
+        injectionForPage(snapshot, pageUrl) != null
+
     const val MAX_SCRIPT_CHARS = 256 * 1024
 }
