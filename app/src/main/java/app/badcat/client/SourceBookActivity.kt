@@ -20,10 +20,6 @@ import android.widget.LinearLayout
 import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerViewAccessibilityDelegate
-import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
 import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
@@ -43,7 +39,6 @@ import app.badcat.client.runtime.LegadoPagePaintMetrics
 import app.badcat.client.runtime.LegadoPageStyleSnapshot
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
-import app.badcat.client.runtime.ParagraphModeCompatibility
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ImageProvider
 import io.legado.app.model.localBook.PdfFile
@@ -760,12 +755,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var pendingNativeFallbackBookUrl: String? = null
     private var pendingNativeFallbackChapterIndex: Int? = null
     private var pendingNativeFallbackTextSnapshot: String? = null
-    private var paragraphViewportSourceId: String? = null
-    private var paragraphViewportBookUrl: String? = null
-    private var paragraphViewportChapterUrl: String? = null
-    private var paragraphViewportChapterIndex: Int? = null
-    private var paragraphViewportTextSnapshot: String? = null
-    private var paragraphViewportImageAnchorsSnapshot: List<ChapterImageAnchor>? = null
     @Volatile private var nativePageReady: Boolean = false
     @Volatile private var nativePageReaderActive: Boolean = false
     @Volatile private var nativePageReviewContext: NativePageReviewContext? = null
@@ -779,9 +768,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var chapterProgress: android.widget.SeekBar
     private lateinit var chapterTitleView: TextView
     private lateinit var readerInfo: TextView
-    private lateinit var paragraphList: RecyclerView
-    private lateinit var paragraphAdapter: ReaderParagraphAdapter
-    private var paragraphModeActive = false
     private val readerUiPrefs by lazy { getSharedPreferences(ReaderSettingsActivity.PREFS, MODE_PRIVATE) }
     private var lockScreenRunnable: Runnable? = null
     private val infoRefreshRunnable = object : Runnable {
@@ -997,7 +983,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         ) return@post
                         updateReaderProgress()
                         // Re-evaluate only after the matching document and its chapter metadata are ready.
-                        applyParagraphModePreference()
                     }
                 }
             }
@@ -1109,78 +1094,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
             ))
         }
-        paragraphAdapter = ReaderParagraphAdapter(this).apply {
-            onImageClick = { anchor ->
-                if (!anchor.imageClickScript.isNullOrBlank()) {
-                    executeImageClickScript(anchor)
-                } else {
-                    anchor.sourceUrl?.takeIf(String::isNotBlank)?.let { url ->
-                        ReaderImagePreview.show(this@SourceChapterActivity, url, sourceId)
-                    }
-                }
-            }
-            onParagraphMenu = { showReaderTools() }
-            onLastItemSizeChanged = {
-                if (::paragraphList.isInitialized) paragraphList.post { paragraphList.invalidateItemDecorations() }
-            }
-        }
-        paragraphList = RecyclerView(this).apply {
-            layoutManager = LinearLayoutManager(this@SourceChapterActivity)
-            adapter = paragraphAdapter
-            visibility = View.GONE
-            isVerticalScrollBarEnabled = false
-            setAccessibilityDelegateCompat(object : RecyclerViewAccessibilityDelegate(this) {
-                override fun performAccessibilityAction(
-                    host: View,
-                    action: Int,
-                    args: Bundle?,
-                ): Boolean {
-                    if (action == AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD ||
-                        action == AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD ||
-                        action == AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_UP.id ||
-                        action == AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_DOWN.id
-                    ) {
-                        readerScrollState.beginUserScroll()
-                        ReadAloud.detachReadAloudFollow()
-                    }
-                    return super.performAccessibilityAction(host, action, args)
-                }
-            })
-            addItemDecoration(object : RecyclerView.ItemDecoration() {
-                override fun getItemOffsets(
-                    outRect: android.graphics.Rect,
-                    view: View,
-                    parent: RecyclerView,
-                    state: RecyclerView.State,
-                ) {
-                    if (parent.getChildAdapterPosition(view) == paragraphAdapter.itemCount - 1) {
-                        outRect.bottom = (parent.height - parent.paddingTop - parent.paddingBottom - view.height)
-                            .coerceAtLeast(0)
-                    }
-                }
-            })
-            addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-                if (bottom - top != oldBottom - oldTop) {
-                    post { invalidateItemDecorations() }
-                }
-            }
-            addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                    when (newState) {
-                        RecyclerView.SCROLL_STATE_DRAGGING -> {
-                            readerScrollState.beginUserScroll()
-                            ReadAloud.detachReadAloudFollow()
-                        }
-                        RecyclerView.SCROLL_STATE_IDLE -> readerScrollState.onIdle()
-                    }
-                }
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    if (readerScrollState.onScrolled()) ReadAloud.detachReadAloudFollow()
-                    updateReaderProgress()
-                    persistParagraphViewportIfNeeded()
-                }
-            })
-        }
         previousButton = android.widget.Button(this).apply {
             text = "上一章"
             isEnabled = false
@@ -1237,16 +1150,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val target = seekBar?.progress ?: return
                     readerScrollState.beginUserScroll()
                     ReadAloud.detachReadAloudFollow()
-                    if (paragraphModeActive) {
-                        val normalizedLength = ReadAloudTextMap.normalizeText(currentChapterText).length
-                        val targetPosition = (normalizedLength.toLong() * target.coerceIn(0, 100) / 100L).toInt()
-                        val targetIndex = paragraphAdapter.indexForPosition(targetPosition)
-                        if (targetIndex >= 0) {
-                            (paragraphList.layoutManager as? LinearLayoutManager)
-                                ?.scrollToPositionWithOffset(targetIndex, 0)
-                        }
-                        readerScrollState.onIdle()
-                    } else if (nativePageReaderActive) {
+                    if (nativePageReaderActive) {
                         val table = nativePageOffsetTable
                         val position = (table?.chapterLength?.toLong()?.times(target)?.div(100L))?.toInt() ?: 0
                         table?.pageIndexForPosition(position)?.let(pageReaderView::showPage)
@@ -1307,9 +1211,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             addView(readerContent, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
             ))
-            addView(paragraphList, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
-            ))
             addView(readerActions)
             addView(readerInfo, LinearLayout.LayoutParams(-1, -2))
             addView(bottomBar)
@@ -1318,7 +1219,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         applyReaderTheme()
         setContentView(readerRoot)
         applyReaderUiSettings()
-        applyParagraphModePreference()
         if (sourceId.isBlank() || bookUrl.isBlank() || currentChapterUrl.isBlank()) {
             status.text = "缺少书源、书籍地址或章节地址"
             return
@@ -1463,15 +1363,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 updateReaderProgress()
                 return@post
             }
-            if (paragraphModeActive) {
-                val item = paragraphAdapter.textItemAt(target)
-                paragraphAdapter.setActive(item?.id)
-                if (scrollIntoView && item != null) {
-                    val index = paragraphAdapter.indexOf(item.id)
-                    if (index >= 0) paragraphList.smoothScrollToPosition(index)
-                }
-                return@post
-            }
             // Only the legacy DOM renderer depends on WebView initialization and document version.
             if (!::body.isInitialized || documentVersion != readerDocumentVersion) return@post
             val scrollGeneration = if (scrollIntoView) {
@@ -1532,10 +1423,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!readAloudHostActive) return
         mainHandler.post {
             if (!readAloudHostActive) return@post
-            if (paragraphModeActive && ::paragraphAdapter.isInitialized) paragraphAdapter.setActive(null)
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
             // The DOM is consulted only when the legacy renderer owns the visible chapter.
-            if (!nativePageReaderActive && !paragraphModeActive && ::body.isInitialized) {
+            if (!nativePageReaderActive && ::body.isInitialized) {
                 body.evaluateJavascript(
                     "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
                     null,
@@ -1699,10 +1589,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             persistNativePagePosition(nativeParagraphViewportSnapshot())
             return
         }
-        if (paragraphModeActive) {
-            persistParagraphViewport()
-            return
-        }
         if (!::readerScroll.isInitialized) return
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         preferences.edit().putInt(key, readerScroll.scrollY.coerceAtLeast(0)).apply()
@@ -1762,10 +1648,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             persistNativePagePosition()
             return
         }
-        if (paragraphModeActive) {
-            persistParagraphViewport()
-            return
-        }
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastScrollPositionPersistedAt < SCROLL_POSITION_SAVE_INTERVAL_MS) return
         val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
@@ -1816,28 +1698,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 readerInfo.text = pieces.joinToString("   ")
                 readerInfo.visibility = if (pieces.isEmpty()) View.GONE else View.VISIBLE
-            }
-            return
-        }
-        if (paragraphModeActive) {
-            val count = paragraphAdapter.itemCount
-            val first = (paragraphList.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
-                ?.takeIf { it >= 0 } ?: 0
-            val normalizedLength = ReadAloudTextMap.normalizeText(currentChapterText).length
-            val percent = paragraphAdapter.progressPercentAt(first, normalizedLength)
-            chapterProgress.progress = percent
-            if (::readerInfo.isInitialized) {
-                val pieces = mutableListOf<String>()
-                if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)) {
-                    pieces.add("$percent% · 条目 ${(first + 1).coerceAtMost(count)}/$count")
-                }
-                if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_TIME, true)) {
-                    pieces.add(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()))
-                }
-                if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_BATTERY, true)) {
-                    cachedBatteryPercent?.let { pieces.add("电量 ${it}%") }
-                }
-                readerInfo.text = pieces.joinToString("   ")
             }
             return
         }
@@ -1925,9 +1785,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 body.post {
                     readerScrollState.beginUserScroll()
                     ReadAloud.detachReadAloudFollow()
-                    if (paragraphModeActive) {
-                        paragraphList.scrollBy(0, (paragraphList.height * 0.88f).toInt().coerceAtLeast(1) * direction)
-                    } else if (nativePageReaderActive) {
+                    if (nativePageReaderActive) {
                         if (direction > 0) pageReaderView.nextPage() else pageReaderView.previousPage()
                     } else {
                         val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
@@ -2246,7 +2104,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 currentChapterBookContent = result.value.bookContent?.immutableCopy()
                 currentChapterImageAnchorsComplete = result.value.imageAnchorsComplete
                 currentChapterParagraphIndentApplied = result.value.bookContent != null
-                submitParagraphRows()
                 readAloudSession.updateSnapshot(readAloudSnapshot())
                 if (currentChapterText.isBlank()) {
                     status.text = "正文解析结果为空，请检查该书源的正文规则"
@@ -2271,7 +2128,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nextButton.isEnabled = currentIndex >= 0 && currentIndex < chapters.lastIndex
         if (result is EngineResult.Success) {
             restoreCurrentScrollPosition()
-            if (paragraphModeActive) restoreParagraphViewport()
         }
     }
 
@@ -2280,7 +2136,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "当前章节尚未加载，无法保存书签"
             return
         }
-        if (paragraphModeActive) persistParagraphViewport()
         val bookmarkChapterIndex = chapters.getOrNull(currentIndex)
             ?.takeIf { !it.isVolume && it.url == currentChapterUrl }?.index ?: currentIndex
         val bookmarkKey = chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl, bookmarkChapterIndex)
@@ -2298,20 +2153,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val nativeBookmarkViewport = if (nativePageReaderActive) {
             nativeParagraphViewportSnapshot()
         } else null
-        val position = if (paragraphModeActive) {
-            val manager = paragraphList.layoutManager as? LinearLayoutManager
-            val index = manager?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
-            val item = paragraphAdapter.itemAt(index)
-            val offset = manager?.findViewByPosition(index)?.top ?: 0
-            if (item != null) {
-                preferences.edit()
-                    .putString("${bookmarkKey}_viewport_item", item.id)
-                    .putInt("${bookmarkKey}_viewport_offset", offset)
-                    .putInt("${bookmarkKey}_position_utf16", paragraphAdapter.positionAt(index))
-                    .apply()
-            }
-            offset
-        } else if (nativePageReaderActive) {
+        val position = if (nativePageReaderActive) {
             0
         } else readerScroll.scrollY.coerceAtLeast(0)
         val encoded = bookmarkKey.removePrefix("chapter_bookmark_")
@@ -2337,7 +2179,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
         }
         editor.apply()
-        if (!nativePageReaderActive && !paragraphModeActive) {
+        if (!nativePageReaderActive) {
             // Save the stable DOM anchor alongside legacy scrollY so a later Canvas
             // takeover can restore the same source paragraph and viewport offset.
             persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
@@ -2396,19 +2238,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 savedNativePage >= 0 ->
                     pageReaderView.showPage(savedNativePage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
                 else -> restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)
-            }
-        } else if (paragraphModeActive) {
-            val index = bookmarkParagraphId?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 }
-                ?: savedSourcePosition?.let(paragraphAdapter::indexForPosition)?.takeIf { it >= 0 }
-            if (index != null) {
-                (paragraphList.layoutManager as? LinearLayoutManager)
-                    ?.scrollToPositionWithOffset(index, savedViewportOffsetPx)
-            } else {
-                val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)
-                val fraction = if (maxScroll == 0) 0f else position.toFloat() / maxScroll
-                val fallbackIndex = ((paragraphAdapter.itemCount - 1).coerceAtLeast(0) * fraction)
-                    .toInt().coerceIn(0, (paragraphAdapter.itemCount - 1).coerceAtLeast(0))
-                (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPosition(fallbackIndex)
             }
         } else if (bookmarkParagraphId != null) {
             restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx)
@@ -2570,24 +2399,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .apply()
         applyReaderTheme()
     }
-    private fun submitParagraphRows() {
-        if (!::paragraphAdapter.isInitialized) return
-        paragraphAdapter.submit(
-            paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
-            imageAnchors = currentChapterImageAnchors,
-            imageSourceId = sourceId,
-            sizeSp = textSizeSp,
-            spacing = lineSpacingMultiplier,
-            colors = readerColors(),
-        )
-        paragraphViewportSourceId = sourceId
-        paragraphViewportBookUrl = bookUrl
-        paragraphViewportChapterUrl = currentChapterUrl
-        paragraphViewportChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        paragraphViewportTextSnapshot = currentChapterText
-        paragraphViewportImageAnchorsSnapshot = currentChapterImageAnchors.toList()
-    }
-
     private fun dpReader(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun changeTextSize(delta: Float) {
@@ -2614,21 +2425,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         else -> Color.WHITE to Color.rgb(35, 35, 35)
     }
 
-    /**
-     * Compatibility hook for the historical preference. It is now consumed by
-     * scheduleNativePageLayout(), where it selects Canvas continuous scrolling;
-     * the standalone RecyclerView renderer is no longer activated.
-     */
-    private fun applyParagraphModePreference() {
-        if (paragraphModeActive) {
-            persistParagraphViewport()
-            paragraphModeActive = false
-            paragraphList.visibility = View.GONE
-            paragraphList.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            renderReaderDocument()
-        }
-    }
-
     private fun nativeParagraphViewportSnapshot(): ReaderViewportSnapshot? {
         if (!isNativePageLayoutForCurrentChapter()) return null
         val layout = nativePageLayoutResult ?: return null
@@ -2641,213 +2437,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
             viewportOffsetPx = pageReaderView.currentViewportOffsetPx,
         )
-    }
-
-    private fun enterParagraphMode(snapshot: ReaderViewportSnapshot?) {
-        val expectedSourceId = sourceId
-        val expectedBookUrl = bookUrl
-        val expectedChapterUrl = currentChapterUrl
-        val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        val expectedTextSnapshot = currentChapterText
-        val expectedImageAnchorsSnapshot = currentChapterImageAnchors.toList()
-        paragraphModeActive = true
-        nativePageReaderActive = false
-        readerContent.visibility = View.GONE
-        pageReaderView.visibility = View.GONE
-        body.visibility = View.GONE
-        body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        paragraphList.visibility = View.VISIBLE
-        paragraphList.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        submitParagraphRows()
-        snapshot?.let {
-            pendingViewportItemId = it.itemId
-            pendingViewportOffsetPx = it.offsetPx
-        }
-        val savedId = snapshot?.itemId ?: pendingViewportItemId
-        val index = savedId?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 } ?: 0
-        val offset = snapshot?.offsetPx ?: pendingViewportOffsetPx
-        (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, offset)
-        paragraphAdapter.setActive(null)
-        paragraphList.post {
-            if (!isParagraphLayoutIdentityCurrent(
-                    expectedSourceId, expectedBookUrl, expectedChapterUrl, expectedChapterIndex,
-                    expectedTextSnapshot, expectedImageAnchorsSnapshot,
-                )
-            ) return@post
-            updateReaderProgress()
-        }
-    }
-
-    private fun exitParagraphMode() {
-        persistParagraphViewport()
-        paragraphModeActive = false
-        readerContent.visibility = View.VISIBLE
-        paragraphList.visibility = View.GONE
-        paragraphList.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        body.visibility = View.VISIBLE
-        body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        val id = pendingViewportItemId?.let { paragraphAdapter.textItemForViewport(it)?.id }
-        pendingViewportItemId = id
-        if (nativePageReady) {
-            val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
-            val savedUtf16 = preferences.getInt("${positionKey}_viewport_position_utf16", -1)
-                .takeIf { it >= 0 }
-                ?: pendingViewportItemId?.let { id ->
-                    ReadAloudTextMap.paragraphs(currentChapterText).firstOrNull { it.id == id }?.startUtf16
-                }
-                ?: 0
-            val nativeLayout = nativePageLayoutResult
-            val chapterLayoutPosition = nativeLayout?.let { layout ->
-                layout.sourceLayoutMap?.sourceToLayout(savedUtf16)?.let { bodyPosition ->
-                    Math.addExact(layout.chapter.titleLayoutLength, bodyPosition)
-                }
-            }
-            if (chapterLayoutPosition != null) {
-                // Restore the same source anchor and viewport-relative pixel offset.
-                // In scroll-page mode this avoids snapping to the beginning of the page;
-                // in discrete page modes the layout position resolves to its containing page.
-                pageReaderView.showLayoutPosition(chapterLayoutPosition, pendingViewportOffsetPx)
-            } else {
-                nativePageOffsetTable?.pageIndexForPosition(savedUtf16)?.let(pageReaderView::showPage)
-            }
-            nativePageReaderActive = true
-            readerContent.visibility = View.VISIBLE
-            body.visibility = View.GONE
-            pageReaderView.visibility = View.VISIBLE
-        } else {
-            // Only the legacy fallback needs a DOM scroll restoration. A completed Canvas
-            // chapter is restored from its UTF-16 paragraph anchor and never touches WebView.
-            val chapterUrl = currentChapterUrl
-            val documentVersion = readerDocumentVersion
-            val legacyDocumentReady = ::body.isInitialized &&
-                body.url == latestReaderBaseUrl && body.progress >= 100 && body.contentHeight > 0
-            if (id != null && currentChapterText.isNotBlank() && legacyDocumentReady) {
-                val safeId = org.json.JSONObject.quote(id)
-                val offset = pendingViewportOffsetPx
-                body.post {
-                    // The fallback can be replaced while this post waits in the UI queue.
-                    if (documentVersion != readerDocumentVersion ||
-                        chapterUrl != currentChapterUrl ||
-                        body.url != latestReaderBaseUrl || body.progress < 100
-                    ) return@post
-                    body.evaluateJavascript("""
-                        (function(id, offset) {
-                            var item = Array.prototype.find.call(
-                                document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                                function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                            );
-                            if (!item) return false;
-                            var rect = item.getBoundingClientRect();
-                            window.scrollTo(0, window.scrollY + rect.top - offset);
-                            return true;
-                        })($safeId, $offset);
-                    """.trimIndent(), null)
-                }
-            }
-            scheduleNativePageLayout()
-        }
-        updateReaderProgress()
-    }
-
-    private fun restoreParagraphViewport() {
-        if (!paragraphModeActive || !::paragraphList.isInitialized) return
-        val expectedSourceId = sourceId
-        val expectedBookUrl = bookUrl
-        val expectedChapterUrl = currentChapterUrl
-        val expectedChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        val expectedTextSnapshot = currentChapterText
-        val expectedImageAnchorsSnapshot = currentChapterImageAnchors.toList()
-        val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
-        val id = pendingViewportItemId ?: preferences.getString("${key}_viewport_item", null)
-        val savedPosition = preferences.getInt("${key}_viewport_position_utf16", -1)
-        val index = id?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 }
-            ?: savedPosition.takeIf { it >= 0 }?.let(paragraphAdapter::indexForPosition)
-                ?.takeIf { it >= 0 }
-            ?: 0
-        val offset = if (pendingViewportItemId != null) pendingViewportOffsetPx
-            else preferences.getInt("${key}_viewport_offset", 0)
-        paragraphList.post {
-            if (!isParagraphLayoutIdentityCurrent(
-                    expectedSourceId, expectedBookUrl, expectedChapterUrl, expectedChapterIndex,
-                    expectedTextSnapshot, expectedImageAnchorsSnapshot,
-                )
-            ) return@post
-            (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, offset)
-        }
-    }
-
-    private fun isReaderChapterIdentityCurrent(
-        expectedSourceId: String,
-        expectedBookUrl: String,
-        expectedChapterUrl: String,
-        expectedChapterIndex: Int,
-        expectedTextSnapshot: String,
-        expectedImageAnchorsSnapshot: List<ChapterImageAnchor>,
-    ): Boolean =
-        sourceId == expectedSourceId &&
-            bookUrl == expectedBookUrl &&
-            currentChapterUrl == expectedChapterUrl &&
-            (chapters.getOrNull(currentIndex)?.index ?: currentIndex) == expectedChapterIndex &&
-            currentChapterText == expectedTextSnapshot &&
-            currentChapterImageAnchors == expectedImageAnchorsSnapshot
-
-    private fun isParagraphLayoutIdentityCurrent(
-        expectedSourceId: String,
-        expectedBookUrl: String,
-        expectedChapterUrl: String,
-        expectedChapterIndex: Int,
-        expectedTextSnapshot: String,
-        expectedImageAnchorsSnapshot: List<ChapterImageAnchor>,
-    ): Boolean =
-        paragraphModeActive &&
-            isReaderChapterIdentityCurrent(
-                expectedSourceId, expectedBookUrl, expectedChapterUrl, expectedChapterIndex,
-                expectedTextSnapshot, expectedImageAnchorsSnapshot,
-            ) &&
-            paragraphViewportSourceId == expectedSourceId &&
-            paragraphViewportBookUrl == expectedBookUrl &&
-            paragraphViewportChapterUrl == expectedChapterUrl &&
-            paragraphViewportChapterIndex == expectedChapterIndex &&
-            paragraphViewportTextSnapshot == expectedTextSnapshot &&
-            paragraphViewportImageAnchorsSnapshot == expectedImageAnchorsSnapshot &&
-            isParagraphLayoutForCurrentChapter()
-
-    private fun isParagraphLayoutForCurrentChapter(): Boolean =
-        paragraphViewportSourceId == sourceId &&
-            paragraphViewportBookUrl == bookUrl &&
-            paragraphViewportChapterUrl == currentChapterUrl &&
-            paragraphViewportChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
-            paragraphViewportTextSnapshot == currentChapterText &&
-            paragraphViewportImageAnchorsSnapshot == currentChapterImageAnchors
-
-    private fun persistParagraphViewport() {
-        if (!paragraphModeActive || !isParagraphLayoutForCurrentChapter() ||
-            !::paragraphList.isInitialized || currentChapterUrl.isBlank()
-        ) return
-        val manager = paragraphList.layoutManager as? LinearLayoutManager ?: return
-        val index = manager.findFirstVisibleItemPosition()
-        if (index == RecyclerView.NO_POSITION) return
-        val item = paragraphAdapter.itemAt(index) ?: return
-        val child = manager.findViewByPosition(index)
-        val offset = child?.top ?: 0
-        val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
-        val sourcePosition = paragraphAdapter.positionAt(index)
-        pendingViewportItemId = item.id
-        pendingViewportOffsetPx = offset
-        preferences.edit()
-            .putString("${key}_viewport_item", item.id)
-            .putInt("${key}_viewport_offset", offset)
-            .putInt("${key}_viewport_position_utf16", sourcePosition)
-            .putInt(nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl), sourcePosition)
-            .apply()
-    }
-
-    private fun persistParagraphViewportIfNeeded() {
-        if (!paragraphModeActive) return
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (now - lastScrollPositionPersistedAt < SCROLL_POSITION_SAVE_INTERVAL_MS) return
-        persistParagraphViewport()
-        lastScrollPositionPersistedAt = now
     }
 
     /** Execute the pinned image click rule through the factory-installed source Rhino runtime. */
@@ -3104,7 +2693,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val bodyMetrics = bodyPaint.fontMetrics
                     val titleMetrics = titlePaint.fontMetrics
                     // The legacy paragraph-mode preference now selects the native Canvas
-                    // continuous-scroll animation instead of a separate RecyclerView renderer.
+                    // continuous-scroll animation in the native Canvas renderer.
                     val pageAnimMode = if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
                         io.legado.app.constant.PageAnim.scrollPageAnim
                     } else models.book.getPageAnim()
@@ -3868,7 +3457,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 persistNativePagePosition(snapshot)
             }
-            paragraphModeActive -> persistParagraphViewport()
             currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
                 body.contentHeight > 0 -> pendingScrollY = body.scrollY.coerceAtLeast(0)
         }
@@ -3933,7 +3521,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             clearPendingNativeFallbackViewport()
             return
         }
-        if (paragraphModeActive || pendingBookmarkY != null || !::body.isInitialized ||
+        if (pendingBookmarkY != null || !::body.isInitialized ||
             body.url != latestReaderBaseUrl || body.progress < 100
         ) return
         val safeItemId = org.json.JSONObject.quote(snapshot.itemId)
@@ -3990,9 +3578,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             pageReaderView.clearChapter()
             pageReaderView.visibility = View.INVISIBLE
         }
-        if (::paragraphAdapter.isInitialized) {
-            submitParagraphRows()
-        }
         readerScrollState.invalidate()
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         nativePageReaderActive = false
@@ -4018,10 +3603,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerScroll.setBackgroundColor(background)
         body.setBackgroundColor(background)
         if (::pageReaderView.isInitialized) pageReaderView.setBackgroundColor(background)
-        if (::paragraphList.isInitialized) {
-            paragraphList.setBackgroundColor(background)
-            if (::paragraphAdapter.isInitialized) submitParagraphRows()
-        }
         window.statusBarColor = background
         window.navigationBarColor = background
         @Suppress("DEPRECATION")
@@ -4044,7 +3625,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         if (::body.isInitialized && currentChapterText.isNotEmpty()) {
             renderReaderDocument()
-            applyParagraphModePreference()
             refreshHighlightMarkup()
             if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
         }
@@ -4094,7 +3674,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         mainHandler.removeCallbacks(infoRefreshRunnable)
         highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (::paragraphList.isInitialized) paragraphList.adapter = null
         worker.shutdownNow()
         super.onDestroy()
     }

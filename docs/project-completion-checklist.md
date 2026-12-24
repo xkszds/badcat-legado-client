@@ -1,3 +1,10 @@
+# 2026-12-24｜退役实验 RecyclerView 段落 renderer（第二类专属编号 438）
+
+- 专属编号 438：Canvas 连续滚动已接管历史段落模式偏好；删除隐藏 RecyclerView/ReaderParagraphAdapter、专属 rows/position/compatibility helper 及不可达的 Activity 切换、视口、进度、书签和朗读分支。保留旧 preference key → `PageAnim.scrollPageAnim` 映射。
+- 更新 SourceChapterReadAloudHostContractTest；保留 Canvas UTF-16 anchor、旧 WebView DOM 书签兼容、按需 fallback 与净化回调。旧 WebView 未删除。
+- 静态源码审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+- 第二类专属编号：已登记 1–438，下一条 439。
+
 # 2026-12-24｜CSS profile 到原生 HTML 列模型端到端回归（第二类专属编号 437）
 
 - 专属编号 437：新增真实调用链 instrumentation，profile selector 经 native CSS projection → parser additionalCss → StaticLayout → LegadoPageHtmlColumn；断言 wordSpacingPx/fontFeatureSettings 与 source UTF-16 mapping。

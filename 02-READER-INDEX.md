@@ -1,3 +1,9 @@
+# 第二类专属编号 438｜退役实验 RecyclerView 段落 renderer
+
+- 移除已被 Canvas `PageAnim.scrollPageAnim` 接管的独立 RecyclerView renderer、段落 adapter/row/position/compatibility helper 与 Activity 专属状态/生命周期/进度/书签/朗读分支。
+- 保留历史 `KEY_PARAGRAPH_MODE` preference key，并继续映射到原生 Canvas 连续滚动；旧 WebView 仅按需 fallback，未删除 WebView/HTML builder/DOM 兼容或净化回调。
+- 更新 Activity 源码契约，覆盖旧 renderer 不再进入生产调用链、历史偏好仍选择 Canvas、Canvas 与 WebView 的进度/书签/朗读边界。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 437｜CSS profile 到原生 HTML 列模型端到端回归
 
 - 新增 profile → ReaderCssDocument native projection → parser additionalCss → StaticLayout → LegadoPageHtmlColumn 的真实 instrumentation；断言 wordSpacing/fontFeatureSettings 进入最终列模型且 source UTF-16 映射不变。

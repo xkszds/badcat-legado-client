@@ -1,3 +1,9 @@
+## 第二类专属编号 438｜退役实验 RecyclerView 段落 renderer
+
+- SourceChapterActivity 删除独立段落 RecyclerView、adapter 状态及不可达的进度/书签/朗读/视口分支；历史偏好仍映射 Canvas scrollPageAnim。
+- 删除仅供该 renderer 使用的 adapter、row/position/compatibility helpers 与测试；更新 Activity 契约测试。WebView 按需 fallback、旧 DOM 书签兼容和净化回调保留。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 437｜CSS profile → HTML column 端到端 instrumentation
 
 - 增加真实 profile selector 经 ReaderCssDocument native projection、parser additionalCss、HTML StaticLayout 到最终 LegadoPageHtmlColumn 的回归，验证 wordSpacingPx/fontFeatureSettings 与 source map。
