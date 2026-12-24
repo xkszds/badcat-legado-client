@@ -19,6 +19,8 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.Scroller
@@ -2023,6 +2025,48 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return true
     }
 
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        val count = pageCount
+        info.isScrollable = count > 1
+        if (count <= 0) return
+        info.rangeInfo = AccessibilityNodeInfo.RangeInfo.obtain(
+            AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT,
+            0f,
+            (count - 1).toFloat(),
+            pageIndex.coerceIn(0, count - 1).toFloat(),
+        )
+        if (canNavigateAccessibility(forward = true)) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+        }
+        if (canNavigateAccessibility(forward = false)) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
+        }
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
+        return when (action) {
+            AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ->
+                nextPage() || super.performAccessibilityAction(action, arguments)
+            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ->
+                previousPage() || super.performAccessibilityAction(action, arguments)
+            else -> super.performAccessibilityAction(action, arguments)
+        }
+    }
+
+    private fun canNavigateAccessibility(forward: Boolean): Boolean {
+        if (pageCount <= 1) return false
+        if (pageAnimMode != PageAnim.scrollPageAnim) {
+            return if (forward) pageIndex < pageCount - 1 else pageIndex > 0
+        }
+        val viewportHeight = scrollPageHeightPx()
+        if (viewportHeight <= 0f) return false
+        val totalHeight = scrollPageHeights().sum()
+        val maximumOffset = (totalHeight - viewportHeight).coerceAtLeast(0f)
+        return if (forward) scrollOffsetPx < maximumOffset - 0.5f
+        else scrollOffsetPx > 0.5f
+    }
+
     override fun performClick(): Boolean {
         super.performClick()
         return true
@@ -2044,9 +2088,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (lastDispatchedPageIndex == pageIndex &&
             lastDispatchedChapterPosition == chapterPosition
         ) return
+        val hadPreviousPosition = lastDispatchedPageIndex != null ||
+            lastDispatchedChapterPosition != null
         lastDispatchedPageIndex = pageIndex
         lastDispatchedChapterPosition = chapterPosition
         onPageChanged?.invoke(pageIndex, chapterPosition)
+        if (hadPreviousPosition && isAccessibilityFocused) {
+            sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SCROLLED)
+        }
     }
 
     private fun updateAccessibilityDescription() {
