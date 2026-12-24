@@ -554,6 +554,7 @@ internal object LegadoPageHtmlSpannedParser {
             var current: Element? = element
             while (current != null) {
                 if (current.normalName() in setOf("template", "svg", "math")) return false
+                if (current !== element && current.normalName() == "noscript") return false
                 current = current.parent()
             }
             return true

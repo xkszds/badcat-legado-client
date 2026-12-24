@@ -116,7 +116,7 @@ class LegadoPageHtmlSpannedParserTest {
     fun cssStructuralFactsIgnoreCommentRawTextTemplateAndForeignMarkup() {
         val html = """
             <style>
-                .target:nth-child(2) { color: #0000ff; }
+                .target { color: #0000ff; }
                 .empty-target:empty::before { content: "EMPTY"; }
                 script:empty::before { content: "RAW-EMPTY"; }
             </style>
@@ -124,6 +124,7 @@ class LegadoPageHtmlSpannedParserTest {
                 <!-- <p class="fake">comment sibling</p> -->
                 <script>const fake = '<p class="fake">script sibling</p>';</script>
                 <template><p class="fake">template sibling</p></template>
+                <noscript><p class="target">noscript fake</p></noscript>
                 <svg><p class="fake">foreign sibling</p></svg>
                 <ul><li>First<li class="target">Second</ul>
                 <p class="empty-target"><!-- <span>comment is not a child element</span> --></p>
@@ -142,6 +143,12 @@ class LegadoPageHtmlSpannedParserTest {
         assertTrue(text.contains("EMPTY"))
         assertFalse(text.contains("RAW-EMPTY"))
         assertFalse(text.contains("script sibling"))
+        val noscriptText = text.indexOf("noscript fake")
+        val noscriptColors = parsed.spanned.getSpans(
+            noscriptText, noscriptText + "noscript fake".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        assertFalse(noscriptColors.any { it.foregroundColor == android.graphics.Color.BLUE })
 
         val implicitBodyParent = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<html><style>html > div { color: #ff0000; }</style><div>Implicit body</div></html>",
