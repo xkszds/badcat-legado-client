@@ -1,13 +1,14 @@
-# 第二类专属编号 544｜章节导航跳过目录卷标题
+# 第二类专属编号 544｜离线目录回退遵守 reverseBookToc 顺序
 
-- 日期：2026-12-25；基线 main：3d2a2d3d1b52438e752eb78b41a784f02b084ee3；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 543。
-- 根因：SourceChapterActivity.moveChapter() 直接以 currentIndex ± 1 调用章节加载；renderChapter() 又按列表边界启用上一章/下一章。Legado TOC 的 BookChapter.isVolume 表示卷标题，不是正文；目录还可能包含 URL 为空的结构项，因此跨卷时会将卷标题/无效 URL 送入正文请求，且按钮状态与真正可读章节不一致。
-- 修复：新增生产使用的 ReaderChapterNavigation，按当前显示目录顺序查找相邻可读章节；上一章/下一章跳过卷标题和空 URL 项。统一 loadChapterAt() 对目录项的归一化，点选卷标题会落到其后的首个正文，绝不把合成卷 URL 交给引擎。按钮启用状态复用同一查找规则；边界无目标时不先分离朗读跟随；章节批量预取也以最终解析的正文索引为基准，避免卷标题被当作预取游标。
-- 实际调用链：阅读器上一章/下一章与朗读章节请求 → moveChapter()/loadChapterAt() → ReaderChapterNavigation → engine.chapterContent()；目录选择 → loadChapterAt() 同样经过可读章节归一化；renderChapter() 按同一解析器更新按钮。
-- 固定上游：Legado BookChapter.isVolume（pinned app/src/main/java/io/legado/app/data/entities/BookChapter.kt）明确表示 TOC 卷名；TOC 中该字段是目录结构身份，不是正文内容。未修改上游。
-- 回归源码：新增 ReaderChapterNavigationTest 覆盖正反向跳过卷标题/空 URL、卷标题点选、边界与无效请求；扩展 SourceChapterReadAloudHostContractTest 锁定 Activity 加载和按钮真实接线。
-- 边界：只修复目录卷标题与空 URL 行的章节导航，不改变 TOC 存储顺序、章节身份、阅读进度 key 或书签 key；没有删除旧 WebView fallback。
-- 状态：生产代码、纯 JVM 回归、Activity 接线契约、第二类索引、quick-start、418 退役审计和必读路线已同步；仅静态源码/固定上游审查，测试 NOT RUN。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 [skip ci]，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 545。
+- 日期：2026-12-25；基线 main：6bcc8ecfde5dfdb2c0a2612f14c7e1e960481e0a；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 543。
+- 根因：SourceChapterActivity.loadInitial() 在网络目录刷新失败时回退到 Room 持久化目录，但始终按 chapter.index 升序构建 persistedCatalog；正常 engine.chapters(sourceId, bookUrl, reverseBookToc) 则遵守书籍 reverseToc 配置。开启倒序目录的书籍离线打开时，章节顺序因此与在线目录相反，上一章/下一章及朗读章节导航会走错方向。
+- 修复：新增生产使用的 ReaderChapterCatalogOrder.inReadingOrder()：先按稳定 chapter.index 升序排序、排除 isVolume 卷标题，再按 reverseBookToc 反转；loadInitial() 的持久化目录 fallback 直接使用该结果，确保目录展示、currentIndex、ReadAloudReaderSession 和章节预取共享同一阅读顺序。
+- 实际调用链：loadInitial() → persistedBook.getReverseToc() → persistedCatalog → ReaderChapterCatalogOrder.inReadingOrder() → engine.chapters() 失败时包装为 EngineResult.Success(persistedCatalog) → chapters/currentIndex/readAloudSession → 上一章/下一章及朗读导航。
+- 固定上游：ReadingEngine.chapters(sourceId, bookUrl, reverseBookToc) 的契约明确要求使用书籍级 TOC 顺序偏好；本地 loadInitial() 已将同一 reverseBookToc 传给在线引擎请求，离线 fallback 必须保持同一顺序。未修改上游。
+- 回归源码：新增 ReaderChapterCatalogOrderTest，覆盖升序、reverseToc 倒序及卷标题排除；扩展 SourceChapterReadAloudHostContractTest，锁定 loadInitial() 的持久化 fallback 使用 reverseBookToc 并继续进入失败回退分支。
+- 边界：仅修复离线持久化目录顺序与书籍 reverseToc 配置不一致；不改变章节 URL/index 身份、持久化数据、进度/书签 key 或在线目录解析。
+- 复审更正：曾沿目录行推测阅读器可能把卷标题作为章节导航项；完整追踪后确认 loadInitial() 在赋值 chapters 前已 filterNot { it.isVolume }，且书籍详情页卷标题不可点击，因此该推测不是实际生产缺陷。已移除该防御性导航改动，改为修复上述可复现的离线 reverseToc 不一致。
+- 状态：生产回退调用链、纯 JVM 排序回归、Activity 接线契约、第二类索引、quick-start 与 418 退役审计同步；仅静态源码/固定上游审查，测试 NOT RUN。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 [skip ci]，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 545。
 
 # 第二类专属编号 543｜普通 CSS oblique 字体样式安全回退
 

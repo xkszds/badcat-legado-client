@@ -349,8 +349,9 @@
 
 - 用户最新明确顺序调整为：先迁移旧阅读器基本功能；基本功能闭环后删除旧阅读器主体；再补齐新阅读器高级能力。此顺序替代本登记簿原先“全部高级能力完全等价后才开始删除旧主体”的总顺序。
 - 删除旧阅读器主体前，必须把仍被依赖的高级 CSS/HTML、特殊资源、DOM 注入、历史进度/书签迁移和第四类净化职责拆分为独立、按需的兼容适配器；不能把旧主 renderer 原样保留并改名，也不能删除仍被调用的必要兼容能力。
-- Task544 沿目录数据与章节加载链发现卷标题 isVolume 被 moveChapter(currentIndex ± 1) 和按钮边界逻辑误当作正文项；已将可读章节查找接入 Activity 的上一章/下一章、loadChapterAt() 和按钮启用状态，跳过卷标题及空 URL，卷标题点选落到后续首个正文。新增纯 JVM 与 Activity 接线回归源码。
-- Task544 仅静态源码/固定上游审查；测试、Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 保留；此项只关闭基本章节导航缺口，不代表基本迁移整体完成或旧阅读器已可删除。
+- Task544 修复离线目录 fallback 的 reverseToc 顺序：loadInitial() 在目录刷新失败时，持久化章节原先始终按 index 升序，未遵守 persistedBook.getReverseToc()。现在先稳定排序、排除卷标题，再按 reverseBookToc 反转，并将同一目录顺序传给阅读器与朗读 session。
+- 复审更正：先前一轮曾推测卷标题会进入阅读器章节导航；实际 loadInitial() 已在赋值 chapters 前过滤 isVolume，详情页卷标题也不可点击，因此该推测不是生产缺陷。相关防御性改动已移除，task544 改为修复已确认的离线目录顺序差异。
+- Task544 仅静态源码/固定上游审查；测试、Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 保留；此项不代表基本迁移整体完成或旧阅读器已可删除。
 
 
 - Task544 提交后静态复核补齐同一解析结果的两个接线点：SourceBookActivity 显式导入 runtime helper；批量正文预取使用 resolvedTarget，而不是原始 TOC 请求索引，避免点选卷标题时从卷标题后重复预取当前正文。Activity 接线契约同步锁定该预取游标。此为同一任务的提交后审查修正；测试仍 NOT RUN。

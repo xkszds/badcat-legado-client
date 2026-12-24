@@ -689,26 +689,14 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
-    fun chapterNavigationSkipsVolumeRowsInTheProductionReaderPath() {
+    fun offlineReaderCatalogFallbackUsesThePersistedReverseTocPreference() {
         val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-
-        val move = reader.substringAfter("private fun moveChapter(delta: Int)")
-            .substringBefore("private fun showChapterCatalog()")
-        assertTrue(move.contains("ReaderChapterNavigation.adjacentReadableIndex(chapters, currentIndex, delta)"))
-        assertTrue(move.indexOf("val target =") < move.indexOf("ReadAloud.detachReadAloudFollow()"))
-
-        val load = reader.substringAfter("private fun loadChapterAt(")
-            .substringBefore("private fun scheduleBatchPrefetch(")
-        assertTrue(load.contains("ReaderChapterNavigation.resolveRequestedIndex(chapters, target)"))
-        assertTrue(load.contains("val chapter = chapters[resolvedTarget]"))
-        assertTrue(load.contains("currentIndex = resolvedTarget"))
-        assertTrue(load.contains("scheduleBatchPrefetch(resolvedTarget, chapters)"))
-
-        val render = reader.substringAfter("private fun renderChapter(")
-            .substringBefore("private fun saveChapterBookmark()")
-        assertTrue(render.contains("adjacentReadableIndex(chapters, currentIndex, -1)"))
-        assertTrue(render.contains("adjacentReadableIndex(chapters, currentIndex, 1)"))
+        val reader = source.substringAfter("private fun loadInitial(")
+            .substringBefore("private fun saveCurrentScrollPosition()")
+        assertTrue(reader.contains("ReaderChapterCatalogOrder.inReadingOrder("))
+        assertTrue(reader.contains("reverseBookToc"))
+        assertTrue(reader.contains("if (refreshed is EngineResult.Failure && persistedCatalog.isNotEmpty())"))
+        assertTrue(reader.contains("EngineResult.Success(persistedCatalog)"))
     }
 
     @Test
