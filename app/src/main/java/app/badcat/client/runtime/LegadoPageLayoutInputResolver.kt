@@ -9,10 +9,31 @@ import kotlinx.coroutines.withContext
 
 /**
  * Builds immutable page-layout inputs from the real resolved Legado models.
- * Missing cached image dimensions remain unresolved; this path never downloads,
- * caches, or fabricates a replacement size.
+ * Existing local dimensions are read without cache mutation; missing dimensions
+ * use the pinned ImageProvider cache/download path under the request-generation fence.
  */
 internal object LegadoPageLayoutInputResolver {
+
+    /**
+     * Restrict image-size resolution to resources that can actually be displayed
+     * by this chapter's current reader style.
+     */
+    internal fun visibleImageSources(
+        titleImageSource: String?,
+        bodyImageSources: Iterable<String>,
+        showTitle: Boolean,
+        showTitleImage: Boolean,
+        enableImage: Boolean,
+    ): List<String> {
+        val sources = linkedSetOf<String>()
+        if (showTitle && showTitleImage) {
+            titleImageSource?.takeIf(String::isNotBlank)?.let(sources::add)
+        }
+        if (enableImage) bodyImageSources.asSequence()
+            .filter(String::isNotBlank)
+            .forEach { sources.add(it) }
+        return sources.toList()
+    }
 
     suspend fun resolve(
         models: LegadoPageLayoutModels,

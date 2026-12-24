@@ -1,3 +1,9 @@
+## 第二类专属编号 447｜按显示开关过滤图片尺寸请求
+
+- title image 仅在 showTitle && showTitleImage 时进入 image-size resolver；正文图仅在 enableImage 时进入，隐藏资源不再触发 pinned ImageProvider cache/download。
+- 修正 resolver 对 uncached image cache/download 行为的错误注释；新增可见资源过滤单测与 Activity 接线契约。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
 ## 第二类专属编号 446｜生命周期契约测试函数体切片修正
 
 - 修正 loadChapterAt 测试切片：从参数声明结束处提取函数体，再校验入口生命周期 guard 和 worker/completion 回调。

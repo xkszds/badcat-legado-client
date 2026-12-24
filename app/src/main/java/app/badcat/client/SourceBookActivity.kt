@@ -2801,10 +2801,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     )
                     val imageStyle = models.book.getImageStyle()
                     val titleImage = models.chapter.imgUrl?.takeIf(String::isNotBlank)
-                    val imageSources = buildList {
-                        titleImage?.let(::add)
-                        addAll(LegadoPageHtmlSpannedParser.collectImageSources(bodyBlocks))
-                    }.distinct()
+                    val imageSources = LegadoPageLayoutInputResolver.visibleImageSources(
+                        titleImageSource = titleImage,
+                        bodyImageSources = LegadoPageHtmlSpannedParser.collectImageSources(bodyBlocks),
+                        showTitle = style.showTitle,
+                        showTitleImage = style.showTitleImage,
+                        enableImage = style.enableImage,
+                    )
                     val fence = LegadoPageLayoutFence(
                         sessionId = readAloudSessionId,
                         requestGeneration = generation,
@@ -2841,7 +2844,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         request = LegadoPageReaderLayoutCoordinator.Request(
                             input = input,
                             titleText = if (style.showTitle) expectedTitle else "",
-                            titleImageSource = if (style.showTitle) titleImage else null,
+                            titleImageSource = if (style.showTitle && style.showTitleImage) titleImage else null,
                             showTitle = style.showTitle,
                             titleNumberPaint = titleNumberPaint,
                             titleNumberSpacingPx = ReadBookConfig.titleNumberSpacing * density,

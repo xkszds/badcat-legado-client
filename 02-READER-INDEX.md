@@ -1,3 +1,9 @@
+# 第二类专属编号 447｜按显示开关过滤图片尺寸请求
+
+- 根因：Activity 将 title image 与全部 body image sources 无条件传给布局输入解析器；当 showTitle/showTitleImage/enableImage 组合关闭某类图片时，resolver 仍会对隐藏资源调用 pinned `ImageProvider.getImageSize`（内部先 `cacheImage`），产生不必要的 archive/network 下载和缓存。
+- 修复：新增 `visibleImageSources`，仅在标题块和标题图均启用时加入 title image，仅在正文图片启用时加入 body images；titleImageSource 也按 showTitle && showTitleImage 门禁传入 coordinator。修正 resolver 顶部误称不下载/不缓存的注释。
+- 回归：新增可见资源过滤单测，覆盖标题图/正文图独立开关、隐藏标题、去重和空源；新增 Activity→resolver 源码接线契约。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 446｜章节加载生命周期测试的函数体提取断言修正
 
 - 日期：2026-12-24；基于 main `bec9a48a7523a370f7a07dac4e38e77941b0fd70`；承接任务 445。

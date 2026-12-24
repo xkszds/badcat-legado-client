@@ -164,4 +164,51 @@ class LegadoPageLayoutInputContractTest {
         assertNull(captureReviewIconAspectRatio("<svg/>") { throw IllegalArgumentException("bad svg") })
     }
 
+    @Test
+    fun visibleImageSourcesOnlyIncludesImagesEnabledByTheCurrentStyle() {
+        assertEquals(
+            listOf("cover.png", "body-a.png", "body-b.png"),
+            LegadoPageLayoutInputResolver.visibleImageSources(
+                titleImageSource = "cover.png",
+                bodyImageSources = listOf("body-a.png", "", "cover.png", "body-b.png"),
+                showTitle = true, showTitleImage = true, enableImage = true,
+            ),
+        )
+        assertEquals(
+            listOf("body-a.png", "body-b.png"),
+            LegadoPageLayoutInputResolver.visibleImageSources(
+                titleImageSource = "cover.png",
+                bodyImageSources = listOf("body-a.png", "body-b.png"),
+                showTitle = true, showTitleImage = false, enableImage = true,
+            ),
+        )
+        assertEquals(
+            listOf("cover.png"),
+            LegadoPageLayoutInputResolver.visibleImageSources(
+                titleImageSource = "cover.png",
+                bodyImageSources = listOf("body-a.png", "body-b.png"),
+                showTitle = true, showTitleImage = true, enableImage = false,
+            ),
+        )
+    }
+
+    @Test
+    fun hiddenTitleAndDisabledBodyImagesProduceNoImageSizeRequests() {
+        assertTrue(
+            LegadoPageLayoutInputResolver.visibleImageSources(
+                titleImageSource = "cover.png",
+                bodyImageSources = listOf("body-a.png", "body-b.png"),
+                showTitle = false, showTitleImage = true, enableImage = false,
+            ).isEmpty(),
+        )
+        assertTrue(
+            LegadoPageLayoutInputResolver.visibleImageSources(
+                titleImageSource = "cover.png",
+                bodyImageSources = listOf("body-a.png", "body-b.png"),
+                showTitle = true, showTitleImage = false, enableImage = false,
+            ).isEmpty(),
+        )
+    }
+
+
 }

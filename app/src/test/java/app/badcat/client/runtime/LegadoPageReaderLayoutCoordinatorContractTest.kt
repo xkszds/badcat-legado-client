@@ -473,4 +473,17 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("ownedReaderBitmaps.remove(oldValue)"))
         assertTrue(view.contains("oldValue.recycle()"))
     }
+    @Test
+    fun layoutInputImageResolutionUsesOnlyVisibleTitleAndBodySources() {
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val resolver = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        assertTrue(activity.contains("LegadoPageLayoutInputResolver.visibleImageSources("))
+        assertTrue(activity.contains("showTitleImage = style.showTitleImage"))
+        assertTrue(activity.contains("enableImage = style.enableImage"))
+        assertTrue(activity.contains("titleImageSource = if (style.showTitle && style.showTitleImage) titleImage else null"))
+        assertTrue(resolver.contains("if (showTitle && showTitleImage)"))
+        assertTrue(resolver.contains("if (enableImage)"))
+    }
+
+
 }

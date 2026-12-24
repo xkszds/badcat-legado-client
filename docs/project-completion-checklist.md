@@ -1,3 +1,10 @@
+# 2026-12-24｜按显示开关过滤图片尺寸请求（第二类专属编号 447）
+
+- title image 仅在 showTitle && showTitleImage 时参与尺寸解析；body images 仅在 enableImage 时参与。隐藏图片不再触发 ImageProvider.getImageSize/cacheImage 下载与缓存。
+- 修正 resolver 文件头错误的“永不下载/缓存”描述；新增资源过滤单测与 Activity 接线契约。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+- 第二类专属编号：已登记 1–447，下一条 448。
+
 # 2026-12-24｜HighlightSpacing metric-style 行高/基线一致性（第二类专属编号 442）
 
 - pinned `HighlightSpacing.resolve` 的 metric-run predicate 为 `changesTextMetrics`；本地原先只捕获 fontSize 的逐行 ascent/descent，现扩展到 letterSpacing-only metric spans。
