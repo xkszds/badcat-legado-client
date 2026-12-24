@@ -78,12 +78,27 @@ class LegadoPageAccessibilityVirtualIdTest {
     @Test
     fun urlSpanIdentityDoesNotDependOnWhichVisibleGlyphOccurrenceWasEnumeratedFirst() {
         val registry = LegadoPageAccessibilityVirtualId.Registry()
-        val firstVisibleGlyph = LegadoPageAccessibilityVirtualId.Identity(
-            LegadoPageAccessibilityVirtualId.Kind.LINK, 100, 112,
-            listOf("https://same.example"),
+        val linkColumn = LegadoPageHtmlColumn(
+            startPx = 0f,
+            endPx = 20f,
+            chapterStart = 100,
+            chapterEnd = 104,
+            text = "link",
+            textSizePx = 16f,
+            textColor = null,
+            linkUrl = "https://same.example",
+            linkSpanStartUtf16 = 100,
+            linkSpanEndUtf16 = 112,
         )
-        val laterVisibleGlyph = firstVisibleGlyph.copy()
+        val firstVisibleGlyph = LegadoPageAccessibilityVirtualId.identityFor(
+            linkColumn, 100, LegadoPageAccessibilityVirtualId.Occurrence(0, 1, 2),
+        )
+        val laterVisibleGlyph = LegadoPageAccessibilityVirtualId.identityFor(
+            linkColumn, 100, LegadoPageAccessibilityVirtualId.Occurrence(1, 0, 0),
+        )
 
+        assertEquals(firstVisibleGlyph, laterVisibleGlyph)
+        assertEquals(null, firstVisibleGlyph.occurrence)
         assertEquals(registry.idFor(firstVisibleGlyph), registry.idFor(laterVisibleGlyph))
     }
 
