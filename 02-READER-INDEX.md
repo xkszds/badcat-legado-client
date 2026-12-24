@@ -1,3 +1,10 @@
+# 第二类专属编号 500｜无障碍连续滚动预检复用真实翻页目标计算
+
+- 日期：2026-12-24；基线 main `ca7bd2db7c077279ef3a7af26e7f42b687755aa7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Task499 连续滚动预检只用 maxOffset 判断可移动性，但实际翻页还按可见行/图片样式、clamp 与 fallback page offset 算目标；预检可能通过而真实翻页无位移，提前解绑 TTS follow。
+- 修复：抽取 `scrollPageTargetOffset(next)`，真实连续滚动翻页与无障碍预检共用同一目标计算；若 clamp 与 fallback 都不能产生至少 0.5px 位移则返回 null，不会提前解绑跟随。离散翻页继续使用真实页列表边界。
+- 回归源码：更新连续滚动预检 contract，覆盖共用目标算法、clamp 和 fallback；同步修正单页超高连续滚动 contract，避免用离散 pageCount 条件误判。静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`，WebView fallback 保留。下一条 501。
+
 # 第二类专属编号 499｜无障碍翻页先解绑朗读跟随再触发同步进度回调
 
 - 日期：2026-12-24；基线 main `e1a60df2dbe7648cfeb5137aed7b44e739058504`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

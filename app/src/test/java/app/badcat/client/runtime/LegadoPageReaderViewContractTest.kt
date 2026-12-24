@@ -620,8 +620,13 @@ class LegadoPageReaderViewContractTest {
         assertTrue(node.contains("rangeMax = maximumOffset.roundToInt().toFloat()"))
         val navigation = source.substringAfter("private fun canNavigateAccessibility(")
             .substringBefore("private fun accessibilityVisiblePageRange(")
-        assertTrue(navigation.contains("LegadoPageScrollGeometry.maxOffset(scrollPageHeights(), viewportHeight)"))
-        assertFalse(navigation.contains("scrollPageHeights().sum()"))
+        assertTrue(navigation.contains("return scrollPageTargetOffset(next = forward) != null"))
+        val target = source.substringAfter("private fun scrollPageTargetOffset(")
+            .substringBefore("private fun navigateToPage(")
+        assertTrue(target.contains("LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, viewportHeight, heights)"))
+        assertTrue(target.contains("LegadoPageScrollGeometry.clampOffset(target, heights, viewportHeight)"))
+        assertTrue(target.contains("fallbackIndex !in value.pages.indices"))
+        assertFalse(target.contains("scrollPageHeights().sum()"))
     }
 
     @Test
@@ -629,12 +634,16 @@ class LegadoPageReaderViewContractTest {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val navigation = source.substringAfter("private fun canNavigateAccessibility(")
             .substringBefore("private fun accessibilityVisiblePageRange(")
-        assertTrue(navigation.contains("if (pageCount <= 0) return false"))
+        assertTrue(navigation.contains("val pages = value.pages"))
+        assertTrue(navigation.contains("if (pages.isEmpty() || value.pageSize == 0) return false"))
         assertTrue(navigation.contains("if (pageAnimMode != PageAnim.scrollPageAnim)"))
-        assertTrue(navigation.contains("if (pageCount <= 1) return false"))
-        assertTrue(navigation.indexOf("if (pageCount <= 1) return false") >
-            navigation.indexOf("if (pageAnimMode != PageAnim.scrollPageAnim)"))
-        assertFalse(navigation.startsWith("\n        if (pageCount <= 1) return false"))
+        assertTrue(navigation.contains("return if (forward) pageIndex < pages.lastIndex else pageIndex > 0"))
+        assertTrue(navigation.contains("return scrollPageTargetOffset(next = forward) != null"))
+        val target = source.substringAfter("private fun scrollPageTargetOffset(")
+            .substringBefore("private fun navigateToPage(")
+        assertTrue(target.contains("if (viewportHeight <= 0f || value.pageSize == 0) return null"))
+        assertTrue(target.contains("val clamped = LegadoPageScrollGeometry.clampOffset(target, heights, viewportHeight)"))
+        assertTrue(target.contains("fallbackIndex = if (next) pageIndex + 1 else pageIndex - 1"))
         assertTrue(source.contains("if (pageAnimMode == PageAnim.scrollPageAnim) scrollByPageDirection(next = true)"))
     }
 

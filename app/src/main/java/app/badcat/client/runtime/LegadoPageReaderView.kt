@@ -863,13 +863,24 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         else navigateToPage(pageIndex - 1)
 
     private fun scrollByPageDirection(next: Boolean): Boolean {
-        if (!scrollScroller.isFinished || scrollDragging) return false
-        val value = chapter ?: return false
+        val targetOffset = scrollPageTargetOffset(next) ?: return false
+        animateScrollToOffset(targetOffset)
+        return true
+    }
+
+    /**
+     * Resolve the exact offset that a continuous-scroll page turn would use.
+     * Accessibility preflight and the actual turn share this calculation so
+     * detaching read-aloud follow can never precede a no-op navigation.
+     */
+    private fun scrollPageTargetOffset(next: Boolean): Float? {
+        if (!scrollScroller.isFinished || scrollDragging) return null
+        val value = chapter ?: return null
         val viewportHeight = scrollPageHeightPx()
-        if (viewportHeight <= 0f || value.pageSize == 0) return false
+        if (viewportHeight <= 0f || value.pageSize == 0) return null
         val heights = scrollPageHeights()
         val visible = LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, viewportHeight, heights)
-            ?: return false
+            ?: return null
         val visibleLines = ArrayList<Pair<Float, LegadoPageTextLine>>()
         visible.forEach { index ->
             val pageStart = LegadoPageScrollGeometry.pageOffset(index, heights)
@@ -894,16 +905,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             else pageStart + line.lineBottomPx - viewportHeight
         }
         val clamped = LegadoPageScrollGeometry.clampOffset(target, heights, viewportHeight)
-        if (abs(clamped - scrollOffsetPx) < 0.5f) {
-            val fallbackIndex = if (next) pageIndex + 1 else pageIndex - 1
-            if (fallbackIndex !in value.pages.indices) return false
-            val fallback = LegadoPageScrollGeometry.pageOffset(fallbackIndex, heights)
-            if (abs(fallback - scrollOffsetPx) < 0.5f) return false
-            animateScrollToOffset(fallback)
-        } else {
-            animateScrollToOffset(clamped)
-        }
-        return true
+        if (abs(clamped - scrollOffsetPx) >= 0.5f) return clamped
+        val fallbackIndex = if (next) pageIndex + 1 else pageIndex - 1
+        if (fallbackIndex !in value.pages.indices) return null
+        val fallback = LegadoPageScrollGeometry.pageOffset(fallbackIndex, heights)
+        return fallback.takeIf { abs(it - scrollOffsetPx) >= 0.5f }
     }
 
     private fun navigateToPage(index: Int): Boolean {
@@ -2578,15 +2584,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (pageAnimMode != PageAnim.scrollPageAnim) {
             return if (forward) pageIndex < pages.lastIndex else pageIndex > 0
         }
-        val viewportHeight = scrollPageHeightPx()
-        if (viewportHeight <= 0f) return false
-        val heights = scrollPageHeights()
-        if (LegadoPageScrollGeometry.visiblePages(scrollOffsetPx, viewportHeight, heights) == null) {
-            return false
-        }
-        val maximumOffset = LegadoPageScrollGeometry.maxOffset(heights, viewportHeight)
-        return if (forward) scrollOffsetPx < maximumOffset - 0.5f
-        else scrollOffsetPx > 0.5f
+        return scrollPageTargetOffset(next = forward) != null
     }
 
     private fun accessibilityVisiblePageRange(currentIndex: Int): IntRange {
