@@ -10,11 +10,27 @@ package app.badcat.client.runtime
 internal object LegadoPageAccessibilityVirtualId {
     enum class Kind { LINK, HTML, BUTTON, IMAGE, REVIEW }
 
+    /**
+     * Stable address in the immutable measured chapter graph. Unlike viewport coordinates,
+     * page/line/column indices do not change while a published chapter is scrolled.
+     */
+    data class Occurrence(
+        val pageIndex: Int,
+        val lineIndex: Int,
+        val columnIndex: Int,
+    ) {
+        init {
+            require(pageIndex >= 0 && lineIndex >= 0 && columnIndex >= 0)
+        }
+    }
+
     data class Identity(
         val kind: Kind,
         val chapterStartUtf16: Int,
         val chapterEndUtf16: Int,
         val semanticParts: List<String?>,
+        /** Null only for a URLSpan whose own source range is the stable occurrence identity. */
+        val occurrence: Occurrence? = null,
     ) {
         init {
             require(chapterStartUtf16 >= 0 && chapterEndUtf16 >= chapterStartUtf16)
@@ -47,7 +63,11 @@ internal object LegadoPageAccessibilityVirtualId {
         internal val size: Int get() = ids.size
     }
 
-    fun identityFor(column: LegadoPageMeasuredColumn, sortPositionUtf16: Int): Identity {
+    fun identityFor(
+        column: LegadoPageMeasuredColumn,
+        sortPositionUtf16: Int,
+        occurrence: Occurrence,
+    ): Identity {
         val typed = column as? LegadoPageTypedColumn
         val start = typed?.chapterStart ?: sortPositionUtf16
         val end = typed?.chapterEnd ?: sortPositionUtf16
@@ -58,20 +78,22 @@ internal object LegadoPageAccessibilityVirtualId {
                 if (!column.linkUrl.isNullOrBlank() && spanStart != null && spanEnd != null && spanEnd > spanStart) {
                     Identity(Kind.LINK, spanStart, spanEnd, listOf(column.linkUrl))
                 } else {
-                    Identity(Kind.HTML, start, end, listOf(column.linkUrl, column.text))
+                    Identity(Kind.HTML, start, end, listOf(column.linkUrl, column.text), occurrence)
                 }
             }
             is LegadoPageButtonColumn ->
-                Identity(Kind.BUTTON, start, end, listOf(column.action, column.label))
+                Identity(Kind.BUTTON, start, end, listOf(column.action, column.label), occurrence)
             is LegadoPageImageColumn ->
                 Identity(
                     Kind.IMAGE, start, end,
                     listOf(column.source, column.click, column.altText, column.reviewCount?.toString()),
+                    occurrence,
                 )
             is LegadoPageReviewColumn ->
                 Identity(
                     Kind.REVIEW, sortPositionUtf16, sortPositionUtf16,
                     listOf(column.reviewKey, column.reviewId.toString(), column.count.toString()),
+                    occurrence,
                 )
             else -> error("Unsupported interactive accessibility column: ${column::class.java.name}")
         }

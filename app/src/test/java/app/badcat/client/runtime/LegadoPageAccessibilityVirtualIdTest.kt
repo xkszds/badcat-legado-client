@@ -56,6 +56,38 @@ class LegadoPageAccessibilityVirtualIdTest {
     }
 
     @Test
+    fun identicalSemanticTargetsAtTheSameChapterPositionRemainDistinctByMeasuredOccurrence() {
+        val registry = LegadoPageAccessibilityVirtualId.Registry()
+        val firstOccurrence = LegadoPageAccessibilityVirtualId.Occurrence(0, 2, 1)
+        val secondOccurrence = LegadoPageAccessibilityVirtualId.Occurrence(0, 2, 3)
+        val first = LegadoPageAccessibilityVirtualId.Identity(
+            LegadoPageAccessibilityVirtualId.Kind.IMAGE, 50, 51,
+            listOf("same.png", null, "同一图片", null), firstOccurrence,
+        )
+        val second = first.copy(occurrence = secondOccurrence)
+
+        val firstId = registry.idFor(first)
+        val secondId = registry.idFor(second)
+
+        assertNotEquals(firstId, secondId)
+        assertEquals(firstId, registry.idFor(first))
+        assertEquals(secondId, registry.idFor(second))
+        assertEquals(2, registry.size)
+    }
+
+    @Test
+    fun urlSpanIdentityDoesNotDependOnWhichVisibleGlyphOccurrenceWasEnumeratedFirst() {
+        val registry = LegadoPageAccessibilityVirtualId.Registry()
+        val firstVisibleGlyph = LegadoPageAccessibilityVirtualId.Identity(
+            LegadoPageAccessibilityVirtualId.Kind.LINK, 100, 112,
+            listOf("https://same.example"),
+        )
+        val laterVisibleGlyph = firstVisibleGlyph.copy()
+
+        assertEquals(registry.idFor(firstVisibleGlyph), registry.idFor(laterVisibleGlyph))
+    }
+
+    @Test
     fun chapterReplacementResetsRegistryWithoutLeakingOldAssignments() {
         val registry = LegadoPageAccessibilityVirtualId.Registry()
         val old = LegadoPageAccessibilityVirtualId.Identity(

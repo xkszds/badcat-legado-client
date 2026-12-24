@@ -327,7 +327,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             // Identity is semantic and chapter-scoped, not derived from viewport geometry.
             // The registry retains assignments while targets leave and re-enter the viewport.
             val id = accessibilityVirtualIds.idFor(
-                LegadoPageAccessibilityVirtualId.identityFor(column, sortPositionUtf16),
+                LegadoPageAccessibilityVirtualId.identityFor(
+                    column,
+                    sortPositionUtf16,
+                    LegadoPageAccessibilityVirtualId.Occurrence(pageIndex, lineIndex, columnIndex),
+                ),
             )
             result += ReaderAccessibilityTarget(
                 id, pageIndex, lineIndex, columnIndex, column, label, bounds, sortPositionUtf16,
