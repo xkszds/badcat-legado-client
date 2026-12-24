@@ -309,7 +309,7 @@ internal object LegadoPageHtmlSpannedParser {
             return when (operator) {
                 null -> true
                 "=" -> actual == expected
-                "~=" -> actual.split(Regex("""\s+""")).contains(expected)
+                "~=" -> LegadoPageExternalStylesheetResolver.splitHtmlSpaceSeparatedTokens(actual).contains(expected)
                 "|=" -> actual == expected || actual.startsWith("$expected-")
                 "^=" -> actual.startsWith(expected)
                 "$=" -> actual.endsWith(expected)
@@ -989,7 +989,7 @@ internal object LegadoPageHtmlSpannedParser {
                 val facts = elementFacts[open]
                 val element = CssElement(
                     tag = name, id = attributes["id"],
-                    classes = attributes["class"]?.split(Regex("""\s+"""))?.filter(String::isNotBlank)?.toSet().orEmpty(),
+                    classes = attributes["class"]?.let { LegadoPageExternalStylesheetResolver.splitHtmlSpaceSeparatedTokens(it).toSet() }.orEmpty(),
                     attributes = attributes, childIndex = childIndex, typeIndex = typeIndex,
                     siblingCount = facts?.siblingCount ?: childIndex,
                     typeSiblingCount = facts?.typeSiblingCount ?: typeIndex,
