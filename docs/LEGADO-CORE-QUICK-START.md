@@ -1733,3 +1733,6 @@
 ## 第四类：AdBlock / AdMark
 - 第四类 AdBlock/AdMark：第四类专属编号 2 已恢复原版 DEX adMark → report → onDeleteAd 的调用契约；新 app 的 JSBridge transport、report API 和 DOM handler 仍未实现，禁止将 markRules 视为 CSS selector。
 - 专属编号 1：WebView 净化注入的异步完成回调增加逐 WebView generation/URL 门禁，连续页面共享首次注入前的 JavaScript 原始状态；旧页面回调不得修改新页面设置。新增纯 JVM 回归，NOT RUN。
+
+### 工具执行限制说明
+遇到 `Code Mode exceeded the maximum number of tool calls` 时，表示当前 ChatGPT Code Mode 执行环境达到本次工具调用次数上限，不是 GitHub API/Actions 额度或仓库权限错误。不得猜测具体上限或重置时间；须核实写入、提交和分支更新的实际结果后再报告。详细规则见仓库根目录 `AGENTS.md` 的“ChatGPT 工具执行限制与 GitHub 限制的区分”。
