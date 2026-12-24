@@ -1,3 +1,11 @@
+# 第二类专属编号 483｜视口尺寸变化时刷新 TalkBack 虚拟节点边界
+
+- 日期：2026-12-24；基线 main `32460b8313d943b3c7285ec575f3e95f716cfadf`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：连续滚动节点已在 Task482 刷新，但 `onSizeChanged()` 仍以 `notifyHost = false` 重算布局后不发无障碍事件；屏幕旋转/分屏/容器 resize 即使 anchor、offset、目标 ID/label 不变，也会改变虚拟子节点屏幕 bounds，TalkBack 会保留旧边界。
+- 修复：抽出 `dispatchAccessibilityViewportChanged()` 供滚动和尺寸变化共用；resize 后强制发 `TYPE_WINDOW_CONTENT_CHANGED`，存在无障碍焦点时发 `TYPE_VIEW_SCROLLED`，同时不触发阅读进度回调。
+- 回归：reader contract 锁定 resize→强制无障碍刷新、保留 `notifyHost = false` 且不调用 `dispatchPageChanged()`。
+- 状态：仅静态源码/固定上游契约审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；`[skip ci]`；WebView fallback 保留。下一条 484。
+
 # 第二类专属编号 482｜连续滚动同一阅读锚点时仍刷新 TalkBack 虚拟节点
 
 - 日期：2026-12-24；基线 main `1671e413ca2aa4b0e1301a5190898ae55f5d1492`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

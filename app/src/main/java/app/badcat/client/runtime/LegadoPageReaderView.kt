@@ -1044,6 +1044,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     requestVisiblePageImages()
                 }
             }
+            // A viewport resize changes virtual-child bounds even when the reading anchor and
+            // visible target labels remain unchanged. Refresh the tree without emitting a
+            // duplicate persisted-progress callback.
+            dispatchAccessibilityViewportChanged(forceContentChanged = true, forceScrollEvent = true)
         }
     }
 
@@ -2434,6 +2438,19 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             onPageChanged?.invoke(pageIndex, chapterPosition)
         }
 
+        dispatchAccessibilityViewportChanged(
+            positionChanged = positionChanged,
+            hadPreviousPosition = hadPreviousPosition,
+        )
+    }
+
+    private fun dispatchAccessibilityViewportChanged(
+        positionChanged: Boolean = false,
+        hadPreviousPosition: Boolean = false,
+        forceContentChanged: Boolean = false,
+        forceScrollEvent: Boolean = false,
+    ) {
+        if (chapter?.getPage(pageIndex) == null) return
         // Do not gate accessibility maintenance on the persisted reading anchor: in continuous
         // scrolling the same first-visible line can remain anchored while other virtual children
         // enter/leave the viewport or a URLSpan's visible label changes.
@@ -2452,13 +2469,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             previousScrollOffset != null && abs(scrollOffsetPx - previousScrollOffset) > 0.5f
         lastDispatchedScrollOffsetPx = scrollOffsetPx.takeIf { pageAnimMode == PageAnim.scrollPageAnim }
 
-        if (positionChanged || targetSetChanged) {
+        if (forceContentChanged || positionChanged || targetSetChanged) {
             sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         }
-        if ((scrollOffsetChanged || (positionChanged && hadPreviousPosition)) &&
+        if ((forceScrollEvent || scrollOffsetChanged || (positionChanged && hadPreviousPosition)) &&
             (accessibilityFocusedTargetId != View.NO_ID || isAccessibilityFocused)
         ) {
-            // The provider computes fresh bounds when TalkBack queries nodes after scrolling.
+            // The provider computes fresh bounds when TalkBack queries nodes after scrolling/resizing.
             sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SCROLLED)
         }
     }

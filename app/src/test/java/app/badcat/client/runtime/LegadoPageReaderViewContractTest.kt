@@ -546,6 +546,16 @@ class LegadoPageReaderViewContractTest {
         assertTrue(clear.contains("lastDispatchedScrollOffsetPx = null"))
         assertTrue(clear.contains("lastAccessibilityTargetSnapshot = null"))
         assertFalse(dispatch.contains("if (lastDispatchedPageIndex == pageIndex &&"))
+
+        val resize = source.substringAfter("override fun onSizeChanged(")
+            .substringBefore("override fun computeScroll()")
+        val accessibilityRefresh = source.substringAfter("private fun dispatchAccessibilityViewportChanged(")
+            .substringBefore("private fun updateAccessibilityDescription()")
+        assertTrue(resize.contains("updatePageIndexFromScroll(notifyHost = false)"))
+        assertTrue(resize.contains("dispatchAccessibilityViewportChanged(forceContentChanged = true, forceScrollEvent = true)"))
+        assertTrue(accessibilityRefresh.contains("forceContentChanged || positionChanged || targetSetChanged"))
+        assertTrue(accessibilityRefresh.contains("forceScrollEvent || scrollOffsetChanged"))
+        assertFalse(resize.contains("dispatchPageChanged()"))
     }
 
 }
