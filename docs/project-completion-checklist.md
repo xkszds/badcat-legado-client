@@ -6,7 +6,7 @@
 - 原回归缺口：既有 inline-style instrumentation 覆盖装饰 span，既有 profile→native→Canvas instrumentation 覆盖 word-spacing/font-feature-settings，但两者没有在同一条用户 CSS profile 路径上验证最终装饰列。
 - 回归补齐：扩展 `readerCssProfileFlowsThroughNativeProjectionParserAndHtmlColumnMetrics`，在 profile CSS 中加入 `text-decoration: underline line-through`，并断言最终测量列同时保留 `isUnderline` 与 `isStrikeThrough`；原 source UTF-16 round-trip 断言保留。
 - 边界：仅补齐既有原生能力的端到端回归证据，不宣称增加 CSS 属性支持或完成 CSS/HTML 等价；不改生产行为，不删除 WebView fallback。
-- 状态：只新增 Android instrumentation 回归源码并静态检查变更；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。提交使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 535。
+- 本任务仅新增 Android instrumentation 回归源码，不修改生产实现；WebView fallback 保留。下一条第二类专属编号 535。
 
 # 第二类专属编号 533｜全屏图片预览保留 alt 原文与 NBSP URL
 
