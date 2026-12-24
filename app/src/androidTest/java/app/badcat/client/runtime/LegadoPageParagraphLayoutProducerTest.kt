@@ -356,6 +356,27 @@ class LegadoPageParagraphLayoutProducerTest {
     }
 
     @Test
+    fun zhLayoutLetterSpacingMetricHighlightsPreserveLineMetricsAndUtf16Positions() {
+        val text = "天地玄黄宇宙洪荒"
+        val base = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 0, 1, 0f, 70, 26f, 1f,
+            PunctuationCompressMode.None, true,
+        )
+        val highlighted = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 0, 1, 0f, 70, 26f, 1f,
+            PunctuationCompressMode.None, true,
+            highlightRanges = listOf(LegadoPageHighlightRange(0, 4, HighlightStyle(letterSpacing = 0.25f))),
+        )
+        assertTrue(highlighted.size >= base.size)
+        assertTrue(highlighted.all { it.lineBottomPx > it.lineTopPx && it.lineBasePx in it.lineTopPx..it.lineBottomPx })
+        assertTrue(highlighted.zipWithNext().all { (left, right) -> right.lineTopPx >= left.lineBottomPx })
+        assertEquals(text, highlighted.joinToString("") { it.text })
+        assertTrue(highlighted.zipWithNext().all { (left, right) ->
+            left.chapterPosition + left.text.length == right.chapterPosition
+        })
+    }
+
+    @Test
     fun unmatchedMetricRangesDoNotChangeParagraphLineMetrics() {
         val text = "ABCD"
         val base = LegadoPageParagraphLayoutProducer.produce(

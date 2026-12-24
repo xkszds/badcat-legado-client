@@ -1,3 +1,9 @@
+# 第二类专属编号 442｜HighlightSpacing metric-style 行高/基线一致性
+
+- pinned `HighlightSpacing.resolve` 对所有 `changesTextMetrics` 的 run 捕获 styled paint ascent/descent；本地 paragraph producer 原先只在 `resolvedFontSize != null` 时捕获，漏掉 letterSpacing-only metric spans。
+- 改为使用 `style.changesTextMetrics`，让 ZhLayout/StaticLayout 的逐行 ascent/descent、lineHeight 与 baseline 跟随同一 metric-span 判定；不改变 UTF-16 source map、行宽或 WebView fallback。
+- 更新 coordinator 源码契约，并增加 ZhLayout letterSpacing metric highlight 的行边界/UTF-16 instrumentation 回归源码。静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 441｜Activity finishing 阶段保留最后一次 DOM 视口持久化
 
 - 复审任务 440 后发现：将 viewport evaluateJavascript 完成回调也在 isFinishing 时直接丢弃，会阻断 onPause 发起的最后一次异步 paragraph anchor/offset 写入，旧 scrollY 虽同步保存，但最新稳定锚点可能丢失。

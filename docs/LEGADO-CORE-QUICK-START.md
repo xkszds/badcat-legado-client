@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 442：对齐 pinned HighlightSpacing 的 metric-style line metrics：paragraph producer 对所有 `HighlightStyle.changesTextMetrics`（含 letterSpacing-only）捕获 per-UTF16 ascent/descent；ZhLayout/StaticLayout 逐行高度与基线统一。补充契约与 Android 回归源码；NOT RUN。
 - 最新任务 441：修正任务 440 对 viewport 持久化回调的过度门禁：Activity finishing 阶段仍允许 onPause 发起的最后一次 DOM 锚点快照写入，只在真正 destroyed 或 WebView 未初始化时退出，避免丢失最后阅读位置。新增回归断言；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 440：补齐延迟 WebView 生命周期回调的销毁门禁；onPageFinished、DOM viewport/书签/朗读/原生 fallback 的 evaluateJavascript 回调、post 滚动与音量翻页回调在 Activity finishing/destroyed 后退出，避免访问已销毁 WebView。新增源码契约回归；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
 - 最新任务 439：将兼容 WebView 从 onCreate 无条件创建改为仅在 Canvas 原生布局失败/不支持时创建；readerContent 默认只挂载 Canvas，fallback 创建后仍复用原 HTML builder、DOM 书签/视口恢复和净化回调。补齐生命周期销毁与 Canvas 音量翻页；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。

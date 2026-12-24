@@ -368,7 +368,7 @@ internal object LegadoPageParagraphLayoutProducer {
             )
             try {
                 val charWidths = TextPaint(styledPaint).getTextWidthsCompat(runText)
-                if (style.resolvedFontSize != null) {
+                if (style.changesTextMetrics) {
                     val fm = styledPaint.fontMetrics
                     val ink = Rect()
                     styledPaint.getTextBounds(runText, 0, runText.length, ink)

@@ -333,6 +333,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertFalse(coordinator.contains("titleZhMetricsSupported"))
         assertFalse(coordinator.contains("zhBodyMetricsSupported"))
         assertTrue(producer.contains("fontMetricsByUtf16"))
+        assertTrue(producer.contains("if (style.changesTextMetrics)"))
+        assertFalse(producer.contains("if (style.resolvedFontSize != null)"))
         assertTrue(producer.contains("lineDescent - fontMetrics.descent"))
         assertFalse(producer.contains("hasZhLayoutFontSizeHighlight"))
     }

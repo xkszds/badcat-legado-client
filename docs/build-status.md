@@ -1,3 +1,8 @@
+## 第二类专属编号 442｜HighlightSpacing metric-style 行高/基线一致性
+
+- 对齐 pinned HighlightSpacing：所有 changesTextMetrics run（含 letterSpacing-only）均捕获 per-UTF16 ascent/descent，供 ZhLayout/StaticLayout 逐行计算 lineHeight 与 baseline。
+- 更新 coordinator contract 与 Android instrumentation 回归源码；静态审查完成，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 441｜Activity finishing 阶段保留最后一次 DOM 视口持久化
 
 - 收窄任务 440 的 viewport evaluateJavascript callback 生命周期门禁：Activity finishing 但未 destroyed 时仍完成 onPause 发起的最后一次 anchor/offset SharedPreferences 持久化；destroyed/未初始化时退出。

@@ -1,3 +1,10 @@
+# 2026-12-24｜HighlightSpacing metric-style 行高/基线一致性（第二类专属编号 442）
+
+- pinned `HighlightSpacing.resolve` 的 metric-run predicate 为 `changesTextMetrics`；本地原先只捕获 fontSize 的逐行 ascent/descent，现扩展到 letterSpacing-only metric spans。
+- 更新 ZhLayout/StaticLayout per-line metrics 的源码契约和 Android instrumentation 回归源码；source UTF-16、标点压缩、WebView fallback 未改。
+- 静态审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+- 第二类专属编号：已登记 1–442，下一条 443。
+
 # 2026-12-24｜WebView fallback 延迟实例化（第二类专属编号 439）
 
 - 常规 Canvas 初始化不再构造 WebView；readerContent 初始仅挂载 Canvas。native layout 失败/不支持或旧 DOM 书签恢复时才幂等创建 WebView 并加载原 HTML。
