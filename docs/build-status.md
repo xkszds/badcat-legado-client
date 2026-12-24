@@ -1,3 +1,8 @@
+## 第二类专属编号 450｜Canvas 段落锚点注释校正
+
+- 将 `NativeReaderParagraphAnchor` 的过时“optional paragraph-list renderer”描述改为 Canvas 视口/书签锚点；核对 `SourceChapterActivity.nativeParagraphViewportSnapshot()` 与现有 JVM 回归，生产行为不变。
+- 仅 KDoc 与状态文档变更；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 ## 第二类专属编号 448–449｜净化 fallback 与 Canvas 链接
 
 - 448：活动的 Badcat DOM 注入脚本会使该 HTTP(S) 章节保留 WebView fallback；原 onPageFinished adapter 执行脚本，不让 Canvas 静默跳过净化。

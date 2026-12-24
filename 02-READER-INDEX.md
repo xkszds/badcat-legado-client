@@ -1,3 +1,8 @@
+# 第二类专属编号 450｜修正 Canvas 段落锚点的过时 renderer 注释
+
+- `NativeReaderParagraphAnchor` 的实际调用方是 `SourceChapterActivity.nativeParagraphViewportSnapshot()`；它从 Canvas 当前 UTF-16 位置经 source map 解析稳定段落 ID，并保存 viewport offset，服务视口/书签恢复，不再服务已退役的 RecyclerView paragraph-list renderer。
+- 仅修正 KDoc，不改运行行为；现有 JVM tests 覆盖标题偏移、source map、段落边界、offset 和空段落。静态源码复核完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
 # 第二类专属编号 449｜Canvas 相对链接与目录跳章
 
 - 根因：Canvas `onLinkClick` 仅接受带 scheme 的绝对 HTTP(S) URL，HTML 中相对章节链接（如 `../2.html`）会被误判为非网页链接；点击同书章节链接也会被直接交给外部浏览器。

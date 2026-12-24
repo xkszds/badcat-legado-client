@@ -4,9 +4,9 @@ import app.badcat.client.runtime.LegadoPageSourceLayoutMap
 import app.badcat.client.runtime.ReadAloudParagraphRange
 
 /**
- * Resolves the visible native Canvas reading position to the stable paragraph identity
- * used by the optional paragraph-list renderer. Coordinates cross the same source map
- * used by bookmarks/read-aloud, rather than querying a hidden WebView DOM.
+ * Resolves the visible native Canvas reading position to a stable paragraph identity
+ * for viewport and bookmark restoration. Coordinates cross the same source map used
+ * by reading progress and read-aloud, rather than querying a hidden WebView DOM.
  */
 internal object NativeReaderParagraphAnchor {
     fun resolve(
