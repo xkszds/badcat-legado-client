@@ -144,6 +144,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private val imageFallbackJobs = LinkedHashMap<String, Job>()
     private var imageRequestGeneration = 0L
     private var activeLayoutPosition: Int? = null
+    private var activeReadAloudParagraphNumber: Int? = null
     private var lastDispatchedPageIndex: Int? = null
     private var lastDispatchedChapterPosition: Int? = null
     private var highlightRanges: List<LegadoPageHighlightRange> = emptyList()
@@ -152,7 +153,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
     private val activeReadAloudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(72, 45, 125, 210)
+        // Match ReaderCssDocument's legacy `.read-aloud-active` paragraph fill.
+        color = Color.argb(46, 255, 196, 64)
         style = Paint.Style.FILL
     }
     private val imagePaint = Paint().apply {
@@ -273,6 +275,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageIndex = 0
         scrollOffsetPx = 0f
         activeLayoutPosition = null
+        activeReadAloudParagraphNumber = null
         lastDispatchedPageIndex = null
         lastDispatchedChapterPosition = null
         highlightRanges = ranges.toList()
@@ -299,6 +302,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageIndex = 0
         scrollOffsetPx = 0f
         activeLayoutPosition = null
+        activeReadAloudParagraphNumber = null
         isImageBook = false
         isTextImageStyle = false
         noAnimScrollPage = false
@@ -368,7 +372,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val bodyPosition = sourceLayoutMap.sourceToLayout(
             sourcePositionUtf16.coerceIn(0, sourceLayoutMap.sourceLengthUtf16),
         ) ?: return
-        activeLayoutPosition = Math.addExact(titleLayoutLengthUtf16, bodyPosition)
+        val layoutPosition = Math.addExact(titleLayoutLengthUtf16, bodyPosition)
+        activeLayoutPosition = layoutPosition
+        activeReadAloudParagraphNumber = chapter?.let { current ->
+            LegadoPageReadAloudHighlight.paragraphNumberAt(current, layoutPosition)
+        }
         val targetPage = pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)
         if (targetPage >= 0) {
             cancelPageTurn()
@@ -417,6 +425,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     fun clearReadAloudPosition() {
         if (activeLayoutPosition == null) return
         activeLayoutPosition = null
+        activeReadAloudParagraphNumber = null
         invalidate()
     }
 
@@ -766,6 +775,32 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val page = chapter?.getPage(pageIndex) ?: return
         val save = canvas.save()
         canvas.translate(paddingLeft + offsetPx, paddingTop + offsetYPx)
+        activeReadAloudParagraphNumber?.let { paragraphNumber ->
+            val activeLines = page.lines.filter {
+                LegadoPageReadAloudHighlight.isActiveLine(it, paragraphNumber)
+            }
+            if (page.doublePage) {
+                activeLines.groupBy { it.isLeftLine }.forEach { (leftSide, lines) ->
+                    val top = lines.minOf { it.lineTopPx }
+                    val bottom = lines.maxOf { it.lineBottomPx }
+                    val halfWidth = contentWidthPx() / 2f
+                    val left = if (leftSide) 0f else halfWidth
+                    val right = if (leftSide) halfWidth else contentWidthPx()
+                    if (bottom > top && right > left) {
+                        val radius = 4f * resources.displayMetrics.density
+                        canvas.drawRoundRect(left, top, right, bottom, radius, radius, activeReadAloudPaint)
+                    }
+                }
+            } else if (activeLines.isNotEmpty()) {
+                val top = activeLines.minOf { it.lineTopPx }
+                val bottom = activeLines.maxOf { it.lineBottomPx }
+                val right = contentWidthPx()
+                if (bottom > top && right > 0f) {
+                    val radius = 4f * resources.displayMetrics.density
+                    canvas.drawRoundRect(0f, top, right, bottom, radius, radius, activeReadAloudPaint)
+                }
+            }
+        }
         page.lines.forEach { line ->
             line.paragraphDecorations.forEach { decoration ->
                 val decorationPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -805,7 +840,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 }
             }
             val activePosition = activeLayoutPosition
-            if (activePosition != null) {
+            if (activeReadAloudParagraphNumber == null && activePosition != null) {
+                // Preserve a precise-column fallback for content without paragraph metadata.
                 val activeColumn = line.columns.firstOrNull { column ->
                     when (column) {
                         is LegadoPageTextColumn -> activePosition in column.chapterStart until column.chapterEnd
