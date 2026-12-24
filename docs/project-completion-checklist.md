@@ -1,3 +1,13 @@
+# 第二类专属编号 534｜补齐用户 CSS text-decoration 到 Canvas 的端到端回归
+
+- 日期：2026-12-24；基线 main：`422b7499b0b334ec820144f0434c186a2e02ed3d`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核结论：`ReaderCssDocument.renderNativeRules()` 已允许 `text-decoration`；`LegadoPageHtmlSpannedParser.parseCssSpanSpec()` 已将 `underline` / `line-through` 转为 Android `UnderlineSpan` / `StrikethroughSpan`；HTML producer 将其映射为 `LegadoPageHtmlColumn.isUnderline/isStrikeThrough`，Canvas View 负责绘制对应装饰线。因此这不是生产代码缺失，不改 CSS 白名单或 parser。
+- 实际调用链：用户 CSS profile → `ReaderCssDocument.nativeCss()/renderNativeRules()` → parser `additionalCss` → Spanned CSS span → `LegadoPageHtmlLayoutProducer` measured HTML column → `LegadoPageReaderView` underline/strike drawing。
+- 原回归缺口：既有 inline-style instrumentation 覆盖装饰 span，既有 profile→native→Canvas instrumentation 覆盖 word-spacing/font-feature-settings，但两者没有在同一条用户 CSS profile 路径上验证最终装饰列。
+- 回归补齐：扩展 `readerCssProfileFlowsThroughNativeProjectionParserAndHtmlColumnMetrics`，在 profile CSS 中加入 `text-decoration: underline line-through`，并断言最终测量列同时保留 `isUnderline` 与 `isStrikeThrough`；原 source UTF-16 round-trip 断言保留。
+- 边界：仅补齐既有原生能力的端到端回归证据，不宣称增加 CSS 属性支持或完成 CSS/HTML 等价；不改生产行为，不删除 WebView fallback。
+- 状态：只新增 Android instrumentation 回归源码并静态检查变更；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。提交使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 535。
+
 # 第二类专属编号 533｜全屏图片预览保留 alt 原文与 NBSP URL
 
 - 日期：2026-12-24；基线 main：`93a34f98940784185f4fd3cf86099e7d580f6985`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接 Task532/511/510。
@@ -6,7 +16,7 @@
 - 实际调用链：活动 HTML/普通正文 img → canonical src 与原始 alt → measured ImageColumn → SourceChapterActivity 两条章节图片预览回调 → ReaderImagePreview.show(url, sourceId, imageDescription) → URL empty guard / PhotoView.contentDescription / Glide.load(url)。固定上游 TextChapterLayout.setTypeHtml() 以 ImageSpan.source 作为图片来源并沿 ImageProvider 加载；本修复只闭合 Badcat 预览入口的字符串边界，不改变上游图片请求 owner。
 - 回归源码：扩展 ReaderImagePreviewContractTest，锁定 imageDescription 不再 trim、URL 只检查 isEmpty、拒绝 url.isBlank 回退；原有两条章节图片回调都传入 column.altText 的数量断言保留。
 - 边界：仅修复第二类全屏图片预览的 alt/URL 字符串边界；不宣称 HTML/DOM/CSS 或旧阅读器完整等价，不删除 WebView fallback。
-- 状态：生产代码、contract 与项目索引已同步并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。提交使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 534。
+- 状态：生产代码、contract 与项目索引已同步并静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。提交使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 535。
 
 # 第二类专属编号 532｜统一 HTML 图片 URL 预处理与 alt 原文保留
 

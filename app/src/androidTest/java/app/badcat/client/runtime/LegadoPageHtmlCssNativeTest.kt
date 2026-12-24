@@ -477,7 +477,7 @@ class LegadoPageHtmlCssNativeTest {
         val css = requireNotNull(ReaderCssDocument.renderNativeRules(
             listOf(
                 ".reader-paragraph" to
-                    "word-spacing: 2px; font-feature-settings: 'liga' 0, 'kern' 1;",
+                    "word-spacing: 2px; font-feature-settings: 'liga' 0, 'kern' 1; text-decoration: underline line-through;",
             ),
         ))
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
@@ -503,6 +503,8 @@ class LegadoPageHtmlCssNativeTest {
             .filterIsInstance<LegadoPageHtmlColumn>().first { it.text == "S" }
         assertEquals(2f, styled.wordSpacingPx, 0.01f)
         assertEquals("'liga' 0, 'kern' 1", styled.fontFeatureSettings)
+        assertTrue(styled.isUnderline)
+        assertTrue(styled.isStrikeThrough)
         val map = requireNotNull(result.sourceLayoutMap)
         val sourceStart = html.indexOf("Styled")
         assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
