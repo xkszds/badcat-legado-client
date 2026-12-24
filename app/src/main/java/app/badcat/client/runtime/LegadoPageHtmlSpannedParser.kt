@@ -818,23 +818,51 @@ internal object LegadoPageHtmlSpannedParser {
         val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
         var unsupportedReason: String? = null
         val cssParts = ArrayList<String>()
-        val cssResourcePattern = Regex("""(?is)<style\b[^>]*>.*?</style\s*>|<link\b[^>]*>""")
-        cssResourcePattern.findAll(html).forEach { match ->
-            val block = match.value
-            if (block.startsWith("<style", ignoreCase = true)) {
-                val rawCss = Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
-                    .find(block)?.groupValues?.get(1)
-                if (rawCss != null) {
-                    val media = parseCssAttributes(block.substringBefore('>'))["media"]
-                    cssParts += externalStylesheets[
-                        LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss, media)
-                    ] ?: rawCss
+        val cssResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
+        if (cssResources == null) {
+            unsupportedReason = "html-css-resource-scan-unsupported"
+        } else {
+            cssResources.forEach { resource ->
+                when (resource.name) {
+                    "style" -> {
+                        val rawCss = resource.content
+                        if (rawCss == null) {
+                            unsupportedReason = unsupportedReason ?: "html-css-resource-scan-unsupported"
+                        } else {
+                            val media = resource.attributes["media"]
+                            when (LegadoPageExternalStylesheetResolver.classifyScreenMedia(media)) {
+                                LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE -> {
+                                    val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss, media)
+                                    cssParts += externalStylesheets[key] ?: rawCss
+                                }
+                                LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.INACTIVE -> Unit
+                                LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED ->
+                                    unsupportedReason = unsupportedReason ?: "html-css-media-query-unsupported"
+                            }
+                        }
+                    }
+                    "link" -> {
+                        val attributes = resource.attributes
+                        val rel = LegadoPageExternalStylesheetResolver
+                            .splitHtmlSpaceSeparatedTokens(attributes["rel"].orEmpty().lowercase())
+                        if ("stylesheet" in rel && "alternate" !in rel && "disabled" !in attributes) {
+                            when (LegadoPageExternalStylesheetResolver.classifyScreenMedia(attributes["media"])) {
+                                LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE -> {
+                                    val href = LegadoPageExternalStylesheetResolver.stylesheetHref(resource.openingTag)
+                                    val css = href?.let(externalStylesheets::get)
+                                    if (css == null) {
+                                        unsupportedReason = unsupportedReason ?: "html-external-stylesheet-unavailable"
+                                    } else {
+                                        cssParts += css
+                                    }
+                                }
+                                LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.INACTIVE -> Unit
+                                LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED ->
+                                    unsupportedReason = unsupportedReason ?: "html-css-media-query-unsupported"
+                            }
+                        }
+                    }
                 }
-            } else if (LegadoPageExternalStylesheetResolver.isStylesheetLink(block)) {
-                val href = LegadoPageExternalStylesheetResolver.stylesheetHref(block)
-                val css = href?.let(externalStylesheets::get)
-                if (css == null) unsupportedReason = unsupportedReason ?: "html-external-stylesheet-unavailable"
-                else cssParts += css
             }
         }
         if (additionalCss.isNotBlank()) cssParts += additionalCss
