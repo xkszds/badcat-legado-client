@@ -234,3 +234,10 @@
 - Task516/517 的资源 scanner 未跟踪 HTML template contents。template 内容属于惰性 DOM，不参与当前文档 base URL、活动 stylesheet 请求和顺序；嵌套 template 内的 base/link/style 被误认会导致错误资源基准与 CSS 污染。
 - Task518 增加 template nesting depth，仅从活动文档树收集 base/link/style；模板内容中的 script/raw-text/comment 仍由 scanner 的既有分支按 token 边界跳过，嵌套模板退出后恢复外层文档扫描。新增外层/嵌套 template 与模板后真实资源顺序回归。
 - 仅静态源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。此项不代表 HTML/CSS 全量等价，旧 WebView fallback 保留。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 519
+
+- 复审 Task516–518 scanner raw-text 集合并对照项目 WebView 配置，发现遗漏 `noscript`。项目 WebView 池显式启用 JavaScript；在 scripting-enabled HTML tokenizer 状态下，noscript 内容按 raw text 处理，内部 base/link/style 不能影响当前文档资源基准、CSS 请求或 stylesheet 顺序。
+- Task519 将 noscript 纳入既有 raw-text 跳过逻辑，保留元素后真实资源；新增 JVM 回归覆盖伪资源忽略与真实资源顺序。此修复不代表完整 HTML/CSS 等价，WebView fallback 保留。
+- 仅静态源码与回归源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

@@ -745,7 +745,7 @@ internal object LegadoPageExternalStylesheetResolver {
                 if (foreignContentDepth > 0) return null
                 break
             }
-            if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes")) {
+            if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript")) {
                 val closing = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
                     .find(html, tagEnd + 1) ?: return null
                 if (name == "style" && templateDepth == 0) {

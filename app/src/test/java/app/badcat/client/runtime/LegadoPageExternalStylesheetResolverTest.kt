@@ -46,6 +46,36 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun noscriptRawTextDoesNotContributeDocumentBaseOrStylesheets() {
+        val realCss = ".real { color: green; }"
+        val realKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(realCss)
+        val html = """
+            <noscript>
+                <base href="https://fake.example.test/">
+                <link rel="stylesheet" href="noscript.css">
+                <style>.fake { color: red; }</style>
+            </noscript>
+            <base href="https://real.example.test/book/">
+            <style>$realCss</style>
+            <link rel="stylesheet" href="real.css">
+        """.trimIndent()
+
+        assertEquals(
+            "https://real.example.test/book/",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(listOf(html)),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(html),
+            mapOf(realKey to realCss, "real.css" to "linked"),
+        )
+        assertEquals(listOf(realKey, "real.css"), ordered?.keys?.toList())
+    }
+
+    @Test
     fun templateContentsDoNotContributeDocumentBaseOrStylesheets() {
         val realCss = ".real { color: green; }"
         val realKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(realCss)
