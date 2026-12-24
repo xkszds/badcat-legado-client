@@ -184,6 +184,17 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun continuousScrollRestoreRejectsUnresolvableAnchorsBeforeQueueing() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val restore = source.substringAfter("private fun scrollToLayoutPosition(").substringBefore("private fun applyPendingScrollTarget(")
+        val targetLookup = restore.indexOf("val target = targetOffset ?: return false")
+        val viewportGuard = restore.indexOf("if (viewportHeight <= 0f)")
+        assertTrue(targetLookup >= 0)
+        assertTrue(viewportGuard > targetLookup)
+        assertTrue(restore.contains("if (heights.isEmpty()) return false"))
+    }
+
+    @Test
     fun compatibleUserCssFlowsThroughTheLiveRequestFencedNativeHtmlPipeline() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val input = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()

@@ -1,3 +1,12 @@
+# 第二类专属编号 489｜布局前恢复请求先验证章节锚点有效性
+
+- 日期：2026-12-24；基线 main `e752724962f08c82bd80a17e94be6f795be44914`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Task488 引入首次布局前 pending layout anchor 后，`scrollToLayoutPosition()` 在 viewport 零高度时先排队并返回 true，未先检查 UTF-16 位置是否实际落在任何 measured line 内。无效/越界书签因此会被误报为已接收，首次布局时再被静默消费。
+- 修复：先根据不可变章节页/行和 `scrollPageHeights()` 解析目标行；空页或无匹配 measured line 时立即返回 false，不创建 pending target。只有真实可定位的锚点才在 viewport 尚未测量时排队；viewport 已就绪时继续使用同一行偏移与 `offsetForViewportAnchor` 恢复。
+- 调用链：书签/阅读位置 → `showLayoutPosition()` → `scrollToLayoutPosition()` 先校验 measured chapter UTF-16 range → 有效目标在零高度阶段进入 pending → 首次布局消费；无效目标 fail-closed，不伪报成功。
+- 回归源码：新增 reader contract，锁定 measured target lookup 必须早于 viewport 零高度排队分支，并保留空页/无匹配行拒绝。
+- 状态：生产调用链、reader contract、第二类索引、quick-start 与任务登记同步；仅静态源码及固定上游契约审查。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；提交使用 `[skip ci]`，未改 workflow、未访问服务器、未操作原始 APK/数据、未修改总清单验证结果。WebView fallback 保留。下一条第二类专属编号 490。
+
 # 第二类专属编号 488｜首次布局前的连续滚动阅读位置恢复
 
 - 日期：2026-12-24；基线 main `41f49b49d0222ae5aa30e4eb7794c265153af0de`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -7,7 +16,7 @@
 - 修复：新增 View 生命周期内的 latest-wins pending target，分别保存 page index 或 layout UTF-16 位置 + viewport offset + top inset。首次正高度 `onSizeChanged()` 优先消费待恢复目标，再回退普通 resize anchor；章节提交/清空时废弃旧目标。页面索引恢复按统一 `maxOffset` 几何钳制，避免短末页恢复时滚出正文尾部；连续滚动 `showLayoutPosition()` 在目标已排队时明确返回已接收。待恢复目标落地后，按实际可见 UTF-16 锚点补发阅读位置回调，避免 Activity 在布局前先发布的临时位置成为最终进度。
 - 调用链：`SourceChapterActivity` 书签/阅读状态恢复调用 `showPage()` 或 `showLayoutPosition()` → `LegadoPageReaderView` 保存 pending target → 首次测量 `onSizeChanged()` → `applyPendingScrollTarget()` → 原有 page geometry / UTF-16 anchor → 更新页索引、阅读进度回调、可见图片和绘制。
 - 回归源码：扩展 `LegadoPageReaderViewContractTest`，锁定 page/layout 两种 pending target、首次正高度布局消费、目标偏移 clamp、页索引重算、恢复后进度回调及章节生命周期清理。测试源码已添加，未执行。
-- 状态：生产调用链与回归源码、第二类索引、quick-start 和本任务登记同步；完成静态源码及固定上游契约审查。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；提交使用 `[skip ci]`，未改 workflow、未访问服务器、未操作原始 APK/数据、未修改总清单验证结果。WebView fallback 保留。下一条第二类专属编号 489。
+- 状态：生产调用链与回归源码、第二类索引、quick-start 和本任务登记同步；完成静态源码及固定上游契约审查。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；提交使用 `[skip ci]`，未改 workflow、未访问服务器、未操作原始 APK/数据、未修改总清单验证结果。WebView fallback 保留。后续任务 489 已接续。
 
 # 第二类专属编号 487｜未布局视口的 TalkBack 查询安全降级
 
