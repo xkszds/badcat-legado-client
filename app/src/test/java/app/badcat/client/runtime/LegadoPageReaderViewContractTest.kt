@@ -360,10 +360,10 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS"))
         assertTrue(source.contains("AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS"))
         assertTrue(source.contains("AccessibilityNodeInfo.ACTION_CLICK"))
-        assertTrue(source.contains("LegadoPageHtmlColumn -> column.linkUrl"))
-        assertTrue(source.contains("LegadoPageButtonColumn -> column.label"))
-        assertTrue(source.contains("LegadoPageImageColumn -> \"图片\""))
-        assertTrue(source.contains("LegadoPageReviewColumn -> \"评论"))
+        assertTrue(source.contains("column is LegadoPageHtmlColumn && linkUrl != null"))
+        assertTrue(source.contains("is LegadoPageButtonColumn -> column.label.trim()"))
+        assertTrue(source.contains("is LegadoPageImageColumn -> column.altText?.trim()"))
+        assertTrue(source.contains("is LegadoPageReviewColumn -> \"评论"))
         assertTrue(source.contains("dispatchAccessibilityTargetClick"))
         assertTrue(source.contains("sendVirtualAccessibilityEvent"))
         assertTrue(source.contains("AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED"))
@@ -372,7 +372,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(columns.contains("data class LegadoPageImageColumn"))
         assertTrue(columns.contains("data class LegadoPageButtonColumn"))
         assertTrue(source.contains("LegadoPageScrollGeometry.visiblePages("))
-        assertTrue(source.contains("paddingLeft + column.startPx"))
+        assertTrue(source.contains("paddingLeft + columns.minOf { it.startPx }"))
         assertTrue(source.contains("line.lineTopPx"))
     }
 
@@ -381,12 +381,31 @@ class LegadoPageReaderViewContractTest {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(source.contains("var columnIndex = 0"))
         assertTrue(source.contains("while (columnIndex < line.columns.size)"))
-        assertTrue(source.contains("next.linkUrl != column.linkUrl"))
+        assertTrue(source.contains("next.linkUrl != linkUrl"))
         assertTrue(source.contains("next.chapterStart != expectedChapterStart"))
-        assertTrue(source.contains("linkColumns.joinToString(\"\")"))
-        assertTrue(source.contains("groupedColumns.minOf { it.startPx }"))
-        assertTrue(source.contains("groupedColumns.maxOf { it.endPx }"))
-        assertTrue(source.contains("columnIndex += groupedColumns.size"))
+        assertTrue(source.contains("linkGroups.values.forEach"))
+        assertTrue(source.contains("ordered.joinToString(\"\")"))
+        assertTrue(source.contains("bounds.union(it.bounds)"))
+        assertTrue(source.contains("columnIndex += grouped.size"))
+    }
+
+    @Test
+    fun talkBackLinkNodesUseOriginalUrlSpanIdentityAcrossVisibleLines() {
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val columns = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        assertTrue(columns.contains("linkSpanStartUtf16: Int? = null"))
+        assertTrue(columns.contains("linkSpanEndUtf16: Int? = null"))
+        assertTrue(producer.contains("val linkSpan = measuredSpanned.getSpans(index, next, URLSpan::class.java).firstOrNull()"))
+        assertTrue(producer.contains("measuredSpanned.getSpanStart(it)"))
+        assertTrue(producer.contains("measuredSpanned.getSpanEnd(it)"))
+        assertTrue(producer.contains("linkSpanStartUtf16 = linkSpanStart?.let { chapterStartUtf16 + it }"))
+        assertTrue(producer.contains("linkSpanEndUtf16 = linkSpanEnd?.let { chapterStartUtf16 + it }"))
+        assertTrue(reader.contains("data class LinkKey("))
+        assertTrue(reader.contains("val linkGroups = LinkedHashMap<LinkKey, MutableList<LinkPart>>()"))
+        assertTrue(reader.contains("val key = LinkKey(linkUrl, spanStart, spanEnd, -1, -1)"))
+        assertTrue(reader.contains("linkGroups.values.forEach"))
+        assertTrue(reader.contains("android.widget.TextView::class.java.name"))
     }
 
 }

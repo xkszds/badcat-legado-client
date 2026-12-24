@@ -64,6 +64,9 @@ internal data class LegadoPageHtmlColumn(
     val fontFeatureSettings: String? = null,
     val fontVariationSettings: String? = null,
     val textLocales: LocaleList? = null,
+    /** Absolute chapter-layout UTF-16 range of the originating URLSpan. */
+    val linkSpanStartUtf16: Int? = null,
+    val linkSpanEndUtf16: Int? = null,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)

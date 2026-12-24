@@ -197,6 +197,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 setParent(this@LegadoPageReaderView)
                 className = when (target.column) {
                     is LegadoPageImageColumn -> android.widget.ImageView::class.java.name
+                    is LegadoPageHtmlColumn -> android.widget.TextView::class.java.name
                     else -> android.widget.Button::class.java.name
                 }
                 text = target.label
@@ -276,8 +277,58 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 scrollOffsetPx, scrollPageHeightPx(), pageHeights,
             ) ?: return emptyList()
         } else listOf(pageIndex)
+        data class LinkKey(
+            val url: String,
+            val spanStartUtf16: Int,
+            val spanEndUtf16: Int,
+            val fallbackPageIndex: Int,
+            val fallbackLineIndex: Int,
+        )
+        data class LinkPart(
+            val pageIndex: Int,
+            val lineIndex: Int,
+            val columnIndex: Int,
+            val column: LegadoPageHtmlColumn,
+            val bounds: Rect,
+        )
         val result = ArrayList<ReaderAccessibilityTarget>()
         val usedIds = HashSet<Int>()
+        val linkGroups = LinkedHashMap<LinkKey, MutableList<LinkPart>>()
+
+        fun boundsFor(
+            pageTop: Float,
+            line: LegadoPageTextLine,
+            columns: List<LegadoPageMeasuredColumn>,
+        ): Rect {
+            val extension = columns.filterIsInstance<LegadoPageImageColumn>()
+                .maxOfOrNull { it.touchExtensionPx } ?: 0f
+            return Rect(
+                (paddingLeft + columns.minOf { it.startPx }).toInt().coerceAtLeast(paddingLeft),
+                (pageTop + line.lineTopPx).toInt().coerceAtLeast(paddingTop),
+                (paddingLeft + columns.maxOf { it.endPx } + extension).toInt().coerceAtMost(width - paddingRight),
+                (pageTop + line.lineBottomPx).toInt().coerceAtMost(height - paddingBottom),
+            )
+        }
+
+        fun appendTarget(
+            pageIndex: Int,
+            lineIndex: Int,
+            columnIndex: Int,
+            column: LegadoPageMeasuredColumn,
+            label: String,
+            bounds: Rect,
+        ) {
+            if (bounds.width() <= 0 || bounds.height() <= 0) return
+            val key = (((pageIndex + 1) * 73856093) xor
+                ((lineIndex + 1) * 19349663) xor
+                ((columnIndex + 1) * 83492791)).and(0x00ffffff).coerceAtLeast(1)
+            var id = key
+            while (!usedIds.add(id)) id = if (id == 0x00ffffff) 1 else id + 1
+            result += ReaderAccessibilityTarget(
+                id, pageIndex, lineIndex, columnIndex, column, label, bounds,
+            )
+        }
+
         visiblePageIndices.forEach { visiblePageIndex ->
             val page = value.getPage(visiblePageIndex) ?: return@forEach
             val pageTop = if (pageAnimMode == PageAnim.scrollPageAnim) {
@@ -287,59 +338,96 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 var columnIndex = 0
                 while (columnIndex < line.columns.size) {
                     val column = line.columns[columnIndex]
-                    val groupedColumns = ArrayList<LegadoPageMeasuredColumn>()
-                    groupedColumns += column
-                    if (column is LegadoPageHtmlColumn && !column.linkUrl.isNullOrBlank()) {
-                        var nextIndex = columnIndex + 1
-                        var expectedChapterStart = column.chapterEnd
-                        while (nextIndex < line.columns.size) {
-                            val next = line.columns[nextIndex] as? LegadoPageHtmlColumn ?: break
-                            if (next.linkUrl != column.linkUrl || next.chapterStart != expectedChapterStart) break
-                            groupedColumns += next
-                            expectedChapterStart = next.chapterEnd
-                            nextIndex++
+                    val linkUrl = (column as? LegadoPageHtmlColumn)?.linkUrl?.takeIf(String::isNotBlank)
+                    if (column is LegadoPageHtmlColumn && linkUrl != null) {
+                        val spanStart = column.linkSpanStartUtf16
+                        val spanEnd = column.linkSpanEndUtf16
+                        if (spanStart != null && spanEnd != null && spanEnd > spanStart) {
+                            val key = LinkKey(linkUrl, spanStart, spanEnd, -1, -1)
+                            val partBounds = boundsFor(pageTop, line, listOf(column))
+                            if (partBounds.width() > 0 && partBounds.height() > 0) {
+                                linkGroups.getOrPut(key) { ArrayList() }.add(
+                                    LinkPart(
+                                        visiblePageIndex, lineIndex, columnIndex, column, partBounds,
+                                    ),
+                                )
+                            }
+                            columnIndex++
+                        } else {
+                            // Older/manual measured fixtures without URLSpan identity retain
+                            // Task 469's same-line contiguous-glyph grouping.
+                            val grouped = ArrayList<LegadoPageHtmlColumn>()
+                            grouped += column
+                            var nextIndex = columnIndex + 1
+                            var expectedChapterStart = column.chapterEnd
+                            while (nextIndex < line.columns.size) {
+                                val next = line.columns[nextIndex] as? LegadoPageHtmlColumn ?: break
+                                if (next.linkUrl != linkUrl ||
+                                    next.chapterStart != expectedChapterStart ||
+                                    next.linkSpanStartUtf16 != null || next.linkSpanEndUtf16 != null
+                                ) break
+                                grouped += next
+                                expectedChapterStart = next.chapterEnd
+                                nextIndex++
+                            }
+                            val key = LinkKey(
+                                linkUrl, column.chapterStart, expectedChapterStart,
+                                visiblePageIndex, lineIndex,
+                            )
+                            grouped.forEachIndexed { offset, part ->
+                                val partBounds = boundsFor(pageTop, line, listOf(part))
+                                if (partBounds.width() > 0 && partBounds.height() > 0) {
+                                    linkGroups.getOrPut(key) { ArrayList() }.add(
+                                        LinkPart(
+                                            visiblePageIndex, lineIndex, columnIndex + offset, part, partBounds,
+                                        ),
+                                    )
+                                }
+                            }
+                            columnIndex += grouped.size
                         }
+                        continue
                     }
-                    val linkColumns = groupedColumns.filterIsInstance<LegadoPageHtmlColumn>()
+
                     val label = when (column) {
-                        is LegadoPageHtmlColumn -> column.linkUrl?.takeIf(String::isNotBlank)
-                            ?.let { linkColumns.joinToString("") { part -> part.text }.trim().ifBlank { "链接" } + "，链接" }
                         is LegadoPageButtonColumn -> column.label.trim().ifBlank { "按钮" }
                         is LegadoPageImageColumn -> column.altText?.trim()?.takeIf(String::isNotEmpty) ?: "图片"
                         is LegadoPageReviewColumn -> "评论，${column.count}"
                         else -> null
                     }
-                    if (label != null) {
-                        val callbackAvailable = when (column) {
-                            is LegadoPageHtmlColumn -> onLinkClick != null
-                            is LegadoPageButtonColumn -> onButtonClick != null
-                            is LegadoPageImageColumn -> onImageClick != null
-                            is LegadoPageReviewColumn -> onReviewClick != null
-                            else -> false
-                        }
-                        if (callbackAvailable) {
-                            val extension = (column as? LegadoPageImageColumn)?.touchExtensionPx ?: 0f
-                            val bounds = Rect(
-                                (paddingLeft + groupedColumns.minOf { it.startPx }).toInt().coerceAtLeast(paddingLeft),
-                                (pageTop + line.lineTopPx).toInt().coerceAtLeast(paddingTop),
-                                (paddingLeft + groupedColumns.maxOf { it.endPx } + extension).toInt().coerceAtMost(width - paddingRight),
-                                (pageTop + line.lineBottomPx).toInt().coerceAtMost(height - paddingBottom),
-                            )
-                            if (bounds.width() > 0 && bounds.height() > 0) {
-                                val key = (((visiblePageIndex + 1) * 73856093) xor
-                                    ((lineIndex + 1) * 19349663) xor
-                                    ((columnIndex + 1) * 83492791)).and(0x00ffffff).coerceAtLeast(1)
-                                var id = key
-                                while (!usedIds.add(id)) id = if (id == 0x00ffffff) 1 else id + 1
-                                result += ReaderAccessibilityTarget(
-                                    id, visiblePageIndex, lineIndex, columnIndex, column, label, bounds,
-                                )
-                            }
-                        }
+                    val callbackAvailable = when (column) {
+                        is LegadoPageButtonColumn -> onButtonClick != null
+                        is LegadoPageImageColumn -> onImageClick != null
+                        is LegadoPageReviewColumn -> onReviewClick != null
+                        else -> false
                     }
-                    columnIndex += groupedColumns.size
+                    if (label != null && callbackAvailable) {
+                        appendTarget(
+                            visiblePageIndex, lineIndex, columnIndex, column, label,
+                            boundsFor(pageTop, line, listOf(column)),
+                        )
+                    }
+                    columnIndex++
                 }
             }
+        }
+
+        linkGroups.values.forEach { parts ->
+            val ordered = parts.sortedWith(
+                compareBy<LinkPart> { it.column.chapterStart }
+                    .thenBy { it.pageIndex }
+                    .thenBy { it.lineIndex },
+            )
+            val first = ordered.firstOrNull() ?: return@forEach
+            if (onLinkClick == null) return@forEach
+            val label = ordered.joinToString("") { it.column.text }
+                .trim().ifBlank { "链接" } + "，链接"
+            val bounds = Rect(first.bounds)
+            ordered.drop(1).forEach { bounds.union(it.bounds) }
+            appendTarget(
+                first.pageIndex, first.lineIndex, first.columnIndex,
+                first.column, label, bounds,
+            )
         }
         return result
     }

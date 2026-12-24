@@ -447,4 +447,58 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals("Chapter diagram", image.altText)
     }
 
+    @Test
+    fun urlSpanIdentitySurvivesLineWrappingAndSeparatesRepeatedDestinations() {
+        val destination = "https://example.test/same"
+        val linkText = "link words wrap across several lines for screen readers"
+        val chapterStart = 37
+        val wrapped = LegadoPageHtmlLayoutProducer.produce(
+            html = "<a href='$destination'>$linkText</a>",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = chapterStart,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 82,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 82,
+        )
+        val linkedColumns = wrapped.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .filter { it.linkUrl == destination }
+        assertTrue(wrapped.isComplete)
+        assertTrue(wrapped.measuredLines.count { line ->
+            line.columns.filterIsInstance<LegadoPageHtmlColumn>().any { it.linkUrl == destination }
+        } > 1)
+        assertTrue(linkedColumns.isNotEmpty())
+        assertTrue(linkedColumns.all {
+            it.linkSpanStartUtf16 == chapterStart &&
+                it.linkSpanEndUtf16 == chapterStart + linkText.length
+        })
+        assertEquals(setOf(chapterStart), linkedColumns.mapNotNull { it.linkSpanStartUtf16 }.toSet())
+        assertEquals(
+            setOf(chapterStart + linkText.length),
+            linkedColumns.mapNotNull { it.linkSpanEndUtf16 }.toSet(),
+        )
+
+        val repeated = LegadoPageHtmlLayoutProducer.produce(
+            html = "<a href='$destination'>first</a> middle <a href='$destination'>second</a>",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = chapterStart,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 400,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 400,
+        )
+        val repeatedRanges = repeated.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .filter { it.linkUrl == destination }
+            .map { it.linkSpanStartUtf16 to it.linkSpanEndUtf16 }
+            .toSet()
+        assertTrue(repeated.isComplete)
+        assertEquals(2, repeatedRanges.size)
+    }
+
 }

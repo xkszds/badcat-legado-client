@@ -1,3 +1,8 @@
+# 第二类最新任务：471｜按原始 URLSpan 身份合并跨行 Canvas TalkBack 链接节点
+- 根因：Task469 仅按当前测量行内 linkUrl/连续 UTF-16 范围合并；HTML measured columns 未保留原始 URLSpan 起止位置，同一链接跨行/跨可见滚动页仍会拆成多个节点，同 URL 的不同锚点也无法可靠区分。
+- 修复：producer 把 URLSpan 的原始 start/end 转为绝对 chapter-layout UTF-16 range；Canvas 无障碍层按 URL + range 合并当前可见范围内的字形、标签和边界，不同 span 即使 URL 相同仍分开；链接节点以 TextView 语义呈现，点击继续复用 onLinkClick。
+- 回归源码：producer instrumentation 覆盖跨行 range 稳定与相同 URL 的不同锚点身份；reader contract 锁定 metadata 和跨可见行/页聚合。仅静态审查，验证/构建/CI NOT RUN；WebView fallback 保留。
+- 下一条第二类专属编号 472。
 ## 第二类必读路线｜先迁移旧阅读器，再建设多阅读器平台，最后做界面
 
 这是用户明确指定的第二类长期主路线，优先级高于任何先搭空壳架构、先做新阅读器 UI 或先删除旧实现的建议。每次第二类任务开始前必须先读本节，并以 `02-READER-INDEX.md` 与当前专属任务记录追踪执行。

@@ -283,7 +283,10 @@ internal object LegadoPageHtmlLayoutProducer {
                 val color = measuredSpanned.getSpans(index, next, ForegroundColorSpan::class.java)
                     .firstOrNull()?.foregroundColor
                     ?: metricPaint.color.takeIf { it != paint.color }
-                val link = measuredSpanned.getSpans(index, next, URLSpan::class.java).firstOrNull()?.url
+                val linkSpan = measuredSpanned.getSpans(index, next, URLSpan::class.java).firstOrNull()
+                val link = linkSpan?.url
+                val linkSpanStart = linkSpan?.let { measuredSpanned.getSpanStart(it) }
+                val linkSpanEnd = linkSpan?.let { measuredSpanned.getSpanEnd(it) }
                 val rawLeft = layout.getPrimaryHorizontal(index)
                 val rawRight = layout.getPrimaryHorizontal(next)
                 val glyphPadding = paddingInsets[index]
@@ -321,6 +324,8 @@ internal object LegadoPageHtmlLayoutProducer {
                     fontVariationSettings = metricPaint.fontVariationSettings,
                     textLocales = metricPaint.textLocales,
                     wordSpacingPx = if (Build.VERSION.SDK_INT >= 26) metricPaint.wordSpacing else 0f,
+                    linkSpanStartUtf16 = linkSpanStart?.let { chapterStartUtf16 + it },
+                    linkSpanEndUtf16 = linkSpanEnd?.let { chapterStartUtf16 + it },
                 )
                 index = next
             }
