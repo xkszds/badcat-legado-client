@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 535：修复原生 CSS `text-decoration:none` 对同一元素 TagSoup 下划线/删除线的覆盖；仅允许 native 支持的 none/underline/line-through token，overline 与非法组合 fail-closed 回退 WebView。新增 JVM projection 与 Android Spanned exact-range regression；NOT RUN，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 536。
+- 最新任务 536：原生 CSS style/link 收集改用共享活动 HTML tokenizer，排除注释、script、template、noscript、SVG/MathML 中的伪样式与伪 stylesheet；unsupported media/扫描异常 fail-closed 回退 WebView。新增 Android instrumentation 验证伪 `!important` 规则不污染真实 CSS，并保留 source UTF-16 map；NOT RUN，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 537。
+- 前序任务 535：修复原生 CSS `text-decoration:none` 对同一元素 TagSoup 下划线/删除线的覆盖；仅允许 native 支持的 none/underline/line-through token，overline 与非法组合 fail-closed 回退 WebView。新增 JVM projection 与 Android Spanned exact-range regression；NOT RUN，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 537。
 - 前序任务 534：补齐用户 CSS `text-decoration: underline line-through` 经 native CSS projection、Spanned、HTML measured column 到 Canvas 的端到端 instrumentation 回归；断言 underline/strike 标记与 source UTF-16 round-trip。生产代码未改；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 535。
 - 前序任务 533：全屏图片预览保留 alt 原文，PhotoView contentDescription 不再 trim；URL 入口只拒绝空字符串，保留 NBSP 与 Task532 HTML URL 边界一致。扩展 ReaderImagePreviewContractTest；NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 534。
 - 最新任务 532：统一图片 URL 输入规范化，只剥除首尾 C0 控制字符/U+0020，保留 NBSP；图片预取、alt key、ImageSpan、source map、普通文本 img 与 Canvas 使用同一 src。alt 保留已解码原文空格，只有空字符串/缺失时回退；新增 parser/Canvas/accessibility 回归源码，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 533。
