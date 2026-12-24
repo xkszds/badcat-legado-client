@@ -34,13 +34,22 @@ internal object LegadoPageExternalStylesheetResolver {
         if (value.isEmpty()) return ScreenMediaApplicability.ACTIVE
         val alternatives = splitMediaAlternatives(value) ?: return ScreenMediaApplicability.UNSUPPORTED
         val normalized = alternatives.map { it.trim().lowercase().replace(Regex("""\s+"""), " ") }
-        if (normalized.any { it in setOf("all", "only all", "screen", "only screen") }) {
-            return ScreenMediaApplicability.ACTIVE
+        val alternativesState = normalized.map { query ->
+            when (query) {
+                "all", "only all", "screen", "only screen", "not print" ->
+                    ScreenMediaApplicability.ACTIVE
+                "print", "only print", "not all", "not screen" ->
+                    ScreenMediaApplicability.INACTIVE
+                else -> ScreenMediaApplicability.UNSUPPORTED
+            }
         }
-        if (normalized.isNotEmpty() && normalized.all { it == "print" || it == "only print" }) {
-            return ScreenMediaApplicability.INACTIVE
+        return when {
+            alternativesState.any { it == ScreenMediaApplicability.ACTIVE } ->
+                ScreenMediaApplicability.ACTIVE
+            alternativesState.all { it == ScreenMediaApplicability.INACTIVE } ->
+                ScreenMediaApplicability.INACTIVE
+            else -> ScreenMediaApplicability.UNSUPPORTED
         }
-        return ScreenMediaApplicability.UNSUPPORTED
     }
 
     private fun splitMediaAlternatives(media: String): List<String>? {

@@ -67,6 +67,26 @@ class LegadoPageExternalStylesheetResolverTest {
             LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
             LegadoPageExternalStylesheetResolver.classifyScreenMedia("screen and (min-width: 500px)"),
         )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.INACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not screen"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.INACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not all"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.ACTIVE,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not print, only print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.ScreenMediaApplicability.UNSUPPORTED,
+            LegadoPageExternalStylesheetResolver.classifyScreenMedia("not (color)"),
+        )
         assertNull(
             LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(
                 listOf("""<link rel="stylesheet" media="screen and (min-width: 500px)" href="wide.css">"""),
@@ -84,6 +104,14 @@ class LegadoPageExternalStylesheetResolverTest {
         assertEquals(
             LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "screen"),
             LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "screen, print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "screen"),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "not print"),
+        )
+        assertEquals(
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "print"),
+            LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css, "not screen"),
         )
     }
 

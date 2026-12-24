@@ -87,3 +87,11 @@
 - 456 统一采用 screen media-list 分类器：逗号列表按 OR 判定，确定 active 分支进入原生资源链，纯 print-only 忽略，未知 viewport feature query 继续 fail-closed；覆盖 link、style、@import 与缓存 key。
 - 这只闭合媒体类型/列表解析的一致性，不等于 CSS/HTML 等价；DOM injection、AdMark bridge/report/confirm、特殊资源 fixture 与 API28/35 验收仍未闭合。WebView fallback 保留。
 - 回归源码已添加，静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
+
+
+## 2026-12-24 follow-up｜第二类专属任务 457
+
+- 456 的共享 media classifier 对否定型 media type 仍会不必要 fallback：`not print` 在 screen 应用，`not screen` / `not all` 在 screen 忽略。
+- 457 补齐三种确定型否定媒体类型，并按 media query list 的 OR 语义归并；复杂 feature query / `not (color)` 继续 fail-closed。
+- link/style/@import 继续共用同一分类器；不改 Legado 测量契约，不表示 CSS/HTML 等价。DOM/AdMark 与特殊资源验收仍未闭合，WebView fallback 保留。
+- 回归源码已添加，静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。
