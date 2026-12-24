@@ -668,4 +668,19 @@ class LegadoPageReaderViewContractTest {
         assertFalse(resize.contains("dispatchPageChanged()"))
     }
 
+
+    @Test
+    fun newerUnmappableReadAloudPositionCancelsAnOlderDeferredRestore() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val readAloud = source.substringAfter("fun setReadAloudPosition(")
+            .substringBefore("private fun scrollToLayoutPosition(")
+        val clearPending = readAloud.indexOf("pendingScrollTarget = null")
+        val sourceMapGuard = readAloud.indexOf(") ?: return")
+        val pageLookup = readAloud.indexOf("pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)")
+        assertTrue(clearPending >= 0)
+        assertTrue(sourceMapGuard > clearPending)
+        assertTrue(pageLookup > clearPending)
+        assertTrue(readAloud.contains("if (targetPage >= 0)"))
+    }
+
 }

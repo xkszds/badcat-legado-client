@@ -737,6 +737,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         titleLayoutLengthUtf16: Int,
         pageOffsetTable: ReadAloudPageOffsetTable,
     ) {
+        // A newer TTS position supersedes any restore queued by an earlier callback,
+        // even when this source position cannot be mapped to the current chapter.
+        pendingScrollTarget = null
         val bodyPosition = sourceLayoutMap.sourceToLayout(
             sourcePositionUtf16.coerceIn(0, sourceLayoutMap.sourceLengthUtf16),
         ) ?: return

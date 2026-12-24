@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 490：修复连续滚动恢复请求的 latest-wins 缺口。新 `scrollToLayoutPosition()` 请求在任何章节/测量页/UTF-16 锚点校验及提前返回前，先取消旧 pending target；因此后到的无效书签/朗读锚点不会让更早的有效目标在首次布局时意外复活。新增 reader contract；仅静态源码/固定上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 491。
+- 最新任务 491：修复朗读跟随调用方早于 `scrollToLayoutPosition()` 的 source-map/page-table 早退绕过 latest-wins 清理的问题；`setReadAloudPosition()` 入口先取消旧 pending，映射失败或页表无对应页时旧目标不会在首次布局时复活。新增 reader contract；仅静态源码/固定上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 492。
+- 前序任务 490：修复连续滚动恢复请求的 latest-wins 缺口。新 `scrollToLayoutPosition()` 请求在任何章节/测量页/UTF-16 锚点校验及提前返回前，先取消旧 pending target；因此后到的无效书签/朗读锚点不会让更早的有效目标在首次布局时意外复活。新增 reader contract；仅静态源码/固定上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。下一条 491。
 - 最新任务 489：收紧 Task488 的 pending layout anchor：先在 measured chapter pages/lines 中验证 UTF-16 位置确实可定位，再允许零 viewport 排队；空页或越界/无匹配锚点立即返回 false，避免首次布局后静默丢弃却提前报告成功。新增 reader contract；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。后续任务 490 已接续。
 - 最新任务 488：修复连续滚动阅读器在首次布局前恢复书签/阅读位置会被首次 resize 覆盖的问题；page index 与 UTF-16 layout anchor/viewport offset 统一暂存为 latest-wins pending target，首次正高度 onSizeChanged 优先消费，章节替换/清空清理旧目标，页面恢复按 maxOffset clamp，并在恢复落地后回调实际阅读位置。扩展 reader contract；仅静态源码/固定上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。后续任务 489 已接续。
 - 最新任务 487：修复章节先到、View 尚未测量时 TalkBack 查询导致零高度传入 maxOffset/visiblePages 的崩溃路径；未布局时虚拟目标为空、事件/RangeInfo 安全归零、可见页范围回退当前页。reader contract 已补。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，WebView fallback 保留。后续任务 488 已接续。
