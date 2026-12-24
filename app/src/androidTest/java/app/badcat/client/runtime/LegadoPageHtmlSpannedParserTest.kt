@@ -787,6 +787,7 @@ class LegadoPageHtmlSpannedParserTest {
     @Test
     fun imageUrlAndWhitespaceOnlyAltPreserveNbspAsData() {
         val source = "\u00A0cover.png\u00A0"
+        assertEquals("\u00A0", LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute("\u00A0"))
         val html = "<img src=\"$source\" alt=\"   \">"
         assertEquals(listOf(source), LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)))
         assertEquals(mapOf(source to listOf("   ")), LegadoPageHtmlSpannedParser.collectImageAltTexts(html))
