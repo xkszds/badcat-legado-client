@@ -140,6 +140,12 @@ class LegadoPageHtmlSpannedParserTest {
         assertTrue(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
         assertTrue(text.contains("EMPTY"))
         assertFalse(text.contains("script sibling"))
+
+        val implicitBodyParent = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<html><style>html > div { color: #ff0000; }</style><div>Implicit body</div></html>",
+            density = 1f,
+        )
+        assertEquals("html-css-implicit-parent-unsupported", implicitBodyParent.unsupportedReason)
     }
 
     @Test

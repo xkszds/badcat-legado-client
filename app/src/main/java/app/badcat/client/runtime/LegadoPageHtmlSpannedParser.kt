@@ -530,6 +530,7 @@ internal object LegadoPageHtmlSpannedParser {
         val typeSiblingCount: Int,
         val isEmpty: Boolean,
         val parentSourceStart: Int?,
+        val hasImplicitParent: Boolean,
     )
 
     private data class CssPrepassFacts(
@@ -559,14 +560,6 @@ internal object LegadoPageHtmlSpannedParser {
             if (!range.isTracked || range.isImplicit) return null
             return range.start().pos().takeIf { it in html.indices }
         }
-        fun nearestExplicitParentSourceStart(element: Element): Int? {
-            var parent = element.parent()
-            while (parent != null) {
-                sourcePosition(parent, end = false)?.let { return it }
-                parent = parent.parent()
-            }
-            return null
-        }
         val activeElements = elements.filter(::isActiveHtmlElement)
         val starts = activeElements.mapNotNull { sourcePosition(it, end = false) }.toSet()
         val ends = activeElements.mapNotNull { sourcePosition(it, end = true) }.toSet()
@@ -584,7 +577,8 @@ internal object LegadoPageHtmlSpannedParser {
                 siblingCount = siblings.size,
                 typeSiblingCount = siblings.count { it.normalName() == element.normalName() },
                 isEmpty = !hasContentChild,
-                parentSourceStart = nearestExplicitParentSourceStart(element),
+                parentSourceStart = element.parent()?.let { sourcePosition(it, end = false) },
+                hasImplicitParent = element.parent()?.let { it.normalName() != "#root" && sourcePosition(it, end = false) == null } == true,
             )
         }
         return CssPrepassFacts(facts, starts, ends)
@@ -1081,7 +1075,11 @@ internal object LegadoPageHtmlSpannedParser {
                 val attributes = parseCssAttributes(tag)
                 val currentElementIndex = ++elementIndex
                 // Reconcile with the HTML5 tree's actual parent, including implicit closures.
-                val expectedParentStart = elementFacts[open]?.parentSourceStart
+                val currentFacts = elementFacts[open]
+                val expectedParentStart = currentFacts?.parentSourceStart
+                if (currentFacts?.hasImplicitParent == true && ancestors.isNotEmpty()) {
+                    unsupportedReason = unsupportedReason ?: "html-css-implicit-parent-unsupported"
+                }
                 val expectedAncestorCount = if (expectedParentStart == null) 0 else {
                     ancestors.indexOfLast { it.sourceStart == expectedParentStart }
                         .let { if (it >= 0) it + 1 else 0 }
