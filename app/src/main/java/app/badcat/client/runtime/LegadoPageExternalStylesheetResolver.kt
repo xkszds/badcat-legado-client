@@ -710,7 +710,9 @@ internal object LegadoPageExternalStylesheetResolver {
     internal fun scanHtmlResourceTags(html: String): List<HtmlResourceTag>? {
         val resources = ArrayList<HtmlResourceTag>()
         var cursor = 0
-        var foreignContentDepth = 0
+        // Keep the matching foreign roots, not just a depth counter: a stray </math>
+        // inside SVG (or </svg> inside MathML) must not reactivate HTML resources.
+        val foreignContentRoots = ArrayList<String>()
         var templateDepth = 0
         while (cursor < html.length) {
             val open = html.indexOf('<', cursor)
@@ -731,11 +733,18 @@ internal object LegadoPageExternalStylesheetResolver {
             if (openingTag.startsWith("</")) {
                 val closingName = Regex("""^</\s*([A-Za-z][A-Za-z0-9:-]*)""")
                     .find(openingTag)?.groupValues?.get(1)?.lowercase()
-                if (closingName == "template" && foreignContentDepth == 0 && templateDepth > 0) {
+                if (closingName == "template" && foreignContentRoots.isEmpty() && templateDepth > 0) {
                     templateDepth--
                 }
                 if (closingName == "svg" || closingName == "math") {
-                    foreignContentDepth = (foreignContentDepth - 1).coerceAtLeast(0)
+                    // HTML's foreign-content end-tag handling can unwind nested foreign
+                    // roots, but an unmatched foreign name is ignored.
+                    val matchingRoot = foreignContentRoots.indexOfLast { it == closingName }
+                    if (matchingRoot >= 0) {
+                        while (foreignContentRoots.size > matchingRoot) {
+                            foreignContentRoots.removeAt(foreignContentRoots.lastIndex)
+                        }
+                    }
                 }
                 cursor = tagEnd + 1
                 continue
@@ -752,11 +761,11 @@ internal object LegadoPageExternalStylesheetResolver {
             }
             // Track foreign roots so a plaintext-looking SVG/MathML child cannot truncate HTML scanning.
             if ((name == "svg" || name == "math") && !openingTag.trimEnd().endsWith("/>")) {
-                foreignContentDepth++
+                foreignContentRoots += name
             }
             // Template contents are inert DOM: their base/link/style elements are not document resources.
             // Track nested HTML templates, while raw-text and comments are still skipped by this scanner.
-            if (name == "template" && foreignContentDepth == 0) {
+            if (name == "template" && foreignContentRoots.isEmpty()) {
                 templateDepth++
                 cursor = tagEnd + 1
                 continue
@@ -764,13 +773,13 @@ internal object LegadoPageExternalStylesheetResolver {
             // HTML plaintext consumes the remainder of the document as text and has no end tag.
             // If its namespace cannot be proven to be HTML, fail closed instead of truncating.
             if (name == "plaintext") {
-                if (foreignContentDepth > 0) return null
+                if (foreignContentRoots.isNotEmpty()) return null
                 break
             }
             if (name in setOf("script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript")) {
                 val closing = findRawTextElementEnd(html, name, tagEnd + 1) ?: return null
                 val attributes = parseAttributes(openingTag)
-                val isActiveDocumentResource = foreignContentDepth == 0 && templateDepth == 0
+                val isActiveDocumentResource = foreignContentRoots.isEmpty() && templateDepth == 0
                 if (name == "style" || name == "script" ||
                     (isActiveDocumentResource && attributes.keys.any { it == "style" || it == "class" || it == "id" })
                 ) {
@@ -788,7 +797,7 @@ internal object LegadoPageExternalStylesheetResolver {
                 continue
             }
             val attributes = parseAttributes(openingTag)
-            val isActiveDocumentResource = foreignContentDepth == 0 && templateDepth == 0
+            val isActiveDocumentResource = foreignContentRoots.isEmpty() && templateDepth == 0
             val isResourceTag = name == "link" || name == "base" || name == "img"
             val hasCssMarkerAttribute = attributes.keys.any { it == "style" || it == "class" || it == "id" }
             if (isActiveDocumentResource && (isResourceTag || hasCssMarkerAttribute)) {

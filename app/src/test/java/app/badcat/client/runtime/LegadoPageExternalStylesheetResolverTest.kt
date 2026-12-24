@@ -217,6 +217,56 @@ class LegadoPageExternalStylesheetResolverTest {
     }
 
     @Test
+    fun mismatchedForeignEndTagsDoNotReactivateSvgOrMathResources() {
+        val svgCss = ".svg-fake { color: red; }"
+        val mathCss = ".math-fake { color: blue; }"
+        val realCss = ".real { color: green; }"
+        val svgKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(svgCss)
+        val mathKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(mathCss)
+        val realKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(realCss)
+        val html = """
+            <svg>
+                <g></math>
+                <base href="https://svg-fake.example.test/">
+                <link rel="stylesheet" href="svg-fake.css">
+                <style>$svgCss</style>
+            </g>
+            </svg>
+            <math>
+                <mrow></svg>
+                <base href="https://math-fake.example.test/">
+                <link rel="stylesheet" href="math-fake.css">
+                <style>$mathCss</style>
+            </mrow>
+            </math>
+            <base href="https://real.example.test/book/">
+            <style>$realCss</style>
+            <link rel="stylesheet" href="real.css">
+        """.trimIndent()
+
+        assertEquals(
+            "https://real.example.test/book/",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(listOf(html)),
+        )
+        assertEquals(
+            listOf("real.css"),
+            LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)),
+        )
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(html),
+            mapOf(
+                svgKey to svgCss,
+                mathKey to mathCss,
+                realKey to realCss,
+                "svg-fake.css" to "svg-linked",
+                "math-fake.css" to "math-linked",
+                "real.css" to "real-linked",
+            ),
+        )
+        assertEquals(listOf(realKey, "real.css"), ordered?.keys?.toList())
+    }
+
+    @Test
     fun orderedStylesheetsIgnoresCommentedAndScriptEmbeddedResourceMarkup() {
         val css = ".real { color: red; }"
         val key = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(css)
