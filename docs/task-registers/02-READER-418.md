@@ -423,3 +423,13 @@
 - 新增 JVM 回归：创建当前页面注入 ticket，再发送 URL 不匹配的迟到旧页面回调，断言当前 ticket 仍成功完成并返回原始 JavaScript=false。原 stale callback pending baseline 回归保留。
 - 固定 Legado `TextChapterLayout.kt` 不负责 Badcat WebView callback/ticket 生命周期，无需修改上游。此项归第二类阅读器 fallback 生命周期故障隔离，不改变第四类净化规则。
 - 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、DOM 进度/书签迁移和净化适配器保留；未达到旧阅读器主体删除条件。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 553：Canvas 进度条原文坐标迁移
+
+- 复核旧阅读器进度条迁移链发现，Canvas 分支虽已替代 WebView 处理普通进度拖动，但仍以测量页表 chapterLength/pageStarts 作为百分比坐标，并只调用 showPage()。HTML 替换会使 source UTF-16 与布局 UTF-16 长度不同；连续滚动也无法定位到目标页内部的正文行。
+- 553 让进度显示优先使用 sourceLayoutMap.sourceLengthUtf16；拖动按 source 长度计算原文 UTF-16 目标，再通过既有 LegadoPageReaderProgress.layoutPosition() 映射至 Canvas 布局坐标并调用 showLayoutPosition()。连续滚动可恢复目标行，离散分页由 Canvas 自行选择所属页。
+- source map 不可用时保留原 page-offset/page-index/showPage 回退；旧 WebView fallback 的像素滚动与历史数据迁移不变。
+- 固定上游 TextChapterLayout.kt 的 TextPage.chapterPosition 仍是测量布局坐标；Badcat sourceLayoutMap 承担原文与布局坐标映射，不需改动上游。
+- 新增 Activity contract 锁定 SeekBar 的 source-length、映射、Canvas 调用与 fallback；既有 JVM helper regression 覆盖 HTML 替换后的双向映射。
+- 仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 与历史进度迁移保留，未达到旧阅读器主体删除条件。

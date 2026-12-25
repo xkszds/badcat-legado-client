@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 553：Canvas 进度条按 source UTF-16 长度计算百分比，并将拖动目标经 sourceLayoutMap 映射到布局坐标后调用 showLayoutPosition；映射缺失时保留 page-index fallback。新增 Activity 接线契约；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 554。
 - 最新任务 552：过期 WebView 页面回调在 URL 不匹配时不再递增净化注入 generation，避免旧回调使当前页面 ticket 失效、遗留临时 JavaScript=true；新增 JVM 回归证明当前 ticket 仍可恢复原始设置。仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 553。
 - 前序任务 551：隔离 WebView 净化注入同步异常；adapter 在注入失败时完成 lifecycle ticket 并恢复原始 JavaScript 设置，Activity 捕获可选净化异常后继续书签/进度/DOM 锚点恢复。新增 lifecycle JVM 回归与 Activity 接线契约；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。
 - 前序任务 550：校准 `onLegacyReaderPageFinished` 契约中的身份 fence 断言，检查 documentVersion → callback URL → 当前 WebView URL → completed 的实际顺序，不再要求过期的简化条件。仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。

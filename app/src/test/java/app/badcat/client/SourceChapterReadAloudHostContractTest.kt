@@ -821,4 +821,21 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(assembler.contains("anchorLayoutPositions = bodyResult.anchorLayoutPositions"))
     }
 
+    @Test
+    fun nativeCanvasSeekBarMapsSourceProgressBackToLayoutCoordinates() {
+        val source = projectFile().readText()
+        val seekBar = source.substringAfter("chapterProgress = android.widget.SeekBar(this).apply")
+            .substringBefore("readerInfo = TextView(this).apply")
+        assertTrue(seekBar.contains("sourceMap?.sourceLengthUtf16 ?: table?.chapterLength"))
+        assertTrue(seekBar.contains("LegadoPageReaderProgress.layoutPosition("))
+        assertTrue(seekBar.contains("pageReaderView.showLayoutPosition(layoutPosition)"))
+        assertTrue(seekBar.contains("table?.pageIndexForPosition(pagePosition)?.let(pageReaderView::showPage)"))
+
+        val progress = source.substringAfter("private fun updateReaderProgress()")
+            .substringBefore("private fun ")
+        assertTrue(progress.contains("nativePageLayoutResult?.sourceLayoutMap?.sourceLengthUtf16"))
+        assertTrue(progress.contains("(sourceLength ?: table?.chapterLength ?: 1).coerceAtLeast(1)"))
+    }
+
+
 }

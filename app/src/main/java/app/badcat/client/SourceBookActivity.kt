@@ -1085,8 +1085,33 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     ReadAloud.detachReadAloudFollow()
                     if (nativePageReaderActive) {
                         val table = nativePageOffsetTable
-                        val position = (table?.chapterLength?.toLong()?.times(target)?.div(100L))?.toInt() ?: 0
-                        table?.pageIndexForPosition(position)?.let(pageReaderView::showPage)
+                        val layout = nativePageLayoutResult
+                        val sourceMap = layout?.sourceLayoutMap
+                        val chapterLength = sourceMap?.sourceLengthUtf16 ?: table?.chapterLength
+                        val sourcePosition = chapterLength
+                            ?.toLong()
+                            ?.times(target)
+                            ?.div(100L)
+                            ?.toInt()
+                        val layoutPosition = if (layout != null && sourcePosition != null) {
+                            LegadoPageReaderProgress.layoutPosition(
+                                sourcePosition,
+                                layout.chapter.titleLayoutLength,
+                                sourceMap,
+                            )
+                        } else {
+                            null
+                        }
+                        if (layoutPosition != null) {
+                            // Scroll mode must restore the exact source position, not merely
+                            // the beginning of the measured page containing that position.
+                            pageReaderView.showLayoutPosition(layoutPosition)
+                        } else {
+                            // Keep page-index compatibility for older/incomplete layout maps.
+                            val pagePosition = (table?.chapterLength?.toLong()
+                                ?.times(target)?.div(100L))?.toInt() ?: 0
+                            table?.pageIndexForPosition(pagePosition)?.let(pageReaderView::showPage)
+                        }
                         readerScrollState.onIdle()
                     } else if (::body.isInitialized) {
                         val documentVersion = readerDocumentVersion
@@ -1644,7 +1669,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val table = nativePageOffsetTable
             val page = pageReaderView.currentPageIndex
             val total = pageReaderView.pageCount.coerceAtLeast(1)
-            val length = table?.chapterLength?.coerceAtLeast(1) ?: 1
+            val sourceLength = nativePageLayoutResult?.sourceLayoutMap?.sourceLengthUtf16
+            val length = (sourceLength ?: table?.chapterLength ?: 1).coerceAtLeast(1)
             val fallbackPosition = table?.pageStarts?.getOrNull(page) ?: 0
             val position = nativePageLayoutResult?.let { result ->
                 LegadoPageReaderProgress.sourcePosition(

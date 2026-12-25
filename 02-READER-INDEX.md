@@ -1,3 +1,11 @@
+# 第二类专属编号 553｜Canvas 进度条按原文坐标精确定位
+
+- 根因：旧进度条虽已接入 Canvas，但仍按测量页起点定位；HTML/source 替换造成源 UTF-16 与布局 UTF-16 不同后，百分比分母和拖动目标会错位，连续滚动只能回到目标页首。
+- 修复：进度百分比改用 sourceLayoutMap 的原文长度；拖动时按原文百分比计算 source UTF-16，再经 LegadoPageReaderProgress.layoutPosition 映射到 Canvas 布局坐标并调用 showLayoutPosition。映射不可用时保留 page-offset/page-index fallback。
+- 调用链：SeekBar → source length/UTF-16 → sourceLayoutMap → Canvas showLayoutPosition；不改固定上游 TextChapterLayout 的测量页坐标契约。
+- 回归：新增 SourceChapterReadAloudHostContractTest 锁定真实 Activity 接线；既有 LegadoPageReaderProgressTest 覆盖 HTML 替换前后坐标映射。
+- 状态：仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。WebView fallback 与历史进度迁移保留。
+
 # 第二类专属编号 552｜过期页面回调不得使当前净化注入 ticket 失效
 
 - 日期：2026-12-25；基线 main：b02c1daa63bf3e5aee365234b0d2c30d0d3c5e90；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 551。
