@@ -21,6 +21,7 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
+import androidx.preference.PreferenceManager
 import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
@@ -58,6 +59,7 @@ import io.legado.app.model.jsSource.JsSourceReview
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.ColorUtils
 import io.legado.app.constant.EventBus
+import io.legado.app.constant.PreferKey
 import io.legado.app.constant.Status
 import app.badcat.engine.BookCandidate
 import app.badcat.engine.BookChapter
@@ -773,6 +775,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var chapterTitleView: TextView
     private lateinit var readerInfo: TextView
     private val readerUiPrefs by lazy { getSharedPreferences(ReaderSettingsActivity.PREFS, MODE_PRIVATE) }
+    private val legadoReaderPrefs by lazy { PreferenceManager.getDefaultSharedPreferences(applicationContext) }
+    private var lastPreviousKeyPageAt: Long = 0L
+    private var lastNextKeyPageAt: Long = 0L
+    private var pendingWheelDirection: app.badcat.client.runtime.ReaderKeyDirection? = null
+    private val wheelNextPageRunnable = Runnable {
+        if (pendingWheelDirection == app.badcat.client.runtime.ReaderKeyDirection.NEXT) {
+            pendingWheelDirection = null
+            performReaderPageNavigation(app.badcat.client.runtime.ReaderKeyDirection.NEXT)
+        }
+    }
+    private val wheelPreviousPageRunnable = Runnable {
+        if (pendingWheelDirection == app.badcat.client.runtime.ReaderKeyDirection.PREVIOUS) {
+            pendingWheelDirection = null
+            performReaderPageNavigation(app.badcat.client.runtime.ReaderKeyDirection.PREVIOUS)
+        }
+    }
     private var lockScreenRunnable: Runnable? = null
     private val infoRefreshRunnable = object : Runnable {
         override fun run() {
@@ -1959,29 +1977,129 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
-        if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_VOLUME_PAGE, true) &&
-            (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP)
+        val direction = app.badcat.client.runtime.ReaderKeyNavigation.directionForKey(
+            keyCode = keyCode,
+            previousKeyCodes = legadoReaderPrefs.getString(PreferKey.prevKeys, null),
+            nextKeyCodes = legadoReaderPrefs.getString(PreferKey.nextKeys, null),
+            volumeKeyEnabled = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_VOLUME_PAGE, true),
+        ) ?: return super.onKeyDown(keyCode, event)
+        if (app.badcat.client.runtime.ReaderKeyNavigation.shouldDispatch(
+                repeatCount = event?.repeatCount ?: 0,
+                keyPageOnLongPress = AppConfig.keyPageOnLongPress,
+            ) && shouldDispatchKeyPage(direction)
         ) {
-            val direction = if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1
-            if (nativePageReaderActive) {
+            performReaderPageNavigation(direction)
+        }
+        scheduleReadingLock()
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        if (app.badcat.client.runtime.ReaderKeyNavigation.isVolumeKey(keyCode) &&
+            readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_VOLUME_PAGE, true)
+        ) return true
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun shouldDispatchKeyPage(direction: app.badcat.client.runtime.ReaderKeyDirection): Boolean {
+        if (AppConfig.keyPageOnLongPress) return true
+        val now = android.os.SystemClock.elapsedRealtime()
+        return when (direction) {
+            app.badcat.client.runtime.ReaderKeyDirection.PREVIOUS -> {
+                if (lastPreviousKeyPageAt > 0L && now - lastPreviousKeyPageAt < 600L) false
+                else { lastPreviousKeyPageAt = now; true }
+            }
+            app.badcat.client.runtime.ReaderKeyDirection.NEXT -> {
+                if (lastNextKeyPageAt > 0L && now - lastNextKeyPageAt < 600L) false
+                else { lastNextKeyPageAt = now; true }
+            }
+        }
+    }
+
+    private fun performReaderPageNavigation(direction: app.badcat.client.runtime.ReaderKeyDirection) {
+        if (isFinishing || isDestroyed) return
+        readerScrollState.beginUserScroll()
+        ReadAloud.detachReadAloudFollow()
+        if (nativePageReaderActive) {
+            pageReaderView.clearReadAloudPosition()
+            when (direction) {
+                app.badcat.client.runtime.ReaderKeyDirection.NEXT -> pageReaderView.nextPage()
+                app.badcat.client.runtime.ReaderKeyDirection.PREVIOUS -> pageReaderView.previousPage()
+            }
+            readerScrollState.onIdle()
+            return
+        }
+        if (!::body.isInitialized) {
+            readerScrollState.onIdle()
+            return
+        }
+        val documentVersion = readerDocumentVersion
+        val chapterUrl = currentChapterUrl
+        val documentUrl = latestReaderBaseUrl
+        body.post {
+            if (isFinishing || isDestroyed || !::body.isInitialized ||
+                documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
+                documentUrl != latestReaderBaseUrl || body.url != documentUrl
+            ) return@post
+            val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
+            val delta = if (direction == app.badcat.client.runtime.ReaderKeyDirection.NEXT) distance else -distance
+            body.scrollBy(0, delta)
+            readerScrollState.onIdle()
+        }
+    }
+
+    private fun queueMouseWheelPage(direction: app.badcat.client.runtime.ReaderKeyDirection) {
+        pendingWheelDirection = direction
+        val runnable = if (direction == app.badcat.client.runtime.ReaderKeyDirection.NEXT) {
+            wheelNextPageRunnable
+        } else wheelPreviousPageRunnable
+        mainHandler.removeCallbacks(runnable)
+        mainHandler.postDelayed(runnable, 200L)
+    }
+
+    override fun onGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (!::readerRoot.isInitialized || !AppConfig.mouseWheelPage) {
+            return super.onGenericMotionEvent(event)
+        }
+        val axisValue = when {
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                event.isFromSource(android.view.InputDevice.SOURCE_ROTARY_ENCODER) ->
+                event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)
+            event.source and android.view.InputDevice.SOURCE_CLASS_POINTER != 0 ->
+                event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)
+            else -> return super.onGenericMotionEvent(event)
+        }
+        if (!axisValue.isFinite() || axisValue == 0f) return super.onGenericMotionEvent(event)
+        val direction = if (axisValue < 0f) {
+            app.badcat.client.runtime.ReaderKeyDirection.NEXT
+        } else app.badcat.client.runtime.ReaderKeyDirection.PREVIOUS
+        val distancePx = axisValue * (AppConfig.mouseWheelScrollSpeed / 2f)
+        if (nativePageReaderActive && nativePageAnimationMode == io.legado.app.constant.PageAnim.scrollPageAnim) {
+            if (pageReaderView.scrollByPixels(-distancePx)) {
                 readerScrollState.beginUserScroll()
                 ReadAloud.detachReadAloudFollow()
-                if (direction > 0) pageReaderView.nextPage() else pageReaderView.previousPage()
+                pageReaderView.clearReadAloudPosition()
                 readerScrollState.onIdle()
-            } else if (::body.isInitialized) {
-                body.post {
-                    if (isFinishing || isDestroyed || !::body.isInitialized) return@post
-                    readerScrollState.beginUserScroll()
-                    ReadAloud.detachReadAloudFollow()
-                    val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
-                    body.scrollBy(0, distance * direction)
-                    readerScrollState.onIdle()
-                }
             }
-            scheduleReadingLock()
-            return true
+        } else if (nativePageReaderActive) {
+            queueMouseWheelPage(direction)
+        } else if (::body.isInitialized) {
+            val documentVersion = readerDocumentVersion
+            val chapterUrl = currentChapterUrl
+            val documentUrl = latestReaderBaseUrl
+            body.post {
+                if (isFinishing || isDestroyed || !::body.isInitialized ||
+                    documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
+                    documentUrl != latestReaderBaseUrl || body.url != documentUrl
+                ) return@post
+                readerScrollState.beginUserScroll()
+                ReadAloud.detachReadAloudFollow()
+                body.scrollBy(0, -distancePx.toInt())
+                readerScrollState.onIdle()
+            }
         }
-        return super.onKeyDown(keyCode, event)
+        scheduleReadingLock()
+        return true
     }
 
     private fun moveChapter(delta: Int) {
@@ -3946,6 +4064,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readAloudHostActive = false
         lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
         mainHandler.removeCallbacks(infoRefreshRunnable)
+        mainHandler.removeCallbacks(wheelNextPageRunnable)
+        mainHandler.removeCallbacks(wheelPreviousPageRunnable)
+        pendingWheelDirection = null
         highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         worker.shutdownNow()

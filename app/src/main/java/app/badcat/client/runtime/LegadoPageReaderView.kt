@@ -883,6 +883,24 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (changed) invalidate()
     }
 
+    /** Applies a mouse/rotary-wheel delta to the native continuous-scroll viewport. */
+    fun scrollByPixels(distancePx: Float): Boolean {
+        if (pageAnimMode != PageAnim.scrollPageAnim || !distancePx.isFinite() || abs(distancePx) < 0.5f ||
+            !scrollScroller.isFinished || scrollDragging || pageTurnAnimator != null || pageDragging
+        ) return false
+        val value = chapter ?: return false
+        val viewportHeight = scrollPageHeightPx()
+        if (viewportHeight <= 0f || value.pageSize == 0) return false
+        val target = LegadoPageScrollGeometry.clampOffset(
+            scrollOffsetPx + distancePx,
+            scrollPageHeights(),
+            viewportHeight,
+        )
+        if (abs(target - scrollOffsetPx) < 0.5f) return false
+        animateScrollToOffset(target)
+        return true
+    }
+
     fun nextPage(): Boolean =
         if (pageAnimMode == PageAnim.scrollPageAnim) scrollByPageDirection(next = true)
         else navigateToPage(pageIndex + 1)

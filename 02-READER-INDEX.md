@@ -1,3 +1,4 @@
+- 最新任务 554：将固定 Legado 阅读器的自定义上一页/下一页键、PageUp/PageDown/Space、长按重复键策略和鼠标/旋钮滚动接入 Canvas/按需 WebView fallback；Canvas 连续滚动新增受边界/动画状态保护的像素滚动入口。新增纯 JVM key mapping 回归和 Activity/View 接线契约源码；验证未运行，WebView fallback 保留。下一条 555。
 # 第二类专属编号 553｜Canvas 进度条按原文坐标精确定位
 
 - 根因：旧进度条虽已接入 Canvas，但仍按测量页起点定位；HTML/source 替换造成源 UTF-16 与布局 UTF-16 不同后，百分比分母和拖动目标会错位，连续滚动只能回到目标页首。

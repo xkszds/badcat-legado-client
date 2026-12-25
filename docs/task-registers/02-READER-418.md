@@ -433,3 +433,12 @@
 - 固定上游 TextChapterLayout.kt 的 TextPage.chapterPosition 仍是测量布局坐标；Badcat sourceLayoutMap 承担原文与布局坐标映射，不需改动上游。
 - 新增 Activity contract 锁定 SeekBar 的 source-length、映射、Canvas 调用与 fallback；既有 JVM helper regression 覆盖 HTML 替换后的双向映射。
 - 仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 与历史进度迁移保留，未达到旧阅读器主体删除条件。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 554：自定义按键与鼠标/旋钮滚轮迁移
+
+- 复核 pinned Legado ReadBookActivity 的真实输入路径发现，旧阅读器不只有音量键：BaseReadBookActivity.isPrevKey/isNextKey 先读取默认偏好 prevKeyCodes / nextKeyCodes，随后处理 PageUp/PageDown/Space 与 volume keys；keyPageOnLongPress 控制 repeat。mouseWheelPage 则区分普通指针垂直滚轮与 API 26+ rotary encoder；连续滚动模式按 mouseWheelScrollSpeed 直接滚动，离散模式采用 200ms trailing page debounce。
+- 554 新增 ReaderKeyNavigation，按 pinned Legado 优先级消费自定义键，保留标准键与 volume 开关；Activity 将按键统一路由到 Canvas 或章节/document-fenced WebView fallback，并在 keyUp 消费已启用的音量键。
+- Canvas 新增 scrollByPixels()，只接受有效连续滚动章节/viewport、空闲 Scroller/手势状态和有限非零 delta；复用 LegadoPageScrollGeometry.clampOffset 与 animateScrollToOffset，不引入第二份滚动状态。鼠标/旋钮 wheel 按 mouseWheelScrollSpeed 转换 delta；连续模式滚动像素，离散模式 200ms trailing 翻页，fallback WebView post 再校验 documentVersion/chapter URL/base URL。
+- 销毁时取消待执行 wheel runnable；实际接受的用户输入才解绑朗读跟随并清理 Canvas 朗读位置。固定上游 ReadBookActivity/BaseReadBookActivity/ScrollPageDelegate 的输入方向与 preference key 不变，不修改上游。
+- 新增纯 JVM key resolver 回归源码与 Activity/View 接线 contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、历史位置迁移和净化兼容保留；未达到旧阅读器主体退役条件。

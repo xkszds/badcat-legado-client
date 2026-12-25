@@ -838,4 +838,33 @@ class SourceChapterReadAloudHostContractTest {
     }
 
 
+    @Test
+    fun nativeReaderRetainsLegadoCustomKeysAndMouseWheelNavigation() {
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val keyHandler = activity.substringAfter("override fun onKeyDown(keyCode: Int")
+            .substringBefore("private fun shouldDispatchKeyPage(")
+        assertTrue(keyHandler.contains("PreferenceManager.getDefaultSharedPreferences(applicationContext)"))
+        assertTrue(keyHandler.contains("PreferKey.prevKeys"))
+        assertTrue(keyHandler.contains("PreferKey.nextKeys"))
+        assertTrue(keyHandler.contains("ReaderKeyNavigation.directionForKey("))
+        assertTrue(keyHandler.contains("ReaderKeyNavigation.shouldDispatch("))
+        assertTrue(activity.contains("override fun onKeyUp(keyCode: Int"))
+
+        val wheel = activity.substringAfter("override fun onGenericMotionEvent(event: android.view.MotionEvent)")
+            .substringBefore("private fun moveChapter(delta: Int)")
+        assertTrue(wheel.contains("AppConfig.mouseWheelPage"))
+        assertTrue(wheel.contains("SOURCE_ROTARY_ENCODER"))
+        assertTrue(wheel.contains("SOURCE_CLASS_POINTER"))
+        assertTrue(wheel.contains("pageReaderView.scrollByPixels(-distancePx)"))
+        assertTrue(wheel.contains("queueMouseWheelPage(direction)"))
+
+        val view = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val scroll = view.substringAfter("fun scrollByPixels(distancePx: Float)")
+            .substringBefore("fun nextPage(): Boolean")
+        assertTrue(scroll.contains("PageAnim.scrollPageAnim"))
+        assertTrue(scroll.contains("LegadoPageScrollGeometry.clampOffset"))
+        assertTrue(scroll.contains("animateScrollToOffset(target)"))
+    }
+
+
 }
