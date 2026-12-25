@@ -1,3 +1,12 @@
+# 第二类专属编号 547｜隔离旧 WebView 销毁后的迟到回调
+
+- 日期：2026-12-25；基线 main：c182ed9e4ad05b5cab79f9624db532991dda8592；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 546。
+- 根因：任务 546 已把 WebView 所有权和销毁抽离到 host，但 host 在 destroy 后仍会无条件转发触摸、滚动和 WebViewClient 页面完成回调；Activity 对页面完成回调有 finishing/destroyed guard，触摸/滚动处理器没有统一的 host 级终止门禁。销毁后迟到的回调可能继续触碰 Activity 状态、进度持久化或净化适配器。
+- 修复：host 增加 volatile destroyed 状态；销毁先幂等地关闭回调入口，再分别容错 stopLoading/destroy；触摸事件在销毁后返回 false，滚动与 page-finished 不再向 Activity 分发。正常运行时的事件与页面完成路径保持不变。
+- 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定触摸/滚动/page-finished 回调的销毁门禁、销毁状态先于 WebView 清理，以及重复 destroy 的幂等顺序。
+- 边界：仅关闭 host 生命周期结束后的迟到回调，不删除 WebView fallback、DOM 进度/书签迁移或第四类净化回调；不宣称旧阅读器主体已退役。
+- 状态：生产代码与源码契约、第二类索引、quick-start、418 退役审计同步；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 [skip ci]，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 548。
+
 # 第二类专属编号 546｜隔离旧 WebView 兼容宿主生命周期
 
 - 日期：2026-12-25；基线 main：764d8cbf34c9818b0076864e57a9141002fb57db；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 545。

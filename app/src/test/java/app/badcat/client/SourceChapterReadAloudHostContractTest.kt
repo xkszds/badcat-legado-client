@@ -750,6 +750,25 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(destroy.contains("body.destroy()"))
     }
     @Test
+    fun legacyWebViewHostDropsCallbacksAfterDestroyAndDestroysOnlyOnce() {
+        val host = File("src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
+        val touch = host.substringAfter("override fun onTouchEvent(event: MotionEvent)")
+            .substringBefore("override fun onScrollChanged")
+        assertTrue(touch.indexOf("if (destroyed) return false") < touch.indexOf("dispatchTouchEvent(event)"))
+        val scroll = host.substringAfter("override fun onScrollChanged(")
+            .substringBefore("}.apply {")
+        assertTrue(scroll.indexOf("if (destroyed) return") < scroll.indexOf("super.onScrollChanged"))
+        assertTrue(scroll.contains("if (!destroyed) dispatchScrollChanged()"))
+        val pageFinished = host.substringAfter("override fun onPageFinished(")
+            .substringBefore("        }")
+        assertTrue(pageFinished.indexOf("if (!destroyed)") < pageFinished.indexOf("dispatchPageFinished(view, url)"))
+        val destroy = host.substringAfter("fun destroy()")
+        assertTrue(destroy.indexOf("if (destroyed) return") < destroy.indexOf("destroyed = true"))
+        assertTrue(destroy.indexOf("destroyed = true") < destroy.indexOf("webView.stopLoading()"))
+        assertTrue(destroy.indexOf("webView.stopLoading()") < destroy.indexOf("webView.destroy()"))
+    }
+
+    @Test
     fun nativeCanvasFragmentLinksUseThePublishedHtmlAnchorMap() {
         val source = projectFile().readText()
         val link = source.substringAfter("onLinkClick = { column ->")

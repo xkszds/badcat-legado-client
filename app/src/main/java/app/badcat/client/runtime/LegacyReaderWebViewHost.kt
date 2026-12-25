@@ -16,15 +16,20 @@ internal class LegacyReaderWebViewHost(
     private val dispatchScrollChanged: () -> Unit,
     private val dispatchPageFinished: (WebView, String?) -> Unit,
 ) {
+    @Volatile
+    private var destroyed = false
+
     val webView: WebView = object : WebView(context) {
         override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (destroyed) return false
             dispatchTouchEvent(event)
             return super.onTouchEvent(event)
         }
 
         override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
+            if (destroyed) return
             super.onScrollChanged(l, t, oldl, oldt)
-            dispatchScrollChanged()
+            if (!destroyed) dispatchScrollChanged()
         }
     }.apply {
         settings.javaScriptEnabled = false
@@ -37,12 +42,14 @@ internal class LegacyReaderWebViewHost(
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
-                dispatchPageFinished(view, url)
+                if (!destroyed) dispatchPageFinished(view, url)
             }
         }
     }
 
     fun destroy() {
+        if (destroyed) return
+        destroyed = true
         runCatching { webView.stopLoading() }
         runCatching { webView.destroy() }
     }

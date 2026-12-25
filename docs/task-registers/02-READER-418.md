@@ -373,3 +373,11 @@
 - 旧 WebView 仍只按需用于不支持内容 fallback、历史 DOM/像素位置锚点迁移及净化回调；HTML builder、DOM 恢复逻辑和业务 fence 暂留 Activity，未宣称旧 renderer 已删除。
 - 新增 Activity 接线契约锁定真实创建/挂载、安全设置、事件转发和生命周期销毁；验证 NOT RUN。
 - Task546 提交后静态复核统一 `onLegacyReaderPageFinished()` 的 Activity 类内缩进，并让 host 的 stopLoading/destroy 各自独立容错，避免前者异常阻断销毁；契约同步检查两项独立清理。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 547：关闭 WebView host 销毁后的迟到回调
+
+- 复审任务546的 host 所有权后发现，Activity 的 page-finished 业务处理虽有 finishing/destroyed guard，但 host 本身仍会在 destroy 后继续转发触摸、滚动和页面完成回调；触摸/滚动 Activity handler 没有统一的销毁门禁。
+- 547 在 host 内增加 volatile destroyed 状态；触摸、滚动、page-finished 回调均在销毁后停止分发；destroy 先设置终止状态并保持幂等，再分别容错 stopLoading/destroy。
+- 新增 SourceChapterReadAloudHostContractTest，锁定三类回调门禁、销毁顺序和重复销毁行为。正常 fallback、DOM 锚点迁移及净化回调仍保留。
+- 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条第二类专属编号 548。

@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 546：把仅供旧内容 fallback/历史锚点迁移使用的 WebView 创建、滚动/触摸回调、WebViewClient 与安全配置抽离到 `LegacyReaderWebViewHost`；阅读 Activity 只接入 host 并处理业务回调，销毁统一交给 host。WebView 未删除，仍作为隔离的按需兼容宿主；新增 Activity 接线契约。静态审查，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 547。
+- 最新任务 547：`LegacyReaderWebViewHost` 增加销毁状态门禁；销毁后不再转发触摸、滚动或 page-finished 回调，destroy 幂等且先关闭回调入口再分别清理 WebView。补充 Activity host 生命周期契约；静态源码复核，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 548。
+- 前序任务 546：把仅供旧内容 fallback/历史锚点迁移使用的 WebView 创建、滚动/触摸回调、WebViewClient 与安全配置抽离到 `LegacyReaderWebViewHost`；阅读 Activity 只接入 host 并处理业务回调，销毁统一交给 host。WebView 未删除，仍作为隔离的按需兼容宿主；新增 Activity 接线契约。静态审查，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。承接任务 547。
 - 前序任务 545：补齐旧版阅读进度/书签仅保存 scrollY 时的 Canvas 迁移。缺少可解析 source UTF-16/段落锚点时，先按需恢复一次旧 WebView DOM 视口并写回稳定段落锚点，再重试 Canvas；像素书签统一经过带 chapter/document fence 的旧书签恢复与原 key 锚点回写。新增迁移决策 JVM 回归及 Activity 接线契约；静态审查，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。
 - 前序任务 544：修复离线目录回退忽略 reverseBookToc 的问题。在线目录刷新失败时，持久化目录现先按章节 index 排序，再按书籍 reverseToc 配置反转，并排除卷标题；离线上一章/下一章顺序与正常在线目录保持一致。生产 loadInitial 回退链、纯 JVM 排序回归与 Activity 接线契约已补；仅静态审查，测试 NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。
 - 前序任务 543：普通正文 CSS 的 font-style 仅接受 normal/italic；样式表及 inline CSS 中 plain/带角度 oblique 不再错误映射成 italic，改为 fail-closed 保留 WebView。新增 Android instrumentation，NOT RUN；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。
