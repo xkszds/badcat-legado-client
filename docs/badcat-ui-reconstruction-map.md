@@ -228,3 +228,10 @@ This section supersedes older implementation-status notes where they conflict wi
 - Original APK evidence and current user target are deliberately different in places: the original bottom navigation has four entries, but the current target is three; the original Favorites page has “作品/书贴”, but the target removes “书贴” and calls the remaining collection “小说”. Never “fix” these user-directed differences by restoring the original baseline unchanged.
 - No business code, original APK or original user data was changed in this source audit. No build, CI, device interaction or screenshot test was run.
 
+
+
+## 2026-12-25 UI page-map consolidation
+
+The first-category task register now contains a consolidated page map and a per-screen reconstruction baseline in [01-BADCAT-UI-005.md](task-registers/01-BADCAT-UI-005.md). It covers the verified main shell, home, search/results, book detail, catalog, favorites, personal center, and located login/settings/management layouts. It also separates first-category navigation/UI ownership from reader (category 2), Legado source/runtime (category 3), AdBlock/AdMark (category 4), and PPRule (category 5).
+
+Important limitation: the APK inventory contains 665 layout XML files, and the current map does not claim every one has been individually traced. Exact runtime dp/sp values, full color/font/icon inventories, every dialog and state, remote data, and physical-device screenshot/interaction parity remain open. Use the task record as the current evidence-based baseline, not as a claim of completed pixel-perfect implementation.
