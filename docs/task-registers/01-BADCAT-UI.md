@@ -6,6 +6,7 @@
 
 - 第一类专属记录 1：BottomWebViewDialog edge-to-edge BottomSheet 主题。
 - 第一类专属记录 2：原版主页、底部导航、Fragment 顺序与动画静态逆向；四个底部索引与 Fragment class 已由 DEX 静态指令闭合（详见 [01-BADCAT-UI-002.md](01-BADCAT-UI-002.md)）。
+- 第一类专属记录 3：四个主导航页面结构与子页面调用链静态逆向；收藏夹、喵星、我的页面根布局、子 Fragment、页签标题及福利区数据适配器已追踪（详见 [01-BADCAT-UI-003.md](01-BADCAT-UI-003.md)）。
 
 ## 待恢复/核对
 
@@ -25,3 +26,11 @@
 - 结果：静态逆向已归档，明确记录默认分类 [0,2,3,4]、滚动/alpha 公式、底部四入口索引及动画参数；新增追踪 `MainActivity.<init>()` → `MainActivity$1(ArrayList)` → `n` → `MainActivity.a(int)`，已闭合 0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。`onCreate` 为 native 不再构成该静态映射的阻塞。
 - 验证：只做 APK/AXML/DEX/JSON 静态分析；未做真机/模拟器动态验证，未改业务代码、原 APK/数据、workflow，未启动 CI 或构建 APK。
 - 详情：[第一类专属记录 2](01-BADCAT-UI-002.md)。下一条第一类专属编号：**3**。
+
+
+## 3 — 四个主导航页面结构与子页面调用链静态逆向
+
+- 日期：2026-12-25；目标：从四个底部 Fragment 继续追踪根布局、ViewPager 子页、Tab 标题、列表/网格组件及“我的”动态功能区。
+- 结果：收藏夹两页为“作品/书贴”；喵星两页为“喵漫广场/喵书广场”；我的页面由状态栏外壳 + ViewStub + 个人资料布局组成，并含常用功能与猫咪福利社数据网格。对照用户目标 UI 的改名/移除位置已标明。
+- 验证：APK/AXML/resources.arsc/DEX 静态分析；未做真机/模拟器页面动态验收，未改业务代码、原 APK/数据、workflow，未启动 CI 或构建 APK。
+- 详情：[第一类专属记录 3](01-BADCAT-UI-003.md)。下一条第一类专属编号：**4**。

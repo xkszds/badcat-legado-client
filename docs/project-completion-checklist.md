@@ -1,3 +1,15 @@
+# 2026-12-25｜第一类四个主导航页面结构静态逆向（专属任务 3）
+
+## 本轮确认
+- 承接任务 2 已闭合的底部 Fragment 顺序，继续确认收藏夹、喵星、我的三个页面的布局根节点、子 Fragment、Tab 标题和动态列表结构。
+- 收藏夹：`FavoritesFragment` 的 ViewPager 两页为“作品 / 书贴”，子页分别是 `FavoritesNovelFragment` 与 `BookListFavoritesFragment`；作品页包含 DataType 筛选和列表/网格/文件夹展示资源。
+- 喵星：`BookListHomeRootFragment` 内部两页依次为“喵漫广场 / 喵书广场”，均由 `BookListHomeFragment` 承载。
+- 我的：`MyFragment` 通过 `BaseHideStatusFragment` 的 ViewStub 装载 `fragment_personal_info`；确认资料头、阅读时长、常用功能、下载管理和猫咪福利社动态网格区域。
+- 对照用户目标 UI，明确“作品→小说”“移除书贴页签”“书贴管理→书签管理”“移除猫咪福利社”的原版资源/类位置；未改业务代码。底部喵星与我的福利区不是同一个入口。
+- 证据和未闭合项见 `docs/task-registers/01-BADCAT-UI-003.md`。仅静态逆向，未做动态页面验收、构建或 CI。下一条第一类专属编号 4。
+
+---
+
 # 2026-12-25｜第一类原版主页、导航与动画静态逆向（专属任务 2）
 
 ## 静态分析完成项
