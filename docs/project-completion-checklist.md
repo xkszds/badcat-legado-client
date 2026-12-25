@@ -1,3 +1,24 @@
+# 2026-12-25｜第二类原生阅读器保留能力连续迁移（任务 553–557）
+
+本轮目标：先将旧阅读器仍承担的可迁移能力接入新 Canvas 阅读器；不提前删除旧阅读器主体、WebView fallback 或仍被新阅读器依赖的兼容层。
+
+## 已接入真实调用链
+- **553 原文进度定位**：进度百分比按 source UTF-16 长度计算；拖动时 source → layout 映射后调用 Canvas `showLayoutPosition`，映射缺失保留页索引回退。
+- **554 键盘与滚轮**：迁移 Legado `prevKeys/nextKeys` 自定义键、PageUp/PageDown/Space、长按 repeat、音量键和 pointer/rotary wheel；连续滚动复用 Canvas scrollOffset/Scroller，fallback post 具有 document/chapter fence。
+- **555 九宫格点击**：迁移九个 `clickAction*` 区域与 `pageTouchClick` 边缘 inset；章节导航、TTS 段落、书签、目录、朗读控制接入 Activity；正文编辑、替换规则开关、本书内搜索、同步进度动作 8/9/11/12 尚未迁移，明确提示而不错误跳转全局书源搜索。
+- **556 自动翻页**：迁移 EInk 定时翻页、普通分页渐进揭页、连续滚动速度推进；增加速度菜单和 start/pause/resume/stop；章节提交/清空、切章、朗读启动、后台/前台、对话框和销毁生命周期已接入。
+- **557 下拉切换书签**：迁移 `pullToToggleBookmark` 开关、touchSlop/阈值、章节顶部连续滚动条件、拖动偏移/回弹和 ACTION_UP toggle；精确章节 key 与身份可确认的 legacy URL key 删除，避免误删重复 URL 章节；多指触摸取消候选。
+
+## 当前边界与未完成项
+- 本轮只迁移上述五组旧阅读器保留能力，不代表旧阅读器全部功能已经迁移。
+- 九宫格动作 8/9/11/12（正文编辑、替换规则状态、本书内搜索、进度同步）仍需按真实业务链补齐。
+- AdMark/净化 JSBridge、DOM-only 页面与特殊 HTML/CSS/资源行为、旧 DOM/像素位置和书签迁移兼容等仍需继续核对；WebView fallback、净化兼容和历史数据迁移链不得提前删除。
+- 只有新阅读器对章节正文、CSS/图片/资源、进度、书签、朗读、链接/交互等完成等价接管并通过规定验收后，才可删除旧阅读器主体；删除主体时仍需保留新阅读器依赖的兼容层。
+- 验证状态：本轮未运行 Gradle/JUnit/Instrumentation、API 28/35、第一层 CI 或第二层八大类验收；未构建 APK。不能将源码静态审查记作运行验证。
+- 下一条第二类专属编号：**558**。
+
+---
+
 # 第三类专属编号 508｜缓存 Bootstrap CookieStore 回归的全局状态隔离
 
 - 日期：2026-12-25；基线 main：1e738903c89f302da8131f589374128eb6b4a2ce；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接第三类 507/506/505/504。
