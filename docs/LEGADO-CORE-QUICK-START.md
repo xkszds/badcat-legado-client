@@ -7,7 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 554：迁移固定 Legado 自定义上一页/下一页键、PageUp/PageDown/Space、长按 repeat 与鼠标/旋钮滚轮至 Canvas/按需 WebView fallback；连续滚动复用 Canvas scrollOffset/Scroller。提交后静态复核修正 prev-first 冲突断言、Activity contract 定位、stale post 的 scroll-state 清理和 no-animation wheel 的 TTS detach 顺序。新增 JVM key mapping 与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 555。
+- 最新任务 554：迁移固定 Legado 自定义上一页/下一页键、PageUp/PageDown/Space、长按 repeat 与鼠标/旋钮滚轮至 Canvas/按需 WebView fallback；连续滚动复用 Canvas scrollOffset/Scroller。静态复核覆盖 prev-first 冲突、Activity contract 字段定位、stale post 清理与 no-animation wheel 的 TTS detach 顺序。新增 JVM key mapping 与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 555。
 - 最新任务 553：Canvas 进度条按 source UTF-16 长度计算百分比，并将拖动目标经 sourceLayoutMap 映射到布局坐标后调用 showLayoutPosition；映射缺失时保留 page-index fallback。新增 Activity 接线契约；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 554。
 - 最新任务 552：过期 WebView 页面回调在 URL 不匹配时不再递增净化注入 generation，避免旧回调使当前页面 ticket 失效、遗留临时 JavaScript=true；新增 JVM 回归证明当前 ticket 仍可恢复原始设置。仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 553。
 - 前序任务 551：隔离 WebView 净化注入同步异常；adapter 在注入失败时完成 lifecycle ticket 并恢复原始 JavaScript 设置，Activity 捕获可选净化异常后继续书签/进度/DOM 锚点恢复。新增 lifecycle JVM 回归与 Activity 接线契约；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。

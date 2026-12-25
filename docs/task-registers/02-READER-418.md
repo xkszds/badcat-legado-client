@@ -443,3 +443,5 @@
 - 销毁时取消待执行 wheel runnable；实际接受的用户输入才解绑朗读跟随并清理 Canvas 朗读位置。固定上游 ReadBookActivity/BaseReadBookActivity/ScrollPageDelegate 的输入方向与 preference key 不变，不修改上游。
 - 新增纯 JVM key resolver 回归源码与 Activity/View 接线 contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、历史位置迁移和净化兼容保留；未达到旧阅读器主体退役条件。
 - 提交后静态复核修正：Activity contract 将 default SharedPreferences 初始化断言放回类级字段范围；自定义 prev/next 键重叠时按上游 prev-first 优先级断言 PREVIOUS；WebView key post 的身份 fence 失败也结束 scroll state；Canvas wheel 在滚动前先解绑 TTS follow，避免 no-animation 同步页回调先提交旧 follow 状态。
+
+- 最终补充静态复核：key mapping 的 prev/next 重叠按 pinned `isPrevKey` 先于 `isNextKey` 处理；Activity contract 对 default SharedPreferences 字段作类级断言；fallback key post 在身份门禁失败时清理 user-scroll state；Canvas wheel 在发出可能同步 page callback 的滚动前先解除朗读跟随。
