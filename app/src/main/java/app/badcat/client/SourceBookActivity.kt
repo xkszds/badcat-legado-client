@@ -34,6 +34,8 @@ import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.ReaderContentSearch
 import app.badcat.client.runtime.ReaderContentSearchHit
 import app.badcat.client.runtime.ReaderContentSearchScope
+import app.badcat.client.runtime.ReaderProgressSyncAction
+import app.badcat.client.runtime.ReaderProgressSyncPolicy
 import app.badcat.client.runtime.LegadoPageReviewSnapshot
 import app.badcat.client.runtime.LegadoPageReaderProgress
 import app.badcat.client.runtime.LegadoPageHighlightRangeMapper
@@ -78,6 +80,13 @@ import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
+import io.legado.app.data.entities.BookProgress
+import io.legado.app.help.AppWebDav
+import io.legado.app.help.book.ContentProcessor
+import io.legado.app.help.coroutine.Coroutine
+import io.legado.app.model.SourceCallBack
+import io.legado.app.receiver.NetworkChangedListener
+import io.legado.app.utils.NetworkUtils
 import io.legado.app.data.entities.Book as LegadoBook
 import io.legado.app.data.entities.BookChapter as LegadoBookChapter
 import io.legado.app.help.book.BookHelp
@@ -89,6 +98,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
@@ -866,6 +876,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private val preferences by lazy {
         getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
     }
+    private val progressNetworkListener by lazy { NetworkChangedListener(this) }
+    private var progressNetworkListenerRegistered = false
+    private var readerProgressSaveJob: Job? = null
+    private var readerProgressSyncInFlight = false
+    private var pendingReaderProgressSync: ReaderProgressSyncRequest? = null
+    private var pendingReaderProgressRestore: Pair<String, Int>? = null
 
     private data class NativePageReviewContext(
         val book: LegadoBook,
@@ -881,6 +897,20 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val items: List<ReviewRuleParser.DetailItem>,
         val nextPageUrl: String?,
         val hasMore: Boolean,
+    )
+
+    private data class ReaderProgressSnapshot(
+        val chapterIndex: Int,
+        val chapterUrl: String,
+        val chapterTitle: String,
+        val sourcePositionUtf16: Int?,
+    )
+
+    private data class ReaderProgressSyncRequest(
+        val showFeedback: Boolean,
+        val onlyIfInBookshelf: Boolean,
+        val compareRemote: Boolean,
+        val allowRemoteRestorePrompt: Boolean,
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -922,6 +952,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     )
                     updateReaderProgress()
                     persistNativePagePosition()
+                    scheduleReaderProgressPersistence()
                     readAloudSession.updateSnapshot(readAloudSnapshot())
                 }
             }
@@ -1022,6 +1053,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     7 -> saveChapterBookmark()
                     10 -> showChapterCatalog()
                     11 -> showChapterContentSearchDialog()
+                    12 -> syncReaderProgress(showFeedback = true, onlyIfInBookshelf = false)
                     13 -> if (io.legado.app.service.BaseReadAloudService.isPlay()) {
                         ReadAloud.pause(this@SourceChapterActivity)
                     } else {
@@ -1029,7 +1061,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                     8 -> showChapterContentEditDialog()
                     9 -> toggleReplaceRuleState()
-                    12 -> status.text = "进度同步尚未迁移到新阅读器"
                     else -> status.text = "未知阅读快捷操作：$action"
                 }
             }
@@ -1679,6 +1710,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 .putInt("${positionKey}_viewport_offset", snapshot.offsetPx)
                 .apply()
             onPersisted?.invoke()
+            scheduleReaderProgressPersistence()
         }
     }
 
@@ -1705,9 +1737,23 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun restoreCurrentScrollPosition() {
         val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         pendingScrollY = preferences.getInt(positionKey, 0).coerceAtLeast(0)
-        pendingViewportItemId = preferences.getString("${positionKey}_viewport_item", null)
+        val savedItemId = preferences.getString("${positionKey}_viewport_item", null)
             ?.takeIf { it.matches(Regex("""p:\d+:\d+""")) }
-        pendingViewportOffsetPx = preferences.getInt("${positionKey}_viewport_offset", 0)
+        val savedSourcePosition = preferences.getInt(
+            nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl), -1,
+        )
+        val sourceParagraph = if (savedItemId == null && savedSourcePosition >= 0) {
+            val paragraphs = ReadAloudTextMap.paragraphs(currentChapterText)
+            paragraphs.firstOrNull {
+                savedSourcePosition >= it.startUtf16 && savedSourcePosition < it.endUtf16
+            } ?: paragraphs.lastOrNull { it.endUtf16 <= savedSourcePosition }
+        } else null
+        pendingViewportItemId = savedItemId ?: sourceParagraph?.id
+        pendingViewportOffsetPx = if (savedItemId == null && sourceParagraph != null) {
+            0
+        } else {
+            preferences.getInt("${positionKey}_viewport_offset", 0)
+        }
     }
 
     private fun updateReaderProgress() {
@@ -1790,6 +1836,290 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerInfo.text = pieces.joinToString("   ")
         readerInfo.visibility = if (pieces.isEmpty()) View.GONE else View.VISIBLE
     }
+
+    private fun captureReaderProgressSnapshot(): ReaderProgressSnapshot? {
+        if (pendingReaderProgressRestore != null) return null
+        val chapter = chapters.getOrNull(currentIndex) ?: return null
+        if (chapter.isVolume || chapter.url != currentChapterUrl || currentChapterUrl.isBlank()) return null
+        val sourcePosition = if (nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
+            val layout = nativePageLayoutResult
+            val fallback = nativePageOffsetTable?.pageStarts
+                ?.getOrNull(pageReaderView.currentPageIndex) ?: 0
+            layout?.let { result ->
+                LegadoPageReaderProgress.sourcePosition(
+                    chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
+                    titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
+                    sourceLayoutMap = result.sourceLayoutMap,
+                    fallbackSourcePositionUtf16 = fallback,
+                )
+            } ?: fallback
+        } else {
+            val viewportKey = chapterScrollPositionKey(sourceId, bookUrl, chapter.url)
+            val itemId = pendingViewportItemId
+                ?: preferences.getString("${viewportKey}_viewport_item", null)
+            val paragraphPosition = itemId?.let { id ->
+                ReadAloudTextMap.paragraphs(currentChapterText)
+                    .firstOrNull { it.id == id }?.startUtf16
+            }
+            paragraphPosition
+                ?: preferences.getInt("${viewportKey}_viewport_position_utf16", -1)
+                    .takeIf { it >= 0 }
+                ?: preferences.getInt(nativeScrollPositionKey(sourceId, bookUrl, chapter.url), -1)
+                    .takeIf { it >= 0 }
+        }
+        return ReaderProgressSnapshot(
+            chapterIndex = chapter.index,
+            chapterUrl = chapter.url,
+            chapterTitle = currentChapterTitle.ifBlank { chapter.title },
+            sourcePositionUtf16 = sourcePosition,
+        )
+    }
+
+    private suspend fun persistReaderProgressSnapshot(
+        snapshot: ReaderProgressSnapshot,
+    ): LegadoBook? = withContext(Dispatchers.IO) {
+        val book = appDb.bookDao.getBook(bookUrl)?.takeIf { it.origin == sourceId }
+            ?: return@withContext null
+        val chapter = appDb.bookChapterDao.getChapter(bookUrl, snapshot.chapterIndex)
+            ?.takeIf { it.bookUrl == bookUrl && it.url == snapshot.chapterUrl }
+            ?: return@withContext null
+        val position = snapshot.sourcePositionUtf16?.coerceAtLeast(0)
+            ?: if (book.durChapterIndex == snapshot.chapterIndex) book.durChapterPos else 0
+        val displayTitle = chapter.getDisplayTitle(
+            ContentProcessor.get(book).getTitleReplaceRules(),
+            book.getUseReplaceRule(),
+            replaceBook = book.toReplaceBook(),
+        ).ifBlank { snapshot.chapterTitle }
+        val changed = book.durChapterIndex != snapshot.chapterIndex ||
+            book.durChapterPos != position || book.durChapterTitle != displayTitle
+        if (changed) {
+            val savedAt = System.currentTimeMillis()
+            book.lastCheckCount = 0
+            book.durChapterIndex = snapshot.chapterIndex
+            book.durChapterPos = position
+            book.durChapterTitle = displayTitle
+            book.durChapterTime = savedAt
+            appDb.bookDao.update(book)
+            SourceCallBack.callBackBook(
+                SourceCallBack.SAVE_READ,
+                appDb.bookSourceDao.getBookSource(sourceId),
+                book,
+                chapter,
+                savedAt.toString(),
+            )
+        }
+        book
+    }
+
+    private fun persistReaderProgressLocally() {
+        readerProgressSaveJob?.cancel()
+        val snapshot = captureReaderProgressSnapshot() ?: return
+        Coroutine.async { persistReaderProgressSnapshot(snapshot) }
+    }
+
+    private fun scheduleReaderProgressPersistence() {
+        if (isFinishing || isDestroyed || currentChapterUrl.isBlank()) return
+        readerProgressSaveJob?.cancel()
+        readerProgressSaveJob = lifecycleScope.launch {
+            delay(750L)
+            val snapshot = captureReaderProgressSnapshot() ?: return@launch
+            persistReaderProgressSnapshot(snapshot)
+        }
+    }
+
+    private fun syncReaderProgress(
+        showFeedback: Boolean,
+        onlyIfInBookshelf: Boolean,
+        compareRemote: Boolean = true,
+        allowRemoteRestorePrompt: Boolean = showFeedback,
+    ) {
+        if (readerProgressSyncInFlight) {
+            pendingReaderProgressSync = ReaderProgressSyncRequest(
+                showFeedback, onlyIfInBookshelf, compareRemote, allowRemoteRestorePrompt,
+            )
+            if (showFeedback && ::status.isInitialized) status.text = "阅读进度同步正在进行"
+            return
+        }
+        readerProgressSyncInFlight = true
+        readerProgressSaveJob?.cancel()
+        val snapshot = captureReaderProgressSnapshot()
+        Coroutine.async {
+            try {
+                val book = snapshot?.let { persistReaderProgressSnapshot(it) }
+                    ?: withContext(Dispatchers.IO) {
+                        appDb.bookDao.getBook(bookUrl)?.takeIf { it.origin == sourceId }
+                    }
+                if (book == null) {
+                    if (showFeedback) withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) status.text = "本书尚未保存到本机书库，无法同步进度"
+                    }
+                    return@async
+                }
+                if (onlyIfInBookshelf && (book.type and BookType.notShelf) != 0) return@async
+                if (!AppConfig.syncBookProgress) {
+                    if (showFeedback) withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) status.text = "阅读进度云同步已关闭"
+                    }
+                    return@async
+                }
+                if (!AppWebDav.isOk) {
+                    if (showFeedback) withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) status.text = "请先配置并授权 WebDAV"
+                    }
+                    return@async
+                }
+                if (!NetworkUtils.isAvailable()) {
+                    if (showFeedback) withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) status.text = "网络不可用，暂时无法同步阅读进度"
+                    }
+                    return@async
+                }
+                val localProgress = BookProgress(book)
+                if (!compareRemote) {
+                    var uploaded = false
+                    AppWebDav.uploadBookProgress(book, toast = false) { uploaded = true }
+                    if (uploaded) {
+                        book.syncTime = System.currentTimeMillis()
+                        appDb.bookDao.update(book)
+                    }
+                    if (showFeedback) withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) {
+                            status.text = if (uploaded) "阅读进度已上传" else "阅读进度上传失败，请检查 WebDAV 配置"
+                        }
+                    }
+                    return@async
+                }
+                val remoteProgress = AppWebDav.getBookProgress(book)
+                when (ReaderProgressSyncPolicy.decide(
+                    localProgress.durChapterIndex,
+                    localProgress.durChapterPos,
+                    remoteProgress,
+                )) {
+                    ReaderProgressSyncAction.UPLOAD_LOCAL -> {
+                        var uploaded = false
+                        AppWebDav.uploadBookProgress(localProgress) { uploaded = true }
+                        if (uploaded) {
+                            book.syncTime = System.currentTimeMillis()
+                            appDb.bookDao.update(book)
+                        }
+                        if (showFeedback) withContext(Dispatchers.Main) {
+                            if (!isFinishing && !isDestroyed) {
+                                status.text = if (uploaded) "阅读进度已上传" else "阅读进度上传失败，请检查 WebDAV 配置"
+                            }
+                        }
+                    }
+                    ReaderProgressSyncAction.RESTORE_REMOTE -> {
+                        if (allowRemoteRestorePrompt && remoteProgress != null) withContext(Dispatchers.Main) {
+                            if (!isFinishing && !isDestroyed) showRemoteReaderProgressDialog(remoteProgress)
+                        }
+                    }
+                    ReaderProgressSyncAction.ALREADY_SYNCED -> {
+                        if (showFeedback) withContext(Dispatchers.Main) {
+                            if (!isFinishing && !isDestroyed) status.text = "阅读进度已同步"
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (showFeedback) withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed) {
+                        status.text = "阅读进度同步失败：" + (error.message ?: "未知错误")
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    readerProgressSyncInFlight = false
+                    val pending = pendingReaderProgressSync
+                    pendingReaderProgressSync = null
+                    if (pending != null && !isFinishing && !isDestroyed) {
+                        syncReaderProgress(
+                            pending.showFeedback,
+                            pending.onlyIfInBookshelf,
+                            pending.compareRemote,
+                            pending.allowRemoteRestorePrompt,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showRemoteReaderProgressDialog(progress: BookProgress) {
+        val chapter = chapters.firstOrNull {
+            !it.isVolume && it.index == progress.durChapterIndex
+        }
+        if (chapter == null) {
+            status.text = "云端进度对应的章节不在当前目录，无法恢复"
+            return
+        }
+        val title = progress.durChapterTitle?.takeIf(String::isNotBlank) ?: chapter.title
+        BadcatTheme.alertBuilder(this)
+            .setTitle("云端阅读进度较新")
+            .setMessage("云端进度：第${progress.durChapterIndex + 1}章 · $title\n是否恢复云端阅读位置并覆盖本机进度？")
+            .setPositiveButton("恢复云端进度") { _, _ -> applyRemoteReaderProgress(progress, chapter) }
+            .setNegativeButton("保留本机进度", null)
+            .show()
+    }
+
+    private fun applyRemoteReaderProgress(progress: BookProgress, targetChapter: BookChapter) {
+        val targetIndex = chapters.indexOfFirst {
+            !it.isVolume && it.index == targetChapter.index && it.url == targetChapter.url
+        }
+        if (targetIndex < 0) {
+            status.text = "云端进度对应的章节已不在当前目录"
+            return
+        }
+        readerProgressSaveJob?.cancel()
+        lifecycleScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                val book = appDb.bookDao.getBook(bookUrl)?.takeIf { it.origin == sourceId }
+                    ?: return@withContext false
+                val storedChapter = appDb.bookChapterDao.getChapter(bookUrl, targetChapter.index)
+                    ?.takeIf { it.url == targetChapter.url }
+                    ?: return@withContext false
+                val savedAt = System.currentTimeMillis()
+                book.durChapterIndex = progress.durChapterIndex
+                book.durChapterPos = progress.durChapterPos.coerceAtLeast(0)
+                book.durChapterTitle = progress.durChapterTitle
+                    ?.takeIf(String::isNotBlank) ?: storedChapter.title
+                book.durChapterTime = savedAt
+                book.syncTime = savedAt
+                book.lastCheckCount = 0
+                appDb.bookDao.update(book)
+                SourceCallBack.callBackBook(
+                    SourceCallBack.SAVE_READ,
+                    appDb.bookSourceDao.getBookSource(sourceId),
+                    book,
+                    storedChapter,
+                    savedAt.toString(),
+                )
+                true
+            }
+            if (!restored || isFinishing || isDestroyed) {
+                if (!isFinishing && !isDestroyed) status.text = "恢复云端进度失败：本机书籍或章节记录已变化"
+                return@launch
+            }
+            val sourcePosition = progress.durChapterPos.coerceAtLeast(0)
+            pendingReaderProgressRestore = targetChapter.url to sourcePosition
+            val viewportKey = chapterScrollPositionKey(sourceId, bookUrl, targetChapter.url)
+            preferences.edit()
+                .putString(readingProgressKey(sourceId, bookUrl), targetChapter.url)
+                .putInt(readingProgressIndexKey(sourceId, bookUrl), targetChapter.index)
+                .putInt(nativeScrollPositionKey(sourceId, bookUrl, targetChapter.url), sourcePosition)
+                .putInt(nativePagePositionKey(sourceId, bookUrl, targetChapter.url), 0)
+                .remove(viewportKey)
+                .remove("${viewportKey}_viewport_item")
+                .remove("${viewportKey}_viewport_offset")
+                .remove("${viewportKey}_viewport_position_utf16")
+                .apply()
+            loadChapterAt(targetIndex, forceReload = targetIndex == currentIndex)
+            status.text = "正在恢复云端阅读进度…"
+        }
+    }
+
+    private fun uploadReaderProgress(showFeedback: Boolean, onlyIfInBookshelf: Boolean) =
+        syncReaderProgress(showFeedback, onlyIfInBookshelf, compareRemote = false)
 
     /** Create the compatibility WebView only after a native-layout gate requires fallback. */
     private fun createLegacyReaderWebView() {
@@ -2235,6 +2565,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val requestedChapter = chapters.getOrNull(target)
+        if (pendingReaderProgressRestore != null &&
+            requestedChapter?.url != pendingReaderProgressRestore?.first
+        ) pendingReaderProgressRestore = null
         if (pendingContentSearchHit != null &&
             (requestedChapter == null || requestedChapter.url != pendingContentSearchHit?.chapterUrl ||
                 requestedChapter.index != pendingContentSearchHit?.chapterIndex)
@@ -2250,6 +2583,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         buttonClickJob = null
         saveCurrentScrollPosition()
         val chapter = chapters[target]
+        if (pendingReaderProgressRestore?.first != chapter.url) {
+            captureReaderProgressSnapshot()?.let { snapshot ->
+                readerProgressSaveJob?.cancel()
+                readerProgressSaveJob = lifecycleScope.launch {
+                    persistReaderProgressSnapshot(snapshot)
+                }
+            }
+        }
         previousButton.isEnabled = false
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
@@ -2521,6 +2862,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
                 chapterTitleView.text = currentChapterTitle
                 currentChapterText = result.value.text
+                pendingReaderProgressRestore?.takeIf { it.first == chapter.url }?.let { (_, position) ->
+                    val viewportKey = chapterScrollPositionKey(sourceId, bookUrl, chapter.url)
+                    val paragraph = ReadAloudTextMap.paragraphs(currentChapterText).firstOrNull {
+                        position >= it.startUtf16 && position < it.endUtf16
+                    } ?: ReadAloudTextMap.paragraphs(currentChapterText).lastOrNull {
+                        it.endUtf16 <= position
+                    }
+                    val editor = preferences.edit()
+                        .putInt(nativeScrollPositionKey(sourceId, bookUrl, chapter.url), position)
+                    if (paragraph != null) {
+                        editor.putString("${viewportKey}_viewport_item", paragraph.id)
+                            .putInt("${viewportKey}_viewport_offset", 0)
+                    } else {
+                        editor.remove("${viewportKey}_viewport_item")
+                            .remove("${viewportKey}_viewport_offset")
+                    }
+                    editor.apply()
+                    pendingReaderProgressRestore = null
+                }
                 currentChapterImageAnchors = result.value.imageAnchors.toList()
                 currentChapterBookContent = result.value.bookContent?.immutableCopy()
                 currentChapterImageAnchorsComplete = result.value.imageAnchorsComplete
@@ -4650,6 +5010,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onResume() {
         super.onResume()
+        if (!io.legado.app.BuildConfig.DEBUG && AppConfig.syncBookProgressPlus && !progressNetworkListenerRegistered) {
+            progressNetworkListener.onNetworkChanged = {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && AppConfig.syncBookProgressPlus &&
+                        currentChapterUrl.isNotBlank() && NetworkUtils.isAvailable()
+                    ) syncReaderProgress(
+                        showFeedback = false,
+                        onlyIfInBookshelf = true,
+                        allowRemoteRestorePrompt = true,
+                    )
+                }
+            }
+            runCatching {
+                progressNetworkListener.register()
+                progressNetworkListenerRegistered = true
+            }.onFailure {
+                android.util.Log.w("BadcatReader", "注册阅读进度网络监听失败", it)
+            }
+        }
         if (::readerRoot.isInitialized) {
             applyReaderUiSettings()
             mainHandler.removeCallbacks(infoRefreshRunnable)
@@ -4664,7 +5043,29 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onPause() {
         mainHandler.removeCallbacks(infoRefreshRunnable)
-        saveCurrentScrollPosition()
+        val syncAfterPositionSaved = {
+            if (io.legado.app.BuildConfig.DEBUG) {
+                persistReaderProgressLocally()
+            } else {
+                syncReaderProgress(
+                    showFeedback = false,
+                    onlyIfInBookshelf = true,
+                    compareRemote = AppConfig.syncBookProgressPlus,
+                )
+            }
+        }
+        if (!nativePageReaderActive && ::body.isInitialized && body.progress >= 100 &&
+            !readerScrollState.isProgrammatic
+        ) {
+            saveCurrentScrollPosition(onViewportPersisted = syncAfterPositionSaved)
+        } else {
+            saveCurrentScrollPosition()
+        }
+        syncAfterPositionSaved()
+        if (progressNetworkListenerRegistered) {
+            runCatching { progressNetworkListener.unRegister() }
+            progressNetworkListenerRegistered = false
+        }
         if (readingSessionStartedAt > 0L) {
             val elapsed = (android.os.SystemClock.elapsedRealtime() - readingSessionStartedAt).coerceAtLeast(0L)
             val stats = getSharedPreferences("badcat_reading_stats", MODE_PRIVATE)
@@ -4675,6 +5076,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
+        readerProgressSaveJob?.cancel()
+        readerProgressSaveJob = null
+        if (progressNetworkListenerRegistered) {
+            runCatching { progressNetworkListener.unRegister() }
+            progressNetworkListenerRegistered = false
+        }
         chapterLoadGeneration++
         nativePageLayoutGeneration++
         contentSearchGeneration++

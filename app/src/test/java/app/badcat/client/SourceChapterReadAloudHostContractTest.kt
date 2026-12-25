@@ -890,7 +890,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(callback.contains("ReadAloud.nextParagraph"))
         assertTrue(callback.contains("saveChapterBookmark()"))
         assertTrue(callback.contains("showChapterCatalog()"))
-        assertTrue(callback.contains("11 -> status.text = \"本书内搜索尚未迁移到新阅读器\""))
+        assertTrue(callback.contains("11 -> showChapterContentSearchDialog()"))
         assertFalse(callback.contains("SourceSearchActivity.EXTRA_INITIAL_QUERY"))
         assertTrue(callback.contains("BaseReadAloudService.isPlay()"))
     }
@@ -917,11 +917,11 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
-    fun nativeTapActionElevenDoesNotLaunchGlobalBookSourceSearchAndThirteenTogglesPlayback() {
+    fun nativeTapActionElevenUsesInBookSearchAndThirteenTogglesPlayback() {
         val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val callback = activity.substringAfter("onTapAction = { action ->")
             .substringBefore("onButtonClick =")
-        assertTrue(callback.contains("11 -> status.text = \"本书内搜索尚未迁移到新阅读器\""))
+        assertTrue(callback.contains("11 -> showChapterContentSearchDialog()"))
         assertFalse(callback.contains("SourceSearchActivity.EXTRA_INITIAL_QUERY"))
         assertTrue(callback.contains("BaseReadAloudService.isPlay()"))
         assertTrue(callback.contains("ReadAloud.pause(this@SourceChapterActivity)"))
@@ -979,5 +979,46 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(activity.contains("loadChapterAt(currentIndex, forceReload = true)"))
     }
 
+
+
+    @Test
+    fun nativeTapActionTwelvePersistsAndSynchronizesLegadoBookProgress() {
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val callback = activity.substringAfter("onTapAction = { action ->")
+            .substringBefore("onButtonClick =")
+        assertTrue(callback.contains("12 -> syncReaderProgress(showFeedback = true, onlyIfInBookshelf = false)"))
+        assertTrue(activity.contains("private fun captureReaderProgressSnapshot()"))
+        assertTrue(activity.contains("LegadoPageReaderProgress.sourcePosition("))
+        assertTrue(activity.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
+        assertTrue(activity.contains("private suspend fun persistReaderProgressSnapshot("))
+        assertTrue(activity.contains("appDb.bookDao.update(book)"))
+        assertTrue(activity.contains("SourceCallBack.callBackBook("))
+        assertTrue(activity.contains("SourceCallBack.SAVE_READ"))
+        assertTrue(activity.contains("AppWebDav.getBookProgress(book)"))
+        assertTrue(activity.contains("AppWebDav.uploadBookProgress(localProgress)"))
+        assertTrue(activity.contains("ReaderProgressSyncPolicy.decide("))
+        assertTrue(activity.contains("pendingReaderProgressRestore = targetChapter.url to sourcePosition"))
+        assertTrue(activity.contains("override fun onPause()"))
+        assertTrue(activity.contains("compareRemote = AppConfig.syncBookProgressPlus"))
+        assertTrue(activity.contains("progressNetworkListener.register()"))
+        assertTrue(activity.contains("!io.legado.app.BuildConfig.DEBUG && AppConfig.syncBookProgressPlus"))
+        assertTrue(activity.contains("private fun persistReaderProgressLocally()"))
+        assertTrue(activity.contains("if (io.legado.app.BuildConfig.DEBUG)"))
+        assertTrue(activity.contains("saveCurrentScrollPosition(onViewportPersisted = syncAfterPositionSaved)"))
+        assertTrue(activity.contains("syncAfterPositionSaved()"))
+        assertTrue(activity.contains("readerProgressSyncInFlight"))
+        assertTrue(activity.contains("pendingReaderProgressSync = ReaderProgressSyncRequest("))
+        assertTrue(activity.contains("pending.allowRemoteRestorePrompt"))
+        assertTrue(activity.contains("allowRemoteRestorePrompt = true"))
+        val load = activity.substringAfter("private fun loadChapterAt(")
+            .substringBefore("private fun renderChapter(")
+        assertTrue(load.contains("requestedChapter?.url != pendingReaderProgressRestore?.first"))
+        assertTrue(activity.contains("if (pendingReaderProgressRestore != null) return null"))
+        val restore = activity.substringAfter("private fun restoreCurrentScrollPosition()")
+            .substringBefore("private fun updateReaderProgress()")
+        assertTrue(restore.contains("nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl)"))
+        assertTrue(restore.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
+        assertTrue(restore.contains("pendingViewportItemId = savedItemId ?: sourceParagraph?.id"))
+    }
 
 }

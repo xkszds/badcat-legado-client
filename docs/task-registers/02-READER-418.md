@@ -6,11 +6,11 @@
 
 ## 一、当前真实架构（复审结论）
 
-当前 `SourceChapterActivity` 不是“旧阅读器已被新阅读器替换”，而是三种正文呈现路径并存：
+当前 `SourceChapterActivity` 不是“旧阅读器已被新阅读器替换”，而是两种正文呈现路径并存：
 
 1. **Canvas 原生分页阅读器**：`LegadoPageReaderView`，在原生布局请求通过全部门禁后成为主要可见阅读器。
-2. **旧 WebView 正文 renderer / fallback**：`body`，仍由 `ReaderCssDocument.build()` 生成 HTML，并在每次 `renderReaderDocument()` 中调用 `loadDataWithBaseURL()`。即使之后 Canvas 成功并隐藏 WebView，WebView 文档仍会被创建和加载；它还承担 fallback、DOM 锚点、DOM 朗读高亮及净化适配回调，故目前不只是一个未使用的备用 View。
-3. **实验段落列表 renderer**：`ReaderParagraphAdapter + RecyclerView`，由段落模式偏好控制。它不是 WebView，但也是独立正文呈现路径；进入/退出时仍有 DOM snapshot/restore 分支，必须在退役设计中一并处理，不能遗漏。
+2. **旧 WebView 正文 renderer / fallback**：`body`，由 `ReaderCssDocument.build()` 生成 HTML；任务 439/545 已将它改为按需创建，仅在 Canvas 布局门禁失败或旧像素进度/书签需要 DOM 锚点迁移时加载。普通 Canvas 章节不再创建/加载 WebView；fallback 仍承担不支持内容显示、DOM 锚点、DOM 朗读高亮及净化适配回调。
+历史实验段落列表 renderer 已于任务 438 从 `SourceChapterActivity` 删除 `ReaderParagraphAdapter + RecyclerView` 与独立 rows/position 状态；历史段落模式偏好继续映射为 Canvas 连续滚动，不再存在第二套正文 renderer。
 
 `readerScroll` 只是指向 `body` 的别名，不是第四个 WebView。
 
@@ -18,16 +18,16 @@
 
 | 旧实现职责 | 当前调用链/证据 | 新原生接管状态 |
 |---|---|---|
-| HTML 正文文档生成与渲染 | `renderReaderDocument → ReaderCssDocument.build → body.loadDataWithBaseURL` | Canvas 有独立测量/绘制管线，但 WebView 仍被无条件加载；尚未解除依赖 |
+| HTML 正文文档生成与渲染 | Canvas 主路径先执行 native layout；`ensureLegacyReaderDocumentLoaded → ReaderCssDocument.build → body.loadDataWithBaseURL` 仅在 fallback/旧位置迁移时触发 | 普通 Canvas 路径已不创建 WebView；不支持 CSS/HTML/特殊资源与 DOM-only 净化仍需 fallback |
 | 不支持场景的正文显示 | `scheduleNativePageLayout` 中 CSS、正文/高亮、BookContent、布局、source map、highlight map、动画模式和异常等多个 fail-closed 分支恢复 `body` | 未完全接管；WebView fallback 仍是实际可用路径 |
 | CSS / HTML 兼容 | `ReaderCssDocument.nativeCss()` 对用户 CSS 使用属性白名单、选择器范围与值约束；不支持规则返回 null；源 CSS/HTML 也可能在 native resolver/producer 阶段拒绝 | 部分支持；不能把“普通文本与混合章节可原生排版”解释为完整 CSS/HTML 等价 |
-| 阅读位置和进度 | Canvas 使用 source UTF-16、sourceLayoutMap、page index 和 viewport offset；WebView 使用 scrollY、DOM paragraph ID/offset；段落列表另有 item/offset | Canvas 主路径已接通；旧格式/旧 key 兼容和 fallback 仍依赖 DOM |
+| 阅读位置和进度 | Canvas 使用 source UTF-16/sourceLayoutMap/page index/viewport offset；WebView fallback 使用 DOM paragraph ID/offset；Book Room 保存 durChapterIndex/Pos/Title/Time，action12 经 AppWebDav 比较并同步 BookProgress | Canvas 原文位置、Room 进度保存与 WebDAV 同步已接通；旧 scrollY/DOM anchor 兼容及 fallback 仍保留 |
 | 书签 | Canvas 保存 source UTF-16/page/viewport anchor；旧 scrollY 书签首次 WebView 恢复后回写原 bookmark key 的 paragraph ID/offset，后续可由 Canvas 映射恢复 | 旧书签仍需首次 DOM 采集；WebView fallback 与历史数据兼容分支保留 |
 | 朗读及跟随高亮 | 共享 `ReadAloudReaderHost`；Canvas 有 `setReadAloudPosition`，WebView 仍由 `body.evaluateJavascript` 更新/清理 DOM 高亮 | 朗读进度已接通 Canvas；DOM 高亮/清理仍保留 fallback 分支 |
 | 图片与本地资源 | Canvas 有 PDF bitmap、EPUB/MOBI ImageProvider、图片预览和点击脚本；WebView fallback 保留浏览器文档资源显示 | 主流原生资源路径已有；所有 HTML/SVG/特殊资源、加载失败与生命周期等价尚未证明 |
 | 链接、按钮、评论/书评、文本选择 | Canvas 已接 `onLinkClick/onButtonClick/onReviewClick/onTextSelection`，图片 click 经 Rhino 执行 | 主要交互已迁移；尚缺完整 fixture/E2E 与可访问性等价证据 |
 | 阅读手势/控制 | Canvas 支持封面、滑动、仿真卷页、连续滚动、无动画；Activity 进度条/音量键按当前 renderer 分流 | 已接通五种模式；未支持模式仍回退 WebView |
-| 段落阅读模式 | RecyclerView 独立 renderer；当 Canvas 不可用时仍通过 WebView DOM 取锚点和恢复位置 | 未统一；需要迁入 Canvas 连续滚动能力或在等价体验验收后退役此临时 renderer |
+| 段落阅读模式 | 历史段落模式偏好映射到 Canvas `scrollPageAnim` 连续滚动；ReaderParagraphAdapter/RecyclerView 已于任务 438 删除 | 已统一到 Canvas；历史偏好兼容保留，不再有独立 renderer |
 | 页面净化回调 | WebView `onPageFinished → webViewPurificationAdapter.onPageFinished` | 属于 WebView 与 AdBlock/AdMark 的跨类依赖；不能随阅读器删除而静默丢失，须先明确迁移到数据/原生节点管线或证明阅读器不再需要 |
 
 ## 三、原生阅读器当前回退门禁（必须逐项关闭或保留明确兼容边界）
@@ -48,17 +48,17 @@
 1. **建立 renderer-neutral 正文输入与状态源**：正文、标题、原始 HTML/分块、源 CSS、用户 CSS、图片/字体资源、章节身份、source UTF-16 map、高亮与阅读状态只保留一份权威数据；Canvas 不得通过隐藏 WebView DOM 获取状态。
 2. **关闭 WebView-only 功能依赖**：逐项迁移 DOM 位置采集/恢复、书签兼容、朗读高亮、章节进度、seek/volume controls、图片/链接/按钮交互、特殊 HTML/CSS 与资源错误处理。每项必须有实际 Activity → Canvas 调用链和回归。
 3. **补齐原生内容兼容**：对 CSS selector/property/value、源 HTML、特殊标签、SVG/PDF/EPUB/MOBI 资源、高亮类型及特殊书源建立支持矩阵；支持的进入 Canvas，不支持的继续安全 fallback，直到矩阵闭合。
-4. **处理段落列表 renderer**：优先把其连续滚动、稳定段落定位、文本选择和图片能力合并进 Canvas；若保留独立模式，也必须证明它不再依赖 WebView DOM，并统一进度/书签/朗读状态。
+4. **段落列表 renderer 已退役**：任务 438 已将连续滚动、段落定位与阅读状态统一到 Canvas；历史偏好只保留为 Canvas scrollPageAnim 兼容映射，不再维护独立 RecyclerView renderer。
 5. **解耦 WebView 净化集成**：先检查 `BadcatWebViewPurificationAdapter` 与 AdBlock/AdMark 的职责归属，迁移或证明其对正文 renderer 不再必要；不可因删除第二类 WebView 而破坏第四类功能。
-6. **延后创建 fallback**：只有前述功能迁移后，才把 WebView 从“每章无条件构建/加载的隐藏 renderer”改为按需兼容 fallback；在完整验收前仍保留 fallback。
+6. **按需创建 fallback 已完成**：任务 439 将 WebView 从每章无条件构建/加载改为 Canvas 失败时创建；任务 545 补齐 pixel-only 历史进度/书签的按需 DOM 锚点迁移。仍须保留 fallback，直到完整兼容矩阵与退役验收通过。
 7. **退役验收**：用真实书源/章节 fixture 覆盖 CSS、HTML、图片、字体、链接、按钮、书评、高亮、朗读、书签、进度、跨模式切换、旋转/分屏、进程重建、API 28/35；确认 Canvas 路径无未解释回退、无状态丢失、无空白页。再做旧 renderer 删除审查与回归。
 8. **最后才删除**：删除 WebView View、HTML document builder/DOM scripts、旧 scroll/restore 分支及仅供旧 renderer 使用的依赖；先迁移/兼容历史阅读进度与书签数据，不得丢失用户数据。未经上述验收，不得删除旧实现。
 
 ## 五、当前复审判断
 
 - 新 Canvas 已接管多种翻页、部分 CSS/HTML、图片/字体、高亮、进度/书签、朗读、链接/按钮/书评和文本选择路径。
-- 旧 WebView 仍被每章无条件创建/加载，并在明确的布局/CSS/高亮/动画失败路径承担实际显示；DOM 还承担状态采集/恢复与朗读高亮。它目前不能删除。
-- 段落 RecyclerView 与 AdBlock/AdMark WebView 净化是额外退役依赖，必须在迁移中单独处置。
+- WebView 已不再每章无条件创建/加载；普通 Canvas 章节不创建它，布局/CSS/高亮/动画失败和旧像素位置迁移时才按需创建。DOM 仍承担 fallback 状态采集/恢复、朗读高亮及净化适配；它目前不能删除。
+- 段落 RecyclerView 已退役；当前仍需单独处置的是 AdBlock/AdMark WebView 净化及 DOM-only 兼容依赖。
 - 本次仅完成代码调用链复审与迁移门槛登记；没有修改生产代码，没有运行 Gradle/JUnit/Instrumentation/API 28/35/CI，没有构建 APK，也没有访问服务器或触碰原始 APK/数据。
 
 
@@ -499,3 +499,12 @@
 - 搜索结果用稳定章节身份与有界内容锚点定位；Canvas 通过 sourceLayoutMap 将原文 UTF-16 匹配范围映射为布局范围并选择高亮；WebView fallback 保留字面查找，正则 fallback 仍明确降级。
 - 远程未缓存章节不发起搜索网络请求；方向搜索在无法取得当前原生 source anchor 时提示使用全书范围。此任务不改变 WebView fallback 的退役门槛，也不删除旧阅读器主体。
 - 新增 ReaderContentSearch JVM 回归和 Activity/View contract；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。下一条 561：action12 进度同步。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 558–561：九宫格核心动作与进度状态接管
+
+- 558：action 9 替换规则开关复用持久化 Legado Book/ReadConfig 与 ContentProcessor.upReplaceRules，并强制重处理当前章节。
+- 559：action 8 本机正文编辑 override 使用 source/book/chapter/index 稳定身份持久化；不修改源正文或 Room 原始缓存。
+- 560：action 11 本书内搜索扫描 Legado 可读取正文，使用 ContentProcessor、方向/正则/净化选项和 Canvas source-map 高亮定位；WebView fallback 保留字面查找。
+- 561：action 12 将 Canvas source UTF-16 与 WebView paragraph anchor 映射写回 Room Book 进度；通过 pinned AppWebDav/BookProgress 比较上传/恢复，支持用户确认、pause 与网络恢复同步。
+- 上述四项均为生产调用链和回归源码接入；Gradle/JUnit/Instrumentation/API28/35/CI 均未运行。它们不关闭 CSS/HTML/特殊资源、AdMark JSBridge/DOM-only 等退役门槛，不允许删除旧 WebView fallback 或旧阅读器主体。
