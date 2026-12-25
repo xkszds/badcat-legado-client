@@ -966,4 +966,18 @@ class SourceChapterReadAloudHostContractTest {
     }
 
 
+    @Test
+    fun nativeTapActionEightPersistsAndReappliesChapterLocalContentOverride() {
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("8 -> showChapterContentEditDialog()"))
+        assertTrue(activity.contains("reader_content_override_"))
+        assertTrue(activity.contains("applyChapterContentOverride(chapter, loadedResult)"))
+        assertTrue(activity.contains("imageAnchors = emptyList()"))
+        assertTrue(activity.contains("nextPageUrls = emptyList()"))
+        assertTrue(activity.contains("setTitle(\"编辑本章正文（仅本机保存）\")"))
+        assertTrue(activity.contains("setNeutralButton(\"恢复原文\")"))
+        assertTrue(activity.contains("loadChapterAt(currentIndex, forceReload = true)"))
+    }
+
+
 }

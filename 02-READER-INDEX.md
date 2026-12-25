@@ -1,3 +1,4 @@
+- 最新任务 559：九宫格 action 8 接入本机章节正文编辑 override：按 source/book/chapter/index 稳定键持久化，加载时覆盖 processed ChapterContent，清空图片锚点/分页 URL 以避免旧偏移错配；可一键恢复源正文并强制重载。action 9 替换规则开关已接入；11/12 仍待迁移。新增 Activity contract；验证未运行。下一条 560。
 - 最新任务 558：补齐九宫格 action 9 替换规则开关：读取持久化 Legado Book，切换 ReadConfig.useReplaceRule，更新 Room，刷新 ContentProcessor.upReplaceRules，并强制重新处理当前章节；失败回滚开关状态。action 8/11/12 仍待迁移。新增 Activity contract；验证未运行。下一条 559。
 - 边界复核：ACTION_POINTER_DOWN 取消 pull-bookmark 候选；书签关联键删除改用显式 lambda；Task555 action11 保持“本书内搜索待迁移”而不误跳全局书源搜索，action13 使用 BaseReadAloudService.isPlay 切换朗读。
 - 迁移收尾复核：每次新触摸 down 都先取消上一次回弹 animator 并归零位移；取消手势的 ACTION_CANCEL 单独清理状态。toggle 删除同时考虑精确 chapter-index key 与只有在 storedIndex/唯一 URL 身份可确认时的 legacy URL key，避免同 URL 多章节时误删其他书签。

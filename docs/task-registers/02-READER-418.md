@@ -484,3 +484,11 @@
 - 扩展 loadChapterAt(forceReload=true)，允许同一章节重新走 engine.chapterContent → LegadoBookContentProcessor → Canvas layout，避免原来 target==currentIndex 的短路导致切换只改了数据库、不改当前正文。
 - action 9 接入真实 Activity callback。正文编辑 action8、本书内搜索 action11、同步进度 action12 仍明确未迁移。
 - 新增 Activity contract 锁定持久化、processor refresh、force reload 调用链；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 559：本机章节正文编辑
+
+- pinned ReadView action 8 打开 ContentEditDialog；新 Activity 无 ReadBook global session，不能直接复用原 dialog。为保留可用编辑能力，559 提供明确的本机章节 override，而不写回书源原始章节/缓存。
+- override key 使用 sourceId/bookUrl/chapterUrl/chapterIndex 稳定身份；loadChapterAt 在 worker result 后、highlightMarkup 生成前应用 override，复制 ChapterContent 并同步 BookContent.textList，清空 imageAnchors/nextPageUrls 防止旧原文位置映射误用。
+- 编辑 dialog 支持保存本章自定义正文和恢复源正文；保存后立即 renderChapter 到 Canvas，恢复后 forceReload 当前章节重新走 engine → content processor → layout。
+- action 8 已接入；action 11 本书内搜索、action 12 进度同步仍待迁移。新增 Activity contract；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

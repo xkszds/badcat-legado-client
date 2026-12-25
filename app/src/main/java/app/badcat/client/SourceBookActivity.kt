@@ -1021,8 +1021,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     } else {
                         ReadAloud.resume(this@SourceChapterActivity)
                     }
-                    8, 12 -> status.text = "该快捷操作尚未迁移到新阅读器"
+                    8 -> showChapterContentEditDialog()
                     9 -> toggleReplaceRuleState()
+                    12 -> status.text = "进度同步尚未迁移到新阅读器"
                     else -> status.text = "未知阅读快捷操作：$action"
                 }
             }
@@ -2241,7 +2242,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
         worker.execute {
-            val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
+            val loadedResult = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
+            val result = applyChapterContentOverride(chapter, loadedResult)
             if (chapterRequestGeneration != chapterLoadGeneration) {
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed &&
@@ -2420,6 +2422,69 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
         }
+    }
+
+    private fun chapterContentOverrideKey(chapter: BookChapter): String =
+        "reader_content_override_" + chapterBookmarkKey(sourceId, bookUrl, chapter.url, chapter.index)
+            .removePrefix("chapter_bookmark_")
+
+    private fun applyChapterContentOverride(
+        chapter: BookChapter,
+        result: EngineResult<app.badcat.engine.ChapterContent>,
+    ): EngineResult<app.badcat.engine.ChapterContent> {
+        if (result !is EngineResult.Success) return result
+        val override = preferences.getString(chapterContentOverrideKey(chapter), null) ?: return result
+        val updatedBookContent = result.value.bookContent?.copy(textList = override.split('\\n'))
+        return EngineResult.Success(result.value.copy(
+            text = override,
+            imageAnchors = emptyList(),
+            imageAnchorsComplete = true,
+            bookContent = updatedBookContent,
+            nextPageUrls = emptyList(),
+        ))
+    }
+
+    private fun showChapterContentEditDialog() {
+        val chapter = chapters.getOrNull(currentIndex)
+        if (chapter == null || currentChapterUrl.isBlank()) {
+            status.text = "当前章节尚未加载，无法编辑正文"
+            return
+        }
+        val edit = android.widget.EditText(this).apply {
+            setText(currentChapterText)
+            setSelection(text.length)
+            minLines = 12
+            maxLines = 24
+            gravity = android.view.Gravity.TOP
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setPadding(dpReader(16), dpReader(12), dpReader(16), dpReader(12))
+        }
+        BadcatTheme.alertBuilder(this)
+            .setTitle("编辑本章正文（仅本机保存）")
+            .setView(edit)
+            .setPositiveButton("保存") { _, _ ->
+                val edited = edit.text.toString()
+                preferences.edit().putString(chapterContentOverrideKey(chapter), edited).apply()
+                val updatedBookContent = currentChapterBookContent?.copy(textList = edited.split('\\n'))
+                val content = app.badcat.engine.ChapterContent(
+                    title = currentChapterTitle.ifBlank { chapter.title },
+                    text = edited,
+                    imageAnchors = emptyList(),
+                    imageAnchorsComplete = true,
+                    bookContent = updatedBookContent,
+                    nextPageUrls = emptyList(),
+                )
+                renderChapter(chapter, EngineResult.Success(content), EngineResult.Success(chapters), null)
+                status.text = "本章自定义正文已保存到本机"
+            }
+            .setNeutralButton("恢复原文") { _, _ ->
+                preferences.edit().remove(chapterContentOverrideKey(chapter)).apply()
+                loadChapterAt(currentIndex, forceReload = true)
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun renderChapter(
