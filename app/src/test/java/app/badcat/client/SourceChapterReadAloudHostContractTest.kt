@@ -738,6 +738,33 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(jump.contains("readerScroll.post"))
     }
     @Test
+    fun purificationInjectionFailureCannotBlockReaderPositionRestoration() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
+        val purification = pageFinished.indexOf("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)")
+        val recoveryCatch = if (purification >= 0) {
+            pageFinished.indexOf("catch (error: Exception)", purification)
+        } else -1
+        val pendingRestore = if (recoveryCatch >= 0) {
+            pageFinished.indexOf("pendingBookmarkY = null", recoveryCatch)
+        } else -1
+        assertTrue(purification >= 0)
+        assertTrue(recoveryCatch > purification)
+        assertTrue(pendingRestore > recoveryCatch)
+        assertTrue(pageFinished.contains("continuing reader restoration"))
+
+        val adapter = File("src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
+        val injection = adapter.substringAfter("val restoreJavaScriptSetting: () -> Unit = {")
+            .substringBefore("\n    }\n}")
+        assertTrue(injection.contains("webView.evaluateJavascript(injection)"))
+        assertTrue(injection.contains("catch (error: Exception)"))
+        assertTrue(injection.contains("restoreJavaScriptSetting()"))
+        assertTrue(injection.contains("lifecycle.complete(ticket, currentUrl)"))
+    }
+
+    @Test
     fun legacyWebViewFallbackIsCreatedAndDestroyedByAnIsolatedCompatibilityHost() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

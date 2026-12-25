@@ -407,3 +407,11 @@
 - 550 将断言改为检查 documentVersion → callback URL → 当前 WebView URL → completed 的真实顺序，保留 programmatic scroll generation 必须先完成再判断是否执行恢复的约束。
 - 仅调整回归源码和同步文档；生产调用链不变。固定 Legado 上游无需修改。
 - 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、DOM 进度/书签迁移和净化适配器保留。
+
+## 2026-12-25 follow-up｜第二类专属任务 551：隔离净化注入异常与阅读位置恢复
+
+- 旧 WebView 页面完成回调先执行可选 Badcat AdBlock/AdMark 注入，再消费 pending bookmark、scrollY、DOM paragraph anchor 和 Canvas fallback viewport。适配器同步开启 JavaScript 或调用 evaluateJavascript 失败时，异常原先会直接中断 Activity 回调；阅读位置恢复被跳过，且临时 JS 状态可能残留。
+- 551 为注入 ticket 增加统一恢复闭包；注入同步失败时完成当前 lifecycle ticket、尽力恢复原始 JavaScript 设置并记录警告。Activity 对净化适配器调用增加 Exception 隔离，净化故障不再阻断后续阅读状态恢复。
+- 新增 lifecycle JVM 回归与 Activity contract，锁定恢复原始 JS 设置和净化异常 catch 位于 pending restore 状态消费之前。
+- 固定 Legado TextChapterLayout.kt 不定义 Badcat WebView/AdBlock 注入职责，无需修改上游。该项只做第二类 fallback 与第四类可选净化集成的故障隔离，不改变广告规则。
+- 仅静态源码与上游契约复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、DOM 进度/书签迁移与净化适配器继续保留。

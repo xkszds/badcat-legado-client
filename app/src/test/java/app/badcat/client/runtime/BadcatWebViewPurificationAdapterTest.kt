@@ -44,6 +44,21 @@ class BadcatWebViewPurificationAdapterTest {
     }
 
     @Test
+    fun failedInjectionCanCompleteItsCurrentTicketAndRestoreTheOriginalSetting() {
+        val lifecycle = WebViewPurificationInjectionLifecycle()
+        val ticket = lifecycle.begin(
+            "https://reader.invalid/failed/",
+            "https://reader.invalid/failed/",
+            false,
+            true,
+        ).ticket!!
+
+        // The adapter uses this completion path when evaluateJavascript throws synchronously.
+        assertEquals(false, lifecycle.complete(ticket, "https://reader.invalid/failed/"))
+        assertNull(lifecycle.complete(ticket, "https://reader.invalid/failed/"))
+    }
+
+    @Test
     fun stalePageUrlDoesNotStartAnInjectionOrConsumePendingRestoreState() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         lifecycle.begin("https://reader.invalid/1/", "https://reader.invalid/1/", false, true)

@@ -1768,7 +1768,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         // may consume the pending bookmark/scroll restoration position.
         if (url != latestReaderBaseUrl) return
         val documentVersion = readerDocumentVersion
-        webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)
+        try {
+            webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)
+        } catch (error: Exception) {
+            // Optional AdBlock/AdMark injection must never block reading-position restoration.
+            android.util.Log.w(
+                "BadcatReader",
+                "WebView purification callback failed; continuing reader restoration",
+                error,
+            )
+        }
         val bookmarkMatchesCurrentDocument =
             pendingBookmarkPositionKey != null &&
                 pendingBookmarkChapterUrl == currentChapterUrl &&

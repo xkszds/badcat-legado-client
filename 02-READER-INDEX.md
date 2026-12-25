@@ -1,3 +1,14 @@
+# 第二类专属编号 551｜隔离净化注入异常与阅读位置恢复
+
+- 日期：2026-12-25；基线 main：81bfdf096425a02b1be7afe446dd814a3bfc4311；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 550。
+- 根因：旧 WebView 的 onPageFinished 先调用可选的 Badcat AdBlock/AdMark 注入适配器，再处理旧书签、scrollY、DOM paragraph anchor 和 Canvas fallback viewport。适配器在临时开启 JavaScript 后同步调用 evaluateJavascript；若设置或注入同步抛出异常，异常会直接退出 Activity 页面完成回调，后续阅读位置恢复全部被跳过，且临时 JavaScript 状态可能残留。
+- 修复：注入适配器为当前 ticket 建立统一 JavaScript 恢复闭包；evaluateJavascript/settings 同步失败时完成当前 ticket、尽力恢复原始 JavaScript 状态并记录警告，不让可选注入异常外溢。Activity 再对整个净化回调增加 Exception 隔离和诊断，确保净化协调器自身异常也不会阻断阅读恢复。
+- 实际调用链：LegacyReaderWebViewHost WebViewClient → SourceBookActivity.onLegacyReaderPageFinished → BadcatWebViewPurificationAdapter → WebViewPurificationInjectionLifecycle → JS 注入/恢复；失败后仍继续 pending bookmark/scroll/DOM anchor/Canvas viewport 恢复。
+- 固定上游：pinned TextChapterLayout.kt 只消费章节模型并发布 TextPage/TextLine 布局，不包含 Badcat WebView/AdBlock 注入职责；本项是 Badcat 阅读 fallback 与第四类可选净化适配器之间的故障隔离，不修改上游。
+- 回归源码：新增 lifecycle ticket 在同步注入失败后恢复原始 JavaScript 状态的 JVM 回归；扩展 Activity contract，锁定净化异常 catch 必须先于 pending bookmark/scroll 状态消费，并验证 adapter catch 路径执行 ticket completion 与设置恢复。
+- 边界：不改变 AdBlock/AdMark 规则或注入内容；注入失败只降级净化，不再让正文空白、丢失旧进度/书签恢复。WebView fallback 与 DOM 迁移仍保留。
+- 状态：生产 adapter、Activity 调用链、JVM/Activity 回归源码、第二类索引、quick-start 与 418 退役审计同步；仅静态源码/上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条第二类专属编号 552。
+
 # 第二类专属编号 550｜校准过期页面完成回调的 fence 顺序断言
 
 - 日期：2026-12-25；基线 main：22f34a3813cf0613903c038ade25485e3d67697b；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 549。
