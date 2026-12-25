@@ -2554,7 +2554,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val keysToRemove = preferences.all.keys.filter { key ->
             bookmarkKeys.any { baseKey -> key == baseKey || key.startsWith(baseKey + "_") } || key in metadataKeys
         }
-        preferences.edit().also { editor -> keysToRemove.forEach(editor::remove) }.apply()
+        preferences.edit().also { editor -> keysToRemove.forEach { editor.remove(it) } }.apply()
         status.text = "已取消本章书签"
     }
 

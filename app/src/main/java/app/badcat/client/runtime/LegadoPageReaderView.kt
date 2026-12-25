@@ -2483,6 +2483,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                resetPullBookmarkGesture(animate = false)
                 removeCallbacks(selectionLongPressRunnable)
                 selectionLongPressTriggered = false
                 activeSelectionHandle = null

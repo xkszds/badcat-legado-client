@@ -890,8 +890,9 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(callback.contains("ReadAloud.nextParagraph"))
         assertTrue(callback.contains("saveChapterBookmark()"))
         assertTrue(callback.contains("showChapterCatalog()"))
-        assertTrue(callback.contains("SourceSearchActivity.EXTRA_INITIAL_QUERY"))
-        assertTrue(callback.contains("showReadAloudControls()"))
+        assertTrue(callback.contains("11 -> status.text = \"本书内搜索尚未迁移到新阅读器\""))
+        assertFalse(callback.contains("SourceSearchActivity.EXTRA_INITIAL_QUERY"))
+        assertTrue(callback.contains("BaseReadAloudService.isPlay()"))
     }
 
 
