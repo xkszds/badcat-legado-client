@@ -1003,6 +1003,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             onCenterTap = { showReaderTools() }
+            onAutoPageStopped = { window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             onTapAction = { action ->
                 when (action) {
                     3 -> moveChapter(1)
@@ -2122,6 +2123,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun moveChapter(delta: Int) {
+        pageReaderView.stopAutoPage()
         ReadAloud.detachReadAloudFollow()
         loadChapterAt(currentIndex + delta)
     }
@@ -2654,7 +2656,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showReaderTools() {
-        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制")
+        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度")
         BadcatTheme.alertBuilder(this)
             .setTitle("阅读设置 · " + textSizeSp.toInt() + "sp · 行距 " + lineSpacingMultiplier)
             .setItems(actions) { _, index ->
@@ -2671,8 +2673,54 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     9 -> jumpToChapterBookmark()
                     10 -> resetReaderSettings()
                     11 -> showReadAloudControls()
+                    12 -> toggleAutoPage()
+                    13 -> showAutoPageSpeedDialog()
                 }
             }.show()
+    }
+
+    private fun toggleAutoPage() {
+        if (pageReaderView.isAutoPageRunning) {
+            pageReaderView.stopAutoPage()
+            status.text = "自动翻页已停止"
+            return
+        }
+        ReadAloud.stop(this)
+        if (pageReaderView.startAutoPage()) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            status.text = "自动翻页已开始"
+        } else status.text = "正文尚未排版，暂时无法自动翻页"
+    }
+
+    private fun showAutoPageSpeedDialog() {
+        val speedLabel = TextView(this).apply {
+            text = "${ReadBookConfig.autoReadSpeed.coerceAtLeast(1)} 秒/页"
+            textSize = 14f
+            setPadding(dpReader(18), dpReader(12), dpReader(18), dpReader(4))
+        }
+        val speed = android.widget.SeekBar(this).apply {
+            max = 59
+            progress = ReadBookConfig.autoReadSpeed.coerceIn(1, 60) - 1
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) { speedLabel.text = "${progress + 1} 秒/页" }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            })
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(speedLabel)
+            addView(speed, LinearLayout.LayoutParams(-1, -2).apply { leftMargin = dpReader(18); rightMargin = dpReader(18) })
+        }
+        BadcatTheme.alertBuilder(this)
+            .setTitle("自动翻页速度")
+            .setView(content)
+            .setPositiveButton("确定") { _, _ ->
+                ReadBookConfig.autoReadSpeed = speed.progress + 1
+                if (pageReaderView.isAutoPageRunning) { pageReaderView.pauseAutoPage(); pageReaderView.resumeAutoPage() }
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun showReadAloudControls() {
@@ -4086,6 +4134,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         mainHandler.removeCallbacks(wheelNextPageRunnable)
         mainHandler.removeCallbacks(wheelPreviousPageRunnable)
         pendingWheelDirection = null
+        if (::pageReaderView.isInitialized) pageReaderView.onReaderHostDestroyed()
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         worker.shutdownNow()

@@ -43,6 +43,7 @@ import java.util.IdentityHashMap
 import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.utils.ColorUtils
 import io.legado.app.help.glide.OkHttpModelLoader
@@ -103,6 +104,19 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var pageTurnDirection: Int = 0
     private var pageTurnOffsetPx: Float = 0f
     private var pageTurnAnimator: ValueAnimator? = null
+    private var autoPageRunning = false
+    private var autoPagePaused = false
+    private var autoPageEInkMode = false
+    private var autoPageProgressPx = 0f
+    private var autoPageLastFrameAt = 0L
+    private val autoPagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(55, 137, 222) }
+    private val autoPageTickRunnable = object : Runnable {
+        override fun run() {
+            if (!autoPageRunning || autoPagePaused || !autoPageEInkMode) return
+            if (nextPage()) postDelayed(this, autoPageDelayMs()) else stopAutoPage()
+        }
+    }
+    var onAutoPageStopped: (() -> Unit)? = null
     private var pageDragging: Boolean = false
     private var simulationTouchX: Float = 0f
     private var simulationTouchY: Float = 0f
@@ -549,6 +563,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     /** Resolves the request-fenced Book image cache path for local EPUB/PDF/MOBI and downloaded images. */
+    fun onReaderHostDestroyed() {
+        stopAutoPage()
+        cancelPageTurn()
+        removeCallbacks(selectionLongPressRunnable)
+    }
+
     fun setImageFileResolver(resolver: ((String) -> File?)?) {
         imageFileResolver = resolver
     }
@@ -736,6 +756,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             !(pageAnimMode == PageAnim.scrollPageAnim && pendingScrollTarget != null)
         ) return false
         pageIndex = index
+        autoPageProgressPx = 0f
         invalidateSimulationBitmaps()
         if (pageAnimMode == PageAnim.scrollPageAnim) {
             val pageHeight = scrollPageHeightPx()
@@ -1206,17 +1227,19 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     override fun computeScroll() {
         super.computeScroll()
-        if (pageAnimMode != PageAnim.scrollPageAnim || !scrollScroller.computeScrollOffset()) return
-        val viewportHeight = scrollPageHeightPx()
-        if (viewportHeight > 0f) {
-            scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(
-                scrollScroller.currY.toFloat(), scrollPageHeights(), viewportHeight,
-            )
-            updatePageIndexFromScroll(notifyHost = true)
-            requestVisiblePageImages()
-            invalidate()
-            postInvalidateOnAnimation()
+        if (pageAnimMode == PageAnim.scrollPageAnim && scrollScroller.computeScrollOffset()) {
+            val viewportHeight = scrollPageHeightPx()
+            if (viewportHeight > 0f) {
+                scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(
+                    scrollScroller.currY.toFloat(), scrollPageHeights(), viewportHeight,
+                )
+                updatePageIndexFromScroll(notifyHost = true)
+                requestVisiblePageImages()
+                invalidate()
+                postInvalidateOnAnimation()
+            }
         }
+        updateAutoPageFrame()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -1249,6 +1272,99 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
         }
         canvas.restoreToCount(save)
+        drawAutoPageProgress(canvas)
+    }
+
+    private fun drawAutoPageProgress(canvas: Canvas) {
+        if (!autoPageRunning || autoPagePaused || autoPageEInkMode || pageAnimMode == PageAnim.scrollPageAnim) return
+        val nextIndex = pageIndex + 1
+        if (chapter?.getPage(nextIndex) == null) return
+        val top = paddingTop.toFloat()
+        val bottom = (top + autoPageProgressPx).coerceAtMost((height - paddingBottom).toFloat())
+        if (bottom <= top) return
+        val save = canvas.save()
+        canvas.clipRect(paddingLeft.toFloat(), top, (width - paddingRight).toFloat(), bottom)
+        drawPage(canvas, nextIndex, 0f)
+        canvas.restoreToCount(save)
+        canvas.drawRect(paddingLeft.toFloat(), bottom - 1f, (width - paddingRight).toFloat(), bottom, autoPagePaint)
+    }
+
+    private fun updateAutoPageFrame() {
+        if (!autoPageRunning || autoPagePaused || autoPageEInkMode) return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (pageTurnAnimator != null || pageDragging || scrollDragging ||
+            (pageAnimMode == PageAnim.scrollPageAnim && !scrollScroller.isFinished)
+        ) {
+            autoPageLastFrameAt = now
+            return
+        }
+        val elapsed = (now - autoPageLastFrameAt).coerceAtLeast(0L)
+        autoPageLastFrameAt = now
+        if (elapsed == 0L) { postInvalidateOnAnimation(); return }
+        if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val viewportHeight = scrollPageHeightPx()
+            val heights = scrollPageHeights()
+            if (viewportHeight <= 0f || heights.isEmpty()) { stopAutoPage(); return }
+            val previous = scrollOffsetPx
+            val target = LegadoPageScrollGeometry.clampOffset(
+                previous + LegadoPageAutoTurnClock.scrollDistance(viewportHeight, elapsed, ReadBookConfig.autoReadSpeed),
+                heights,
+                viewportHeight,
+            )
+            if (kotlin.math.abs(target - previous) < 0.5f) { stopAutoPage(); return }
+            scrollOffsetPx = target
+            updatePageIndexFromScroll(notifyHost = true)
+            requestVisiblePageImages()
+        } else {
+            val viewportHeight = (height - paddingTop - paddingBottom).coerceAtLeast(1).toFloat()
+            autoPageProgressPx = LegadoPageAutoTurnClock.advanceProgress(
+                autoPageProgressPx, viewportHeight, elapsed, ReadBookConfig.autoReadSpeed,
+            )
+            if (autoPageProgressPx >= viewportHeight) {
+                autoPageProgressPx = 0f
+                if (!nextPage()) { stopAutoPage(); return }
+            }
+        }
+        if (autoPageRunning) postInvalidateOnAnimation()
+    }
+
+    private fun autoPageDelayMs(): Long = ReadBookConfig.autoReadSpeed.coerceAtLeast(1) * 1000L
+    val isAutoPageRunning: Boolean get() = autoPageRunning
+
+    fun startAutoPage(): Boolean {
+        if (autoPageRunning || chapter?.getPage(pageIndex) == null) return false
+        autoPageRunning = true
+        autoPagePaused = false
+        autoPageEInkMode = AppConfig.isEInkMode
+        autoPageProgressPx = 0f
+        autoPageLastFrameAt = android.os.SystemClock.uptimeMillis()
+        if (autoPageEInkMode) postDelayed(autoPageTickRunnable, autoPageDelayMs()) else postInvalidateOnAnimation()
+        return true
+    }
+
+    fun pauseAutoPage() {
+        if (!autoPageRunning || autoPagePaused) return
+        autoPagePaused = true
+        removeCallbacks(autoPageTickRunnable)
+        invalidate()
+    }
+
+    fun resumeAutoPage() {
+        if (!autoPageRunning || !autoPagePaused) return
+        autoPagePaused = false
+        autoPageLastFrameAt = android.os.SystemClock.uptimeMillis()
+        if (autoPageEInkMode) postDelayed(autoPageTickRunnable, autoPageDelayMs()) else postInvalidateOnAnimation()
+    }
+
+    fun stopAutoPage() {
+        if (!autoPageRunning) return
+        autoPageRunning = false
+        autoPagePaused = false
+        autoPageEInkMode = false
+        autoPageProgressPx = 0f
+        removeCallbacks(autoPageTickRunnable)
+        invalidate()
+        onAutoPageStopped?.invoke()
     }
 
     private fun drawVisibleScrollPages(canvas: Canvas) {
@@ -2294,6 +2410,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                pauseAutoPage()
                 cancelPageTurn()
                 removeCallbacks(selectionLongPressRunnable)
                 val touchedHandle = selectionHandleAt(event.x, event.y)
@@ -2452,6 +2569,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     selectionLongPressTriggered = false
                     activeSelectionHandle = null
                     selectedTextSelection?.let { onTextSelection?.invoke(it) }
+                    resumeAutoPage()
                     return true
                 }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
@@ -2466,6 +2584,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
                         velocityTracker?.recycle()
                         velocityTracker = null
+                        resumeAutoPage()
                         return true
                     }
                     velocityTracker?.recycle()
@@ -2492,6 +2611,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     val commit = abs(pageTurnOffsetPx) >= contentWidthPx() * 0.25f
                     if (commit) onUserPageNavigation?.invoke()
                     animatePageTurn(commit)
+                    resumeAutoPage()
                     return true
                 }
                 val dx = event.x - downX
@@ -2505,6 +2625,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     performClick()
                     if (!hitTest(event.x, event.y)) dispatchConfiguredTapAction(event.x, event.y)
                 }
+                resumeAutoPage()
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
@@ -2524,6 +2645,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
                 velocityTracker?.recycle()
                 velocityTracker = null
+                resumeAutoPage()
                 return true
             }
         }

@@ -895,4 +895,24 @@ class SourceChapterReadAloudHostContractTest {
     }
 
 
+    @Test
+    fun nativeCanvasAutoTurnUsesPinnedSpeedAndHasLifecycleControls() {
+        val view = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(view.contains("fun startAutoPage(): Boolean"))
+        assertTrue(view.contains("fun pauseAutoPage()"))
+        assertTrue(view.contains("fun resumeAutoPage()"))
+        assertTrue(view.contains("fun stopAutoPage()"))
+        assertTrue(view.contains("AppConfig.isEInkMode"))
+        assertTrue(view.contains("ReadBookConfig.autoReadSpeed"))
+        assertTrue(view.contains("drawAutoPageProgress(canvas)"))
+        assertTrue(view.contains("updateAutoPageFrame()"))
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("12 -> toggleAutoPage()"))
+        assertTrue(activity.contains("13 -> showAutoPageSpeedDialog()"))
+        assertTrue(activity.contains("pageReaderView.stopAutoPage()"))
+        assertTrue(activity.contains("pageReaderView.onReaderHostDestroyed()"))
+        assertTrue(activity.contains("FLAG_KEEP_SCREEN_ON"))
+    }
+
+
 }

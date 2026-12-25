@@ -454,3 +454,11 @@
 - Canvas 直接处理 action 0/1/2；Activity 将 3/4 接到章节加载、5/6 接到 TTS 段落、7 接到书签持久化、10 接目录、11 接 SourceSearchActivity 预填书名、13 接朗读控制面板。8/9/12 对应正文编辑、替换规则开关、进度同步，目前新宿主无等价业务入口，提示未迁移，不伪装成功。
 - WebView fallback 保持其原有页面点击/JS 行为，不套用 Canvas zone dispatch。新增九区/edge inset/invalid bounds JVM 回归与 Activity/View contract。
 - 仅静态源码与 pinned 上游语义审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧主体和 fallback 仍保留。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 556：Canvas 自动翻页迁移
+
+- pinned Legado AutoPager 的行为包括 start/stop/pause/resume、ReadBookConfig.autoReadSpeed 秒/页、EInk 定时翻页、普通模式逐帧揭页进度线、连续滚动按 viewport/速度移动；ReadView 在触摸/滚动动画期间暂停并恢复自动翻页。
+- 新 Canvas View 新增 auto page lifecycle：EInk 使用定时 nextPage；普通分页用逐帧 reveal overlay 绘制下一页和进度线，到页末提交；连续滚动按 viewport/speed 增加现有 scrollOffset，复用 clamp/pageIndex/progress/图片可见性通知。速度消费 ReadBookConfig.autoReadSpeed。
+- Activity 阅读工具菜单新增自动翻页开关和速度调节；开始时停止朗读并设置 FLAG_KEEP_SCREEN_ON；手动章节切换和 Activity 销毁停止自动翻页、清理回调和屏幕常亮标志；触摸期间 pause，抬起 resume。
+- 新增时钟计算 helper 回归与 Activity/View 调用链 contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。未删除旧阅读器主体和 WebView fallback。
