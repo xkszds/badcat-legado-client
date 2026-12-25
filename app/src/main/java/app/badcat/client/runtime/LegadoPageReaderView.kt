@@ -647,6 +647,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         isTextImageStyle: Boolean = false,
         noAnimScrollPage: Boolean = false,
     ) {
+        stopAutoPage()
         cancelPageTurn()
         clearImageRequests()
         clearAccessibilityFocus()
@@ -683,6 +684,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     fun clearChapter() {
+        stopAutoPage()
         cancelPageTurn()
         clearImageRequests()
         clearAccessibilityFocus()

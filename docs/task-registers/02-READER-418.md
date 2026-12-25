@@ -462,3 +462,4 @@
 - 新 Canvas View 新增 auto page lifecycle：EInk 使用定时 nextPage；普通分页用逐帧 reveal overlay 绘制下一页和进度线，到页末提交；连续滚动按 viewport/speed 增加现有 scrollOffset，复用 clamp/pageIndex/progress/图片可见性通知。速度消费 ReadBookConfig.autoReadSpeed。
 - Activity 阅读工具菜单新增自动翻页开关和速度调节；开始时停止朗读并设置 FLAG_KEEP_SCREEN_ON；手动章节切换和 Activity 销毁停止自动翻页、清理回调和屏幕常亮标志；触摸期间 pause，抬起 resume。
 - 新增时钟计算 helper 回归与 Activity/View 调用链 contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。未删除旧阅读器主体和 WebView fallback。
+- 生命周期补齐：submitChapter/clearChapter 和 Activity 的 chapter-load 入口都会停止自动翻页；启动朗读前停止；阅读工具、速度、朗读、目录对话框打开时暂停，dismiss 后恢复（若已被动作停止则不重启）。

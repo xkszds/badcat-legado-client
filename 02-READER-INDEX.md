@@ -1,3 +1,4 @@
+- 生命周期补齐：submitChapter/clearChapter 和 Activity 的 chapter-load 入口都会停止自动翻页；启动朗读前停止；阅读工具、速度、朗读、目录对话框打开时暂停，dismiss 后恢复（若已被动作停止则不重启）。
 - 最新任务 556：迁移 Canvas 自动翻页：EInk 定时翻页、普通分页渐进揭页、连续滚动按 viewport/速度推进；新增开始/暂停/恢复/停止与速度控制，阅读菜单接线，章节切换/销毁清理及屏幕常亮生命周期。新增时钟 helper JVM 回归和 Activity/View contract；验证未运行，WebView fallback 保留。下一条 557。
 - 最新任务 555：Canvas tap 区从固定边缘/中心扩展为 Legado 九宫格，读取九个 clickAction 与 pageTouchClick，保留链接/图片/按钮 hit-test 优先级；接入章节导航、TTS 段落、书签、目录、搜索和朗读控制。正文编辑/替换规则开关/进度同步三个动作仍未迁移，明确提示而不伪报。新增 zone JVM 回归与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 556。
 

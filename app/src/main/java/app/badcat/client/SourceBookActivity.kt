@@ -2129,6 +2129,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showChapterCatalog() {
+        pageReaderView.pauseAutoPage()
         if (chapters.isEmpty()) {
             status.text = "目录尚未加载"
             return
@@ -2136,14 +2137,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val labels = chapters.mapIndexed { index, chapter ->
             (index + 1).toString() + ". " + chapter.title
         }.toTypedArray()
-        BadcatTheme.alertBuilder(this)
+        val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("章节目录（${chapters.size} 章）")
             .setItems(labels) { _, index ->
                 ReadAloud.detachReadAloudFollow()
                 loadChapterAt(index)
             }
             .setNegativeButton("关闭", null)
-            .show()
+            .create()
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        dialog.show()
     }
 
     private fun showSourceSwitchDialog() {
@@ -2222,6 +2225,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onLoaded?.invoke(readAloudSnapshot())
             return
         }
+        pageReaderView.stopAutoPage()
         buttonClickGeneration++
         buttonClickJob?.cancel()
         buttonClickJob = null
@@ -2656,8 +2660,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showReaderTools() {
+        pageReaderView.pauseAutoPage()
         val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度")
-        BadcatTheme.alertBuilder(this)
+        val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("阅读设置 · " + textSizeSp.toInt() + "sp · 行距 " + lineSpacingMultiplier)
             .setItems(actions) { _, index ->
                 when (index) {
@@ -2676,7 +2681,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     12 -> toggleAutoPage()
                     13 -> showAutoPageSpeedDialog()
                 }
-            }.show()
+            }
+            .create()
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        dialog.show()
     }
 
     private fun toggleAutoPage() {
@@ -2693,6 +2701,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showAutoPageSpeedDialog() {
+        pageReaderView.pauseAutoPage()
         val speedLabel = TextView(this).apply {
             text = "${ReadBookConfig.autoReadSpeed.coerceAtLeast(1)} 秒/页"
             textSize = 14f
@@ -2712,18 +2721,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             addView(speedLabel)
             addView(speed, LinearLayout.LayoutParams(-1, -2).apply { leftMargin = dpReader(18); rightMargin = dpReader(18) })
         }
-        BadcatTheme.alertBuilder(this)
+        val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("自动翻页速度")
             .setView(content)
-            .setPositiveButton("确定") { _, _ ->
-                ReadBookConfig.autoReadSpeed = speed.progress + 1
-                if (pageReaderView.isAutoPageRunning) { pageReaderView.pauseAutoPage(); pageReaderView.resumeAutoPage() }
-            }
+            .setPositiveButton("确定") { _, _ -> ReadBookConfig.autoReadSpeed = speed.progress + 1 }
             .setNegativeButton("取消", null)
-            .show()
+            .create()
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        dialog.show()
     }
 
     private fun showReadAloudControls() {
+        pageReaderView.pauseAutoPage()
         val running = ReadAloud.isRun
         val actions = if (running) {
             arrayOf(
@@ -2734,7 +2743,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         } else {
             arrayOf("从当前位置开始朗读")
         }
-        BadcatTheme.alertBuilder(this)
+        val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("朗读控制")
             .setItems(actions) { _, index ->
                 if (!running) {
@@ -2763,10 +2772,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             .setNegativeButton("关闭", null)
-            .show()
+            .create()
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        dialog.show()
     }
 
     private fun startReadAloudFromCurrentPosition() {
+        pageReaderView.stopAutoPage()
         val snapshot = readAloudSnapshot()
         if (snapshot == null) {
             status.text = "正文尚未加载，暂时无法朗读"
