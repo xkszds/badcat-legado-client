@@ -159,6 +159,28 @@ class ReaderContentSearchTest {
     }
 
     @Test
+    fun upwardSearchReversesEarlierChapterHitsWithoutDirectionalFiltering() {
+        val content = "title\nhit one hit two hit three"
+        val first = content.indexOf("hit")
+        val second = content.indexOf("hit", first + 1)
+        val third = content.indexOf("hit", second + 1)
+        val hits = ReaderContentSearch.search(
+            chapterIndex = 2,
+            chapterUrl = "chapter-2",
+            chapterTitle = "第二章",
+            content = content,
+            titleLength = 6,
+            query = "hit",
+            isRegex = false,
+            scope = ReaderContentSearchScope.ALL,
+            reverseResults = true,
+        )
+
+        assertEquals(listOf(third, second, first), hits.map { it.matchStartUtf16 })
+        assertEquals(listOf(2, 1, 0), hits.map { it.matchOrdinal })
+    }
+
+    @Test
     fun changedTextCanResolveOnlyAUniqueContextAnchor() {
         val original = "title\nprefix needle suffix"
         val hit = ReaderContentSearch.search(

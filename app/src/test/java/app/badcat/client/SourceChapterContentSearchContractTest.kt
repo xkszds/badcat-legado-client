@@ -23,6 +23,7 @@ class SourceChapterContentSearchContractTest {
         assertTrue(search.contains("ReaderContentSearch.search("))
         assertTrue(search.contains("ReaderContentSearch.directionalContentSearchText("))
         assertTrue(search.contains("useReplace = replace"))
+        assertTrue(search.contains("reverseResults = scope == ReaderContentSearchScope.UP"))
         assertTrue(search.contains("ReadBookConfig.splitChapterTitle"))
         assertTrue(activity.contains("PreferKey.contentSearchScope"))
         assertTrue(activity.contains("PreferKey.contentSearchReplace"))

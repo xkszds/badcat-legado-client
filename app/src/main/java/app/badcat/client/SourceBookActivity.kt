@@ -3263,6 +3263,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             isRegex = isRegex,
                             scope = if (isCurrentChapter) scope else ReaderContentSearchScope.ALL,
                             anchorPosition = currentAnchor,
+                            reverseResults = scope == ReaderContentSearchScope.UP,
                             checkActive = { coroutineContext.ensureActive() },
                         )
                         if (found.size >= 5_000) break

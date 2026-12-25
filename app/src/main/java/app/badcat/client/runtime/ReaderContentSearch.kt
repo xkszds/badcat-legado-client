@@ -77,6 +77,7 @@ internal object ReaderContentSearch {
         isRegex: Boolean,
         scope: ReaderContentSearchScope = ReaderContentSearchScope.ALL,
         anchorPosition: Int? = null,
+        reverseResults: Boolean = scope == ReaderContentSearchScope.UP,
         checkActive: () -> Unit = {},
     ): List<ReaderContentSearchHit> {
         if (query.isBlank() || titleLength !in 0..content.length) return emptyList()
@@ -104,7 +105,7 @@ internal object ReaderContentSearch {
                 ReaderContentSearchScope.UP -> range.first <= anchorPosition!!
             }
             if (include) Triple(ordinal, range.first, range.second) else null
-        }.let { if (scope == ReaderContentSearchScope.UP) it.asReversed() else it }
+        }.let { if (reverseResults) it.asReversed() else it }
 
         return selected.mapNotNull { (ordinal, start, end) ->
             checkActive()
