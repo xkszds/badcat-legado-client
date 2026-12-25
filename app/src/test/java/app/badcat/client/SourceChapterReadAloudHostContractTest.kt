@@ -868,4 +868,31 @@ class SourceChapterReadAloudHostContractTest {
     }
 
 
+    @Test
+    fun nativeCanvasUsesLegadoNineZoneTapActionsAndRoutesRetainedActionsToActivity() {
+        val view = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val dispatch = view.substringAfter("private fun dispatchConfiguredTapAction(")
+            .substringBefore("override fun onTouchEvent(event: MotionEvent)")
+        listOf("clickActionTL", "clickActionTC", "clickActionTR", "clickActionML", "clickActionMC",
+            "clickActionMR", "clickActionBL", "clickActionBC", "clickActionBR").forEach {
+            assertTrue(dispatch.contains("AppConfig.$it"))
+        }
+        assertTrue(dispatch.contains("AppConfig.pageTouchClick"))
+        assertTrue(dispatch.contains("onUserPageNavigation?.invoke(); nextPage()"))
+        assertTrue(dispatch.contains("onUserPageNavigation?.invoke(); previousPage()"))
+
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val callback = activity.substringAfter("onTapAction = { action ->")
+            .substringBefore("addOnLayoutChangeListener")
+        assertTrue(callback.contains("moveChapter(1)"))
+        assertTrue(callback.contains("moveChapter(-1)"))
+        assertTrue(callback.contains("ReadAloud.prevParagraph"))
+        assertTrue(callback.contains("ReadAloud.nextParagraph"))
+        assertTrue(callback.contains("saveChapterBookmark()"))
+        assertTrue(callback.contains("showChapterCatalog()"))
+        assertTrue(callback.contains("SourceSearchActivity.EXTRA_INITIAL_QUERY"))
+        assertTrue(callback.contains("showReadAloudControls()"))
+    }
+
+
 }

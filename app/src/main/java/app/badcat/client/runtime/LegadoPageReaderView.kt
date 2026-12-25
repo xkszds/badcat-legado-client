@@ -79,6 +79,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     var onPageChanged: ((pageIndex: Int, chapterPositionUtf16: Int) -> Unit)? = null
     var onUserPageNavigation: (() -> Unit)? = null
     var onCenterTap: (() -> Unit)? = null
+    var onTapAction: ((Int) -> Unit)? = null
     var onImageClick: ((LegadoPageImageColumn) -> Unit)? = null
     var onImagePreview: ((LegadoPageImageColumn) -> Unit)? = null
     var onLinkClick: ((LegadoPageHtmlColumn) -> Unit)? = null
@@ -2263,6 +2264,33 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
     }
 
+    private fun dispatchConfiguredTapAction(x: Float, y: Float) {
+        val zone = LegadoPageTapZoneResolver.zoneAt(
+            x = x,
+            y = y,
+            width = width.toFloat(),
+            height = height.toFloat(),
+            edgeInsetPx = AppConfig.pageTouchClick.toFloat(),
+        ) ?: return
+        val action = when (zone) {
+            LegadoPageTapZone.TOP_LEFT -> AppConfig.clickActionTL
+            LegadoPageTapZone.TOP_CENTER -> AppConfig.clickActionTC
+            LegadoPageTapZone.TOP_RIGHT -> AppConfig.clickActionTR
+            LegadoPageTapZone.MIDDLE_LEFT -> AppConfig.clickActionML
+            LegadoPageTapZone.MIDDLE_CENTER -> AppConfig.clickActionMC
+            LegadoPageTapZone.MIDDLE_RIGHT -> AppConfig.clickActionMR
+            LegadoPageTapZone.BOTTOM_LEFT -> AppConfig.clickActionBL
+            LegadoPageTapZone.BOTTOM_CENTER -> AppConfig.clickActionBC
+            LegadoPageTapZone.BOTTOM_RIGHT -> AppConfig.clickActionBR
+        }
+        when (action) {
+            0 -> onCenterTap?.invoke()
+            1 -> { onUserPageNavigation?.invoke(); nextPage() }
+            2 -> { onUserPageNavigation?.invoke(); previousPage() }
+            else -> onTapAction?.invoke(action)
+        }
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -2452,14 +2480,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         if (dx < 0f) nextPage() else previousPage()
                     } else if (event.eventTime - downAt < 600L) {
                         performClick()
-                        if (!hitTest(event.x, event.y)) {
-                            val edgeWidth = width * 0.22f
-                            when {
-                                event.x <= edgeWidth -> { onUserPageNavigation?.invoke(); previousPage() }
-                                event.x >= width - edgeWidth -> { onUserPageNavigation?.invoke(); nextPage() }
-                                else -> onCenterTap?.invoke()
-                            }
-                        }
+                        if (!hitTest(event.x, event.y)) dispatchConfiguredTapAction(event.x, event.y)
                     }
                     return true
                 }
@@ -2482,20 +2503,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     if (dx < 0f) nextPage() else previousPage()
                 } else if (event.eventTime - downAt < 600L) {
                     performClick()
-                    if (!hitTest(event.x, event.y)) {
-                        val edgeWidth = width * 0.22f
-                        when {
-                            event.x <= edgeWidth -> {
-                                onUserPageNavigation?.invoke()
-                                previousPage()
-                            }
-                            event.x >= width - edgeWidth -> {
-                                onUserPageNavigation?.invoke()
-                                nextPage()
-                            }
-                            else -> onCenterTap?.invoke()
-                        }
-                    }
+                    if (!hitTest(event.x, event.y)) dispatchConfiguredTapAction(event.x, event.y)
                 }
                 return true
             }

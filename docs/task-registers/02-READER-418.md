@@ -445,3 +445,12 @@
 - 提交后静态复核修正：Activity contract 将 default SharedPreferences 初始化断言放回类级字段范围；自定义 prev/next 键重叠时按上游 prev-first 优先级断言 PREVIOUS；WebView key post 的身份 fence 失败也结束 scroll state；Canvas wheel 在滚动前先解绑 TTS follow，避免 no-animation 同步页回调先提交旧 follow 状态。
 
 - 最终补充静态复核：key mapping 的 prev/next 重叠按 pinned `isPrevKey` 先于 `isNextKey` 处理；Activity contract 对 default SharedPreferences 字段作类级断言；fallback key post 在身份门禁失败时清理 user-scroll state；Canvas wheel 在发出可能同步 page callback 的滚动前先解除朗读跟随。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 555：九宫格点击区域与快捷动作迁移
+
+- pinned Legado ReadView 的 tap semantics 为九宫格，九个区域分别读取 clickActionTL/TC/TR/ML/MC/MR/BL/BC/BR，pageTouchClick 为左右边缘系统手势 inset；动作 ID 包括菜单、页翻转、章节切换、TTS 段落、书签、正文编辑、替换规则、目录、搜索、同步和朗读控制。
+- 新 Canvas 原先只固定 22% 左右边缘翻页及中心菜单，未消费用户已有九宫格 preferences。555 新增纯 JVM zone resolver，以 View 实际宽高和 AppConfig.pageTouchClick 映射 3×3 区域；interactive column hit-test 仍优先，只有普通正文 tap 才触发 zone action。
+- Canvas 直接处理 action 0/1/2；Activity 将 3/4 接到章节加载、5/6 接到 TTS 段落、7 接到书签持久化、10 接目录、11 接 SourceSearchActivity 预填书名、13 接朗读控制面板。8/9/12 对应正文编辑、替换规则开关、进度同步，目前新宿主无等价业务入口，提示未迁移，不伪装成功。
+- WebView fallback 保持其原有页面点击/JS 行为，不套用 Canvas zone dispatch。新增九区/edge inset/invalid bounds JVM 回归与 Activity/View contract。
+- 仅静态源码与 pinned 上游语义审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧主体和 fallback 仍保留。

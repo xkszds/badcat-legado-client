@@ -1003,6 +1003,23 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             onCenterTap = { showReaderTools() }
+            onTapAction = { action ->
+                when (action) {
+                    3 -> moveChapter(1)
+                    4 -> moveChapter(-1)
+                    5 -> if (!ReadAloud.prevParagraph(this@SourceChapterActivity)) status.text = "上一段朗读暂不可用"
+                    6 -> if (!ReadAloud.nextParagraph(this@SourceChapterActivity)) status.text = "下一段朗读暂不可用"
+                    7 -> saveChapterBookmark()
+                    10 -> showChapterCatalog()
+                    11 -> startActivity(Intent(this@SourceChapterActivity, SourceSearchActivity::class.java).apply {
+                        putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, bookName)
+                        putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, "小说")
+                    })
+                    13 -> showReadAloudControls()
+                    8, 9, 12 -> status.text = "该快捷操作尚未迁移到新阅读器"
+                    else -> status.text = "未知阅读快捷操作：$action"
+                }
+            }
             onButtonClick = { column ->
                 val action = column.action?.takeIf(String::isNotBlank)
                 if (action == null) {
