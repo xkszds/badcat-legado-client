@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 560：九宫格 action 11 接入本书内搜索：按稳定章节身份扫描 Legado 缓存正文，经 ContentProcessor 处理，支持全书/向上/向下、替换净化/正则/范围偏好持久化、Legado 标题拆分/隐藏/段首缩进坐标及结果上下文；结果锚点映射回 Canvas UTF-16 并选中高亮。WebView fallback 保留字面查找。新增 JVM/Activity contract；验证未运行。action 12 进度同步待迁移。下一条 561。
 - 最新任务 559：九宫格 action 8 接入本机章节正文编辑 override：按 source/book/chapter/index 稳定键持久化，加载时覆盖 processed ChapterContent，清空图片锚点/分页 URL 以避免旧偏移错配；可一键恢复源正文并强制重载。action 9 替换规则开关已接入；11/12 仍待迁移。新增 Activity contract；验证未运行。下一条 560。
 - 最新任务 558：补齐九宫格 action 9 替换规则开关：读取持久化 Legado Book，切换 ReadConfig.useReplaceRule，更新 Room，刷新 ContentProcessor.upReplaceRules，并强制重新处理当前章节；失败回滚开关状态。action 8/11/12 仍待迁移。新增 Activity contract；验证未运行。下一条 559。
 - 最新任务 557：迁移 Legado pull-to-toggle-bookmark 手势，保留 AppConfig 开关、touchSlop/阈值、章节顶部连续滚动候选、拖动偏移/回弹；toggle 同时清理精确 index key 与身份可确认的 legacy URL key；多指触摸取消候选，不误删重复 URL 章节。新增 gesture JVM 回归与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 558。

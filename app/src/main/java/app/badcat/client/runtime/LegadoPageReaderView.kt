@@ -775,6 +775,27 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return showPage(target)
     }
 
+    /** Select and reveal a measured UTF-16 range, used by in-book search results. */
+    fun selectLayoutRange(startUtf16: Int, endUtf16: Int): Boolean {
+        val value = chapter ?: return false
+        if (value.pages.isEmpty()) return false
+        val selection = LegadoPageTextSelection.fromRange(value.getContent(), startUtf16, endUtf16)
+            ?: return false
+        if (pageAnimMode == PageAnim.scrollPageAnim) {
+            // A false return can mean the target is already visible; the measured range is valid.
+            showLayoutPosition(startUtf16)
+        } else {
+            val targetPage = value.pages.indexOfLast { it.chapterPosition <= startUtf16 }.coerceAtLeast(0)
+            if (targetPage != pageIndex && !showPage(targetPage)) return false
+        }
+        selectedTextSelection = selection
+        activeSelectionHandle = null
+        selectionAnchorStartUtf16 = selection.startLayoutUtf16
+        selectionAnchorEndUtf16 = selection.endLayoutUtf16
+        invalidate()
+        return true
+    }
+
     fun publishCurrentPosition() {
         lastDispatchedPageIndex = null
         lastDispatchedChapterPosition = null

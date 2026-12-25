@@ -1,3 +1,11 @@
+- 最新任务 560：九宫格 action 11 接入本书内搜索：按稳定章节身份扫描 Legado 缓存正文，经 ContentProcessor 处理，支持全书/向上/向下、替换净化/正则选项持久化、结果上下文；方向搜索沿用 Legado 的标题拆分/隐藏标题/段首缩进坐标，结果锚点映射回 Canvas UTF-16 并选中高亮，WebView fallback 保留字面查找。新增 JVM/Activity contract；验证未运行。action 12 进度同步待迁移。下一条 561。
+# 第二类专属编号 560｜迁移本书内搜索
+
+- 固定上游 action11：ReadView → ReadBookActivity.openSearchActivity → SearchContentActivity.startContentSearch → SearchContentViewModel.searchChapter；复用 BookHelp 缓存正文与 ContentProcessor，支持全书/向上/向下、替换净化/正则/范围偏好持久化及结果定位；方向搜索复用 Legado 的标题拆分、隐藏标题和段首缩进坐标。
+- 新阅读器 action11 不再显示待迁移提示，也不接全局书源搜索；按 (chapterIndex, chapterUrl) 校验当前目录身份，只扫描已缓存远程章节/本地可读章节，避免搜索时额外请求网络。
+- 新增 ReaderContentSearch 有界结果模型与 SHA-256/上下文锚点；跳章后通过 sourceLayoutMap 将原文 UTF-16 匹配范围映射到 Canvas，并由 LegadoPageReaderView.selectLayoutRange 高亮。WebView fallback 使用 findAllAsync/findNext 处理字面搜索；fallback 正则与无法精确映射的方向搜索明确提示。
+- 新增 ReaderContentSearchTest 与 SourceChapterContentSearchContractTest；仅静态源码/固定上游契约审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。WebView fallback 保留，旧阅读器主体不得提前删除。下一条 561（action12 进度同步）。
+
 - 最新任务 559：九宫格 action 8 接入本机章节正文编辑 override：按 source/book/chapter/index 稳定键持久化，加载时覆盖 processed ChapterContent，清空图片锚点/分页 URL 以避免旧偏移错配；可一键恢复源正文并强制重载。action 9 替换规则开关已接入；11/12 仍待迁移。新增 Activity contract；验证未运行。下一条 560。
 - 最新任务 558：补齐九宫格 action 9 替换规则开关：读取持久化 Legado Book，切换 ReadConfig.useReplaceRule，更新 Room，刷新 ContentProcessor.upReplaceRules，并强制重新处理当前章节；失败回滚开关状态。action 8/11/12 仍待迁移。新增 Activity contract；验证未运行。下一条 559。
 - 边界复核：ACTION_POINTER_DOWN 取消 pull-bookmark 候选；书签关联键删除改用显式 lambda；Task555 action11 保持“本书内搜索待迁移”而不误跳全局书源搜索，action13 使用 BaseReadAloudService.isPlay 切换朗读。

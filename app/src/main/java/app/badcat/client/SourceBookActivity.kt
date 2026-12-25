@@ -31,6 +31,9 @@ import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.client.runtime.LegacyReaderWebViewHost
 import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
+import app.badcat.client.runtime.ReaderContentSearch
+import app.badcat.client.runtime.ReaderContentSearchHit
+import app.badcat.client.runtime.ReaderContentSearchScope
 import app.badcat.client.runtime.LegadoPageReviewSnapshot
 import app.badcat.client.runtime.LegadoPageReaderProgress
 import app.badcat.client.runtime.LegadoPageHighlightRangeMapper
@@ -820,6 +823,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var lineSpacingMultiplier: Float = 1.15f
     private var readerTheme: Int = 0
     @Volatile private var currentChapterText: String = ""
+    private var contentSearchJob: Job? = null
+    @Volatile private var contentSearchGeneration: Long = 0L
+    @Volatile private var pendingContentSearchHit: ReaderContentSearchHit? = null
     @Volatile private var currentChapterTitle: String = ""
     @Volatile private var currentChapterImageAnchors: List<ChapterImageAnchor> = emptyList()
     @Volatile private var currentChapterBookContent: ProcessedBookContent? = null
@@ -1015,7 +1021,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     6 -> if (!ReadAloud.nextParagraph(this@SourceChapterActivity)) status.text = "下一段朗读暂不可用"
                     7 -> saveChapterBookmark()
                     10 -> showChapterCatalog()
-                    11 -> status.text = "本书内搜索尚未迁移到新阅读器"
+                    11 -> showChapterContentSearchDialog()
                     13 -> if (io.legado.app.service.BaseReadAloudService.isPlay()) {
                         ReadAloud.pause(this@SourceChapterActivity)
                     } else {
@@ -1963,6 +1969,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
             ) return@post
             updateReaderProgress()
+            applyPendingContentSearchHit()
             // Re-evaluate only after the matching document and its chapter metadata are ready.
         }
     }
@@ -2227,6 +2234,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onLoaded?.invoke(null)
             return
         }
+        val requestedChapter = chapters.getOrNull(target)
+        if (pendingContentSearchHit != null &&
+            (requestedChapter == null || requestedChapter.url != pendingContentSearchHit?.chapterUrl ||
+                requestedChapter.index != pendingContentSearchHit?.chapterIndex)
+        ) pendingContentSearchHit = null
         val chapterRequestGeneration = ++chapterLoadGeneration
         if (target == currentIndex && !forceReload) {
             onLoaded?.invoke(readAloudSnapshot())
@@ -2425,7 +2437,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun chapterContentOverrideKey(chapter: BookChapter): String =
-        "reader_content_override_" + chapterBookmarkKey(sourceId, bookUrl, chapter.url, chapter.index)
+        chapterContentOverrideKey(chapter.url, chapter.index)
+
+    private fun chapterContentOverrideKey(chapterUrl: String, chapterIndex: Int): String =
+        "reader_content_override_" + chapterBookmarkKey(sourceId, bookUrl, chapterUrl, chapterIndex)
             .removePrefix("chapter_bookmark_")
 
     private fun applyChapterContentOverride(
@@ -2525,7 +2540,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     chapter.url, result.value.title.ifBlank { chapter.title }, chapter.index,
                 )
             }
-            is EngineResult.Failure -> status.text = "正文加载失败（${result.code}）：${result.message}"
+            is EngineResult.Failure -> {
+                if (pendingContentSearchHit?.let {
+                        it.chapterIndex == chapter.index && it.chapterUrl == chapter.url
+                    } == true
+                ) pendingContentSearchHit = null
+                status.text = "正文加载失败（${result.code}）：${result.message}"
+            }
         }
         if (tocResult is EngineResult.Failure) {
             status.append("\n目录导航不可用：${tocResult.message}")
@@ -2591,6 +2612,421 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
         }
         status.text = "书签已保存（当前位置），可在「我的 - 书签管理」查看"
+    }
+
+
+    private fun showChapterContentSearchDialog() {
+        if (currentIndex !in chapters.indices || currentChapterUrl.isBlank()) {
+            status.text = "当前章节尚未加载，无法搜索本书正文"
+            return
+        }
+        pageReaderView.pauseAutoPage()
+        val queryInput = android.widget.EditText(this).apply {
+            hint = "输入要查找的正文内容"
+            singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setPadding(dpReader(12), dpReader(8), dpReader(12), dpReader(8))
+        }
+        val scopeGroup = android.widget.RadioGroup(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val savedScope = ReaderContentSearchScope.values().getOrElse(
+            legadoReaderPrefs.getInt(PreferKey.contentSearchScope, 0),
+        ) { ReaderContentSearchScope.ALL }
+        val scopeIds = ReaderContentSearchScope.values().associateWith { View.generateViewId() }
+        listOf(
+            ReaderContentSearchScope.ALL to "全书",
+            ReaderContentSearchScope.DOWN to "从当前向下",
+            ReaderContentSearchScope.UP to "从当前向上",
+        ).forEach { (scope, label) ->
+            scopeGroup.addView(android.widget.RadioButton(this).apply {
+                id = scopeIds.getValue(scope)
+                text = label
+                isChecked = scope == savedScope
+            })
+        }
+        val replaceCheck = android.widget.CheckBox(this).apply {
+            text = "替换净化"
+            isChecked = legadoReaderPrefs.getBoolean(PreferKey.contentSearchReplace, false)
+        }
+        val regexCheck = android.widget.CheckBox(this).apply {
+            text = "正则表达式"
+            isChecked = legadoReaderPrefs.getBoolean(PreferKey.contentSearchRegex, false)
+        }
+        val searchButton = Button(this).apply { text = "搜索" }
+        val resultInfo = TextView(this).apply {
+            text = "搜索本书可读取的章节正文（远程仅扫描缓存）"
+            textSize = 12f
+            setTextColor(Color.GRAY)
+            setPadding(dpReader(4), dpReader(6), dpReader(4), dpReader(6))
+        }
+        val hits = mutableListOf<ReaderContentSearchHit>()
+        val resultAdapter = object : android.widget.BaseAdapter() {
+            override fun getCount(): Int = hits.size
+            override fun getItem(position: Int): ReaderContentSearchHit = hits[position]
+            override fun getItemId(position: Int): Long = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = (convertView as? TextView) ?: TextView(this@SourceChapterActivity).apply {
+                    textSize = 14f
+                    setTextColor(Color.DKGRAY)
+                    setPadding(dpReader(12), dpReader(10), dpReader(12), dpReader(10))
+                }
+                val hit = hits[position]
+                row.text = "第${hit.chapterIndex + 1}章 · ${hit.chapterTitle}\n${hit.snippet}"
+                return row
+            }
+        }
+        val resultList = android.widget.ListView(this).apply {
+            adapter = resultAdapter
+            isNestedScrollingEnabled = true
+        }
+        val content = LinearLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpReader(16), dpReader(8), dpReader(16), dpReader(8))
+            addView(queryInput, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(scopeGroup, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(replaceCheck, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(regexCheck, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(searchButton, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpReader(42),
+            ))
+            addView(resultInfo, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(resultList, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
+            ))
+        }
+        val dialog = BadcatTheme.alertBuilder(this)
+            .setTitle("本书内搜索")
+            .setView(content)
+            .setNegativeButton("关闭", null)
+            .create()
+        searchButton.setOnClickListener {
+            val scope = scopeIds.entries.firstOrNull { it.value == scopeGroup.checkedRadioButtonId }?.key
+                ?: ReaderContentSearchScope.ALL
+            legadoReaderPrefs.edit()
+                .putInt(PreferKey.contentSearchScope, scope.ordinal)
+                .putBoolean(PreferKey.contentSearchReplace, replaceCheck.isChecked)
+                .putBoolean(PreferKey.contentSearchRegex, regexCheck.isChecked)
+                .apply()
+            startReaderContentSearch(
+                queryInput.text.toString(),
+                scope,
+                replaceCheck.isChecked,
+                regexCheck.isChecked,
+                hits,
+                resultAdapter,
+                resultInfo,
+            )
+        }
+        resultList.setOnItemClickListener { _, _, position, _ ->
+            val hit = hits.getOrNull(position) ?: return@setOnItemClickListener
+            dialog.dismiss()
+            jumpToContentSearchHit(hit)
+        }
+        dialog.setOnDismissListener {
+            contentSearchGeneration++
+            contentSearchJob?.cancel()
+            contentSearchJob = null
+            if (!isFinishing && !isDestroyed && ::pageReaderView.isInitialized) {
+                pageReaderView.resumeAutoPage()
+            }
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        )
+    }
+
+    private fun startReaderContentSearch(
+        query: String,
+        scope: ReaderContentSearchScope,
+        replace: Boolean,
+        isRegex: Boolean,
+        hits: MutableList<ReaderContentSearchHit>,
+        adapter: android.widget.BaseAdapter,
+        resultInfo: TextView,
+    ) {
+        val keyword = query.trim()
+        if (keyword.isEmpty()) {
+            resultInfo.text = "请输入搜索内容"
+            return
+        }
+        val currentIndexSnapshot = currentIndex
+        val currentChapterIndexSnapshot = chapters.getOrNull(currentIndexSnapshot)?.index ?: currentIndexSnapshot
+        val currentChapterUrlSnapshot = currentChapterUrl
+        val currentChapterTextSnapshot = currentChapterText
+        val currentChapterTitleSnapshot = currentChapterTitle
+        val splitTitle = io.legado.app.help.config.ReadBookConfig.splitChapterTitle
+        val hideTitle = io.legado.app.help.config.ReadBookConfig.titleMode == 2
+        val paragraphIndent = io.legado.app.help.config.ReadBookConfig.paragraphIndent
+        val currentSourcePosition = if (scope == ReaderContentSearchScope.ALL) null else {
+            val layout = nativePageLayoutResult
+            if (!nativePageReaderActive || layout == null) {
+                resultInfo.text = "当前阅读位置尚不能精确映射，请选择「全书」搜索"
+                return
+            }
+            LegadoPageReaderProgress.sourcePosition(
+                chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
+                titleLayoutLengthUtf16 = layout.chapter.titleLayoutLength,
+                sourceLayoutMap = layout.sourceLayoutMap,
+                fallbackSourcePositionUtf16 = nativePageOffsetTable?.pageStarts
+                    ?.getOrNull(pageReaderView.currentPageIndex) ?: 0,
+            )
+        }
+        val generation = ++contentSearchGeneration
+        contentSearchJob?.cancel()
+        hits.clear()
+        adapter.notifyDataSetChanged()
+        resultInfo.text = "正在搜索本书章节…"
+        contentSearchJob = lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val book = appDb.bookDao.getBook(bookUrl)
+                        ?: throw IllegalStateException("书籍记录尚未持久化")
+                    if (book.origin != sourceId) {
+                        throw IllegalStateException("书籍来源与当前阅读来源不一致")
+                    }
+                    val processor = io.legado.app.help.book.ContentProcessor.get(book)
+                    synchronized(processor) { processor.upReplaceRules() }
+                    val storedChapters = appDb.bookChapterDao.getChapterList(bookUrl)
+                    val currentStoredPosition = storedChapters.indexOfFirst {
+                        it.index == currentChapterIndexSnapshot && it.url == currentChapterUrlSnapshot
+                    }
+                    if (scope != ReaderContentSearchScope.ALL && currentStoredPosition < 0) {
+                        throw IllegalStateException("当前章节未在目录数据库中，无法确定搜索方向")
+                    }
+                    val ordered = when (scope) {
+                        ReaderContentSearchScope.ALL -> storedChapters
+                        ReaderContentSearchScope.DOWN -> storedChapters.drop(currentStoredPosition)
+                        ReaderContentSearchScope.UP -> storedChapters.take(currentStoredPosition + 1).asReversed()
+                    }
+                    val found = ArrayList<ReaderContentSearchHit>()
+                    var skippedChapters = 0
+                    val coroutineContext = currentCoroutineContext()
+                    for (storedChapter in ordered) {
+                        coroutineContext.ensureActive()
+                        if (storedChapter.isVolume) continue
+                        if (storedChapter.bookUrl != bookUrl) {
+                            skippedChapters++
+                            continue
+                        }
+                        val rawContent = runCatching {
+                            BookHelp.getContent(book, storedChapter)
+                        }.getOrNull()
+                        val override = preferences.getString(
+                            chapterContentOverrideKey(storedChapter.url, storedChapter.index), null,
+                        )
+                        val processed = synchronized(processor) {
+                            processor.getContent(
+                                book = book,
+                                chapter = storedChapter,
+                                content = rawContent.orEmpty(),
+                                includeTitle = true,
+                                useReplace = replace,
+                            )
+                        }
+                        val processedText = processed.toString()
+                        val titlePrefix = processedText.take(processed.titleLength)
+                        val isCurrentChapter = storedChapter.index == currentChapterIndexSnapshot &&
+                            storedChapter.url == currentChapterUrlSnapshot
+                        val baseText = when {
+                            override != null -> titlePrefix + override
+                            rawContent != null -> processedText
+                            isCurrentChapter -> titlePrefix + currentChapterTextSnapshot
+                            else -> {
+                                skippedChapters++
+                                continue
+                            }
+                        }
+                        val (searchText, searchTitleLength) = if (scope == ReaderContentSearchScope.ALL) {
+                            val readerCompatibleText = if (processed.titleLength == 0 &&
+                                rawContent != null && override == null
+                            ) paragraphIndent + baseText else baseText
+                            readerCompatibleText to processed.titleLength
+                        } else {
+                            ReaderContentSearch.directionalContentSearchText(
+                                content = baseText,
+                                titleLength = processed.titleLength,
+                                displayTitle = processed.displayTitle.orEmpty(),
+                                splitTitle = splitTitle,
+                                hideTitle = hideTitle,
+                                isVolume = storedChapter.isVolume,
+                                paragraphIndent = paragraphIndent,
+                                indentFirstBodyWhenNoTitle = rawContent != null && override == null,
+                            )
+                        }
+                        val title = if (isCurrentChapter) {
+                            currentChapterTitleSnapshot.ifBlank { processed.displayTitle ?: storedChapter.title }
+                        } else {
+                            processed.displayTitle ?: storedChapter.title
+                        }
+                        val currentAnchor = if (isCurrentChapter && scope != ReaderContentSearchScope.ALL) {
+                            (searchTitleLength + (currentSourcePosition ?: 0))
+                                .coerceIn(searchTitleLength, searchText.length)
+                        } else null
+                        found += ReaderContentSearch.search(
+                            chapterIndex = storedChapter.index,
+                            chapterUrl = storedChapter.url,
+                            chapterTitle = title,
+                            content = searchText,
+                            titleLength = searchTitleLength,
+                            query = keyword,
+                            isRegex = isRegex,
+                            scope = if (isCurrentChapter) scope else ReaderContentSearchScope.ALL,
+                            anchorPosition = currentAnchor,
+                            checkActive = { coroutineContext.ensureActive() },
+                        )
+                        if (found.size >= 5_000) break
+                    }
+                    found.take(5_000) to skippedChapters
+                }
+                if (generation != contentSearchGeneration || isFinishing || isDestroyed) return@launch
+                hits.clear()
+                hits.addAll(result.first)
+                adapter.notifyDataSetChanged()
+                resultInfo.text = if (hits.isEmpty()) {
+                    "没有找到匹配内容；不可读取章节跳过 ${result.second} 章"
+                } else {
+                    "找到 ${hits.size} 条结果；未缓存章节跳过 ${result.second} 章"
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (generation == contentSearchGeneration) {
+                    resultInfo.text = "搜索失败：${error.localizedMessage ?: "未知错误"}"
+                }
+            } finally {
+                if (generation == contentSearchGeneration) contentSearchJob = null
+            }
+        }
+    }
+
+    private fun jumpToContentSearchHit(hit: ReaderContentSearchHit) {
+        val target = chapters.indexOfFirst {
+            !it.isVolume && it.index == hit.chapterIndex && it.url == hit.chapterUrl
+        }
+        if (target < 0) {
+            status.text = "搜索结果对应的章节已不在当前目录中"
+            return
+        }
+        pageReaderView.stopAutoPage()
+        pendingContentSearchHit = hit
+        if (target == currentIndex && currentChapterUrl == hit.chapterUrl) {
+            applyPendingContentSearchHit()
+        } else {
+            // Do not use loadChapterAt's read-aloud callback here: it intentionally
+            // returns null unless a read-aloud host session is active.
+            loadChapterAt(target, forceReload = target == currentIndex)
+        }
+    }
+
+    private fun applyPendingContentSearchHit() {
+        val hit = pendingContentSearchHit ?: return
+        if (currentChapterUrl != hit.chapterUrl ||
+            chapters.getOrNull(currentIndex)?.index != hit.chapterIndex
+        ) return
+        if (!nativePageReaderActive || nativePageLayoutResult == null) {
+            val layoutJob = nativePageLayoutJob
+            if (layoutJob?.isActive == true) {
+                layoutJob.invokeOnCompletion {
+                    mainHandler.post { applyPendingContentSearchHit() }
+                }
+                return
+            }
+            if (!::body.isInitialized || body.visibility != View.VISIBLE ||
+                body.url != latestReaderBaseUrl
+            ) return
+            if (hit.isRegex) {
+                status.text = "兼容阅读页面暂不支持正则结果定位"
+                pendingContentSearchHit = null
+                return
+            }
+            val documentVersion = readerDocumentVersion
+            body.setFindListener { _, numberOfMatches, done ->
+                if (!done) return@setFindListener
+                if (documentVersion != readerDocumentVersion || body.url != latestReaderBaseUrl ||
+                    currentChapterUrl != hit.chapterUrl ||
+                    chapters.getOrNull(currentIndex)?.index != hit.chapterIndex
+                ) {
+                    body.setFindListener { _, _, _ -> }
+                    return@setFindListener
+                }
+                if (numberOfMatches <= 0) {
+                    status.text = "兼容阅读页面未找到该搜索结果"
+                } else {
+                    repeat(hit.matchOrdinal.coerceIn(0, numberOfMatches - 1)) {
+                        body.findNext(true)
+                    }
+                    status.text = "已在兼容阅读页面定位搜索结果"
+                }
+                pendingContentSearchHit = null
+                body.setFindListener { _, _, _ -> }
+            }
+            body.findAllAsync(hit.query)
+            return
+        }
+        val layout = nativePageLayoutResult ?: return
+        val searchText = hit.titlePrefix + currentChapterText
+        val match = ReaderContentSearch.resolveMatch(hit, searchText)
+        if (match == null) {
+            status.text = "正文已变化，搜索结果锚点无法安全恢复，请重新搜索"
+            pendingContentSearchHit = null
+            return
+        }
+        val titleLength = hit.titleLengthUtf16
+        val layoutStart: Int
+        val layoutEnd: Int
+        if (match.first < titleLength && match.last + 1 <= titleLength) {
+            val titleLayoutLength = layout.chapter.titleLayoutLength
+            if (titleLayoutLength <= 0) {
+                status.text = "当前章节标题布局不可定位"
+                pendingContentSearchHit = null
+                return
+            }
+            layoutStart = match.first.coerceIn(0, titleLayoutLength - 1)
+            layoutEnd = (match.last + 1).coerceAtMost(titleLayoutLength)
+        } else if (match.first >= titleLength) {
+            val bodyStart = match.first - titleLength
+            val bodyEnd = match.last + 1 - titleLength
+            val mappedStart = LegadoPageReaderProgress.layoutPosition(
+                bodyStart, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
+            )
+            val mappedEnd = LegadoPageReaderProgress.layoutPosition(
+                bodyEnd, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
+            )
+            if (mappedStart == null || mappedEnd == null || mappedEnd <= mappedStart) {
+                status.text = "搜索结果无法映射到当前正文布局"
+                pendingContentSearchHit = null
+                return
+            }
+            layoutStart = mappedStart
+            layoutEnd = mappedEnd
+        } else {
+            status.text = "搜索结果跨越标题与正文边界，无法安全定位"
+            pendingContentSearchHit = null
+            return
+        }
+        if (pageReaderView.selectLayoutRange(layoutStart, layoutEnd)) {
+            status.text = "已定位：${hit.chapterTitle}"
+        } else {
+            status.text = "搜索结果超出当前测量正文范围"
+        }
+        pendingContentSearchHit = null
     }
 
     private fun toggleReplaceRuleState() {
@@ -3594,6 +4030,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         pendingViewportOffsetPx = 0
                         clearPendingNativeFallbackViewport()
                         pageReaderView.publishCurrentPosition()
+                        applyPendingContentSearchHit()
                     } else if (!nativePageAnimationSupported) {
                         nativePageReady = false
                         clearNativePageReviewContext()
@@ -4240,6 +4677,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     override fun onDestroy() {
         chapterLoadGeneration++
         nativePageLayoutGeneration++
+        contentSearchGeneration++
+        contentSearchJob?.cancel()
+        contentSearchJob = null
+        pendingContentSearchHit = null
         nativePageLayoutJob?.cancel()
         nativePageLayoutJob = null
         nativePageReady = false

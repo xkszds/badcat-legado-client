@@ -492,3 +492,10 @@
 - override key 使用 sourceId/bookUrl/chapterUrl/chapterIndex 稳定身份；loadChapterAt 在 worker result 后、highlightMarkup 生成前应用 override，复制 ChapterContent 并同步 BookContent.textList，清空 imageAnchors/nextPageUrls 防止旧原文位置映射误用。
 - 编辑 dialog 支持保存本章自定义正文和恢复源正文；保存后立即 renderChapter 到 Canvas，恢复后 forceReload 当前章节重新走 engine → content processor → layout。
 - action 8 已接入；action 11 本书内搜索、action 12 进度同步仍待迁移。新增 Activity contract；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+## 2026-12-25 follow-up｜第二类专属任务 560
+
+- 九宫格 action 11 已从“待迁移”提示改为真实本书内搜索：固定上游 SearchContentActivity 的缓存正文/ContentProcessor/全书与方向范围/替换净化与正则选项迁入新 Activity；选项通过 PreferKey 持久化，方向搜索复用标题拆分、隐藏标题和段首缩进坐标，不接全局书源检索。
+- 搜索结果用稳定章节身份与有界内容锚点定位；Canvas 通过 sourceLayoutMap 将原文 UTF-16 匹配范围映射为布局范围并选择高亮；WebView fallback 保留字面查找，正则 fallback 仍明确降级。
+- 远程未缓存章节不发起搜索网络请求；方向搜索在无法取得当前原生 source anchor 时提示使用全书范围。此任务不改变 WebView fallback 的退役门槛，也不删除旧阅读器主体。
+- 新增 ReaderContentSearch JVM 回归和 Activity/View contract；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。下一条 561：action12 进度同步。
