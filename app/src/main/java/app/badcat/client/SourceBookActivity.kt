@@ -1021,7 +1021,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     } else {
                         ReadAloud.resume(this@SourceChapterActivity)
                     }
-                    8, 9, 12 -> status.text = "该快捷操作尚未迁移到新阅读器"
+                    8, 12 -> status.text = "该快捷操作尚未迁移到新阅读器"
+                    9 -> toggleReplaceRuleState()
                     else -> status.text = "未知阅读快捷操作：$action"
                 }
             }
@@ -2215,6 +2216,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         target: Int,
         onLoaded: ((ReadAloudReaderSnapshot?) -> Unit)? = null,
         readAloudRequestGeneration: Long? = null,
+        forceReload: Boolean = false,
     ) {
         if (isFinishing || isDestroyed ||
             (readAloudRequestGeneration != null &&
@@ -2225,7 +2227,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val chapterRequestGeneration = ++chapterLoadGeneration
-        if (target == currentIndex) {
+        if (target == currentIndex && !forceReload) {
             onLoaded?.invoke(readAloudSnapshot())
             return
         }
@@ -2524,6 +2526,27 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
         }
         status.text = "书签已保存（当前位置），可在「我的 - 书签管理」查看"
+    }
+
+    private fun toggleReplaceRuleState() {
+        val book = appDb.bookDao.getBook(bookUrl)
+        if (book == null) {
+            status.text = "书籍记录尚未持久化，无法切换替换规则"
+            return
+        }
+        val enabled = !book.getUseReplaceRule()
+        book.setUseReplaceRule(enabled)
+        appDb.bookDao.update(book)
+        try {
+            io.legado.app.help.book.ContentProcessor.get(book).upReplaceRules()
+        } catch (error: Exception) {
+            book.setUseReplaceRule(!enabled)
+            appDb.bookDao.update(book)
+            status.text = "刷新替换规则失败：${error.message ?: "未知错误"}"
+            return
+        }
+        status.text = if (enabled) "已开启正文替换规则，正在重新排版" else "已关闭正文替换规则，正在重新排版"
+        loadChapterAt(currentIndex, forceReload = true)
     }
 
     private fun toggleChapterBookmark() {

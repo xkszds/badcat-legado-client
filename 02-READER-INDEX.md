@@ -1,3 +1,4 @@
+- 最新任务 558：补齐九宫格 action 9 替换规则开关：读取持久化 Legado Book，切换 ReadConfig.useReplaceRule，更新 Room，刷新 ContentProcessor.upReplaceRules，并强制重新处理当前章节；失败回滚开关状态。action 8/11/12 仍待迁移。新增 Activity contract；验证未运行。下一条 559。
 - 边界复核：ACTION_POINTER_DOWN 取消 pull-bookmark 候选；书签关联键删除改用显式 lambda；Task555 action11 保持“本书内搜索待迁移”而不误跳全局书源搜索，action13 使用 BaseReadAloudService.isPlay 切换朗读。
 - 迁移收尾复核：每次新触摸 down 都先取消上一次回弹 animator 并归零位移；取消手势的 ACTION_CANCEL 单独清理状态。toggle 删除同时考虑精确 chapter-index key 与只有在 storedIndex/唯一 URL 身份可确认时的 legacy URL key，避免同 URL 多章节时误删其他书签。
 - 最新任务 557：迁移 Legado pull-to-toggle-bookmark 手势，保留 AppConfig 开关、触摸阈值、仅章节顶部连续滚动候选、拖动偏移/回弹和 ACTION_UP toggle；Activity 按稳定章节身份删除当前书签全部关联元数据或复用现有保存链。新增 gesture JVM 回归与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 558。

@@ -475,3 +475,12 @@
 - 新增 JVM gesture helper 回归和 Activity/View contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
 - 迁移收尾复核：每次新触摸 down 都先取消上一次回弹 animator 并归零位移；取消手势的 ACTION_CANCEL 单独清理状态。toggle 删除同时考虑精确 chapter-index key 与只有在 storedIndex/唯一 URL 身份可确认时的 legacy URL key，避免同 URL 多章节时误删其他书签。
 - 边界复核：ACTION_POINTER_DOWN 取消 pull-bookmark 候选；书签关联键删除改用显式 lambda；Task555 action11 保持“本书内搜索待迁移”而不误跳全局书源搜索，action13 使用 BaseReadAloudService.isPlay 切换朗读。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 558：九宫格替换规则开关
+
+- 旧 ReadView action 9 调用 changeReplaceRuleState；新 Activity 之前将该动作标记为未迁移。已沿实际内容链确认 Legado Book.ReadConfig.useReplaceRule 与 ContentProcessor 缓存可直接复用。
+- 558 新增 toggleReplaceRuleState：从 appDb.bookDao.getBook(bookUrl) 读取真实 Book，切换 getUseReplaceRule/setUseReplaceRule，持久化 bookDao.update，并调用 ContentProcessor.get(book).upReplaceRules() 刷新规则。异常时恢复原值并回写。
+- 扩展 loadChapterAt(forceReload=true)，允许同一章节重新走 engine.chapterContent → LegadoBookContentProcessor → Canvas layout，避免原来 target==currentIndex 的短路导致切换只改了数据库、不改当前正文。
+- action 9 接入真实 Activity callback。正文编辑 action8、本书内搜索 action11、同步进度 action12 仍明确未迁移。
+- 新增 Activity contract 锁定持久化、processor refresh、force reload 调用链；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

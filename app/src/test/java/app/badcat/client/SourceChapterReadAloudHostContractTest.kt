@@ -949,4 +949,21 @@ class SourceChapterReadAloudHostContractTest {
     }
 
 
+    @Test
+    fun nativeTapActionNinePersistsBookReplaceRuleAndForcesCurrentChapterReprocess() {
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("9 -> toggleReplaceRuleState()"))
+        val toggle = activity.substringAfter("private fun toggleReplaceRuleState()")
+            .substringBefore("private fun toggleChapterBookmark()")
+        assertTrue(toggle.contains("appDb.bookDao.getBook(bookUrl)"))
+        assertTrue(toggle.contains("book.getUseReplaceRule()"))
+        assertTrue(toggle.contains("book.setUseReplaceRule(enabled)"))
+        assertTrue(toggle.contains("appDb.bookDao.update(book)"))
+        assertTrue(toggle.contains("ContentProcessor.get(book).upReplaceRules()"))
+        assertTrue(toggle.contains("loadChapterAt(currentIndex, forceReload = true)"))
+        assertTrue(activity.contains("forceReload: Boolean = false"))
+        assertTrue(activity.contains("target == currentIndex && !forceReload"))
+    }
+
+
 }
