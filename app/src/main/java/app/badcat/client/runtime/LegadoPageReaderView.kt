@@ -189,7 +189,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     /** Last continuous-scroll offset announced to accessibility services. */
     private var lastDispatchedScrollOffsetPx: Float? = null
     /** Visible virtual child identity/label snapshot; bounds are refreshed by scroll events. */
-    private var lastAccessibilityTargetSnapshot: List<Pair<Int, String>>? = null
+    private var lastAccessibilityTargetSnapshot: List<ReaderAccessibilityTargetSnapshot>? = null
     private var highlightRanges: List<LegadoPageHighlightRange> = emptyList()
     private val defaultTextPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         color = Color.DKGRAY
@@ -223,6 +223,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val bounds: Rect,
         val sortPositionUtf16: Int,
         val identity: LegadoPageAccessibilityVirtualId.Identity,
+    )
+
+    private data class ReaderAccessibilityTargetSnapshot(
+        val id: Int,
+        val label: String,
+        val isClickable: Boolean,
+        val isEnabled: Boolean,
     )
 
     private val accessibilityVirtualIds = LegadoPageAccessibilityVirtualId.Registry()
@@ -2930,6 +2937,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         )
     }
 
+    /** Re-reads virtual-node semantics after reader settings or host callbacks change. */
+    fun refreshAccessibilityState() {
+        dispatchAccessibilityViewportChanged()
+    }
+
     private fun dispatchAccessibilityViewportChanged(
         positionChanged: Boolean = false,
         hadPreviousPosition: Boolean = false,
@@ -2946,7 +2958,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         ) {
             clearAccessibilityFocus()
         }
-        val targetSnapshot = targets.map { it.id to it.label }
+        val targetSnapshot = targets.map {
+            ReaderAccessibilityTargetSnapshot(it.id, it.label, it.isClickable, isEnabled)
+        }
         val targetSetChanged = targetSnapshot != lastAccessibilityTargetSnapshot
         lastAccessibilityTargetSnapshot = targetSnapshot
 

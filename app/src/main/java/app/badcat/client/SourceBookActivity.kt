@@ -5057,6 +5057,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             refreshHighlightMarkup()
             if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
         }
+        if (::pageReaderView.isInitialized) pageReaderView.refreshAccessibilityState()
     }
 
     override fun onPause() {

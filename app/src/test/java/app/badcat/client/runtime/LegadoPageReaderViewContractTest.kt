@@ -769,7 +769,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(dispatch.contains("val positionChanged ="))
         assertTrue(dispatch.contains("val targets = accessibilityTargets()"))
         assertTrue(dispatch.indexOf("val targets = accessibilityTargets()") <
-            dispatch.indexOf("val targetSnapshot = targets.map { it.id to it.label }"))
+            dispatch.indexOf("val targetSnapshot = targets.map {"))
+        assertTrue(dispatch.contains("ReaderAccessibilityTargetSnapshot(it.id, it.label, it.isClickable, isEnabled)"))
         assertTrue(dispatch.contains("targets.none { it.id == accessibilityFocusedTargetId }"))
         assertTrue(dispatch.contains("lastAccessibilityTargetSnapshot"))
         assertTrue(dispatch.contains("lastDispatchedScrollOffsetPx"))
@@ -865,6 +866,29 @@ class LegadoPageReaderViewContractTest {
         assertTrue(readAloud.contains("sourceLayoutMap.sourceToLayout(\n            boundedSourcePositionUtf16,"))
         assertTrue(readAloud.contains("pageOffsetTable.pageIndexForPosition(boundedSourcePositionUtf16)"))
         assertFalse(readAloud.contains("pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)"))
+    }
+
+    @Test
+    fun resumedReaderRefreshesAccessibleClickSemanticsAfterSettingsChange() {
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val settings = File("src/main/java/app/badcat/client/ReaderSettingsActivity.kt").readText()
+        val config = File("src/main/java/io/legado/app/help/config/AppConfig.kt").readText()
+        val dispatch = reader.substringAfter("private fun dispatchAccessibilityViewportChanged(")
+            .substringBefore("private fun updateAccessibilityDescription()")
+        val resume = activity.substringAfter("class SourceChapterActivity")
+            .substringAfter("override fun onResume()")
+            .substringBefore("override fun onPause()")
+        assertTrue(reader.contains("private data class ReaderAccessibilityTargetSnapshot("))
+        assertTrue(reader.contains("val isClickable: Boolean,"))
+        assertTrue(reader.contains("val isEnabled: Boolean,"))
+        assertTrue(dispatch.contains("ReaderAccessibilityTargetSnapshot(it.id, it.label, it.isClickable, isEnabled)"))
+        assertTrue(dispatch.contains("forceContentChanged || positionChanged || targetSetChanged"))
+        assertTrue(reader.contains("fun refreshAccessibilityState()"))
+        assertTrue(resume.contains("pageReaderView.refreshAccessibilityState()"))
+        assertTrue(resume.indexOf("pageReaderView.refreshAccessibilityState()") > resume.indexOf("renderReaderDocument()"))
+        assertTrue(settings.contains("putString(KEY_IMAGE_CLICK_MODE, values[which])"))
+        assertTrue(config.contains("defaultPreferences().getString(PreferKey.clickImgWay, null)"))
     }
 
     @Test

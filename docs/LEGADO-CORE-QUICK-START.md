@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 565：修复禁用图片点击模式下的 TalkBack 节点语义；图片 alt 节点仍可聚焦朗读，但只有 pinned clickImgWay 策略与对应 callback 允许时才声明可点击/暴露 ACTION_CLICK；扩展 ReaderView contract。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；WebView fallback 保留。下一条 566。
+- 最新任务 566：修复阅读设置返回后 TalkBack 虚拟节点缓存旧 clickability 的问题；可访问性快照包含 ID/label/isClickable/isEnabled，阅读 Activity onResume 在文档刷新后重读节点语义并按差异发送 content-changed；扩展 ReaderView contract。生产代码/回归源码已更新，精确 SHA 第一层验证待执行；WebView fallback 保留。下一条 567。
+- 前序任务 565：修复禁用图片点击模式下的 TalkBack 节点语义；图片 alt 节点仍可聚焦朗读，但只有 pinned clickImgWay 策略与对应 callback 允许时才声明可点击/暴露 ACTION_CLICK；扩展 ReaderView contract。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；WebView fallback 保留。
 - 前序任务 564：修复本书内搜索在无标题章节合成 paragraphIndent 后的 anchor 重建与 Canvas UTF-16 映射偏移；每条 hit 保存有界 searchPrefix，不复制章节正文；方向锚点和结果恢复/Canvas 映射统一使用完整前缀，新增 JVM/Activity contract 回归；验证未运行。
 - 最新任务 563：修复本书内向上搜索跨章节时每章内部结果未逆序的问题；按 pinned UP 语义保留章节逆序、每章命中逆序与原 matchOrdinal，新增 JVM/Activity contract 回归；仅静态审查，验证未运行。下一条 564。
 - 最新任务 562：修复 WebView fallback onPause 同步重复触发与 DOM 锚点竞态：DOM 视口回调和 500ms 兜底共用一次性 completion，确保只执行一次本地保存/云同步；回调异常、无可见段落或 stale fence 也会完成。新增 JVM completion 回归与 Activity contract；验证未运行。下一条 563。
