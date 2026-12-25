@@ -1,7 +1,5 @@
 package app.badcat.client.runtime
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.help.http.BackstageWebView
@@ -22,8 +20,8 @@ class BackstageWebViewCookieSyncAndroidTest {
     val cookieStoreBackendIsolation = CookieStoreBackendIsolationRule()
     @Test
     fun pageCompletionWritesDocumentCookieBackToTheSharedCookieStore() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val url = "https://backstage-cookie-sync.example.com/chapter"
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val url = "https://backstage-cookie-sync.invalid/chapter"
         val jar = SharedPreferencesSourceCookieJar(
             context = context,
             sourceId = "backstage-cookie-sync-test",

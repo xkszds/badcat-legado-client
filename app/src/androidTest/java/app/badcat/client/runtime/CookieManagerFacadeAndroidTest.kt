@@ -1,7 +1,5 @@
 package app.badcat.client.runtime
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.help.http.CookieManager
@@ -25,8 +23,8 @@ class CookieManagerFacadeAndroidTest {
     val cookieStoreBackendIsolation = CookieStoreBackendIsolationRule()
     @Test
     fun responsePersistenceRequestMergeAndKeyRemovalKeepSessionAndPersistentCookiesDistinct() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val url = "https://www.example.com/book/chapter".toHttpUrl()
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val url = "https://www.cookie-manager-facade.invalid/book/chapter".toHttpUrl()
         SharedPreferencesSourceCookieJar(
             context = context,
             sourceId = "cookie-manager-facade-test",
@@ -56,7 +54,7 @@ class CookieManagerFacadeAndroidTest {
             assertEquals("two", merged["session2"])
 
             val persistent = CookieStore.cookieToMap(CookieManager.getCookieNoSession(url.toString()))
-            val session = CookieStore.cookieToMap(CookieManager.getSessionCookie("example.com").orEmpty())
+            val session = CookieStore.cookieToMap(CookieManager.getSessionCookie(cookieStoreKeyForUrl(url.toString())).orEmpty())
             assertFalse(persistent.containsKey("session"))
             assertFalse(persistent.containsKey("session2"))
             assertEquals(setOf("persist", "persist2"), persistent.keys)
@@ -75,9 +73,9 @@ class CookieManagerFacadeAndroidTest {
     }
     @Test
     fun applyToWebViewExportsMergedPersistentAndSessionCookiesToPlatformCookieManager() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val url = "https://webview-cookie.example.com/book"
-        val baseUrl = "https://webview-cookie.example.com"
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val url = "https://webview-cookie.invalid/book"
+        val baseUrl = "https://webview-cookie.invalid"
         val jar = SharedPreferencesSourceCookieJar(
             context = context,
             sourceId = "webview-cookie-export-test",
@@ -93,7 +91,7 @@ class CookieManagerFacadeAndroidTest {
                 okhttp3.Cookie.Builder()
                     .name("session")
                     .value("two")
-                    .hostOnlyDomain("webview-cookie.example.com")
+                    .hostOnlyDomain("webview-cookie.invalid")
                     .build(),
             ),
         )

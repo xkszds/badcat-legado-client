@@ -15,11 +15,11 @@ class SharedPreferencesSourceCookieJarAndroidTest {
     val cookieStoreBackendIsolation = CookieStoreBackendIsolationRule()
     @Test
     fun sessionCookiesUseTheSharedLegadoCacheManagerMemoryOwner() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = InstrumentationRegistry.getInstrumentation().context
         val jar = SharedPreferencesSourceCookieJar(context, "session-cache-owner-test", webViewCookieRemover = {})
         val url = okhttp3.HttpUrl.Builder()
             .scheme("https")
-            .host("reader.example")
+            .host("session-cache-owner.invalid")
             .addPathSegment("book")
             .build()
         val domain = legadoCookieDomainKey(url)
@@ -28,14 +28,16 @@ class SharedPreferencesSourceCookieJarAndroidTest {
         val cookie = okhttp3.Cookie.Builder()
             .name("session")
             .value("one")
-            .hostOnlyDomain("reader.example")
+            .hostOnlyDomain("session-cache-owner.invalid")
             .build()
 
-        jar.saveLegadoResponse(url, listOf(cookie))
-
-        assertEquals("session=one", LegadoCacheMemoryStore.get(key))
-        assertEquals("session=one", jar.getSessionCookie(url.toString()))
-        LegadoCacheMemoryStore.remove(key)
+        try {
+            jar.saveLegadoResponse(url, listOf(cookie))
+            assertEquals("session=one", LegadoCacheMemoryStore.get(key))
+            assertEquals("session=one", jar.getSessionCookie(url.toString()))
+        } finally {
+            LegadoCacheMemoryStore.remove(key)
+        }
     }
 
     @Test
@@ -50,8 +52,8 @@ class SharedPreferencesSourceCookieJarAndroidTest {
 
     @Test
     fun removeForUrlAlsoRemovesTheWebViewCookieForThatUrl() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val url = "https://reader.example/book"
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val url = "https://cookie-removal.invalid/book"
         var removedUrl: String? = null
         val jar = SharedPreferencesSourceCookieJar(
             context = context,
@@ -66,7 +68,7 @@ class SharedPreferencesSourceCookieJarAndroidTest {
 
     @Test
     fun blankUrlDoesNotInvokeWebViewCookieRemoval() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = InstrumentationRegistry.getInstrumentation().context
         var invoked = false
         val jar = SharedPreferencesSourceCookieJar(
             context = context,
@@ -79,29 +81,35 @@ class SharedPreferencesSourceCookieJarAndroidTest {
     }
     @Test
     fun clearPersistentCookiesPreservesMigrationMarkerUnrelatedPreferencesAndSessionCookies() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = InstrumentationRegistry.getInstrumentation().context
         val preferences = context.getSharedPreferences("legado_cookie_store", android.content.Context.MODE_PRIVATE)
         preferences.edit().clear().putBoolean("__legacy_source_cookie_migration_v1", true)
             .putString("unrelated_setting", "keep").commit()
         val jar = SharedPreferencesSourceCookieJar(context, "cookie-clear-test", webViewCookieRemover = {})
-        val url = "https://reader.example/book".toHttpUrl()
-        jar.setCookie(url.toString(), "persistent=one")
-        jar.saveLegadoResponse(url, listOf(okhttp3.Cookie.Builder().name("session").value("two").hostOnlyDomain(url.host).build()))
+        val url = "https://cookie-clear.invalid/book".toHttpUrl()
+        val sessionKey = legadoCookieDomainKey(url) + "_session_cookie"
+        LegadoCacheMemoryStore.remove(sessionKey)
+        try {
+            jar.setCookie(url.toString(), "persistent=one")
+            jar.saveLegadoResponse(url, listOf(okhttp3.Cookie.Builder().name("session").value("two").hostOnlyDomain(url.host).build()))
 
-        jar.clearPersistentCookies()
+            jar.clearPersistentCookies()
 
-        assertEquals("", jar.getPersistentCookie(url.toString()))
-        assertEquals("session=two", jar.getSessionCookie(url.toString()))
-        assertEquals("keep", preferences.getString("unrelated_setting", null))
-        assertEquals(true, preferences.getBoolean("__legacy_source_cookie_migration_v1", false))
+            assertEquals("", jar.getPersistentCookie(url.toString()))
+            assertEquals("session=two", jar.getSessionCookie(url.toString()))
+            assertEquals("keep", preferences.getString("unrelated_setting", null))
+            assertEquals(true, preferences.getBoolean("__legacy_source_cookie_migration_v1", false))
+        } finally {
+            LegadoCacheMemoryStore.remove(sessionKey)
+        }
     }
 
     @Test
     fun persistentCookiesShareRegistrableDomainWhileSessionCookiesRemainProcessScoped() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = InstrumentationRegistry.getInstrumentation().context
         val first = SharedPreferencesSourceCookieJar(context, "cookie-parity-source-a", webViewCookieRemover = {})
-        val readerUrl = "https://reader.example.com/book"
-        val apiUrl = "https://api.example.com/chapter"
+        val readerUrl = "https://reader.cookie-parity.invalid/book"
+        val apiUrl = "https://api.cookie-parity.invalid/chapter"
         val domain = cookieStoreKeyForUrl(readerUrl)
         first.removeForUrl(readerUrl)
         LegadoCacheMemoryStore.remove(domain + "_session_cookie")
@@ -133,8 +141,8 @@ class SharedPreferencesSourceCookieJarAndroidTest {
 
     @Test
     fun removingOneDomainBucketClearsBothCookieTiersAndInvokesWebViewRemoval() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val url = "https://remove-cookie.example.com/book"
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val url = "https://remove-cookie.invalid/book"
         var removedUrl: String? = null
         val jar = SharedPreferencesSourceCookieJar(
             context = context,
@@ -148,7 +156,7 @@ class SharedPreferencesSourceCookieJarAndroidTest {
                 okhttp3.Cookie.Builder()
                     .name("session")
                     .value("two")
-                    .hostOnlyDomain("remove-cookie.example.com")
+                    .hostOnlyDomain("remove-cookie.invalid")
                     .build(),
             ),
         )
