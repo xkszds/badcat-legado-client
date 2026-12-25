@@ -7,7 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 556：迁移 Canvas 自动翻页（EInk 定时、分页渐进揭页、连续滚动速度推进），新增速度菜单和生命周期；submit/clear/chapter-load/TTS 会停止，阅读工具/速度/朗读/目录对话框暂停并在关闭后恢复。新增时钟 helper JVM 回归与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 557。
+- 最新任务 556：迁移 Canvas 自动翻页（EInk 定时、分页渐进揭页、连续滚动速度推进），新增速度菜单和生命周期；submit/clear/chapter-load/TTS 会停止，Activity 后台暂停/前台恢复，阅读工具/速度/朗读/目录对话框暂停并在关闭后恢复。Task555 动作11/13语义已纠正。新增时钟 helper JVM 回归与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 557。
 - 最新任务 555：Canvas tap 区从固定边缘/中心扩展为 Legado 九宫格，读取九个 clickAction 与 pageTouchClick，保留链接/图片/按钮 hit-test 优先级；接入章节导航、TTS 段落、书签、目录、搜索和朗读控制。正文编辑/替换规则开关/进度同步三个动作仍未迁移，明确提示而不伪报。新增 zone JVM 回归与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 556。
 - 最新任务 554：迁移固定 Legado 自定义上一页/下一页键、PageUp/PageDown/Space、长按 repeat 与鼠标/旋钮滚轮至 Canvas/按需 WebView fallback；连续滚动复用 Canvas scrollOffset/Scroller。静态复核覆盖 prev-first 冲突、Activity contract 字段定位、stale post 清理与 no-animation wheel 的 TTS detach 顺序。新增 JVM key mapping 与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 555。
 - 最新任务 553：Canvas 进度条按 source UTF-16 长度计算百分比，并将拖动目标经 sourceLayoutMap 映射到布局坐标后调用 showLayoutPosition；映射缺失时保留 page-index fallback。新增 Activity 接线契约；仅静态复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 554。

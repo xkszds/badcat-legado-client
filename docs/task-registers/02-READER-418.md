@@ -463,3 +463,5 @@
 - Activity 阅读工具菜单新增自动翻页开关和速度调节；开始时停止朗读并设置 FLAG_KEEP_SCREEN_ON；手动章节切换和 Activity 销毁停止自动翻页、清理回调和屏幕常亮标志；触摸期间 pause，抬起 resume。
 - 新增时钟计算 helper 回归与 Activity/View 调用链 contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。未删除旧阅读器主体和 WebView fallback。
 - 生命周期补齐：submitChapter/clearChapter 和 Activity 的 chapter-load 入口都会停止自动翻页；启动朗读前停止；阅读工具、速度、朗读、目录对话框打开时暂停，dismiss 后恢复（若已被动作停止则不重启）。
+
+- Task555 后续语义修正：动作 11 不再误路由到全局书源搜索，明确本书内搜索仍待迁移；动作 13 改按 pinned BaseReadAloudService.isPlay() 切换 ReadAloud.pause/resume。Task556 增加 Activity onPause/onResume 自动翻页 pause/resume，避免后台 EInk runnable 继续推进。

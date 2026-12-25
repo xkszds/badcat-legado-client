@@ -915,4 +915,17 @@ class SourceChapterReadAloudHostContractTest {
     }
 
 
+    @Test
+    fun nativeTapActionElevenDoesNotLaunchGlobalBookSourceSearchAndThirteenTogglesPlayback() {
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val callback = activity.substringAfter("onTapAction = { action ->")
+            .substringBefore("onButtonClick =")
+        assertTrue(callback.contains("11 -> status.text = \"本书内搜索尚未迁移到新阅读器\""))
+        assertFalse(callback.contains("SourceSearchActivity.EXTRA_INITIAL_QUERY"))
+        assertTrue(callback.contains("BaseReadAloudService.isPlay()"))
+        assertTrue(callback.contains("ReadAloud.pause(this@SourceChapterActivity)"))
+        assertTrue(callback.contains("ReadAloud.resume(this@SourceChapterActivity)"))
+    }
+
+
 }

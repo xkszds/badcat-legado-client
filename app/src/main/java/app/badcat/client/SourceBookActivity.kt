@@ -685,6 +685,7 @@ class SourceBookActivity : Activity() {
 
     override fun onPause() {
         ActivityDiagnosticLog.record(this, "detail_onPause")
+        if (::pageReaderView.isInitialized) pageReaderView.pauseAutoPage()
         super.onPause()
     }
 
@@ -712,6 +713,7 @@ class SourceBookActivity : Activity() {
     override fun onResume() {
         super.onResume()
         ActivityDiagnosticLog.record(this, "detail_onResume")
+        if (::pageReaderView.isInitialized) pageReaderView.resumeAutoPage()
         BadcatTheme.applyTree(this, window.decorView)
     }
 
@@ -1012,11 +1014,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     6 -> if (!ReadAloud.nextParagraph(this@SourceChapterActivity)) status.text = "下一段朗读暂不可用"
                     7 -> saveChapterBookmark()
                     10 -> showChapterCatalog()
-                    11 -> startActivity(Intent(this@SourceChapterActivity, SourceSearchActivity::class.java).apply {
-                        putExtra(SourceSearchActivity.EXTRA_INITIAL_QUERY, bookName)
-                        putExtra(SourceSearchActivity.EXTRA_CONTENT_TYPE, "小说")
-                    })
-                    13 -> showReadAloudControls()
+                    11 -> status.text = "本书内搜索尚未迁移到新阅读器"
+                    13 -> if (io.legado.app.service.BaseReadAloudService.isPlay()) {
+                        ReadAloud.pause(this@SourceChapterActivity)
+                    } else {
+                        ReadAloud.resume(this@SourceChapterActivity)
+                    }
                     8, 9, 12 -> status.text = "该快捷操作尚未迁移到新阅读器"
                     else -> status.text = "未知阅读快捷操作：$action"
                 }
