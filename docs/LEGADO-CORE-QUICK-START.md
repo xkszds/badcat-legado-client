@@ -7,7 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第一类：Badcat UI
-- 最新任务 3：追踪四个主导航页面内部结构。收藏夹 ViewPager 两页为“作品/书贴”，子页分别是 `FavoritesNovelFragment`、`BookListFavoritesFragment`；喵星两页为“喵漫广场/喵书广场”，均由 `BookListHomeFragment` 承载；我的页面通过状态栏外壳 ViewStub 加载个人资料布局，包含阅读时长、常用功能、下载管理及猫咪福利社动态网格。对照用户目标 UI 的改名/移除位置已归档。仅 APK/AXML/DEX 静态分析，无业务代码修改、无 CI/构建、无动态页面验收。下一条第一类专属编号 4。详情见 `docs/task-registers/01-BADCAT-UI-003.md`。
+- 最新任务 3：追踪四个主导航页面内部结构。收藏夹 ViewPager 两页为“作品/书贴”，五类筛选名称为“综合/小说/漫画/影视/其他”，筛选经 FavoritesFragment 传到 FavoritesNovelFragment；喵星两页为“喵漫广场/喵书广场”；我的页面通过状态栏外壳 ViewStub 加载个人资料布局，常用功能路由已追到消息、书单管理、下载、反馈、历史、收藏同步、设置、夜间模式和分享，猫咪福利社由 WelfareAdapter 动态渲染。仅 APK/AXML/DEX 静态分析，无业务代码修改、无 CI/构建、无动态页面验收。下一条第一类专属编号 4。详情见 `docs/task-registers/01-BADCAT-UI-003.md`。
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认主页默认分类顺序 [0,2,3,4]、顶部滚动距离/Logo alpha 公式、底部导航索引及四套动画参数、下载浮层触发链。Fragment index → class 顺序已通过 `MainActivity.<init>()` → `MainActivity$1(ArrayList)` → `n` → `MainActivity.a(int)` 的 DEX 静态指令闭合：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。仅静态分析，无真机动态播放/滚动验证。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器

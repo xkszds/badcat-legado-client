@@ -31,7 +31,7 @@
 - 页面结构为 `RelativeLayout → SwipeRefreshLayout → RecyclerView`，列表由适配器动态填充。
 - Fragment 同时暴露 `DataType` 读取/切换入口；因此类名虽然是 `FavoritesNovelFragment`，不能据此认定内容只包含小说，页面还有类型筛选/多类型收藏处理。
 - 相关展示资源包含列表模式 `item_favorites`、网格模式 `item_favorites_grid`、文件夹 `item_favorites_folder`，以及漫画/视频等类型项目布局。收藏项包含封面、标题、来源/更新信息、选择框和状态角标等控件。
-- `view_favorites_type.xml` 提供五个 `FavoritesTypeItemView` 自定义类型项及 `ToolBarView`；各项文本和选中态由代码设置。静态 XML 的默认文本是“综合”，不能把它误当成五个运行时筛选项的最终名称。
+- `FavoritesFragment.B()` 创建类型选择弹层并注册 `onTypeChange` 回调；弹层 `favorites/ui/childview/b` 使用 `view_favorites_type.xml` 中的五个 `FavoritesTypeItemView` 和 `ToolBarView`。代码按 `DataType.ordinal()` 更新名称/选中态，筛选项名称集合已从字符串资源闭合为 **综合、小说、漫画、影视、其他**（具体显示顺序仍以运行时配置/代码分支为准）。选中后经 `FavoritesFragment.a(DataType)` 传给 `FavoritesNovelFragment.a(DataType)`，所以这是实际数据筛选回调，不只是装饰菜单。
 
 ### 书贴页
 - `BookListFavoritesFragment` 的布局资源方法返回 `fragment_favorites_booklist`。
@@ -70,7 +70,16 @@
   - 分享坏坏猫
 - 页面下部还有 Banner/广告容器，以及标题为 **猫咪福利社** 的区域和 RecyclerView。
 - `MyFragment.b()` 组装动态功能项模型列表；`MyFragment.i()` 创建 `WelfareAdapter` 和 `WrapGridLayoutManager`，证明福利区是一个数据驱动的网格列表，不只是静态标题。其实际条目可能由运行时数据填充。
-- `MyFragment.onClick(View)` 负责页面点击分发；本轮尚未将每一个动态功能模型与最终 Activity/目标页面逐项闭合。
+- `MyFragment.onClick(View)` 的静态分支已映射主要常用功能目标：
+  - `tv_my_news` → `MyMessageActivity`（我的消息）。
+  - `tv_recommend_manager` → `BookListManagerActivity`（原“书贴管理”）。
+  - `tv_download_manger` → `CacheManagerActivity`（下载管理）。
+  - `tv_feedback` → `BaseApplication.getBusiness().b(context)`（反馈业务入口）。
+  - `tv_record` → `ReadRecordActivity`（历史记录）。
+  - `tv_sync_shelf` → 收藏夹同步流程；有登录/授权分支，进入 `MyFragment.l()/r()` 和 `favorites/framework/e/e` 回调，不是简单跳到书单页。
+  - `img_setting` → `MoreSettingActivity`；`img_night` 切换阅读器 `ReadConfig.isNight` 并通知 `ReaderSuperActivity.nightModeChanged()`。
+  - `tv_share` → `MyFragment.k()` 打开分享对话框；资料修改入口 `tv_modify_data` → `ModifyPersonalInfoActivity`。
+- 头像/资料区还有登录态分支；动态功能列表模型和福利区数据仍由异步回调/适配器填充，不能仅凭静态布局补造运行时项目。
 
 ## 五、与已确认的目标 UI 调整对照
 
@@ -90,10 +99,10 @@
 ## 六、验证边界与待继续追踪
 
 - 本轮仅 APK/AXML/resources.arsc/DEX 静态分析；没有 Android 运行时页面截图、点击、滚动、登录态或网络数据验证。
-- 未确认收藏夹五个类型筛选项的运行时名称/顺序；未逐一闭合 `MyFragment` 动态功能项的全部点击目标；未还原福利区动态数据内容。
+- 收藏夹五个类型筛选项名称集合已确认（综合、小说、漫画、影视、其他），但运行时排列顺序尚未完全证明；MyFragment 常用功能主要点击目标已静态闭合，动态模型列表的所有数据项和福利区具体内容仍未还原。
 - 未运行 Gradle/JUnit/Instrumentation、API 28/35 或 GitHub Actions；未构建 APK。
 - 未修改原始 APK、原始应用安装数据、原始本地数据库或用户书架数据；未访问服务器；未修改工程业务代码。
-- 后续第一类任务应继续追踪 `FavoritesFragment` 类型筛选的准确 DataType 映射、`MyFragment` 功能项点击目标和服务/本地数据边界，再与用户目标 UI 清单逐项对照。
+- 后续第一类任务应继续确认收藏夹筛选项的 DataType 精确顺序、`MyFragment` 动态菜单/福利条目的来源与全部路由，并继续追踪用户提到的“赚取现金”入口是否来自运行时配置。
 
 ## 七、证据定位
 
