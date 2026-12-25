@@ -399,3 +399,11 @@
 - 真实链路保持：ensureLegacyReaderDocumentLoaded → createLegacyReaderWebView → LegacyReaderWebViewHost → WebViewClient → onLegacyReaderPageFinished → purification/DOM restore/anchor persistence；onDestroy → host.destroy。
 - 固定 Legado 上游 TextChapterLayout.kt 的 Spanned/布局契约不受影响，无需改动；本次修复归第二类测试契约同步。
 - 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、DOM 迁移与净化适配器保留；未达到旧阅读器主体删除条件。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 550：校准页面完成回调 fence 断言
+
+- Task549 最终静态核对更新后的 Activity 回调契约时，发现一条原有断言仍要求简化条件 documentVersion == readerDocumentVersion && completed；当前 onLegacyReaderPageFinished 实际还校验 callback URL 与当前 WebView URL，旧断言已不代表生产 fence。
+- 550 将断言改为检查 documentVersion → callback URL → 当前 WebView URL → completed 的真实顺序，保留 programmatic scroll generation 必须先完成再判断是否执行恢复的约束。
+- 仅调整回归源码和同步文档；生产调用链不变。固定 Legado 上游无需修改。
+- 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、DOM 进度/书签迁移和净化适配器保留。

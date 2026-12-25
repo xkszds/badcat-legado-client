@@ -438,7 +438,12 @@ class SourceChapterReadAloudHostContractTest {
         val pageFinished = source.substringAfter("private fun onLegacyReaderPageFinished(")
             .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(pageFinished.contains("val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)"))
-        assertTrue(pageFinished.contains("if (documentVersion == readerDocumentVersion && completed)"))
+        val versionFence = pageFinished.indexOf("documentVersion == readerDocumentVersion &&")
+        val callbackUrlFence = pageFinished.indexOf("url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&")
+        val completedFence = pageFinished.indexOf("completed", callbackUrlFence)
+        assertTrue(versionFence >= 0)
+        assertTrue(callbackUrlFence > versionFence)
+        assertTrue(completedFence > callbackUrlFence)
         assertFalse(pageFinished.contains("documentVersion != readerDocumentVersion ||\n                                !readerScrollState.completeProgrammaticScroll"))
 
         val viewportPersist = source.substringAfter("private fun persistReaderViewport(")

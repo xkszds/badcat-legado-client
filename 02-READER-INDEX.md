@@ -1,3 +1,13 @@
+# 第二类专属编号 550｜校准过期页面完成回调的 fence 顺序断言
+
+- 日期：2026-12-25；基线 main：22f34a3813cf0613903c038ade25485e3d67697b；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 549。
+- 根因：Task549 将页面完成测试定位切换到真实 Activity.onLegacyReaderPageFinished 后，最终静态核对发现其中一条旧断言仍要求简化条件 `if (documentVersion == readerDocumentVersion && completed)`。生产回调实际还检查 callback URL 与当前 WebView URL，采用更严格的三重身份 fence；旧断言虽属于迁移前条件，但并不匹配当前生产实现。
+- 修复：将该断言改为分别定位 documentVersion、callback URL、当前 WebView URL 和 completed 条件，并锁定其顺序；保留“先 complete generation，再判断是否允许恢复”的现有回归。
+- 真实调用链：LegacyReaderWebViewHost WebViewClient → Activity.onLegacyReaderPageFinished → view.post / evaluateJavascript → generation + documentVersion + callback URL + current view URL fence → DOM restore/scroll/persist。
+- 上游：固定 Legado TextChapterLayout.kt 负责章节 Spanned/布局语义，不定义 Badcat 的 WebView callback fence；不需改动上游或生产代码。
+- 边界：仅修正契约测试与当前生产 fence 一致性，不改变业务行为；WebView fallback 与 DOM 迁移保留。
+- 状态：回归源码、第二类索引、quick-start、418 退役审计同步；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条第二类专属编号 551。
+
 # 第二类专属编号 549｜修正 WebView host 迁移后的过期阅读器契约
 
 - 日期：2026-12-25；基线 main：126872c45bec9e270ac1355dceb51162b33e410f；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 548。
