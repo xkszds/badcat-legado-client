@@ -1,3 +1,14 @@
+# 第二类专属编号 552｜过期页面回调不得使当前净化注入 ticket 失效
+
+- 日期：2026-12-25；基线 main：b02c1daa63bf3e5aee365234b0d2c30d0d3c5e90；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 551。
+- 根因：`WebViewPurificationInjectionLifecycle.begin()` 原先先递增 generation，再判断 `currentUrl != pageUrl`。当旧页面的迟到 onPageFinished 回调到达时，即使它因 URL 不匹配而不应注入，也会先使当前页面尚未完成的 ticket 过期；旧回调随后返回，当前注入完成回调再因 generation 不匹配而被拒绝，临时开启的 JavaScript 可能一直保持开启。
+- 修复：先验证 callback page URL 与 WebView 当前 URL 一致，再递增 generation。URL 不匹配的迟到回调现在完全不改变当前 ticket 或 pending JavaScript baseline；有效当前页面（无论是否有注入脚本）仍会推进 generation，旧页面完成回调不能覆盖新页面设置。
+- 实际调用链：LegacyReaderWebViewHost WebViewClient → SourceChapterActivity.onLegacyReaderPageFinished → BadcatWebViewPurificationAdapter.onPageFinished → WebViewPurificationInjectionLifecycle.begin/complete → evaluateJavascript completion → 恢复原始 JavaScript 设置。
+- 回归源码：新增 JVM 用例，先创建当前页面 ticket，再送入 callback URL 与 current WebView URL 不匹配的旧页面回调，最后断言当前 ticket 仍可完成并恢复最初的 JavaScript=false；既有 stale URL pending baseline 测试保留。
+- 固定上游：pinned `TextChapterLayout.kt` 负责 Legado 正文章节/Spanned/页面布局，不拥有 Badcat WebView 页面完成回调或净化 ticket 生命周期；无需修改上游。
+- 边界：仅修复净化注入生命周期 generation 的过期回调隔离，不改变广告规则、脚本内容、阅读正文与章节数据；WebView fallback、DOM 进度/书签迁移继续保留，不代表旧阅读器主体已退役。
+- 状态：生产生命周期与 JVM 回归、第二类索引、quick-start、418 退役审计同步；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条第二类专属编号 553。
+
 # 第二类专属编号 551｜隔离净化注入异常与阅读位置恢复
 
 - 日期：2026-12-25；基线 main：81bfdf096425a02b1be7afe446dd814a3bfc4311；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 550。

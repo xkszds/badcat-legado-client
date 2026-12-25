@@ -74,10 +74,10 @@ internal class WebViewPurificationInjectionLifecycle {
         currentJavaScriptEnabled: Boolean,
         hasScript: Boolean,
     ): Start {
-        generation += 1
-        // onPageFinished can already be stale by the time this adapter is reached.
+        // A stale callback must not invalidate an injection ticket owned by the current page.
         // Keep any pending baseline for the next matching page, but never inject here.
         if (currentUrl != pageUrl) return Start()
+        generation += 1
         if (!hasScript) {
             val restore = pendingRestoreJavaScriptEnabled
             pendingRestoreJavaScriptEnabled = null

@@ -415,3 +415,11 @@
 - 新增 lifecycle JVM 回归与 Activity contract，锁定恢复原始 JS 设置和净化异常 catch 位于 pending restore 状态消费之前。
 - 固定 Legado TextChapterLayout.kt 不定义 Badcat WebView/AdBlock 注入职责，无需修改上游。该项只做第二类 fallback 与第四类可选净化集成的故障隔离，不改变广告规则。
 - 仅静态源码与上游契约复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、DOM 进度/书签迁移与净化适配器继续保留。
+
+## 2026-12-25 follow-up｜第二类专属任务 552：过期页面回调不得使当前净化注入 ticket 失效
+
+- 551 修复同步注入失败后 ticket 完成与 JavaScript 设置恢复；继续审查 `WebViewPurificationInjectionLifecycle` 的跨文档身份门禁时发现 `begin()` 先递增 generation、后判断 callback page URL 与当前 WebView URL 是否一致。一个 URL 不匹配的迟到回调虽然不会启动注入，却已经使当前页面尚未完成的 ticket 失效；当前页面随后完成时无法恢复最初的 JavaScript 设置。
+- 552 将 stale URL 检查移动到 generation 递增之前。URL 不匹配时不消费 pending baseline，也不改变当前 generation/ticket；有效当前页面仍递增 generation，保留新页面覆盖旧页面的保护。
+- 新增 JVM 回归：创建当前页面注入 ticket，再发送 URL 不匹配的迟到旧页面回调，断言当前 ticket 仍成功完成并返回原始 JavaScript=false。原 stale callback pending baseline 回归保留。
+- 固定 Legado `TextChapterLayout.kt` 不负责 Badcat WebView callback/ticket 生命周期，无需修改上游。此项归第二类阅读器 fallback 生命周期故障隔离，不改变第四类净化规则。
+- 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、DOM 进度/书签迁移和净化适配器保留；未达到旧阅读器主体删除条件。

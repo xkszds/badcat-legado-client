@@ -59,6 +59,27 @@ class BadcatWebViewPurificationAdapterTest {
     }
 
     @Test
+    fun stalePageCallbackDoesNotInvalidateTheCurrentInjectionTicket() {
+        val lifecycle = WebViewPurificationInjectionLifecycle()
+        val current = lifecycle.begin(
+            "https://reader.invalid/current/",
+            "https://reader.invalid/current/",
+            false,
+            true,
+        ).ticket!!
+
+        val stale = lifecycle.begin(
+            "https://reader.invalid/stale/",
+            "https://reader.invalid/current/",
+            true,
+            true,
+        )
+        assertNull(stale.ticket)
+        assertNull(stale.restoreJavaScriptEnabled)
+        assertEquals(false, lifecycle.complete(current, "https://reader.invalid/current/"))
+    }
+
+    @Test
     fun stalePageUrlDoesNotStartAnInjectionOrConsumePendingRestoreState() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         lifecycle.begin("https://reader.invalid/1/", "https://reader.invalid/1/", false, true)
