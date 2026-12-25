@@ -62,6 +62,13 @@
 - 本次仅完成代码调用链复审与迁移门槛登记；没有修改生产代码，没有运行 Gradle/JUnit/Instrumentation/API 28/35/CI，没有构建 APK，也没有访问服务器或触碰原始 APK/数据。
 
 
+## 2026-12-25 follow-up｜第二类专属任务 562：onPause 进度同步只执行一次
+
+- 561 的真实调用链复核发现：WebView fallback 的 onPause 同时把同步动作绑定到异步 DOM paragraph viewport callback，并在 callback 尚未返回时立即再执行一次。第二次请求会进入 pendingReaderProgressSync，造成重复远端比较/上传，且首次同步可能读取旧 paragraph anchor。
+- 562 以线程安全 one-shot completion 统一 DOM callback 与 500ms fallback；persistReaderViewport 的早退、stale document/chapter/url、无可见段落和同步 evaluateJavascript 异常均完成 callback。WebView pause 优先使用新锚点；native 与 debug/release 原有分支只执行一次。
+- 新增 JVM completion 回归与 Activity contract。固定上游 ReadView/ReadBook 的“先保存位置再同步”语义不变，不修改 Legado 上游。
+- 仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。旧阅读器主体、WebView fallback、DOM 进度/书签兼容保留。
+
 ## 2026-12-24 follow-up｜后续专属任务 438–449
 
 - 438：旧 RecyclerView 段落 renderer 已从正常路径退役；Canvas 连续滚动接管。历史段落偏好保留为兼容设置，不再启动旧列表。

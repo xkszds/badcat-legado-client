@@ -1679,7 +1679,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val expectedUrl = latestReaderBaseUrl
         if (!::body.isInitialized || chapterUrl.isBlank() || readerScrollState.isProgrammatic ||
             body.url != expectedUrl || body.progress < 100
-        ) return
+        ) {
+            onPersisted?.invoke()
+            return
+        }
         val script = """
             (function() {
                 var paragraphs = document.querySelectorAll('.reader-paragraph[data-read-aloud-id]');
@@ -1695,22 +1698,33 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 return null;
             })();
         """.trimIndent()
-        body.evaluateJavascript(script) { result ->
-            if (isDestroyed || !::body.isInitialized) return@evaluateJavascript
-            if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
-                body.url != expectedUrl
-            ) return@evaluateJavascript
-            val snapshot = ReaderViewportSnapshot.parseEvaluationResult(result) ?: return@evaluateJavascript
-            if (positionKey == chapterScrollPositionKey(sourceId, bookUrl, chapterUrl)) {
-                pendingViewportItemId = snapshot.itemId
-                pendingViewportOffsetPx = snapshot.offsetPx
+        try {
+            body.evaluateJavascript(script) { result ->
+                try {
+                    if (isDestroyed || !::body.isInitialized) return@evaluateJavascript
+                    if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
+                        body.url != expectedUrl
+                    ) return@evaluateJavascript
+                    val snapshot = ReaderViewportSnapshot.parseEvaluationResult(result)
+                        ?: return@evaluateJavascript
+                    if (positionKey == chapterScrollPositionKey(sourceId, bookUrl, chapterUrl)) {
+                        pendingViewportItemId = snapshot.itemId
+                        pendingViewportOffsetPx = snapshot.offsetPx
+                    }
+                    preferences.edit()
+                        .putString("${positionKey}_viewport_item", snapshot.itemId)
+                        .putInt("${positionKey}_viewport_offset", snapshot.offsetPx)
+                        .apply()
+                    scheduleReaderProgressPersistence()
+                } finally {
+                    // Pause callers must continue even when the DOM has no visible paragraph
+                    // or the document fence rejects this late callback.
+                    onPersisted?.invoke()
+                }
             }
-            preferences.edit()
-                .putString("${positionKey}_viewport_item", snapshot.itemId)
-                .putInt("${positionKey}_viewport_offset", snapshot.offsetPx)
-                .apply()
+        } catch (error: Exception) {
+            android.util.Log.w("BadcatReader", "读取 WebView 阅读视口失败", error)
             onPersisted?.invoke()
-            scheduleReaderProgressPersistence()
         }
     }
 
@@ -5043,7 +5057,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onPause() {
         mainHandler.removeCallbacks(infoRefreshRunnable)
-        val syncAfterPositionSaved = {
+        lateinit var syncFallback: Runnable
+        val syncCompletion = app.badcat.client.runtime.ReaderProgressSyncCompletion {
+            mainHandler.removeCallbacks(syncFallback)
             if (io.legado.app.BuildConfig.DEBUG) {
                 persistReaderProgressLocally()
             } else {
@@ -5054,14 +5070,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 )
             }
         }
+        syncFallback = Runnable { syncCompletion.complete() }
         if (!nativePageReaderActive && ::body.isInitialized && body.progress >= 100 &&
             !readerScrollState.isProgrammatic
         ) {
-            saveCurrentScrollPosition(onViewportPersisted = syncAfterPositionSaved)
+            // Prefer the fresh DOM paragraph anchor, but do not lose the pause save if
+            // WebView never returns its evaluateJavascript callback.
+            mainHandler.postDelayed(syncFallback, 500L)
+            saveCurrentScrollPosition(onViewportPersisted = { syncCompletion.complete() })
         } else {
             saveCurrentScrollPosition()
+            syncCompletion.complete()
         }
-        syncAfterPositionSaved()
         if (progressNetworkListenerRegistered) {
             runCatching { progressNetworkListener.unRegister() }
             progressNetworkListenerRegistered = false
