@@ -3249,9 +3249,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         } else {
                             processed.displayTitle ?: storedChapter.title
                         }
+                        val sourceBody = baseText.substring(processed.titleLength.coerceIn(0, baseText.length))
+                        val searchPrefix = searchText.removeSuffix(sourceBody)
                         val currentAnchor = if (isCurrentChapter && scope != ReaderContentSearchScope.ALL) {
-                            (searchTitleLength + (currentSourcePosition ?: 0))
-                                .coerceIn(searchTitleLength, searchText.length)
+                            (searchPrefix.length + (currentSourcePosition ?: 0))
+                                .coerceIn(searchPrefix.length, searchText.length)
                         } else null
                         found += ReaderContentSearch.search(
                             chapterIndex = storedChapter.index,
@@ -3264,6 +3266,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             scope = if (isCurrentChapter) scope else ReaderContentSearchScope.ALL,
                             anchorPosition = currentAnchor,
                             reverseResults = scope == ReaderContentSearchScope.UP,
+                            searchPrefix = searchPrefix,
                             checkActive = { coroutineContext.ensureActive() },
                         )
                         if (found.size >= 5_000) break
@@ -3356,7 +3359,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val layout = nativePageLayoutResult ?: return
-        val searchText = hit.titlePrefix + currentChapterText
+        val searchText = hit.searchPrefix + currentChapterText
         val match = ReaderContentSearch.resolveMatch(hit, searchText)
         if (match == null) {
             status.text = "正文已变化，搜索结果锚点无法安全恢复，请重新搜索"
@@ -3376,8 +3379,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             layoutStart = match.first.coerceIn(0, titleLayoutLength - 1)
             layoutEnd = (match.last + 1).coerceAtMost(titleLayoutLength)
         } else if (match.first >= titleLength) {
-            val bodyStart = match.first - titleLength
-            val bodyEnd = match.last + 1 - titleLength
+            val bodyStart = match.first - hit.searchPrefix.length
+            val bodyEnd = match.last + 1 - hit.searchPrefix.length
             val mappedStart = LegadoPageReaderProgress.layoutPosition(
                 bodyStart, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
             )

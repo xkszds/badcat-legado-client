@@ -28,6 +28,7 @@ internal data class ReaderContentSearchHit(
     val chapterUrl: String,
     val chapterTitle: String,
     val titlePrefix: String,
+    val searchPrefix: String,
     val query: String,
     val snippet: String,
     val queryIndexInSnippet: Int,
@@ -78,6 +79,7 @@ internal object ReaderContentSearch {
         scope: ReaderContentSearchScope = ReaderContentSearchScope.ALL,
         anchorPosition: Int? = null,
         reverseResults: Boolean = scope == ReaderContentSearchScope.UP,
+        searchPrefix: String = content.take(titleLength),
         checkActive: () -> Unit = {},
     ): List<ReaderContentSearchHit> {
         if (query.isBlank() || titleLength !in 0..content.length) return emptyList()
@@ -117,6 +119,7 @@ internal object ReaderContentSearch {
                 chapterUrl = chapterUrl,
                 chapterTitle = chapterTitle,
                 titlePrefix = content.take(titleLength),
+                searchPrefix = searchPrefix,
                 query = query,
                 snippet = content.substring(snippetStart, snippetEnd),
                 queryIndexInSnippet = start - snippetStart,

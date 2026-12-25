@@ -7,6 +7,7 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
+- 最新任务 564：修复本书内搜索在无标题章节合成 paragraphIndent 后的 anchor 重建与 Canvas UTF-16 映射偏移；每条 hit 保存有界 searchPrefix，不复制章节正文；方向锚点和结果恢复/Canvas 映射统一使用完整前缀，新增 JVM/Activity contract 回归；仅静态审查，验证未运行。下一条 565。
 - 最新任务 563：修复本书内向上搜索跨章节时每章内部结果未逆序的问题；按 pinned UP 语义保留章节逆序、每章命中逆序与原 matchOrdinal，新增 JVM/Activity contract 回归；仅静态审查，验证未运行。下一条 564。
 - 最新任务 562：修复 WebView fallback onPause 同步重复触发与 DOM 锚点竞态：DOM 视口回调和 500ms 兜底共用一次性 completion，确保只执行一次本地保存/云同步；回调异常、无可见段落或 stale fence 也会完成。新增 JVM completion 回归与 Activity contract；验证未运行。下一条 563。
 - 最新任务 561：九宫格 action 12 接入 Legado 阅读进度保存/云同步：Canvas sourceLayoutMap 与 WebView 段落锚点统一为原文 UTF-16；Room Book 进度持久化并触发 SAVE_READ；按 pinned ReadBook.syncProgress 比较本地/云端进度，支持上传、用户确认恢复、release build 的 WebDAV 网络恢复监听及 onPause 同步（debug 仅本地持久化；手动 action 12 可显式同步）。新增同步决策 JVM 测试与 Activity contract；验证未运行。下一条 562。

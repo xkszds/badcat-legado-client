@@ -181,6 +181,37 @@ class ReaderContentSearchTest {
     }
 
     @Test
+    fun directionalSearchAnchorRebuildKeepsSyntheticFirstParagraphIndent() {
+        val body = "正文 needle 继续"
+        val (searchText, titleLength) = ReaderContentSearch.directionalContentSearchText(
+            content = body,
+            titleLength = 0,
+            displayTitle = "",
+            splitTitle = false,
+            hideTitle = true,
+            isVolume = false,
+            paragraphIndent = "　　",
+        )
+        val searchPrefix = searchText.removeSuffix(body)
+        val hit = ReaderContentSearch.search(
+            chapterIndex = 4,
+            chapterUrl = "chapter-4",
+            chapterTitle = "第五章",
+            content = searchText,
+            titleLength = titleLength,
+            query = "needle",
+            isRegex = false,
+            searchPrefix = searchPrefix,
+        ).single()
+
+        val rebuilt = hit.searchPrefix + body
+        assertEquals(searchText, rebuilt)
+        val match = ReaderContentSearch.resolveMatch(hit, rebuilt)
+        assertEquals(searchText.indexOf("needle"), match?.first)
+        assertEquals(body.indexOf("needle"), (match?.first ?: 0) - hit.searchPrefix.length)
+    }
+
+    @Test
     fun changedTextCanResolveOnlyAUniqueContextAnchor() {
         val original = "title\nprefix needle suffix"
         val hit = ReaderContentSearch.search(
