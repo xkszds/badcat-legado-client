@@ -6,6 +6,9 @@
 - 固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
+## 第一类：Badcat UI
+- 最新任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认主页默认分类顺序 [0,2,3,4]、顶部滚动距离/Logo alpha 公式、底部导航索引及四套动画参数、下载浮层触发链。Fragment index → class 顺序因 MainActivity.onCreate 为 native，仍标记未闭合；没有真机动态播放/滚动验证。仅文档记录，无业务代码修改、无 CI/构建。下一条第一类专属编号 3。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
+
 ## 第二类：原生阅读器
 - 最新任务 564：修复本书内搜索在无标题章节合成 paragraphIndent 后的 anchor 重建与 Canvas UTF-16 映射偏移；每条 hit 保存有界 searchPrefix，不复制章节正文；方向锚点和结果恢复/Canvas 映射统一使用完整前缀，新增 JVM/Activity contract 回归；仅静态审查，验证未运行。下一条 565。
 - 最新任务 563：修复本书内向上搜索跨章节时每章内部结果未逆序的问题；按 pinned UP 语义保留章节逆序、每章命中逆序与原 matchOrdinal，新增 JVM/Activity contract 回归；仅静态审查，验证未运行。下一条 564。
