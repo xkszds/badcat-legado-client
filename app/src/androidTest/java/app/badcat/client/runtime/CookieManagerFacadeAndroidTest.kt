@@ -13,6 +13,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
@@ -20,6 +21,8 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class CookieManagerFacadeAndroidTest {
+    @get:Rule
+    val cookieStoreBackendIsolation = CookieStoreBackendIsolationRule()
     @Test
     fun responsePersistenceRequestMergeAndKeyRemovalKeepSessionAndPersistentCookiesDistinct() {
         val context = ApplicationProvider.getApplicationContext<Context>()

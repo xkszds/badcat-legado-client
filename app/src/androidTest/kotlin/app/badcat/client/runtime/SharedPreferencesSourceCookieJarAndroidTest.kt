@@ -5,11 +5,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SharedPreferencesSourceCookieJarAndroidTest {
+    @get:Rule
+    val cookieStoreBackendIsolation = CookieStoreBackendIsolationRule()
     @Test
     fun sessionCookiesUseTheSharedLegadoCacheManagerMemoryOwner() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
@@ -17,6 +18,8 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class BackstageWebViewCookieSyncAndroidTest {
+    @get:Rule
+    val cookieStoreBackendIsolation = CookieStoreBackendIsolationRule()
     @Test
     fun pageCompletionWritesDocumentCookieBackToTheSharedCookieStore() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
