@@ -2040,7 +2040,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (isFinishing || isDestroyed || !::body.isInitialized ||
                 documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
                 documentUrl != latestReaderBaseUrl || body.url != documentUrl
-            ) return@post
+            ) {
+                readerScrollState.onIdle()
+                return@post
+            }
             val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
             val delta = if (direction == app.badcat.client.runtime.ReaderKeyDirection.NEXT) distance else -distance
             body.scrollBy(0, delta)
@@ -2075,12 +2078,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         } else app.badcat.client.runtime.ReaderKeyDirection.PREVIOUS
         val distancePx = axisValue * (AppConfig.mouseWheelScrollSpeed / 2f)
         if (nativePageReaderActive && nativePageAnimationMode == io.legado.app.constant.PageAnim.scrollPageAnim) {
-            if (pageReaderView.scrollByPixels(-distancePx)) {
-                readerScrollState.beginUserScroll()
-                ReadAloud.detachReadAloudFollow()
-                pageReaderView.clearReadAloudPosition()
-                readerScrollState.onIdle()
-            }
+            readerScrollState.beginUserScroll()
+            ReadAloud.detachReadAloudFollow()
+            pageReaderView.clearReadAloudPosition()
+            pageReaderView.scrollByPixels(-distancePx)
+            readerScrollState.onIdle()
         } else if (nativePageReaderActive) {
             queueMouseWheelPage(direction)
         } else if (::body.isInitialized) {

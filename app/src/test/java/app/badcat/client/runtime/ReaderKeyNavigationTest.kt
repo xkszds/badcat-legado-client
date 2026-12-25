@@ -11,7 +11,7 @@ class ReaderKeyNavigationTest {
     fun configuredKeysTakePrecedenceAndUseLegadoCommaSeparatedCodes() {
         assertEquals(ReaderKeyDirection.PREVIOUS, ReaderKeyNavigation.directionForKey(KeyEvent.KEYCODE_A, "29,30", "30,31", false))
         assertEquals(ReaderKeyDirection.NEXT, ReaderKeyNavigation.directionForKey(KeyEvent.KEYCODE_C, "29,30", "30,31", false))
-        assertEquals(null, ReaderKeyNavigation.directionForKey(KeyEvent.KEYCODE_B, "29,30", "30,31", false))
+        assertEquals(ReaderKeyDirection.PREVIOUS, ReaderKeyNavigation.directionForKey(KeyEvent.KEYCODE_B, "29,30", "30,31", false))
     }
 
     @Test

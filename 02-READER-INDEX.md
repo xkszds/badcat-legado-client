@@ -1,3 +1,4 @@
+- 提交后静态复核修正：Activity contract 将 default SharedPreferences 初始化断言放回类级字段范围；自定义 prev/next 键重叠时按上游 prev-first 优先级断言 PREVIOUS；WebView key post 的身份 fence 失败也结束 scroll state；Canvas wheel 在滚动前先解绑 TTS follow，避免 no-animation 同步页回调先提交旧 follow 状态。
 - 最新任务 554：将固定 Legado 阅读器的自定义上一页/下一页键、PageUp/PageDown/Space、长按重复键策略和鼠标/旋钮滚动接入 Canvas/按需 WebView fallback；Canvas 连续滚动新增受边界/动画状态保护的像素滚动入口。新增纯 JVM key mapping 回归和 Activity/View 接线契约源码；验证未运行，WebView fallback 保留。下一条 555。
 # 第二类专属编号 553｜Canvas 进度条按原文坐标精确定位
 

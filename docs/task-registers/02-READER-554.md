@@ -8,5 +8,6 @@
 - 生命周期：onDestroy 移除两个 wheel runnable 并清空 pending direction；不增加新的滚动状态 owner。
 - 上游：核对 pinned ReadBookActivity.kt、BaseReadBookActivity.kt、ReadView.kt、ScrollPageDelegate.kt、PreferKey.kt 与 AppConfig.kt；消费既有 preference keys/方向规则，不改固定上游。
 - 回归源码：新增 ReaderKeyNavigationTest 覆盖自定义 key first-match precedence、逗号分隔代码、标准键、volume gate、unknown key 和 repeat 策略；扩展 SourceChapterReadAloudHostContractTest.nativeReaderRetainsLegadoCustomKeysAndMouseWheelNavigation 锁定 Activity → Canvas/fallback 与 Canvas pixel wheel 真实接线。
+- 提交后静态复核修正：Activity contract 将 default SharedPreferences 初始化断言放回类级字段范围；自定义 prev/next 键重叠时按上游 prev-first 优先级断言 PREVIOUS；WebView key post 的身份 fence 失败也结束 scroll state；Canvas wheel 在滚动前先解绑 TTS follow，避免 no-animation 同步页回调先提交旧 follow 状态。
 - 验证：仅完成静态源码与固定上游调用链复核；Gradle/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类均 NOT RUN，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 边界：本任务迁移键盘/鼠标/旋钮输入控制，不代表旧阅读器全部保留能力已迁移；WebView fallback、历史 DOM/像素进度与书签迁移、净化兼容仍保留，旧阅读器主体不得删除。下一条第二类专属编号 555。

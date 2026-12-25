@@ -442,3 +442,4 @@
 - Canvas 新增 scrollByPixels()，只接受有效连续滚动章节/viewport、空闲 Scroller/手势状态和有限非零 delta；复用 LegadoPageScrollGeometry.clampOffset 与 animateScrollToOffset，不引入第二份滚动状态。鼠标/旋钮 wheel 按 mouseWheelScrollSpeed 转换 delta；连续模式滚动像素，离散模式 200ms trailing 翻页，fallback WebView post 再校验 documentVersion/chapter URL/base URL。
 - 销毁时取消待执行 wheel runnable；实际接受的用户输入才解绑朗读跟随并清理 Canvas 朗读位置。固定上游 ReadBookActivity/BaseReadBookActivity/ScrollPageDelegate 的输入方向与 preference key 不变，不修改上游。
 - 新增纯 JVM key resolver 回归源码与 Activity/View 接线 contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、历史位置迁移和净化兼容保留；未达到旧阅读器主体退役条件。
+- 提交后静态复核修正：Activity contract 将 default SharedPreferences 初始化断言放回类级字段范围；自定义 prev/next 键重叠时按上游 prev-first 优先级断言 PREVIOUS；WebView key post 的身份 fence 失败也结束 scroll state；Canvas wheel 在滚动前先解绑 TTS follow，避免 no-animation 同步页回调先提交旧 follow 状态。
