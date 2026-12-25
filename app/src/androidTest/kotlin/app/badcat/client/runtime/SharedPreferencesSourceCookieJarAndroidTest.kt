@@ -119,7 +119,7 @@ class SharedPreferencesSourceCookieJarAndroidTest {
             val session = okhttp3.Cookie.Builder()
                 .name("session")
                 .value("two")
-                .hostOnlyDomain("reader.example.com")
+                .hostOnlyDomain("reader.cookie-parity.invalid")
                 .build()
             first.saveResponseCookies(readerUrl, listOf(session))
 
