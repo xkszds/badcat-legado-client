@@ -2,6 +2,7 @@
 
 ## 本轮确认
 - 承接任务 2 已闭合的底部 Fragment 顺序，继续确认收藏夹、喵星、我的三个页面的布局根节点、子 Fragment、Tab 标题和动态列表结构。
+- 进一步闭合福利区数据链：服务层构造 WelfareCenter Config.GetConfigRequest；公共配置管理器消费 GetConfigResponse.ActivityBar.ModuleList；WelfareEntity 从 ActivityBarModule 映射 label/icon/link/loginRequired/newReminder/adSource/pid；MyFragment 读取缓存列表交给 WelfareAdapter。具体“赚取现金”等条目仍需运行时配置响应，不猜造。
 - 追加追踪收藏夹筛选弹层：五类名称集合为“综合、小说、漫画、影视、其他”；选择事件经 FavoritesFragment 传入 FavoritesNovelFragment 的 DataType 筛选接口。
 - 追加追踪 MyFragment.onClick：消息→MyMessageActivity；原书贴管理→BookListManagerActivity；下载→CacheManagerActivity；反馈→业务反馈入口；历史→ReadRecordActivity；收藏同步→带登录分支的同步流程；设置→MoreSettingActivity；夜间模式→ReadConfig/ReaderSuperActivity；分享→分享对话框；资料修改→ModifyPersonalInfoActivity。动态福利条目内容仍待运行时数据确认。
 - 收藏夹：`FavoritesFragment` 的 ViewPager 两页为“作品 / 书贴”，子页分别是 `FavoritesNovelFragment` 与 `BookListFavoritesFragment`；作品页包含 DataType 筛选和列表/网格/文件夹展示资源。

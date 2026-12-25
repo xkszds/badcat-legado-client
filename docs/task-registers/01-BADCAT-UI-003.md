@@ -69,7 +69,7 @@
   - 同步收藏夹
   - 分享坏坏猫
 - 页面下部还有 Banner/广告容器，以及标题为 **猫咪福利社** 的区域和 RecyclerView。
-- `MyFragment.b()` 组装动态功能项模型列表；`MyFragment.i()` 创建 `WelfareAdapter` 和 `WrapGridLayoutManager`，证明福利区是一个数据驱动的网格列表，不只是静态标题。其实际条目可能由运行时数据填充。
+- `MyFragment.b()` 组装动态功能项模型列表；`MyFragment.i()` 创建 `WelfareAdapter` 和 `WrapGridLayoutManager`。继续追踪发现，`WelfareEntity(Config.ActivityBarModule)` 将配置模块的 `label/icon/link/loginRequired/newReminder/adSource/pid` 映射为 UI 数据；公共配置管理器 `common/framework/g/g` 处理 `sens.welfareCenter.Config.GetConfigResponse`，请求服务 `me/a/b/c.d()/e()` 构造 `GetConfigRequest`。MyFragment 通过本地配置缓存取得模块列表后交给 WelfareAdapter。故福利区条目名称/图标/跳转可由远端 ActivityBar 配置动态决定，不会全部出现在 APK 固定字符串表中。
 - `MyFragment.onClick(View)` 的静态分支已映射主要常用功能目标：
   - `tv_my_news` → `MyMessageActivity`（我的消息）。
   - `tv_recommend_manager` → `BookListManagerActivity`（原“书贴管理”）。
@@ -79,6 +79,7 @@
   - `tv_sync_shelf` → 收藏夹同步流程；有登录/授权分支，进入 `MyFragment.l()/r()` 和 `favorites/framework/e/e` 回调，不是简单跳到书单页。
   - `img_setting` → `MoreSettingActivity`；`img_night` 切换阅读器 `ReadConfig.isNight` 并通知 `ReaderSuperActivity.nightModeChanged()`。
   - `tv_share` → `MyFragment.k()` 打开分享对话框；资料修改入口 `tv_modify_data` → `ModifyPersonalInfoActivity`。
+- `WelfareAdapter` 按 `WelfareEntity` 的登录要求、链接、广告来源和广告 PID 处理点击；部分条目可能触发登录、广告或链接跳转。当前本地 APK 字符串表未包含“赚取现金”，不能据此判断运行时配置中没有该项目；更准确的结论是该名称可能作为远端 `ActivityBarModule.label` 下发，需真实运行时配置才能确认具体条目和顺序。
 - 头像/资料区还有登录态分支；动态功能列表模型和福利区数据仍由异步回调/适配器填充，不能仅凭静态布局补造运行时项目。
 
 ## 五、与已确认的目标 UI 调整对照
@@ -94,15 +95,15 @@
 | 保留阅读时长、下载管理 | 我的资料区与常用功能 | 继续保留原入口和对应数据/页面调用链 |
 
 - 底部导航中的“喵星”是独立的 `BookListHomeRootFragment`（喵漫广场/喵书广场）。它与“我的”页面下可能由福利数据动态提供的现金/福利项目不是同一个入口；不得因删除福利区而误删底部喵星导航。
-- 本 APK 的静态布局字符串中未发现“赚取现金”这一固定标题；该名称若在原版运行时出现，可能来自动态数据/远端配置，本轮不能仅凭本地静态资源断言其不存在或确认具体位置。
+- 本 APK 的静态布局字符串中未发现“赚取现金”这一固定标题；福利区已确认由 `Config.ActivityBarModule` 动态供数，因此该名称若在原版运行时出现，最可能作为远端模块 label 下发。未取得运行时配置响应，不能确认该模块是否存在、排列位置或最终跳转。
 
 ## 六、验证边界与待继续追踪
 
 - 本轮仅 APK/AXML/resources.arsc/DEX 静态分析；没有 Android 运行时页面截图、点击、滚动、登录态或网络数据验证。
-- 收藏夹五个类型筛选项名称集合已确认（综合、小说、漫画、影视、其他），但运行时排列顺序尚未完全证明；MyFragment 常用功能主要点击目标已静态闭合，动态模型列表的所有数据项和福利区具体内容仍未还原。
+- 收藏夹五个类型筛选项名称集合已确认（综合、小说、漫画、影视、其他），但运行时排列顺序尚未完全证明；MyFragment 常用功能主要点击目标已静态闭合，福利区的配置协议和数据模型已追到，但未取得真实运行时配置响应，故具体模块清单/顺序/点击目的仍未还原。
 - 未运行 Gradle/JUnit/Instrumentation、API 28/35 或 GitHub Actions；未构建 APK。
 - 未修改原始 APK、原始应用安装数据、原始本地数据库或用户书架数据；未访问服务器；未修改工程业务代码。
-- 后续第一类任务应继续确认收藏夹筛选项的 DataType 精确顺序、`MyFragment` 动态菜单/福利条目的来源与全部路由，并继续追踪用户提到的“赚取现金”入口是否来自运行时配置。
+- 后续第一类任务应继续确认收藏夹筛选项的 DataType 精确顺序，并在可用且获准的运行时配置证据中核实 WelfareCenter ActivityBar 模块列表，尤其是用户提到的“赚取现金”入口是否下发及其跳转；不得猜造远端条目。
 
 ## 七、证据定位
 
