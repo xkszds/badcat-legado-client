@@ -12,7 +12,7 @@ The original APK inspection records identify these key layouts:
 
 | User-facing area | Original resource | Integration responsibility |
 |---|---|---|
-| Main shell and bottom navigation | `res/layout/activity_main.xml` | Keep the four-tab host navigation and its custom bottom toolbar |
+| Main shell and bottom navigation | `res/layout/activity_main.xml` | Original APK has four tabs; current user-directed target keeps search/favorites/profile three-tab navigation and its custom bottom toolbar |
 | Home | `res/layout/fragment_home.xml` | Preserve home content structure and entry points |
 | Search home | `res/layout/fragment_search.xml` | Keep search category tabs, search input, quick entries and navigation |
 | Search input | `res/layout/activity_search.xml` | Retain the original search entry flow |
@@ -31,7 +31,7 @@ The four uploaded reference-screen descriptions establish these baselines:
 
 1. **Reader:** warm beige background, dark large reading text, top reader toolbar, bottom chapter progress and catalog/source-switch/brightness/settings actions.
 2. **Favorites:** white background, novel-only collection tab (no book-sticker tab), grouped shelf-card grid, bottom navigation for search/favorites/profile.
-3. **Search home:** blue cat-themed header, novel/comic/all category switch, rounded search field, shortcut entries and four-item bottom navigation.
+3. **Search home:** blue cat-themed header, novel/comic/all category switch, rounded search field, original hot-search/comic recommendation content; user-directed target removes ranking/lottery/cash shortcuts and keeps the simplified three-item bottom navigation.
 4. **Search results:** back action, type dropdown, keyword field, search button and multiple source tabs.
 
 Treat exact colors, spacing, icon assets, typography and control states as values to measure from the actual reference images/resources before implementing them. Do not invent a “close enough” redesign and call it parity.
@@ -215,3 +215,16 @@ The personal center currently shows only implemented routes: reading history, bo
 - Replaced the previous empty weighted spacer in the home body with a compact **最近阅读** panel backed by the existing local reading-history records. It shows up to three most recently updated books, opens the saved chapter on tap, and links to the full reading-history screen.
 - The panel uses real local records only. The removed ranking, lottery, cash-entry and Cat Star shortcuts are not reintroduced.
 - These are source-level changes; screenshot comparison, touch testing and physical-device verification remain outstanding. The home page is still not claimed to be a complete pixel-level copy of the original.
+
+
+## 2026-12-25 source audit: current implementation versus verified APK and user target
+
+This section supersedes older implementation-status notes where they conflict with current source. The dated 2026-11-16 entries below remain historical records.
+
+- `MainActivity.kt`: the header and search bar exist, but the current `buildHome()` body is an empty weighted View. The original APK has hot-search and comic-recommendation content below the header. Older notes mentioning a recent-reading panel are not confirmed by the current `MainActivity.kt` source.
+- `MainBottomNavigation.kt`: current target has three destinations (search/favorites/mine), as directed; original APK baseline has four. Current 30dp icons, 12sp labels, 64dp item height, colors `#3789DE/#87919E` and rotation/scale feedback do not reproduce original 26dp/10sp/52dp, `#4F91FF/#C0C0C0` and one-shot Lottie animations. Do not restore the removed Cat Star destination; reproduce only retained destinations' visual feedback.
+- `FavoritesActivity.kt`: “小说” title and absence of the original “书贴” page match the user target. However, the right-side `⋮` menu still includes the “开启/关闭小说文件夹” switch; book long-press enters multi-select and exposes batch move/delete rather than immediately opening the single-book move action. These are open interaction mismatches.
+- `MyActivity.kt`: the cat-welfare section is absent; real reading duration, download manager, bookmark manager and five-tap version-gated source entry are present. The profile header and common-function grid are still a simplified programmatic reconstruction, not screenshot parity.
+- Original APK evidence and current user target are deliberately different in places: the original bottom navigation has four entries, but the current target is three; the original Favorites page has “作品/书贴”, but the target removes “书贴” and calls the remaining collection “小说”. Never “fix” these user-directed differences by restoring the original baseline unchanged.
+- No business code, original APK or original user data was changed in this source audit. No build, CI, device interaction or screenshot test was run.
+
