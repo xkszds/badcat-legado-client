@@ -928,4 +928,24 @@ class SourceChapterReadAloudHostContractTest {
     }
 
 
+    @Test
+    fun nativeCanvasPullToToggleBookmarkUsesPinnedGestureAndStableBookmarkRemoval() {
+        val view = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(view.contains("AppConfig.pullToToggleBookmark"))
+        assertTrue(view.contains("AppConfig.pullBookmarkDistance"))
+        assertTrue(view.contains("currentChapterPositionUtf16 == 0"))
+        assertTrue(view.contains("LegadoPagePullBookmarkGesture.classify("))
+        assertTrue(view.contains("onToggleBookmark?.invoke()"))
+        assertTrue(view.contains("canvas.translate(0f, pullBookmarkOffsetPx)"))
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("onToggleBookmark = { toggleChapterBookmark() }"))
+        val toggle = activity.substringAfter("private fun toggleChapterBookmark()")
+            .substringBefore("private fun currentChapterBookmarkKey()")
+        assertTrue(toggle.contains("currentChapterBookmarkKey()"))
+        assertTrue(toggle.contains("saveChapterBookmark()"))
+        assertTrue(toggle.contains("preferences.all.keys.filter"))
+        assertTrue(toggle.contains("已取消本章书签"))
+    }
+
+
 }

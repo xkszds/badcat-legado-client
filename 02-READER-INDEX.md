@@ -1,3 +1,4 @@
+- 最新任务 557：迁移 Legado pull-to-toggle-bookmark 手势，保留 AppConfig 开关、触摸阈值、仅章节顶部连续滚动候选、拖动偏移/回弹和 ACTION_UP toggle；Activity 按稳定章节身份删除当前书签全部关联元数据或复用现有保存链。新增 gesture JVM 回归与 Activity/View contract；验证未运行，WebView fallback 保留。下一条 558。
 - Task555 语义复核修正：动作 11 不再错误跳转全局书源搜索，明确标记本书内搜索待迁移；动作 13 改为按 BaseReadAloudService.isPlay 精确 pause/resume。Task556 补齐 Activity onPause/onResume 自动翻页暂停/恢复。
 - 生命周期补齐：submitChapter/clearChapter 和 Activity 的 chapter-load 入口都会停止自动翻页；启动朗读前停止；阅读工具、速度、朗读、目录对话框打开时暂停，dismiss 后恢复（若已被动作停止则不重启）。
 - 最新任务 556：迁移 Canvas 自动翻页：EInk 定时翻页、普通分页渐进揭页、连续滚动按 viewport/速度推进；新增开始/暂停/恢复/停止与速度控制，阅读菜单接线，章节切换/销毁清理及屏幕常亮生命周期。新增时钟 helper JVM 回归和 Activity/View contract；验证未运行，WebView fallback 保留。下一条 557。

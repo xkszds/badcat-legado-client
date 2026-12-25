@@ -108,6 +108,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var autoPagePaused = false
     private var autoPageEInkMode = false
     private var autoPageProgressPx = 0f
+    private var pullBookmarkCandidate = false
+    private var pullBookmarkState = LegadoPagePullBookmarkState.NONE
+    private var pullBookmarkOffsetPx = 0f
+    private var pullBookmarkAnimator: ValueAnimator? = null
+    private val pullBookmarkTouchSlop: Int get() = ViewConfiguration.get(context).scaledTouchSlop
+    private val pullBookmarkTriggerDistance: Int
+        get() = LegadoPagePullBookmarkGesture.resolveDistance(AppConfig.pullBookmarkDistance, pullBookmarkTouchSlop)
+    var onToggleBookmark: (() -> Unit)? = null
     private var autoPageLastFrameAt = 0L
     private val autoPagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(55, 137, 222) }
     private val autoPageTickRunnable = object : Runnable {
@@ -565,8 +573,30 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     /** Resolves the request-fenced Book image cache path for local EPUB/PDF/MOBI and downloaded images. */
     fun onReaderHostDestroyed() {
         stopAutoPage()
+        resetPullBookmarkGesture(animate = false)
         cancelPageTurn()
         removeCallbacks(selectionLongPressRunnable)
+    }
+
+    private fun resetPullBookmarkGesture(animate: Boolean = true) {
+        pullBookmarkCandidate = false
+        pullBookmarkState = LegadoPagePullBookmarkState.NONE
+        pullBookmarkAnimator?.cancel()
+        pullBookmarkAnimator = null
+        val start = pullBookmarkOffsetPx
+        if (!animate || start <= 0f) {
+            pullBookmarkOffsetPx = 0f
+            invalidate()
+            return
+        }
+        pullBookmarkAnimator = ValueAnimator.ofFloat(start, 0f).apply {
+            duration = 300L
+            addUpdateListener {
+                pullBookmarkOffsetPx = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
     }
 
     fun setImageFileResolver(resolver: ((String) -> File?)?) {
@@ -648,6 +678,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         noAnimScrollPage: Boolean = false,
     ) {
         stopAutoPage()
+        resetPullBookmarkGesture(animate = false)
         cancelPageTurn()
         clearImageRequests()
         clearAccessibilityFocus()
@@ -1252,6 +1283,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             paddingLeft.toFloat(), paddingTop.toFloat(),
             (width - paddingRight).toFloat(), (height - paddingBottom).toFloat(),
         )
+        if (pullBookmarkOffsetPx > 0f) canvas.translate(0f, pullBookmarkOffsetPx)
         if (pageAnimMode == PageAnim.scrollPageAnim) {
             drawVisibleScrollPages(canvas)
         } else {
@@ -2414,6 +2446,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 pauseAutoPage()
                 cancelPageTurn()
+                val hadSelection = selectedTextSelection != null
                 removeCallbacks(selectionLongPressRunnable)
                 val touchedHandle = selectionHandleAt(event.x, event.y)
                 if (touchedHandle != null) {
@@ -2443,6 +2476,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     scrollDownOffsetPx = scrollOffsetPx
                     velocityTracker = VelocityTracker.obtain().also { it.addMovement(event) }
                 }
+                pullBookmarkCandidate = AppConfig.pullToToggleBookmark && !hadSelection && !autoPageRunning &&
+                    (pageAnimMode != PageAnim.scrollPageAnim || currentChapterPositionUtf16 == 0)
+                pullBookmarkState = LegadoPagePullBookmarkState.NONE
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
@@ -2490,6 +2526,22 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         abs(event.y - downY) > ViewConfiguration.get(context).scaledTouchSlop)
                 ) {
                     removeCallbacks(selectionLongPressRunnable)
+                }
+                if (pullBookmarkCandidate || pullBookmarkState != LegadoPagePullBookmarkState.NONE) {
+                    val state = LegadoPagePullBookmarkGesture.classify(
+                        event.x - downX, event.y - downY, pullBookmarkTouchSlop, pullBookmarkTriggerDistance,
+                    )
+                    if (pullBookmarkState != LegadoPagePullBookmarkState.NONE || state != LegadoPagePullBookmarkState.NONE) {
+                        pullBookmarkState = if (state == LegadoPagePullBookmarkState.NONE) LegadoPagePullBookmarkState.PULLING else state
+                        removeCallbacks(selectionLongPressRunnable)
+                        selectionLongPressTriggered = false
+                        pullBookmarkOffsetPx = LegadoPagePullBookmarkGesture.pageOffset(event.y - downY, height)
+                        invalidate()
+                        return true
+                    }
+                    if (abs(event.x - downX) > pullBookmarkTouchSlop || abs(event.y - downY) > pullBookmarkTouchSlop) {
+                        pullBookmarkCandidate = false
+                    }
                 }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     velocityTracker?.addMovement(event)
@@ -2567,6 +2619,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(selectionLongPressRunnable)
+                if (pullBookmarkState != LegadoPagePullBookmarkState.NONE) {
+                    val toggle = LegadoPagePullBookmarkGesture.classify(
+                        event.x - downX, event.y - downY, pullBookmarkTouchSlop, pullBookmarkTriggerDistance,
+                    ) == LegadoPagePullBookmarkState.READY
+                    resetPullBookmarkGesture()
+                    if (toggle) onToggleBookmark?.invoke()
+                    resumeAutoPage()
+                    return true
+                }
+                resetPullBookmarkGesture()
                 if (selectionLongPressTriggered) {
                     selectionLongPressTriggered = false
                     activeSelectionHandle = null
@@ -2632,6 +2694,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(selectionLongPressRunnable)
+                val wasPullingBookmark = pullBookmarkState != LegadoPagePullBookmarkState.NONE
+                resetPullBookmarkGesture()
                 selectionLongPressTriggered = false
                 activeSelectionHandle = null
                 if (pageDragging) animatePageTurn(commit = false)
@@ -2647,6 +2711,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
                 velocityTracker?.recycle()
                 velocityTracker = null
+                if (wasPullingBookmark) {
+                    resumeAutoPage()
+                    return true
+                }
                 resumeAutoPage()
                 return true
             }

@@ -465,3 +465,11 @@
 - 生命周期补齐：submitChapter/clearChapter 和 Activity 的 chapter-load 入口都会停止自动翻页；启动朗读前停止；阅读工具、速度、朗读、目录对话框打开时暂停，dismiss 后恢复（若已被动作停止则不重启）。
 
 - Task555 后续语义修正：动作 11 不再误路由到全局书源搜索，明确本书内搜索仍待迁移；动作 13 改按 pinned BaseReadAloudService.isPlay() 切换 ReadAloud.pause/resume。Task556 增加 Activity onPause/onResume 自动翻页 pause/resume，避免后台 EInk runnable 继续推进。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 557：pull-to-toggle-bookmark 迁移
+
+- pinned ReadView 的候选条件为 AppConfig.pullToToggleBookmark、无选区、非 autoPage，且连续滚动模式必须在 chapter top；下拉方向必须主导于水平移动，阈值为配置 pullBookmarkDistance 或 6×touchSlop，页面偏移为 drag×0.5 且上限 35% view height；ACTION_UP 达阈值调用 toggleBookmark，取消/不足阈值回弹。
+- Canvas 新增相同 helper 与手势状态，绘制时平移正文画布；手势期间取消长按选择，达到阈值才触发 Activity toggle callback。章节提交/清空/host destroy 会清理手势状态。
+- Activity toggle 以当前 source/book/chapter/index 精确 bookmark key 定位；存在时删除主位置、native source position/page、viewport anchor 和标题/书名/时间元数据；不存在时复用当前书签保存流程。
+- 新增 JVM gesture helper 回归和 Activity/View contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。

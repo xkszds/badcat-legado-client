@@ -1006,6 +1006,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             onCenterTap = { showReaderTools() }
             onAutoPageStopped = { window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            onToggleBookmark = { toggleChapterBookmark() }
             onTapAction = { action ->
                 when (action) {
                     3 -> moveChapter(1)
@@ -2523,6 +2524,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
         }
         status.text = "书签已保存（当前位置），可在「我的 - 书签管理」查看"
+    }
+
+    private fun toggleChapterBookmark() {
+        val existing = currentChapterBookmarkKey()
+        if (existing == null) {
+            saveChapterBookmark()
+            return
+        }
+        val encoded = existing.removePrefix("chapter_bookmark_")
+        val metadataKeys = setOf(
+            "chapter_bookmark_title_$encoded",
+            "chapter_bookmark_book_$encoded",
+            "chapter_bookmark_time_$encoded",
+        )
+        val keysToRemove = preferences.all.keys.filter {
+            it == existing || it.startsWith(existing + "_") || it in metadataKeys
+        }
+        preferences.edit().also { editor -> keysToRemove.forEach(editor::remove) }.apply()
+        status.text = "已取消本章书签"
     }
 
     private fun currentChapterBookmarkKey(): String? {
