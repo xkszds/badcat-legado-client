@@ -4,7 +4,7 @@
 - 读取坏坏猫 1.5.0.5 原 APK 的主页/Activity/底栏布局、资源表、DEX 与 Lottie JSON；记录 APK SHA-256：`a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e`。
 - 确认主页默认分类顺序 [0,2,3,4]（综合、漫画、影视、小说）、分类配置键、选中分类持久化键、顶部 Logo 动态加载和滚动位移/透明度公式。
 - 确认底部搜索/收藏夹/喵星/我的四入口索引 0–3、点击/重复点击不同回调、单次 Lottie 播放及四动画元数据；确认右下角下载动画由下载状态驱动。
-- 明确 Fragment index → class 顺序仍不可从 DEX 静态恢复：MainActivity.onCreate(Bundle) 为 native；不得把 MainActivity.g() 的服务管理列表误当作 Fragment 列表。
+- **已闭合底部索引 → Fragment class 静态映射**：`MainActivity.<init>()` 将 `new MainActivity$1(this)` 写入列表 `n`；`MainActivity$1` 继承 `ArrayList`，构造时依次添加 `HomeFragment`、`FavoritesFragment`、`BookListHomeRootFragment`、`MyFragment`。`MainActivity.a(int)` 通过 `n[index]` 选择目标；`MainActivity$2` 实现 `BottomToolbarView$a` 并转发 `a(index)`。因此索引 0–3 分别对应搜索/HomeFragment、收藏夹/FavoritesFragment、喵星/BookListHomeRootFragment、我的/MyFragment。`onCreate(Bundle)` 虽为 native，但不阻断此映射，因为列表在 Java 构造方法中已建立；不得再把 `MainActivity.g()` 服务管理列表当作 Fragment 列表。
 - 范围：第一类 Badcat UI；本轮仅原始 APK 静态分析和文档同步，没有修改业务代码、原始 APK/原始数据或访问服务器。
 - 验证边界：未运行真机/模拟器动画和滚动观察、Gradle/JUnit/Instrumentation、API 28/35、第一层 CI 或第二层八大类；未构建 APK。不能把静态逆向描述为动态验收。
 - 详情：`docs/task-registers/01-BADCAT-UI-002.md`。下一条第一类专属编号 3。

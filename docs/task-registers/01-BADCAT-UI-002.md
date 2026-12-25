@@ -1,4 +1,4 @@
-# 第一类专属编号 2｜原版首页、底部导航与动画静态逆向
+# 第一类专属编号 2｜原版首页、底部导航、Fragment 顺序与动画静态逆向
 
 - 日期：2026-12-25；类别：第一类 Badcat UI；基线：`main@d76b8472c21260153bbf582681eab02053f6de2a`。
 - 目标 APK：坏坏猫 1.5.0.5，包名 `com.hhm.verticalsearch`。
@@ -81,13 +81,31 @@
 - `MainActivity.onResume()` 会重新检查；`onCacheUpdate()` 收到 `KEY_BOOK_CACHE_DONE` 时也会重新检查。
 - APK 另有 `tool_download`、`download`、`web_download` 动画资源；它们不是此处主主页右下角浮层的 `home_download`。
 
-## 六、底部导航与 Fragment 的证据边界
+## 六、底部导航与 Fragment 的准确对应关系（静态映射已闭合）
 
-- `MainActivity.a(int)` 使用当前 Fragment 列表 `n[index]`，先隐藏其他已存在 Fragment，再按数字字符串 tag 查找/添加目标 Fragment，最后 show 并 `commitAllowingStateLoss()`。
-- MainActivity 有四个 Fragment 字段/访问器：`BookListHomeRootFragment`、`FavoritesFragment`、`HomeFragment`、`MyFragment`。
-- **不能从当前 DEX 静态证明四个索引与上述 Fragment 类的精确一一对应顺序**：`MainActivity.onCreate(Bundle)` 在 DEX 中标记为 native（无可分析的 DEX code item），Fragment 列表 `n` 的装配点不可见。
-- 重要纠正：`MainActivity.g()` 返回的三项列表是 Favorites/My/Search 相关服务管理对象，不是底部四个 Fragment 的顺序表；不得再用它推断导航 Fragment 顺序。
-- 因此，入口 index 与点击回调映射已确认；index → Fragment class 的最终装配顺序保留为待动态/完整 native-loader 证据确认，不猜测。
+### 列表初始化证据
+- `MainActivity.<init>()` 的 DEX 指令创建 `MainActivity$1(this)`，并将返回对象写入字段 `MainActivity.n`。
+- `MainActivity$1` 的 class definition 明确显示其父类为 `java.util.ArrayList`；其构造方法按以下顺序执行四次 `add()`：
+  1. `HomeFragment.e()` → 通过 `MainActivity.a(MainActivity, HomeFragment)` 写入字段 `l` → 加入列表。
+  2. `FavoritesFragment.e()` → 通过对应静态赋值方法写入字段 `k` → 加入列表。
+  3. `BookListHomeRootFragment.e()` → 通过对应静态赋值方法写入字段 `j` → 加入列表。
+  4. `MyFragment.e()` → 通过对应静态赋值方法写入字段 `i` → 加入列表。
+- 四个静态赋值方法的字段写入类型与目标 Fragment 完全一致；列表构造顺序因此可直接复核，不依赖字段声明顺序或运行时猜测。
+- `MainActivity.a(int)` 从 `n` 读取 `n[index]`，隐藏其它已添加 Fragment，再按数字字符串 tag 查找/添加目标 Fragment，最后 show 并 `commitAllowingStateLoss()`。
+- `MainActivity$2` 的 class definition 声明实现 `BottomToolbarView$a`；其 `a(int)` 将 index 转交给 `MainActivity.a(int)`。底部点击监听器已由 `BottomToolbarView.onClick()` 将四个入口的 sparse-switch 索引 0–3 分发到回调。
+
+### 最终索引映射
+| 底部索引 | 底部入口 | 列表元素 | MainActivity 字段 |
+|---:|---|---|---|
+| 0 | 搜索 | `HomeFragment` | `l` |
+| 1 | 收藏夹 | `FavoritesFragment` | `k` |
+| 2 | 喵星 | `BookListHomeRootFragment` | `j` |
+| 3 | 我的 | `MyFragment` | `i` |
+
+### native 边界澄清
+- `MainActivity.onCreate(Bundle)` 确实在 DEX 中标记为 native，不能从该方法体还原初始化流程；但这不妨碍本映射：Fragment 列表 `n` 已在可分析的 Java 构造方法 `MainActivity.<init>()` 中通过 `MainActivity$1` 建立。
+- `MainActivity.g()` 返回的三项列表是 Favorites/My/Search 相关服务管理对象，不是底部四个 Fragment 的顺序表；不得用它推断导航顺序。
+- **结论：底部索引 0–3 与 Fragment class 的一一对应关系已由 APK 内 DEX 静态指令闭合；不需要为了确认该静态顺序再依赖 native-loader 或动态 FragmentManager 观察。** 这不代表已完成真机点击/页面切换动态验收。
 
 ## 七、主页分类 TabIndicator 样式
 
@@ -98,9 +116,9 @@
 ## 八、验证与结论边界
 
 - 本记录是对 APK 资源、AXML、DEX 和 Lottie JSON 的静态逆向结果；可由文件、资源 ID、方法签名和指令证据复核。
-- 未在 Android 运行时播放动画，未在真机/模拟器观察滚动曲线；未动态读取 native `onCreate` 建立的 Fragment 列表。
+- 未在 Android 运行时播放动画，未在真机/模拟器观察滚动曲线或实际点击四个底部入口；Fragment 列表顺序由 Java 构造方法和 DEX 指令静态确认，未进行运行时 FragmentManager 观测。
 - 未修改原始 APK、原始应用安装数据或本地数据库；未访问服务器；未改工程业务代码；未运行 Gradle/JUnit/Instrumentation、API 28/35、GitHub Actions；未构建 APK。
-- 后续若要把 Fragment index 映射完全闭合，需要可观测的运行时 FragmentManager/list `n` 实例或 native 初始化实现；不得用猜测替代。
+- 后续若要验证导航实际表现，应在允许的测试环境中观察四个入口点击后的页面切换；这属于动态 UI 验收，不再是 Fragment 静态映射的阻塞项。
 
 ## 九、证据定位
 

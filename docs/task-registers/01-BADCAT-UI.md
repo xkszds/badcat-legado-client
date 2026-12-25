@@ -5,7 +5,7 @@
 ## 已分类记录
 
 - 第一类专属记录 1：BottomWebViewDialog edge-to-edge BottomSheet 主题。
-- 第一类专属记录 2：原版主页、底部导航与动画静态逆向（详见 [01-BADCAT-UI-002.md](01-BADCAT-UI-002.md)）。
+- 第一类专属记录 2：原版主页、底部导航、Fragment 顺序与动画静态逆向；四个底部索引与 Fragment class 已由 DEX 静态指令闭合（详见 [01-BADCAT-UI-002.md](01-BADCAT-UI-002.md)）。
 
 ## 待恢复/核对
 
@@ -19,9 +19,9 @@
 - 原始提交：`7155f8b7`（该提交还包含第二类阅读器契约路径修正，分类分别登记）。静态源码审查；未执行 Android UI 验收。
 
 
-## 2 — 原版主页、底部导航与动画静态逆向
+## 2 — 原版主页、底部导航、Fragment 顺序与动画静态逆向
 
 - 日期：2026-12-25；目标：坏坏猫 1.5.0.5 首页布局、主页分类顺序、顶部滚动、底部导航、Lottie 选中动画与下载浮层。
-- 结果：静态逆向已归档，明确记录默认分类 [0,2,3,4]、滚动/alpha 公式、底部四入口索引及动画参数；MainActivity native onCreate 中的 Fragment 列表顺序仍需运行时证据，不猜测。
+- 结果：静态逆向已归档，明确记录默认分类 [0,2,3,4]、滚动/alpha 公式、底部四入口索引及动画参数；新增追踪 `MainActivity.<init>()` → `MainActivity$1(ArrayList)` → `n` → `MainActivity.a(int)`，已闭合 0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。`onCreate` 为 native 不再构成该静态映射的阻塞。
 - 验证：只做 APK/AXML/DEX/JSON 静态分析；未做真机/模拟器动态验证，未改业务代码、原 APK/数据、workflow，未启动 CI 或构建 APK。
 - 详情：[第一类专属记录 2](01-BADCAT-UI-002.md)。下一条第一类专属编号：**3**。
