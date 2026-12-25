@@ -764,8 +764,10 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(pageFinished.indexOf("if (!destroyed)") < pageFinished.indexOf("dispatchPageFinished(view, url)"))
         val destroy = host.substringAfter("fun destroy()")
         assertTrue(destroy.indexOf("if (destroyed) return") < destroy.indexOf("destroyed = true"))
-        assertTrue(destroy.indexOf("destroyed = true") < destroy.indexOf("webView.stopLoading()"))
-        assertTrue(destroy.indexOf("webView.stopLoading()") < destroy.indexOf("webView.destroy()"))
+        assertTrue(destroy.indexOf("destroyed = true") < destroy.indexOf("(webView.parent as? ViewGroup)?.removeView(webView)"))
+        assertTrue(destroy.indexOf("(webView.parent as? ViewGroup)?.removeView(webView)") < destroy.indexOf("webView.stopLoading()"))
+        assertTrue(destroy.indexOf("webView.stopLoading()") < destroy.indexOf("webView.clearHistory()"))
+        assertTrue(destroy.indexOf("webView.clearHistory()") < destroy.indexOf("webView.destroy()"))
     }
 
     @Test

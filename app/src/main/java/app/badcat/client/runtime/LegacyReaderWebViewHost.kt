@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.content.Context
 import android.graphics.Color
 import android.view.MotionEvent
+import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
@@ -50,7 +51,11 @@ internal class LegacyReaderWebViewHost(
     fun destroy() {
         if (destroyed) return
         destroyed = true
+        // Android requires the WebView to leave the view hierarchy before destroy().
+        // Each cleanup step is isolated so one failure cannot skip native teardown.
+        runCatching { (webView.parent as? ViewGroup)?.removeView(webView) }
         runCatching { webView.stopLoading() }
+        runCatching { webView.clearHistory() }
         runCatching { webView.destroy() }
     }
 }

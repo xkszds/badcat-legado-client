@@ -381,3 +381,12 @@
 - 547 在 host 内增加 volatile destroyed 状态；触摸、滚动、page-finished 回调均在销毁后停止分发；destroy 先设置终止状态并保持幂等，再分别容错 stopLoading/destroy。
 - 新增 SourceChapterReadAloudHostContractTest，锁定三类回调门禁、销毁顺序和重复销毁行为。正常 fallback、DOM 锚点迁移及净化回调仍保留。
 - 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条第二类专属编号 548。
+
+
+## 2026-12-25 follow-up｜第二类专属任务 548：WebView destroy 前先 detach View 层级
+
+- Task547 已将 WebView 的创建/销毁收口到 LegacyReaderWebViewHost，但沿 Android WebView 生命周期契约复核发现，host.destroy() 仍未将已挂载在 readerContent 的 WebView 从父 ViewGroup 移除。Android 官方要求 remove from view system before destroy；内存管理指南也明确要求显式 detach、stop loading、清理 history 后 destroy。
+- 548 在 host 内完成幂等销毁：先设置 destroyed 关闭所有事件回调，再独立容错执行 parent.removeView、stopLoading、clearHistory、destroy。Activity 仍通过唯一 host owner 触发，不再直接触碰 WebView 生命周期。
+- 扩展 SourceChapterReadAloudHostContractTest，锁定销毁顺序与已有 callback fence/idempotence。
+- 固定 Legado 上游 330e606c4d57e08adc056ff8ab7a4132c784da9 无需修改；该问题属于 Android 平台 WebView 生命周期契约，不是 Legado engine API 差异。
+- 仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback、历史 DOM 进度/书签迁移与净化适配器保留；未达到旧阅读器主体删除条件。

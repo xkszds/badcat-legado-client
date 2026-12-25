@@ -1,3 +1,13 @@
+# 第二类专属编号 548｜销毁前从 View 层级移除兼容 WebView
+
+- 日期：2026-12-25；基线 main：e4b430df7c4a0ab99d0d62c64219d6e012e4ee31；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 547。
+- 根因：Task546 将旧 WebView 的创建与销毁交给独立 host，Task547 已关闭销毁后的回调，但 destroy() 仍直接 stopLoading/destroy，未先从 readerContent 父 ViewGroup 移除。Android WebView 官方生命周期契约要求先从 view system 移除再 destroy；未 detach 会留下不正确的 View 层级/Activity 引用清理顺序。
+- 修复：host 销毁先关闭回调入口，再容错从当前父 ViewGroup removeView，随后 stopLoading、clearHistory、destroy；每个步骤独立 runCatching，单步失败不阻断后续 native teardown。Activity 仍只调用 host.destroy()，不重复管理 WebView。
+- 回归源码：扩展 legacyWebViewHostDropsCallbacksAfterDestroyAndDestroysOnlyOnce，锁定 destroyed → detach → stopLoading → clearHistory → destroy 顺序及幂等门禁。
+- 上游/平台契约：此处差异来自 Android WebView 生命周期，而非 Legado 阅读引擎 API；依据 Android Developers WebView.destroy() 与 Manage WebView memory 文档。固定 Legado 上游版本不需改动。
+- 边界：仅修复兼容 WebView 的 View/资源销毁顺序；不删除按需 fallback、DOM 进度/书签迁移或第四类净化回调，不宣称旧阅读器主体已退役。
+- 状态：生产 host 与现有 Activity 生命周期回归源码、第二类索引、quick-start、418 退役审计同步；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 [skip ci]，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 549。
+
 # 第二类专属编号 547｜隔离旧 WebView 销毁后的迟到回调
 
 - 日期：2026-12-25；基线 main：c182ed9e4ad05b5cab79f9624db532991dda8592；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 546。
