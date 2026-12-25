@@ -2445,6 +2445,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 pauseAutoPage()
+                resetPullBookmarkGesture(animate = false)
                 cancelPageTurn()
                 val hadSelection = selectedTextSelection != null
                 removeCallbacks(selectionLongPressRunnable)

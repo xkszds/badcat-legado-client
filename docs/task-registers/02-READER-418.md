@@ -473,3 +473,4 @@
 - Canvas 新增相同 helper 与手势状态，绘制时平移正文画布；手势期间取消长按选择，达到阈值才触发 Activity toggle callback。章节提交/清空/host destroy 会清理手势状态。
 - Activity toggle 以当前 source/book/chapter/index 精确 bookmark key 定位；存在时删除主位置、native source position/page、viewport anchor 和标题/书名/时间元数据；不存在时复用当前书签保存流程。
 - 新增 JVM gesture helper 回归和 Activity/View contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+- 迁移收尾复核：每次新触摸 down 都先取消上一次回弹 animator 并归零位移；取消手势的 ACTION_CANCEL 单独清理状态。toggle 删除同时考虑精确 chapter-index key 与只有在 storedIndex/唯一 URL 身份可确认时的 legacy URL key，避免同 URL 多章节时误删其他书签。

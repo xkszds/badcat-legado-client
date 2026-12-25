@@ -2532,14 +2532,27 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             saveChapterBookmark()
             return
         }
-        val encoded = existing.removePrefix("chapter_bookmark_")
-        val metadataKeys = setOf(
-            "chapter_bookmark_title_$encoded",
-            "chapter_bookmark_book_$encoded",
-            "chapter_bookmark_time_$encoded",
-        )
-        val keysToRemove = preferences.all.keys.filter {
-            it == existing || it.startsWith(existing + "_") || it in metadataKeys
+        val chapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+        val bookmarkKeys = linkedSetOf(existing)
+        val legacyKey = chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl)
+        if (legacyKey != existing && preferences.contains(legacyKey)) {
+            val legacyIndex = preferences.getInt(chapterBookmarkIndexKey(legacyKey), Int.MIN_VALUE)
+            val uniqueLegacyUrl = chapterCatalogIdentityComplete &&
+                chapters.count { !it.isVolume && it.url == currentChapterUrl } == 1
+            if (legacyIndex == chapterIndex || (legacyIndex == Int.MIN_VALUE && uniqueLegacyUrl)) {
+                bookmarkKeys.add(legacyKey)
+            }
+        }
+        val metadataKeys = bookmarkKeys.flatMap { key ->
+            val encoded = key.removePrefix("chapter_bookmark_")
+            listOf(
+                "chapter_bookmark_title_$encoded",
+                "chapter_bookmark_book_$encoded",
+                "chapter_bookmark_time_$encoded",
+            )
+        }.toSet()
+        val keysToRemove = preferences.all.keys.filter { key ->
+            bookmarkKeys.any { baseKey -> key == baseKey || key.startsWith(baseKey + "_") } || key in metadataKeys
         }
         preferences.edit().also { editor -> keysToRemove.forEach(editor::remove) }.apply()
         status.text = "已取消本章书签"
