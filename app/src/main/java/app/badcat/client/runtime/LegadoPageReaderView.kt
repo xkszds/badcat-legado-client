@@ -219,6 +219,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val columnIndex: Int,
         val column: LegadoPageMeasuredColumn,
         val label: String,
+        val isClickable: Boolean,
         val bounds: Rect,
         val sortPositionUtf16: Int,
         val identity: LegadoPageAccessibilityVirtualId.Identity,
@@ -248,7 +249,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 text = target.label
                 contentDescription = target.label
                 isFocusable = true
-                isClickable = true
+                isClickable = target.isClickable
                 isEnabled = this@LegadoPageReaderView.isEnabled
                 isVisibleToUser = true
                 isAccessibilityFocused = accessibilityFocusedTargetId == target.id
@@ -256,7 +257,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 val location = IntArray(2)
                 this@LegadoPageReaderView.getLocationOnScreen(location)
                 setBoundsInScreen(Rect(target.bounds).apply { offset(location[0], location[1]) })
-                addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                if (target.isClickable) {
+                    addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                }
                 if (accessibilityFocusedTargetId == target.id) {
                     addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
                 } else {
@@ -276,7 +279,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             val target = accessibilityTargets().firstOrNull { it.id == virtualViewId } ?: return false
             return when (action) {
                 AccessibilityNodeInfo.ACTION_CLICK -> {
-                    if (!dispatchAccessibilityTargetClick(target)) return false
+                    if (!target.isClickable || !dispatchAccessibilityTargetClick(target)) return false
                     sendVirtualAccessibilityEvent(
                         target.id, AccessibilityEvent.TYPE_VIEW_CLICKED, target.column,
                     )
@@ -365,6 +368,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             label: String,
             bounds: Rect,
             sortPositionUtf16: Int,
+            isClickable: Boolean = true,
         ) {
             if (bounds.width() <= 0 || bounds.height() <= 0) return
             // Identity is semantic and chapter-scoped, not derived from viewport geometry.
@@ -376,7 +380,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             )
             val id = accessibilityVirtualIds.idFor(identity)
             result += ReaderAccessibilityTarget(
-                id, pageIndex, lineIndex, columnIndex, column, label, bounds, sortPositionUtf16, identity,
+                id, pageIndex, lineIndex, columnIndex, column, label, isClickable, bounds, sortPositionUtf16, identity,
             )
         }
 
@@ -446,13 +450,31 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         is LegadoPageReviewColumn -> "评论，${column.count}"
                         else -> null
                     }
-                    val callbackAvailable = when (column) {
+                    // Images remain exposed as readable virtual nodes even when image
+                    // activation is disabled; their click action follows the same policy
+                    // as physical image taps and the pinned ContentTextView behavior.
+                    val targetAvailable = when (column) {
                         is LegadoPageButtonColumn -> onButtonClick != null
-                        is LegadoPageImageColumn -> onImageClick != null
+                        is LegadoPageImageColumn -> true
                         is LegadoPageReviewColumn -> onReviewClick != null
                         else -> false
                     }
-                    if (label != null && callbackAvailable) {
+                    val targetClickable = when (column) {
+                        is LegadoPageButtonColumn -> onButtonClick != null
+                        is LegadoPageImageColumn -> when (
+                            imageClickPolicy.decideAccessibility(
+                                mode = AppConfig.clickImgWay,
+                                hasClickScript = !column.click.isNullOrBlank(),
+                            )
+                        ) {
+                            LegadoPageImageClickPolicy.Decision.PREVIEW -> onImagePreview != null
+                            LegadoPageImageClickPolicy.Decision.DISPATCH -> onImageClick != null
+                            else -> false
+                        }
+                        is LegadoPageReviewColumn -> onReviewClick != null
+                        else -> false
+                    }
+                    if (label != null && targetAvailable) {
                         appendTarget(
                             visiblePageIndex, lineIndex, columnIndex, column, label,
                             boundsFor(pageTop, line, listOf(column)),
@@ -461,6 +483,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 is LegadoPageReviewColumn -> line.chapterPosition + line.charSize
                                 else -> line.chapterPosition
                             },
+                            isClickable = targetClickable,
                         )
                     }
                     columnIndex++

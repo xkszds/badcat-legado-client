@@ -461,12 +461,28 @@ class LegadoPageReaderViewContractTest {
             .substringBefore("override fun findFocus(")
         val dispatcher = source.substringAfter("private fun dispatchAccessibilityTargetClick(")
             .substringBefore("private fun clearAccessibilityFocus(")
-        assertTrue(provider.contains("if (!dispatchAccessibilityTargetClick(target)) return false"))
+        assertTrue(provider.contains("if (!target.isClickable || !dispatchAccessibilityTargetClick(target)) return false"))
         assertTrue(dispatcher.contains("is LegadoPageImageColumn -> dispatchImageClick(column)"))
         assertTrue(dispatcher.contains("private fun dispatchAccessibilityTargetClick(target: ReaderAccessibilityTarget): Boolean"))
         assertTrue(dispatcher.contains("else -> false"))
-        assertTrue(provider.indexOf("if (!dispatchAccessibilityTargetClick(target)) return false") <
+        assertTrue(provider.indexOf("if (!target.isClickable || !dispatchAccessibilityTargetClick(target)) return false") <
             provider.indexOf("AccessibilityEvent.TYPE_VIEW_CLICKED"))
+    }
+
+    @Test
+    fun disabledImageClickModeKeepsReadableAltNodeWithoutAdvertisingClick() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val targets = source.substringAfter("private fun accessibilityTargets()")
+            .substringBefore("private fun dispatchAccessibilityTargetClick(")
+        val provider = source.substringAfter("private val readerAccessibilityNodeProvider")
+            .substringBefore("override fun getAccessibilityNodeProvider()")
+        assertTrue(targets.contains("is LegadoPageImageColumn -> true"))
+        assertTrue(targets.contains("imageClickPolicy.decideAccessibility("))
+        assertTrue(targets.contains("LegadoPageImageClickPolicy.Decision.PREVIEW -> onImagePreview != null"))
+        assertTrue(targets.contains("LegadoPageImageClickPolicy.Decision.DISPATCH -> onImageClick != null"))
+        assertTrue(targets.contains("isClickable = target.isClickable"))
+        assertTrue(provider.contains("if (target.isClickable)"))
+        assertTrue(provider.contains("addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)"))
     }
 
     @Test

@@ -4,6 +4,14 @@
 - 用户目标：先将旧阅读器承担的全部实际用途迁移到新原生阅读器，再删除旧阅读器；不得先删后补，也不得把 Canvas 已有部分功能误判为整体替代。
 - 本记录是源码/调用链复审，不代表迁移完成或验证通过。下一条第二类专属编号为 419。
 
+## 2026-12-26 follow-up｜第二类专属任务 565：禁用图片点击模式的 TalkBack 语义
+
+- 复核 Canvas 无障碍节点发现，图片节点创建只检查 Activity 的通用 onImageClick callback，provider 则对所有虚拟节点固定设置 isClickable=true 并添加 ACTION_CLICK。用户将 clickImgWay 设为模式 3（关闭）或模式 4/default 且图片无 click script 时，策略会返回 IGNORE，但 TalkBack 仍被告知该图片可点击。
+- 565 保留图片 alt/通用标签节点供 TalkBack 聚焦朗读，将可读性与可点击性拆开；按 pinned ContentTextView clickImgWay 语义和对应 preview/script callback 计算 isClickable，只有可执行动作时才添加 ACTION_CLICK；provider 对伪造/过期点击再次做门禁。
+- 按钮、链接、评论点击行为不变；不改变物理触摸、图片预览/脚本、资源加载或第四类净化职责。WebView fallback 和旧阅读器主体继续保留。
+- 扩展 ReaderView contract；仅静态源码与固定上游审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。下一条第二类专属编号 566。
+
+
 ## 2026-12-25 follow-up｜第二类专属任务 563：本书内向上搜索跨章节结果顺序
 
 - 任务 560 的固定上游对照复审发现：Legado 的 `SearchContentViewModel.searchChapter` 将 UP scope 传入每一个章节，并由 `selectContentSearchResults` 对每章命中列表逆序；Badcat Activity 只对当前章节传 UP，其他前序章节传 ALL，造成章节列表逆序但每章内部命中仍正序。

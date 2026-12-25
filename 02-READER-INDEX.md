@@ -1,3 +1,11 @@
+# 第二类专属编号 565｜修复禁用图片点击模式下的 TalkBack 节点语义
+
+- 日期：2026-12-26；基线 main：`54d00e6ca3143b65a52390d2f1e70e8053014624`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 564。
+- 根因：Canvas 图片虚拟节点固定声明可点击，未把 clickImgWay 的禁用/无脚本分支映射到 AccessibilityNodeInfo。
+- 修复：图片 alt 节点仍可聚焦朗读，但仅当 pinned 图片点击策略与对应预览/脚本 callback 均允许时才声明 isClickable 并添加 ACTION_CLICK；provider 执行入口再次校验。按钮/链接/评论行为不变。
+- 回归：扩展 LegadoPageReaderViewContractTest，锁定只读图片节点、策略与 callback 判定、条件 ACTION_CLICK 和拒绝 IGNORE 动作。
+- 状态：生产代码与回归源码已更新；仅静态源码/固定上游审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。WebView fallback 保留。下一条第二类专属编号 566。
+
 # 第二类专属编号 564｜修复本书内搜索合成前缀的锚点恢复与 Canvas 坐标
 
 - 日期：2026-12-25；基线 main：`5b84c760c3b0a677604e1b53c74576e92117f84b`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 560/563。
