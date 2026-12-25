@@ -7,7 +7,8 @@
 - 不访问服务器，不修改原始 APK/原始数据；CI、构建/APK 和第二层八大类验收按独立授权边界执行。
 
 ## 第二类：原生阅读器
-- 最新任务 548：`LegacyReaderWebViewHost.destroy()` 先关闭回调入口，再从父 ViewGroup 移除 WebView，随后 stopLoading、clearHistory、destroy；各清理步骤独立容错。扩展销毁顺序契约；仅静态源码复核，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 549。
+- 最新任务 549：修正 WebView host 迁移后过期的阅读器契约测试；创建/挂载、页面完成回调、DOM/书签/进度恢复和销毁断言均指向 LegacyReaderWebViewHost 与 Activity 的真实 onLegacyReaderPageFinished 调用链。仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。下一条 550。
+- 前序任务 548：`LegacyReaderWebViewHost.destroy()` 先关闭回调入口，再从父 ViewGroup 移除 WebView，随后 stopLoading、clearHistory、destroy；各清理步骤独立容错。扩展销毁顺序契约；仅静态源码复核，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。承接任务 549。
 - 前序任务 547：`LegacyReaderWebViewHost` 增加销毁状态门禁；销毁后不再转发触摸、滚动或 page-finished 回调，destroy 幂等且先关闭回调入口再分别清理 WebView。补充 Activity host 生命周期契约；静态源码复核，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。承接任务 548。
 - 前序任务 546：把仅供旧内容 fallback/历史锚点迁移使用的 WebView 创建、滚动/触摸回调、WebViewClient 与安全配置抽离到 `LegacyReaderWebViewHost`；阅读 Activity 只接入 host 并处理业务回调，销毁统一交给 host。WebView 未删除，仍作为隔离的按需兼容宿主；新增 Activity 接线契约。静态审查，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。承接任务 547。
 - 前序任务 545：补齐旧版阅读进度/书签仅保存 scrollY 时的 Canvas 迁移。缺少可解析 source UTF-16/段落锚点时，先按需恢复一次旧 WebView DOM 视口并写回稳定段落锚点，再重试 Canvas；像素书签统一经过带 chapter/document fence 的旧书签恢复与原 key 锚点回写。新增迁移决策 JVM 回归及 Activity 接线契约；静态审查，NOT RUN；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]。

@@ -239,7 +239,7 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun renderReaderDocument()")
         assertTrue(fallback.indexOf("ensureLegacyReaderDocumentLoaded()") <
             fallback.indexOf("val snapshot = pendingNativeFallbackViewportAnchor"))
-        assertTrue(source.contains("webViewPurificationAdapter.onPageFinished(view, url.orEmpty())"))
+        assertTrue(source.contains("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)"))
     }
 
     @Test
@@ -256,8 +256,8 @@ class SourceChapterReadAloudHostContractTest {
     @Test
     fun stalePageFinishedBookmarkPostCannotScrollIntoAnotherWebViewDocument() {
         val source = projectFile().readText()
-        val pageFinished = source.substringAfter("override fun onPageFinished(")
-            .substringBefore("        pageReaderView =")
+        val pageFinished = source.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
         val bookmarkBranch = pageFinished
             .substringAfter("if (bookmarkTarget != null || viewportItemId == null) {")
             .substringBefore("} else {")
@@ -275,8 +275,8 @@ class SourceChapterReadAloudHostContractTest {
     @Test
     fun stalePageFinishedViewportRestoreCannotMutateAnotherWebViewDocument() {
         val source = projectFile().readText()
-        val pageFinished = source.substringAfter("override fun onPageFinished(")
-            .substringBefore("        pageReaderView =")
+        val pageFinished = source.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
         val callback = pageFinished
             .substringAfter("view.evaluateJavascript(restoreScript) { result ->")
             .substringBefore("\n                    }\n                    view.post {")
@@ -411,8 +411,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(restore.contains("body.url != latestReaderBaseUrl"))
         assertTrue(restore.contains("body.evaluateJavascript"))
 
-        val pageFinished = source.substringAfter("override fun onPageFinished")
-            .substringBefore("pageReaderView = LegadoPageReaderView")
+        val pageFinished = source.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(pageFinished.contains("if (bookmarkTarget != null) clearPendingNativeFallbackViewport()"))
         assertTrue(pageFinished.contains("nativeFallbackAnchor?.itemId == viewportItemId"))
         assertTrue(pageFinished.contains("pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex)"))
@@ -435,8 +435,8 @@ class SourceChapterReadAloudHostContractTest {
     @Test
     fun staleDocumentCallbacksAlwaysCompleteTheirProgrammaticScrollGeneration() {
         val source = projectFile().readText()
-        val pageFinished = source.substringAfter("override fun onPageFinished")
-            .substringBefore("pageReaderView = LegadoPageReaderView")
+        val pageFinished = source.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(pageFinished.contains("val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)"))
         assertTrue(pageFinished.contains("if (documentVersion == readerDocumentVersion && completed)"))
         assertFalse(pageFinished.contains("documentVersion != readerDocumentVersion ||\n                                !readerScrollState.completeProgrammaticScroll"))
@@ -466,10 +466,11 @@ class SourceChapterReadAloudHostContractTest {
 
         val create = reader.substringAfter("private fun createLegacyReaderWebView()")
             .substringBefore("private fun applyReaderUiSettings()")
-        assertTrue(create.contains("body = object : android.webkit.WebView(this)"))
+        assertTrue(create.contains("LegacyReaderWebViewHost("))
+        assertTrue(create.contains("dispatchPageFinished = ::onLegacyReaderPageFinished"))
+        assertTrue(create.contains("body = legacyReaderWebViewHost.webView"))
         assertTrue(create.contains("readerScroll = body"))
         assertTrue(create.contains("readerContent.addView(body"))
-        assertTrue(create.contains("webViewPurificationAdapter.onPageFinished(view, url.orEmpty())"))
 
         val ensure = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
             .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
@@ -484,8 +485,9 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun moveChapter(delta: Int)")
         assertTrue(volume.indexOf("if (nativePageReaderActive)") < volume.indexOf("else if (::body.isInitialized)"))
         val destroy = reader.substringAfter("override fun onDestroy()")
-        assertTrue(destroy.contains("body.stopLoading()"))
-        assertTrue(destroy.contains("body.destroy()"))
+        assertTrue(destroy.contains("legacyReaderWebViewHost.destroy()"))
+        assertFalse(destroy.contains("body.stopLoading()"))
+        assertFalse(destroy.contains("body.destroy()"))
     }
 
     @Test
@@ -494,7 +496,7 @@ class SourceChapterReadAloudHostContractTest {
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val create = reader.substringAfter("private fun createLegacyReaderWebView()")
             .substringBefore("private fun applyReaderUiSettings()")
-        val pageFinished = create.substringAfter("override fun onPageFinished(")
+        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
         assertTrue(pageFinished.indexOf("if (isFinishing || isDestroyed) return") <
             pageFinished.indexOf("webViewPurificationAdapter.onPageFinished"))
         assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@post"))
@@ -512,7 +514,7 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(persist.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
 
         val bookmark = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
-            .substringBefore("private fun showReaderTools()")
+            .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(bookmark.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript"))
 
         val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
@@ -627,7 +629,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(jump.contains("restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)"))
 
         val fallbackMethod = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
-            .substringBefore("private fun showReaderTools()")
+            .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(reader.contains("bookmarkPositionKey: String? = null"))
         assertTrue(fallbackMethod.contains("pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }"))
         assertTrue(fallbackMethod.contains("pendingBookmarkFallbackY = fallbackScrollY.takeIf { viewportItemId != null && bookmarkPositionKey != null }"))
@@ -640,7 +642,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(fallbackMethod.contains("body.evaluateJavascript"))
         assertTrue(fallbackMethod.contains("body.url == latestReaderBaseUrl"))
 
-        val pageFinished = reader.substringAfter("override fun onPageFinished(")
+        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
             .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(pageFinished.contains("pendingBookmarkDocumentVersion == documentVersion"))
         assertTrue(pageFinished.contains("pendingBookmarkChapterUrl == currentChapterUrl"))
@@ -713,8 +715,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(schedule.contains("shouldMigrateLegacyScrollPosition()"))
         assertTrue(schedule.indexOf("shouldMigrateLegacyScrollPosition()") < schedule.indexOf("pageReaderView.post"))
         assertTrue(schedule.contains("ensureLegacyReaderDocumentLoaded()"))
-        val pageFinished = reader.substringAfter("override fun onPageFinished(")
-            .substringBefore("private fun showReaderTools()")
+        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(pageFinished.contains("legacyScrollMigrationMatches"))
         assertTrue(pageFinished.contains("preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)"))
         assertTrue(pageFinished.contains("saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)"))

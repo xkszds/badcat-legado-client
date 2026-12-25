@@ -1,3 +1,13 @@
+# 第二类专属编号 549｜修正 WebView host 迁移后的过期阅读器契约
+
+- 日期：2026-12-25；基线 main：126872c45bec9e270ac1355dceb51162b33e410f；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 548。
+- 根因：Task546 将旧 WebView 的创建、安全设置、WebViewClient 与销毁迁入 LegacyReaderWebViewHost，页面完成业务逻辑留在 Activity 的 onLegacyReaderPageFinished；但旧 SourceChapterReadAloudHostContractTest 仍有多处断言 Activity 直接 new WebView、在 Activity onDestroy 直接 stopLoading/destroy、并从 createLegacyReaderWebView 中提取 onPageFinished。多个 substringAfter/subtringBefore 锚点已失效或定位到错误源码区段，导致契约测试与真实生产调用链不一致，可能在下一次执行时错误失败或漏测。
+- 修复：创建/挂载契约改为验证 LegacyReaderWebViewHost 构造、dispatchPageFinished 接线、body=host.webView 与 readerContent.addView；销毁契约改为验证 Activity 只调用 host.destroy 且不直接销毁 body；页面完成/书签/视口/旧像素进度回归统一提取 Activity 的 onLegacyReaderPageFinished，并以 applyReaderUiSettings 作为方法边界。同步修正净化回调参数断言为 latestReaderSourceUrl。
+- 实际调用链锁定：ensureLegacyReaderDocumentLoaded → createLegacyReaderWebView → LegacyReaderWebViewHost → WebViewClient.dispatchPageFinished → SourceChapterActivity.onLegacyReaderPageFinished → 净化适配器与 chapter/document fence → DOM 恢复/锚点持久化；Activity onDestroy → host.destroy。
+- 上游：固定 TextChapterLayout.kt 仍负责 Legado Spanned/章节布局语义，不定义 Badcat WebView host 所有权；本次是 Badcat 内部迁移后的测试契约同步，不需改动固定上游。
+- 边界：仅修复回归契约与源码定位，不改生产行为；WebView fallback、DOM 进度/书签迁移和第四类净化回调继续保留，不宣称旧阅读器主体已退役。
+- 状态：回归源码、第二类索引、quick-start、418 退役审计同步；仅静态源码复核，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；[skip ci]，未修改 workflow、未访问服务器、未操作原始 APK/原始数据。下一条第二类专属编号 550。
+
 # 第二类专属编号 548｜销毁前从 View 层级移除兼容 WebView
 
 - 日期：2026-12-25；基线 main：e4b430df7c4a0ab99d0d62c64219d6e012e4ee31；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；承接任务 547。
