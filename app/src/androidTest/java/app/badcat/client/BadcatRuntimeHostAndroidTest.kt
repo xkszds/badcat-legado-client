@@ -47,16 +47,20 @@ class BadcatRuntimeHostAndroidTest {
     }
 
     @Test
-    fun cachedApplicationFactoryRebindsTheSameCookieStoreBackend() {
+    fun cachedApplicationFactoryRebindsTheSameCookieStoreBackend() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        // Snapshot before factory acquisition: factory creation itself may install the owner.
+        // Application.onCreate starts host bootstrap asynchronously. Complete that real
+        // startup before snapshotting global state, otherwise a null snapshot could later
+        // overwrite the backend installed by the startup coroutine in this test's finally.
+        BadcatRuntimeBootstrap.ensure(context)
         val previousBackend = CookieStore.currentBackend()
+        assertTrue("The application host must be initialized before isolating its facade", previousBackend != null)
 
         try {
             val factory = BadcatRuntimeBootstrap.factory(context)
             val engine = factory.create()
             val expectedBackend = CookieStore.currentBackend()
-            assertTrue("The application host must install its CookieStore backend", expectedBackend != null)
+            assertSame("The pre-test backend must be the active application owner", previousBackend, expectedBackend)
 
             // Simulate a lifecycle/test boundary that cleared the process-global upstream facade.
             CookieStore.install(null)

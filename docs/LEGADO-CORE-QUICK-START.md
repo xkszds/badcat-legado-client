@@ -197,6 +197,8 @@
 - 第二类独立验收 workflow：`.github/workflows/legado-stage2-reader-tests.yml`；当前不能把源码/测试存在当作验收通过。
 
 ## 第三类：Legado 运行时
+- 最新任务 509：修复 CookieStore facade 回归与 Application 异步启动竞态；先 await BadcatRuntimeBootstrap.ensure(context)，再快照非空应用 owner，避免 finally 把启动协程安装的 backend 覆盖为 null。生产/测试调用链静态复核；Gradle/JUnit/Instrumentation/API28/35/第一层 CI/第二层验收 NOT RUN，未构建 APK；[skip ci]。下一条 510。
+- 前序任务 508：修复缓存 Bootstrap CookieStore 回归的全局状态隔离；在任何 factory 获取前快照 previousBackend，finally 恢复前置 facade。静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN；[skip ci]。下一条 509。
 ### 第三类专属编号 508｜缓存 Bootstrap CookieStore 回归的全局状态隔离
 
 - 修复 Task507 instrumentation 在 factory 初始化后才快照 backend、finally 可能覆盖测试前进程状态的问题；现在在 factory 获取前快照，finally 恢复原 backend（含 null），并断言无状态泄漏。仅静态源码复核；Gradle/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类 NOT RUN，未构建 APK；[skip ci]。下一条 509。
