@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 630）
+
+- 将 bookmark、viewport、legacy-scroll migration、highlight 等 pending anchor 的成组清理迁入 LegacyReaderDomAnchorState，并接入真实 Activity 调用链。
+- clearPendingViewport 默认保留 scrollY；旧 fallback 清理继续使用 expectedAnchor + itemId + offsetPx，避免误删更新后的同段落视口。
+
+---
+
 ## 第二类阅读器迁移进展（任务 629）
 
 - 修正 task628 新增 state-owner 回归被错误嵌入另一个测试函数体的问题；三个 JUnit 测试现为类级同级方法，避免测试源码编译失败。

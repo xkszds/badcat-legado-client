@@ -84,4 +84,56 @@ class LegacyReaderDomAnchorStateTest {
         assertEquals(newAnchor.itemId, state.pendingViewportItemId)
         assertEquals(newAnchor.offsetPx, state.pendingViewportOffsetPx)
     }
+    @Test
+    fun bookmarkAndViewportClearsResetOnlyTheirOwnAnchorGroups() {
+        val state = LegacyReaderDomAnchorState()
+        state.pendingBookmarkY = 42
+        state.pendingBookmarkFallbackY = 17
+        state.pendingBookmarkPositionKey = "bookmark-key"
+        state.pendingBookmarkChapterUrl = "chapter"
+        state.pendingBookmarkDocumentVersion = 9L
+        state.pendingScrollY = 99
+        state.pendingViewportItemId = "p:1:2"
+        state.pendingViewportOffsetPx = -4
+
+        state.clearPendingBookmarkRequest()
+        assertNull(state.pendingBookmarkY)
+        assertNull(state.pendingBookmarkFallbackY)
+        assertNull(state.pendingBookmarkPositionKey)
+        assertNull(state.pendingBookmarkChapterUrl)
+        assertEquals(-1L, state.pendingBookmarkDocumentVersion)
+        assertEquals(99, state.pendingScrollY)
+        assertEquals("p:1:2", state.pendingViewportItemId)
+
+        state.clearPendingViewport()
+        assertEquals(99, state.pendingScrollY)
+        assertNull(state.pendingViewportItemId)
+        assertEquals(0, state.pendingViewportOffsetPx)
+        state.pendingViewportItemId = "p:3:4"
+        state.pendingViewportOffsetPx = 5
+        state.clearPendingViewport(clearScrollY = true)
+        assertNull(state.pendingScrollY)
+        assertNull(state.pendingViewportItemId)
+        assertEquals(0, state.pendingViewportOffsetPx)
+    }
+
+    @Test
+    fun migrationAndHighlightClearsResetTheirOwnIdentityFences() {
+        val state = LegacyReaderDomAnchorState()
+        state.pendingLegacyScrollMigrationChapterUrl = "chapter"
+        state.pendingLegacyScrollMigrationDocumentVersion = 11L
+        state.pendingHighlightPositionUtf16 = 30
+        state.pendingHighlightChapterUrl = "chapter"
+        state.pendingHighlightChapterIndex = 4
+
+        state.clearPendingLegacyScrollMigration()
+        state.clearPendingHighlightPosition()
+
+        assertNull(state.pendingLegacyScrollMigrationChapterUrl)
+        assertEquals(-1L, state.pendingLegacyScrollMigrationDocumentVersion)
+        assertNull(state.pendingHighlightPositionUtf16)
+        assertNull(state.pendingHighlightChapterUrl)
+        assertNull(state.pendingHighlightChapterIndex)
+    }
+
 }

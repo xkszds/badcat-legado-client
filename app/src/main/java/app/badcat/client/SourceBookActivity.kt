@@ -2214,14 +2214,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val viewportItemId = legacyDomAnchorState.pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }
         val viewportOffsetPx = legacyDomAnchorState.pendingViewportOffsetPx
         val nativeFallbackAnchor = legacyDomAnchorState.pendingNativeFallbackViewportAnchor
-        legacyDomAnchorState.pendingBookmarkY = null
-        legacyDomAnchorState.pendingBookmarkFallbackY = null
-        legacyDomAnchorState.pendingBookmarkPositionKey = null
-        legacyDomAnchorState.pendingBookmarkChapterUrl = null
-        legacyDomAnchorState.pendingBookmarkDocumentVersion = -1L
-        legacyDomAnchorState.pendingScrollY = null
-        legacyDomAnchorState.pendingViewportItemId = null
-        legacyDomAnchorState.pendingViewportOffsetPx = 0
+        legacyDomAnchorState.clearPendingBookmarkRequest()
+        legacyDomAnchorState.clearPendingViewport(clearScrollY = true)
         if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
         if (bookmarkTarget != null || viewportItemId == null) {
             val target = bookmarkTarget ?: fallbackTarget
@@ -2242,8 +2236,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     currentChapterUrl == migrationChapterUrl &&
                                     readerDocumentVersion == migrationDocumentVersion
                                 ) {
-                                    legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl = null
-                                    legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion = -1L
+                                    legacyDomAnchorState.clearPendingLegacyScrollMigration()
                                     scheduleNativePageLayout()
                                 }
                             }
@@ -2584,9 +2577,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         saveCurrentScrollPosition()
         val chapter = chapters[target]
         if (legacyDomAnchorState.pendingHighlightPositionUtf16 != null && legacyDomAnchorState.pendingHighlightChapterUrl != chapter.url) {
-            legacyDomAnchorState.pendingHighlightPositionUtf16 = null
-            legacyDomAnchorState.pendingHighlightChapterUrl = null
-            legacyDomAnchorState.pendingHighlightChapterIndex = null
+            legacyDomAnchorState.clearPendingHighlightPosition()
         }
         if (pendingReaderProgressRestore?.first != chapter.url) {
             captureReaderProgressSnapshot()?.let { snapshot ->
@@ -4357,17 +4348,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (isFinishing || isDestroyed || currentChapterUrl != legacyDomAnchorState.pendingHighlightChapterUrl) return
         val activeIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
         if (legacyDomAnchorState.pendingHighlightChapterIndex != null && activeIndex != legacyDomAnchorState.pendingHighlightChapterIndex) {
-            legacyDomAnchorState.pendingHighlightPositionUtf16 = null
-            legacyDomAnchorState.pendingHighlightChapterUrl = null
-            legacyDomAnchorState.pendingHighlightChapterIndex = null
+            legacyDomAnchorState.clearPendingHighlightPosition()
             status.text = "章节目录已变化，已取消高亮定位"
             return
         }
         val text = ReadAloudTextMap.normalizeText(currentChapterText)
         if (target > text.length) {
-            legacyDomAnchorState.pendingHighlightPositionUtf16 = null
-            legacyDomAnchorState.pendingHighlightChapterUrl = null
-            legacyDomAnchorState.pendingHighlightChapterIndex = null
+            legacyDomAnchorState.clearPendingHighlightPosition()
             status.text = "高亮位置已超出当前正文，未执行跳转"
             return
         }
@@ -4376,16 +4363,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val mapped = LegadoPageReaderProgress.layoutPosition(
                 target, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
             ) ?: run {
-                legacyDomAnchorState.pendingHighlightPositionUtf16 = null
-                legacyDomAnchorState.pendingHighlightChapterUrl = null
-                legacyDomAnchorState.pendingHighlightChapterIndex = null
+                legacyDomAnchorState.clearPendingHighlightPosition()
                 status.text = "当前排版无法映射该高亮位置"
                 return
             }
             pageReaderView.showLayoutPosition(mapped, 0)
-            legacyDomAnchorState.pendingHighlightPositionUtf16 = null
-            legacyDomAnchorState.pendingHighlightChapterUrl = null
-            legacyDomAnchorState.pendingHighlightChapterIndex = null
+            legacyDomAnchorState.clearPendingHighlightPosition()
             status.text = "已定位到高亮"
             updateReaderProgress()
             return
@@ -4397,9 +4380,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             target >= it.startUtf16 && target < it.endUtf16
         } ?: ReadAloudTextMap.paragraphs(text).lastOrNull { it.endUtf16 <= target }
         if (paragraph == null) {
-            legacyDomAnchorState.pendingHighlightPositionUtf16 = null
-            legacyDomAnchorState.pendingHighlightChapterUrl = null
-            legacyDomAnchorState.pendingHighlightChapterIndex = null
+            legacyDomAnchorState.clearPendingHighlightPosition()
             status.text = "找不到高亮所在的正文段落"
             return
         }
@@ -4412,9 +4393,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (isFinishing || isDestroyed || version != readerDocumentVersion ||
                 chapter != currentChapterUrl || body.url != latestReaderBaseUrl
             ) return@evaluateJavascript
-            legacyDomAnchorState.pendingHighlightPositionUtf16 = null
-            legacyDomAnchorState.pendingHighlightChapterUrl = null
-            legacyDomAnchorState.pendingHighlightChapterIndex = null
+            legacyDomAnchorState.clearPendingHighlightPosition()
             if (result == "true") {
                 saveCurrentScrollPosition()
                 status.text = "已定位到高亮"
@@ -4668,11 +4647,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val stableViewportOffsetPx = if (stableViewportItemId != null) viewportOffsetPx else 0
         // A new restore supersedes any earlier pending legacy bookmark request.
-        legacyDomAnchorState.pendingBookmarkY = null
-        legacyDomAnchorState.pendingBookmarkFallbackY = null
-        legacyDomAnchorState.pendingBookmarkPositionKey = null
-        legacyDomAnchorState.pendingBookmarkChapterUrl = null
-        legacyDomAnchorState.pendingBookmarkDocumentVersion = -1L
+        legacyDomAnchorState.clearPendingBookmarkRequest()
         nativePageReaderActive = false
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
         readerContent.visibility = View.VISIBLE
@@ -5146,8 +5121,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl != currentChapterUrl ||
                 legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion != readerDocumentVersion
             ) {
-                legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl = null
-                legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion = -1L
+                legacyDomAnchorState.clearPendingLegacyScrollMigration()
             } else {
                 ensureLegacyReaderDocumentLoaded()
                 return
@@ -5593,9 +5567,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 )
                             }
                         }
-                        legacyDomAnchorState.pendingScrollY = null
-                        legacyDomAnchorState.pendingViewportItemId = null
-                        legacyDomAnchorState.pendingViewportOffsetPx = 0
+                        legacyDomAnchorState.clearPendingViewport(clearScrollY = true)
                         clearPendingNativeFallbackViewport()
                         pageReaderView.publishCurrentPosition()
                         applyPendingContentSearchHit()

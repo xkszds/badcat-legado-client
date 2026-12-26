@@ -32,6 +32,31 @@ internal class LegacyReaderDomAnchorState {
     var pendingViewportItemId: String? = null
     var pendingViewportOffsetPx: Int = 0
 
+    fun clearPendingBookmarkRequest() {
+        pendingBookmarkY = null
+        pendingBookmarkFallbackY = null
+        pendingBookmarkPositionKey = null
+        pendingBookmarkChapterUrl = null
+        pendingBookmarkDocumentVersion = -1L
+    }
+
+    fun clearPendingViewport(clearScrollY: Boolean = false) {
+        if (clearScrollY) pendingScrollY = null
+        pendingViewportItemId = null
+        pendingViewportOffsetPx = 0
+    }
+
+    fun clearPendingLegacyScrollMigration() {
+        pendingLegacyScrollMigrationChapterUrl = null
+        pendingLegacyScrollMigrationDocumentVersion = -1L
+    }
+
+    fun clearPendingHighlightPosition() {
+        pendingHighlightPositionUtf16 = null
+        pendingHighlightChapterUrl = null
+        pendingHighlightChapterIndex = null
+    }
+
     fun clearPendingNativeFallbackViewport(expectedAnchor: ReaderViewportSnapshot? = null): Boolean {
         if (expectedAnchor != null && pendingNativeFallbackViewportAnchor != expectedAnchor) return false
         val ownedViewport = pendingNativeFallbackViewportAnchor
@@ -42,8 +67,7 @@ internal class LegacyReaderDomAnchorState {
             // The fallback owns the exact snapshot, not every later snapshot of
             // the same paragraph. A newer scroll can keep the same itemId while
             // changing its viewport-relative offset.
-            pendingViewportItemId = null
-            pendingViewportOffsetPx = 0
+            clearPendingViewport()
         }
         pendingNativeFallbackViewportAnchor = null
         pendingNativeFallbackChapterUrl = null

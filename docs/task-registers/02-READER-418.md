@@ -545,3 +545,10 @@
 - 将 SourceBookActivity 中 pendingScrollY、bookmark fallback/identity、legacy scroll migration、viewport item/offset、native fallback anchor 及 highlight UTF-16 定位字段统一迁入 LegacyReaderDomAnchorState。
 - Activity 的 progress save/restore、page-finished、bookmark jump、chapter transition、Canvas hand-off 和 rerender 入口均改为使用 state owner；文档身份/URL/lifecycle fence 与异步 callback 仍由 Activity 管理。
 - 新增 state contract，验证 native fallback 清理只移除自己拥有的 viewport，避免误删不同 paragraph 的新状态。测试/构建/CI NOT RUN。
+
+
+## 2026-12-26 follow-up｜第二类专属任务 630：收口 DOM anchor 状态清理生命周期
+
+- SourceBookActivity 原先逐字段重置 pending bookmark/viewport/legacy scroll migration/highlight 状态；现在改为调用 LegacyReaderDomAnchorState 的组清理方法。
+- clearPendingViewport 默认只清 itemId/offset；仅需要同时清理 scrollY 的既有路径显式传 clearScrollY=true。fallback owner 清理继续按 expectedAnchor 与 viewport snapshot 精确匹配。
+- 增加 state lifecycle 回归，覆盖不同锚点组隔离与 scrollY 保留；测试/构建/CI NOT RUN。

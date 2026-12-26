@@ -614,8 +614,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(schedule.contains("sourceLayoutMap.sourceToLayout(safeSourcePosition)"))
         assertTrue(schedule.contains("restoredViewportOffsetPx"))
         assertTrue(schedule.contains("pageReaderView.showLayoutPosition("))
-        assertTrue(schedule.contains("legacyDomAnchorState.pendingViewportItemId = null"))
-        assertTrue(schedule.contains("legacyDomAnchorState.pendingViewportOffsetPx = 0"))
+        assertTrue(schedule.contains("legacyDomAnchorState.clearPendingViewport(clearScrollY = true)"))
+        assertTrue(schedule.contains("legacyDomAnchorState.clearPendingViewport(clearScrollY = true)"))
     }
 
 
@@ -655,10 +655,10 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(pageFinished.contains("legacyDomAnchorState.pendingBookmarkChapterUrl == currentChapterUrl"))
         assertTrue(pageFinished.contains("val bookmarkFallbackTarget = legacyDomAnchorState.pendingBookmarkFallbackY"))
         assertTrue(pageFinished.contains("val fallbackTarget = bookmarkFallbackTarget ?: legacyDomAnchorState.pendingScrollY"))
-        assertTrue(pageFinished.contains("legacyDomAnchorState.pendingBookmarkFallbackY = null"))
+        assertTrue(pageFinished.contains("legacyDomAnchorState.clearPendingBookmarkRequest()"))
         assertTrue(pageFinished.contains("persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)"))
         assertTrue(pageFinished.contains("bookmarkPositionKey != null && (result == \"true\" || fallbackTarget != null)"))
-        assertTrue(pageFinished.contains("legacyDomAnchorState.pendingBookmarkPositionKey = null"))
+        assertTrue(pageFinished.contains("legacyDomAnchorState.clearPendingBookmarkRequest()"))
 
         val render = reader.substringAfter("private fun renderReaderDocument()")
             .substringBefore("private fun applyReaderTheme()")
@@ -750,7 +750,7 @@ class SourceChapterReadAloudHostContractTest {
             pageFinished.indexOf("catch (error: Exception)", purification)
         } else -1
         val pendingRestore = if (recoveryCatch >= 0) {
-            pageFinished.indexOf("legacyDomAnchorState.pendingBookmarkY = null", recoveryCatch)
+            pageFinished.indexOf("legacyDomAnchorState.clearPendingBookmarkRequest()", recoveryCatch)
         } else -1
         assertTrue(purification >= 0)
         assertTrue(recoveryCatch > purification)
