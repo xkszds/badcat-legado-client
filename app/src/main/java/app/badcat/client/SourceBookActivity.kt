@@ -3068,7 +3068,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val bookmarkChapterIndex = chapters.getOrNull(currentIndex)
             ?.takeIf { !it.isVolume && it.url == currentChapterUrl }?.index ?: currentIndex
-        val bookmarkKey = chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl, bookmarkChapterIndex)
         val selectionLayoutPosition = selectedLayoutPosition?.takeIf { !selectedText.isNullOrBlank() }
         val nativeBookmarkPageIndex = if (nativePageReaderActive) {
             if (selectionLayoutPosition != null) {
@@ -3082,7 +3081,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val nativeBookmarkSourcePosition = if (nativePageReaderActive) {
             if (selectionLayoutPosition != null) {
-                // An unmappable selection must not silently fall back to the current viewport.
                 sourcePositionForSelectionLayout(selectionLayoutPosition)
             } else {
                 nativePageLayoutResult?.let { result ->
@@ -3100,8 +3098,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "选中文字无法映射到可恢复的书签位置"
             return
         }
-        // Selection bookmarks use their own source/page anchor. The visible viewport
-        // snapshot belongs only to an ordinary "save current position" bookmark.
+        val bookmarkKey = if (selectionLayoutPosition != null) {
+            selectionChapterBookmarkKey(
+                sourceId = sourceId,
+                bookUrl = bookUrl,
+                chapterUrl = currentChapterUrl,
+                chapterIndex = bookmarkChapterIndex,
+                selectionPositionUtf16 = nativeBookmarkSourcePosition ?: selectionLayoutPosition,
+                selectedText = selectedText.orEmpty(),
+            )
+        } else {
+            chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl, bookmarkChapterIndex)
+        }
         val nativeBookmarkViewport = if (nativePageReaderActive && selectionLayoutPosition == null) {
             nativeParagraphViewportSnapshot()
         } else null
@@ -3137,8 +3145,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         editor.apply()
         if (!nativePageReaderActive) {
-            // Save the stable DOM anchor alongside legacy scrollY so a later Canvas
-            // takeover can restore the same source paragraph and viewport offset.
             persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
         }
         status.text = if (selectedText.isNullOrBlank()) {
@@ -4150,9 +4156,29 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun bookmarkKeyMatchesCurrentChapter(key: String): Boolean {
+        if (!key.startsWith("chapter_bookmark_") || !preferences.contains(key)) return false
+        val identity = runCatching {
+            String(
+                Base64.decode(
+                    key.removePrefix("chapter_bookmark_"),
+                    Base64.URL_SAFE or Base64.NO_WRAP,
+                ),
+                Charsets.UTF_8,
+            ).split("\n")
+        }.getOrNull() ?: return false
+        return identity.size >= 3 &&
+            identity[0] == sourceId &&
+            identity[1] == bookUrl &&
+            identity[2] == currentChapterUrl
+    }
+
     private fun jumpToChapterBookmark() {
         if (currentChapterUrl.isBlank()) return
-        val key = currentChapterBookmarkKey()
+        val requestedKey = intent.getStringExtra(EXTRA_BOOKMARK_KEY)
+        if (requestedKey != null) intent.removeExtra(EXTRA_BOOKMARK_KEY)
+        val key = requestedKey?.takeIf(::bookmarkKeyMatchesCurrentChapter)
+            ?: currentChapterBookmarkKey()
         if (key == null) {
             status.text = "本章还没有可唯一定位的书签"
             return
@@ -5916,6 +5942,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         const val EXTRA_CHAPTER_INDEX = "reader_chapter_index"
         const val EXTRA_CHAPTER_TITLE = "reader_chapter_title"
         const val EXTRA_JUMP_TO_BOOKMARK = "reader_jump_to_bookmark"
+        const val EXTRA_BOOKMARK_KEY = "reader_bookmark_key"
     }
 }
 
@@ -5936,6 +5963,24 @@ private fun chapterScrollPositionKey(
 ): String {
     val raw = "$sourceId\n$bookUrl\n$chapterUrl".toByteArray(Charsets.UTF_8)
     return "chapter_scroll_" + Base64.encodeToString(raw, Base64.URL_SAFE or Base64.NO_WRAP)
+}
+
+private fun selectionChapterBookmarkKey(
+    sourceId: String,
+    bookUrl: String,
+    chapterUrl: String,
+    chapterIndex: Int,
+    selectionPositionUtf16: Int,
+    selectedText: String,
+): String {
+    val textDigest = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(selectedText.toByteArray(Charsets.UTF_8))
+    val textToken = Base64.encodeToString(textDigest, Base64.URL_SAFE or Base64.NO_WRAP)
+    val identity = "$sourceId\n$bookUrl\n$chapterUrl\n$chapterIndex\nselection\n$selectionPositionUtf16\n$textToken"
+    return "chapter_bookmark_" + Base64.encodeToString(
+        identity.toByteArray(Charsets.UTF_8),
+        Base64.URL_SAFE or Base64.NO_WRAP,
+    )
 }
 
 private fun chapterBookmarkKey(

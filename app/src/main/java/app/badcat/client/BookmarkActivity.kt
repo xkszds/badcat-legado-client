@@ -21,6 +21,7 @@ private data class ReaderBookmark(
     val bookName: String,
     val chapterTitle: String,
     val selectedText: String?,
+    val note: String?,
     val scrollY: Int,
     val savedAt: Long,
 )
@@ -90,7 +91,7 @@ class BookmarkActivity : Activity() {
         val decoded = runCatching {
             String(Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8).split("\n")
         }.getOrNull() ?: return@mapNotNull null
-        if (decoded.size !in 3..4 || decoded.take(3).any { it.isBlank() }) return@mapNotNull null
+        if (decoded.size !in 3..7 || decoded.take(3).any { it.isBlank() }) return@mapNotNull null
         val titleKey = "chapter_bookmark_title_" + raw
         ReaderBookmark(
             key, decoded[0], decoded[1], decoded[2],
@@ -99,6 +100,7 @@ class BookmarkActivity : Activity() {
             prefs.getString("chapter_bookmark_book_" + raw, null).orEmpty().ifBlank { "未命名小说" },
             prefs.getString(titleKey, null).orEmpty().ifBlank { decoded[2].substringAfterLast('/').take(48).ifBlank { "章节书签" } },
             prefs.getString(key + "_selected_text", null),
+            prefs.getString(key + "_content", null),
             value.coerceAtLeast(0),
             prefs.getLong("chapter_bookmark_time_" + raw, 0L),
         )
@@ -129,7 +131,11 @@ class BookmarkActivity : Activity() {
                     text = item.bookName; textSize = 16f; setTextColor(ink)
                 })
                 addView(TextView(this@BookmarkActivity).apply {
-                    text = item.chapterTitle + " · 阅读位置 " + item.scrollY + " px"
+                    text = if (item.selectedText.isNullOrBlank()) {
+                        item.chapterTitle + " · 阅读位置 " + item.scrollY + " px"
+                    } else {
+                        item.chapterTitle + " · 选中文字书签"
+                    }
                     textSize = 12f; setTextColor(muted); setPadding(0, dp(5), 0, dp(8))
                 })
                 item.selectedText?.takeIf { it.isNotBlank() }?.let { excerpt ->
@@ -142,8 +148,17 @@ class BookmarkActivity : Activity() {
                         setPadding(0, 0, 0, dp(8))
                     })
                 }
+                item.note?.takeIf { it.isNotBlank() }?.let { note ->
+                    addView(TextView(this@BookmarkActivity).apply {
+                        text = "备注：" + note
+                        textSize = 13f
+                        setTextColor(muted)
+                        setPadding(0, 0, 0, dp(8))
+                    })
+                }
                 val actions = LinearLayout(this@BookmarkActivity).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END
+                    addView(action("备注") { showEditBookmarkNote(item) })
                     addView(action("打开书签") {
                         startActivity(Intent(this@BookmarkActivity, SourceChapterActivity::class.java).apply {
                             putExtra(SourceChapterActivity.EXTRA_SOURCE_ID, item.sourceId)
@@ -153,6 +168,7 @@ class BookmarkActivity : Activity() {
                             item.chapterIndex?.let { putExtra(SourceChapterActivity.EXTRA_CHAPTER_INDEX, it) }
                             putExtra(SourceChapterActivity.EXTRA_CHAPTER_TITLE, item.chapterTitle)
                             putExtra(SourceChapterActivity.EXTRA_JUMP_TO_BOOKMARK, true)
+                            putExtra(SourceChapterActivity.EXTRA_BOOKMARK_KEY, item.key)
                         })
                     })
                     addView(action("删除") {
@@ -165,6 +181,7 @@ class BookmarkActivity : Activity() {
                                     .remove("chapter_bookmark_book_" + raw)
                                     .remove("chapter_bookmark_time_" + raw)
                                     .remove(item.key + "_selected_text")
+                                    .remove(item.key + "_content")
                                     .remove(item.key + "_chapter_index")
                                     .remove(item.key + "_native_page")
                                     .remove(item.key + "_position_utf16")
@@ -178,6 +195,28 @@ class BookmarkActivity : Activity() {
             }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
         }
         BadcatTheme.applyTree(this, window.decorView)
+    }
+
+    private fun showEditBookmarkNote(item: ReaderBookmark) {
+        val input = android.widget.EditText(this).apply {
+            hint = "记录这段文字的备注"
+            minLines = 2
+            maxLines = 6
+            setText(item.note.orEmpty())
+        }
+        BadcatTheme.alertBuilder(this)
+            .setTitle("编辑书签备注")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存") { _, _ ->
+                val note = input.text?.toString()?.trim().orEmpty()
+                prefs.edit().apply {
+                    if (note.isBlank()) remove(item.key + "_content")
+                    else putString(item.key + "_content", note)
+                }.apply()
+                refresh()
+            }
+            .show()
     }
 
     private fun confirmClearAll() {

@@ -69,4 +69,25 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(markup.contains("LegadoPageHighlightSourceRange(it.start, it.end, it.style)"))
     }
 
+    @Test
+    fun selectionBookmarksHaveDistinctStableKeysAndRestoreByExplicitManagerKey() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val save = source.substringAfter("private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null)")
+            .substringBefore("private fun showNativeTextSelectionActions(")
+        assertTrue(save.contains("selectionChapterBookmarkKey("))
+        assertTrue(save.contains("nativeBookmarkSourcePosition ?: selectionLayoutPosition"))
+        val keyBuilder = source.substringAfter("private fun selectionChapterBookmarkKey(")
+            .substringBefore("private fun chapterBookmarkKey(")
+        assertTrue(keyBuilder.contains("MessageDigest.getInstance(\"SHA-256\")"))
+        assertTrue(keyBuilder.contains("selectionPositionUtf16"))
+        val jump = source.substringAfter("private fun jumpToChapterBookmark()")
+            .substringBefore("private fun restoreLegacyBookmarkInWebView(")
+        assertTrue(jump.contains("intent.getStringExtra(EXTRA_BOOKMARK_KEY)"))
+        assertTrue(jump.contains("bookmarkKeyMatchesCurrentChapter"))
+        val manager = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
+        assertTrue(manager.contains("decoded.size !in 3..7"))
+        assertTrue(manager.contains("putExtra(SourceChapterActivity.EXTRA_BOOKMARK_KEY, item.key)"))
+    }
+
+
 }

@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 599：选中文字书签按 source UTF-16 + 摘录 hash 独立存储，支持同章多条；书签管理支持备注编辑并通过显式 key 精确恢复，旧书签 key 兼容。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 600。
 - 最新任务 598：按 pinned Legado Markwon 4.6.2 补齐词典 <md> Markdown、HTML、表格和 Glide 图片渲染；非 Markdown 保留 Jsoup/HTML ImageGetter/JS 按钮路径。静态源码复核，未运行 Gradle dependency resolution/编译/JUnit/Instrumentation/API28/35/CI/APK。下一条 599。
 - 最新任务 597：修复词典图片 ImageSpan source 空值边界；修正词典/替换/书签契约测试的 Kotlin 插值转义与函数范围断言，覆盖真实多词典/图片回调调用链。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 598。
 - 最新任务 596：迁移 Legado TextSelectMenuConfig 的 bar/more 分区、排序、旧 expandTextMenu 偏好迁移及配置编辑面板；选区菜单按持久化顺序显示。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 597。
