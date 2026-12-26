@@ -2800,10 +2800,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val raw = preferences.getString(highlightKey, null)
         val records = ReaderSelectionHighlightStore.decode(raw, bodyText)
         val rawLines = raw?.lineSequence()?.filter(String::isNotBlank)?.toList().orEmpty()
+        val storedRecords = ReaderSelectionHighlightStore.decode(raw)
         val needsExcerptBackfill = rawLines.any { line ->
             val fields = line.split(':', limit = 5)
             fields.size < 5 || fields.getOrNull(4).isNullOrBlank()
-        }
+        } || (storedRecords.size == rawLines.size &&
+            storedRecords.any { it.selectedText.isNullOrEmpty() })
         if (needsExcerptBackfill && rawLines.isNotEmpty() &&
             records.size == rawLines.size && records.all { !it.selectedText.isNullOrEmpty() }
         ) {
