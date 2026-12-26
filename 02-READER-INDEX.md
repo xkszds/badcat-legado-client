@@ -1,3 +1,14 @@
+# 第二类专属编号 666｜修正快速启动文档滞后的阅读器任务状态
+
+- 日期：2026-12-26；基线 main：`2e73307e44d64b9571a55cdb4ab6c82aec1d2934`；承接任务665；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 发现：第二类索引与专属登记簿已将任务665列为最新任务、下一条编号为666，但 `docs/LEGADO-CORE-QUICK-START.md` 仍把任务663列为最新任务，并错误地把下一条编号写成665。快速启动文档因此会把后续执行引向已完成的旧记录，和 main 当前索引/登记簿冲突。
+- 修复：将快速启动摘要更新为任务666，并保留任务665的具体 oblique instrumentation 修复说明；同步第二类索引与登记簿的顶部记录，使三处编号、最新状态和下一条编号一致。
+- 范围审查：这是必读入口状态同步，不改变生产代码、测试代码、CSS 能力边界或阅读器运行行为。任务665确认的 `@font-face` oblique descriptor 仍走 WebView fallback；旧阅读器主体与 fallback 继续保留。没有把本次文档同步误记为功能迁移或验证通过。
+- 验证：静态检查三个必读入口及独立任务记录的编号、链接和下一条编号；未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。文档-only 提交使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
+- 下一条第二类专属编号：667。
+
+---
+
 # 第二类专属编号 665｜修复 oblique 原生 CSS 解析的过期回归契约
 
 - 日期：2026-12-26；基线 main：`b15f14bcd6cbe1c800aeb444acaa71bb1782c0df`；承接任务664；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

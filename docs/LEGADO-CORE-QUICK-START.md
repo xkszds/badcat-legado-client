@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 665：修复任务663后遗留的过期 Android instrumentation 契约；stylesheet normal/italic/default oblique/10deg 与 inline -12deg 均核对实际 TextPaint skew/typeface，越界/多角度/非deg仍 fail-closed。生产代码不变；@font-face oblique descriptor 继续 WebView fallback。验证未运行。下一条 666。
+- 最新任务 666：修正快速启动文档滞后的阅读器任务状态；将 quick-start、第二类索引、专属登记簿统一到任务665已完成、下一条编号666，避免继续按过期任务663推进。仅文档同步，未改生产/测试代码，未运行验证。下一条 667。详情见 `docs/task-registers/02-READER-666.md`。
+- 任务 665：修复任务663后遗留的过期 Android instrumentation 契约；stylesheet normal/italic/default oblique/10deg 与 inline -12deg 均核对实际 TextPaint skew/typeface，越界/多角度/非deg仍 fail-closed。生产代码不变；@font-face oblique descriptor 继续 WebView fallback。验证未运行。详情见 `docs/task-registers/02-READER-665.md`。
 - 任务 664：收口 oblique 继承回归并复审当前阅读器边界；确认 DOM-only/JS 驱动页面、HTML5/SVG/MathML 和部分高级 CSS 仍需兼容 fallback，旧阅读器主体不得提前删除。
 - 当前整体边界（任务664）：键盘/滚轮/自动翻页/九宫格/进度/搜索、选区/朗读/词典/书签/高亮、HTML tokenizer/图片资源、WebView JS lease 与 DOM 书签 fence 已有对应任务记录；DOM-only/JS 驱动页面仍保留 WebView fallback，HTML5/SVG/MathML 与 CSS 全量等价未证明。旧阅读器主体和 fallback 不得提前删除；完整设备验收未运行。
 - 前序任务 662：原生 text-shadow 支持 bounded em 偏移/模糊，模型保留 px+em，Canvas 按每个 measured text run 的最终字号解析；currentColor 按当前元素颜色解析。补齐 CSS gate/parser/layout/Canvas 回归与 guide，验证未运行。
