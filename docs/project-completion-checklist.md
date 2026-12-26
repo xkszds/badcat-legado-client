@@ -2,6 +2,7 @@
 
 - 书签管理新增版本化 JSON 备份导入，与既有 JSON/Markdown 导出组成可恢复备份链。
 - 导入先执行大小、数量、UTF-8、schema、bookmarkKey 和 source/book/chapter identity 全量校验，再由用户确认合并；原样恢复 UTF-16/page/viewport 元数据，不清空未匹配的本地书签。
+- 独立的 BookmarkBackupCodec 已接入 Activity；Robolectric 回归源码直接调用解析器覆盖旧 key、选区 key、数据锚点和异常输入。
 
 ---
 
