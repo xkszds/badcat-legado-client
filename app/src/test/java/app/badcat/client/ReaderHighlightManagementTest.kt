@@ -63,7 +63,7 @@ class ReaderHighlightManagementTest {
         val manager = File("src/main/java/app/badcat/client/ReaderHighlightManagement.kt").readText()
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue(source.contains("ReaderSelectionHighlightStore.decode(raw, bodyText)"))
-        assertTrue(source.contains("normalizedChapterText.substring(start, end)"))
+        assertTrue(source.contains("takeIf { end <= it.length }?.substring(start, end)"))
         assertTrue(source.contains("needsExcerptBackfill"))
         assertTrue(source.contains("records.size == rawLines.size"))
         assertTrue(source.contains("ReaderHighlightActivity::class.java"))
