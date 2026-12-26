@@ -100,6 +100,7 @@ class ScopedWebViewJavascriptExecutorTest {
         val restoreEntered = CountDownLatch(1)
         val releaseRestore = CountDownLatch(1)
         val secondReadSetting = CountDownLatch(1)
+        val secondStarted = CountDownLatch(1)
         val blockFirstRestore = AtomicBoolean(true)
         val completions = ConcurrentHashMap<String, (String?) -> Unit>()
         val executor = ScopedWebViewJavascriptExecutor(
@@ -122,9 +123,13 @@ class ScopedWebViewJavascriptExecutorTest {
         firstThread.start()
         assertTrue(restoreEntered.await(2, TimeUnit.SECONDS))
 
-        val secondThread = Thread({ executor.evaluate("second") { } }, "lease-second")
+        val secondThread = Thread({
+            secondStarted.countDown()
+            executor.evaluate("second") { }
+        }, "lease-second")
         secondThread.start()
-        val observedBeforeRestoreFinished = secondReadSetting.await(100, TimeUnit.MILLISECONDS)
+        assertTrue(secondStarted.await(2, TimeUnit.SECONDS))
+        val observedBeforeRestoreFinished = secondReadSetting.await(2, TimeUnit.SECONDS)
         releaseRestore.countDown()
         firstThread.join(2_000)
         secondThread.join(2_000)
