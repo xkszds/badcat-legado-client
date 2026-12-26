@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 673：修正 CSS declaration priority 标记解析，兼容标准允许的 `! important` 空白形式；通过 `parseCssDeclarations` 与 `applyCssRulesToTag` 保留重要声明在 specificity/order/inline merge 中的优先级，补充 Android parser instrumentation 回归源码。验证未运行。下一条 674。详情见 `docs/task-registers/02-READER-673.md`。
+- 最新任务 674：补齐用户 CSS profile 的 important 闭环。`ReaderCssDocument.sanitizeDeclarations` 先提取 compact/spaced/case-insensitive priority marker，再校验属性值并规范化保留 `!important`；`renderNativeRules` 对去标记后的值执行原有 native gate。JVM 与 Android instrumentation 回归源码覆盖 profile → native projection → HTML cascade、specificity 与 inline priority。验证未运行。下一条 675。详情见 `docs/task-registers/02-READER-674.md`。
+- 任务 673：修正 HTML stylesheet/inline CSS declaration priority 标记解析，兼容标准允许的 `! important` 空白形式；通过 `parseCssDeclarations` 与 `applyCssRulesToTag` 保留重要声明在 specificity/order/inline merge 中的优先级。任务674继续接通用户 CSS profile sanitizer/native projection。详情见 `docs/task-registers/02-READER-673.md`。
 - 任务 672：修复子元素只覆盖 font-family 时丢失继承 oblique 字体样式。HTML normalization 维护 computed inherited font-style；子元素未声明 font-style 且继承 oblique 时，将该样式传入子级 native CSS span，使新字体族正确选择自己的 oblique @font-face 或同角度 synthetic skew。验证未运行。详情见 `docs/task-registers/02-READER-672.md`。
 - 任务 671：按 CSS Fonts 4 §5.2 收口 normal/italic/oblique 字体面回退。normal 请求先查非负 oblique，italic 请求在缺少 italic face 时按正向 oblique 顺序回退；非零 oblique 请求不再把 authored oblique:0deg 当作 normal synthetic face。字重匹配仍在样式阶段之后；normal/italic 选中 authored oblique 时保留原字体面。详情见 `docs/task-registers/02-READER-671.md`.
 - 任务 670：修正 @font-face oblique 0deg 匹配边界。0deg 属于 CSS Fonts 4 §5.2 的非负且低于11deg分支，先按角度升序选择正向 oblique face，再使用 normal synthetic skew、italic、负向 oblique 回退；补齐 0deg descriptor 解析和 matcher 顺序回归。详情见 `docs/task-registers/02-READER-670.md`。

@@ -165,7 +165,8 @@ internal object ReaderCssDocument {
                 val declarationParts = declarations.split(';').filter(String::isNotBlank)
                 if (declarationParts.any { declaration ->
                     val property = declaration.substringBefore(':').trim().lowercase()
-                    val value = declaration.substringAfter(':', "").trim()
+                    val priorityValue = parseImportantPriority(declaration.substringAfter(':', ""))
+                    val value = priorityValue.value
                     property !in supported ||
                         ((property == "font-variant" || property == "font-variant-caps") &&
                             value.lowercase() !in setOf("normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase", "titling-caps")) ||
@@ -484,18 +485,44 @@ internal object ReaderCssDocument {
         return value
     }
 
+    private data class ImportantPriorityValue(val value: String, val important: Boolean)
+
+    /**
+     * Extract only a terminal CSS priority marker. The keyword is case-insensitive and
+     * may be separated from ! by CSS whitespace; values containing the word elsewhere
+     * remain subject to the existing conservative value sanitizer.
+     */
+    private fun parseImportantPriority(raw: String): ImportantPriorityValue {
+        val value = raw.trim()
+        var cursor = value.length
+        while (cursor > 0 && value[cursor - 1].isWhitespace()) cursor--
+        val keywordStart = cursor - "important".length
+        if (keywordStart < 0 ||
+            !value.regionMatches(keywordStart, "important", 0, "important".length, ignoreCase = true)
+        ) return ImportantPriorityValue(value, false)
+
+        cursor = keywordStart
+        while (cursor > 0 && value[cursor - 1].isWhitespace()) cursor--
+        if (cursor == 0 || value[cursor - 1] != '!') return ImportantPriorityValue(value, false)
+
+        val declarationValue = value.substring(0, cursor - 1).trimEnd()
+        if (declarationValue.isEmpty()) return ImportantPriorityValue(value, false)
+        return ImportantPriorityValue(declarationValue, true)
+    }
+
     internal fun sanitizeDeclarations(raw: String): String {
         if (raw.length > 4000) return ""
         return raw.split(';').mapNotNull { declaration ->
             val colon = declaration.indexOf(':')
             if (colon <= 0) return@mapNotNull null
             val property = declaration.substring(0, colon).trim().lowercase()
-            val value = declaration.substring(colon + 1).trim()
+            val priorityValue = parseImportantPriority(declaration.substring(colon + 1))
+            val value = priorityValue.value
             if (property !in allowedProperties || value.isEmpty() || value.length > 160) return@mapNotNull null
             if (!value.matches(Regex("""[A-Za-z0-9_#%.*,\s>+~:()\[\]='\-]+"""))) return@mapNotNull null
             if (value.contains("url", true) || value.contains("expression", true) ||
                 value.contains("javascript", true) || value.contains("important", true)) return@mapNotNull null
-            "$property:$value"
+            "$property:$value${if (priorityValue.important) " !important" else ""}"
         }.joinToString(";")
     }
 

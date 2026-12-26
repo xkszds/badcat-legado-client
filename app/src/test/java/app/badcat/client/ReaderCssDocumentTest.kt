@@ -323,6 +323,43 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun declarationSanitizerPreservesOnlyTerminalImportantPriorityMarkers() {
+        val sanitized = ReaderCssDocument.sanitizeDeclarations(
+            "color: #123456 ! important; font-style: oblique 12deg !IMPORTANT; " +
+                "background-color: #ffffff important; color: expression(alert(1)) !important;",
+        )
+
+        assertTrue(sanitized.contains("color:#123456 !important"))
+        assertTrue(sanitized.contains("font-style:oblique 12deg !important"))
+        assertFalse(sanitized.contains("background-color"))
+        assertFalse(sanitized.contains("expression"))
+    }
+
+    @Test
+    fun nativeCssProjectionValidatesValuesWithoutPriorityAndRetainsImportantMarker() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "color: #123456 ! important; font-style: oblique 12deg !IMPORTANT;"),
+        )
+        assertTrue(css != null)
+        assertTrue(css!!.contains("color:#123456 !important"))
+        assertTrue(css.contains("font-style:oblique 12deg !important"))
+
+        assertTrue(
+            ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "font-style: oblique 90deg ! important;"),
+            ) == null,
+        )
+    }
+
+    @Test
+    fun previewAndWebViewRuleProjectionRetainNormalizedImportantPriority() {
+        val css = ReaderCssDocument.renderRules(
+            listOf(".reader-paragraph" to "color: #123456 ! important;"),
+        )
+        assertTrue(css.contains("color:#123456 !important"))
+    }
+
+    @Test
     fun rejectsUnsafeDeclarationsAndKeepsValidRules() {
         val css = ReaderCssDocument.renderRules(
             listOf(

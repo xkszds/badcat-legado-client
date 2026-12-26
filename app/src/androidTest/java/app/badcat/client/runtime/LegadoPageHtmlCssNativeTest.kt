@@ -586,6 +586,42 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun importantReaderCssProfileFlowsThroughSanitizerAndNativeCascade() {
+        val html = """
+            <style>#specific { color: #ff0000; }</style>
+            <p id="specific" class="reader-paragraph">Stylesheet important</p>
+            <p id="inline" class="reader-paragraph" style="color: #ff0000 !important">Inline important</p>
+        """.trimIndent()
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "color: #0000ff ! important;"),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+
+        fun colorsFor(value: String): List<Int> {
+            val start = text.indexOf(value)
+            assertTrue(start >= 0)
+            return parsed.spanned.getSpans(
+                start, start + value.length,
+                android.text.style.ForegroundColorSpan::class.java,
+            ).map { it.foregroundColor }
+        }
+
+        assertTrue(colorsFor("Stylesheet important").contains(android.graphics.Color.BLUE))
+        assertFalse(colorsFor("Stylesheet important").contains(android.graphics.Color.RED))
+        assertTrue(colorsFor("Inline important").contains(android.graphics.Color.RED))
+        assertFalse(colorsFor("Inline important").contains(android.graphics.Color.BLUE))
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val sourceStart = html.indexOf("Stylesheet important")
+        assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
+    }
+
+    @Test
     fun readerCssProfileFlowsThroughNativeProjectionParserAndHtmlColumnMetrics() {
         val html = """<p class="reader-paragraph">Styled words</p>"""
         val css = requireNotNull(ReaderCssDocument.renderNativeRules(

@@ -1,3 +1,16 @@
+# 第二类专属编号 674｜让用户 CSS profile 的 !important 穿过安全净化与原生投影
+
+- 日期：2026-12-27；基线 main：`38801db430109725cb51d740f96126058bad7e4a`；承接任务673；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：任务673已让 HTML stylesheet/inline declaration parser 识别 `!important` 与 `! important`，但真实用户 CSS profile 入口 `ReaderCssDocument.sanitizeDeclarations` 仍将包含 `important` 的值全部丢弃，且其安全字符白名单不接受 `!`；即使绕过 sanitizer，`renderNativeRules` 的 property value gate 也会把尾部优先级标记一起送入颜色、字体等值校验而拒绝。导致用户 CSS 编辑器/导入 profile 无法把 important 带入 Canvas 阅读器，形成 profile sanitizer → native projection → HTML cascade 的断链。
+- 修复：在 ReaderCssDocument 统一解析终端 priority marker，允许 `!` 与大小写不敏感的 `important` 之间有 CSS 空白；净化前先剥离 marker 校验原属性值，输出时规范化保留 ` !important`。native gate 对剥离后的属性值执行原有受限校验，最终 CSS 仍保留 priority marker。非终端的 important 字样、URL/脚本表达式、未知属性和不支持取值继续拒绝。
+- 真实调用链：profile JSON/private preferences → `activeCss/nativeCss` → `renderRules/renderNativeRules` → `sanitizeDeclarations` → priority extraction + property allowlist/value gate → scoped CSS → `LegadoPageHtmlSpannedParser.normalizeHtmlCss` → `parseCssDeclarations/applyCssRulesToTag` → Spanned foreground/style markers → Legado HTML measured columns/StaticLayout → ReaderView Canvas；preview 同样保留规范化 priority marker。
+- 回归源码：JVM 测试覆盖 compact/spaced/case-insensitive marker、非终端关键字与脚本值拒绝、native property gate 对 stripped value 校验和 WebView preview CSS 保留；Android instrumentation 通过真实 `ReaderCssDocument.renderNativeRules` → `additionalCss` → HTML parser，断言 important 压过更高 specificity 普通规则、inline important 压过 stylesheet important，并保持 source UTF-16 round-trip。
+- 固定上游边界：pinned `TextChapterLayout.kt` 仍由 Spanned/StaticLayout 测量 HTML，`TextHtmlColumn.kt` 仍按 TextPaint 绘制；本次只补 Badcat profile sanitizer/native projection 与已迁移 CSS cascade 之间的断链，不修改 Legado 正文布局、分页、章节模型或 Canvas 绘制契约。
+- 验证：仅完成源码、调用链、测试源码与 pinned upstream 静态审查；未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/API35/第一层 CI/第二层八大类/APK。未修改 workflow、未启动 CI、未访问服务器、未操作原始 APK/原始数据；旧阅读器主体和 WebView fallback 保留。提交使用 `[skip ci]`。
+- 下一条第二类专属编号：675。
+
+---
+
 # 第二类专属编号 673｜正确解析带空白的 CSS !important 优先级标记
 
 - 日期：2026-12-27；基线 main：`22db36bb763bb742cc52776021146aec69320bcc`；承接任务672；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
