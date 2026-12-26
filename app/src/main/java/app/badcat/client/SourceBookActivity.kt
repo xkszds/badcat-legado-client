@@ -2854,6 +2854,33 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 setPadding(0, dpReader(8), 0, dpReader(4))
             })
         }
+        fun addInput(label: String, value: String, hintText: String, inputTypeValue: Int): android.widget.EditText {
+            addLabel(label)
+            return android.widget.EditText(this).apply {
+                setText(value)
+                hint = hintText
+                inputType = inputTypeValue
+                isSingleLine = true
+                setPadding(dpReader(10), dpReader(6), dpReader(10), dpReader(6))
+                form.addView(this)
+            }
+        }
+        fun parseColorValue(raw: String, fallback: Int): Int {
+            val digits = raw.trim().removePrefix("#")
+            if (digits.isBlank()) return fallback
+            val argb = when (digits.length) {
+                6 -> "FF$digits"
+                8 -> digits
+                else -> return fallback
+            }
+            return argb.toLongOrNull(16)?.toInt() ?: fallback
+        }
+        fun parseOptionalFloat(raw: String): Float? =
+            raw.trim().takeIf { it.isNotEmpty() }?.toFloatOrNull()
+        val decimalInputType = android.text.InputType.TYPE_CLASS_NUMBER or
+            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
+            android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+
         addLabel("背景样式")
         val fillGroup = android.widget.RadioGroup(this).apply {
             orientation = android.widget.RadioGroup.VERTICAL
@@ -2869,6 +2896,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         fillIds.firstOrNull { it.first == initial.fill }?.second?.let(fillGroup::check)
         form.addView(fillGroup)
+        val fillHex = addInput("自定义背景色", "", "AARRGGBB 或 RRGGBB（可选）", android.text.InputType.TYPE_CLASS_TEXT)
+
+        addLabel("背景形状")
+        val shapeOptions = HighlightStyle.FillShape.values().toList()
+        val shapeGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.VERTICAL
+        }
+        val shapeIds = shapeOptions.map { shape ->
+            val id = View.generateViewId()
+            shapeGroup.addView(android.widget.RadioButton(this).apply {
+                this.id = id
+                text = shape.name
+                isChecked = initial.resolvedFillShape == shape
+            })
+            id to shape
+        }
+        shapeIds.firstOrNull { it.second == initial.resolvedFillShape }?.first?.let(shapeGroup::check)
+        form.addView(shapeGroup)
+
         addLabel("文字颜色")
         val textGroup = android.widget.RadioGroup(this).apply {
             orientation = android.widget.RadioGroup.VERTICAL
@@ -2884,6 +2930,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         textIds.firstOrNull { it.first == initial.textColor }?.second?.let(textGroup::check)
         form.addView(textGroup)
+        val textHex = addInput("自定义文字色", "", "AARRGGBB 或 RRGGBB（可选）", android.text.InputType.TYPE_CLASS_TEXT)
+
         addLabel("文字效果")
         fun checkBox(label: String, checked: Boolean) = android.widget.CheckBox(this).apply {
             text = label
@@ -2895,7 +2943,69 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val strike = checkBox("删除线", initial.strike != null)
         val box = checkBox("边框", initial.box != null)
         val emphasis = checkBox("强调点", initial.emphasis != null)
-        listOf(bold, italic, underline, strike, box, emphasis).forEach { form.addView(it) }
+        val shadow = checkBox("文字阴影", initial.shadow != null)
+        val reserveTextSpace = checkBox("为高亮预留文字空间", initial.reserveTextSpace)
+        listOf(bold, italic, underline, strike, box, emphasis, shadow, reserveTextSpace)
+            .forEach { form.addView(it) }
+
+        addLabel("下划线")
+        val underlineKinds = HighlightStyle.Kind.values().toList()
+        val underlineKindGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.VERTICAL
+        }
+        val underlineKindIds = underlineKinds.map { kind ->
+            val id = View.generateViewId()
+            underlineKindGroup.addView(android.widget.RadioButton(this).apply {
+                this.id = id
+                text = kind.name
+                isChecked = (initial.underline?.kind ?: HighlightStyle.Kind.SOLID) == kind
+            })
+            id to kind
+        }
+        underlineKindIds.firstOrNull {
+            it.second == (initial.underline?.kind ?: HighlightStyle.Kind.SOLID)
+        }?.first?.let(underlineKindGroup::check)
+        form.addView(underlineKindGroup)
+        val underlineColor = addInput(
+            "下划线颜色", "", "AARRGGBB 或 RRGGBB（可选）", android.text.InputType.TYPE_CLASS_TEXT,
+        )
+        val underlineWidth = addInput(
+            "下划线宽度", (initial.underline?.width ?: HighlightStyle.Underline.DEFAULT_WIDTH).toString(),
+            "0–10", decimalInputType,
+        )
+        val underlineDistance = addInput(
+            "下划线距离", (initial.underline?.distance ?: HighlightStyle.Underline.DEFAULT_DISTANCE).toString(),
+            "0–30", decimalInputType,
+        )
+        val decorationColor = addInput(
+            "删除线/边框/强调点颜色", "", "AARRGGBB 或 RRGGBB（可选）", android.text.InputType.TYPE_CLASS_TEXT,
+        )
+
+        addLabel("阴影")
+        val shadowColor = addInput(
+            "阴影颜色", "", "AARRGGBB 或 RRGGBB（可选）", android.text.InputType.TYPE_CLASS_TEXT,
+        )
+        val shadowRadius = addInput(
+            "阴影半径", (initial.shadow?.radius ?: 3f).toString(), "0–10", decimalInputType,
+        )
+        val shadowDx = addInput(
+            "阴影水平偏移", (initial.shadow?.dx ?: 2f).toString(), "-10–10", decimalInputType,
+        )
+        val shadowDy = addInput(
+            "阴影垂直偏移", (initial.shadow?.dy ?: 2f).toString(), "-10–10", decimalInputType,
+        )
+
+        addLabel("字体与布局")
+        val fontPath = addInput("字体文件路径", initial.resolvedFontPath, "可选字体路径", android.text.InputType.TYPE_CLASS_TEXT)
+        val fontSize = addInput("字体大小", initial.resolvedFontSize?.toString().orEmpty(), "留空使用默认", decimalInputType)
+        val letterSpacing = addInput("字距", initial.resolvedLetterSpacing?.toString().orEmpty(), "留空使用默认", decimalInputType)
+        val horizontalPadding = addInput(
+            "水平内边距", initial.resolvedHorizontalPadding?.toString().orEmpty(), "留空使用默认", decimalInputType,
+        )
+        val pillPaddingScale = addInput(
+            "胶囊内边距比例", initial.pillPaddingScale?.toString().orEmpty(), "0.25–2.0", decimalInputType,
+        )
+
         addLabel("高亮备注")
         val noteInput = android.widget.EditText(this).apply {
             hint = "添加这段高亮的备注"
@@ -2934,6 +3044,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     encodeSelectionHighlightRanges(updated),
                 )
                 .apply()
+            style?.takeUnless { it.isEmpty }?.let { savedStyle ->
+                legadoReaderPrefs.edit()
+                    .putString(PreferKey.highlightLastStyle, GSON.toJson(savedStyle.normalized()))
+                    .apply()
+            }
             refreshHighlightMarkup()
             status.text = if (style == null || style.isEmpty) "已取消这段选中文字的高亮" else "已保存选中文字样式"
         }
@@ -2941,19 +3056,61 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .setTitle("高亮样式")
             .setView(scroll)
             .setPositiveButton("保存") { _, _ ->
-                val fill = fillIds.firstOrNull { it.second == fillGroup.checkedRadioButtonId }?.first ?: 0
-                val textColor = textIds.firstOrNull { it.second == textGroup.checkedRadioButtonId }?.first ?: 0
+                val selectedFill = fillIds.firstOrNull { it.second == fillGroup.checkedRadioButtonId }?.first ?: initial.fill
+                val selectedTextColor = textIds.firstOrNull { it.second == textGroup.checkedRadioButtonId }?.first ?: initial.textColor
+                val selectedShape = shapeIds.firstOrNull { it.first == shapeGroup.checkedRadioButtonId }?.second
+                    ?: initial.resolvedFillShape
+                val selectedUnderlineKind = underlineKindIds.firstOrNull {
+                    it.first == underlineKindGroup.checkedRadioButtonId
+                }?.second ?: initial.underline?.kind ?: HighlightStyle.Kind.SOLID
+                val fill = parseColorValue(fillHex.text.toString(), selectedFill)
+                val textColor = parseColorValue(textHex.text.toString(), selectedTextColor)
+                val underlineColorValue = parseColorValue(
+                    underlineColor.text.toString(), initial.underline?.color ?: 0,
+                )
+                val decorationColorValue = parseColorValue(
+                    decorationColor.text.toString(),
+                    initial.strike?.color ?: initial.box?.color ?: initial.emphasis?.color ?: 0,
+                )
+                val shadowColorValue = parseColorValue(
+                    shadowColor.text.toString(), initial.shadow?.color ?: 0x80000000.toInt(),
+                )
                 val style = HighlightStyle(
                     fill = fill,
-                    fillShape = if (fill == 0) null else HighlightStyle.FillShape.MARKER,
+                    fillShape = if (fill == 0) null else selectedShape,
                     textColor = textColor,
                     bold = bold.isChecked,
                     italic = italic.isChecked,
-                    underline = if (underline.isChecked) HighlightStyle.Underline() else null,
-                    strike = if (strike.isChecked) HighlightStyle.Deco() else null,
-                    box = if (box.isChecked) HighlightStyle.Deco() else null,
-                    emphasis = if (emphasis.isChecked) HighlightStyle.Deco() else null,
-                )
+                    underline = if (underline.isChecked) {
+                        HighlightStyle.Underline(
+                            kind = selectedUnderlineKind,
+                            color = underlineColorValue,
+                            width = parseOptionalFloat(underlineWidth.text.toString())
+                                ?: HighlightStyle.Underline.DEFAULT_WIDTH,
+                            distance = parseOptionalFloat(underlineDistance.text.toString())
+                                ?: HighlightStyle.Underline.DEFAULT_DISTANCE,
+                        )
+                    } else null,
+                    strike = if (strike.isChecked) HighlightStyle.Deco(decorationColorValue) else null,
+                    box = if (box.isChecked) HighlightStyle.Deco(decorationColorValue) else null,
+                    emphasis = if (emphasis.isChecked) HighlightStyle.Deco(decorationColorValue) else null,
+                    shadow = if (shadow.isChecked) {
+                        HighlightStyle.Shadow(
+                            radius = parseOptionalFloat(shadowRadius.text.toString()) ?: 3f,
+                            dx = parseOptionalFloat(shadowDx.text.toString()) ?: 2f,
+                            dy = parseOptionalFloat(shadowDy.text.toString()) ?: 2f,
+                            color = shadowColorValue,
+                        )
+                    } else null,
+                    fontPath = fontPath.text.toString().trim(),
+                    fontSize = parseOptionalFloat(fontSize.text.toString()),
+                    letterSpacing = parseOptionalFloat(letterSpacing.text.toString()),
+                    horizontalPadding = parseOptionalFloat(horizontalPadding.text.toString()),
+                    pillPaddingScale = if (selectedShape == HighlightStyle.FillShape.PILL) {
+                        parseOptionalFloat(pillPaddingScale.text.toString()) ?: 1f
+                    } else null,
+                    reserveTextSpace = reserveTextSpace.isChecked,
+                ).normalized()
                 persist(style, noteInput.text.toString())
             }
             .setNeutralButton("删除高亮") { _, _ ->

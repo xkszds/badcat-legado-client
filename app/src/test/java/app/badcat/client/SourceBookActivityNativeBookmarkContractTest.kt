@@ -121,10 +121,10 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(editor.contains("textOptions"))
         assertTrue(editor.contains("bold = bold.isChecked"))
         assertTrue(editor.contains("italic = italic.isChecked"))
-        assertTrue(editor.contains("HighlightStyle.Underline()"))
-        assertTrue(editor.contains("strike = if (strike.isChecked) HighlightStyle.Deco()"))
-        assertTrue(editor.contains("box = if (box.isChecked) HighlightStyle.Deco()"))
-        assertTrue(editor.contains("emphasis = if (emphasis.isChecked) HighlightStyle.Deco()"))
+        assertTrue(editor.contains("HighlightStyle.Underline("))
+        assertTrue(editor.contains("strike = if (strike.isChecked) HighlightStyle.Deco(decorationColorValue)"))
+        assertTrue(editor.contains("box = if (box.isChecked) HighlightStyle.Deco(decorationColorValue)"))
+        assertTrue(editor.contains("emphasis = if (emphasis.isChecked) HighlightStyle.Deco(decorationColorValue)"))
         assertTrue(editor.contains("persist(style, noteInput.text.toString())"))
         assertTrue(editor.contains("persist(null)"))
         assertTrue(editor.contains("current?.note.orEmpty()"))
@@ -151,5 +151,28 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(editor.contains("current?.note.orEmpty()"))
         assertTrue(editor.contains("persist(style, noteInput.text.toString())"))
     }
+
+    @Test
+    fun nativeSelectionHighlightEditorSupportsAdvancedStyleModelChannels() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val editor = source.substringAfter("private fun toggleSelectionHighlight(")
+            .substringBefore("private fun loadHighlightMarkup(")
+        listOf(
+            "HighlightStyle.FillShape.values()",
+            "HighlightStyle.Kind.values()",
+            "underlineWidth",
+            "underlineDistance",
+            "HighlightStyle.Shadow(",
+            "shadowRadius",
+            "fontPath = fontPath.text.toString().trim()",
+            "fontSize = parseOptionalFloat(fontSize.text.toString())",
+            "letterSpacing = parseOptionalFloat(letterSpacing.text.toString())",
+            "horizontalPadding = parseOptionalFloat(horizontalPadding.text.toString())",
+            "reserveTextSpace = reserveTextSpace.isChecked",
+            "parseColorValue(",
+            "PreferKey.highlightLastStyle",
+        ).forEach { assertTrue(editor.contains(it)) }
+    }
+
 
 }
