@@ -2977,8 +2977,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
 
     private fun showNativeTextSelectionActions(selectedText: String) {
-        val text = selectedText.trim()
-        if (text.isEmpty()) {
+        val text = selectedText
+        if (text.isBlank()) {
             status.text = "没有可操作的选中文字"
             return
         }

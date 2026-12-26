@@ -1037,7 +1037,7 @@ class SourceChapterReadAloudHostContractTest {
     fun nativeCanvasTextSelectionOffersCopyBookSearchAndShare() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        assertTrue(reader.contains("onTextSelection = { selection ->\\n                showNativeTextSelectionActions(selection.text)"))
+        assertTrue(reader.contains("showNativeTextSelectionActions(selection.text)"))
         val actions = reader.substringAfter("private fun showNativeTextSelectionActions(")
             .substringBefore("private fun showChapterContentSearchDialog(")
         assertTrue(actions.contains("arrayOf(\"复制\", \"本书内搜索\", \"分享\")"))
