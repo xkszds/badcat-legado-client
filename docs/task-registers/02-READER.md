@@ -1,3 +1,13 @@
+# 第二类专属编号 624｜修正书签空状态测试的断言层级与导入
+
+- 日期：2026-12-26；基线 main：`5b097e5a7c5d258d260653d77e76e878e8d7765b`；承接任务 623；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核发现：任务623新增的空状态断言未提取 Kotlin 字符串本体，且使用 assertFalse 却未导入 JUnit 静态断言。
+- 修复：显式导入 `org.junit.Assert.assertFalse`；从生产源码提取空状态字符串本体，断言单层 `\\n` 与拒绝双层 `\\\\n`。
+- 状态：回归源码静态复核，未运行 Gradle/JUnit/Kotlin 编译/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
+- 下一条第二类专属编号：625。
+
+---
+
 # 第二类专属编号 623｜校正书签空状态换行回归与实际字符串
 
 - 日期：2026-12-26；基线 main：`12085000d69eca23db7f29c03daaba8eaa0997ab`；承接任务 622；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

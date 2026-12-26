@@ -1,5 +1,6 @@
 package app.badcat.client
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -10,8 +11,9 @@ class BookmarkActivitySelectionBookmarkContractTest {
     fun managerListsMultipleSelectionBookmarksAndEditsExcerptAndNote() {
         val source = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
         assertTrue(source.contains("decoded.size !in 3..7"))
-        assertTrue(source.contains("还没有书签\\\\n在小说阅读页面"))
-        assertFalse(source.contains("还没有书签\\\\\\\\n在小说阅读页面"))
+        val emptyState = source.substringAfter("text = \"还没有书签").substringBefore("\"")
+        assertTrue(emptyState.startsWith("\\n在小说阅读页面"))
+        assertFalse(emptyState.startsWith("\\\\n在小说阅读页面"))
         assertTrue(source.contains("prefs.getString(key + \"_selected_text\", null)"))
         assertTrue(source.contains("prefs.getString(key + \"_content\", null)"))
         assertTrue(source.contains("showEditBookmarkContent(item)"))

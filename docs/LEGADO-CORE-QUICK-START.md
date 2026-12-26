@@ -14,7 +14,8 @@
 ## 第二类：原生阅读器
 - 最新任务 619：抽离旧 WebView 视口快照、段落 viewport 恢复和 UTF-16 文本锚点脚本到 LegacyReaderDomAnchorScripts，并接入 Activity 的真实 fallback/书签/高亮定位链；生命周期与 document fence 保留在 Activity。未运行验证。下一条 620。
 - 前序任务 618：校准全书高亮管理与词典 Markdown 上游差异记录；修正 task589/603/595/600 过期边界，确认 Markdown setMarkdown 无自定义 button callback。未运行验证。
-- 最新任务 623：纠正任务622的转义补丁层级，实际将空书签提示修正为单层 Kotlin newline escape，并校准回归断言。
+- 最新任务 624：修正空状态回归断言，从生产源码提取字符串本体并补齐 assertFalse 导入。
+- 前序任务 623：纠正任务622的转义补丁层级，实际将空书签提示修正为单层 Kotlin newline escape。
 - 前序任务 622：清空确认不再显示可能过期的异步列表缓存数量；空状态换行修复由任务623最终校正。
 - 前序任务 621：书签列表读取、key 解码与排序移至后台 Executor；每页只渲染100条，上一页/下一页导航；列表刷新与 Activity 销毁均有 generation/Future 取消门禁。
 - 前序任务 620：书签 JSON 导入确认后的批量 SharedPreferences put/remove/apply 移到 worker；主线程仅在写入成功后刷新和提示，保留原子合并与生命周期 fence。
