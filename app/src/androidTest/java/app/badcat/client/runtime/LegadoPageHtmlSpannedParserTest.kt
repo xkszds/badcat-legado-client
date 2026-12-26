@@ -336,12 +336,23 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun relativeOrInlineTextIndentFailsClosedWithoutGuessingFontMetrics() {
+    fun relativeTextIndentUnitsAreDeferredAndInlineTextIndentFailsClosed() {
         val relative = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>p { text-indent: 2em; }</style><p>Relative indent</p>""",
             density = 1f,
         )
-        assertTrue(relative.unsupportedReason != null)
+        assertEquals(null, relative.unsupportedReason)
+        val relativeStart = relative.spanned.toString().indexOf("Relative indent")
+        assertTrue(relative.spanned.getSpans(relativeStart, relativeStart + 1,
+            LegadoPageHtmlSpannedParser.CssTextIndentEmSpan::class.java).isNotEmpty())
+        val percent = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { text-indent: 10%; }</style><p>Percent indent</p>""",
+            density = 1f,
+        )
+        val percentStart = percent.spanned.toString().indexOf("Percent indent")
+        assertEquals(null, percent.unsupportedReason)
+        assertEquals(0.1f, percent.spanned.getSpans(percentStart, percentStart + 1,
+            LegadoPageHtmlSpannedParser.CssTextIndentPercentSpan::class.java).single().fraction, 0.0001f)
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>span { text-indent: 12px; }</style><p><span>Inline</span></p>""",
             density = 1f,

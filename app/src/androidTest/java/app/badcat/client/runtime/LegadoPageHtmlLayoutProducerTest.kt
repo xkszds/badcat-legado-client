@@ -602,6 +602,22 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun cssTextIndentPercentUsesContainerWidthOnFirstLineOnly() {
+        val text = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            "<p style=\"text-indent:10%\">$text</p>",
+            TextPaint().apply { textSize = 16f; density = 1f },
+            0, 1, 0f, 160, null, emptyMap(), 160,
+        )
+        assertTrue("percentage text-indent should remain native", result.isComplete)
+        assertTrue(result.measuredLines.size > 1)
+        val firstLineStart = result.measuredLines.first().columns.first().startPx
+        val secondLineStart = result.measuredLines[1].columns.first().startPx
+        assertTrue("10% of 160px container should indent by about 16px", firstLineStart in 12f..22f)
+        assertTrue("percentage text-indent must not indent continuation lines", secondLineStart < 10f)
+    }
+
+    @Test
     fun cssTextAlignJustifyExpandsOnlyNonFinalHtmlLines() {
         val text = "One two three four five six seven eight nine ten eleven twelve"
         val paint = TextPaint().apply { textSize = 16f; density = 1f }
