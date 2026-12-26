@@ -256,7 +256,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 text = target.label
                 contentDescription = target.label
                 isFocusable = true
-                isClickable = target.isClickable
+                isClickable = target.isClickable && this@LegadoPageReaderView.isEnabled
                 isEnabled = this@LegadoPageReaderView.isEnabled
                 isVisibleToUser = true
                 isAccessibilityFocused = accessibilityFocusedTargetId == target.id
@@ -264,7 +264,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 val location = IntArray(2)
                 this@LegadoPageReaderView.getLocationOnScreen(location)
                 setBoundsInScreen(Rect(target.bounds).apply { offset(location[0], location[1]) })
-                if (target.isClickable) {
+                if (target.isClickable && this@LegadoPageReaderView.isEnabled) {
                     addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
                 }
                 if (accessibilityFocusedTargetId == target.id) {
@@ -286,7 +286,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             val target = accessibilityTargets().firstOrNull { it.id == virtualViewId } ?: return false
             return when (action) {
                 AccessibilityNodeInfo.ACTION_CLICK -> {
-                    if (!target.isClickable || !dispatchAccessibilityTargetClick(target)) return false
+                    // A disabled host must not dispatch virtual-child actions even if a
+                    // stale accessibility client invokes ACTION_CLICK directly.
+                    if (!this@LegadoPageReaderView.isEnabled ||
+                        !target.isClickable ||
+                        !dispatchAccessibilityTargetClick(target)
+                    ) return false
                     sendVirtualAccessibilityEvent(
                         target.id, AccessibilityEvent.TYPE_VIEW_CLICKED, target.column,
                     )

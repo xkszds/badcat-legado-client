@@ -892,6 +892,21 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun disabledReaderHostDoesNotExposeOrDispatchVirtualChildClickActions() {
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val node = reader.substringAfter("override fun createAccessibilityNodeInfo(virtualViewId: Int)")
+            .substringBefore("override fun performAction(")
+        val action = reader.substringAfter("override fun performAction(")
+            .substringBefore("override fun findFocus(")
+        assertTrue(node.contains("isClickable = target.isClickable && this@LegadoPageReaderView.isEnabled"))
+        assertTrue(node.contains("if (target.isClickable && this@LegadoPageReaderView.isEnabled)"))
+        val click = action.substringAfter("AccessibilityNodeInfo.ACTION_CLICK -> {")
+            .substringBefore("AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS")
+        assertTrue(click.contains("!this@LegadoPageReaderView.isEnabled"))
+        assertTrue(click.indexOf("!this@LegadoPageReaderView.isEnabled") < click.indexOf("dispatchAccessibilityTargetClick(target)"))
+    }
+
+    @Test
     fun nativeImageClickUsesPinnedModePolicyAndSeparatesPreviewFromScriptAction() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
