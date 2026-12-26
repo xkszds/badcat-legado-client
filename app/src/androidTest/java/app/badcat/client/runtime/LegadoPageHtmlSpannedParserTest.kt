@@ -316,6 +316,9 @@ class LegadoPageHtmlSpannedParserTest {
             <p style="text-decoration: overline dotted rgba(1, 2, 3, 0.5) 25%">Function</p>
             <p style="text-decoration: line-through 1.5pt dashed red">Order</p>
             <p style="text-decoration: underline currentColor solid auto">Current</p>
+            <p style="text-decoration: wavy">StyleOnly</p>
+            <p style="text-decoration: 2px">ThicknessOnly</p>
+            <p style="text-decoration: red">ColorOnly</p>
         """.trimIndent()
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
@@ -344,6 +347,9 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals("solid", styleAt("Current"))
         assertEquals(null, colorAt("Current"))
         assertEquals(null, thicknessAt("Current").absolutePx)
+        assertEquals("wavy", styleAt("StyleOnly"))
+        assertEquals(2f, thicknessAt("ThicknessOnly").absolutePx)
+        assertEquals(0xffff0000.toInt(), colorAt("ColorOnly"))
         assertEquals(text.length, requireNotNull(parsed.sourceLayoutMap).layoutLengthUtf16)
 
         listOf(

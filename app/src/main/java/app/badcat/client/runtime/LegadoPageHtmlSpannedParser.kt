@@ -1703,7 +1703,6 @@ internal object LegadoPageHtmlSpannedParser {
                             }
                         }
                     }
-                    if (!isNone && lines.isEmpty()) return null
                     hasDecoration = true
                     underline = "underline" in lines
                     strike = "line-through" in lines

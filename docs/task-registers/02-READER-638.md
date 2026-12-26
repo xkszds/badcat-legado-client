@@ -7,6 +7,6 @@
 - Native CSS profile：同步校验相同 shorthand token 集合与厚度上限（绝对值 4096、百分比 1600），避免 profile gate 接受而 HTML parser 随后拒绝。
 - 实际调用链：CSS profile / source stylesheet / inline style → ReaderCssDocument.sanitizeDeclarations/renderNativeRules → HTML cascade → parseCssSpanSpec → CssTextDecoration{Style,Color,Thickness}Span → LegadoPageHtmlLayoutProducer → LegadoPageHtmlColumn → LegadoPageReaderView Canvas painter。
 - 回归源码：ReaderCssDocumentTest 覆盖组合 shorthand 放行、非法重复组件/未知 token 拒绝；LegadoPageHtmlSpannedParserTest 覆盖任意顺序、rgba/currentColor、px/pt/%/auto、冲突拒绝和 source map；LegadoPageHtmlLayoutProducerTest 覆盖 shorthand marker 到 measured column 的样式/颜色/厚度与 UTF-16 source offset。
-- 边界：不支持 from-font、calc()、现代 slash-alpha/颜色空间语法及无装饰线的独立 shorthand 组件；这些继续 fail-closed 并保留 WebView fallback。未改变 StaticLayout、正文 UTF-16、图片/链接坐标和阅读器状态。旧阅读器主体与 WebView fallback 保留。
+- 边界：不支持 from-font、calc()、现代 slash-alpha/颜色空间语法；这些继续 fail-closed 并保留 WebView fallback。未改变 StaticLayout、正文 UTF-16、图片/链接坐标和阅读器状态。旧阅读器主体与 WebView fallback 保留。
 - 验证：源码/差异静态复核；Gradle/Kotlin 编译、JUnit、Android instrumentation、API28/35、CI、APK 均 NOT RUN；未修改 workflow、未访问服务器、未操作原始 APK/原始数据；提交使用 `[skip ci]`。
 - 下一条第二类专属编号：639。

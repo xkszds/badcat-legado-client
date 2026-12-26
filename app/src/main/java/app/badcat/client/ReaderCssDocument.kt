@@ -241,7 +241,7 @@ internal object ReaderCssDocument {
                 }
             }
         }
-        return lines.isNotEmpty()
+        return true
     }
 
     private fun splitCssWhitespaceTokens(value: String): List<String> {

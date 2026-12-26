@@ -325,6 +325,12 @@ class ReaderCssDocumentTest {
             listOf(".reader-paragraph" to "text-decoration: underline wavy #123456 2px;"),
         ) != null)
         assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: wavy;"),
+        ) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: red;"),
+        ) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: underline wavy blink 2px;"),
         ) == null)
         assertTrue(ReaderCssDocument.renderNativeRules(
