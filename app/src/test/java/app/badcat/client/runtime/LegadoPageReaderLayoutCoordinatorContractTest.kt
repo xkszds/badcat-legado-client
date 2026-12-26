@@ -163,6 +163,37 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun glideOwnedBitmapTargetIsReleasedWhenItsLruEntryIsEvictedOrReplaced() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val targetMap = view.indexOf("private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()")
+        val glideOwnedMap = view.indexOf("private val glideOwnedBitmapTargets = LinkedHashMap<String, CustomTarget<Bitmap>>()")
+        val cacheStart = view.indexOf("private val bitmaps = object : LruCache<String, Bitmap>")
+        val evictionStart = view.indexOf("override fun entryRemoved", cacheStart)
+        val cacheEnd = view.indexOf("\n    private val imageDecodeScope", cacheStart)
+        assertTrue(targetMap >= 0 && glideOwnedMap > targetMap && cacheStart > glideOwnedMap)
+        assertTrue(evictionStart > cacheStart && cacheEnd > evictionStart)
+        val eviction = view.substring(evictionStart, cacheEnd)
+        assertTrue(eviction.contains("glideOwnedBitmapTargets.remove(key)"))
+        assertTrue(eviction.indexOf("if (targets[key] === glideTarget) targets.remove(key)") <
+            eviction.indexOf("Glide.with(this@LegadoPageReaderView).clear(glideTarget)"))
+        assertTrue(eviction.contains("if (oldValue === newValue) return"))
+
+        val readyStart = view.indexOf("override fun onResourceReady")
+        val failedStart = view.indexOf("override fun onLoadFailed", readyStart)
+        val ready = view.substring(readyStart, failedStart)
+        assertTrue(ready.indexOf("glideOwnedBitmapTargets[url] = this") <
+            ready.indexOf("bitmaps.put(url, resource)"))
+
+        val clearedStart = view.indexOf("override fun onLoadCleared", failedStart)
+        val requestEnd = view.indexOf("\n        targets[url] = target", clearedStart)
+        val cleared = view.substring(clearedStart, requestEnd)
+        assertTrue(cleared.contains("if (targets[url] === this)"))
+        assertTrue(cleared.indexOf("targets.remove(url)") < cleared.indexOf("bitmaps.remove(url)"))
+        assertTrue(cleared.indexOf("glideOwnedBitmapTargets.remove(url)") <
+            cleared.indexOf("bitmaps.remove(url)"))
+    }
+
+    @Test
     fun everyNativeReaderImagePathIsBoundedBeforeEnteringTheViewLru() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val bounds = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderBitmapBounds.kt").readText()

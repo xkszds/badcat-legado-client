@@ -174,16 +174,31 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     // Track only bitmaps whose ownership was explicitly transferred to this view.
     // Glide resources remain Glide-owned when a defensive copy cannot be made.
     private val ownedReaderBitmaps = Collections.newSetFromMap(IdentityHashMap<Bitmap, Boolean>())
+    private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
+    /**
+     * CustomTargets whose Glide-owned bitmap is temporarily retained in the reader LRU
+     * because making an independent reader-owned copy failed. The target must be released
+     * when that exact cache entry is evicted or replaced; otherwise targets[url] blocks
+     * the next visible-page request forever and Glide keeps the resource alive.
+     */
+    private val glideOwnedBitmapTargets = LinkedHashMap<String, CustomTarget<Bitmap>>()
     private val bitmaps = object : LruCache<String, Bitmap>(8 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
 
         override fun entryRemoved(evicted: Boolean, key: String, oldValue: Bitmap, newValue: Bitmap?) {
-            if (oldValue !== newValue && ownedReaderBitmaps.remove(oldValue) && !oldValue.isRecycled) {
+            if (oldValue === newValue) return
+            // Remove both local identities before clear(): onLoadCleared may be delivered
+            // synchronously and must not remove a replacement value now stored under key.
+            val glideTarget = glideOwnedBitmapTargets.remove(key)
+            if (glideTarget != null) {
+                if (targets[key] === glideTarget) targets.remove(key)
+                Glide.with(this@LegadoPageReaderView).clear(glideTarget)
+            }
+            if (ownedReaderBitmaps.remove(oldValue) && !oldValue.isRecycled) {
                 oldValue.recycle()
             }
         }
     }
-    private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
     private val imageDecodeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val imageFallbackJobs = LinkedHashMap<String, Job>()
     private var imageRequestGeneration = 0L
@@ -2351,8 +2366,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     ownedReaderBitmaps.add(retainedBitmap)
                     bitmaps.put(url, retainedBitmap)
                 } else if (resource.byteCount / 1024 <= bitmaps.maxSize()) {
-                    // Keep an unmodified Glide resource only when it can fit in the LRU;
-                    // never let a failed defensive copy insert an immediately-evicted giant.
+                    // The resource remains Glide-owned. Keep its CustomTarget explicitly
+                    // associated with the LRU key so eviction/replacement can release it
+                    // and allow a later visible-page request to load the image again.
+                    glideOwnedBitmapTargets[url] = this
                     bitmaps.put(url, resource)
                 }
                 invalidateSimulationBitmaps()
@@ -2445,8 +2462,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
             override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
                 if (requestGeneration != imageRequestGeneration) return
-                bitmaps.remove(url)
-                if (targets[url] === this) targets.remove(url)
+                // Only this target may remove its key. An eviction/replacement first
+                // detaches the old target from targets, protecting the newer LRU value.
+                if (targets[url] === this) {
+                    targets.remove(url)
+                    glideOwnedBitmapTargets.remove(url)
+                    bitmaps.remove(url)
+                }
             }
         }
         targets[url] = target

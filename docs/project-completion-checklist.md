@@ -1,3 +1,18 @@
+## 第二类阅读器迁移进展（任务 646）
+
+- 日期：2026-12-26；基线 main：`68b50d60f13e57b84bae2cf0238a1bdc54e3be42`；承接任务 645；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复 Glide-owned Bitmap 暂存于 ReaderView LRU 时，entryRemoved 未释放对应 CustomTarget 的生命周期缺口。现在按 cache key 追踪 Glide-owned target，淘汰/替换时先解除旧 target 再 Glide.clear；onLoadCleared 只允许当前 key owner 删除缓存，防止旧回调误删新 Bitmap。
+- 新增 LRU 淘汰/替换 target 生命周期 contract。验证未运行；旧 WebView fallback 保留。
+
+---
+
+## 第二类阅读器迁移进展（任务 645）
+
+- 修复 Glide CustomTarget 在 onLoadFailed 后未显式 clear 的生命周期泄漏；失败 target 在无 fallback 早退或启动 ImageProvider/SVG fallback 前均被释放。
+- 新增失败回调顺序 contract。静态审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行；旧 WebView fallback 保留。
+
+---
+
 ## 第二类阅读器迁移进展（任务 644）
 
 - 日期：2026-12-26；基线 main：`e55d0f5493317695ef9179eba4a6d7ab440cb1fd`；承接任务 643；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
