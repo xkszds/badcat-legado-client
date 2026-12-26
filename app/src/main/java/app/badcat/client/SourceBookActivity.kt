@@ -1481,7 +1481,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     var node;
                     while ((node = walker.nextNode())) {
                         var length = (node.nodeValue || '').length;
-                        if (remaining <= length) {
+                        if (remaining < length) {
                             var range = document.createRange();
                             range.setStart(node, Math.min(remaining, length));
                             range.setEnd(node, Math.min(remaining + 1, length));

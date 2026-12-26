@@ -61,7 +61,7 @@ class ReaderHighlightManagementTest {
         assertTrue(source.contains("normalizedChapterText.substring(start, end)"))
         assertTrue(source.contains("ReaderHighlightActivity::class.java"))
         assertTrue(source.contains("applyPendingHighlightPositionIfReady()"))
-        assertTrue(source.contains("pageReaderView.showLayoutPosition(layoutPosition, 0)"))
+        assertTrue(source.contains("pageReaderView.showLayoutPosition(mapped, 0)"))
         assertTrue(manager.contains("ReaderSelectionHighlightStore.PREFERENCE_PREFIX"))
         assertTrue(manager.contains("ReaderSelectionHighlightStore.encode(updated)"))
         assertTrue(manager.contains("EXTRA_HIGHLIGHT_POSITION_UTF16"))
