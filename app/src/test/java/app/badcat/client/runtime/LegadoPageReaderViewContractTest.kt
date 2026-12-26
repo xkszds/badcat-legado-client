@@ -65,7 +65,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("canvas.drawPath(path, paint)"))
         assertTrue(source.contains("val offset = (paint.strokeWidth * 1.5f)"))
         assertTrue(source.contains("val decorationThickness = column.decorationThicknessPx ?: resources.displayMetrics.density"))
-        assertTrue(source.contains("strokeWidth = decorationThickness"))
+        assertTrue(source.contains("strokeWidth = run.strokeWidth"))
         assertTrue(source.contains("if (decorationThickness > 0f)"))
         assertTrue(source.contains("if (column.isUnderline || column.isStrikeThrough || column.isOverline)"))
         assertTrue(source.contains("columnBaseline + metrics.descent + column.decorationOffsetPx"))

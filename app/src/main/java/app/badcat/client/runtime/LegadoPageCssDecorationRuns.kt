@@ -1,8 +1,6 @@
 package app.badcat.client.runtime
 
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Joins adjacent per-codepoint Canvas decoration segments into visual text runs.
