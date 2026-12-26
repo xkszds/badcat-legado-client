@@ -2808,27 +2808,58 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "选中文字无法映射到原文范围，暂时无法创建高亮"
             return
         }
-        val chapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        val existing = loadSelectionHighlightRanges(currentChapterUrl, chapterIndex, currentChapterText)
-        val alreadyHighlighted = existing.any {
-            it.startUtf16 == start && it.endUtf16 == end
-        }
-        val updated = if (alreadyHighlighted) {
-            existing.filterNot { it.startUtf16 == start && it.endUtf16 == end }
-        } else {
-            existing + ReaderHighlightMarkup.SelectionRange(
-                start, end,
-                HighlightStyle(fill = 0x66FFEB3B, fillShape = HighlightStyle.FillShape.MARKER),
-            )
-        }
-        preferences.edit()
-            .putString(
-                selectionHighlightPreferenceKey(currentChapterUrl, chapterIndex),
-                encodeSelectionHighlightRanges(updated),
-            )
-            .apply()
-        refreshHighlightMarkup()
-        status.text = if (alreadyHighlighted) "已取消这段选中文字的高亮" else "已高亮选中文字"
+        val targetChapterUrl = currentChapterUrl
+        val targetChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+        val targetChapterText = currentChapterText
+        val palette = listOf(
+            "黄色" to 0x66FFEB3B,
+            "绿色" to 0x6654D6A0,
+            "蓝色" to 0x6660A5FA,
+            "粉色" to 0x66FF80AB,
+            "橙色" to 0x66FFB74D,
+        )
+        val labels = (palette.map { it.first } + "取消这段高亮").toTypedArray()
+        BadcatTheme.alertBuilder(this)
+            .setTitle("选择高亮样式")
+            .setItems(labels) { _, which ->
+                val currentChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+                if (currentChapterUrl != targetChapterUrl ||
+                    currentChapterIndex != targetChapterIndex ||
+                    currentChapterText != targetChapterText
+                ) {
+                    status.text = "章节已切换，请重新选择要高亮的文字"
+                    return@setItems
+                }
+                val existing = loadSelectionHighlightRanges(
+                    targetChapterUrl, targetChapterIndex, targetChapterText,
+                )
+                val matching = existing.any { it.startUtf16 == start && it.endUtf16 == end }
+                val updated = if (which == palette.size) {
+                    existing.filterNot { it.startUtf16 == start && it.endUtf16 == end }
+                } else {
+                    val color = palette.getOrNull(which)?.second ?: return@setItems
+                    existing.filterNot { it.startUtf16 == start && it.endUtf16 == end } +
+                        ReaderHighlightMarkup.SelectionRange(
+                            start, end,
+                            HighlightStyle(fill = color, fillShape = HighlightStyle.FillShape.MARKER),
+                        )
+                }
+                preferences.edit()
+                    .putString(
+                        selectionHighlightPreferenceKey(targetChapterUrl, targetChapterIndex),
+                        encodeSelectionHighlightRanges(updated),
+                    )
+                    .apply()
+                refreshHighlightMarkup()
+                status.text = when {
+                    which == palette.size && matching -> "已取消这段选中文字的高亮"
+                    which == palette.size -> "这段选中文字没有已保存的高亮"
+                    matching -> "已更新选中文字的高亮颜色"
+                    else -> "已高亮选中文字"
+                }
+            }
+            .setNegativeButton("关闭", null)
+            .show()
     }
 
     private fun loadHighlightMarkup(

@@ -90,4 +90,24 @@ class SourceBookActivityNativeBookmarkContractTest {
     }
 
 
+    @Test
+    fun nativeSelectionHighlightCanChangeColorOrRemoveExactRangeWithoutCrossChapterWrites() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val highlight = reader.substringAfter("private fun toggleSelectionHighlight(")
+            .substringBefore("private fun loadHighlightMarkup(")
+        assertTrue(highlight.contains("val palette = listOf("))
+        assertTrue(highlight.contains("黄色"))
+        assertTrue(highlight.contains("绿色"))
+        assertTrue(highlight.contains("蓝色"))
+        assertTrue(highlight.contains("粉色"))
+        assertTrue(highlight.contains("橙色"))
+        assertTrue(highlight.contains("取消这段高亮"))
+        assertTrue(highlight.contains("HighlightStyle(fill = color, fillShape = HighlightStyle.FillShape.MARKER)"))
+        assertTrue(highlight.contains("existing.filterNot { it.startUtf16 == start && it.endUtf16 == end }"))
+        assertTrue(highlight.contains("currentChapterUrl != targetChapterUrl"))
+        assertTrue(highlight.contains("currentChapterIndex != targetChapterIndex"))
+        assertTrue(highlight.contains("refreshHighlightMarkup()"))
+    }
+
 }
