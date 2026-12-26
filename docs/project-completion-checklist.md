@@ -7,6 +7,11 @@
 - 退役门槛：正文、CSS、图片/资源、进度、书签、朗读、链接/交互等完成等价接管，并通过规定 API28/API35、第一层与第二层验收后，才允许删除旧阅读器主体；新阅读器仍依赖的兼容层不得删除。
 - 验证状态：本任务仅完成静态源码/测试/调用链审查，未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。源码静态审查不等同运行验收。
 
+## 第二类阅读器迁移进展（任务 672）
+
+- 修复 CSS 继承链缺口：子元素只覆盖 font-family、未覆盖 font-style 时，若继承 oblique，则将继承角度传入子级 native CSS span，使新字体族能选择自己的 oblique @font-face 或同角度 synthetic skew。
+- 新增 Android parser instrumentation 源码，覆盖父级 exact-angle oblique face 与子级 family override；同步第二类索引、quick-start、字体 CSS 说明及任务登记簿。
+
 ## 第二类阅读器迁移进展（任务 671）
 
 - 按 CSS Fonts 4 §5.2 收口离散静态 @font-face 的 normal/italic/oblique 样式阶段：normal 请求优先非负 oblique，italic 请求在缺少 italic face 时按正向 oblique 阶段回退，之后再进入 CSS 字重匹配；非零 oblique 请求将 authored oblique:0deg 留在非正向 oblique 回退阶段。

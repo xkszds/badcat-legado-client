@@ -74,6 +74,8 @@ The native @font-face resolver applies CSS Fonts 4 style matching before CSS wei
 
 ## Native CSS font-family fallback lists
 
+When a descendant overrides only `font-family` while inheriting an oblique `font-style`, HTML normalization carries the inherited oblique angle into that descendant's native CSS span. This lets the new family select its own matching oblique `@font-face` (or synthesize the inherited angle) instead of accidentally selecting its normal face and reusing only the parent's paint skew.
+ 
 The native HTML Spanned parser preserves the order of comma-separated CSS font families, including quoted family names that contain commas. It selects the first loaded source `@font-face` family or supported Android generic family; `system-ui` maps to `sans-serif`. Malformed lists or lists with no supported candidate keep the WebView fallback rather than silently selecting an unrelated face.
 
 

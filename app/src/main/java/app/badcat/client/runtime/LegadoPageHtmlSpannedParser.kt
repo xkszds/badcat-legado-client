@@ -367,7 +367,10 @@ internal object LegadoPageHtmlSpannedParser {
         val typeSiblingCount: Int,
         val isEmpty: Boolean,
         val previousSibling: CssElement?,
-    )
+    ) {
+        /** Computed inherited font-style used when a descendant changes only font-family. */
+        var computedFontStyle: String = "normal"
+    }
 
     private data class CssAttribute(
         val name: String,
@@ -1134,6 +1137,10 @@ internal object LegadoPageHtmlSpannedParser {
                 quoteScopes += null
                 val declarations = styleValue?.let(::parseCssDeclarations).orEmpty()
                 val declarationMap = declarations.associate { it.first to it.second }
+                val inheritedFontStyle = ancestors.lastOrNull()?.computedFontStyle ?: "normal"
+                val computedFontStyle = declarationMap["font-style"]?.value?.trim()?.lowercase()
+                    ?: inheritedFontStyle
+                element.computedFontStyle = computedFontStyle
                 val blockElement = name.lowercase() in setOf(
                     "p", "div", "blockquote", "li", "pre", "section", "article",
                     "h1", "h2", "h3", "h4", "h5", "h6",
@@ -1151,10 +1158,22 @@ internal object LegadoPageHtmlSpannedParser {
                     if (parsed == null) unsupportedReason = unsupportedReason ?: "html-css-quotes-unsupported"
                     else quoteScopes[quoteScopes.lastIndex] = parsed
                 }
-                val visualStyle = declarations.filterNot {
+                val visualDeclarations = declarations.filterNot {
                     it.first == "counter-reset" || it.first == "counter-increment" ||
                         it.first == "counter-set" || it.first == "quotes"
-                }.joinToString("; ") { (property, declaration) ->
+                }.toMutableList()
+                // font-style is inherited independently from font-family. When a child
+                // changes only its family, materialize an inherited oblique value on the
+                // child's span so the @font-face resolver selects that family's oblique
+                // face (or synthesizes the same angle) instead of reusing the parent's
+                // slant on the child's normal face.
+                if ("font-family" in declarationMap &&
+                    "font-style" !in declarationMap &&
+                    inheritedFontStyle.startsWith("oblique")
+                ) {
+                    visualDeclarations += "font-style" to CssDeclaration(inheritedFontStyle, false)
+                }
+                val visualStyle = visualDeclarations.joinToString("; ") { (property, declaration) ->
                     property + ": " + declaration.value + if (declaration.important) " !important" else ""
                 }
                 val wrapper = visualStyle.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }

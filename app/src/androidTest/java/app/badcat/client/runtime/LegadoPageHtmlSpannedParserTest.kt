@@ -636,6 +636,45 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun inheritedObliqueStyleIsAppliedWhenDescendantChangesOnlyFontFamily() {
+        val parentObliqueFace = android.graphics.Typeface.create(
+            "sans-serif", android.graphics.Typeface.NORMAL,
+        )
+        val childNormalFace = android.graphics.Typeface.create(
+            "serif", android.graphics.Typeface.NORMAL,
+        )
+        val childObliqueFace = android.graphics.Typeface.create(
+            "monospace", android.graphics.Typeface.NORMAL,
+        )
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<div style="font-family: Parent; font-style: oblique 10deg">
+                <span style="font-family: Child">Inherited oblique family</span>
+            </div>""".trimIndent(),
+            density = 1f,
+            cssTypefaces = mapOf(
+                "parent|400|oblique:10.0" to parentObliqueFace,
+                "child|400|normal" to childNormalFace,
+                "child|400|oblique:10.0" to childObliqueFace,
+            ),
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        val start = text.indexOf("Inherited oblique family")
+        require(start >= 0)
+        val paint = TextPaint()
+        parsed.spanned.getSpans(
+            start, start + "Inherited oblique family".length,
+            android.text.style.MetricAffectingSpan::class.java,
+        ).forEach { it.updateMeasureState(paint) }
+
+        assertEquals(
+            android.graphics.Typeface.create(childObliqueFace, 400, false),
+            paint.typeface,
+        )
+        assertEquals(0f, paint.textSkewX, 0.001f)
+    }
+
+    @Test
     fun textIndentUsesFirstLineLeadingMarginWithDensityAwareAbsoluteUnits() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>
