@@ -1877,7 +1877,8 @@ internal object LegadoPageHtmlSpannedParser {
         if (tokens.isEmpty()) return null
         var color: Int? = null
         var colorSeen = false
-        val lengths = ArrayList<Float>(3)
+        val pxLengths = ArrayList<Float>(3)
+        val emLengths = ArrayList<Float>(3)
         for (token in tokens) {
             if (token.equals("currentColor", ignoreCase = true) || parseCssColor(token) != null) {
                 if (colorSeen) return null
@@ -1886,24 +1887,26 @@ internal object LegadoPageHtmlSpannedParser {
                     else parseCssColor(token) ?: return null
                 continue
             }
-            val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt)?$""", RegexOption.IGNORE_CASE)
+            val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em)?$""", RegexOption.IGNORE_CASE)
                 .matchEntire(token) ?: return null
+            val unit = match.groupValues[2].lowercase()
+            val limit = if (unit == "em") MAX_CSS_RELATIVE_SCALE else MAX_CSS_METRIC_VALUE
             val number = match.groupValues[1].toFloatOrNull()
-                ?.takeIf { it.isFinite() && kotlin.math.abs(it) <= MAX_CSS_METRIC_VALUE } ?: return null
-            val converted = when (match.groupValues[2].lowercase()) {
-                "px" -> number * density
-                "pt" -> number * 96f / 72f * density
-                "" -> if (number == 0f) 0f else return null
+                ?.takeIf { it.isFinite() && kotlin.math.abs(it) <= limit } ?: return null
+            when (unit) {
+                "px" -> { pxLengths += number * density; emLengths += 0f }
+                "pt" -> { pxLengths += number * 96f / 72f * density; emLengths += 0f }
+                "em" -> { pxLengths += 0f; emLengths += number }
+                "" -> if (number == 0f) { pxLengths += 0f; emLengths += 0f } else return null
                 else -> return null
             }
-            if (lengths.size >= 3 || (lengths.size == 2 && converted < 0f)) return null
-            lengths += converted
+            if (pxLengths.size > 3 || (pxLengths.size == 3 &&
+                    (pxLengths[2] + emLengths[2] < 0f))) return null
         }
-        if (lengths.size !in 2..3) return null
+        if (pxLengths.size !in 2..3) return null
         return LegadoPageCssTextShadow(
-            dxPx = lengths[0],
-            dyPx = lengths[1],
-            blurPx = lengths.getOrNull(2) ?: 0f,
+            dxPx = pxLengths[0], dyPx = pxLengths[1], blurPx = pxLengths.getOrNull(2) ?: 0f,
+            dxEm = emLengths[0], dyEm = emLengths[1], blurEm = emLengths.getOrNull(2) ?: 0f,
             color = color,
         )
     }
@@ -2298,7 +2301,11 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) {
             val value = shadow
             if (value == null) textPaint.clearShadowLayer()
-            else textPaint.setShadowLayer(value.blurPx, value.dxPx, value.dyPx, value.color ?: textPaint.color)
+            else value.resolve(textPaint.textSize).let { resolved ->
+                textPaint.setShadowLayer(
+                    resolved.blurPx, resolved.dxPx, resolved.dyPx, resolved.color ?: textPaint.color,
+                )
+            }
         }
     }
 

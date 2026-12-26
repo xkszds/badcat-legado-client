@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 661：修正 text-decoration-thickness em/% 的解析基准：改为 decoration originating element 的字号，父级装饰延伸到不同字号子元素时厚度保持固定；通过 ownerToken + 覆盖完整装饰范围的字号 span 解析，补充嵌套同范围回归。更新 CSS guide，验证未运行。下一条 662。
+- 最新任务 662：原生 text-shadow 支持 bounded em 偏移/模糊，模型保留 px+em，Canvas 按每个 measured text run 的最终字号解析；currentColor 按当前元素颜色解析。补齐 CSS gate/parser/layout/Canvas 回归与 guide，验证未运行。下一条 663。
+- 前序任务 661：修正 text-decoration-thickness em/% 的解析基准，按 decoration originating element 字号固定粗细；通过 ownerToken 与覆盖完整装饰范围的字号 span 解析，补充嵌套同范围回归，验证未运行。
 - 前序任务 660（解析语义已由661纠正）：新增 em 单位；原先按每个 child column 字号换算的实现已修正为 originating element 字号。
 - 前序任务 659：原生 CSS `font-variant` / `font-variant-caps` 增加 all-small-caps、petite-caps、all-petite-caps、unicase、titling-caps 等 OpenType tag 映射；normal 清空 caps；与 font-feature-settings 混用 fail-closed，防止错误覆盖。更新 guide 和 gate/parser 回归源码，验证未运行。
 - 前序任务 658：按 CSS Color 4 撤销任务657错误的 currentColor 固化；恢复每个 measured text column 在 Canvas 绘制时按自身 color 解析继承的 currentColor 阴影，补充父级 shadow/子级 color 变更回归。规范对照，验证未运行。

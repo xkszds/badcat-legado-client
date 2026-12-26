@@ -280,11 +280,12 @@ internal object ReaderCssDocument {
                 colorSeen = true
                 continue
             }
-            val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt)?$""", RegexOption.IGNORE_CASE)
+            val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em)?$""", RegexOption.IGNORE_CASE)
                 .matchEntire(token) ?: return false
-            val number = match.groupValues[1].toFloatOrNull()
-                ?.takeIf { it.isFinite() && kotlin.math.abs(it) <= 4096f } ?: return false
             val unit = match.groupValues[2].lowercase()
+            val limit = if (unit == "em") MAX_CSS_RELATIVE_SCALE else 4096f
+            val number = match.groupValues[1].toFloatOrNull()
+                ?.takeIf { it.isFinite() && kotlin.math.abs(it) <= limit } ?: return false
             if (unit.isEmpty() && number != 0f) return false
             if (lengths.size >= 3) return false
             if (lengths.size == 2 && number < 0f) return false

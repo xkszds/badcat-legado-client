@@ -1637,8 +1637,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 column.textColor?.let { paint.color = it }
                             }
                             column.textShadow?.let { shadow ->
+                                val resolvedShadow = shadow.resolve(paint.textSize)
                                 paint.setShadowLayer(
-                                    shadow.blurPx, shadow.dxPx, shadow.dyPx, shadow.color ?: paint.color,
+                                    resolvedShadow.blurPx, resolvedShadow.dxPx, resolvedShadow.dyPx,
+                                    resolvedShadow.color ?: paint.color,
                                 )
                             }
                             // Pinned TextHtmlColumn.draw underlines URLSpan links. Keep that

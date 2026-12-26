@@ -193,6 +193,7 @@ class ReaderCssDocumentTest {
             "1px 2px",
             "-1.5pt 2px 3px currentColor",
             "1px 2px 3px rgba(1, 2, 3, .5)",
+            "0.5em 1px 0.1em currentColor",
             "none",
         ).forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(
@@ -205,6 +206,7 @@ class ReaderCssDocumentTest {
             "1px 2px -1px",
             "1px 2px 5000px",
             "1px 2px var(--shadow)",
+            "1rem 1px",
         ).forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(
                 listOf(".reader-paragraph" to "text-shadow:$value;"),

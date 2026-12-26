@@ -314,6 +314,7 @@ class LegadoPageHtmlSpannedParserTest {
         val html = """<div style="text-shadow:1px 2px 3px #123456">parent
             <span style="text-shadow:none">none</span>
             <span style="text-shadow:-1pt 0 2px currentColor">current</span>
+            <span style="text-shadow:0.5em 1px 0.1em #123456">Em</span>
         </div>""".trimIndent()
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
@@ -344,6 +345,13 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(0f, current.dyPx, 0.001f)
         assertEquals(2f, current.blurPx, 0.001f)
         assertEquals(null, current.color)
+        val relative = requireNotNull(nearestShadow("Em"))
+        assertEquals(0.5f, relative.dxEm, 0.001f)
+        assertEquals(1f, relative.dyPx, 0.001f)
+        assertEquals(0.1f, relative.blurEm, 0.001f)
+        val resolvedRelative = relative.resolve(20f)
+        assertEquals(10f, resolvedRelative.dxPx, 0.001f)
+        assertEquals(2f, resolvedRelative.blurPx, 0.001f)
         val map = requireNotNull(parsed.sourceLayoutMap)
         assertEquals(text.length, map.layoutLengthUtf16)
         assertEquals(html.indexOf("parent"), map.layoutToSource(text.indexOf("parent")))

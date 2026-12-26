@@ -1,3 +1,7 @@
+## 第二类阅读器迁移进展（任务 662）
+
+- 原生单层 text-shadow 支持 bounded px/pt/em；em 在每个 measured text run 的字号上解析，currentColor 在该列最终文字色上解析；多层/复杂 CSS 继续 WebView fallback。
+
 ## 第二类阅读器迁移进展（任务 661）
 
 - text-decoration-thickness 的 em/百分比按产生装饰线的 originating element 字号解析；父级装饰跨越不同字号子元素时保持同一固定粗细，owner font-size 由完整装饰 span 的字号跨度解析。

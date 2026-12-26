@@ -92,6 +92,10 @@ External source CSS now uses the first nonblank HTML `<base href>` (resolved thr
 
 The native Spanned-to-Canvas path accepts the `text-decoration-line` longhand for `underline`, `overline`, and `line-through`, including supported combinations and `none`. The longhand uses the same measured HTML column flags and Canvas decoration painter as the existing `text-decoration` shorthand; it does not change glyph metrics, wrapping, or UTF-16/source-layout offsets. Unsupported line tokens (including `blink`, spelling/grammar markers, duplicate tokens, or `none` mixed with another token) remain fail-closed. The `text-decoration` shorthand still resets the color/style/thickness longhands, while a later `text-decoration-line` declaration replaces only the line selection.
 
+## Native CSS text-shadow
+
+The native Spanned-to-Canvas path supports one bounded shadow layer: two offsets, optional non-negative blur, and optional color/currentColor. Lengths accept bounded `px`, `pt`, and `em` values (unitless zero is also accepted). `em` values are resolved against each measured text run's computed font size, so an inherited shadow scales with a descendant's font size; `currentColor` is resolved against that text run's color. Multiple shadow layers, `rem`, `calc()`, `var()`, and unsupported color syntax remain fail-closed to WebView.
+
 ## Native CSS text-decoration-thickness
 
 The native Spanned-to-Canvas path accepts `auto`, unitless zero, bounded `px`/`pt`, percentages, and `em` values. Relative `em`/percentage thickness is resolved against the font size of the element that originates the decoration; the resulting stroke remains constant across descendant boxes even when their font sizes differ. The measured producer resolves the owner element's font size from the font-size spans covering the complete decoration range, rather than using each child column's font size. Unsupported units such as `rem`, `calc()`, and `var()` remain fail-closed to WebView. This follows [CSS Text Decoration Module Level 4](https://www.w3.org/TR/css-text-decor-4/#text-decoration-thickness-property).

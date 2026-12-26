@@ -61,6 +61,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("android.text.TextPaint(basePaint)"))
         assertTrue(source.contains("column.textShadow?.let { shadow ->"))
         assertTrue(source.contains("paint.setShadowLayer("))
+        assertTrue(source.contains("shadow.resolve(paint.textSize)"))
         assertTrue(source.contains("shadow.color ?: paint.color"))
         assertTrue(source.contains("DashPathEffect(floatArrayOf(strokeWidth, strokeWidth * 2f), 0f)"))
         assertTrue(source.contains("DashPathEffect(\n                                            floatArrayOf(strokeWidth * 4f, strokeWidth * 2f), 0f,"))

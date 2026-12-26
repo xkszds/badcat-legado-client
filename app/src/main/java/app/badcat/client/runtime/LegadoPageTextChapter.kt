@@ -39,12 +39,27 @@ internal data class LegadoPageCssTextShadow(
     val dxPx: Float,
     val dyPx: Float,
     val blurPx: Float,
+    /** Relative lengths are retained until the measured text run supplies its computed font size. */
+    val dxEm: Float = 0f,
+    val dyEm: Float = 0f,
+    val blurEm: Float = 0f,
     /** Null means CSS currentColor and is resolved after the final text color is selected. */
     val color: Int?,
 ) {
     init {
-        require(dxPx.isFinite() && dyPx.isFinite())
-        require(blurPx.isFinite() && blurPx >= 0f)
+        require(dxPx.isFinite() && dyPx.isFinite() && blurPx.isFinite())
+        require(dxEm.isFinite() && dyEm.isFinite() && blurEm.isFinite())
+        require(blurPx >= 0f && blurEm >= 0f)
+    }
+
+    fun resolve(textSizePx: Float): LegadoPageCssTextShadow {
+        require(textSizePx.isFinite() && textSizePx >= 0f)
+        return copy(
+            dxPx = dxPx + dxEm * textSizePx,
+            dyPx = dyPx + dyEm * textSizePx,
+            blurPx = blurPx + blurEm * textSizePx,
+            dxEm = 0f, dyEm = 0f, blurEm = 0f,
+        )
     }
 }
 

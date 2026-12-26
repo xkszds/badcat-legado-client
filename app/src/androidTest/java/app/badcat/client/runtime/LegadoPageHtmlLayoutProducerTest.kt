@@ -483,6 +483,28 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun emTextShadowUsesEachMeasuredTextRunFontSizeWhenInherited() {
+        val html = """<div style="font-size:20px;text-shadow:0.5em 1px 0.1em currentColor">Parent
+            <span style="font-size:40px">Big</span>
+        </div>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 16f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val parent = columns.first { it.text == "P" }
+        val child = columns.first { it.text == "B" }
+        assertEquals(0.5f, parent.textShadow?.dxEm ?: -1f, 0.001f)
+        assertEquals(0.5f, child.textShadow?.dxEm ?: -1f, 0.001f)
+        assertEquals(10f, parent.textShadow?.resolve(parent.textSizePx)?.dxPx ?: -1f, 0.001f)
+        assertEquals(20f, child.textShadow?.resolve(child.textSizePx)?.dxPx ?: -1f, 0.001f)
+        assertEquals(2f, parent.textShadow?.resolve(parent.textSizePx)?.blurPx ?: -1f, 0.001f)
+        assertEquals(4f, child.textShadow?.resolve(child.textSizePx)?.blurPx ?: -1f, 0.001f)
+    }
+
+    @Test
     fun inheritedTextShadowCurrentColorUsesEachElementColor() {
         val html = """<div style="color:#ff0000;text-shadow:1px 1px">parent
             <span style="color:#0000ff">inherited</span>
