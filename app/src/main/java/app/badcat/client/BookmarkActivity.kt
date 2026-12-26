@@ -160,6 +160,7 @@ class BookmarkActivity : Activity() {
                         val nativePage = prefs.getInt(item.key + "_native_page", Int.MIN_VALUE)
                             .takeIf { it >= 0 }
                         bookmarks.put(JSONObject().apply {
+                            put("bookmarkKey", item.key)
                             put("time", item.savedAt)
                             put("bookName", item.bookName)
                             put("bookAuthor", prefs.getString("chapter_bookmark_author_$raw", "").orEmpty())

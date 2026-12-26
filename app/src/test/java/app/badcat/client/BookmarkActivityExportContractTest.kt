@@ -15,6 +15,7 @@ class BookmarkActivityExportContractTest {
         assertTrue(source.contains("EXPORT_MARKDOWN_REQUEST -> exportBookmarks(uri, markdown = true)"))
         assertTrue(source.contains("contentResolver.openOutputStream(uri)"))
         assertTrue(source.contains("badcat-bookmarks-v1"))
+        assertTrue(source.contains("bookmarkKey"))
         assertTrue(source.contains("bookText"))
         assertTrue(source.contains("positionUtf16"))
         assertTrue(source.contains("viewportItem"))

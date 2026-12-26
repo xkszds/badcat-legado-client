@@ -1,7 +1,7 @@
-## 第二类阅读器迁移进展（任务 614）
+## 第二类阅读器迁移进展（任务 615）
 
-- 书签管理新增 JSON/Markdown 全量导出，通过 Storage Access Framework 选择目标文件。
-- JSON 保留书籍/章节身份、摘录/备注、原文 UTF-16、native page、旧 scrollY 与 viewport anchor；Markdown 按小说/章节输出摘录和备注。
+- 书签 JSON 导出增加原始 `bookmarkKey`，保留包含原始选区摘录 hash 的稳定身份，不依赖可编辑摘录重建 key。
+- 回归契约覆盖导出主 key，避免导出后书签恢复身份发生变化。
 
 ---
 
