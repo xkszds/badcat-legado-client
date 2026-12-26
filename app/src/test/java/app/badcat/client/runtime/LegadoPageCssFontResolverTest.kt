@@ -94,7 +94,12 @@ class LegadoPageCssFontResolverTest {
 
     @Test
     fun parsesObliqueFontFaceDescriptorsAsDistinctAngleMatchedFaces() {
-        val styles = listOf("oblique" to 14f, "oblique 10deg" to 10f, "oblique -12deg" to -12f)
+        val styles = listOf(
+            "oblique" to 14f,
+            "oblique 0deg" to 0f,
+            "oblique 10deg" to 10f,
+            "oblique -12deg" to -12f,
+        )
         styles.forEach { (style, expectedAngle) ->
             val css = """
                 @font-face {
@@ -172,6 +177,60 @@ class LegadoPageCssFontResolverTest {
             "reader|400|oblique:14.0",
             LegadoPageCssFontResolver.selectFontFaceKey(
                 sameDirectionWithNormal, "Reader", 400, false, 12f,
+            ),
+        )
+    }
+
+    @Test
+    fun zeroDegreeObliqueRequestUsesTheNonNegativeBelowElevenDegreeSearchOrder() {
+        val withPositiveAndNormal = listOf(
+            "reader|400|normal",
+            "reader|400|oblique:12.0",
+            "reader|400|oblique:8.0",
+        )
+        assertEquals(
+            "reader|400|oblique:8.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                withPositiveAndNormal, "Reader", 400, false, 0f,
+            ),
+        )
+
+        val withExactZero = withPositiveAndNormal + "reader|400|oblique:0.0"
+        assertEquals(
+            "reader|400|oblique:0.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                withExactZero, "Reader", 400, false, 0f,
+            ),
+        )
+
+        val syntheticBeforeItalicAndOpposite = listOf(
+            "reader|400|oblique:-8.0",
+            "reader|400|italic",
+            "reader|400|normal",
+        )
+        assertEquals(
+            "reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                syntheticBeforeItalicAndOpposite, "Reader", 400, false, 0f,
+            ),
+        )
+
+        val italicBeforeOpposite = listOf(
+            "reader|400|oblique:-8.0",
+            "reader|400|italic",
+        )
+        assertEquals(
+            "reader|400|italic",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                italicBeforeOpposite, "Reader", 400, false, 0f,
+            ),
+        )
+
+        assertEquals(
+            "reader|400|oblique:-8.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|oblique:-12.0", "reader|400|oblique:-8.0"),
+                "Reader", 400, false, 0f,
             ),
         )
     }

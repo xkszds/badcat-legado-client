@@ -125,9 +125,13 @@ internal object LegadoPageCssFontResolver {
     private fun obliqueMatchRank(candidate: TypefaceCandidate, targetAngle: Float): Pair<Int, Float> {
         val faceAngle = candidate.obliqueAngleDegrees
         if (targetAngle == 0f) {
+            // 0deg belongs to the non-negative, below-11deg search branch:
+            // positive oblique faces are tried from the smallest angle before
+            // the synthetic normal face, then italic and negative oblique faces.
             return when {
-                !candidate.italic && (faceAngle == null || faceAngle == 0f) -> 0 to 0f
-                faceAngle != null && faceAngle > 0f -> 1 to faceAngle
+                !candidate.italic && faceAngle == 0f -> 0 to 0f
+                faceAngle != null && faceAngle > 0f -> 0 to faceAngle
+                !candidate.italic && faceAngle == null -> 1 to 0f
                 candidate.italic -> 2 to 0f
                 else -> 3 to -(faceAngle ?: 0f)
             }
