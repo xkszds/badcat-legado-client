@@ -24,4 +24,21 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(jump.contains("pageReaderView.showLayoutPosition(bookmarkLayoutPosition, viewportOffset)"))
         assertTrue(jump.contains("pageReaderView.showPage(savedPage"))
     }
+    @Test
+    fun nativeSelectionBookmarkPersistsMappedSourcePositionAndExcerptInExistingManager() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        assertTrue(reader.contains("showNativeTextSelectionActions(selection)"))
+        assertTrue(reader.contains("saveChapterBookmark(text, selection.startLayoutUtf16)"))
+        val save = reader.substringAfter("private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null)")
+            .substringBefore("private fun currentChapterBookmarkKey()")
+        assertTrue(save.contains("chapterPositionUtf16 = selectedLayoutPosition ?: pageReaderView.currentChapterPositionUtf16"))
+        assertTrue(save.contains("editor.putString(\"${bookmarkKey}_selected_text\", it)"))
+        val manager = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
+        assertTrue(manager.contains("val selectedText: String?"))
+        assertTrue(manager.contains("prefs.getString(key + \"_selected_text\", null)"))
+        assertTrue(manager.contains("text = \"选中文字：\" + excerpt"))
+        assertTrue(manager.contains(".remove(item.key + \"_selected_text\")"))
+    }
+
 }

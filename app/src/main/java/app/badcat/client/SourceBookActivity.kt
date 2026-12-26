@@ -31,6 +31,7 @@ import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.client.runtime.LegacyReaderWebViewHost
 import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
+import app.badcat.client.runtime.LegadoPageTextSelection
 import app.badcat.client.runtime.ReaderContentSearch
 import app.badcat.client.runtime.ReaderContentSearchHit
 import app.badcat.client.runtime.ReaderContentSearchScope
@@ -1076,7 +1077,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 openNativePageReviewDetails(column)
             }
             onTextSelection = { selection ->
-                showNativeTextSelectionActions(selection.text)
+                showNativeTextSelectionActions(selection)
             }
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                 val sizeChanged = right - left != oldRight - oldLeft ||
@@ -1771,7 +1772,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val fallbackPosition = table?.pageStarts?.getOrNull(page) ?: 0
             val position = nativePageLayoutResult?.let { result ->
                 LegadoPageReaderProgress.sourcePosition(
-                    chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
+                    chapterPositionUtf16 = selectedLayoutPosition ?: pageReaderView.currentChapterPositionUtf16,
                     titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
                     sourceLayoutMap = result.sourceLayoutMap,
                     fallbackSourcePositionUtf16 = fallbackPosition,
@@ -2921,7 +2922,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
-    private fun saveChapterBookmark() {
+    private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null) {
         if (currentChapterUrl.isBlank()) {
             status.text = "当前章节尚未加载，无法保存书签"
             return
@@ -2954,6 +2955,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .putString("chapter_bookmark_title_" + encoded, currentChapterTitle.ifBlank { "章节书签" })
             .putString("chapter_bookmark_book_" + encoded, bookName.ifBlank { "未命名小说" })
             .putLong("chapter_bookmark_time_" + encoded, System.currentTimeMillis())
+        selectedText?.let { editor.putString("${bookmarkKey}_selected_text", it) }
         if (nativePageReaderActive) {
             if (nativeBookmarkSourcePosition != null) {
                 editor.putInt("${bookmarkKey}_position_utf16", nativeBookmarkSourcePosition)
@@ -2978,38 +2980,40 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
 
-    private fun showNativeTextSelectionActions(selectedText: String) {
-        val text = selectedText
+    private fun showNativeTextSelectionActions(selection: LegadoPageTextSelection) {
+        val text = selection.text
         if (text.isBlank()) {
             status.text = "没有可操作的选中文字"
             return
         }
         val actions = arrayOf(
-            "复制", "本书内搜索", "分享", "朗读选中文字", "浏览器搜索", "词典/其他应用处理",
+            "保存选中文字书签", "复制", "本书内搜索", "分享",
+            "朗读选中文字", "浏览器搜索", "词典/其他应用处理",
         )
         BadcatTheme.alertBuilder(this)
             .setTitle("已选中文字")
             .setMessage(text)
             .setItems(actions) { _, which ->
                 when (which) {
-                    0 -> {
+                    0 -> saveChapterBookmark(text, selection.startLayoutUtf16)
+                    1 -> {
                         val clipboard = getSystemService(android.content.ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(
                             android.content.ClipData.newPlainText("阅读器选中文字", text),
                         )
                         android.widget.Toast.makeText(this, "已复制", android.widget.Toast.LENGTH_SHORT).show()
                     }
-                    1 -> showChapterContentSearchDialog(text)
-                    2 -> {
+                    2 -> showChapterContentSearchDialog(text)
+                    3 -> {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, text)
                         }
                         startActivity(Intent.createChooser(send, "分享选中文字"))
                     }
-                    3 -> speakSelectedText(text)
-                    4 -> searchSelectedTextInBrowser(text)
-                    5 -> processSelectedText(text)
+                    4 -> speakSelectedText(text)
+                    5 -> searchSelectedTextInBrowser(text)
+                    6 -> processSelectedText(text)
                 }
             }
             .setNegativeButton("取消", null)

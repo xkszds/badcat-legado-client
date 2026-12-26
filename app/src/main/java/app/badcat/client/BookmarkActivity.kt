@@ -20,6 +20,7 @@ private data class ReaderBookmark(
     val chapterIndex: Int?,
     val bookName: String,
     val chapterTitle: String,
+    val selectedText: String?,
     val scrollY: Int,
     val savedAt: Long,
 )
@@ -97,6 +98,7 @@ class BookmarkActivity : Activity() {
                 ?: prefs.getInt(key + "_chapter_index", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE },
             prefs.getString("chapter_bookmark_book_" + raw, null).orEmpty().ifBlank { "未命名小说" },
             prefs.getString(titleKey, null).orEmpty().ifBlank { decoded[2].substringAfterLast('/').take(48).ifBlank { "章节书签" } },
+            prefs.getString(key + "_selected_text", null),
             value.coerceAtLeast(0),
             prefs.getLong("chapter_bookmark_time_" + raw, 0L),
         )
@@ -130,6 +132,16 @@ class BookmarkActivity : Activity() {
                     text = item.chapterTitle + " · 阅读位置 " + item.scrollY + " px"
                     textSize = 12f; setTextColor(muted); setPadding(0, dp(5), 0, dp(8))
                 })
+                item.selectedText?.takeIf { it.isNotBlank() }?.let { excerpt ->
+                    addView(TextView(this@BookmarkActivity).apply {
+                        text = "选中文字：" + excerpt
+                        textSize = 13f
+                        setTextColor(muted)
+                        maxLines = 4
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setPadding(0, 0, 0, dp(8))
+                    })
+                }
                 val actions = LinearLayout(this@BookmarkActivity).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END
                     addView(action("打开书签") {
@@ -152,6 +164,7 @@ class BookmarkActivity : Activity() {
                                     .remove("chapter_bookmark_title_" + raw)
                                     .remove("chapter_bookmark_book_" + raw)
                                     .remove("chapter_bookmark_time_" + raw)
+                                    .remove(item.key + "_selected_text")
                                     .remove(item.key + "_chapter_index")
                                     .remove(item.key + "_native_page")
                                     .remove(item.key + "_position_utf16")
