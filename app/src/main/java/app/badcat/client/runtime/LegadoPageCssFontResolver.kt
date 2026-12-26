@@ -32,6 +32,14 @@ internal object LegadoPageCssFontResolver {
         val weight: Int,
         val italic: Boolean,
         val urls: List<String>,
+        /** Non-null only for a CSS oblique face; matched by angle, not as an italic face. */
+        val obliqueAngleDegrees: Float? = null,
+    )
+
+    internal data class ResolvedTypeface(
+        val typeface: Typeface,
+        /** True when the selected @font-face itself supplies the requested oblique face. */
+        val matchedObliqueFace: Boolean,
     )
 
     private data class CachedTypeface(val expiresAt: Long, val typeface: Typeface)
@@ -45,13 +53,31 @@ internal object LegadoPageCssFontResolver {
     internal fun fontFaceKey(family: String, weight: Int, italic: Boolean): String =
         family.trim().lowercase() + "|" + weight + "|" + (if (italic) "italic" else "normal")
 
-    private data class TypefaceCandidate(val key: String, val weight: Int, val italic: Boolean)
+    internal fun obliqueFontFaceKey(family: String, weight: Int, angleDegrees: Float): String {
+        require(angleDegrees.isFinite() && angleDegrees in -30f..30f)
+        return family.trim().lowercase() + "|" + weight + "|oblique:" + angleDegrees
+    }
+
+    private data class TypefaceCandidate(
+        val key: String,
+        val weight: Int,
+        val italic: Boolean,
+        val obliqueAngleDegrees: Float?,
+    )
 
     internal fun selectFontFaceKey(
         keys: Iterable<String>,
         family: String,
         weight: Int,
         italic: Boolean,
+    ): String? = selectFontFaceKey(keys, family, weight, italic, null)
+
+    internal fun selectFontFaceKey(
+        keys: Iterable<String>,
+        family: String,
+        weight: Int,
+        italic: Boolean,
+        obliqueAngleDegrees: Float?,
     ): String? {
         val prefix = family.trim().lowercase() + "|"
         val candidates = keys.mapNotNull { key ->
@@ -59,12 +85,29 @@ internal object LegadoPageCssFontResolver {
             val fields = key.removePrefix(prefix).split("|")
             val candidateWeight = fields.getOrNull(0)?.toIntOrNull()?.takeIf { it in 100..900 } ?: return@mapNotNull null
             val candidateStyle = fields.getOrNull(1) ?: return@mapNotNull null
-            if (candidateStyle !in setOf("normal", "italic")) return@mapNotNull null
-            TypefaceCandidate(key, candidateWeight, candidateStyle == "italic")
+            val candidateAngle = when {
+                candidateStyle == "normal" || candidateStyle == "italic" -> null
+                candidateStyle.startsWith("oblique:") -> candidateStyle.removePrefix("oblique:")
+                    .toFloatOrNull()?.takeIf { it.isFinite() && it in -30f..30f } ?: return@mapNotNull null
+                else -> return@mapNotNull null
+            }
+            TypefaceCandidate(key, candidateWeight, candidateStyle == "italic", candidateAngle)
         }
-        val styleMatches = candidates.filter { it.italic == italic }.ifEmpty { candidates }
+        val styleMatches = when {
+            obliqueAngleDegrees != null -> candidates.filter { it.obliqueAngleDegrees != null }
+                .ifEmpty { candidates.filter { !it.italic && it.obliqueAngleDegrees == null } }
+                .ifEmpty { candidates }
+            italic -> candidates.filter { it.italic && it.obliqueAngleDegrees == null }.ifEmpty { candidates }
+            else -> candidates.filter { !it.italic && it.obliqueAngleDegrees == null }.ifEmpty { candidates }
+        }
         val targetWeight = weight.coerceIn(100, 900)
-        return styleMatches.minByOrNull { cssWeightMatchRank(it.weight, targetWeight) }?.key
+        return styleMatches.minWithOrNull(
+            compareBy<TypefaceCandidate> { cssWeightMatchRank(it.weight, targetWeight) }
+                .thenBy { candidate ->
+                    if (obliqueAngleDegrees == null || candidate.obliqueAngleDegrees == null) 0f
+                    else kotlin.math.abs(candidate.obliqueAngleDegrees - obliqueAngleDegrees)
+                },
+        )?.key
     }
 
     private fun cssWeightMatchRank(candidate: Int, target: Int): Int = when {
@@ -82,10 +125,33 @@ internal object LegadoPageCssFontResolver {
         weight: Int,
         italic: Boolean,
         typefaces: Map<String, Typeface>,
-    ): Typeface? {
-        val selectedKey = selectFontFaceKey(typefaces.keys, family, weight, italic) ?: return null
+    ): Typeface? = resolveTypefaceMatch(family, weight, italic, null, typefaces)?.typeface
+
+    internal fun resolveTypefaceMatch(
+        family: String,
+        weight: Int,
+        italic: Boolean,
+        obliqueAngleDegrees: Float?,
+        typefaces: Map<String, Typeface>,
+    ): ResolvedTypeface? {
+        val selectedKey = selectFontFaceKey(
+            typefaces.keys, family, weight, italic, obliqueAngleDegrees,
+        ) ?: return null
         val selected = typefaces[selectedKey] ?: return null
-        return Typeface.create(selected, weight.coerceIn(100, 900), italic)
+        val matchedOblique = obliqueAngleDegrees != null &&
+            selectedKey.substringAfterLast('|').startsWith("oblique:")
+        val resolved = if (matchedOblique) {
+            // Preserve the font file's own slant metadata. The CSS face descriptor
+            // identifies an oblique face; do not apply a second synthetic skew.
+            Typeface.create(
+                selected,
+                weight.coerceIn(100, 900),
+                (selected.style and Typeface.ITALIC) != 0,
+            )
+        } else {
+            Typeface.create(selected, weight.coerceIn(100, 900), italic)
+        }
+        return ResolvedTypeface(resolved, matchedOblique)
     }
 
     internal fun parseFontFaceRules(stylesheets: Iterable<String>): List<FontFace>? {
@@ -154,7 +220,9 @@ internal object LegadoPageCssFontResolver {
         var totalBytes = 0
         for (face in faces) {
             if (!isRequestCurrent()) return null
-            val key = fontFaceKey(face.family, face.weight, face.italic)
+            val key = face.obliqueAngleDegrees?.let {
+                obliqueFontFaceKey(face.family, face.weight, it)
+            } ?: fontFaceKey(face.family, face.weight, face.italic)
             var resolved: Typeface? = null
             for (href in face.urls) {
                 if (!isRequestCurrent()) return null
