@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 670：修正 @font-face oblique 0deg 匹配边界。0deg 属于 CSS Fonts 4 §5.2 的非负且低于11deg分支，先按角度升序选择正向 oblique face，再使用 normal synthetic skew、italic、负向 oblique 回退；补齐 0deg descriptor 解析和 matcher 顺序回归。下一条 671。详情见 `docs/task-registers/02-READER-670.md`。
+- 最新任务 671：按 CSS Fonts 4 §5.2 收口 normal/italic/oblique 字体面回退。normal 请求先查非负 oblique，italic 请求在缺少 italic face 时按正向 oblique 顺序回退；非零 oblique 请求不再把 authored oblique:0deg 当作 normal synthetic face。字重匹配仍在样式阶段之后。补齐 matcher 回归源码；验证未运行。下一条 672。详情见 `docs/task-registers/02-READER-671.md`。
+- 任务 670：修正 @font-face oblique 0deg 匹配边界。0deg 属于 CSS Fonts 4 §5.2 的非负且低于11deg分支，先按角度升序选择正向 oblique face，再使用 normal synthetic skew、italic、负向 oblique 回退；补齐 0deg descriptor 解析和 matcher 顺序回归。详情见 `docs/task-registers/02-READER-670.md`。
 - 任务 667：接通 @font-face oblique 字体面匹配与 Canvas 测量；normal/italic/oblique 分开建模，支持默认14deg及单一有界deg角度，按 oblique 角度最近匹配再按 CSS 字重选择；任务668进一步修复最近角度与请求角度不一致时残余 skew 被清零的问题。验证未运行。详情见 `docs/task-registers/02-READER-667.md`。
 - 任务 666：修正快速启动文档滞后的阅读器任务状态；将 quick-start、第二类索引、专属登记簿统一到任务665已完成、下一条编号666，避免继续按过期任务663推进。仅文档同步，未改生产/测试代码，未运行验证。详情见 `docs/task-registers/02-READER-666.md`。
 - 任务 665：修复任务663后遗留的过期 Android instrumentation 契约；stylesheet normal/italic/default oblique/10deg 与 inline -12deg 均核对实际 TextPaint skew/typeface，越界/多角度/非deg仍 fail-closed。生产代码不变；@font-face oblique descriptor 继续 WebView fallback。验证未运行。详情见 `docs/task-registers/02-READER-665.md`。

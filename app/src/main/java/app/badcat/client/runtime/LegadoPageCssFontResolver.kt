@@ -95,23 +95,29 @@ internal object LegadoPageCssFontResolver {
             }
             TypefaceCandidate(key, candidateWeight, candidateStyle == "italic", candidateAngle)
         }
-        val styleMatches = when {
-            obliqueAngleDegrees != null -> candidates
-            italic -> candidates.filter { it.italic && it.obliqueAngleDegrees == null }.ifEmpty { candidates }
-            else -> candidates.filter { !it.italic && it.obliqueAngleDegrees == null }.ifEmpty { candidates }
-        }
         val targetWeight = weight.coerceIn(100, 900)
-        val comparator: Comparator<TypefaceCandidate> =
-            if (obliqueAngleDegrees != null) {
-                compareBy<TypefaceCandidate> {
-                    obliqueMatchRank(it, obliqueAngleDegrees).first
-                }.thenBy {
-                    obliqueMatchRank(it, obliqueAngleDegrees).second
-                }.thenBy { cssWeightMatchRank(it.weight, targetWeight) }
-            } else {
-                compareBy { cssWeightMatchRank(it.weight, targetWeight) }
+        val styleComparator: Comparator<TypefaceCandidate> = when {
+            obliqueAngleDegrees != null -> compareBy<TypefaceCandidate> {
+                obliqueMatchRank(it, obliqueAngleDegrees).first
+            }.thenBy {
+                obliqueMatchRank(it, obliqueAngleDegrees).second
             }
-        return styleMatches.minWithOrNull(comparator)?.key
+            italic -> compareBy<TypefaceCandidate> {
+                italicMatchRank(it).first
+            }.thenBy {
+                italicMatchRank(it).second
+            }
+            else -> compareBy<TypefaceCandidate> {
+                normalMatchRank(it).first
+            }.thenBy {
+                normalMatchRank(it).second
+            }
+        }
+        // CSS Fonts 4 resolves style before weight. A closer weight must never
+        // outrank a face in an earlier style-matching stage.
+        return candidates.minWithOrNull(
+            styleComparator.thenBy { cssWeightMatchRank(it.weight, targetWeight) },
+        )?.key
     }
 
     /**
@@ -156,9 +162,45 @@ internal object LegadoPageCssFontResolver {
             }
             return 0 to angleRank
         }
-        if (!candidate.italic && (faceAngle == null || faceAngle == 0f)) return 1 to 0f
+        // Only the actual normal face supplies synthetic oblique. An authored
+        // oblique:0deg face remains an oblique face and belongs to the
+        // non-positive/opposite-direction fallback stage for nonzero requests.
+        if (!candidate.italic && faceAngle == null) return 1 to 0f
         if (candidate.italic) return 2 to 0f
         return 3 to -(directedAngle ?: 0f)
+    }
+
+    /**
+     * CSS Fonts 4 §5.2, font-style: normal:
+     * non-negative oblique faces (ascending), normal then italic faces,
+     * and finally negative oblique faces (closest to zero first).
+     */
+    private fun normalMatchRank(candidate: TypefaceCandidate): Pair<Int, Float> {
+        val angle = candidate.obliqueAngleDegrees
+        return when {
+            angle != null && angle >= 0f -> 0 to angle
+            !candidate.italic && angle == null -> 1 to 0f
+            candidate.italic -> 2 to 0f
+            angle != null -> 3 to -angle
+            else -> 4 to 0f
+        }
+    }
+
+    /**
+     * CSS Fonts 4 §5.2, font-style: italic:
+     * authored italic, oblique >=11deg ascending, oblique below 11deg
+     * descending, normal, then non-positive oblique faces.
+     */
+    private fun italicMatchRank(candidate: TypefaceCandidate): Pair<Int, Float> {
+        val angle = candidate.obliqueAngleDegrees
+        return when {
+            candidate.italic && angle == null -> 0 to 0f
+            angle != null && angle >= 11f -> 1 to angle
+            angle != null && angle > 0f -> 2 to -angle
+            !candidate.italic && angle == null -> 3 to 0f
+            angle != null -> 4 to -angle
+            else -> 5 to 0f
+        }
     }
 
     private fun cssWeightMatchRank(candidate: Int, target: Int): Int = when {

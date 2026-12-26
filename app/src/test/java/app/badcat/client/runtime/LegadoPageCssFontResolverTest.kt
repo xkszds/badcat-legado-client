@@ -236,6 +236,114 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
+    fun normalStyleMatchingChecksNonNegativeObliqueFacesBeforeNormalAndItalic() {
+        assertEquals(
+            "reader|400|oblique:0.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf(
+                    "reader|400|normal",
+                    "reader|400|italic",
+                    "reader|400|oblique:8.0",
+                    "reader|400|oblique:0.0",
+                    "reader|400|oblique:-8.0",
+                ),
+                "Reader", 400, false,
+            ),
+        )
+        assertEquals(
+            "reader|400|oblique:8.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|normal", "reader|400|oblique:8.0", "reader|400|oblique:-8.0"),
+                "Reader", 400, false,
+            ),
+        )
+        assertEquals(
+            "reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|italic", "reader|400|normal", "reader|400|oblique:-8.0"),
+                "Reader", 400, false,
+            ),
+        )
+        assertEquals(
+            "reader|700|oblique:8.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|normal", "reader|700|oblique:8.0"),
+                "Reader", 400, false,
+            ),
+        )
+    }
+
+    @Test
+    fun italicStyleMatchingUsesPositiveObliqueFacesBeforeNormalFallback() {
+        assertEquals(
+            "reader|400|italic",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|normal", "reader|400|oblique:14.0", "reader|400|italic"),
+                "Reader", 400, true,
+            ),
+        )
+        assertEquals(
+            "reader|400|oblique:14.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf(
+                    "reader|400|normal",
+                    "reader|400|oblique:8.0",
+                    "reader|400|oblique:14.0",
+                    "reader|400|oblique:12.0",
+                    "reader|400|oblique:-8.0",
+                ),
+                "Reader", 400, true,
+            ),
+        )
+        assertEquals(
+            "reader|400|oblique:12.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|oblique:14.0", "reader|400|oblique:12.0"),
+                "Reader", 400, true,
+            ),
+        )
+        assertEquals(
+            "reader|400|oblique:8.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|normal", "reader|400|oblique:8.0", "reader|400|oblique:-8.0"),
+                "Reader", 400, true,
+            ),
+        )
+        assertEquals(
+            "reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|normal", "reader|400|oblique:-8.0"),
+                "Reader", 400, true,
+            ),
+        )
+    }
+
+    @Test
+    fun zeroDegreeObliqueFaceIsNotTreatedAsNormalForNonzeroObliqueRequests() {
+        assertEquals(
+            "reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|oblique:0.0", "reader|400|normal", "reader|400|italic"),
+                "Reader", 400, false, 20f,
+            ),
+        )
+        assertEquals(
+            "reader|400|italic",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|oblique:0.0", "reader|400|italic"),
+                "Reader", 400, false, 20f,
+            ),
+        )
+        assertEquals(
+            "reader|400|oblique:0.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|oblique:0.0"),
+                "Reader", 400, false, -20f,
+            ),
+        )
+    }
+
+    @Test
     fun obliqueAngleSearchPrecedesCssWeightMatching() {
         val angleFirst = listOf(
             "reader|500|oblique:14.0",
