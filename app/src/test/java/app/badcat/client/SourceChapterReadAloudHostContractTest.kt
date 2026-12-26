@@ -1115,8 +1115,8 @@ class SourceChapterReadAloudHostContractTest {
         val save = reader.substringAfter("private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null)")
             .substringBefore("private fun currentChapterBookmarkKey()")
         assertTrue(save.contains("selectedLayoutPosition?.let(::sourcePositionForSelectionLayout)"))
-        assertTrue(save.contains("${bookmarkKey}_position_utf16"))
-        assertTrue(save.contains("${bookmarkKey}_selected_text"))
+        assertTrue(save.contains("\${bookmarkKey}_position_utf16"))
+        assertTrue(save.contains("\${bookmarkKey}_selected_text"))
     }
 
     @Test
@@ -1146,6 +1146,28 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun chapterContentOverrideKey(")
         assertTrue(refresh.indexOf("val chapterIndex = chapters.getOrNull(currentIndex)") < refresh.indexOf("worker.execute"))
         assertTrue(refresh.contains("loadHighlightMarkup(chapterTitle, chapterText, chapterUrl, chapterIndex)"))
+    }
+
+    @Test
+    fun nativeSelectionDictionaryUsesEnabledLegadoDictRulesAndAsyncRuleSearch() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val menu = reader.substringAfter("private fun showNativeTextSelectionActions(")
+            .substringBefore("private fun showSelectionReplaceRuleDialog(")
+        assertTrue(menu.contains("词典查询"))
+        assertTrue(menu.contains("其他应用处理"))
+        assertTrue(menu.contains("showSelectionDictionaryDialog(text)"))
+        val chooser = reader.substringAfter("private fun showSelectionDictionaryDialog(")
+            .substringBefore("private fun querySelectionDictionary(")
+        assertTrue(chooser.contains("appDb.dictRuleDao.enabled"))
+        assertTrue(chooser.contains("rule.name"))
+        assertTrue(chooser.contains("querySelectionDictionary(it, word)"))
+        val query = reader.substringAfter("private fun querySelectionDictionary(")
+            .substringBefore("private fun processSelectedText(")
+        assertTrue(query.contains("rule.search(word)"))
+        assertTrue(query.contains("withContext(Dispatchers.IO)"))
+        assertTrue(query.contains("dialog.isShowing"))
+        assertTrue(query.contains("Html.fromHtml"))
     }
 
 }

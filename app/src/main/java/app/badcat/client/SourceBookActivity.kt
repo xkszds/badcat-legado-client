@@ -52,6 +52,7 @@ import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import io.legado.app.model.ReadAloud
 import io.legado.app.help.TTS
 import io.legado.app.help.HighlightStyle
+import io.legado.app.data.entities.DictRule
 import io.legado.app.utils.GSON
 import io.legado.app.model.ImageProvider
 import io.legado.app.model.localBook.PdfFile
@@ -3147,7 +3148,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val actions = arrayOf(
             "保存选中文字书签", "高亮/取消高亮", "创建替换规则", "复制", "本书内搜索", "分享",
-            "朗读选中文字", "从此处开始朗读", "浏览器搜索", "词典/其他应用处理",
+            "朗读选中文字", "从此处开始朗读", "浏览器搜索", "词典查询", "其他应用处理",
         )
         BadcatTheme.alertBuilder(this)
             .setTitle("已选中文字")
@@ -3175,7 +3176,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     6 -> speakSelectedText(text)
                     7 -> startReadAloudFromSelection(selection)
                     8 -> searchSelectedTextInBrowser(text)
-                    9 -> processSelectedText(text)
+                    9 -> showSelectionDictionaryDialog(text)
+                    10 -> processSelectedText(text)
                 }
             }
             .setNegativeButton("取消", null)
@@ -3283,6 +3285,58 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
         }.onFailure { error ->
             status.text = "打开浏览器搜索失败：${error.message ?: error.javaClass.simpleName}"
+        }
+    }
+
+    private fun showSelectionDictionaryDialog(word: String) {
+        if (word.isBlank() || isFinishing || isDestroyed) return
+        lifecycleScope.launch {
+            val rules = runCatching {
+                withContext(Dispatchers.IO) { appDb.dictRuleDao.enabled }
+            }.getOrElse { error ->
+                status.text = "读取词典规则失败：${error.message ?: error.javaClass.simpleName}"
+                return@launch
+            }
+            if (rules.isEmpty()) {
+                status.text = "尚未配置启用的 Legado 词典规则"
+                return@launch
+            }
+            BadcatTheme.alertBuilder(this@SourceChapterActivity)
+                .setTitle("选择词典")
+                .setItems(rules.map { it.name }.toTypedArray()) { _, index ->
+                    rules.getOrNull(index)?.let { querySelectionDictionary(it, word) }
+                }
+                .setNegativeButton("取消", null)
+                .show()
+        }
+    }
+
+    private fun querySelectionDictionary(rule: DictRule, word: String) {
+        val resultView = TextView(this).apply {
+            text = "正在查询…"
+            textSize = 15f
+            setPadding(dpReader(16), dpReader(12), dpReader(16), dpReader(12))
+            movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
+        val scroll = ScrollView(this).apply { addView(resultView) }
+        val dialog = BadcatTheme.alertBuilder(this)
+            .setTitle("词典 · ${rule.name}")
+            .setView(scroll)
+            .setPositiveButton("关闭", null)
+            .create()
+        dialog.show()
+        lifecycleScope.launch {
+            val result = runCatching { withContext(Dispatchers.IO) { rule.search(word) } }
+            if (isFinishing || isDestroyed || !dialog.isShowing) return@launch
+            result.onSuccess { content ->
+                resultView.text = if (content.trimStart().startsWith("<")) {
+                    android.text.Html.fromHtml(content, android.text.Html.FROM_HTML_MODE_COMPACT)
+                } else {
+                    content
+                }
+            }.onFailure { error ->
+                resultView.text = "词典查询失败：${error.message ?: error.javaClass.simpleName}"
+            }
         }
     }
 
