@@ -1,7 +1,5 @@
 # 第二类专属编号 576｜迁移 CSS text-decoration overline 到 Canvas
 
-# 第二类专属编号 576｜迁移 CSS text-decoration overline 到 Canvas
-
 - 日期：2026-12-26；基线 main：`638037be9952c90f77c5467be20bcb2aab812044`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 575。
 - 功能迁移：原生 CSS profile 与 HTML parser 的 `text-decoration` 子集新增 `overline`，支持与 `underline`、`line-through` 组合；`none` 仍按同一元素声明顺序清除本级 overline。新增无度量影响的 `CssTextOverlineSpan`，不改变正文、source UTF-16、图片占位或链接锚点。
 - 真实调用链：ReaderCssDocument.renderNativeRules / sanitizeDeclarations → HTML CSS cascade / parseCssSpanSpec → CssTextOverlineSpan → LegadoPageHtmlLayoutProducer → LegadoPageHtmlColumn.isOverline → LegadoPageReaderView Canvas drawLine（字体 metrics.ascent）→ 阅读器实际绘制。overline 颜色沿用当前列的 CSS currentColor/阅读高亮色，与 underline/strike 使用同一绘制 paint。

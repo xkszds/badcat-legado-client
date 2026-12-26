@@ -49,7 +49,6 @@ internal data class LegadoPageHtmlColumn(
     val isItalic: Boolean = false,
     val isUnderline: Boolean = false,
     val isStrikeThrough: Boolean = false,
-    val isOverline: Boolean = false,
     val backgroundColor: Int? = null,
     /** Android SuperscriptSpan/SubscriptSpan baseline shift captured during StaticLayout measurement. */
     val baselineShiftPx: Float = 0f,
@@ -68,6 +67,8 @@ internal data class LegadoPageHtmlColumn(
     /** Absolute chapter-layout UTF-16 range of the originating URLSpan. */
     val linkSpanStartUtf16: Int? = null,
     val linkSpanEndUtf16: Int? = null,
+    /** CSS text-decoration overline is drawn by the Canvas column renderer. */
+    val isOverline: Boolean = false,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
