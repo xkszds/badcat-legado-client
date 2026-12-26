@@ -826,6 +826,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var chapterCatalogIdentityComplete: Boolean = false
     @Volatile private var currentChapterUrl: String = ""
     private var selectedTextTts: TTS? = null
+    private var selectionDictionaryGeneration = 0
     private val readAloudSessionId = System.nanoTime()
     private lateinit var readAloudSession: ReadAloudReaderSession
     @Volatile private var readAloudHostActive = true
@@ -3301,33 +3302,69 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 status.text = "尚未配置启用的 Legado 词典规则"
                 return@launch
             }
-            BadcatTheme.alertBuilder(this@SourceChapterActivity)
-                .setTitle("选择词典")
-                .setItems(rules.map { it.name }.toTypedArray()) { _, index ->
-                    rules.getOrNull(index)?.let { querySelectionDictionary(it, word) }
-                }
-                .setNegativeButton("取消", null)
-                .show()
+            val resultView = TextView(this@SourceChapterActivity).apply {
+                text = "选择上方词典开始查询"
+                textSize = 15f
+                setPadding(dpReader(16), dpReader(12), dpReader(16), dpReader(12))
+                movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            }
+            val tabs = LinearLayout(this@SourceChapterActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            val tabScroll = android.widget.HorizontalScrollView(this@SourceChapterActivity).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(tabs)
+            }
+            val resultScroll = ScrollView(this@SourceChapterActivity).apply {
+                addView(resultView)
+            }
+            val content = LinearLayout(this@SourceChapterActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(tabScroll, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ))
+                addView(resultScroll, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
+                ))
+                minimumHeight = dpReader(220)
+            }
+            val dialog = BadcatTheme.alertBuilder(this@SourceChapterActivity)
+                .setTitle("词典查询")
+                .setView(content)
+                .setNegativeButton("关闭", null)
+                .create()
+            rules.forEach { rule ->
+                tabs.addView(TextView(this@SourceChapterActivity).apply {
+                    text = rule.name
+                    textSize = 14f
+                    isSingleLine = true
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(dpReader(14), dpReader(12), dpReader(14), dpReader(12))
+                    setBackgroundResource(android.R.drawable.btn_default)
+                    setOnClickListener {
+                        querySelectionDictionary(rule, word, resultView, dialog)
+                    }
+                })
+            }
+            dialog.show()
+            querySelectionDictionary(rules.first(), word, resultView, dialog)
         }
     }
 
-    private fun querySelectionDictionary(rule: DictRule, word: String) {
-        val resultView = TextView(this).apply {
-            text = "正在查询…"
-            textSize = 15f
-            setPadding(dpReader(16), dpReader(12), dpReader(16), dpReader(12))
-            movementMethod = android.text.method.LinkMovementMethod.getInstance()
-        }
-        val scroll = ScrollView(this).apply { addView(resultView) }
-        val dialog = BadcatTheme.alertBuilder(this)
-            .setTitle("词典 · ${rule.name}")
-            .setView(scroll)
-            .setPositiveButton("关闭", null)
-            .create()
-        dialog.show()
+    private fun querySelectionDictionary(
+        rule: DictRule,
+        word: String,
+        resultView: TextView,
+        dialog: android.app.Dialog,
+    ) {
+        val requestGeneration = ++selectionDictionaryGeneration
+        resultView.text = "正在查询「${rule.name}」…"
         lifecycleScope.launch {
             val result = runCatching { withContext(Dispatchers.IO) { rule.search(word) } }
-            if (isFinishing || isDestroyed || !dialog.isShowing) return@launch
+            if (isFinishing || isDestroyed || !dialog.isShowing ||
+                requestGeneration != selectionDictionaryGeneration
+            ) return@launch
             result.onSuccess { content ->
                 resultView.text = if (content.trimStart().startsWith("<")) {
                     android.text.Html.fromHtml(content, android.text.Html.FROM_HTML_MODE_COMPACT)

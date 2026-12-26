@@ -1149,7 +1149,7 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
-    fun nativeSelectionDictionaryUsesEnabledLegadoDictRulesAndAsyncRuleSearch() {
+    fun nativeSelectionDictionaryUsesEnabledLegadoRulesInTabbedLifecycleFencedDialog() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val menu = reader.substringAfter("private fun showNativeTextSelectionActions(")
@@ -1160,13 +1160,15 @@ class SourceChapterReadAloudHostContractTest {
         val chooser = reader.substringAfter("private fun showSelectionDictionaryDialog(")
             .substringBefore("private fun querySelectionDictionary(")
         assertTrue(chooser.contains("appDb.dictRuleDao.enabled"))
-        assertTrue(chooser.contains("rule.name"))
-        assertTrue(chooser.contains("querySelectionDictionary(it, word)"))
+        assertTrue(chooser.contains("rules.forEach"))
+        assertTrue(chooser.contains("HorizontalScrollView"))
+        assertTrue(chooser.contains("querySelectionDictionary(rule, word, resultView, dialog)"))
         val query = reader.substringAfter("private fun querySelectionDictionary(")
             .substringBefore("private fun processSelectedText(")
         assertTrue(query.contains("rule.search(word)"))
         assertTrue(query.contains("withContext(Dispatchers.IO)"))
         assertTrue(query.contains("dialog.isShowing"))
+        assertTrue(query.contains("requestGeneration != selectionDictionaryGeneration"))
         assertTrue(query.contains("Html.fromHtml"))
     }
 

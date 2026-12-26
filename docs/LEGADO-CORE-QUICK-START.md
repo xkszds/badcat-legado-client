@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 593：Legado 词典查询升级为水平多词典标签；每个启用 DictRule 可独立查询，异步结果使用 generation + dialog/Activity 生命周期门禁，HTML/链接继续由原生对话框显示。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 594。
 - 最新任务 592：选区菜单独立接入 Legado 词典，读取 appDb.dictRuleDao.enabled 并在 IO 调用 DictRule.search，HTML/链接结果进入生命周期安全的结果对话框；ACTION_PROCESS_TEXT 独立保留。修正书签测试字符串插值；静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 593。
 - 最新任务 591：修复选区书签误用当前 viewport、错误页索引及 selection 变量误入阅读进度的编译回归；选区按 source UTF-16 和所属页恢复，普通书签保留当前视口锚点。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 592。
 - 最新任务 590：选区新增创建正文替换规则，默认 literal、可选正则，写入现有 FileReplaceRuleCatalog，刷新 ContentProcessor 并重载当前章节；同时修复高亮异步 refresh 的 chapter identity race 与书签回归契约。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK；WebView fallback 保留。下一条 591。
