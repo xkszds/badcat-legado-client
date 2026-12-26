@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 648）
+
+- 校准词典查询与 Markdown 图片功能的历史缺口：多词典标签（593）、HTML onclick/图片回调（594/595）、Markwon Markdown/表格/Glide 图片（598）、Markdown 图片长按（600）均已接通。
+- 明确 pinned Markdown setMarkdown 不支持自定义 button callback；只在普通 HTML 分支执行 TextViewTagHandler/DictRule.buttonClick，不增加无上游依据的语法。
+- 修正历史“未迁移”与 Markwon 依赖未声明的过期描述；仅文档同步，未运行验证。
+
+---
+
 ## 第二类阅读器迁移进展（任务 647）
 
 - 对第二类历史进度做交叉核对：选区菜单配置（596）、选区书签与摘录/备注（587/599/613）、高亮样式/备注/快捷操作/全书管理（601–609）、替换规则编辑器与长文本编辑（610/612）均已有生产调用链和任务记录。
@@ -364,7 +372,7 @@
 - 实现：增加 AsyncDrawableSpan 命中测试，将 Markdown 图片长按坐标转换为 TextView layout offset，读取 span.drawable.destination 后交给现有 PhotoDialog；普通 HTML ImageSpan 仍单击预览；无图片时不吞掉 TextView 的默认文本选择/链接手势。Markdown 结果关闭 TextClassifier 自动分类，贴近上游。
 - 真实调用链：Markwon GlideImagesPlugin → AsyncDrawableSpan → MotionEvent long-press hit-test → PhotoDialog；HTML ImageGetter → ImageSpan click → PhotoDialog。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定 AsyncDrawableSpan、destination、GestureDetector、PhotoDialog 和 TextClassifier.NO_OP。
-- 边界：不更改 Markwon 4.6.2 依赖、不改词典规则执行；仍未迁移 Markdown 自定义按钮回调，HTML button/a/img onclick 已由 task594 迁移。
+- 边界：不更改 Markwon 4.6.2 依赖、不改词典规则执行；Markdown setMarkdown 没有自定义按钮回调入口（pinned ViewExtensions 不创建 TextViewTagHandler），因此不属于待迁移功能；HTML button/a/img onclick 已由 task594/595 接入。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle dependency resolution/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：601。
 
@@ -391,7 +399,7 @@
 - 上游依据：固定 DictDialog 对 <md>...</md> 结果使用 Markwon，并安装 GlideImagesPlugin、HtmlPlugin、TablePlugin；版本目录固定 Markwon 4.6.2。
 - 缺口：任务595已补普通 HTML ImageGetter/PhotoDialog，但词典返回的 Markdown 包装内容仍被 Android Html parser 当普通标签显示；Markwon 依赖在本地 app/build.gradle.kts 缺失。
 - 实现：添加与 pinned Legado 一致的 Markwon 4.6.2 core/image-glide/ext-tables/html 四项依赖；词典结果以 <md> 开始时按上游截取 Markdown body，使用 GlideImagesPlugin、HtmlPlugin、TablePlugin 渲染；非 Markdown 继续走 Jsoup HTML/DictRule button/ImageGetter 路径。
-- 边界：不改变 DictRule.search/AnalyzeUrl/AnalyzeRule、词典多标签、JS button、普通 HTML 图片及 ProcessText；Markwon 图片长按 PhotoDialog 仍需额外的 Markwon span hit-test，当前 Glide 图片渲染已接通。
+- 边界：不改变 DictRule.search/AnalyzeUrl/AnalyzeRule、词典多标签、JS button、普通 HTML 图片及 ProcessText；Markwon AsyncDrawableSpan 图片长按 PhotoDialog 已由任务600接通。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定 <md> 分支、三个插件、setMarkdown 和四项精确依赖版本。
 - 状态：生产调用链、依赖声明和回归源码静态复核；未运行 Gradle dependency resolution/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：599。
@@ -432,7 +440,7 @@
 - 生命周期：词典 dialog dismiss 时使 generation 失效并调用 `GlideImageGetter.clear()`，清理 Glide drawable/cache 与弱引用；查询/按钮回调继续受 dialog、Activity 和 generation 三重门禁。
 - 真实调用链：DictRule.search HTML → GlideImageGetter/Html.fromHtml → ImageSpan → PhotoDialog；img onclick → native button → DictRule.buttonClick("image", click) → requery。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定 ImageGetter、ImageSpan 触摸命中、PhotoDialog、img 节点保留、image JS callback 与 dismiss clear。
-- 边界：Markwon Markdown、表格插件和图片长按预览仍未迁移（当前 app/build.gradle.kts 未声明 Markwon 依赖，避免未经依赖闭包审查就增加库）；普通 HTML 图片/链接/按钮已接通。
+- 后续闭环：Markwon Markdown、表格和 Glide 图片渲染由任务598迁入，AsyncDrawableSpan 图片长按 PhotoDialog 由任务600迁入；普通 HTML 图片/链接/按钮由任务594/595接通。此处保留为任务595完成时的历史边界，不再代表当前缺口。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：596。
 
@@ -448,7 +456,7 @@
 - 并发/生命周期：按钮执行和查询共用 selectionDictionaryGeneration；切换词典、重复点击、dialog 关闭或 Activity 销毁都会使旧结果失效，避免旧词典响应覆盖新标签。
 - 真实调用链：DictRule.search → Jsoup action extraction → native Button → DictRule.buttonClick → DictRule.search refresh → current dialog result。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定 HTML action selector、native button dispatch、DictRule.buttonClick、成功后重新查询和 generation fence。
-- 边界：本任务未移植原版 Glide 图片下载/图片长按 PhotoDialog、Markdown Markwon 表格与图片插件；普通 HTML/链接、自定义 JS 按钮已接通。
+- 后续闭环：Glide 图片资源加载与 PhotoDialog 由任务595接入，Markwon Markdown/表格/Glide 图片渲染由任务598接入，Markdown 图片长按由任务600接入。普通 HTML/链接、自定义 JS 按钮仍由本任务接通。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：595。
 
@@ -463,7 +471,7 @@
 - 并发/生命周期：每次标签查询递增 selectionDictionaryGeneration；旧规则较慢返回时不得覆盖当前选中词典的结果；Activity 销毁或 dialog 关闭后不更新已失效 View。数据库读取和 DictRule.search 均在 IO dispatcher 执行。
 - 真实调用链：Canvas selection → appDb.dictRuleDao.enabled → tab click → DictRule.search(word) → pinned AnalyzeUrl/AnalyzeRule → current-generation result view。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定 enabled DAO、水平词典标签、每标签调用、IO dispatcher、dialog/lifecycle generation fence 和 HTML 链接渲染。
-- 边界：原版 DictDialog 的 ViewPager/Markdown/Glide 图片和词典规则自定义按钮回调仍未全部迁移；当前实现以原生水平标签和 HTML/链接呈现，避免引入额外 WebView。
+- 后续闭环：已接入多词典水平 TabLayout（任务593）、普通 HTML button/a/img JS 回调（任务594/595）、Markwon Markdown/表格/Glide 图片（任务598）及 Markdown 图片长按（任务600）。不复制上游 ViewPager 的内部 UI 实现；Markdown 分支没有 TextViewTagHandler/button callback，故不另造私有 Markdown 按钮语法。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：594。
 
@@ -479,7 +487,7 @@
 - 生命周期：查询由 Activity lifecycleScope 管理；Activity 销毁或结果 dialog 已关闭时丢弃回调，不触碰旧阅读器 WebView fallback。
 - 真实调用链：Canvas selection → menu → appDb.dictRuleDao.enabled → selected DictRule.search(word) → pinned AnalyzeUrl/AnalyzeRule → result dialog；外部处理仍保留独立 ACTION_PROCESS_TEXT chooser。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定菜单拆分、唯一 DAO 启用规则来源、IO 查询、DictRule.search、dialog lifecycle guard 与 HTML/link rendering；同时将书签契约测试中的 Kotlin 插值文本显式转义，避免测试源码自身未解析变量。
-- 边界：暂未迁移原版 DictDialog 的 TabLayout 多词典并列、Markdown/Glide 图片与词典规则按钮点击 UI；单规则查询、HTML 基本文本与链接结果闭环已接入。
+- 后续闭环：多词典水平 TabLayout 由任务593接入，HTML button/a/img 回调由任务594/595接入，Markwon Markdown/表格/Glide 图片由任务598接入，Markdown 图片长按由任务600接入。保留 Badcat 原生结果 UI；不复制上游 ViewPager 的内部实现。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：593。
 
