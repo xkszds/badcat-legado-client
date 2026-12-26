@@ -337,11 +337,10 @@ class ReaderCssDocumentTest {
 
     @Test
     fun nativeCssProjectionValidatesValuesWithoutPriorityAndRetainsImportantMarker() {
-        val css = ReaderCssDocument.renderNativeRules(
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "color: #123456 ! important; font-style: oblique 12deg !IMPORTANT;"),
-        )
-        assertTrue(css != null)
-        assertTrue(css!!.contains("color:#123456 !important"))
+        ))
+        assertTrue(css.contains("color:#123456 !important"))
         assertTrue(css.contains("font-style:oblique 12deg !important"))
 
         assertTrue(
