@@ -1,3 +1,11 @@
+# 第二类专属编号 676｜迁出旧 DOM 阅读视口锚点的执行与结果解码
+
+- 日期：2026-12-27；基线 main：`97f2922ba845e4f287c135e8afbdeeec73701ae2`；承接任务675；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Activity 的阅读位置持久化、page-finished 恢复、书签跳转、朗读高亮定位和 Canvas→WebView fallback 视口恢复，统一通过 `LegacyReaderDomViewportAdapter` 执行 DOM anchor capture/restore；Activity 继续持有章节/文档身份 fence、滚动 generation、生命周期、偏好写入和失败 fallback。
+- 新增 JVM adapter 回归并更新 Activity 接线 contract；静态源码审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。WebView fallback 保留，旧阅读器主体未退役。下一条第二类专属编号：677。
+
+---
+
 # 第二类专属编号 675｜迁出旧 HTML 正文文档构建与版本加载职责
 
 - 日期：2026-12-27；基线 main：`62fa621be192c720dadb5fbefadf500bb6164f99`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
