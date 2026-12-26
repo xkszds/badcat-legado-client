@@ -1,3 +1,10 @@
+# 第二类专属编号 620｜书签批量合并写入移出主线程
+
+- 导入确认后，SharedPreferences Editor 的最多 10,000 条 put/remove 与 apply 全部移到 worker；主线程仅在成功回调刷新列表和提示。
+- 保留单 Editor 原子合并、稳定 bookmarkKey、其他书签保留与生命周期 fence。
+
+---
+
 # 第二类专属编号 619｜书签备份导入导出移出主线程并闭合 Activity 生命周期
 
 - 书签 JSON/Markdown SAF 导入解析、导出序列化与文档提供器读写统一移到单线程 Executor；UI 结果通过主线程 Handler 回传。

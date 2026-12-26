@@ -174,35 +174,52 @@ class BookmarkActivity : Activity() {
             .setMessage("检测到 ${imported.size} 条书签。导入将合并到当前书签；相同 bookmarkKey 的记录会被备份内容覆盖，其他书签保留。")
             .setNegativeButton("取消", null)
             .setPositiveButton("合并导入") { _, _ ->
-                val editor = prefs.edit()
-                imported.forEach { item ->
-                    val raw = item.key.removePrefix("chapter_bookmark_")
-                    editor.putInt(item.key, item.scrollY)
-                        .putString("chapter_bookmark_title_$raw", item.chapterTitle)
-                        .putString("chapter_bookmark_book_$raw", item.bookName)
-                        .putString("chapter_bookmark_author_$raw", item.bookAuthor)
-                        .putLong("chapter_bookmark_time_$raw", item.savedAt)
-                    if (item.chapterIndex == null) editor.remove(item.key + "_chapter_index")
-                    else editor.putInt(item.key + "_chapter_index", item.chapterIndex)
-                    if (item.selectedText.isBlank()) editor.remove(item.key + "_selected_text")
-                    else editor.putString(item.key + "_selected_text", item.selectedText)
-                    if (item.note.isBlank()) editor.remove(item.key + "_content")
-                    else editor.putString(item.key + "_content", item.note)
-                    if (item.positionUtf16 == null) editor.remove(item.key + "_position_utf16")
-                    else editor.putInt(item.key + "_position_utf16", item.positionUtf16)
-                    if (item.nativePage == null) editor.remove(item.key + "_native_page")
-                    else editor.putInt(item.key + "_native_page", item.nativePage)
-                    if (item.viewportItem == null) editor.remove(item.key + "_viewport_item")
-                    else editor.putString(item.key + "_viewport_item", item.viewportItem)
-                    editor.putInt(item.key + "_viewport_offset", item.viewportOffset)
-                }
-                editor.apply()
-                refresh()
-                android.widget.Toast.makeText(
-                    this,
-                    "已导入 ${imported.size} 条书签",
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
+                runBookmarkIoTask(
+                    task = {
+                        val editor = prefs.edit()
+                        imported.forEach { item ->
+                            val raw = item.key.removePrefix("chapter_bookmark_")
+                            editor.putInt(item.key, item.scrollY)
+                                .putString("chapter_bookmark_title_$raw", item.chapterTitle)
+                                .putString("chapter_bookmark_book_$raw", item.bookName)
+                                .putString("chapter_bookmark_author_$raw", item.bookAuthor)
+                                .putLong("chapter_bookmark_time_$raw", item.savedAt)
+                            if (item.chapterIndex == null) editor.remove(item.key + "_chapter_index")
+                            else editor.putInt(item.key + "_chapter_index", item.chapterIndex)
+                            if (item.selectedText.isBlank()) editor.remove(item.key + "_selected_text")
+                            else editor.putString(item.key + "_selected_text", item.selectedText)
+                            if (item.note.isBlank()) editor.remove(item.key + "_content")
+                            else editor.putString(item.key + "_content", item.note)
+                            if (item.positionUtf16 == null) editor.remove(item.key + "_position_utf16")
+                            else editor.putInt(item.key + "_position_utf16", item.positionUtf16)
+                            if (item.nativePage == null) editor.remove(item.key + "_native_page")
+                            else editor.putInt(item.key + "_native_page", item.nativePage)
+                            if (item.viewportItem == null) editor.remove(item.key + "_viewport_item")
+                            else editor.putString(item.key + "_viewport_item", item.viewportItem)
+                            editor.putInt(item.key + "_viewport_offset", item.viewportOffset)
+                        }
+                        editor.apply()
+                    },
+                    onComplete = { result ->
+                        result.fold(
+                            onSuccess = {
+                                refresh()
+                                android.widget.Toast.makeText(
+                                    this,
+                                    "已导入 ${imported.size} 条书签",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            onFailure = { error ->
+                                android.widget.Toast.makeText(
+                                    this,
+                                    "书签导入失败：" + (error.localizedMessage ?: "写入失败"),
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        )
+                    }
+                )
             }
             .show()
     }

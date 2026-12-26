@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 620）
+
+- 书签备份导入确认后的批量 SharedPreferences 写入移至后台 worker，主线程仅在完成回调中刷新书签列表并提示。
+- 保留单 Editor 合并、稳定 bookmarkKey 和生命周期/代次门禁，避免大备份导入仍阻塞界面。
+
+---
+
 ## 第二类阅读器迁移进展（任务 619）
 
 - 书签 JSON/Markdown SAF 导入解析、导出序列化与 DocumentProvider I/O 统一移至后台单线程 worker；结果通过主线程 Handler 和 Activity generation fence 返回。
