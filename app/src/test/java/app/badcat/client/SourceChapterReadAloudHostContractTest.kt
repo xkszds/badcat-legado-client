@@ -1117,4 +1117,33 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(save.contains("${bookmarkKey}_selected_text"))
     }
 
+    @Test
+    fun selectedTextReplacementCreatesAValidScopedLiteralOrRegexRuleAndRefreshesTheCurrentChapter() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val menu = reader.substringAfter("private fun showNativeTextSelectionActions(")
+            .substringBefore("private fun showChapterContentSearchDialog(")
+        assertTrue(menu.contains("创建替换规则"))
+        assertTrue(menu.contains("showSelectionReplaceRuleDialog(text)"))
+        val dialog = reader.substringAfter("private fun showSelectionReplaceRuleDialog(")
+            .substringBefore("private fun speakSelectedText(")
+        assertTrue(dialog.contains("FileReplaceRuleCatalog(applicationContext).importJson(ruleJson)"))
+        assertTrue(dialog.contains("GSON.toJson(selectedText)"))
+        assertTrue(dialog.contains("GSON.toJson(replacement)"))
+        assertTrue(dialog.contains("scopeContent\\\":true"))
+        assertTrue(dialog.contains("isRegex\\\":$useRegex"))
+        assertTrue(dialog.contains("loadChapterAt(targetChapterIndex, forceReload = true)"))
+        assertTrue(dialog.contains("currentChapterUrl != targetChapterUrl"))
+    }
+
+    @Test
+    fun selectionHighlightRefreshCapturesChapterIdentityBeforeWorkerExecution() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val refresh = reader.substringAfter("private fun refreshHighlightMarkup()")
+            .substringBefore("private fun chapterContentOverrideKey(")
+        assertTrue(refresh.indexOf("val chapterIndex = chapters.getOrNull(currentIndex)") < refresh.indexOf("worker.execute"))
+        assertTrue(refresh.contains("loadHighlightMarkup(chapterTitle, chapterText, chapterUrl, chapterIndex)"))
+    }
+
 }

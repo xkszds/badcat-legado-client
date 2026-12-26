@@ -9,7 +9,7 @@ class SourceBookActivityNativeBookmarkContractTest {
     @Test
     fun nativeBookmarkStoresAndRestoresTheMappedSourcePosition() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        val save = activity.substringAfter("private fun saveChapterBookmark()")
+        val save = activity.substringAfter("private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null)")
             .substringBefore("private fun currentChapterBookmarkKey()")
         val jump = activity.substringAfter("private fun jumpToChapterBookmark()")
             .substringBefore("private fun showReaderTools()")
@@ -32,7 +32,7 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(reader.contains("saveChapterBookmark(text, selection.startLayoutUtf16)"))
         val save = reader.substringAfter("private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null)")
             .substringBefore("private fun currentChapterBookmarkKey()")
-        assertTrue(save.contains("chapterPositionUtf16 = selectedLayoutPosition ?: pageReaderView.currentChapterPositionUtf16"))
+        assertTrue(save.contains("selectedLayoutPosition?.let(::sourcePositionForSelectionLayout)"))
         assertTrue(save.contains("editor.putString(\"${bookmarkKey}_selected_text\", it)"))
         val manager = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
         assertTrue(manager.contains("val selectedText: String?"))
