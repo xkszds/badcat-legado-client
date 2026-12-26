@@ -1,3 +1,7 @@
+## 第二类阅读器迁移进展（任务 660）
+
+- 原生 text-decoration-thickness 增加 em 单位，并在每个 measured HTML column 上按实际字号换算；px/pt/%/auto/0 保持既有路径，复杂/未知单位继续 WebView fallback。
+
 ## 第二类阅读器迁移进展（任务 659）
 
 - 原生 CSS font-variant-caps 已覆盖 normal/small-caps/all-small-caps/petite-caps/all-petite-caps/unicase/titling-caps，并映射到对应 OpenType features；与 font-feature-settings 混用保持 fail-closed，避免当前原生级联误覆盖。

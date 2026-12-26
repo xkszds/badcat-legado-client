@@ -214,12 +214,12 @@ class ReaderCssDocumentTest {
 
     @Test
     fun nativeCssProjectionAcceptsBoundedCanvasDecorationThicknessValues() {
-        listOf("2px", "1.5pt", "25%", "auto", "0").forEach { value ->
+        listOf("2px", "1.5pt", "25%", "0.5em", "auto", "0").forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(
                 listOf(".reader-paragraph" to "text-decoration:underline; text-decoration-thickness:$value;"),
             ) != null)
         }
-        listOf("-1px", "calc(1px + 1px)", "1em", "var(--thickness)", "from-font").forEach { value ->
+        listOf("-1px", "calc(1px + 1px)", "1rem", "var(--thickness)", "from-font").forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(
                 listOf(".reader-paragraph" to "text-decoration:underline; text-decoration-thickness:$value;"),
             ) == null)

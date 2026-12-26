@@ -175,7 +175,7 @@ internal object ReaderCssDocument {
                         (property == "text-decoration-line" && !isNativeTextDecorationValue(value)) ||
                         (property == "text-decoration-style" && value.lowercase() !in setOf("solid", "double", "dotted", "dashed", "wavy")) ||
                         (property == "text-decoration-thickness" &&
-                            !Regex("""^(?:auto|0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|%))$""", RegexOption.IGNORE_CASE).matches(value)) ||
+                            !Regex("""^(?:auto|0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em|%))$""", RegexOption.IGNORE_CASE).matches(value)) ||
                         (property == "text-underline-offset" && !isNativeTextUnderlineOffsetValue(value)) ||
                         (property == "text-indent" &&
                             !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em|%)$""", RegexOption.IGNORE_CASE).matches(value) &&

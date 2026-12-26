@@ -1612,7 +1612,7 @@ internal object LegadoPageHtmlSpannedParser {
                     when (value.lowercase()) {
                         "auto" -> Unit
                         else -> {
-                            val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt|%)?$""", RegexOption.IGNORE_CASE)
+                            val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
                                 .matchEntire(value) ?: return null
                             val number = match.groupValues[1].toFloatOrNull()?.takeIf {
                                 it.isFinite() && it >= 0f && it <= MAX_CSS_METRIC_VALUE
@@ -1620,6 +1620,8 @@ internal object LegadoPageHtmlSpannedParser {
                             when (match.groupValues[2].lowercase()) {
                                 "px" -> decorationThicknessPx = number * density
                                 "pt" -> decorationThicknessPx = number * 96f / 72f * density
+                                "em" -> decorationThicknessFraction = number
+                                    .takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
                                 "%" -> decorationThicknessFraction = (number / 100f)
                                     .takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
                                 "" -> if (number == 0f) decorationThicknessPx = 0f else return null

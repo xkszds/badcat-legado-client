@@ -504,6 +504,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun cssDecorationThicknessFlowsIntoMeasuredColumnsAsAbsoluteAndFontRelativePixels() {
         val html = """<span style="text-decoration:underline; text-decoration-thickness:2px">Pixels</span>
+            <span style="text-decoration:underline; text-decoration-thickness:0.5em">Em</span>
             <span style="text-decoration:underline; text-decoration-thickness:10%">Percent</span>
             <span style="text-decoration:underline; text-decoration-thickness:auto">Auto</span>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
@@ -514,6 +515,7 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(result.isComplete)
         val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
         assertEquals(2f, columns.first { it.text == "P" }.decorationThicknessPx)
+        assertEquals(10f, columns.first { it.text == "E" }.decorationThicknessPx)
         assertEquals(2f, columns.first { it.text == "P" && it.chapterStart > 5 }.decorationThicknessPx)
         assertEquals(null, columns.first { it.text == "A" }.decorationThicknessPx)
         assertEquals(html.indexOf("Pixels"), result.sourceLayoutMap?.layoutToSource(0))

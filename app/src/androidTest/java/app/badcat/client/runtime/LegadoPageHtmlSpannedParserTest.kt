@@ -471,6 +471,7 @@ class LegadoPageHtmlSpannedParserTest {
         val html = """
             <span style="text-decoration:underline; text-decoration-thickness:2px">Px</span>
             <span style="text-decoration:underline; text-decoration-thickness:1.5pt">Pt</span>
+            <span style="text-decoration:underline; text-decoration-thickness:0.5em">Em</span>
             <span style="text-decoration:underline; text-decoration-thickness:25%">Percent</span>
             <span style="text-decoration:underline; text-decoration-thickness:auto">Auto</span>
             <span style="text-decoration:underline; text-decoration-thickness:0">Zero</span>
@@ -484,6 +485,7 @@ class LegadoPageHtmlSpannedParserTest {
         ).single()
         assertEquals(2f, thicknessAt("Px").absolutePx)
         assertEquals(2f, thicknessAt("Pt").absolutePx, 0.01f)
+        assertEquals(0.5f, thicknessAt("Em").fraction)
         assertEquals(0.25f, thicknessAt("Percent").fraction)
         assertEquals(null, thicknessAt("Auto").absolutePx)
         assertEquals(null, thicknessAt("Auto").fraction)

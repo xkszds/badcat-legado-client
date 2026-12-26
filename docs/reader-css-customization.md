@@ -92,6 +92,10 @@ External source CSS now uses the first nonblank HTML `<base href>` (resolved thr
 
 The native Spanned-to-Canvas path accepts the `text-decoration-line` longhand for `underline`, `overline`, and `line-through`, including supported combinations and `none`. The longhand uses the same measured HTML column flags and Canvas decoration painter as the existing `text-decoration` shorthand; it does not change glyph metrics, wrapping, or UTF-16/source-layout offsets. Unsupported line tokens (including `blink`, spelling/grammar markers, duplicate tokens, or `none` mixed with another token) remain fail-closed. The `text-decoration` shorthand still resets the color/style/thickness longhands, while a later `text-decoration-line` declaration replaces only the line selection.
 
+## Native CSS text-decoration-thickness
+
+The native Spanned-to-Canvas path accepts `auto`, unitless zero, bounded `px`/`pt`, percentages, and `em` values. An `em` thickness is resolved against each measured text column's computed font size, so mixed font-size spans retain their own thickness. Unsupported units such as `rem`, `calc()`, and `var()` remain fail-closed to WebView.
+
 ## Native CSS text-underline-offset
 
 The native Spanned-to-Canvas bridge supports `text-underline-offset` values `auto`, unitless zero, signed `px`/`pt`, `em`, and percentages. Absolute units are density-aware; `em` and percentages are resolved against the actual measured run font size, after font-size and inherited Typeface metrics are applied. Positive values move only the underline away from the baseline; negative values move it toward the glyphs. The offset marker does not affect glyph measurement, wrapping, strike-through/overline placement, or UTF-16/source-layout coordinates. `from-font`, `calc()`, nonzero unitless values, and values beyond the bounded metric/relative-scale limits remain fail-closed.

@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 659：原生 CSS `font-variant` / `font-variant-caps` 增加 all-small-caps、petite-caps、all-petite-caps、unicase、titling-caps 等 OpenType tag 映射；normal 清空 caps；与 font-feature-settings 混用 fail-closed，防止错误覆盖。更新 guide 和 gate/parser 回归源码，验证未运行。下一条 660。
+- 最新任务 660：原生 CSS text-decoration-thickness 新增有界 em 单位，沿现有 fraction × measured fontSize 解析到 Canvas px；保留 px/pt/%/auto/0，rem/calc/var/from-font 继续 fail-closed。补齐 gate/parser/layout 回归并更新 CSS guide，验证未运行。下一条 661。
+- 前序任务 659：原生 CSS `font-variant` / `font-variant-caps` 增加 all-small-caps、petite-caps、all-petite-caps、unicase、titling-caps 等 OpenType tag 映射；normal 清空 caps；与 font-feature-settings 混用 fail-closed，防止错误覆盖。更新 guide 和 gate/parser 回归源码，验证未运行。
 - 前序任务 658：按 CSS Color 4 撤销任务657错误的 currentColor 固化；恢复每个 measured text column 在 Canvas 绘制时按自身 color 解析继承的 currentColor 阴影，补充父级 shadow/子级 color 变更回归。规范对照，验证未运行。
 - 前序任务 657（已由658纠正）：曾尝试将 currentColor 固化到声明元素，后经 CSS Color 4 核对发现错误，相关 producer 逻辑已撤销。
 - 前序任务 656：将单层 CSS text-shadow 从 WebView-only 接入 native CSS gate、Spanned 非度量 marker、measured HTML column 与 Canvas TextPaint.setShadowLayer；支持有界 px/pt、currentColor、none 继承重置；多重阴影和不支持语法 fail-closed 保留 WebView fallback。补齐 profile/parser/layout/Canvas 接线回归源码，验证未运行。
