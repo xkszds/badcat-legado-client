@@ -27,7 +27,7 @@ internal object ReaderHighlightMarkup {
         val note: String? = null,
     )
 
-    private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle)
+    private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle, val isSelection: Boolean = false)
 
     fun build(
         chapterTitle: String,
@@ -70,6 +70,7 @@ internal object ReaderHighlightMarkup {
                         bodyStart + selection.startUtf16,
                         bodyStart + selection.endUtf16,
                         selection.style.normalized(),
+                        true,
                     ))
                 }
             }
@@ -93,7 +94,7 @@ internal object ReaderHighlightMarkup {
             bodyHtml = bodyHtml,
             completed = result.completed,
             hasHighlights = ranges.isNotEmpty(),
-            highlightRanges = ranges.map { LegadoPageHighlightSourceRange(it.start, it.end, it.style) },
+            highlightRanges = ranges.map { LegadoPageHighlightSourceRange(it.start, it.end, it.style, it.isSelection) },
         )
     }
 

@@ -15,6 +15,7 @@
 - 最新任务 605：高亮编辑器补齐自定义 ARGB 颜色、填充形状、下划线类型/宽度/距离、阴影、字体路径/大小/字距、水平/胶囊内边距和 reserveTextSpace；保留备注与旧记录兼容。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 606。
 - 最新任务 604：修正高亮备注契约测试的 Kotlin 字符串插值转义和类型断言范围；生产数据格式不变。静态源码审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 605。
 - 最新任务 603：选区高亮增加可编辑备注，采用第四字段 Base64 保存；读取兼容旧三字段，编辑器预填/保存备注，备注不改变 Canvas/HTML 绘制范围。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 604。
+- 最新任务 605：Canvas 点击手动高亮可重新打开同一范围的样式/备注编辑器；通过 isSelection 标记区分手动高亮与自动关键词高亮，HTML 链接仍优先。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 606。
 - 最新任务 602：选区高亮编辑器扩展为背景色、文字色、粗体/斜体、下划线/删除线、边框和强调点组合；精确 range 原位更新/删除，保留章节身份门禁。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 603。
 - 最新任务 601：选区高亮增加黄/绿/蓝/粉/橙五色 marker 样式选择与精确范围取消；重复选择同范围更新样式，切章后拒绝旧选区写入。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 602。
 - 最新任务 600：补齐 Markwon AsyncDrawableSpan 图片长按预览，命中原始 destination 后打开 PhotoDialog；HTML ImageSpan 单击预览保留，空白区域不吞默认选择/链接手势。静态源码复核，未运行 Gradle dependency resolution/编译/JUnit/Instrumentation/API28/35/CI/APK。下一条 601。

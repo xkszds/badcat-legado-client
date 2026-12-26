@@ -39,6 +39,7 @@ import app.badcat.client.runtime.ReaderProgressSyncAction
 import app.badcat.client.runtime.ReaderProgressSyncPolicy
 import app.badcat.client.runtime.LegadoPageReviewSnapshot
 import app.badcat.client.runtime.LegadoPageReaderProgress
+import app.badcat.client.runtime.LegadoPageHighlightRange
 import app.badcat.client.runtime.LegadoPageHighlightRangeMapper
 import app.badcat.client.runtime.LegadoPageHighlightRenderer
 import app.badcat.client.runtime.ReadAloudPageOffsetTable
@@ -1091,6 +1092,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             onTextSelection = { selection ->
                 showNativeTextSelectionActions(selection)
+            }
+            onHighlightClick = { range ->
+                val layoutContent = nativePageLayoutResult?.chapter?.getContent()
+                val selection = layoutContent?.let {
+                    LegadoPageTextSelection.fromRange(it, range.startUtf16, range.endUtf16)
+                }
+                if (selection == null) {
+                    status.text = "无法恢复这段高亮的原文范围"
+                } else {
+                    toggleSelectionHighlight(selection)
+                }
             }
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                 val sizeChanged = right - left != oldRight - oldLeft ||

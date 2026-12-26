@@ -250,6 +250,7 @@ class ReaderHighlightMarkupTest {
         assertEquals(10, markup.highlightRanges.single().startUtf16)
         assertEquals(16, markup.highlightRanges.single().endUtf16)
         assertEquals(style, markup.highlightRanges.single().style)
+        assertTrue(markup.highlightRanges.single().isSelection)
     }
 
     @Test

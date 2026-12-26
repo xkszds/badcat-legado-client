@@ -88,6 +88,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     var onButtonClick: ((LegadoPageButtonColumn) -> Unit)? = null
     var onReviewClick: ((LegadoPageReviewColumn) -> Unit)? = null
     var onTextSelection: ((LegadoPageTextSelection) -> Unit)? = null
+    var onHighlightClick: ((LegadoPageHighlightRange) -> Unit)? = null
 
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
@@ -2479,6 +2480,23 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, localY, 0f)
         } ?: return false
         val column = line.touchedColumn(localX, localY, 0f)
+        val selectionHighlight = when (column) {
+            is LegadoPageTextColumn -> highlightRanges.asSequence()
+                .filter { it.isSelection && it.startUtf16 < column.chapterEnd && it.endUtf16 > column.chapterStart }
+                .minByOrNull { it.endUtf16 - it.startUtf16 }
+            is LegadoPageHtmlColumn -> if (column.linkUrl.isNullOrBlank()) {
+                highlightRanges.asSequence()
+                    .filter { it.isSelection && it.startUtf16 < column.chapterEnd && it.endUtf16 > column.chapterStart }
+                    .minByOrNull { it.endUtf16 - it.startUtf16 }
+            } else null
+            else -> null
+        }
+        if (selectionHighlight != null) {
+            onHighlightClick?.let { callback ->
+                callback(selectionHighlight)
+                return true
+            }
+        }
         val imageDecision = imageClickPolicy.decide(
             mode = AppConfig.clickImgWay,
             isImage = column is LegadoPageImageColumn,

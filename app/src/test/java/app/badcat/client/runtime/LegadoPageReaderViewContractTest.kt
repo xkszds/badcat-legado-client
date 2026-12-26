@@ -1011,4 +1011,19 @@ class LegadoPageReaderViewContractTest {
         assertTrue(view.contains("column.isUnderline || column.isStrikeThrough || column.isOverline"))
         assertTrue(view.contains("columnBaseline + metrics.ascent"))
     }
+    @Test
+    fun nativeReaderHitTestOpensOnlyPersistedSelectionHighlightsAndPreservesLinks() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(source.contains("var onHighlightClick: ((LegadoPageHighlightRange) -> Unit)? = null"))
+        val hitTest = source.substringAfter("private fun hitTest(")
+            .substringBefore("private fun dispatchConfiguredTapAction(")
+        assertTrue(hitTest.contains("it.isSelection"))
+        assertTrue(hitTest.contains("onHighlightClick?.let"))
+        assertTrue(hitTest.contains("column.linkUrl.isNullOrBlank()"))
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("onHighlightClick = { range ->"))
+        assertTrue(activity.contains("LegadoPageTextSelection.fromRange(it, range.startUtf16, range.endUtf16)"))
+        assertTrue(activity.contains("toggleSelectionHighlight(selection)"))
+    }
+
 }
