@@ -1040,7 +1040,9 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(reader.contains("showNativeTextSelectionActions(selection)"))
         val actions = reader.substringAfter("private fun showNativeTextSelectionActions(")
             .substringBefore("private fun showChapterContentSearchDialog(")
-        assertTrue(actions.contains("arrayOf("))
+        assertTrue(actions.contains("partitionItems("))
+        assertTrue(actions.contains("showMoreSelectionActions(text, moreActions)"))
+        assertTrue(actions.contains("showSelectionMenuConfigDialog()"))
         listOf("保存选中文字书签", "高亮/取消高亮", "创建替换规则", "复制", "本书内搜索", "分享", "朗读选中文字", "从此处开始朗读", "浏览器搜索", "词典/其他应用处理")
             .forEach { assertTrue(actions.contains(it)) }
         assertTrue(actions.contains("ClipData.newPlainText"))
@@ -1183,6 +1185,26 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(query.contains("android.text.style.ImageSpan::class.java"))
         assertTrue(query.contains("imageGetter.clear()"))
         assertTrue(query.contains("imageGetter,"))
+    }
+
+    @Test
+    fun nativeSelectionMenuUsesPersistedLegadoBarMoreOrderingAndConfigEditor() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val menu = reader.substringAfter("private fun showNativeTextSelectionActions(")
+            .substringBefore("private fun showMoreSelectionActions(")
+        assertTrue(menu.contains("loadReaderTextSelectMenuConfig()"))
+        assertTrue(menu.contains("partitionItems("))
+        assertTrue(menu.contains("partition.bar"))
+        assertTrue(menu.contains("partition.more"))
+        val config = reader.substringAfter("private fun showSelectionMenuConfigDialog()")
+            .substringBefore("private fun showSelectionReplaceRuleDialog(")
+        assertTrue(config.contains("移至更多"))
+        assertTrue(config.contains("移至操作栏"))
+        assertTrue(config.contains("恢复默认排序"))
+        val persistence = reader.substringAfter("private fun loadReaderTextSelectMenuConfig()")
+            .substringBefore("private fun showSelectionMenuConfigDialog()")
+        assertTrue(persistence.contains("PreferKey.textSelectMenuConfig"))
     }
 
 }

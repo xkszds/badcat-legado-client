@@ -3149,42 +3149,178 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "没有可操作的选中文字"
             return
         }
-        val actions = arrayOf(
-            "保存选中文字书签", "高亮/取消高亮", "创建替换规则", "复制", "本书内搜索", "分享",
-            "朗读选中文字", "从此处开始朗读", "浏览器搜索", "词典查询", "其他应用处理",
+        val actions = linkedMapOf(
+            ReaderTextSelectMenuConfig.KEY_REPLACE to ("创建替换规则" to { showSelectionReplaceRuleDialog(text) }),
+            ReaderTextSelectMenuConfig.KEY_COPY to ("复制" to {
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("阅读器选中文字", text))
+                android.widget.Toast.makeText(this, "已复制", android.widget.Toast.LENGTH_SHORT).show()
+            }),
+            ReaderTextSelectMenuConfig.KEY_BOOKMARK to ("保存选中文字书签" to {
+                saveChapterBookmark(text, selection.startLayoutUtf16)
+            }),
+            ReaderTextSelectMenuConfig.KEY_HIGHLIGHT to ("高亮/取消高亮" to { toggleSelectionHighlight(selection) }),
+            ReaderTextSelectMenuConfig.KEY_ALOUD to ("朗读选中文字" to { speakSelectedText(text) }),
+            ReaderTextSelectMenuConfig.KEY_ALOUD_FROM_HERE to ("从此处开始朗读" to { startReadAloudFromSelection(selection) }),
+            ReaderTextSelectMenuConfig.KEY_DICT to ("词典查询" to { showSelectionDictionaryDialog(text) }),
+            ReaderTextSelectMenuConfig.KEY_SEARCH to ("本书内搜索" to { showChapterContentSearchDialog(text) }),
+            ReaderTextSelectMenuConfig.KEY_BROWSER to ("浏览器搜索" to { searchSelectedTextInBrowser(text) }),
+            ReaderTextSelectMenuConfig.KEY_SHARE to ("分享" to {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                startActivity(Intent.createChooser(send, "分享选中文字"))
+            }),
+            ReaderTextSelectMenuConfig.KEY_PROCESS_TEXT to ("其他应用处理" to { processSelectedText(text) }),
         )
-        BadcatTheme.alertBuilder(this)
+        val config = loadReaderTextSelectMenuConfig()
+        val partition = config.partitionItems(
+            builtInItems = actions.filterKeys { it != ReaderTextSelectMenuConfig.KEY_PROCESS_TEXT },
+            processTextItems = listOfNotNull(actions[ReaderTextSelectMenuConfig.KEY_PROCESS_TEXT]),
+            allItems = emptyList(),
+        )
+        val barActions = partition.bar
+        val moreActions = partition.more
+        val builder = BadcatTheme.alertBuilder(this)
             .setTitle("已选中文字")
             .setMessage(text)
-            .setItems(actions) { _, which ->
-                when (which) {
-                    0 -> saveChapterBookmark(text, selection.startLayoutUtf16)
-                    1 -> toggleSelectionHighlight(selection)
-                    2 -> showSelectionReplaceRuleDialog(text)
-                    3 -> {
-                        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-                        clipboard?.setPrimaryClip(
-                            android.content.ClipData.newPlainText("阅读器选中文字", text),
-                        )
-                        android.widget.Toast.makeText(this, "已复制", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    4 -> showChapterContentSearchDialog(text)
-                    5 -> {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, text)
-                        }
-                        startActivity(Intent.createChooser(send, "分享选中文字"))
-                    }
-                    6 -> speakSelectedText(text)
-                    7 -> startReadAloudFromSelection(selection)
-                    8 -> searchSelectedTextInBrowser(text)
-                    9 -> showSelectionDictionaryDialog(text)
-                    10 -> processSelectedText(text)
-                }
+            .setItems(barActions.map { it.first }.toTypedArray()) { _, which ->
+                barActions.getOrNull(which)?.second?.invoke()
             }
             .setNegativeButton("取消", null)
+            .setNeutralButton("配置菜单") { _, _ -> showSelectionMenuConfigDialog() }
+        if (moreActions.isNotEmpty()) {
+            builder.setPositiveButton("更多") { _, _ -> showMoreSelectionActions(text, moreActions) }
+        }
+        builder.show()
+    }
+
+    private fun showMoreSelectionActions(
+        selectedText: String,
+        actions: List<Pair<String, () -> Unit>>,
+    ) {
+        BadcatTheme.alertBuilder(this)
+            .setTitle("更多选区操作")
+            .setMessage(selectedText)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions.getOrNull(which)?.second?.invoke()
+            }
+            .setNegativeButton("返回", null)
+            .setNeutralButton("配置菜单") { _, _ -> showSelectionMenuConfigDialog() }
             .show()
+    }
+
+    private fun loadReaderTextSelectMenuConfig(): ReaderTextSelectMenuConfig {
+        val raw = legadoReaderPrefs.getString(PreferKey.textSelectMenuConfig, null)
+        val loaded = if (raw.isNullOrBlank()) {
+            ReaderTextSelectMenuConfig.migrateFrom(
+                legadoReaderPrefs.getBoolean(PreferKey.expandTextMenu, false),
+            )
+        } else {
+            ReaderTextSelectMenuConfig.fromJson(raw)
+        }
+        val normalized = loaded.normalized()
+        if (raw.isNullOrBlank() || normalized != loaded) saveReaderTextSelectMenuConfig(normalized)
+        return normalized
+    }
+
+    private fun saveReaderTextSelectMenuConfig(config: ReaderTextSelectMenuConfig) {
+        legadoReaderPrefs.edit()
+            .putString(PreferKey.textSelectMenuConfig, config.normalized().toJson())
+            .apply()
+    }
+
+    private fun showSelectionMenuConfigDialog() {
+        val initial = loadReaderTextSelectMenuConfig()
+        val bar = initial.bar.toMutableList()
+        val more = initial.more.toMutableList()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpReader(8), dpReader(8), dpReader(8), dpReader(8))
+        }
+        val scroll = ScrollView(this).apply {
+            addView(content)
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpReader(460))
+        }
+
+        fun persist() {
+            saveReaderTextSelectMenuConfig(ReaderTextSelectMenuConfig(bar.toList(), more.toList()))
+        }
+        fun actionButton(label: String, enabled: Boolean = true, action: () -> Unit): Button {
+            return Button(this).apply {
+                text = label
+                isEnabled = enabled
+                minWidth = 0
+                setOnClickListener { action() }
+            }
+        }
+        lateinit var render: () -> Unit
+        fun addSection(title: String, items: MutableList<String>, isBar: Boolean) {
+            content.addView(TextView(this).apply {
+                text = title
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dpReader(4), dpReader(10), dpReader(4), dpReader(6))
+            })
+            if (items.isEmpty()) {
+                content.addView(TextView(this).apply {
+                    text = "（空）"
+                    textSize = 13f
+                    setPadding(dpReader(8), dpReader(4), dpReader(8), dpReader(8))
+                })
+            }
+            items.toList().forEachIndexed { index, key ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                }
+                row.addView(TextView(this).apply {
+                    text = ReaderTextSelectMenuConfig.titleFor(key)
+                    textSize = 13f
+                    setPadding(dpReader(6), dpReader(4), dpReader(4), dpReader(4))
+                }, LinearLayout.LayoutParams(0, dpReader(42), 1f))
+                row.addView(actionButton("↑", index > 0) {
+                    val value = items.removeAt(index)
+                    items.add(index - 1, value)
+                    persist()
+                    render()
+                })
+                row.addView(actionButton("↓", index < items.lastIndex) {
+                    val value = items.removeAt(index)
+                    items.add(index + 1, value)
+                    persist()
+                    render()
+                })
+                row.addView(actionButton(if (isBar) "移至更多" else "移至操作栏") {
+                    val value = items.removeAt(index)
+                    if (isBar) more.add(value) else bar.add(value)
+                    persist()
+                    render()
+                })
+                content.addView(row)
+            }
+        }
+        render = {
+            content.removeAllViews()
+            content.addView(actionButton("恢复默认排序") {
+                bar.clear()
+                bar.addAll(ReaderTextSelectMenuConfig.DEFAULT_BAR)
+                more.clear()
+                more.addAll(ReaderTextSelectMenuConfig.DEFAULT_MORE)
+                persist()
+                render()
+            })
+            addSection("操作栏（直接显示）", bar, true)
+            addSection("更多（点击“更多”后显示）", more, false)
+        }
+        val dialog = BadcatTheme.alertBuilder(this)
+            .setTitle("配置选区菜单")
+            .setView(scroll)
+            .setNegativeButton("完成", null)
+            .create()
+        render()
+        dialog.show()
     }
 
     private fun showSelectionReplaceRuleDialog(selectedText: String) {
