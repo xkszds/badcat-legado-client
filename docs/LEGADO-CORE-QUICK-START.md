@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 657：修正 text-shadow currentColor 的继承语义：父元素声明的 currentColor 阴影按声明元素 computed color 解析，子元素仅改变文字色不会改写继承阴影；子元素自声明阴影则使用子元素颜色。补充 measured layout 回归，验证未运行。下一条 658。
+- 最新任务 658：按 CSS Color 4 撤销任务657错误的 currentColor 固化；恢复每个 measured text column 在 Canvas 绘制时按自身 color 解析继承的 currentColor 阴影，补充父级 shadow/子级 color 变更回归。规范对照，验证未运行。下一条 659。
+- 前序任务 657（已由658纠正）：曾尝试将 currentColor 固化到声明元素，后经 CSS Color 4 核对发现错误，相关 producer 逻辑已撤销。
 - 前序任务 656：将单层 CSS text-shadow 从 WebView-only 接入 native CSS gate、Spanned 非度量 marker、measured HTML column 与 Canvas TextPaint.setShadowLayer；支持有界 px/pt、currentColor、none 继承重置；多重阴影和不支持语法 fail-closed 保留 WebView fallback。补齐 profile/parser/layout/Canvas 接线回归源码，验证未运行。
 - 前序任务 655：为任务654的 formatter 增加多个 `<js>...</js>` 块的顺序回归，锁定各块格式化调用顺序以及块间/前后普通文本保留；仅补测试源码，验证未运行。
 - 前序任务 654：将固定上游 CodeEditViewModel.formatCode 的 `<js>...</js>`、`@js:`、`@webjs:` 嵌入式 JS 格式化迁入替换内容 Sora 编辑器；保留包装和前后文本，多块顺序处理，遇到缺失闭合标签或任一格式化失败时整体回退原文，避免部分破坏。回归源码已补，验证未运行。

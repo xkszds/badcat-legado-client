@@ -1,3 +1,8 @@
+## 第二类阅读器迁移进展（任务 658）
+
+- CSS text-shadow 的 currentColor 依照 CSS Color 4 保持关键字语义：继承到子元素后按子元素自身 color 解析；Canvas 在每个 measured text column 的最终 paint color 确定后设置 shadow。
+- 任务657曾固化声明元素颜色，已由658撤销；显式阴影颜色与 none 重置语义不变。复杂/多重阴影继续保留 WebView fallback。
+
 ## 第二类阅读器迁移进展（任务 657）
 
 - CSS text-shadow 的 currentColor 已按声明元素的 computed color 解析并随继承阴影保持；子元素只改变 color 不会改写父级阴影，子元素自行声明阴影时按自身颜色解析。

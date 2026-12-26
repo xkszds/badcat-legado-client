@@ -483,7 +483,7 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
-    fun textShadowCurrentColorIsResolvedAtTheDeclaringElementAndInherited() {
+    fun inheritedTextShadowCurrentColorUsesEachElementColor() {
         val html = """<div style="color:#ff0000;text-shadow:1px 1px">parent
             <span style="color:#0000ff">inherited</span>
             <span style="color:#00ff00;text-shadow:1px 1px">own</span>
@@ -495,7 +495,9 @@ class LegadoPageHtmlLayoutProducerTest {
         )
         assertTrue(result.isComplete)
         val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
-        assertEquals(0xffff0000.toInt(), columns.first { it.text.contains("i") }.textShadow?.color)
+        // CSS Color 4 keeps currentColor as a keyword when inherited, so the child resolves it
+        // against its own color even though the text-shadow declaration came from the parent.
+        assertEquals(0xff0000ff.toInt(), columns.first { it.text.contains("i") }.textShadow?.color)
         assertEquals(0xff00ff00.toInt(), columns.first { it.text.contains("o") }.textShadow?.color)
     }
 
