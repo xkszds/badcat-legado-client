@@ -97,7 +97,7 @@ object ReplaceRulePreview {
     ): String {
         // The editor has no real book/chapter object; reject direct property access rather than
         // silently evaluating it against null. String literals such as "book" remain valid.
-        if (containsContextReference(script)) {
+        if (containsUnavailableContextReference(script)) {
             throw ReplaceRulePreviewException(ReplaceRulePreviewException.Reason.CONTEXT_UNAVAILABLE)
         }
         return try {
@@ -165,73 +165,136 @@ object ReplaceRulePreview {
 
     private class PreviewDeadlineException : RuntimeException()
 
-    private fun containsContextReference(script: String): Boolean {
-        var index = 0
-        var quote: Char? = null
-        var escaped = false
-        var lineComment = false
-        var blockComment = false
+    internal fun containsUnavailableContextReference(script: String): Boolean =
+        scanJavaScriptCode(script, 0, stopAtClosingBrace = false).first
+
+    /**
+     * Only free book/chapter identifiers are unavailable. Member names, object keys,
+     * strings, comments and regular-expression literals are not context references.
+     * Template literal expressions are scanned recursively.
+     */
+    private fun scanJavaScriptCode(
+        script: String,
+        start: Int,
+        stopAtClosingBrace: Boolean,
+    ): Pair<Boolean, Int> {
+        var index = start
+        var braceDepth = 0
         while (index < script.length) {
             val current = script[index]
             val next = script.getOrNull(index + 1)
-            if (lineComment) {
-                if (current == '\n' || current == '\r') lineComment = false
-                index++
-                continue
-            }
-            if (blockComment) {
-                if (current == '*' && next == '/') {
-                    blockComment = false
+            when {
+                current == '\'' || current == '"' -> index = skipQuoted(script, index, current)
+                current == '\u0060' -> {
+                    val template = scanTemplateLiteral(script, index + 1)
+                    if (template.first) return template
+                    index = template.second
+                }
+                current == '/' && next == '/' -> {
                     index += 2
-                } else {
+                    while (index < script.length && script[index] != '\n' && script[index] != '\r') index++
+                }
+                current == '/' && next == '*' -> {
+                    index += 2
+                    while (index < script.length && !(script[index] == '*' && script.getOrNull(index + 1) == '/')) index++
+                    index = (index + 2).coerceAtMost(script.length)
+                }
+                current == '/' && canStartRegexLiteral(script, index) -> index = skipRegexLiteral(script, index)
+                current == '{' -> {
+                    braceDepth++
                     index++
                 }
-                continue
-            }
-            if (quote != null) {
-                if (escaped) {
-                    escaped = false
-                } else if (current == '\\') {
-                    escaped = true
-                } else if (current == quote) {
-                    quote = null
-                }
-                index++
-                continue
-            }
-            if ((current == '\'' || current == '"' || current == '`')) {
-                quote = current
-                index++
-                continue
-            }
-            if (current == '/' && next == '/') {
-                lineComment = true
-                index += 2
-                continue
-            }
-            if (current == '/' && next == '*') {
-                blockComment = true
-                index += 2
-                continue
-            }
-            if (current.isLetter() || current == '_' || current == '$') {
-                val start = index
-                index++
-                while (index < script.length &&
-                    (script[index].isLetterOrDigit() || script[index] == '_' || script[index] == '$')
-                ) {
+                current == '}' -> {
+                    if (stopAtClosingBrace && braceDepth == 0) return false to (index + 1)
+                    braceDepth = (braceDepth - 1).coerceAtLeast(0)
                     index++
                 }
-                if (script.substring(start, index) == "book" ||
-                    script.substring(start, index) == "chapter"
-                ) {
-                    return true
+                current.isLetter() || current == '_' || current == '$' -> {
+                    val tokenStart = index++
+                    while (index < script.length &&
+                        (script[index].isLetterOrDigit() || script[index] == '_' || script[index] == '$')
+                    ) index++
+                    val token = script.substring(tokenStart, index)
+                    if ((token == "book" || token == "chapter") &&
+                        !isMemberOrKey(script, tokenStart, index)
+                    ) return true to index
                 }
-                continue
+                else -> index++
             }
-            index++
+        }
+        return false to index
+    }
+
+    private fun scanTemplateLiteral(script: String, start: Int): Pair<Boolean, Int> {
+        var index = start
+        while (index < script.length) {
+            when {
+                script[index] == '\\' -> index = (index + 2).coerceAtMost(script.length)
+                script[index] == '\u0060' -> return false to (index + 1)
+                script[index] == '$' && script.getOrNull(index + 1) == '{' -> {
+                    val expression = scanJavaScriptCode(script, index + 2, stopAtClosingBrace = true)
+                    if (expression.first) return expression
+                    index = expression.second
+                }
+                else -> index++
+            }
+        }
+        return false to index
+    }
+
+    private fun skipQuoted(script: String, start: Int, quote: Char): Int {
+        var index = start + 1
+        var escaped = false
+        while (index < script.length) {
+            val current = script[index++]
+            if (escaped) escaped = false
+            else if (current == '\\') escaped = true
+            else if (current == quote) break
+        }
+        return index
+    }
+
+    private fun canStartRegexLiteral(script: String, slashIndex: Int): Boolean {
+        var previous = slashIndex - 1
+        while (previous >= 0 && script[previous].isWhitespace()) previous--
+        if (previous < 0) return true
+        if (script[previous] in "=(:,[!&|?{};>") return true
+        if (script[previous].isLetter()) {
+            var start = previous
+            while (start > 0 && (script[start - 1].isLetterOrDigit() || script[start - 1] == '_')) start--
+            return script.substring(start, previous + 1) in setOf(
+                "return", "throw", "case", "delete", "void", "typeof", "instanceof",
+                "in", "of", "yield", "await", "else", "do",
+            )
         }
         return false
+    }
+
+    private fun skipRegexLiteral(script: String, start: Int): Int {
+        var index = start + 1
+        var escaped = false
+        var inCharacterClass = false
+        while (index < script.length) {
+            val current = script[index++]
+            if (escaped) escaped = false
+            else if (current == '\\') escaped = true
+            else if (current == '[') inCharacterClass = true
+            else if (current == ']') inCharacterClass = false
+            else if (current == '/' && !inCharacterClass) {
+                while (index < script.length && script[index].isLetter()) index++
+                return index
+            } else if (current == '\n' || current == '\r') return index
+        }
+        return index
+    }
+
+    private fun isMemberOrKey(script: String, start: Int, end: Int): Boolean {
+        var previous = start - 1
+        while (previous >= 0 && script[previous].isWhitespace()) previous--
+        var next = end
+        while (next < script.length && script[next].isWhitespace()) next++
+        return (previous >= 0 && (script[previous] == '.' || script[previous] == '#')) ||
+            (next < script.length && script[next] == ':')
     }
 }
 

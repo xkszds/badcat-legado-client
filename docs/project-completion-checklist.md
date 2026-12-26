@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 611）
+
+- 修正替换规则 @js 编辑预览的上下文识别：区分自由 book/chapter 标识符与 result.book/result.chapter 成员属性、对象字面量键和正则字面量。
+- 字符串、注释不参与检测；递归扫描模板字符串插值，真正访问缺失的 book/chapter 上下文时仍 fail closed。
+- 新增词法回归源码；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。
+
+---
+
 ## 第二类阅读器迁移进展（任务 610）
 
 - 替换规则列表增加编辑入口；选中文字创建规则进入同一完整编辑器。

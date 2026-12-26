@@ -31,6 +31,30 @@ class ReplaceRulePreviewTest {
         assertEquals("[foo]", ReplaceRulePreview.apply(rule, "foo"))
     }
 
+
+    @Test
+    fun unavailableContextCheckIgnoresMemberNamesObjectKeysStringsCommentsAndRegexLiterals() {
+        assertEquals(false, ReplaceRulePreview.containsUnavailableContextReference(
+            "result.book + result.chapter + ({ book: 'literal', chapter: \"text\" }) /* book */"
+        ))
+        assertEquals(false, ReplaceRulePreview.containsUnavailableContextReference(
+            "\u0060book " + "$" + "{result.chapter}\u0060"
+        ))
+        assertEquals(false, ReplaceRulePreview.containsUnavailableContextReference(
+            "result.replace(/book|chapter/g, 'x')"
+        ))
+    }
+
+    @Test
+    fun unavailableContextCheckRejectsFreeIdentifiersIncludingTemplateExpressions() {
+        assertEquals(true, ReplaceRulePreview.containsUnavailableContextReference("book.title"))
+        assertEquals(true, ReplaceRulePreview.containsUnavailableContextReference("return chapter.name"))
+        assertEquals(true, ReplaceRulePreview.containsUnavailableContextReference(
+            "\u0060title: " + "$" + "{book.title}\u0060"
+        ))
+        assertEquals(true, ReplaceRulePreview.containsUnavailableContextReference("value + /* comment */ chapter"))
+    }
+
     @Test
     fun sampleNormalizationKeepsTheConfiguredPreviewLimit() {
         assertEquals(ReplaceRulePreview.MAX_SAMPLE_LENGTH, ReplaceRulePreview.normalizeSample("x".repeat(500)).length)

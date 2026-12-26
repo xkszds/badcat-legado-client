@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 611：修正替换规则 @js 预览上下文检测；成员属性/对象键/字符串/注释/正则字面量不再误判，模板插值中的自由 book/chapter 引用仍 fail closed；新增词法回归源码，未运行验证。下一条 612。
 - 最新任务 610：迁移完整替换规则编辑器与安全预览；选区创建和规则列表编辑共用表单，保存经原子 catalog upsert 并刷新当前章节；新增 codec/preview 单元与 catalog instrumentation 回归源码，未运行验证。下一条 611。
 - 最新任务 609：迁移全书手动高亮管理；新增高亮列表搜索/备注/复制/单条删除/清空/打开章节，选区记录扩展第五字段摘录并兼容旧三/四字段，旧记录在章节正文首次加载时安全惰性补齐；Canvas 与 WebView fallback 均接入章节位置定位。静态源码审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。WebView fallback 保留。下一条 610。
 - 最新任务 608：修复并行提交造成的重复605编号；将高级 HighlightStyle 字段扩展归并到602，更新601/603/589/585过期边界和 quick-start。生产代码不变。下一条609。
