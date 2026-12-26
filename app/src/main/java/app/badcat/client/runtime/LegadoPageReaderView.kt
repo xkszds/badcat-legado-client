@@ -1584,6 +1584,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     )
                 }
             }
+            val cssDecorationSegments = ArrayList<LegadoPageCssDecorationRuns.Segment>()
             line.columns.forEach { column ->
                 when (column) {
                     is LegadoPageTextColumn -> {
@@ -1630,23 +1631,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 val metrics = paint.fontMetrics
                                 val decorationThickness = column.decorationThicknessPx ?: resources.displayMetrics.density
                                 if (decorationThickness > 0f) {
-                                    val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                        color = column.decorationColor ?: paint.color
-                                        strokeWidth = decorationThickness
-                                        style = Paint.Style.STROKE
-                                        when (column.decorationStyle) {
-                                            "dotted" -> {
-                                                strokeCap = Paint.Cap.ROUND
-                                                pathEffect = DashPathEffect(floatArrayOf(strokeWidth, strokeWidth * 2f), 0f)
-                                            }
-                                            "dashed" -> pathEffect = DashPathEffect(
-                                                floatArrayOf(strokeWidth * 4f, strokeWidth * 2f), 0f,
-                                            )
-                                        }
-                                    }
-                                    if (column.isUnderline) drawCssDecorationLine(canvas, column.startPx, column.endPx, columnBaseline + metrics.descent + column.decorationOffsetPx, decoration, column.decorationStyle)
-                                    if (column.isStrikeThrough) drawCssDecorationLine(canvas, column.startPx, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration, column.decorationStyle)
-                                    if (column.isOverline) drawCssDecorationLine(canvas, column.startPx, column.endPx, columnBaseline + metrics.ascent, decoration, column.decorationStyle)
+                                    cssDecorationSegments += LegadoPageCssDecorationRuns.Segment(
+                                        startPx = column.startPx,
+                                        endPx = column.endPx,
+                                        underlineY = if (column.isUnderline) columnBaseline + metrics.descent + column.decorationOffsetPx else null,
+                                        strikeThroughY = if (column.isStrikeThrough) columnBaseline + (metrics.ascent + metrics.descent) / 2f else null,
+                                        overlineY = if (column.isOverline) columnBaseline + metrics.ascent else null,
+                                        color = column.decorationColor ?: paint.color,
+                                        strokeWidth = decorationThickness,
+                                        style = column.decorationStyle,
+                                    )
                                 }
                             }
                         }
@@ -1666,6 +1660,25 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     is LegadoPageButtonColumn -> drawButton(canvas, line, column)
                     else -> Unit
                 }
+            }
+            LegadoPageCssDecorationRuns.merge(cssDecorationSegments).forEach { run ->
+                val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = run.color
+                    strokeWidth = run.strokeWidth
+                    style = Paint.Style.STROKE
+                    when (run.style) {
+                        "dotted" -> {
+                            strokeCap = Paint.Cap.ROUND
+                            pathEffect = DashPathEffect(floatArrayOf(strokeWidth, strokeWidth * 2f), 0f)
+                        }
+                        "dashed" -> pathEffect = DashPathEffect(
+                            floatArrayOf(strokeWidth * 4f, strokeWidth * 2f), 0f,
+                        )
+                    }
+                }
+                run.underlineY?.let { drawCssDecorationLine(canvas, run.startPx, run.endPx, it, decoration, run.style) }
+                run.strikeThroughY?.let { drawCssDecorationLine(canvas, run.startPx, run.endPx, it, decoration, run.style) }
+                run.overlineY?.let { drawCssDecorationLine(canvas, run.startPx, run.endPx, it, decoration, run.style) }
             }
             LegadoPageHighlightRenderer.drawDecorations(
                 canvas, line, highlightRanges, line.paintMetrics?.createTextPaint() ?: defaultTextPaint,

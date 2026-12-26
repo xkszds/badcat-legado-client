@@ -1,3 +1,12 @@
+## 第二类阅读器迁移进展（任务 640）
+
+- 日期：2026-12-26；基线 main：`9d1ad53c5aed9ac281d3dbd8e896c8ca674abf7c`；承接任务 639；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复 Canvas 原生 CSS dotted/dashed/wavy 装饰线按逐 code point 列绘制时反复重置 path/dash phase 的缺陷；按几何相邻、方向一致和装饰 paint 元数据一致性合并连续 run，再由真实 ReaderView Canvas painter 绘制。
+- 新增 run builder JVM 回归源码，覆盖 LTR/RTL 连续合并及 gap、颜色、线型、基线、装饰类型边界；同步生产 ReaderView 接线契约。
+- 本条只登记实现范围；验证状态按独立授权边界处理。旧 WebView fallback 保留。
+
+---
+
 ## 第二类阅读器迁移进展（任务 639）
 
 - 日期：2026-12-26；基线 main：`9b55478e00970291c8ccab484fd047ed5ed96498`；承接任务 638；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

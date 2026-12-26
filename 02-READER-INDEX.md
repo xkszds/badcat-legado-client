@@ -1,3 +1,17 @@
+# 第二类专属编号 640｜修复原生 CSS 装饰线逐字绘制导致的线型断裂
+
+- 日期：2026-12-26；基线 main：`9d1ad53c5aed9ac281d3dbd8e896c8ca674abf7c`；承接任务 639；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：HTML parser 将正文拆为逐 code point 的 `LegadoPageHtmlColumn`；Canvas painter 原先在每个字符列内单独绘制装饰线。solid 看似连续，但 dotted/dashed 的 DashPathEffect 和 wavy 的 Path 相位/方向会在每个字符边界重置，导致点线变成逐字短划、波浪断相，不能等价于同一文本 run 的 CSS 装饰。
+- 修复：新增 `LegadoPageCssDecorationRuns`，仅合并几何相邻、方向一致且颜色/线型/粗细/各装饰基线完全匹配的列；间隙、RTL/LTR 方向切换、underline/strike/overline 类型或任一 paint 属性变化均切断 run。ReaderView 仍逐列绘制正文文本，但在每行文本绘制完成后按合并 run 绘制装饰线，使 dotted/dashed/wavy phase 在连续文本段内保持连续。
+- 实际调用链：Spanned decoration markers → `LegadoPageHtmlLayoutProducer` 每 code point 生成 `LegadoPageHtmlColumn` → `LegadoPageReaderView` 收集带最终 text color/metrics/baseline 的 decoration segments → `LegadoPageCssDecorationRuns.merge` → Canvas `drawCssDecorationLine`。
+- 回归源码：新增 JVM `LegadoPageCssDecorationRunsTest` 覆盖 LTR/RTL 连续合并、空隙分段、颜色/线型/基线变化分段及装饰类型隔离；更新 `LegadoPageReaderViewContractTest` 锁定生产 painter 使用合并 run。
+- 上游对照：固定上游 `TextChapterLayout.kt@330e606c` 的 HTML 内容先整体转为 Spanned，再由 StaticLayout 按文本行测量；本修复只纠正 Badcat 自定义 Canvas decoration 的绘制粒度，不改 Legado 的 HTML/Spanned、StaticLayout、分页或 UTF-16 source map 契约。
+- 边界：仅将相邻且视觉属性一致的列合并；不跨图片、按钮、非装饰文本、几何间隙或 paint 变化；旧阅读器主体与 WebView fallback 保留。
+- 验证授权边界：本轮不运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK；不修改 workflow、不访问服务器、不操作原始 APK/原始数据；提交使用 `[skip ci]`。
+- 下一条第二类专属编号：641。
+
+---
+
 # 第二类专属编号 639｜修正 text-decoration shorthand 的 none 组件与颜色范围校验
 
 - 日期：2026-12-26；基线 main：`9b55478e00970291c8ccab484fd047ed5ed96498`；承接任务 638；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
