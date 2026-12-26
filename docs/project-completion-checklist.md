@@ -1,7 +1,7 @@
-## 第二类阅读器迁移进展（任务 613）
+## 第二类阅读器迁移进展（任务 614）
 
-- 书签管理的编辑对话框同时编辑选中文字摘录与备注，分别持久化到既有 `_selected_text` / `_content` metadata。
-- 保存使用同一个 SharedPreferences Editor 原子更新；清空任一字段只删除对应 metadata，不改变书签身份、原文 UTF-16 位置或章节恢复锚点。
+- 书签管理新增 JSON/Markdown 全量导出，通过 Storage Access Framework 选择目标文件。
+- JSON 保留书籍/章节身份、摘录/备注、原文 UTF-16、native page、旧 scrollY 与 viewport anchor；Markdown 按小说/章节输出摘录和备注。
 
 ---
 
