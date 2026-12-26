@@ -2199,14 +2199,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         view.scrollTo(0, target)
                         val onLegacyAnchorPersisted: (() -> Unit)? = if (legacyScrollMigrationMatches) {
                             {
-                                if (legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl == migrationChapterUrl &&
-                                    legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion == migrationDocumentVersion &&
-                                    currentChapterUrl == migrationChapterUrl &&
-                                    readerDocumentVersion == migrationDocumentVersion
-                                ) {
-                                    legacyDomAnchorState.clearPendingLegacyScrollMigration()
-                                    scheduleNativePageLayout()
-                                }
+                                if (LegacyReaderPositionMigration.complete(
+                                        state = legacyDomAnchorState,
+                                        expectedChapterUrl = migrationChapterUrl,
+                                        expectedDocumentVersion = migrationDocumentVersion,
+                                        currentChapterUrl = currentChapterUrl,
+                                        currentDocumentVersion = readerDocumentVersion,
+                                    )
+                                ) scheduleNativePageLayout()
                             }
                         } else null
                         saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)
@@ -5079,21 +5079,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             restorePendingNativeFallbackViewportIfReady()
             return
         }
-        if (legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl != null) {
-            if (legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl != currentChapterUrl ||
-                legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion != readerDocumentVersion
-            ) {
-                legacyDomAnchorState.clearPendingLegacyScrollMigration()
-            } else {
-                ensureLegacyReaderDocumentLoaded()
-                return
-            }
-        }
-        if (shouldMigrateLegacyScrollPosition()) {
-            legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl = currentChapterUrl
-            legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion = readerDocumentVersion
-            // Force a fresh onPageFinished fence if this version was already materialized.
-            if (::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100) {
+        val legacyPositionMigration = LegacyReaderPositionMigration.prepare(
+            state = legacyDomAnchorState,
+            currentChapterUrl = currentChapterUrl,
+            documentVersion = readerDocumentVersion,
+            legacyDocumentAlreadyLoaded = ::body.isInitialized &&
+                body.url == latestReaderBaseUrl && body.progress >= 100,
+            shouldMigrate = ::shouldMigrateLegacyScrollPosition,
+        )
+        if (legacyPositionMigration.shouldLoadLegacyDocument) {
+            if (legacyPositionMigration.invalidateLoadedDocument) {
                 legacyReaderDocumentAdapter?.invalidate()
             }
             ensureLegacyReaderDocumentLoaded()

@@ -1,8 +1,8 @@
-## 第二类阅读器迁移进度（任务 678）
+## 第二类阅读器迁移进度（任务 679）
 
-- 任务675已将旧 HTML 正文文档构建与版本加载迁入 `LegacyReaderDocumentAdapter`；任务676已将 DOM 视口锚点执行迁入 `LegacyReaderDomViewportAdapter`；任务677已将 page-finished 历史进度/书签状态规划与消费迁入 `LegacyReaderPageFinishedRestoreAdapter`。
-- 任务678将旧 WebView 的朗读段落 DOM 高亮、UTF-16 文本节点跟随滚动和 active class 清理迁入 `LegacyReaderDomReadAloudAdapter`；Activity 保留 Canvas/DOM 分流、speech/document/chapter/scroll generation fence、滚动 generation 完成及进度持久化。
-- DOM 净化注入协调、历史状态写回/迁移完成回调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
+- 任务675—678已分别迁出旧 HTML 文档构建/加载、DOM viewport 脚本执行、page-finished 历史书签/像素状态规划消费和 DOM 朗读高亮/清理脚本。
+- 任务679将历史像素进度迁移的 pending chapter/document 状态机（创建、匹配、stale 清理、文档 invalidate 决策与 fenced completion）迁入 `LegacyReaderPositionMigration`；Activity 保留用户偏好/source-position 读取、WebView load 与 Canvas layout 触发。
+- DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 

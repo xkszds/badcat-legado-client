@@ -1,3 +1,11 @@
+# 第二类专属编号 679｜收口旧像素进度转 DOM 锚点的迁移状态机
+
+- 日期：2026-12-27；基线 main：`d66b21e43b4564cbb9c9920b8bc101f87905bc8c`；承接任务678；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 扩展 `LegacyReaderPositionMigration`，统一负责历史 pixel-only progress 的 pending chapter/document lease 创建、匹配、stale 清理、WebView reload invalidate 决策与 fenced completion；Activity 保留 preference/source-position 读取、WebView document load 和 Canvas layout 触发。
+- 新增 4 项 JVM 状态机回归并更新 page-finished/Activity contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行。WebView fallback 保留。下一条第二类专属编号：680。
+
+---
+
 # 第二类专属编号 678｜迁出旧 DOM 朗读段落高亮与清理执行
 
 - 日期：2026-12-27；基线 main：`239d7b2feb2bf4f93ec66b7ddf166d33d58e5150`；承接任务677；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
