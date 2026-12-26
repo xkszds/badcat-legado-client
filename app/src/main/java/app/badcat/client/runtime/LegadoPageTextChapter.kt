@@ -34,6 +34,20 @@ internal data class LegadoPageTextColumn(
         xPx.isFinite() && xPx > startPx && xPx < endPx
 }
 
+/** Single CSS text-shadow layer carried from Spanned to the native Canvas text painter. */
+internal data class LegadoPageCssTextShadow(
+    val dxPx: Float,
+    val dyPx: Float,
+    val blurPx: Float,
+    /** Null means CSS currentColor and is resolved after the final text color is selected. */
+    val color: Int?,
+) {
+    init {
+        require(dxPx.isFinite() && dyPx.isFinite())
+        require(blurPx.isFinite() && blurPx >= 0f)
+    }
+}
+
 /** Styled HTML text remains a distinct column, as in the pinned page model. */
 internal data class LegadoPageHtmlColumn(
     override val startPx: Float,
@@ -77,6 +91,7 @@ internal data class LegadoPageHtmlColumn(
     val decorationThicknessPx: Float? = null,
     /** CSS text-underline-offset in measured pixels; positive moves the underline away from the baseline. */
     val decorationOffsetPx: Float = 0f,
+    val textShadow: LegadoPageCssTextShadow? = null,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)

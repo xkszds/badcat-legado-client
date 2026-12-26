@@ -1618,7 +1618,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         if (column.isHorizontalRule) {
                             canvas.drawLine(column.startPx, line.lineTopPx, column.endPx, line.lineTopPx, rulePaint)
                         } else {
-                            val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
+                            val basePaint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
+                            val paint = if (column.textShadow != null) android.text.TextPaint(basePaint) else basePaint
                             paint.textSize = column.textSizePx
                             column.typeface?.let { paint.typeface = it }
                             paint.textScaleX = column.textScaleX
@@ -1634,6 +1635,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 paint.color = ReadBookConfig.textAccentColor
                             } else {
                                 column.textColor?.let { paint.color = it }
+                            }
+                            column.textShadow?.let { shadow ->
+                                paint.setShadowLayer(
+                                    shadow.blurPx, shadow.dxPx, shadow.dyPx, shadow.color ?: paint.color,
+                                )
                             }
                             // Pinned TextHtmlColumn.draw underlines URLSpan links. Keep that
                             // default when no explicit native underline run owns the glyph;

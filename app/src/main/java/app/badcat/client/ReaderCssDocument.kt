@@ -149,7 +149,7 @@ internal object ReaderCssDocument {
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
             "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "vertical-align", "word-spacing",
-            "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
+            "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow")
         return buildString {
             for ((rawSelector, rawDeclarations) in rules) {
                 val selector = sanitizeSelector(rawSelector) ?: return null
@@ -161,6 +161,7 @@ internal object ReaderCssDocument {
                     val value = declaration.substringAfter(':', "").trim()
                     property !in supported ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
+                        (property == "text-shadow" && !isNativeTextShadowValue(value)) ||
                         (property == "text-decoration" && !isNativeTextDecorationShorthandValue(value)) ||
                         (property == "text-decoration-line" && !isNativeTextDecorationValue(value)) ||
                         (property == "text-decoration-style" && value.lowercase() !in setOf("solid", "double", "dotted", "dashed", "wavy")) ||
@@ -256,6 +257,31 @@ internal object ReaderCssDocument {
         }
         val alpha = match.groupValues[4]
         return alpha.isBlank() || alpha.toFloatOrNull()?.let { it.isFinite() && it in 0f..1f } == true
+    }
+
+    private fun isNativeTextShadowValue(value: String): Boolean {
+        if (value.equals("none", ignoreCase = true)) return true
+        val tokens = splitCssWhitespaceTokens(value)
+        if (tokens.isEmpty()) return false
+        var colorSeen = false
+        val lengths = ArrayList<Float>(3)
+        for (token in tokens) {
+            if (isNativeDecorationColorToken(token)) {
+                if (colorSeen) return false
+                colorSeen = true
+                continue
+            }
+            val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt)?$""", RegexOption.IGNORE_CASE)
+                .matchEntire(token) ?: return false
+            val number = match.groupValues[1].toFloatOrNull()
+                ?.takeIf { it.isFinite() && kotlin.math.abs(it) <= 4096f } ?: return false
+            val unit = match.groupValues[2].lowercase()
+            if (unit.isEmpty() && number != 0f) return false
+            if (lengths.size >= 3) return false
+            if (lengths.size == 2 && number < 0f) return false
+            lengths += number
+        }
+        return lengths.size in 2..3
     }
 
     private fun splitCssWhitespaceTokens(value: String): List<String> {

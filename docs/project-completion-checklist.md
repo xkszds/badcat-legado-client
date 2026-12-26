@@ -1,3 +1,8 @@
+## 第二类阅读器迁移进展（任务 656）
+
+- 单层 CSS text-shadow 已进入 native CSS profile gate、Spanned 非度量 marker、measured HTML column 与 Canvas TextPaint；显式 none 可覆盖父级阴影，currentColor 在绘制时按最终文字颜色解析。
+- 多重阴影及不支持的 CSS 语法继续 fail-closed 到独立 WebView fallback；该迁移不改变正文测量、UTF-16/sourceLayoutMap、链接/图片命中区域。
+
 # 第二类专属编号 651｜补齐替换规则 Sora 编辑器的查找替换与基础编辑操作
 
 - 日期：2026-12-26；基线 main：`dda58e33324e20bff987c7020e996d99fa5cc84d`；承接任务650；固定 Legado 上游：LegadoTeam/legado@`330e606c4d57e08adc056ff8ab7a4132c784da9`。

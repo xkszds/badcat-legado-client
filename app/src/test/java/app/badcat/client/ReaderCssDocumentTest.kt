@@ -167,6 +167,31 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOneBoundedTextShadowAndRejectsUnsupportedForms() {
+        listOf(
+            "1px 2px",
+            "-1.5pt 2px 3px currentColor",
+            "1px 2px 3px rgba(1, 2, 3, .5)",
+            "none",
+        ).forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "text-shadow:$value;"),
+            ) != null)
+        }
+        listOf(
+            "1px 2px 3px red, 4px 5px blue",
+            "1 2px",
+            "1px 2px -1px",
+            "1px 2px 5000px",
+            "1px 2px var(--shadow)",
+        ).forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "text-shadow:$value;"),
+            ) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsBoundedCanvasDecorationThicknessValues() {
         listOf("2px", "1.5pt", "25%", "auto", "0").forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(

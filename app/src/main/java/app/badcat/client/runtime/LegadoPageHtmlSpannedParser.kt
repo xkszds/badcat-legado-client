@@ -1205,6 +1205,7 @@ internal object LegadoPageHtmlSpannedParser {
         val decorationThicknessSpecified: Boolean = false,
         val textUnderlineOffsetPx: Float? = null, val textUnderlineOffsetFraction: Float? = null,
         val textUnderlineOffsetSpecified: Boolean = false,
+        val textShadow: LegadoPageCssTextShadow? = null, val textShadowSpecified: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
         val fullJustify: Boolean = false,
     )
@@ -1407,6 +1408,8 @@ internal object LegadoPageHtmlSpannedParser {
         var textUnderlineOffsetPx: Float? = null
         var textUnderlineOffsetFraction: Float? = null
         var textUnderlineOffsetSpecified = false
+        var textShadow: LegadoPageCssTextShadow? = null
+        var textShadowSpecified = false
         var hasDecoration = false
         var alignment: Layout.Alignment? = null
         var fullJustify = false
@@ -1647,6 +1650,11 @@ internal object LegadoPageHtmlSpannedParser {
                         }
                     }
                 }
+                "text-shadow" -> {
+                    textShadowSpecified = true
+                    textShadow = if (value.equals("none", ignoreCase = true)) null
+                        else parseCssTextShadow(value, density) ?: return null
+                }
                 "text-decoration" -> {
                     // Shorthand resets the longhands first; optional shorthand components
                     // then establish their own markers. Later explicit longhands can override.
@@ -1747,7 +1755,7 @@ internal object LegadoPageHtmlSpannedParser {
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
-            !textUnderlineOffsetSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
+            !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -1769,6 +1777,7 @@ internal object LegadoPageHtmlSpannedParser {
             textUnderlineOffsetPx = textUnderlineOffsetPx,
             textUnderlineOffsetFraction = textUnderlineOffsetFraction,
             textUnderlineOffsetSpecified = textUnderlineOffsetSpecified,
+            textShadow = textShadow, textShadowSpecified = textShadowSpecified,
             hasDecoration = hasDecoration,
             alignment = alignment, fullJustify = fullJustify,
         )
@@ -1841,6 +1850,42 @@ internal object LegadoPageHtmlSpannedParser {
             "'$tag' $setting"
         }
         return parsed.joinToString(", ")
+    }
+
+    private fun parseCssTextShadow(value: String, density: Float): LegadoPageCssTextShadow? {
+        val tokens = splitCssWhitespaceTokens(value)
+        if (tokens.isEmpty()) return null
+        var color: Int? = null
+        var colorSeen = false
+        val lengths = ArrayList<Float>(3)
+        for (token in tokens) {
+            if (token.equals("currentColor", ignoreCase = true) || parseCssColor(token) != null) {
+                if (colorSeen) return null
+                colorSeen = true
+                color = if (token.equals("currentColor", ignoreCase = true)) null
+                    else parseCssColor(token) ?: return null
+                continue
+            }
+            val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt)?$""", RegexOption.IGNORE_CASE)
+                .matchEntire(token) ?: return null
+            val number = match.groupValues[1].toFloatOrNull()
+                ?.takeIf { it.isFinite() && kotlin.math.abs(it) <= MAX_CSS_METRIC_VALUE } ?: return null
+            val converted = when (match.groupValues[2].lowercase()) {
+                "px" -> number * density
+                "pt" -> number * 96f / 72f * density
+                "" -> if (number == 0f) 0f else return null
+                else -> return null
+            }
+            if (lengths.size >= 3 || (lengths.size == 2 && converted < 0f)) return null
+            lengths += converted
+        }
+        if (lengths.size !in 2..3) return null
+        return LegadoPageCssTextShadow(
+            dxPx = lengths[0],
+            dyPx = lengths[1],
+            blurPx = lengths.getOrNull(2) ?: 0f,
+            color = color,
+        )
     }
 
     private fun parseCssColor(value: String): Int? {
@@ -2160,6 +2205,9 @@ internal object LegadoPageHtmlSpannedParser {
                 start, end, flags,
             )
         }
+        if (spec.textShadowSpecified) {
+            output.setSpan(CssTextShadowSpan(spec.textShadow), start, end, flags)
+        }
         if (spec.hasDecoration) {
             // CSS on this element replaces TagSoup's presentational <u>/<s>/<strike>
             // spans for the exact same text range. Ancestor decoration spans have
@@ -2218,6 +2266,15 @@ internal object LegadoPageHtmlSpannedParser {
             require(fraction == null || fraction.isFinite())
         }
         override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+
+    /** Carries one bounded CSS text shadow to the measured Canvas text column. */
+    internal class CssTextShadowSpan(val shadow: LegadoPageCssTextShadow?) : CharacterStyle() {
+        override fun updateDrawState(textPaint: TextPaint) {
+            val value = shadow
+            if (value == null) textPaint.clearShadowLayer()
+            else textPaint.setShadowLayer(value.blurPx, value.dxPx, value.dyPx, value.color ?: textPaint.color)
+        }
     }
 
     /** Carries CSS decoration color to Canvas without changing glyph paint or layout metrics. */

@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 655：为任务654的 formatter 增加多个 `<js>...</js>` 块的顺序回归，锁定各块格式化调用顺序以及块间/前后普通文本保留；仅补测试源码，验证未运行。下一条 656。
+- 最新任务 656：将单层 CSS text-shadow 从 WebView-only 接入 native CSS gate、Spanned 非度量 marker、measured HTML column 与 Canvas TextPaint.setShadowLayer；支持有界 px/pt、currentColor、none 继承重置；多重阴影和不支持语法 fail-closed 保留 WebView fallback。补齐 profile/parser/layout/Canvas 接线回归源码，验证未运行。下一条 657。
+- 前序任务 655：为任务654的 formatter 增加多个 `<js>...</js>` 块的顺序回归，锁定各块格式化调用顺序以及块间/前后普通文本保留；仅补测试源码，验证未运行。
 - 前序任务 654：将固定上游 CodeEditViewModel.formatCode 的 `<js>...</js>`、`@js:`、`@webjs:` 嵌入式 JS 格式化迁入替换内容 Sora 编辑器；保留包装和前后文本，多块顺序处理，遇到缺失闭合标签或任一格式化失败时整体回退原文，避免部分破坏。回归源码已补，验证未运行。
 - 前序任务 653：修正 ReaderCssDocumentTest 中仍将 wavy 样式断言为拒绝的过期测试；生产 gate、Spanned parser、measured column 与 Canvas 已由任务637/638/640接通 wavy。现在断言 wavy 允许、blink 仍 fail-closed；仅修正矛盾回归，不改生产代码。静态审查，验证未运行。
 - 前序任务 652：替换规则内容的 Sora 编辑器接入固定上游 js-beautify 格式化；格式化资产和 MIT 许可证随 APK 打包，使用本地 CSP 限制文档，无 CDN/外部资源；只对替换脚本编辑器开放，规则正则与安全 textarea fallback 不开放；Dialog dismiss 取消任务并释放 WebView，迟到结果不覆盖新输入。源码/回归已补，静态审查，验证未运行。

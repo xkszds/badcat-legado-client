@@ -462,6 +462,27 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun textShadowFlowsIntoMeasuredColumnsWithoutChangingSourceOffsets() {
+        val html = """<span style="text-shadow:1px 2px 3px rgba(1, 2, 3, .5)">Shadow</span>
+            <span style="text-shadow:none">Plain</span>""".trimIndent()
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val shadow = columns.first { it.text.contains("S") }
+        assertEquals(1f, shadow.textShadow?.dxPx ?: -1f, 0.001f)
+        assertEquals(2f, shadow.textShadow?.dyPx ?: -1f, 0.001f)
+        assertEquals(3f, shadow.textShadow?.blurPx ?: -1f, 0.001f)
+        assertEquals(0x80010203.toInt(), shadow.textShadow?.color)
+        val plain = columns.first { it.text.contains("P") }
+        assertEquals(null, plain.textShadow)
+        assertEquals(html.indexOf("Shadow"), result.sourceLayoutMap?.layoutToSource(0))
+    }
+
+    @Test
     fun cssDecorationThicknessFlowsIntoMeasuredColumnsAsAbsoluteAndFontRelativePixels() {
         val html = """<span style="text-decoration:underline; text-decoration-thickness:2px">Pixels</span>
             <span style="text-decoration:underline; text-decoration-thickness:10%">Percent</span>

@@ -310,6 +310,52 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun textShadowIsCarriedAsANonMetricMarkerAndExplicitNoneOverridesInheritance() {
+        val html = """<div style="text-shadow:1px 2px 3px #123456">parent
+            <span style="text-shadow:none">none</span>
+            <span style="text-shadow:-1pt 0 2px currentColor">current</span>
+        </div>""".trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        fun nearestShadow(label: String): LegadoPageCssTextShadow? {
+            val start = text.indexOf(label)
+            return parsed.spanned.getSpans(
+                start, start + 1, LegadoPageHtmlSpannedParser.CssTextShadowSpan::class.java,
+            ).minByOrNull { span ->
+                parsed.spanned.getSpanEnd(span) - parsed.spanned.getSpanStart(span)
+            }?.shadow
+        }
+        val parent = requireNotNull(nearestShadow("parent"))
+        assertEquals(1f, parent.dxPx, 0.001f)
+        assertEquals(2f, parent.dyPx, 0.001f)
+        assertEquals(3f, parent.blurPx, 0.001f)
+        assertEquals(0xff123456.toInt(), parent.color)
+        val noneStart = text.indexOf("none")
+        val noneSpans = parsed.spanned.getSpans(
+            noneStart, noneStart + 1, LegadoPageHtmlSpannedParser.CssTextShadowSpan::class.java,
+        )
+        assertTrue(noneSpans.isNotEmpty())
+        assertEquals(null, noneSpans.minByOrNull { span ->
+            parsed.spanned.getSpanEnd(span) - parsed.spanned.getSpanStart(span)
+        }?.shadow)
+        val current = requireNotNull(nearestShadow("current"))
+        assertEquals(-96f / 72f, current.dxPx, 0.001f)
+        assertEquals(0f, current.dyPx, 0.001f)
+        assertEquals(2f, current.blurPx, 0.001f)
+        assertEquals(null, current.color)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals(text.length, map.layoutLengthUtf16)
+        assertEquals(html.indexOf("parent"), map.layoutToSource(text.indexOf("parent")))
+
+        val multiple = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="text-shadow:1px 2px red, 3px 4px blue">unsupported</p>""",
+            density = 1f,
+        )
+        assertTrue(multiple.unsupportedReason != null)
+    }
+
+    @Test
     fun textDecorationShorthandParsesLineStyleColorAndThicknessInAnyOrder() {
         val html = """
             <p style="text-decoration: underline wavy #123456 2px">Combined</p>
