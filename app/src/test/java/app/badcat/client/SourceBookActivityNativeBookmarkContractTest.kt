@@ -175,4 +175,28 @@ class SourceBookActivityNativeBookmarkContractTest {
     }
 
 
+    @Test
+    fun tappedNativeHighlightOffersEditCopyShareAndExactDeleteActions() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val callback = source.substringAfter("onHighlightClick = { range ->")
+            .substringBefore("addOnLayoutChangeListener")
+        assertTrue(callback.contains("showNativeHighlightActionMenu(selection)"))
+        val menu = source.substringAfter("private fun showNativeHighlightActionMenu(")
+            .substringBefore("private fun loadHighlightMarkup(")
+        assertTrue(menu.contains("编辑样式/备注"))
+        assertTrue(menu.contains("复制摘录"))
+        assertTrue(menu.contains("分享摘录"))
+        assertTrue(menu.contains("删除高亮"))
+        assertTrue(menu.contains("toggleSelectionHighlight(selection)"))
+        val delete = source.substringAfter("private fun deleteNativeSelectionHighlight(")
+            .substringBefore("private fun loadHighlightMarkup(")
+        assertTrue(delete.contains("currentChapterUrl != chapterUrl"))
+        assertTrue(delete.contains("activeChapterIndex != chapterIndex"))
+        assertTrue(delete.contains("currentChapterText != chapterText"))
+        assertTrue(delete.contains("sourcePositionForSelectionLayout(selection.startLayoutUtf16)"))
+        assertTrue(delete.contains("filterNot { it.startUtf16 == start && it.endUtf16 == end }"))
+        assertTrue(delete.contains("refreshHighlightMarkup()"))
+    }
+
+
 }

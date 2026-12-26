@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 607：点击 Canvas 手动高亮先显示快捷菜单，支持编辑样式/备注、复制、分享和精确删除；删除前校验章节身份。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 608。
 - 最新任务 605：Canvas 手动高亮点击可重新打开同范围的样式/备注编辑器；isSelection 标记区分手动高亮与自动关键词规则，HTML 链接仍优先。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 606。
 - 最新任务 604：修正高亮备注契约测试的 Kotlin 字符串插值转义和类型断言范围；生产数据格式不变。静态源码审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 605。
 - 最新任务 603：选区高亮增加可编辑备注，采用第四字段 Base64 保存；读取兼容旧三字段，编辑器预填/保存备注，备注不改变 Canvas/HTML 绘制范围。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 604。

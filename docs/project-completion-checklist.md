@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 607）
+
+- Canvas 手动高亮点击已从直接进入编辑器扩展为快捷菜单：编辑样式/备注、复制摘录、分享摘录、删除高亮。
+- 删除按 source UTF-16 range 精确匹配，并校验 chapterUrl/chapterIndex/chapterText，避免切章后误删。
+- 继续复用既有 SelectionRange 持久化与 refreshHighlightMarkup，不改变自动关键词高亮和 WebView fallback。
+
+---
+
 # 第二类专属编号 606｜补齐手动高亮标记映射契约并同步任务状态
 
 - 日期：2026-12-26；基线 main：ae718366793ee863dbab659e252d5ac45a01f6f7；承接任务605。

@@ -1101,7 +1101,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 if (selection == null) {
                     status.text = "无法恢复这段高亮的原文范围"
                 } else {
-                    toggleSelectionHighlight(selection)
+                    showNativeHighlightActionMenu(selection)
                 }
             }
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -3134,6 +3134,75 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             .setNegativeButton("关闭", null)
             .show()
+    }
+
+    private fun showNativeHighlightActionMenu(selection: LegadoPageTextSelection) {
+        if (selection.text.isBlank()) {
+            status.text = "这段高亮没有可用的摘录文本"
+            return
+        }
+        val chapterUrl = currentChapterUrl
+        val chapterText = currentChapterText
+        val chapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+        BadcatTheme.alertBuilder(this)
+            .setTitle("高亮操作")
+            .setMessage(selection.text)
+            .setItems(arrayOf("编辑样式/备注", "复制摘录", "分享摘录", "删除高亮")) { _, which ->
+                when (which) {
+                    0 -> toggleSelectionHighlight(selection)
+                    1 -> {
+                        getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("高亮摘录", selection.text),
+                        )
+                        android.widget.Toast.makeText(this, "已复制高亮摘录", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    2 -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, selection.text)
+                        }
+                        startActivity(Intent.createChooser(send, "分享高亮摘录"))
+                    }
+                    3 -> deleteNativeSelectionHighlight(
+                        selection, chapterUrl, chapterIndex, chapterText,
+                    )
+                }
+            }
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    private fun deleteNativeSelectionHighlight(
+        selection: LegadoPageTextSelection,
+        chapterUrl: String,
+        chapterIndex: Int,
+        chapterText: String,
+    ) {
+        val activeChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+        if (currentChapterUrl != chapterUrl ||
+            activeChapterIndex != chapterIndex ||
+            currentChapterText != chapterText
+        ) {
+            status.text = "章节已切换，未删除旧章节高亮"
+            return
+        }
+        val start = sourcePositionForSelectionLayout(selection.startLayoutUtf16)
+        val end = sourcePositionForSelectionLayout(selection.endLayoutUtf16)
+        if (start == null || end == null || end <= start) {
+            status.text = "无法定位这段高亮的原文范围"
+            return
+        }
+        val current = loadSelectionHighlightRanges(chapterUrl, chapterIndex, chapterText)
+        val updated = current.filterNot { it.startUtf16 == start && it.endUtf16 == end }
+        if (updated.size == current.size) {
+            status.text = "高亮已变化，请重新选择"
+            return
+        }
+        preferences.edit()
+            .putString(selectionHighlightPreferenceKey(chapterUrl, chapterIndex), encodeSelectionHighlightRanges(updated))
+            .apply()
+        refreshHighlightMarkup()
+        status.text = "已删除这段高亮"
     }
 
     private fun loadHighlightMarkup(
