@@ -1172,4 +1172,46 @@ class LegadoPageHtmlSpannedParserTest {
         )
         assertEquals("html-css-justify-inline-unsupported", parsed.unsupportedReason)
     }
+    @Test
+    fun cssTextDecorationLineLonghandReachesNativeSpansAndObeysShorthandOrder() {
+        val html = """
+            <style>
+                .sheet { text-decoration-line: underline overline line-through;
+                    text-decoration-color: #123456; text-decoration-style: dotted;
+                    text-decoration-thickness: 2px; }
+            </style>
+            <p class="sheet">Sheet</p>
+            <p style="text-decoration-line: underline; text-decoration: overline">Shorthand</p>
+            <p style="text-decoration: underline; text-decoration-line: line-through">Longhand</p>
+            <p style="text-decoration-line: none">None</p>
+            <p><u style="text-decoration-line: none">TagSoup</u></p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        fun <T> hasSpan(word: String, type: Class<T>): Boolean {
+            val start = text.indexOf(word)
+            assertTrue("Missing fixture text: $word", start >= 0)
+            return parsed.spanned.getSpans(start, start + 1, type).isNotEmpty()
+        }
+        assertTrue(hasSpan("Sheet", android.text.style.UnderlineSpan::class.java))
+        assertTrue(hasSpan("Sheet", android.text.style.StrikethroughSpan::class.java))
+        assertTrue(hasSpan("Sheet", LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java))
+        assertTrue(hasSpan("Sheet", LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java))
+        assertEquals("dotted", parsed.spanned.getSpans(text.indexOf("Sheet"), text.indexOf("Sheet") + 1,
+            LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java).single().style)
+        val thickness = parsed.spanned.getSpans(text.indexOf("Sheet"), text.indexOf("Sheet") + 1,
+            LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java).single()
+        assertEquals(2f, thickness.absolutePx ?: -1f, 0.001f)
+        assertFalse(hasSpan("Shorthand", android.text.style.UnderlineSpan::class.java))
+        assertTrue(hasSpan("Shorthand", LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java))
+        assertFalse(hasSpan("Longhand", android.text.style.UnderlineSpan::class.java))
+        assertTrue(hasSpan("Longhand", android.text.style.StrikethroughSpan::class.java))
+        assertFalse(hasSpan("None", android.text.style.UnderlineSpan::class.java))
+        assertFalse(hasSpan("TagSoup", android.text.style.UnderlineSpan::class.java))
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals(text.length, map.layoutLengthUtf16)
+        assertEquals(html.indexOf("Sheet"), map.layoutToSource(text.indexOf("Sheet")))
+    }
+
 }

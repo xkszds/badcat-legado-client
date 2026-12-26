@@ -444,6 +444,21 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun cssTextDecorationLineLonghandFlowsIntoCanvasColumnsWithoutChangingSourceOffsets() {
+        val html = """<span style="text-decoration-line:underline overline line-through">Lines</span>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f }, chapterStartUtf16 = 7,
+            paragraphNumber = 1, topPx = 0f, lineWidthPx = 300, imageStyle = null,
+            imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val first = columns.first { it.text == "L" }
+        assertTrue(first.isUnderline && first.isOverline && first.isStrikeThrough)
+        assertEquals(html.indexOf("Lines"), result.sourceLayoutMap?.layoutToSource(0))
+    }
+
+    @Test
     fun htmlTextInlineImageWithoutIntrinsicSizeUsesMeasuredPlaceholderAndKeepsNativeLayout() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val source = """inline.png,{"style":"text","click":"open-inline"}"""

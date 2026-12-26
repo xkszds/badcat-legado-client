@@ -1,3 +1,16 @@
+# 第二类专属编号 581｜迁移 CSS text-decoration-line longhand 到原生 Canvas
+
+- 日期：2026-12-26；基线 main：`94d4c71f55293c8eeb9273ee5e501aa2827ea421`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 580。
+- 缺口：Badcat 高亮 HTML markup 实际输出 `text-decoration-line`，但本地 CSS sanitizer/native profile allowlist 和 Spanned parser 只识别 `text-decoration` shorthand。含 underline/strike 的章节高亮因此无法沿 native HTML measurement path 表达其装饰线 longhand，可能触发整章 WebView fallback。
+- 迁移：将 `text-decoration-line` 纳入 profile sanitizer 与 native CSS projection；解析 `none`、`underline`、`overline`、`line-through` 及其不重复组合，并把结果映射到现有 UnderlineSpan/StrikethroughSpan/CssTextOverlineSpan。longhand 只替换线型选择，不重置 color/style/thickness；`text-decoration` shorthand 仍按 CSS 顺序重置其 longhands，后续 line longhand 可覆盖线型。
+- 生产调用链：ReaderHighlightMarkup inline style / source stylesheet / user CSS profile → ReaderCssDocument sanitizer + native projection → HTML declaration cascade / parseCssSpanSpec → applyCssSpanSpec exact-range TagSoup decoration replacement → Spanned line spans → LegadoPageHtmlLayoutProducer measured HTML column flags → LegadoPageReaderView Canvas underline/overline/strike painter。
+- 回归源码：ReaderCssDocumentTest 覆盖 profile 放行和重复/冲突/未实现 token 拒绝；LegadoPageHtmlSpannedParserTest 覆盖 stylesheet/inline longhand、与 shorthand 的前后顺序、none 清除 TagSoup 同范围线型、color/style/thickness 保留及 source map；LegadoPageHtmlLayoutProducerTest 覆盖三种线型到 Canvas column 的实际映射和坐标不变。
+- 边界：仅迁移 Canvas 已支持的三种线型；`blink`、spelling/grammar 标记、重复 token、复杂祖先装饰传播及其他未建模 CSS 仍 fail-closed。未改 pinned Legado HTML→Spanned→StaticLayout 分页契约；旧阅读器主体与 WebView fallback 保留。
+- 状态：生产代码、回归源码、CSS 文档、第二类索引与 quick-start 已静态核对；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
+- 下一条第二类专属编号：582。
+
+---
+
 # 第二类专属编号 580｜将 CSS text-decoration-thickness 迁移到 Canvas 装饰线
 
 - 日期：2026-12-26；基线 main：`a8cd20e9c3b8aa880dd17f15a260731c708dc8ff`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 579。

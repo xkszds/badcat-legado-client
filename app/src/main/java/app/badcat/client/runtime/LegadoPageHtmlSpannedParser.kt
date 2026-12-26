@@ -1567,6 +1567,20 @@ internal object LegadoPageHtmlSpannedParser {
                         "padding-bottom" -> paddingBottomPx = inset
                     }
                 }
+                "text-decoration-line" -> {
+                    val tokens = value.lowercase()
+                        .split(Regex("""[\t\n\u000C\r ]+"""))
+                        .filter(String::isNotEmpty)
+                    if (tokens.isEmpty() ||
+                        ("none" in tokens && tokens.size != 1) ||
+                        tokens.size != tokens.toSet().size ||
+                        tokens.any { it !in setOf("none", "underline", "line-through", "overline") }
+                    ) return null
+                    hasDecoration = true
+                    underline = "underline" in tokens
+                    strike = "line-through" in tokens
+                    overline = "overline" in tokens
+                }
                 "text-decoration-color" -> {
                     decorationColorSpecified = true
                     decorationColor = if (value.equals("currentColor", ignoreCase = true)) null

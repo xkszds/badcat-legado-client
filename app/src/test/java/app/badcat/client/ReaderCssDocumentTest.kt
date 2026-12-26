@@ -86,6 +86,17 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsTextDecorationLineLonghandAndRejectsUnsupportedTokens() {
+        listOf("none", "underline", "overline line-through underline").forEach { value ->
+            val css = ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "text-decoration-line: $value;"))
+            assertTrue(value, css?.contains("text-decoration-line:$value") == true)
+        }
+        listOf("none underline", "underline underline", "blink", "spelling-error").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "text-decoration-line: $value;")) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsTextDecorationNoneAndRejectsUnsupportedLines() {
         val none = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: none;"),
