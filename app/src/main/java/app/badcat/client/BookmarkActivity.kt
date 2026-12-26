@@ -271,7 +271,7 @@ class BookmarkActivity : Activity() {
                     Base64.decode(identity[6], Base64.URL_SAFE or Base64.NO_WRAP)
                 }.getOrNull()
                 if (identity[4] != "selection" || selectionPosition == null || selectionPosition < 0 ||
-                    selectionDigest?.size != 32 ||
+                    selectionDigest == null || selectionDigest.size != 32 ||
                     Base64.encodeToString(selectionDigest, Base64.URL_SAFE or Base64.NO_WRAP) != identity[6]
                 ) error("第 ${index + 1} 条选区书签身份无效")
             }
