@@ -7,6 +7,11 @@
 - 退役门槛：正文、CSS、图片/资源、进度、书签、朗读、链接/交互等完成等价接管，并通过规定 API28/API35、第一层与第二层验收后，才允许删除旧阅读器主体；新阅读器仍依赖的兼容层不得删除。
 - 验证状态：本任务仅完成静态源码/测试/调用链审查，未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。源码静态审查不等同运行验收。
 
+## 第二类阅读器迁移进展（任务 671）
+
+- 按 CSS Fonts 4 §5.2 收口离散静态 @font-face 的 normal/italic/oblique 样式阶段：normal 请求优先非负 oblique，italic 请求在缺少 italic face 时按正向 oblique 阶段回退，之后再进入 CSS 字重匹配；非零 oblique 请求将 authored oblique:0deg 留在非正向 oblique 回退阶段。
+- normal/italic 样式请求若选中 authored oblique face，保留该字体面本身，不将其重新构造成合成 normal/italic Typeface。同步 resolver、matcher 回归源码、第二类索引、quick-start、字体 CSS 说明与专属登记簿。
+
 ## 第二类阅读器迁移进展（任务 670）
 
 - 修正 @font-face oblique 0deg 边界：按 CSS Fonts 4 §5.2 的 0deg 至小于11deg分支，正向 oblique faces 按角度升序先于 normal synthetic fallback；之后依次 italic、负向 oblique。补充 0deg descriptor 与 matcher 回归源码。
