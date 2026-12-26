@@ -56,6 +56,13 @@ class ReplaceRulePreviewTest {
     }
 
     @Test
+    fun sampleNormalizationDoesNotSplitSurrogatePairsAtThePreviewLimit() {
+        val normalized = ReplaceRulePreview.normalizeSample("a".repeat(299) + "😀")
+        assertEquals(299, normalized.length)
+        assertEquals(false, normalized.last().isHighSurrogate())
+    }
+
+    @Test
     fun sampleNormalizationKeepsTheConfiguredPreviewLimit() {
         assertEquals(ReplaceRulePreview.MAX_SAMPLE_LENGTH, ReplaceRulePreview.normalizeSample("x".repeat(500)).length)
     }

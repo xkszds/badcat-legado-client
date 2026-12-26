@@ -18,6 +18,19 @@ class ReplaceRuleEditorActivityContractTest {
         ).forEach { assertTrue(editor.contains(it)) }
     }
 
+
+    @Test
+    fun editorProvidesExpandedTextEditingAndBoundsPreviewInput() {
+        val editor = File("src/main/java/app/badcat/client/ReplaceRuleEditorActivity.kt").readText()
+        assertTrue(editor.contains("全屏编辑匹配内容"))
+        assertTrue(editor.contains("全屏编辑替换内容"))
+        assertTrue(editor.contains("全屏编辑预览样例"))
+        assertTrue(editor.contains("WindowManager.LayoutParams.MATCH_PARENT"))
+        assertTrue(editor.contains("ReplaceRulePreview.normalizeSample(raw)"))
+        assertTrue(editor.contains("预览样例最多"))
+        assertTrue(editor.contains("ReplaceRulePreview.normalizeSample(\n                previewPrefs"))
+    }
+
     @Test
     fun selectionMenuAndRuleListBothOpenTheSameEditor() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()

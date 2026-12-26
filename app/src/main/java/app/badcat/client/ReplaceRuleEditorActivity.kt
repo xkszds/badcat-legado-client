@@ -1,5 +1,6 @@
 package app.badcat.client
 
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -12,6 +13,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -146,8 +148,10 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         nameInput = field("规则名称", "输入规则名称")
         groupInput = field("分组", "可选，例如：阅读器")
         patternInput = field("匹配内容 / 正则表达式", "输入匹配内容", multiline = true)
+        form.addView(expandedEditorButton("全屏编辑匹配内容", patternInput))
         regexCheck = check("使用正则表达式")
         replacementInput = field("替换为", "留空表示删除匹配内容", multiline = true)
+        form.addView(expandedEditorButton("全屏编辑替换内容", replacementInput))
         form.addView(TextView(this).apply {
             text = "作用范围"
             textSize = 13f
@@ -168,6 +172,7 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
             setPadding(0, dp(12), 0, dp(4))
         })
         previewInput = field("测试文本", "输入用于预览的示例正文", multiline = true)
+        form.addView(expandedEditorButton("全屏编辑预览样例", previewInput))
         previewOutput = field("替换结果", "", multiline = true).apply {
             isFocusable = false
             isFocusableInTouchMode = false
@@ -193,6 +198,61 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         setContentView(root)
         attachPreviewWatchers()
         window.decorView.post { BadcatTheme.applyTree(this, window.decorView) }
+    }
+
+    private fun expandedEditorButton(label: String, target: EditText): Button =
+        Button(this).apply {
+            text = label
+            setOnClickListener { showExpandedEditor(label, target) }
+        }
+
+    private fun showExpandedEditor(title: String, target: EditText) {
+        val editor = EditText(this).apply {
+            setText(target.text.toString())
+            textSize = 16f
+            minLines = 8
+            gravity = Gravity.TOP
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setSelection(target.selectionStart.coerceIn(0, text.length))
+        }
+        val dialog = Dialog(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            addView(TextView(this@ReplaceRuleEditorActivity).apply {
+                text = title
+                textSize = 18f
+                setPadding(0, 0, 0, dp(8))
+            })
+            addView(editor, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
+            ))
+            addView(LinearLayout(this@ReplaceRuleEditorActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(Button(this@ReplaceRuleEditorActivity).apply {
+                    text = "取消"
+                    setOnClickListener { dialog.dismiss() }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(Button(this@ReplaceRuleEditorActivity).apply {
+                    text = "保存文本"
+                    setOnClickListener {
+                        target.setText(editor.text.toString())
+                        target.setSelection(target.text.length)
+                        dialog.dismiss()
+                    }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            })
+        }
+        dialog.setContentView(content)
+        dialog.show()
+        dialog.window?.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+        )
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     private fun loadInitialRule() {
@@ -350,8 +410,26 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = schedulePreview()
             override fun afterTextChanged(s: Editable?) = Unit
         }
-        listOf(nameInput, groupInput, patternInput, replacementInput, scopeInput, excludeScopeInput, timeoutInput, previewInput)
+        listOf(nameInput, groupInput, patternInput, replacementInput, scopeInput, excludeScopeInput, timeoutInput)
             .forEach { it.addTextChangedListener(watcher) }
+        previewInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (updatingView) return
+                val raw = s?.toString().orEmpty()
+                val normalized = ReplaceRulePreview.normalizeSample(raw)
+                if (raw != normalized) {
+                    val cursor = previewInput.selectionStart.coerceAtLeast(0)
+                    updatingView = true
+                    previewInput.setText(normalized)
+                    previewInput.setSelection(cursor.coerceAtMost(normalized.length))
+                    updatingView = false
+                    status.text = "预览样例最多 " + ReplaceRulePreview.MAX_SAMPLE_LENGTH + " 个字符，已自动截断"
+                }
+                schedulePreview()
+            }
+        })
         listOf(regexCheck, titleCheck, sourceCheck, contentCheck, enabledCheck)
             .forEach { it.setOnCheckedChangeListener { _, _ -> schedulePreview() } }
     }
@@ -391,7 +469,11 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         sourceCheck.isChecked = rule.scopeSource
         contentCheck.isChecked = rule.scopeContent
         enabledCheck.isChecked = rule.isEnabled
-        previewInput.setText(previewPrefs.getString(sampleKey(rule.id), DEFAULT_SAMPLE) ?: DEFAULT_SAMPLE)
+        previewInput.setText(
+            ReplaceRulePreview.normalizeSample(
+                previewPrefs.getString(sampleKey(rule.id), DEFAULT_SAMPLE) ?: DEFAULT_SAMPLE,
+            ),
+        )
         updatingView = false
         status.text = if (record == null) "新建规则：保存后立即进入本地替换规则目录" else "编辑规则 #" + rule.id
         schedulePreview()
