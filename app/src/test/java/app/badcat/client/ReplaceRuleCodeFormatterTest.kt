@@ -43,6 +43,17 @@ class ReplaceRuleCodeFormatterTest {
     }
 
     @Test
+    fun multipleJsTagsAreFormattedInSourceOrder() = runBlocking {
+        val seen = mutableListOf<String>()
+        val formatted = formatReplaceRuleScript("a<js>one</js>b<js>two</js>c") { body ->
+            seen += body
+            "[$body]"
+        }
+        assertEquals(listOf("one", "two"), seen)
+        assertEquals("a\n<js>\n[one]\n</js>\nb\n<js>\n[two]\n</js>\nc", formatted)
+    }
+
+    @Test
     fun atJsAndAtWebJsWrappersKeepTheirOriginalMarkers() = runBlocking {
         val js = formatReplaceRuleScript("prefix @js:function demo(){return 1;}") { "formatted-js" }
         val webJs = formatReplaceRuleScript("prefix @webjs:function demo(){return 1;}") { "formatted-webjs" }
