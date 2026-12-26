@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 646：修复 reader-owned Bitmap 复制失败时保留的 Glide-owned Bitmap 在 LRU 淘汰/替换后未释放 CustomTarget、阻断同 URL 重载的问题；新增 key → target 所有权映射，entryRemoved 先解除旧 target 再 clear，onLoadCleared 按身份保护新缓存，章节清理显式清空 target 关联表。新增 LRU 淘汰/替换 contract；静态审查，验证未运行。下一条 647。
+- 最新任务 647：校准选区菜单配置、选区书签、高亮编辑/管理、替换规则编辑器的历史缺口文档；确认后续任务596、587/599/613、601–609、610/612已接通生产调用链，保留 Badcat 原生 UI/SharedPreferences/Sora CodeEditor 的明确差异。仅文档同步，未运行验证。下一条 648。
+- 前序任务 646：修复 reader-owned Bitmap 复制失败时保留的 Glide-owned Bitmap 在 LRU 淘汰/替换后未释放 CustomTarget、阻断同 URL 重载的问题；新增 key → target 所有权映射，entryRemoved 先解除旧 target 再 clear，onLoadCleared 按身份保护新缓存，章节清理显式清空 target 关联表。新增 LRU 淘汰/替换 contract；静态审查，验证未运行。
 - 前序任务 645：修复 Canvas 图片 Glide `CustomTarget` 在 `onLoadFailed` 后未显式 clear 的生命周期泄漏；失败 target 在无 fallback 早退或启动 ImageProvider/SVG fallback 前释放。新增失败回调顺序 contract；验证未运行。
 - 前序任务 644：恢复 pinned Legado `TextHtmlColumn.draw()` 的 URLSpan 链接下划线；Canvas ReaderView 根据 linkUrl 设置 Paint underline，显式 CSS underline 仍由 measured decoration run 绘制以避免重复。producer instrumentation 锁定 URL/span UTF-16 元数据，ReaderView contract 锁定 Paint 决策；验证未运行。
 - 前序任务 643：保留零宽 decorated segment 对 run 连续性和元数据边界的贡献，但 flush 仅发布 endPx > startPx 的可绘制 run，避免纯零宽 dotted 列形成孤立圆点。新增纯零宽不绘制、零宽元数据差异分段回归源码；验证未运行。

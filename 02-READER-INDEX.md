@@ -1,3 +1,17 @@
+# 第二类专属编号 647｜校准选区菜单、书签、高亮与替换编辑的历史缺口记录
+
+- 日期：2026-12-26；基线 main：`101ee176f122ee338cfc97dcf7ae50776ef9fdda`；承接任务 646；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 审查范围：第二类索引、项目完成清单、quick-start，以及任务586/587/589/590/603/610/612/613 的后续闭环记录；对照当前 SourceChapterActivity 生产调用链与已存在的任务记录。
+- 发现：历史进度段仍把 TextSelectMenuConfig bar/more、选区书签、手动高亮编辑/管理、ReplaceEditActivity 编辑 UI 标为“尚未迁移”，但后续任务已分别完成 596、587/599/613、601–609、610/612。该过期状态会误导后续工程重复实现，或错误判断阅读器能力缺失。
+- 修订：将历史任务的缺口表述改为“当时缺口 + 后续任务闭环”，明确每项能力对应的任务号和当前生产入口；区分已迁移的数据/业务能力与有意保留的 UI 差异。
+- 保留的真实差异：高亮编辑保留 Badcat AlertDialog，不复制 Legado BottomSheet/DataBinding/ColorPicker 整套 UI；书签沿用 Badcat SharedPreferences 单一 owner，不复制上游 Room entity；替换规则采用原生 Activity，不复制 Sora CodeEditor，语法高亮/代码补全仍未迁移。以上是明确的实现边界，不伪称像素级等价。
+- 生产调用链复核：选区菜单实际调用 ReaderTextSelectMenuConfig.partitionItems；选区书签走 saveChapterBookmark/sourceLayoutMap/BookmarkActivity；高亮样式走 toggleSelectionHighlight/ReaderHighlightMarkup/ReaderHighlightActivity；替换规则走 ReplaceRuleEditorActivity/FileReplaceRuleCatalog/ContentProcessor 当前章节刷新。
+- 修改范围：仅同步第二类索引、项目完成清单和 quick-start；不改生产代码、持久化格式、原始 APK/数据、CI workflow 或 WebView fallback。
+- 验证：完成 GitHub 当前源码/文档静态交叉核对；未运行 Gradle/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类或 APK 构建。提交使用 `[skip ci]`。
+- 下一条第二类专属编号：648。
+
+---
+
 # 第二类专属编号 646｜随 Bitmap LRU 淘汰释放 Glide 所有权 target
 
 - 日期：2026-12-26；基线 main：`68b50d60f13e57b84bae2cf0238a1bdc54e3be42`；承接任务 645；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -692,7 +706,7 @@
 - 生效闭环：导入成功后在 IO 上重新读取当前 Room Book，调用同一 ContentProcessor.upReplaceRules()，再对原章节 URL/index 执行 loadChapterAt(forceReload=true)，让规则立即影响当前章节；不创建第二规则库、不直接修改正文缓存、不吞掉规则保存/刷新错误。
 - 关联修复：任务589 的 refreshHighlightMarkup 现在在 worker 启动前捕获 chapterIndex，避免快速切章后把旧 chapterUrl/text 与新 currentIndex 混用；更新书签回归测试以匹配精确 selection source offset helper 与 excerpt 元数据的新写法。
 - 回归源码：SourceChapterReadAloudHostContractTest 锁定 menu→dialog→FileReplaceRuleCatalog→ContentProcessor→force reload，及高亮 refresh identity 在 worker 前捕获；修复 SourceBookActivityNativeBookmarkContractTest 过期的 bookmark method anchor。
-- 边界：不替代原版完整 ReplaceEditActivity（规则名称/分组/排除范围/超时/预览/高级正则编辑等未全部迁移）；本次只提供可实际保存、立即生效的基础 literal/regex 规则。固定 WebView fallback 与原版 APK/数据不变。
+- 后续闭环：任务610已迁移规则名称/分组/正则与字面模式/作用范围/排除范围/启用状态/超时/安全预览/编辑保存，任务612补齐匹配与替换长文本全屏编辑及预览样例规范化。当前保留 Badcat 原生 Activity/控件，不复制上游 Sora CodeEditor；语法高亮、代码补全等高级编辑体验仍未迁移。固定 WebView fallback 与原版 APK/数据不变。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：591。
 

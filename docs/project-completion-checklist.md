@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 647）
+
+- 对第二类历史进度做交叉核对：选区菜单配置（596）、选区书签与摘录/备注（587/599/613）、高亮样式/备注/快捷操作/全书管理（601–609）、替换规则编辑器与长文本编辑（610/612）均已有生产调用链和任务记录。
+- 修正历史记录中仍称上述功能“尚未迁移”的过期表述；明确 Badcat 原生 UI、SharedPreferences 单一 owner 与不复制 Sora CodeEditor 的真实边界。
+- 仅文档同步；未运行验证，旧 WebView fallback 保留。
+
+---
+
 ## 第二类阅读器迁移进展（任务 646）
 
 - 日期：2026-12-26；基线 main：`68b50d60f13e57b84bae2cf0238a1bdc54e3be42`；承接任务 645；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -316,7 +324,7 @@
 - 数据兼容：记录行从三字段 start:end:styleBase64 扩展为四字段 start:end:styleBase64:noteBase64；读取器同时接受旧三字段记录，旧记录 note=null，不丢失既有高亮样式与范围。
 - 双渲染：note 作为 annotation metadata 保留在 ReaderHighlightMarkup.SelectionRange，但不改变 HTML/CSS、Canvas 绘制范围或正文测量；当前从同一选中文字再次打开编辑器可查看/修改备注。
 - 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest 与 ReaderHighlightMarkupTest，锁定旧三字段兼容、note Base64 编解码、预填/保存和 note 不改变渲染坐标。
-- 边界：点按手动高亮重新打开编辑器由任务605完成，快捷菜单的复制/分享/精确删除由任务607完成；独立的全书高亮管理列表仍未迁移。
+- 后续闭环：点按手动高亮重新打开编辑器由任务605完成，快捷菜单的复制/分享/精确删除由任务607完成；独立全书手动高亮管理已由任务609的 ReaderHighlightActivity 完成，沿用同一 SharedPreferences store，不创建第二数据源。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：604。
 
@@ -499,7 +507,7 @@
 - 生效闭环：导入成功后在 IO 上重新读取当前 Room Book，调用同一 ContentProcessor.upReplaceRules()，再对原章节 URL/index 执行 loadChapterAt(forceReload=true)，让规则立即影响当前章节；不创建第二规则库、不直接修改正文缓存、不吞掉规则保存/刷新错误。
 - 关联修复：任务589 的 refreshHighlightMarkup 现在在 worker 启动前捕获 chapterIndex，避免快速切章后把旧 chapterUrl/text 与新 currentIndex 混用；更新书签回归测试以匹配精确 selection source offset helper 与 excerpt 元数据的新写法。
 - 回归源码：SourceChapterReadAloudHostContractTest 锁定 menu→dialog→FileReplaceRuleCatalog→ContentProcessor→force reload，及高亮 refresh identity 在 worker 前捕获；修复 SourceBookActivityNativeBookmarkContractTest 过期的 bookmark method anchor。
-- 边界：不替代原版完整 ReplaceEditActivity（规则名称/分组/排除范围/超时/预览/高级正则编辑等未全部迁移）；本次只提供可实际保存、立即生效的基础 literal/regex 规则。固定 WebView fallback 与原版 APK/数据不变。
+- 后续闭环：任务610已迁移规则名称/分组/正则与字面模式/作用范围/排除范围/启用状态/超时/安全预览/编辑保存，任务612补齐匹配与替换长文本全屏编辑及预览样例规范化。当前保留 Badcat 原生 Activity/控件，不复制上游 Sora CodeEditor；语法高亮、代码补全等高级编辑体验仍未迁移。固定 WebView fallback 与原版 APK/数据不变。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：591。
 
@@ -512,7 +520,7 @@
 - 功能：选区菜单新增“高亮/取消高亮”，以 selection UTF-16 范围而不是关键词规则保存单次精确注释；再次选择完全相同范围可取消该高亮。默认使用半透明黄色 marker 样式。
 - 持久化：使用现有阅读偏好文件与稳定 source/book/chapter/index identity key，存储 start/end 原文 UTF-16 与完整 HighlightStyle JSON（Base64 URL-safe）；不创建第二数据库、不修改 Legado HighlightRule 规则表、不把一次选区扩散成书内所有同词命中。
 - 双渲染闭环：`loadHighlightMarkup(title,text,chapterUrl,chapterIndex)` 同时读取书级自动 HighlightRule 与本章精确选区注释；`ReaderHighlightMarkup.build` 将 manual body range 转为 title+newline+body 坐标，输出 HTML span markup 和 `LegadoPageHighlightSourceRange`；既有 `LegadoPageHighlightRangeMapper` 与 Canvas `LegadoPageHighlightRenderer` 继续消费同一 UTF-16 范围。刷新沿用 `refreshHighlightMarkup` 的 generation/chapter/text fence。
-- 边界：精确选区范围通过 sourceLayoutMap 保存原文坐标；不改变文字测量、分页、书源数据、自动高亮规则、旧 WebView fallback。手动高亮当前固定默认样式；原版完整 HighlightStyleDialog/笔记编辑/删除单条以外的管理 UI 尚未迁移。
+- 边界与后续闭环：精确选区范围通过 sourceLayoutMap 保存原文坐标，不改变文字测量、分页、书源数据、自动 HighlightRule 或旧 WebView fallback。任务602已补齐可组合 HighlightStyle 全部数据字段和高级样式编辑，任务603补齐备注，任务605/607补齐点击编辑与快捷操作，任务609补齐全书手动高亮管理。保留 Badcat AlertDialog UI，不复制上游 BottomSheet/DataBinding/ColorPicker 逐像素界面；UI 形式差异是有意选择，不代表样式数据能力缺失。
 - 回归源码：ReaderHighlightMarkupTest 锁定选区范围转 body absolute UTF-16 和 WebView markup；SourceBookActivityNativeBookmarkContractTest 锁定稳定 key/持久化/重载与 Canvas range 接线。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：590。
@@ -543,7 +551,7 @@
 - 生命周期/数据：书签身份仍由 sourceId + bookUrl + chapterUrl + chapterIndex 精确构造；位置沿用既有 `_position_utf16`、native page/viewport 字段和恢复路径；selected text 是附加展示元数据，不改变旧书签 key 或旧版数据格式。
 - 真实调用链：Canvas `onTextSelection(selection)` → Activity 操作菜单 → `saveChapterBookmark(text, selection.startLayoutUtf16)` → sourceLayoutMap UTF-16 反向映射 → SharedPreferences exact chapter bookmark → BookmarkActivity 读取/显示/删除 → 现有阅读 Activity bookmark restore。
 - 回归源码：扩展 `SourceBookActivityNativeBookmarkContractTest`，锁定完整 selection 传递、选区起点优先映射、excerpt 持久化、现有书签管理读取/展示/删除。
-- 固定上游差异：原版 BookmarkDialog 可编辑更多字段；本地沿用当前 Badcat 自有书签管理体验，尚未迁移原版完整 BookmarkDialog 字段编辑。选区书签当前保存章节阅读位置和选中文字 excerpt；不宣称实现高亮/注释/书签跨版本 Room entity。
+- 固定上游差异：后续闭环：任务613已补齐选区书签摘录（selected text）与备注（content）的独立编辑/保存/清空；仍沿用 Badcat SharedPreferences 单一 owner 和自有管理 UI，不复制上游 Room entity/DataBinding/RecyclerView 整套实现，也不宣称跨版本 Room 数据兼容。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：588。
 
@@ -559,7 +567,7 @@
 - 生命周期：选区朗读 TTS 由 SourceChapterActivity 持有，Activity 销毁时 stop + clearTts 并清空引用；外部 intent 均先检查 resolver/handler，异常回传阅读状态栏，不吞掉失败。
 - 实际调用链：Canvas selection callback → `showNativeTextSelectionActions` → `speakSelectedText` → pinned `TTS.speak`；或 `searchSelectedTextInBrowser` → Android web-search/browser resolver；或 `processSelectedText` → ACTION_PROCESS_TEXT handler chooser。原有 copy/search/share 路径保持。
 - 回归源码：扩展 `SourceChapterReadAloudHostContractTest`，锁定新菜单动作、TTS 复用、Activity teardown、浏览器搜索 resolver/fallback 和 ProcessText read-only payload/handler 查询。
-- 固定上游差异：本地尚未迁移可配置的 TextSelectMenuConfig bar/more 排序、Legado 选区书签与高亮编辑菜单、ReplaceEditActivity UI；不将其伪装成已完成。本任务不改变 UTF-16 selection、Canvas 绘制、进度、旧 WebView fallback 或第三类书源/引擎。
+- 固定上游差异：后续闭环：任务596迁移 TextSelectMenuConfig bar/more 排序；任务587/599/613迁移选区书签及摘录/备注编辑；任务601–609迁移高亮样式、备注、点击快捷操作与全书管理；任务610/612迁移替换规则原生编辑表单、预览与全屏长文本编辑。保留 Badcat 原生 AlertDialog/Activity UI，不复制上游 PopupWindow/DataBinding/Sora CodeEditor 逐像素界面；Sora 语法高亮/补全仍未迁移。本任务不改变 UTF-16 selection、Canvas 绘制、进度、旧 WebView fallback 或第三类书源/引擎。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：587。
 
