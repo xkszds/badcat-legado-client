@@ -3596,7 +3596,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showReaderTools() {
-        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度")
+        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度", "翻页动画")
         val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("阅读设置 · " + textSizeSp.toInt() + "sp · 行距 " + lineSpacingMultiplier)
             .setItems(actions) { _, index ->
@@ -3615,12 +3615,66 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     11 -> showReadAloudControls()
                     12 -> toggleAutoPage()
                     13 -> showAutoPageSpeedDialog()
+                    14 -> showPageAnimationDialog()
                 }
             }
             .create()
         pageReaderView.pauseAutoPageForDialog(dialog)
         dialog.setOnDismissListener { pageReaderView.resumeAutoPageForDialog(dialog) }
         dialog.show()
+    }
+
+    private fun showPageAnimationDialog() {
+        val expectedSourceId = sourceId
+        val expectedBookUrl = bookUrl
+        lifecycleScope.launch {
+            val bookSnapshot = withContext(Dispatchers.IO) {
+                appDb.bookDao.getBook(expectedBookUrl)
+                    ?.takeIf { it.origin == expectedSourceId }
+            }
+            if (isFinishing || isDestroyed) return@launch
+            if (bookSnapshot == null) {
+                status.text = "当前书籍记录不可用，无法设置翻页动画"
+                return@launch
+            }
+            val options = arrayOf("跟随默认设置", "覆盖翻页", "滑动翻页", "仿真翻页", "连续滚动", "无动画")
+            var saving = false
+            lateinit var dialog: android.app.AlertDialog
+            dialog = BadcatTheme.alertBuilder(this@SourceChapterActivity)
+                .setTitle("翻页动画")
+                .setSingleChoiceItems(options, ((bookSnapshot.config.pageAnim ?: -1) + 1).coerceIn(options.indices)) { dialogInterface, which ->
+                    if (saving) return@setSingleChoiceItems
+                    saving = true
+                    dialog.listView.isEnabled = false
+                    val pageAnim = which - 1
+                    lifecycleScope.launch {
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) {
+                                val book = appDb.bookDao.getBook(expectedBookUrl)
+                                    ?: error("书籍记录不存在")
+                                if (book.origin != expectedSourceId) error("书籍与当前书源不匹配")
+                                book.setPageAnim(pageAnim)
+                                appDb.bookDao.update(book)
+                            }
+                        }
+                        if (isFinishing || isDestroyed || sourceId != expectedSourceId || bookUrl != expectedBookUrl) return@launch
+                        result.onSuccess {
+                            dialogInterface.dismiss()
+                            status.text = "已更新本书翻页动画，正在重新排版"
+                            renderReaderDocument()
+                        }.onFailure { error ->
+                            saving = false
+                            status.text = "保存翻页动画失败：" + (error.message ?: "未知错误")
+                            dialog.listView.isEnabled = true
+                        }
+                    }
+                }
+                .setNegativeButton("取消", null)
+                .create()
+            pageReaderView.pauseAutoPageForDialog(dialog)
+            dialog.setOnDismissListener { pageReaderView.resumeAutoPageForDialog(dialog) }
+            dialog.show()
+        }
     }
 
     private fun toggleAutoPage() {
@@ -4088,7 +4142,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val titleMetrics = titlePaint.fontMetrics
                     // The legacy paragraph-mode preference now selects the native Canvas
                     // continuous-scroll animation in the native Canvas renderer.
-                    val pageAnimMode = if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
+                    val configuredPageAnim = models.book.config.pageAnim
+                    val useLegacyContinuousScroll = readerUiPrefs.getBoolean(
+                        ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false,
+                    ) && (configuredPageAnim == null || configuredPageAnim < 0)
+                    val pageAnimMode = if (useLegacyContinuousScroll) {
                         io.legado.app.constant.PageAnim.scrollPageAnim
                     } else models.book.getPageAnim()
                     val isLandscape = width > height
@@ -4231,7 +4289,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             },
                             centerTitleVertically = imageStyle.equals("SINGLE", true),
                             // Match pinned TextChapterLayout's book-specific PageAnim check for FULL images.
-                            isScrollPageAnimation = models.book.getPageAnim() == io.legado.app.constant.PageAnim.scrollPageAnim,
+                            isScrollPageAnimation = pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim,
                             imageTouchExtensionPx = dpReader(24).toFloat(),
                             highlightSourceRanges = expectedHighlightRanges,
                             highlightTitleSourceLengthUtf16 = expectedTitle.length,
