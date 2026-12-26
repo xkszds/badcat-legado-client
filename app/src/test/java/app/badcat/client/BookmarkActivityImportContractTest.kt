@@ -21,7 +21,7 @@ class BookmarkActivityImportContractTest {
         assertTrue(source.contains("Base64.URL_SAFE or Base64.NO_WRAP"))
         assertTrue(source.contains("identity[0] != sourceId"))
         assertTrue(source.contains("identity.size !in setOf(3, 4, 7)"))
-        assertTrue(source.contains("selectionDigest?.size != 32"))
+        assertTrue(source.contains("selectionDigest == null || selectionDigest.size != 32"))
         assertTrue(source.contains("书签备份包含重复身份键"))
         assertTrue(source.contains("相同 bookmarkKey 的记录会被备份内容覆盖"))
         assertTrue(source.contains("editor.putInt(item.key, item.scrollY)"))
