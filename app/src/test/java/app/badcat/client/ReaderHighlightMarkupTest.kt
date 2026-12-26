@@ -285,6 +285,7 @@ class ReaderHighlightMarkupTest {
     fun selectionHighlightNoteDoesNotChangeRendererRangeOrStyle() {
         val style = HighlightStyle(fill = 0x66FFEB3B)
         val range = ReaderHighlightMarkup.SelectionRange(1, 4, style, "important note")
+        assertEquals("important note", range.note)
         val markup = ReaderHighlightMarkup.build(
             chapterTitle = "Chapter",
             bodyText = "some body",
@@ -295,7 +296,6 @@ class ReaderHighlightMarkupTest {
         assertEquals(9, markup.highlightRanges.single().startUtf16)
         assertEquals(12, markup.highlightRanges.single().endUtf16)
         assertEquals(style, markup.highlightRanges.single().style)
-        assertEquals("important note", markup.highlightRanges.single().note)
     }
 
 }

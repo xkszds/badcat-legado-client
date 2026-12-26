@@ -144,7 +144,7 @@ class SourceBookActivityNativeBookmarkContractTest {
         val encoder = reader.substringAfter("private fun encodeSelectionHighlightRanges(")
             .substringBefore("private fun toggleSelectionHighlight(")
         assertTrue(encoder.contains("range.note.orEmpty()"))
-        assertTrue(encoder.contains(":$note"))
+        assertTrue(encoder.contains(":\$note"))
         val editor = reader.substringAfter("private fun toggleSelectionHighlight(")
             .substringBefore("private fun loadHighlightMarkup(")
         assertTrue(editor.contains("noteInput"))
