@@ -272,6 +272,38 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun cssTextDecorationStyleIsCarriedAsNonMetricMarkerAndRejectsUnownedStyle() {
+        val html = """<style>.dots { text-decoration: underline; text-decoration-style: dotted; }</style>
+            <p class="dots">Dots</p>
+            <p style="text-decoration: overline; text-decoration-style: dashed">Dashes</p>
+            <p style="text-decoration: underline; text-decoration-style: solid">Solid</p>""".trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        val dots = text.indexOf("Dots")
+        val dashes = text.indexOf("Dashes")
+        val solid = text.indexOf("Solid")
+        fun styleAt(start: Int) = parsed.spanned.getSpans(
+            start, start + 1, LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
+        ).single().style
+        assertEquals("dotted", styleAt(dots))
+        assertEquals("dashed", styleAt(dashes))
+        assertEquals("solid", styleAt(solid))
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals(text.length, map.layoutLengthUtf16)
+        assertEquals(html.indexOf("Dots"), map.layoutToSource(dots))
+
+        val unowned = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style=\"text-decoration-style:dotted\">No line</p>", density = 1f,
+        )
+        assertTrue(unowned.unsupportedReason != null)
+        val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style=\"text-decoration:underline; text-decoration-style:wavy\">Wave</p>", density = 1f,
+        )
+        assertTrue(unsupported.unsupportedReason != null)
+    }
+
+    @Test
     fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<button>打开目录@onclick:openToc()</button>", density = 1f,

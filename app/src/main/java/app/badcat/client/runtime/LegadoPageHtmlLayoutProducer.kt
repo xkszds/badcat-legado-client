@@ -347,6 +347,11 @@ internal object LegadoPageHtmlLayoutProducer {
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
                     }?.color,
+                    decorationStyle = measuredSpanned.getSpans(
+                        index, next, LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
+                    ).minByOrNull { span ->
+                        measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
+                    }?.style ?: "solid",
                     backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = metricPaint.baselineShift.toFloat(),
                     typeface = metricPaint.typeface?.takeIf { it != paint.typeface },

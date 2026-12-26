@@ -1200,6 +1200,7 @@ internal object LegadoPageHtmlSpannedParser {
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
+        val decorationStyle: String? = null, val decorationStyleSpecified: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
         val fullJustify: Boolean = false,
     )
@@ -1394,6 +1395,8 @@ internal object LegadoPageHtmlSpannedParser {
         var overline = false
         var decorationColor: Int? = null
         var decorationColorSpecified = false
+        var decorationStyle: String? = null
+        var decorationStyleSpecified = false
         var hasDecoration = false
         var alignment: Layout.Alignment? = null
         var fullJustify = false
@@ -1564,6 +1567,11 @@ internal object LegadoPageHtmlSpannedParser {
                     decorationColor = if (value.equals("currentColor", ignoreCase = true)) null
                         else parseCssColor(value) ?: return null
                 }
+                "text-decoration-style" -> {
+                    decorationStyleSpecified = true
+                    decorationStyle = value.lowercase().takeIf { it in setOf("solid", "dotted", "dashed") }
+                        ?: return null
+                }
                 "text-decoration" -> {
                     val tokens = value.lowercase()
                         .split(Regex("""[\t\n\u000C\r ]+"""))
@@ -1591,7 +1599,7 @@ internal object LegadoPageHtmlSpannedParser {
                 else -> return null
             }
         }
-        if (decorationColorSpecified && !hasDecoration) return null
+        if ((decorationColorSpecified || decorationStyleSpecified) && !hasDecoration) return null
         val leftInsetPx = marginLeftPx + paddingLeftPx
         val topInsetPx = marginTopPx + paddingTopPx
         val bottomInsetPx = marginBottomPx + paddingBottomPx
@@ -1599,7 +1607,7 @@ internal object LegadoPageHtmlSpannedParser {
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
-            !decorationColorSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
+            !decorationColorSpecified && !decorationStyleSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -1614,6 +1622,7 @@ internal object LegadoPageHtmlSpannedParser {
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
             underline = underline, strikeThrough = strike, overline = overline,
             decorationColor = decorationColor, decorationColorSpecified = decorationColorSpecified,
+            decorationStyle = decorationStyle, decorationStyleSpecified = decorationStyleSpecified,
             hasDecoration = hasDecoration,
             alignment = alignment, fullJustify = fullJustify,
         )
@@ -1952,6 +1961,9 @@ internal object LegadoPageHtmlSpannedParser {
         if (spec.decorationColorSpecified) {
             output.setSpan(CssTextDecorationColorSpan(spec.decorationColor), start, end, flags)
         }
+        if (spec.decorationStyleSpecified) {
+            output.setSpan(CssTextDecorationStyleSpan(requireNotNull(spec.decorationStyle)), start, end, flags)
+        }
         if (spec.hasDecoration) {
             // CSS on this element replaces TagSoup's presentational <u>/<s>/<strike>
             // spans for the exact same text range. Ancestor decoration spans have
@@ -1985,6 +1997,12 @@ internal object LegadoPageHtmlSpannedParser {
 
     /** Carries CSS overline through Spanned measurement without changing glyph metrics or UTF-16 offsets. */
     internal class CssTextOverlineSpan : CharacterStyle() {
+        override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+
+    /** Carries CSS decoration style to Canvas without changing glyph paint or layout metrics. */
+    internal class CssTextDecorationStyleSpan(val style: String) : CharacterStyle() {
+        init { require(style in setOf("solid", "dotted", "dashed")) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 

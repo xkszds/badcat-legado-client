@@ -13,7 +13,7 @@ internal object ReaderCssDocument {
     private val allowedProperties = setOf(
         "color", "background-color", "font-size", "font-weight", "font-style",
         "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing", "word-spacing",
-        "text-align", "text-indent", "text-decoration", "text-decoration-color", "text-transform",
+        "text-align", "text-indent", "text-decoration", "text-decoration-color", "text-decoration-style", "text-transform",
         "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
         "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
         "width", "min-width", "max-width", "height", "min-height", "max-height",
@@ -148,7 +148,7 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
-            "text-align", "text-indent", "text-decoration", "text-decoration-color", "vertical-align", "word-spacing",
+            "text-align", "text-indent", "text-decoration", "text-decoration-color", "text-decoration-style", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
         return buildString {
             for ((rawSelector, rawDeclarations) in rules) {
@@ -162,6 +162,7 @@ internal object ReaderCssDocument {
                     property !in supported ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
                         (property == "text-decoration" && !isNativeTextDecorationValue(value)) ||
+                        (property == "text-decoration-style" && value.lowercase() !in setOf("solid", "dotted", "dashed")) ||
                         (property == "text-indent" &&
                             !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em|%)$""", RegexOption.IGNORE_CASE).matches(value) &&
                             value.toFloatOrNull() != 0f) ||

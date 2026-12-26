@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -1630,6 +1631,15 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                     color = column.decorationColor ?: paint.color
                                     strokeWidth = resources.displayMetrics.density
                                     style = Paint.Style.STROKE
+                                    when (column.decorationStyle) {
+                                        "dotted" -> {
+                                            strokeCap = Paint.Cap.ROUND
+                                            pathEffect = DashPathEffect(floatArrayOf(strokeWidth, strokeWidth * 2f), 0f)
+                                        }
+                                        "dashed" -> pathEffect = DashPathEffect(
+                                            floatArrayOf(strokeWidth * 4f, strokeWidth * 2f), 0f,
+                                        )
+                                    }
                                 }
                                 if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent, column.endPx, columnBaseline + metrics.descent, decoration)
                                 if (column.isStrikeThrough) canvas.drawLine(column.startPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration)

@@ -116,6 +116,28 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyCanvasDecorationStyles() {
+        val solid = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: solid;"),
+        )
+        assertTrue(solid!!.contains("text-decoration-style:solid"))
+        val dotted = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: dotted;"),
+        )
+        assertTrue(dotted!!.contains("text-decoration-style:dotted"))
+        val dashed = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: overline; text-decoration-style: dashed;"),
+        )
+        assertTrue(dashed!!.contains("text-decoration-style:dashed"))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: wavy;"),
+        ) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration-style: dotted;"),
+        ) == null)
+    }
+
+    @Test
     fun nativeCssProjectionSupportsAbsoluteFontRelativeAndContainerRelativeTextIndent() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-indent: 12px;"),
