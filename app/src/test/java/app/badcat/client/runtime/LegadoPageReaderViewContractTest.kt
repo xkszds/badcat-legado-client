@@ -12,6 +12,7 @@ class LegadoPageReaderViewContractTest {
     @Test
     fun nativeReaderConsumesMeasuredPagesAndOwnsPageNavigationAndImageLifecycle() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(source.contains("import android.view.ViewConfiguration"))
         assertTrue(source.contains("LegadoPageTextChapter"))
         assertTrue(source.contains("onDraw(canvas: Canvas)"))
         assertTrue(source.contains("line.paintMetrics?.createTextPaint()"))
