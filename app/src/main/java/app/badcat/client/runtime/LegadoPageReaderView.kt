@@ -2807,8 +2807,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
         val count = pageCount
         event.className = javaClass.name
-        event.isScrollable = canNavigateAccessibility(forward = true) ||
-            canNavigateAccessibility(forward = false)
+        event.isScrollable = isEnabled && (canNavigateAccessibility(forward = true) ||
+            canNavigateAccessibility(forward = false))
         event.itemCount = count
         if (count <= 0) {
             event.fromIndex = 0

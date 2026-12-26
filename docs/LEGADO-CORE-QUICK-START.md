@@ -12,7 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 568：禁用阅读 View 时拒绝物理触摸和根节点 TalkBack 前/后翻页；清理进行中的选择/书签/翻页/滚动手势并恢复被触摸暂停的自动翻页；root scroll actions 同时隐藏并在执行入口二次校验。静态源码审查，验证 NOT RUN；WebView fallback 保留。下一条 569。
+- 最新任务 568：禁用阅读 View 时拒绝物理触摸和根节点 TalkBack 前/后翻页；清理进行中的选择/书签/翻页/滚动手势并恢复被触摸暂停的自动翻页；root 的 AccessibilityEvent/NodeInfo 均隐藏 scroll actions，执行入口二次校验。静态源码审查，验证 NOT RUN；WebView fallback 保留。下一条 569。
 - 前序任务 567：禁用阅读 View 时，Canvas TalkBack 虚拟子节点不再暴露 ACTION_CLICK，provider 执行入口再次检查宿主 isEnabled，防止陈旧节点绕过 disabled 状态调用业务 callback；扩展 ReaderView contract。仅静态源码审查，验证 NOT RUN；WebView fallback 保留。
 - 前序任务 566：修复阅读设置返回后 TalkBack 虚拟节点缓存旧 clickability 的问题；可访问性快照包含 ID/label/isClickable/isEnabled，阅读 Activity onResume 在文档刷新后重读节点语义并按差异发送 content-changed；扩展 ReaderView contract。生产代码/回归源码已更新，精确 SHA 第一层验证待执行；WebView fallback 保留。下一条 567。
 - 前序任务 565：修复禁用图片点击模式下的 TalkBack 节点语义；图片 alt 节点仍可聚焦朗读，但只有 pinned clickImgWay 策略与对应 callback 允许时才声明可点击/暴露 ACTION_CLICK；扩展 ReaderView contract。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；WebView fallback 保留。
