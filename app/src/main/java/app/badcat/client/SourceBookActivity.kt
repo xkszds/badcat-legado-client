@@ -3462,13 +3462,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 val line = layout.getLineForVertical(y)
                 val offset = layout.getOffsetForHorizontal(line, x)
                     .coerceIn(0, (resultView.text.length - 1).coerceAtLeast(0))
-                val image = (resultView.text as? android.text.Spanned)
+                val imageSource = (resultView.text as? android.text.Spanned)
                     ?.getSpans(offset, (offset + 1).coerceAtMost(resultView.text.length), android.text.style.ImageSpan::class.java)
                     ?.firstOrNull()
-                if (image?.source.isNullOrBlank()) {
+                    ?.source
+                    ?.takeIf { it.isNotBlank() }
+                if (imageSource == null) {
                     false
                 } else {
-                    PhotoDialog(image!!.source, sourceId).show(supportFragmentManager, "reader-dict-photo")
+                    PhotoDialog(imageSource, sourceId).show(supportFragmentManager, "reader-dict-photo")
                     true
                 }
             }

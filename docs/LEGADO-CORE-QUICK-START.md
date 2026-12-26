@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 597：修复词典图片 ImageSpan source 空值边界；修正词典/替换/书签契约测试的 Kotlin 插值转义与函数范围断言，覆盖真实多词典/图片回调调用链。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 598。
 - 最新任务 596：迁移 Legado TextSelectMenuConfig 的 bar/more 分区、排序、旧 expandTextMenu 偏好迁移及配置编辑面板；选区菜单按持久化顺序显示。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 597。
 - 最新任务 595：词典 HTML 使用既有 GlideImageGetter 加载图片，ImageSpan 点击打开 PhotoDialog，img onclick 走 DictRule.buttonClick('image')；dialog dismiss 清理图片资源。Markwon 未迁移，依赖缺失。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 596。
 - 最新任务 594：迁移词典 HTML 自定义 button/a/img onclick，原生按钮调用 DictRule.buttonClick，成功后重查当前词典；共用 generation fence 防止过期回调。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 595。
