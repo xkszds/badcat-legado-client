@@ -135,6 +135,11 @@ class LegadoPageCssFontResolverTest {
             LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, true))
         assertEquals("reader|400|normal",
             LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, false))
+        val crossWeightKeys = listOf("reader|500|oblique:14.0", "reader|700|oblique:10.0")
+        assertEquals(
+            "reader|700|oblique:10.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(crossWeightKeys, "Reader", 500, false, 10f),
+        )
     }
 
     @Test

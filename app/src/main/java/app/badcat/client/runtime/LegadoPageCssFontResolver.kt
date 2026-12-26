@@ -101,13 +101,15 @@ internal object LegadoPageCssFontResolver {
             else -> candidates.filter { !it.italic && it.obliqueAngleDegrees == null }.ifEmpty { candidates }
         }
         val targetWeight = weight.coerceIn(100, 900)
-        return styleMatches.minWithOrNull(
-            compareBy<TypefaceCandidate> { cssWeightMatchRank(it.weight, targetWeight) }
-                .thenBy { candidate ->
-                    if (obliqueAngleDegrees == null || candidate.obliqueAngleDegrees == null) 0f
-                    else kotlin.math.abs(candidate.obliqueAngleDegrees - obliqueAngleDegrees)
-                },
-        )?.key
+        val comparator: Comparator<TypefaceCandidate> =
+            if (obliqueAngleDegrees != null && styleMatches.any { it.obliqueAngleDegrees != null }) {
+                compareBy<TypefaceCandidate> {
+                    kotlin.math.abs(requireNotNull(it.obliqueAngleDegrees) - obliqueAngleDegrees)
+                }.thenBy { cssWeightMatchRank(it.weight, targetWeight) }
+            } else {
+                compareBy { cssWeightMatchRank(it.weight, targetWeight) }
+            }
+        return styleMatches.minWithOrNull(comparator)?.key
     }
 
     private fun cssWeightMatchRank(candidate: Int, target: Int): Int = when {
