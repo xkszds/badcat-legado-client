@@ -608,7 +608,7 @@ class BookmarkActivity : Activity() {
             return
         }
         BadcatTheme.alertBuilder(this).setTitle("清空全部书签")
-            .setMessage("将删除全部书签（当前共 ${bookmarkItems.size} 条），不会删除小说或阅读进度。此操作不可撤销。")
+            .setMessage("将删除全部书签，不会删除小说或阅读进度。此操作不可撤销。")
             .setNegativeButton("取消", null)
             .setPositiveButton("清空") { _, _ ->
                 val edit = prefs.edit()
