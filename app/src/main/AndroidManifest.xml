@@ -77,6 +77,7 @@
         <activity android:name="app.badcat.client.CatSpaceActivity" android:exported="false" />
         <activity android:name="app.badcat.client.ReaderCssActivity" android:exported="false" />
         <activity android:name="app.badcat.client.ReplaceRuleActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.ReplaceRuleEditorActivity" android:exported="false" />
         <activity android:name="app.badcat.client.FavoritesActivity" android:exported="false" />
         <activity android:name="app.badcat.client.ReadingHistoryActivity" android:exported="false" />
         <activity android:name="app.badcat.client.DownloadManagementActivity" android:exported="false" />

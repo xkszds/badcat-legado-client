@@ -28,6 +28,7 @@ import kotlinx.coroutines.runBlocking
 /** Import/export and inspection screen for the durable Legado replacement-rule catalog. */
 class ReplaceRuleActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
+    private val REQUEST_EDIT_RULE = 4103
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var catalog: FileReplaceRuleCatalog
     private lateinit var jsonInput: EditText
@@ -165,6 +166,10 @@ class ReplaceRuleActivity : Activity() {
     @Deprecated("Uses the platform document picker for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_EDIT_RULE) {
+            if (resultCode == RESULT_OK) refreshRules(preserveStatus = true)
+            return
+        }
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         when (requestCode) {
@@ -398,6 +403,15 @@ class ReplaceRuleActivity : Activity() {
                                     addView(Button(this@ReplaceRuleActivity).apply {
                                         text = if (rule.scopeRule.enabled) "停用此规则" else "启用此规则"
                                         setOnClickListener { toggleRule(rule.scopeRule.id, !rule.scopeRule.enabled) }
+                                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                                    addView(Button(this@ReplaceRuleActivity).apply {
+                                        text = "编辑"
+                                        setOnClickListener {
+                                            startActivityForResult(
+                                                ReplaceRuleEditorActivity.startIntent(this@ReplaceRuleActivity, rule.scopeRule.id),
+                                                REQUEST_EDIT_RULE,
+                                            )
+                                        }
                                     }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                                     addView(Button(this@ReplaceRuleActivity).apply {
                                         text = "删除"

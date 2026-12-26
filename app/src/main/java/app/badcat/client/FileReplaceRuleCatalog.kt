@@ -94,6 +94,37 @@ class FileReplaceRuleCatalog(context: Context) : LegadoReplaceRuleCatalog {
         }
     }
 
+    /** Atomically insert or update one editor record and return its durable ID. */
+    suspend fun upsert(rule: LegadoReplaceRuleRecord): EngineResult<Long> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            try {
+                val rules = readRules().toMutableList()
+                val id = if (rule.scopeRule.id == 0L) {
+                    var candidate = System.currentTimeMillis().coerceAtLeast(1L)
+                    val existingIds = rules.mapTo(hashSetOf()) { it.scopeRule.id }
+                    while (candidate == 0L || candidate in existingIds) {
+                        candidate = if (candidate == Long.MAX_VALUE) 1L else candidate + 1L
+                    }
+                    candidate
+                } else {
+                    rule.scopeRule.id
+                }
+                val saved = if (id == rule.scopeRule.id) rule else LegadoReplaceRuleCodec.withId(rule, id)
+                val index = rules.indexOfFirst { it.scopeRule.id == id }
+                if (index >= 0) rules[index] = saved else rules.add(saved)
+                writeRules(rules)
+                EngineResult.Success(id)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                EngineResult.Failure(
+                    EngineErrorCode.UNKNOWN,
+                    "Unable to save the replacement rule",
+                    error,
+                )
+            }
+        }
+    }
+
     override suspend fun setEnabled(ruleId: Long, enabled: Boolean): EngineResult<Unit> =
         withContext(Dispatchers.IO) {
             mutex.withLock {

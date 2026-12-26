@@ -244,4 +244,68 @@ class LegadoReplaceRuleCodecTest {
         assertEquals(-99L, negative.scopeRule.id)
     }
 
+    @Test
+    fun createsCanonicalEditorRecordsWithAnUnallocatedId() {
+        val fields = LegadoReplaceRuleEditorFields(
+            name = "cleanup",
+            group = "reader",
+            pattern = "foo",
+            replacement = "bar",
+            scope = "Book%",
+            excludeScope = "Book X",
+            scopeTitle = false,
+            scopeSource = false,
+            scopeContent = true,
+            enabled = true,
+            isRegex = false,
+            timeoutMillisecond = 1250L,
+            order = 3,
+        )
+        val created = LegadoReplaceRuleCodec.createEditorRule(fields)
+        assertEquals(0L, created.scopeRule.id)
+        assertEquals("cleanup", created.name)
+        assertEquals("Book%", created.scopeRule.scope)
+        assertEquals(3, created.scopeRule.order)
+    }
+
+    @Test
+    fun editorUpdatesKnownFieldsAndRetainsUnknownFieldsAndStableId() {
+        val original = LegadoReplaceRuleCodec.decode(
+            """{"id":77,"name":"old","pattern":"old","replacement":"x","isRegex":false,"futureField":{"keep":true},"legacyExtra":"retained"}"""
+        ).single()
+        val fields = LegadoReplaceRuleEditorFields(
+            name = "new",
+            group = "edited",
+            pattern = "new-pattern",
+            replacement = "new-value",
+            scope = "Novel",
+            excludeScope = "Novel X",
+            scopeTitle = true,
+            scopeSource = false,
+            scopeContent = true,
+            enabled = false,
+            isRegex = true,
+            timeoutMillisecond = 900L,
+            order = 8,
+        )
+        val updated = LegadoReplaceRuleCodec.withEditorFields(original, fields)
+        assertEquals(77L, updated.scopeRule.id)
+        assertEquals("new", updated.name)
+        assertEquals("edited", updated.group)
+        assertEquals("new-pattern", updated.pattern)
+        assertEquals("new-value", updated.replacement)
+        assertEquals("Novel", updated.scopeRule.scope)
+        assertEquals("Novel X", updated.scopeRule.excludeScope)
+        assertTrue(updated.scopeRule.scopeTitle)
+        assertFalse(updated.scopeRule.enabled)
+        assertTrue(updated.isRegex)
+        assertEquals(900L, updated.timeoutMillisecond)
+        assertEquals(8, updated.scopeRule.order)
+        assertTrue(updated.rawJson.contains("futureField"))
+        assertTrue(updated.rawJson.contains("legacyExtra"))
+        assertFalse(updated.rawJson.contains("replaceSummary"))
+        assertFalse(updated.rawJson.contains("useTo"))
+    }
+
+
 }

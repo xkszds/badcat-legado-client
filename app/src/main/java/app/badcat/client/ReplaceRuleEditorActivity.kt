@@ -1,0 +1,425 @@
+package app.badcat.client
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoReplaceRuleCodec
+import app.badcat.engine.LegadoReplaceRuleEditorFields
+import app.badcat.engine.LegadoReplaceRuleRecord
+import io.legado.app.data.entities.ReplaceRule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Native editor for the pinned Legado replacement-rule model and preview lifecycle. */
+class ReplaceRuleEditorActivity : FragmentActivity() {
+    private lateinit var catalog: FileReplaceRuleCatalog
+    private lateinit var nameInput: EditText
+    private lateinit var groupInput: EditText
+    private lateinit var patternInput: EditText
+    private lateinit var replacementInput: EditText
+    private lateinit var scopeInput: EditText
+    private lateinit var excludeScopeInput: EditText
+    private lateinit var timeoutInput: EditText
+    private lateinit var previewInput: EditText
+    private lateinit var previewOutput: EditText
+    private lateinit var regexCheck: CheckBox
+    private lateinit var titleCheck: CheckBox
+    private lateinit var sourceCheck: CheckBox
+    private lateinit var contentCheck: CheckBox
+    private lateinit var enabledCheck: CheckBox
+    private lateinit var status: TextView
+    private lateinit var saveButton: Button
+    private var existingRecord: LegadoReplaceRuleRecord? = null
+    private var currentRule = ReplaceRule(id = 0L)
+    private var updatingView = false
+    private var previewJob: Job? = null
+    private val previewPrefs by lazy {
+        getSharedPreferences("replace_rule_preview_samples", Context.MODE_PRIVATE)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        catalog = FileReplaceRuleCatalog(applicationContext)
+        buildUi()
+        loadInitialRule()
+    }
+
+    override fun onDestroy() {
+        previewJob?.cancel()
+        super.onDestroy()
+    }
+
+    private fun buildUi() {
+        val dark = BadcatTheme.isDark(this)
+        val background = if (dark) Color.rgb(24, 27, 32) else Color.rgb(246, 248, 251)
+        val foreground = if (dark) Color.rgb(235, 237, 240) else Color.rgb(40, 46, 56)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(12))
+            setBackgroundColor(background)
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(Button(this).apply {
+            text = "返回"
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        header.addView(TextView(this).apply {
+            text = "替换规则编辑"
+            textSize = 19f
+            setTextColor(foreground)
+            setPadding(dp(12), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(header)
+        status = TextView(this).apply {
+            text = "正在加载规则…"
+            textSize = 12f
+            setTextColor(foreground)
+            setPadding(0, dp(6), 0, dp(8))
+        }
+        root.addView(status)
+        val scroll = ScrollView(this)
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun field(label: String, hintText: String, value: String = "", multiline: Boolean = false): EditText {
+            form.addView(TextView(this).apply {
+                text = label
+                textSize = 13f
+                setTextColor(foreground)
+                setPadding(0, dp(7), 0, dp(3))
+            })
+            return EditText(this).apply {
+                hint = hintText
+                setText(value)
+                textSize = 14f
+                inputType = if (multiline) {
+                    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                } else {
+                    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                }
+                isSingleLine = !multiline
+                if (multiline) {
+                    minLines = 2
+                    maxLines = 6
+                    gravity = Gravity.TOP
+                }
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                background = GradientDrawable().apply {
+                    setColor(if (dark) Color.rgb(38, 42, 49) else Color.WHITE)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), if (dark) Color.rgb(70, 78, 90) else Color.rgb(220, 226, 234))
+                }
+                form.addView(this)
+            }
+        }
+        fun check(label: String, checked: Boolean = false): CheckBox {
+            return CheckBox(this).apply {
+                text = label
+                isChecked = checked
+                setTextColor(foreground)
+                form.addView(this)
+            }
+        }
+        nameInput = field("规则名称", "输入规则名称")
+        groupInput = field("分组", "可选，例如：阅读器")
+        patternInput = field("匹配内容 / 正则表达式", "输入匹配内容", multiline = true)
+        regexCheck = check("使用正则表达式")
+        replacementInput = field("替换为", "留空表示删除匹配内容", multiline = true)
+        form.addView(TextView(this).apply {
+            text = "作用范围"
+            textSize = 13f
+            setTextColor(foreground)
+            setPadding(0, dp(8), 0, dp(3))
+        })
+        titleCheck = check("作用于章节标题")
+        sourceCheck = check("作用于书源")
+        contentCheck = check("作用于正文", true)
+        scopeInput = field("书名 / 书源范围", "留空表示不限制")
+        excludeScopeInput = field("排除范围", "可选")
+        enabledCheck = check("启用此规则", true)
+        timeoutInput = field("正则超时（毫秒）", "默认 3000", "3000")
+        form.addView(TextView(this).apply {
+            text = "预览"
+            textSize = 16f
+            setTextColor(foreground)
+            setPadding(0, dp(12), 0, dp(4))
+        })
+        previewInput = field("测试文本", "输入用于预览的示例正文", multiline = true)
+        previewOutput = field("替换结果", "", multiline = true).apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
+            isCursorVisible = false
+        }
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(Button(this).apply {
+            text = "复制规则 JSON"
+            setOnClickListener { copyRuleJson() }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        actions.addView(Button(this).apply {
+            text = "粘贴规则 JSON"
+            setOnClickListener { pasteRuleJson() }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        form.addView(actions)
+        scroll.addView(form)
+        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        saveButton = Button(this).apply {
+            text = "保存规则"
+            setOnClickListener { saveRule() }
+        }
+        root.addView(saveButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        setContentView(root)
+        attachPreviewWatchers()
+        window.decorView.post { BadcatTheme.applyTree(this, window.decorView) }
+    }
+
+    private fun loadInitialRule() {
+        val ruleId = intent.getLongExtra(EXTRA_RULE_ID, 0L)
+        if (ruleId <= 0L) {
+            val pattern = intent.getStringExtra(EXTRA_PATTERN).orEmpty()
+            updateView(
+                ReplaceRule(
+                    id = 0L,
+                    name = pattern,
+                    pattern = pattern,
+                    scope = intent.getStringExtra(EXTRA_SCOPE),
+                    scopeContent = true,
+                    isRegex = intent.getBooleanExtra(EXTRA_IS_REGEX, false),
+                    order = Int.MIN_VALUE,
+                ),
+                null,
+            )
+            return
+        }
+        lifecycleScope.launch {
+            when (val result = withContext(Dispatchers.IO) { catalog.all() }) {
+                is EngineResult.Success -> {
+                    val record = result.value.firstOrNull { it.scopeRule.id == ruleId }
+                    if (record == null) {
+                        status.text = "规则不存在，可能已被删除"
+                        saveButton.isEnabled = false
+                    } else {
+                        updateView(record.toReplaceRule(), record)
+                    }
+                }
+                is EngineResult.Failure -> status.text = "读取规则失败：" + result.message
+            }
+        }
+    }
+
+    private fun LegadoReplaceRuleRecord.toReplaceRule(): ReplaceRule =
+        ReplaceRule(
+            id = scopeRule.id,
+            name = name,
+            group = group,
+            pattern = pattern,
+            replacement = replacement,
+            scope = scopeRule.scope,
+            scopeTitle = scopeRule.scopeTitle,
+            scopeSource = scopeRule.scopeSource,
+            scopeContent = scopeRule.scopeContent,
+            excludeScope = scopeRule.excludeScope,
+            isEnabled = scopeRule.enabled,
+            isRegex = isRegex,
+            timeoutMillisecond = timeoutMillisecond,
+            order = scopeRule.order,
+        )
+
+    private fun buildRule(): ReplaceRule = currentRule.copy(
+        name = nameInput.text.toString().trim(),
+        group = groupInput.text.toString().trim().ifBlank { null },
+        pattern = patternInput.text.toString(),
+        replacement = replacementInput.text.toString(),
+        scope = scopeInput.text.toString().trim().ifBlank { null },
+        scopeTitle = titleCheck.isChecked,
+        scopeSource = sourceCheck.isChecked,
+        scopeContent = contentCheck.isChecked,
+        excludeScope = excludeScopeInput.text.toString().trim().ifBlank { null },
+        isEnabled = enabledCheck.isChecked,
+        isRegex = regexCheck.isChecked,
+        timeoutMillisecond = timeoutInput.text.toString().toLongOrNull() ?: 3000L,
+    )
+
+    private fun editorFields(rule: ReplaceRule, order: Int) = LegadoReplaceRuleEditorFields(
+        name = rule.name,
+        group = rule.group,
+        pattern = rule.pattern,
+        replacement = rule.replacement,
+        scope = rule.scope,
+        excludeScope = rule.excludeScope,
+        scopeTitle = rule.scopeTitle,
+        scopeSource = rule.scopeSource,
+        scopeContent = rule.scopeContent,
+        enabled = rule.isEnabled,
+        isRegex = rule.isRegex,
+        timeoutMillisecond = rule.getValidTimeoutMillisecond(),
+        order = order,
+    )
+
+    private fun saveRule() {
+        val rule = buildRule()
+        if (!rule.isValid()) {
+            status.text = "匹配表达式无效，请检查正则语法"
+            return
+        }
+        saveButton.isEnabled = false
+        lifecycleScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val all = when (val read = catalog.all()) {
+                        is EngineResult.Success -> read.value
+                        is EngineResult.Failure -> error(read.message)
+                    }
+                    val nextOrder = (all.map { it.scopeRule.order }
+                        .filter { it != Int.MIN_VALUE }.maxOrNull() ?: -1) + 1
+                    val order = if (existingRecord == null || rule.order == Int.MIN_VALUE) nextOrder else rule.order
+                    val fields = editorFields(rule, order)
+                    val record = existingRecord?.let {
+                        LegadoReplaceRuleCodec.withEditorFields(it, fields)
+                    } ?: LegadoReplaceRuleCodec.createEditorRule(fields)
+                    catalog.upsert(record)
+                }
+            }
+            saveButton.isEnabled = true
+            result.onSuccess { saved ->
+                when (saved) {
+                    is EngineResult.Success -> {
+                        previewPrefs.edit()
+                            .putString(sampleKey(saved.value), ReplaceRulePreview.normalizeSample(previewInput.text.toString()))
+                            .apply()
+                        setResult(RESULT_OK, Intent().putExtra(EXTRA_SAVED_RULE_ID, saved.value))
+                        finish()
+                    }
+                    is EngineResult.Failure -> status.text = "保存失败：" + saved.message
+                }
+            }.onFailure { error ->
+                status.text = "保存失败：" + (error.message ?: error.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun copyRuleJson() {
+        val rule = buildRule()
+        val fields = editorFields(rule, rule.order)
+        val record = existingRecord?.let {
+            LegadoReplaceRuleCodec.withEditorFields(it, fields)
+        } ?: LegadoReplaceRuleCodec.createEditorRule(fields)
+        val json = LegadoReplaceRuleCodec.encode(listOf(record))
+        (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(
+            ClipData.newPlainText("Legado replacement rule", json),
+        )
+        status.text = "规则 JSON 已复制"
+    }
+
+    private fun pasteRuleJson() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val raw = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        val record = runCatching { LegadoReplaceRuleCodec.decodeImport(raw).singleOrNull() }.getOrNull()
+        if (record == null) {
+            status.text = "剪贴板中没有可识别的单条规则 JSON"
+            return
+        }
+        updateView(record.toReplaceRule(), record)
+    }
+
+    private fun attachPreviewWatchers() {
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = schedulePreview()
+            override fun afterTextChanged(s: Editable?) = Unit
+        }
+        listOf(nameInput, groupInput, patternInput, replacementInput, scopeInput, excludeScopeInput, timeoutInput, previewInput)
+            .forEach { it.addTextChangedListener(watcher) }
+        listOf(regexCheck, titleCheck, sourceCheck, contentCheck, enabledCheck)
+            .forEach { it.setOnCheckedChangeListener { _, _ -> schedulePreview() } }
+    }
+
+    private fun schedulePreview() {
+        if (updatingView || !::previewInput.isInitialized || !::previewOutput.isInitialized) return
+        previewJob?.cancel()
+        val rule = buildRule()
+        val sample = ReplaceRulePreview.normalizeSample(previewInput.text.toString())
+        previewJob = lifecycleScope.launch {
+            delay(PREVIEW_DEBOUNCE_MILLIS)
+            val result = runCatching { ReplaceRulePreview.apply(rule, sample) }
+            if (!isActive) return@launch
+            result.onSuccess {
+                previewOutput.setText(it)
+                status.text = "预览完成"
+            }.onFailure { error ->
+                previewOutput.setText(sample)
+                status.text = "预览提示：" + (error.message ?: error.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun updateView(rule: ReplaceRule, record: LegadoReplaceRuleRecord?) {
+        updatingView = true
+        existingRecord = record
+        currentRule = rule
+        nameInput.setText(rule.name)
+        groupInput.setText(rule.group.orEmpty())
+        patternInput.setText(rule.pattern)
+        replacementInput.setText(rule.replacement)
+        scopeInput.setText(rule.scope.orEmpty())
+        excludeScopeInput.setText(rule.excludeScope.orEmpty())
+        timeoutInput.setText(rule.timeoutMillisecond.toString())
+        regexCheck.isChecked = rule.isRegex
+        titleCheck.isChecked = rule.scopeTitle
+        sourceCheck.isChecked = rule.scopeSource
+        contentCheck.isChecked = rule.scopeContent
+        enabledCheck.isChecked = rule.isEnabled
+        previewInput.setText(previewPrefs.getString(sampleKey(rule.id), DEFAULT_SAMPLE) ?: DEFAULT_SAMPLE)
+        updatingView = false
+        status.text = if (record == null) "新建规则：保存后立即进入本地替换规则目录" else "编辑规则 #" + rule.id
+        schedulePreview()
+    }
+
+    private fun sampleKey(id: Long) = "sample_" + id
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        const val EXTRA_RULE_ID = "replace_rule_editor.rule_id"
+        const val EXTRA_PATTERN = "replace_rule_editor.pattern"
+        const val EXTRA_IS_REGEX = "replace_rule_editor.is_regex"
+        const val EXTRA_SCOPE = "replace_rule_editor.scope"
+        const val EXTRA_SAVED_RULE_ID = "replace_rule_editor.saved_rule_id"
+        private const val PREVIEW_DEBOUNCE_MILLIS = 250L
+        private const val DEFAULT_SAMPLE = "这是用于测试替换规则的示例正文。"
+
+        fun startIntent(
+            context: Context,
+            ruleId: Long = 0L,
+            pattern: String? = null,
+            isRegex: Boolean = false,
+            scope: String? = null,
+        ): Intent = Intent(context, ReplaceRuleEditorActivity::class.java).apply {
+            putExtra(EXTRA_RULE_ID, ruleId)
+            putExtra(EXTRA_PATTERN, pattern)
+            putExtra(EXTRA_IS_REGEX, isRegex)
+            putExtra(EXTRA_SCOPE, scope)
+        }
+    }
+}

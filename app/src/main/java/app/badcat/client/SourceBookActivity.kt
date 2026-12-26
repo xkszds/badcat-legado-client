@@ -764,6 +764,8 @@ class SourceBookActivity : Activity() {
 }
 
 /** Development reader with TOC-based chapter navigation and saved progress. */
+private const val REQUEST_REPLACE_RULE_EDITOR = 4104
+
 class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -836,6 +838,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var chapterCatalogIdentityComplete: Boolean = false
     @Volatile private var currentChapterUrl: String = ""
     private var selectedTextTts: TTS? = null
+    private var pendingReplaceRuleTargetUrl: String? = null
+    private var pendingReplaceRuleTargetIndex: Int = -1
     private var selectionDictionaryGeneration = 0
     private val readAloudSessionId = System.nanoTime()
     private lateinit var readAloudSession: ReadAloudReaderSession
@@ -3752,74 +3756,19 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "没有可用于创建替换规则的选中文字"
             return
         }
-        val replacementInput = android.widget.EditText(this).apply {
-            hint = "输入替换后的内容（留空表示删除）"
-            minLines = 1
-            maxLines = 5
-            setText("")
-        }
-        val regexCheck = android.widget.CheckBox(this).apply {
-            text = "将选中文字作为正则表达式"
-            isChecked = false
-        }
-        val form = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dpReader(18), dpReader(8), dpReader(18), 0)
-            addView(replacementInput)
-            addView(regexCheck)
-        }
-        BadcatTheme.alertBuilder(this)
-            .setTitle("创建正文替换规则")
-            .setMessage("规则仅作用于当前小说正文，保存后会重新处理当前章节。")
-            .setView(form)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("保存规则") { _, _ ->
-                val replacement = replacementInput.text.toString()
-                val useRegex = regexCheck.isChecked
-                if (useRegex && runCatching { java.util.regex.Pattern.compile(selectedText) }.isFailure) {
-                    status.text = "正则表达式无效，未保存替换规则"
-                    return@setPositiveButton
-                }
-                val ruleJson = """{"id":0,"name":${GSON.toJson("选中文字替换")},"group":"阅读器","pattern":${GSON.toJson(selectedText)},"replacement":${GSON.toJson(replacement)},"scope":${GSON.toJson(bookName)},"scopeTitle":false,"scopeSource":false,"scopeContent":true,"isEnabled":true,"isRegex":$useRegex,"timeoutMillisecond":3000,"order":0}"""
-                val targetChapterIndex = currentIndex
-                val targetChapterUrl = currentChapterUrl
-                lifecycleScope.launch {
-                    val saved = runCatching {
-                        withContext(Dispatchers.IO) {
-                            FileReplaceRuleCatalog(applicationContext).importJson(ruleJson)
-                        }
-                    }.getOrElse { error ->
-                        status.text = "保存替换规则失败：${error.message ?: error.javaClass.simpleName}"
-                        return@launch
-                    }
-                    when (saved) {
-                        is EngineResult.Failure -> {
-                            status.text = "保存替换规则失败：${saved.message}"
-                        }
-                        is EngineResult.Success -> {
-                            val refreshed = runCatching {
-                                withContext(Dispatchers.IO) {
-                                    val book = appDb.bookDao.getBook(bookUrl)
-                                        ?: error("当前小说尚未持久化，替换规则已保存但无法刷新正文")
-                                    val processor = ContentProcessor.get(book)
-                                    synchronized(processor) {
-                                        processor.upReplaceRules()
-                                    }
-                                }
-                            }
-                            if (currentChapterUrl != targetChapterUrl || isFinishing || isDestroyed) return@launch
-                            refreshed.onSuccess {
-                                status.text = "替换规则已保存，正在重新处理当前章节"
-                                loadChapterAt(targetChapterIndex, forceReload = true)
-                            }.onFailure { error ->
-                                status.text = "规则已保存，但刷新失败：${error.message ?: error.javaClass.simpleName}"
-                            }
-                        }
-                    }
-                }
-            }
-            .show()
+        pendingReplaceRuleTargetUrl = currentChapterUrl
+        pendingReplaceRuleTargetIndex = currentIndex
+        startActivityForResult(
+            ReplaceRuleEditorActivity.startIntent(
+                context = this,
+                pattern = selectedText,
+                isRegex = false,
+                scope = bookName,
+            ),
+            REQUEST_REPLACE_RULE_EDITOR,
+        )
     }
+
 
     private fun speakSelectedText(text: String) {
         if (text.isBlank() || isFinishing || isDestroyed) return
@@ -6333,6 +6282,43 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (::readerInfo.isInitialized) {
             readerInfo.setTextColor(foreground)
             readerInfo.setBackgroundColor(background)
+        }
+    }
+
+    @Deprecated("Uses the platform activity result contract for API 28 compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_REPLACE_RULE_EDITOR) return
+        val targetUrl = pendingReplaceRuleTargetUrl
+        val targetIndex = pendingReplaceRuleTargetIndex
+        pendingReplaceRuleTargetUrl = null
+        pendingReplaceRuleTargetIndex = -1
+        if (resultCode != RESULT_OK || targetUrl.isNullOrBlank()) return
+        val activeUrl = currentChapterUrl
+        val activeIndex = currentIndex
+        if (activeUrl.isBlank()) return
+        lifecycleScope.launch {
+            val refreshed = runCatching {
+                withContext(Dispatchers.IO) {
+                    val book = appDb.bookDao.getBook(bookUrl)
+                        ?: error("当前小说尚未持久化，替换规则已保存但无法刷新正文")
+                    val processor = ContentProcessor.get(book)
+                    synchronized(processor) {
+                        processor.upReplaceRules()
+                    }
+                }
+            }
+            if (currentChapterUrl != activeUrl || currentIndex != activeIndex || isFinishing || isDestroyed) return@launch
+            refreshed.onSuccess {
+                status.text = if (activeUrl == targetUrl && activeIndex == targetIndex) {
+                    "替换规则已保存，正在重新处理当前章节"
+                } else {
+                    "替换规则已保存，已刷新当前章节规则"
+                }
+                loadChapterAt(activeIndex, forceReload = true)
+            }.onFailure { error ->
+                status.text = "规则已保存，但刷新当前章节失败：" + (error.message ?: error.javaClass.simpleName)
+            }
         }
     }
 

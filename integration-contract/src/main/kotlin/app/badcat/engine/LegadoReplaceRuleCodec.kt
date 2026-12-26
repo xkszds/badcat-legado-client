@@ -43,6 +43,22 @@ data class LegadoReplaceRuleRecord(
     }
 }
 
+data class LegadoReplaceRuleEditorFields(
+    val name: String,
+    val group: String?,
+    val pattern: String,
+    val replacement: String,
+    val scope: String?,
+    val excludeScope: String?,
+    val scopeTitle: Boolean,
+    val scopeSource: Boolean,
+    val scopeContent: Boolean,
+    val enabled: Boolean,
+    val isRegex: Boolean,
+    val timeoutMillisecond: Long,
+    val order: Int,
+)
+
 object LegadoReplaceRuleCodec {
     const val DEFAULT_TIMEOUT_MILLISECOND = 3000L
     const val MAX_IMPORT_BYTES = 5 * 1024 * 1024
@@ -114,6 +130,52 @@ object LegadoReplaceRuleCodec {
     fun withId(rule: LegadoReplaceRuleRecord, id: Long): LegadoReplaceRuleRecord {
         val json = JsonParser.parseString(rule.rawJson).asJsonObject
         json.addProperty("id", id)
+        return decode(json.toString()).single()
+    }
+
+
+    /** Build a canonical editor record for a new rule; the catalog allocates its stable ID. */
+    fun createEditorRule(fields: LegadoReplaceRuleEditorFields): LegadoReplaceRuleRecord {
+        val json = JsonObject().apply {
+            addProperty("id", 0L)
+            addProperty("name", fields.name)
+            addProperty("group", fields.group)
+            addProperty("pattern", fields.pattern)
+            addProperty("replacement", fields.replacement)
+            addProperty("scope", fields.scope)
+            addProperty("excludeScope", fields.excludeScope)
+            addProperty("scopeTitle", fields.scopeTitle)
+            addProperty("scopeSource", fields.scopeSource)
+            addProperty("scopeContent", fields.scopeContent)
+            addProperty("isEnabled", fields.enabled)
+            addProperty("isRegex", fields.isRegex)
+            addProperty("timeoutMillisecond", fields.timeoutMillisecond)
+            addProperty("order", fields.order)
+        }
+        return decode(json.toString()).single()
+    }
+
+    /** Update editable fields while preserving unrecognized upstream JSON properties. */
+    fun withEditorFields(
+        rule: LegadoReplaceRuleRecord,
+        fields: LegadoReplaceRuleEditorFields,
+    ): LegadoReplaceRuleRecord {
+        val json = JsonParser.parseString(rule.rawJson).asJsonObject
+        listOf("regex", "replaceSummary", "useTo", "enable", "serialNumber").forEach(json::remove)
+        json.addProperty("id", rule.scopeRule.id)
+        json.addProperty("name", fields.name)
+        json.addProperty("group", fields.group)
+        json.addProperty("pattern", fields.pattern)
+        json.addProperty("replacement", fields.replacement)
+        json.addProperty("scope", fields.scope)
+        json.addProperty("excludeScope", fields.excludeScope)
+        json.addProperty("scopeTitle", fields.scopeTitle)
+        json.addProperty("scopeSource", fields.scopeSource)
+        json.addProperty("scopeContent", fields.scopeContent)
+        json.addProperty("isEnabled", fields.enabled)
+        json.addProperty("isRegex", fields.isRegex)
+        json.addProperty("timeoutMillisecond", fields.timeoutMillisecond)
+        json.addProperty("order", fields.order)
         return decode(json.toString()).single()
     }
 
