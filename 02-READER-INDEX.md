@@ -1,3 +1,9 @@
+# 第二类专属编号 636｜统一 WebView JS 设置所有权并修复过期调用契约
+
+- 将 WebView JS 设置恢复的唯一 owner 收敛到 ScopedWebViewJavascriptExecutor；PurificationAdapter 只保留页面 generation/URL fence，强制使用 Host evaluator，不再直接读写 WebSettings 或直接执行 WebView JS。
+- 修复 BadcatPurificationModelsTest 仍断言旧两参数调用签名的问题；新增过期 URL/相同 URL generation/无脚本页面 ticket 回归，并锁定 Activity → adapter → host evaluator 调用契约。静态审查，未运行验证；详情见 `docs/task-registers/02-READER-636.md`。下一条 637。
+---
+
 # 第二类专属编号 635｜补齐 WebView JavaScript lease 的异常与重复回调回归
 
 - 执行器已处理 setJavaScriptEnabled(true) 同步失败和 callback once；新增回归锁定开启失败后 lease 计数释放/下次调用可恢复，以及重复旧 callback 不会释放另一条并发请求。

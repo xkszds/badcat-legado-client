@@ -23,7 +23,9 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(host.contains("javascriptExecutor.onNavigationStarted()"))
         assertTrue(adapter.contains("documentUrl: String? = webView.url"))
         assertTrue(adapter.contains("pageUrl = documentUrl.orEmpty()"))
-        assertTrue(adapter.contains("evaluate(injection)"))
+        assertTrue(adapter.contains("evaluateJavascript(injection)"))
+        assertFalse(adapter.contains("javaScriptEnabled"))
+        assertFalse(adapter.contains("webView.evaluateJavascript"))
     }
 
 

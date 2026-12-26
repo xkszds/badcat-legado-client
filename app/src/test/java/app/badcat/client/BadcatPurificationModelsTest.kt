@@ -219,7 +219,8 @@ class BadcatPurificationModelsTest {
     fun webViewPurificationUsesTheActualChapterUrlNotTheSyntheticDocumentBase() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         assertTrue(activity.contains("latestReaderSourceUrl = currentChapterUrl"))
-        assertTrue(activity.contains("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)"))
+        assertTrue(activity.contains("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl)"))
+        assertTrue(activity.contains("legacyReaderWebViewHost.evaluateJavascript(script, callback)"))
         assertFalse(activity.contains("webViewPurificationAdapter.onPageFinished(view, url.orEmpty())"))
     }
 

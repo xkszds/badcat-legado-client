@@ -1,61 +1,81 @@
 package app.badcat.client.runtime
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BadcatWebViewPurificationAdapterTest {
     @Test
-    fun staleInjectionCompletionCannotDisableJavaScriptOnTheNextDocument() {
+    fun staleInjectionCompletionCannotAffectTheNextDocument() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
-        val first = lifecycle.begin("https://reader.invalid/1/", "https://reader.invalid/1/", false, true).ticket!!
-        val next = lifecycle.begin("https://reader.invalid/2/", "https://reader.invalid/2/", true, false)
-        assertNull(next.ticket)
-        assertEquals(false, next.restoreJavaScriptEnabled)
-        assertNull(lifecycle.complete(first, "https://reader.invalid/2/"))
+        val first = lifecycle.begin(
+            "https://reader.invalid/1/",
+            "https://reader.invalid/1/",
+            hasScript = true,
+        )!!
+        assertFalse(
+            lifecycle.begin(
+                "https://reader.invalid/2/",
+                "https://reader.invalid/2/",
+                hasScript = false,
+            ) != null,
+        )
+        assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
     }
 
     @Test
-    fun consecutiveInjectedPagesShareTheOriginalJavaScriptSetting() {
+    fun consecutiveInjectedPagesRejectTheOlderGeneration() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
-        val first = lifecycle.begin("https://reader.invalid/1/", "https://reader.invalid/1/", false, true).ticket!!
-        val second = lifecycle.begin("https://reader.invalid/2/", "https://reader.invalid/2/", true, true).ticket!!
-        assertNull(lifecycle.complete(first, "https://reader.invalid/2/"))
-        assertEquals(false, lifecycle.complete(second, "https://reader.invalid/2/"))
+        val first = lifecycle.begin(
+            "https://reader.invalid/1/",
+            "https://reader.invalid/1/",
+            hasScript = true,
+        )!!
+        val second = lifecycle.begin(
+            "https://reader.invalid/2/",
+            "https://reader.invalid/2/",
+            hasScript = true,
+        )!!
+
+        assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
+        assertTrue(lifecycle.complete(second, "https://reader.invalid/2/"))
     }
 
     @Test
     fun completionForSameUrlButOlderGenerationIsRejected() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
-        val first = lifecycle.begin("https://reader.invalid/same/", "https://reader.invalid/same/", false, true).ticket!!
-        val second = lifecycle.begin("https://reader.invalid/same/", "https://reader.invalid/same/", true, true).ticket!!
-        assertNull(lifecycle.complete(first, "https://reader.invalid/same/"))
-        assertEquals(false, lifecycle.complete(second, "https://reader.invalid/same/"))
+        val first = lifecycle.begin(
+            "https://reader.invalid/same/",
+            "https://reader.invalid/same/",
+            hasScript = true,
+        )!!
+        val second = lifecycle.begin(
+            "https://reader.invalid/same/",
+            "https://reader.invalid/same/",
+            hasScript = true,
+        )!!
+
+        assertFalse(lifecycle.complete(first, "https://reader.invalid/same/"))
+        assertTrue(lifecycle.complete(second, "https://reader.invalid/same/"))
     }
 
     @Test
-    fun pageWithoutInjectionRestoresOnlyWhenItsUrlIsCurrent() {
+    fun currentPageWithoutInjectionInvalidatesAnOlderTicket() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
-        lifecycle.begin("https://reader.invalid/1/", "https://reader.invalid/1/", false, true)
-        val stale = lifecycle.begin("https://reader.invalid/2/", "https://reader.invalid/3/", true, false)
-        assertNull(stale.restoreJavaScriptEnabled)
-        val current = lifecycle.begin("https://reader.invalid/3/", "https://reader.invalid/3/", true, false)
-        assertEquals(false, current.restoreJavaScriptEnabled)
-    }
+        val first = lifecycle.begin(
+            "https://reader.invalid/1/",
+            "https://reader.invalid/1/",
+            hasScript = true,
+        )!!
 
-    @Test
-    fun failedInjectionCanCompleteItsCurrentTicketAndRestoreTheOriginalSetting() {
-        val lifecycle = WebViewPurificationInjectionLifecycle()
-        val ticket = lifecycle.begin(
-            "https://reader.invalid/failed/",
-            "https://reader.invalid/failed/",
-            false,
-            true,
-        ).ticket!!
-
-        // The adapter uses this completion path when evaluateJavascript throws synchronously.
-        assertEquals(false, lifecycle.complete(ticket, "https://reader.invalid/failed/"))
-        assertNull(lifecycle.complete(ticket, "https://reader.invalid/failed/"))
+        assertTrue(
+            lifecycle.begin(
+                "https://reader.invalid/2/",
+                "https://reader.invalid/2/",
+                hasScript = false,
+            ) == null,
+        )
+        assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
     }
 
     @Test
@@ -64,29 +84,28 @@ class BadcatWebViewPurificationAdapterTest {
         val current = lifecycle.begin(
             "https://reader.invalid/current/",
             "https://reader.invalid/current/",
-            false,
-            true,
-        ).ticket!!
+            hasScript = true,
+        )!!
 
-        val stale = lifecycle.begin(
-            "https://reader.invalid/stale/",
-            "https://reader.invalid/current/",
-            true,
-            true,
+        assertTrue(
+            lifecycle.begin(
+                "https://reader.invalid/stale/",
+                "https://reader.invalid/current/",
+                hasScript = true,
+            ) == null,
         )
-        assertNull(stale.ticket)
-        assertNull(stale.restoreJavaScriptEnabled)
-        assertEquals(false, lifecycle.complete(current, "https://reader.invalid/current/"))
+        assertTrue(lifecycle.complete(current, "https://reader.invalid/current/"))
     }
 
     @Test
-    fun stalePageUrlDoesNotStartAnInjectionOrConsumePendingRestoreState() {
+    fun stalePageUrlDoesNotStartAnInjection() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
-        lifecycle.begin("https://reader.invalid/1/", "https://reader.invalid/1/", false, true)
-        val stale = lifecycle.begin("https://reader.invalid/2/", "https://reader.invalid/3/", true, true)
-        assertNull(stale.ticket)
-        assertNull(stale.restoreJavaScriptEnabled)
-        val current = lifecycle.begin("https://reader.invalid/3/", "https://reader.invalid/3/", true, false)
-        assertEquals(false, current.restoreJavaScriptEnabled)
+        assertTrue(
+            lifecycle.begin(
+                "https://reader.invalid/stale/",
+                "https://reader.invalid/current/",
+                hasScript = true,
+            ) == null,
+        )
     }
 }
