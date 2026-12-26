@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 632：将词典查询的自制横向按钮条替换为 pinned DictDialog 风格 TabLayout；启用规则按数量切换 fixed/fill 与 scrollable/center，切换 tab 继续走同一 DictRule.search 与 dialog lifecycle generation fence。未运行验证。下一条 633。
+- 最新任务 633：修复受控 WebView JavaScript lease 的并发恢复竞态；获取、计数、临时启用、最后恢复和导航失效共用同一锁，避免新请求把旧请求临时开启的 JS 误记为原始状态。新增 latch 并发回归源码；静态审查，未运行验证。下一条 634。
+- 前序任务 632：将词典查询的自制横向按钮条替换为 pinned DictDialog 风格 TabLayout；按规则数量切换 fixed/fill 与 scrollable/center，切换 tab 走既有 DictRule.search 和 dialog generation fence。
 - 前序任务 631：修复 WebView DOM 锚点/高亮脚本在 JS 默认关闭时无法可靠执行；所有内部 DOM 脚本与 AdBlock 注入共用有并发/导航门禁的临时 JS lease；source URL 与 reader base/document URL 分开用于净化匹配和生命周期 fence。
 - 前序任务 630：将 bookmark/viewport/legacy-scroll migration/highlight 锚点组清理收口到 LegacyReaderDomAnchorState。
 - 前序任务 629：修正 task628 state-owner 回归测试的嵌套错误。

@@ -3,6 +3,10 @@ package app.badcat.client.runtime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class ScopedWebViewJavascriptExecutorTest {
     @Test
@@ -88,5 +92,48 @@ class ScopedWebViewJavascriptExecutorTest {
         executor.evaluate("return 1") { }
         completion?.invoke("1")
         assertTrue(enabled)
+    }
+
+    @Test
+    fun nextLeaseCannotCaptureTheTemporarySettingWhileThePreviousLeaseRestores() {
+        var enabled = false
+        val restoreEntered = CountDownLatch(1)
+        val releaseRestore = CountDownLatch(1)
+        val secondReadSetting = CountDownLatch(1)
+        val blockFirstRestore = AtomicBoolean(true)
+        val completions = ConcurrentHashMap<String, (String?) -> Unit>()
+        val executor = ScopedWebViewJavascriptExecutor(
+            isJavaScriptEnabled = {
+                if (Thread.currentThread().name == "lease-second") secondReadSetting.countDown()
+                enabled
+            },
+            setJavaScriptEnabled = { value ->
+                if (!value && blockFirstRestore.compareAndSet(true, false)) {
+                    restoreEntered.countDown()
+                    check(releaseRestore.await(5, TimeUnit.SECONDS))
+                }
+                enabled = value
+            },
+            evaluateScript = { script, callback -> completions[script] = callback },
+        )
+
+        executor.evaluate("first") { }
+        val firstThread = Thread({ completions.getValue("first").invoke(null) }, "lease-first")
+        firstThread.start()
+        assertTrue(restoreEntered.await(2, TimeUnit.SECONDS))
+
+        val secondThread = Thread({ executor.evaluate("second") { } }, "lease-second")
+        secondThread.start()
+        val observedBeforeRestoreFinished = secondReadSetting.await(100, TimeUnit.MILLISECONDS)
+        releaseRestore.countDown()
+        firstThread.join(2_000)
+        secondThread.join(2_000)
+
+        assertFalse(observedBeforeRestoreFinished)
+        assertFalse(firstThread.isAlive)
+        assertFalse(secondThread.isAlive)
+        assertTrue(enabled)
+        completions.getValue("second").invoke("second")
+        assertFalse(enabled)
     }
 }

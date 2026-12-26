@@ -1,3 +1,16 @@
+# 第二类专属编号 633｜原子化 WebView JavaScript lease 获取与恢复
+
+- 任务632之后复审任务631的受控 JS lease，发现最后释放时锁外恢复原始设置，存在新请求把旧请求临时启用状态误记为基线的并发竞态。
+- 将基线快照、计数、启用/恢复、导航失效和 callback once 门禁收口到同一锁；新增 latch 并发回归，确保新 lease 只能在旧基线恢复后读取 WebView 设置。
+- Activity 与 AdBlock/AdMark 仍共用原执行器；DOM/净化调用链及 WebView fallback 不变。静态源码审查，未运行验证；详情见 `docs/task-registers/02-READER-633.md`。下一条 634。
+---
+
+# 第二类专属编号 632｜将词典规则选择条迁移为上游 TabLayout
+
+- 使用 Material TabLayout 取代自制横向按钮条；按启用规则数选择 fixed/fill 或 scrollable/center，tab selected 接入原有 DictRule.search 与 dialog generation fence。
+- 修正历史任务边界，确认替换规则原生编辑器、书签摘录/备注、高亮管理和词典 Markdown/图片能力由后续任务迁入。详情见 `docs/task-registers/02-READER-632.md`。
+---
+
 # 第二类专属编号 631｜修复 WebView DOM 脚本执行门禁与净化文档身份错配
 
 - 日期：2026-12-26；基线 main：`d6b796e96523c5c0c1adce9199237ea65f8512f2`；承接任务 630；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

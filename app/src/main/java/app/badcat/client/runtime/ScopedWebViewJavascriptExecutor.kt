@@ -10,27 +10,36 @@ internal class ScopedWebViewJavascriptExecutor(
     private val setJavaScriptEnabled: (Boolean) -> Unit,
     private val evaluateScript: (String, (String?) -> Unit) -> Unit,
 ) {
+    private val lock = Any()
     private var generation = 0L
     private var pendingEvaluations = 0
     private var originalJavaScriptEnabled: Boolean? = null
 
     fun evaluate(script: String, callback: (String?) -> Unit) {
-        val requestGeneration = synchronized(this) {
+        var completed = false
+        val requestGeneration = synchronized(lock) {
             if (pendingEvaluations == 0) {
                 originalJavaScriptEnabled = isJavaScriptEnabled()
             }
             pendingEvaluations++
+            try {
+                if (!isJavaScriptEnabled()) setJavaScriptEnabled(true)
+            } catch (error: Exception) {
+                finishLocked(generation)
+                throw error
+            }
             generation
         }
-        var completed = false
+
         fun finishOnce() {
-            if (completed) return
-            completed = true
-            finish(requestGeneration)
+            synchronized(lock) {
+                if (completed) return
+                completed = true
+                finishLocked(requestGeneration)
+            }
         }
 
         try {
-            if (!isJavaScriptEnabled()) setJavaScriptEnabled(true)
             evaluateScript(script) { result ->
                 finishOnce()
                 callback(result)
@@ -43,24 +52,23 @@ internal class ScopedWebViewJavascriptExecutor(
 
     /** Called before a new document starts, so late callbacks cannot alter its settings. */
     fun onNavigationStarted() {
-        val restore = synchronized(this) {
+        synchronized(lock) {
             generation++
             pendingEvaluations = 0
-            originalJavaScriptEnabled.also { originalJavaScriptEnabled = null }
+            val restore = originalJavaScriptEnabled
+            originalJavaScriptEnabled = null
+            restore?.let { enabled -> runCatching { setJavaScriptEnabled(enabled) } }
         }
-        restore?.let { enabled -> runCatching { setJavaScriptEnabled(enabled) } }
     }
 
-    private fun finish(requestGeneration: Long) {
-        val restore = synchronized(this) {
-            if (requestGeneration != generation || pendingEvaluations == 0) return
-            pendingEvaluations--
-            if (pendingEvaluations == 0) {
-                originalJavaScriptEnabled.also { originalJavaScriptEnabled = null }
-            } else {
-                null
-            }
+    /** Must be called with [lock] held so a new lease cannot capture a temporary setting. */
+    private fun finishLocked(requestGeneration: Long) {
+        if (requestGeneration != generation || pendingEvaluations == 0) return
+        pendingEvaluations--
+        if (pendingEvaluations == 0) {
+            val restore = originalJavaScriptEnabled
+            originalJavaScriptEnabled = null
+            restore?.let { enabled -> runCatching { setJavaScriptEnabled(enabled) } }
         }
-        restore?.let { enabled -> runCatching { setJavaScriptEnabled(enabled) } }
     }
 }

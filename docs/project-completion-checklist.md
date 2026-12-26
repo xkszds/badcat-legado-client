@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 633）
+
+- 修复 task631 的 JS lease 并发恢复竞态：最后一个请求恢复原始设置期间，新请求不能提前读取旧的临时启用状态；导航失效与 callback once 门禁继续保留。
+- 新增 latch 并发回归源码；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。详情见 `docs/task-registers/02-READER-633.md`。
+
+---
+
 ## 第二类阅读器迁移进展（任务 632）
 
 - 将多词典规则选择条替换为 pinned DictDialog 风格 Material TabLayout；<=4 个规则 fixed/fill，更多规则 scrollable/center；tab selected 继续走既有 DictRule.search 和 dialog generation fence。
