@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 618）
+
+- 核对并修正历史任务记录中的过期缺口：全书手动高亮管理已由 task609 接入；Markwon Markdown/表格/Glide 图片及图片长按已由 task598/600 接入。
+- 固定上游 DictDialog/ViewExtensions 对照确认 Markdown setMarkdown 不提供自定义按钮回调；仅普通 HTML 分支使用 TextViewTagHandler 与 DictRule.buttonClick，不新增无上游依据的 Markdown 私有语法。
+
+---
+
 ## 第二类阅读器迁移进展（任务 617）
 
 - 修复书签管理页与目录页两条单条删除路径的元数据清理缺口，覆盖作者、选区摘录和备注；保留原有位置/分页/viewport 锚点清理与全量清空行为。

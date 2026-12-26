@@ -34,7 +34,7 @@
 - 最新任务 598：按 pinned Legado Markwon 4.6.2 补齐词典 <md> Markdown、HTML、表格和 Glide 图片渲染；非 Markdown 保留 Jsoup/HTML ImageGetter/JS 按钮路径。静态源码复核，未运行 Gradle dependency resolution/编译/JUnit/Instrumentation/API28/35/CI/APK。下一条 599。
 - 最新任务 597：修复词典图片 ImageSpan source 空值边界；修正词典/替换/书签契约测试的 Kotlin 插值转义与函数范围断言，覆盖真实多词典/图片回调调用链。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 598。
 - 最新任务 596：迁移 Legado TextSelectMenuConfig 的 bar/more 分区、排序、旧 expandTextMenu 偏好迁移及配置编辑面板；选区菜单按持久化顺序显示。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 597。
-- 最新任务 595：词典 HTML 使用既有 GlideImageGetter 加载图片，ImageSpan 点击打开 PhotoDialog，img onclick 走 DictRule.buttonClick('image')；dialog dismiss 清理图片资源。Markwon 未迁移，依赖缺失。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 596。
+- 前序任务 595：词典 HTML 图片通过 GlideImageGetter/PhotoDialog 呈现，img onclick 调用 DictRule.buttonClick；后续任务598/600已补齐 Markwon 4.6.2 Markdown/表格/Glide 图片和图片长按预览。固定上游 Markdown 分支没有自定义 button callback；不作为待迁移能力。
 - 最新任务 594：迁移词典 HTML 自定义 button/a/img onclick，原生按钮调用 DictRule.buttonClick，成功后重查当前词典；共用 generation fence 防止过期回调。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 595。
 - 最新任务 593：Legado 词典查询升级为水平多词典标签；每个启用 DictRule 可独立查询，异步结果使用 generation + dialog/Activity 生命周期门禁，HTML/链接继续由原生对话框显示。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 594。
 - 最新任务 592：选区菜单独立接入 Legado 词典，读取 appDb.dictRuleDao.enabled 并在 IO 调用 DictRule.search，HTML/链接结果进入生命周期安全的结果对话框；ACTION_PROCESS_TEXT 独立保留。修正书签测试字符串插值；静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。下一条 593。

@@ -6,6 +6,6 @@
 - 数据兼容：记录行从三字段 start:end:styleBase64 扩展为四字段 start:end:styleBase64:noteBase64；读取器同时接受旧三字段记录，旧记录 note=null，不丢失既有高亮样式与范围。
 - 双渲染：note 作为 annotation metadata 保留在 ReaderHighlightMarkup.SelectionRange，但不改变 HTML/CSS、Canvas 绘制范围或正文测量；当前从同一选中文字再次打开编辑器可查看/修改备注。
 - 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest 与 ReaderHighlightMarkupTest，锁定旧三字段兼容、note Base64 编解码、预填/保存和 note 不改变渲染坐标。
-- 边界：高亮备注目前通过重新选择相同文字进入编辑器查看/修改；尚未实现点按高亮直接弹出备注或独立高亮管理列表。
+- 边界：本任务完成选区备注字段；后续任务605/607已补齐点击高亮快捷操作，任务609已新增独立全书手动高亮管理列表。备注仍作为 annotation metadata，不改变正文绘制坐标。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：604。

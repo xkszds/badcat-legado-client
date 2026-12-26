@@ -6,6 +6,6 @@
 - 生命周期：词典 dialog dismiss 时使 generation 失效并调用 `GlideImageGetter.clear()`，清理 Glide drawable/cache 与弱引用；查询/按钮回调继续受 dialog、Activity 和 generation 三重门禁。
 - 真实调用链：DictRule.search HTML → GlideImageGetter/Html.fromHtml → ImageSpan → PhotoDialog；img onclick → native button → DictRule.buttonClick("image", click) → requery。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定 ImageGetter、ImageSpan 触摸命中、PhotoDialog、img 节点保留、image JS callback 与 dismiss clear。
-- 边界：Markwon Markdown、表格插件和图片长按预览仍未迁移（当前 app/build.gradle.kts 未声明 Markwon 依赖，避免未经依赖闭包审查就增加库）；普通 HTML 图片/链接/按钮已接通。
+- 后续闭环：任务598已迁入 pinned Markwon 4.6.2 Markdown/HTML/表格/Glide 图片渲染；任务600已迁入 Markdown 图片长按 PhotoDialog。该任务记录只覆盖普通 HTML 图片/链接/按钮接线，不再代表 Markwon 依赖或 Markdown 图片能力缺失。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：596。
