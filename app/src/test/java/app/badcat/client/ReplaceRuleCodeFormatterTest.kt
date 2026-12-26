@@ -32,6 +32,38 @@ class ReplaceRuleCodeFormatterTest {
     }
 
     @Test
+    fun jsTagWrapperFormatsOnlyItsBodyAndPreservesNeighboringText() = runBlocking {
+        val formatted = formatReplaceRuleScript(
+            "intro text\n<js>function demo(){return 1;}</js>\nend text",
+        ) { body ->
+            assertEquals("function demo(){return 1;}", body.trim())
+            "function demo() {\n    return 1;\n}"
+        }
+        assertEquals("intro text\n<js>\nfunction demo() {\n    return 1;\n}\n</js>\nend text", formatted)
+    }
+
+    @Test
+    fun atJsAndAtWebJsWrappersKeepTheirOriginalMarkers() = runBlocking {
+        val js = formatReplaceRuleScript("prefix @js:function demo(){return 1;}") { "formatted-js" }
+        val webJs = formatReplaceRuleScript("prefix @webjs:function demo(){return 1;}") { "formatted-webjs" }
+        assertEquals("prefix\n@js:\nformatted-js", js)
+        assertEquals("prefix\n@webjs:\nformatted-webjs", webJs)
+    }
+
+    @Test
+    fun malformedEmbeddedScriptAndFormatterFailureLeaveOriginalTextUntouched() = runBlocking {
+        val malformed = "prefix <js>unfinished"
+        assertEquals(malformed, formatReplaceRuleScript(malformed) { "not-used" })
+        val original = "prefix <js>function demo(){}</js> suffix"
+        assertEquals(original, formatReplaceRuleScript(original) { null })
+    }
+
+    @Test
+    fun plainJavaScriptStillUsesTheFormatterWithoutAddingAWrapper() = runBlocking {
+        assertEquals("formatted", formatReplaceRuleScript("function demo(){return 1;}") { "formatted" })
+    }
+
+    @Test
     fun productionFormatterUsesBundledOfflineAssetAndRestrictsResources() {
         val formatter = File("src/main/java/app/badcat/client/ReplaceRuleCodeFormatter.kt").readText()
         val asset = File("src/main/assets/scripts/beautify.min.js")

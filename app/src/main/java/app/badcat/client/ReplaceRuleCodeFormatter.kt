@@ -16,11 +16,8 @@ internal object ReplaceRuleCodeFormatter {
         appCtx.assets.open("scripts/beautify.min.js").bufferedReader().use { it.readText() }
     }
 
-    suspend fun format(text: String): String {
-        if (text.isBlank()) return text
-        formatRuleExpression(text, ::formatJavaScript)?.let { return it }
-        return formatJavaScript(text) ?: text
-    }
+    suspend fun format(text: String): String =
+        formatReplaceRuleScript(text, ::formatJavaScript)
 
     private suspend fun formatJavaScript(source: String): String? {
         if (source.isBlank()) return source
@@ -64,6 +61,67 @@ internal object ReplaceRuleCodeFormatter {
             isRule = false,
         ).getStrResponse().body
     }
+}
+
+internal suspend fun formatReplaceRuleScript(
+    text: String,
+    formatter: suspend (String) -> String?,
+): String {
+    if (text.isBlank()) return text
+    formatRuleExpression(text, formatter)?.let { return it }
+
+    val result = StringBuilder()
+    var cursor = 0
+    var foundWrapper = false
+    while (cursor < text.length) {
+        val jsTagStart = text.indexOf("<js>", cursor)
+        val atJsStart = text.indexOf("@js:", cursor)
+        val atWebJsStart = text.indexOf("@webjs:", cursor)
+        val nextStart = listOf(jsTagStart, atJsStart, atWebJsStart)
+            .filter { it >= 0 }
+            .minOrNull() ?: break
+
+        if (nextStart > cursor) {
+            val prefix = text.substring(cursor, nextStart).trim()
+            if (prefix.isNotEmpty()) {
+                if (result.isNotEmpty()) result.append('\n')
+                result.append(prefix)
+            }
+        }
+        when (nextStart) {
+            jsTagStart -> {
+                val jsTagEnd = text.indexOf("</js>", jsTagStart + 4)
+                if (jsTagEnd < 0) return text
+                val formatted = formatter(text.substring(jsTagStart + 4, jsTagEnd)) ?: return text
+                if (result.isNotEmpty()) result.append('\n')
+                result.append("<js>\n").append(formatted).append("\n</js>")
+                cursor = jsTagEnd + 5
+            }
+            atJsStart -> {
+                val formatted = formatter(text.substring(atJsStart + 4)) ?: return text
+                if (result.isNotEmpty()) result.append('\n')
+                result.append("@js:\n").append(formatted)
+                cursor = text.length
+            }
+            else -> {
+                val formatted = formatter(text.substring(atWebJsStart + 7)) ?: return text
+                if (result.isNotEmpty()) result.append('\n')
+                result.append("@webjs:\n").append(formatted)
+                cursor = text.length
+            }
+        }
+        foundWrapper = true
+    }
+
+    if (!foundWrapper) return formatter(text) ?: text
+    if (cursor < text.length) {
+        val suffix = text.substring(cursor).trim()
+        if (suffix.isNotEmpty()) {
+            if (result.isNotEmpty()) result.append('\n')
+            result.append(suffix)
+        }
+    }
+    return result.toString()
 }
 
 internal suspend fun formatRuleExpression(
