@@ -867,6 +867,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var readerTouchStartY = 0f
     private var readerTouchDragging = false
     private var pendingScrollY: Int? = null
+    private var pendingHighlightPositionUtf16: Int? = null
+    private var pendingHighlightChapterUrl: String? = null
+    private var pendingHighlightChapterIndex: Int? = null
     private var pendingBookmarkY: Int? = null
     /** ScrollY fallback for a bookmark whose saved paragraph identity no longer exists. */
     private var pendingBookmarkFallbackY: Int? = null
@@ -938,6 +941,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         bookName = intent.getStringExtra(EXTRA_BOOK_NAME).orEmpty()
         readAloudSession = ReadAloudReaderSession(readAloudSessionId, engine, sourceId, bookUrl, bookName)
         currentChapterUrl = intent.getStringExtra(EXTRA_CHAPTER_URL).orEmpty()
+        pendingHighlightPositionUtf16 = intent.getIntExtra(EXTRA_HIGHLIGHT_POSITION_UTF16, -1).takeIf { it >= 0 }
+        pendingHighlightChapterUrl = currentChapterUrl.takeIf { pendingHighlightPositionUtf16 != null }
+        pendingHighlightChapterIndex = intent.getIntExtra(EXTRA_CHAPTER_INDEX, Int.MIN_VALUE)
+            .takeIf { it != Int.MIN_VALUE && pendingHighlightPositionUtf16 != null }
+        intent.removeExtra(EXTRA_HIGHLIGHT_POSITION_UTF16)
         val chapterTitle = intent.getStringExtra(EXTRA_CHAPTER_TITLE).orEmpty()
         if (currentChapterUrl.isBlank()) {
             currentChapterUrl = preferences.getString(readingProgressKey(sourceId, bookUrl), "").orEmpty()
@@ -2331,6 +2339,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             ) return@post
             updateReaderProgress()
             applyPendingContentSearchHit()
+            applyPendingHighlightPositionIfReady()
             // Re-evaluate only after the matching document and its chapter metadata are ready.
         }
     }
@@ -2614,6 +2623,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         buttonClickJob = null
         saveCurrentScrollPosition()
         val chapter = chapters[target]
+        if (pendingHighlightPositionUtf16 != null && pendingHighlightChapterUrl != chapter.url) {
+            pendingHighlightPositionUtf16 = null
+            pendingHighlightChapterUrl = null
+            pendingHighlightChapterIndex = null
+        }
         if (pendingReaderProgressRestore?.first != chapter.url) {
             captureReaderProgressSnapshot()?.let { snapshot ->
                 readerProgressSaveJob?.cancel()
@@ -2773,54 +2787,30 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun selectionHighlightPreferenceKey(chapterUrl: String, chapterIndex: Int): String =
-        "reader_selection_highlights_" +
-            chapterBookmarkKey(sourceId, bookUrl, chapterUrl, chapterIndex)
-                .removePrefix("chapter_bookmark_")
+        ReaderSelectionHighlightStore.preferenceKey(
+            ReaderSelectionHighlightStore.Identity(sourceId, bookUrl, chapterUrl, chapterIndex),
+        )
 
     private fun loadSelectionHighlightRanges(
         chapterUrl: String,
         chapterIndex: Int,
         bodyText: String,
     ): List<ReaderHighlightMarkup.SelectionRange> {
-        val raw = preferences.getString(
-            selectionHighlightPreferenceKey(chapterUrl, chapterIndex), null,
-        ) ?: return emptyList()
-        val bodyLength = ReadAloudTextMap.normalizeText(bodyText).length
-        return raw.lineSequence().mapNotNull { line ->
-            val parts = line.split(':', limit = 4)
-            if (parts.size !in 3..4) return@mapNotNull null
-            val start = parts[0].toIntOrNull() ?: return@mapNotNull null
-            val end = parts[1].toIntOrNull() ?: return@mapNotNull null
-            if (start < 0 || end <= start || end > bodyLength) return@mapNotNull null
-            val styleJson = runCatching {
-                String(Base64.decode(parts[2], Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-            }.getOrNull() ?: return@mapNotNull null
-            val style = runCatching {
-                GSON.fromJson(styleJson, HighlightStyle::class.java)?.normalized()
-            }.getOrNull() ?: return@mapNotNull null
-            if (style.isEmpty) return@mapNotNull null
-            val note = parts.getOrNull(3)?.takeIf { it.isNotBlank() }?.let { encoded ->
-                runCatching {
-                    String(Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-                }.getOrNull()
-            }?.takeIf { it.isNotBlank() }
-            ReaderHighlightMarkup.SelectionRange(start, end, style, note)
-        }.toList()
+        val raw = preferences.getString(selectionHighlightPreferenceKey(chapterUrl, chapterIndex), null)
+        return ReaderSelectionHighlightStore.decode(raw, bodyText).map { record ->
+            ReaderHighlightMarkup.SelectionRange(
+                record.startUtf16, record.endUtf16, record.style, record.note, record.selectedText,
+            )
+        }
     }
 
     private fun encodeSelectionHighlightRanges(
         ranges: List<ReaderHighlightMarkup.SelectionRange>,
-    ): String = ranges.joinToString("\n") { range ->
-        val style = Base64.encodeToString(
-            GSON.toJson(range.style).toByteArray(Charsets.UTF_8),
-            Base64.URL_SAFE or Base64.NO_WRAP,
+    ): String = ReaderSelectionHighlightStore.encode(ranges.map { range ->
+        ReaderSelectionHighlightStore.Record(
+            range.startUtf16, range.endUtf16, range.style, range.note, range.selectedText,
         )
-        val note = Base64.encodeToString(
-            range.note.orEmpty().toByteArray(Charsets.UTF_8),
-            Base64.URL_SAFE or Base64.NO_WRAP,
-        )
-        "${range.startUtf16}:${range.endUtf16}:$style:$note"
-    }
+    })
 
     private fun toggleSelectionHighlight(selection: LegadoPageTextSelection) {
         val start = sourcePositionForSelectionLayout(selection.startLayoutUtf16)
@@ -3044,18 +3034,29 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val latest = loadSelectionHighlightRanges(
                 targetChapterUrl, targetChapterIndex, targetChapterText,
             )
+            val normalizedChapterText = ReadAloudTextMap.normalizeText(targetChapterText)
+            val excerpt = normalizedChapterText.takeIf { end <= it.length }?.substring(start, end)
             val updated = latest.filterNot { it.startUtf16 == start && it.endUtf16 == end } +
                 listOfNotNull(style?.takeUnless { it.isEmpty }?.let {
                     ReaderHighlightMarkup.SelectionRange(
-                        start, end, it.normalized(), note?.trim()?.takeIf { value -> value.isNotEmpty() },
+                        start, end, it.normalized(),
+                        note?.trim()?.takeIf { value -> value.isNotEmpty() }, excerpt,
                     )
                 })
-            preferences.edit()
-                .putString(
-                    selectionHighlightPreferenceKey(targetChapterUrl, targetChapterIndex),
-                    encodeSelectionHighlightRanges(updated),
-                )
-                .apply()
+            val highlightKey = selectionHighlightPreferenceKey(targetChapterUrl, targetChapterIndex)
+            val editor = preferences.edit()
+            if (updated.isEmpty()) {
+                editor.remove(highlightKey)
+                    .remove(ReaderSelectionHighlightStore.metadataKey(highlightKey, "book_name"))
+                    .remove(ReaderSelectionHighlightStore.metadataKey(highlightKey, "chapter_title"))
+                    .remove(ReaderSelectionHighlightStore.metadataKey(highlightKey, "updated_at"))
+            } else {
+                editor.putString(highlightKey, encodeSelectionHighlightRanges(updated))
+                    .putString(ReaderSelectionHighlightStore.metadataKey(highlightKey, "book_name"), bookName.ifBlank { "未命名小说" })
+                    .putString(ReaderSelectionHighlightStore.metadataKey(highlightKey, "chapter_title"), currentChapterTitle.ifBlank { chapters.getOrNull(currentIndex)?.title.orEmpty() })
+                    .putLong(ReaderSelectionHighlightStore.metadataKey(highlightKey, "updated_at"), System.currentTimeMillis())
+            }
+            editor.apply()
             style?.takeUnless { it.isEmpty }?.let { savedStyle ->
                 legadoReaderPrefs.edit()
                     .putString(PreferKey.highlightLastStyle, GSON.toJson(savedStyle.normalized()))
@@ -3198,9 +3199,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "高亮已变化，请重新选择"
             return
         }
-        preferences.edit()
-            .putString(selectionHighlightPreferenceKey(chapterUrl, chapterIndex), encodeSelectionHighlightRanges(updated))
-            .apply()
+        val highlightKey = selectionHighlightPreferenceKey(chapterUrl, chapterIndex)
+        val editor = preferences.edit()
+        if (updated.isEmpty()) {
+            editor.remove(highlightKey)
+            listOf("book_name", "chapter_title", "updated_at").forEach {
+                editor.remove(ReaderSelectionHighlightStore.metadataKey(highlightKey, it))
+            }
+        } else editor.putString(highlightKey, encodeSelectionHighlightRanges(updated))
+        editor.apply()
         refreshHighlightMarkup()
         status.text = "已删除这段高亮"
     }
@@ -4410,6 +4417,102 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun applyPendingHighlightPositionIfReady() {
+        val target = pendingHighlightPositionUtf16 ?: return
+        if (isFinishing || isDestroyed || currentChapterUrl != pendingHighlightChapterUrl) return
+        val activeIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+        if (pendingHighlightChapterIndex != null && activeIndex != pendingHighlightChapterIndex) {
+            pendingHighlightPositionUtf16 = null
+            pendingHighlightChapterUrl = null
+            pendingHighlightChapterIndex = null
+            status.text = "章节目录已变化，已取消高亮定位"
+            return
+        }
+        val text = ReadAloudTextMap.normalizeText(currentChapterText)
+        if (target > text.length) {
+            pendingHighlightPositionUtf16 = null
+            pendingHighlightChapterUrl = null
+            pendingHighlightChapterIndex = null
+            status.text = "高亮位置已超出当前正文，未执行跳转"
+            return
+        }
+        if (nativePageReaderActive) {
+            val layout = nativePageLayoutResult ?: return
+            val mapped = LegadoPageReaderProgress.layoutPosition(
+                target, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
+            ) ?: run {
+                pendingHighlightPositionUtf16 = null
+                pendingHighlightChapterUrl = null
+                pendingHighlightChapterIndex = null
+                status.text = "当前排版无法映射该高亮位置"
+                return
+            }
+            pageReaderView.showLayoutPosition(mapped, 0)
+            pendingHighlightPositionUtf16 = null
+            pendingHighlightChapterUrl = null
+            pendingHighlightChapterIndex = null
+            status.text = "已定位到高亮"
+            updateReaderProgress()
+            return
+        }
+        if (!::body.isInitialized || body.visibility != View.VISIBLE ||
+            body.url != latestReaderBaseUrl || body.progress < 100
+        ) return
+        val paragraph = ReadAloudTextMap.paragraphs(text).firstOrNull {
+            target >= it.startUtf16 && target < it.endUtf16
+        } ?: ReadAloudTextMap.paragraphs(text).lastOrNull { it.endUtf16 <= target }
+        if (paragraph == null) {
+            pendingHighlightPositionUtf16 = null
+            pendingHighlightChapterUrl = null
+            pendingHighlightChapterIndex = null
+            status.text = "找不到高亮所在的正文段落"
+            return
+        }
+        val safeId = org.json.JSONObject.quote(paragraph.id)
+        val offset = (target - paragraph.startUtf16).coerceAtLeast(0)
+        val version = readerDocumentVersion
+        val chapter = currentChapterUrl
+        body.evaluateJavascript("""
+            (function(id, offset) {
+                var paragraph = Array.prototype.find.call(
+                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
+                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
+                );
+                if (!paragraph) return false;
+                var walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+                var remaining = offset;
+                var node;
+                while ((node = walker.nextNode())) {
+                    var length = (node.nodeValue || '').length;
+                    if (remaining <= length) {
+                        var range = document.createRange();
+                        range.setStart(node, Math.min(remaining, length));
+                        range.setEnd(node, Math.min(length, remaining + 1));
+                        var rect = range.getBoundingClientRect();
+                        window.scrollTo(0, window.scrollY + rect.top - 24);
+                        return true;
+                    }
+                    remaining -= length;
+                }
+                var rect = paragraph.getBoundingClientRect();
+                window.scrollTo(0, window.scrollY + rect.top - 24);
+                return true;
+            })($safeId, $offset);
+        """.trimIndent()) { result ->
+            if (isFinishing || isDestroyed || version != readerDocumentVersion ||
+                chapter != currentChapterUrl || body.url != latestReaderBaseUrl
+            ) return@evaluateJavascript
+            pendingHighlightPositionUtf16 = null
+            pendingHighlightChapterUrl = null
+            pendingHighlightChapterIndex = null
+            if (result == "true") {
+                saveCurrentScrollPosition()
+                status.text = "已定位到高亮"
+            } else status.text = "当前兼容页面未找到高亮位置"
+            updateReaderProgress()
+        }
+    }
+
     private fun applyPendingContentSearchHit() {
         val hit = pendingContentSearchHit ?: return
         if (currentChapterUrl != hit.chapterUrl ||
@@ -4715,7 +4818,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showReaderTools() {
-        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度", "翻页动画")
+        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度", "翻页动画", "高亮管理")
         val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("阅读设置 · " + textSizeSp.toInt() + "sp · 行距 " + lineSpacingMultiplier)
             .setItems(actions) { _, index ->
@@ -4735,6 +4838,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     12 -> toggleAutoPage()
                     13 -> showAutoPageSpeedDialog()
                     14 -> showPageAnimationDialog()
+                    15 -> startActivity(Intent(this, ReaderHighlightActivity::class.java))
                 }
             }
             .create()
@@ -5584,6 +5688,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         clearPendingNativeFallbackViewport()
                         pageReaderView.publishCurrentPosition()
                         applyPendingContentSearchHit()
+                        applyPendingHighlightPositionIfReady()
                     } else if (!nativePageAnimationSupported) {
                         nativePageReady = false
                         clearNativePageReviewContext()
@@ -6359,6 +6464,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         const val EXTRA_CHAPTER_TITLE = "reader_chapter_title"
         const val EXTRA_JUMP_TO_BOOKMARK = "reader_jump_to_bookmark"
         const val EXTRA_BOOKMARK_KEY = "reader_bookmark_key"
+        const val EXTRA_HIGHLIGHT_POSITION_UTF16 = "reader_highlight_position_utf16"
     }
 }
 

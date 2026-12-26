@@ -73,6 +73,7 @@
         <activity android:name="app.badcat.client.FavoriteSyncActivity" android:exported="false" />
         <activity android:name="app.badcat.client.MessageCenterActivity" android:exported="false" />
         <activity android:name="app.badcat.client.BookmarkActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.ReaderHighlightActivity" android:exported="false" />
         <activity android:name="app.badcat.client.CatSpaceActivity" android:exported="false" />
         <activity android:name="app.badcat.client.ReaderCssActivity" android:exported="false" />
         <activity android:name="app.badcat.client.ReplaceRuleActivity" android:exported="false" />
