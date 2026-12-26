@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 675：将旧 WebView HTML 正文文档构建、loadDataWithBaseURL 与 documentVersion 加载去重/失效状态迁入独立 `LegacyReaderDocumentAdapter`；Activity 保留章节输入与 renderer 可见性，书签/旧 scrollY 恢复触发的 invalidate 语义不变。新增 load-state JVM 回归与 Activity 接线 contract。仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN；旧 DOM anchor、净化回调、历史进度/书签迁移和 WebView fallback 保留。下一条 676。详情见 `docs/task-registers/02-READER-675.md`。
 - 最新任务 674：补齐用户 CSS profile 的 important 闭环。`ReaderCssDocument.sanitizeDeclarations` 先提取 compact/spaced/case-insensitive priority marker，再校验属性值并规范化保留 `!important`；`renderNativeRules` 对去标记后的值执行原有 native gate。JVM 与 Android instrumentation 回归源码覆盖 profile → native projection → HTML cascade、specificity 与 inline priority。验证未运行。下一条 675。详情见 `docs/task-registers/02-READER-674.md`。
 - 任务 673：修正 HTML stylesheet/inline CSS declaration priority 标记解析，兼容标准允许的 `! important` 空白形式；通过 `parseCssDeclarations` 与 `applyCssRulesToTag` 保留重要声明在 specificity/order/inline merge 中的优先级。任务674继续接通用户 CSS profile sanitizer/native projection。详情见 `docs/task-registers/02-READER-673.md`。
 - 任务 672：修复子元素只覆盖 font-family 时丢失继承 oblique 字体样式。HTML normalization 维护 computed inherited font-style；子元素未声明 font-style 且继承 oblique 时，将该样式传入子级 native CSS span，使新字体族正确选择自己的 oblique @font-face 或同角度 synthetic skew。验证未运行。详情见 `docs/task-registers/02-READER-672.md`。
@@ -21,7 +22,7 @@
 - 任务 666：修正快速启动文档滞后的阅读器任务状态；将 quick-start、第二类索引、专属登记簿统一到任务665已完成、下一条编号666，避免继续按过期任务663推进。仅文档同步，未改生产/测试代码，未运行验证。详情见 `docs/task-registers/02-READER-666.md`。
 - 任务 665：修复任务663后遗留的过期 Android instrumentation 契约；stylesheet normal/italic/default oblique/10deg 与 inline -12deg 均核对实际 TextPaint skew/typeface，越界/多角度/非deg仍 fail-closed。生产代码不变；@font-face oblique descriptor 继续 WebView fallback。验证未运行。详情见 `docs/task-registers/02-READER-665.md`。
 - 任务 664：收口 oblique 继承回归并复审当前阅读器边界；确认 DOM-only/JS 驱动页面、HTML5/SVG/MathML 和部分高级 CSS 仍需兼容 fallback，旧阅读器主体不得提前删除。
-- 当前整体边界（任务664）：键盘/滚轮/自动翻页/九宫格/进度/搜索、选区/朗读/词典/书签/高亮、HTML tokenizer/图片资源、WebView JS lease 与 DOM 书签 fence 已有对应任务记录；DOM-only/JS 驱动页面仍保留 WebView fallback，HTML5/SVG/MathML 与 CSS 全量等价未证明。旧阅读器主体和 fallback 不得提前删除；完整设备验收未运行。
+- 当前整体边界（任务675）：Canvas 是正常主阅读路径；旧 WebView 仅在原生门禁失败或历史 DOM/像素位置迁移需要时按需创建。HTML document builder/load/version fence 已迁入独立 adapter；DOM anchor restore、净化 page-finished、历史位置/书签迁移及 DOM 朗读高亮仍有 Activity/fallback 依赖。DOM-only/JS 驱动页面、HTML5/SVG/MathML 与 CSS 全量等价未证明；旧 WebView fallback 和必要兼容组件不得删除。完整设备验收未运行。
 - 前序任务 662：原生 text-shadow 支持 bounded em 偏移/模糊，模型保留 px+em，Canvas 按每个 measured text run 的最终字号解析；currentColor 按当前元素颜色解析。补齐 CSS gate/parser/layout/Canvas 回归与 guide，验证未运行。
 - 前序任务 661：修正 text-decoration-thickness em/% 的解析基准，按 decoration originating element 字号固定粗细；通过 ownerToken 与覆盖完整装饰范围的字号 span 解析，补充嵌套同范围回归，验证未运行。
 - 前序任务 660（解析语义已由661纠正）：新增 em 单位；原先按每个 child column 字号换算的实现已修正为 originating element 字号。

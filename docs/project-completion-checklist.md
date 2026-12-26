@@ -1,3 +1,9 @@
+## 第二类阅读器迁移进度（任务 675）
+
+- 已将旧 HTML 正文文档的构建、`loadDataWithBaseURL` 和 documentVersion 去重/失效状态迁入 `LegacyReaderDocumentAdapter`；Activity 只组装当前章节请求、控制 renderer 可见性并触发加载。保留旧书签恢复和历史 scrollY 迁移的强制 invalidate。
+- 新增纯 JVM load-state 回归与 Activity→adapter 接线 contract。仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。
+- 这只是旧 WebView 兼容职责解耦的一步；DOM anchor、page-finished 净化、历史进度/书签迁移及 DOM 朗读高亮尚未全部迁出，不能删除 WebView fallback。
+
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 
 - 已有生产调用链记录：阅读器键盘/滚轮/手势/自动翻页/九宫格/进度/本书搜索（553–564）；选区、朗读、词典、书签、高亮编辑与备注（586–606及后续）；WebView host 与 AdBlock/AdMark JS lease、URL/document fence、异常/并发隔离（546–551、631–635）；HTML 属性/tokenizer/raw-text/template/foreign-content/base URL/图片资源（511–532）；DOM 书签 ID/source UTF-16/旧 scrollY 兼容（622–625）。

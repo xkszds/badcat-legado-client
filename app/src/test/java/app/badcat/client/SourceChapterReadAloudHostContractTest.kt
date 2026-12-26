@@ -7,6 +7,23 @@ import java.io.File
 
 class SourceChapterReadAloudHostContractTest {
 
+    @Test
+    fun legacyHtmlDocumentConstructionAndLoadFenceAreOwnedByCompatibilityAdapter() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val adapter = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderDocumentAdapter.kt").readText()
+        assertTrue(reader.contains("LegacyReaderDocumentAdapter(this, body)"))
+        assertTrue(reader.contains("LegacyReaderDocumentRequest("))
+        assertTrue(reader.contains("legacyReaderDocumentAdapter?.invalidate()"))
+        assertFalse(reader.contains("ReaderCssDocument.build("))
+        assertFalse(reader.contains("body.loadDataWithBaseURL("))
+        assertTrue(adapter.contains("ReaderCssDocument.build("))
+        assertTrue(adapter.contains("webView.loadDataWithBaseURL("))
+        assertTrue(adapter.contains("loadState.shouldLoad(request.documentVersion)"))
+        assertTrue(adapter.contains("loadState.markLoaded(request.documentVersion)"))
+    }
+
+
 
     @Test
     fun legacyDomScriptsAndPurificationShareScopedJavaScriptExecution() {

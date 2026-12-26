@@ -29,6 +29,8 @@ import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReaderChapterCatalogOrder
 import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.client.runtime.LegacyReaderWebViewHost
+import app.badcat.client.runtime.LegacyReaderDocumentAdapter
+import app.badcat.client.runtime.LegacyReaderDocumentRequest
 import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.LegadoPageTextSelection
@@ -778,6 +780,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var status: TextView
     private lateinit var body: android.webkit.WebView
     private lateinit var legacyReaderWebViewHost: LegacyReaderWebViewHost
+    private var legacyReaderDocumentAdapter: LegacyReaderDocumentAdapter? = null
     private lateinit var readerContent: FrameLayout
     private lateinit var pageReaderView: LegadoPageReaderView
     private var nativePageLayoutJob: Job? = null
@@ -871,8 +874,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var readerTouchDragging = false
                 private var lastScrollPositionPersistedAt: Long = 0L
     private var readerDocumentVersion: Long = 0L
-    /** Version of the HTML document loaded only when the legacy renderer is actually needed. */
-    private var legacyReaderDocumentVersionLoaded: Long = -1L
     private var latestReaderBaseUrl: String = "https://reader.invalid/"
     private var latestReaderSourceUrl: String = ""
     private var readingSessionStartedAt: Long = 0L
@@ -2143,6 +2144,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             dispatchPageFinished = ::onLegacyReaderPageFinished,
         )
         body = legacyReaderWebViewHost.webView
+        legacyReaderDocumentAdapter = LegacyReaderDocumentAdapter(this, body)
         readerScroll = body
         readerContent.addView(body, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -4668,8 +4670,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             legacyDomAnchorState.pendingViewportItemId = stableViewportItemId
             legacyDomAnchorState.pendingViewportOffsetPx = stableViewportOffsetPx
             if (::body.isInitialized && body.url != latestReaderBaseUrl &&
-                legacyReaderDocumentVersionLoaded == readerDocumentVersion
-            ) legacyReaderDocumentVersionLoaded = -1L
+                legacyReaderDocumentAdapter?.isLoaded(readerDocumentVersion) == true
+            ) legacyReaderDocumentAdapter?.invalidate()
             ensureLegacyReaderDocumentLoaded()
             return
         }
@@ -5134,7 +5136,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion = readerDocumentVersion
             // Force a fresh onPageFinished fence if this version was already materialized.
             if (::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100) {
-                legacyReaderDocumentVersionLoaded = -1L
+                legacyReaderDocumentAdapter?.invalidate()
             }
             ensureLegacyReaderDocumentLoaded()
             return
@@ -6034,37 +6036,38 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     /**
-     * Materialize the legacy HTML renderer only after a native Canvas gate needs fallback.
-     * Successful native chapters do not pay the WebView parse/layout cost.
-     * Keep the original document builder, DOM restoration and purification callback intact
-     * for chapters that genuinely fall back.
+     * Materialize the compatibility document only after a native Canvas gate needs fallback.
+     * HTML construction and document-version load fencing live in the compatibility adapter;
+     * Activity retains chapter identity and renderer visibility.
      */
     private fun ensureLegacyReaderDocumentLoaded() {
         createLegacyReaderWebView()
         if (::readerContent.isInitialized) readerContent.visibility = View.VISIBLE
         body.visibility = View.VISIBLE
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
-        if (legacyReaderDocumentVersionLoaded == readerDocumentVersion) return
         val (background, foreground) = when (readerTheme) {
             1 -> Color.rgb(244, 234, 211) to Color.rgb(75, 61, 43)
             2 -> Color.rgb(28, 30, 34) to Color.rgb(220, 222, 226)
             else -> Color.WHITE to Color.rgb(35, 35, 35)
         }
-        val html = ReaderCssDocument.build(
-            context = this,
-            text = currentChapterText,
-            textSizeSp = textSizeSp,
-            lineSpacing = lineSpacingMultiplier,
-            background = background,
-            foreground = foreground,
-            bookTitle = bookName,
-            chapterTitle = currentChapterTitle,
-            bodyMarkup = currentHighlightMarkup?.bodyHtml,
-            chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
-            paragraphIndentHandled = currentChapterParagraphIndentApplied,
+        checkNotNull(legacyReaderDocumentAdapter) {
+            "Legacy reader document adapter must be created with its WebView host"
+        }.loadIfNeeded(
+            LegacyReaderDocumentRequest(
+                documentVersion = readerDocumentVersion,
+                baseUrl = latestReaderBaseUrl,
+                text = currentChapterText,
+                textSizeSp = textSizeSp,
+                lineSpacing = lineSpacingMultiplier,
+                background = background,
+                foreground = foreground,
+                bookTitle = bookName,
+                chapterTitle = currentChapterTitle,
+                bodyMarkup = currentHighlightMarkup?.bodyHtml,
+                chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
+                paragraphIndentHandled = currentChapterParagraphIndentApplied,
+            ),
         )
-        legacyReaderDocumentVersionLoaded = readerDocumentVersion
-        body.loadDataWithBaseURL(latestReaderBaseUrl, html, "text/html", "UTF-8", null)
     }
 
     private fun restorePendingNativeFallbackViewportIfReady() {
