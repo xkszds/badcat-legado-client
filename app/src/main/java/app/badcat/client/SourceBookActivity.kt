@@ -3305,7 +3305,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val resultView = TextView(this@SourceChapterActivity).apply {
                 text = "选择上方词典开始查询"
                 textSize = 15f
-                setPadding(dpReader(16), dpReader(12), dpReader(16), dpReader(12))
+                setPadding(dpReader(16), dpReader(12), dpReader(16), dpReader(16))
                 movementMethod = android.text.method.LinkMovementMethod.getInstance()
             }
             val tabs = LinearLayout(this@SourceChapterActivity).apply {
@@ -3315,12 +3315,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 isHorizontalScrollBarEnabled = false
                 addView(tabs)
             }
+            val dictionaryButtons = LinearLayout(this@SourceChapterActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            val buttonScroll = android.widget.HorizontalScrollView(this@SourceChapterActivity).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(dictionaryButtons)
+            }
             val resultScroll = ScrollView(this@SourceChapterActivity).apply {
                 addView(resultView)
             }
             val content = LinearLayout(this@SourceChapterActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(tabScroll, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ))
+                addView(buttonScroll, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 ))
                 addView(resultScroll, LinearLayout.LayoutParams(
@@ -3343,12 +3353,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     setPadding(dpReader(14), dpReader(12), dpReader(14), dpReader(12))
                     setBackgroundResource(android.R.drawable.btn_default)
                     setOnClickListener {
-                        querySelectionDictionary(rule, word, resultView, dialog)
+                        querySelectionDictionary(rule, word, resultView, dictionaryButtons, dialog)
                     }
                 })
             }
+            dialog.setOnDismissListener { selectionDictionaryGeneration++ }
             dialog.show()
-            querySelectionDictionary(rules.first(), word, resultView, dialog)
+            querySelectionDictionary(rules.first(), word, resultView, dictionaryButtons, dialog)
         }
     }
 
@@ -3356,23 +3367,71 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         rule: DictRule,
         word: String,
         resultView: TextView,
+        buttonContainer: LinearLayout,
         dialog: android.app.Dialog,
     ) {
         val requestGeneration = ++selectionDictionaryGeneration
         resultView.text = "正在查询「${rule.name}」…"
+        buttonContainer.removeAllViews()
         lifecycleScope.launch {
             val result = runCatching { withContext(Dispatchers.IO) { rule.search(word) } }
             if (isFinishing || isDestroyed || !dialog.isShowing ||
                 requestGeneration != selectionDictionaryGeneration
             ) return@launch
             result.onSuccess { content ->
-                resultView.text = if (content.trimStart().startsWith("<")) {
-                    android.text.Html.fromHtml(content, android.text.Html.FROM_HTML_MODE_COMPACT)
-                } else {
-                    content
+                val document = org.jsoup.Jsoup.parse(content)
+                val actionElements = document.select("button[onclick],a[onclick],img[onclick]")
+                actionElements.forEach { element ->
+                    val name = when (element.tagName().lowercase()) {
+                        "img" -> "image"
+                        else -> element.text().ifBlank { element.attr("value").ifBlank { "按钮" } }
+                    }
+                    val click = element.attr("onclick")
+                    if (click.isNotBlank()) {
+                        buttonContainer.addView(android.widget.Button(this@SourceChapterActivity).apply {
+                            text = name
+                            isAllCaps = false
+                            setOnClickListener {
+                                runSelectionDictionaryButton(
+                                    rule, word, name, click, resultView, buttonContainer, dialog,
+                                )
+                            }
+                        })
+                    }
+                    element.remove()
                 }
+                resultView.text = android.text.Html.fromHtml(
+                    document.body().html(),
+                    android.text.Html.FROM_HTML_MODE_COMPACT,
+                )
             }.onFailure { error ->
                 resultView.text = "词典查询失败：${error.message ?: error.javaClass.simpleName}"
+            }
+        }
+    }
+
+    private fun runSelectionDictionaryButton(
+        rule: DictRule,
+        word: String,
+        name: String,
+        click: String,
+        resultView: TextView,
+        buttonContainer: LinearLayout,
+        dialog: android.app.Dialog,
+    ) {
+        val requestGeneration = ++selectionDictionaryGeneration
+        resultView.text = "正在执行「$name」…"
+        lifecycleScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) { rule.buttonClick("button $name", click) }
+            }
+            if (isFinishing || isDestroyed || !dialog.isShowing ||
+                requestGeneration != selectionDictionaryGeneration
+            ) return@launch
+            result.onSuccess {
+                querySelectionDictionary(rule, word, resultView, buttonContainer, dialog)
+            }.onFailure { error ->
+                resultView.text = "词典操作失败：${error.message ?: error.javaClass.simpleName}"
             }
         }
     }

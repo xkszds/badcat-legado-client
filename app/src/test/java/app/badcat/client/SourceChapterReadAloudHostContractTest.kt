@@ -1170,6 +1170,13 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(query.contains("dialog.isShowing"))
         assertTrue(query.contains("requestGeneration != selectionDictionaryGeneration"))
         assertTrue(query.contains("Html.fromHtml"))
+        assertTrue(query.contains("document.select(\"button[onclick],a[onclick],img[onclick]\")"))
+        assertTrue(query.contains("rule.buttonClick(\"button $name\", click)"))
+        assertTrue(query.contains("runSelectionDictionaryButton"))
+        val action = reader.substringAfter("private fun runSelectionDictionaryButton(")
+            .substringBefore("private fun processSelectedText(")
+        assertTrue(action.contains("rule.buttonClick(\"button $name\", click)"))
+        assertTrue(action.contains("querySelectionDictionary(rule, word, resultView, buttonContainer, dialog)"))
     }
 
 }
