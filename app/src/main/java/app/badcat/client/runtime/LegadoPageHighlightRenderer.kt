@@ -143,7 +143,8 @@ internal object LegadoPageHighlightRenderer {
         }
         val paint = styledPaint ?: basePaint
         val api35Offset = if (Build.VERSION.SDK_INT >= 35) paint.letterSpacing * paint.textSize * 0.5f else 0f
-        canvas.drawText(text, column.startPx + drawOffsetPx + api35Offset, line.lineBasePx, paint)
+        val renderedOffset = drawOffsetPx + api35Offset
+        canvas.drawText(text, column.startPx + renderedOffset, line.lineBasePx, paint)
         if (style != null && styledPaint != null) {
             try {
                 if (style.emphasis != null) {
@@ -151,7 +152,7 @@ internal object LegadoPageHighlightRenderer {
                     canvas.translate(0f, line.lineTopPx)
                     try {
                         HighlightDraw.drawEmphasis(
-                            canvas, column.startPx, column.endPx, line.heightPx,
+                            canvas, column.startPx + renderedOffset, column.endPx + renderedOffset, line.heightPx,
                             style.emphasis.color.takeIf { it != 0 } ?: styledPaint.color,
                         )
                     } finally {
@@ -184,7 +185,8 @@ internal object LegadoPageHighlightRenderer {
                     nextStyle.resolvedFontPath != style.resolvedFontPath ||
                     nextStyle.resolvedFontSize != style.resolvedFontSize ||
                     nextStyle.resolvedLetterSpacing != style.resolvedLetterSpacing ||
-                    !sameDecorationMetrics(first, candidate)
+                    !sameDecorationMetrics(first, candidate) ||
+                    decorationDrawOffset(first) != decorationDrawOffset(candidate)
                 ) break
                 last = candidate
                 next++
@@ -221,8 +223,14 @@ internal object LegadoPageHighlightRenderer {
                     val explicitEdges = explicitPaddingBounds(
                         line, index, next, style, line.paintMetrics?.density ?: 1f, null, 0f, ranges,
                     )
+                    val api35Offset = if (Build.VERSION.SDK_INT >= 35) {
+                        styledPaint.letterSpacing * styledPaint.textSize * 0.5f
+                    } else 0f
+                    val renderedOffset = decorationDrawOffset(first) + api35Offset
                     HighlightDraw.drawRun(
-                        canvas, explicitEdges?.first ?: first.startPx, explicitEdges?.second ?: last.endPx,
+                        canvas,
+                        explicitEdges?.first ?: (first.startPx + renderedOffset),
+                        explicitEdges?.second ?: (last.endPx + renderedOffset),
                         baseline, line.heightPx,
                         metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
                         fallbackColor,
@@ -338,6 +346,9 @@ internal object LegadoPageHighlightRenderer {
             first is LegadoPageTextColumn && next is LegadoPageTextColumn -> true
             else -> false
         }
+
+    private fun decorationDrawOffset(column: LegadoPageTypedColumn): Float =
+        (column as? LegadoPageTextColumn)?.drawOffsetPx ?: 0f
 
     private fun Float?.orZero(): Float = this ?: 0f
 

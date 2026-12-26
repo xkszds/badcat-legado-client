@@ -163,6 +163,49 @@ class LegadoPageHighlightRendererTest {
     }
 
     @Test
+    fun emphasisAndUnderlineFollowPunctuationCompressionOffset() {
+        val bitmap = bitmap()
+        val canvas = Canvas(bitmap)
+        val line = line()
+        line.removeColumns { true }
+        line.addColumn(
+            LegadoPageTextColumn(
+                startPx = 10f,
+                endPx = 20f,
+                chapterStart = 0,
+                chapterEnd = 1,
+                text = "x",
+                drawOffsetPx = 6f,
+            ),
+        )
+        val paint = TextPaint().apply { textSize = 12f; color = Color.BLACK }
+        val range = LegadoPageHighlightRange(
+            0, 1,
+            HighlightStyle(
+                underline = HighlightStyle.Underline(color = Color.BLUE, width = 2f),
+                emphasis = HighlightStyle.Deco(Color.RED),
+            ),
+        )
+
+        LegadoPageHighlightRenderer.drawText(
+            canvas, line, line.columns.single() as LegadoPageTextColumn,
+            "x", paint, 6f, listOf(range),
+        )
+        LegadoPageHighlightRenderer.drawDecorations(canvas, line, listOf(range), paint)
+
+        val emphasisAtRenderedCenter = (56..60).any { y ->
+            (18..24).any { x -> bitmap.getPixel(x, y) == Color.RED }
+        }
+        val underlineAtRenderedPosition = (53..56).any { y ->
+            (16..26).any { x -> bitmap.getPixel(x, y) == Color.BLUE }
+        }
+        assertTrue("emphasis must follow the compressed glyph's draw offset", emphasisAtRenderedCenter)
+        assertTrue("underline must follow the compressed glyph's draw offset", underlineAtRenderedPosition)
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(15, 58))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(15, 54))
+    }
+
+    @Test
     fun htmlWordSpacingExpandsExplicitHighlightFillBoundsOnApi26Plus() {
         if (Build.VERSION.SDK_INT < 26) return
 
