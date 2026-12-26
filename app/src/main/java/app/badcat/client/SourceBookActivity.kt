@@ -2775,8 +2775,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         ) ?: return emptyList()
         val bodyLength = ReadAloudTextMap.normalizeText(bodyText).length
         return raw.lineSequence().mapNotNull { line ->
-            val parts = line.split(':', limit = 3)
-            if (parts.size != 3) return@mapNotNull null
+            val parts = line.split(':', limit = 4)
+            if (parts.size !in 3..4) return@mapNotNull null
             val start = parts[0].toIntOrNull() ?: return@mapNotNull null
             val end = parts[1].toIntOrNull() ?: return@mapNotNull null
             if (start < 0 || end <= start || end > bodyLength) return@mapNotNull null
@@ -2787,7 +2787,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 GSON.fromJson(styleJson, HighlightStyle::class.java)?.normalized()
             }.getOrNull() ?: return@mapNotNull null
             if (style.isEmpty) return@mapNotNull null
-            ReaderHighlightMarkup.SelectionRange(start, end, style)
+            val note = parts.getOrNull(3)?.takeIf { it.isNotBlank() }?.let { encoded ->
+                runCatching {
+                    String(Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
+                }.getOrNull()
+            }?.takeIf { it.isNotBlank() }
+            ReaderHighlightMarkup.SelectionRange(start, end, style, note)
         }.toList()
     }
 
@@ -2798,7 +2803,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             GSON.toJson(range.style).toByteArray(Charsets.UTF_8),
             Base64.URL_SAFE or Base64.NO_WRAP,
         )
-        "${range.startUtf16}:${range.endUtf16}:$style"
+        val note = Base64.encodeToString(
+            range.note.orEmpty().toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP,
+        )
+        "${range.startUtf16}:${range.endUtf16}:$style:$note"
     }
 
     private fun toggleSelectionHighlight(selection: LegadoPageTextSelection) {
@@ -2887,6 +2896,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val box = checkBox("边框", initial.box != null)
         val emphasis = checkBox("强调点", initial.emphasis != null)
         listOf(bold, italic, underline, strike, box, emphasis).forEach { form.addView(it) }
+        addLabel("高亮备注")
+        val noteInput = android.widget.EditText(this).apply {
+            hint = "添加这段高亮的备注"
+            minLines = 2
+            maxLines = 4
+            setText(current?.note.orEmpty())
+        }
+        form.addView(noteInput)
         val scroll = ScrollView(this).apply {
             addView(form)
             isFillViewport = true
@@ -2897,7 +2914,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 currentChapterIndex == targetChapterIndex &&
                 currentChapterText == targetChapterText
         }
-        fun persist(style: HighlightStyle?) {
+        fun persist(style: HighlightStyle?, note: String? = null) {
             if (!isCurrentSelectionStillValid()) {
                 status.text = "章节已切换，请重新选择要高亮的文字"
                 return
@@ -2907,7 +2924,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             )
             val updated = latest.filterNot { it.startUtf16 == start && it.endUtf16 == end } +
                 listOfNotNull(style?.takeUnless { it.isEmpty }?.let {
-                    ReaderHighlightMarkup.SelectionRange(start, end, it.normalized())
+                    ReaderHighlightMarkup.SelectionRange(
+                        start, end, it.normalized(), note?.trim()?.takeIf { value -> value.isNotEmpty() },
+                    )
                 })
             preferences.edit()
                 .putString(
@@ -2935,7 +2954,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     box = if (box.isChecked) HighlightStyle.Deco() else null,
                     emphasis = if (emphasis.isChecked) HighlightStyle.Deco() else null,
                 )
-                persist(style)
+                persist(style, noteInput.text.toString())
             }
             .setNeutralButton("删除高亮") { _, _ ->
                 if (current == null) {

@@ -24,6 +24,7 @@ internal object ReaderHighlightMarkup {
         val startUtf16: Int,
         val endUtf16: Int,
         val style: HighlightStyle,
+        val note: String? = null,
     )
 
     private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle)

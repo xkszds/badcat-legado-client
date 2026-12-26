@@ -125,8 +125,31 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(editor.contains("strike = if (strike.isChecked) HighlightStyle.Deco()"))
         assertTrue(editor.contains("box = if (box.isChecked) HighlightStyle.Deco()"))
         assertTrue(editor.contains("emphasis = if (emphasis.isChecked) HighlightStyle.Deco()"))
-        assertTrue(editor.contains("persist(style)"))
+        assertTrue(editor.contains("persist(style, noteInput.text.toString())"))
         assertTrue(editor.contains("persist(null)"))
+        assertTrue(editor.contains("current?.note.orEmpty()"))
+        assertTrue(editor.contains("range.note.orEmpty()"))
+        assertTrue(editor.contains("ReaderHighlightMarkup.SelectionRange(start, end, style, note)"))
+    }
+
+    @Test
+    fun selectedHighlightNoteIsPersistedAndRestoredWithLegacyThreeFieldRecords() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val loader = reader.substringAfter("private fun loadSelectionHighlightRanges(")
+            .substringBefore("private fun encodeSelectionHighlightRanges(")
+        assertTrue(loader.contains("parts.size !in 3..4"))
+        assertTrue(loader.contains("parts.getOrNull(3)"))
+        assertTrue(loader.contains("Base64.decode(encoded"))
+        val encoder = reader.substringAfter("private fun encodeSelectionHighlightRanges(")
+            .substringBefore("private fun toggleSelectionHighlight(")
+        assertTrue(encoder.contains("range.note.orEmpty()"))
+        assertTrue(encoder.contains(":$note"))
+        val editor = reader.substringAfter("private fun toggleSelectionHighlight(")
+            .substringBefore("private fun loadHighlightMarkup(")
+        assertTrue(editor.contains("noteInput"))
+        assertTrue(editor.contains("current?.note.orEmpty()"))
+        assertTrue(editor.contains("persist(style, noteInput.text.toString())"))
     }
 
 }
