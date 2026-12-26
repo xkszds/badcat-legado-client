@@ -990,4 +990,14 @@ class LegadoPageReaderViewContractTest {
         assertTrue(catalog.indexOf("if (chapters.isEmpty())") < catalog.indexOf("pauseAutoPageForDialog(dialog)"))
     }
 
+    @Test
+    fun htmlCssOverlineIsDrawnAtTheMeasuredFontTop() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val column = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        assertTrue(column.contains("val isOverline: Boolean = false"))
+        assertTrue(producer.contains("isOverline = measuredSpanned.getSpans"))
+        assertTrue(view.contains("column.isUnderline || column.isStrikeThrough || column.isOverline"))
+        assertTrue(view.contains("columnBaseline + metrics.ascent"))
+    }
 }

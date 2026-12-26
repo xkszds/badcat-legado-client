@@ -360,7 +360,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun htmlInlineStyleSpansSurviveMeasurementAsNativeColumnMetadata() {
         val result = LegadoPageHtmlLayoutProducer.produce(
-            html = "<b>Bold</b><i>Italic</i><u>Under</u><strike>Strike</strike><font bgcolor='#ffeeaa'>Mark</font><sup>Up</sup><sub>Down</sub><font face='monospace'>Mono</font>",
+            html = "<b>Bold</b><i>Italic</i><u>Under</u><strike>Strike</strike><span style='text-decoration:overline'>Over</span><font bgcolor='#ffeeaa'>Mark</font><sup>Up</sup><sub>Down</sub><font face='monospace'>Mono</font>",
             paint = TextPaint().apply { textSize = 20f },
             chapterStartUtf16 = 5,
             paragraphNumber = 2,
@@ -376,6 +376,7 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.any { it.text == "I" && it.isItalic })
         assertTrue(columns.any { it.text == "U" && it.isUnderline })
         assertTrue(columns.any { it.text == "S" && it.isStrikeThrough })
+        assertTrue(columns.any { it.text == "O" && it.isOverline })
         assertTrue(columns.any { it.text == "M" && it.backgroundColor != null })
         assertTrue(columns.any { it.text == "U" && it.baselineShiftPx < 0f })
         assertTrue(columns.any { it.text == "D" && it.baselineShiftPx > 0f })

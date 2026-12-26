@@ -1624,7 +1624,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 canvas, line, column, column.text, paint, 0f, highlightRanges,
                             )
                             canvas.restore()
-                            if (column.isUnderline || column.isStrikeThrough) {
+                            if (column.isUnderline || column.isStrikeThrough || column.isOverline) {
                                 val metrics = paint.fontMetrics
                                 val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                                     color = paint.color
@@ -1633,6 +1633,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 }
                                 if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent, column.endPx, columnBaseline + metrics.descent, decoration)
                                 if (column.isStrikeThrough) canvas.drawLine(column.startPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration)
+                                if (column.isOverline) canvas.drawLine(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.ascent, decoration)
                             }
                         }
                     }

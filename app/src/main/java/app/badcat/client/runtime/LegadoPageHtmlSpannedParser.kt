@@ -1198,7 +1198,7 @@ internal object LegadoPageHtmlSpannedParser {
         val textIndentPx: Int? = null, val textIndentEm: Float? = null,
         val textIndentPercent: Float? = null,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
-        val underline: Boolean = false, val strikeThrough: Boolean = false,
+        val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
         val fullJustify: Boolean = false,
     )
@@ -1380,6 +1380,7 @@ internal object LegadoPageHtmlSpannedParser {
         var verticalAlign: String? = null
         var fontFeatureSettings: String? = null
         var textIndentPx: Int? = null
+        var textIndentEm: Float? = null
         var textIndentPercent: Float? = null
         var marginLeftPx = 0
         var paddingLeftPx = 0
@@ -1389,6 +1390,7 @@ internal object LegadoPageHtmlSpannedParser {
         var paddingBottomPx = 0
         var underline = false
         var strike = false
+        var overline = false
         var hasDecoration = false
         var alignment: Layout.Alignment? = null
         var fullJustify = false
@@ -1561,11 +1563,12 @@ internal object LegadoPageHtmlSpannedParser {
                     if (tokens.isEmpty() ||
                         ("none" in tokens && tokens.size != 1) ||
                         tokens.size != tokens.toSet().size ||
-                        tokens.any { it !in setOf("none", "underline", "line-through") }
+                        tokens.any { it !in setOf("none", "underline", "line-through", "overline") }
                     ) return null
                     hasDecoration = true
                     underline = "underline" in tokens
                     strike = "line-through" in tokens
+                    overline = "overline" in tokens
                 }
                 "text-align" -> when (value.lowercase()) {
                     "left", "start" -> alignment = Layout.Alignment.ALIGN_NORMAL
@@ -1587,7 +1590,7 @@ internal object LegadoPageHtmlSpannedParser {
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
-            !hasDecoration && alignment == null && !fullJustify) return null
+            !hasDecoration && !overline && alignment == null && !fullJustify) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -1600,7 +1603,7 @@ internal object LegadoPageHtmlSpannedParser {
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
-            underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
+            underline = underline, strikeThrough = strike, overline = overline, hasDecoration = hasDecoration,
             alignment = alignment, fullJustify = fullJustify,
         )
     }
@@ -1945,8 +1948,12 @@ internal object LegadoPageHtmlSpannedParser {
             output.getSpans(start, end, StrikethroughSpan::class.java)
                 .filter { output.getSpanStart(it) == start && output.getSpanEnd(it) == end }
                 .forEach(output::removeSpan)
+            output.getSpans(start, end, CssTextOverlineSpan::class.java)
+                .filter { output.getSpanStart(it) == start && output.getSpanEnd(it) == end }
+                .forEach(output::removeSpan)
             if (spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
             if (spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)
+            if (spec.overline) output.setSpan(CssTextOverlineSpan(), start, end, flags)
         }
         spec.alignment?.let { output.setSpan(AlignmentSpan.Standard(it), start, end, flags) }
         if (spec.fullJustify) output.setSpan(FullJustifySpan(), start, end, flags)
@@ -1959,6 +1966,11 @@ internal object LegadoPageHtmlSpannedParser {
 
     internal class CssTextIndentPercentSpan(val fraction: Float) : CharacterStyle() {
         init { require(fraction.isFinite()) }
+        override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+
+    /** Carries CSS overline through Spanned measurement without changing glyph metrics or UTF-16 offsets. */
+    internal class CssTextOverlineSpan : CharacterStyle() {
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 

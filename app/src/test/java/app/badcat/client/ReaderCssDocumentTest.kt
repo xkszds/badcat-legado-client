@@ -94,9 +94,10 @@ class ReaderCssDocumentTest {
         assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: underline line-through;"),
         ) != null)
-        assertTrue(ReaderCssDocument.renderNativeRules(
+        val overline = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: overline;"),
-        ) == null)
+        )
+        assertTrue(overline!!.contains(".reader-paragraph{text-decoration:overline}"))
         assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: none underline;"),
         ) == null)

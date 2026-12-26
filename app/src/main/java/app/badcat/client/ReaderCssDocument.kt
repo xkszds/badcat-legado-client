@@ -205,7 +205,7 @@ internal object ReaderCssDocument {
         if (tokens.isEmpty()) return false
         if ("none" in tokens) return tokens.size == 1
         return tokens.size == tokens.toSet().size &&
-            tokens.all { it == "underline" || it == "line-through" }
+            tokens.all { it == "underline" || it == "line-through" || it == "overline" }
     }
 
     private val NATIVE_BOX_INSET_PROPERTIES = setOf(

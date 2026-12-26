@@ -222,6 +222,29 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun cssTextDecorationOverlineIsPreservedWithoutChangingSourceCoordinates() {
+        val html = """<style>.top { text-decoration: overline; }</style>
+            <p class="top">Top line</p>
+            <p style="text-decoration: overline underline line-through">All lines</p>
+            <p style="text-decoration: overline; text-decoration: none">Cleared</p>""".trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        val top = text.indexOf("Top line")
+        val all = text.indexOf("All lines")
+        val cleared = text.indexOf("Cleared")
+        assertTrue(parsed.spanned.getSpans(top, top + 1,
+            LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(all, all + 1,
+            LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(cleared, cleared + 1,
+            LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java).isEmpty())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals(text.length, map.layoutLengthUtf16)
+        assertEquals(html.indexOf("Top line"), map.layoutToSource(top))
+    }
+
+    @Test
     fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<button>打开目录@onclick:openToc()</button>", density = 1f,

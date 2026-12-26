@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 575：迁移 CSS text-indent 百分比：parser 暂存百分比 marker，HTML measured producer 按当前 HTML 容器宽度换算 StaticLayout 首行 LeadingMarginSpan；续行不缩进，UTF-16 source map 不变。CSS profile 与 Android 回归源码已补；未运行编译/测试，WebView fallback 保留。下一条 576。
+- 最新任务 576：迁移 CSS text-decoration overline 到 Canvas：CSS profile / stylesheet / inline-style 通过无度量影响 marker 进入 HTML measured producer，生成 HTML column 元数据并由 Canvas 按字体 ascent 绘制；支持与 underline/line-through 组合及同级 none 清除，source UTF-16 不变。同步修复任务575 parser 遗漏的 textIndentEm 本地累加变量。回归源码已补，未运行编译/测试，WebView fallback 保留。下一条 577。
+- 前序任务 575：迁移 CSS text-indent 百分比，按 HTML 容器宽度换算首行缩进；续行不缩进，UTF-16 source map 不变。修复 parser 遗漏的 em accumulator 见任务576。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 574：迁移 CSS text-indent 的 em 单位，按元素实际继承/本级字号换算首行缩进；续行不缩进，UTF-16 source map 不变。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 573：迁移 HTML/CSS 段落 text-align:justify 到 Canvas：块级段落的非末行按可用宽度分配空格/字间距，末行保持自然对齐；RTL/混合双向文本与 inline justify fail-closed 回退 WebView。生产与 Android/JVM 回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 572：迁移固定上游按书籍保存的翻页动画选择：阅读工具新增默认/覆盖/滑动/仿真/连续滚动/无动画选项，写回 Book.config.pageAnim 并重排当前 Canvas；旧连续滚动偏好仅在书籍未显式设置动画时兼容生效。仅静态源码复核，未运行编译/测试，WebView fallback 保留。
