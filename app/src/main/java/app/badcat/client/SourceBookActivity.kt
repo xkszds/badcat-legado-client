@@ -1776,7 +1776,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val fallbackPosition = table?.pageStarts?.getOrNull(page) ?: 0
             val position = nativePageLayoutResult?.let { result ->
                 LegadoPageReaderProgress.sourcePosition(
-                    chapterPositionUtf16 = selectedLayoutPosition ?: pageReaderView.currentChapterPositionUtf16,
+                    chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
                     titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
                     sourceLayoutMap = result.sourceLayoutMap,
                     fallbackSourcePositionUtf16 = fallbackPosition,
@@ -3013,13 +3013,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun sourcePositionForSelectionLayout(layoutPositionUtf16: Int): Int? {
         if (!nativePageReaderActive || !::pageReaderView.isInitialized) return null
         val layout = nativePageLayoutResult ?: return null
+        val sourceLayoutMap = layout.sourceLayoutMap ?: return null
+        val selectionPageIndex = nativePageOffsetTable?.pageIndexForPosition(layoutPositionUtf16)
+        val fallbackPosition = selectionPageIndex
+            ?.takeIf { it >= 0 }
+            ?.let { nativePageOffsetTable?.pageStarts?.getOrNull(it) }
+            ?: 0
         return LegadoPageReaderProgress.sourcePosition(
             chapterPositionUtf16 = layoutPositionUtf16,
             titleLayoutLengthUtf16 = layout.chapter.titleLayoutLength,
-            sourceLayoutMap = layout.sourceLayoutMap,
-            fallbackSourcePositionUtf16 = nativePageOffsetTable?.pageStarts
-                ?.getOrNull(pageReaderView.currentPageIndex)
-                ?: pageReaderView.currentChapterPositionUtf16,
+            sourceLayoutMap = sourceLayoutMap,
+            fallbackSourcePositionUtf16 = fallbackPosition,
         )
     }
 
@@ -3055,9 +3059,23 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val bookmarkChapterIndex = chapters.getOrNull(currentIndex)
             ?.takeIf { !it.isVolume && it.url == currentChapterUrl }?.index ?: currentIndex
         val bookmarkKey = chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl, bookmarkChapterIndex)
+        val selectionLayoutPosition = selectedLayoutPosition?.takeIf { !selectedText.isNullOrBlank() }
+        val nativeBookmarkPageIndex = if (nativePageReaderActive) {
+            if (selectionLayoutPosition != null) {
+                nativePageOffsetTable?.pageIndexForPosition(selectionLayoutPosition)
+                    ?.takeIf { it >= 0 } ?: -1
+            } else {
+                pageReaderView.currentPageIndex
+            }
+        } else {
+            -1
+        }
         val nativeBookmarkSourcePosition = if (nativePageReaderActive) {
-            selectedLayoutPosition?.let(::sourcePositionForSelectionLayout)
-                ?: nativePageLayoutResult?.let { result ->
+            if (selectionLayoutPosition != null) {
+                // An unmappable selection must not silently fall back to the current viewport.
+                sourcePositionForSelectionLayout(selectionLayoutPosition)
+            } else {
+                nativePageLayoutResult?.let { result ->
                     LegadoPageReaderProgress.sourcePosition(
                         chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
                         titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
@@ -3066,8 +3084,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             ?.getOrNull(pageReaderView.currentPageIndex) ?: 0,
                     )
                 }
+            }
         } else null
-        val nativeBookmarkViewport = if (nativePageReaderActive) {
+        if (selectionLayoutPosition != null && nativeBookmarkSourcePosition == null && nativeBookmarkPageIndex < 0) {
+            status.text = "选中文字无法映射到可恢复的书签位置"
+            return
+        }
+        // Selection bookmarks use their own source/page anchor. The visible viewport
+        // snapshot belongs only to an ordinary "save current position" bookmark.
+        val nativeBookmarkViewport = if (nativePageReaderActive && selectionLayoutPosition == null) {
             nativeParagraphViewportSnapshot()
         } else null
         val position = if (nativePageReaderActive) {
@@ -3077,14 +3102,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val editor = preferences.edit()
             .putInt(bookmarkKey, position)
             .putInt(chapterBookmarkIndexKey(bookmarkKey), bookmarkChapterIndex)
-            .putInt("${bookmarkKey}_native_page", if (nativePageReaderActive) pageReaderView.currentPageIndex else -1)
+            .putInt("${bookmarkKey}_native_page", nativeBookmarkPageIndex)
             .putString("chapter_bookmark_title_" + encoded, currentChapterTitle.ifBlank { "章节书签" })
             .putString("chapter_bookmark_book_" + encoded, bookName.ifBlank { "未命名小说" })
             .putLong("chapter_bookmark_time_" + encoded, System.currentTimeMillis())
-        if (selectedText != null) {
-            editor.putString("${bookmarkKey}_selected_text", selectedText)
-        } else {
+        if (selectedText.isNullOrBlank()) {
             editor.remove("${bookmarkKey}_selected_text")
+        } else {
+            editor.putString("${bookmarkKey}_selected_text", selectedText)
         }
         if (nativePageReaderActive) {
             if (nativeBookmarkSourcePosition != null) {
@@ -3106,7 +3131,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             // takeover can restore the same source paragraph and viewport offset.
             persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
         }
-        status.text = "书签已保存（当前位置），可在「我的 - 书签管理」查看"
+        status.text = if (selectedText.isNullOrBlank()) {
+            "书签已保存（当前位置），可在「我的 - 书签管理」查看"
+        } else {
+            "选中文字书签已保存，可在「我的 - 书签管理」查看"
+        }
     }
 
 

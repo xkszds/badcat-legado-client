@@ -1037,10 +1037,12 @@ class SourceChapterReadAloudHostContractTest {
     fun nativeCanvasTextSelectionOffersCopyBookSearchAndShare() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        assertTrue(reader.contains("showNativeTextSelectionActions(selection.text)"))
+        assertTrue(reader.contains("showNativeTextSelectionActions(selection)"))
         val actions = reader.substringAfter("private fun showNativeTextSelectionActions(")
             .substringBefore("private fun showChapterContentSearchDialog(")
-        assertTrue(actions.contains("arrayOf(\"复制\", \"本书内搜索\", \"分享\")"))
+        assertTrue(actions.contains("arrayOf("))
+        listOf("保存选中文字书签", "高亮/取消高亮", "创建替换规则", "复制", "本书内搜索", "分享", "朗读选中文字", "从此处开始朗读", "浏览器搜索", "词典/其他应用处理")
+            .forEach { assertTrue(actions.contains(it)) }
         assertTrue(actions.contains("ClipData.newPlainText"))
         assertTrue(actions.contains("showChapterContentSearchDialog(text)"))
         assertTrue(actions.contains("Intent(Intent.ACTION_SEND)"))
@@ -1058,7 +1060,7 @@ class SourceChapterReadAloudHostContractTest {
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val callback = reader.substringAfter("onTextSelection = { selection ->")
             .substringBefore("addOnLayoutChangeListener")
-        assertTrue(callback.contains("showNativeTextSelectionActions(selection.text)"))
+        assertTrue(callback.contains("showNativeTextSelectionActions(selection)"))
         val actions = reader.substringAfter("private fun showNativeTextSelectionActions(")
             .substringBefore("private fun showChapterContentSearchDialog(")
         assertTrue(actions.contains("朗读选中文字"))
