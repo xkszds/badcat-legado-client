@@ -17,6 +17,10 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 
 private data class ReaderBookmark(
     val key: String,
@@ -30,6 +34,25 @@ private data class ReaderBookmark(
     val note: String?,
     val scrollY: Int,
     val savedAt: Long,
+)
+
+private data class ImportedReaderBookmark(
+    val key: String,
+    val sourceId: String,
+    val bookUrl: String,
+    val chapterUrl: String,
+    val chapterIndex: Int?,
+    val bookName: String,
+    val bookAuthor: String,
+    val chapterTitle: String,
+    val selectedText: String,
+    val note: String,
+    val scrollY: Int,
+    val savedAt: Long,
+    val positionUtf16: Int?,
+    val nativePage: Int?,
+    val viewportItem: String?,
+    val viewportOffset: Int,
 )
 
 class BookmarkActivity : Activity() {
@@ -77,6 +100,16 @@ class BookmarkActivity : Activity() {
             setOnClickListener { showExportOptions() }
         })
         header.addView(TextView(this).apply {
+            text = "导入"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(blue)
+            setPadding(dp(8), dp(8), dp(4), dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { launchBookmarkImport() }
+        })
+        header.addView(TextView(this).apply {
             text = "清空"
             textSize = 14f
             gravity = Gravity.CENTER
@@ -102,8 +135,162 @@ class BookmarkActivity : Activity() {
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         when (requestCode) {
+            IMPORT_JSON_REQUEST -> importBookmarks(uri)
             EXPORT_JSON_REQUEST -> exportBookmarks(uri, markdown = false)
             EXPORT_MARKDOWN_REQUEST -> exportBookmarks(uri, markdown = true)
+        }
+    }
+
+
+    private fun launchBookmarkImport() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivityForResult(intent, IMPORT_JSON_REQUEST)
+    }
+
+    private fun importBookmarks(uri: Uri) {
+        val imported = runCatching {
+            val input = contentResolver.openInputStream(uri) ?: error("无法打开书签文件")
+            input.use(::parseBookmarkBackup)
+        }.getOrElse { error ->
+            android.widget.Toast.makeText(
+                this,
+                "书签导入失败：" + (error.localizedMessage ?: "文件格式错误"),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        BadcatTheme.alertBuilder(this)
+            .setTitle("导入书签")
+            .setMessage("检测到 ${imported.size} 条书签。导入将合并到当前书签；相同 bookmarkKey 的记录会被备份内容覆盖，其他书签保留。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("合并导入") { _, _ ->
+                val editor = prefs.edit()
+                imported.forEach { item ->
+                    val raw = item.key.removePrefix("chapter_bookmark_")
+                    editor.putInt(item.key, item.scrollY)
+                        .putString("chapter_bookmark_title_$raw", item.chapterTitle)
+                        .putString("chapter_bookmark_book_$raw", item.bookName)
+                        .putString("chapter_bookmark_author_$raw", item.bookAuthor)
+                        .putLong("chapter_bookmark_time_$raw", item.savedAt)
+                    if (item.chapterIndex == null) editor.remove(item.key + "_chapter_index")
+                    else editor.putInt(item.key + "_chapter_index", item.chapterIndex)
+                    if (item.selectedText.isBlank()) editor.remove(item.key + "_selected_text")
+                    else editor.putString(item.key + "_selected_text", item.selectedText)
+                    if (item.note.isBlank()) editor.remove(item.key + "_content")
+                    else editor.putString(item.key + "_content", item.note)
+                    if (item.positionUtf16 == null) editor.remove(item.key + "_position_utf16")
+                    else editor.putInt(item.key + "_position_utf16", item.positionUtf16)
+                    if (item.nativePage == null) editor.remove(item.key + "_native_page")
+                    else editor.putInt(item.key + "_native_page", item.nativePage)
+                    if (item.viewportItem == null) editor.remove(item.key + "_viewport_item")
+                    else editor.putString(item.key + "_viewport_item", item.viewportItem)
+                    editor.putInt(item.key + "_viewport_offset", item.viewportOffset)
+                }
+                editor.apply()
+                refresh()
+                android.widget.Toast.makeText(
+                    this,
+                    "已导入 ${imported.size} 条书签",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+            .show()
+    }
+
+    private fun parseBookmarkBackup(input: InputStream): List<ImportedReaderBookmark> {
+        val bytes = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (bytes.size() + count > MAX_IMPORT_BYTES) error("书签文件超过5 MiB限制")
+            bytes.write(buffer, 0, count)
+        }
+        val decoder = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+        val source = decoder.decode(ByteBuffer.wrap(bytes.toByteArray())).toString().removePrefix("\uFEFF")
+        val root = JSONObject(source)
+        if (root.optString("schema") != BOOKMARK_BACKUP_SCHEMA) error("不支持的书签备份版本")
+        val records = root.optJSONArray("bookmarks") ?: error("书签列表缺失")
+        if (records.length() > MAX_IMPORT_BOOKMARKS) error("书签数量超过限制")
+        val seen = HashSet<String>(records.length())
+        return (0 until records.length()).map { index ->
+            val json = records.optJSONObject(index) ?: error("第 ${index + 1} 条书签不是对象")
+            fun requiredString(name: String, allowBlank: Boolean = false): String {
+                val value = json.opt(name)
+                if (value !is String || (!allowBlank && value.isBlank())) error("第 ${index + 1} 条书签字段 $name 无效")
+                return value
+            }
+            fun optionalString(name: String): String? {
+                if (!json.has(name) || json.isNull(name)) return null
+                return json.opt(name) as? String ?: error("第 ${index + 1} 条书签字段 $name 无效")
+            }
+            fun optionalNonNegativeInt(name: String): Int? {
+                if (!json.has(name) || json.isNull(name)) return null
+                val value = json.opt(name) as? Number ?: error("第 ${index + 1} 条书签字段 $name 无效")
+                val longValue = value.toLong()
+                if (longValue < 0 || longValue > Int.MAX_VALUE || value.toDouble() != longValue.toDouble()) {
+                    error("第 ${index + 1} 条书签字段 $name 越界")
+                }
+                return longValue.toInt()
+            }
+            val key = requiredString("bookmarkKey")
+            if (!key.startsWith("chapter_bookmark_")) error("第 ${index + 1} 条书签身份键无效")
+            if (!seen.add(key)) error("书签备份包含重复身份键")
+            val raw = key.removePrefix("chapter_bookmark_")
+            val identityBytes = runCatching {
+                Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP)
+            }.getOrElse { error("第 ${index + 1} 条书签身份键编码无效") }
+            val identity = Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(identityBytes)).toString().split("\n")
+            if (Base64.encodeToString(identityBytes, Base64.URL_SAFE or Base64.NO_WRAP) != raw ||
+                identity.size !in setOf(3, 4, 7) || identity.take(3).any { it.isBlank() }
+            ) error("第 ${index + 1} 条书签身份结构无效")
+            val sourceId = requiredString("sourceId")
+            val bookUrl = requiredString("bookUrl")
+            val chapterUrl = requiredString("chapterUrl")
+            if (identity[0] != sourceId || identity[1] != bookUrl || identity[2] != chapterUrl) {
+                error("第 ${index + 1} 条书签身份与来源信息不一致")
+            }
+            val chapterIndex = optionalNonNegativeInt("chapterIndex")
+            if (identity.size >= 4) {
+                val identityIndex = identity[3].toIntOrNull()
+                    ?: error("第 ${index + 1} 条书签章节索引无效")
+                if (chapterIndex != null && identityIndex != chapterIndex) error("第 ${index + 1} 条书签章节索引不一致")
+            }
+            if (identity.size == 7 &&
+                (identity[4] != "selection" || identity[5].toIntOrNull()?.let { it >= 0 } != true || identity[6].isBlank())
+            ) error("第 ${index + 1} 条选区书签身份无效")
+            val scrollY = optionalNonNegativeInt("scrollY") ?: error("第 ${index + 1} 条书签阅读位置缺失")
+            val savedAtValue = json.opt("time") as? Number ?: error("第 ${index + 1} 条书签时间无效")
+            val savedAt = savedAtValue.toLong()
+            if (savedAt < 0 || savedAtValue.toDouble() != savedAt.toDouble()) error("第 ${index + 1} 条书签时间越界")
+            val viewportOffset = optionalNonNegativeInt("viewportOffset") ?: 0
+            ImportedReaderBookmark(
+                key = key,
+                sourceId = sourceId,
+                bookUrl = bookUrl,
+                chapterUrl = chapterUrl,
+                chapterIndex = chapterIndex,
+                bookName = requiredString("bookName"),
+                bookAuthor = optionalString("bookAuthor").orEmpty(),
+                chapterTitle = requiredString("chapterName"),
+                selectedText = requiredString("bookText", allowBlank = true),
+                note = requiredString("content", allowBlank = true),
+                scrollY = scrollY,
+                savedAt = savedAt,
+                positionUtf16 = optionalNonNegativeInt("positionUtf16"),
+                nativePage = optionalNonNegativeInt("nativePage"),
+                viewportItem = optionalString("viewportItem"),
+                viewportOffset = viewportOffset,
+            )
         }
     }
 
@@ -394,8 +581,12 @@ class BookmarkActivity : Activity() {
     }
 
     private companion object {
+        const val IMPORT_JSON_REQUEST = 6100
         const val EXPORT_JSON_REQUEST = 6101
         const val EXPORT_MARKDOWN_REQUEST = 6102
+        const val MAX_IMPORT_BYTES = 5 * 1024 * 1024
+        const val MAX_IMPORT_BOOKMARKS = 10_000
+        const val BOOKMARK_BACKUP_SCHEMA = "badcat-bookmarks-v1"
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

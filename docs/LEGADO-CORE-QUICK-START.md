@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 615：修复 JSON 书签导出遗漏精确 bookmarkKey 的问题；原样导出包含选区摘录 hash 的主 key，避免编辑摘录后无法恢复原身份。静态源码复核，未运行验证。下一条 616。
+- 最新任务 616：书签管理新增版本化 JSON 备份导入；SAF 选文件、5 MiB/10,000条上限、严格 UTF-8 与 key/章节身份校验，整文件校验后确认合并，原样恢复 bookmarkKey 和 UTF-16/page/viewport 元数据。仅静态源码复核，未运行验证。下一条 617。
+- 前序任务 615：JSON 导出保留精确 bookmarkKey，避免编辑摘录后丢失包含历史 hash 的身份。未运行验证。
 - 前序任务 614：书签管理新增 JSON/Markdown 全书导出，通过 SAF 选择文件，JSON 保留 source/chapter identity、UTF-16 位置与 viewport 锚点，Markdown 导出摘录/备注。未运行验证。
 - 前序任务 613：书签管理支持摘录与备注双字段多行编辑，原子更新既有 metadata，不改变书签身份或恢复锚点。未运行验证。
 - 前序任务 612：替换规则匹配/替换/预览样例支持全屏多行编辑；预览样例输入/载入限制300字符并避免截断代理对。未运行验证。
