@@ -55,6 +55,7 @@ import io.legado.app.help.HighlightStyle
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import io.noties.markwon.Markwon
+import io.noties.markwon.image.AsyncDrawableSpan
 import io.noties.markwon.ext.tables.TablePlugin
 import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.glide.GlideImagesPlugin
@@ -3439,6 +3440,36 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun dictionaryTextOffsetAt(textView: TextView, x: Float, y: Float): Int? {
+        val layout = textView.layout ?: return null
+        if (textView.text.isEmpty() || layout.height <= 0) return null
+        val vertical = (y - textView.totalPaddingTop + textView.scrollY)
+            .toInt().coerceIn(0, layout.height - 1)
+        val horizontal = x - textView.totalPaddingLeft + textView.scrollX
+        val line = layout.getLineForVertical(vertical)
+        return layout.getOffsetForHorizontal(line, horizontal)
+            .coerceIn(0, textView.text.length - 1)
+    }
+
+    private fun findDictionaryHtmlImageSource(textView: TextView, x: Float, y: Float): String? {
+        val offset = dictionaryTextOffsetAt(textView, x, y) ?: return null
+        return (textView.text as? android.text.Spanned)
+            ?.getSpans(offset, offset + 1, android.text.style.ImageSpan::class.java)
+            ?.firstOrNull()
+            ?.source
+            ?.takeIf { it.isNotBlank() }
+    }
+
+    private fun findDictionaryMarkwonImageSource(textView: TextView, x: Float, y: Float): String? {
+        val offset = dictionaryTextOffsetAt(textView, x, y) ?: return null
+        return (textView.text as? android.text.Spanned)
+            ?.getSpans(offset, offset + 1, AsyncDrawableSpan::class.java)
+            ?.firstOrNull()
+            ?.drawable
+            ?.destination
+            ?.takeIf { it.isNotBlank() }
+    }
+
     private fun showSelectionDictionaryDialog(word: String) {
         if (word.isBlank() || isFinishing || isDestroyed) return
         lifecycleScope.launch {
@@ -3465,20 +3496,30 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 (resources.displayMetrics.widthPixels - dpReader(32)).coerceAtLeast(1),
                 sourceId,
             )
-            resultView.setOnTouchListener { view, event ->
+            var handledMarkdownImageLongPress = false
+            val imageGestureDetector = android.view.GestureDetector(
+                this@SourceChapterActivity,
+                object : android.view.GestureDetector.SimpleOnGestureListener() {
+                    override fun onLongPress(event: android.view.MotionEvent) {
+                        findDictionaryMarkwonImageSource(resultView, event.x, event.y)?.let { markdownImageSource ->
+                            handledMarkdownImageLongPress = true
+                            PhotoDialog(markdownImageSource, sourceId)
+                                .show(supportFragmentManager, "reader-dict-markdown-photo")
+                        }
+                    }
+                },
+            )
+            resultView.setOnTouchListener { _, event ->
+                if (event.action == android.view.MotionEvent.ACTION_DOWN) {
+                    handledMarkdownImageLongPress = false
+                }
+                imageGestureDetector.onTouchEvent(event)
+                if (handledMarkdownImageLongPress) {
+                    if (event.action == android.view.MotionEvent.ACTION_UP) handledMarkdownImageLongPress = false
+                    return@setOnTouchListener true
+                }
                 if (event.action != android.view.MotionEvent.ACTION_UP) return@setOnTouchListener false
-                val layout = resultView.layout ?: return@setOnTouchListener false
-                val y = (event.y - resultView.totalPaddingTop + resultView.scrollY)
-                    .toInt().coerceIn(0, (layout.height - 1).coerceAtLeast(0))
-                val x = event.x - resultView.totalPaddingLeft + resultView.scrollX
-                val line = layout.getLineForVertical(y)
-                val offset = layout.getOffsetForHorizontal(line, x)
-                    .coerceIn(0, (resultView.text.length - 1).coerceAtLeast(0))
-                val imageSource = (resultView.text as? android.text.Spanned)
-                    ?.getSpans(offset, (offset + 1).coerceAtMost(resultView.text.length), android.text.style.ImageSpan::class.java)
-                    ?.firstOrNull()
-                    ?.source
-                    ?.takeIf { it.isNotBlank() }
+                val imageSource = findDictionaryHtmlImageSource(resultView, event.x, event.y)
                 if (imageSource == null) {
                     false
                 } else {
@@ -3582,6 +3623,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             .usePlugin(HtmlPlugin.create())
                             .usePlugin(TablePlugin.create(this@SourceChapterActivity))
                             .build()
+                        resultView.textClassifier = android.view.textclassifier.TextClassifier.NO_OP
                         markwon.setMarkdown(resultView, markdown)
                     }
                     return@onSuccess
