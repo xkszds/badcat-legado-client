@@ -95,6 +95,8 @@ class BookmarkBackupCodecTest {
         assertTrue(runCatching { parse(backup(record, JSONObject(record.toString()))) }.isFailure)
         val mismatch = validRecord().put("sourceId", "different-source")
         assertTrue(runCatching { parse(backup(mismatch)) }.isFailure)
+        val wrongAnchor = validRecord().put("positionUtf16", 24)
+        assertTrue(runCatching { parse(backup(wrongAnchor)) }.isFailure)
     }
 
     @Test

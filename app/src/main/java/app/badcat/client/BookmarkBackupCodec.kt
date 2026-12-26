@@ -92,15 +92,18 @@ internal object BookmarkBackupCodec {
             val chapterIndex = optionalNonNegativeInt("chapterIndex") ?: identity.getOrNull(3)?.toIntOrNull()
             if (identity.size >= 4) {
                 val identityIndex = identity[3].toIntOrNull()
+                    ?.takeIf { it >= 0 }
                     ?: error("第 ${index + 1} 条书签章节索引无效")
                 if (chapterIndex != null && identityIndex != chapterIndex) error("第 ${index + 1} 条书签章节索引不一致")
             }
+            val positionUtf16 = optionalNonNegativeInt("positionUtf16")
             if (identity.size == 7) {
                 val selectionPosition = identity[5].toIntOrNull()
                 val selectionDigest = runCatching {
                     Base64.decode(identity[6], Base64.URL_SAFE or Base64.NO_WRAP)
                 }.getOrNull()
                 if (identity[4] != "selection" || selectionPosition == null || selectionPosition < 0 ||
+                    (positionUtf16 != null && positionUtf16 != selectionPosition) ||
                     selectionDigest == null || selectionDigest.size != 32 ||
                     Base64.encodeToString(selectionDigest, Base64.URL_SAFE or Base64.NO_WRAP) != identity[6]
                 ) error("第 ${index + 1} 条选区书签身份无效")
@@ -123,7 +126,7 @@ internal object BookmarkBackupCodec {
                 note = requiredString("content", allowBlank = true),
                 scrollY = scrollY,
                 savedAt = savedAt,
-                positionUtf16 = optionalNonNegativeInt("positionUtf16"),
+                positionUtf16 = positionUtf16,
                 nativePage = optionalNonNegativeInt("nativePage"),
                 viewportItem = optionalString("viewportItem"),
                 viewportOffset = viewportOffset,
