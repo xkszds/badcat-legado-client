@@ -2267,7 +2267,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
                     !completed
                 ) {
-                    return@evaluateJavascript
+                    return@restoreParagraphViewport
                 }
                 if (result == "true") {
                     if (nativeFallbackAnchor?.itemId == viewportItemId &&
@@ -4692,7 +4692,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (isFinishing || isDestroyed || !::body.isInitialized) return@restoreParagraphViewport
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
             if (documentVersion != readerDocumentVersion || body.url != latestReaderBaseUrl || !completed) {
-                return@evaluateJavascript
+                return@restoreParagraphViewport
             }
             if (result == "true") {
                 saveCurrentScrollPosition()
@@ -6095,7 +6095,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (isFinishing || isDestroyed || !::body.isInitialized) return@restoreParagraphViewport
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
             if (documentVersion != readerDocumentVersion || !completed) {
-                return@evaluateJavascript
+                return@restoreParagraphViewport
             }
             if (result == "true") {
                 clearPendingNativeFallbackViewport(snapshot)
