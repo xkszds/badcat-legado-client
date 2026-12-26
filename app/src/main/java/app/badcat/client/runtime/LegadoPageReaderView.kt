@@ -2488,6 +2488,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageRequestGeneration++
         targets.values.toList().forEach { Glide.with(this).clear(it) }
         targets.clear()
+        // clearImageRequests has already released every target above. Drop the
+        // Glide-owned cache associations before evictAll so entryRemoved does not
+        // issue a second clear, including when onLoadCleared is generation-fenced.
+        glideOwnedBitmapTargets.clear()
         imageFallbackJobs.values.toList().forEach { it.cancel() }
         imageFallbackJobs.clear()
         bitmaps.evictAll()

@@ -194,6 +194,21 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun chapterAndDetachCleanupDropGlideOwnedTargetAssociationsBeforeEvictingBitmaps() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val clearStart = view.indexOf("private fun clearImageRequests()")
+        val clearEnd = view.indexOf("\n    override fun onAttachedToWindow()", clearStart)
+        assertTrue(clearStart >= 0 && clearEnd > clearStart)
+        val clear = view.substring(clearStart, clearEnd)
+        val targetsClear = clear.indexOf("targets.clear()")
+        val associationsClear = clear.indexOf("glideOwnedBitmapTargets.clear()")
+        val bitmapEviction = clear.indexOf("bitmaps.evictAll()")
+        assertTrue(targetsClear >= 0 && associationsClear > targetsClear)
+        assertTrue(bitmapEviction > associationsClear)
+        assertTrue(clear.indexOf("targets.values.toList().forEach { Glide.with(this).clear(it) }") < targetsClear)
+    }
+
+    @Test
     fun everyNativeReaderImagePathIsBoundedBeforeEnteringTheViewLru() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val bounds = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderBitmapBounds.kt").readText()
