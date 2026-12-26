@@ -154,8 +154,12 @@ class ReaderCssDocumentTest {
             listOf(".reader-paragraph" to "text-decoration: overline; text-decoration-style: dashed;"),
         )
         assertTrue(dashed!!.contains("text-decoration-style:dashed"))
-        assertTrue(ReaderCssDocument.renderNativeRules(
+        val wavy = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: wavy;"),
+        )
+        assertTrue(wavy!!.contains("text-decoration-style:wavy"))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: blink;"),
         ) == null)
         assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration-style: dotted;"),
