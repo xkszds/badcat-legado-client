@@ -40,6 +40,11 @@ class ReaderHighlightManagementTest {
         assertEquals(record.style.fill, decoded.style.fill)
         assertEquals("my note", decoded.note)
         assertEquals("选中文字", decoded.selectedText)
+        val staleExcerpt = record.copy(selectedText = "oops")
+        val recovered = ReaderSelectionHighlightStore.decode(
+            ReaderSelectionHighlightStore.encode(listOf(staleExcerpt)), "0123456789",
+        ).single()
+        assertEquals("45678", recovered.selectedText)
     }
 
     @Test
@@ -59,6 +64,8 @@ class ReaderHighlightManagementTest {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue(source.contains("ReaderSelectionHighlightStore.decode(raw, bodyText)"))
         assertTrue(source.contains("normalizedChapterText.substring(start, end)"))
+        assertTrue(source.contains("needsExcerptBackfill"))
+        assertTrue(source.contains("records.size == rawLines.size"))
         assertTrue(source.contains("ReaderHighlightActivity::class.java"))
         assertTrue(source.contains("applyPendingHighlightPositionIfReady()"))
         assertTrue(source.contains("pageReaderView.showLayoutPosition(mapped, 0)"))

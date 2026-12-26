@@ -75,7 +75,8 @@ internal object ReaderSelectionHighlightStore {
                 .getOrNull() ?: return@mapNotNull null
             if (style.isEmpty) return@mapNotNull null
             val note = fields.getOrNull(3)?.let(::decodeBase64)?.takeIf(String::isNotBlank)
-            val savedText = fields.getOrNull(4)?.let(::decodeBase64)?.takeIf(String::isNotEmpty)
+            val savedText = fields.getOrNull(4)?.let(::decodeBase64)
+                ?.takeIf { it.isNotEmpty() && it.length == end - start }
             val excerpt = savedText ?: body?.takeIf { end <= it.length }?.substring(start, end)
             Record(start, end, style, note, excerpt)
         }.toList()
@@ -386,8 +387,8 @@ class ReaderHighlightActivity : Activity() {
             .setNegativeButton("取消", null)
             .setPositiveButton("清空") { _, _ ->
                 val editor = prefs.edit()
-                keys.forEach(editor::remove)
-                prefs.all.keys.filter { it.startsWith("reader_selection_meta_") }.forEach(editor::remove)
+                keys.forEach { editor.remove(it) }
+                prefs.all.keys.filter { it.startsWith("reader_selection_meta_") }.forEach { editor.remove(it) }
                 editor.apply()
                 refresh()
             }

@@ -2796,8 +2796,36 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         chapterIndex: Int,
         bodyText: String,
     ): List<ReaderHighlightMarkup.SelectionRange> {
-        val raw = preferences.getString(selectionHighlightPreferenceKey(chapterUrl, chapterIndex), null)
-        return ReaderSelectionHighlightStore.decode(raw, bodyText).map { record ->
+        val highlightKey = selectionHighlightPreferenceKey(chapterUrl, chapterIndex)
+        val raw = preferences.getString(highlightKey, null)
+        val records = ReaderSelectionHighlightStore.decode(raw, bodyText)
+        val rawLines = raw?.lineSequence()?.filter(String::isNotBlank)?.toList().orEmpty()
+        val needsExcerptBackfill = rawLines.any { line ->
+            val fields = line.split(':', limit = 5)
+            fields.size < 5 || fields.getOrNull(4).isNullOrBlank()
+        }
+        if (needsExcerptBackfill && rawLines.isNotEmpty() &&
+            records.size == rawLines.size && records.all { !it.selectedText.isNullOrEmpty() }
+        ) {
+            // Upgrade only this chapter after its real text is available; never rewrite
+            // malformed ranges or other books/chapters in the background.
+            preferences.edit()
+                .putString(highlightKey, ReaderSelectionHighlightStore.encode(records))
+                .putString(
+                    ReaderSelectionHighlightStore.metadataKey(highlightKey, "book_name"),
+                    bookName.ifBlank { "未命名小说" },
+                )
+                .putString(
+                    ReaderSelectionHighlightStore.metadataKey(highlightKey, "chapter_title"),
+                    currentChapterTitle.ifBlank { chapters.getOrNull(currentIndex)?.title.orEmpty() },
+                )
+                .putLong(
+                    ReaderSelectionHighlightStore.metadataKey(highlightKey, "updated_at"),
+                    System.currentTimeMillis(),
+                )
+                .apply()
+        }
+        return records.map { record ->
             ReaderHighlightMarkup.SelectionRange(
                 record.startUtf16, record.endUtf16, record.style, record.note, record.selectedText,
             )
