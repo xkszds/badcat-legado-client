@@ -1648,8 +1648,8 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                 }
                 "text-decoration" -> {
-                    // The shorthand resets its longhands to their initial values.
-                    // Later longhand declarations in the same style block may override them again.
+                    // Shorthand resets the longhands first; optional shorthand components
+                    // then establish their own markers. Later explicit longhands can override.
                     decorationColor = null
                     decorationColorSpecified = false
                     decorationStyle = null
@@ -1657,18 +1657,70 @@ internal object LegadoPageHtmlSpannedParser {
                     decorationThicknessPx = null
                     decorationThicknessFraction = null
                     decorationThicknessSpecified = false
-                    val tokens = value.lowercase()
-                        .split(Regex("""[\t\n\u000C\r ]+"""))
-                        .filter(String::isNotEmpty)
-                    if (tokens.isEmpty() ||
-                        ("none" in tokens && tokens.size != 1) ||
-                        tokens.size != tokens.toSet().size ||
-                        tokens.any { it !in setOf("none", "underline", "line-through", "overline") }
-                    ) return null
+                    val tokens = splitCssWhitespaceTokens(value)
+                    if (tokens.isEmpty() || ("none" in tokens.map(String::lowercase) && tokens.size != 1)) return null
+                    val isNone = tokens.size == 1 && tokens.single().equals("none", ignoreCase = true)
+                    val lines = mutableSetOf<String>()
+                    var shorthandStyle: String? = null
+                    var shorthandColor: Int? = null
+                    var shorthandColorSpecified = false
+                    var shorthandThicknessPx: Float? = null
+                    var shorthandThicknessFraction: Float? = null
+                    var shorthandThicknessSpecified = false
+                    for (token in if (isNone) emptyList() else tokens) {
+                        val lower = token.lowercase()
+                        when {
+                            lower in setOf("underline", "line-through", "overline") -> {
+                                if (!lines.add(lower)) return null
+                            }
+                            lower in setOf("solid", "double", "dotted", "dashed", "wavy") -> {
+                                if (shorthandStyle != null) return null
+                                shorthandStyle = lower
+                            }
+                            lower == "auto" || Regex("""^(?:0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|%))$""", RegexOption.IGNORE_CASE).matches(token) -> {
+                                if (shorthandThicknessSpecified) return null
+                                shorthandThicknessSpecified = true
+                                if (lower != "auto") {
+                                    val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt|%)?$""", RegexOption.IGNORE_CASE)
+                                        .matchEntire(token) ?: return null
+                                    val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                                        it.isFinite() && it >= 0f && it <= MAX_CSS_METRIC_VALUE
+                                    } ?: return null
+                                    when (match.groupValues[2].lowercase()) {
+                                        "px" -> shorthandThicknessPx = number * density
+                                        "pt" -> shorthandThicknessPx = number * 96f / 72f * density
+                                        "%" -> shorthandThicknessFraction = (number / 100f)
+                                            .takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                                        "" -> if (number == 0f) shorthandThicknessPx = 0f else return null
+                                        else -> return null
+                                    }
+                                }
+                            }
+                            else -> {
+                                if (shorthandColorSpecified) return null
+                                shorthandColor = if (lower == "currentcolor") null else parseCssColor(token) ?: return null
+                                shorthandColorSpecified = true
+                            }
+                        }
+                    }
+                    if (!isNone && lines.isEmpty()) return null
                     hasDecoration = true
-                    underline = "underline" in tokens
-                    strike = "line-through" in tokens
-                    overline = "overline" in tokens
+                    underline = "underline" in lines
+                    strike = "line-through" in lines
+                    overline = "overline" in lines
+                    if (shorthandStyle != null) {
+                        decorationStyle = shorthandStyle
+                        decorationStyleSpecified = true
+                    }
+                    if (shorthandColorSpecified) {
+                        decorationColor = shorthandColor
+                        decorationColorSpecified = true
+                    }
+                    if (shorthandThicknessSpecified) {
+                        decorationThicknessPx = shorthandThicknessPx
+                        decorationThicknessFraction = shorthandThicknessFraction
+                        decorationThicknessSpecified = true
+                    }
                 }
                 "text-align" -> when (value.lowercase()) {
                     "left", "start" -> alignment = Layout.Alignment.ALIGN_NORMAL
@@ -1717,6 +1769,41 @@ internal object LegadoPageHtmlSpannedParser {
             hasDecoration = hasDecoration,
             alignment = alignment, fullJustify = fullJustify,
         )
+    }
+
+    private fun splitCssWhitespaceTokens(value: String): List<String> {
+        val tokens = ArrayList<String>()
+        var depth = 0
+        var quote: Char? = null
+        var escaped = false
+        var start = -1
+        value.forEachIndexed { index, char ->
+            if (start < 0 && !char.isWhitespace()) start = index
+            if (escaped) {
+                escaped = false
+                return@forEachIndexed
+            }
+            if (char == '\\') {
+                escaped = true
+                return@forEachIndexed
+            }
+            if (quote != null) {
+                if (char == quote) quote = null
+                return@forEachIndexed
+            }
+            when (char) {
+                '\'', '"' -> quote = char
+                '(' -> depth++
+                ')' -> { if (depth == 0) return emptyList(); depth-- }
+                else -> if (char.isWhitespace() && depth == 0 && start >= 0) {
+                    tokens += value.substring(start, index)
+                    start = -1
+                }
+            }
+        }
+        if (quote != null || escaped || depth != 0) return emptyList()
+        if (start >= 0) tokens += value.substring(start)
+        return tokens
     }
 
     private fun parseCssBoxInsetPx(value: String, density: Float): Int? {

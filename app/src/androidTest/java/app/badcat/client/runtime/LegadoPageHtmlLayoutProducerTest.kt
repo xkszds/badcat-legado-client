@@ -430,6 +430,28 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun textDecorationShorthandValuesReachMeasuredColumnsWithoutChangingSourceOffsets() {
+        val html = """<span style="text-decoration:underline wavy #123456 2px">Wave</span>
+            <span style="text-decoration:overline dotted rgba(1, 2, 3, 0.5) 25%">Dots</span>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val wave = columns.first { it.text == "W" }
+        val dots = columns.first { it.text == "D" }
+        assertEquals("wavy", wave.decorationStyle)
+        assertEquals(0xff123456.toInt(), wave.decorationColor)
+        assertEquals(2f, wave.decorationThicknessPx)
+        assertEquals("dotted", dots.decorationStyle)
+        assertEquals(0x80010203.toInt(), dots.decorationColor)
+        assertEquals(5f, dots.decorationThicknessPx, 0.01f)
+        assertEquals(html.indexOf("Wave"), result.sourceLayoutMap?.layoutToSource(0))
+    }
+
+    @Test
     fun cssDecorationThicknessFlowsIntoMeasuredColumnsAsAbsoluteAndFontRelativePixels() {
         val html = """<span style="text-decoration:underline; text-decoration-thickness:2px">Pixels</span>
             <span style="text-decoration:underline; text-decoration-thickness:10%">Percent</span>

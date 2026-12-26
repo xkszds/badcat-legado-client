@@ -161,7 +161,8 @@ internal object ReaderCssDocument {
                     val value = declaration.substringAfter(':', "").trim()
                     property !in supported ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
-                        (property in setOf("text-decoration", "text-decoration-line") && !isNativeTextDecorationValue(value)) ||
+                        (property == "text-decoration" && !isNativeTextDecorationShorthandValue(value)) ||
+                        (property == "text-decoration-line" && !isNativeTextDecorationValue(value)) ||
                         (property == "text-decoration-style" && value.lowercase() !in setOf("solid", "double", "dotted", "dashed", "wavy")) ||
                         (property == "text-decoration-thickness" &&
                             !Regex("""^(?:auto|0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|%))$""", RegexOption.IGNORE_CASE).matches(value)) ||
@@ -201,6 +202,67 @@ internal object ReaderCssDocument {
     private fun isNativeBoxInsetValue(value: String): Boolean =
         Regex("""^(?:0+(?:\.0+)?|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt))$""", RegexOption.IGNORE_CASE)
             .matches(value.trim())
+
+    private fun isNativeTextDecorationShorthandValue(value: String): Boolean {
+        val tokens = splitCssWhitespaceTokens(value)
+        if (tokens.isEmpty()) return false
+        if (tokens.size == 1 && tokens.single().equals("none", ignoreCase = true)) return true
+        if (tokens.any { it.equals("none", ignoreCase = true) }) return false
+        val lines = mutableSetOf<String>()
+        var style: String? = null
+        var color = false
+        var thickness = false
+        for (token in tokens) {
+            val lower = token.lowercase()
+            when {
+                lower in setOf("underline", "line-through", "overline") -> if (!lines.add(lower)) return false
+                lower in setOf("solid", "double", "dotted", "dashed", "wavy") -> {
+                    if (style != null) return false
+                    style = lower
+                }
+                lower == "auto" || Regex("""^(?:0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|%))$""", RegexOption.IGNORE_CASE).matches(token) -> {
+                    if (thickness) return false
+                    if (lower != "auto") {
+                        val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt|%)?$""", RegexOption.IGNORE_CASE)
+                            .matchEntire(token) ?: return false
+                        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                            it.isFinite() && it >= 0f && it <= 4096f
+                        } ?: return false
+                        if (match.groupValues[2].equals("%", ignoreCase = true) && number > 1600f) return false
+                    }
+                    thickness = true
+                }
+                else -> {
+                    val validColor = lower == "currentcolor" ||
+                        runCatching { android.graphics.Color.parseColor(token) }.isSuccess ||
+                        Regex("""(?i)^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[0-9.]+)?\s*\)$""").matches(token)
+                    if (color || !validColor) return false
+                    color = true
+                }
+            }
+        }
+        return lines.isNotEmpty()
+    }
+
+    private fun splitCssWhitespaceTokens(value: String): List<String> {
+        val tokens = ArrayList<String>()
+        var depth = 0
+        var start = -1
+        value.forEachIndexed { index, char ->
+            if (start < 0 && !char.isWhitespace()) start = index
+            when (char) {
+                '(' -> depth++
+                ')' -> { if (depth == 0) return emptyList(); depth-- }
+                else -> if (char.isWhitespace() && depth == 0 && start >= 0) {
+                    tokens += value.substring(start, index)
+                    start = -1
+                }
+            }
+        }
+        if (depth != 0) return emptyList()
+        if (start >= 0) tokens += value.substring(start)
+        return tokens
+    }
 
     private fun isNativeTextDecorationValue(value: String): Boolean {
         val tokens = value.lowercase()

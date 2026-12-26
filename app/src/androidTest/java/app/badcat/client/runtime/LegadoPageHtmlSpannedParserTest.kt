@@ -310,6 +310,57 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun textDecorationShorthandParsesLineStyleColorAndThicknessInAnyOrder() {
+        val html = """
+            <p style="text-decoration: underline wavy #123456 2px">Combined</p>
+            <p style="text-decoration: overline dotted rgba(1, 2, 3, 0.5) 25%">Function</p>
+            <p style="text-decoration: line-through 1.5pt dashed red">Order</p>
+            <p style="text-decoration: underline currentColor solid auto">Current</p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        fun styleAt(label: String) = parsed.spanned.getSpans(
+            text.indexOf(label), text.indexOf(label) + 1,
+            LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
+        ).single().style
+        fun colorAt(label: String) = parsed.spanned.getSpans(
+            text.indexOf(label), text.indexOf(label) + 1,
+            LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+        ).single().color
+        fun thicknessAt(label: String) = parsed.spanned.getSpans(
+            text.indexOf(label), text.indexOf(label) + 1,
+            LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
+        ).single()
+        assertEquals("wavy", styleAt("Combined"))
+        assertEquals(0xff123456.toInt(), colorAt("Combined"))
+        assertEquals(2f, thicknessAt("Combined").absolutePx)
+        assertEquals("dotted", styleAt("Function"))
+        assertEquals(0x80010203.toInt(), colorAt("Function"))
+        assertEquals(0.25f, thicknessAt("Function").fraction)
+        assertEquals("dashed", styleAt("Order"))
+        assertEquals(0xffff0000.toInt(), colorAt("Order"))
+        assertEquals(2f, thicknessAt("Order").absolutePx, 0.01f)
+        assertEquals("solid", styleAt("Current"))
+        assertEquals(null, colorAt("Current"))
+        assertEquals(null, thicknessAt("Current").absolutePx)
+        assertEquals(text.length, requireNotNull(parsed.sourceLayoutMap).layoutLengthUtf16)
+
+        listOf(
+            "underline double dotted",
+            "underline red blue",
+            "none underline",
+            "underline 2px 3px",
+            "underline blink",
+        ).forEach { declaration ->
+            val rejected = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                "<p style=\"text-decoration:$declaration\">Bad</p>", density = 1f,
+            )
+            assertTrue(rejected.unsupportedReason != null)
+        }
+    }
+
+    @Test
     fun textDecorationShorthandResetsEarlierStyleAndColorButAllowsLaterLonghands() {
         val html = """
             <p style="text-decoration-style:dotted; text-decoration-color:#123456; text-decoration-thickness:3px; text-decoration:underline">Reset</p>

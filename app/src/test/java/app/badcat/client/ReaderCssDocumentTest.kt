@@ -322,6 +322,15 @@ class ReaderCssDocumentTest {
         assertTrue(css!!.contains("text-decoration-style:double"))
         assertTrue(css.contains("text-decoration-style:wavy"))
         assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline wavy #123456 2px;"),
+        ) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline wavy blink 2px;"),
+        ) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline double dotted;"),
+        ) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: blink;"),
         ) == null)
     }
