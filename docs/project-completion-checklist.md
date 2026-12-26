@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 619）
+
+- 将旧 WebView 兼容路径的 DOM 视口快照、段落 viewport 恢复和 UTF-16 文本锚点脚本抽离到独立 adapter，并接入真实 Activity 调用链。
+- Activity 继续拥有 WebView lifecycle、章节/documentVersion/URL fence、异步回调和进度持久化；不提前删除兼容 renderer。
+
+---
+
 ## 第二类阅读器迁移进展（任务 618）
 
 - 核对并修正历史任务记录中的过期缺口：全书手动高亮管理已由 task609 接入；Markwon Markdown/表格/Glide 图片及图片长按已由 task598/600 接入。

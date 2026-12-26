@@ -530,3 +530,11 @@
 - 560：action 11 本书内搜索扫描 Legado 可读取正文，使用 ContentProcessor、方向/正则/净化选项和 Canvas source-map 高亮定位；WebView fallback 保留字面查找。
 - 561：action 12 将 Canvas source UTF-16 与 WebView paragraph anchor 映射写回 Room Book 进度；通过 pinned AppWebDav/BookProgress 比较上传/恢复，支持用户确认、pause 与网络恢复同步。
 - 上述四项均为生产调用链和回归源码接入；Gradle/JUnit/Instrumentation/API28/35/CI 均未运行。它们不关闭 CSS/HTML/特殊资源、AdMark JSBridge/DOM-only 等退役门槛，不允许删除旧 WebView fallback 或旧阅读器主体。
+
+
+## 2026-12-26 follow-up｜第二类专属任务 619：隔离旧 WebView DOM 锚点脚本
+
+- SourceBookActivity 原先内嵌可见段落快照、viewport 段落恢复和高亮 UTF-16 text-node 定位三类 JavaScript。
+- 新增 LegacyReaderDomAnchorScripts 统一生成脚本；Activity 的 persistReaderViewport、onLegacyReaderPageFinished、restoreLegacyBookmarkInWebView、restorePendingNativeFallbackViewportIfReady 和 applyPendingHighlightPositionIfReady 均改为调用该 adapter。
+- 文档身份、URL、章节、生命周期与 programmatic scroll generation fence 仍留在 Activity；evaluateJavascript 回调及失败 fallback 顺序不变。
+- 该拆分为旧 WebView DOM 兼容职责建立独立模块边界，但 HTML builder、净化适配器、DOM 状态 owner 和旧 renderer 主体仍未全部拆分；不代表旧 WebView 可删除。测试/构建/CI NOT RUN。

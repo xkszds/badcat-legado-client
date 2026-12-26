@@ -12,6 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 619：抽离旧 WebView 视口快照、段落 viewport 恢复和 UTF-16 文本锚点脚本到 LegacyReaderDomAnchorScripts，并接入 Activity 的真实 fallback/书签/高亮定位链；生命周期与 document fence 保留在 Activity。未运行验证。下一条 620。
+- 前序任务 618：校准全书高亮管理与词典 Markdown 上游差异记录；修正 task589/603/595/600 过期边界，确认 Markdown setMarkdown 无自定义 button callback。未运行验证。
 - 最新任务 617：修复两条书签删除路径的元数据残留；全书管理删除补齐作者清理，目录章节删除补齐作者、选区摘录与备注清理；新增 Activity contract 回归源码。未运行验证。下一条 618。
 - 最新任务 616：书签管理新增版本化 JSON 备份导入；SAF 选文件、5 MiB/10,000条上限、严格 UTF-8 与 key/章节身份校验；新增 Robolectric codec 行为回归源码，整文件校验后确认合并，原样恢复 bookmarkKey 和 UTF-16/page/viewport 元数据。仅静态源码复核，未运行验证。下一条 617。
 - 前序任务 615：JSON 导出保留精确 bookmarkKey，避免编辑摘录后丢失包含历史 hash 的身份。未运行验证。
