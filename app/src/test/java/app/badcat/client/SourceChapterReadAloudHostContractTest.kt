@@ -1177,6 +1177,12 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun processSelectedText(")
         assertTrue(action.contains("rule.buttonClick(\"button $name\", click)"))
         assertTrue(action.contains("querySelectionDictionary(rule, word, resultView, buttonContainer, dialog)"))
+        assertTrue(action.contains("querySelectionDictionary(rule, word, resultView, buttonContainer, imageGetter, dialog)"))
+        assertTrue(query.contains("GlideImageGetter"))
+        assertTrue(query.contains("PhotoDialog(image!!.source, sourceId)"))
+        assertTrue(query.contains("android.text.style.ImageSpan::class.java"))
+        assertTrue(query.contains("imageGetter.clear()"))
+        assertTrue(query.contains("imageGetter,"))
     }
 
 }

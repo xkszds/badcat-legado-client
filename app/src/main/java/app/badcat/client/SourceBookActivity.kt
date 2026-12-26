@@ -52,6 +52,8 @@ import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import io.legado.app.model.ReadAloud
 import io.legado.app.help.TTS
 import io.legado.app.help.HighlightStyle
+import io.legado.app.ui.widget.dialog.PhotoDialog
+import io.legado.app.help.GlideImageGetter
 import io.legado.app.data.entities.DictRule
 import io.legado.app.utils.GSON
 import io.legado.app.model.ImageProvider
@@ -3308,6 +3310,32 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 setPadding(dpReader(16), dpReader(12), dpReader(16), dpReader(16))
                 movementMethod = android.text.method.LinkMovementMethod.getInstance()
             }
+            val imageGetter = GlideImageGetter(
+                this@SourceChapterActivity,
+                resultView,
+                lifecycle,
+                (resources.displayMetrics.widthPixels - dpReader(32)).coerceAtLeast(1),
+                sourceId,
+            )
+            resultView.setOnTouchListener { view, event ->
+                if (event.action != android.view.MotionEvent.ACTION_UP) return@setOnTouchListener false
+                val layout = resultView.layout ?: return@setOnTouchListener false
+                val y = (event.y - resultView.totalPaddingTop + resultView.scrollY)
+                    .toInt().coerceIn(0, (layout.height - 1).coerceAtLeast(0))
+                val x = event.x - resultView.totalPaddingLeft + resultView.scrollX
+                val line = layout.getLineForVertical(y)
+                val offset = layout.getOffsetForHorizontal(line, x)
+                    .coerceIn(0, (resultView.text.length - 1).coerceAtLeast(0))
+                val image = (resultView.text as? android.text.Spanned)
+                    ?.getSpans(offset, (offset + 1).coerceAtMost(resultView.text.length), android.text.style.ImageSpan::class.java)
+                    ?.firstOrNull()
+                if (image?.source.isNullOrBlank()) {
+                    false
+                } else {
+                    PhotoDialog(image!!.source, sourceId).show(supportFragmentManager, "reader-dict-photo")
+                    true
+                }
+            }
             val tabs = LinearLayout(this@SourceChapterActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
             }
@@ -3353,13 +3381,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     setPadding(dpReader(14), dpReader(12), dpReader(14), dpReader(12))
                     setBackgroundResource(android.R.drawable.btn_default)
                     setOnClickListener {
-                        querySelectionDictionary(rule, word, resultView, dictionaryButtons, dialog)
+                        querySelectionDictionary(rule, word, resultView, dictionaryButtons, imageGetter, dialog)
                     }
                 })
             }
-            dialog.setOnDismissListener { selectionDictionaryGeneration++ }
+            dialog.setOnDismissListener {
+                selectionDictionaryGeneration++
+                imageGetter.clear()
+            }
             dialog.show()
-            querySelectionDictionary(rules.first(), word, resultView, dictionaryButtons, dialog)
+            querySelectionDictionary(rules.first(), word, resultView, dictionaryButtons, imageGetter, dialog)
         }
     }
 
@@ -3368,6 +3399,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         word: String,
         resultView: TextView,
         buttonContainer: LinearLayout,
+        imageGetter: GlideImageGetter,
         dialog: android.app.Dialog,
     ) {
         val requestGeneration = ++selectionDictionaryGeneration
@@ -3393,16 +3425,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             isAllCaps = false
                             setOnClickListener {
                                 runSelectionDictionaryButton(
-                                    rule, word, name, click, resultView, buttonContainer, dialog,
+                                    rule, word, name, click, resultView, buttonContainer, imageGetter, dialog,
                                 )
                             }
                         })
                     }
-                    element.remove()
+                    if (element.tagName().lowercase() != "img") element.remove()
                 }
                 resultView.text = android.text.Html.fromHtml(
                     document.body().html(),
                     android.text.Html.FROM_HTML_MODE_COMPACT,
+                    imageGetter,
+                    null,
                 )
             }.onFailure { error ->
                 resultView.text = "词典查询失败：${error.message ?: error.javaClass.simpleName}"
@@ -3417,19 +3451,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         click: String,
         resultView: TextView,
         buttonContainer: LinearLayout,
+        imageGetter: GlideImageGetter,
         dialog: android.app.Dialog,
     ) {
         val requestGeneration = ++selectionDictionaryGeneration
         resultView.text = "正在执行「$name」…"
         lifecycleScope.launch {
             val result = runCatching {
-                withContext(Dispatchers.IO) { rule.buttonClick("button $name", click) }
+                withContext(Dispatchers.IO) {
+                    rule.buttonClick(if (name == "image") "image" else "button $name", click)
+                }
             }
             if (isFinishing || isDestroyed || !dialog.isShowing ||
                 requestGeneration != selectionDictionaryGeneration
             ) return@launch
             result.onSuccess {
-                querySelectionDictionary(rule, word, resultView, buttonContainer, dialog)
+                querySelectionDictionary(rule, word, resultView, buttonContainer, imageGetter, dialog)
             }.onFailure { error ->
                 resultView.text = "词典操作失败：${error.message ?: error.javaClass.simpleName}"
             }
