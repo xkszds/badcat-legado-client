@@ -1,7 +1,5 @@
 # 第二类专属编号 575｜迁移 CSS 容器宽度百分比段落首行缩进
 
-# 第二类专属编号 575｜迁移 CSS 容器宽度百分比段落首行缩进
-
 - 日期：2026-12-26；基线 main：`e7e7fdf724316454e6ea44c4d590f7a2fa85bd4c`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 574。
 - 迁移内容：CSS `text-indent` 增加百分比单位。Parser 将百分比保存为无文本长度变化的 `CssTextIndentPercentSpan`；HTML measured producer 在 StaticLayout 测量前按当前 HTML 容器宽度 `lineWidthPx × fraction` 解析为首行 `LeadingMarginSpan.Standard(indentPx, 0)`，然后移除 marker。正负百分比均有界；续行不缩进。
 - 生产调用链：ReaderCssDocument.renderNativeRules → normalizeHtmlCss / parseCssSpanSpec → CssTextIndentPercentSpan → LegadoPageHtmlLayoutProducer.resolveCssTextIndent → StaticLayout first-line leading margin → Canvas measured columns。UTF-16 正文长度、sourceLayoutMap 和锚点偏移不变；em 仍按实际继承/本级字号解析，px/pt 路径不变。

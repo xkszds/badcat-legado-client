@@ -1515,11 +1515,31 @@ internal object LegadoPageHtmlSpannedParser {
                         it.isFinite() && kotlin.math.abs(it) <= MAX_CSS_METRIC_VALUE
                     } ?: return null
                     when (match.groupValues[2].lowercase()) {
-                        "px" -> textIndentPx = (number * density).roundToInt()
-                        "pt" -> textIndentPx = (number * 96f / 72f * density).roundToInt()
-                        "em" -> textIndentEm = number.takeIf { kotlin.math.abs(it) <= MAX_CSS_RELATIVE_SCALE } ?: return null
-                        "%" -> textIndentPercent = (number / 100f).takeIf { kotlin.math.abs(it) <= MAX_CSS_RELATIVE_SCALE } ?: return null
-                        "" -> if (number == 0f) textIndentPx = 0 else return null
+                        "px" -> {
+                            textIndentPx = (number * density).roundToInt()
+                            textIndentEm = null
+                            textIndentPercent = null
+                        }
+                        "pt" -> {
+                            textIndentPx = (number * 96f / 72f * density).roundToInt()
+                            textIndentEm = null
+                            textIndentPercent = null
+                        }
+                        "em" -> {
+                            textIndentPx = null
+                            textIndentPercent = null
+                            textIndentEm = number.takeIf { kotlin.math.abs(it) <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                        }
+                        "%" -> {
+                            textIndentPx = null
+                            textIndentEm = null
+                            textIndentPercent = (number / 100f).takeIf { kotlin.math.abs(it) <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                        }
+                        "" -> if (number == 0f) {
+                            textIndentPx = 0
+                            textIndentEm = null
+                            textIndentPercent = null
+                        } else return null
                         else -> return null
                     }
                 }

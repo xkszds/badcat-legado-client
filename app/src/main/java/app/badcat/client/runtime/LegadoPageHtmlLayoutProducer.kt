@@ -392,9 +392,16 @@ internal object LegadoPageHtmlLayoutProducer {
             }
             val probeEnd = (start + Character.charCount(Character.codePointAt(source, start))).coerceAtMost(source.length)
             val measurePaint = TextPaint(basePaint)
-            source.getSpans(start, probeEnd, MetricAffectingSpan::class.java).forEach { it.updateMeasureState(measurePaint) }
+            source.getSpans(start, probeEnd, MetricAffectingSpan::class.java).forEach {
+                it.updateMeasureState(measurePaint)
+            }
             val indentPx = (span.em * measurePaint.textSize).roundToInt()
-            if (indentPx != 0) resolved.setSpan(LeadingMarginSpan.Standard(indentPx, 0), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (indentPx != 0) {
+                resolved.setSpan(
+                    LeadingMarginSpan.Standard(indentPx, 0),
+                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
             resolved.removeSpan(span)
         }
         percentSpans.forEach { span ->
@@ -405,7 +412,12 @@ internal object LegadoPageHtmlLayoutProducer {
                 return@forEach
             }
             val indentPx = (span.fraction * lineWidthPx).roundToInt()
-            if (indentPx != 0) resolved.setSpan(LeadingMarginSpan.Standard(indentPx, 0), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (indentPx != 0) {
+                resolved.setSpan(
+                    LeadingMarginSpan.Standard(indentPx, 0),
+                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
             resolved.removeSpan(span)
         }
         return resolved

@@ -353,6 +353,15 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, percent.unsupportedReason)
         assertEquals(0.1f, percent.spanned.getSpans(percentStart, percentStart + 1,
             LegadoPageHtmlSpannedParser.CssTextIndentPercentSpan::class.java).single().fraction, 0.0001f)
+        val cascade = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="text-indent:2em;text-indent:10%">Cascade indent</p>""",
+            density = 1f,
+        )
+        val cascadeStart = cascade.spanned.toString().indexOf("Cascade indent")
+        assertTrue(cascade.spanned.getSpans(cascadeStart, cascadeStart + 1,
+            LegadoPageHtmlSpannedParser.CssTextIndentEmSpan::class.java).isEmpty())
+        assertEquals(1, cascade.spanned.getSpans(cascadeStart, cascadeStart + 1,
+            LegadoPageHtmlSpannedParser.CssTextIndentPercentSpan::class.java).size)
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>span { text-indent: 12px; }</style><p><span>Inline</span></p>""",
             density = 1f,
