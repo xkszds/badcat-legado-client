@@ -1,3 +1,13 @@
+# 第二类专属编号 608｜修复高亮迁移任务重复编号与过期缺口文档
+
+- 日期：2026-12-26；基线 main：`f39b6a2514133714c5f3e72b79d466e65d5588aa`；承接任务607。
+- 问题：并行提交曾将“补齐高亮高级样式字段”与“点击高亮重新打开编辑器”同时登记为605，导致 02-READER-INDEX 与项目清单出现重复605；task602/601/603 的旧边界又继续声称高级样式、点击备注尚未迁移，与当前生产代码和任务605/607相冲突。
+- 修复：把高级样式字段扩展归并回 task602 专属记录，保留 task605 作为 Canvas 点击高亮编辑入口、task606 作为 isSelection mapper 契约、task607 作为快捷操作菜单；移除索引/项目清单中重复的 task605 高级样式记录。更新 task602/601/603/589/585 的过期边界说明，更新 quick-start 的任务顺序和高级样式范围。
+- 任务号唯一性：当前序列为 605 点击编辑、606 mapper 契约、607 快捷操作；下一条609。
+- 状态：仅文档与任务登记修复，不修改生产代码、数据或 CI workflow；未运行验证/构建/CI。下一条第二类专属编号：609。
+
+---
+
 # 第二类专属编号 607｜补齐 Canvas 高亮快捷操作菜单
 
 - 日期：2026-12-26；基线 main：`762b139be50d4852c895566496c890785df2273f`；承接任务 606；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -31,21 +41,6 @@
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：606。
 
----
-
-# 第二类专属编号 605｜补齐高亮高级样式字段与自定义颜色
-
-- 日期：2026-12-26；基线 main：`8c985db3deab2f063abc6f304265d72807bc57ee`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 604。
-- 缺口：现有高亮编辑器已支持背景/文字色、粗斜体、下划线、删除线、边框、强调点与备注，但仍未暴露 HighlightStyle 的填充形状、下划线种类/宽度/距离、阴影、字体路径、字体大小、字距、水平内边距、胶囊内边距比例和 reserveTextSpace；颜色也只能选固定调色板。
-- 实现：增加 AARRGGBB/RRGGBB 自定义颜色输入；填充形状枚举、下划线 Kind/宽度/距离；阴影颜色/半径/dx/dy；字体路径、字体大小、字距、水平内边距、PILL padding scale 与 reserveTextSpace。所有数值经 HighlightStyle.normalized() 统一钳制；保存最近样式到 PreferKey.highlightLastStyle；原有 noteInput 继续写入 SelectionRange.note，不覆盖样式或备注。
-- 实际调用链：选区 → HighlightStyle editor → HighlightStyle 完整字段构造/normalized → per-chapter SharedPreferences（style + note）→ ReaderHighlightMarkup → Canvas/WebView renderer。
-- 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest，覆盖高级字段、自定义颜色、最近样式和 note 保存接线；保留旧三字段高亮记录兼容及备注 Base64 round-trip 测试。
-- 固定上游差异：UI 仍使用 Badcat 自有 AlertDialog，不复制上游依赖的 DataBinding/ColorPicker 组件；样式模型与 pinned HighlightStyle 字段一一对齐。
-- 状态：生产源码、回归源码和文档同步；仅静态源码审查。Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类未运行，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
-- 下一条第二类专属编号：606。
-
----
-
 # 第二类专属编号 604｜修复高亮备注回归测试的 Kotlin 插值与类型断言
 
 - 日期：2026-12-26；基线 main：3c7049d87f2fce09f4ed864a324f3c883278d796；承接任务603。
@@ -63,13 +58,13 @@
 - 数据兼容：记录行从三字段 start:end:styleBase64 扩展为四字段 start:end:styleBase64:noteBase64；读取器同时接受旧三字段记录，旧记录 note=null，不丢失既有高亮样式与范围。
 - 双渲染：note 作为 annotation metadata 保留在 ReaderHighlightMarkup.SelectionRange，但不改变 HTML/CSS、Canvas 绘制范围或正文测量；当前从同一选中文字再次打开编辑器可查看/修改备注。
 - 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest 与 ReaderHighlightMarkupTest，锁定旧三字段兼容、note Base64 编解码、预填/保存和 note 不改变渲染坐标。
-- 边界：高亮备注目前通过重新选择相同文字进入编辑器查看/修改；尚未实现点按高亮直接弹出备注或独立高亮管理列表。
+- 边界：点按手动高亮重新打开编辑器由任务605完成，快捷菜单的复制/分享/精确删除由任务607完成；独立的全书高亮管理列表仍未迁移。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：604。
 
 ---
 
-# 第二类专属编号 602｜扩展选区高亮样式编辑为可组合文字装饰
+# 第二类专属编号 602｜扩展选区高亮样式编辑为完整可组合 HighlightStyle
 
 - 日期：2026-12-26；基线 main：0c971ff54ce29d7215b29f898b4f569aa77eb7be；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 缺口：任务589/601已持久化精确 selection UTF-16 高亮并支持颜色，但原版 HighlightStyle 还支持文字颜色、粗体、斜体、下划线、删除线、边框和强调点；本地 HighlightStyle/Canvas/HTML renderer 已有对应模型与绘制通路，但没有从选区 UI 设置这些字段。
@@ -77,7 +72,7 @@
 - 兼容：样式仍序列化为现有 HighlightStyle JSON，ReaderHighlightMarkup.build 输出同一 HTML/CSS 与 Canvas source range；不改分页/测量、自动 HighlightRule、旧 WebView fallback。
 - 生命周期：保留 chapterUrl/chapterIndex/chapterText identity fence，切章后不允许把旧选区样式写入新章节。
 - 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest 与 ReaderHighlightMarkupTest，锁定颜色/文字装饰字段、保存/删除调用和双 renderer 输出。
-- 边界：仍未迁移原版 HighlightStyleDialog 的自定义色盘、下划线线型/宽度/距离、阴影、字体路径、字体大小/字距、填充形状细节；本次迁移常用可组合样式通道。
+- 后续扩展：在同一编辑器中补齐 AARRGGBB/RRGGBB 自定义颜色、FillShape、Underline Kind/宽度/距离、Shadow、fontPath/fontSize/letterSpacing/horizontalPadding/pillPaddingScale/reserveTextSpace；不复制上游 DataBinding/ColorPicker UI 资源。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：603。
 
@@ -90,7 +85,7 @@
 - 实现：选区菜单“高亮/取消高亮”打开样式选择器，提供黄/绿/蓝/粉/橙五种半透明 marker 和“取消这段高亮”。同一精确范围再次选择颜色时更新原记录而不是重复叠加；取消只删除该 start/end，不影响相邻或重叠的其他注释。
 - 状态/竞态：弹出对话框前捕获 chapterUrl/chapterIndex/chapterText；用户选择颜色前若已切章或正文变化，拒绝把旧选区写入新章节。保存继续使用唯一 SharedPreferences key 与原文 UTF-16 range，调用现有 refreshHighlightMarkup 让 WebView/Canvas 双渲染同步更新。
 - 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest，锁定调色板、marker style、同范围更新/取消和章节身份门禁。
-- 边界：仍未迁移原版完整 HighlightStyleDialog（自定义颜色、字体/下划线/删除线/强调点/边框组合）与高亮注释文本编辑；当前完成常用 marker 颜色选择与精确取消。
+- 后续完成：任务602补齐组合文字装饰及高级样式字段，任务603补齐备注，任务605/607补齐点击编辑与快捷操作。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：602。
 
@@ -251,7 +246,7 @@
 - 功能：选区菜单新增“高亮/取消高亮”，以 selection UTF-16 范围而不是关键词规则保存单次精确注释；再次选择完全相同范围可取消该高亮。默认使用半透明黄色 marker 样式。
 - 持久化：使用现有阅读偏好文件与稳定 source/book/chapter/index identity key，存储 start/end 原文 UTF-16 与完整 HighlightStyle JSON（Base64 URL-safe）；不创建第二数据库、不修改 Legado HighlightRule 规则表、不把一次选区扩散成书内所有同词命中。
 - 双渲染闭环：`loadHighlightMarkup(title,text,chapterUrl,chapterIndex)` 同时读取书级自动 HighlightRule 与本章精确选区注释；`ReaderHighlightMarkup.build` 将 manual body range 转为 title+newline+body 坐标，输出 HTML span markup 和 `LegadoPageHighlightSourceRange`；既有 `LegadoPageHighlightRangeMapper` 与 Canvas `LegadoPageHighlightRenderer` 继续消费同一 UTF-16 范围。刷新沿用 `refreshHighlightMarkup` 的 generation/chapter/text fence。
-- 边界：精确选区范围通过 sourceLayoutMap 保存原文坐标；不改变文字测量、分页、书源数据、自动高亮规则、旧 WebView fallback。手动高亮当前固定默认样式；原版完整 HighlightStyleDialog/笔记编辑/删除单条以外的管理 UI 尚未迁移。
+- 边界：精确选区范围通过 sourceLayoutMap 保存原文坐标；任务601–605补齐样式与备注编辑，任务605/607补齐点击编辑、复制/分享/删除；全书高亮管理列表仍未迁移。不改变文字测量、分页、书源数据、自动高亮规则、旧 WebView fallback。
 - 回归源码：ReaderHighlightMarkupTest 锁定选区范围转 body absolute UTF-16 和 WebView markup；SourceBookActivityNativeBookmarkContractTest 锁定稳定 key/持久化/重载与 Canvas range 接线。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：590。
@@ -295,7 +290,7 @@
 - 生命周期：选区朗读 TTS 由 SourceChapterActivity 持有，Activity 销毁时 stop + clearTts 并清空引用；外部 intent 均先检查 resolver/handler，异常回传阅读状态栏，不吞掉失败。
 - 实际调用链：Canvas selection callback → `showNativeTextSelectionActions` → `speakSelectedText` → pinned `TTS.speak`；或 `searchSelectedTextInBrowser` → Android web-search/browser resolver；或 `processSelectedText` → ACTION_PROCESS_TEXT handler chooser。原有 copy/search/share 路径保持。
 - 回归源码：扩展 `SourceChapterReadAloudHostContractTest`，锁定新菜单动作、TTS 复用、Activity teardown、浏览器搜索 resolver/fallback 和 ProcessText read-only payload/handler 查询。
-- 固定上游差异：本地尚未迁移可配置的 TextSelectMenuConfig bar/more 排序、Legado 选区书签与高亮编辑菜单、ReplaceEditActivity UI；不将其伪装成已完成。本任务不改变 UTF-16 selection、Canvas 绘制、进度、旧 WebView fallback 或第三类书源/引擎。
+- 固定上游差异：TextSelectMenuConfig bar/more 排序由任务596迁移；选区书签由任务587/599迁移；高亮编辑/备注/点击快捷操作由任务589/601–607迁移；ReplaceEditActivity 的完整规则编辑 UI 仍未迁移。本任务不改变 UTF-16 selection、Canvas 绘制、进度、旧 WebView fallback 或第三类书源/引擎。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：587。
 

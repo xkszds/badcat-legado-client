@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 608）
+
+- 统一高亮迁移任务编号：task602 收纳完整 HighlightStyle 字段范围；task605/606/607 分别记录点击编辑、mapper 契约和快捷操作。
+- 清理重复 task605 条目，更新过期的“高亮仍固定默认样式/点击不可编辑”边界说明。
+
+---
+
 ## 第二类阅读器迁移进展（任务 607）
 
 - Canvas 手动高亮点击已从直接进入编辑器扩展为快捷菜单：编辑样式/备注、复制摘录、分享摘录、删除高亮。
@@ -28,21 +35,6 @@
 - 下一条第二类专属编号：606。
 
 
----
-
-# 第二类专属编号 605｜补齐高亮高级样式字段与自定义颜色
-
-- 日期：2026-12-26；基线 main：`8c985db3deab2f063abc6f304265d72807bc57ee`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 604。
-- 缺口：现有高亮编辑器已支持背景/文字色、粗斜体、下划线、删除线、边框、强调点与备注，但仍未暴露 HighlightStyle 的填充形状、下划线种类/宽度/距离、阴影、字体路径、字体大小、字距、水平内边距、胶囊内边距比例和 reserveTextSpace；颜色也只能选固定调色板。
-- 实现：增加 AARRGGBB/RRGGBB 自定义颜色输入；填充形状枚举、下划线 Kind/宽度/距离；阴影颜色/半径/dx/dy；字体路径、字体大小、字距、水平内边距、PILL padding scale 与 reserveTextSpace。所有数值经 HighlightStyle.normalized() 统一钳制；保存最近样式到 PreferKey.highlightLastStyle；原有 noteInput 继续写入 SelectionRange.note，不覆盖样式或备注。
-- 实际调用链：选区 → HighlightStyle editor → HighlightStyle 完整字段构造/normalized → per-chapter SharedPreferences（style + note）→ ReaderHighlightMarkup → Canvas/WebView renderer。
-- 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest，覆盖高级字段、自定义颜色、最近样式和 note 保存接线；保留旧三字段高亮记录兼容及备注 Base64 round-trip 测试。
-- 固定上游差异：UI 仍使用 Badcat 自有 AlertDialog，不复制上游依赖的 DataBinding/ColorPicker 组件；样式模型与 pinned HighlightStyle 字段一一对齐。
-- 状态：生产源码、回归源码和文档同步；仅静态源码审查。Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类未运行，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
-- 下一条第二类专属编号：606。
-
----
-
 # 第二类专属编号 604｜修复高亮备注回归测试的 Kotlin 插值与类型断言
 
 - 日期：2026-12-26；基线 main：3c7049d87f2fce09f4ed864a324f3c883278d796；承接任务603。
@@ -61,24 +53,21 @@
 - 数据兼容：记录行从三字段 start:end:styleBase64 扩展为四字段 start:end:styleBase64:noteBase64；读取器同时接受旧三字段记录，旧记录 note=null，不丢失既有高亮样式与范围。
 - 双渲染：note 作为 annotation metadata 保留在 ReaderHighlightMarkup.SelectionRange，但不改变 HTML/CSS、Canvas 绘制范围或正文测量；当前从同一选中文字再次打开编辑器可查看/修改备注。
 - 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest 与 ReaderHighlightMarkupTest，锁定旧三字段兼容、note Base64 编解码、预填/保存和 note 不改变渲染坐标。
-- 边界：高亮备注目前通过重新选择相同文字进入编辑器查看/修改；尚未实现点按高亮直接弹出备注或独立高亮管理列表。
+- 边界：点按手动高亮重新打开编辑器由任务605完成，快捷菜单的复制/分享/精确删除由任务607完成；独立的全书高亮管理列表仍未迁移。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：604。
 
 
----
+# 第二类专属编号 602｜扩展选区高亮样式编辑为完整可组合 HighlightStyle
 
-# 第二类专属编号 602｜扩展选区高亮样式编辑为可组合文字装饰
-
-- 日期：2026-12-26；基线 main：0c971ff54ce29d7215b29f898b4f569aa77eb7be；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 缺口：任务589/601已持久化精确 selection UTF-16 高亮并支持颜色，但原版 HighlightStyle 还支持文字颜色、粗体、斜体、下划线、删除线、边框和强调点；本地 HighlightStyle/Canvas/HTML renderer 已有对应模型与绘制通路，但没有从选区 UI 设置这些字段。
-- 实现：将选区高亮弹窗升级为样式编辑器：背景色（无/黄/绿/蓝/粉/橙）、文字色（默认/黑/红/蓝）、粗体、斜体、下划线、删除线、边框、强调点。现有精确 range 若已存在，编辑器预填其 style；保存替换同一 range 的样式，不创建重复 range；删除按钮只移除当前精确 range。
-- 兼容：样式仍序列化为现有 HighlightStyle JSON，ReaderHighlightMarkup.build 输出同一 HTML/CSS 与 Canvas source range；不改分页/测量、自动 HighlightRule、旧 WebView fallback。
-- 生命周期：保留 chapterUrl/chapterIndex/chapterText identity fence，切章后不允许把旧选区样式写入新章节。
-- 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest 与 ReaderHighlightMarkupTest，锁定颜色/文字装饰字段、保存/删除调用和双 renderer 输出。
-- 边界：仍未迁移原版 HighlightStyleDialog 的自定义色盘、下划线线型/宽度/距离、阴影、字体路径、字体大小/字距、填充形状细节；本次迁移常用可组合样式通道。
-- 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
-- 下一条第二类专属编号：603。
+- 日期：2026-12-26；原始基线 main：0c971ff54ce29d7215b29f898b4f569aa77eb7be；后续高级字段扩展基线 main：8c985db3deab2f063abc6f304265d72807bc57ee；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 缺口：任务589/601已持久化精确 selection UTF-16 高亮并支持颜色，但原版 HighlightStyle 还支持文字颜色、粗体、斜体、下划线、删除线、边框和强调点；随后确认还缺自定义颜色、填充形状、下划线种类/宽度/距离、阴影、字体路径/大小/字距、水平内边距、PILL padding scale 和 reserveTextSpace。
+- 实现：将选区高亮弹窗升级为样式编辑器，支持背景色/文字色、粗斜体、下划线/删除线、边框、强调点；后续扩展同一编辑器，支持 AARRGGBB/RRGGBB 自定义颜色、FillShape、Underline Kind/width/distance、Shadow radius/dx/dy/color、fontPath/fontSize/letterSpacing/horizontalPadding/pillPaddingScale/reserveTextSpace。最近样式持久化到 PreferKey.highlightLastStyle。
+- 数据与生命周期：现有精确 range 预填其 style/note，保存替换同一 range，不创建重复记录；删除只移除当前精确 range；保留 chapterUrl/chapterIndex/chapterText identity fence。样式与 note 一起存入 SelectionRange，不改变 source UTF-16 坐标、分页、自动 HighlightRule 或双 renderer 绘制路径。
+- 实际调用链：Canvas selection → toggleSelectionHighlight/style editor → HighlightStyle.normalized → SelectionRange(style + note) → SharedPreferences → ReaderHighlightMarkup → Canvas/HTML renderer。
+- 回归源码：SourceBookActivityNativeBookmarkContractTest 与 ReaderHighlightMarkupTest 覆盖旧三字段兼容、note Base64、颜色/装饰/高级字段、自定义色值、保存/删除和双 renderer range 契约。
+- 固定上游差异：保留 Badcat AlertDialog 交互，不复制依赖上游 DataBinding/RecyclerView/ColorPicker 的 HighlightStyleDialog UI；样式字段与 pinned HighlightStyle 可编辑模型对齐。
+- 状态：生产调用链与回归源码静态复核；Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类未运行，未构建 APK；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。后续任务603补充备注，605/607补充点击/快捷操作。
 
 
 ---
@@ -90,7 +79,7 @@
 - 实现：选区菜单“高亮/取消高亮”打开样式选择器，提供黄/绿/蓝/粉/橙五种半透明 marker 和“取消这段高亮”。同一精确范围再次选择颜色时更新原记录而不是重复叠加；取消只删除该 start/end，不影响相邻或重叠的其他注释。
 - 状态/竞态：弹出对话框前捕获 chapterUrl/chapterIndex/chapterText；用户选择颜色前若已切章或正文变化，拒绝把旧选区写入新章节。保存继续使用唯一 SharedPreferences key 与原文 UTF-16 range，调用现有 refreshHighlightMarkup 让 WebView/Canvas 双渲染同步更新。
 - 回归源码：扩展 SourceBookActivityNativeBookmarkContractTest，锁定调色板、marker style、同范围更新/取消和章节身份门禁。
-- 边界：仍未迁移原版完整 HighlightStyleDialog（自定义颜色、字体/下划线/删除线/强调点/边框组合）与高亮注释文本编辑；当前完成常用 marker 颜色选择与精确取消。
+- 后续完成：任务602补齐组合文字装饰及高级样式字段，任务603补齐备注，任务605/607补齐点击编辑与快捷操作。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 [skip ci]。
 - 下一条第二类专属编号：602。
 

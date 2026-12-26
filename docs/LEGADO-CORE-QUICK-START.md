@@ -12,12 +12,13 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 608：修复并行提交造成的重复605编号；将高级 HighlightStyle 字段扩展归并到602，更新601/603/589/585过期边界和 quick-start。生产代码不变。下一条609。
 - 最新任务 607：点击 Canvas 手动高亮先显示快捷菜单，支持编辑样式/备注、复制、分享和精确删除；删除前校验章节身份。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 608。
+- 最新任务 606：锁定 ReaderHighlightMarkup 只把手动 selection range 标记 isSelection=true，mapper 在标题/正文分段时保留标记，自动规则默认 false；生产代码不变。静态源码审查，未运行编译/测试/CI/APK。下一条 607。
 - 最新任务 605：Canvas 手动高亮点击可重新打开同范围的样式/备注编辑器；isSelection 标记区分手动高亮与自动关键词规则，HTML 链接仍优先。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 606。
 - 最新任务 604：修正高亮备注契约测试的 Kotlin 字符串插值转义和类型断言范围；生产数据格式不变。静态源码审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 605。
 - 最新任务 603：选区高亮增加可编辑备注，采用第四字段 Base64 保存；读取兼容旧三字段，编辑器预填/保存备注，备注不改变 Canvas/HTML 绘制范围。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 604。
-- 最新任务 605：Canvas 点击手动高亮可重新打开同一范围的样式/备注编辑器；通过 isSelection 标记区分手动高亮与自动关键词高亮，HTML 链接仍优先。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 606。
-- 最新任务 602：选区高亮编辑器扩展为背景色、文字色、粗体/斜体、下划线/删除线、边框和强调点组合；精确 range 原位更新/删除，保留章节身份门禁。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 603。
+- 最新任务 602（后续扩展）：高亮编辑器覆盖背景/文字色、粗斜体、填充形状、下划线类型/宽度/距离、删除线、边框、强调点、阴影、自定义 ARGB、字体路径/大小/字距、水平/胶囊内边距和 reserveTextSpace；保留精确 range、备注及章节身份门禁。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。
 - 最新任务 601：选区高亮增加黄/绿/蓝/粉/橙五色 marker 样式选择与精确范围取消；重复选择同范围更新样式，切章后拒绝旧选区写入。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 602。
 - 最新任务 600：补齐 Markwon AsyncDrawableSpan 图片长按预览，命中原始 destination 后打开 PhotoDialog；HTML ImageSpan 单击预览保留，空白区域不吞默认选择/链接手势。静态源码复核，未运行 Gradle dependency resolution/编译/JUnit/Instrumentation/API28/35/CI/APK。下一条 601。
 - 最新任务 599：选中文字书签按 source UTF-16 + 摘录 hash 独立存储，支持同章多条；书签管理支持备注编辑并通过显式 key 精确恢复，旧书签 key 兼容。静态源码审查，未运行编译/测试/CI/APK。WebView fallback 保留。下一条 600。
