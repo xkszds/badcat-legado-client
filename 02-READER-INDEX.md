@@ -1,3 +1,15 @@
+# 第二类专属编号 642｜支持零宽 CSS 装饰列参与连续 run 合并
+
+- 日期：2026-12-26；基线 main：`365807e9cc93ecc3bc69fb8b9212e131741b618f`；承接任务 641；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：LegadoPageHtmlColumn 的共享几何校验允许 endPx == startPx；零 advance 但带 decoration 的 HTML code point 会进入 painter，而 Segment 之前要求 endPx > startPx，可能造成绘制时异常。
+- 修复：Segment 与 measured column 一致允许零宽；零宽 decorated segment 保留在同样式 run 中维持 pattern 连续性；样式/颜色/粗细/基线变化仍切断 run。任务641的零宽未装饰列 barrier 保持不变。
+- 回归源码：新增零宽同样式 decorated column 连续合并与零宽元数据差异分段测试；ReaderView 契约测试锁定 helper 几何校验。
+- 实际调用链：Spanned → measured columns → ReaderView → Segment → CssDecorationRuns.merge → Canvas。
+- 验证未运行；旧阅读器主体/WebView fallback 保留；不修改 workflow、不访问服务器、不操作原始 APK/原始数据；提交使用 `[skip ci]`。
+- 下一条第二类专属编号：643。
+
+---
+
 # 第二类专属编号 641｜阻止 CSS 装饰线跨越零宽未装饰列错误合并
 
 - 日期：2026-12-26；基线 main：`eb9e966eb7c26168e515f40a5571745d8660a14d`；承接任务 640；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

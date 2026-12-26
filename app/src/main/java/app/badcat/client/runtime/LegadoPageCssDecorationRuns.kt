@@ -27,7 +27,7 @@ internal object LegadoPageCssDecorationRuns {
         val breakBefore: Boolean = false,
     ) {
         init {
-            require(startPx.isFinite() && endPx.isFinite() && endPx > startPx)
+            require(startPx.isFinite() && endPx.isFinite() && endPx >= startPx)
             require(listOf(underlineY, strikeThroughY, overlineY).filterNotNull().all(Float::isFinite))
             require(underlineY != null || strikeThroughY != null || overlineY != null)
             require(strokeWidth.isFinite() && strokeWidth > 0f)

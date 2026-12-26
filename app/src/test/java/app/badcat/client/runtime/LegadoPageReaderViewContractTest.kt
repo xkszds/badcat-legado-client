@@ -62,6 +62,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("var cssDecorationBreakPending = false"))
         assertTrue(source.contains("if (!hasVisibleCssDecoration) cssDecorationBreakPending = true"))
         assertTrue(source.contains("breakBefore = cssDecorationBreakPending"))
+        assertTrue(File("src/main/java/app/badcat/client/runtime/LegadoPageCssDecorationRuns.kt").readText().contains("endPx >= startPx"))
         assertTrue(source.contains("when (run.style)"))
         assertTrue(source.contains("\"double\" ->"))
         assertTrue(source.contains("\"wavy\" ->"))

@@ -1,3 +1,12 @@
+## 第二类阅读器迁移进展（任务 642）
+
+- 日期：2026-12-26；基线 main：`365807e9cc93ecc3bc69fb8b9212e131741b618f`；承接任务 641；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对齐上游 measured HTML column 的非负宽度契约：零 advance 且有 decoration 的 code point 现在允许进入 Segment/run，避免 Segment 严格正宽校验引发绘制异常；同样式零宽列可维持连续 dash/wave phase，paint 元数据变化仍分段。
+- 保持任务641对零宽未装饰列的显式 barrier；新增零宽 decorated column 连续合并/元数据隔离回归源码。
+- 验证未运行；未修改总必读清单（验证记录写入需单独授权）；旧 WebView fallback 保留。
+
+---
+
 ## 第二类阅读器迁移进展（任务 641）
 
 - 日期：2026-12-26；基线 main：`eb9e966eb7c26168e515f40a5571745d8660a14d`；承接任务 640；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

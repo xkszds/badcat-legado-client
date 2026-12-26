@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 641：修复 task640 run merge 仅看几何相邻、可能跨越零宽未装饰列错误合并的问题；ReaderView 按完整 typed-column 序列传递逻辑 breakBefore，merge 在非装饰列边界 flush。新增零宽列回归源码；验证未运行。下一条 642。
+- 最新任务 642：修复零 advance 但带 CSS decoration 的 HTML 列因 Segment 严格要求 endPx > startPx 而可能在 Canvas 绘制时异常的问题；允许零宽 decorated segment 参与连续 run，元数据变化仍切断，零宽未装饰列继续由任务641 barrier 隔离。新增零宽 decorated 列回归源码；验证未运行。下一条 643。
+- 前序任务 641：修复 task640 run merge 仅看几何相邻、可能跨越零宽未装饰列错误合并的问题；ReaderView 按完整 typed-column 序列传递逻辑 breakBefore，merge 在非装饰列边界 flush。新增零宽未装饰列回归源码；验证未运行。
 - 前序任务 640：修复 Canvas 按逐字 HTML 列绘制 dotted/dashed/wavy 装饰线导致的相位重置和断裂；按连续几何 run 合并同色、同线型、同粗细、同基线的相邻列，保留间隙、方向和样式边界。新增 LTR/RTL 合并与边界回归源码；验证未运行。
 - 前序任务 639：修正 CSS text-decoration shorthand 的 none 组件语义，允许 none 与 style/color/thickness 组合但拒绝 none 与其他 line 值并列；RGB(A) 通道/alpha 改为严格范围校验，native gate 与 Spanned parser 同步拒绝非法颜色。补充 JVM、Spanned parser 与 measured column 回归源码；Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。
 - 前序任务 638：CSS text-decoration shorthand 已支持 line/style/color/thickness 四类组件任意顺序组合，覆盖 currentColor/颜色函数及 auto/0/px/pt/%；native CSS gate 与 Spanned parser 同步校验，重复组件/未知值继续 fail-closed。已补解析器、测量列和 native profile 回归源码；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。已由任务639继续修正 shorthand 边界。

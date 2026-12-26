@@ -64,6 +64,32 @@ class LegadoPageCssDecorationRunsTest {
 
 
     @Test
+    fun zeroAdvanceDecoratedColumnPreservesContinuousRun() {
+        val runs = LegadoPageCssDecorationRuns.merge(
+            listOf(
+                segment(0f, 5f),
+                segment(5f, 5f),
+                segment(5f, 10f),
+            ),
+        )
+        assertEquals(1, runs.size)
+        assertEquals(0f, runs.single().startPx, 0f)
+        assertEquals(10f, runs.single().endPx, 0f)
+    }
+
+    @Test
+    fun zeroAdvanceDecoratedColumnStillSeparatesDifferentDecorationMetadata() {
+        val runs = LegadoPageCssDecorationRuns.merge(
+            listOf(
+                segment(0f, 5f),
+                segment(5f, 5f, style = "wavy"),
+                segment(5f, 10f),
+            ),
+        )
+        assertEquals(3, runs.size)
+    }
+
+    @Test
     fun logicalUnstyledColumnBreaksRunsEvenWhenItHasNoMeasuredAdvance() {
         val runs = LegadoPageCssDecorationRuns.merge(
             listOf(
