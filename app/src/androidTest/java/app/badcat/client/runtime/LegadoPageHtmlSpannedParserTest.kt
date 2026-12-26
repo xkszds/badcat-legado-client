@@ -1214,4 +1214,37 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(html.indexOf("Sheet"), map.layoutToSource(text.indexOf("Sheet")))
     }
 
+    @Test
+    fun cssTextUnderlineOffsetUsesBoundedAbsoluteAndFontRelativeMarkersWithoutChangingSourceOffsets() {
+        val html = """
+            <p style="text-decoration:underline;text-underline-offset:2px">Pixels</p>
+            <p style="text-underline-offset:0.25em;text-decoration:underline">Em</p>
+            <p style="text-decoration:underline;text-underline-offset:10%">Percent</p>
+            <p style="text-decoration:underline;text-underline-offset:auto">Auto</p>
+            <p style="text-decoration:underline;text-underline-offset:-1.5pt">Negative</p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 2f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        fun offset(word: String) = parsed.spanned.getSpans(
+            text.indexOf(word), text.indexOf(word) + 1,
+            LegadoPageHtmlSpannedParser.CssTextUnderlineOffsetSpan::class.java,
+        ).single()
+        assertEquals(4f, offset("Pixels").absolutePx ?: -1f, 0.001f)
+        assertEquals(0.25f, offset("Em").fraction ?: -1f, 0.001f)
+        assertEquals(0.1f, offset("Percent").fraction ?: -1f, 0.001f)
+        assertEquals(0f, offset("Auto").absolutePx ?: -1f, 0.001f)
+        assertEquals(-4f, offset("Negative").absolutePx ?: 1f, 0.001f)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals(text.length, map.layoutLengthUtf16)
+        assertEquals(html.indexOf("Pixels"), map.layoutToSource(text.indexOf("Pixels")))
+        val invalid = listOf("1", "from-font", "calc(2px)", "4097px", "17em", "1601%")
+        invalid.forEach { value ->
+            val rejected = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<span style="text-underline-offset:$value">Invalid</span>""", density = 1f,
+            )
+            assertTrue(value, rejected.unsupportedReason != null)
+        }
+    }
+
 }

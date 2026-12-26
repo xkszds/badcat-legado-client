@@ -1643,7 +1643,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                             )
                                         }
                                     }
-                                    if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent, column.endPx, columnBaseline + metrics.descent, decoration)
+                                    if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent + column.decorationOffsetPx, column.endPx, columnBaseline + metrics.descent + column.decorationOffsetPx, decoration)
                                     if (column.isStrikeThrough) canvas.drawLine(column.startPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration)
                                     if (column.isOverline) canvas.drawLine(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.ascent, decoration)
                                 }

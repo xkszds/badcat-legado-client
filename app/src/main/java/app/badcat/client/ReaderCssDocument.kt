@@ -13,7 +13,7 @@ internal object ReaderCssDocument {
     private val allowedProperties = setOf(
         "color", "background-color", "font-size", "font-weight", "font-style",
         "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing", "word-spacing",
-        "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-transform",
+        "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform",
         "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
         "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
         "width", "min-width", "max-width", "height", "min-height", "max-height",
@@ -148,7 +148,7 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
-            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "vertical-align", "word-spacing",
+            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
         return buildString {
             for ((rawSelector, rawDeclarations) in rules) {
@@ -165,6 +165,7 @@ internal object ReaderCssDocument {
                         (property == "text-decoration-style" && value.lowercase() !in setOf("solid", "dotted", "dashed")) ||
                         (property == "text-decoration-thickness" &&
                             !Regex("""^(?:auto|0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|%))$""", RegexOption.IGNORE_CASE).matches(value)) ||
+                        (property == "text-underline-offset" && !isNativeTextUnderlineOffsetValue(value)) ||
                         (property == "text-indent" &&
                             !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em|%)$""", RegexOption.IGNORE_CASE).matches(value) &&
                             value.toFloatOrNull() != 0f) ||
@@ -209,6 +210,21 @@ internal object ReaderCssDocument {
         if ("none" in tokens) return tokens.size == 1
         return tokens.size == tokens.toSet().size &&
             tokens.all { it == "underline" || it == "line-through" || it == "overline" }
+    }
+
+    private fun isNativeTextUnderlineOffsetValue(value: String): Boolean {
+        if (value.equals("auto", ignoreCase = true)) return true
+        val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
+            .matchEntire(value.trim()) ?: return false
+        val number = match.groupValues[1].toFloatOrNull()?.takeIf { it.isFinite() && kotlin.math.abs(it) <= 4096f }
+            ?: return false
+        return when (match.groupValues[2].lowercase()) {
+            "px", "pt" -> true
+            "em" -> kotlin.math.abs(number) <= 16f
+            "%" -> kotlin.math.abs(number) <= 1600f
+            "" -> number == 0f
+            else -> false
+        }
     }
 
     private val NATIVE_BOX_INSET_PROPERTIES = setOf(

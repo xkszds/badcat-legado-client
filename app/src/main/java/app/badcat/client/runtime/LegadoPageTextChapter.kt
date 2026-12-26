@@ -75,6 +75,8 @@ internal data class LegadoPageHtmlColumn(
     val decorationStyle: String = "solid",
     /** CSS text-decoration-thickness in measured pixels; null uses auto/from-font fallback. */
     val decorationThicknessPx: Float? = null,
+    /** CSS text-underline-offset in measured pixels; positive moves the underline away from the baseline. */
+    val decorationOffsetPx: Float = 0f,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
@@ -83,6 +85,7 @@ internal data class LegadoPageHtmlColumn(
         require(textScaleX.isFinite() && textScaleX > 0f && textSkewX.isFinite() &&
             letterSpacing.isFinite() && wordSpacingPx.isFinite())
         require(decorationThicknessPx == null || (decorationThicknessPx.isFinite() && decorationThicknessPx >= 0f))
+        require(decorationOffsetPx.isFinite())
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

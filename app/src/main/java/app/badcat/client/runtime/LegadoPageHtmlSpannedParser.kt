@@ -1203,6 +1203,8 @@ internal object LegadoPageHtmlSpannedParser {
         val decorationStyle: String? = null, val decorationStyleSpecified: Boolean = false,
         val decorationThicknessPx: Float? = null, val decorationThicknessFraction: Float? = null,
         val decorationThicknessSpecified: Boolean = false,
+        val textUnderlineOffsetPx: Float? = null, val textUnderlineOffsetFraction: Float? = null,
+        val textUnderlineOffsetSpecified: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
         val fullJustify: Boolean = false,
     )
@@ -1402,6 +1404,9 @@ internal object LegadoPageHtmlSpannedParser {
         var decorationThicknessPx: Float? = null
         var decorationThicknessFraction: Float? = null
         var decorationThicknessSpecified = false
+        var textUnderlineOffsetPx: Float? = null
+        var textUnderlineOffsetFraction: Float? = null
+        var textUnderlineOffsetSpecified = false
         var hasDecoration = false
         var alignment: Layout.Alignment? = null
         var fullJustify = false
@@ -1614,6 +1619,34 @@ internal object LegadoPageHtmlSpannedParser {
                         }
                     }
                 }
+                "text-underline-offset" -> {
+                    textUnderlineOffsetSpecified = true
+                    textUnderlineOffsetPx = 0f
+                    textUnderlineOffsetFraction = null
+                    if (!value.equals("auto", ignoreCase = true)) {
+                        val match = Regex("""^([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
+                            .matchEntire(value) ?: return null
+                        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+                            it.isFinite() && kotlin.math.abs(it) <= MAX_CSS_METRIC_VALUE
+                        } ?: return null
+                        when (match.groupValues[2].lowercase()) {
+                            "px" -> textUnderlineOffsetPx = number * density
+                            "pt" -> textUnderlineOffsetPx = number * 96f / 72f * density
+                            "em" -> {
+                                textUnderlineOffsetPx = null
+                                textUnderlineOffsetFraction = number
+                                    .takeIf { kotlin.math.abs(it) <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                            }
+                            "%" -> {
+                                textUnderlineOffsetPx = null
+                                textUnderlineOffsetFraction = (number / 100f)
+                                    .takeIf { kotlin.math.abs(it) <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                            }
+                            "" -> if (number == 0f) textUnderlineOffsetPx = 0f else return null
+                            else -> return null
+                        }
+                    }
+                }
                 "text-decoration" -> {
                     // The shorthand resets its longhands to their initial values.
                     // Later longhand declarations in the same style block may override them again.
@@ -1658,7 +1691,8 @@ internal object LegadoPageHtmlSpannedParser {
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
-            !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
+            !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
+            !textUnderlineOffsetSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -1677,6 +1711,9 @@ internal object LegadoPageHtmlSpannedParser {
             decorationThicknessPx = decorationThicknessPx,
             decorationThicknessFraction = decorationThicknessFraction,
             decorationThicknessSpecified = decorationThicknessSpecified,
+            textUnderlineOffsetPx = textUnderlineOffsetPx,
+            textUnderlineOffsetFraction = textUnderlineOffsetFraction,
+            textUnderlineOffsetSpecified = textUnderlineOffsetSpecified,
             hasDecoration = hasDecoration,
             alignment = alignment, fullJustify = fullJustify,
         )
@@ -2024,6 +2061,12 @@ internal object LegadoPageHtmlSpannedParser {
                 start, end, flags,
             )
         }
+        if (spec.textUnderlineOffsetSpecified) {
+            output.setSpan(
+                CssTextUnderlineOffsetSpan(spec.textUnderlineOffsetPx, spec.textUnderlineOffsetFraction),
+                start, end, flags,
+            )
+        }
         if (spec.hasDecoration) {
             // CSS on this element replaces TagSoup's presentational <u>/<s>/<strike>
             // spans for the exact same text range. Ancestor decoration spans have
@@ -2071,6 +2114,15 @@ internal object LegadoPageHtmlSpannedParser {
         init {
             require(absolutePx == null || (absolutePx.isFinite() && absolutePx >= 0f))
             require(fraction == null || (fraction.isFinite() && fraction >= 0f))
+        }
+        override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+
+    /** Carries CSS underline offset to Canvas without changing glyph paint or layout metrics. */
+    internal class CssTextUnderlineOffsetSpan(val absolutePx: Float?, val fraction: Float?) : CharacterStyle() {
+        init {
+            require(absolutePx == null || absolutePx.isFinite())
+            require(fraction == null || fraction.isFinite())
         }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }

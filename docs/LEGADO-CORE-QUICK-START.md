@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 581：将 CSS `text-decoration-line` longhand 接入原生 CSS profile、HTML Spanned parser、measured HTML column 和 Canvas 既有 underline/overline/strike 绘制；支持 none 与不重复的三种已实现线型组合，保留 color/style/thickness longhand，`text-decoration` shorthand 仍重置其 longhands。回归源码已补，未运行编译/测试，WebView fallback 保留。下一条 582。
+- 最新任务 582：将高亮 markup 的 `text-underline-offset` 接入 native CSS parser、measured HTML column 和 Canvas underline y-coordinate；支持 auto/0/px/pt/em/%、正负偏移，em/百分比按实际 run 字号换算，不改变 glyph metrics、分页和 source map。回归源码已补，未运行编译/测试，WebView fallback 保留。下一条 583。
+- 前序任务 581：将 CSS `text-decoration-line` longhand 接入原生 CSS profile、HTML Spanned parser、measured HTML column 和 Canvas 既有 underline/overline/strike 绘制；支持 none 与不重复的三种已实现线型组合，保留 color/style/thickness longhand，`text-decoration` shorthand 仍重置其 longhands。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 580：迁移 CSS `text-decoration-thickness` 到 Canvas，支持 px/pt/%/0/auto，`from-font` 暂时 fail-closed（缺少字体专属装饰度量）；百分比按测量 run 实际字号换算，shorthand 重置此前 thickness，后续 longhand 可覆盖。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 579：修复 HTML CSS parser 中 text-decoration shorthand 对先前 text-decoration-style/color longhand 的重置语义；shorthand 后的 longhand 仍可覆盖。新增 Android parser 回归源码，未运行编译/测试，WebView fallback 保留。
 - 前序任务 578：迁移 CSS text-decoration-style 的 solid/dotted/dashed 到 Canvas；CSS profile 与 HTML parser 通过无度量 marker 将样式传到 measured column，Canvas 使用 DashPathEffect 绘制点线/虚线；double/wavy 与未归属 style 声明 fail-closed。回归源码已补，未运行编译/测试，WebView fallback 保留。

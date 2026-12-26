@@ -63,6 +63,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("strokeWidth = decorationThickness"))
         assertTrue(source.contains("if (decorationThickness > 0f)"))
         assertTrue(source.contains("if (column.isUnderline || column.isStrikeThrough || column.isOverline)"))
+        assertTrue(source.contains("columnBaseline + metrics.descent + column.decorationOffsetPx"))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawDecorations("))
         assertTrue(source.contains("line.paragraphDecorations.forEach"))
         assertTrue(source.contains("LegadoPageParagraphDecoration.Kind.BULLET"))

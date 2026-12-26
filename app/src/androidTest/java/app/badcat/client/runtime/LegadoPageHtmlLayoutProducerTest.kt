@@ -444,6 +444,26 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun cssTextUnderlineOffsetFlowsIntoCanvasColumnsAsAbsoluteAndFontRelativePixels() {
+        val html = """<span style="text-decoration:underline;text-underline-offset:2px">Pixels</span>
+            <span style="text-decoration:underline;text-underline-offset:0.25em">Em</span>
+            <span style="text-decoration:underline;text-underline-offset:10%">Percent</span>
+            <span style="text-decoration:underline;text-underline-offset:auto">Auto</span>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertEquals(2f, columns.first { it.text == "P" }.decorationOffsetPx, 0.001f)
+        assertEquals(5f, columns.first { it.text == "E" }.decorationOffsetPx, 0.001f)
+        assertEquals(2f, columns.first { it.text == "P" && it.chapterStart > 5 }.decorationOffsetPx, 0.001f)
+        assertEquals(0f, columns.first { it.text == "A" }.decorationOffsetPx, 0.001f)
+        assertEquals(html.indexOf("Pixels"), result.sourceLayoutMap?.layoutToSource(0))
+    }
+
+    @Test
     fun cssTextDecorationLineLonghandFlowsIntoCanvasColumnsWithoutChangingSourceOffsets() {
         val html = """<span style="text-decoration-line:underline overline line-through">Lines</span>"""
         val result = LegadoPageHtmlLayoutProducer.produce(

@@ -357,6 +357,11 @@ internal object LegadoPageHtmlLayoutProducer {
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
                     }?.let { span -> span.absolutePx ?: span.fraction?.times(metricPaint.textSize) },
+                    decorationOffsetPx = measuredSpanned.getSpans(
+                        index, next, LegadoPageHtmlSpannedParser.CssTextUnderlineOffsetSpan::class.java,
+                    ).minByOrNull { span ->
+                        measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
+                    }?.let { span -> span.absolutePx ?: span.fraction?.times(metricPaint.textSize) } ?: 0f,
                     backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = metricPaint.baselineShift.toFloat(),
                     typeface = metricPaint.typeface?.takeIf { it != paint.typeface },
