@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 628）
+
+- WebView 异步恢复完成回调现在携带其发起时的 expectedAnchor；如果新 rerender/Canvas hand-off 已替换 fallback anchor，旧回调不得清除新状态。
+- state owner 仅在 expectedAnchor 仍匹配时清理身份快照；当前 viewport 仍要求 itemId+offsetPx 精确匹配。
+- 回归覆盖同段落新 offset/新正文快照被旧回调保留；详情见 `docs/task-registers/02-READER-628.md`。
+
+---
+
 ## 第二类阅读器迁移进展（任务 627）
 
 - 修复旧 WebView fallback 锚点清理竞态：只清除与旧快照 itemId、offsetPx 均相同的视口；同一段落但已更新 offset 的新滚动位置保留。

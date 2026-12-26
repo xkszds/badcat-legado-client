@@ -2274,13 +2274,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         legacyDomAnchorState.pendingNativeFallbackChapterUrl == currentChapterUrl &&
                         legacyDomAnchorState.pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
                         legacyDomAnchorState.pendingNativeFallbackTextSnapshot == currentChapterText
-                    ) clearPendingNativeFallbackViewport()
+                    ) clearPendingNativeFallbackViewport(nativeFallbackAnchor)
                     saveCurrentScrollPosition()
                 } else if (fallbackTarget != null) {
                     view.scrollTo(0, fallbackTarget)
                     saveCurrentScrollPosition()
                     if (nativeFallbackAnchor?.itemId == viewportItemId) {
-                        clearPendingNativeFallbackViewport()
+                        clearPendingNativeFallbackViewport(nativeFallbackAnchor)
                     }
                 }
                 // Match the immediate restore path: refresh the original bookmark key
@@ -6055,8 +6055,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
-    private fun clearPendingNativeFallbackViewport() {
-        legacyDomAnchorState.clearPendingNativeFallbackViewport()
+    private fun clearPendingNativeFallbackViewport(expectedAnchor: ReaderViewportSnapshot? = null) {
+        legacyDomAnchorState.clearPendingNativeFallbackViewport(expectedAnchor)
     }
 
     /**
@@ -6122,7 +6122,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 return@evaluateJavascript
             }
             if (result == "true") {
-                clearPendingNativeFallbackViewport()
+                clearPendingNativeFallbackViewport(snapshot)
                 saveCurrentScrollPosition()
                 updateReaderProgress()
             }

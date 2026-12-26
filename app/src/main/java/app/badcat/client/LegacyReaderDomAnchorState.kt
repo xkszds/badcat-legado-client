@@ -32,7 +32,8 @@ internal class LegacyReaderDomAnchorState {
     var pendingViewportItemId: String? = null
     var pendingViewportOffsetPx: Int = 0
 
-    fun clearPendingNativeFallbackViewport() {
+    fun clearPendingNativeFallbackViewport(expectedAnchor: ReaderViewportSnapshot? = null): Boolean {
+        if (expectedAnchor != null && pendingNativeFallbackViewportAnchor != expectedAnchor) return false
         val ownedViewport = pendingNativeFallbackViewportAnchor
         if (ownedViewport != null &&
             pendingViewportItemId == ownedViewport.itemId &&
@@ -50,5 +51,6 @@ internal class LegacyReaderDomAnchorState {
         pendingNativeFallbackBookUrl = null
         pendingNativeFallbackChapterIndex = null
         pendingNativeFallbackTextSnapshot = null
+        return true
     }
 }

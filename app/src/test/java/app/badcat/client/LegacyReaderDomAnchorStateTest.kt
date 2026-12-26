@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -14,7 +15,34 @@ class LegacyReaderDomAnchorStateTest {
         assertNull(state.pendingViewportItemId)
         assertEquals(0, state.pendingViewportOffsetPx)
         assertNull(state.pendingNativeFallbackViewportAnchor)
+        @Test
+    fun staleAsyncFallbackCompletionCannotClearAReplacementAnchor() {
+        val state = LegacyReaderDomAnchorState()
+        val oldAnchor = ReaderViewportSnapshot("p:4:8", -12)
+        val newAnchor = ReaderViewportSnapshot("p:4:8", -30)
+        state.pendingNativeFallbackViewportAnchor = oldAnchor
+        state.pendingNativeFallbackSourceId = "source"
+        state.pendingNativeFallbackBookUrl = "book"
+        state.pendingNativeFallbackChapterUrl = "chapter"
+        state.pendingNativeFallbackChapterIndex = 4
+        state.pendingNativeFallbackTextSnapshot = "chapter text"
+        state.pendingViewportItemId = oldAnchor.itemId
+        state.pendingViewportOffsetPx = oldAnchor.offsetPx
+
+        // A newer rerender/hand-off replaces the anchor while the old JS callback is pending.
+        state.pendingNativeFallbackViewportAnchor = newAnchor
+        state.pendingNativeFallbackTextSnapshot = "updated chapter text"
+        state.pendingViewportItemId = newAnchor.itemId
+        state.pendingViewportOffsetPx = newAnchor.offsetPx
+
+        assertFalse(state.clearPendingNativeFallbackViewport(oldAnchor))
+        assertEquals(newAnchor, state.pendingNativeFallbackViewportAnchor)
+        assertEquals("updated chapter text", state.pendingNativeFallbackTextSnapshot)
+        assertEquals(newAnchor.itemId, state.pendingViewportItemId)
+        assertEquals(newAnchor.offsetPx, state.pendingViewportOffsetPx)
     }
+
+}
 
     @Test
     fun clearingNativeFallbackOnlyClearsTheViewportItOwns() {
