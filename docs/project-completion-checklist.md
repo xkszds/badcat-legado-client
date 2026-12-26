@@ -1,5 +1,12 @@
 ## 第二类阅读器迁移进展（任务 619）
 
+- 书签 JSON/Markdown SAF 导入解析、导出序列化与 DocumentProvider I/O 统一移至后台单线程 worker；结果通过主线程 Handler 和 Activity generation fence 返回。
+- Activity 销毁时取消在途任务并关闭 Executor，防止慢速文件提供器/大备份操作冻结界面或触发过期 UI 回调。
+
+---
+
+## 第二类阅读器迁移进展（任务 619）
+
 - 将旧 WebView 兼容路径的 DOM 视口快照、段落 viewport 恢复和 UTF-16 文本锚点脚本抽离到独立 adapter，并接入真实 Activity 调用链。
 - Activity 继续拥有 WebView lifecycle、章节/documentVersion/URL fence、异步回调和进度持久化；不提前删除兼容 renderer。
 

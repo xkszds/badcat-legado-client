@@ -1,3 +1,10 @@
+# 第二类专属编号 619｜书签备份导入导出移出主线程并闭合 Activity 生命周期
+
+- 书签 JSON/Markdown SAF 导入解析、导出序列化与文档提供器读写统一移到单线程 Executor；UI 结果通过主线程 Handler 回传。
+- generation + Activity 销毁门禁阻止过期回调；销毁时取消 Future 并关闭 Executor。数据格式、书签身份与合并策略不变。
+
+---
+
 # 第二类专属编号 619｜抽离旧 WebView 视口与正文锚点脚本并接入真实回退链
 
 - 日期：2026-12-26；基线 main：`121c2cc474e52c1442b3c140e12ee6e22ec918e4`；承接任务 618；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

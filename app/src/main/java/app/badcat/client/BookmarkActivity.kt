@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
@@ -17,6 +19,9 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 private data class ReaderBookmark(
     val key: String,
@@ -39,6 +44,11 @@ class BookmarkActivity : Activity() {
     private val ink = Color.rgb(48, 55, 66)
     private val muted = Color.rgb(135, 145, 158)
     private val blue = Color.rgb(55, 137, 222)
+    private val bookmarkIoExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var bookmarkIoGeneration = 0
+    private var bookmarkIoTask: Future<*>? = null
+    private var bookmarkIoBusy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +118,14 @@ class BookmarkActivity : Activity() {
 
     override fun onResume() { super.onResume(); if (::content.isInitialized) refresh(); BadcatTheme.applyTree(this, window.decorView) }
 
+    override fun onDestroy() {
+        bookmarkIoGeneration += 1
+        bookmarkIoTask?.cancel(true)
+        bookmarkIoTask = null
+        bookmarkIoExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
@@ -130,17 +148,27 @@ class BookmarkActivity : Activity() {
     }
 
     private fun importBookmarks(uri: Uri) {
-        val imported = runCatching {
-            val input = contentResolver.openInputStream(uri) ?: error("无法打开书签文件")
-            input.use(BookmarkBackupCodec::parse)
-        }.getOrElse { error ->
-            android.widget.Toast.makeText(
-                this,
-                "书签导入失败：" + (error.localizedMessage ?: "文件格式错误"),
-                android.widget.Toast.LENGTH_LONG
-            ).show()
-            return
-        }
+        runBookmarkIoTask(
+            task = {
+                val input = contentResolver.openInputStream(uri) ?: error("无法打开书签文件")
+                input.use(BookmarkBackupCodec::parse)
+            },
+            onComplete = { result ->
+                result.fold(
+                    onSuccess = ::showImportConfirmation,
+                    onFailure = { error ->
+                        android.widget.Toast.makeText(
+                            this,
+                            "书签导入失败：" + (error.localizedMessage ?: "文件格式错误"),
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            }
+        )
+    }
+
+    private fun showImportConfirmation(imported: List<ImportedReaderBookmark>) {
         BadcatTheme.alertBuilder(this)
             .setTitle("导入书签")
             .setMessage("检测到 ${imported.size} 条书签。导入将合并到当前书签；相同 bookmarkKey 的记录会被备份内容覆盖，其他书签保留。")
@@ -179,6 +207,28 @@ class BookmarkActivity : Activity() {
             .show()
     }
 
+    private fun <T> runBookmarkIoTask(
+        task: () -> T,
+        onComplete: (Result<T>) -> Unit,
+    ) {
+        if (bookmarkIoBusy) {
+            android.widget.Toast.makeText(this, "正在处理书签文件，请稍候", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        bookmarkIoBusy = true
+        val generation = ++bookmarkIoGeneration
+        android.widget.Toast.makeText(this, "正在处理书签文件", android.widget.Toast.LENGTH_SHORT).show()
+        bookmarkIoTask = bookmarkIoExecutor.submit {
+            val result = runCatching(task)
+            mainHandler.post {
+                if (isFinishing || isDestroyed || generation != bookmarkIoGeneration) return@post
+                bookmarkIoBusy = false
+                bookmarkIoTask = null
+                onComplete(result)
+            }
+        }
+    }
+
     private fun showExportOptions() {
         BadcatTheme.alertBuilder(this)
             .setTitle("导出书签")
@@ -202,67 +252,77 @@ class BookmarkActivity : Activity() {
     }
 
     private fun exportBookmarks(uri: Uri, markdown: Boolean) {
-        runCatching {
-            val items = readBookmarks()
-            val output = contentResolver.openOutputStream(uri)
-                ?: error("无法打开目标文件")
-            output.bufferedWriter(Charsets.UTF_8).use { writer ->
-                if (markdown) {
-                    items.forEach { item ->
-                        writer.append("# ").append(item.bookName).append("\n\n")
-                        writer.append("## ").append(item.chapterTitle).append("\n\n")
-                        item.selectedText?.takeIf { it.isNotBlank() }?.let { excerpt ->
-                            writer.append("**选中文字**\n\n")
-                            excerpt.lineSequence().forEach { line ->
-                                writer.append("> ").append(line).append("\n")
-                            }
-                            writer.append("\n")
-                        }
-                        item.note?.takeIf { it.isNotBlank() }?.let { note ->
-                            writer.append("**备注**\n\n").append(note).append("\n\n")
-                        }
-                        writer.append("---\n\n")
+        runBookmarkIoTask(
+            task = { writeBookmarkBackup(uri, markdown) },
+            onComplete = { result ->
+                result.fold(
+                    onSuccess = {
+                        android.widget.Toast.makeText(this, "书签导出成功", android.widget.Toast.LENGTH_SHORT).show()
+                    },
+                    onFailure = { error ->
+                        android.widget.Toast.makeText(
+                            this,
+                            "书签导出失败：" + (error.localizedMessage ?: "未知错误"),
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
                     }
-                } else {
-                    val bookmarks = JSONArray()
-                    items.forEach { item ->
-                        val raw = item.key.removePrefix("chapter_bookmark_")
-                        val position = prefs.getInt(item.key + "_position_utf16", Int.MIN_VALUE)
-                            .takeIf { it >= 0 }
-                        val nativePage = prefs.getInt(item.key + "_native_page", Int.MIN_VALUE)
-                            .takeIf { it >= 0 }
-                        bookmarks.put(JSONObject().apply {
-                            put("bookmarkKey", item.key)
-                            put("time", item.savedAt)
-                            put("bookName", item.bookName)
-                            put("bookAuthor", prefs.getString("chapter_bookmark_author_$raw", "").orEmpty())
-                            put("chapterIndex", item.chapterIndex ?: JSONObject.NULL)
-                            put("chapterPos", position ?: 0)
-                            put("chapterName", item.chapterTitle)
-                            put("bookText", item.selectedText.orEmpty())
-                            put("content", item.note.orEmpty())
-                            put("sourceId", item.sourceId)
-                            put("bookUrl", item.bookUrl)
-                            put("chapterUrl", item.chapterUrl)
-                            put("positionUtf16", position ?: JSONObject.NULL)
-                            put("nativePage", nativePage ?: JSONObject.NULL)
-                            put("scrollY", item.scrollY)
-                            put("viewportItem", prefs.getString(item.key + "_viewport_item", null) ?: JSONObject.NULL)
-                            put("viewportOffset", prefs.getInt(item.key + "_viewport_offset", 0))
-                        })
-                    }
-                    writer.write(JSONObject().put("schema", "badcat-bookmarks-v1")
-                        .put("bookmarks", bookmarks).toString(2))
-                }
+                )
             }
-        }.onSuccess {
-            android.widget.Toast.makeText(this, "书签导出成功", android.widget.Toast.LENGTH_SHORT).show()
-        }.onFailure { error ->
-            android.widget.Toast.makeText(
-                this,
-                "书签导出失败：" + (error.localizedMessage ?: "未知错误"),
-                android.widget.Toast.LENGTH_LONG
-            ).show()
+        )
+    }
+
+    private fun writeBookmarkBackup(uri: Uri, markdown: Boolean) {
+        val items = readBookmarks()
+        val output = contentResolver.openOutputStream(uri)
+            ?: error("无法打开目标文件")
+        output.bufferedWriter(Charsets.UTF_8).use { writer ->
+            if (markdown) {
+                items.forEach { item ->
+                    writer.append("# ").append(item.bookName).append("\n\n")
+                    writer.append("## ").append(item.chapterTitle).append("\n\n")
+                    item.selectedText?.takeIf { it.isNotBlank() }?.let { excerpt ->
+                        writer.append("**选中文字**\n\n")
+                        excerpt.lineSequence().forEach { line ->
+                            writer.append("> ").append(line).append("\n")
+                        }
+                        writer.append("\n")
+                    }
+                    item.note?.takeIf { it.isNotBlank() }?.let { note ->
+                        writer.append("**备注**\n\n").append(note).append("\n\n")
+                    }
+                    writer.append("---\n\n")
+                }
+            } else {
+                val bookmarks = JSONArray()
+                items.forEach { item ->
+                    val raw = item.key.removePrefix("chapter_bookmark_")
+                    val position = prefs.getInt(item.key + "_position_utf16", Int.MIN_VALUE)
+                        .takeIf { it >= 0 }
+                    val nativePage = prefs.getInt(item.key + "_native_page", Int.MIN_VALUE)
+                        .takeIf { it >= 0 }
+                    bookmarks.put(JSONObject().apply {
+                        put("bookmarkKey", item.key)
+                        put("time", item.savedAt)
+                        put("bookName", item.bookName)
+                        put("bookAuthor", prefs.getString("chapter_bookmark_author_$raw", "").orEmpty())
+                        put("chapterIndex", item.chapterIndex ?: JSONObject.NULL)
+                        put("chapterPos", position ?: 0)
+                        put("chapterName", item.chapterTitle)
+                        put("bookText", item.selectedText.orEmpty())
+                        put("content", item.note.orEmpty())
+                        put("sourceId", item.sourceId)
+                        put("bookUrl", item.bookUrl)
+                        put("chapterUrl", item.chapterUrl)
+                        put("positionUtf16", position ?: JSONObject.NULL)
+                        put("nativePage", nativePage ?: JSONObject.NULL)
+                        put("scrollY", item.scrollY)
+                        put("viewportItem", prefs.getString(item.key + "_viewport_item", null) ?: JSONObject.NULL)
+                        put("viewportOffset", prefs.getInt(item.key + "_viewport_offset", 0))
+                    })
+                }
+                writer.write(JSONObject().put("schema", "badcat-bookmarks-v1")
+                    .put("bookmarks", bookmarks).toString(2))
+            }
         }
     }
 
