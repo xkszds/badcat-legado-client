@@ -30,7 +30,7 @@ class ReaderHighlightManagementTest {
     @Test
     fun fifthFieldRoundTripsExcerptAndKeepsExactUtf16RangeAndNote() {
         val record = ReaderSelectionHighlightStore.Record(
-            4, 9, HighlightStyle(fill = 0x6654D6A0, bold = true), "my note", "选中文字",
+            4, 9, HighlightStyle(fill = 0x6654D6A0, bold = true), "my note", "选中文字啊",
         )
         val decoded = ReaderSelectionHighlightStore.decode(
             ReaderSelectionHighlightStore.encode(listOf(record)),
@@ -39,7 +39,7 @@ class ReaderHighlightManagementTest {
         assertEquals(9, decoded.endUtf16)
         assertEquals(record.style.fill, decoded.style.fill)
         assertEquals("my note", decoded.note)
-        assertEquals("选中文字", decoded.selectedText)
+        assertEquals("选中文字啊", decoded.selectedText)
         val staleExcerpt = record.copy(selectedText = "oops")
         val recovered = ReaderSelectionHighlightStore.decode(
             ReaderSelectionHighlightStore.encode(listOf(staleExcerpt)), "0123456789",
