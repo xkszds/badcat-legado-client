@@ -158,7 +158,7 @@ class BookmarkActivity : Activity() {
                 }
                 val actions = LinearLayout(this@BookmarkActivity).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END
-                    addView(action("备注") { showEditBookmarkNote(item) })
+                    addView(action("编辑内容") { showEditBookmarkContent(item) })
                     addView(action("打开书签") {
                         startActivity(Intent(this@BookmarkActivity, SourceChapterActivity::class.java).apply {
                             putExtra(SourceChapterActivity.EXTRA_SOURCE_ID, item.sourceId)
@@ -197,20 +197,58 @@ class BookmarkActivity : Activity() {
         BadcatTheme.applyTree(this, window.decorView)
     }
 
-    private fun showEditBookmarkNote(item: ReaderBookmark) {
-        val input = android.widget.EditText(this).apply {
-            hint = "记录这段文字的备注"
-            minLines = 2
+    private fun showEditBookmarkContent(item: ReaderBookmark) {
+        val excerptInput = android.widget.EditText(this).apply {
+            hint = "选中文字（可留空）"
+            setText(item.selectedText.orEmpty())
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 3
             maxLines = 6
+            gravity = Gravity.TOP or Gravity.START
+            setHorizontallyScrolling(false)
+        }
+        val noteInput = android.widget.EditText(this).apply {
+            hint = "书签备注（可留空）"
             setText(item.note.orEmpty())
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 2
+            maxLines = 5
+            gravity = Gravity.TOP or Gravity.START
+            setHorizontallyScrolling(false)
+        }
+        val editor = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(TextView(this@BookmarkActivity).apply {
+                text = "选中文字"
+                textSize = 13f
+                setTextColor(muted)
+            })
+            addView(excerptInput, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(12)
+            })
+            addView(TextView(this@BookmarkActivity).apply {
+                text = "备注"
+                textSize = 13f
+                setTextColor(muted)
+            })
+            addView(noteInput, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(4)
+            })
         }
         BadcatTheme.alertBuilder(this)
-            .setTitle("编辑书签备注")
-            .setView(input)
+            .setTitle("编辑书签内容")
+            .setView(editor)
             .setNegativeButton("取消", null)
             .setPositiveButton("保存") { _, _ ->
-                val note = input.text?.toString()?.trim().orEmpty()
+                val excerpt = excerptInput.text?.toString().orEmpty()
+                val note = noteInput.text?.toString().orEmpty()
                 prefs.edit().apply {
+                    if (excerpt.isBlank()) remove(item.key + "_selected_text")
+                    else putString(item.key + "_selected_text", excerpt)
                     if (note.isBlank()) remove(item.key + "_content")
                     else putString(item.key + "_content", note)
                 }.apply()
