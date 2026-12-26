@@ -1,3 +1,8 @@
+## 第二类阅读器迁移进展（任务 657）
+
+- CSS text-shadow 的 currentColor 已按声明元素的 computed color 解析并随继承阴影保持；子元素只改变 color 不会改写父级阴影，子元素自行声明阴影时按自身颜色解析。
+- 仍只对单层受限语法走 native Canvas；多层/复杂 CSS 保持 WebView fallback。
+
 ## 第二类阅读器迁移进展（任务 656）
 
 - 单层 CSS text-shadow 已进入 native CSS profile gate、Spanned 非度量 marker、measured HTML column 与 Canvas TextPaint；显式 none 可覆盖父级阴影，currentColor 在绘制时按最终文字颜色解析。

@@ -366,7 +366,31 @@ internal object LegadoPageHtmlLayoutProducer {
                         index, next, LegadoPageHtmlSpannedParser.CssTextShadowSpan::class.java,
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
-                    }?.shadow,
+                    }?.let { shadowSpan ->
+                        shadowSpan.shadow?.let { shadow ->
+                            if (shadow.color != null) {
+                                shadow
+                            } else {
+                                // currentColor is computed on the element declaring text-shadow.
+                                // Ignore nested child colors that do not cover the whole shadow span.
+                                val shadowStart = measuredSpanned.getSpanStart(shadowSpan)
+                                val shadowEnd = measuredSpanned.getSpanEnd(shadowSpan)
+                                val coveringColors = measuredSpanned.getSpans(
+                                    shadowStart, shadowEnd, ForegroundColorSpan::class.java,
+                                ).filter { colorSpan ->
+                                    measuredSpanned.getSpanStart(colorSpan) <= shadowStart &&
+                                        measuredSpanned.getSpanEnd(colorSpan) >= shadowEnd
+                                }
+                                val nearestLength = coveringColors.minOfOrNull { colorSpan ->
+                                    measuredSpanned.getSpanEnd(colorSpan) - measuredSpanned.getSpanStart(colorSpan)
+                                }
+                                val currentColor = coveringColors.lastOrNull { colorSpan ->
+                                    measuredSpanned.getSpanEnd(colorSpan) - measuredSpanned.getSpanStart(colorSpan) == nearestLength
+                                }?.foregroundColor ?: paint.color
+                                shadow.copy(color = currentColor)
+                            }
+                        }
+                    },
                     backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = metricPaint.baselineShift.toFloat(),
                     typeface = metricPaint.typeface?.takeIf { it != paint.typeface },

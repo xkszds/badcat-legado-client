@@ -483,6 +483,23 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun textShadowCurrentColorIsResolvedAtTheDeclaringElementAndInherited() {
+        val html = """<div style="color:#ff0000;text-shadow:1px 1px">parent
+            <span style="color:#0000ff">inherited</span>
+            <span style="color:#00ff00;text-shadow:1px 1px">own</span>
+        </div>""".trimIndent()
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f; color = 0xff222222.toInt() },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertEquals(0xffff0000.toInt(), columns.first { it.text.contains("i") }.textShadow?.color)
+        assertEquals(0xff00ff00.toInt(), columns.first { it.text.contains("o") }.textShadow?.color)
+    }
+
+    @Test
     fun cssDecorationThicknessFlowsIntoMeasuredColumnsAsAbsoluteAndFontRelativePixels() {
         val html = """<span style="text-decoration:underline; text-decoration-thickness:2px">Pixels</span>
             <span style="text-decoration:underline; text-decoration-thickness:10%">Percent</span>
