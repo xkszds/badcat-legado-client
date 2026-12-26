@@ -1,4 +1,4 @@
-# 第二类阅读器当前总边界复审（2026-12-27，任务670）
+# 第二类阅读器当前总边界复审（2026-12-27，任务672）
 
 - 已有生产调用链记录：阅读器键盘/滚轮/手势/自动翻页/九宫格/进度/本书搜索（553–564）；选区、朗读、词典、书签、高亮编辑与备注（586–606及后续）；WebView host 与 AdBlock/AdMark JS lease、URL/document fence、异常/并发隔离（546–551、631–635）；HTML 属性/tokenizer/raw-text/template/foreign-content/base URL/图片资源（511–532）；DOM 书签 ID/source UTF-16/旧 scrollY 兼容（622–625）。
 - 原生 Canvas CSS 已接入受限子集，近期覆盖 text-shadow/currentColor/em、text-decoration thickness/owner font-size、font-variant-caps、普通 font-style oblique、@font-face oblique face descriptor、CSS Fonts 4 方向性角度匹配（含 0deg 分支）与请求角度残余倾斜；复杂语法继续 fail-closed 到 WebView。
