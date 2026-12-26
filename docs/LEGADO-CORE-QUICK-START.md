@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 570：修正 569 自动翻页暂停 owner API 重构后两处过期回归断言：disabled touch contract 改断言只释放 touch owner；自动翻页宿主 contract 改断言 lifecycle/Dialog/touch 三类新 API。仅静态源码核对，测试未运行，WebView fallback 保留。下一条 571。
 - 最新任务 569：自动翻页暂停改为按 Dialog 实例、触摸和 SourceChapterActivity 生命周期分别持有 owner；嵌套菜单关闭只释放自身，目录未加载不再遗留暂停；移除详情 Activity 中误引用阅读 View 的生命周期代码。固定上游 AutoPager 与实际调用链已核对，生产和回归源码已更新；静态复核，测试未运行，WebView fallback 保留。下一条 570。
 - 最新任务 568：禁用阅读 View 时拒绝物理触摸和根节点 TalkBack 前/后翻页；清理进行中的选择/书签/翻页/滚动手势并恢复被触摸暂停的自动翻页；root 的 AccessibilityEvent/NodeInfo 均隐藏 scroll actions，执行入口二次校验。静态源码审查，验证 NOT RUN；WebView fallback 保留。下一条 569。
 - 前序任务 567：禁用阅读 View 时，Canvas TalkBack 虚拟子节点不再暴露 ACTION_CLICK，provider 执行入口再次检查宿主 isEnabled，防止陈旧节点绕过 disabled 状态调用业务 callback；扩展 ReaderView contract。仅静态源码审查，验证 NOT RUN；WebView fallback 保留。

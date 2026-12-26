@@ -921,7 +921,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(cleanup.contains("resetPullBookmarkGesture(animate = false)"))
         assertTrue(cleanup.contains("cancelPageTurn()"))
         assertTrue(cleanup.contains("velocityTracker?.recycle()"))
-        assertTrue(cleanup.contains("resumeAutoPage()"))
+        assertTrue(cleanup.contains("resumeAutoPageForTouch()"))
         val node = reader.substringAfter("override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo)")
             .substringBefore("override fun performAccessibilityAction(")
         val event = reader.substringAfter("override fun onInitializeAccessibilityEvent(event: AccessibilityEvent)")
