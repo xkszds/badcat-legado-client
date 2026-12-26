@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import android.text.TextPaint
 import android.text.style.ImageSpan
 import android.text.style.LeadingMarginSpan
 import androidx.test.ext.junit.runners.AndroidJUnit4

@@ -114,7 +114,3 @@ Native @font-face currently accepts only the descriptors implemented by the Canv
 
 Ordinary stylesheet/inline declarations support `font-style: normal`, `italic`, and synthetic `oblique` (default 14deg or one explicit `deg` angle from -30deg through 30deg). Oblique remains distinct from italic and is rendered with the native Canvas `TextPaint.textSkewX` transform; unsupported units, angle ranges, and multi-angle syntax remain fail-closed. Native `@font-face` descriptors still support only normal/italic because the font-face matcher cannot select an authored oblique face/angle; oblique descriptors remain on the WebView fallback.
 
-
-## Native source CSS font-style
-
-The native Spanned/Canvas path supports `font-style: normal`, `italic`, and synthetic `oblique`. Plain `oblique` uses the CSS default 14-degree angle; a single explicit `deg` angle is supported within -30deg through 30deg. Oblique is represented by `TextPaint.textSkewX`, not by setting the Typeface italic bit. Explicit `normal` and `italic` clear inherited oblique skew. Out-of-range angles, multiple angles, and other units fail closed to the WebView fallback. The `@font-face` oblique descriptor remains unsupported because the current custom-face matcher models only normal/italic variants; it is not silently treated as italic.
