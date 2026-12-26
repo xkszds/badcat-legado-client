@@ -2630,12 +2630,35 @@ internal object LegadoPageHtmlSpannedParser {
             if (colon <= 0) return@mapNotNull null
             val property = raw.substring(0, colon).trim().lowercase()
             if (property.isEmpty()) return@mapNotNull null
-            var value = raw.substring(colon + 1).trim()
-            if (value.isEmpty()) return@mapNotNull null
-            val important = value.endsWith("!important", ignoreCase = true)
-            if (important) value = value.dropLast("!important".length).trim()
-            property to CssDeclaration(value, important)
+            val declaration = parseCssDeclarationValue(raw.substring(colon + 1))
+            if (declaration.value.isEmpty()) return@mapNotNull null
+            property to declaration
         }
+
+    /**
+     * CSS Syntax permits whitespace between the priority delimiter and its keyword:
+     * both "!important" and "! important" are the same trailing priority marker.
+     * Only recognize a terminal keyword preceded by a delimiter outside the value;
+     * otherwise keep the declaration value unchanged.
+     */
+    private fun parseCssDeclarationValue(source: String): CssDeclaration {
+        val value = source.trim()
+        var cursor = value.length
+        while (cursor > 0 && value[cursor - 1].isWhitespace()) cursor--
+        val keywordEnd = cursor
+        val keywordStart = keywordEnd - "important".length
+        if (keywordStart < 0 ||
+            !value.regionMatches(keywordStart, "important", 0, "important".length, ignoreCase = true)
+        ) return CssDeclaration(value, false)
+
+        cursor = keywordStart
+        while (cursor > 0 && value[cursor - 1].isWhitespace()) cursor--
+        if (cursor == 0 || value[cursor - 1] != '!') return CssDeclaration(value, false)
+
+        val declarationValue = value.substring(0, cursor - 1).trimEnd()
+        if (declarationValue.isEmpty()) return CssDeclaration(value, false)
+        return CssDeclaration(declarationValue, true)
+    }
 
     private fun splitCssTopLevel(source: String, delimiter: Char): List<String> {
         val result = ArrayList<String>()

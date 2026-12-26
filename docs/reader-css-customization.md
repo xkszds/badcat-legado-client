@@ -116,3 +116,7 @@ Native @font-face accepts the Canvas font bridge descriptors `font-family`, `src
 
 Ordinary stylesheet/inline declarations support `font-style: normal`, `italic`, and synthetic `oblique` (default 14deg or one explicit `deg` angle from -30deg through 30deg). Oblique remains distinct from italic and is rendered with the native Canvas `TextPaint.textSkewX` transform; unsupported units, angle ranges, and multi-angle syntax remain fail-closed. The same bounded angle model is used for `@font-face` oblique descriptors; when the closest available face does not exactly match the requested angle, the native span applies the residual shear rather than silently rendering the face's angle unchanged.
 
+
+
+## CSS declaration priority
+The native stylesheet and inline-style parser recognizes the CSS priority marker in both compact `!important` and whitespace-separated `! important` forms. The priority remains stronger than selector specificity and later normal declarations, while an inline important declaration retains its normal cascade position over stylesheet important declarations. This is limited to the declaration priority marker; unsupported property values still fail closed to the existing WebView fallback.

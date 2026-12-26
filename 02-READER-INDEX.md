@@ -1,3 +1,16 @@
+# 第二类专属编号 673｜正确解析带空白的 CSS !important 优先级标记
+
+- 日期：2026-12-27；基线 main：`22db36bb763bb742cc52776021146aec69320bcc`；承接任务672；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：`parseCssDeclarations` 只用字符串 `endsWith("!important")` 识别声明优先级。CSS Syntax 的优先级标记允许 `!` 与 `important` 关键字之间存在空白；合法的 `! important` 因此被保留在属性值中，导致高优先级声明不能参与正确级联，部分属性还会被 native parser 拒绝并回退 WebView。
+- 修复：统一通过尾部标记解析器识别大小写不敏感的 `important` 关键字，跳过其前的空白并要求紧邻优先级分隔符 `!`；同时保留标记前的属性值与原有声明顺序。普通值中出现相同单词但没有尾部 `!` 时不误判；不改变 specificity、源码顺序、inline style 优先级或 unsupported-value fallback。
+- 生产调用链：embedded/external stylesheet 与 inline style → `parseCssDeclarations` → `CssDeclaration(value, important)` → `applyCssRulesToTag` 合并优先级 → `normalizeHtmlCss` → `parseCssSpanSpec` → Spanned → StaticLayout → ReaderView Canvas。
+- 回归源码：Android parser instrumentation 覆盖 stylesheet 的 `! important` 压过更高 specificity 的普通声明，以及 inline `! important` 压过 stylesheet 的 `!important`；检查最终 ForegroundColorSpan 和 unsupported 状态。
+- 固定上游边界：pinned `TextChapterLayout.kt` 仍以 HTML Spanned/StaticLayout 承担章节测量，`TextHtmlColumn.kt` 仍按测量列与 TextPaint 绘制；本修复位于 Badcat CSS declaration/cascade bridge，不修改 Legado 分页、章节模型或绘制契约。
+- 验证：仅完成 GitHub 当前源码、pinned 上游源码与回归源码静态审查；未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/API35/第一层 CI/第二层八大类/APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；提交使用 `[skip ci]`。旧阅读器主体与 WebView fallback 保留。
+- 下一条第二类专属编号：674。
+
+---
+
 # 第二类专属编号 672｜子元素覆盖 font-family 时保留继承的 oblique 字体样式
 
 - 日期：2026-12-27；基线 main：`7cc961ea901e9e111a9b2b87e9df2e17a7dcf2f1`；承接任务671；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
