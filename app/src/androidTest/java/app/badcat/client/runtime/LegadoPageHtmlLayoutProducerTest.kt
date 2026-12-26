@@ -432,7 +432,8 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun textDecorationShorthandValuesReachMeasuredColumnsWithoutChangingSourceOffsets() {
         val html = """<span style="text-decoration:underline wavy #123456 2px">Wave</span>
-            <span style="text-decoration:overline dotted rgba(1, 2, 3, 0.5) 25%">Dots</span>"""
+            <span style="text-decoration:overline dotted rgba(1, 2, 3, 0.5) 25%">Dots</span>
+            <span style="text-decoration:none wavy rgba(12, 34, 56, .5) 1pt">NoLine</span>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
             chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
@@ -448,6 +449,11 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals("dotted", dots.decorationStyle)
         assertEquals(0x80010203.toInt(), dots.decorationColor)
         assertEquals(5f, dots.decorationThicknessPx, 0.01f)
+        val noLine = columns.first { it.text == "N" }
+        assertFalse(noLine.isUnderline || noLine.isStrikeThrough || noLine.isOverline)
+        assertEquals("wavy", noLine.decorationStyle)
+        assertEquals(0x800c2238.toInt(), noLine.decorationColor)
+        assertEquals(1f * 96f / 72f, noLine.decorationThicknessPx ?: -1f, 0.01f)
         assertEquals(html.indexOf("Wave"), result.sourceLayoutMap?.layoutToSource(0))
     }
 

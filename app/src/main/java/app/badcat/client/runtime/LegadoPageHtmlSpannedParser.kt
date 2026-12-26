@@ -1658,8 +1658,8 @@ internal object LegadoPageHtmlSpannedParser {
                     decorationThicknessFraction = null
                     decorationThicknessSpecified = false
                     val tokens = splitCssWhitespaceTokens(value)
-                    if (tokens.isEmpty() || ("none" in tokens.map(String::lowercase) && tokens.size != 1)) return null
-                    val isNone = tokens.size == 1 && tokens.single().equals("none", ignoreCase = true)
+                    if (tokens.isEmpty()) return null
+                    var lineNone = false
                     val lines = mutableSetOf<String>()
                     var shorthandStyle: String? = null
                     var shorthandColor: Int? = null
@@ -1667,11 +1667,15 @@ internal object LegadoPageHtmlSpannedParser {
                     var shorthandThicknessPx: Float? = null
                     var shorthandThicknessFraction: Float? = null
                     var shorthandThicknessSpecified = false
-                    for (token in if (isNone) emptyList() else tokens) {
+                    for (token in tokens) {
                         val lower = token.lowercase()
                         when {
+                            lower == "none" -> {
+                                if (lineNone || lines.isNotEmpty()) return null
+                                lineNone = true
+                            }
                             lower in setOf("underline", "line-through", "overline") -> {
-                                if (!lines.add(lower)) return null
+                                if (lineNone || !lines.add(lower)) return null
                             }
                             lower in setOf("solid", "double", "dotted", "dashed", "wavy") -> {
                                 if (shorthandStyle != null) return null
@@ -1840,14 +1844,17 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     private fun parseCssColor(value: String): Int? {
-        val rgb = Regex("""(?i)^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)$""")
+        val rgb = Regex("""(?i)^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*((?:\d+(?:\.\d*)?|\.\d+)))?\s*\)$""")
             .matchEntire(value)
         if (rgb != null) {
-            val red = rgb.groupValues[1].toIntOrNull()?.coerceIn(0, 255) ?: return null
-            val green = rgb.groupValues[2].toIntOrNull()?.coerceIn(0, 255) ?: return null
-            val blue = rgb.groupValues[3].toIntOrNull()?.coerceIn(0, 255) ?: return null
-            val alpha = rgb.groupValues[4].takeIf { it.isNotBlank() }?.toFloatOrNull()
-                ?.let { (it.coerceIn(0f, 1f) * 255f).roundToInt() } ?: 255
+            val red = rgb.groupValues[1].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+            val green = rgb.groupValues[2].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+            val blue = rgb.groupValues[3].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+            val alphaText = rgb.groupValues[4]
+            val alpha = if (alphaText.isBlank()) 255 else {
+                val opacity = alphaText.toFloatOrNull()?.takeIf { it.isFinite() && it in 0f..1f } ?: return null
+                (opacity * 255f).roundToInt()
+            }
             return Color.argb(alpha, red, green, blue)
         }
         return runCatching { Color.parseColor(value) }.getOrNull()

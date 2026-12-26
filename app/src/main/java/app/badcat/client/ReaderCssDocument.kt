@@ -206,16 +206,21 @@ internal object ReaderCssDocument {
     private fun isNativeTextDecorationShorthandValue(value: String): Boolean {
         val tokens = splitCssWhitespaceTokens(value)
         if (tokens.isEmpty()) return false
-        if (tokens.size == 1 && tokens.single().equals("none", ignoreCase = true)) return true
-        if (tokens.any { it.equals("none", ignoreCase = true) }) return false
         val lines = mutableSetOf<String>()
+        var lineNone = false
         var style: String? = null
         var color = false
         var thickness = false
         for (token in tokens) {
             val lower = token.lowercase()
             when {
-                lower in setOf("underline", "line-through", "overline") -> if (!lines.add(lower)) return false
+                lower == "none" -> {
+                    if (lineNone || lines.isNotEmpty()) return false
+                    lineNone = true
+                }
+                lower in setOf("underline", "line-through", "overline") -> {
+                    if (lineNone || !lines.add(lower)) return false
+                }
                 lower in setOf("solid", "double", "dotted", "dashed", "wavy") -> {
                     if (style != null) return false
                     style = lower
@@ -233,15 +238,24 @@ internal object ReaderCssDocument {
                     thickness = true
                 }
                 else -> {
-                    val validColor = lower == "currentcolor" ||
-                        runCatching { android.graphics.Color.parseColor(token) }.isSuccess ||
-                        Regex("""(?i)^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[0-9.]+)?\s*\)$""").matches(token)
-                    if (color || !validColor) return false
+                    if (color || !isNativeDecorationColorToken(token)) return false
                     color = true
                 }
             }
         }
         return true
+    }
+
+    private fun isNativeDecorationColorToken(token: String): Boolean {
+        if (token.equals("currentColor", ignoreCase = true)) return true
+        if (runCatching { android.graphics.Color.parseColor(token) }.isSuccess) return true
+        val match = Regex("""(?i)^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*((?:\d+(?:\.\d*)?|\.\d+)))?\s*\)$""")
+            .matchEntire(token) ?: return false
+        if ((1..3).any { match.groupValues[it].toIntOrNull()?.let { channel -> channel in 0..255 } != true }) {
+            return false
+        }
+        val alpha = match.groupValues[4]
+        return alpha.isBlank() || alpha.toFloatOrNull()?.let { it.isFinite() && it in 0f..1f } == true
     }
 
     private fun splitCssWhitespaceTokens(value: String): List<String> {

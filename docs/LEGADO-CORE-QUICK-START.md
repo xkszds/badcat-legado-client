@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 638：CSS text-decoration shorthand 已支持 line/style/color/thickness 四类组件任意顺序组合，覆盖 currentColor/颜色函数及 auto/0/px/pt/%；native CSS gate 与 Spanned parser 同步校验，重复组件/未知值继续 fail-closed。已补解析器、测量列和 native profile 回归源码；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。下一条 639。
+- 最新任务 639：修正 CSS text-decoration shorthand 的 none 组件语义，允许 none 与 style/color/thickness 组合但拒绝 none 与其他 line 值并列；RGB(A) 通道/alpha 改为严格范围校验，native gate 与 Spanned parser 同步拒绝非法颜色。补充 JVM、Spanned parser 与 measured column 回归源码；Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。下一条 640。
+- 前序任务 638：CSS text-decoration shorthand 已支持 line/style/color/thickness 四类组件任意顺序组合，覆盖 currentColor/颜色函数及 auto/0/px/pt/%；native CSS gate 与 Spanned parser 同步校验，重复组件/未知值继续 fail-closed。已补解析器、测量列和 native profile 回归源码；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。已由任务639继续修正 shorthand 边界。
 - 前序任务 637：CSS text-decoration-style 的 double/wavy 已接入原生 CSS profile、HTML Spanned marker、measured column 与 Canvas 双线/波浪绘制；保留同元素 decoration owner、未知值 fail-closed 和 WebView fallback。静态审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。
 - 前序任务 636：统一 WebView JS 设置所有权；PurificationAdapter 只保留页面 generation/URL fence，强制使用 LegacyReaderWebViewHost evaluator，不再独立读写 WebSettings；修复过期两参数 Activity 调用契约并补充 ticket/接线回归。
 - 前序任务 635：补齐 WebView JavaScript lease 的开启失败恢复和重复 callback 不提前释放其他 lease 回归。

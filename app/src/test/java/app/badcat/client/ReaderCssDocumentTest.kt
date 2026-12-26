@@ -340,4 +340,27 @@ class ReaderCssDocumentTest {
             listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: blink;"),
         ) == null)
     }
+
+    @Test
+    fun nativeTextDecorationShorthandSupportsNoneWithStyleColorAndThicknessButRejectsInvalidColors() {
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: none wavy #123456 2px;"),
+        ) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: none rgba(12, 34, 56, .5) 1pt;"),
+        ) != null)
+        listOf(
+            "none underline",
+            "none overline",
+            "none none",
+            "rgba(12, 34, 56, 1.5)",
+            "rgba(12, 34, 56, 0..5)",
+            "rgb(256, 34, 56)",
+        ).forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "text-decoration: $value;"),
+            ) == null)
+        }
+    }
+
 }

@@ -1310,4 +1310,33 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+
+    @Test
+    fun textDecorationShorthandAllowsNoneWithNonLineComponentsAndRejectsInvalidRgbColors() {
+        val html = """
+            <p style="text-decoration:none wavy #123456 2px">NoneStyle</p>
+            <p style="text-decoration:none rgba(12, 34, 56, .5) 1pt">NoneColor</p>
+            <p style="text-decoration:underline rgba(12, 34, 56, 1.)">AlphaOne</p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        fun <T> spans(word: String, type: Class<T>) = parsed.spanned.getSpans(
+            text.indexOf(word), text.indexOf(word) + word.length, type,
+        )
+        assertTrue(spans("NoneStyle", android.text.style.UnderlineSpan::class.java).isEmpty())
+        assertEquals("wavy", spans("NoneStyle", LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java).single().style)
+        assertEquals(2f, spans("NoneStyle", LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java).single().absolutePx ?: -1f, 0.001f)
+        assertEquals(0x800c2238.toInt(), spans("NoneColor", LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java).single().color)
+        assertEquals(0xff0c2238.toInt(), spans("AlphaOne", LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java).single().color)
+        assertEquals(text.length, parsed.sourceLayoutMap?.layoutLengthUtf16)
+        val invalid = listOf("none underline", "none overline", "none none", "rgba(12, 34, 56, 1.5)", "rgba(12, 34, 56, 0..5)", "rgb(256, 34, 56)")
+        invalid.forEach { value ->
+            val rejected = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="text-decoration:$value">Invalid</p>""", density = 1f,
+            )
+            assertTrue(value, rejected.unsupportedReason != null)
+        }
+    }
+
 }
