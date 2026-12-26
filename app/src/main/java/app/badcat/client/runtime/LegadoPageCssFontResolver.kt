@@ -235,7 +235,10 @@ internal object LegadoPageCssFontResolver {
             .takeIf { it.startsWith("oblique:") }
             ?.removePrefix("oblique:")?.toFloatOrNull()
             ?.takeIf { it.isFinite() && it in -30f..30f }
-        val matchedOblique = obliqueAngleDegrees != null && selectedObliqueAngle != null
+        // Keep an authored oblique face intact even when it is selected as
+        // the style fallback for normal/italic. Rebuilding it as normal/italic
+        // can discard the face's own slant before Canvas draws it.
+        val matchedOblique = selectedObliqueAngle != null
         val selectedIsItalic = selectedKey.substringAfterLast('|') == "italic"
         val resolved = if (matchedOblique) {
             // Preserve the font file's authored slant. If CSS selected the nearest
@@ -255,8 +258,8 @@ internal object LegadoPageCssFontResolver {
                 if (obliqueAngleDegrees != null) selectedIsItalic else italic,
             )
         }
-        val residualSkew = if (matchedOblique) {
-            obliqueResidualSkewX(requireNotNull(obliqueAngleDegrees), requireNotNull(selectedObliqueAngle))
+        val residualSkew = if (obliqueAngleDegrees != null && selectedObliqueAngle != null) {
+            obliqueResidualSkewX(obliqueAngleDegrees, selectedObliqueAngle)
         } else {
             0f
         }

@@ -283,7 +283,7 @@ class LegadoPageCssFontResolverTest {
             ),
         )
         assertEquals(
-            "reader|400|oblique:14.0",
+            "reader|400|oblique:12.0",
             LegadoPageCssFontResolver.selectFontFaceKey(
                 listOf(
                     "reader|400|normal",
@@ -392,6 +392,28 @@ class LegadoPageCssFontResolverTest {
             true,
             ((resolved?.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC) != 0,
         )
+    }
+
+    @Test
+    fun selectedObliqueFaceIsPreservedWhenUsedForNormalOrItalicStyleFallback() {
+        val key = LegadoPageCssFontResolver.obliqueFontFaceKey("Reader", 400, 14f)
+        val face = android.graphics.Typeface.create(
+            "serif",
+            android.graphics.Typeface.NORMAL,
+        )
+        val normalFallback = LegadoPageCssFontResolver.resolveTypefaceMatch(
+            "Reader", 400, false, null, mapOf(key to face),
+        )
+        assertNotNull(normalFallback)
+        assertEquals(true, normalFallback?.matchedObliqueFace)
+        assertEquals(0f, normalFallback?.obliqueResidualSkewX ?: Float.NaN, 0.0001f)
+
+        val italicFallback = LegadoPageCssFontResolver.resolveTypefaceMatch(
+            "Reader", 400, true, null, mapOf(key to face),
+        )
+        assertNotNull(italicFallback)
+        assertEquals(true, italicFallback?.matchedObliqueFace)
+        assertEquals(0f, italicFallback?.obliqueResidualSkewX ?: Float.NaN, 0.0001f)
     }
 
     @Test
