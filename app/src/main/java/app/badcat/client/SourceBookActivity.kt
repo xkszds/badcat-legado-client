@@ -49,6 +49,7 @@ import app.badcat.client.runtime.LegadoPageStyleSnapshot
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import io.legado.app.model.ReadAloud
+import io.legado.app.help.TTS
 import io.legado.app.model.ImageProvider
 import io.legado.app.model.localBook.PdfFile
 import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
@@ -820,6 +821,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var currentIndex: Int = -1
     @Volatile private var chapterCatalogIdentityComplete: Boolean = false
     @Volatile private var currentChapterUrl: String = ""
+    private var selectedTextTts: TTS? = null
     private val readAloudSessionId = System.nanoTime()
     private lateinit var readAloudSession: ReadAloudReaderSession
     @Volatile private var readAloudHostActive = true
@@ -2982,7 +2984,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "没有可操作的选中文字"
             return
         }
-        val actions = arrayOf("复制", "本书内搜索", "分享")
+        val actions = arrayOf(
+            "复制", "本书内搜索", "分享", "朗读选中文字", "浏览器搜索", "词典/其他应用处理",
+        )
         BadcatTheme.alertBuilder(this)
             .setTitle("已选中文字")
             .setMessage(text)
@@ -3003,10 +3007,61 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         }
                         startActivity(Intent.createChooser(send, "分享选中文字"))
                     }
+                    3 -> speakSelectedText(text)
+                    4 -> searchSelectedTextInBrowser(text)
+                    5 -> processSelectedText(text)
                 }
             }
             .setNegativeButton("取消", null)
             .show()
+    }
+
+    private fun speakSelectedText(text: String) {
+        if (text.isBlank() || isFinishing || isDestroyed) return
+        runCatching {
+            (selectedTextTts ?: TTS().also { selectedTextTts = it }).speak(text)
+        }.onFailure { error ->
+            status.text = "朗读选中文字失败：${error.message ?: error.javaClass.simpleName}"
+        }
+    }
+
+    private fun searchSelectedTextInBrowser(text: String) {
+        if (text.isBlank() || isFinishing || isDestroyed) return
+        val webSearch = Intent(Intent.ACTION_WEB_SEARCH).putExtra(
+            android.app.SearchManager.QUERY, text,
+        )
+        val browserSearch = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://www.google.com/search?q=" + Uri.encode(text)),
+        )
+        val target = if (webSearch.resolveActivity(packageManager) != null) webSearch else browserSearch
+        runCatching {
+            if (target.resolveActivity(packageManager) == null) {
+                status.text = "没有可用的浏览器或搜索应用"
+            } else {
+                startActivity(target)
+            }
+        }.onFailure { error ->
+            status.text = "打开浏览器搜索失败：${error.message ?: error.javaClass.simpleName}"
+        }
+    }
+
+    private fun processSelectedText(text: String) {
+        if (text.isBlank() || isFinishing || isDestroyed) return
+        val processText = Intent(Intent.ACTION_PROCESS_TEXT).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_PROCESS_TEXT, text)
+            putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+        }
+        if (packageManager.queryIntentActivities(processText, 0).isEmpty()) {
+            status.text = "没有安装可处理选中文字的词典或文本工具"
+            return
+        }
+        runCatching {
+            startActivity(Intent.createChooser(processText, "选择词典或文本工具"))
+        }.onFailure { error ->
+            status.text = "打开文本处理工具失败：${error.message ?: error.javaClass.simpleName}"
+        }
     }
 
     private fun showChapterContentSearchDialog(initialQuery: String? = null) {
@@ -5228,6 +5283,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         mainHandler.removeCallbacks(wheelPreviousPageRunnable)
         pendingWheelDirection = null
         if (::pageReaderView.isInitialized) pageReaderView.onReaderHostDestroyed()
+        selectedTextTts?.let { tts ->
+            runCatching { tts.stop() }
+            runCatching { tts.clearTts() }
+        }
+        selectedTextTts = null
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

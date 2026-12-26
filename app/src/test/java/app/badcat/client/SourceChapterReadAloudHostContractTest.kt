@@ -1052,4 +1052,38 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(search.contains("setSelection(query.length)"))
     }
 
+    @Test
+    fun nativeCanvasSelectionActionsUseLegadoTtsBrowserSearchAndProcessTextContracts() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val callback = reader.substringAfter("onTextSelection = { selection ->")
+            .substringBefore("addOnLayoutChangeListener")
+        assertTrue(callback.contains("showNativeTextSelectionActions(selection.text)"))
+        val actions = reader.substringAfter("private fun showNativeTextSelectionActions(")
+            .substringBefore("private fun showChapterContentSearchDialog(")
+        assertTrue(actions.contains("朗读选中文字"))
+        assertTrue(actions.contains("浏览器搜索"))
+        assertTrue(actions.contains("词典/其他应用处理"))
+        assertTrue(actions.contains("speakSelectedText(text)"))
+        assertTrue(actions.contains("searchSelectedTextInBrowser(text)"))
+        assertTrue(actions.contains("processSelectedText(text)"))
+        val speak = reader.substringAfter("private fun speakSelectedText(")
+            .substringBefore("private fun searchSelectedTextInBrowser(")
+        assertTrue(speak.contains("TTS().also { selectedTextTts = it }).speak(text)"))
+        val browser = reader.substringAfter("private fun searchSelectedTextInBrowser(")
+            .substringBefore("private fun processSelectedText(")
+        assertTrue(browser.contains("Intent.ACTION_WEB_SEARCH"))
+        assertTrue(browser.contains("Uri.encode(text)"))
+        assertTrue(browser.contains("resolveActivity(packageManager)"))
+        val process = reader.substringAfter("private fun processSelectedText(")
+            .substringBefore("private fun showChapterContentSearchDialog(")
+        assertTrue(process.contains("Intent.ACTION_PROCESS_TEXT"))
+        assertTrue(process.contains("Intent.EXTRA_PROCESS_TEXT"))
+        assertTrue(process.contains("Intent.EXTRA_PROCESS_TEXT_READONLY, true"))
+        assertTrue(process.contains("queryIntentActivities(processText, 0)"))
+        val destroy = reader.substringAfter("override fun onDestroy()")
+        assertTrue(destroy.contains("selectedTextTts?.let"))
+        assertTrue(destroy.contains("tts.clearTts()"))
+    }
+
 }
