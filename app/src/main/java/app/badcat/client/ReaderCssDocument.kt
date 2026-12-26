@@ -163,7 +163,7 @@ internal object ReaderCssDocument {
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
                         (property == "text-decoration" && !isNativeTextDecorationValue(value)) ||
                         (property == "text-indent" &&
-                            !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&
+                            !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em)$""", RegexOption.IGNORE_CASE).matches(value) &&
                             value.toFloatOrNull() != 0f) ||
                         (property in NATIVE_BOX_INSET_PROPERTIES && !isNativeBoxInsetValue(value))
                 }) return null

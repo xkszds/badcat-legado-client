@@ -27,6 +27,7 @@ import android.text.style.URLSpan
 import io.legado.app.help.HighlightStyle
 import io.legado.app.ui.book.read.page.HighlightDraw
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * Measures one pinned <usehtml> block without flattening Spanned styles. The parser
@@ -84,7 +85,7 @@ internal object LegadoPageHtmlLayoutProducer {
         parsed.unsupportedReason?.let { reason ->
             return incomplete(emptyList(), chapterStartUtf16, topPx, reason)
         }
-        val spanned = parsed.spanned
+        val spanned = resolveCssTextIndentEm(parsed.spanned, paint)
         val sourceMap = parsed.sourceLayoutMap ?: return incomplete(emptyList(), chapterStartUtf16, topPx, "html-source-map-unavailable")
         if (sourceMap.layoutLengthUtf16 != spanned.length) {
             return incomplete(emptyList(), chapterStartUtf16, topPx, "html-span-offset-mismatch")
@@ -375,6 +376,34 @@ internal object LegadoPageHtmlLayoutProducer {
             nextParagraphNumber = currentParagraphNumber,
             anchorSourceOffsets = parsed.anchorSourceOffsets,
         )
+    }
+
+    private fun resolveCssTextIndentEm(source: Spanned, basePaint: TextPaint): Spanned {
+        val spans = source.getSpans(0, source.length, LegadoPageHtmlSpannedParser.CssTextIndentEmSpan::class.java)
+        if (spans.isEmpty()) return source
+        val resolved = SpannableString(source)
+        spans.forEach { span ->
+            val start = source.getSpanStart(span)
+            val end = source.getSpanEnd(span)
+            if (start < 0 || end <= start || start >= source.length) {
+                resolved.removeSpan(span)
+                return@forEach
+            }
+            val probeEnd = (start + Character.charCount(Character.codePointAt(source, start))).coerceAtMost(source.length)
+            val measurePaint = TextPaint(basePaint)
+            source.getSpans(start, probeEnd, MetricAffectingSpan::class.java).forEach {
+                it.updateMeasureState(measurePaint)
+            }
+            val indentPx = (span.em * measurePaint.textSize).roundToInt()
+            if (indentPx != 0) {
+                resolved.setSpan(
+                    LeadingMarginSpan.Standard(indentPx, 0),
+                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+            resolved.removeSpan(span)
+        }
+        return resolved
     }
 
     private fun justifyHtmlColumns(

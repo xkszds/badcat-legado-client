@@ -958,6 +958,21 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun cssTextIndentEmIsDeferredAsAComputedFontRelativeMarker() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<div style=\"font-size:1.5em\"><p style=\"text-indent:2em\">Indented</p></div>",
+            density = 1f,
+        )
+        val start = parsed.spanned.toString().indexOf("Indented")
+        assertEquals(null, parsed.unsupportedReason)
+        val marker = parsed.spanned.getSpans(
+            start, start + "Indented".length,
+            LegadoPageHtmlSpannedParser.CssTextIndentEmSpan::class.java,
+        ).single()
+        assertEquals(2f, marker.em, 0f)
+    }
+
+    @Test
     fun inlineTextAlignJustifyRemainsFailClosed() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<p><span style=\"text-align:justify\">inline</span></p>",

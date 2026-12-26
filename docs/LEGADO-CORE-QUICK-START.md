@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 573：迁移 HTML/CSS 段落 text-align:justify 到 Canvas：块级段落的非末行按可用宽度分配空格/字间距，末行保持自然对齐；RTL/混合双向文本与 inline justify fail-closed 回退 WebView。生产与 Android/JVM 回归源码已补，未运行编译/测试，WebView fallback 保留。下一条 574。
+- 最新任务 574：迁移 CSS text-indent 的 em 单位：parser 暂存相对字号标记，HTML measured producer 依据该文本位置实际生效的继承/本级 MetricAffectingSpan 字号换算为 StaticLayout 首行 LeadingMarginSpan；续行不缩进，UTF-16 source map 不变。CSS profile 与 Android 回归源码已补；未运行编译/测试，WebView fallback 保留。下一条 575。
+- 前序任务 573：迁移 HTML/CSS 段落 text-align:justify 到 Canvas：块级段落的非末行按可用宽度分配空格/字间距，末行保持自然对齐；RTL/混合双向文本与 inline justify fail-closed 回退 WebView。生产与 Android/JVM 回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 572：迁移固定上游按书籍保存的翻页动画选择：阅读工具新增默认/覆盖/滑动/仿真/连续滚动/无动画选项，写回 Book.config.pageAnim 并重排当前 Canvas；旧连续滚动偏好仅在书籍未显式设置动画时兼容生效。仅静态源码复核，未运行编译/测试，WebView fallback 保留。
 - 最新任务 571：修复 Canvas 阅读 View 的 Android 类型导入缺口：补入 `android.view.ViewConfiguration`，删除重复 `ReadBookConfig` import，并在既有 ReaderView contract 锁定该导入；仅静态源码复核，未运行编译/测试，WebView fallback 保留。下一条 572。
 - 最新任务 570：修正 569 自动翻页暂停 owner API 重构后两处过期回归断言：disabled touch contract 改断言只释放 touch owner；自动翻页宿主 contract 改断言 lifecycle/Dialog/touch 三类新 API。仅静态源码核对，测试未运行，WebView fallback 保留。下一条 571。

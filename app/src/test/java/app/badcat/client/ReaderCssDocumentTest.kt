@@ -103,13 +103,17 @@ class ReaderCssDocumentTest {
     }
 
     @Test
-    fun nativeCssProjectionSupportsAbsoluteTextIndentAndRejectsRelativeMetrics() {
+    fun nativeCssProjectionSupportsAbsoluteAndFontRelativeTextIndent() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-indent: 12px;"),
         )
         assertTrue(css!!.contains(".reader-paragraph{text-indent:12px}"))
-        assertTrue(ReaderCssDocument.renderNativeRules(
+        val relative = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-indent: 2em;")
+        )
+        assertTrue(relative!!.contains(".reader-paragraph{text-indent:2em}"))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-indent: 10%;")
         ) == null)
     }
 
