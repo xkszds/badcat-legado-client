@@ -12,10 +12,10 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 628：为旧 WebView fallback 异步恢复回调增加 expectedAnchor 所有权门禁，旧 JS 回调不能清除新 rerender/Canvas hand-off 的 fallback 状态；新增真实 state-owner 回归。静态审查，未运行验证。下一条 629。
+- 最新任务 629：修正 task628 的 state-owner 回归测试嵌套错误，恢复三个同级 JUnit 测试方法；生产逻辑不变。静态结构审查，未运行验证。下一条 630。
+- 前序任务 628：为旧 WebView fallback 异步恢复回调增加 expectedAnchor 所有权门禁，旧回调不能清除新 hand-off 状态。
 - 前序任务 627：清理旧 fallback 视口时同时比较 itemId+offsetPx，保留同段落新滚动位置。
 - 前序任务 626：将旧 WebView DOM/书签/高亮/进度待处理锚点状态抽离到 LegacyReaderDomAnchorState。
-- 前序任务 625：修复历史书签 paragraph identity 的安全回退。
 
 ## 第三类：Legado 运行时
 - 最新任务 511：隔离 CookieStore instrumentation 的持久偏好与 session key；临时 jar 改用 instrumentation context，改用专属 .invalid 域名，所有 session key 在 finally 清理，避免触碰 target app Cookie。静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN；[skip ci]。下一条 512。

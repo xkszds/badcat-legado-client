@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 629）
+
+- 修正 task628 新增 state-owner 回归被错误嵌入另一个测试函数体的问题；三个 JUnit 测试现为类级同级方法，避免测试源码编译失败。
+- 生产代码不变；测试源码结构静态复核，未运行编译或测试。
+- 详情见 `docs/task-registers/02-READER-629.md`。
+
+---
+
 ## 第二类阅读器迁移进展（任务 628）
 
 - WebView 异步恢复完成回调现在携带其发起时的 expectedAnchor；如果新 rerender/Canvas hand-off 已替换 fallback anchor，旧回调不得清除新状态。
