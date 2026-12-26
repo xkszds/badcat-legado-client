@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 649）
+
+- 修正 CSS 历史边界：overline longhand 已由任务581接入；double/wavy text-decoration-style 已由任务637接入，组合 shorthand 已由任务638接入。
+- 保留未知/非法 token、重复/冲突组件及无 decoration owner 的独立 style fail-closed；旧 WebView fallback 不变。
+- 仅文档同步；未运行验证。
+
+---
+
 ## 第二类阅读器迁移进展（任务 648）
 
 - 校准词典查询与 Markdown 图片功能的历史缺口：多词典标签（593）、HTML onclick/图片回调（594/595）、Markwon Markdown/表格/Glide 图片（598）、Markdown 图片长按（600）均已接通。
@@ -101,7 +109,7 @@
 ## 第二类阅读器迁移进展（任务 637）
 
 - 日期：2026-12-26；基线 main：`e270875db54baeb878eb9c0b8c6d0e3eee82fe11`；承接任务 636；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 上游/现状差异：固定上游 `TextChapterLayout.kt` 将 `<usehtml>` 内容交给 Android HtmlCompat/Spanned 与 StaticLayout 测量；CSS decoration style 的绘制属于 Badcat 原生 HTML/CSS 扩展。任务578已接通 solid/dotted/dashed，但 double/wavy 仍在 native CSS projection、Spanned marker 和 Canvas painter 三处 fail-closed。
+- 上游/现状差异：固定上游 `TextChapterLayout.kt` 将 `<usehtml>` 内容交给 Android HtmlCompat/Spanned 与 StaticLayout 测量；CSS decoration style 的绘制属于 Badcat 原生 HTML/CSS 扩展。任务578先接通 solid/dotted/dashed，后续任务637已补齐 double/wavy 的 native CSS projection、Spanned marker 和 Canvas painter。
 - 修复：CSS profile native gate 与 HTML CSS parser 现在接受 double/wavy；非度量 `CssTextDecorationStyleSpan` 和 measured `LegadoPageHtmlColumn` 校验同步扩展；Canvas painter 对 double 绘制双平行线，对 wavy 使用有界半波 Path，underline/line-through/overline 共用同一线型绘制入口。
 - 实际调用链：CSS profile / inline style / stylesheet → ReaderCssDocument native projection → HTML declaration cascade / parseCssSpanSpec → CssTextDecorationStyleSpan → LegadoPageHtmlLayoutProducer → LegadoPageHtmlColumn.decorationStyle → LegadoPageReaderView.drawCssDecorationLine → Canvas。
 - 状态与边界：保留同元素 decoration owner、shorthand reset 顺序、unknown style fail-closed；绘制只影响装饰线，不改变 StaticLayout、正文 UTF-16/sourceLayoutMap、图片/链接坐标和触摸范围。旧 WebView renderer/fallback 与旧阅读器主体保留，不宣称 CSS/HTML 全量等价。
@@ -587,7 +595,7 @@
 - 日期：2026-12-26；基线 main：`e4b679068c4c1e8d1cf5a4d6a1cd87d2bc377f52`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 577。
 - 功能迁移：CSS `text-decoration-style` 的 `solid`、`dotted`、`dashed` 进入原生 CSS profile 与 HTML CSS parser；以无度量影响的 `CssTextDecorationStyleSpan` 将元素样式传到 measured HTML column，Canvas 绘制时使用 DashPathEffect。默认/缺省仍为 solid；点线使用圆端短划，虚线使用固定比例短划。
 - 生产调用链：ReaderCssDocument allowlist/native value gate → HTML stylesheet/inline declaration cascade → parseCssSpanSpec（要求同一元素存在 text-decoration）→ CssTextDecorationStyleSpan → LegadoPageHtmlLayoutProducer 最内层 marker → LegadoPageHtmlColumn.decorationStyle → LegadoPageReaderView Canvas Paint.pathEffect。
-- 安全边界：仅原生实现 solid/dotted/dashed；合法但尚未实现的 double/wavy、未知值、没有同元素 decoration owner 的独立 style 声明均 fail-closed，保留 WebView fallback。该属性不参与正文 glyph Paint 或 StaticLayout 测量，不改变 UTF-16/sourceLayoutMap、链接/图片坐标。
+- 安全边界与后续闭环：任务578先迁移 solid/dotted/dashed；任务637已将 double/wavy 接入 native CSS gate、Spanned marker、measured column 和 Canvas painter。未知值及没有同元素 decoration owner 的独立 style 声明仍 fail-closed，保留 WebView fallback。该属性不参与正文 glyph Paint 或 StaticLayout 测量，不改变 UTF-16/sourceLayoutMap、链接/图片坐标。
 - 固定上游核对：固定 `TextChapterLayout.kt@330e606c` 仍由 `parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT, tagHandler)` 生成 Spanned 并交给 StaticLayout；上游布局/正文分页契约不变，本功能属于 Badcat CSS marker 到 Canvas 装饰线绘制的扩展。
 - 回归源码：ReaderCssDocumentTest 覆盖支持值/拒绝值/同元素 owner；LegadoPageHtmlSpannedParserTest 覆盖 stylesheet/inline dotted/dashed/solid marker、未归属 style 与 wavy fail-closed、source map；LegadoPageHtmlLayoutProducerTest 覆盖 marker 到 measured column；LegadoPageReaderViewContractTest 锁定 Canvas DashPathEffect 与列模型接线。
 - 状态：生产代码、回归源码和同步文档已准备并完成静态文本/差异复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；旧阅读器主体及 WebView fallback 保留。
@@ -764,8 +772,8 @@
 # 第二类专属编号 535｜修复原生 CSS text-decoration:none 覆盖与不支持值回退
 
 - 日期：2026-12-24；基线 main：`22ec7b17b6f5258658007b377576e8254a2a5856`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接 Task534/418。
-- 根因：native CSS projection 的属性白名单接受任意 `text-decoration` 值，但 Spanned parser 仅识别 underline/line-through；合法 `none` 会被静默忽略，而原生未实现的 `overline` 也可能通过 projection。另当 CSS 为同一 HTML 元素设置 underline/line-through 时，原 TagSoup 的 `<u>/<s>/<strike>` span 未被覆盖，可能叠加成错误样式。
-- 修复：`ReaderCssDocument.renderNativeRules()` 只接受原生实际可绘制的唯一 token：`none`、`underline`、`line-through` 及后两者组合；`overline`、重复 token、`none` 混合组合 fail-closed，令 Activity 保留 WebView fallback。Spanned parser 将 `none` 作为显式装饰覆盖；CSS 装饰覆盖时只移除同一精确文本范围内 TagSoup 产生的装饰 span，再添加最终 underline/strike span，祖先范围更大的装饰 span 不被删除。
+- 根因（任务535当时状态）：native CSS projection 的属性白名单接受任意 `text-decoration` 值，但 Spanned parser 仅识别 underline/line-through；合法 `none` 会被静默忽略，而当时原生未实现的 `overline` 也可能通过 projection。另当 CSS 为同一 HTML 元素设置 underline/line-through 时，原 TagSoup 的 `<u>/<s>/<strike>` span 未被覆盖，可能叠加成错误样式。后续任务581已将 overline longhand 接入 Canvas。
+- 修复（任务535当时状态）：`ReaderCssDocument.renderNativeRules()` 只接受原生实际可绘制的唯一 token：`none`、`underline`、`line-through` 及后两者组合；当时 `overline`、重复 token、`none` 混合组合 fail-closed。后续任务581已扩展 overline longhand，任务637已扩展 double/wavy style；重复 token、非法 none 混用和未知值仍按当前 gate 规则 fail-closed。Spanned parser 将 `none` 作为显式装饰覆盖；CSS 装饰覆盖只移除同一精确文本范围内 TagSoup 产生的装饰 span，祖先范围更大的装饰 span 不被删除。
 - 实际调用链：CSS profile → `ReaderCssDocument.renderNativeRules()` value gate → `LegadoPageHtmlSpannedParser.normalizeHtmlCss()` CSS wrapper → `parseCssSpanSpec()` → `applyCssSpanSpec()` exact-range decoration replacement → measured HTML columns → Canvas underline/strike rendering。
 - 回归源码：JVM `ReaderCssDocumentTest` 覆盖 none 可进入 native、overline 和 none+underline 拒绝；Android instrumentation 覆盖 `<u>` + CSS none 移除同元素默认下划线、`<s>` + CSS underline 移除删除线并绘制下划线，同时保留 source UTF-16 map。
 - 边界：只支持原生 renderer 已具备绘制能力的 text-decoration 子集；不支持的合法 CSS 值明确回退，不将其静默忽略。未宣称完整 CSS/HTML 等价；WebView fallback 保留。
