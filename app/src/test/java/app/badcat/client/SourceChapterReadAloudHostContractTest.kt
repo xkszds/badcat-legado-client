@@ -1086,4 +1086,35 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(destroy.contains("tts.clearTts()"))
     }
 
+    @Test
+    fun nativeSelectionCanStartTheExistingForegroundReadAloudSessionAtMappedSourceOffset() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val mapping = reader.substringAfter("private fun sourcePositionForSelectionLayout(")
+            .substringBefore("private fun startReadAloudFromSelection(")
+        assertTrue(mapping.contains("LegadoPageReaderProgress.sourcePosition("))
+        assertTrue(mapping.contains("sourceLayoutMap = layout.sourceLayoutMap"))
+        val start = reader.substringAfter("private fun startReadAloudFromSelection(")
+            .substringBefore("private fun saveChapterBookmark(")
+        assertTrue(start.contains("selection.startLayoutUtf16"))
+        assertTrue(start.contains("readAloudSession.updateSnapshot(snapshot.copy(progressUtf16 = sourcePosition))"))
+        assertTrue(start.contains("ReadAloudPlaybackService.startParagraph("))
+        assertTrue(start.contains("readAloudSessionId, sourcePosition"))
+        val actions = reader.substringAfter("private fun showNativeTextSelectionActions(")
+            .substringBefore("private fun speakSelectedText(")
+        assertTrue(actions.contains("从此处开始朗读"))
+        assertTrue(actions.contains("startReadAloudFromSelection(selection)"))
+    }
+
+    @Test
+    fun selectedTextBookmarkUsesTheSameSourceOffsetMappingAsReadAloud() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val save = reader.substringAfter("private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null)")
+            .substringBefore("private fun currentChapterBookmarkKey()")
+        assertTrue(save.contains("selectedLayoutPosition?.let(::sourcePositionForSelectionLayout)"))
+        assertTrue(save.contains("${bookmarkKey}_position_utf16"))
+        assertTrue(save.contains("${bookmarkKey}_selected_text"))
+    }
+
 }

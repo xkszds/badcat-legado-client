@@ -2922,6 +2922,43 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun sourcePositionForSelectionLayout(layoutPositionUtf16: Int): Int? {
+        if (!nativePageReaderActive || !::pageReaderView.isInitialized) return null
+        val layout = nativePageLayoutResult ?: return null
+        return LegadoPageReaderProgress.sourcePosition(
+            chapterPositionUtf16 = layoutPositionUtf16,
+            titleLayoutLengthUtf16 = layout.chapter.titleLayoutLength,
+            sourceLayoutMap = layout.sourceLayoutMap,
+            fallbackSourcePositionUtf16 = nativePageOffsetTable?.pageStarts
+                ?.getOrNull(pageReaderView.currentPageIndex)
+                ?: pageReaderView.currentChapterPositionUtf16,
+        )
+    }
+
+    private fun startReadAloudFromSelection(selection: LegadoPageTextSelection) {
+        val sourcePosition = sourcePositionForSelectionLayout(selection.startLayoutUtf16)
+        if (sourcePosition == null) {
+            status.text = "选中文字无法映射到原文位置，暂时无法从此处朗读"
+            return
+        }
+        val snapshot = readAloudSnapshot()
+        if (snapshot == null) {
+            status.text = "当前正文尚未准备好朗读"
+            return
+        }
+        readAloudSession.updateChapters(chapters)
+        readAloudSession.updateSnapshot(snapshot.copy(progressUtf16 = sourcePosition))
+        runCatching {
+            io.legado.app.service.ReadAloudPlaybackService.startParagraph(
+                this, readAloudSessionId, sourcePosition,
+            )
+        }.onSuccess {
+            status.text = "正在从选中文字开始朗读…"
+        }.onFailure { error ->
+            status.text = "启动选区朗读失败：${error.message ?: error.javaClass.simpleName}"
+        }
+    }
+
     private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null) {
         if (currentChapterUrl.isBlank()) {
             status.text = "当前章节尚未加载，无法保存书签"
@@ -2931,15 +2968,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             ?.takeIf { !it.isVolume && it.url == currentChapterUrl }?.index ?: currentIndex
         val bookmarkKey = chapterBookmarkKey(sourceId, bookUrl, currentChapterUrl, bookmarkChapterIndex)
         val nativeBookmarkSourcePosition = if (nativePageReaderActive) {
-            nativePageLayoutResult?.let { result ->
-                LegadoPageReaderProgress.sourcePosition(
-                    chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
-                    titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
-                    sourceLayoutMap = result.sourceLayoutMap,
-                    fallbackSourcePositionUtf16 = nativePageOffsetTable?.pageStarts
-                        ?.getOrNull(pageReaderView.currentPageIndex) ?: 0,
-                )
-            }
+            selectedLayoutPosition?.let(::sourcePositionForSelectionLayout)
+                ?: nativePageLayoutResult?.let { result ->
+                    LegadoPageReaderProgress.sourcePosition(
+                        chapterPositionUtf16 = pageReaderView.currentChapterPositionUtf16,
+                        titleLayoutLengthUtf16 = result.chapter.titleLayoutLength,
+                        sourceLayoutMap = result.sourceLayoutMap,
+                        fallbackSourcePositionUtf16 = nativePageOffsetTable?.pageStarts
+                            ?.getOrNull(pageReaderView.currentPageIndex) ?: 0,
+                    )
+                }
         } else null
         val nativeBookmarkViewport = if (nativePageReaderActive) {
             nativeParagraphViewportSnapshot()
@@ -2955,7 +2993,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .putString("chapter_bookmark_title_" + encoded, currentChapterTitle.ifBlank { "章节书签" })
             .putString("chapter_bookmark_book_" + encoded, bookName.ifBlank { "未命名小说" })
             .putLong("chapter_bookmark_time_" + encoded, System.currentTimeMillis())
-        selectedText?.let { editor.putString("${bookmarkKey}_selected_text", it) }
+        if (selectedText != null) {
+            editor.putString("${bookmarkKey}_selected_text", selectedText)
+        } else {
+            editor.remove("${bookmarkKey}_selected_text")
+        }
         if (nativePageReaderActive) {
             if (nativeBookmarkSourcePosition != null) {
                 editor.putInt("${bookmarkKey}_position_utf16", nativeBookmarkSourcePosition)
@@ -2988,7 +3030,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val actions = arrayOf(
             "保存选中文字书签", "复制", "本书内搜索", "分享",
-            "朗读选中文字", "浏览器搜索", "词典/其他应用处理",
+            "朗读选中文字", "从此处开始朗读", "浏览器搜索", "词典/其他应用处理",
         )
         BadcatTheme.alertBuilder(this)
             .setTitle("已选中文字")
@@ -3012,8 +3054,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         startActivity(Intent.createChooser(send, "分享选中文字"))
                     }
                     4 -> speakSelectedText(text)
-                    5 -> searchSelectedTextInBrowser(text)
-                    6 -> processSelectedText(text)
+                    5 -> startReadAloudFromSelection(selection)
+                    6 -> searchSelectedTextInBrowser(text)
+                    7 -> processSelectedText(text)
                 }
             }
             .setNegativeButton("取消", null)
