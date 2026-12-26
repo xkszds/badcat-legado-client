@@ -1223,13 +1223,16 @@ internal object LegadoPageHtmlSpannedParser {
     ) : MetricAffectingSpan() {
         private fun apply(paint: TextPaint) {
             val resolvedCustom = family?.let { name ->
-                LegadoPageCssFontResolver.resolveTypeface(
-                    name, fontWeight ?: if (bold == true) 700 else if (bold == false) 400 else (paint.typeface ?: Typeface.DEFAULT).weight,
-                    italic ?: ((paint.typeface ?: Typeface.DEFAULT).style and Typeface.ITALIC != 0), cssTypefaces,
+                LegadoPageCssFontResolver.resolveTypefaceMatch(
+                    name,
+                    fontWeight ?: if (bold == true) 700 else if (bold == false) 400 else (paint.typeface ?: Typeface.DEFAULT).weight,
+                    italic ?: ((paint.typeface ?: Typeface.DEFAULT).style and Typeface.ITALIC != 0),
+                    obliqueAngleDegrees.takeIf { obliqueSpecified },
+                    cssTypefaces,
                 )
             }
             if (resolvedCustom != null) {
-                paint.typeface = resolvedCustom
+                paint.typeface = resolvedCustom.typeface
             } else {
                 val existing = paint.typeface ?: Typeface.DEFAULT
                 val base = family?.let { Typeface.create(it, Typeface.NORMAL) } ?: existing
@@ -1242,9 +1245,11 @@ internal object LegadoPageHtmlSpannedParser {
                 paint.typeface = Typeface.create(base, requestedWeight.coerceIn(1, 1000), requestedItalic)
             }
             if (obliqueSpecified) {
-                paint.textSkewX = obliqueAngleDegrees?.let { angle ->
-                    (-kotlin.math.tan(Math.toRadians(angle.toDouble()))).toFloat()
-                } ?: 0f
+                paint.textSkewX = if (resolvedCustom?.matchedObliqueFace == true) 0f else {
+                    obliqueAngleDegrees?.let { angle ->
+                        (-kotlin.math.tan(Math.toRadians(angle.toDouble()))).toFloat()
+                    } ?: 0f
+                }
             }
         }
         override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)

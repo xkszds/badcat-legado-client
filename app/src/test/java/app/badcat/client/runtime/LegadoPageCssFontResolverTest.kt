@@ -23,6 +23,7 @@ class LegadoPageCssFontResolverTest {
         assertEquals("reader serif", face?.family)
         assertEquals(700, face?.weight)
         assertEquals(true, face?.italic)
+        assertEquals(null, face?.obliqueAngleDegrees)
         assertEquals(
             listOf("../fonts/reader.woff2", "../fonts/reader.ttf"),
             face?.urls,
@@ -92,8 +93,26 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
-    fun rejectsObliqueFontStyleBecauseNativeTypefaceCannotRepresentIt() {
-        listOf("oblique", "oblique 10deg", "oblique -12deg").forEach { style ->
+    fun parsesObliqueFontFaceDescriptorsAsDistinctAngleMatchedFaces() {
+        val styles = listOf("oblique" to 14f, "oblique 10deg" to 10f, "oblique -12deg" to -12f)
+        styles.forEach { (style, expectedAngle) ->
+            val css = """
+                @font-face {
+                    font-family: "Reader";
+                    src: url("reader.ttf");
+                    font-style: $style;
+                }
+            """.trimIndent()
+            val face = LegadoPageCssFontResolver.parseFontFaceRules(listOf(css))?.single()
+            assertNotNull(face)
+            assertEquals(false, face?.italic)
+            assertEquals(expectedAngle, face?.obliqueAngleDegrees)
+        }
+    }
+
+    @Test
+    fun rejectsObliqueFontFaceAnglesOutsideTheNativeSkewRangeOrWithUnsupportedSyntax() {
+        listOf("oblique 31deg", "oblique -31deg", "oblique 10deg 20deg", "oblique 10rad", "oblique 10grad").forEach { style ->
             val css = """
                 @font-face {
                     font-family: "Reader";
@@ -103,6 +122,19 @@ class LegadoPageCssFontResolverTest {
             """.trimIndent()
             assertNull(LegadoPageCssFontResolver.parseFontFaceRules(listOf(css)))
         }
+    }
+
+    @Test
+    fun obliqueFaceMatchingPrefersClosestAngleAndKeepsItalicFacesSeparate() {
+        val keys = listOf("reader|400|normal", "reader|400|italic", "reader|400|oblique:10.0", "reader|400|oblique:20.0")
+        assertEquals("reader|400|oblique:10.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, false, 12f))
+        assertEquals("reader|400|oblique:20.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, false, 18f))
+        assertEquals("reader|400|italic",
+            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, true))
+        assertEquals("reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, false))
     }
 
     @Test
@@ -139,5 +171,6 @@ class LegadoPageCssFontResolverTest {
             LegadoPageCssFontResolver.fontFaceKey("Reader", 400, false) ==
                 LegadoPageCssFontResolver.fontFaceKey("reader", 400, true),
         )
+        assertEquals("reader|400|oblique:14.0", LegadoPageCssFontResolver.obliqueFontFaceKey("Reader", 400, 14f))
     }
 }

@@ -75,6 +75,33 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun obliqueFontFaceIsSelectedByDescriptorWithoutApplyingSyntheticSkewTwice() {
+        val html = """
+            <style>
+                @font-face {
+                    font-family: "Reader Oblique";
+                    src: url("reader-oblique.ttf");
+                    font-style: oblique 10deg;
+                }
+                .oblique { font-family: "Reader Oblique"; font-style: oblique 10deg; }
+            </style>
+            <span class="oblique">Oblique face</span>
+        """.trimIndent()
+        val face = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL)
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html, density = 1f,
+            cssTypefaces = mapOf(LegadoPageCssFontResolver.obliqueFontFaceKey("Reader Oblique", 400, 10f) to face),
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val start = parsed.spanned.indexOf("Oblique face")
+        val paint = TextPaint()
+        parsed.spanned.getSpans(start, start + "Oblique face".length, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(paint) }
+        assertEquals(android.graphics.Typeface.create(face, 400, false), paint.typeface)
+        assertEquals(0f, paint.textSkewX, 0.001f)
+    }
+
+    @Test
     fun malformedQuotedCssFontFamilyRemainsFailClosed() {
         val html = """<span style="font-family:'Missing, monospace">No partial fallback</span>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

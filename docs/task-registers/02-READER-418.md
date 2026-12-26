@@ -19,6 +19,12 @@
 - 新增纯 JVM 命中顺序回归，并扩展 Activity contract 锁定全范围 UP 传递。
 - 仅静态源码/固定上游契约审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；使用 `[skip ci]`。旧阅读器主体、WebView fallback 与历史数据迁移继续保留。
 
+## 2026-12-26 follow-up｜第二类专属任务 667：@font-face oblique face matching
+
+- 原生字体解析原先把 CSS oblique descriptor 全部拒绝；任务667已扩展字体面身份、角度选择和 Spanned 测量桥，支持默认14deg及单一有界deg角度，并在选中 oblique face 时避免二次 synthetic skew。
+- 该闭合只覆盖 @font-face oblique 的受限 descriptor 子集，不代表字体轴/可变字体、unicode-range、font-stretch、font-feature-settings、font-variation-settings 或度量覆盖 descriptor 已支持；这些仍按既有白名单 fail-closed。
+- 已补 JVM descriptor/matcher 回归与 Android stylesheet→Spanned→TextPaint 回归源码；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。旧阅读器主体与 WebView fallback 保留。
+
 ## 一、当前真实架构（复审结论）
 
 当前 `SourceChapterActivity` 不是“旧阅读器已被新阅读器替换”，而是两种正文呈现路径并存：

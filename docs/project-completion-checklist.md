@@ -1,15 +1,23 @@
-# 第二类阅读器当前总边界复审（2026-12-26，任务665）
+# 第二类阅读器当前总边界复审（2026-12-26，任务667）
 
 - 已有生产调用链记录：阅读器键盘/滚轮/手势/自动翻页/九宫格/进度/本书搜索（553–564）；选区、朗读、词典、书签、高亮编辑与备注（586–606及后续）；WebView host 与 AdBlock/AdMark JS lease、URL/document fence、异常/并发隔离（546–551、631–635）；HTML 属性/tokenizer/raw-text/template/foreign-content/base URL/图片资源（511–532）；DOM 书签 ID/source UTF-16/旧 scrollY 兼容（622–625）。
-- 原生 Canvas CSS 已接入受限子集，近期覆盖 text-shadow/currentColor/em、text-decoration thickness/owner font-size、font-variant-caps、font-style oblique；复杂语法继续 fail-closed 到 WebView。
-- 尚未完成：DOM-only/JS 驱动页面的原生替代；完整 HTML5/SVG/MathML/特殊资源等价证明；多重 text-shadow、@font-face oblique、from-font、现代颜色语法和部分 CSS feature cascade；旧 DOM/像素位置及历史书签兼容的完整设备验收。
+- 原生 Canvas CSS 已接入受限子集，近期覆盖 text-shadow/currentColor/em、text-decoration thickness/owner font-size、font-variant-caps、普通 font-style oblique 与 @font-face oblique face matching；复杂语法继续 fail-closed 到 WebView。
+- 尚未完成：DOM-only/JS 驱动页面的原生替代；完整 HTML5/SVG/MathML/特殊资源等价证明；多重 text-shadow、from-font、现代颜色语法和部分 CSS feature cascade；旧 DOM/像素位置及历史书签兼容的完整设备验收。
 - WebView fallback、DOM 净化注入兼容层和历史位置迁移链仍是必要兼容组件。AdBlock/AdMark JS lease 生命周期已有隔离，不等于其 DOM 页面逻辑已被 Canvas 替代。
 - 退役门槛：正文、CSS、图片/资源、进度、书签、朗读、链接/交互等完成等价接管，并通过规定 API28/API35、第一层与第二层验收后，才允许删除旧阅读器主体；新阅读器仍依赖的兼容层不得删除。
 - 验证状态：截至本次复审未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。源码静态审查不等同运行验收。
 
+## 第二类阅读器迁移进展（任务 667）
+
+- @font-face oblique descriptor 已进入原生字体面模型与真实 Spanned/Canvas 测量链；支持默认14deg及单一有界deg角度，按字重/角度选择，选中 oblique face 不重复 synthetic skew。角度范围/非deg/超范围等仍 fail-closed。源码与回归已补，Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行。
+
+## 第二类阅读器迁移进展（任务 666）
+
+- 修正第二类索引、登记簿与 quick-start 的最新任务编号滞后；仅同步文档，不改变生产行为。验证未运行。
+
 ## 第二类阅读器迁移进展（任务 665）
 
-- 修正普通 CSS oblique 已在生产 Spanned/Canvas 链支持、但 Android instrumentation 仍按旧契约要求 fallback 的矛盾；回归现在检查 stylesheet/inline 的实际 TextPaint skew，并保留非法角度 fail-closed。生产代码未改；@font-face oblique descriptor 仍 fallback。
+- 修正普通 CSS oblique 已在生产 Spanned/Canvas 链支持、但 Android instrumentation 仍按旧契约要求 fallback 的矛盾；回归现在检查 stylesheet/inline 的实际 TextPaint skew，并保留非法角度 fail-closed。生产代码未改。
 
 ## 第二类阅读器迁移进展（任务 663）
 
