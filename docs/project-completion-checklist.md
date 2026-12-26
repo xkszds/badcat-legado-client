@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 631）
+
+- 旧 WebView 的 DOM 锚点/朗读高亮/选区定位脚本与 AdBlock/AdMark 注入共用受控 JavaScript lease；只在内部脚本执行期间启用，支持并发、导航失效和迟到回调隔离。
+- purification 匹配仍使用原始 source URL，文档身份 fence 改用 `loadDataWithBaseURL` 对应的 reader base URL，避免错把两个 URL 当成同一身份。
+- 新增 lease 单元回归与 Activity/adapter 调用契约；API28/35 WebView 运行时尚未验证。详情见 `docs/task-registers/02-READER-631.md`。
+
+---
+
 ## 第二类阅读器迁移进展（任务 630）
 
 - 将 bookmark、viewport、legacy-scroll migration、highlight 等 pending anchor 的成组清理迁入 LegacyReaderDomAnchorState，并接入真实 Activity 调用链。

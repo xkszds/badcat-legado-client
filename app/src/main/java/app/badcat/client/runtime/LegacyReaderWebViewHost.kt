@@ -41,6 +41,11 @@ internal class LegacyReaderWebViewHost(
         isVerticalScrollBarEnabled = false
         setBackgroundColor(Color.WHITE)
         webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                javascriptExecutor.onNavigationStarted()
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 if (!destroyed) dispatchPageFinished(view, url)
@@ -48,9 +53,21 @@ internal class LegacyReaderWebViewHost(
         }
     }
 
+    private val javascriptExecutor = ScopedWebViewJavascriptExecutor(
+        isJavaScriptEnabled = { webView.settings.javaScriptEnabled },
+        setJavaScriptEnabled = { webView.settings.javaScriptEnabled = it },
+        evaluateScript = { script, callback -> webView.evaluateJavascript(script) { result -> callback(result) } },
+    )
+
+    fun evaluateJavascript(script: String, callback: (String?) -> Unit) {
+        if (destroyed) return
+        javascriptExecutor.evaluate(script, callback)
+    }
+
     fun destroy() {
         if (destroyed) return
         destroyed = true
+        javascriptExecutor.onNavigationStarted()
         // Android requires the WebView to leave the view hierarchy before destroy().
         // Each cleanup step is isolated so one failure cannot skip native teardown.
         runCatching { (webView.parent as? ViewGroup)?.removeView(webView) }

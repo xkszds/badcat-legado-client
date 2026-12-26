@@ -107,40 +107,53 @@ class BadcatWebViewPurificationAdapter(
     fun requiresWebViewForUrl(pageUrl: String): Boolean =
         BadcatPurificationUrlPolicy.requiresWebViewForPage(coordinator.snapshot(), pageUrl)
 
-    fun onPageFinished(webView: WebView, pageUrl: String) {
+    fun onPageFinished(
+        webView: WebView,
+        pageUrl: String,
+        documentUrl: String? = webView.url,
+        evaluateJavascript: ((String, (String?) -> Unit) -> Unit)? = null,
+    ) {
         val script = BadcatPurificationUrlPolicy.injectionForPage(coordinator.snapshot(), pageUrl)
         val lifecycle = synchronized(lifecycles) {
             lifecycles.getOrPut(webView) { WebViewPurificationInjectionLifecycle() }
         }
         val start = lifecycle.begin(
-            pageUrl = pageUrl,
+            pageUrl = documentUrl.orEmpty(),
             currentUrl = webView.url,
             currentJavaScriptEnabled = webView.settings.javaScriptEnabled,
             hasScript = script != null,
         )
-        start.restoreJavaScriptEnabled?.let { enabled ->
-            runCatching { webView.settings.javaScriptEnabled = enabled }
+        if (evaluateJavascript == null) {
+            start.restoreJavaScriptEnabled?.let { enabled ->
+                runCatching { webView.settings.javaScriptEnabled = enabled }
+            }
         }
         val injection = script ?: return
         val ticket = start.ticket ?: return
         val restoreJavaScriptSetting: () -> Unit = {
             val currentUrl = runCatching { webView.url }.getOrNull()
-            lifecycle.complete(ticket, currentUrl)?.let { enabled ->
-                runCatching { webView.settings.javaScriptEnabled = enabled }
-                    .onFailure { error ->
-                        android.util.Log.w(
-                            "BadcatPurification",
-                            "Failed to restore WebView JavaScript setting",
-                            error,
-                        )
-                    }
+            val originalSetting = lifecycle.complete(ticket, currentUrl)
+            if (evaluateJavascript == null) {
+                originalSetting?.let { enabled ->
+                    runCatching { webView.settings.javaScriptEnabled = enabled }
+                        .onFailure { error ->
+                            android.util.Log.w(
+                                "BadcatPurification",
+                                "Failed to restore WebView JavaScript setting",
+                                error,
+                            )
+                        }
+                }
             }
         }
         try {
-            if (!webView.settings.javaScriptEnabled) webView.settings.javaScriptEnabled = true
-            webView.evaluateJavascript(injection) {
-                restoreJavaScriptSetting()
+            if (evaluateJavascript == null && !webView.settings.javaScriptEnabled) {
+                webView.settings.javaScriptEnabled = true
             }
+            val evaluate = evaluateJavascript ?: { source: String, callback: (String?) -> Unit ->
+                webView.evaluateJavascript(source) { result -> callback(result) }
+            }
+            evaluate(injection) { restoreJavaScriptSetting() }
         } catch (error: Exception) {
             // Complete the current ticket so a synchronous failure cannot strand temporary JS enablement.
             restoreJavaScriptSetting()

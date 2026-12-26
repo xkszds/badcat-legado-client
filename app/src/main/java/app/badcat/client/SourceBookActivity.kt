@@ -1485,7 +1485,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     return true;
                 })($target, $scrollIntoView);
             """.trimIndent()
-            body.evaluateJavascript(script) {
+            legacyReaderWebViewHost.evaluateJavascript(script) {
                 if (isFinishing || isDestroyed) return@evaluateJavascript
                 if (scrollGeneration != null) {
                     val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
@@ -1504,7 +1504,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
             // The DOM is consulted only when the legacy renderer owns the visible chapter.
             if (!nativePageReaderActive && ::body.isInitialized) {
-                body.evaluateJavascript(
+                legacyReaderWebViewHost.evaluateJavascript(
                     "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
                     null,
                 )
@@ -1696,7 +1696,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val script = LegacyReaderDomAnchorScripts.captureFirstVisibleParagraph()
         try {
-            body.evaluateJavascript(script) { result ->
+            legacyReaderWebViewHost.evaluateJavascript(script) { result ->
                 try {
                     if (isDestroyed || !::body.isInitialized) return@evaluateJavascript
                     if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
@@ -2184,7 +2184,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (url != latestReaderBaseUrl) return
         val documentVersion = readerDocumentVersion
         try {
-            webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)
+            webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl) { script, callback ->
+                legacyReaderWebViewHost.evaluateJavascript(script, callback)
+            }
         } catch (error: Exception) {
             // Optional AdBlock/AdMark injection must never block reading-position restoration.
             android.util.Log.w(
@@ -2251,7 +2253,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         } else {
             val scrollGeneration = readerScrollState.beginProgrammaticScroll()
             val restoreScript = LegacyReaderDomAnchorScripts.restoreParagraphViewport(viewportItemId, viewportOffsetPx)
-            view.evaluateJavascript(restoreScript) { result ->
+            legacyReaderWebViewHost.evaluateJavascript(restoreScript) { result ->
                 if (isFinishing || isDestroyed) return@evaluateJavascript
                 val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
                 if (documentVersion != readerDocumentVersion ||
@@ -4387,7 +4389,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val offset = (target - paragraph.startUtf16).coerceAtLeast(0)
         val version = readerDocumentVersion
         val chapter = currentChapterUrl
-        body.evaluateJavascript(
+        legacyReaderWebViewHost.evaluateJavascript(
             LegacyReaderDomAnchorScripts.restoreTextPosition(paragraph.id, offset),
         ) { result ->
             if (isFinishing || isDestroyed || version != readerDocumentVersion ||
@@ -4682,7 +4684,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        body.evaluateJavascript(
+        legacyReaderWebViewHost.evaluateJavascript(
             LegacyReaderDomAnchorScripts.restoreParagraphViewport(stableViewportItemId, stableViewportOffsetPx),
         ) { result ->
             if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
@@ -6087,7 +6089,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val documentVersion = readerDocumentVersion
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
         val restoreScript = LegacyReaderDomAnchorScripts.restoreParagraphViewport(snapshot.itemId, offset)
-        body.evaluateJavascript(restoreScript) { result ->
+        legacyReaderWebViewHost.evaluateJavascript(restoreScript) { result ->
             if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
             if (documentVersion != readerDocumentVersion || !completed) {

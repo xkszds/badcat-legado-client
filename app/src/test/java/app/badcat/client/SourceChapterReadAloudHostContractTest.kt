@@ -7,6 +7,25 @@ import java.io.File
 
 class SourceChapterReadAloudHostContractTest {
 
+
+    @Test
+    fun legacyDomScriptsAndPurificationShareScopedJavaScriptExecution() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
+        val adapter = File("app/src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
+        assertTrue(reader.contains("legacyReaderWebViewHost.evaluateJavascript("))
+        assertFalse(reader.contains("body.evaluateJavascript("))
+        assertFalse(reader.contains("view.evaluateJavascript("))
+        assertTrue(reader.contains("legacyReaderWebViewHost.evaluateJavascript(script, callback)"))
+        assertTrue(reader.contains("onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl)"))
+        assertTrue(host.contains("ScopedWebViewJavascriptExecutor"))
+        assertTrue(host.contains("javascriptExecutor.onNavigationStarted()"))
+        assertTrue(adapter.contains("documentUrl: String? = webView.url"))
+        assertTrue(adapter.contains("pageUrl = documentUrl.orEmpty()"))
+        assertTrue(adapter.contains("evaluate(injection)"))
+    }
+
     @Test
     fun nativeReadAloudHighlightsDoNotDependOnTheLegacyWebViewDocument() {
         val source = projectFile().readText()
