@@ -419,7 +419,7 @@ class BookmarkActivity : Activity() {
         val items = bookmarkItems
         if (items.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = "还没有书签\\n在小说阅读页面点击「保存书签」，保存当前阅读位置。"
+                text = "还没有书签\n在小说阅读页面点击「保存书签」，保存当前阅读位置。"
                 textSize = 14f; gravity = Gravity.CENTER; setTextColor(muted)
                 setPadding(dp(18), dp(54), dp(18), dp(54))
             })
