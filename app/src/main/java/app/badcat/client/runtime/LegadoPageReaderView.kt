@@ -1644,9 +1644,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                             )
                                         }
                                     }
-                                    if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent + column.decorationOffsetPx, column.endPx, columnBaseline + metrics.descent + column.decorationOffsetPx, decoration)
-                                    if (column.isStrikeThrough) canvas.drawLine(column.startPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration)
-                                    if (column.isOverline) canvas.drawLine(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.ascent, decoration)
+                                    if (column.isUnderline) drawCssDecorationLine(canvas, column.startPx, column.endPx, columnBaseline + metrics.descent + column.decorationOffsetPx, decoration, column.decorationStyle)
+                                    if (column.isStrikeThrough) drawCssDecorationLine(canvas, column.startPx, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration, column.decorationStyle)
+                                    if (column.isOverline) drawCssDecorationLine(canvas, column.startPx, column.endPx, columnBaseline + metrics.ascent, decoration, column.decorationStyle)
                                 }
                             }
                         }
@@ -1673,6 +1673,47 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             drawSelectionHandles(canvas, line)
         }
         canvas.restoreToCount(save)
+    }
+
+
+    /**
+     * Draw CSS decoration style on a measured column. This is paint-only and does not
+     * change StaticLayout metrics, source UTF-16 offsets, or hit-test bounds.
+     */
+    private fun drawCssDecorationLine(
+        canvas: Canvas,
+        startX: Float,
+        endX: Float,
+        centerY: Float,
+        paint: Paint,
+        style: String,
+    ) {
+        when (style) {
+            "double" -> {
+                val offset = (paint.strokeWidth * 1.5f).coerceAtLeast(resources.displayMetrics.density)
+                canvas.drawLine(startX, centerY - offset, endX, centerY - offset, paint)
+                canvas.drawLine(startX, centerY + offset, endX, centerY + offset, paint)
+            }
+            "wavy" -> {
+                val density = resources.displayMetrics.density
+                val halfWave = (paint.strokeWidth * 2f).coerceAtLeast(density * 2f)
+                val amplitude = (paint.strokeWidth * 1.5f).coerceAtLeast(density)
+                val path = Path().apply {
+                    moveTo(startX, centerY)
+                    var x = startX
+                    var direction = 1f
+                    while (x < endX) {
+                        val next = (x + halfWave).coerceAtMost(endX)
+                        val segmentScale = ((next - x) / halfWave).coerceIn(0.25f, 1f)
+                        quadTo((x + next) / 2f, centerY + direction * amplitude * segmentScale, next, centerY)
+                        x = next
+                        direction = -direction
+                    }
+                }
+                canvas.drawPath(path, paint)
+            }
+            else -> canvas.drawLine(startX, centerY, endX, centerY, paint)
+        }
     }
 
     private fun drawSelectionHandles(canvas: Canvas, line: LegadoPageTextLine) {

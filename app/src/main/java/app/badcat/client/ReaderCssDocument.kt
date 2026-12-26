@@ -162,7 +162,7 @@ internal object ReaderCssDocument {
                     property !in supported ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
                         (property in setOf("text-decoration", "text-decoration-line") && !isNativeTextDecorationValue(value)) ||
-                        (property == "text-decoration-style" && value.lowercase() !in setOf("solid", "dotted", "dashed")) ||
+                        (property == "text-decoration-style" && value.lowercase() !in setOf("solid", "double", "dotted", "dashed", "wavy")) ||
                         (property == "text-decoration-thickness" &&
                             !Regex("""^(?:auto|0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|%))$""", RegexOption.IGNORE_CASE).matches(value)) ||
                         (property == "text-underline-offset" && !isNativeTextUnderlineOffsetValue(value)) ||

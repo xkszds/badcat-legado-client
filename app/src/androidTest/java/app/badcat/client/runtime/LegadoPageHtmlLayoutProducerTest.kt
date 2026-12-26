@@ -412,7 +412,9 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun cssDecorationStyleFlowsIntoMeasuredCanvasColumnsWithoutChangingTextCoordinates() {
         val html = """<span style="text-decoration:underline; text-decoration-style:dotted">Dots</span>
-            <span style="text-decoration:overline; text-decoration-style:dashed">Dashes</span>"""
+            <span style="text-decoration:overline; text-decoration-style:dashed">Dashes</span>
+            <span style="text-decoration:underline; text-decoration-style:double">Double</span>
+            <span style="text-decoration:overline; text-decoration-style:wavy">Wave</span>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html, paint = TextPaint().apply { textSize = 20f }, chapterStartUtf16 = 0,
             paragraphNumber = 1, topPx = 0f, lineWidthPx = 300, imageStyle = null,
@@ -422,6 +424,8 @@ class LegadoPageHtmlLayoutProducerTest {
         val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
         assertEquals("dotted", columns.first { it.text == "D" }.decorationStyle)
         assertEquals("dashed", columns.first { it.text == "D" && it.chapterStart > 4 }.decorationStyle)
+        assertEquals("double", columns.first { it.text == "D" && it.chapterStart > 10 }.decorationStyle)
+        assertEquals("wavy", columns.first { it.text == "W" }.decorationStyle)
         assertEquals(html.indexOf("Dots"), result.sourceLayoutMap?.layoutToSource(0))
     }
 

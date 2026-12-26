@@ -310,4 +310,19 @@ class ReaderCssDocumentTest {
         assertFalse(parser.contains("""Regex("(?is)</\s*"""))
     }
 
+
+    @Test
+    fun nativeCssProjectionAcceptsDoubleAndWavyDecorationStylesButRejectsUnknownValues() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(
+                ".reader-paragraph" to "text-decoration: underline; text-decoration-style: double;",
+                ".reader-paragraph:nth-child(2)" to "text-decoration: overline; text-decoration-style: wavy;",
+            ),
+        )
+        assertTrue(css!!.contains("text-decoration-style:double"))
+        assertTrue(css.contains("text-decoration-style:wavy"))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-style: blink;"),
+        ) == null)
+    }
 }

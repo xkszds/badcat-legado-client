@@ -1593,7 +1593,7 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 "text-decoration-style" -> {
                     decorationStyleSpecified = true
-                    decorationStyle = value.lowercase().takeIf { it in setOf("solid", "dotted", "dashed") }
+                    decorationStyle = value.lowercase().takeIf { it in setOf("solid", "double", "dotted", "dashed", "wavy") }
                         ?: return null
                 }
                 "text-decoration-thickness" -> {
@@ -2105,7 +2105,7 @@ internal object LegadoPageHtmlSpannedParser {
 
     /** Carries CSS decoration style to Canvas without changing glyph paint or layout metrics. */
     internal class CssTextDecorationStyleSpan(val style: String) : CharacterStyle() {
-        init { require(style in setOf("solid", "dotted", "dashed")) }
+        init { require(style in setOf("solid", "double", "dotted", "dashed", "wavy")) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 

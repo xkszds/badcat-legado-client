@@ -84,6 +84,7 @@ internal data class LegadoPageHtmlColumn(
         require(textSizePx.isFinite() && textSizePx > 0f && baselineShiftPx.isFinite())
         require(textScaleX.isFinite() && textScaleX > 0f && textSkewX.isFinite() &&
             letterSpacing.isFinite() && wordSpacingPx.isFinite())
+        require(decorationStyle in setOf("solid", "double", "dotted", "dashed", "wavy"))
         require(decorationThicknessPx == null || (decorationThicknessPx.isFinite() && decorationThicknessPx >= 0f))
         require(decorationOffsetPx.isFinite())
     }

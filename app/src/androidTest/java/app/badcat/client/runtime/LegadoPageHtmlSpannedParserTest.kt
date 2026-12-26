@@ -276,18 +276,24 @@ class LegadoPageHtmlSpannedParserTest {
         val html = """<style>.dots { text-decoration: underline; text-decoration-style: dotted; }</style>
             <p class="dots">Dots</p>
             <p style="text-decoration: overline; text-decoration-style: dashed">Dashes</p>
+            <p style="text-decoration: underline; text-decoration-style: double">Double</p>
+            <p style="text-decoration: underline; text-decoration-style: wavy">Wave</p>
             <p style="text-decoration: underline; text-decoration-style: solid">Solid</p>""".trimIndent()
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
         val text = parsed.spanned.toString()
         val dots = text.indexOf("Dots")
         val dashes = text.indexOf("Dashes")
+        val double = text.indexOf("Double")
+        val wave = text.indexOf("Wave")
         val solid = text.indexOf("Solid")
         fun styleAt(start: Int) = parsed.spanned.getSpans(
             start, start + 1, LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
         ).single().style
         assertEquals("dotted", styleAt(dots))
         assertEquals("dashed", styleAt(dashes))
+        assertEquals("double", styleAt(double))
+        assertEquals("wavy", styleAt(wave))
         assertEquals("solid", styleAt(solid))
         val map = requireNotNull(parsed.sourceLayoutMap)
         assertEquals(text.length, map.layoutLengthUtf16)
@@ -298,7 +304,7 @@ class LegadoPageHtmlSpannedParserTest {
         )
         assertTrue(unowned.unsupportedReason != null)
         val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            "<p style=\"text-decoration:underline; text-decoration-style:wavy\">Wave</p>", density = 1f,
+            "<p style=\"text-decoration:underline; text-decoration-style:blink\">Unsupported</p>", density = 1f,
         )
         assertTrue(unsupported.unsupportedReason != null)
     }
