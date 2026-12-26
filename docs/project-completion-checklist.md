@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 650）
+
+- 替换规则匹配/替换内容全屏编辑接入 Sora Editor 0.24.6 + TextMate JavaScript grammar；迁入 RuntimeObjectCompletionLanguage 的 java/source/config/cookie/cache/book/chapter 成员补全；超长/组合字符改走禁网本地 WebView textarea，Sora 初始化失败回退 EditText。
+- Dialog 生命周期显式 release；保存回写原字段，复用现有预览与 catalog 保存调用链。
+- 静态审查；验证未运行。
+
+---
+
 ## 第二类阅读器迁移进展（任务 649）
 
 - 修正 CSS 历史边界：overline longhand 已由任务581接入；double/wavy text-decoration-style 已由任务637接入，组合 shorthand 已由任务638接入。

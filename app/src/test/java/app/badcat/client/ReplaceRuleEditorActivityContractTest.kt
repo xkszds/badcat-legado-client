@@ -23,12 +23,30 @@ class ReplaceRuleEditorActivityContractTest {
     fun editorProvidesExpandedTextEditingAndBoundsPreviewInput() {
         val editor = File("src/main/java/app/badcat/client/ReplaceRuleEditorActivity.kt").readText()
         assertTrue(editor.contains("全屏编辑匹配内容"))
+        assertTrue(editor.contains("expandedEditorButton(\"全屏编辑匹配内容\", patternInput, useJavaScriptEditor = true)"))
         assertTrue(editor.contains("全屏编辑替换内容"))
         assertTrue(editor.contains("全屏编辑预览样例"))
         assertTrue(editor.contains("WindowManager.LayoutParams.MATCH_PARENT"))
         assertTrue(editor.contains("ReplaceRulePreview.normalizeSample(raw)"))
         assertTrue(editor.contains("预览样例最多"))
         assertTrue(editor.contains("ReplaceRulePreview.normalizeSample(\n                previewPrefs"))
+    }
+
+    @Test
+    fun replacementScriptEditorUsesSoraTextMateAndReleasesItsLifecycle() {
+        val editor = File("src/main/java/app/badcat/client/ReplaceRuleEditorActivity.kt").readText()
+        assertTrue(editor.contains("RuntimeObjectCompletionLanguage(TextMateLanguage.create(\"source.js\", true))"))
+        assertTrue(editor.contains("GrammarRegistry.getInstance().loadGrammars"))
+        assertTrue(editor.contains("nativeEditor?.release()"))
+        assertTrue(editor.contains("ReplaceRuleEditorSafety.requiresFallback(initialText)"))
+        assertTrue(editor.contains("fallbackEditor"))
+        assertTrue(editor.contains("blockNetworkLoads = true"))
+        assertTrue(editor.contains("allowFileAccess = false"))
+        assertTrue(editor.contains("allowContentAccess = false"))
+        assertTrue(editor.contains("default-src 'none'"))
+        assertTrue(editor.contains("@Keep inner class SafeEditorBridge"))
+        assertTrue(editor.contains("removeJavascriptInterface(\"SafeEditor\")"))
+        assertTrue(editor.contains("SafeEditor.update(editor.value)"))
     }
 
     @Test

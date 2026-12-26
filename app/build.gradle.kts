@@ -63,6 +63,10 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
 
 dependencies {
     implementation("cn.wanghaomiao:JsoupXpath:2.5.3")
+    // Pinned Sora code editor and TextMate grammar/highlighting engine.
+    implementation(platform("io.github.rosemoe:editor-bom:0.24.6"))
+    implementation("io.github.rosemoe:editor")
+    implementation("io.github.rosemoe:language-textmate")
     // Pinned upstream application-context and Android system-service helpers.
     implementation("com.louiscad.splitties:splitties-appctx:3.0.0")
     implementation("com.louiscad.splitties:splitties-systemservices:3.0.0")

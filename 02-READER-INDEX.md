@@ -1,3 +1,15 @@
+# 第二类专属编号 650｜将替换脚本全屏编辑接入 Sora TextMate 编辑器
+
+- 日期：2026-12-26；基线 main：`be1e456134a4ac3b794dc2832a9e6c61a4ed2f12`；承接任务649；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 迁移：替换规则匹配/替换内容全屏编辑接入 Sora Editor 0.24.6 + TextMate JavaScript grammar 与 RuntimeObjectCompletionLanguage；覆盖 java/source/config/cookie/cache/book/chapter 成员补全，普通标识符补全委派 TextMate。grammar/theme assets 随 APK 打包，无运行时网络依赖。
+- 安全与生命周期：256 KiB 以上或高密度组合字符输入切换到禁网、CSP 限制的本地 WebView textarea；Sora 初始化异常回退 EditText；取消不回写，保存回写原字段；Dialog dismiss 释放/销毁编辑器。
+- 实际调用链：规则列表/阅读选区创建 → ReplaceRuleEditorActivity → 全屏 Sora Dialog → 原字段 TextWatcher → 预览 → FileReplaceRuleCatalog.upsert。
+- 边界：未迁移上游完整 CodeEditActivity 的格式化/搜索/语法诊断/安全 WebView 与全局编辑器设置；已迁移 RuntimeObjectCompletionLanguage 运行时对象成员补全。匹配规则和预览样例保留原 EditText。旧 WebView 阅读 fallback 保留。
+- 验证：静态审查；Gradle/编译/JUnit/Instrumentation/API28/35/CI/APK 未运行。
+- 下一条第二类专属编号：651。
+
+---
+
 # 第二类专属编号 649｜校准 CSS text-decoration overline 与 double/wavy 的历史边界
 
 - 日期：2026-12-26；基线 main：8638463229e00ba5d28e359d52890f707fc8e28c；承接任务 648；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

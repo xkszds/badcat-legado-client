@@ -17,11 +17,26 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.view.View
+import android.util.Base64
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.annotation.Keep
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme
+import io.github.rosemoe.sora.langs.textmate.TextMateLanguage
+import io.github.rosemoe.sora.langs.textmate.registry.FileProviderRegistry
+import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry
+import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry
+import io.github.rosemoe.sora.langs.textmate.registry.provider.AssetsFileResolver
+import io.github.rosemoe.sora.widget.CodeEditor
+import org.eclipse.tm4e.core.registry.IThemeSource
+import io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoReplaceRuleCodec
 import app.badcat.engine.LegadoReplaceRuleEditorFields
@@ -148,10 +163,10 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         nameInput = field("规则名称", "输入规则名称")
         groupInput = field("分组", "可选，例如：阅读器")
         patternInput = field("匹配内容 / 正则表达式", "输入匹配内容", multiline = true)
-        form.addView(expandedEditorButton("全屏编辑匹配内容", patternInput))
+        form.addView(expandedEditorButton("全屏编辑匹配内容", patternInput, useJavaScriptEditor = true))
         regexCheck = check("使用正则表达式")
         replacementInput = field("替换为", "留空表示删除匹配内容", multiline = true)
-        form.addView(expandedEditorButton("全屏编辑替换内容", replacementInput))
+        form.addView(expandedEditorButton("全屏编辑替换内容", replacementInput, useJavaScriptEditor = true))
         form.addView(TextView(this).apply {
             text = "作用范围"
             textSize = 13f
@@ -200,24 +215,34 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         window.decorView.post { BadcatTheme.applyTree(this, window.decorView) }
     }
 
-    private fun expandedEditorButton(label: String, target: EditText): Button =
-        Button(this).apply {
-            text = label
-            setOnClickListener { showExpandedEditor(label, target) }
-        }
+    private fun expandedEditorButton(
+        label: String,
+        target: EditText,
+        useJavaScriptEditor: Boolean = false,
+    ): Button = Button(this).apply {
+        text = label
+        setOnClickListener { showExpandedEditor(label, target, useJavaScriptEditor) }
+    }
 
-    private fun showExpandedEditor(title: String, target: EditText) {
-        val editor = EditText(this).apply {
-            setText(target.text.toString())
+    private fun showExpandedEditor(title: String, target: EditText, useJavaScriptEditor: Boolean) {
+        val initialText = target.text.toString()
+        val requiresSafeWebEditor = useJavaScriptEditor && ReplaceRuleEditorSafety.requiresFallback(initialText)
+        val nativeEditor = if (useJavaScriptEditor && !requiresSafeWebEditor) {
+            runCatching { createTextMateEditor(initialText, target.selectionStart) }.getOrNull()
+        } else null
+        val safeBridge = if (requiresSafeWebEditor) SafeEditorBridge(initialText) else null
+        val safeWebEditor = safeBridge?.let { bridge -> runCatching { createSafeWebEditor(initialText, bridge) }.getOrNull() }
+        val fallbackEditor = if (nativeEditor == null && safeWebEditor == null) EditText(this).apply {
+            setText(initialText)
             textSize = 16f
             minLines = 8
             gravity = Gravity.TOP
-            inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setPadding(dp(14), dp(12), dp(14), dp(12))
             setSelection(target.selectionStart.coerceIn(0, text.length))
-        }
+        } else null
+        val editorView: View = nativeEditor ?: safeWebEditor ?: fallbackEditor!!
         val dialog = Dialog(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -227,7 +252,7 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
                 textSize = 18f
                 setPadding(0, 0, 0, dp(8))
             })
-            addView(editor, LinearLayout.LayoutParams(
+            addView(editorView, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
             ))
             addView(LinearLayout(this@ReplaceRuleEditorActivity).apply {
@@ -239,7 +264,12 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
                 addView(Button(this@ReplaceRuleEditorActivity).apply {
                     text = "保存文本"
                     setOnClickListener {
-                        target.setText(editor.text.toString())
+                        val editedText = when {
+                            safeWebEditor != null -> safeBridge?.text.orEmpty()
+                            nativeEditor != null -> nativeEditor.text.toString()
+                            else -> fallbackEditor?.text?.toString().orEmpty()
+                        }
+                        target.setText(editedText)
                         target.setSelection(target.text.length)
                         dialog.dismiss()
                     }
@@ -247,12 +277,125 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
             })
         }
         dialog.setContentView(content)
+        dialog.setOnDismissListener {
+            nativeEditor?.release()
+            safeWebEditor?.apply {
+                removeJavascriptInterface("SafeEditor")
+                webViewClient = WebViewClient()
+                stopLoading()
+                loadUrl("about:blank")
+                clearHistory()
+                removeAllViews()
+                destroy()
+            }
+        }
         dialog.show()
         dialog.window?.setLayout(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
         )
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        nativeEditor?.requestFocus()
+    }
+
+    @Keep inner class SafeEditorBridge(initialText: String) {
+        @Volatile var text: String = initialText
+            private set
+
+        @Keep
+        @JavascriptInterface
+        fun update(value: String) {
+            text = value
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createSafeWebEditor(text: String, bridge: SafeEditorBridge): WebView {
+        val encoded = Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val dark = BadcatTheme.isDark(this)
+        val backgroundColor = if (dark) "#181b20" else "#ffffff"
+        val foregroundColor = if (dark) "#ebedf0" else "#282e38"
+        return WebView(this).apply {
+            setBackgroundColor(if (dark) Color.rgb(24, 27, 32) else Color.WHITE)
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = false
+                allowFileAccess = false
+                allowContentAccess = false
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(false)
+                blockNetworkLoads = true
+            }
+            addJavascriptInterface(bridge, "SafeEditor")
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = true
+            }
+            loadDataWithBaseURL(
+                null,
+                """
+                <!doctype html><html><head><meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+                <style>
+                html,body{width:100%;height:100%;margin:0;overflow:hidden}
+                body{background:$backgroundColor}
+                textarea{box-sizing:border-box;width:100%;height:100%;border:0;outline:0;resize:none;padding:12px;
+                color:$foregroundColor;background:transparent;font-family:monospace;font-size:16px;line-height:1.4;white-space:pre-wrap}
+                </style></head><body><textarea id="code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+                <script>
+                var binary=atob("$encoded"), bytes=new Uint8Array(binary.length);
+                for(var i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+                var value=new TextDecoder("utf-8").decode(bytes), editor=document.getElementById("code");
+                editor.value=value;
+                editor.addEventListener("input",function(){SafeEditor.update(editor.value)});
+                SafeEditor.update(value);editor.focus();
+                </script></body></html>
+                """.trimIndent(),
+                "text/html",
+                "utf-8",
+                null,
+            )
+        }
+    }
+
+    private fun createTextMateEditor(text: String, cursorOffset: Int): CodeEditor {
+        ensureTextMateEditorReady()
+        val editor = CodeEditor(this)
+        return try {
+            val registry = ThemeRegistry.getInstance()
+            editor.colorScheme = TextMateColorScheme(registry, registry.currentThemeModel)
+            editor.setEditorLanguage(RuntimeObjectCompletionLanguage(TextMateLanguage.create("source.js", true)))
+            editor.isWordwrap = true
+            editor.setTextSize(16f)
+            editor.setText(text)
+            val position = editor.cursor.indexer.getCharPosition(cursorOffset.coerceIn(0, text.length))
+            editor.setSelection(position.line, position.column, true)
+            editor
+        } catch (error: Throwable) {
+            editor.release()
+            throw error
+        }
+    }
+
+    private fun ensureTextMateEditorReady() {
+        synchronized(ReplaceRuleEditorActivity::class.java) {
+            if (!textMateEditorReady) {
+                FileProviderRegistry.getInstance().addFileProvider(AssetsFileResolver(applicationContext.assets))
+                GrammarRegistry.getInstance().loadGrammars("textmate/languages.json")
+                textMateEditorReady = true
+            }
+            val registry = ThemeRegistry.getInstance()
+            val darkTheme = BadcatTheme.isDark(this@ReplaceRuleEditorActivity)
+            val themeName = if (darkTheme) "d_monokai" else "l_modern"
+            val themePath = "textmate/$themeName.json"
+            if (registry.findThemeByFileName(themeName) == null) {
+                val source = IThemeSource.fromInputStream(applicationContext.assets.open(themePath), themePath, null)
+                registry.loadTheme(ThemeModel(source, themeName).apply {
+                    isDark = darkTheme
+                })
+            }
+            registry.findThemeByFileName(themeName)?.let { registry.setTheme(it) }
+        }
     }
 
     private fun loadInitialRule() {
@@ -489,6 +632,7 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         const val EXTRA_SCOPE = "replace_rule_editor.scope"
         const val EXTRA_SAVED_RULE_ID = "replace_rule_editor.saved_rule_id"
         private const val PREVIEW_DEBOUNCE_MILLIS = 250L
+        @Volatile private var textMateEditorReady = false
         private const val DEFAULT_SAMPLE = "这是用于测试替换规则的示例正文。"
 
         fun startIntent(
