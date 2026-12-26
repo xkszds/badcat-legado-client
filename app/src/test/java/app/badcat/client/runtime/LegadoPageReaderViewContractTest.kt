@@ -907,6 +907,33 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun disabledReaderHostRejectsTouchAndRootAccessibilityNavigation() {
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val touch = reader.substringAfter("override fun onTouchEvent(event: MotionEvent)")
+            .substringBefore("override fun onInitializeAccessibilityEvent(")
+        val disabledBranch = touch.substringBefore("when (event.actionMasked)")
+        assertTrue(disabledBranch.contains("if (!isEnabled)"))
+        assertTrue(disabledBranch.contains("cancelDisabledTouchGesture()"))
+        assertTrue(disabledBranch.indexOf("cancelDisabledTouchGesture()") < disabledBranch.indexOf("return false"))
+        val cleanup = reader.substringAfter("private fun cancelDisabledTouchGesture()")
+            .substringBefore("override fun onTouchEvent(event: MotionEvent)")
+        assertTrue(cleanup.contains("removeCallbacks(selectionLongPressRunnable)"))
+        assertTrue(cleanup.contains("resetPullBookmarkGesture(animate = false)"))
+        assertTrue(cleanup.contains("cancelPageTurn()"))
+        assertTrue(cleanup.contains("velocityTracker?.recycle()"))
+        assertTrue(cleanup.contains("resumeAutoPage()"))
+        val node = reader.substringAfter("override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo)")
+            .substringBefore("override fun performAccessibilityAction(")
+        assertTrue(node.contains("info.isScrollable = isEnabled &&"))
+        assertTrue(node.contains("if (isEnabled && canNavigateAccessibility(forward = true))"))
+        assertTrue(node.contains("if (isEnabled && canNavigateAccessibility(forward = false))"))
+        val action = reader.substringAfter("override fun performAccessibilityAction(action: Int")
+            .substringBefore("private fun")
+        assertTrue(action.contains("if (!isEnabled &&"))
+        assertTrue(action.indexOf("if (!isEnabled &&") < action.indexOf("performAccessibilityPageNavigation"))
+    }
+
+    @Test
     fun nativeImageClickUsesPinnedModePolicyAndSeparatesPreviewFromScriptAction() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()

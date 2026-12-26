@@ -2497,7 +2497,28 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
     }
 
+    /** Cancel any in-flight gesture if the host is disabled mid-stream. */
+    private fun cancelDisabledTouchGesture() {
+        removeCallbacks(selectionLongPressRunnable)
+        resetPullBookmarkGesture(animate = false)
+        selectionLongPressTriggered = false
+        activeSelectionHandle = null
+        selectedTextSelection = null
+        selectionAnchorStartUtf16 = null
+        selectionAnchorEndUtf16 = null
+        cancelPageTurn()
+        scrollDragging = false
+        activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
+        velocityTracker?.recycle()
+        velocityTracker = null
+        resumeAutoPage()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isEnabled) {
+            cancelDisabledTouchGesture()
+            return false
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 pauseAutoPage()
@@ -2825,8 +2846,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         super.onInitializeAccessibilityNodeInfo(info)
         accessibilityTargets().forEach { info.addChild(this, it.id) }
         val count = pageCount
-        info.isScrollable = canNavigateAccessibility(forward = true) ||
-            canNavigateAccessibility(forward = false)
+        info.isScrollable = isEnabled && (canNavigateAccessibility(forward = true) ||
+            canNavigateAccessibility(forward = false))
         if (count <= 0) return
         val currentIndex = pageIndex.coerceIn(0, count - 1)
         val rangeMax: Float
@@ -2850,15 +2871,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             rangeMax,
             rangeCurrent,
         )
-        if (canNavigateAccessibility(forward = true)) {
+        if (isEnabled && canNavigateAccessibility(forward = true)) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
         }
-        if (canNavigateAccessibility(forward = false)) {
+        if (isEnabled && canNavigateAccessibility(forward = false)) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
         }
     }
 
     override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
+        if (!isEnabled && (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ||
+                action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+        ) return false
         return when (action) {
             AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ->
                 performAccessibilityPageNavigation(forward = true) ||
