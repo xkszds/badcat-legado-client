@@ -146,7 +146,7 @@ internal object LegadoPageHighlightRenderer {
         canvas.drawText(text, column.startPx + drawOffsetPx + api35Offset, line.lineBasePx, paint)
         if (style != null && styledPaint != null) {
             try {
-                if (style.emphasis != null && style.underline == null) {
+                if (style.emphasis != null) {
                     canvas.save()
                     canvas.translate(0f, line.lineTopPx)
                     try {

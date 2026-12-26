@@ -136,6 +136,33 @@ class LegadoPageHighlightRendererTest {
         assertEquals(Color.TRANSPARENT, bitmap.getPixel(15, 18))
     }
     @Test
+    fun emphasisAndUnderlineAreDrawnTogetherOnTheNativeCanvasPath() {
+        val bitmap = bitmap()
+        val canvas = Canvas(bitmap)
+        val line = line()
+        val paint = TextPaint().apply { textSize = 12f; color = Color.BLACK }
+        val range = LegadoPageHighlightRange(
+            0, 1,
+            HighlightStyle(
+                underline = HighlightStyle.Underline(color = Color.BLUE, width = 2f),
+                emphasis = HighlightStyle.Deco(Color.RED),
+            ),
+        )
+
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(range)))
+        LegadoPageHighlightRenderer.drawText(
+            canvas, line, line.columns.single() as LegadoPageTextColumn,
+            "x", paint, 0f, listOf(range),
+        )
+        LegadoPageHighlightRenderer.drawDecorations(canvas, line, listOf(range), paint)
+
+        val emphasisVisible = (56..60).any { y -> (12..18).any { x -> bitmap.getPixel(x, y) == Color.RED } }
+        val underlineVisible = (53..56).any { y -> (10..20).any { x -> bitmap.getPixel(x, y) == Color.BLUE } }
+        assertTrue("emphasis dot must remain visible when underline is also configured", emphasisVisible)
+        assertTrue("underline must remain visible alongside emphasis", underlineVisible)
+    }
+
+    @Test
     fun htmlWordSpacingExpandsExplicitHighlightFillBoundsOnApi26Plus() {
         if (Build.VERSION.SDK_INT < 26) return
 
