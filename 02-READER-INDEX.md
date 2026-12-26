@@ -1,3 +1,16 @@
+# 第二类专属编号 641｜阻止 CSS 装饰线跨越零宽未装饰列错误合并
+
+- 日期：2026-12-26；基线 main：`eb9e966eb7c26168e515f40a5571745d8660a14d`；承接任务 640；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务640的 run merge 仅依赖几何相邻性；上游 HTML 列序列允许零宽列，故逻辑上被未装饰列隔开的两个装饰段仍可能坐标相接并被错误合并。
+- 修复：ReaderView 遍历完整 line.columns 序列，为普通文本、图片、按钮、review、水平线、未装饰 HTML 和无效粗细列设置逻辑 barrier；下一装饰 segment 携带 breakBefore，merge 遇到 barrier 先 flush。
+- 实际调用链：Spanned/UTF-16 typed columns → ReaderView 收集 decoration segments/barriers → CssDecorationRuns.merge → Canvas。
+- 回归源码：新增零宽未装饰列阻断测试，并更新 ReaderView 生产接线契约。
+- 上游对照：固定上游 TextChapterLayout 按 Spanned 字符序列生成 TextHtmlColumn、ImageColumn 与 ReplacementSpan 列；本修复保留该顺序及正文模型契约。
+- 验证未运行；旧阅读器主体/WebView fallback 保留；不修改 workflow、不访问服务器、不操作原始 APK/原始数据；提交使用 `[skip ci]`。
+- 下一条第二类专属编号：642。
+
+---
+
 # 第二类专属编号 640｜修复原生 CSS 装饰线逐字绘制导致的线型断裂
 
 - 日期：2026-12-26；基线 main：`9d1ad53c5aed9ac281d3dbd8e896c8ca674abf7c`；承接任务 639；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

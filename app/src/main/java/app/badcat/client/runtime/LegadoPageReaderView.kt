@@ -1585,7 +1585,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 }
             }
             val cssDecorationSegments = ArrayList<LegadoPageCssDecorationRuns.Segment>()
+            var cssDecorationBreakPending = false
             line.columns.forEach { column ->
+                val hasVisibleCssDecoration = column is LegadoPageHtmlColumn &&
+                    !column.isHorizontalRule &&
+                    (column.isUnderline || column.isStrikeThrough || column.isOverline) &&
+                    (column.decorationThicknessPx ?: resources.displayMetrics.density) > 0f
+                if (!hasVisibleCssDecoration) cssDecorationBreakPending = true
                 when (column) {
                     is LegadoPageTextColumn -> {
                         val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
@@ -1640,7 +1646,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                         color = column.decorationColor ?: paint.color,
                                         strokeWidth = decorationThickness,
                                         style = column.decorationStyle,
+                                        breakBefore = cssDecorationBreakPending,
                                     )
+                                    cssDecorationBreakPending = false
                                 }
                             }
                         }

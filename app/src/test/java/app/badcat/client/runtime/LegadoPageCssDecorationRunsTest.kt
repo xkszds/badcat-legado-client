@@ -14,6 +14,7 @@ class LegadoPageCssDecorationRunsTest {
         underlineY: Float? = 20f,
         strikeThroughY: Float? = null,
         overlineY: Float? = null,
+        breakBefore: Boolean = false,
     ) = LegadoPageCssDecorationRuns.Segment(
         startPx = start,
         endPx = end,
@@ -23,6 +24,7 @@ class LegadoPageCssDecorationRunsTest {
         color = color,
         strokeWidth = strokeWidth,
         style = style,
+        breakBefore = breakBefore,
     )
 
     @Test
@@ -58,6 +60,23 @@ class LegadoPageCssDecorationRunsTest {
             ),
         )
         assertEquals(5, runs.size)
+    }
+
+
+    @Test
+    fun logicalUnstyledColumnBreaksRunsEvenWhenItHasNoMeasuredAdvance() {
+        val runs = LegadoPageCssDecorationRuns.merge(
+            listOf(
+                segment(0f, 5f),
+                // A zero-advance plain-text column can sit between these measured glyphs.
+                segment(5f, 10f, breakBefore = true),
+            ),
+        )
+        assertEquals(2, runs.size)
+        assertEquals(0f, runs[0].startPx, 0f)
+        assertEquals(5f, runs[0].endPx, 0f)
+        assertEquals(5f, runs[1].startPx, 0f)
+        assertEquals(10f, runs[1].endPx, 0f)
     }
 
     @Test

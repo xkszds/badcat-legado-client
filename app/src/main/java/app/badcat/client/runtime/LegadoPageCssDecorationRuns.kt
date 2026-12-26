@@ -23,6 +23,8 @@ internal object LegadoPageCssDecorationRuns {
         val color: Int,
         val strokeWidth: Float,
         val style: String,
+        /** A logical non-decoration column occurred since the preceding segment. */
+        val breakBefore: Boolean = false,
     ) {
         init {
             require(startPx.isFinite() && endPx.isFinite() && endPx > startPx)
@@ -72,6 +74,7 @@ internal object LegadoPageCssDecorationRuns {
         }
 
         segments.forEach { next ->
+            if (next.breakBefore) flush()
             val previous = current.lastOrNull()
             if (previous == null) {
                 current += next

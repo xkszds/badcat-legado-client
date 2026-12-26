@@ -1,3 +1,12 @@
+## 第二类阅读器迁移进展（任务 641）
+
+- 日期：2026-12-26；基线 main：`eb9e966eb7c26168e515f40a5571745d8660a14d`；承接任务 640；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复 CSS decoration run merge 只看几何相邻的问题：上游 Spanned 列表可能含零宽未装饰列，几何坐标连续不代表逻辑文本连续。ReaderView 按完整 typed-column 序列生成 breakBefore barrier，run builder 在 barrier 处 flush。
+- 新增零宽未装饰列阻断回归源码，并更新 ReaderView 生产调用链契约；旧 WebView fallback 保留。
+- 验证未运行，未修改总必读清单（其明确要求验证结果写入需单独授权）。
+
+---
+
 ## 第二类阅读器迁移进展（任务 640）
 
 - 日期：2026-12-26；基线 main：`9d1ad53c5aed9ac281d3dbd8e896c8ca674abf7c`；承接任务 639；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
