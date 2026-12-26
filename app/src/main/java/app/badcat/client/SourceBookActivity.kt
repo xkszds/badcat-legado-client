@@ -32,6 +32,7 @@ import app.badcat.client.runtime.LegacyReaderWebViewHost
 import app.badcat.client.runtime.LegacyReaderDocumentAdapter
 import app.badcat.client.runtime.LegacyReaderDocumentRequest
 import app.badcat.client.runtime.LegacyReaderDomViewportAdapter
+import app.badcat.client.runtime.LegacyReaderDomReadAloudAdapter
 import app.badcat.client.runtime.LegacyReaderPageFinishedRestoreAdapter
 import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
@@ -784,6 +785,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var legacyReaderWebViewHost: LegacyReaderWebViewHost
     private var legacyReaderDocumentAdapter: LegacyReaderDocumentAdapter? = null
     private var legacyReaderDomViewportAdapter: LegacyReaderDomViewportAdapter? = null
+    private var legacyReaderDomReadAloudAdapter: LegacyReaderDomReadAloudAdapter? = null
     private lateinit var readerContent: FrameLayout
     private lateinit var pageReaderView: LegadoPageReaderView
     private var nativePageLayoutJob: Job? = null
@@ -1450,48 +1452,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val scrollGeneration = if (scrollIntoView) {
                 readerScrollState.beginProgrammaticScroll()
             } else null
-            val script = """
-                (function(target, shouldScroll) {
-                    var paragraphs = Array.prototype.slice.call(
-                        document.querySelectorAll('.reader-paragraph[data-read-aloud-start]')
-                    );
-                    paragraphs.forEach(function(item) { item.classList.remove('read-aloud-active'); });
-                    if (!paragraphs.length) return false;
-                    var paragraph = paragraphs.find(function(item) {
-                        var start = Number(item.getAttribute('data-read-aloud-start'));
-                        var end = Number(item.getAttribute('data-read-aloud-end'));
-                        return target >= start && target <= end;
-                    }) || paragraphs.find(function(item) {
-                        return Number(item.getAttribute('data-read-aloud-start')) >= target;
-                    }) || paragraphs[paragraphs.length - 1];
-                    paragraph.classList.add('read-aloud-active');
-                    if (!shouldScroll) return true;
-                    var start = Number(paragraph.getAttribute('data-read-aloud-start')) || 0;
-                    var remaining = Math.max(0, target - start);
-                    var walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
-                    var node;
-                    while ((node = walker.nextNode())) {
-                        var length = (node.nodeValue || '').length;
-                        if (remaining < length) {
-                            var range = document.createRange();
-                            range.setStart(node, Math.min(remaining, length));
-                            range.setEnd(node, Math.min(remaining + 1, length));
-                            var rect = range.getBoundingClientRect();
-                            if (rect.height > 0) {
-                                window.scrollTo(0, window.scrollY + rect.top - window.innerHeight * 0.35);
-                            } else {
-                                paragraph.scrollIntoView({block: 'center'});
-                            }
-                            return true;
-                        }
-                        remaining -= length;
-                    }
-                    paragraph.scrollIntoView({block: 'center'});
-                    return true;
-                })($target, $scrollIntoView);
-            """.trimIndent()
-            legacyReaderWebViewHost.evaluateJavascript(script) {
-                if (isFinishing || isDestroyed) return@evaluateJavascript
+            val domReadAloudAdapter = legacyReaderDomReadAloudAdapter ?: return@post
+            domReadAloudAdapter.highlight(target, scrollIntoView) {
+                if (isFinishing || isDestroyed) return@highlight
                 if (scrollGeneration != null) {
                     val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
                     if (documentVersion == readerDocumentVersion &&
@@ -1509,10 +1472,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
             // The DOM is consulted only when the legacy renderer owns the visible chapter.
             if (!nativePageReaderActive && ::body.isInitialized) {
-                legacyReaderWebViewHost.evaluateJavascript(
-                    "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
-                    null,
-                )
+                legacyReaderDomReadAloudAdapter?.clear()
             }
         }
     }
@@ -2151,6 +2111,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         body = legacyReaderWebViewHost.webView
         legacyReaderDocumentAdapter = LegacyReaderDocumentAdapter(this, body)
         legacyReaderDomViewportAdapter = LegacyReaderDomViewportAdapter(legacyReaderWebViewHost::evaluateJavascript)
+        legacyReaderDomReadAloudAdapter = LegacyReaderDomReadAloudAdapter(legacyReaderWebViewHost::evaluateJavascript)
         readerScroll = body
         readerContent.addView(body, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,

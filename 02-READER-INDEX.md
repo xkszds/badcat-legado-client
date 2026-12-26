@@ -1,3 +1,11 @@
+# 第二类专属编号 678｜迁出旧 DOM 朗读段落高亮与清理执行
+
+- 日期：2026-12-27；基线 main：`239d7b2feb2bf4f93ec66b7ddf166d33d58e5150`；承接任务677；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新增 `LegacyReaderDomReadAloudAdapter`，接管旧 WebView 段落 DOM 高亮、UTF-16 文本节点跟随滚动和 class 清理；Activity 保留 Canvas/DOM 分流、speech/document/chapter/scroll generation fence 和进度持久化。
+- 新增 3 项 JVM adapter 回归，修复旧 Activity 清理路径向 host 传入 null callback 的问题；更新朗读 Activity contract。静态审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行；WebView fallback 保留。下一条第二类专属编号：679。
+
+---
+
 # 第二类专属编号 677｜迁出 page-finished 历史进度与书签恢复状态消费
 
 - 日期：2026-12-27；基线 main：`39986b0204e1dcdb389dd4a08715468110c80e8e`；承接任务676；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
