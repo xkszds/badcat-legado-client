@@ -1,3 +1,14 @@
+# 第二类专属编号 644｜恢复原生 Canvas HTML 链接的上游下划线呈现
+
+- 日期：2026-12-26；基线 main：`e55d0f5493317695ef9179eba4a6d7ab440cb1fd`；承接任务 643；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游 `TextHtmlColumn.draw()` 对 URLSpan 设置 `TextPaint.isUnderlineText`；本地 producer 已保留 linkUrl 与 span UTF-16 范围，但 Canvas ReaderView 仅设置 accent 色，遗漏了链接下划线。
+- 修复 ReaderView：链接列默认启用 Paint underline；同列存在原生 CSS underline marker 时关闭 Paint underline，改由 CSS measured decoration run 绘制，避免重复；非链接列不继承 underline 状态。
+- 回归源码：producer instrumentation 锁定 URL 与原始 span UTF-16 范围；ReaderView contract 锁定 Canvas Paint underline 决策。真实调用链为 URLSpan → measured HTML column → ReaderView TextPaint → Canvas。
+- 仅静态源码核对；Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行；旧阅读器主体/WebView fallback 保留；不修改 workflow、不访问服务器、不操作原始 APK/原始数据；提交使用 `[skip ci]`。
+- 下一条第二类专属编号：645。
+
+---
+
 # 第二类专属编号 643｜零宽装饰列只维持连续性，不生成可见零长度装饰线
 
 - 日期：2026-12-26；基线 main：`992e89a9ae614fac18be59ec709c5e9ff67e787d`；承接任务 642；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

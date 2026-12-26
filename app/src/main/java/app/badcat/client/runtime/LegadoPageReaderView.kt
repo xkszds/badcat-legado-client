@@ -1620,6 +1620,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             } else {
                                 column.textColor?.let { paint.color = it }
                             }
+                            // Pinned TextHtmlColumn.draw underlines URLSpan links. Keep that
+                            // default when no explicit native underline run owns the glyph;
+                            // CSS underline itself is painted by the measured decoration run.
+                            paint.isUnderlineText = column.linkUrl != null && !column.isUnderline
                             paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
                             val columnBaseline = baseline + column.baselineShiftPx
                             column.backgroundColor?.let { color ->

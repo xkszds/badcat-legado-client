@@ -40,6 +40,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("column.label"))
         assertTrue(source.contains("ReadBookConfig.textAccentColor"))
         assertTrue(source.contains("column.linkUrl != null"))
+        assertTrue(source.contains("paint.isUnderlineText = column.linkUrl != null && !column.isUnderline"))
         assertTrue(source.contains("LegadoPageSimulationGeometry.frame"))
         assertTrue(source.contains("simulationCorner = LegadoPageSimulationGeometry.corner"))
         assertTrue(source.contains("simulationAnimationEndY"))

@@ -1,9 +1,12 @@
-## 第二类阅读器迁移进展（任务 643）
+## 第二类阅读器迁移进展（任务 644）
 
-- 日期：2026-12-26；基线 main：`992e89a9ae614fac18be59ec709c5e9ff67e787d`；承接任务 642；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 零宽 decorated Segment 仍参与连续 run 的方向/paint metadata 判断；flush 现在只发布 endPx > startPx 的正水平跨度 Run，避免纯零 advance 字符生成零长度 Canvas decoration（尤其 dotted round cap 孤立点）。
-- 新增纯零宽不绘制、零宽元数据差异分段与同样式零宽列维持两侧连续性的回归源码；更新 ReaderView helper 接线契约。
-- 验证未运行；未修改总必读清单（其要求验证记录写入需单独授权）；旧 WebView fallback 保留。
+- 日期：2026-12-26；基线 main：`e55d0f5493317695ef9179eba4a6d7ab440cb1fd`；承接任务 643；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对齐 pinned `TextHtmlColumn.draw()` 的链接呈现：URLSpan 的 linkUrl 与 UTF-16 span 范围已由 producer 保留，但原生 Canvas 漏掉默认 underline。ReaderView 现在对链接列设置 Paint underline；若同列已有原生 CSS underline marker，则由 CSS decoration run 绘制，避免重复。
+- 新增 producer instrumentation 对链接 URL/span UTF-16 元数据的断言，并扩展 ReaderView contract 锁定真实绘制决策。
+- 验证未运行；未修改总必读清单（验证结果写入需单独授权）；旧 WebView fallback 保留。
+
+---
+
 
 ---
 

@@ -60,8 +60,12 @@ class LegadoPageHtmlLayoutProducerTest {
         )
         val columns = result.measuredLines.flatMap { it.columns }
         assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>().any { it.text == "B" })
-        assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
-            .any { it.linkUrl == "https://example.test" })
+        val linkedColumns = columns.filterIsInstance<LegadoPageHtmlColumn>()
+            .filter { it.linkUrl == "https://example.test" }
+        assertTrue(linkedColumns.isNotEmpty())
+        assertTrue(linkedColumns.all {
+            it.linkSpanStartUtf16 != null && it.linkSpanEndUtf16 != null
+        })
         assertTrue(columns.filterIsInstance<LegadoPageButtonColumn>()
             .any { it.action == "open()" && it.label.isNotBlank() })
         assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
