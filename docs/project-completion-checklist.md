@@ -1,7 +1,7 @@
-## 第二类阅读器迁移进展（任务 615）
+## 第二类阅读器迁移进展（任务 616）
 
-- 书签 JSON 导出增加原始 `bookmarkKey`，保留包含原始选区摘录 hash 的稳定身份，不依赖可编辑摘录重建 key。
-- 回归契约覆盖导出主 key，避免导出后书签恢复身份发生变化。
+- 书签管理新增版本化 JSON 备份导入，与既有 JSON/Markdown 导出组成可恢复备份链。
+- 导入先执行大小、数量、UTF-8、schema、bookmarkKey 和 source/book/chapter identity 全量校验，再由用户确认合并；原样恢复 UTF-16/page/viewport 元数据，不清空未匹配的本地书签。
 
 ---
 

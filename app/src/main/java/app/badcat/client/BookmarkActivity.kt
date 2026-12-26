@@ -259,15 +259,22 @@ class BookmarkActivity : Activity() {
             if (identity[0] != sourceId || identity[1] != bookUrl || identity[2] != chapterUrl) {
                 error("第 ${index + 1} 条书签身份与来源信息不一致")
             }
-            val chapterIndex = optionalNonNegativeInt("chapterIndex")
+            val chapterIndex = optionalNonNegativeInt("chapterIndex") ?: identity.getOrNull(3)?.toIntOrNull()
             if (identity.size >= 4) {
                 val identityIndex = identity[3].toIntOrNull()
                     ?: error("第 ${index + 1} 条书签章节索引无效")
                 if (chapterIndex != null && identityIndex != chapterIndex) error("第 ${index + 1} 条书签章节索引不一致")
             }
-            if (identity.size == 7 &&
-                (identity[4] != "selection" || identity[5].toIntOrNull()?.let { it >= 0 } != true || identity[6].isBlank())
-            ) error("第 ${index + 1} 条选区书签身份无效")
+            if (identity.size == 7) {
+                val selectionPosition = identity[5].toIntOrNull()
+                val selectionDigest = runCatching {
+                    Base64.decode(identity[6], Base64.URL_SAFE or Base64.NO_WRAP)
+                }.getOrNull()
+                if (identity[4] != "selection" || selectionPosition == null || selectionPosition < 0 ||
+                    selectionDigest?.size != 32 ||
+                    Base64.encodeToString(selectionDigest, Base64.URL_SAFE or Base64.NO_WRAP) != identity[6]
+                ) error("第 ${index + 1} 条选区书签身份无效")
+            }
             val scrollY = optionalNonNegativeInt("scrollY") ?: error("第 ${index + 1} 条书签阅读位置缺失")
             val savedAtValue = json.opt("time") as? Number ?: error("第 ${index + 1} 条书签时间无效")
             val savedAt = savedAtValue.toLong()
