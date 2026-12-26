@@ -1033,4 +1033,23 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(restore.contains("pendingViewportItemId = savedItemId ?: sourceParagraph?.id"))
     }
 
+    @Test
+    fun nativeCanvasTextSelectionOffersCopyBookSearchAndShare() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        assertTrue(reader.contains("onTextSelection = { selection ->\\n                showNativeTextSelectionActions(selection.text)"))
+        val actions = reader.substringAfter("private fun showNativeTextSelectionActions(")
+            .substringBefore("private fun showChapterContentSearchDialog(")
+        assertTrue(actions.contains("arrayOf(\"复制\", \"本书内搜索\", \"分享\")"))
+        assertTrue(actions.contains("ClipData.newPlainText"))
+        assertTrue(actions.contains("showChapterContentSearchDialog(text)"))
+        assertTrue(actions.contains("Intent(Intent.ACTION_SEND)"))
+        assertTrue(actions.contains("Intent.createChooser(send, \"分享选中文字\")"))
+        val search = reader.substringAfter("private fun showChapterContentSearchDialog(initialQuery: String? = null)")
+            .substringBefore("private fun startReaderContentSearch(")
+        assertTrue(search.contains("initialQuery?.let { query ->"))
+        assertTrue(search.contains("setText(query)"))
+        assertTrue(search.contains("setSelection(query.length)"))
+    }
+
 }

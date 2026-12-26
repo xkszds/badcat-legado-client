@@ -1074,18 +1074,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 openNativePageReviewDetails(column)
             }
             onTextSelection = { selection ->
-                android.app.AlertDialog.Builder(this@SourceChapterActivity)
-                    .setTitle("已选中文字")
-                    .setMessage(selection.text)
-                    .setPositiveButton("复制") { _, _ ->
-                        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-                        clipboard?.setPrimaryClip(
-                            android.content.ClipData.newPlainText("阅读器选中文字", selection.text),
-                        )
-                        android.widget.Toast.makeText(this@SourceChapterActivity, "已复制", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    .setNegativeButton("取消", null)
-                    .show()
+                showNativeTextSelectionActions(selection.text)
             }
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                 val sizeChanged = right - left != oldRight - oldLeft ||
@@ -2987,13 +2976,50 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
 
-    private fun showChapterContentSearchDialog() {
+    private fun showNativeTextSelectionActions(selectedText: String) {
+        val text = selectedText.trim()
+        if (text.isEmpty()) {
+            status.text = "没有可操作的选中文字"
+            return
+        }
+        val actions = arrayOf("复制", "本书内搜索", "分享")
+        BadcatTheme.alertBuilder(this)
+            .setTitle("已选中文字")
+            .setMessage(text)
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> {
+                        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("阅读器选中文字", text),
+                        )
+                        android.widget.Toast.makeText(this, "已复制", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    1 -> showChapterContentSearchDialog(text)
+                    2 -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        startActivity(Intent.createChooser(send, "分享选中文字"))
+                    }
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showChapterContentSearchDialog(initialQuery: String? = null) {
         if (currentIndex !in chapters.indices || currentChapterUrl.isBlank()) {
             status.text = "当前章节尚未加载，无法搜索本书正文"
             return
         }
         val queryInput = android.widget.EditText(this).apply {
             hint = "输入要查找的正文内容"
+            initialQuery?.let { query ->
+                setText(query)
+                setSelection(query.length)
+            }
             singleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS

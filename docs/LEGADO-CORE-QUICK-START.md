@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 584：修复 Canvas 高亮强调点与 underline/strike/box 不跟随标点压缩字形 drawOffset 的错位；强调点与装饰线/边框统一采用实际 Canvas glyph origin，并防止不同偏移列错误合并装饰 run。新增 Bitmap/Canvas 回归源码，未运行编译/测试，WebView fallback 保留。下一条 585。
+- 最新任务 585：Canvas 正文选中文字菜单迁移复制、本书内搜索和系统分享；搜索对话框接收可编辑的选区初始词；仅静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK，WebView fallback 保留。下一条 586。
+- 最新任务 584（前序）：修复 Canvas 高亮强调点与 underline/strike/box 不跟随标点压缩字形 drawOffset 的错位；强调点与装饰线/边框统一采用实际 Canvas glyph origin，并防止不同偏移列错误合并装饰 run。新增 Bitmap/Canvas 回归源码，未运行编译/测试，WebView fallback 保留。下一条 585。
 - 最新任务 583：修复 Canvas 高亮同时启用 emphasis 与 underline 时强调点被错误抑制；恢复 pinned HighlightStyle/HighlightDraw 的可组合语义，Canvas 强调点和下划线分别绘制，新增真实 Bitmap/Canvas 组合回归源码，未运行编译/测试，WebView fallback 保留。下一条 584。
 - 前序任务 582：将高亮 markup 的 `text-underline-offset` 接入 native CSS parser、measured HTML column 和 Canvas underline y-coordinate；支持 auto/0/px/pt/em/%、正负偏移，em/百分比按实际 run 字号换算，不改变 glyph metrics、分页和 source map。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 581：将 CSS `text-decoration-line` longhand 接入原生 CSS profile、HTML Spanned parser、measured HTML column 和 Canvas 既有 underline/overline/strike 绘制；支持 none 与不重复的三种已实现线型组合，保留 color/style/thickness longhand，`text-decoration` shorthand 仍重置其 longhands。回归源码已补，未运行编译/测试，WebView fallback 保留。
