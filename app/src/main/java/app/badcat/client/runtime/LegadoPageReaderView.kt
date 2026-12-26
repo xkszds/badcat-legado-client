@@ -106,6 +106,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var pageTurnAnimator: ValueAnimator? = null
     private var autoPageRunning = false
     private var autoPagePaused = false
+    private val autoPagePauseOwners = LegadoPageAutoPauseOwners()
+    private val lifecycleAutoPagePauseOwner = Any()
+    private val touchAutoPagePauseOwner = Any()
     private var autoPageEInkMode = false
     private var autoPageProgressPx = 0f
     private var pullBookmarkCandidate = false
@@ -608,6 +611,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     /** Resolves the request-fenced Book image cache path for local EPUB/PDF/MOBI and downloaded images. */
     fun onReaderHostDestroyed() {
         stopAutoPage()
+        autoPagePauseOwners.clear()
+        autoPagePaused = false
         resetPullBookmarkGesture(animate = false)
         cancelPageTurn()
         removeCallbacks(selectionLongPressRunnable)
@@ -1424,26 +1429,43 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     fun startAutoPage(): Boolean {
         if (autoPageRunning || chapter?.getPage(pageIndex) == null) return false
         autoPageRunning = true
-        autoPagePaused = false
+        autoPagePaused = autoPagePauseOwners.isPaused
         autoPageEInkMode = AppConfig.isEInkMode
         autoPageProgressPx = 0f
         autoPageLastFrameAt = android.os.SystemClock.uptimeMillis()
-        if (autoPageEInkMode) postDelayed(autoPageTickRunnable, autoPageDelayMs()) else postInvalidateOnAnimation()
+        if (!autoPagePaused) scheduleAutoPageResume()
+        invalidate()
         return true
     }
 
-    fun pauseAutoPage() {
-        if (!autoPageRunning || autoPagePaused) return
-        autoPagePaused = true
-        removeCallbacks(autoPageTickRunnable)
+    fun pauseAutoPageForLifecycle() = setAutoPagePause(lifecycleAutoPagePauseOwner, true)
+    fun resumeAutoPageForLifecycle() = setAutoPagePause(lifecycleAutoPagePauseOwner, false)
+    fun pauseAutoPageForDialog(owner: Any) = setAutoPagePause(owner, true)
+    fun resumeAutoPageForDialog(owner: Any) = setAutoPagePause(owner, false)
+    private fun pauseAutoPageForTouch() = setAutoPagePause(touchAutoPagePauseOwner, true)
+    private fun resumeAutoPageForTouch() = setAutoPagePause(touchAutoPagePauseOwner, false)
+
+    private fun setAutoPagePause(owner: Any, paused: Boolean) {
+        if (paused) autoPagePauseOwners.acquire(owner) else autoPagePauseOwners.release(owner)
+        syncAutoPagePauseState()
+    }
+
+    private fun syncAutoPagePauseState() {
+        if (!autoPageRunning) {
+            autoPagePaused = false
+            return
+        }
+        val shouldPause = autoPagePauseOwners.isPaused
+        if (autoPagePaused == shouldPause) return
+        autoPagePaused = shouldPause
+        if (shouldPause) removeCallbacks(autoPageTickRunnable) else scheduleAutoPageResume()
         invalidate()
     }
 
-    fun resumeAutoPage() {
-        if (!autoPageRunning || !autoPagePaused) return
-        autoPagePaused = false
+    private fun scheduleAutoPageResume() {
         autoPageLastFrameAt = android.os.SystemClock.uptimeMillis()
-        if (autoPageEInkMode) postDelayed(autoPageTickRunnable, autoPageDelayMs()) else postInvalidateOnAnimation()
+        if (autoPageEInkMode) postDelayed(autoPageTickRunnable, autoPageDelayMs())
+        else postInvalidateOnAnimation()
     }
 
     fun stopAutoPage() {
@@ -2511,7 +2533,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
         velocityTracker?.recycle()
         velocityTracker = null
-        resumeAutoPage()
+        resumeAutoPageForTouch()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -2521,7 +2543,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                pauseAutoPage()
+                pauseAutoPageForTouch()
                 resetPullBookmarkGesture(animate = false)
                 cancelPageTurn()
                 val hadSelection = selectedTextSelection != null
@@ -2704,7 +2726,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     ) == LegadoPagePullBookmarkState.READY
                     resetPullBookmarkGesture()
                     if (toggle) onToggleBookmark?.invoke()
-                    resumeAutoPage()
+                    resumeAutoPageForTouch()
                     return true
                 }
                 resetPullBookmarkGesture()
@@ -2712,7 +2734,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     selectionLongPressTriggered = false
                     activeSelectionHandle = null
                     selectedTextSelection?.let { onTextSelection?.invoke(it) }
-                    resumeAutoPage()
+                    resumeAutoPageForTouch()
                     return true
                 }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
@@ -2727,7 +2749,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
                         velocityTracker?.recycle()
                         velocityTracker = null
-                        resumeAutoPage()
+                        resumeAutoPageForTouch()
                         return true
                     }
                     velocityTracker?.recycle()
@@ -2754,7 +2776,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     val commit = abs(pageTurnOffsetPx) >= contentWidthPx() * 0.25f
                     if (commit) onUserPageNavigation?.invoke()
                     animatePageTurn(commit)
-                    resumeAutoPage()
+                    resumeAutoPageForTouch()
                     return true
                 }
                 val dx = event.x - downX
@@ -2768,7 +2790,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     performClick()
                     if (!hitTest(event.x, event.y)) dispatchConfiguredTapAction(event.x, event.y)
                 }
-                resumeAutoPage()
+                resumeAutoPageForTouch()
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
@@ -2791,10 +2813,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 velocityTracker?.recycle()
                 velocityTracker = null
                 if (wasPullingBookmark) {
-                    resumeAutoPage()
+                    resumeAutoPageForTouch()
                     return true
                 }
-                resumeAutoPage()
+                resumeAutoPageForTouch()
                 return true
             }
         }

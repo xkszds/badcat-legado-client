@@ -698,7 +698,6 @@ class SourceBookActivity : Activity() {
 
     override fun onPause() {
         ActivityDiagnosticLog.record(this, "detail_onPause")
-        if (::pageReaderView.isInitialized) pageReaderView.pauseAutoPage()
         super.onPause()
     }
 
@@ -726,7 +725,6 @@ class SourceBookActivity : Activity() {
     override fun onResume() {
         super.onResume()
         ActivityDiagnosticLog.record(this, "detail_onResume")
-        if (::pageReaderView.isInitialized) pageReaderView.resumeAutoPage()
         BadcatTheme.applyTree(this, window.decorView)
     }
 
@@ -2486,7 +2484,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showChapterCatalog() {
-        pageReaderView.pauseAutoPage()
         if (chapters.isEmpty()) {
             status.text = "目录尚未加载"
             return
@@ -2502,7 +2499,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             .setNegativeButton("关闭", null)
             .create()
-        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        pageReaderView.pauseAutoPageForDialog(dialog)
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPageForDialog(dialog) }
         dialog.show()
     }
 
@@ -2994,7 +2992,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "当前章节尚未加载，无法搜索本书正文"
             return
         }
-        pageReaderView.pauseAutoPage()
         val queryInput = android.widget.EditText(this).apply {
             hint = "输入要查找的正文内容"
             singleLine = true
@@ -3111,12 +3108,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             dialog.dismiss()
             jumpToContentSearchHit(hit)
         }
+        pageReaderView.pauseAutoPageForDialog(dialog)
         dialog.setOnDismissListener {
             contentSearchGeneration++
             contentSearchJob?.cancel()
             contentSearchJob = null
-            if (!isFinishing && !isDestroyed && ::pageReaderView.isInitialized) {
-                pageReaderView.resumeAutoPage()
+            if (::pageReaderView.isInitialized) {
+                pageReaderView.resumeAutoPageForDialog(dialog)
             }
         }
         dialog.show()
@@ -3598,7 +3596,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showReaderTools() {
-        pageReaderView.pauseAutoPage()
         val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度")
         val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("阅读设置 · " + textSizeSp.toInt() + "sp · 行距 " + lineSpacingMultiplier)
@@ -3621,7 +3618,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             .create()
-        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        pageReaderView.pauseAutoPageForDialog(dialog)
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPageForDialog(dialog) }
         dialog.show()
     }
 
@@ -3639,7 +3637,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showAutoPageSpeedDialog() {
-        pageReaderView.pauseAutoPage()
         val speedLabel = TextView(this).apply {
             text = "${ReadBookConfig.autoReadSpeed.coerceAtLeast(1)} 秒/页"
             textSize = 14f
@@ -3665,12 +3662,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .setPositiveButton("确定") { _, _ -> ReadBookConfig.autoReadSpeed = speed.progress + 1 }
             .setNegativeButton("取消", null)
             .create()
-        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        pageReaderView.pauseAutoPageForDialog(dialog)
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPageForDialog(dialog) }
         dialog.show()
     }
 
     private fun showReadAloudControls() {
-        pageReaderView.pauseAutoPage()
         val running = ReadAloud.isRun
         val actions = if (running) {
             arrayOf(
@@ -3711,7 +3708,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             .setNegativeButton("关闭", null)
             .create()
-        dialog.setOnDismissListener { pageReaderView.resumeAutoPage() }
+        pageReaderView.pauseAutoPageForDialog(dialog)
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPageForDialog(dialog) }
         dialog.show()
     }
 
@@ -5028,6 +5026,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onResume() {
         super.onResume()
+        if (::pageReaderView.isInitialized) pageReaderView.resumeAutoPageForLifecycle()
         if (!io.legado.app.BuildConfig.DEBUG && AppConfig.syncBookProgressPlus && !progressNetworkListenerRegistered) {
             progressNetworkListener.onNetworkChanged = {
                 mainHandler.post {
@@ -5061,6 +5060,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     override fun onPause() {
+        if (::pageReaderView.isInitialized) pageReaderView.pauseAutoPageForLifecycle()
         mainHandler.removeCallbacks(infoRefreshRunnable)
         lateinit var syncFallback: Runnable
         val syncCompletion = app.badcat.client.runtime.ReaderProgressSyncCompletion {

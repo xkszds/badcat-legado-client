@@ -950,4 +950,43 @@ class LegadoPageReaderViewContractTest {
         assertTrue(config.contains("defaultPreferences().getString(PreferKey.clickImgWay, null)"))
     }
 
+    @Test
+    fun autoPagePauseOwnersKeepNestedDialogsTouchAndLifecycleIndependent() {
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val detailActivity = activity.substringAfter("class SourceBookActivity")
+            .substringBefore("class SourceChapterActivity")
+        val readerActivity = activity.substringAfter("class SourceChapterActivity")
+        assertFalse(detailActivity.contains("pageReaderView"))
+        assertTrue(reader.contains("LegadoPageAutoPauseOwners()"))
+        assertTrue(reader.contains("fun pauseAutoPageForLifecycle()"))
+        assertTrue(reader.contains("fun pauseAutoPageForDialog(owner: Any)"))
+        assertTrue(reader.contains("private fun pauseAutoPageForTouch()"))
+        assertTrue(reader.contains("private fun resumeAutoPageForTouch()"))
+        assertTrue(reader.contains("autoPagePaused = autoPagePauseOwners.isPaused"))
+        assertTrue(reader.contains("if (!autoPagePaused) scheduleAutoPageResume()"))
+        assertTrue(reader.contains("autoPagePauseOwners.clear()"))
+        val cleanup = reader.substringAfter("private fun cancelDisabledTouchGesture()")
+            .substringBefore("override fun onTouchEvent(event: MotionEvent)")
+        assertTrue(cleanup.contains("resumeAutoPageForTouch()"))
+        val lifecyclePause = readerActivity.substringAfter("override fun onPause()")
+            .substringBefore("override fun onStop()")
+        val lifecycleResume = readerActivity.substringAfter("override fun onResume()")
+            .substringBefore("override fun onPause()")
+        assertTrue(lifecyclePause.contains("pauseAutoPageForLifecycle()"))
+        assertTrue(lifecycleResume.contains("resumeAutoPageForLifecycle()"))
+        listOf(
+            "showChapterCatalog()", "showChapterContentSearchDialog()", "showReaderTools()",
+            "showAutoPageSpeedDialog()", "showReadAloudControls()",
+        ).forEach { method ->
+            val block = readerActivity.substringAfter("private fun $method")
+                .substringBefore("\n    private fun ")
+            assertTrue("$method acquire", block.contains("pauseAutoPageForDialog(dialog)"))
+            assertTrue("$method release", block.contains("resumeAutoPageForDialog(dialog)"))
+        }
+        val catalog = readerActivity.substringAfter("private fun showChapterCatalog()")
+            .substringBefore("private fun showSourceSwitchDialog()")
+        assertTrue(catalog.indexOf("if (chapters.isEmpty())") < catalog.indexOf("pauseAutoPageForDialog(dialog)"))
+    }
+
 }
