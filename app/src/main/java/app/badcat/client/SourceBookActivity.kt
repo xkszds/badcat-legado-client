@@ -4635,11 +4635,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
         val savedNativePage = preferences.getInt("${key}_native_page", -1)
+        val normalizedChapterText = ReadAloudTextMap.normalizeText(currentChapterText)
+        val bookmarkParagraphs = ReadAloudTextMap.paragraphs(normalizedChapterText)
         val savedViewportItemId = preferences.getString("${key}_viewport_item", null)
+            ?.takeIf { itemId ->
+                LegacyReaderDomAnchorScripts.isValidParagraphIdentity(itemId) &&
+                    bookmarkParagraphs.any { it.id == itemId }
+            }
         val savedViewportOffsetPx = preferences.getInt("${key}_viewport_offset", 0)
-        val bookmarkParagraphs = ReadAloudTextMap.paragraphs(currentChapterText)
         val savedSourcePosition = preferences.getInt("${key}_position_utf16", Int.MIN_VALUE)
-            .takeIf { it != Int.MIN_VALUE }
+            .takeIf { it in 0..normalizedChapterText.length }
             ?: savedViewportItemId?.let { itemId ->
                 bookmarkParagraphs.firstOrNull { it.id == itemId }?.startUtf16
             }
@@ -4677,6 +4682,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         viewportOffsetPx: Int,
         bookmarkPositionKey: String? = null,
     ) {
+        // Persisted DOM anchors are legacy metadata, not authoritative positions.
+        // Reject malformed or stale identities and fall back to the saved pixel/source anchor.
+        val stableViewportItemId = viewportItemId?.takeIf {
+            LegacyReaderDomAnchorScripts.isValidParagraphIdentity(it)
+        }
+        val stableViewportOffsetPx = if (stableViewportItemId != null) viewportOffsetPx else 0
         // A new restore supersedes any earlier pending legacy bookmark request.
         pendingBookmarkY = null
         pendingBookmarkFallbackY = null
@@ -4692,14 +4703,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val documentReady = ::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100
         if (!documentReady) {
-            pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }
-            pendingBookmarkFallbackY = fallbackScrollY.takeIf { viewportItemId != null && bookmarkPositionKey != null }
+            pendingBookmarkY = fallbackScrollY.takeIf { stableViewportItemId == null }
+            pendingBookmarkFallbackY = fallbackScrollY.takeIf { stableViewportItemId != null && bookmarkPositionKey != null }
             pendingBookmarkPositionKey = bookmarkPositionKey
             pendingBookmarkChapterUrl = currentChapterUrl.takeIf { bookmarkPositionKey != null }
             pendingBookmarkDocumentVersion =
                 readerDocumentVersion.takeIf { bookmarkPositionKey != null } ?: -1L
-            pendingViewportItemId = viewportItemId
-            pendingViewportOffsetPx = viewportOffsetPx
+            pendingViewportItemId = stableViewportItemId
+            pendingViewportOffsetPx = stableViewportOffsetPx
             if (::body.isInitialized && body.url != latestReaderBaseUrl &&
                 legacyReaderDocumentVersionLoaded == readerDocumentVersion
             ) legacyReaderDocumentVersionLoaded = -1L
@@ -4707,7 +4718,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val documentVersion = readerDocumentVersion
-        if (viewportItemId == null) {
+        if (stableViewportItemId == null) {
             body.scrollTo(0, fallbackScrollY)
             saveCurrentScrollPosition()
             if (bookmarkPositionKey != null) {
@@ -4718,7 +4729,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
         body.evaluateJavascript(
-            LegacyReaderDomAnchorScripts.restoreParagraphViewport(viewportItemId, viewportOffsetPx),
+            LegacyReaderDomAnchorScripts.restoreParagraphViewport(stableViewportItemId, stableViewportOffsetPx),
         ) { result ->
             if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
@@ -6127,6 +6138,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (pendingBookmarkY != null || !::body.isInitialized ||
             body.url != latestReaderBaseUrl || body.progress < 100
         ) return
+        if (!LegacyReaderDomAnchorScripts.isValidParagraphIdentity(snapshot.itemId)) {
+            clearPendingNativeFallbackViewport()
+            return
+        }
         val offset = snapshot.offsetPx
         val documentVersion = readerDocumentVersion
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()

@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,6 +20,15 @@ class ReaderViewportSnapshotTest {
         assertNull(ReaderViewportSnapshot.parseEvaluationResult("null"))
         assertNull(ReaderViewportSnapshot.parseEvaluationResult("""{"id":"other","offset":4}"""))
         assertNull(ReaderViewportSnapshot.parseEvaluationResult("""{"id":"p:1:2","offset":"top"}"""))
+    }
+    @Test
+    fun legacyParagraphIdentityValidationRejectsMalformedPersistedAnchors() {
+        assertTrue(LegacyReaderDomAnchorScripts.isValidParagraphIdentity("p:0:0"))
+        assertTrue(LegacyReaderDomAnchorScripts.isValidParagraphIdentity("p:120:168"))
+        assertFalse(LegacyReaderDomAnchorScripts.isValidParagraphIdentity(null))
+        assertFalse(LegacyReaderDomAnchorScripts.isValidParagraphIdentity("p:1:-2"))
+        assertFalse(LegacyReaderDomAnchorScripts.isValidParagraphIdentity("p:1:2');alert(1)//"))
+        assertFalse(LegacyReaderDomAnchorScripts.isValidParagraphIdentity("other"))
     }
     @Test
     fun legacyDomScriptsCentralizeViewportCaptureAndSafeRestore() {

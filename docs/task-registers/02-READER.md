@@ -1,8 +1,27 @@
+# 第二类专属编号 625｜损坏的历史 DOM 书签锚点安全回退
+
+- 日期：2026-12-26；基线 main：`4e2c282b9dd6a2163a38b0d883d4d7761a15fd43`；承接任务 624；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务619将旧 WebView DOM 段落身份限制为稳定的 `p:<index>:<offset>` 并在脚本生成器中严格拒绝非法 ID，但章节书签恢复路径直接从 SharedPreferences 读取 `_viewport_item`，没有执行同样的校验。损坏/旧版本残留的字符串会在 `restoreLegacyBookmarkInWebView` 调用严格生成器时抛出异常，打断阅读页恢复；合法格式但属于其他正文版本的旧段落 ID 也不应压过仍可用的 source UTF-16 位置。此外，`_position_utf16` 只排除了缺省哨兵，负值或超出正文长度的损坏值会被 layout mapper clamp 到章节首尾，造成错误跳转。
+- 修复：
+  1. 在 `LegacyReaderDomAnchorScripts` 提供统一的 `isValidParagraphIdentity`，脚本构造器和恢复入口共用同一格式规则。
+  2. 书签恢复只接受格式正确且能在当前章节段落表中解析的 DOM ID；否则优先使用范围内的 source UTF-16 位置，再回退旧像素位置。
+  3. source UTF-16 位置仅接受 `0..normalizedChapterText.length`；损坏值不再被 mapper 静默夹到首/尾。
+  4. `restoreLegacyBookmarkInWebView` 再做一次防御性校验；无效 ID 清空 viewport offset 并走已有 scrollY 恢复/重新捕获锚点路径。原生 fallback 的待恢复快照也在执行脚本前校验。
+- 实际调用链：BookmarkActivity/章节书签 SharedPreferences → `jumpToChapterBookmark` → 当前章节 paragraph/source-position 解析 → `restoreLegacyBookmarkInWebView` → `LegacyReaderDomAnchorScripts` → WebView evaluateJavascript；无效历史数据走既有像素回退并可重新持久化稳定锚点。Canvas source-map、书签 key、进度、章节身份 fence 与旧数据均不重写。
+- 上游依据：固定上游 `Bookmark.kt` 以非负 `chapterPos` 保存章节位置，`BookmarkDialog.kt` 编辑摘录/备注并写回同一 Bookmark；旧 WebView paragraph ID 是 Badcat 自有兼容元数据，不属于 Legado Bookmark 契约。未修改 pinned upstream。
+- 回归源码：扩展 `ReaderViewportSnapshotTest` 覆盖合法/空值/负字段/注入式/错误格式 ID；扩展 `SourceBookActivityNativeBookmarkContractTest` 锁定当前章节 ID 解析、UTF-16 范围门禁、像素 fallback 与原生 fallback 保护。
+- 边界：只修复历史书签/视口元数据的损坏输入处理；不更改正常书签位置、DOM 数据格式、Canvas 布局、WebView fallback 条件或原始用户数据，不删除旧阅读器主体。
+- 状态：生产调用链、回归源码及文档完成静态审查；Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI 未运行，未构建 APK。使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
+- 任务编号校正：按实际提交先后将并行写入中的重复 task619 分别恢复为唯一的 619（DOM 脚本抽离）、620（备份 I/O worker）、621（批量合并 worker）、622（列表异步加载与分页）、623（空状态换行修正）、624（空状态回归断言修正）；本记录使用 625。历史实现与提交未回滚。
+- 下一条第二类专属编号：626。
+
+---
+
 # 第二类专属编号 624｜修正书签空状态测试的断言层级与导入
 
 - 日期：2026-12-26；基线 main：`5b097e5a7c5d258d260653d77e76e878e8d7765b`；承接任务 623；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 复核发现：任务623新增的空状态断言未提取 Kotlin 字符串本体，且使用 assertFalse 却未导入 JUnit 静态断言。
-- 修复：显式导入 `org.junit.Assert.assertFalse`；从生产源码提取空状态字符串本体，断言单层 `\\n` 与拒绝双层 `\\\\n`。
+- 复核发现：任务623新增的空状态断言仍直接比较整个源文件中的转义文本，未提取 Kotlin 字符串本体；并且使用了 assertFalse 却未导入对应 JUnit 静态断言，导致测试源码本身可能编译失败。
+- 修复：显式导入 `org.junit.Assert.assertFalse`；从生产源码提取空状态字符串本体，断言其以单层 `\\n` 开始且不以双层 `\\\\n` 开始，避免源文件转义层级与运行时字符串语义混淆。
 - 状态：回归源码静态复核，未运行 Gradle/JUnit/Kotlin 编译/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
 - 下一条第二类专属编号：625。
 
@@ -11,58 +30,47 @@
 # 第二类专属编号 623｜校正书签空状态换行回归与实际字符串
 
 - 日期：2026-12-26；基线 main：`12085000d69eca23db7f29c03daaba8eaa0997ab`；承接任务 622；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 复核任务622提交后发现：源文件仍保留双反斜杠+n，且测试检查了错误的 Kotlin 字符串层级，不能证明界面实际显示换行。
-- 修复：按字符序列将源码的两个反斜杠+n 替换为一个反斜杠+n；测试提取空状态字符串本体，断言单层 newline escape 并拒绝双层转义。
-- 状态：静态核对实际字符序列与回归源码；未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
+- 复核任务622提交后发现：源文件仍保留双反斜杠+n，原因是补丁文本转义层级不正确；此前新增的测试也检查了错误的 Kotlin 字符串层级，不能证明界面实际显示换行。
+- 修复：直接按字符序列将源码的两个反斜杠+n 替换为一个反斜杠+n；回归改为提取空状态字符串本体，断言它以单层 Kotlin newline escape 开始并拒绝双层转义。
+- 状态：已复查源文件实际字符序列和回归源码；未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
 - 下一条第二类专属编号：624。
 
 ---
 
-# 第二类专属编号 622｜修正分页书签列表空状态换行并避免清空数量竞态
+# 第二类专属编号 622｜书签管理列表异步加载并分页呈现
 
-- 日期：2026-12-26；基线 main：`cd89dbfceb91e059927e154a76a5fbbb986d9201`；承接任务 621；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 复审发现：任务621重构空书签提示时把 Kotlin 字符串换行转义多写了一层，UI 会显示字面量“\\n”而不是换行；清空确认读取异步列表缓存数量，可能在首次加载/刷新期间显示过期数量。
-- 修复：恢复单层 Kotlin newline escape；清空确认不再显示缓存数量，仍明确只清除书签、不删除小说或阅读进度。
-- 回归源码：扩展 BookmarkActivitySelectionBookmarkContractTest，锁定空状态 newline 转义正确且不包含双层转义。
-- 状态：生产显示文案与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
+- 日期：2026-12-26；基线 main：`4a064286e6773ebe4256b88c01a6f33e4c7ba9bd`；承接任务 621；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务616允许最多10,000条备份导入；虽然任务620/621已将文件 I/O、解析和批量写入移至后台，书签 Activity 的 `refresh()` 仍在主线程遍历/解码全部 SharedPreferences key、排序并为每条记录创建多个 View。导入大备份后刷新会造成 UI 卡顿和瞬时大量 View 分配。
+- 修复：书签列表读取、身份 key 解码与排序移至既有单线程 Executor；主线程通过 Handler 与 list-generation fence 接收结果。列表按每页100条呈现，提供上一页/下一页，避免一次创建全部书签卡片；刷新取消旧列表 Future，Activity 销毁时递增 generation 并取消列表任务。
+- 实际调用链：onCreate/onResume/导入成功/编辑/删除/清空 → refresh → worker readBookmarks/sort → main Handler generation fence → renderBookmarkList 当前页100条 → 分页导航；导出仍在同一 worker 读取全量书签，不受 UI 当前页限制。
+- 回归源码：扩展 `BookmarkActivitySelectionBookmarkContractTest`，锁定异步读取、回调门禁、每页100条与分页导航。
+- 状态：生产列表刷新/呈现调用链与 Activity contract 回归源码已同步；静态源码审查，验证未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
 - 下一条第二类专属编号：623。
 
 ---
 
-# 第二类专属编号 621｜书签管理列表异步加载并分页呈现
+# 第二类专属编号 621｜书签批量合并写入移出主线程
 
-- 日期：2026-12-26；基线 main：`4a064286e6773ebe4256b88c01a6f33e4c7ba9bd`；承接任务 620；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 根因：任务616允许最多10,000条备份导入；任务619/620虽已将文件 I/O、解析和批量写入移至后台，BookmarkActivity.refresh 仍在主线程遍历/解码全部 SharedPreferences key、排序并为每条记录创建多个 View；大备份刷新可能卡顿并产生大量 View。
-- 修复：列表读取、身份 key 解码与排序移至既有单线程 Executor；主线程通过 Handler + list-generation fence 接收结果。列表每页100条，提供上一页/下一页，避免一次创建全部卡片；刷新取消旧列表 Future，Activity 销毁时递增 generation 并取消列表任务。
-- 实际调用链：onCreate/onResume/导入成功/编辑/删除/清空 → refresh → worker readBookmarks/sort → main Handler generation fence → renderBookmarkList 当前页100条 → 分页导航；导出仍在 worker 读取全量书签，不受当前页限制。
-- 回归源码：扩展 `BookmarkActivitySelectionBookmarkContractTest`，锁定异步读取、回调门禁、每页100条与分页导航。
-- 状态：生产列表刷新/呈现调用链与 Activity contract 回归源码已同步；静态源码审查，验证未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
+- 日期：2026-12-26；基线 main：`ff3593bb730a3909e7d9a1097f579734b866f918`；承接任务 619；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务620已把 SAF 文件读取/解析和 JSON/Markdown 导出移至 worker，但复审实际确认回调仍在主线程遍历最多10,000条记录并逐条构造 SharedPreferences Editor；大备份合并仍可能卡顿，形成“文件在后台、数据批量提交在前台”的半闭环。
+- 修复：用户确认合并后，将所有书签 key 与附属 metadata 的 Editor 构造、批量 put/remove 和 apply 移入同一串行 worker；写入完成后才通过主线程生命周期/generation fence 刷新列表并显示成功。失败时显示错误，不提前报告成功；原子单 Editor 合并、相同 key 覆盖、无关 key 保留的语义不变。
+- 实际调用链：解析完成 → 合并确认 → `runBookmarkIoTask` worker 批量写入 → 主线程回调 → refresh/成功提示；导入数据不再在主线程遍历。
+- 回归源码：扩展 `BookmarkActivityImportContractTest`，锁定 merge loop 和 Editor.apply 位于 worker task，刷新只在成功回调执行。
+- 状态：生产合并调用链与 Activity contract 回归源码已同步；静态源码复核，未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
 - 下一条第二类专属编号：622。
 
 ---
 
-# 第二类专属编号 620｜书签批量合并写入移出主线程
-
-- 日期：2026-12-26；基线 main：`ff3593bb730a3909e7d9a1097f579734b866f918`；承接任务 619；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 根因：任务619已把 SAF 文件读取/解析和 JSON/Markdown 导出移至 worker，但用户确认合并后仍在主线程遍历最多10,000条记录并逐条构造 SharedPreferences Editor；大备份合并仍可能卡顿。
-- 修复：合并确认后，将全部 bookmark key 与附属 metadata 的 Editor 构造、批量 put/remove 和 apply 移入同一串行 worker；完成后经主线程生命周期/generation fence 刷新列表并显示成功。失败显示错误，不提前报告成功；单 Editor 合并、同 key 覆盖、无关 key 保留语义不变。
-- 实际调用链：解析完成 → 合并确认 → `runBookmarkIoTask` worker 批量写入 → 主线程回调 → refresh/成功提示；导入数据不再在主线程遍历。
-- 回归源码：扩展 `BookmarkActivityImportContractTest`，锁定 merge loop 与 Editor.apply 位于 worker task，刷新仅在成功回调执行。
-- 状态：生产代码与回归源码已同步；静态源码审查，验证未运行。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；WebView fallback 保留。
-- 下一条第二类专属编号：621。
-
----
-
-# 第二类专属编号 619｜书签备份导入导出移出主线程并闭合 Activity 生命周期
+# 第二类专属编号 620｜书签备份导入导出移出主线程并闭合 Activity 生命周期
 
 - 日期：2026-12-26；基线 main：`023d2b19d5d8659c1c3c218a81e0bb3f45b7dd13`；承接任务 618；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 根因：task614–616 的 SAF 书签 JSON/Markdown 导入导出已形成可用链路，但文件读取、UTF-8/JSON 解析、SharedPreferences 遍历、序列化及 DocumentProvider 读写均在 Activity 主线程执行；大备份或慢速云文档提供器可能冻结书签管理 UI。
-- 修复：统一使用 Activity 私有单线程 Executor 执行导入解析与 JSON/Markdown 导出；主线程 Handler 回传结果，只有 Activity 仍有效且 generation 未变化时才显示确认框/Toast。重复文件任务由串行门禁拒绝；Activity 销毁时递增 generation、取消在途 Future 并 shutdownNow。
+- 根因：task614–616 的 SAF 书签 JSON/Markdown 导入导出已经形成可用链路，但导入文件读取与 UTF-8/JSON 解析（最多 5 MiB、10,000 条）以及导出时 SharedPreferences 遍历、序列化和 DocumentProvider 写入均直接在 Activity 主线程执行；大备份或慢速云盘/文档提供器会冻结书签管理 UI。
+- 修复：统一使用 Activity 私有单线程 Executor 执行导入解析与 JSON/Markdown 导出；通过主线程 Handler 回传结果，只有 Activity 仍有效且 generation 未变化时才显示确认框/Toast。重复文件任务被串行门禁拒绝；Activity 销毁时递增 generation、取消在途 Future 并 shutdownNow，避免后台任务回调访问已销毁 Activity。
 - 实际调用链：SAF result → `runBookmarkIoTask` → worker stream/codec 或 prefs/serializer/output stream → main Handler → lifecycle/generation fence → 导入合并确认或成功/失败反馈。导入确认与 SharedPreferences 原子合并仍在主线程执行；书签 key、锚点、数据格式和合并语义不变。
 - 回归源码：扩展 `BookmarkActivityImportContractTest` 与 `BookmarkActivityExportContractTest`，锁定 import/export worker、主线程回调、generation/Activity 销毁门禁、Future 取消与 Executor 关闭。
 - 固定上游：pinned `AllBookmarkActivity.kt` / `AllBookmarkViewModel.kt` 将文件导出放入 ViewModel 后台 execute；本地保留原生 Activity/SharedPreferences 与版本化 JSON，不复制上游 Room/DAO UI。
-- 状态：生产代码与回归源码已同步；静态源码审查，验证未运行。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；WebView fallback 保留。
-- 下一条第二类专属编号：620。
+- 状态：生产导入/导出调用链及 Activity lifecycle 清理、两份 Activity contract 回归源码、索引/quick-start/任务登记同步；仅静态源码复核，未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
+- 下一条第二类专属编号：621。
 
 ---
 
@@ -110,9 +118,9 @@
 
 ---
 
-# 第二类专属登记簿｜当前索引最新 619
+# 第二类专属登记簿｜当前索引最新 625
 
-> 当前任务顺序与下一专属编号以仓库根目录 `02-READER-INDEX.md` 为准；最新详细记录见 `docs/task-registers/02-READER-619.md`。
+> 当前任务顺序与下一专属编号以仓库根目录 `02-READER-INDEX.md` 为准；最新详细记录见 `docs/task-registers/02-READER-625.md`。
 
 
 ---

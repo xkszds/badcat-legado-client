@@ -10,6 +10,9 @@ internal object LegacyReaderDomAnchorScripts {
     private const val PARAGRAPH_SELECTOR = ".reader-paragraph[data-read-aloud-id]"
     private val paragraphIdPattern = Regex("""p:\d+:\d+""")
 
+    fun isValidParagraphIdentity(itemId: String?): Boolean =
+        itemId != null && paragraphIdPattern.matches(itemId)
+
     fun captureFirstVisibleParagraph(): String = """
         (function() {
             var paragraphs = document.querySelectorAll('$PARAGRAPH_SELECTOR');
@@ -27,7 +30,7 @@ internal object LegacyReaderDomAnchorScripts {
     """.trimIndent()
 
     fun restoreParagraphViewport(itemId: String, offsetPx: Int): String {
-        require(paragraphIdPattern.matches(itemId)) { "Invalid legacy paragraph identity" }
+        require(isValidParagraphIdentity(itemId)) { "Invalid legacy paragraph identity" }
         val safeItemId = JSONObject.quote(itemId)
         return """
             (function(id, offset) {

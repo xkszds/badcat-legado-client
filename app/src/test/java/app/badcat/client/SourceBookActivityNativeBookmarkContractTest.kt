@@ -200,6 +200,27 @@ class SourceBookActivityNativeBookmarkContractTest {
 
 
     @Test
+    fun malformedLegacyBookmarkAnchorsAndSourcePositionsFailClosedToSafeFallback() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val jump = source.substringAfter("private fun jumpToChapterBookmark()")
+            .substringBefore("private fun restoreLegacyBookmarkInWebView(")
+        assertTrue(jump.contains("LegacyReaderDomAnchorScripts.isValidParagraphIdentity(itemId)"))
+        assertTrue(jump.contains("bookmarkParagraphs.any { it.id == itemId }"))
+        assertTrue(jump.contains("it in 0..normalizedChapterText.length"))
+
+        val restore = source.substringAfter("private fun restoreLegacyBookmarkInWebView(")
+            .substringBefore("private fun showReaderTools()")
+        assertTrue(restore.contains("val stableViewportItemId = viewportItemId?.takeIf"))
+        assertTrue(restore.contains("pendingBookmarkY = fallbackScrollY.takeIf { stableViewportItemId == null }"))
+        assertTrue(restore.contains("pendingViewportItemId = stableViewportItemId"))
+        assertTrue(restore.contains("restoreParagraphViewport(stableViewportItemId, stableViewportOffsetPx)"))
+
+        val fallback = source.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
+            .substringBefore("private fun renderReaderDocument()")
+        assertTrue(fallback.contains("isValidParagraphIdentity(snapshot.itemId)"))
+        assertTrue(fallback.contains("clearPendingNativeFallbackViewport()"))
+    }
+    @Test
     fun deletingChapterBookmarkRemovesAuthorExcerptAndNoteMetadata() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val delete = source.substringAfter("prefs.edit().remove(key)")
