@@ -95,6 +95,50 @@ class ScopedWebViewJavascriptExecutorTest {
     }
 
     @Test
+    fun javascriptEnableFailureReleasesItsLeaseBeforeTheNextEvaluation() {
+        var enabled = false
+        val failNextEnable = AtomicBoolean(true)
+        var completion: ((String?) -> Unit)? = null
+        val executor = ScopedWebViewJavascriptExecutor(
+            isJavaScriptEnabled = { enabled },
+            setJavaScriptEnabled = { value ->
+                if (value && failNextEnable.compareAndSet(true, false)) error("settings unavailable")
+                enabled = value
+            },
+            evaluateScript = { _, callback -> completion = callback },
+        )
+
+        val failure = runCatching { executor.evaluate("first") { } }
+        assertTrue(failure.isFailure)
+        assertFalse(enabled)
+
+        executor.evaluate("second") { }
+        assertTrue(enabled)
+        completion?.invoke("second")
+        assertFalse(enabled)
+    }
+
+    @Test
+    fun duplicateCompletionCallbackCannotReleaseAnotherEvaluationLease() {
+        var enabled = false
+        val completions = mutableListOf<(String?) -> Unit>()
+        val executor = ScopedWebViewJavascriptExecutor(
+            isJavaScriptEnabled = { enabled },
+            setJavaScriptEnabled = { enabled = it },
+            evaluateScript = { _, callback -> completions += callback },
+        )
+
+        executor.evaluate("first") { }
+        executor.evaluate("second") { }
+        completions[0]("first")
+        assertTrue(enabled)
+        completions[0]("duplicate")
+        assertTrue(enabled)
+        completions[1]("second")
+        assertFalse(enabled)
+    }
+
+    @Test
     fun nextLeaseCannotCaptureTheTemporarySettingWhileThePreviousLeaseRestores() {
         var enabled = false
         val restoreEntered = CountDownLatch(1)

@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 635）
+
+- 补齐 ScopedWebViewJavascriptExecutor 的异常与 callback once 回归：JS 开启同步失败后可释放 lease 并允许下一请求；重复旧 callback 不会提前释放另一条并发 lease。
+- 仅回归源码变更，静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。详情见 `docs/task-registers/02-READER-635.md`。
+
+---
+
 ## 第二类阅读器迁移进展（任务 634）
 
 - WebView 临时 JS lease 开启窗口的内容边界已追踪：章节文本/书名/章节名经 escape，ReaderHighlightMarkup 生成的正文/标题 markup 对文本片段转义，用户 CSS 继续走 allowlist；未发现原始书源 HTML 直接透传到 fallback document。

@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 634：锁定临时 JavaScript lease 的 script-free fallback 正文边界；追踪 Activity → ReaderHighlightMarkup → ReaderCssDocument → WebView，确认书源正文/标题转义后才进入文档，CSS 继续走 allowlist；新增恶意 HTML 回归与 Activity 接线契约，静态审查未运行验证。下一条 635。
+- 最新任务 635：补齐 WebView JavaScript lease 的异常与重复回调回归；覆盖启用 JS 同步失败后 lease 释放/下一请求恢复，以及重复 callback 不提前释放其他并发 lease。静态审查，未运行验证。下一条 636。
+- 前序任务 634：锁定 script-free fallback 正文边界；章节文本/标题转义后才进入 WebView 文档，CSS 继续走 allowlist；新增恶意 HTML 回归与 Activity 接线契约。
 - 前序任务 633：修复受控 WebView JavaScript lease 并发恢复竞态；获取、计数、临时启用、最后恢复和导航失效共用同一锁，新增 latch 并发回归。
 - 前序任务 632：将词典查询的自制横向按钮条替换为 pinned DictDialog 风格 TabLayout；按规则数量切换 fixed/fill 与 scrollable/center，切换 tab 走既有 DictRule.search 和 dialog generation fence。
 - 前序任务 631：修复 WebView DOM 锚点/高亮脚本在 JS 默认关闭时无法可靠执行；所有内部 DOM 脚本与 AdBlock 注入共用有并发/导航门禁的临时 JS lease；source URL 与 reader base/document URL 分开用于净化匹配和生命周期 fence。

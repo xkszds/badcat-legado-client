@@ -1,3 +1,9 @@
+# 第二类专属编号 635｜补齐 WebView JavaScript lease 的异常与重复回调回归
+
+- 执行器已处理 setJavaScriptEnabled(true) 同步失败和 callback once；新增回归锁定开启失败后 lease 计数释放/下次调用可恢复，以及重复旧 callback 不会释放另一条并发请求。
+- 仅回归源码变更，静态结构审查，未运行验证；详情见 `docs/task-registers/02-READER-635.md`。下一条 636。
+---
+
 # 第二类专属编号 634｜锁定临时 JavaScript lease 的无脚本正文输入边界
 
 - 追踪 fallback document 的真实生产链，确认章节正文/标题由 ReaderHighlightMarkup 生成并经 escape；ReaderCssDocument 对普通正文、书名、章节名也转义，CSS 继续走 allowlist。
