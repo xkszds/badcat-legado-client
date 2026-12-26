@@ -231,4 +231,25 @@ class ReaderHighlightMarkupTest {
         assertTrue(markup.bodyHtml.contains("data-read-aloud-start=\"5\" data-read-aloud-end=\"6\""))
     }
 
+    @Test
+    fun selectedTextHighlightUsesExactBodyUtf16RangeForWebViewAndCanvas() {
+        val style = HighlightStyle(
+            fill = 0x66FFEB3B,
+            fillShape = HighlightStyle.FillShape.MARKER,
+        )
+        val markup = ReaderHighlightMarkup.build(
+            chapterTitle = "Chapter",
+            bodyText = "a secret body",
+            rules = emptyList(),
+            selectionHighlights = listOf(
+                ReaderHighlightMarkup.SelectionRange(2, 8, style),
+            ),
+        )
+        assertTrue(markup.bodyHtml.contains("background-image:linear-gradient"))
+        assertEquals(1, markup.highlightRanges.size)
+        assertEquals(10, markup.highlightRanges.single().startUtf16)
+        assertEquals(16, markup.highlightRanges.single().endUtf16)
+        assertEquals(style, markup.highlightRanges.single().style)
+    }
+
 }

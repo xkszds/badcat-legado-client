@@ -51,6 +51,8 @@ import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import io.legado.app.model.ReadAloud
 import io.legado.app.help.TTS
+import io.legado.app.help.HighlightStyle
+import io.legado.app.utils.GSON
 import io.legado.app.model.ImageProvider
 import io.legado.app.model.localBook.PdfFile
 import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
@@ -1584,7 +1586,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val highlightMarkup = (content as? EngineResult.Success)?.let { loaded ->
                         loadHighlightMarkup(
                             loaded.value.title.ifBlank { chapter.title },
-                            loaded.value.text
+                            loaded.value.text,
+                            savedChapter.url,
+                            savedChapter.index,
                         )
                     }
                     mainHandler.post {
@@ -2614,7 +2618,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val highlightMarkup = (result as? EngineResult.Success)?.let { loaded ->
                 loadHighlightMarkup(
                     loaded.value.title.ifBlank { chapter.title },
-                    loaded.value.text
+                    loaded.value.text,
+                    chapter.url,
+                    chapter.index,
                 )
             }
             mainHandler.post {
@@ -2743,9 +2749,90 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
-    private fun loadHighlightMarkup(title: String, text: String): ReaderHighlightMarkup.Markup {
+    private fun selectionHighlightPreferenceKey(chapterUrl: String, chapterIndex: Int): String =
+        "reader_selection_highlights_" +
+            chapterBookmarkKey(sourceId, bookUrl, chapterUrl, chapterIndex)
+                .removePrefix("chapter_bookmark_")
+
+    private fun loadSelectionHighlightRanges(
+        chapterUrl: String,
+        chapterIndex: Int,
+        bodyText: String,
+    ): List<ReaderHighlightMarkup.SelectionRange> {
+        val raw = preferences.getString(
+            selectionHighlightPreferenceKey(chapterUrl, chapterIndex), null,
+        ) ?: return emptyList()
+        val bodyLength = ReadAloudTextMap.normalizeText(bodyText).length
+        return raw.lineSequence().mapNotNull { line ->
+            val parts = line.split(':', limit = 3)
+            if (parts.size != 3) return@mapNotNull null
+            val start = parts[0].toIntOrNull() ?: return@mapNotNull null
+            val end = parts[1].toIntOrNull() ?: return@mapNotNull null
+            if (start < 0 || end <= start || end > bodyLength) return@mapNotNull null
+            val styleJson = runCatching {
+                String(Base64.decode(parts[2], Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
+            }.getOrNull() ?: return@mapNotNull null
+            val style = runCatching {
+                GSON.fromJson(styleJson, HighlightStyle::class.java)?.normalized()
+            }.getOrNull() ?: return@mapNotNull null
+            if (style.isEmpty) return@mapNotNull null
+            ReaderHighlightMarkup.SelectionRange(start, end, style)
+        }.toList()
+    }
+
+    private fun encodeSelectionHighlightRanges(
+        ranges: List<ReaderHighlightMarkup.SelectionRange>,
+    ): String = ranges.joinToString("\n") { range ->
+        val style = Base64.encodeToString(
+            GSON.toJson(range.style).toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP,
+        )
+        "${range.startUtf16}:${range.endUtf16}:$style"
+    }
+
+    private fun toggleSelectionHighlight(selection: LegadoPageTextSelection) {
+        val start = sourcePositionForSelectionLayout(selection.startLayoutUtf16)
+        val end = sourcePositionForSelectionLayout(selection.endLayoutUtf16)
+        if (start == null || end == null || end <= start) {
+            status.text = "选中文字无法映射到原文范围，暂时无法创建高亮"
+            return
+        }
+        val chapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+        val existing = loadSelectionHighlightRanges(currentChapterUrl, chapterIndex, currentChapterText)
+        val alreadyHighlighted = existing.any {
+            it.startUtf16 == start && it.endUtf16 == end
+        }
+        val updated = if (alreadyHighlighted) {
+            existing.filterNot { it.startUtf16 == start && it.endUtf16 == end }
+        } else {
+            existing + ReaderHighlightMarkup.SelectionRange(
+                start, end,
+                HighlightStyle(fill = 0x66FFEB3B, fillShape = HighlightStyle.FillShape.MARKER),
+            )
+        }
+        preferences.edit()
+            .putString(
+                selectionHighlightPreferenceKey(currentChapterUrl, chapterIndex),
+                encodeSelectionHighlightRanges(updated),
+            )
+            .apply()
+        refreshHighlightMarkup()
+        status.text = if (alreadyHighlighted) "已取消这段选中文字的高亮" else "已高亮选中文字"
+    }
+
+    private fun loadHighlightMarkup(
+        title: String,
+        text: String,
+        chapterUrl: String = currentChapterUrl,
+        chapterIndex: Int = currentIndex,
+    ): ReaderHighlightMarkup.Markup {
         val rules = appDb.highlightRuleDao.findEnabledByBook(bookName, sourceId)
-        return ReaderHighlightMarkup.build(title, text, rules) {
+        return ReaderHighlightMarkup.build(
+            title,
+            text,
+            rules,
+            selectionHighlights = loadSelectionHighlightRanges(chapterUrl, chapterIndex, text),
+        ) {
             !Thread.currentThread().isInterrupted
         }
     }
@@ -2758,7 +2845,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val chapterText = currentChapterText
         val requestGeneration = ++highlightRefreshGeneration
         worker.execute {
-            val result = runCatching { loadHighlightMarkup(chapterTitle, chapterText) }
+            val chapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+            val result = runCatching { loadHighlightMarkup(chapterTitle, chapterText, chapterUrl, chapterIndex) }
             mainHandler.post {
                 if (isFinishing || isDestroyed ||
                     requestGeneration != highlightRefreshGeneration ||
@@ -3029,7 +3117,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val actions = arrayOf(
-            "保存选中文字书签", "复制", "本书内搜索", "分享",
+            "保存选中文字书签", "高亮/取消高亮", "复制", "本书内搜索", "分享",
             "朗读选中文字", "从此处开始朗读", "浏览器搜索", "词典/其他应用处理",
         )
         BadcatTheme.alertBuilder(this)
@@ -3038,25 +3126,26 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .setItems(actions) { _, which ->
                 when (which) {
                     0 -> saveChapterBookmark(text, selection.startLayoutUtf16)
-                    1 -> {
+                    1 -> toggleSelectionHighlight(selection)
+                    2 -> {
                         val clipboard = getSystemService(android.content.ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(
                             android.content.ClipData.newPlainText("阅读器选中文字", text),
                         )
                         android.widget.Toast.makeText(this, "已复制", android.widget.Toast.LENGTH_SHORT).show()
                     }
-                    2 -> showChapterContentSearchDialog(text)
-                    3 -> {
+                    3 -> showChapterContentSearchDialog(text)
+                    4 -> {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, text)
                         }
                         startActivity(Intent.createChooser(send, "分享选中文字"))
                     }
-                    4 -> speakSelectedText(text)
-                    5 -> startReadAloudFromSelection(selection)
-                    6 -> searchSelectedTextInBrowser(text)
-                    7 -> processSelectedText(text)
+                    5 -> speakSelectedText(text)
+                    6 -> startReadAloudFromSelection(selection)
+                    7 -> searchSelectedTextInBrowser(text)
+                    8 -> processSelectedText(text)
                 }
             }
             .setNegativeButton("取消", null)

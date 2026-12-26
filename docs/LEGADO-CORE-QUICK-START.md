@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 589：新增精确选区高亮/取消高亮，按原文 UTF-16 范围持久化，合并到 ReaderHighlightMarkup 并同时供 WebView HTML 与 Canvas HighlightRange 消费；静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK；WebView fallback 保留。下一条 590。
 - 最新任务 588：抽取 Canvas 选区 layout UTF-16→source UTF-16 映射；选区书签使用精确原文起点；新增“从此处开始朗读”，更新现有 ReadAloudReaderSession 并调用前台 ReadAloudPlaybackService paragraph queue。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK；WebView fallback 保留。下一条 589。
 - 最新任务 587：Canvas 选区可保存为现有章节书签，按 selection UTF-16 起点映射到原文位置，并在书签管理显示/删除选中文字摘录；静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。WebView fallback 保留。下一条 588。
 - 最新任务 586：Canvas 选中文字菜单新增 Legado TTS 朗读、浏览器搜索与 ACTION_PROCESS_TEXT 词典/外部工具处理；Activity 销毁时释放 TTS。静态源码复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK；WebView fallback 保留。下一条 587。

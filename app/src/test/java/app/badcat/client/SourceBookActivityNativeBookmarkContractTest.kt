@@ -41,4 +41,21 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(manager.contains(".remove(item.key + \"_selected_text\")"))
     }
 
+    @Test
+    fun nativeSelectionHighlightPersistsExactSourceRangeAndReloadsIntoBothRenderers() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        assertTrue(reader.contains("toggleSelectionHighlight(selection)"))
+        assertTrue(reader.contains("selectionHighlightPreferenceKey(currentChapterUrl, chapterIndex)"))
+        assertTrue(reader.contains("ReaderHighlightMarkup.SelectionRange("))
+        assertTrue(reader.contains("HighlightStyle(fill = 0x66FFEB3B"))
+        val loader = reader.substringAfter("private fun loadHighlightMarkup(")
+            .substringBefore("private fun refreshHighlightMarkup()")
+        assertTrue(loader.contains("selectionHighlights = loadSelectionHighlightRanges(chapterUrl, chapterIndex, text)"))
+        val markup = File("src/main/java/app/badcat/client/ReaderHighlightMarkup.kt").readText()
+        assertTrue(markup.contains("bodyStart + selection.startUtf16"))
+        assertTrue(markup.contains("bodyStart + selection.endUtf16"))
+        assertTrue(markup.contains("LegadoPageHighlightSourceRange(it.start, it.end, it.style)"))
+    }
+
 }

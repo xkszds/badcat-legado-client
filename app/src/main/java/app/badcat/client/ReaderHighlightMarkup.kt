@@ -20,12 +20,19 @@ internal object ReaderHighlightMarkup {
             get() = true
     }
 
+    data class SelectionRange(
+        val startUtf16: Int,
+        val endUtf16: Int,
+        val style: HighlightStyle,
+    )
+
     private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle)
 
     fun build(
         chapterTitle: String,
         bodyText: String,
         rules: List<HighlightRule>,
+        selectionHighlights: List<SelectionRange> = emptyList(),
         shouldContinue: () -> Boolean = { true }
     ): Markup {
         val title = chapterTitle
@@ -50,9 +57,22 @@ internal object ReaderHighlightMarkup {
             titleLength = title.length
         )
         // Do not display a partial result when cancellation or a regex deadline occurs.
-        val ranges = if (result.completed) result.matches.map {
-            StyledRange(it.start, it.end, it.style)
-        } else emptyList()
+        val ranges = buildList {
+            if (result.completed) {
+                result.matches.forEach { add(StyledRange(it.start, it.end, it.style)) }
+            }
+            selectionHighlights.forEach { selection ->
+                if (selection.startUtf16 >= 0 && selection.endUtf16 > selection.startUtf16 &&
+                    selection.endUtf16 <= body.length && !selection.style.isEmpty
+                ) {
+                    add(StyledRange(
+                        bodyStart + selection.startUtf16,
+                        bodyStart + selection.endUtf16,
+                        selection.style.normalized(),
+                    ))
+                }
+            }
+        }
         val titleHtml = if (title.isBlank()) "" else renderStyled(title, 0, ranges)
         val bodyHtml = buildString {
             ReadAloudTextMap.paragraphs(body).forEach { paragraph ->
