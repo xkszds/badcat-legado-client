@@ -32,4 +32,20 @@ class BookmarkActivitySelectionBookmarkContractTest {
         assertTrue(delete.contains(".remove(item.key + \"_position_utf16\")"))
         assertTrue(delete.contains(".remove(item.key + \"_viewport_offset\")"))
     }
+    @Test
+    fun bookmarkManagerLoadsAndDisplaysLargeListsOffMainThreadInPages() {
+        val source = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
+        val refresh = source.substringAfter("private fun refresh()")
+            .substringBefore("private fun renderBookmarkList")
+        val render = source.substringAfter("private fun renderBookmarkList")
+            .substringBefore("private fun showEditBookmarkContent")
+        assertTrue(refresh.contains("bookmarkIoExecutor.submit"))
+        assertTrue(refresh.contains("mainHandler.post"))
+        assertTrue(refresh.contains("generation != bookmarkListGeneration"))
+        assertTrue(render.contains("items.subList(start, end)"))
+        assertTrue(render.contains("BOOKMARK_PAGE_SIZE"))
+        assertTrue(render.contains("上一页"))
+        assertTrue(render.contains("下一页"))
+        assertTrue(source.contains("bookmarkListTask?.cancel(true)"))
+    }
 }

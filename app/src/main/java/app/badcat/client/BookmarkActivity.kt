@@ -49,6 +49,10 @@ class BookmarkActivity : Activity() {
     private var bookmarkIoGeneration = 0
     private var bookmarkIoTask: Future<*>? = null
     private var bookmarkIoBusy = false
+    private var bookmarkListGeneration = 0
+    private var bookmarkListTask: Future<*>? = null
+    private var bookmarkItems: List<ReaderBookmark> = emptyList()
+    private var bookmarkPageIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,6 +126,9 @@ class BookmarkActivity : Activity() {
         bookmarkIoGeneration += 1
         bookmarkIoTask?.cancel(true)
         bookmarkIoTask = null
+        bookmarkListGeneration += 1
+        bookmarkListTask?.cancel(true)
+        bookmarkListTask = null
         bookmarkIoExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -370,22 +377,65 @@ class BookmarkActivity : Activity() {
     }.sortedWith(compareByDescending<ReaderBookmark> { it.savedAt }.thenByDescending { it.key })
 
     private fun refresh() {
+        if (!::content.isInitialized || isFinishing || isDestroyed) return
+        val generation = ++bookmarkListGeneration
+        bookmarkListTask?.cancel(true)
         content.removeAllViews()
-        val items = readBookmarks()
+        content.addView(TextView(this).apply {
+            text = "正在加载书签…"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(dp(18), dp(54), dp(18), dp(54))
+        })
+        bookmarkListTask = bookmarkIoExecutor.submit {
+            val result = runCatching { readBookmarks() }
+            mainHandler.post {
+                if (isFinishing || isDestroyed || generation != bookmarkListGeneration) return@post
+                bookmarkListTask = null
+                result.fold(
+                    onSuccess = { items ->
+                        bookmarkItems = items
+                        bookmarkPageIndex = 0
+                        renderBookmarkList()
+                    },
+                    onFailure = { error ->
+                        content.removeAllViews()
+                        content.addView(TextView(this).apply {
+                            text = "书签加载失败：${error.localizedMessage ?: "未知错误"}"
+                            textSize = 14f
+                            gravity = Gravity.CENTER
+                            setTextColor(muted)
+                            setPadding(dp(18), dp(54), dp(18), dp(54))
+                        })
+                    }
+                )
+            }
+        }
+    }
+
+    private fun renderBookmarkList() {
+        content.removeAllViews()
+        val items = bookmarkItems
         if (items.isEmpty()) {
             content.addView(TextView(this).apply {
-                text = "还没有书签\n在小说阅读页面点击「保存书签」，保存当前阅读位置。"
+                text = "还没有书签\\n在小说阅读页面点击「保存书签」，保存当前阅读位置。"
                 textSize = 14f; gravity = Gravity.CENTER; setTextColor(muted)
                 setPadding(dp(18), dp(54), dp(18), dp(54))
             })
             BadcatTheme.applyTree(this, window.decorView)
             return
         }
+        val pageCount = ((items.size + BOOKMARK_PAGE_SIZE - 1) / BOOKMARK_PAGE_SIZE).coerceAtLeast(1)
+        bookmarkPageIndex = bookmarkPageIndex.coerceIn(0, pageCount - 1)
+        val start = bookmarkPageIndex * BOOKMARK_PAGE_SIZE
+        val end = minOf(start + BOOKMARK_PAGE_SIZE, items.size)
         content.addView(TextView(this).apply {
-            text = "小说书签（${items.size}）"; textSize = 15f; setTextColor(ink)
+            text = "小说书签（${items.size}）· 第 ${bookmarkPageIndex + 1}/${pageCount} 页"
+            textSize = 15f; setTextColor(ink)
             setPadding(dp(4), dp(4), 0, dp(10))
         })
-        items.forEach { item ->
+        items.subList(start, end).forEach { item ->
             content.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(15), dp(13), dp(15), dp(12))
@@ -458,6 +508,36 @@ class BookmarkActivity : Activity() {
                 addView(actions)
             }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
         }
+
+        if (pageCount > 1) {
+            val navigation = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                addView(action("上一页") {
+                    if (bookmarkPageIndex > 0) {
+                        bookmarkPageIndex -= 1
+                        renderBookmarkList()
+                    }
+                }.apply { isEnabled = bookmarkPageIndex > 0; alpha = if (isEnabled) 1f else 0.4f })
+                addView(TextView(this@BookmarkActivity).apply {
+                    text = "第 ${bookmarkPageIndex + 1} / ${pageCount} 页"
+                    textSize = 12f
+                    setTextColor(muted)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(10), dp(7), dp(10), dp(7))
+                })
+                addView(action("下一页") {
+                    if (bookmarkPageIndex + 1 < pageCount) {
+                        bookmarkPageIndex += 1
+                        renderBookmarkList()
+                    }
+                }.apply { isEnabled = bookmarkPageIndex + 1 < pageCount; alpha = if (isEnabled) 1f else 0.4f })
+            }
+            content.addView(navigation, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(12)
+            })
+        }
         BadcatTheme.applyTree(this, window.decorView)
     }
 
@@ -528,7 +608,7 @@ class BookmarkActivity : Activity() {
             return
         }
         BadcatTheme.alertBuilder(this).setTitle("清空全部书签")
-            .setMessage("将删除 ${readBookmarks().size} 条书签，不会删除小说或阅读进度。此操作不可撤销。")
+            .setMessage("将删除全部书签（当前共 ${bookmarkItems.size} 条），不会删除小说或阅读进度。此操作不可撤销。")
             .setNegativeButton("取消", null)
             .setPositiveButton("清空") { _, _ ->
                 val edit = prefs.edit()
@@ -547,6 +627,7 @@ class BookmarkActivity : Activity() {
         const val IMPORT_JSON_REQUEST = 6100
         const val EXPORT_JSON_REQUEST = 6101
         const val EXPORT_MARKDOWN_REQUEST = 6102
+        const val BOOKMARK_PAGE_SIZE = 100
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

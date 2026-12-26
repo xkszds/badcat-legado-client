@@ -1,3 +1,10 @@
+# 第二类专属编号 621｜书签管理列表异步加载并分页呈现
+
+- 书签 SharedPreferences 读取、key 解码与排序移至后台 Executor；主线程使用 list-generation fence 接收结果。
+- 每页仅呈现100条书签，提供上一页/下一页；刷新和 Activity 销毁会取消旧列表任务，避免大备份导入后一次性创建数千 View。
+
+---
+
 # 第二类专属编号 620｜书签批量合并写入移出主线程
 
 - 导入确认后，SharedPreferences Editor 的最多 10,000 条 put/remove 与 apply 全部移到 worker；主线程仅在成功回调刷新列表和提示。
