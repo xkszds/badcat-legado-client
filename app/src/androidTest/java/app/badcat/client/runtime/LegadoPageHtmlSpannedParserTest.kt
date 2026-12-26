@@ -245,6 +245,33 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun cssTextDecorationColorIsCarriedAsNonMetricMarkerWithoutChangingSourceCoordinates() {
+        val html = """<style>.colored { text-decoration: overline underline; text-decoration-color: #123456; }</style>
+            <p class="colored">Colored</p>
+            <p style="color:#654321; text-decoration: underline; text-decoration-color: currentColor">Current</p>""".trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        val colored = text.indexOf("Colored")
+        val current = text.indexOf("Current")
+        val explicit = parsed.spanned.getSpans(
+            colored, colored + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+        ).single()
+        val inherited = parsed.spanned.getSpans(
+            current, current + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+        ).single()
+        assertEquals(0xff123456.toInt(), explicit.color)
+        assertEquals(null, inherited.color)
+        assertTrue(parsed.spanned.getSpans(
+            colored, colored + 1, LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java,
+        ).isNotEmpty())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals(text.length, map.layoutLengthUtf16)
+        assertEquals(html.indexOf("Colored"), map.layoutToSource(colored))
+        assertEquals(html.indexOf("Current"), map.layoutToSource(current))
+    }
+
+    @Test
     fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<button>打开目录@onclick:openToc()</button>", density = 1f,

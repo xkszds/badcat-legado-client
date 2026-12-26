@@ -104,6 +104,18 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsDecorationColorForCanvasAndCurrentColor() {
+        val explicit = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: underline; text-decoration-color: #123456;"),
+        )
+        assertTrue(explicit!!.contains("text-decoration-color:#123456"))
+        val current = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration: overline; text-decoration-color: currentColor;"),
+        )
+        assertTrue(current!!.contains("text-decoration-color:currentColor"))
+    }
+
+    @Test
     fun nativeCssProjectionSupportsAbsoluteFontRelativeAndContainerRelativeTextIndent() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-indent: 12px;"),

@@ -385,6 +385,31 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun cssDecorationColorFlowsFromSpannedMarkerIntoMeasuredCanvasColumns() {
+        val html = """<span style="text-decoration: underline overline; text-decoration-color: #123456">Red</span>
+            <span style="color:#654321; text-decoration: underline; text-decoration-color: currentColor">Blue</span>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val red = columns.first { it.text == "R" }
+        val blue = columns.first { it.text == "B" }
+        assertEquals(0xff123456.toInt(), red.decorationColor)
+        assertTrue(red.isUnderline && red.isOverline)
+        assertEquals(null, blue.decorationColor)
+        assertTrue(blue.isUnderline)
+    }
+
+    @Test
     fun htmlTextInlineImageWithoutIntrinsicSizeUsesMeasuredPlaceholderAndKeepsNativeLayout() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val source = """inline.png,{"style":"text","click":"open-inline"}"""

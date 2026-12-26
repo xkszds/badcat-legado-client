@@ -69,6 +69,8 @@ internal data class LegadoPageHtmlColumn(
     val linkSpanEndUtf16: Int? = null,
     /** CSS text-decoration overline is drawn by the Canvas column renderer. */
     val isOverline: Boolean = false,
+    /** Explicit CSS decoration color; null means currentColor. */
+    val decorationColor: Int? = null,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)

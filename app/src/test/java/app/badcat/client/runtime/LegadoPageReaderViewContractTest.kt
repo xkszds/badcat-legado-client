@@ -55,6 +55,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("LegadoPageReadAloudHighlight.isActiveLine(it, paragraphNumber)"))
         assertTrue(source.contains("Color.argb(46, 255, 196, 64)"))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawText("))
+        assertTrue(source.contains("color = column.decorationColor ?: paint.color"))
+        assertTrue(source.contains("if (column.isUnderline || column.isStrikeThrough || column.isOverline)"))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawDecorations("))
         assertTrue(source.contains("line.paragraphDecorations.forEach"))
         assertTrue(source.contains("LegadoPageParagraphDecoration.Kind.BULLET"))

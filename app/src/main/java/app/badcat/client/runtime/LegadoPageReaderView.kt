@@ -1627,7 +1627,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             if (column.isUnderline || column.isStrikeThrough || column.isOverline) {
                                 val metrics = paint.fontMetrics
                                 val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                    color = paint.color
+                                    color = column.decorationColor ?: paint.color
                                     strokeWidth = resources.displayMetrics.density
                                     style = Paint.Style.STROKE
                                 }

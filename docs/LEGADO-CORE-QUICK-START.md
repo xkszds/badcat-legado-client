@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 576：迁移 CSS text-decoration overline 到 Canvas：CSS profile / stylesheet / inline-style 通过无度量影响 marker 进入 HTML measured producer，生成 HTML column 元数据并由 Canvas 按字体 ascent 绘制；支持与 underline/line-through 组合及同级 none 清除，source UTF-16 不变。同步修复任务575 parser 遗漏的 textIndentEm 本地累加变量。回归源码已补，未运行编译/测试，WebView fallback 保留。下一条 577。
+- 最新任务 577：迁移 CSS text-decoration-color 到原生 Canvas：CSS profile/stylesheet/inline-style 经无度量影响 marker 写入 measured HTML column，Canvas 仅改变装饰线 Paint，支持可解析颜色与 currentColor；要求同一元素声明 decoration 线型，未支持继承/复杂嵌套继续 fail-closed。回归源码已补，未运行编译/测试，WebView fallback 保留。下一条 578。
+- 前序任务 576：迁移 CSS text-decoration overline 到 Canvas，支持与 underline/line-through 组合及同级 none 清除；同步修复 textIndentEm 累加变量遗漏。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 575：迁移 CSS text-indent 百分比，按 HTML 容器宽度换算首行缩进；续行不缩进，UTF-16 source map 不变。修复 parser 遗漏的 em accumulator 见任务576。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 574：迁移 CSS text-indent 的 em 单位，按元素实际继承/本级字号换算首行缩进；续行不缩进，UTF-16 source map 不变。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 573：迁移 HTML/CSS 段落 text-align:justify 到 Canvas：块级段落的非末行按可用宽度分配空格/字间距，末行保持自然对齐；RTL/混合双向文本与 inline justify fail-closed 回退 WebView。生产与 Android/JVM 回归源码已补，未运行编译/测试，WebView fallback 保留。

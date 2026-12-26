@@ -342,6 +342,11 @@ internal object LegadoPageHtmlLayoutProducer {
                     isUnderline = measuredSpanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
                     isStrikeThrough = measuredSpanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
                     isOverline = measuredSpanned.getSpans(index, next, LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java).isNotEmpty(),
+                    decorationColor = measuredSpanned.getSpans(
+                        index, next, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+                    ).minByOrNull { span ->
+                        measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
+                    }?.color,
                     backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = metricPaint.baselineShift.toFloat(),
                     typeface = metricPaint.typeface?.takeIf { it != paint.typeface },
