@@ -75,6 +75,17 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsJustifiedTextAndRejectsUnknownAlignmentValues() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-align: justify;"),
+        )
+        assertTrue(css!!.contains("text-align:justify"))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-align: match-parent;"),
+        ) == null)
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsTextDecorationNoneAndRejectsUnsupportedLines() {
         val none = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-decoration: none;"),

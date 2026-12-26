@@ -160,6 +160,7 @@ internal object ReaderCssDocument {
                     val property = declaration.substringBefore(':').trim().lowercase()
                     val value = declaration.substringAfter(':', "").trim()
                     property !in supported ||
+                        (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
                         (property == "text-decoration" && !isNativeTextDecorationValue(value)) ||
                         (property == "text-indent" &&
                             !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt)$""", RegexOption.IGNORE_CASE).matches(value) &&

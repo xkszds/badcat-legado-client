@@ -573,4 +573,38 @@ class LegadoPageHtmlLayoutProducerTest {
             images.map { it.imageSize })
     }
 
+    @Test
+    fun rtlCssTextAlignJustifyRemainsFailClosed() {
+        val text = "مرحبا بالعالم هذا اختبار طويل لتقسيم السطر في القارئ"
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            "<p style=\"text-align:justify\">$text</p>",
+            TextPaint().apply { textSize = 18f; density = 1f },
+            0, 1, 0f, 72, null, emptyMap(), 72,
+        )
+        assertFalse(result.isComplete)
+        assertEquals("html-justify-rtl-unsupported", result.unsupportedReason)
+    }
+
+    @Test
+    fun cssTextAlignJustifyExpandsOnlyNonFinalHtmlLines() {
+        val text = "One two three four five six seven eight nine ten eleven twelve"
+        val paint = TextPaint().apply { textSize = 16f; density = 1f }
+        val natural = LegadoPageHtmlLayoutProducer.produce(
+            "<p>$text</p>", paint, 0, 1, 0f, 120, null, emptyMap(), 120,
+        )
+        val justified = LegadoPageHtmlLayoutProducer.produce(
+            "<p style=\"text-align:justify\">$text</p>",
+            paint, 0, 1, 0f, 120, null, emptyMap(), 120,
+        )
+        assertTrue(natural.isComplete && justified.isComplete)
+        val naturalFirst = natural.measuredLines.first()
+        val justifiedFirst = justified.measuredLines.first()
+        assertFalse(justifiedFirst.isParagraphEnd)
+        assertTrue(justifiedFirst.columns.last().endPx > naturalFirst.columns.last().endPx + 1f)
+        assertEquals(120f, justifiedFirst.columns.last().endPx, 1f)
+        val naturalLast = natural.measuredLines.last()
+        val justifiedLast = justified.measuredLines.last()
+        assertTrue(justifiedLast.isParagraphEnd)
+        assertEquals(naturalLast.columns.last().endPx, justifiedLast.columns.last().endPx, 1f)
+    }
 }

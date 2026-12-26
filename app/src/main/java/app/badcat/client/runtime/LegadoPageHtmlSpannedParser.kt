@@ -1142,6 +1142,9 @@ internal object LegadoPageHtmlSpannedParser {
                         it in setOf("margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
                     }) && !blockElement
                 ) unsupportedReason = unsupportedReason ?: "html-css-block-inset-inline-unsupported"
+                if (declarationMap["text-align"]?.value?.equals("justify", ignoreCase = true) == true && !blockElement) {
+                    unsupportedReason = unsupportedReason ?: "html-css-justify-inline-unsupported"
+                }
                 applyCounterDirectives(declarationMap)
                 declarationMap["quotes"]?.value?.let { value ->
                     val parsed = parseCssQuotes(value)
@@ -1196,6 +1199,7 @@ internal object LegadoPageHtmlSpannedParser {
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
+        val fullJustify: Boolean = false,
     )
 
     private class CssTypefaceSpan(
@@ -1385,6 +1389,7 @@ internal object LegadoPageHtmlSpannedParser {
         var strike = false
         var hasDecoration = false
         var alignment: Layout.Alignment? = null
+        var fullJustify = false
         for ((property, declaration) in parseCssDeclarations(source)) {
             val value = declaration.value.trim()
             when (property) {
@@ -1538,10 +1543,14 @@ internal object LegadoPageHtmlSpannedParser {
                     underline = "underline" in tokens
                     strike = "line-through" in tokens
                 }
-                "text-align" -> alignment = when (value.lowercase()) {
-                    "left", "start" -> Layout.Alignment.ALIGN_NORMAL
-                    "right", "end" -> Layout.Alignment.ALIGN_OPPOSITE
-                    "center" -> Layout.Alignment.ALIGN_CENTER
+                "text-align" -> when (value.lowercase()) {
+                    "left", "start" -> alignment = Layout.Alignment.ALIGN_NORMAL
+                    "right", "end" -> alignment = Layout.Alignment.ALIGN_OPPOSITE
+                    "center" -> alignment = Layout.Alignment.ALIGN_CENTER
+                    "justify" -> {
+                        alignment = Layout.Alignment.ALIGN_NORMAL
+                        fullJustify = true
+                    }
                     else -> return null
                 }
                 else -> return null
@@ -1554,7 +1563,7 @@ internal object LegadoPageHtmlSpannedParser {
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && textIndentPx == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
-            !hasDecoration && alignment == null) return null
+            !hasDecoration && alignment == null && !fullJustify) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -1568,7 +1577,7 @@ internal object LegadoPageHtmlSpannedParser {
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
             underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
-            alignment = alignment,
+            alignment = alignment, fullJustify = fullJustify,
         )
     }
 
@@ -1910,6 +1919,11 @@ internal object LegadoPageHtmlSpannedParser {
             if (spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)
         }
         spec.alignment?.let { output.setSpan(AlignmentSpan.Standard(it), start, end, flags) }
+        if (spec.fullJustify) output.setSpan(FullJustifySpan(), start, end, flags)
+    }
+
+    internal class FullJustifySpan : CharacterStyle() {
+        override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
     internal class SyntheticSourceSpan(

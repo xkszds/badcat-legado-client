@@ -928,4 +928,41 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(listOf("   "), parsed.imageAltTexts[source])
     }
 
+    @Test
+    fun cssTextAlignJustifyProducesAParagraphScopedNativeMarker() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style=\"text-align: justify\">one two three</p>",
+            density = 1f,
+        )
+        val start = parsed.spanned.toString().indexOf("one")
+        val end = parsed.spanned.toString().indexOf("three") + "three".length
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.getSpans(
+            start, end, LegadoPageHtmlSpannedParser.FullJustifySpan::class.java,
+        ).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(
+            start, end, android.text.style.AlignmentSpan::class.java,
+        ).any { it.alignment == android.text.Layout.Alignment.ALIGN_NORMAL })
+
+        val profileParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p class=\"reader-paragraph\">profile styled paragraph</p>",
+            density = 1f,
+            additionalCss = ".reader-paragraph { text-align: justify; }",
+        )
+        val profileStart = profileParsed.spanned.toString().indexOf("profile")
+        assertEquals(null, profileParsed.unsupportedReason)
+        assertTrue(profileParsed.spanned.getSpans(
+            profileStart, profileStart + "profile".length,
+            LegadoPageHtmlSpannedParser.FullJustifySpan::class.java,
+        ).isNotEmpty())
+    }
+
+    @Test
+    fun inlineTextAlignJustifyRemainsFailClosed() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p><span style=\"text-align:justify\">inline</span></p>",
+            density = 1f,
+        )
+        assertEquals("html-css-justify-inline-unsupported", parsed.unsupportedReason)
+    }
 }

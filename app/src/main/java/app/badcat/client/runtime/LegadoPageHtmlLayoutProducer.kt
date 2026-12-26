@@ -133,6 +133,7 @@ internal object LegadoPageHtmlLayoutProducer {
         val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         var durY = topPx
         var currentParagraphNumber = paragraphNumber
+        var unsupportedJustification: String? = null
         val imageAltOccurrences = HashMap<String, Int>()
 
         fun nextImageAltText(source: String): String? {
@@ -157,6 +158,20 @@ internal object LegadoPageHtmlLayoutProducer {
                 if (segmentEnd > segmentStart) {
                     val segmentTop = durY
                     val segmentBottom = segmentTop + lineHeight
+                    val shouldJustify = !paragraphEnd && measuredSpanned.getSpans(
+                        segmentStart, segmentEnd, LegadoPageHtmlSpannedParser.FullJustifySpan::class.java,
+                    ).isNotEmpty()
+                    val lineColumns = if (shouldJustify && layout.getParagraphDirection(lineIndex) <= 0) {
+                        unsupportedJustification = unsupportedJustification ?: "html-justify-rtl-unsupported"
+                        segmentColumns.toList()
+                    } else if (shouldJustify) {
+                        justifyHtmlColumns(segmentColumns, lineWidthPx) ?: run {
+                            unsupportedJustification = unsupportedJustification ?: "html-justify-bidi-order-unsupported"
+                            segmentColumns.toList()
+                        }
+                    } else {
+                        segmentColumns.toList()
+                    }
                     lines += LegadoPageMeasuredLineInput(
                         text = measuredSpanned.subSequence(segmentStart, segmentEnd).toString(),
                         chapterPosition = chapterStartUtf16 + segmentStart,
@@ -167,7 +182,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         isHtml = true,
                         isParagraphEnd = paragraphEnd,
                         paintMetrics = paintSnapshot,
-                        columns = segmentColumns.toList(),
+                        columns = lineColumns,
                         paragraphDecorations = paragraphDecorationsFor(
                             measuredSpanned, layout, lineIndex, segmentStart, segmentEnd,
                             segmentTop, lineHeight, baselineOffset.toFloat(), paint,
@@ -229,6 +244,9 @@ internal object LegadoPageHtmlLayoutProducer {
                         // Keep measured chapter positions monotonic: flush preceding text,
                         // emit the one-character image line, then continue after its placeholder.
                         appendSegment(index)
+                        if (unsupportedJustification != null) {
+                            return incomplete(lines, chapterStartUtf16 + spanned.length, durY, unsupportedJustification!!)
+                        }
                         val imageLine = LegadoPageStandaloneImageLayoutProducer.produce(
                             source = source,
                             click = resolved.click,
@@ -343,6 +361,9 @@ internal object LegadoPageHtmlLayoutProducer {
                 end,
                 paragraphEnd = end == measuredSpanned.length || (end > 0 && (measuredSpanned[end - 1] == '\n' || measuredSpanned[end - 1] == '\r')),
             )
+            if (unsupportedJustification != null) {
+                return incomplete(lines, chapterStartUtf16 + spanned.length, durY, unsupportedJustification!!)
+            }
         }
 
         return Result(
@@ -354,6 +375,46 @@ internal object LegadoPageHtmlLayoutProducer {
             nextParagraphNumber = currentParagraphNumber,
             anchorSourceOffsets = parsed.anchorSourceOffsets,
         )
+    }
+
+    private fun justifyHtmlColumns(
+        columns: List<LegadoPageMeasuredColumn>,
+        lineWidthPx: Int,
+    ): List<LegadoPageMeasuredColumn>? {
+        if (columns.size < 2) return columns
+        if (columns.zipWithNext().any { (left, right) -> right.startPx + 0.5f < left.startPx }) return null
+        val residualWidth = lineWidthPx - columns.last().endPx
+        if (!residualWidth.isFinite() || residualWidth <= 0f) return columns
+        val spaces = columns.dropLast(1).count {
+            it is LegadoPageHtmlColumn && it.text == " "
+        }
+        val distributeToSpaces = spaces > 1
+        val gapCount = if (distributeToSpaces) spaces else columns.lastIndex
+        if (gapCount <= 0) return columns
+        val gap = residualWidth / gapCount
+        var x = columns.first().startPx
+        return columns.mapIndexed { index, column ->
+            val width = column.endPx - column.startPx
+            val isLast = index == columns.lastIndex
+            val isSpace = column is LegadoPageHtmlColumn && column.text == " "
+            val preserveSlot = column is LegadoPageImageColumn || column is LegadoPageButtonColumn
+            val expand = when {
+                isLast -> 0f
+                distributeToSpaces -> if (isSpace) gap else 0f
+                preserveSlot -> 0f
+                else -> gap
+            }
+            val start = x
+            val end = start + width + expand
+            x = end
+            if (!isLast && !distributeToSpaces && preserveSlot) x += gap
+            when (column) {
+                is LegadoPageHtmlColumn -> column.copy(startPx = start, endPx = end)
+                is LegadoPageImageColumn -> column.copy(startPx = start, endPx = end)
+                is LegadoPageButtonColumn -> column.copy(startPx = start, endPx = end)
+                else -> column
+            }
+        }
     }
 
     /**

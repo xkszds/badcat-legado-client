@@ -1,3 +1,15 @@
+# 第二类专属编号 573｜迁移 HTML/CSS 段落两端对齐到 Canvas
+
+- 日期：2026-12-26；基线 main：`3ba51a710c24db9c2b36b89a1dd81c2d545125c9`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：原生 CSS profile 投影和 HTML parser 增加块级 `text-align:justify`；通过 FullJustifySpan 将 CSS 对齐意图传到 HTML measured producer，只扩展非段尾行，末行保持自然宽度；空格优先分配，不足时按列间距分配，图片/按钮保持自身槽位宽度。RTL/混合双向文本与 inline justify 明确 fail-closed，继续由 WebView fallback 显示。
+- 调用链：CSS profile / inline style / stylesheet → ReaderCssDocument / normalizeHtmlCss → Spanned FullJustifySpan → LegadoPageHtmlLayoutProducer → Canvas HTML columns；source UTF-16 坐标不变。
+- 固定上游对照：pinned `TextChapterLayout.kt` 的 `justifyHtmlLine()`（330e606c）；仅将上游段尾自然对齐/空格优先/图片槽位保护语义用于 CSS 显式声明的块级段落，不改全局 `textFullJustify` 设置。
+- 回归源码：ReaderCssDocumentTest、LegadoPageHtmlSpannedParserTest、LegadoPageHtmlLayoutProducerTest 新增 profile 取值、块级 marker、inline/RTL fail-closed 和 measured columns 几何断言；均未运行。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/CI，未构建 APK。WebView fallback 保留；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
+- 下一条第二类专属编号：574。
+
+---
+
 # 第二类专属编号 568｜禁用阅读宿主时阻止触摸与根节点翻页动作
 
 - 日期：2026-12-26；基线 main：`bddb75ff967dfdb2c246d0f764d1cf720d7374bf`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 567。
