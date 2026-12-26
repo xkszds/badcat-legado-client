@@ -586,39 +586,65 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
-    fun importantReaderCssProfileFlowsThroughSanitizerAndNativeCascade() {
-        val html = """
-            <style>#specific { color: #ff0000; }</style>
-            <p id="specific" class="reader-paragraph">Stylesheet important</p>
-            <p id="inline" class="reader-paragraph" style="color: #ff0000 !important">Inline important</p>
-        """.trimIndent()
-        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
-            listOf(".reader-paragraph" to "color: #0000ff ! important;"),
-        ))
-        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            html = html,
-            density = 1f,
-            additionalCss = css,
-        )
-        assertEquals(null, parsed.unsupportedReason)
-        val text = parsed.spanned.toString()
+    fun importantReaderCssProfileFlowsThroughPreferencesSanitizerAndNativeCascade() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("reader_css_profiles", android.content.Context.MODE_PRIVATE)
+        val hadOriginal = prefs.contains("profiles_v1")
+        val original = prefs.getString("profiles_v1", null)
+        try {
+            val profiles = org.json.JSONArray().put(
+                org.json.JSONObject()
+                    .put("id", "important-profile")
+                    .put("name", "Important profile")
+                    .put("note", "")
+                    .put("enabled", true)
+                    .put(
+                        "rules",
+                        org.json.JSONArray().put(
+                            org.json.JSONObject()
+                                .put("name", "Priority rule")
+                                .put("note", "")
+                                .put("selector", ".reader-paragraph")
+                                .put("css", "color: #0000ff ! important;"),
+                        ),
+                    ),
+            )
+            assertTrue(prefs.edit().putString("profiles_v1", profiles.toString()).commit())
+            val css = requireNotNull(ReaderCssDocument.nativeCss(context))
+            val html = """
+                <style>#specific { color: #ff0000; }</style>
+                <p id="specific" class="reader-paragraph">Stylesheet important</p>
+                <p id="inline" class="reader-paragraph" style="color: #ff0000 !important">Inline important</p>
+            """.trimIndent()
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                html = html,
+                density = 1f,
+                additionalCss = css,
+            )
+            assertEquals(null, parsed.unsupportedReason)
+            val text = parsed.spanned.toString()
 
-        fun colorsFor(value: String): List<Int> {
-            val start = text.indexOf(value)
-            assertTrue(start >= 0)
-            return parsed.spanned.getSpans(
-                start, start + value.length,
-                android.text.style.ForegroundColorSpan::class.java,
-            ).map { it.foregroundColor }
+            fun colorsFor(value: String): List<Int> {
+                val start = text.indexOf(value)
+                assertTrue(start >= 0)
+                return parsed.spanned.getSpans(
+                    start, start + value.length,
+                    android.text.style.ForegroundColorSpan::class.java,
+                ).map { it.foregroundColor }
+            }
+
+            assertTrue(colorsFor("Stylesheet important").contains(android.graphics.Color.BLUE))
+            assertFalse(colorsFor("Stylesheet important").contains(android.graphics.Color.RED))
+            assertTrue(colorsFor("Inline important").contains(android.graphics.Color.RED))
+            assertFalse(colorsFor("Inline important").contains(android.graphics.Color.BLUE))
+            val map = requireNotNull(parsed.sourceLayoutMap)
+            val sourceStart = html.indexOf("Stylesheet important")
+            assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
+        } finally {
+            val editor = prefs.edit()
+            if (hadOriginal) editor.putString("profiles_v1", original) else editor.remove("profiles_v1")
+            assertTrue(editor.commit())
         }
-
-        assertTrue(colorsFor("Stylesheet important").contains(android.graphics.Color.BLUE))
-        assertFalse(colorsFor("Stylesheet important").contains(android.graphics.Color.RED))
-        assertTrue(colorsFor("Inline important").contains(android.graphics.Color.RED))
-        assertFalse(colorsFor("Inline important").contains(android.graphics.Color.BLUE))
-        val map = requireNotNull(parsed.sourceLayoutMap)
-        val sourceStart = html.indexOf("Stylesheet important")
-        assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
     }
 
     @Test

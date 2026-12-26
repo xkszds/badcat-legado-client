@@ -35,7 +35,7 @@ profile JSON/private preferences → `activeCss/nativeCss` → `renderRules/rend
 ## 回归源码
 
 - JVM `ReaderCssDocumentTest`：compact/spaced/case-insensitive priority marker；非终端 keyword 与危险值拒绝；native gate 对去 marker 值执行 property-specific 校验；preview/WebView CSS 保留规范化 marker。
-- Android `LegadoPageHtmlCssNativeTest`：profile 规则经真实 `renderNativeRules` 输出并进入 `additionalCss`；重要声明压过 ID 高 specificity 普通规则；inline important 压过 stylesheet important；source UTF-16 map 往返不变。
+- Android `LegadoPageHtmlCssNativeTest`：隔离保存并恢复真实 `reader_css_profiles/profiles_v1` 偏好，经过 `ReaderCssDocument.nativeCss` 读取 profile JSON、净化和 native projection，再进入 `additionalCss` 与 HTML parser；重要声明压过 ID 高 specificity 普通规则；inline important 压过 stylesheet important；source UTF-16 map 往返不变。
 
 ## 固定上游边界
 
