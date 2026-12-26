@@ -199,4 +199,15 @@ class SourceBookActivityNativeBookmarkContractTest {
     }
 
 
+    @Test
+    fun deletingChapterBookmarkRemovesAuthorExcerptAndNoteMetadata() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val delete = source.substringAfter("prefs.edit().remove(key)")
+            .substringBefore(".apply()")
+        assertTrue(delete.contains(".remove(\"chapter_bookmark_author_\" + raw)"))
+        assertTrue(delete.contains("_selected_text"))
+        assertTrue(delete.contains("_content"))
+        assertTrue(delete.contains("chapterBookmarkIndexKey(key)"))
+        assertTrue(delete.contains("_viewport_offset"))
+    }
 }

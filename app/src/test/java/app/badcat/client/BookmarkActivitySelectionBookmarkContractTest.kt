@@ -21,4 +21,15 @@ class BookmarkActivitySelectionBookmarkContractTest {
         assertTrue(source.contains("remove(item.key + \"_content\")"))
         assertTrue(source.contains("SourceChapterActivity.EXTRA_BOOKMARK_KEY, item.key"))
     }
+    @Test
+    fun deletingBookmarkRemovesItsAuthorAndAllOwnedMetadata() {
+        val source = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
+        val delete = source.substringAfter("addView(action(\"删除\") {")
+            .substringBefore("addView(actions)")
+        assertTrue(delete.contains(".remove(\"chapter_bookmark_author_\" + raw)"))
+        assertTrue(delete.contains(".remove(item.key + \"_selected_text\")"))
+        assertTrue(delete.contains(".remove(item.key + \"_content\")"))
+        assertTrue(delete.contains(".remove(item.key + \"_position_utf16\")"))
+        assertTrue(delete.contains(".remove(item.key + \"_viewport_offset\")"))
+    }
 }

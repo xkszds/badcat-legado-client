@@ -365,6 +365,7 @@ class BookmarkActivity : Activity() {
                                 prefs.edit().remove(item.key)
                                     .remove("chapter_bookmark_title_" + raw)
                                     .remove("chapter_bookmark_book_" + raw)
+                                    .remove("chapter_bookmark_author_" + raw)
                                     .remove("chapter_bookmark_time_" + raw)
                                     .remove(item.key + "_selected_text")
                                     .remove(item.key + "_content")

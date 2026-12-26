@@ -651,7 +651,10 @@ class SourceBookActivity : Activity() {
                                             .remove("${key}_viewport_offset")
                                             .remove("chapter_bookmark_title_" + raw)
                                             .remove("chapter_bookmark_book_" + raw)
+                                            .remove("chapter_bookmark_author_" + raw)
                                             .remove("chapter_bookmark_time_" + raw)
+                                            .remove("${key}_selected_text")
+                                            .remove("${key}_content")
                                             .apply()
                                         showChapters(chapters)
                                     }
