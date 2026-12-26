@@ -150,6 +150,13 @@ internal object ReaderCssDocument {
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
             "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow")
+        val declaredProperties = rules.flatMap { (_, rawDeclarations) ->
+            sanitizeDeclarations(rawDeclarations).split(';').filter(String::isNotBlank).map { declaration ->
+                declaration.substringBefore(':').trim().lowercase()
+            }
+        }
+        val hasVariantCaps = declaredProperties.any { it == "font-variant" || it == "font-variant-caps" }
+        if (hasVariantCaps && "font-feature-settings" in declaredProperties) return null
         return buildString {
             for ((rawSelector, rawDeclarations) in rules) {
                 val selector = sanitizeSelector(rawSelector) ?: return null
@@ -160,6 +167,8 @@ internal object ReaderCssDocument {
                     val property = declaration.substringBefore(':').trim().lowercase()
                     val value = declaration.substringAfter(':', "").trim()
                     property !in supported ||
+                        ((property == "font-variant" || property == "font-variant-caps") &&
+                            value.lowercase() !in setOf("normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase", "titling-caps")) ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
                         (property == "text-shadow" && !isNativeTextShadowValue(value)) ||
                         (property == "text-decoration" && !isNativeTextDecorationShorthandValue(value)) ||

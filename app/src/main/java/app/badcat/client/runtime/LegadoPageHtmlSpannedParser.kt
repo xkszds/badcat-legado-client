@@ -1386,6 +1386,8 @@ internal object LegadoPageHtmlSpannedParser {
         var lineHeightSpecified = false
         var verticalAlign: String? = null
         var fontFeatureSettings: String? = null
+        var fontVariantCapsSpecified = false
+        var fontFeatureSettingsSpecified = false
         var textIndentPx: Int? = null
         var textIndentEm: Float? = null
         var textIndentPercent: Float? = null
@@ -1448,12 +1450,16 @@ internal object LegadoPageHtmlSpannedParser {
                     // cannot preserve oblique face matching or an authored oblique angle.
                     else -> return null
                 }
-                "font-variant", "font-variant-caps" -> fontFeatureSettings = when (value.lowercase()) {
-                    "normal" -> "normal"
-                    "small-caps" -> "'smcp' 1"
-                    else -> return null
+                "font-variant", "font-variant-caps" -> {
+                    if (fontFeatureSettingsSpecified) return null
+                    fontVariantCapsSpecified = true
+                    fontFeatureSettings = parseCssFontVariantCaps(value) ?: return null
                 }
-                "font-feature-settings" -> fontFeatureSettings = parseCssFontFeatureSettings(value) ?: return null
+                "font-feature-settings" -> {
+                    if (fontVariantCapsSpecified) return null
+                    fontFeatureSettingsSpecified = true
+                    fontFeatureSettings = parseCssFontFeatureSettings(value) ?: return null
+                }
                 "vertical-align" -> verticalAlign = when (value.lowercase()) {
                     "baseline" -> "baseline"
                     "super" -> "super"
@@ -1830,6 +1836,17 @@ internal object LegadoPageHtmlSpannedParser {
             "" -> if (number == 0f) 0 else null
             else -> null
         }
+    }
+
+    private fun parseCssFontVariantCaps(value: String): String? = when (value.trim().lowercase()) {
+        "normal" -> "normal"
+        "small-caps" -> "'smcp' 1"
+        "all-small-caps" -> "'smcp' 1, 'c2sc' 1"
+        "petite-caps" -> "'pcap' 1"
+        "all-petite-caps" -> "'pcap' 1, 'c2pc' 1"
+        "unicase" -> "'unic' 1"
+        "titling-caps" -> "'titl' 1"
+        else -> null
     }
 
     private fun parseCssFontFeatureSettings(value: String): String? {

@@ -101,7 +101,7 @@ class LegadoPageHtmlCssNativeTest {
             "<p style='margin-left:12px;color:red'>styled</p>",
             "<link rel='stylesheet' href='reader.css'><p>styled</p>",
             "<span class='poem'>unstyled class</span>",
-            "<span style='font-variant:all-small-caps'>Unsupported variant</span>",
+            "<span style='font-variant-caps:all-small-caps;font-feature-settings:\"liga\" 1'>Mixed features</span>",
         )
         unsupported.forEach { html ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
@@ -110,24 +110,29 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
-    fun cssSmallCapsFontVariantReachesNativeTypefaceMetrics() {
-        val html = """
-            <span style="font-variant:small-caps">Small</span>
-            <span style="font-variant-caps:small-caps">Caps</span>
-        """.trimIndent()
+    fun cssFontVariantCapsModesReachNativeTypefaceMetrics() {
+        val variants = listOf(
+            "font-variant:small-caps" to "'smcp' 1",
+            "font-variant-caps:all-small-caps" to "'smcp' 1, 'c2sc' 1",
+            "font-variant-caps:petite-caps" to "'pcap' 1",
+            "font-variant-caps:all-petite-caps" to "'pcap' 1, 'c2pc' 1",
+            "font-variant-caps:unicase" to "'unic' 1",
+            "font-variant-caps:titling-caps" to "'titl' 1",
+            "font-variant-caps:normal" to "normal",
+        )
+        val html = variants.mapIndexed { index, (style, _) ->
+            "<span style='$style'>$index</span>"
+        }.joinToString("")
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
         val text = parsed.spanned
-        val smallStart = text.indexOf("Small")
-        val smallPaint = TextPaint()
-        text.getSpans(smallStart, smallStart + 5, MetricAffectingSpan::class.java)
-            .forEach { it.updateMeasureState(smallPaint) }
-        assertEquals("'smcp' 1", smallPaint.fontFeatureSettings)
-        val capsStart = text.indexOf("Caps")
-        val capsPaint = TextPaint()
-        text.getSpans(capsStart, capsStart + 4, MetricAffectingSpan::class.java)
-            .forEach { it.updateMeasureState(capsPaint) }
-        assertEquals("'smcp' 1", capsPaint.fontFeatureSettings)
+        variants.forEachIndexed { index, (_, expected) ->
+            val start = text.indexOf(index.toString())
+            val paint = TextPaint()
+            text.getSpans(start, start + 1, MetricAffectingSpan::class.java)
+                .forEach { it.updateMeasureState(paint) }
+            assertEquals(expected, paint.fontFeatureSettings)
+        }
     }
 
     @Test

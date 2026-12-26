@@ -1,3 +1,7 @@
+## 第二类阅读器迁移进展（任务 659）
+
+- 原生 CSS font-variant-caps 已覆盖 normal/small-caps/all-small-caps/petite-caps/all-petite-caps/unicase/titling-caps，并映射到对应 OpenType features；与 font-feature-settings 混用保持 fail-closed，避免当前原生级联误覆盖。
+
 ## 第二类阅读器迁移进展（任务 658）
 
 - CSS text-shadow 的 currentColor 依照 CSS Color 4 保持关键字语义：继承到子元素后按子元素自身 color 解析；Canvas 在每个 measured text column 的最终 paint color 确定后设置 shadow。

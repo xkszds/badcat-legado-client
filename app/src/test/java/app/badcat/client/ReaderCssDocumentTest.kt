@@ -59,6 +59,27 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsSupportedFontVariantCapsModesAndRejectsConflicts() {
+        listOf(
+            "normal", "small-caps", "all-small-caps", "petite-caps",
+            "all-petite-caps", "unicase", "titling-caps",
+        ).forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "font-variant-caps:$value;"),
+            ) != null)
+        }
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "font-variant-caps:small-caps bold;"),
+        ) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(
+                ".reader-paragraph" to "font-variant-caps:all-small-caps;",
+                ".reader-paragraph strong" to "font-feature-settings:'liga' 1;",
+            ),
+        ) == null)
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsFontFeatureSettingsForTheNativeTypefaceBridge() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "font-feature-settings: 'liga' 0, 'kern' 1;"),

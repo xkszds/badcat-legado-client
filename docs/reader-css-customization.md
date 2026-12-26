@@ -80,7 +80,7 @@ The native HTML Spanned parser preserves the order of comma-separated CSS font f
 The @font-face descriptor parser uses the same quote/escape-aware comment scanner as the native CSS parser. Comment markers inside quoted font-family and URL values are preserved, while malformed comments fail closed.
 
 
-Native source CSS supports `font-variant:small-caps` and `font-variant-caps:small-caps` through the OpenType `smcp` feature on the measured TextPaint. `normal` clears the feature; other variant modes remain fail-closed until their exact font-feature mapping is implemented.
+Native source CSS supports `font-variant` and `font-variant-caps` for `normal`, `small-caps`, `all-small-caps`, `petite-caps`, `all-petite-caps`, `unicase`, and `titling-caps`, mapped to the OpenType `smcp`, `c2sc`, `pcap`, `c2pc`, `unic`, and `titl` features on measured TextPaint. `normal` clears the caps feature. The native path rejects rules that combine a caps variant with `font-feature-settings` because this bounded native cascade does not yet merge those independent properties; other shorthand combinations remain fail-closed to WebView.
 
 
 The CSS parser treats `line-height:normal` as a supported no-op: it does not add a LineHeightSpan and leaves Android's default line metrics intact.
