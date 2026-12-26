@@ -304,6 +304,48 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun textDecorationShorthandResetsEarlierStyleAndColorButAllowsLaterLonghands() {
+        val html = """
+            <p style="text-decoration-style:dotted; text-decoration-color:#123456; text-decoration:underline">Reset</p>
+            <p style="text-decoration-style:dotted; text-decoration-color:#123456; text-decoration:none">None</p>
+            <p style="text-decoration:underline; text-decoration-style:dashed; text-decoration-color:#654321">Override</p>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        val reset = text.indexOf("Reset")
+        val none = text.indexOf("None")
+        val override = text.indexOf("Override")
+
+        assertTrue(parsed.spanned.getSpans(
+            reset, reset + 1, LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
+        ).isEmpty())
+        assertTrue(parsed.spanned.getSpans(
+            reset, reset + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+        ).isEmpty())
+        assertTrue(parsed.spanned.getSpans(
+            none, none + 1, LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
+        ).isEmpty())
+        assertTrue(parsed.spanned.getSpans(
+            none, none + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+        ).isEmpty())
+
+        assertEquals(
+            "dashed",
+            parsed.spanned.getSpans(
+                override, override + 1, LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
+            ).single().style,
+        )
+        assertEquals(
+            0xff654321.toInt(),
+            parsed.spanned.getSpans(
+                override, override + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+            ).single().color,
+        )
+        assertEquals(text.length, requireNotNull(parsed.sourceLayoutMap).layoutLengthUtf16)
+    }
+
+    @Test
     fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<button>打开目录@onclick:openToc()</button>", density = 1f,

@@ -1573,6 +1573,12 @@ internal object LegadoPageHtmlSpannedParser {
                         ?: return null
                 }
                 "text-decoration" -> {
+                    // The shorthand resets its longhands to their initial values.
+                    // Later longhand declarations in the same style block may override them again.
+                    decorationColor = null
+                    decorationColorSpecified = false
+                    decorationStyle = null
+                    decorationStyleSpecified = false
                     val tokens = value.lowercase()
                         .split(Regex("""[\t\n\u000C\r ]+"""))
                         .filter(String::isNotEmpty)

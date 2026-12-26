@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 578：迁移 CSS text-decoration-style 的 solid/dotted/dashed 到 Canvas；CSS profile 与 HTML parser 通过无度量 marker 将样式传到 measured column，Canvas 使用 DashPathEffect 绘制点线/虚线；double/wavy 与未归属 style 声明 fail-closed。回归源码已补，未运行编译/测试，WebView fallback 保留。下一条 579。
+- 最新任务 579：修复 HTML CSS parser 中 text-decoration shorthand 对先前 text-decoration-style/color longhand 的重置语义；shorthand 后的 longhand 仍可覆盖。新增 Android parser 回归源码，未运行编译/测试，WebView fallback 保留。下一条 580。
+- 前序任务 578：迁移 CSS text-decoration-style 的 solid/dotted/dashed 到 Canvas；CSS profile 与 HTML parser 通过无度量 marker 将样式传到 measured column，Canvas 使用 DashPathEffect 绘制点线/虚线；double/wavy 与未归属 style 声明 fail-closed。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 577：迁移 CSS text-decoration-color 到原生 Canvas，支持可解析颜色与 currentColor；要求同一元素声明 decoration 线型，未支持继承/复杂嵌套继续 fail-closed。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 576：迁移 CSS text-decoration overline 到 Canvas，支持与 underline/line-through 组合及同级 none 清除；同步修复 textIndentEm 累加变量遗漏。回归源码已补，未运行编译/测试，WebView fallback 保留。
 - 前序任务 575：迁移 CSS text-indent 百分比，按 HTML 容器宽度换算首行缩进；续行不缩进，UTF-16 source map 不变。修复 parser 遗漏的 em accumulator 见任务576。回归源码已补，未运行编译/测试，WebView fallback 保留。
