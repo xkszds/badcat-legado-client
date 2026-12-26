@@ -81,8 +81,9 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("data-read-aloud-start"))
         assertTrue(source.contains("persistReaderViewport(positionKey, currentChapterUrl, readerDocumentVersion)"))
         assertTrue(source.contains("pendingViewportItemId = preferences.getString"))
-        assertTrue(source.contains("data-read-aloud-id"))
-        assertTrue(source.contains("window.scrollTo(0, window.scrollY + rect.top - offset)"))
+        assertTrue(source.contains("LegacyReaderDomAnchorScripts.captureFirstVisibleParagraph()"))
+        assertTrue(source.contains("LegacyReaderDomAnchorScripts.restoreParagraphViewport"))
+        assertTrue(source.contains("LegacyReaderDomAnchorScripts.restoreTextPosition"))
         assertTrue(source.contains("fallbackTarget != null"))
         assertTrue(source.contains("override fun showReadAloudStatus(message: String)"))
     }

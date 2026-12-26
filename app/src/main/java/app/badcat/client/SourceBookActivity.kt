@@ -1715,21 +1715,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onPersisted?.invoke()
             return
         }
-        val script = """
-            (function() {
-                var paragraphs = document.querySelectorAll('.reader-paragraph[data-read-aloud-id]');
-                for (var i = 0; i < paragraphs.length; i++) {
-                    var rect = paragraphs[i].getBoundingClientRect();
-                    if (rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
-                        return {
-                            id: paragraphs[i].getAttribute('data-read-aloud-id'),
-                            offset: Math.round(rect.top)
-                        };
-                    }
-                }
-                return null;
-            })();
-        """.trimIndent()
+        val script = LegacyReaderDomAnchorScripts.captureFirstVisibleParagraph()
         try {
             body.evaluateJavascript(script) { result ->
                 try {
@@ -2292,19 +2278,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
         } else {
             val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-            val safeItemId = org.json.JSONObject.quote(viewportItemId)
-            val restoreScript = """
-                (function(id, offset) {
-                    var item = Array.prototype.find.call(
-                        document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                        function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                    );
-                    if (!item) return false;
-                    var rect = item.getBoundingClientRect();
-                    window.scrollTo(0, window.scrollY + rect.top - offset);
-                    return true;
-                })($safeItemId, $viewportOffsetPx);
-            """.trimIndent()
+            val restoreScript = LegacyReaderDomAnchorScripts.restoreParagraphViewport(viewportItemId, viewportOffsetPx)
             view.evaluateJavascript(restoreScript) { result ->
                 if (isFinishing || isDestroyed) return@evaluateJavascript
                 val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
@@ -4450,37 +4424,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "找不到高亮所在的正文段落"
             return
         }
-        val safeId = org.json.JSONObject.quote(paragraph.id)
         val offset = (target - paragraph.startUtf16).coerceAtLeast(0)
         val version = readerDocumentVersion
         val chapter = currentChapterUrl
-        body.evaluateJavascript("""
-            (function(id, offset) {
-                var paragraph = Array.prototype.find.call(
-                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                );
-                if (!paragraph) return false;
-                var walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
-                var remaining = offset;
-                var node;
-                while ((node = walker.nextNode())) {
-                    var length = (node.nodeValue || '').length;
-                    if (remaining <= length) {
-                        var range = document.createRange();
-                        range.setStart(node, Math.min(remaining, length));
-                        range.setEnd(node, Math.min(length, remaining + 1));
-                        var rect = range.getBoundingClientRect();
-                        window.scrollTo(0, window.scrollY + rect.top - 24);
-                        return true;
-                    }
-                    remaining -= length;
-                }
-                var rect = paragraph.getBoundingClientRect();
-                window.scrollTo(0, window.scrollY + rect.top - 24);
-                return true;
-            })($safeId, $offset);
-        """.trimIndent()) { result ->
+        body.evaluateJavascript(
+            LegacyReaderDomAnchorScripts.restoreTextPosition(paragraph.id, offset),
+        ) { result ->
             if (isFinishing || isDestroyed || version != readerDocumentVersion ||
                 chapter != currentChapterUrl || body.url != latestReaderBaseUrl
             ) return@evaluateJavascript
@@ -4767,20 +4716,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             updateReaderProgress()
             return
         }
-        val safeItemId = org.json.JSONObject.quote(viewportItemId)
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        body.evaluateJavascript("""
-            (function(id, offset) {
-                var item = Array.prototype.find.call(
-                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                );
-                if (!item) return false;
-                var rect = item.getBoundingClientRect();
-                window.scrollTo(0, window.scrollY + rect.top - offset);
-                return true;
-            })($safeItemId, $viewportOffsetPx);
-        """.trimIndent()) { result ->
+        body.evaluateJavascript(
+            LegacyReaderDomAnchorScripts.restoreParagraphViewport(viewportItemId, viewportOffsetPx),
+        ) { result ->
             if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
             if (documentVersion != readerDocumentVersion || body.url != latestReaderBaseUrl || !completed) {
@@ -6188,22 +6127,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (pendingBookmarkY != null || !::body.isInitialized ||
             body.url != latestReaderBaseUrl || body.progress < 100
         ) return
-        val safeItemId = org.json.JSONObject.quote(snapshot.itemId)
         val offset = snapshot.offsetPx
         val documentVersion = readerDocumentVersion
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        val restoreScript = """
-            (function(id, offset) {
-                var item = Array.prototype.find.call(
-                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
-                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
-                );
-                if (!item) return false;
-                var rect = item.getBoundingClientRect();
-                window.scrollTo(0, window.scrollY + rect.top - offset);
-                return true;
-            })($safeItemId, $offset);
-        """.trimIndent()
+        val restoreScript = LegacyReaderDomAnchorScripts.restoreParagraphViewport(snapshot.itemId, offset)
         body.evaluateJavascript(restoreScript) { result ->
             if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript
             val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
