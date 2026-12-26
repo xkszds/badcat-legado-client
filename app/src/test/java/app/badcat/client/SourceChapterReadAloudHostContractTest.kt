@@ -298,14 +298,21 @@ class SourceChapterReadAloudHostContractTest {
 
         val loader = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
             .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
-        assertTrue(loader.contains("legacyReaderDocumentVersionLoaded == readerDocumentVersion"))
-        assertTrue(loader.contains("ReaderCssDocument.build("))
-        assertTrue(loader.contains("body.loadDataWithBaseURL(latestReaderBaseUrl"))
+        assertTrue(loader.contains("legacyReaderDocumentAdapter?.isLoaded(readerDocumentVersion)"))
+        assertTrue(loader.contains("legacyReaderDocumentAdapter?.loadIfNeeded(request)"))
+        assertFalse(loader.contains("ReaderCssDocument.build("))
+        assertFalse(loader.contains("body.loadDataWithBaseURL("))
+        val documentAdapterFile = File("src/main/java/app/badcat/client/runtime/LegacyReaderDocumentAdapter.kt")
+            .takeIf { it.isFile }
+            ?: File("app/src/main/java/app/badcat/client/runtime/LegacyReaderDocumentAdapter.kt")
+        val documentAdapter = documentAdapterFile.readText()
+        assertTrue(documentAdapter.contains("ReaderCssDocument.build("))
+        assertTrue(documentAdapter.contains("webView.loadDataWithBaseURL("))
         val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
             .substringBefore("private fun renderReaderDocument()")
         assertTrue(fallback.indexOf("ensureLegacyReaderDocumentLoaded()") <
             fallback.indexOf("val snapshot = legacyDomAnchorState.pendingNativeFallbackViewportAnchor"))
-        assertTrue(source.contains("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)"))
+        assertTrue(source.contains("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl)"))
     }
 
     @Test
@@ -344,8 +351,8 @@ class SourceChapterReadAloudHostContractTest {
         val pageFinished = source.substringAfter("private fun onLegacyReaderPageFinished(")
             .substringBefore("private fun applyReaderUiSettings()")
         val callback = pageFinished
-            .substringAfter("view.evaluateJavascript(restoreScript) { result ->")
-            .substringBefore("\n                    }\n                    view.post {")
+            .substringAfter("restoreParagraphViewport(viewportItemId, viewportOffsetPx) { result ->")
+            .substringBefore("\n            }\n        }")
         val versionFence = callback.indexOf("documentVersion != readerDocumentVersion")
         val callbackUrlFence = callback.indexOf("url != latestReaderBaseUrl")
         val currentUrlFence = callback.indexOf("view.url != latestReaderBaseUrl")
@@ -354,7 +361,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(callbackUrlFence > versionFence)
         assertTrue(currentUrlFence > callbackUrlFence)
         assertTrue(mutation > currentUrlFence)
-        assertTrue(callback.contains("return@evaluateJavascript"))
+        assertTrue(callback.contains("return@restoreParagraphViewport"))
         assertTrue(callback.indexOf("clearPendingNativeFallbackViewport()") > mutation)
         assertTrue(callback.indexOf("saveCurrentScrollPosition()") > mutation)
         assertTrue(callback.indexOf("updateReaderProgress()") > mutation)
@@ -571,7 +578,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(pageFinished.indexOf("if (isFinishing || isDestroyed) return") <
             pageFinished.indexOf("webViewPurificationAdapter.onPageFinished"))
         assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@post"))
-        assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
+        assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@restoreParagraphViewport"))
 
         val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
             .substringBefore("private fun clearPendingNativeFallbackViewport()")
@@ -810,25 +817,29 @@ class SourceChapterReadAloudHostContractTest {
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
             .substringBefore("private fun applyReaderUiSettings()")
-        val purification = pageFinished.indexOf("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)")
+        val purification = pageFinished.indexOf(
+            "webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl)",
+        )
         val recoveryCatch = if (purification >= 0) {
             pageFinished.indexOf("catch (error: Exception)", purification)
         } else -1
         val pendingRestore = if (recoveryCatch >= 0) {
-            pageFinished.indexOf("legacyDomAnchorState.clearPendingBookmarkRequest()", recoveryCatch)
+            pageFinished.indexOf("LegacyReaderPageFinishedRestoreAdapter.consume(", recoveryCatch)
         } else -1
         assertTrue(purification >= 0)
         assertTrue(recoveryCatch > purification)
         assertTrue(pendingRestore > recoveryCatch)
         assertTrue(pageFinished.contains("continuing reader restoration"))
 
-        val adapter = File("src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
-        val injection = adapter.substringAfter("val restoreJavaScriptSetting: () -> Unit = {")
-            .substringBefore("\n    }\n}")
-        assertTrue(injection.contains("webView.evaluateJavascript(injection)"))
+        val adapterFile = File("src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt")
+            .takeIf { it.isFile }
+            ?: File("app/src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt")
+        val adapter = adapterFile.readText()
+        val injection = adapter.substringAfter("fun onPageFinished(")
+        assertTrue(injection.contains("lifecycle.begin("))
+        assertTrue(injection.contains("evaluateJavascript(injection)"))
+        assertTrue(injection.contains("lifecycle.complete(ticket, runCatching { webView.url }.getOrNull())"))
         assertTrue(injection.contains("catch (error: Exception)"))
-        assertTrue(injection.contains("restoreJavaScriptSetting()"))
-        assertTrue(injection.contains("lifecycle.complete(ticket, currentUrl)"))
     }
 
     @Test

@@ -1,3 +1,11 @@
+# 第二类专属编号 677｜迁出 page-finished 历史进度与书签恢复状态消费
+
+- 日期：2026-12-27；基线 main：`39986b0204e1dcdb389dd4a08715468110c80e8e`；承接任务676；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新增 `LegacyReaderPageFinishedRestoreAdapter`，负责按当前章节/文档身份规划并一次性消费历史 bookmark、pixel scroll、DOM viewport pending 状态；Activity 保留 page URL/生命周期 fence、WebView 滚动执行、scroll generation、持久化和 UI 更新。
+- 新增 3 项 JVM 状态规划回归；修复 Activity contract 中任务675/676后已过期的 builder/load、DOM callback 和 purification 调用断言。仅静态审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。WebView fallback 保留。下一条第二类专属编号：678。
+
+---
+
 # 第二类专属编号 676｜迁出旧 DOM 阅读视口锚点的执行与结果解码
 
 - 日期：2026-12-27；基线 main：`97f2922ba845e4f287c135e8afbdeeec73701ae2`；承接任务675；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

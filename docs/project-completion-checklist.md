@@ -1,9 +1,8 @@
-## 第二类阅读器迁移进度（任务 676）
+## 第二类阅读器迁移进度（任务 677）
 
-- 任务675已将旧 HTML 正文文档构建、`loadDataWithBaseURL` 与 documentVersion 去重/失效状态迁入 `LegacyReaderDocumentAdapter`。
-- 任务676继续将 DOM 视口锚点 capture/restore 的脚本执行和结果解码迁入 `LegacyReaderDomViewportAdapter`，覆盖位置持久化、page-finished 恢复、书签、朗读高亮定位与 Canvas→WebView fallback；Activity 保留章节/文档身份 fence、滚动 generation、生命周期、持久化与失败 fallback。
-- 新增纯 JVM load-state 回归与 Activity→adapter 接线 contract。仅静态源码审查；Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。
-- 这只是旧 WebView 兼容职责解耦的一步；DOM anchor、page-finished 净化、历史进度/书签迁移及 DOM 朗读高亮尚未全部迁出，不能删除 WebView fallback。
+- 任务675已将旧 HTML 正文文档构建、`loadDataWithBaseURL` 与 documentVersion 去重/失效状态迁入 `LegacyReaderDocumentAdapter`；任务676已将 DOM 视口锚点 capture/restore 执行迁入 `LegacyReaderDomViewportAdapter`。
+- 任务677将 page-finished 对历史 bookmark、旧 pixel scroll、DOM viewport pending 状态的身份匹配、恢复计划与一次性消费迁入 `LegacyReaderPageFinishedRestoreAdapter`；Activity 保留页面/章节生命周期 fence、WebView 滚动执行、滚动 generation、持久化及 UI 更新。
+- 旧 WebView 兼容职责仍未全部解耦；DOM 净化注入协调、历史状态写回/迁移完成回调、DOM 朗读高亮与特殊 HTML/CSS 仍有兼容依赖，不能删除 WebView fallback。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 

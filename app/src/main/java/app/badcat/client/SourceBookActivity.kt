@@ -32,6 +32,7 @@ import app.badcat.client.runtime.LegacyReaderWebViewHost
 import app.badcat.client.runtime.LegacyReaderDocumentAdapter
 import app.badcat.client.runtime.LegacyReaderDocumentRequest
 import app.badcat.client.runtime.LegacyReaderDomViewportAdapter
+import app.badcat.client.runtime.LegacyReaderPageFinishedRestoreAdapter
 import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.LegadoPageTextSelection
@@ -2203,30 +2204,26 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 error,
             )
         }
-        val bookmarkMatchesCurrentDocument =
-            legacyDomAnchorState.pendingBookmarkPositionKey != null &&
-                legacyDomAnchorState.pendingBookmarkChapterUrl == currentChapterUrl &&
-                legacyDomAnchorState.pendingBookmarkDocumentVersion == documentVersion
-        val bookmarkTarget = legacyDomAnchorState.pendingBookmarkY.takeIf { bookmarkMatchesCurrentDocument }
-        val bookmarkPositionKey = legacyDomAnchorState.pendingBookmarkPositionKey
-            .takeIf { bookmarkMatchesCurrentDocument }
-        val bookmarkFallbackTarget = legacyDomAnchorState.pendingBookmarkFallbackY
-            .takeIf { bookmarkMatchesCurrentDocument }
-        val migrationChapterUrl = legacyDomAnchorState.pendingLegacyScrollMigrationChapterUrl
-        val migrationDocumentVersion = legacyDomAnchorState.pendingLegacyScrollMigrationDocumentVersion
-        val legacyScrollMigrationMatches = migrationChapterUrl == currentChapterUrl &&
-            migrationDocumentVersion == documentVersion
-        val fallbackTarget = bookmarkFallbackTarget ?: legacyDomAnchorState.pendingScrollY ?: if (legacyScrollMigrationMatches) {
-            preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
-        } else null
+        val restorePlan = LegacyReaderPageFinishedRestoreAdapter.consume(
+            state = legacyDomAnchorState,
+            currentChapterUrl = currentChapterUrl,
+            documentVersion = documentVersion,
+            readLegacyScrollY = {
+                preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
+            },
+        )
+        val bookmarkTarget = restorePlan.bookmarkTarget
+        val bookmarkPositionKey = restorePlan.bookmarkPositionKey
+        val migrationChapterUrl = restorePlan.migrationChapterUrl
+        val migrationDocumentVersion = restorePlan.migrationDocumentVersion
+        val legacyScrollMigrationMatches = restorePlan.legacyScrollMigrationMatches
+        val fallbackTarget = restorePlan.fallbackTarget
         // If the stored paragraph ID no longer resolves, restore the original
         // pixel offset once, then capture a fresh DOM anchor before Canvas takes over.
-        val viewportItemId = legacyDomAnchorState.pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }
-        val viewportOffsetPx = legacyDomAnchorState.pendingViewportOffsetPx
-        val nativeFallbackAnchor = legacyDomAnchorState.pendingNativeFallbackViewportAnchor
-        legacyDomAnchorState.clearPendingBookmarkRequest()
-        legacyDomAnchorState.clearPendingViewport(clearScrollY = true)
-        if (bookmarkTarget != null) clearPendingNativeFallbackViewport()
+        val viewportItemId = restorePlan.viewportItemId
+        val viewportOffsetPx = restorePlan.viewportOffsetPx
+        val nativeFallbackAnchor = restorePlan.nativeFallbackAnchor
+        if (restorePlan.clearPendingNativeFallbackViewport) clearPendingNativeFallbackViewport()
         if (bookmarkTarget != null || viewportItemId == null) {
             val target = bookmarkTarget ?: fallbackTarget
             if (target != null) {
