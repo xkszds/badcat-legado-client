@@ -1207,4 +1207,23 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(persistence.contains("PreferKey.textSelectMenuConfig"))
     }
 
+    @Test
+    fun nativeSelectionDictionaryUsesPinnedMarkwonForMarkdownHtmlTablesAndGlideImages() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val query = reader.substringAfter("private fun querySelectionDictionary(")
+            .substringBefore("private fun runSelectionDictionaryButton(")
+        assertTrue(query.contains("trimmedContent.startsWith(\"<md>\")"))
+        assertTrue(query.contains("Markwon.builder(this@SourceChapterActivity)"))
+        assertTrue(query.contains("GlideImagesPlugin.create("))
+        assertTrue(query.contains("HtmlPlugin.create()"))
+        assertTrue(query.contains("TablePlugin.create(this@SourceChapterActivity)"))
+        assertTrue(query.contains("markwon.setMarkdown(resultView, markdown)"))
+        val gradle = File("app/build.gradle.kts").readText()
+        assertTrue(gradle.contains("io.noties.markwon:core:4.6.2"))
+        assertTrue(gradle.contains("io.noties.markwon:image-glide:4.6.2"))
+        assertTrue(gradle.contains("io.noties.markwon:ext-tables:4.6.2"))
+        assertTrue(gradle.contains("io.noties.markwon:html:4.6.2"))
+    }
+
 }

@@ -52,6 +52,12 @@ import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import io.legado.app.model.ReadAloud
 import io.legado.app.help.TTS
 import io.legado.app.help.HighlightStyle
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.RequestOptions
+import io.noties.markwon.Markwon
+import io.noties.markwon.ext.tables.TablePlugin
+import io.noties.markwon.html.HtmlPlugin
+import io.noties.markwon.image.glide.GlideImagesPlugin
 import io.legado.app.ui.widget.dialog.PhotoDialog
 import io.legado.app.help.GlideImageGetter
 import io.legado.app.data.entities.DictRule
@@ -3549,6 +3555,31 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 requestGeneration != selectionDictionaryGeneration
             ) return@launch
             result.onSuccess { content ->
+                val trimmedContent = content.trimStart()
+                if (trimmedContent.startsWith("<md>")) {
+                    val closingTag = trimmedContent.lastIndexOf("<")
+                    if (closingTag < 4) {
+                        resultView.text = trimmedContent
+                    } else {
+                        val markdown = trimmedContent.substring(4, closingTag)
+                        val markwon = Markwon.builder(this@SourceChapterActivity)
+                            .usePlugin(
+                                GlideImagesPlugin.create(
+                                    Glide.with(this@SourceChapterActivity)
+                                        .applyDefaultRequestOptions(
+                                            RequestOptions()
+                                                .override((resources.displayMetrics.widthPixels - dpReader(32)).coerceAtLeast(1))
+                                                .encodeQuality(88),
+                                        ),
+                                ),
+                            )
+                            .usePlugin(HtmlPlugin.create())
+                            .usePlugin(TablePlugin.create(this@SourceChapterActivity))
+                            .build()
+                        markwon.setMarkdown(resultView, markdown)
+                    }
+                    return@onSuccess
+                }
                 val document = org.jsoup.Jsoup.parse(content)
                 val actionElements = document.select("button[onclick],a[onclick],img[onclick]")
                 actionElements.forEach { element ->
