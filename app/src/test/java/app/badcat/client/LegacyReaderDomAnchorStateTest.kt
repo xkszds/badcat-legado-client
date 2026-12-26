@@ -39,6 +39,16 @@ class LegacyReaderDomAnchorStateTest {
         assertNull(state.pendingViewportItemId)
         assertEquals(0, state.pendingViewportOffsetPx)
 
+        // A newer viewport for the same paragraph is not owned by the stale
+        // fallback snapshot when its offset has changed.
+        state.pendingNativeFallbackViewportAnchor = ReaderViewportSnapshot("p:4:8", -12)
+        state.pendingViewportItemId = "p:4:8"
+        state.pendingViewportOffsetPx = -30
+        state.clearPendingNativeFallbackViewport()
+        assertEquals("p:4:8", state.pendingViewportItemId)
+        assertEquals(-30, state.pendingViewportOffsetPx)
+
+        // A newer viewport for a different paragraph is likewise preserved.
         state.pendingNativeFallbackViewportAnchor = ReaderViewportSnapshot("p:4:8", -12)
         state.pendingViewportItemId = "p:other:8"
         state.pendingViewportOffsetPx = 9

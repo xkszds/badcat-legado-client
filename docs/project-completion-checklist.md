@@ -1,3 +1,11 @@
+## 第二类阅读器迁移进展（任务 627）
+
+- 修复旧 WebView fallback 锚点清理竞态：只清除与旧快照 itemId、offsetPx 均相同的视口；同一段落但已更新 offset 的新滚动位置保留。
+- 扩展 state-owner 回归，覆盖精确匹配清理、同段落新 offset 保留和不同段落保留。
+- 具体调用链与验证边界见 `docs/task-registers/02-READER-627.md`。
+
+---
+
 ## 第二类阅读器迁移进展（任务 626）
 
 - 将 WebView/native Canvas 交接期间的 pending scroll、bookmark、viewport、legacy-scroll migration、native fallback 与高亮定位状态迁入独立 LegacyReaderDomAnchorState，并接入 Activity 实际读写调用链。

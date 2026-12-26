@@ -33,8 +33,14 @@ internal class LegacyReaderDomAnchorState {
     var pendingViewportOffsetPx: Int = 0
 
     fun clearPendingNativeFallbackViewport() {
-        val itemId = pendingNativeFallbackViewportAnchor?.itemId
-        if (itemId != null && pendingViewportItemId == itemId) {
+        val ownedViewport = pendingNativeFallbackViewportAnchor
+        if (ownedViewport != null &&
+            pendingViewportItemId == ownedViewport.itemId &&
+            pendingViewportOffsetPx == ownedViewport.offsetPx
+        ) {
+            // The fallback owns the exact snapshot, not every later snapshot of
+            // the same paragraph. A newer scroll can keep the same itemId while
+            // changing its viewport-relative offset.
             pendingViewportItemId = null
             pendingViewportOffsetPx = 0
         }
