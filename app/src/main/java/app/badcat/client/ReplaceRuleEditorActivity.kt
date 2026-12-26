@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
+import androidx.core.widget.addTextChangedListener
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.ViewGroup
@@ -34,7 +35,9 @@ import io.github.rosemoe.sora.langs.textmate.registry.FileProviderRegistry
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry
 import io.github.rosemoe.sora.langs.textmate.registry.provider.AssetsFileResolver
+import io.github.rosemoe.sora.util.regex.RegexBackrefGrammar
 import io.github.rosemoe.sora.widget.CodeEditor
+import io.github.rosemoe.sora.widget.EditorSearcher.SearchOptions
 import org.eclipse.tm4e.core.registry.IThemeSource
 import io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel
 import app.badcat.engine.EngineResult
@@ -48,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.regex.PatternSyntaxException
 
 /** Native editor for the pinned Legado replacement-rule model and preview lifecycle. */
 class ReplaceRuleEditorActivity : FragmentActivity() {
@@ -243,6 +247,28 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
             setSelection(target.selectionStart.coerceIn(0, text.length))
         } else null
         val editorView: View = nativeEditor ?: safeWebEditor ?: fallbackEditor!!
+        val searchPanel = nativeEditor?.let(::createSearchPanel)
+        val editorTools = nativeEditor?.let { editor ->
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                fun tool(label: String, action: () -> Unit) {
+                    addView(Button(this@ReplaceRuleEditorActivity).apply {
+                        text = label
+                        textSize = 12f
+                        setOnClickListener { action() }
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                }
+                tool("查找/替换") {
+                    searchPanel?.let { panel ->
+                        panel.visibility =
+                            if (panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                    }
+                }
+                tool("全选") { editor.selectAll() }
+                tool("撤销") { editor.undo() }
+                tool("重做") { editor.redo() }
+            }
+        }
         val dialog = Dialog(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -252,6 +278,8 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
                 textSize = 18f
                 setPadding(0, 0, 0, dp(8))
             })
+            editorTools?.let { addView(it) }
+            searchPanel?.let { addView(it) }
             addView(editorView, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
             ))
@@ -278,6 +306,7 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         }
         dialog.setContentView(content)
         dialog.setOnDismissListener {
+            nativeEditor?.searcher?.stopSearch()
             nativeEditor?.release()
             safeWebEditor?.apply {
                 removeJavascriptInterface("SafeEditor")
@@ -356,6 +385,118 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
                 null,
             )
         }
+    }
+
+
+    /**
+     * Search/replace is available only for the Sora editor. The safe textarea deliberately
+     * remains a plain text fallback and does not expose editor-only actions.
+     */
+    private fun createSearchPanel(editor: CodeEditor): View {
+        val searcher = editor.searcher
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(4), 0, dp(6))
+        }
+        val findInput = EditText(this).apply {
+            hint = "查找内容"
+            singleLine = true
+            textSize = 14f
+        }
+        val replaceInput = EditText(this).apply {
+            hint = "替换为"
+            singleLine = true
+            textSize = 14f
+        }
+        val regexCheck = CheckBox(this).apply {
+            text = "正则表达式"
+            textSize = 13f
+        }
+        val resultLabel = TextView(this).apply {
+            textSize = 12f
+        }
+        fun refreshResult() {
+            if (!searcher.hasQuery()) {
+                resultLabel.text = "0 个匹配"
+            } else {
+                val total = searcher.matchedPositionCount
+                val current = searcher.currentMatchedPositionIndex + 1
+                resultLabel.text = if (total > 0) "$current/$total" else "0 个匹配"
+            }
+        }
+        fun runSearch() {
+            val query = findInput.text?.toString().orEmpty()
+            if (query.isBlank()) {
+                searcher.stopSearch()
+                editor.invalidate()
+                resultLabel.text = "0 个匹配"
+                return
+            }
+            try {
+                val regex = regexCheck.isChecked
+                searcher.search(
+                    query,
+                    SearchOptions(
+                        if (regex) SearchOptions.TYPE_REGULAR_EXPRESSION else SearchOptions.TYPE_NORMAL,
+                        !regex,
+                        RegexBackrefGrammar.DEFAULT,
+                    ),
+                )
+                refreshResult()
+            } catch (_: PatternSyntaxException) {
+                searcher.stopSearch()
+                editor.invalidate()
+                resultLabel.text = "正则表达式无效"
+            }
+        }
+        findInput.addTextChangedListener { runSearch() }
+        regexCheck.setOnCheckedChangeListener { _, _ -> runSearch() }
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(regexCheck, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(resultLabel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(Button(this@ReplaceRuleEditorActivity).apply {
+                text = "上一个"
+                setOnClickListener {
+                    if (searcher.hasQuery()) searcher.gotoPrevious()
+                    refreshResult()
+                }
+            })
+            addView(Button(this@ReplaceRuleEditorActivity).apply {
+                text = "下一个"
+                setOnClickListener {
+                    if (searcher.hasQuery()) searcher.gotoNext()
+                    refreshResult()
+                }
+            })
+        }
+        val replacement = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(replaceInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(Button(this@ReplaceRuleEditorActivity).apply {
+                text = "替换"
+                setOnClickListener {
+                    if (searcher.hasQuery()) {
+                        searcher.replaceCurrentMatch(replaceInput.text.toString())
+                        refreshResult()
+                    }
+                }
+            })
+            addView(Button(this@ReplaceRuleEditorActivity).apply {
+                text = "全部替换"
+                setOnClickListener {
+                    if (searcher.hasQuery()) {
+                        searcher.replaceAll(replaceInput.text.toString())
+                        runSearch()
+                    }
+                }
+            })
+        }
+        panel.addView(findInput)
+        panel.addView(navigation)
+        panel.addView(replacement)
+        return panel
     }
 
     private fun createTextMateEditor(text: String, cursorOffset: Int): CodeEditor {

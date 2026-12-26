@@ -50,6 +50,26 @@ class ReplaceRuleEditorActivityContractTest {
     }
 
     @Test
+    fun soraRuleEditorProvidesSearchReplaceSelectionAndUndoActions() {
+        val editor = File("src/main/java/app/badcat/client/ReplaceRuleEditorActivity.kt").readText()
+        listOf(
+            "createSearchPanel(editor)",
+            "SearchOptions.TYPE_REGULAR_EXPRESSION",
+            "RegexBackrefGrammar.DEFAULT",
+            "searcher.gotoPrevious()",
+            "searcher.gotoNext()",
+            "searcher.replaceCurrentMatch",
+            "searcher.replaceAll",
+            "editor.selectAll()",
+            "editor.undo()",
+            "editor.redo()",
+            "nativeEditor?.searcher?.stopSearch()",
+        ).forEach { assertTrue(editor.contains(it)) }
+        assertTrue(editor.contains("catch (_: PatternSyntaxException)"))
+        assertTrue(editor.contains("safe textarea"))
+    }
+
+    @Test
     fun selectionMenuAndRuleListBothOpenTheSameEditor() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         assertTrue(source.contains("ReplaceRuleEditorActivity.startIntent("))
