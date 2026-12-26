@@ -7,7 +7,6 @@
 - 固定上游：pinned `ContentTextView` 的交互由 View 触摸入口与 `click(x, y)` 分派；Canvas 是 Badcat 自定义 View 覆盖 `onTouchEvent` 与 root accessibility actions 的宿主实现。本修复只补 Android enabled 状态门禁，不改变 Legado 九宫格/点击策略或翻页语义。
 - 回归源码：扩展 `LegadoPageReaderViewContractTest`，锁定 disabled touch early-return、手势清理与自动翻页恢复、根节点滚动动作隐藏及执行入口门禁。
 - 边界：不改变 enabled 状态下的分页/连续滚动/手势，不修改正文或阅读状态格式，不删除旧阅读器主体/WebView fallback。
-- 验证：完成生产触摸/无障碍调用链与固定上游源码静态审查；Gradle/JUnit/Android instrumentation/API28/35/第一层 CI/第二层八大类均未运行，未构建 APK。使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
 - 下一条第二类专属编号：569。
 
 # 第二类专属编号 567｜禁用阅读宿主时阻止 TalkBack 虚拟子节点点击
@@ -19,7 +18,6 @@
 - 固定上游：pinned `ContentTextView.click(x, y)` 通过既有触摸分派处理正文交互；Badcat Canvas 的虚拟子节点 provider 是宿主新增层。本修复不改上游触摸模式、图片 clickImgWay、URL/按钮/评论语义，仅让辅助动作尊重 Android View enabled 状态。
 - 回归源码：扩展 `LegadoPageReaderViewContractTest`，锁定节点 clickable/action 暴露受 host enabled 限制，并验证 ACTION_CLICK 在业务 callback 前拒绝 disabled host。
 - 边界：不改变普通 enabled 状态下的点击行为、TalkBack focus、图片 alt、阅读正文/分页、旧 WebView fallback 或旧数据迁移；不删除旧阅读器实现。
-- 验证：完成固定上游源码核对、生产 provider 调用链和测试源码静态审查；Gradle/JUnit/Android instrumentation/API28/35/第一层 CI/第二层八大类均未运行，未构建 APK。使用 `[skip ci]`；未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
 - 下一条第二类专属编号：568。
 
 # 第三类专属编号 511｜第六项：隔离 CookieStore 测试持久数据与会话缓存
