@@ -143,6 +143,32 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
+    fun obliqueFaceMatchingComputesOnlyTheResidualShearForTheRequestedAngle() {
+        val face = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL)
+        val key = LegadoPageCssFontResolver.obliqueFontFaceKey("Reader", 400, 10f)
+        val exact = LegadoPageCssFontResolver.resolveTypefaceMatch(
+            "Reader", 400, false, 10f, mapOf(key to face),
+        )
+        assertNotNull(exact)
+        assertEquals(true, exact?.matchedObliqueFace)
+        assertEquals(0f, exact?.obliqueResidualSkewX ?: Float.NaN, 0.0001f)
+
+        val requested = LegadoPageCssFontResolver.resolveTypefaceMatch(
+            "Reader", 400, false, 20f, mapOf(key to face),
+        )
+        assertNotNull(requested)
+        val expected = (-kotlin.math.tan(Math.toRadians(20.0)) +
+            kotlin.math.tan(Math.toRadians(10.0))).toFloat()
+        assertEquals(expected, requested?.obliqueResidualSkewX ?: Float.NaN, 0.0001f)
+        assertEquals(
+            (-kotlin.math.tan(Math.toRadians(-12.0)) +
+                kotlin.math.tan(Math.toRadians(10.0))).toFloat(),
+            LegadoPageCssFontResolver.obliqueResidualSkewX(-12f, 10f),
+            0.0001f,
+        )
+    }
+
+    @Test
     fun fontFaceSelectionUsesCssWeightSearchOrderAndPreferredStyle() {
         val family = "reader"
         assertEquals(

@@ -38,8 +38,10 @@ internal object LegadoPageCssFontResolver {
 
     internal data class ResolvedTypeface(
         val typeface: Typeface,
-        /** True when the selected @font-face itself supplies the requested oblique face. */
+        /** True when the selected @font-face supplies an authored oblique face. */
         val matchedObliqueFace: Boolean,
+        /** Additional TextPaint shear needed when the nearest authored face angle differs. */
+        val obliqueResidualSkewX: Float = 0f,
     )
 
     private data class CachedTypeface(val expiresAt: Long, val typeface: Typeface)
@@ -140,11 +142,15 @@ internal object LegadoPageCssFontResolver {
             typefaces.keys, family, weight, italic, obliqueAngleDegrees,
         ) ?: return null
         val selected = typefaces[selectedKey] ?: return null
-        val matchedOblique = obliqueAngleDegrees != null &&
-            selectedKey.substringAfterLast('|').startsWith("oblique:")
+        val selectedObliqueAngle = selectedKey.substringAfterLast('|')
+            .takeIf { it.startsWith("oblique:") }
+            ?.removePrefix("oblique:")?.toFloatOrNull()
+            ?.takeIf { it.isFinite() && it in -30f..30f }
+        val matchedOblique = obliqueAngleDegrees != null && selectedObliqueAngle != null
         val resolved = if (matchedOblique) {
-            // Preserve the font file's own slant metadata. The CSS face descriptor
-            // identifies an oblique face; do not apply a second synthetic skew.
+            // Preserve the font file's authored slant. If CSS selected the nearest
+            // available face rather than an exact-angle face, apply only the remaining
+            // shear so the final TextPaint transform reaches the requested angle.
             Typeface.create(
                 selected,
                 weight.coerceIn(100, 900),
@@ -153,7 +159,20 @@ internal object LegadoPageCssFontResolver {
         } else {
             Typeface.create(selected, weight.coerceIn(100, 900), italic)
         }
-        return ResolvedTypeface(resolved, matchedOblique)
+        val residualSkew = if (matchedOblique) {
+            obliqueResidualSkewX(requireNotNull(obliqueAngleDegrees), requireNotNull(selectedObliqueAngle))
+        } else {
+            0f
+        }
+        return ResolvedTypeface(resolved, matchedOblique, residualSkew)
+    }
+
+    internal fun obliqueResidualSkewX(requestedAngleDegrees: Float, faceAngleDegrees: Float): Float {
+        require(requestedAngleDegrees.isFinite() && requestedAngleDegrees in -30f..30f)
+        require(faceAngleDegrees.isFinite() && faceAngleDegrees in -30f..30f)
+        val requestedSkew = -kotlin.math.tan(Math.toRadians(requestedAngleDegrees.toDouble()))
+        val faceSkew = -kotlin.math.tan(Math.toRadians(faceAngleDegrees.toDouble()))
+        return (requestedSkew - faceSkew).toFloat()
     }
 
     internal fun parseFontFaceRules(stylesheets: Iterable<String>): List<FontFace>? {

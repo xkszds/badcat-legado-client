@@ -75,7 +75,7 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
-    fun obliqueFontFaceIsSelectedByDescriptorWithoutApplyingSyntheticSkewTwice() {
+    fun obliqueFontFaceUsesOnlyTheResidualSkewWhenTheNearestFaceAngleDiffers() {
         val html = """
             <style>
                 @font-face {
@@ -83,9 +83,11 @@ class LegadoPageHtmlCssNativeTest {
                     src: url("reader-oblique.ttf");
                     font-style: oblique 10deg;
                 }
-                .oblique { font-family: "Reader Oblique"; font-style: oblique 10deg; }
+                .exact { font-family: "Reader Oblique"; font-style: oblique 10deg; }
+                .requested { font-family: "Reader Oblique"; font-style: oblique 20deg; }
             </style>
-            <span class="oblique">Oblique face</span>
+            <span class="exact">Exact face</span>
+            <span class="requested">Requested face</span>
         """.trimIndent()
         val face = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL)
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
@@ -93,12 +95,22 @@ class LegadoPageHtmlCssNativeTest {
             cssTypefaces = mapOf(LegadoPageCssFontResolver.obliqueFontFaceKey("Reader Oblique", 400, 10f) to face),
         )
         assertEquals(null, parsed.unsupportedReason)
-        val start = parsed.spanned.indexOf("Oblique face")
-        val paint = TextPaint()
-        parsed.spanned.getSpans(start, start + "Oblique face".length, MetricAffectingSpan::class.java)
-            .forEach { it.updateMeasureState(paint) }
-        assertEquals(android.graphics.Typeface.create(face, 400, false), paint.typeface)
-        assertEquals(0f, paint.textSkewX, 0.001f)
+        val exactStart = parsed.spanned.indexOf("Exact face")
+        val exactPaint = TextPaint()
+        parsed.spanned.getSpans(exactStart, exactStart + "Exact face".length, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(exactPaint) }
+        assertEquals(android.graphics.Typeface.create(face, 400, false), exactPaint.typeface)
+        assertEquals(0f, exactPaint.textSkewX, 0.001f)
+
+        val requestedStart = parsed.spanned.indexOf("Requested face")
+        val requestedPaint = TextPaint()
+        parsed.spanned.getSpans(
+            requestedStart, requestedStart + "Requested face".length, MetricAffectingSpan::class.java,
+        ).forEach { it.updateMeasureState(requestedPaint) }
+        assertEquals(android.graphics.Typeface.create(face, 400, false), requestedPaint.typeface)
+        val expectedResidual = (-kotlin.math.tan(Math.toRadians(20.0)) +
+            kotlin.math.tan(Math.toRadians(10.0))).toFloat()
+        assertEquals(expectedResidual, requestedPaint.textSkewX, 0.001f)
     }
 
     @Test

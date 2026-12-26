@@ -1245,11 +1245,13 @@ internal object LegadoPageHtmlSpannedParser {
                 paint.typeface = Typeface.create(base, requestedWeight.coerceIn(1, 1000), requestedItalic)
             }
             if (obliqueSpecified) {
-                paint.textSkewX = if (resolvedCustom?.matchedObliqueFace == true) 0f else {
-                    obliqueAngleDegrees?.let { angle ->
+                paint.textSkewX = resolvedCustom
+                    ?.takeIf { it.matchedObliqueFace }
+                    ?.obliqueResidualSkewX
+                    ?: obliqueAngleDegrees?.let { angle ->
                         (-kotlin.math.tan(Math.toRadians(angle.toDouble()))).toFloat()
-                    } ?: 0f
-                }
+                    }
+                    ?: 0f
             }
         }
         override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)

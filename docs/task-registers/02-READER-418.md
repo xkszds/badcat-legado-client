@@ -1,3 +1,8 @@
+## 2026-12-27 follow-up｜第二类专属任务 668：@font-face oblique residual shear
+
+- 任务667最近角度匹配后的残余倾斜曾被直接清零；当请求角度与选中 face descriptor 不同时，会把请求20deg错误渲染为10deg等最近 face 角度。任务668现在按目标与face的 shear 系数差补充 TextPaint.textSkewX，精确匹配仍为零。
+- JVM 与 Android Spanned/TextPaint 回归覆盖精确角度、正向残余和负向残余。仅静态审查，未运行验证；旧阅读器主体及 WebView fallback 保留。
+
 # 第二类专属编号 418｜旧 WebView 阅读器职责迁移与退役门槛复审
 
 - 日期：2026-12-24；审查基线 main `154282f0d857c16f17cd0825185c69e7adf6006a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
