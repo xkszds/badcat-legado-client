@@ -252,4 +252,33 @@ class ReaderHighlightMarkupTest {
         assertEquals(style, markup.highlightRanges.single().style)
     }
 
+    @Test
+    fun selectedTextHighlightComposesFillTextAndDecorationChannels() {
+        val style = HighlightStyle(
+            fill = 0x66FFEB3B,
+            fillShape = HighlightStyle.FillShape.MARKER,
+            textColor = 0xFF1976D2.toInt(),
+            bold = true,
+            italic = true,
+            underline = HighlightStyle.Underline(),
+            strike = HighlightStyle.Deco(),
+            box = HighlightStyle.Deco(),
+            emphasis = HighlightStyle.Deco(),
+        )
+        val markup = ReaderHighlightMarkup.build(
+            chapterTitle = "Chapter",
+            bodyText = "styled text",
+            rules = emptyList(),
+            selectionHighlights = listOf(ReaderHighlightMarkup.SelectionRange(0, 6, style)),
+        )
+        val html = markup.bodyHtml
+        assertTrue(html.contains("font-weight:bold"))
+        assertTrue(html.contains("font-style:italic"))
+        assertTrue(html.contains("text-decoration:underline"))
+        assertTrue(html.contains("line-through"))
+        assertTrue(html.contains("border"))
+        assertTrue(html.contains("emphasis"))
+        assertEquals(style, markup.highlightRanges.single().style)
+    }
+
 }

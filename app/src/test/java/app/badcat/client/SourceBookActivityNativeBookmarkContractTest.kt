@@ -59,7 +59,8 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(reader.contains("toggleSelectionHighlight(selection)"))
         assertTrue(reader.contains("selectionHighlightPreferenceKey(currentChapterUrl, chapterIndex)"))
         assertTrue(reader.contains("ReaderHighlightMarkup.SelectionRange("))
-        assertTrue(reader.contains("HighlightStyle(fill = 0x66FFEB3B"))
+        assertTrue(reader.contains("val fillOptions = listOf("))
+        assertTrue(reader.contains("HighlightStyle(fill = color, fillShape = HighlightStyle.FillShape.MARKER)"))
         val loader = reader.substringAfter("private fun loadHighlightMarkup(")
             .substringBefore("private fun refreshHighlightMarkup()")
         assertTrue(loader.contains("selectionHighlights = loadSelectionHighlightRanges(chapterUrl, chapterIndex, text)"))
@@ -108,6 +109,24 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(highlight.contains("currentChapterUrl != targetChapterUrl"))
         assertTrue(highlight.contains("currentChapterIndex != targetChapterIndex"))
         assertTrue(highlight.contains("refreshHighlightMarkup()"))
+    }
+
+    @Test
+    fun nativeSelectionHighlightEditorPersistsComposableTextAndDecorationStyles() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val editor = reader.substringAfter("private fun toggleSelectionHighlight(")
+            .substringBefore("private fun loadHighlightMarkup(")
+        assertTrue(editor.contains("fillOptions"))
+        assertTrue(editor.contains("textOptions"))
+        assertTrue(editor.contains("bold = bold.isChecked"))
+        assertTrue(editor.contains("italic = italic.isChecked"))
+        assertTrue(editor.contains("HighlightStyle.Underline()"))
+        assertTrue(editor.contains("strike = if (strike.isChecked) HighlightStyle.Deco()"))
+        assertTrue(editor.contains("box = if (box.isChecked) HighlightStyle.Deco()"))
+        assertTrue(editor.contains("emphasis = if (emphasis.isChecked) HighlightStyle.Deco()"))
+        assertTrue(editor.contains("persist(style)"))
+        assertTrue(editor.contains("persist(null)"))
     }
 
 }

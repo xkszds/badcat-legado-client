@@ -2811,51 +2811,137 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val targetChapterUrl = currentChapterUrl
         val targetChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
         val targetChapterText = currentChapterText
-        val palette = listOf(
+        val existing = loadSelectionHighlightRanges(
+            targetChapterUrl, targetChapterIndex, targetChapterText,
+        )
+        val current = existing.firstOrNull { it.startUtf16 == start && it.endUtf16 == end }
+        val initial = current?.style ?: HighlightStyle(
+            fill = 0x66FFEB3B,
+            fillShape = HighlightStyle.FillShape.MARKER,
+        )
+        val fillOptions = listOf(
+            "无底色" to 0,
             "黄色" to 0x66FFEB3B,
             "绿色" to 0x6654D6A0,
             "蓝色" to 0x6660A5FA,
             "粉色" to 0x66FF80AB,
             "橙色" to 0x66FFB74D,
         )
-        val labels = (palette.map { it.first } + "取消这段高亮").toTypedArray()
-        BadcatTheme.alertBuilder(this)
-            .setTitle("选择高亮样式")
-            .setItems(labels) { _, which ->
-                val currentChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-                if (currentChapterUrl != targetChapterUrl ||
-                    currentChapterIndex != targetChapterIndex ||
-                    currentChapterText != targetChapterText
-                ) {
-                    status.text = "章节已切换，请重新选择要高亮的文字"
-                    return@setItems
-                }
-                val existing = loadSelectionHighlightRanges(
-                    targetChapterUrl, targetChapterIndex, targetChapterText,
+        val textOptions = listOf(
+            "默认文字色" to 0,
+            "黑色" to 0xFF202020.toInt(),
+            "红色" to 0xFFE53935.toInt(),
+            "蓝色" to 0xFF1976D2.toInt(),
+        )
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpReader(18), dpReader(8), dpReader(18), dpReader(8))
+        }
+        fun addLabel(value: String) {
+            form.addView(TextView(this).apply {
+                text = value
+                textSize = 13f
+                setTextColor(status.currentTextColor)
+                setPadding(0, dpReader(8), 0, dpReader(4))
+            })
+        }
+        addLabel("背景样式")
+        val fillGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.VERTICAL
+        }
+        val fillIds = fillOptions.map { (label, color) ->
+            val id = View.generateViewId()
+            fillGroup.addView(android.widget.RadioButton(this).apply {
+                this.id = id
+                text = label
+                isChecked = initial.fill == color
+            })
+            color to id
+        }
+        fillIds.firstOrNull { it.first == initial.fill }?.second?.let(fillGroup::check)
+        form.addView(fillGroup)
+        addLabel("文字颜色")
+        val textGroup = android.widget.RadioGroup(this).apply {
+            orientation = android.widget.RadioGroup.VERTICAL
+        }
+        val textIds = textOptions.map { (label, color) ->
+            val id = View.generateViewId()
+            textGroup.addView(android.widget.RadioButton(this).apply {
+                this.id = id
+                text = label
+                isChecked = initial.textColor == color
+            })
+            color to id
+        }
+        textIds.firstOrNull { it.first == initial.textColor }?.second?.let(textGroup::check)
+        form.addView(textGroup)
+        addLabel("文字效果")
+        fun checkBox(label: String, checked: Boolean) = android.widget.CheckBox(this).apply {
+            text = label
+            isChecked = checked
+        }
+        val bold = checkBox("粗体", initial.bold)
+        val italic = checkBox("斜体", initial.italic)
+        val underline = checkBox("下划线", initial.underline != null)
+        val strike = checkBox("删除线", initial.strike != null)
+        val box = checkBox("边框", initial.box != null)
+        val emphasis = checkBox("强调点", initial.emphasis != null)
+        listOf(bold, italic, underline, strike, box, emphasis).forEach { form.addView(it) }
+        val scroll = ScrollView(this).apply {
+            addView(form)
+            isFillViewport = true
+        }
+        fun isCurrentSelectionStillValid(): Boolean {
+            val currentChapterIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
+            return currentChapterUrl == targetChapterUrl &&
+                currentChapterIndex == targetChapterIndex &&
+                currentChapterText == targetChapterText
+        }
+        fun persist(style: HighlightStyle?) {
+            if (!isCurrentSelectionStillValid()) {
+                status.text = "章节已切换，请重新选择要高亮的文字"
+                return
+            }
+            val latest = loadSelectionHighlightRanges(
+                targetChapterUrl, targetChapterIndex, targetChapterText,
+            )
+            val updated = latest.filterNot { it.startUtf16 == start && it.endUtf16 == end } +
+                listOfNotNull(style?.takeUnless { it.isEmpty }?.let {
+                    ReaderHighlightMarkup.SelectionRange(start, end, it.normalized())
+                })
+            preferences.edit()
+                .putString(
+                    selectionHighlightPreferenceKey(targetChapterUrl, targetChapterIndex),
+                    encodeSelectionHighlightRanges(updated),
                 )
-                val matching = existing.any { it.startUtf16 == start && it.endUtf16 == end }
-                val updated = if (which == palette.size) {
-                    existing.filterNot { it.startUtf16 == start && it.endUtf16 == end }
+                .apply()
+            refreshHighlightMarkup()
+            status.text = if (style == null || style.isEmpty) "已取消这段选中文字的高亮" else "已保存选中文字样式"
+        }
+        BadcatTheme.alertBuilder(this)
+            .setTitle("高亮样式")
+            .setView(scroll)
+            .setPositiveButton("保存") { _, _ ->
+                val fill = fillIds.firstOrNull { it.second == fillGroup.checkedRadioButtonId }?.first ?: 0
+                val textColor = textIds.firstOrNull { it.second == textGroup.checkedRadioButtonId }?.first ?: 0
+                val style = HighlightStyle(
+                    fill = fill,
+                    fillShape = if (fill == 0) null else HighlightStyle.FillShape.MARKER,
+                    textColor = textColor,
+                    bold = bold.isChecked,
+                    italic = italic.isChecked,
+                    underline = if (underline.isChecked) HighlightStyle.Underline() else null,
+                    strike = if (strike.isChecked) HighlightStyle.Deco() else null,
+                    box = if (box.isChecked) HighlightStyle.Deco() else null,
+                    emphasis = if (emphasis.isChecked) HighlightStyle.Deco() else null,
+                )
+                persist(style)
+            }
+            .setNeutralButton("删除高亮") { _, _ ->
+                if (current == null) {
+                    status.text = "这段选中文字没有已保存的高亮"
                 } else {
-                    val color = palette.getOrNull(which)?.second ?: return@setItems
-                    existing.filterNot { it.startUtf16 == start && it.endUtf16 == end } +
-                        ReaderHighlightMarkup.SelectionRange(
-                            start, end,
-                            HighlightStyle(fill = color, fillShape = HighlightStyle.FillShape.MARKER),
-                        )
-                }
-                preferences.edit()
-                    .putString(
-                        selectionHighlightPreferenceKey(targetChapterUrl, targetChapterIndex),
-                        encodeSelectionHighlightRanges(updated),
-                    )
-                    .apply()
-                refreshHighlightMarkup()
-                status.text = when {
-                    which == palette.size && matching -> "已取消这段选中文字的高亮"
-                    which == palette.size -> "这段选中文字没有已保存的高亮"
-                    matching -> "已更新选中文字的高亮颜色"
-                    else -> "已高亮选中文字"
+                    persist(null)
                 }
             }
             .setNegativeButton("关闭", null)
