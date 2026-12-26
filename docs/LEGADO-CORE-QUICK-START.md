@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 663：普通 CSS font-style 新增 synthetic oblique（默认14deg/单一±30deg范围内deg角度），通过 TextPaint.textSkewX 实际绘制；normal/italic 重置 skew；@font-face oblique descriptor 继续 WebView fallback。补齐 gate/parser/layout/Canvas 回归和 CSS guide，验证未运行。下一条 665。
+- 最新任务 665：修复任务663后遗留的过期 Android instrumentation 契约；stylesheet normal/italic/default oblique/10deg 与 inline -12deg 均核对实际 TextPaint skew/typeface，越界/多角度/非deg仍 fail-closed。生产代码不变；@font-face oblique descriptor 继续 WebView fallback。验证未运行。下一条 666。
+- 任务 664：收口 oblique 继承回归并复审当前阅读器边界；确认 DOM-only/JS 驱动页面、HTML5/SVG/MathML 和部分高级 CSS 仍需兼容 fallback，旧阅读器主体不得提前删除。
 - 当前整体边界（任务664）：键盘/滚轮/自动翻页/九宫格/进度/搜索、选区/朗读/词典/书签/高亮、HTML tokenizer/图片资源、WebView JS lease 与 DOM 书签 fence 已有对应任务记录；DOM-only/JS 驱动页面仍保留 WebView fallback，HTML5/SVG/MathML 与 CSS 全量等价未证明。旧阅读器主体和 fallback 不得提前删除；完整设备验收未运行。
 - 前序任务 662：原生 text-shadow 支持 bounded em 偏移/模糊，模型保留 px+em，Canvas 按每个 measured text run 的最终字号解析；currentColor 按当前元素颜色解析。补齐 CSS gate/parser/layout/Canvas 回归与 guide，验证未运行。
 - 前序任务 661：修正 text-decoration-thickness em/% 的解析基准，按 decoration originating element 字号固定粗细；通过 ownerToken 与覆盖完整装饰范围的字号 span 解析，补充嵌套同范围回归，验证未运行。

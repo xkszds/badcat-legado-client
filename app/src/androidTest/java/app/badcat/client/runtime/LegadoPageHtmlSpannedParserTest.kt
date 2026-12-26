@@ -575,31 +575,58 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun fontStyleAcceptsNormalAndItalicButFailsClosedForObliqueInStylesheetsAndInlineCss() {
+    fun fontStyleAcceptsNormalItalicAndObliqueInStylesheetsAndInlineCss() {
         val supported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            """<style>.normal { font-style: normal; }</style>
+            """<style>
+                .normal { font-style: normal; }
+                .italic { font-style: italic; }
+                .oblique { font-style: oblique; }
+                .angled { font-style: oblique 10deg; }
+            </style>
                 <p class="normal">Normal</p>
-                <p style="font-style: italic">Italic</p>""".trimIndent(),
+                <p class="italic">Italic</p>
+                <p class="oblique">Oblique</p>
+                <p class="angled">Angled oblique</p>
+                <p style="font-style: oblique -12deg">Inline oblique</p>""".trimIndent(),
             density = 1f,
         )
         assertEquals(null, supported.unsupportedReason)
-        val normalStart = supported.spanned.toString().indexOf("Normal")
-        val italicStart = supported.spanned.toString().indexOf("Italic")
-        val normalStyles = supported.spanned.getSpans(
-            normalStart, normalStart + "Normal".length,
-            android.text.style.StyleSpan::class.java,
+        val text = supported.spanned.toString()
+        fun paintFor(label: String): TextPaint {
+            val start = text.indexOf(label)
+            require(start >= 0)
+            return TextPaint().also { paint ->
+                supported.spanned.getSpans(
+                    start, start + label.length, android.text.style.MetricAffectingSpan::class.java,
+                ).forEach { it.updateMeasureState(paint) }
+            }
+        }
+        val normal = paintFor("Normal")
+        assertEquals(0f, normal.textSkewX, 0.001f)
+        assertEquals(0, (normal.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC)
+        val italic = paintFor("Italic")
+        assertEquals(0f, italic.textSkewX, 0.001f)
+        assertTrue(((italic.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC) != 0)
+        assertEquals(
+            (-kotlin.math.tan(Math.toRadians(14.0))).toFloat(),
+            paintFor("Oblique").textSkewX,
+            0.001f,
         )
-        val italicStyles = supported.spanned.getSpans(
-            italicStart, italicStart + "Italic".length,
-            android.text.style.StyleSpan::class.java,
+        assertEquals(
+            (-kotlin.math.tan(Math.toRadians(10.0))).toFloat(),
+            paintFor("Angled oblique").textSkewX,
+            0.001f,
         )
-        assertFalse(normalStyles.any { it.style and android.graphics.Typeface.ITALIC != 0 })
-        assertTrue(italicStyles.any { it.style and android.graphics.Typeface.ITALIC != 0 })
+        assertEquals(
+            kotlin.math.tan(Math.toRadians(12.0)).toFloat(),
+            paintFor("Inline oblique").textSkewX,
+            0.001f,
+        )
 
         val unsupportedHtml = listOf(
-            """<style>p { font-style: oblique; }</style><p>Oblique</p>""",
-            """<style>p { font-style: oblique 10deg; }</style><p>Oblique angle</p>""",
-            """<p style="font-style: oblique -12deg">Inline oblique angle</p>""",
+            """<style>p { font-style: oblique 31deg; }</style><p>Out of range</p>""",
+            """<style>p { font-style: oblique 10deg 20deg; }</style><p>Multiple angles</p>""",
+            """<p style="font-style: oblique 10rad">Unsupported unit</p>""",
         )
         unsupportedHtml.forEach { html ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
