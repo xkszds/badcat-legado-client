@@ -12,16 +12,16 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-
-- 最新任务 625：修复历史 DOM 书签锚点损坏输入；校验格式和当前章节归属，source UTF-16 位置限制在正文范围，无效锚点回退 source 位置/旧像素并重新捕获。静态审查，未运行验证。下一条 626。
-- 前序任务 624：修正空状态回归断言，从生产源码提取字符串本体并补齐 assertFalse 导入。
-- 前序任务 623：纠正任务622的空状态换行转义层级，并让回归直接检查实际字符串本体。
-- 前序任务 622：书签管理列表读取、key 解码与排序移至后台 Executor；每页只渲染100条，上一页/下一页导航；刷新与 Activity 销毁均有 generation/Future 取消门禁。
-- 前序任务 621：书签 JSON 导入确认后的批量 SharedPreferences put/remove/apply 移到 worker；主线程仅在写入成功后刷新和提示，保留原子合并与生命周期 fence。
-- 前序任务 620：书签 JSON/Markdown SAF 导入解析、导出序列化与 DocumentProvider I/O 移至单线程 worker；主线程 Handler + generation/Activity 生命周期门禁回传结果，销毁时取消任务并关闭 Executor。
-- 前序任务 619：抽离旧 WebView 视口快照、段落 viewport 恢复和 UTF-16 文本锚点脚本到 LegacyReaderDomAnchorScripts，并接入 Activity 的真实 fallback/书签/高亮定位链；生命周期与 document fence 保留在 Activity。
-- 前序任务 618：校准全书高亮管理与词典 Markdown 上游差异记录；修正 task589/603/595/600 过期边界，确认 Markdown setMarkdown 无自定义 button callback。
-- 前序任务 617：修复两条书签删除路径的元数据残留；全书管理删除补齐作者，目录章节删除补齐作者、选区摘录与备注清理。
+- 最新任务 626：将旧 WebView DOM/书签/高亮/进度待处理锚点状态抽离到 LegacyReaderDomAnchorState，接入 Activity 保存、恢复、章节切换、Canvas hand-off 和 rerender 链；Activity 继续持有生命周期及 document identity fence。未运行验证。下一条 627。
+- 前序任务 625：修复旧 WebView 书签 paragraph identity 不存在时的安全回退，避免错误位置跳转。
+- 前序任务 624：修正书签空状态回归断言层级，直接检查 Activity 实际字符串。
+- 前序任务 623：校正书签空状态实际 newline escape，并修复清空确认数量竞态。
+- 前序任务 622：书签管理列表读取、key 解码与排序移至后台 Executor；每页100条并提供上一页/下一页。
+- 前序任务 621：书签导入确认后的批量 SharedPreferences put/remove/apply 移到 worker。
+- 前序任务 620：书签 JSON/Markdown SAF 导入解析、导出序列化与 DocumentProvider I/O 移至单线程 worker。
+- 前序任务 619：抽离旧 WebView 视口快照、段落 viewport 恢复和 UTF-16 文本锚点脚本到 LegacyReaderDomAnchorScripts。
+- 前序任务 618：校准全书高亮管理与词典 Markdown 上游差异记录。
+- 前序任务 617：修复两条书签删除路径的元数据残留。
 - 最新任务 616：书签管理新增版本化 JSON 备份导入；SAF 选文件、5 MiB/10,000条上限、严格 UTF-8 与 key/章节身份校验；新增 Robolectric codec 行为回归源码，整文件校验后确认合并，原样恢复 bookmarkKey 和 UTF-16/page/viewport 元数据。仅静态源码复核，未运行验证。下一条 617。
 - 前序任务 615：JSON 导出保留精确 bookmarkKey，避免编辑摘录后丢失包含历史 hash 的身份。未运行验证。
 - 前序任务 614：书签管理新增 JSON/Markdown 全书导出，通过 SAF 选择文件，JSON 保留 source/chapter identity、UTF-16 位置与 viewport 锚点，Markdown 导出摘录/备注。未运行验证。

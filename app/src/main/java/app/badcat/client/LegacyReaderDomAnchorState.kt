@@ -1,0 +1,48 @@
+package app.badcat.client
+
+/**
+ * Owns pending DOM/viewport anchors shared by the legacy WebView fallback and
+ * the native Canvas hand-off. Activity remains responsible for lifecycle and
+ * chapter/document identity fences before consuming these values.
+ */
+internal class LegacyReaderDomAnchorState {
+    var pendingNativeFallbackViewportAnchor: ReaderViewportSnapshot? = null
+    var pendingNativeFallbackChapterUrl: String? = null
+    var pendingNativeFallbackSourceId: String? = null
+    var pendingNativeFallbackBookUrl: String? = null
+    var pendingNativeFallbackChapterIndex: Int? = null
+    var pendingNativeFallbackTextSnapshot: String? = null
+
+    var pendingScrollY: Int? = null
+    var pendingHighlightPositionUtf16: Int? = null
+    var pendingHighlightChapterUrl: String? = null
+    var pendingHighlightChapterIndex: Int? = null
+
+    var pendingBookmarkY: Int? = null
+    /** ScrollY fallback for a bookmark whose saved paragraph identity no longer exists. */
+    var pendingBookmarkFallbackY: Int? = null
+    /** Bookmark identity retained until the matching legacy document has restored its viewport. */
+    var pendingBookmarkPositionKey: String? = null
+    var pendingBookmarkChapterUrl: String? = null
+    var pendingBookmarkDocumentVersion: Long = -1L
+
+    /** Legacy pixel-only progress is held until its DOM paragraph anchor is migrated. */
+    var pendingLegacyScrollMigrationChapterUrl: String? = null
+    var pendingLegacyScrollMigrationDocumentVersion: Long = -1L
+    var pendingViewportItemId: String? = null
+    var pendingViewportOffsetPx: Int = 0
+
+    fun clearPendingNativeFallbackViewport() {
+        val itemId = pendingNativeFallbackViewportAnchor?.itemId
+        if (itemId != null && pendingViewportItemId == itemId) {
+            pendingViewportItemId = null
+            pendingViewportOffsetPx = 0
+        }
+        pendingNativeFallbackViewportAnchor = null
+        pendingNativeFallbackChapterUrl = null
+        pendingNativeFallbackSourceId = null
+        pendingNativeFallbackBookUrl = null
+        pendingNativeFallbackChapterIndex = null
+        pendingNativeFallbackTextSnapshot = null
+    }
+}

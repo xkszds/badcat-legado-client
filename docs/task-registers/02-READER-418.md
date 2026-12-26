@@ -538,3 +538,10 @@
 - 新增 LegacyReaderDomAnchorScripts 统一生成脚本；Activity 的 persistReaderViewport、onLegacyReaderPageFinished、restoreLegacyBookmarkInWebView、restorePendingNativeFallbackViewportIfReady 和 applyPendingHighlightPositionIfReady 均改为调用该 adapter。
 - 文档身份、URL、章节、生命周期与 programmatic scroll generation fence 仍留在 Activity；evaluateJavascript 回调及失败 fallback 顺序不变。
 - 该拆分为旧 WebView DOM 兼容职责建立独立模块边界，但 HTML builder、净化适配器、DOM 状态 owner 和旧 renderer 主体仍未全部拆分；不代表旧 WebView 可删除。测试/构建/CI NOT RUN。
+
+
+## 2026-12-26 follow-up｜第二类专属任务 626：隔离 DOM pending anchor 状态 owner
+
+- 将 SourceBookActivity 中 pendingScrollY、bookmark fallback/identity、legacy scroll migration、viewport item/offset、native fallback anchor 及 highlight UTF-16 定位字段统一迁入 LegacyReaderDomAnchorState。
+- Activity 的 progress save/restore、page-finished、bookmark jump、chapter transition、Canvas hand-off 和 rerender 入口均改为使用 state owner；文档身份/URL/lifecycle fence 与异步 callback 仍由 Activity 管理。
+- 新增 state contract，验证 native fallback 清理只移除自己拥有的 viewport，避免误删不同 paragraph 的新状态。测试/构建/CI NOT RUN。

@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 626）
+
+- 将 WebView/native Canvas 交接期间的 pending scroll、bookmark、viewport、legacy-scroll migration、native fallback 与高亮定位状态迁入独立 LegacyReaderDomAnchorState，并接入 Activity 实际读写调用链。
+- Activity 仍拥有章节/documentVersion/URL/lifecycle fence；不改变进度/书签持久化格式，不提前删除 WebView fallback。
+
+---
+
 ## 第二类阅读器迁移进展（任务 625）
 
 - 历史 WebView 书签锚点在读取时校验格式与当前章节归属；非法/过期 DOM ID 不再进入严格脚本生成器，恢复时回退 source UTF-16 或原像素位置。

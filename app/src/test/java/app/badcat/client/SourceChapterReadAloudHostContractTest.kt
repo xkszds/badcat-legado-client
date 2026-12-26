@@ -80,7 +80,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("paragraphs = ReadAloudTextMap.paragraphs(currentChapterText)"))
         assertTrue(source.contains("data-read-aloud-start"))
         assertTrue(source.contains("persistReaderViewport(positionKey, currentChapterUrl, readerDocumentVersion)"))
-        assertTrue(source.contains("pendingViewportItemId = preferences.getString"))
+        assertTrue(source.contains("legacyDomAnchorState.pendingViewportItemId = preferences.getString"))
         assertTrue(source.contains("LegacyReaderDomAnchorScripts.captureFirstVisibleParagraph()"))
         assertTrue(source.contains("LegacyReaderDomAnchorScripts.restoreParagraphViewport"))
         assertTrue(source.contains("LegacyReaderDomAnchorScripts.restoreTextPosition"))
@@ -175,9 +175,9 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun renderReaderDocument()")
         assertTrue(preserve.contains("nativePageReaderActive -> {"))
         assertTrue(preserve.contains("persistNativePagePosition(snapshot)"))
-        assertTrue(preserve.contains("if (pendingBookmarkY != null) clearPendingNativeFallbackViewport()"))
+        assertTrue(preserve.contains("if (legacyDomAnchorState.pendingBookmarkY != null) clearPendingNativeFallbackViewport()"))
         assertFalse(preserve.contains("paragraphModeActive"))
-        assertTrue(preserve.contains("pendingScrollY = body.scrollY.coerceAtLeast(0)"))
+        assertTrue(preserve.contains("legacyDomAnchorState.pendingScrollY = body.scrollY.coerceAtLeast(0)"))
         val render = reader.substringAfter("private fun renderReaderDocument()")
             .substringBefore("private fun applyReaderTheme()")
         assertTrue(render.indexOf("preserveReaderPositionForRerender()") <
@@ -185,11 +185,11 @@ class SourceChapterReadAloudHostContractTest {
         val resume = reader.substringAfter("override fun onResume()")
             .substringBefore("override fun onPause()")
         assertTrue(resume.contains("renderReaderDocument()"))
-        assertFalse(resume.contains("pendingScrollY = body.scrollY"))
+        assertFalse(resume.contains("legacyDomAnchorState.pendingScrollY = body.scrollY"))
         val highlight = reader.substringAfter("private fun refreshHighlightMarkup()")
             .substringBefore("private fun renderChapter(")
         assertTrue(highlight.contains("renderReaderDocument()"))
-        assertFalse(highlight.contains("pendingScrollY = body.scrollY"))
+        assertFalse(highlight.contains("legacyDomAnchorState.pendingScrollY = body.scrollY"))
     }
 
     @Test
@@ -239,7 +239,7 @@ class SourceChapterReadAloudHostContractTest {
         val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
             .substringBefore("private fun renderReaderDocument()")
         assertTrue(fallback.indexOf("ensureLegacyReaderDocumentLoaded()") <
-            fallback.indexOf("val snapshot = pendingNativeFallbackViewportAnchor"))
+            fallback.indexOf("val snapshot = legacyDomAnchorState.pendingNativeFallbackViewportAnchor"))
         assertTrue(source.contains("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl)"))
     }
 
@@ -404,10 +404,10 @@ class SourceChapterReadAloudHostContractTest {
         val source = projectFile().readText()
         val restore = source.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
             .substringBefore("private fun renderReaderDocument()")
-        assertTrue(restore.contains("pendingNativeFallbackSourceId != sourceId"))
-        assertTrue(restore.contains("pendingNativeFallbackBookUrl != bookUrl"))
-        assertTrue(restore.contains("pendingNativeFallbackChapterUrl != currentChapterUrl"))
-        assertTrue(restore.contains("pendingNativeFallbackChapterIndex"))
+        assertTrue(restore.contains("legacyDomAnchorState.pendingNativeFallbackSourceId != sourceId"))
+        assertTrue(restore.contains("legacyDomAnchorState.pendingNativeFallbackBookUrl != bookUrl"))
+        assertTrue(restore.contains("legacyDomAnchorState.pendingNativeFallbackChapterUrl != currentChapterUrl"))
+        assertTrue(restore.contains("legacyDomAnchorState.pendingNativeFallbackChapterIndex"))
         assertTrue(restore.contains("pendingNativeFallbackTextHash"))
         assertTrue(restore.contains("body.url != latestReaderBaseUrl"))
         assertTrue(restore.contains("body.evaluateJavascript"))
@@ -416,13 +416,13 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(pageFinished.contains("if (bookmarkTarget != null) clearPendingNativeFallbackViewport()"))
         assertTrue(pageFinished.contains("nativeFallbackAnchor?.itemId == viewportItemId"))
-        assertTrue(pageFinished.contains("pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex)"))
+        assertTrue(pageFinished.contains("legacyDomAnchorState.pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex)"))
 
         val render = source.substringAfter("private fun renderReaderDocument()")
             .substringBefore("private fun applyReaderTheme()")
         assertTrue(render.indexOf("preserveReaderPositionForRerender()") <
             render.indexOf("nativePageLayoutFence = null"))
-        assertTrue(render.contains("pendingNativeFallbackViewportAnchor != null"))
+        assertTrue(render.contains("legacyDomAnchorState.pendingNativeFallbackViewportAnchor != null"))
         assertFalse(render.contains("ReaderParagraphAdapter"))
         assertFalse(render.contains("submitParagraphRows"))
         assertTrue(render.contains("nativePageLayoutBodyContent = null"))
@@ -510,7 +510,7 @@ class SourceChapterReadAloudHostContractTest {
 
         val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
             .substringBefore("private fun clearPendingNativeFallbackViewport()")
-        assertTrue(preserve.contains("pendingBookmarkFallbackY == null"))
+        assertTrue(preserve.contains("legacyDomAnchorState.pendingBookmarkFallbackY == null"))
 
         val persist = reader.substringAfter("private fun persistReaderViewport(")
             .substringBefore("private fun persistScrollPositionIfNeeded()")
@@ -607,15 +607,15 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun isNativePageReviewContextCurrent")
         val restore = schedule.substringAfter("val savedSourcePosition =")
             .substringBefore("val sourceRestoredPage =")
-        assertTrue(restore.contains("pendingViewportItemId"))
+        assertTrue(restore.contains("legacyDomAnchorState.pendingViewportItemId"))
         assertTrue(restore.contains("ReadAloudTextMap.paragraphs(expectedText)"))
         assertTrue(restore.contains("firstOrNull { it.id == itemId }?.startUtf16"))
         assertTrue(restore.contains("legacyViewportSourcePosition"))
         assertTrue(schedule.contains("sourceLayoutMap.sourceToLayout(safeSourcePosition)"))
         assertTrue(schedule.contains("restoredViewportOffsetPx"))
         assertTrue(schedule.contains("pageReaderView.showLayoutPosition("))
-        assertTrue(schedule.contains("pendingViewportItemId = null"))
-        assertTrue(schedule.contains("pendingViewportOffsetPx = 0"))
+        assertTrue(schedule.contains("legacyDomAnchorState.pendingViewportItemId = null"))
+        assertTrue(schedule.contains("legacyDomAnchorState.pendingViewportOffsetPx = 0"))
     }
 
 
@@ -637,11 +637,12 @@ class SourceChapterReadAloudHostContractTest {
         val fallbackMethod = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
             .substringBefore("private fun applyReaderUiSettings()")
         assertTrue(reader.contains("bookmarkPositionKey: String? = null"))
-        assertTrue(fallbackMethod.contains("pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }"))
-        assertTrue(fallbackMethod.contains("pendingBookmarkFallbackY = fallbackScrollY.takeIf { viewportItemId != null && bookmarkPositionKey != null }"))
-        assertTrue(fallbackMethod.contains("pendingBookmarkPositionKey = bookmarkPositionKey"))
-        assertTrue(reader.contains("private var pendingBookmarkFallbackY: Int? = null"))
-        assertTrue(fallbackMethod.contains("pendingBookmarkChapterUrl = currentChapterUrl.takeIf { bookmarkPositionKey != null }"))
+        assertTrue(fallbackMethod.contains("legacyDomAnchorState.pendingBookmarkY = fallbackScrollY.takeIf { viewportItemId == null }"))
+        assertTrue(fallbackMethod.contains("legacyDomAnchorState.pendingBookmarkFallbackY = fallbackScrollY.takeIf { viewportItemId != null && bookmarkPositionKey != null }"))
+        assertTrue(fallbackMethod.contains("legacyDomAnchorState.pendingBookmarkPositionKey = bookmarkPositionKey"))
+        val domAnchorState = File("src/main/java/app/badcat/client/LegacyReaderDomAnchorState.kt").readText()
+        assertTrue(domAnchorState.contains("var pendingBookmarkFallbackY: Int? = null"))
+        assertTrue(fallbackMethod.contains("legacyDomAnchorState.pendingBookmarkChapterUrl = currentChapterUrl.takeIf { bookmarkPositionKey != null }"))
         assertTrue(fallbackMethod.contains("readerDocumentVersion.takeIf { bookmarkPositionKey != null }"))
         assertTrue(fallbackMethod.contains("persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)"))
         assertTrue(fallbackMethod.contains("ensureLegacyReaderDocumentLoaded()"))
@@ -650,31 +651,31 @@ class SourceChapterReadAloudHostContractTest {
 
         val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
             .substringBefore("private fun applyReaderUiSettings()")
-        assertTrue(pageFinished.contains("pendingBookmarkDocumentVersion == documentVersion"))
-        assertTrue(pageFinished.contains("pendingBookmarkChapterUrl == currentChapterUrl"))
-        assertTrue(pageFinished.contains("val bookmarkFallbackTarget = pendingBookmarkFallbackY"))
-        assertTrue(pageFinished.contains("val fallbackTarget = bookmarkFallbackTarget ?: pendingScrollY"))
-        assertTrue(pageFinished.contains("pendingBookmarkFallbackY = null"))
+        assertTrue(pageFinished.contains("legacyDomAnchorState.pendingBookmarkDocumentVersion == documentVersion"))
+        assertTrue(pageFinished.contains("legacyDomAnchorState.pendingBookmarkChapterUrl == currentChapterUrl"))
+        assertTrue(pageFinished.contains("val bookmarkFallbackTarget = legacyDomAnchorState.pendingBookmarkFallbackY"))
+        assertTrue(pageFinished.contains("val fallbackTarget = bookmarkFallbackTarget ?: legacyDomAnchorState.pendingScrollY"))
+        assertTrue(pageFinished.contains("legacyDomAnchorState.pendingBookmarkFallbackY = null"))
         assertTrue(pageFinished.contains("persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)"))
         assertTrue(pageFinished.contains("bookmarkPositionKey != null && (result == \"true\" || fallbackTarget != null)"))
-        assertTrue(pageFinished.contains("pendingBookmarkPositionKey = null"))
+        assertTrue(pageFinished.contains("legacyDomAnchorState.pendingBookmarkPositionKey = null"))
 
         val render = reader.substringAfter("private fun renderReaderDocument()")
             .substringBefore("private fun applyReaderTheme()")
-        assertTrue(render.contains("pendingBookmarkPositionKey != null"))
-        assertFalse(render.contains("pendingBookmarkY != null"))
-        assertTrue(render.contains("pendingBookmarkChapterUrl == currentChapterUrl"))
-        assertTrue(render.contains("pendingBookmarkDocumentVersion = readerDocumentVersion"))
+        assertTrue(render.contains("legacyDomAnchorState.pendingBookmarkPositionKey != null"))
+        assertFalse(render.contains("legacyDomAnchorState.pendingBookmarkY != null"))
+        assertTrue(render.contains("legacyDomAnchorState.pendingBookmarkChapterUrl == currentChapterUrl"))
+        assertTrue(render.contains("legacyDomAnchorState.pendingBookmarkDocumentVersion = readerDocumentVersion"))
         assertTrue(
             render.indexOf("latestReaderBaseUrl =") <
-                render.indexOf("pendingBookmarkDocumentVersion = readerDocumentVersion")
+                render.indexOf("legacyDomAnchorState.pendingBookmarkDocumentVersion = readerDocumentVersion")
         )
 
         val persist = reader.substringAfter("private fun persistReaderViewport(")
             .substringBefore("private fun persistScrollPositionIfNeeded()")
         assertTrue(persist.contains("body.url != expectedUrl"))
         assertTrue(persist.contains("body.progress < 100"))
-        assertTrue(persist.contains("pendingViewportItemId = snapshot.itemId"))
+        assertTrue(persist.contains("legacyDomAnchorState.pendingViewportItemId = snapshot.itemId"))
         assertTrue(fallback.contains("saveCurrentScrollPosition()"))
     }
 
@@ -749,7 +750,7 @@ class SourceChapterReadAloudHostContractTest {
             pageFinished.indexOf("catch (error: Exception)", purification)
         } else -1
         val pendingRestore = if (recoveryCatch >= 0) {
-            pageFinished.indexOf("pendingBookmarkY = null", recoveryCatch)
+            pageFinished.indexOf("legacyDomAnchorState.pendingBookmarkY = null", recoveryCatch)
         } else -1
         assertTrue(purification >= 0)
         assertTrue(recoveryCatch > purification)
@@ -1031,7 +1032,7 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun updateReaderProgress()")
         assertTrue(restore.contains("nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl)"))
         assertTrue(restore.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
-        assertTrue(restore.contains("pendingViewportItemId = savedItemId ?: sourceParagraph?.id"))
+        assertTrue(restore.contains("legacyDomAnchorState.pendingViewportItemId = savedItemId ?: sourceParagraph?.id"))
     }
 
     @Test
