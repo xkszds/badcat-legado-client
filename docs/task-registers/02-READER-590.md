@@ -2,7 +2,7 @@
 
 - 日期：2026-12-26；基线 main：`a2a8e93cde49f0c0baf529678b8154b229934755`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 589。
 - 上游依据：固定 `ReadBookActivity.onMenuItemSelected(R.id.menu_replace)` 将选中文字作为 ReplaceEditActivity 的 pattern，并把当前书名/书源作为 scope；本地无完整 ReplaceEditActivity UI，但已有单一持久 owner `FileReplaceRuleCatalog.importJson`、Legado codec/scope selector 和 ContentProcessor.upReplaceRules()。
-- 实现：选区菜单新增“创建替换规则”简化编辑对话框，默认将选中文字作为 literal pattern（不误把普通文本当正则），输入替换文本，支持用户显式勾选正则并在保存前校验语法；规则作用于当前小说正文，不作用于标题/书源，scope 使用当前 bookName。通过现有 FileReplaceRuleCatalog.importJson 进入同一 AtomicFile catalog/LegadoReplaceRuleCodec，id=0 由 catalog 按既有规则分配唯一 ID。
+- 实现：选区菜单新增“创建替换规则”简化编辑对话框，默认将选中文字作为 literal pattern（不误把普通文本当正则），输入替换文本，支持用户显式勾选正则并在保存前校验语法；规则作用于正文，不作用于标题/书源，scope 使用当前 bookName（遵循 Legado scope selector 的书名匹配语义；同名书的匹配范围与上游一致）。通过现有 FileReplaceRuleCatalog.importJson 进入同一 AtomicFile catalog/LegadoReplaceRuleCodec，id=0 由 catalog 按既有规则分配唯一 ID。
 - 生效闭环：导入成功后在 IO 上重新读取当前 Room Book，调用同一 ContentProcessor.upReplaceRules()，再对原章节 URL/index 执行 loadChapterAt(forceReload=true)，让规则立即影响当前章节；不创建第二规则库、不直接修改正文缓存、不吞掉规则保存/刷新错误。
 - 关联修复：任务589 的 refreshHighlightMarkup 现在在 worker 启动前捕获 chapterIndex，避免快速切章后把旧 chapterUrl/text 与新 currentIndex 混用；更新书签回归测试以匹配精确 selection source offset helper 与 excerpt 元数据的新写法。
 - 回归源码：SourceChapterReadAloudHostContractTest 锁定 menu→dialog→FileReplaceRuleCatalog→ContentProcessor→force reload，及高亮 refresh identity 在 worker 前捕获；修复 SourceBookActivityNativeBookmarkContractTest 过期的 bookmark method anchor。

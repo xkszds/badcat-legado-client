@@ -1130,8 +1130,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(dialog.contains("FileReplaceRuleCatalog(applicationContext).importJson(ruleJson)"))
         assertTrue(dialog.contains("GSON.toJson(selectedText)"))
         assertTrue(dialog.contains("GSON.toJson(replacement)"))
-        assertTrue(dialog.contains("scopeContent\\\":true"))
-        assertTrue(dialog.contains("isRegex\\\":$useRegex"))
+        assertTrue(dialog.contains("\"scopeContent\":true"))
+        assertTrue(dialog.contains("\"isRegex\":$useRegex"))
         assertTrue(dialog.contains("loadChapterAt(targetChapterIndex, forceReload = true)"))
         assertTrue(dialog.contains("currentChapterUrl != targetChapterUrl"))
     }

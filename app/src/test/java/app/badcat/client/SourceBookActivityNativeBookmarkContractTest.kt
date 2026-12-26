@@ -33,7 +33,7 @@ class SourceBookActivityNativeBookmarkContractTest {
         val save = reader.substringAfter("private fun saveChapterBookmark(selectedText: String? = null, selectedLayoutPosition: Int? = null)")
             .substringBefore("private fun currentChapterBookmarkKey()")
         assertTrue(save.contains("selectedLayoutPosition?.let(::sourcePositionForSelectionLayout)"))
-        assertTrue(save.contains("editor.putString(\"${bookmarkKey}_selected_text\", it)"))
+        assertTrue(save.contains("editor.putString(\"${bookmarkKey}_selected_text\", selectedText)"))
         val manager = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
         assertTrue(manager.contains("val selectedText: String?"))
         assertTrue(manager.contains("prefs.getString(key + \"_selected_text\", null)"))

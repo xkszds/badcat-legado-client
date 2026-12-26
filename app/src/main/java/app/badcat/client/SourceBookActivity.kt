@@ -3207,8 +3207,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 withContext(Dispatchers.IO) {
                                     val book = appDb.bookDao.getBook(bookUrl)
                                         ?: error("当前小说尚未持久化，替换规则已保存但无法刷新正文")
-                                    synchronized(ContentProcessor.get(book)) {
-                                        ContentProcessor.get(book).upReplaceRules()
+                                    val processor = ContentProcessor.get(book)
+                                    synchronized(processor) {
+                                        processor.upReplaceRules()
                                     }
                                 }
                             }
