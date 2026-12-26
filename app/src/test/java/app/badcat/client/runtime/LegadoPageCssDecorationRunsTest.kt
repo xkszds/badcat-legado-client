@@ -86,7 +86,21 @@ class LegadoPageCssDecorationRunsTest {
                 segment(5f, 10f),
             ),
         )
-        assertEquals(3, runs.size)
+        assertEquals(2, runs.size)
+        assertEquals("dashed", runs[0].style)
+        assertEquals("dashed", runs[1].style)
+        assertEquals(0f, runs[0].startPx, 0f)
+        assertEquals(5f, runs[0].endPx, 0f)
+        assertEquals(5f, runs[1].startPx, 0f)
+        assertEquals(10f, runs[1].endPx, 0f)
+    }
+
+    @Test
+    fun zeroAdvanceOnlyDecoratedColumnDoesNotCreateVisibleRun() {
+        val runs = LegadoPageCssDecorationRuns.merge(
+            listOf(segment(12f, 12f, style = "dotted")),
+        )
+        assertEquals(0, runs.size)
     }
 
     @Test

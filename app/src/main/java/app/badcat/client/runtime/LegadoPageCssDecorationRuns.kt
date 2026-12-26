@@ -59,16 +59,22 @@ internal object LegadoPageCssDecorationRuns {
         fun flush() {
             if (current.isEmpty()) return
             val first = current.first()
-            result += Run(
-                startPx = current.minOf { it.startPx },
-                endPx = current.maxOf { it.endPx },
-                underlineY = first.underlineY,
-                strikeThroughY = first.strikeThroughY,
-                overlineY = first.overlineY,
-                color = first.color,
-                strokeWidth = first.strokeWidth,
-                style = first.style,
-            )
+            val startPx = current.minOf { it.startPx }
+            val endPx = current.maxOf { it.endPx }
+            // Zero-advance decorated columns preserve logical run continuity, but
+            // a run with no horizontal extent has no visible CSS decoration to paint.
+            if (endPx > startPx) {
+                result += Run(
+                    startPx = startPx,
+                    endPx = endPx,
+                    underlineY = first.underlineY,
+                    strikeThroughY = first.strikeThroughY,
+                    overlineY = first.overlineY,
+                    color = first.color,
+                    strokeWidth = first.strokeWidth,
+                    style = first.style,
+                )
+            }
             current.clear()
             direction = 0
         }

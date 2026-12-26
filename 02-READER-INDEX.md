@@ -1,3 +1,15 @@
+# 第二类专属编号 643｜零宽装饰列只维持连续性，不生成可见零长度装饰线
+
+- 日期：2026-12-26；基线 main：`992e89a9ae614fac18be59ec709c5e9ff67e787d`；承接任务 642；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：任务642允许零 advance decorated column 参与 run merge，但 flush 无条件发布 min/max 几何范围；纯零宽 run 的 startPx == endPx，dotted round cap 可能绘制孤立圆点。
+- 修复：零宽 Segment 仍参与逻辑连续性和 paint metadata 边界；flush 仅发布 endPx > startPx 的可绘制 Run。零宽同样式列夹在两侧仍可维持 pattern 连续；纯零宽组不产生可见装饰。
+- 回归源码：覆盖零宽列连续性、零宽元数据差异只分段不产出零长度 run、纯零宽装饰不生成 run；更新 ReaderView helper 合同。
+- 生产调用链：Spanned → measured columns → ReaderView Segment/barrier → CssDecorationRuns.merge/flush → Canvas。
+- 验证未运行；旧阅读器主体/WebView fallback 保留；不修改 workflow、不访问服务器、不操作原始 APK/原始数据；提交使用 `[skip ci]`。
+- 下一条第二类专属编号：644。
+
+---
+
 # 第二类专属编号 642｜支持零宽 CSS 装饰列参与连续 run 合并
 
 - 日期：2026-12-26；基线 main：`365807e9cc93ecc3bc69fb8b9212e131741b618f`；承接任务 641；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -1,3 +1,12 @@
+## 第二类阅读器迁移进展（任务 643）
+
+- 日期：2026-12-26；基线 main：`992e89a9ae614fac18be59ec709c5e9ff67e787d`；承接任务 642；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 零宽 decorated Segment 仍参与连续 run 的方向/paint metadata 判断；flush 现在只发布 endPx > startPx 的正水平跨度 Run，避免纯零 advance 字符生成零长度 Canvas decoration（尤其 dotted round cap 孤立点）。
+- 新增纯零宽不绘制、零宽元数据差异分段与同样式零宽列维持两侧连续性的回归源码；更新 ReaderView helper 接线契约。
+- 验证未运行；未修改总必读清单（其要求验证记录写入需单独授权）；旧 WebView fallback 保留。
+
+---
+
 ## 第二类阅读器迁移进展（任务 642）
 
 - 日期：2026-12-26；基线 main：`365807e9cc93ecc3bc69fb8b9212e131741b618f`；承接任务 641；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
