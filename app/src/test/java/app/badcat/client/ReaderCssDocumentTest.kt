@@ -59,6 +59,22 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsBoundedObliqueFontStyleAngles() {
+        listOf("normal", "italic", "oblique", "oblique 10deg", "oblique -30deg", "oblique 30deg")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "font-style:$value;"),
+                ) != null)
+            }
+        listOf("oblique 31deg", "oblique 10deg 20deg", "oblique 10rad")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "font-style:$value;"),
+                ) == null)
+            }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsSupportedFontVariantCapsModesAndRejectsConflicts() {
         listOf(
             "normal", "small-caps", "all-small-caps", "petite-caps",

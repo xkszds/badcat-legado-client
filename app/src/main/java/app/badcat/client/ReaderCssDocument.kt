@@ -170,6 +170,7 @@ internal object ReaderCssDocument {
                         ((property == "font-variant" || property == "font-variant-caps") &&
                             value.lowercase() !in setOf("normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase", "titling-caps")) ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
+                        (property == "font-style" && !isNativeFontStyleValue(value)) ||
                         (property == "text-shadow" && !isNativeTextShadowValue(value)) ||
                         (property == "text-decoration" && !isNativeTextDecorationShorthandValue(value)) ||
                         (property == "text-decoration-line" && !isNativeTextDecorationValue(value)) ||
@@ -266,6 +267,15 @@ internal object ReaderCssDocument {
         }
         val alpha = match.groupValues[4]
         return alpha.isBlank() || alpha.toFloatOrNull()?.let { it.isFinite() && it in 0f..1f } == true
+    }
+
+    private fun isNativeFontStyleValue(value: String): Boolean {
+        val normalized = value.trim().lowercase()
+        if (normalized in setOf("normal", "italic", "oblique")) return true
+        val match = Regex("""^oblique\s+([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))deg$""")
+            .matchEntire(normalized) ?: return false
+        val angle = match.groupValues[1].toFloatOrNull() ?: return false
+        return angle.isFinite() && kotlin.math.abs(angle) <= 30f
     }
 
     private fun isNativeTextShadowValue(value: String): Boolean {

@@ -1,3 +1,7 @@
+## 第二类阅读器迁移进展（任务 663）
+
+- 普通 CSS font-style 支持 synthetic oblique：默认14deg或单一 bounded deg 角度，最终进入 TextPaint.textSkewX/Canvas；@font-face oblique descriptor 仍安全 fallback。
+
 ## 第二类阅读器迁移进展（任务 662）
 
 - 原生单层 text-shadow 支持 bounded px/pt/em；em 在每个 measured text run 的字号上解析，currentColor 在该列最终文字色上解析；多层/复杂 CSS 继续 WebView fallback。

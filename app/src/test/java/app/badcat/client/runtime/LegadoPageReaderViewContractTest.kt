@@ -58,6 +58,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawText("))
         assertTrue(source.contains("color = column.decorationColor ?: paint.color"))
         assertTrue(source.contains("column.textShadow != null"))
+        assertTrue(source.contains("paint.textSkewX = column.textSkewX"))
         assertTrue(source.contains("android.text.TextPaint(basePaint)"))
         assertTrue(source.contains("column.textShadow?.let { shadow ->"))
         assertTrue(source.contains("paint.setShadowLayer("))

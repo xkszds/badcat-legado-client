@@ -1190,7 +1190,9 @@ internal object LegadoPageHtmlSpannedParser {
 
     private data class CssSpanSpec(
         val color: Int? = null, val backgroundColor: Int? = null, val fontFamily: String? = null,
-        val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
+        val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null,
+        val obliqueAngleDegrees: Float? = null, val obliqueSpecified: Boolean = false,
+        val absoluteSizePx: Int? = null,
         val relativeSize: Float? = null, val letterSpacingPx: Float? = null, val letterSpacingEm: Float? = null,
         val wordSpacingPx: Float? = null, val wordSpacingEm: Float? = null,
         val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
@@ -1215,6 +1217,8 @@ internal object LegadoPageHtmlSpannedParser {
         private val bold: Boolean?,
         private val fontWeight: Int?,
         private val italic: Boolean?,
+        private val obliqueAngleDegrees: Float?,
+        private val obliqueSpecified: Boolean,
         private val cssTypefaces: Map<String, android.graphics.Typeface>,
     ) : MetricAffectingSpan() {
         private fun apply(paint: TextPaint) {
@@ -1226,17 +1230,22 @@ internal object LegadoPageHtmlSpannedParser {
             }
             if (resolvedCustom != null) {
                 paint.typeface = resolvedCustom
-                return
+            } else {
+                val existing = paint.typeface ?: Typeface.DEFAULT
+                val base = family?.let { Typeface.create(it, Typeface.NORMAL) } ?: existing
+                val requestedWeight = fontWeight ?: when (bold) {
+                    true -> 700
+                    false -> 400
+                    null -> existing.weight
+                }
+                val requestedItalic = italic ?: (existing.style and Typeface.ITALIC != 0)
+                paint.typeface = Typeface.create(base, requestedWeight.coerceIn(1, 1000), requestedItalic)
             }
-            val existing = paint.typeface ?: Typeface.DEFAULT
-            val base = family?.let { Typeface.create(it, Typeface.NORMAL) } ?: existing
-            val requestedWeight = fontWeight ?: when (bold) {
-                true -> 700
-                false -> 400
-                null -> existing.weight
+            if (obliqueSpecified) {
+                paint.textSkewX = obliqueAngleDegrees?.let { angle ->
+                    (-kotlin.math.tan(Math.toRadians(angle.toDouble()))).toFloat()
+                } ?: 0f
             }
-            val requestedItalic = italic ?: (existing.style and Typeface.ITALIC != 0)
-            paint.typeface = Typeface.create(base, requestedWeight.coerceIn(1, 1000), requestedItalic)
         }
         override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
@@ -1376,6 +1385,8 @@ internal object LegadoPageHtmlSpannedParser {
         var bold: Boolean? = null
         var fontWeight: Int? = null
         var italic: Boolean? = null
+        var obliqueAngleDegrees: Float? = null
+        var obliqueSpecified = false
         var absoluteSize: Int? = null
         var relativeSize: Float? = null
         var letterSpacingPx: Float? = null
@@ -1444,12 +1455,26 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     bold = fontWeight!! >= 600
                 }
-                "font-style" -> italic = when (value.lowercase()) {
-                    "normal" -> false
-                    "italic" -> true
-                    // CSS oblique is not equivalent to italic; the native Typeface bridge
-                    // cannot preserve oblique face matching or an authored oblique angle.
-                    else -> return null
+                "font-style" -> {
+                    obliqueSpecified = true
+                    when {
+                        value.equals("normal", ignoreCase = true) -> {
+                            italic = false
+                            obliqueAngleDegrees = null
+                        }
+                        value.equals("italic", ignoreCase = true) -> {
+                            italic = true
+                            obliqueAngleDegrees = null
+                        }
+                        value.equals("oblique", ignoreCase = true) -> {
+                            italic = false
+                            obliqueAngleDegrees = 14f
+                        }
+                        else -> {
+                            obliqueAngleDegrees = parseCssObliqueAngle(value) ?: return null
+                            italic = false
+                        }
+                    }
                 }
                 "font-variant", "font-variant-caps" -> {
                     if (fontFeatureSettingsSpecified) return null
@@ -1762,12 +1787,13 @@ internal object LegadoPageHtmlSpannedParser {
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
-            fontFeatureSettings == null && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
+            fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
+            obliqueAngleDegrees = obliqueAngleDegrees, obliqueSpecified = obliqueSpecified,
             absoluteSizePx = absoluteSize, relativeSize = relativeSize,
             letterSpacingPx = letterSpacingPx, letterSpacingEm = letterSpacingEm,
             wordSpacingPx = wordSpacingPx, wordSpacingEm = wordSpacingEm,
@@ -1839,6 +1865,13 @@ internal object LegadoPageHtmlSpannedParser {
             "" -> if (number == 0f) 0 else null
             else -> null
         }
+    }
+
+    private fun parseCssObliqueAngle(value: String): Float? {
+        val match = Regex("""^oblique\s+([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))deg$""", RegexOption.IGNORE_CASE)
+            .matchEntire(value.trim()) ?: return null
+        return match.groupValues[1].toFloatOrNull()
+            ?.takeIf { it.isFinite() && kotlin.math.abs(it) <= 30f }
     }
 
     private fun parseCssFontVariantCaps(value: String): String? = when (value.trim().lowercase()) {
@@ -2176,8 +2209,13 @@ internal object LegadoPageHtmlSpannedParser {
         val ownerToken = Any()
         spec.color?.let { output.setSpan(ForegroundColorSpan(it), start, end, flags) }
         spec.backgroundColor?.let { output.setSpan(BackgroundColorSpan(it), start, end, flags) }
-        if (spec.fontFamily != null || spec.bold != null || spec.italic != null) {
-            output.setSpan(CssTypefaceSpan(spec.fontFamily, spec.bold, spec.fontWeight, spec.italic, cssTypefaces), start, end, flags)
+        if (spec.fontFamily != null || spec.bold != null || spec.italic != null || spec.obliqueSpecified) {
+            output.setSpan(
+                CssTypefaceSpan(
+                    spec.fontFamily, spec.bold, spec.fontWeight, spec.italic,
+                    spec.obliqueAngleDegrees, spec.obliqueSpecified, cssTypefaces,
+                ), start, end, flags,
+            )
         }
         if (spec.absoluteSizePx != null || spec.relativeSize != null) {
             output.setSpan(CssFontSizeSpan(spec.absoluteSizePx, spec.relativeSize, ownerToken), start, end, flags)

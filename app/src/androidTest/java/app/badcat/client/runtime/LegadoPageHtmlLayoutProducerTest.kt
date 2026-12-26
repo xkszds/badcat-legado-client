@@ -483,6 +483,22 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun obliqueFontStyleFlowsIntoMeasuredCanvasColumns() {
+        val html = """<span style="font-style:oblique 10deg">Oblique</span>
+            <span style="font-style:italic">Italic</span>""".trimIndent()
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertEquals((-kotlin.math.tan(Math.toRadians(10.0))).toFloat(),
+            columns.first { it.text == "O" }.textSkewX, 0.001f)
+        assertEquals(0f, columns.first { it.text == "I" }.textSkewX, 0.001f)
+    }
+
+    @Test
     fun emTextShadowUsesEachMeasuredTextRunFontSizeWhenInherited() {
         val html = """<div style="font-size:20px;text-shadow:0.5em 1px 0.1em currentColor">Parent
             <span style="font-size:40px">Big</span>

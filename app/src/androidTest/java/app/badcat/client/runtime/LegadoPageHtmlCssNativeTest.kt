@@ -102,11 +102,43 @@ class LegadoPageHtmlCssNativeTest {
             "<link rel='stylesheet' href='reader.css'><p>styled</p>",
             "<span class='poem'>unstyled class</span>",
             "<span style='font-variant-caps:all-small-caps;font-feature-settings:\"liga\" 1'>Mixed features</span>",
+            "<span style='font-style:oblique 31deg'>Unsupported angle</span>",
         )
         unsupported.forEach { html ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
             assertTrue("Unsupported CSS must remain fail-closed: " + html, parsed.unsupportedReason != null)
         }
+    }
+
+    @Test
+    fun cssObliqueFontStyleMapsToTextSkewWithoutUsingItalicTypeface() {
+        val html = """
+            <span style="font-style:oblique">Default</span>
+            <span style="font-style:oblique -10deg">Negative</span>
+            <span style="font-style:italic">Italic</span>
+            <span style="font-style:normal">Normal</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        fun paintFor(label: String): TextPaint {
+            val start = text.indexOf(label)
+            return TextPaint().also { paint ->
+                text.getSpans(start, start + label.length, MetricAffectingSpan::class.java)
+                    .forEach { it.updateMeasureState(paint) }
+            }
+        }
+        val defaultOblique = paintFor("Default")
+        assertEquals((-kotlin.math.tan(Math.toRadians(14.0))).toFloat(), defaultOblique.textSkewX, 0.001f)
+        assertEquals(0, (defaultOblique.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC)
+        val negativeOblique = paintFor("Negative")
+        assertEquals(kotlin.math.tan(Math.toRadians(10.0)).toFloat(), negativeOblique.textSkewX, 0.001f)
+        val italic = paintFor("Italic")
+        assertEquals(0f, italic.textSkewX, 0.001f)
+        assertTrue((italic.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC != 0)
+        val normal = paintFor("Normal")
+        assertEquals(0f, normal.textSkewX, 0.001f)
+        assertEquals(0, (normal.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC)
     }
 
     @Test
