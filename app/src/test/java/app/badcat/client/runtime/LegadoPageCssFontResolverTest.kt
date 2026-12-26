@@ -125,20 +125,105 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
-    fun obliqueFaceMatchingPrefersClosestAngleAndKeepsItalicFacesSeparate() {
-        val keys = listOf("reader|400|normal", "reader|400|italic", "reader|400|oblique:10.0", "reader|400|oblique:20.0")
-        assertEquals("reader|400|oblique:10.0",
-            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, false, 12f))
-        assertEquals("reader|400|oblique:20.0",
-            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, false, 18f))
-        assertEquals("reader|400|italic",
-            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, true))
-        assertEquals("reader|400|normal",
-            LegadoPageCssFontResolver.selectFontFaceKey(keys, "Reader", 400, false))
-        val crossWeightKeys = listOf("reader|500|oblique:14.0", "reader|700|oblique:10.0")
+    fun obliqueFaceMatchingUsesCssDirectionalAngleSearchAndFallbackOrder() {
+        val positiveLarge = listOf("reader|400|oblique:10.0", "reader|400|oblique:20.0")
         assertEquals(
+            "reader|400|oblique:20.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(positiveLarge, "Reader", 400, false, 12f),
+        )
+        assertEquals(
+            "reader|400|oblique:20.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(positiveLarge, "Reader", 400, false, 18f),
+        )
+
+        val positiveSmall = listOf("reader|400|oblique:8.0", "reader|400|oblique:12.0")
+        assertEquals(
+            "reader|400|oblique:8.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(positiveSmall, "Reader", 400, false, 10f),
+        )
+
+        val negativeLarge = listOf("reader|400|oblique:-10.0", "reader|400|oblique:-20.0")
+        assertEquals(
+            "reader|400|oblique:-20.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(negativeLarge, "Reader", 400, false, -12f),
+        )
+        val negativeSmall = listOf("reader|400|oblique:-8.0", "reader|400|oblique:-12.0")
+        assertEquals(
+            "reader|400|oblique:-8.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(negativeSmall, "Reader", 400, false, -10f),
+        )
+
+        val oppositeWithNormal = listOf("reader|400|normal", "reader|400|oblique:-10.0")
+        assertEquals(
+            "reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                oppositeWithNormal, "Reader", 400, false, 20f,
+            ),
+        )
+        val oppositeWithItalic = listOf("reader|400|italic", "reader|400|oblique:-10.0")
+        assertEquals(
+            "reader|400|italic",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                oppositeWithItalic, "Reader", 400, false, 20f,
+            ),
+        )
+        val sameDirectionWithNormal = oppositeWithNormal + "reader|400|oblique:14.0"
+        assertEquals(
+            "reader|400|oblique:14.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                sameDirectionWithNormal, "Reader", 400, false, 12f,
+            ),
+        )
+    }
+
+    @Test
+    fun obliqueAngleSearchPrecedesCssWeightMatching() {
+        val angleFirst = listOf(
+            "reader|500|oblique:14.0",
             "reader|700|oblique:10.0",
-            LegadoPageCssFontResolver.selectFontFaceKey(crossWeightKeys, "Reader", 500, false, 10f),
+        )
+        assertEquals(
+            "reader|500|oblique:14.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                angleFirst, "Reader", 700, false, 12f,
+            ),
+        )
+        val sameAngleWeight = listOf(
+            "reader|400|oblique:14.0",
+            "reader|700|oblique:14.0",
+        )
+        assertEquals(
+            "reader|700|oblique:14.0",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                sameAngleWeight, "Reader", 700, false, 12f,
+            ),
+        )
+        val italicKeys = listOf("reader|400|normal", "reader|400|italic")
+        assertEquals(
+            "reader|400|italic",
+            LegadoPageCssFontResolver.selectFontFaceKey(italicKeys, "Reader", 400, true),
+        )
+        assertEquals(
+            "reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(italicKeys, "Reader", 400, false),
+        )
+    }
+
+    @Test
+    fun obliqueMatchingPreservesItalicTypefaceWhenUsedAsLastResort() {
+        val key = LegadoPageCssFontResolver.fontFaceKey("Reader", 400, true)
+        val face = android.graphics.Typeface.create(
+            "serif",
+            android.graphics.Typeface.ITALIC,
+        )
+        val resolved = LegadoPageCssFontResolver.resolveTypefaceMatch(
+            "Reader", 400, false, 20f, mapOf(key to face),
+        )
+        assertNotNull(resolved)
+        assertEquals(false, resolved?.matchedObliqueFace)
+        assertEquals(
+            true,
+            ((resolved?.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC) != 0,
         )
     }
 

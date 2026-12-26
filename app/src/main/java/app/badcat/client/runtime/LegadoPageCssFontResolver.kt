@@ -96,22 +96,65 @@ internal object LegadoPageCssFontResolver {
             TypefaceCandidate(key, candidateWeight, candidateStyle == "italic", candidateAngle)
         }
         val styleMatches = when {
-            obliqueAngleDegrees != null -> candidates.filter { it.obliqueAngleDegrees != null }
-                .ifEmpty { candidates.filter { !it.italic && it.obliqueAngleDegrees == null } }
-                .ifEmpty { candidates }
+            obliqueAngleDegrees != null -> candidates
             italic -> candidates.filter { it.italic && it.obliqueAngleDegrees == null }.ifEmpty { candidates }
             else -> candidates.filter { !it.italic && it.obliqueAngleDegrees == null }.ifEmpty { candidates }
         }
         val targetWeight = weight.coerceIn(100, 900)
         val comparator: Comparator<TypefaceCandidate> =
-            if (obliqueAngleDegrees != null && styleMatches.any { it.obliqueAngleDegrees != null }) {
+            if (obliqueAngleDegrees != null) {
                 compareBy<TypefaceCandidate> {
-                    kotlin.math.abs(requireNotNull(it.obliqueAngleDegrees) - obliqueAngleDegrees)
+                    obliqueMatchRank(it, obliqueAngleDegrees).first
+                }.thenBy {
+                    obliqueMatchRank(it, obliqueAngleDegrees).second
                 }.thenBy { cssWeightMatchRank(it.weight, targetWeight) }
             } else {
                 compareBy { cssWeightMatchRank(it.weight, targetWeight) }
             }
         return styleMatches.minWithOrNull(comparator)?.key
+    }
+
+    /**
+     * CSS Fonts 4 §5.2 searches oblique faces directionally. At >= 11deg,
+     * larger same-direction angles win before smaller ones; below 11deg,
+     * smaller same-direction angles win before larger ones. Negative requests
+     * mirror that order. If no same-direction face exists, use a normal face
+     * for synthetic slant, then an italic face, and only then the opposite
+     * direction. Weight matching is deliberately applied after this rank.
+     */
+    private fun obliqueMatchRank(candidate: TypefaceCandidate, targetAngle: Float): Pair<Int, Float> {
+        val faceAngle = candidate.obliqueAngleDegrees
+        if (targetAngle == 0f) {
+            return when {
+                !candidate.italic && (faceAngle == null || faceAngle == 0f) -> 0 to 0f
+                faceAngle != null && faceAngle > 0f -> 1 to faceAngle
+                candidate.italic -> 2 to 0f
+                else -> 3 to -(faceAngle ?: 0f)
+            }
+        }
+
+        val direction = if (targetAngle > 0f) 1f else -1f
+        val directedAngle = faceAngle?.times(direction)
+        if (directedAngle != null && directedAngle > 0f) {
+            val targetMagnitude = kotlin.math.abs(targetAngle)
+            val angleRank = if (targetMagnitude >= 11f) {
+                if (directedAngle >= targetMagnitude) {
+                    directedAngle - targetMagnitude
+                } else {
+                    100f + targetMagnitude - directedAngle
+                }
+            } else {
+                if (directedAngle <= targetMagnitude) {
+                    targetMagnitude - directedAngle
+                } else {
+                    100f + directedAngle - targetMagnitude
+                }
+            }
+            return 0 to angleRank
+        }
+        if (!candidate.italic && (faceAngle == null || faceAngle == 0f)) return 1 to 0f
+        if (candidate.italic) return 2 to 0f
+        return 3 to -(directedAngle ?: 0f)
     }
 
     private fun cssWeightMatchRank(candidate: Int, target: Int): Int = when {
@@ -147,6 +190,7 @@ internal object LegadoPageCssFontResolver {
             ?.removePrefix("oblique:")?.toFloatOrNull()
             ?.takeIf { it.isFinite() && it in -30f..30f }
         val matchedOblique = obliqueAngleDegrees != null && selectedObliqueAngle != null
+        val selectedIsItalic = selectedKey.substringAfterLast('|') == "italic"
         val resolved = if (matchedOblique) {
             // Preserve the font file's authored slant. If CSS selected the nearest
             // available face rather than an exact-angle face, apply only the remaining
@@ -157,7 +201,13 @@ internal object LegadoPageCssFontResolver {
                 (selected.style and Typeface.ITALIC) != 0,
             )
         } else {
-            Typeface.create(selected, weight.coerceIn(100, 900), italic)
+            // An oblique request may fall back to an italic @font-face only after
+            // the normal synthetic-slant face is unavailable. Preserve that face.
+            Typeface.create(
+                selected,
+                weight.coerceIn(100, 900),
+                if (obliqueAngleDegrees != null) selectedIsItalic else italic,
+            )
         }
         val residualSkew = if (matchedOblique) {
             obliqueResidualSkewX(requireNotNull(obliqueAngleDegrees), requireNotNull(selectedObliqueAngle))

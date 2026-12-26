@@ -1,3 +1,11 @@
+# 第二类专属编号 669｜按 CSS Fonts 4 修正 @font-face oblique 方向匹配
+
+- 日期：2026-12-27；基线 main：`9712bae1f8c2cea6ace1466d3de0357bddb51d9a`；承接任务668；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修正：移除绝对角度最近匹配；按 CSS Fonts 4 §5.2 对正负角度执行镜像方向搜索，11deg 以上优先同方向较大角度，低于11deg优先同方向较小角度；同方向缺失时依次使用 normal synthetic skew、italic、反方向 oblique。角度阶段优先于字重阶段，选中 italic fallback 时保留 Typeface italic 属性。
+- 回归：覆盖正负角度、阈值两侧、normal/italic/反方向 fallback 和角度/字重顺序；既有 Spanned/TextPaint residual instrumentation 保留。静态审查，验证未运行。下一条 670。详情见 `docs/task-registers/02-READER-669.md`。
+
+---
+
 # 第二类专属编号 668｜按目标斜角补齐 @font-face oblique 最近字体面的残余倾斜
 
 - 日期：2026-12-27；基线 main：`aff5fcc1be0030935f979251ff56c0f0e48aa13c`；承接任务667；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

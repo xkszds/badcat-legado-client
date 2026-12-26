@@ -1,12 +1,16 @@
-# 第二类阅读器当前总边界复审（2026-12-27，任务668）
+# 第二类阅读器当前总边界复审（2026-12-27，任务669）
 
 - 已有生产调用链记录：阅读器键盘/滚轮/手势/自动翻页/九宫格/进度/本书搜索（553–564）；选区、朗读、词典、书签、高亮编辑与备注（586–606及后续）；WebView host 与 AdBlock/AdMark JS lease、URL/document fence、异常/并发隔离（546–551、631–635）；HTML 属性/tokenizer/raw-text/template/foreign-content/base URL/图片资源（511–532）；DOM 书签 ID/source UTF-16/旧 scrollY 兼容（622–625）。
-- 原生 Canvas CSS 已接入受限子集，近期覆盖 text-shadow/currentColor/em、text-decoration thickness/owner font-size、font-variant-caps、普通 font-style oblique、@font-face oblique face matching 与请求角度残余倾斜；复杂语法继续 fail-closed 到 WebView。
+- 原生 Canvas CSS 已接入受限子集，近期覆盖 text-shadow/currentColor/em、text-decoration thickness/owner font-size、font-variant-caps、普通 font-style oblique、@font-face oblique face descriptor、CSS Fonts 4 方向性角度匹配与请求角度残余倾斜；复杂语法继续 fail-closed 到 WebView。
 - 尚未完成：DOM-only/JS 驱动页面的原生替代；完整 HTML5/SVG/MathML/特殊资源等价证明；多重 text-shadow、from-font、现代颜色语法和部分 CSS feature cascade；旧 DOM/像素位置及历史书签兼容的完整设备验收。
 - WebView fallback、DOM 净化注入兼容层和历史位置迁移链仍是必要兼容组件。AdBlock/AdMark JS lease 生命周期已有隔离，不等于其 DOM 页面逻辑已被 Canvas 替代。
 - 退役门槛：正文、CSS、图片/资源、进度、书签、朗读、链接/交互等完成等价接管，并通过规定 API28/API35、第一层与第二层验收后，才允许删除旧阅读器主体；新阅读器仍依赖的兼容层不得删除。
-- 验证状态：截至本次复审未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。源码静态审查不等同运行验收。
+- 验证状态：本任务仅完成静态源码/测试/调用链审查，未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。源码静态审查不等同运行验收。
 
+## 第二类阅读器迁移进展（任务 669）
+
+- 按 W3C CSS Fonts 4 §5.2 修正 @font-face oblique 面匹配：正负角度镜像方向搜索，11deg 阈值决定同方向候选顺序；同方向缺失时优先 normal face 并由现有 TextPaint synthetic skew 达成请求角度，其次 italic，反方向 oblique 最后回退。角度阶段优先于字重阶段；选中 italic fallback 时保留 Typeface italic 属性。
+- 更新 JVM matcher 回归，覆盖正负角度、阈值、fallback 与角度/字重顺序；原有 Android Spanned/TextPaint/residual shear instrumentation 保留。验证未运行。
 ## 第二类阅读器迁移进展（任务 668）
 
 - 修正 @font-face oblique 最近字体面与请求角度不一致时残余 shear 被清零的问题；现在按目标角度与选中 face descriptor 的 skew 系数差补偿，exact match 不增加 synthetic skew。新增 JVM 与 Android Spanned/TextPaint 回归源码；验证未运行。
