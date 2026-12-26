@@ -74,9 +74,12 @@ internal object ReaderSelectionHighlightStore {
             val style = runCatching { GSON.fromJson(json, HighlightStyle::class.java)?.normalized() }
                 .getOrNull() ?: return@mapNotNull null
             if (style.isEmpty) return@mapNotNull null
-            val note = fields.getOrNull(3)?.let(::decodeBase64)?.takeIf(String::isNotBlank)
-            val savedText = fields.getOrNull(4)?.let(::decodeBase64)
-                ?.takeIf { it.isNotEmpty() && it.length == end - start }
+            val note = fields.getOrNull(3)?.let { encoded ->
+                decodeBase64(encoded)?.takeIf { it.isNotBlank() }
+            }
+            val savedText = fields.getOrNull(4)?.let { encoded ->
+                decodeBase64(encoded)?.takeIf { it.isNotEmpty() && it.length == end - start }
+            }
             val excerpt = savedText ?: body?.takeIf { end <= it.length }?.substring(start, end)
             Record(start, end, style, note, excerpt)
         }.toList()
