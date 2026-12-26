@@ -1,3 +1,12 @@
+# 第二类阅读器当前总边界复审（2026-12-26，任务664）
+
+- 已有生产调用链记录：阅读器键盘/滚轮/手势/自动翻页/九宫格/进度/本书搜索（553–564）；选区、朗读、词典、书签、高亮编辑与备注（586–606及后续）；WebView host 与 AdBlock/AdMark JS lease、URL/document fence、异常/并发隔离（546–551、631–635）；HTML 属性/tokenizer/raw-text/template/foreign-content/base URL/图片资源（511–532）；DOM 书签 ID/source UTF-16/旧 scrollY 兼容（622–625）。
+- 原生 Canvas CSS 已接入受限子集，近期覆盖 text-shadow/currentColor/em、text-decoration thickness/owner font-size、font-variant-caps、font-style oblique；复杂语法继续 fail-closed 到 WebView。
+- 尚未完成：DOM-only/JS 驱动页面的原生替代；完整 HTML5/SVG/MathML/特殊资源等价证明；多重 text-shadow、@font-face oblique、from-font、现代颜色语法和部分 CSS feature cascade；旧 DOM/像素位置及历史书签兼容的完整设备验收。
+- WebView fallback、DOM 净化注入兼容层和历史位置迁移链仍是必要兼容组件。AdBlock/AdMark JS lease 生命周期已有隔离，不等于其 DOM 页面逻辑已被 Canvas 替代。
+- 退役门槛：正文、CSS、图片/资源、进度、书签、朗读、链接/交互等完成等价接管，并通过规定 API28/API35、第一层与第二层验收后，才允许删除旧阅读器主体；新阅读器仍依赖的兼容层不得删除。
+- 验证状态：截至本次复审未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。源码静态审查不等同运行验收。
+
 ## 第二类阅读器迁移进展（任务 663）
 
 - 普通 CSS font-style 支持 synthetic oblique：默认14deg或单一 bounded deg 角度，最终进入 TextPaint.textSkewX/Canvas；@font-face oblique descriptor 仍安全 fallback。
@@ -12,7 +21,7 @@
 
 ## 第二类阅读器迁移进展（任务 660）
 
-- 原生 text-decoration-thickness 增加 em 单位，并在每个 measured HTML column 上按实际字号换算；px/pt/%/auto/0 保持既有路径，复杂/未知单位继续 WebView fallback。
+- 原生 text-decoration-thickness 增加 em 单位；任务661已纠正解析基准，em/% 按 decoration originating element 字号换算，父级装饰跨不同字号子元素保持固定粗细；px/pt/%/auto/0 保持既有路径。
 
 ## 第二类阅读器迁移进展（任务 659）
 
@@ -807,7 +816,7 @@
 
 ## 当前边界与未完成项
 - 本轮连续迁移任务 553–564，九宫格动作 8/9/11/12 已接入生产调用链；尚未运行回归/设备验收，不能仅凭源码接线宣布旧阅读器全部功能已经迁移或完全等价。
-- AdMark/净化 JSBridge、DOM-only 页面与特殊 HTML/CSS/资源行为、旧 DOM/像素位置和书签迁移兼容等仍需继续核对；WebView fallback、净化兼容和历史数据迁移链不得提前删除。
+> 本段为 2026-12-25 任务553–564完成时的历史快照；AdBlock/AdMark JS lease、HTML tokenizer/资源、DOM 书签 fence 等后续已由任务511–532、546–551、622–635继续迁移。当前未闭合边界以本文件开头的任务664复审为准。
 - 只有新阅读器对章节正文、CSS/图片/资源、进度、书签、朗读、链接/交互等完成等价接管并通过规定验收后，才可删除旧阅读器主体；删除主体时仍需保留新阅读器依赖的兼容层。
 - 验证状态：本轮未运行 Gradle/JUnit/Instrumentation、API 28/35、第一层 CI 或第二层八大类验收；未构建 APK。不能将源码静态审查记作运行验证。
 - 下一条第二类专属编号：**565**。

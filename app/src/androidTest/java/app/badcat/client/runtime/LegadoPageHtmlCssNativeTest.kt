@@ -113,10 +113,9 @@ class LegadoPageHtmlCssNativeTest {
     @Test
     fun cssObliqueFontStyleMapsToTextSkewWithoutUsingItalicTypeface() {
         val html = """
-            <span style="font-style:oblique">Default</span>
+            <span style="font-style:oblique">Default <span style="font-style:normal">Normal</span></span>
             <span style="font-style:oblique -10deg">Negative</span>
             <span style="font-style:italic">Italic</span>
-            <span style="font-style:normal">Normal</span>
         """.trimIndent()
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
@@ -135,7 +134,7 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(kotlin.math.tan(Math.toRadians(10.0)).toFloat(), negativeOblique.textSkewX, 0.001f)
         val italic = paintFor("Italic")
         assertEquals(0f, italic.textSkewX, 0.001f)
-        assertTrue((italic.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC != 0)
+        assertTrue(((italic.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC) != 0)
         val normal = paintFor("Normal")
         assertEquals(0f, normal.textSkewX, 0.001f)
         assertEquals(0, (normal.typeface?.style ?: 0) and android.graphics.Typeface.ITALIC)
