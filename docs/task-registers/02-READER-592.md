@@ -7,6 +7,6 @@
 - 生命周期：查询由 Activity lifecycleScope 管理；Activity 销毁或结果 dialog 已关闭时丢弃回调，不触碰旧阅读器 WebView fallback。
 - 真实调用链：Canvas selection → menu → appDb.dictRuleDao.enabled → selected DictRule.search(word) → pinned AnalyzeUrl/AnalyzeRule → result dialog；外部处理仍保留独立 ACTION_PROCESS_TEXT chooser。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定菜单拆分、唯一 DAO 启用规则来源、IO 查询、DictRule.search、dialog lifecycle guard 与 HTML/link rendering；同时将书签契约测试中的 Kotlin 插值文本显式转义，避免测试源码自身未解析变量。
-- 边界：暂未迁移原版 DictDialog 的 TabLayout 多词典并列、Markdown/Glide 图片与词典规则按钮点击 UI；单规则查询、HTML 基本文本与链接结果闭环已接入。
+- 后续闭环：任务632已将原版 DictDialog 的 TabLayout 多词典并列与固定/可滚动模式接入；任务598/600已迁入 Markwon Markdown、表格、Glide 图片与图片长按预览；任务594已迁入非 Markdown HTML button/a/img onclick。固定上游 Markdown setMarkdown 不提供 TextViewTagHandler/DictRule.buttonClick，故 Markdown 自定义按钮不是待迁移能力。词典规则仍由启用的 DictRule.search 执行。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：593。

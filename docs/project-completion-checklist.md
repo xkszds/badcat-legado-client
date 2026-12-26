@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 632）
+
+- 将多词典规则选择条替换为 pinned DictDialog 风格 Material TabLayout；<=4 个规则 fixed/fill，更多规则 scrollable/center；tab selected 继续走既有 DictRule.search 和 dialog generation fence。
+- 校准 task586/587/589/592 过期边界：替换规则原生编辑器、书签双字段、全书高亮管理和词典 Markdown/图片能力已由后续任务迁入；Markdown 自定义 button callback 不属于 pinned 上游能力。
+
+---
+
 ## 第二类阅读器迁移进展（任务 631）
 
 - 旧 WebView 的 DOM 锚点/朗读高亮/选区定位脚本与 AdBlock/AdMark 注入共用受控 JavaScript lease；只在内部脚本执行期间启用，支持并发、导航失效和迟到回调隔离。

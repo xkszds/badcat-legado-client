@@ -7,6 +7,6 @@
 - 生命周期：选区朗读 TTS 由 SourceChapterActivity 持有，Activity 销毁时 stop + clearTts 并清空引用；外部 intent 均先检查 resolver/handler，异常回传阅读状态栏，不吞掉失败。
 - 实际调用链：Canvas selection callback → `showNativeTextSelectionActions` → `speakSelectedText` → pinned `TTS.speak`；或 `searchSelectedTextInBrowser` → Android web-search/browser resolver；或 `processSelectedText` → ACTION_PROCESS_TEXT handler chooser。原有 copy/search/share 路径保持。
 - 回归源码：扩展 `SourceChapterReadAloudHostContractTest`，锁定新菜单动作、TTS 复用、Activity teardown、浏览器搜索 resolver/fallback 和 ProcessText read-only payload/handler 查询。
-- 固定上游差异：本地尚未迁移可配置的 TextSelectMenuConfig bar/more 排序、Legado 选区书签与高亮编辑菜单、ReplaceEditActivity UI；不将其伪装成已完成。本任务不改变 UTF-16 selection、Canvas 绘制、进度、旧 WebView fallback 或第三类书源/引擎。
+- 后续闭环：TextSelectMenuConfig bar/more 排序与菜单配置已接入；选区书签由任务587接入，摘录/备注双字段编辑由任务613补齐，高亮编辑/全书管理由任务601–609补齐。ReplaceEditActivity 的原生表单与全屏长文本编辑由任务610/612迁入；尚未复制 Sora CodeEditor 的语法高亮、补全等高级编辑体验。保留 Badcat 原生 UI，不宣称上游整套编辑器逐像素等价。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：587。

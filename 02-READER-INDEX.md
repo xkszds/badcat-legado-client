@@ -502,7 +502,7 @@
 - 生命周期：查询由 Activity lifecycleScope 管理；Activity 销毁或结果 dialog 已关闭时丢弃回调，不触碰旧阅读器 WebView fallback。
 - 真实调用链：Canvas selection → menu → appDb.dictRuleDao.enabled → selected DictRule.search(word) → pinned AnalyzeUrl/AnalyzeRule → result dialog；外部处理仍保留独立 ACTION_PROCESS_TEXT chooser。
 - 回归源码：扩展 SourceChapterReadAloudHostContractTest，锁定菜单拆分、唯一 DAO 启用规则来源、IO 查询、DictRule.search、dialog lifecycle guard 与 HTML/link rendering；同时将书签契约测试中的 Kotlin 插值文本显式转义，避免测试源码自身未解析变量。
-- 边界：暂未迁移原版 DictDialog 的 TabLayout 多词典并列、Markdown/Glide 图片与词典规则按钮点击 UI；单规则查询、HTML 基本文本与链接结果闭环已接入。
+- 边界：任务632已迁入原版 DictDialog 的 TabLayout 多词典并列与固定/可滚动模式；任务598/600已迁入 Markwon Markdown/表格/Glide 图片与图片长按；任务594已迁入非 Markdown HTML button/a/img onclick。固定上游 Markdown setMarkdown 不提供自定义 button callback。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：593。
 
@@ -524,7 +524,7 @@
 # 第二类专属编号 590｜将选中文字直接创建为当前小说正文替换规则
 
 - 日期：2026-12-26；基线 main：`a2a8e93cde49f0c0baf529678b8154b229934755`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务 589。
-- 上游依据：固定 `ReadBookActivity.onMenuItemSelected(R.id.menu_replace)` 将选中文字作为 ReplaceEditActivity 的 pattern，并把当前书名/书源作为 scope；本地无完整 ReplaceEditActivity UI，但已有单一持久 owner `FileReplaceRuleCatalog.importJson`、Legado codec/scope selector 和 ContentProcessor.upReplaceRules()。
+- 上游依据：固定 `ReadBookActivity.onMenuItemSelected(R.id.menu_replace)` 将选中文字作为 ReplaceEditActivity 的 pattern，并把当前书名/书源作为 scope；任务610/612已迁入 Badcat 原生替换规则表单与全屏长文本编辑，仍未复制 Sora CodeEditor 的语法高亮/补全等高级编辑体验；持久 owner 仍为 `FileReplaceRuleCatalog`。
 - 实现：选区菜单新增“创建替换规则”简化编辑对话框，默认将选中文字作为 literal pattern（不误把普通文本当正则），输入替换文本，支持用户显式勾选正则并在保存前校验语法；规则作用于正文，不作用于标题/书源，scope 使用当前 bookName（遵循 Legado scope selector 的书名匹配语义；同名书的匹配范围与上游一致）。通过现有 FileReplaceRuleCatalog.importJson 进入同一 AtomicFile catalog/LegadoReplaceRuleCodec，id=0 由 catalog 按既有规则分配唯一 ID。
 - 生效闭环：导入成功后在 IO 上重新读取当前 Room Book，调用同一 ContentProcessor.upReplaceRules()，再对原章节 URL/index 执行 loadChapterAt(forceReload=true)，让规则立即影响当前章节；不创建第二规则库、不直接修改正文缓存、不吞掉规则保存/刷新错误。
 - 关联修复：任务589 的 refreshHighlightMarkup 现在在 worker 启动前捕获 chapterIndex，避免快速切章后把旧 chapterUrl/text 与新 currentIndex 混用；更新书签回归测试以匹配精确 selection source offset helper 与 excerpt 元数据的新写法。
@@ -541,7 +541,7 @@
 - 功能：选区菜单新增“高亮/取消高亮”，以 selection UTF-16 范围而不是关键词规则保存单次精确注释；再次选择完全相同范围可取消该高亮。默认使用半透明黄色 marker 样式。
 - 持久化：使用现有阅读偏好文件与稳定 source/book/chapter/index identity key，存储 start/end 原文 UTF-16 与完整 HighlightStyle JSON（Base64 URL-safe）；不创建第二数据库、不修改 Legado HighlightRule 规则表、不把一次选区扩散成书内所有同词命中。
 - 双渲染闭环：`loadHighlightMarkup(title,text,chapterUrl,chapterIndex)` 同时读取书级自动 HighlightRule 与本章精确选区注释；`ReaderHighlightMarkup.build` 将 manual body range 转为 title+newline+body 坐标，输出 HTML span markup 和 `LegadoPageHighlightSourceRange`；既有 `LegadoPageHighlightRangeMapper` 与 Canvas `LegadoPageHighlightRenderer` 继续消费同一 UTF-16 范围。刷新沿用 `refreshHighlightMarkup` 的 generation/chapter/text fence。
-- 边界：精确选区范围通过 sourceLayoutMap 保存原文坐标；任务601–605补齐样式与备注编辑，任务605/607补齐点击编辑、复制/分享/删除；全书高亮管理列表仍未迁移。不改变文字测量、分页、书源数据、自动高亮规则、旧 WebView fallback。
+- 边界：精确选区范围通过 sourceLayoutMap 保存原文坐标；任务601–607补齐样式、备注、点击编辑、复制/分享/删除，任务609新增 ReaderHighlightActivity 全书手动高亮管理列表。该初始记录不再代表全书管理功能缺失。
 - 回归源码：ReaderHighlightMarkupTest 锁定选区范围转 body absolute UTF-16 和 WebView markup；SourceBookActivityNativeBookmarkContractTest 锁定稳定 key/持久化/重载与 Canvas range 接线。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：590。
@@ -570,7 +570,7 @@
 - 生命周期/数据：书签身份仍由 sourceId + bookUrl + chapterUrl + chapterIndex 精确构造；位置沿用既有 `_position_utf16`、native page/viewport 字段和恢复路径；selected text 是附加展示元数据，不改变旧书签 key 或旧版数据格式。
 - 真实调用链：Canvas `onTextSelection(selection)` → Activity 操作菜单 → `saveChapterBookmark(text, selection.startLayoutUtf16)` → sourceLayoutMap UTF-16 反向映射 → SharedPreferences exact chapter bookmark → BookmarkActivity 读取/显示/删除 → 现有阅读 Activity bookmark restore。
 - 回归源码：扩展 `SourceBookActivityNativeBookmarkContractTest`，锁定完整 selection 传递、选区起点优先映射、excerpt 持久化、现有书签管理读取/展示/删除。
-- 固定上游差异：原版 BookmarkDialog 可编辑更多字段；本地沿用当前 Badcat 自有书签管理体验，尚未迁移原版完整 BookmarkDialog 字段编辑。选区书签当前保存章节阅读位置和选中文字 excerpt；不宣称实现高亮/注释/书签跨版本 Room entity。
+- 固定上游差异：任务613已迁入 BookmarkDialog 的 bookText/content 双字段编辑语义（选中文字摘录与备注可分别编辑/清空）；本地仍使用 Badcat SharedPreferences 书签 owner 和自有管理页，不复制上游 Room/DataBinding/RecyclerView 整套 UI，也不宣称跨版本 Room entity。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：588。
 

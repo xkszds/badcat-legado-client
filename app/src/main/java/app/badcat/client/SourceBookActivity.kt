@@ -55,6 +55,7 @@ import io.legado.app.help.TTS
 import io.legado.app.help.HighlightStyle
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
+import com.google.android.material.tabs.TabLayout
 import io.noties.markwon.Markwon
 import io.noties.markwon.image.AsyncDrawableSpan
 import io.noties.markwon.ext.tables.TablePlugin
@@ -3836,12 +3837,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     true
                 }
             }
-            val tabs = LinearLayout(this@SourceChapterActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
-            val tabScroll = android.widget.HorizontalScrollView(this@SourceChapterActivity).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(tabs)
+            val dictionaryTabs = TabLayout(this@SourceChapterActivity).apply {
+                tabMode = if (rules.size <= 4) TabLayout.MODE_FIXED else TabLayout.MODE_SCROLLABLE
+                tabGravity = if (rules.size <= 4) TabLayout.GRAVITY_FILL else TabLayout.GRAVITY_CENTER
+                setSelectedTabIndicatorColor(Color.rgb(55, 137, 222))
             }
             val dictionaryButtons = LinearLayout(this@SourceChapterActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -3855,7 +3854,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             val content = LinearLayout(this@SourceChapterActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(tabScroll, LinearLayout.LayoutParams(
+                addView(dictionaryTabs, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 ))
                 addView(buttonScroll, LinearLayout.LayoutParams(
@@ -3871,26 +3870,27 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 .setView(content)
                 .setNegativeButton("关闭", null)
                 .create()
+            dictionaryTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+                override fun onTabSelected(tab: TabLayout.Tab) {
+                    val rule = tab.tag as? DictRule ?: return
+                    querySelectionDictionary(rule, word, resultView, dictionaryButtons, imageGetter, dialog)
+                }
+
+                override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+                override fun onTabReselected(tab: TabLayout.Tab) = Unit
+            })
             rules.forEach { rule ->
-                tabs.addView(TextView(this@SourceChapterActivity).apply {
+                dictionaryTabs.addTab(dictionaryTabs.newTab().apply {
                     text = rule.name
-                    textSize = 14f
-                    isSingleLine = true
-                    isClickable = true
-                    isFocusable = true
-                    setPadding(dpReader(14), dpReader(12), dpReader(14), dpReader(12))
-                    setBackgroundResource(android.R.drawable.btn_default)
-                    setOnClickListener {
-                        querySelectionDictionary(rule, word, resultView, dictionaryButtons, imageGetter, dialog)
-                    }
-                })
+                    tag = rule
+                }, false)
             }
             dialog.setOnDismissListener {
                 selectionDictionaryGeneration++
                 imageGetter.clear()
             }
             dialog.show()
-            querySelectionDictionary(rules.first(), word, resultView, dictionaryButtons, imageGetter, dialog)
+            dictionaryTabs.getTabAt(0)?.select()
         }
     }
 

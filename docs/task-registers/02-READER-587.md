@@ -6,6 +6,6 @@
 - 生命周期/数据：书签身份仍由 sourceId + bookUrl + chapterUrl + chapterIndex 精确构造；位置沿用既有 `_position_utf16`、native page/viewport 字段和恢复路径；selected text 是附加展示元数据，不改变旧书签 key 或旧版数据格式。
 - 真实调用链：Canvas `onTextSelection(selection)` → Activity 操作菜单 → `saveChapterBookmark(text, selection.startLayoutUtf16)` → sourceLayoutMap UTF-16 反向映射 → SharedPreferences exact chapter bookmark → BookmarkActivity 读取/显示/删除 → 现有阅读 Activity bookmark restore。
 - 回归源码：扩展 `SourceBookActivityNativeBookmarkContractTest`，锁定完整 selection 传递、选区起点优先映射、excerpt 持久化、现有书签管理读取/展示/删除。
-- 固定上游差异：原版 BookmarkDialog 可编辑更多字段；本地沿用当前 Badcat 自有书签管理体验，尚未迁移原版完整 BookmarkDialog 字段编辑。选区书签当前保存章节阅读位置和选中文字 excerpt；不宣称实现高亮/注释/书签跨版本 Room entity。
+- 后续闭环：任务613已按固定上游 BookmarkDialog/Bookmark.kt 的双字段语义，补齐选中文字 excerpt（bookText）与备注（content）的独立编辑、保存和清空；本地仍沿用 Badcat SharedPreferences 书签 owner 与自有管理页，不复制 Room/DataBinding/RecyclerView 整套 UI，也不宣称跨版本 Room entity。
 - 状态：生产调用链与回归源码静态复核；未运行 Gradle/Kotlin 编译/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；使用 `[skip ci]`。
 - 下一条第二类专属编号：588。
