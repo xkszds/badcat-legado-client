@@ -1,3 +1,16 @@
+# 第二类专属编号 645｜释放 Glide 图片加载失败后的 CustomTarget
+
+- 日期：2026-12-26；基线 main：`1b22d5c4d7b643b6b70451f28027bf614faab0f7`；承接任务 644；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Canvas 图片请求使用 Glide `CustomTarget`；`onLoadFailed` 仅从本地 targets map 移除 target，随后可能直接 return（无 ImageProvider/SVG fallback），或启动 fallback，但没有调用 Glide.clear。Glide 的 CustomTarget 在失败回调后仍需显式清理，导致失败图片请求留下未受本地生命周期跟踪的 target。
+- 修复：失败回调通过当前 ReaderView 的 Glide RequestManager 显式 clear(this)，并确保发生在 fallback 条件判断和启动之前；成功路径、ImageProvider/SVG fallback、generation fence、Bitmap LRU 所有权不变。
+- 生产调用链：Canvas 可见页图片 → requestImage → Glide CustomTarget → onLoadFailed → 从 targets map 脱离并 Glide.clear →（可选）pinned ImageProvider/SVG fallback → generation fence → Bitmap LRU/Canvas。
+- 上游对照：固定上游 `ImageColumn.draw()` 通过 pinned `ImageProvider.getImage(book, src, width, height)` 获取图片；本地 Glide 是异步快速路径，失败后仍走同一 ImageProvider 请求语义。本修复只补足 Glide target 生命周期，不改变上游图片内容/尺寸语义。
+- 回归源码：新增 ReaderLayoutCoordinator contract，锁定失败 target 在无 fallback 早退或 fallback 启动前均已显式 clear。
+- 状态：生产代码与回归源码已修改，完成静态调用链审查；Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留；提交使用 `[skip ci]`。
+- 下一条第二类专属编号：646。
+
+---
+
 # 第二类专属编号 644｜恢复原生 Canvas HTML 链接的上游下划线呈现
 
 - 日期：2026-12-26；基线 main：`e55d0f5493317695ef9179eba4a6d7ab440cb1fd`；承接任务 643；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

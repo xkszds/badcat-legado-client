@@ -422,6 +422,22 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
 
 
     @Test
+    fun failedGlideTargetIsReleasedBeforeFallbackOrEarlyReturn() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val failedStart = view.indexOf("override fun onLoadFailed")
+        val clearedStart = view.indexOf("override fun onLoadCleared", failedStart)
+        assertTrue(failedStart >= 0 && clearedStart > failedStart)
+        val failed = view.substring(failedStart, clearedStart)
+        val release = failed.indexOf("Glide.with(this@LegadoPageReaderView).clear(this)")
+        val fallbackCheck = failed.indexOf("if (bitmapResolver == null && svgFile == null) return")
+        val fallbackStart = failed.indexOf("fallback = imageDecodeScope.launch")
+        assertTrue(release >= 0)
+        assertTrue(fallbackCheck > release)
+        assertTrue(fallbackStart > release)
+        assertTrue(failed.indexOf("if (targets[url] === this) targets.remove(url)") < release)
+    }
+
+    @Test
     fun svgFallbackIsRegisteredBeforeDecodeAndDeduplicatedPerImage() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val requestStart = view.indexOf("private fun requestImage(")

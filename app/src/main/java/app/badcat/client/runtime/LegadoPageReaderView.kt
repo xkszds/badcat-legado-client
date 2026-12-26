@@ -2362,6 +2362,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             override fun onLoadFailed(errorDrawable: android.graphics.drawable.Drawable?) {
                 if (requestGeneration != imageRequestGeneration) return
                 if (targets[url] === this) targets.remove(url)
+                // CustomTarget remains registered with Glide after failure until it is
+                // explicitly cleared. Release it before starting a fallback (or returning
+                // when no fallback exists), otherwise failed images leak a live target.
+                Glide.with(this@LegadoPageReaderView).clear(this)
                 val svgFile = cachedFile?.takeIf { it.isFile && it.extension.equals("svg", true) }
                 val bitmapResolver = imageBitmapResolver
                 val bitmapResolverTransfersOwnership = imageBitmapResolverTransfersOwnership
