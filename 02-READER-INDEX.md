@@ -1,3 +1,9 @@
+# 第二类专属编号 634｜锁定临时 JavaScript lease 的无脚本正文输入边界
+
+- 追踪 fallback document 的真实生产链，确认章节正文/标题由 ReaderHighlightMarkup 生成并经 escape；ReaderCssDocument 对普通正文、书名、章节名也转义，CSS 继续走 allowlist。
+- 新增恶意 script/img onerror/a javascript URL 输入回归，验证只输出转义文本；Activity contract 锁定 highlight builder → fallback document 的接线。静态审查，未运行验证；详情见 `docs/task-registers/02-READER-634.md`。下一条 635。
+---
+
 # 第二类专属编号 633｜原子化 WebView JavaScript lease 获取与恢复
 
 - 任务632之后复审任务631的受控 JS lease，发现最后释放时锁外恢复原始设置，存在新请求把旧请求临时启用状态误记为基线的并发竞态。

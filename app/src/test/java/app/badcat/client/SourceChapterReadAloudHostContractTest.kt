@@ -26,6 +26,27 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(adapter.contains("evaluate(injection)"))
     }
 
+
+    @Test
+    fun temporaryJavascriptLeaseUsesOnlyEscapedAppGeneratedChapterMarkup() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val highlight = File("app/src/main/java/app/badcat/client/ReaderHighlightMarkup.kt").readText()
+        val document = File("app/src/main/java/app/badcat/client/ReaderCssDocument.kt").readText()
+        val highlightBuilder = reader.substringAfter("private fun loadHighlightMarkup(")
+            .substringBefore("private fun refreshHighlightMarkup()")
+        val fallbackDocument = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
+            .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
+
+        assertTrue(highlightBuilder.contains("ReaderHighlightMarkup.build("))
+        assertTrue(fallbackDocument.contains("bodyMarkup = currentHighlightMarkup?.bodyHtml"))
+        assertTrue(fallbackDocument.contains("chapterTitleMarkup = currentHighlightMarkup?.titleHtml"))
+        assertTrue(highlight.contains("escape(text.substring(start, end))"))
+        assertTrue(document.contains("escape(paragraph.text)"))
+        assertTrue(document.contains("escape(bookTitle)"))
+        assertTrue(document.contains("let(::escape)"))
+    }
+
     @Test
     fun nativeReadAloudHighlightsDoNotDependOnTheLegacyWebViewDocument() {
         val source = projectFile().readText()

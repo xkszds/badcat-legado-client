@@ -1,3 +1,10 @@
+## 第二类阅读器迁移进展（任务 634）
+
+- WebView 临时 JS lease 开启窗口的内容边界已追踪：章节文本/书名/章节名经 escape，ReaderHighlightMarkup 生成的正文/标题 markup 对文本片段转义，用户 CSS 继续走 allowlist；未发现原始书源 HTML 直接透传到 fallback document。
+- 新增恶意 script/img onerror/a javascript URL 生产 builder 回归与 Activity 接线契约源码；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。详情见 `docs/task-registers/02-READER-634.md`。
+
+---
+
 ## 第二类阅读器迁移进展（任务 633）
 
 - 修复 task631 的 JS lease 并发恢复竞态：最后一个请求恢复原始设置期间，新请求不能提前读取旧的临时启用状态；导航失效与 callback once 门禁继续保留。

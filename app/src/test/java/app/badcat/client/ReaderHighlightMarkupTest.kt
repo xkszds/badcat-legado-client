@@ -299,4 +299,17 @@ class ReaderHighlightMarkupTest {
         assertEquals(style, markup.highlightRanges.single().style)
     }
 
+    @Test
+    fun untrustedChapterMarkupCannotCreateExecutableElementsInTheLegacyDocument() {
+        val hostile = """<script>window.readerSecret='stolen'</script><img src=x onerror="steal()"><a href="javascript:steal()">run</a>"""
+        val markup = ReaderHighlightMarkup.build(hostile, hostile, emptyList())
+
+        assertTrue(markup.titleHtml.contains("&lt;script&gt;"))
+        assertTrue(markup.bodyHtml.contains("&lt;script&gt;"))
+        assertTrue(markup.bodyHtml.contains("&lt;img"))
+        assertFalse(markup.titleHtml.contains("<script", ignoreCase = true))
+        assertFalse(markup.bodyHtml.contains("<script", ignoreCase = true))
+        assertFalse(markup.bodyHtml.contains("<img", ignoreCase = true))
+        assertFalse(markup.bodyHtml.contains("<a ", ignoreCase = true))
+    }
 }
