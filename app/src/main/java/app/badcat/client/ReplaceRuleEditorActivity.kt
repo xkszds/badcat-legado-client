@@ -248,6 +248,8 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         } else null
         val editorView: View = nativeEditor ?: safeWebEditor ?: fallbackEditor!!
         val searchPanel = nativeEditor?.let(::createSearchPanel)
+        var formatJob: Job? = null
+        var editorDialogActive = true
         val editorTools = nativeEditor?.let { editor ->
             LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -267,6 +269,30 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
                 tool("全选") { editor.selectAll() }
                 tool("撤销") { editor.undo() }
                 tool("重做") { editor.redo() }
+                if (target === replacementInput) {
+                    tool("格式化") {
+                        val originalText = editor.text.toString()
+                        formatJob?.cancel()
+                        formatJob = lifecycleScope.launch {
+                            val result = runCatching {
+                                ReplaceRuleCodeFormatter.format(originalText)
+                            }
+                            if (!editorDialogActive || !isActive || editor.text.toString() != originalText) {
+                                return@launch
+                            }
+                            result.onSuccess { formatted ->
+                                if (formatted != originalText) {
+                                    editor.text.replace(0, editor.text.length, formatted)
+                                    status.text = "替换脚本已格式化"
+                                } else {
+                                    status.text = "没有可格式化的内容"
+                                }
+                            }.onFailure { error ->
+                                status.text = "格式化失败：" + (error.message ?: error.javaClass.simpleName)
+                            }
+                        }
+                    }
+                }
             }
         }
         val dialog = Dialog(this)
@@ -306,6 +332,8 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         }
         dialog.setContentView(content)
         dialog.setOnDismissListener {
+            editorDialogActive = false
+            formatJob?.cancel()
             nativeEditor?.searcher?.stopSearch()
             nativeEditor?.release()
             safeWebEditor?.apply {

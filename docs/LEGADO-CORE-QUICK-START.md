@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 651：在任务650的 Sora TextMate 替换规则编辑器中补齐查找/普通与正则搜索、上一个/下一个、当前替换/全部替换、全选、撤销/重做；正则错误安全停止搜索，Dialog dismiss 停止 searcher 并释放 editor。安全 WebView textarea/EditText fallback 不暴露 Sora 专属工具。静态审查，验证未运行。下一条 652。
+- 最新任务 652：替换规则内容的 Sora 编辑器接入固定上游 js-beautify 格式化；格式化资产和 MIT 许可证随 APK 打包，使用本地 CSP 限制文档，无 CDN/外部资源；只对替换脚本编辑器开放，规则正则与安全 textarea fallback 不开放；Dialog dismiss 取消任务并释放 WebView，迟到结果不覆盖新输入。源码/回归已补，静态审查，验证未运行。下一条 653。
+- 前序任务 651：在任务650的 Sora TextMate 替换规则编辑器中补齐查找/普通与正则搜索、上一个/下一个、当前替换/全部替换、全选、撤销/重做；正则错误安全停止搜索，Dialog dismiss 停止 searcher 并释放 editor。安全 WebView textarea/EditText fallback 不暴露 Sora 专属工具。静态审查，验证未运行。下一条 652。
 - 前序任务 650：替换规则匹配/替换内容全屏编辑接入 Sora Editor 0.24.6 + TextMate JavaScript grammar/语法着色/自动补全、深浅主题及 java/source/config/cookie/cache/book/chapter 成员补全；256 KiB/组合字符走禁网本地 WebView textarea 安全编辑，Dialog dismiss 释放/销毁 editor。静态审查，验证未运行。
 - 前序任务 649：校准 CSS text-decoration 历史边界；overline longhand（581）、double/wavy style（637）与组合 shorthand（638）均已迁移，未知/非法 token 继续 fail-closed。仅文档同步，未运行验证。
 - 前序任务 648：校准词典查询与 Markdown 图片功能的历史缺口文档；确认多词典标签（593）、HTML onclick/图片回调（594/595）、Markwon Markdown/表格/Glide 图片（598）、Markdown 图片长按（600）已接通；Markdown button callback 不属于 pinned 上游能力。仅文档同步，未运行验证。
