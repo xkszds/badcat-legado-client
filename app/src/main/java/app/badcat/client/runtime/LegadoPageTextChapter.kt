@@ -73,6 +73,8 @@ internal data class LegadoPageHtmlColumn(
     val decorationColor: Int? = null,
     /** CSS text-decoration-style supported by the Canvas decoration painter. */
     val decorationStyle: String = "solid",
+    /** CSS text-decoration-thickness in measured pixels; null uses auto/from-font fallback. */
+    val decorationThicknessPx: Float? = null,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
@@ -80,6 +82,7 @@ internal data class LegadoPageHtmlColumn(
         require(textSizePx.isFinite() && textSizePx > 0f && baselineShiftPx.isFinite())
         require(textScaleX.isFinite() && textScaleX > 0f && textSkewX.isFinite() &&
             letterSpacing.isFinite() && wordSpacingPx.isFinite())
+        require(decorationThicknessPx == null || (decorationThicknessPx.isFinite() && decorationThicknessPx >= 0f))
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

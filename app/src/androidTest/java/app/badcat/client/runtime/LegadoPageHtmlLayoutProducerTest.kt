@@ -426,6 +426,24 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun cssDecorationThicknessFlowsIntoMeasuredColumnsAsAbsoluteAndFontRelativePixels() {
+        val html = """<span style="text-decoration:underline; text-decoration-thickness:2px">Pixels</span>
+            <span style="text-decoration:underline; text-decoration-thickness:10%">Percent</span>
+            <span style="text-decoration:underline; text-decoration-thickness:auto">Auto</span>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertEquals(2f, columns.first { it.text == "P" }.decorationThicknessPx)
+        assertEquals(2f, columns.first { it.text == "P" && it.chapterStart > 5 }.decorationThicknessPx)
+        assertEquals(null, columns.first { it.text == "A" }.decorationThicknessPx)
+        assertEquals(html.indexOf("Pixels"), result.sourceLayoutMap?.layoutToSource(0))
+    }
+
+    @Test
     fun htmlTextInlineImageWithoutIntrinsicSizeUsesMeasuredPlaceholderAndKeepsNativeLayout() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val source = """inline.png,{"style":"text","click":"open-inline"}"""

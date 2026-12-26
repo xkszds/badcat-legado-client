@@ -138,6 +138,23 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsBoundedCanvasDecorationThicknessValues() {
+        listOf("2px", "1.5pt", "25%", "auto", "0").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "text-decoration:underline; text-decoration-thickness:$value;"),
+            ) != null)
+        }
+        listOf("-1px", "calc(1px + 1px)", "1em", "var(--thickness)", "from-font").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "text-decoration:underline; text-decoration-thickness:$value;"),
+            ) == null)
+        }
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-decoration-thickness:2px;"),
+        ) == null)
+    }
+
+    @Test
     fun nativeCssProjectionSupportsAbsoluteFontRelativeAndContainerRelativeTextIndent() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-indent: 12px;"),

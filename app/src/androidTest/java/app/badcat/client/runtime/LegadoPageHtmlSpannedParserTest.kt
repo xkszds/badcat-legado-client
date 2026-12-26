@@ -306,9 +306,9 @@ class LegadoPageHtmlSpannedParserTest {
     @Test
     fun textDecorationShorthandResetsEarlierStyleAndColorButAllowsLaterLonghands() {
         val html = """
-            <p style="text-decoration-style:dotted; text-decoration-color:#123456; text-decoration:underline">Reset</p>
-            <p style="text-decoration-style:dotted; text-decoration-color:#123456; text-decoration:none">None</p>
-            <p style="text-decoration:underline; text-decoration-style:dashed; text-decoration-color:#654321">Override</p>
+            <p style="text-decoration-style:dotted; text-decoration-color:#123456; text-decoration-thickness:3px; text-decoration:underline">Reset</p>
+            <p style="text-decoration-style:dotted; text-decoration-color:#123456; text-decoration-thickness:3px; text-decoration:none">None</p>
+            <p style="text-decoration:underline; text-decoration-style:dashed; text-decoration-color:#654321; text-decoration-thickness:1.5px">Override</p>
         """.trimIndent()
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
@@ -324,10 +324,16 @@ class LegadoPageHtmlSpannedParserTest {
             reset, reset + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
         ).isEmpty())
         assertTrue(parsed.spanned.getSpans(
+            reset, reset + 1, LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
+        ).isEmpty())
+        assertTrue(parsed.spanned.getSpans(
             none, none + 1, LegadoPageHtmlSpannedParser.CssTextDecorationStyleSpan::class.java,
         ).isEmpty())
         assertTrue(parsed.spanned.getSpans(
             none, none + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
+        ).isEmpty())
+        assertTrue(parsed.spanned.getSpans(
+            none, none + 1, LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
         ).isEmpty())
 
         assertEquals(
@@ -342,7 +348,49 @@ class LegadoPageHtmlSpannedParserTest {
                 override, override + 1, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
             ).single().color,
         )
+        assertEquals(
+            1.5f,
+            parsed.spanned.getSpans(
+                override, override + 1, LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
+            ).single().absolutePx,
+        )
         assertEquals(text.length, requireNotNull(parsed.sourceLayoutMap).layoutLengthUtf16)
+    }
+
+    @Test
+    fun cssTextDecorationThicknessIsCarriedWithoutMetricChangesAndRequiresDecorationOwner() {
+        val html = """
+            <span style="text-decoration:underline; text-decoration-thickness:2px">Px</span>
+            <span style="text-decoration:underline; text-decoration-thickness:1.5pt">Pt</span>
+            <span style="text-decoration:underline; text-decoration-thickness:25%">Percent</span>
+            <span style="text-decoration:underline; text-decoration-thickness:auto">Auto</span>
+            <span style="text-decoration:underline; text-decoration-thickness:0">Zero</span>
+        """.trimIndent()
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        fun thicknessAt(label: String) = parsed.spanned.getSpans(
+            text.indexOf(label), text.indexOf(label) + 1,
+            LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
+        ).single()
+        assertEquals(2f, thicknessAt("Px").absolutePx)
+        assertEquals(2f, thicknessAt("Pt").absolutePx, 0.01f)
+        assertEquals(0.25f, thicknessAt("Percent").fraction)
+        assertEquals(null, thicknessAt("Auto").absolutePx)
+        assertEquals(null, thicknessAt("Auto").fraction)
+        assertEquals(0f, thicknessAt("Zero").absolutePx)
+        assertEquals(text.length, requireNotNull(parsed.sourceLayoutMap).layoutLengthUtf16)
+        assertFalse(thicknessAt("Px") is android.text.style.MetricAffectingSpan)
+
+        val fromFont = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<span style=\"text-decoration:underline; text-decoration-thickness:from-font\">Font</span>", density = 1f,
+        )
+        assertTrue(fromFont.unsupportedReason != null)
+
+        val unowned = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<span style=\"text-decoration-thickness:2px\">No decoration</span>", density = 1f,
+        )
+        assertTrue(unowned.unsupportedReason != null)
     }
 
     @Test

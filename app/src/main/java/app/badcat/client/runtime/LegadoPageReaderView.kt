@@ -1627,23 +1627,26 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             canvas.restore()
                             if (column.isUnderline || column.isStrikeThrough || column.isOverline) {
                                 val metrics = paint.fontMetrics
-                                val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                                    color = column.decorationColor ?: paint.color
-                                    strokeWidth = resources.displayMetrics.density
-                                    style = Paint.Style.STROKE
-                                    when (column.decorationStyle) {
-                                        "dotted" -> {
-                                            strokeCap = Paint.Cap.ROUND
-                                            pathEffect = DashPathEffect(floatArrayOf(strokeWidth, strokeWidth * 2f), 0f)
+                                val decorationThickness = column.decorationThicknessPx ?: resources.displayMetrics.density
+                                if (decorationThickness > 0f) {
+                                    val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                        color = column.decorationColor ?: paint.color
+                                        strokeWidth = decorationThickness
+                                        style = Paint.Style.STROKE
+                                        when (column.decorationStyle) {
+                                            "dotted" -> {
+                                                strokeCap = Paint.Cap.ROUND
+                                                pathEffect = DashPathEffect(floatArrayOf(strokeWidth, strokeWidth * 2f), 0f)
+                                            }
+                                            "dashed" -> pathEffect = DashPathEffect(
+                                                floatArrayOf(strokeWidth * 4f, strokeWidth * 2f), 0f,
+                                            )
                                         }
-                                        "dashed" -> pathEffect = DashPathEffect(
-                                            floatArrayOf(strokeWidth * 4f, strokeWidth * 2f), 0f,
-                                        )
                                     }
+                                    if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent, column.endPx, columnBaseline + metrics.descent, decoration)
+                                    if (column.isStrikeThrough) canvas.drawLine(column.startPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration)
+                                    if (column.isOverline) canvas.drawLine(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.ascent, decoration)
                                 }
-                                if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent, column.endPx, columnBaseline + metrics.descent, decoration)
-                                if (column.isStrikeThrough) canvas.drawLine(column.startPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration)
-                                if (column.isOverline) canvas.drawLine(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.ascent, decoration)
                             }
                         }
                     }
