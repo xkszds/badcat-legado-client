@@ -1,3 +1,7 @@
+## 第二类阅读器迁移进展（任务 661）
+
+- text-decoration-thickness 的 em/百分比按产生装饰线的 originating element 字号解析；父级装饰跨越不同字号子元素时保持同一固定粗细，owner font-size 由完整装饰 span 的字号跨度解析。
+
 ## 第二类阅读器迁移进展（任务 660）
 
 - 原生 text-decoration-thickness 增加 em 单位，并在每个 measured HTML column 上按实际字号换算；px/pt/%/auto/0 保持既有路径，复杂/未知单位继续 WebView fallback。

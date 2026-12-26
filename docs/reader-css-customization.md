@@ -94,7 +94,7 @@ The native Spanned-to-Canvas path accepts the `text-decoration-line` longhand fo
 
 ## Native CSS text-decoration-thickness
 
-The native Spanned-to-Canvas path accepts `auto`, unitless zero, bounded `px`/`pt`, percentages, and `em` values. An `em` thickness is resolved against each measured text column's computed font size, so mixed font-size spans retain their own thickness. Unsupported units such as `rem`, `calc()`, and `var()` remain fail-closed to WebView.
+The native Spanned-to-Canvas path accepts `auto`, unitless zero, bounded `px`/`pt`, percentages, and `em` values. Relative `em`/percentage thickness is resolved against the font size of the element that originates the decoration; the resulting stroke remains constant across descendant boxes even when their font sizes differ. The measured producer resolves the owner element's font size from the font-size spans covering the complete decoration range, rather than using each child column's font size. Unsupported units such as `rem`, `calc()`, and `var()` remain fail-closed to WebView. This follows [CSS Text Decoration Module Level 4](https://www.w3.org/TR/css-text-decor-4/#text-decoration-thickness-property).
 
 ## Native CSS text-underline-offset
 

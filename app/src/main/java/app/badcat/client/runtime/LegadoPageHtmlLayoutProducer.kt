@@ -356,7 +356,38 @@ internal object LegadoPageHtmlLayoutProducer {
                         index, next, LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
-                    }?.let { span -> span.absolutePx ?: span.fraction?.times(metricPaint.textSize) },
+                    }?.let { span ->
+                        span.absolutePx ?: span.fraction?.let { fraction ->
+                            val spanStart = measuredSpanned.getSpanStart(span)
+                            val spanEnd = measuredSpanned.getSpanEnd(span)
+                            val spanLength = spanEnd - spanStart
+                            val decorationPaint = TextPaint(paint)
+                            val allSpans = measuredSpanned.getSpans(spanStart, spanEnd, Any::class.java)
+                            val decorationSpanOrder = allSpans.indexOfFirst { it === span }
+                            measuredSpanned.getSpans(
+                                spanStart, spanEnd, android.text.style.MetricAffectingSpan::class.java,
+                            ).filter { sizeSpan ->
+                                val sizeStart = measuredSpanned.getSpanStart(sizeSpan)
+                                val sizeEnd = measuredSpanned.getSpanEnd(sizeSpan)
+                                val sizeLength = sizeEnd - sizeStart
+                                val coversDecoration = sizeStart <= spanStart && sizeEnd >= spanEnd
+                                val sameRangeAncestor = decorationSpanOrder >= 0 && sizeLength == spanLength &&
+                                    allSpans.indexOfFirst { it === sizeSpan } > decorationSpanOrder
+                                coversDecoration && when (sizeSpan) {
+                                    is LegadoPageHtmlSpannedParser.CssFontSizeSpan ->
+                                        sizeSpan.ownerToken === span.ownerToken ||
+                                            sizeLength > spanLength || sameRangeAncestor
+                                    is android.text.style.AbsoluteSizeSpan,
+                                    is android.text.style.RelativeSizeSpan ->
+                                        sizeLength > spanLength || sameRangeAncestor
+                                    else -> false
+                                }
+                            }.sortedByDescending { sizeSpan ->
+                                measuredSpanned.getSpanEnd(sizeSpan) - measuredSpanned.getSpanStart(sizeSpan)
+                            }.forEach { it.updateMeasureState(decorationPaint) }
+                            fraction * decorationPaint.textSize
+                        }
+                    },
                     decorationOffsetPx = measuredSpanned.getSpans(
                         index, next, LegadoPageHtmlSpannedParser.CssTextUnderlineOffsetSpan::class.java,
                     ).minByOrNull { span ->

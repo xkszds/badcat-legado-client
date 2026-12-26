@@ -522,6 +522,41 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun relativeDecorationThicknessUsesTheOriginatingElementFontSizeAcrossChildren() {
+        val html = """<div style="font-size:20px;text-decoration:underline;text-decoration-thickness:0.5em">Parent
+            <span style="font-size:40px">Big</span>
+            <span style="font-size:10px">Small</span>
+        </div>
+        <span style="font-size:40px;text-decoration:underline;text-decoration-thickness:0.5em">Own</span>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 16f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertEquals(10f, columns.first { it.text == "P" }.decorationThicknessPx, 0.001f)
+        assertEquals(10f, columns.first { it.text == "B" }.decorationThicknessPx, 0.001f)
+        assertEquals(10f, columns.first { it.text == "S" }.decorationThicknessPx, 0.001f)
+        assertEquals(20f, columns.first { it.text == "O" }.decorationThicknessPx, 0.001f)
+
+        val nestedOnlyHtml = """<div style="font-size:20px">
+            <span style="text-decoration:underline;text-decoration-thickness:0.5em">
+                <span style="font-size:40px">Only</span>
+            </span>
+        </div>"""
+        val nestedOnly = LegadoPageHtmlLayoutProducer.produce(
+            html = nestedOnlyHtml, paint = TextPaint().apply { textSize = 16f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        assertTrue(nestedOnly.isComplete)
+        val nestedColumns = nestedOnly.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+        assertEquals(10f, nestedColumns.first { it.text == "O" }.decorationThicknessPx, 0.001f)
+    }
+
+    @Test
     fun cssTextUnderlineOffsetFlowsIntoCanvasColumnsAsAbsoluteAndFontRelativePixels() {
         val html = """<span style="text-decoration:underline;text-underline-offset:2px">Pixels</span>
             <span style="text-decoration:underline;text-underline-offset:0.25em">Em</span>

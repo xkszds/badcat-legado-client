@@ -1308,8 +1308,9 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
     }
 
-    private class CssFontSizeSpan(
+    internal class CssFontSizeSpan(
         private val absoluteSizePx: Int?, private val relativeSize: Float?,
+        val ownerToken: Any,
     ) : MetricAffectingSpan() {
         private fun apply(paint: TextPaint) {
             if (absoluteSizePx != null) paint.textSize = absoluteSizePx.toFloat()
@@ -2169,13 +2170,14 @@ internal object LegadoPageHtmlSpannedParser {
         cssTypefaces: Map<String, android.graphics.Typeface>,
     ) {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        val ownerToken = Any()
         spec.color?.let { output.setSpan(ForegroundColorSpan(it), start, end, flags) }
         spec.backgroundColor?.let { output.setSpan(BackgroundColorSpan(it), start, end, flags) }
         if (spec.fontFamily != null || spec.bold != null || spec.italic != null) {
             output.setSpan(CssTypefaceSpan(spec.fontFamily, spec.bold, spec.fontWeight, spec.italic, cssTypefaces), start, end, flags)
         }
         if (spec.absoluteSizePx != null || spec.relativeSize != null) {
-            output.setSpan(CssFontSizeSpan(spec.absoluteSizePx, spec.relativeSize), start, end, flags)
+            output.setSpan(CssFontSizeSpan(spec.absoluteSizePx, spec.relativeSize, ownerToken), start, end, flags)
         }
         if (spec.letterSpacingPx != null || spec.letterSpacingEm != null) {
             output.setSpan(CssLetterSpacingSpan(spec.letterSpacingPx, spec.letterSpacingEm), start, end, flags)
@@ -2214,7 +2216,9 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (spec.decorationThicknessSpecified) {
             output.setSpan(
-                CssTextDecorationThicknessSpan(spec.decorationThicknessPx, spec.decorationThicknessFraction),
+                CssTextDecorationThicknessSpan(
+                    spec.decorationThicknessPx, spec.decorationThicknessFraction, ownerToken,
+                ),
                 start, end, flags,
             )
         }
@@ -2270,7 +2274,9 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     /** Carries CSS decoration thickness to Canvas without changing glyph paint or layout metrics. */
-    internal class CssTextDecorationThicknessSpan(val absolutePx: Float?, val fraction: Float?) : CharacterStyle() {
+    internal class CssTextDecorationThicknessSpan(
+        val absolutePx: Float?, val fraction: Float?, val ownerToken: Any,
+    ) : CharacterStyle() {
         init {
             require(absolutePx == null || (absolutePx.isFinite() && absolutePx >= 0f))
             require(fraction == null || (fraction.isFinite() && fraction >= 0f))
