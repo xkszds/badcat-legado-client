@@ -40,6 +40,42 @@ internal fun validateMobiTextRecordIndex(index: Int, textRecordCount: Int) {
     }
 }
 
+/**
+ * Resolves InputStream.skip across decompressed PalmDOC records. Record ends are
+ * cumulative byte offsets; the returned index is the first record whose end is
+ * strictly greater than the target position, or recordEnds.size at EOF.
+ */
+internal data class MobiTextRecordSkipTarget(
+    val position: Int,
+    val recordIndex: Int,
+)
+
+internal fun resolveMobiTextRecordSkipTarget(
+    recordEnds: List<Int>,
+    currentPosition: Int,
+    requested: Long,
+): MobiTextRecordSkipTarget {
+    val total = recordEnds.lastOrNull() ?: 0
+    val current = currentPosition.coerceIn(0, total)
+    val distance = minOf((total - current).toLong(), requested.coerceAtLeast(0L)).toInt()
+    val target = current + distance
+    if (target >= total) return MobiTextRecordSkipTarget(target, recordEnds.size)
+
+    var low = 0
+    var high = recordEnds.lastIndex
+    var recordIndex = recordEnds.size
+    while (low <= high) {
+        val middle = (low + high) ushr 1
+        if (recordEnds[middle] > target) {
+            recordIndex = middle
+            high = middle - 1
+        } else {
+            low = middle + 1
+        }
+    }
+    return MobiTextRecordSkipTarget(target, recordIndex)
+}
+
 abstract class MobiBook(
     private val pdbFile: PDBFile,
     val headers: MobiEntryHeaders,
@@ -135,31 +171,25 @@ abstract class MobiBook(
             }
 
             override fun skip(n: Long): Long {
-                if (n == 0L) return 0L
+                if (n <= 0L || available <= 0) return 0L
+                val target = resolveMobiTextRecordSkipTarget(textRecordOffsets, pos, n)
+                val skipped = target.position - pos
+                if (skipped <= 0) return 0L
 
-                val n1 = min(available, n.toInt())
-
-                if (n1 < bis.available()) {
-                    bis.skip(n1.toLong())
-
-                    available -= n1
-                    pos += n1
-
-                    return n1.toLong()
+                if (target.recordIndex >= palmdoc.numTextRecords) {
+                    index = palmdoc.numTextRecords
+                    bis = emptyByteArrayInputStream
+                } else {
+                    index = target.recordIndex
+                    val recordStart = textRecordOffsets.getOrNull(index - 1) ?: 0
+                    bis = getTextRecord(index).inputStream()
+                    val offsetInRecord = target.position - recordStart
+                    if (offsetInRecord > 0) bis.skip(offsetInRecord.toLong())
                 }
 
-                val bIndex = textRecordOffsets.binarySearch(pos + n1)
-                index = abs(bIndex + 1)
-
-                bis = getTextRecord(index).inputStream()
-
-                val offset = textRecordOffsets.getOrNull(index - 1) ?: 0
-                bis.skip((pos + n1 - offset).toLong())
-
-                available -= n1
-                pos += n1
-
-                return n1.toLong()
+                pos = target.position
+                available = (textRecordOffsets.lastOrNull() ?: 0) - pos
+                return skipped.toLong()
             }
 
             override fun available(): Int {
