@@ -436,6 +436,21 @@ class LegadoPageHtmlSpannedParserTest {
             whitespaceParsed.spanned, whitespaceMarker, whitespaceMarker + 1, null,
         ))
 
+        val fractionWithSpace = """<math><mfrac><mspace width="0.5em"/><mi>x</mi></mfrac></math>"""
+        val fractionWithSpaceParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fractionWithSpace, density = 1f)
+        assertEquals(null, fractionWithSpaceParsed.unsupportedReason)
+        assertEquals("\u200B⁄x", fractionWithSpaceParsed.spanned.toString())
+
+        val rootWithSpace = """<math><mroot><mspace width="0.5em"/><mn>3</mn></mroot></math>"""
+        val rootWithSpaceParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(rootWithSpace, density = 1f)
+        assertEquals(null, rootWithSpaceParsed.unsupportedReason)
+        assertEquals("root(\u200B,3)", rootWithSpaceParsed.spanned.toString())
+
+        val fenceWithSpace = """<math><mfenced><mspace width="0.5em"/><mi>x</mi></mfenced></math>"""
+        val fenceWithSpaceParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fenceWithSpace, density = 1f)
+        assertEquals(null, fenceWithSpaceParsed.unsupportedReason)
+        assertEquals("(\u200B,x)", fenceWithSpaceParsed.spanned.toString())
+
         val unsupportedUnit = """<math><mi>a</mi><mspace width="2px"></mspace><mi>b</mi></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
