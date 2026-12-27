@@ -499,6 +499,23 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(compactBase.leading, compactMetrics.leading)
         assertTrue(requireNotNull(verticalParsed.sourceLayoutMap).layoutToSource(verticalMarker) in verticalSpace.indexOf("<mspace")..verticalSpace.indexOf("/>"))
 
+        val exSpace = """<math><mspace width="0.5ex" height="2ex" depth="0.5ex"/></math>"""
+        val exParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(exSpace, density = 1f)
+        assertEquals(null, exParsed.unsupportedReason)
+        val exMarker = exParsed.spanned.indexOf(0x200B.toChar())
+        val exPaint = android.text.TextPaint().apply { textSize = 24f }
+        val exBounds = android.graphics.Rect()
+        exPaint.getTextBounds("x", 0, 1, exBounds)
+        val xHeight = exBounds.height().toFloat().takeIf { it > 0f } ?: exPaint.textSize * 0.5f
+        val exMetrics = android.graphics.Paint.FontMetricsInt()
+        val exSpan = exParsed.spanned.getSpans(
+            exMarker, exMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+        ).single()
+        assertEquals(Math.round(xHeight * 0.5f), exSpan.getSize(exPaint, exParsed.spanned, exMarker, exMarker + 1, null))
+        exSpan.getSize(exPaint, exParsed.spanned, exMarker, exMarker + 1, exMetrics)
+        assertTrue(exMetrics.ascent <= -Math.round(xHeight * 2f))
+        assertTrue(exMetrics.descent >= Math.round(xHeight * 0.5f))
+
         val heightOnly = """<math><mspace height="1em"/></math>"""
         val heightOnlyParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(heightOnly, density = 1f)
         assertEquals(null, heightOnlyParsed.unsupportedReason)

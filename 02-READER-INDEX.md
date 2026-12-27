@@ -1,3 +1,13 @@
+# 第二类专属编号 711｜MathML mspace 按字体 x-height 解析 ex 长度
+
+- 日期：2026-12-27；基线 main：3c25ca921b5647b32b0ea4689e3d38e430954dcb；承接任务710；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 缺口：MathML 4 的 length-valued 属性包含 em/ex；现有 mspace 解析仅存 em 等效值，ex 被拒绝，公式需整体回退 WebView。不能把 ex 固定近似为 0.5em，因为它依赖当前字体的 x-height。
+- 修复：mspace width/height/depth 使用有界 MathMlSpaceDimension(em, ex)；MathMlSpaceSpan.getSize 从本次 TextPaint 的小写 x glyph bounds 获取 x-height，按当前字体和字号解析 ex，再将 width advance 与 height/depth FontMetrics 接入原 StaticLayout/Canvas 测量链。保留旧 mu/命名间距与 em 行为；其他未支持 CSS 长度仍 fail-closed。
+- 回归源码：parser instrumentation 覆盖 0.5ex width 与 2ex/0.5ex 垂直度量；producer instrumentation 覆盖 x-height 对应 Canvas advance 与垂直行几何；JVM contract 锁定 ex 模型与真实 TextPaint glyph-bounds 解析。
+- 下一条第二类专属编号：712。
+
+---
+
 # 第二类专属编号 710｜MathML mspace 垂直度量保留字体基准行高
 
 - 日期：2026-12-27；基线 main：190004584e1aae7559d729817bf2cfb6377b978a；承接任务709；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

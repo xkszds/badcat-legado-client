@@ -59,7 +59,12 @@ internal object LegadoPageHtmlSpannedParser {
 
     private data class InlineSvgRecord(val sourceStartUtf16: Int, val sourceEndUtf16: Int, val source: String, val altText: String?)
     private data class InlineSvgPreparation(val html: String, val records: List<InlineSvgRecord>, val unsupportedReason: String? = null)
-    internal data class MathMlSpaceMetrics(val widthEm: Float, val heightEm: Float, val depthEm: Float)
+    internal data class MathMlSpaceDimension(val em: Float, val ex: Float)
+    internal data class MathMlSpaceMetrics(
+        val width: MathMlSpaceDimension,
+        val height: MathMlSpaceDimension,
+        val depth: MathMlSpaceDimension,
+    )
 
     private data class MathMlPreparation(
         val html: String,
@@ -68,9 +73,9 @@ internal object LegadoPageHtmlSpannedParser {
         val spaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
     )
 
-    /** Bounded non-negative MathML dimensions; unsupported units and values remain on WebView. */
-    private fun parseMathMlSpaceWidthEm(raw: String?): Float? {
-        if (raw == null) return 0f
+    /** Bounded MathML lengths; em/ex resolve against the actual TextPaint, mu is legacy 1/18em. */
+    private fun parseMathMlSpaceDimension(raw: String?): MathMlSpaceDimension? {
+        if (raw == null) return MathMlSpaceDimension(0f, 0f)
         if (raw.isBlank()) return null
         val value = raw.trim().lowercase()
         val named = mapOf(
@@ -82,13 +87,19 @@ internal object LegadoPageHtmlSpannedParser {
             "verythickmathspace" to (6f / 18f),
             "veryverythickmathspace" to (7f / 18f),
         )[value]
-        if (named != null) return named
-        if (value == "0" || value == "0em" || value == "0mu") return 0f
-        val match = Regex("""^([+]?(?:\d+(?:\.\d*)?|\.\d+))(em|mu)$""").matchEntire(value)
+        if (named != null) return MathMlSpaceDimension(named, 0f)
+        if (value in setOf("0", "0em", "0ex", "0mu")) return MathMlSpaceDimension(0f, 0f)
+        val match = Regex("""^([+]?(?:\d+(?:\.\d*)?|\.\d+))(em|ex|mu)$""").matchEntire(value)
             ?: return null
         val amount = match.groupValues[1].toFloatOrNull() ?: return null
-        val em = if (match.groupValues[2] == "mu") amount / 18f else amount
-        return em.takeIf { it.isFinite() && it in 0f..16f }
+        val dimension = when (match.groupValues[2]) {
+            "em" -> MathMlSpaceDimension(amount, 0f)
+            "ex" -> MathMlSpaceDimension(0f, amount)
+            "mu" -> MathMlSpaceDimension(amount / 18f, 0f)
+            else -> return null
+        }
+        val boundedAmount = dimension.em + dimension.ex
+        return dimension.takeIf { boundedAmount.isFinite() && boundedAmount in 0f..16f }
     }
     private data class NormalizedHtml(
         val html: String,
@@ -324,18 +335,26 @@ internal object LegadoPageHtmlSpannedParser {
             fm: Paint.FontMetricsInt?,
         ): Int {
             val textSize = paint.textSize
-            val heightPx = (textSize * metrics.heightEm).roundToInt().coerceAtLeast(0)
-            val depthPx = (textSize * metrics.depthEm).roundToInt().coerceAtLeast(0)
+            val needsEx = metrics.width.ex > 0f || metrics.height.ex > 0f || metrics.depth.ex > 0f
+            val xHeightPx = if (needsEx) {
+                val xBounds = android.graphics.Rect()
+                paint.getTextBounds("x", 0, 1, xBounds)
+                xBounds.height().toFloat().takeIf { it > 0f } ?: textSize * 0.5f
+            } else 0f
+            fun resolvePx(dimension: MathMlSpaceDimension): Int =
+                (textSize * dimension.em + xHeightPx * dimension.ex).roundToInt().coerceAtLeast(0)
+            val widthPx = resolvePx(metrics.width)
+            val heightPx = resolvePx(metrics.height)
+            val depthPx = resolvePx(metrics.depth)
             if (heightPx > 0 || depthPx > 0) fm?.let {
                 // The invisible mspace box participates in StaticLayout's baseline metrics.
-                // ReplacementSpan receives the run's existing paint metrics. Expand only
-                // the baseline-relative box; never shrink the surrounding glyph metrics.
+                // Resolve ex from this run's actual font, then expand (never shrink) its metrics.
                 it.ascent = minOf(it.ascent, -heightPx)
                 it.descent = maxOf(it.descent, depthPx)
                 it.top = minOf(it.top, it.ascent)
                 it.bottom = maxOf(it.bottom, it.descent)
             }
-            return (textSize * metrics.widthEm).roundToInt().coerceAtLeast(0)
+            return widthPx
         }
 
         override fun draw(
@@ -1273,8 +1292,8 @@ internal object LegadoPageHtmlSpannedParser {
                 if (element.children().isNotEmpty() || element.textNodes().isNotEmpty() ||
                     element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth") }
                 ) return false
-                fun dimension(attribute: String): Float? =
-                    parseMathMlSpaceWidthEm(
+                fun dimension(attribute: String): MathMlSpaceDimension? =
+                    parseMathMlSpaceDimension(
                         element.attributes().firstOrNull { it.key.equals(attribute, ignoreCase = true) }?.value,
                     )
                 return dimension("width") != null && dimension("height") != null && dimension("depth") != null
@@ -1392,14 +1411,14 @@ internal object LegadoPageHtmlSpannedParser {
                     if (element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth") }) {
                         return unsupported("html-mathml-inline-unsupported")
                     }
-                    fun dimension(attribute: String): Float? =
-                        parseMathMlSpaceWidthEm(
+                    fun dimension(attribute: String): MathMlSpaceDimension? =
+                        parseMathMlSpaceDimension(
                             element.attributes().firstOrNull { it.key.equals(attribute, ignoreCase = true) }?.value,
                         )
                     val metrics = MathMlSpaceMetrics(
-                        widthEm = dimension("width") ?: return unsupported("html-mathml-inline-unsupported"),
-                        heightEm = dimension("height") ?: return unsupported("html-mathml-inline-unsupported"),
-                        depthEm = dimension("depth") ?: return unsupported("html-mathml-inline-unsupported"),
+                        width = dimension("width") ?: return unsupported("html-mathml-inline-unsupported"),
+                        height = dimension("height") ?: return unsupported("html-mathml-inline-unsupported"),
+                        depth = dimension("depth") ?: return unsupported("html-mathml-inline-unsupported"),
                     )
                     mathMlSpaceMetricsByElement[element] = metrics
                 } else if (element.attributes().size() != 0) {

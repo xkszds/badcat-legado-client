@@ -1,3 +1,14 @@
+# 2026-12-27｜MathML mspace 按字体 x-height 解析 ex 长度（第二类专属编号 711）
+
+- 专属编号711：mspace width/height/depth 引入 em/ex 有界长度模型；ex 由本次 TextPaint 的小写 x glyph bounds 解析，不固定近似为0.5em。原有 em、mu 与命名间距保持。
+- 回归源码：parser 覆盖 ex 宽度/高度/深度；producer 覆盖实际 Canvas advance 与行几何；JVM contract 锁定 ex 模型和 glyph-bounds 生产路径。
+
+## 第二类阅读器迁移进度（任务 711）
+
+- 合法 ex 尺寸进入 native ReplacementSpan → StaticLayout → Canvas 测量链；其他未支持长度单位仍安全回退。
+
+---
+
 # 2026-12-27｜MathML mspace 垂直度量保留字体基准行高（第二类专属编号 710）
 
 - 专属编号710：MathMlSpaceSpan 不再覆盖 ReplacementSpan 收到的字体基准 FontMetricsInt；ascent/descent 按 baseline-relative height/depth 向外合并，top/bottom 保持外包范围，leading 保留。

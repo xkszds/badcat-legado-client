@@ -450,6 +450,23 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue("compact vertical mspace should remain native: " + compact.unsupportedReason, compact.isComplete)
         val compactHeight = compact.measuredLines.single().lineBottomPx - compact.measuredLines.single().lineTopPx
         assertTrue("mspace must not shrink the surrounding text line", compactHeight >= baselineHeight)
+
+        val exPaint = TextPaint().apply { textSize = 24f }
+        val exBounds = android.graphics.Rect()
+        exPaint.getTextBounds("x", 0, 1, exBounds)
+        val xHeight = exBounds.height().toFloat().takeIf { it > 0f } ?: exPaint.textSize * 0.5f
+        val exResult = LegadoPageHtmlLayoutProducer.produce(
+            html = """<math><mi>x</mi><mspace width="0.5ex" height="3ex" depth="2ex"/></math>""",
+            paint = exPaint,
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 320,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 320,
+        )
+        assertTrue("ex mspace should remain native: " + exResult.unsupportedReason, exResult.isComplete)
+        val exColumn = exResult.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().single { it.text == "\u200B" }
+        assertTrue("ex width should use the active font x-height", kotlin.math.abs((exColumn.endPx - exColumn.startPx) - Math.round(xHeight * 0.5f)) <= 1f)
+        val exHeight = exResult.measuredLines.single().lineBottomPx - exResult.measuredLines.single().lineTopPx
+        assertTrue("ex height/depth must expand measured Canvas line geometry", exHeight > baselineHeight)
     }
 
     @Test
