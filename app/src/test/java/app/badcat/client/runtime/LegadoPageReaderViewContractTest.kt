@@ -71,6 +71,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("shadow.color ?: shadowPaint.color"))
         assertTrue(source.contains("shadowPaint.clearShadowLayer()"))
         assertTrue(source.contains("if (column.textShadows != null) paint.clearShadowLayer()"))
+        assertTrue(source.indexOf("canvas.translate(0f, column.baselineShiftPx)") < source.indexOf("shadows.asReversed().forEach { shadow ->"))
         assertTrue(source.contains("if (column.textShadows != null) android.text.TextPaint(basePaint) else basePaint"))
         assertTrue(source.contains("DashPathEffect(floatArrayOf(strokeWidth, strokeWidth * 2f), 0f)"))
         assertTrue(source.contains("DashPathEffect(\n                                            floatArrayOf(strokeWidth * 4f, strokeWidth * 2f), 0f,"))

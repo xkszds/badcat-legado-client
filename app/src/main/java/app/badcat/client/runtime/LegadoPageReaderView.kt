@@ -1717,12 +1717,19 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             } else {
                                 column.textColor?.let { paint.color = it }
                             }
-                            if (column.textShadows != null) paint.clearShadowLayer()
                             // Pinned TextHtmlColumn.draw underlines URLSpan links. Keep that
                             // default when no explicit native underline run owns the glyph;
                             // CSS underline itself is painted by the measured decoration run.
                             paint.isUnderlineText = column.linkUrl != null && !column.isUnderline
                             paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
+                            val columnBaseline = baseline + column.baselineShiftPx
+                            column.backgroundColor?.let { color ->
+                                val metrics = paint.fontMetrics
+                                val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
+                                canvas.drawRect(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.descent, background)
+                            }
+                            canvas.save()
+                            canvas.translate(0f, column.baselineShiftPx)
                             // CSS lists are painted back-to-front; the final unshadowed pass
                             // restores the glyph fill after every independently colored layer.
                             column.textShadows?.takeIf { it.isNotEmpty() }?.let { shadows ->
@@ -1740,14 +1747,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 }
                             }
                             if (column.textShadows != null) paint.clearShadowLayer()
-                            val columnBaseline = baseline + column.baselineShiftPx
-                            column.backgroundColor?.let { color ->
-                                val metrics = paint.fontMetrics
-                                val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
-                                canvas.drawRect(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.descent, background)
-                            }
-                            canvas.save()
-                            canvas.translate(0f, column.baselineShiftPx)
                             LegadoPageHighlightRenderer.drawText(
                                 canvas, line, column, column.text, paint, 0f, highlightRanges,
                             )
