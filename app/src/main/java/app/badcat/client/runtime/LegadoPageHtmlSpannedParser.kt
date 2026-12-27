@@ -1159,7 +1159,13 @@ internal object LegadoPageHtmlSpannedParser {
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
                 }
-                if (name == "msup" || name == "msub" || name == "mfrac") {
+                if (name == "msup" || name == "msub") {
+                    val children = element.children()
+                    if (children.size != 2 || children.any { it.normalName() !in tokenElements } ||
+                        element.textNodes().any { it.getWholeText().isNotBlank() }
+                    ) return unsupported("html-mathml-inline-unsupported")
+                }
+                if (name == "mfrac") {
                     val children = element.children()
                     if (children.size != 2 ||
                         children.any { it.normalName() !in tokenElements && it.normalName() != "mrow" } ||
