@@ -388,6 +388,17 @@ class LegadoPageHtmlSpannedParserTest {
             ).single().getSize(android.text.TextPaint().apply { textSize = 24f }, selfClosingParsed.spanned, selfClosingMarker, selfClosingMarker + 1, null),
         )
 
+        val namedSpacing = """<math><mspace width="thinmathspace"/></math>"""
+        val namedParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(namedSpacing, density = 1f)
+        assertEquals(null, namedParsed.unsupportedReason)
+        val namedMarker = namedParsed.spanned.indexOf('\u200B')
+        assertEquals(
+            4,
+            namedParsed.spanned.getSpans(
+                namedMarker, namedMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+            ).single().getSize(android.text.TextPaint().apply { textSize = 24f }, namedParsed.spanned, namedMarker, namedMarker + 1, null),
+        )
+
         val unsupportedUnit = """<math><mi>a</mi><mspace width="2px"></mspace><mi>b</mi></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",

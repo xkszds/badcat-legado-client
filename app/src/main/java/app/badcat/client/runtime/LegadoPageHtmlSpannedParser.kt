@@ -351,7 +351,7 @@ internal object LegadoPageHtmlSpannedParser {
     private class TagHandler(
         private val density: Float,
         private val cssTypefaces: Map<String, android.graphics.Typeface>,
-        private val mathMlSpaceWidthsEm: List<Float>,
+        private val mathMlSpaceWidthsEm: List<Float?>,
     ) : Html.TagHandler {
         private data class MathMlFrame(
             val tag: String,
@@ -1383,9 +1383,9 @@ internal object LegadoPageHtmlSpannedParser {
                         return unsupported("html-mathml-source-range-unsupported")
                     }
                     val openStart = startRange.start().pos()
+                    if (openStart !in html.indices) return unsupported("html-mathml-source-range-unsupported")
                     val openEnd = findTagEnd(html, openStart)
                         ?: return unsupported("html-mathml-source-range-unsupported")
-                    if (openStart !in html.indices) return unsupported("html-mathml-source-range-unsupported")
                     val endRange = element.endSourceRange()
                     if ((!endRange.isTracked || endRange.isImplicit) &&
                         !html.substring(openStart, openEnd).trimEnd().endsWith("/>")) {
