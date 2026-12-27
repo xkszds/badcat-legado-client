@@ -401,7 +401,7 @@ class LegadoPageHtmlLayoutProducerTest {
         )
         assertTrue("mphantom should remain native: ${result.unsupportedReason}", result.isComplete)
         val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
-        assertTrue(columns.any { it.text.contains("x+y") && it.textColor == android.graphics.Color.TRANSPARENT })
+        assertTrue(columns.any { it.text.contains("x+y") && it.textColor == android.graphics.Color.TRANSPARENT && !it.isUnderline && !it.isStrikeThrough && it.linkUrl == null })
         assertTrue(columns.any { it.text.contains("z") && it.textColor != android.graphics.Color.TRANSPARENT })
     }
 

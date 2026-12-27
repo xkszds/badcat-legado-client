@@ -308,13 +308,18 @@ internal object LegadoPageHtmlLayoutProducer {
                         "html-metric-span-measure-draw-mismatch")
                 }
                 val size = metricPaint.textSize.coerceAtLeast(1f)
-                val color = measuredSpanned.getSpans(index, next, ForegroundColorSpan::class.java)
-                    .firstOrNull()?.foregroundColor
-                    ?: metricPaint.color.takeIf { it != paint.color }
+                val isMathMlPhantom = measuredSpanned.getSpans(
+                    index, next, LegadoPageHtmlSpannedParser.MathMlPhantomSpan::class.java,
+                ).isNotEmpty()
+                val color = if (isMathMlPhantom) android.graphics.Color.TRANSPARENT else {
+                    measuredSpanned.getSpans(index, next, ForegroundColorSpan::class.java)
+                        .firstOrNull()?.foregroundColor
+                        ?: metricPaint.color.takeIf { it != paint.color }
+                }
                 val linkSpan = measuredSpanned.getSpans(index, next, URLSpan::class.java).firstOrNull()
-                val link = linkSpan?.url
-                val linkSpanStart = linkSpan?.let { measuredSpanned.getSpanStart(it) }
-                val linkSpanEnd = linkSpan?.let { measuredSpanned.getSpanEnd(it) }
+                val link = if (isMathMlPhantom) null else linkSpan?.url
+                val linkSpanStart = if (isMathMlPhantom) null else linkSpan?.let { measuredSpanned.getSpanStart(it) }
+                val linkSpanEnd = if (isMathMlPhantom) null else linkSpan?.let { measuredSpanned.getSpanEnd(it) }
                 val rawLeft = layout.getPrimaryHorizontal(index)
                 val rawRight = layout.getPrimaryHorizontal(next)
                 val glyphPadding = paddingInsets[index]
@@ -339,10 +344,10 @@ internal object LegadoPageHtmlLayoutProducer {
                         measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.BOLD != 0 },
                     isItalic = ((metricPaint.typeface?.style ?: Typeface.NORMAL) and Typeface.ITALIC) != 0 ||
                         measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.ITALIC != 0 },
-                    isUnderline = measuredSpanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
-                    isStrikeThrough = measuredSpanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
-                    isOverline = measuredSpanned.getSpans(index, next, LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java).isNotEmpty(),
-                    decorationColor = measuredSpanned.getSpans(
+                    isUnderline = !isMathMlPhantom && measuredSpanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
+                    isStrikeThrough = !isMathMlPhantom && measuredSpanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
+                    isOverline = !isMathMlPhantom && measuredSpanned.getSpans(index, next, LegadoPageHtmlSpannedParser.CssTextOverlineSpan::class.java).isNotEmpty(),
+                    decorationColor = if (isMathMlPhantom) null else measuredSpanned.getSpans(
                         index, next, LegadoPageHtmlSpannedParser.CssTextDecorationColorSpan::class.java,
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
@@ -352,7 +357,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
                     }?.style ?: "solid",
-                    decorationThicknessPx = measuredSpanned.getSpans(
+                    decorationThicknessPx = if (isMathMlPhantom) null else measuredSpanned.getSpans(
                         index, next, LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
@@ -388,17 +393,17 @@ internal object LegadoPageHtmlLayoutProducer {
                             fraction * decorationPaint.textSize
                         }
                     },
-                    decorationOffsetPx = measuredSpanned.getSpans(
+                    decorationOffsetPx = if (isMathMlPhantom) 0f else measuredSpanned.getSpans(
                         index, next, LegadoPageHtmlSpannedParser.CssTextUnderlineOffsetSpan::class.java,
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
                     }?.let { span -> span.absolutePx ?: span.fraction?.times(metricPaint.textSize) } ?: 0f,
-                    textShadow = measuredSpanned.getSpans(
+                    textShadow = if (isMathMlPhantom) null else measuredSpanned.getSpans(
                         index, next, LegadoPageHtmlSpannedParser.CssTextShadowSpan::class.java,
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
                     }?.shadow,
-                    backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
+                    backgroundColor = if (isMathMlPhantom) null else measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = metricPaint.baselineShift.toFloat(),
                     typeface = metricPaint.typeface?.takeIf { it != paint.typeface },
                     textScaleX = metricPaint.textScaleX,

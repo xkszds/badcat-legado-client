@@ -591,7 +591,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("if (name == \"mfenced\")"))
         assertTrue(parser.contains("children.size in 1..32"))
         assertTrue(parser.contains("mphantom"))
-        assertTrue(parser.contains("ForegroundColorSpan(android.graphics.Color.TRANSPARENT)"))
+        assertTrue(parser.contains("MathMlPhantomSpan()"))
         assertTrue(parser.contains("validExpression(it, structuredDepth, allowMrow = true)"))
         assertTrue(parser.contains("children.any { hasVisibleContent(it) }"))
         assertTrue(parser.contains("children[1].normalName() != \"mo\""))
@@ -614,6 +614,9 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
 
         assertTrue(parser.contains("validScriptBase(children[0])"))
+        assertTrue(producer.contains("MathMlPhantomSpan::class.java"))
+        assertTrue(producer.contains("if (isMathMlPhantom) android.graphics.Color.TRANSPARENT"))
+        assertTrue(producer.contains("if (isMathMlPhantom) null"))
         assertTrue(parser.contains("parent.directChildCount == 1"))
         assertTrue(parser.contains("children.all { validToken(it, allowWhitespaceMtext = true) }"))
         assertTrue(parser.contains("SuperscriptSpan()"))

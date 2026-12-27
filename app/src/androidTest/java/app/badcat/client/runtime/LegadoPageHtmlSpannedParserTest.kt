@@ -338,13 +338,13 @@ class LegadoPageHtmlSpannedParserTest {
         val x = requireNotNull(map.sourceToLayout(html.indexOf("x</mi>")))
         val z = requireNotNull(map.sourceToLayout(html.indexOf("z</mi>")))
         val phantomColor = parsed.spanned.getSpans(
-            x, x + 1, android.text.style.ForegroundColorSpan::class.java,
+            x, x + 1, LegadoPageHtmlSpannedParser.MathMlPhantomSpan::class.java,
         ).firstOrNull()
-        assertEquals(android.graphics.Color.TRANSPARENT, phantomColor?.foregroundColor)
+        assertTrue(phantomColor != null)
         assertTrue(
             parsed.spanned.getSpans(
-                z, z + 1, android.text.style.ForegroundColorSpan::class.java,
-            ).none { it.foregroundColor == android.graphics.Color.TRANSPARENT },
+                z, z + 1, LegadoPageHtmlSpannedParser.MathMlPhantomSpan::class.java,
+            ).isEmpty(),
         )
         assertEquals('x', parsed.spanned[x])
         assertEquals('z', parsed.spanned[z])

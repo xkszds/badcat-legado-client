@@ -381,7 +381,7 @@ internal object LegadoPageHtmlSpannedParser {
                         val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         if (mathTag == "mphantom" && output.length > frame.start) {
                             output.setSpan(
-                                ForegroundColorSpan(android.graphics.Color.TRANSPARENT),
+                                LegadoPageHtmlSpannedParser.MathMlPhantomSpan(),
                                 frame.start, output.length,
                                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                             )
@@ -2932,6 +2932,9 @@ internal object LegadoPageHtmlSpannedParser {
 
     /** Generated MathML glyphs have no literal source characters; the source map anchors them at the adjacent tag boundary. */
     internal class MathMlGeneratedSpan : CharacterStyle() {
+        override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+    internal class MathMlPhantomSpan : CharacterStyle() {
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 

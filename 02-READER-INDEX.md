@@ -1,7 +1,7 @@
 # 第二类专属编号 706｜MathML mphantom 透明墨迹接入 Canvas
 
 - 日期：2026-12-27；基线 main：9dfe2a0c9a66dd8a44a3989f6deb8891fe474165；承接任务705；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 实现：mphantom 接入 MathML allowlist；只接受1..32个非空、可见且符合 bounded validExpression 的直接子项。TagHandler 对完整内容应用 ForegroundColorSpan(Color.TRANSPARENT)，保留字符、UTF-16 source map、测量宽度和 Canvas 行布局；空内容/超限/属性/未知结构继续 fallback。
+- 实现：mphantom 接入 MathML allowlist；只接受1..32个非空、可见且符合 bounded validExpression 的直接子项。TagHandler 对完整内容应用 MathMlPhantomSpan；HTML producer 以显式 phantom marker 覆盖颜色并关闭装饰/链接绘制，保留字符、UTF-16 source map 和测量宽度；空内容/超限/属性/未知结构继续 fallback。
 - 回归源码：parser instrumentation 覆盖透明 Span、source map、兄弟文本颜色和边界；producer instrumentation 验证透明文本仍进入 measured HTML columns；JVM contract 锁定生产接线。验证未运行。
 - 旧阅读器主体与按需 WebView fallback 保留。下一条第二类专属编号：707。
 
