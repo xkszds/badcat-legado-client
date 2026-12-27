@@ -59,14 +59,16 @@ internal object LegadoPageHtmlSpannedParser {
 
     private data class InlineSvgRecord(val sourceStartUtf16: Int, val sourceEndUtf16: Int, val source: String, val altText: String?)
     private data class InlineSvgPreparation(val html: String, val records: List<InlineSvgRecord>, val unsupportedReason: String? = null)
+    internal data class MathMlSpaceMetrics(val widthEm: Float, val heightEm: Float, val depthEm: Float)
+
     private data class MathMlPreparation(
         val html: String,
         val rootCount: Int,
         val unsupportedReason: String? = null,
-        val spaceWidthsEm: List<Float?> = emptyList(),
+        val spaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
     )
 
-    /** Bounded positive horizontal MathML spacing; unsupported dimensions remain on WebView. */
+    /** Bounded non-negative MathML dimensions; unsupported units and values remain on WebView. */
     private fun parseMathMlSpaceWidthEm(raw: String?): Float? {
         if (raw == null) return 0f
         if (raw.isBlank()) return null
@@ -92,7 +94,7 @@ internal object LegadoPageHtmlSpannedParser {
         val html: String,
         val unsupportedReason: String?,
         val inlineSvgRecords: List<InlineSvgRecord> = emptyList(),
-        val mathMlSpaceWidthsEm: List<Float?> = emptyList(),
+        val mathMlSpaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
     )
 
     private data class NormalizedSpanned(
@@ -115,7 +117,7 @@ internal object LegadoPageHtmlSpannedParser {
         val normalized = normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, additionalCss)
         val parsedHtml = parseNormalized(
             normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces,
-            inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx, normalized.mathMlSpaceWidthsEm,
+            inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx, normalized.mathMlSpaceMetrics,
         )
         val spanned = parsedHtml.spanned
         return Parsed(
@@ -143,7 +145,7 @@ internal object LegadoPageHtmlSpannedParser {
         val parsed = parseNormalized(
             normalized.html,
             density, imageSizes, visibleWidthPx, cssTypefaces,
-            inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx, normalized.mathMlSpaceWidthsEm,
+            inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx, normalized.mathMlSpaceMetrics,
         )
         require(parsed.imageSourcesConsistent) { "html-image-source-mismatch" }
         return parsed.spanned
@@ -216,7 +218,7 @@ internal object LegadoPageHtmlSpannedParser {
         cssTypefaces: Map<String, android.graphics.Typeface>,
         inlineImagePlaceholderWidthPx: Int,
         inlineImagePlaceholderHeightPx: Int,
-        mathMlSpaceWidthsEm: List<Float?> = emptyList(),
+        mathMlSpaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
     ): NormalizedSpanned {
         require(density.isFinite() && density > 0f)
         require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
@@ -230,7 +232,7 @@ internal object LegadoPageHtmlSpannedParser {
                 setBounds(0, 0, inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx)
             }
         }
-        val spanned = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density, cssTypefaces, mathMlSpaceWidthsEm))
+        val spanned = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density, cssTypefaces, mathMlSpaceMetrics))
         return normalizeImageSpanSources(
             html = html,
             spanned = spanned,
@@ -316,11 +318,24 @@ internal object LegadoPageHtmlSpannedParser {
         ) = Unit
     }
 
-    internal class MathMlSpaceSpan(private val widthEm: Float) : ReplacementSpan() {
+    internal class MathMlSpaceSpan(private val metrics: MathMlSpaceMetrics) : ReplacementSpan() {
         override fun getSize(
             paint: Paint, text: CharSequence?, start: Int, end: Int,
             fm: Paint.FontMetricsInt?,
-        ): Int = (paint.textSize * widthEm).roundToInt().coerceAtLeast(0)
+        ): Int {
+            val textSize = paint.textSize
+            val heightPx = (textSize * metrics.heightEm).roundToInt().coerceAtLeast(0)
+            val depthPx = (textSize * metrics.depthEm).roundToInt().coerceAtLeast(0)
+            if (heightPx > 0 || depthPx > 0) fm?.let {
+                // The invisible mspace box participates in StaticLayout's baseline metrics.
+                it.ascent = -heightPx
+                it.descent = depthPx
+                it.top = it.ascent
+                it.bottom = it.descent
+                it.leading = 0
+            }
+            return (textSize * metrics.widthEm).roundToInt().coerceAtLeast(0)
+        }
 
         override fun draw(
             canvas: Canvas, text: CharSequence?, start: Int, end: Int,
@@ -351,7 +366,7 @@ internal object LegadoPageHtmlSpannedParser {
     private class TagHandler(
         private val density: Float,
         private val cssTypefaces: Map<String, android.graphics.Typeface>,
-        private val mathMlSpaceWidthsEm: List<Float?>,
+        private val mathMlSpaceMetrics: List<MathMlSpaceMetrics?>,
     ) : Html.TagHandler {
         private data class MathMlFrame(
             val tag: String,
@@ -377,11 +392,11 @@ internal object LegadoPageHtmlSpannedParser {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
-        private fun appendGeneratedMathSpace(output: Editable, widthEm: Float) {
+        private fun appendGeneratedMathSpace(output: Editable, metrics: MathMlSpaceMetrics) {
             val start = output.length
             output.append('\u200B')
             output.setSpan(MathMlGeneratedSpan(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            output.setSpan(MathMlSpaceSpan(widthEm), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            output.setSpan(MathMlSpaceSpan(metrics), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
         private fun insertGeneratedMathText(output: Editable, start: Int, value: String) {
@@ -434,9 +449,9 @@ internal object LegadoPageHtmlSpannedParser {
                         // HTML parsing rules, which do not reliably emit an end callback for
                         // self-closing foreign elements. Emit its measured marker at the
                         // opening boundary instead of waiting for a synthetic closing tag.
-                        val widthEm = mathMlSpaceWidthsEm.getOrNull(nextMathMlSpaceWidthIndex++)
+                        val metrics = mathMlSpaceMetrics.getOrNull(nextMathMlSpaceWidthIndex++)
                         val childStart = output.length
-                        if (widthEm != null) appendGeneratedMathSpace(output, widthEm)
+                        if (metrics != null) appendGeneratedMathSpace(output, metrics)
                         val parentFrame = mathMlFrames.lastOrNull()
                         if (parentFrame != null && output.length > childStart) {
                             when {
@@ -1220,7 +1235,7 @@ internal object LegadoPageHtmlSpannedParser {
         val rewrites = ArrayList<Triple<Int, Int, String>>()
         var totalElements = 0
         var totalTextChars = 0
-        val mathMlSpaceWidthsByElement = java.util.IdentityHashMap<Element, Float>()
+        val mathMlSpaceMetricsByElement = java.util.IdentityHashMap<Element, MathMlSpaceMetrics>()
 
         fun hasNonWhitespaceText(element: Element): Boolean =
             element.textNodes().any { it.getWholeText().isNotBlank() }
@@ -1254,9 +1269,14 @@ internal object LegadoPageHtmlSpannedParser {
             val name = element.normalName()
             if (name in tokenElements) return validToken(element, allowWhitespaceMtext)
             if (name == "mspace") {
-                return element.children().isEmpty() && element.textNodes().isEmpty() &&
-                    element.attributes().all { it.key.equals("width", ignoreCase = true) } &&
-                    parseMathMlSpaceWidthEm(element.attributes()["width"]) != null
+                if (element.children().isNotEmpty() || element.textNodes().isNotEmpty() ||
+                    element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth") }
+                ) return false
+                fun dimension(attribute: String): Float? =
+                    parseMathMlSpaceWidthEm(
+                        element.attributes().firstOrNull { it.key.equals(attribute, ignoreCase = true) }?.value,
+                    )
+                return dimension("width") != null && dimension("height") != null && dimension("depth") != null
             }
             if (name == "mrow") {
                 if (!allowMrow) return false
@@ -1368,13 +1388,19 @@ internal object LegadoPageHtmlSpannedParser {
                         }
                     }
                 } else if (name == "mspace") {
-                    if (element.attributes().any { !it.key.equals("width", ignoreCase = true) }) {
+                    if (element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth") }) {
                         return unsupported("html-mathml-inline-unsupported")
                     }
-                    val widthEm = parseMathMlSpaceWidthEm(
-                        element.attributes()["width"].takeIf { element.hasAttr("width") },
-                    ) ?: return unsupported("html-mathml-inline-unsupported")
-                    mathMlSpaceWidthsByElement[element] = widthEm
+                    fun dimension(attribute: String): Float? =
+                        parseMathMlSpaceWidthEm(
+                            element.attributes().firstOrNull { it.key.equals(attribute, ignoreCase = true) }?.value,
+                        )
+                    val metrics = MathMlSpaceMetrics(
+                        widthEm = dimension("width") ?: return unsupported("html-mathml-inline-unsupported"),
+                        heightEm = dimension("height") ?: return unsupported("html-mathml-inline-unsupported"),
+                        depthEm = dimension("depth") ?: return unsupported("html-mathml-inline-unsupported"),
+                    )
+                    mathMlSpaceMetricsByElement[element] = metrics
                 } else if (element.attributes().size() != 0) {
                     return unsupported("html-mathml-inline-unsupported")
                 }
@@ -1452,10 +1478,10 @@ internal object LegadoPageHtmlSpannedParser {
         rewrites.sortedByDescending { it.first }.forEach { (start, end, replacement) ->
             normalized = normalized.replaceRange(start, end, replacement)
         }
-        val orderedSpaceWidths = document.getAllElements()
+        val orderedSpaceMetrics = document.getAllElements()
             .filter { it.normalName() == "mspace" }
-            .map { mathMlSpaceWidthsByElement[it] }
-        return MathMlPreparation(normalized, roots.size, spaceWidthsEm = orderedSpaceWidths)
+            .map { mathMlSpaceMetricsByElement[it] }
+        return MathMlPreparation(normalized, roots.size, spaceMetrics = orderedSpaceMetrics)
     }
 
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
@@ -1470,7 +1496,7 @@ internal object LegadoPageHtmlSpannedParser {
         val mathMl = prepareMathMlHtml(inlineSvg.html)
         val sourceHtml = mathMl.html
         val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(sourceHtml)
-            ?: return NormalizedHtml(sourceHtml, "html-css-resource-syntax-unsupported", inlineSvg.records, mathMl.spaceWidthsEm)
+            ?: return NormalizedHtml(sourceHtml, "html-css-resource-syntax-unsupported", inlineSvg.records, mathMl.spaceMetrics)
         // Safe inline SVG images and a bounded text-only MathML presentation subset
         // enter Canvas; unsupported foreign-content remains fail-closed to WebView.
         var unsupportedReason: String? = inlineSvg.unsupportedReason ?: mathMl.unsupportedReason
@@ -1580,7 +1606,7 @@ internal object LegadoPageHtmlSpannedParser {
         val elementFacts = cssPrepass.facts
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
-            return NormalizedHtml(normalizedHtml, unsupportedReason, inlineSvg.records, mathMl.spaceWidthsEm)
+            return NormalizedHtml(normalizedHtml, unsupportedReason, inlineSvg.records, mathMl.spaceMetrics)
         }
         data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: (() -> String?)?)
         val frames = ArrayList<StyledFrame>()
@@ -1859,7 +1885,7 @@ internal object LegadoPageHtmlSpannedParser {
             cursor = end
         }
         closeFramesThrough(0)
-        return NormalizedHtml(output.toString(), unsupportedReason, mathMlSpaceWidthsEm = mathMl.spaceWidthsEm)
+        return NormalizedHtml(output.toString(), unsupportedReason, mathMlSpaceMetrics = mathMl.spaceMetrics)
     }
 
     private data class CssSpanSpec(

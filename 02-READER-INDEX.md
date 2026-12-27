@@ -1,3 +1,12 @@
+# 第二类专属编号 709｜MathML mspace 垂直尺寸接入原生行度量
+
+- 日期：2026-12-27；基线 main：0ec9b375755ae7fcb2bedf86ab4e4773d3dea300；承接任务708；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 实现：mspace side-channel 扩展为 width/height/depth metrics；有界垂直尺寸进入 MathMlSpaceSpan FontMetricsInt，StaticLayout 测量真实行高，HTML producer 将 measured line geometry 交给 Canvas。保留自闭合生命周期、source-map 和 operand separator 顺序；非法单位/负值/超限/额外属性继续 fallback。
+- 回归源码：parser FontMetrics/source-map/边界与 producer measured line-height 覆盖；JVM contract 锁定真实 Span→StaticLayout→Canvas 接线。运行验证未执行。
+- 下一条第二类专属编号：710。
+
+---
+
 # 第二类专属编号 708｜修复 MathML mspace 自闭合元素的 TagSoup 生命周期
 
 - 日期：2026-12-27；基线 main：87c345bb5c2b016877e4c9d47312cc60e1ad6aa0；承接任务707；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

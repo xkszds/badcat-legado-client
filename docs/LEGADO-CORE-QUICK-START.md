@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 708：修复 MathML mspace 自闭合空元素在 Android Html.fromHtml/TagSoup 下依赖 end callback 导致 marker 丢失的问题；改为 opening callback 立即生成 U+200B + ReplacementSpan，并保留 mfrac/mroot/mfenced operand 分隔符顺序。parser 覆盖显式/自闭合、连续不同宽度、源锚点和后随空白；producer 覆盖两种形式的真实测量宽度。静态审查，运行验证未授权/未执行。下一条709。详情见 docs/task-registers/02-READER-708.md。
+- 最新任务 709：MathML mspace 的 width/height/depth metrics 接入 ReplacementSpan FontMetricsInt；有界垂直尺寸进入 StaticLayout 真实行高与 Canvas measured line geometry，非法单位/负值/超限/额外属性继续 fallback。parser/producer/JVM contract 回归源码已补，运行验证未执行。下一条710。详情见 docs/task-registers/02-READER-709.md。
+- 任务708：修复 MathML mspace 自闭合空元素在 Android Html.fromHtml/TagSoup 下依赖 end callback 导致 marker 丢失的问题；改为 opening callback 立即生成 U+200B + ReplacementSpan，并保留 mfrac/mroot/mfenced operand 分隔符顺序。parser 覆盖显式/自闭合、连续不同宽度、源锚点和后随空白；producer 覆盖两种形式的真实测量宽度。静态审查，运行验证未授权/未执行。详情见 docs/task-registers/02-READER-708.md。
 - 任务 706：MathML mphantom 的受限非空表达式接入 Canvas 透明墨迹链，保留字符、UTF-16 source map、测量宽度和普通兄弟内容；空内容/超限/未知结构继续 fallback。回归源码已补，未运行。详情见 docs/task-registers/02-READER-706.md。
 - 任务 705：mfenced 的1至32个直接 operand 复用 bounded validExpression，支持安全 mrow/mfrac/msqrt/mroot/嵌套 mfenced 子表达式；逗号仍插入前一 operand 结束边界并保持 source-map anchor。非法/超深结构继续 fallback。parser/producer/JVM contract 回归源码已补，未运行。下一条706。详情见 docs/task-registers/02-READER-705.md。
 - 任务 704：将默认 mfenced 扩展为1至32个非空直接 token；逗号在前一 token 结束边界插入，保留标签间格式空白，所有分隔符通过 synthetic source-map anchor 映射。空列表、超限和自定义属性继续 fallback。parser/producer/JVM contract 回归源码已补，未运行。下一条705。详情见 docs/task-registers/02-READER-704.md。

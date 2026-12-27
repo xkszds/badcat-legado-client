@@ -1,3 +1,14 @@
+# 2026-12-27｜MathML mspace 垂直尺寸接入原生行度量（第二类专属编号 709）
+
+- 专属编号709：将 mspace width/height/depth 转为有界尺寸 metrics；ReplacementSpan 将 height/depth 写入 baseline-relative FontMetricsInt，StaticLayout 测量真实行高，HTML producer 沿原 measured line geometry 发布到 Canvas。
+- 回归源码：parser 覆盖 FontMetrics、source map 与非法尺寸边界；producer 覆盖行高增量；JVM contract 锁定生产接线。
+
+## 第二类阅读器迁移进度（任务 709）
+
+- mspace 不再只支持水平 advance；合法 height/depth 已进入原生 Span/StaticLayout 行度量。自闭合 TagSoup 生命周期与原始 UTF-16 映射保持，未知尺寸继续安全回退。
+
+---
+
 # 2026-12-27｜修复 MathML mspace 自闭合元素的 TagSoup 生命周期（第二类专属编号 708）
 
 - 专属编号708：mspace 空元素不再依赖 TagSoup closing callback；opening callback 立即生成 U+200B + ReplacementSpan，防止自闭合元素 advance 丢失和 MathMlFrame 残留。mfrac/mroot/mfenced 中 mspace operand 的分隔符顺序保持。

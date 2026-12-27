@@ -422,6 +422,27 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun mathMlMspaceHeightAndDepthExpandMeasuredCanvasLineMetrics() {
+        val baseline = LegadoPageHtmlLayoutProducer.produce(
+            html = """<math><mi>x</mi></math>""", paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 320,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 320,
+        )
+        val expanded = LegadoPageHtmlLayoutProducer.produce(
+            html = """<math><mi>x</mi><mspace width="0.5em" height="2em" depth="0.5em"/></math>""",
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 320,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 320,
+        )
+        assertTrue("vertical mspace should remain native: ${expanded.unsupportedReason}", expanded.isComplete)
+        val baselineHeight = baseline.measuredLines.single().lineBottomPx - baseline.measuredLines.single().lineTopPx
+        val expandedHeight = expanded.measuredLines.single().lineBottomPx - expanded.measuredLines.single().lineTopPx
+        assertTrue(expandedHeight >= baselineHeight + 24f)
+        val space = expanded.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>().single { it.text == "\u200B" }
+        assertTrue(space.endPx - space.startPx in 11f..13f)
+    }
+
+    @Test
     fun mathMlMphantomUsesTransparentMeasuredHtmlColumnsWithoutRemovingTextMetrics() {
         val html = """<math><mphantom><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mphantom><mo>+</mo><mi>z</mi></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(

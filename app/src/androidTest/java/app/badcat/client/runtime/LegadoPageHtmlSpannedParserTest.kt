@@ -456,11 +456,35 @@ class LegadoPageHtmlSpannedParserTest {
             "html-mathml-inline-unsupported",
             LegadoPageHtmlSpannedParser.parseWithSourceMap(unsupportedUnit, density = 1f).unsupportedReason,
         )
-        val unsupportedVertical = """<math><mi>a</mi><mspace width="1em" height="1em"></mspace></math>"""
-        assertEquals(
-            "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(unsupportedVertical, density = 1f).unsupportedReason,
-        )
+        val verticalSpace = """<math><mspace width="0.5em" height="2em" depth="0.5em"/></math>"""
+        val verticalParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(verticalSpace, density = 1f)
+        assertEquals(null, verticalParsed.unsupportedReason)
+        val verticalMarker = verticalParsed.spanned.indexOf('\u200B')
+        val verticalSpan = verticalParsed.spanned.getSpans(verticalMarker, verticalMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java).single()
+        val verticalMetrics = android.graphics.Paint.FontMetricsInt()
+        assertEquals(12, verticalSpan.getSize(android.text.TextPaint().apply { textSize = 24f }, verticalParsed.spanned, verticalMarker, verticalMarker + 1, verticalMetrics))
+        assertTrue(verticalMetrics.ascent <= -48)
+        assertTrue(verticalMetrics.descent >= 12)
+        assertTrue(requireNotNull(verticalParsed.sourceLayoutMap).layoutToSource(verticalMarker) in verticalSpace.indexOf("<mspace")..verticalSpace.indexOf("/>"))
+
+        val heightOnly = """<math><mspace height="1em"/></math>"""
+        val heightOnlyParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(heightOnly, density = 1f)
+        assertEquals(null, heightOnlyParsed.unsupportedReason)
+        val heightOnlyMarker = heightOnlyParsed.spanned.indexOf('\u200B')
+        val heightOnlyMetrics = android.graphics.Paint.FontMetricsInt()
+        heightOnlyParsed.spanned.getSpans(heightOnlyMarker, heightOnlyMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java).single()
+            .getSize(android.text.TextPaint().apply { textSize = 24f }, heightOnlyParsed.spanned, heightOnlyMarker, heightOnlyMarker + 1, heightOnlyMetrics)
+        assertTrue(heightOnlyMetrics.ascent <= -24)
+
+        listOf(
+            """<math><mspace height="1px"/></math>""",
+            """<math><mspace depth="-0.5em"/></math>""",
+            """<math><mspace depth="17em"/></math>""",
+            """<math><mspace width="1em" linebreak="newline"/></math>""",
+        ).forEach { unsupported ->
+            assertEquals("html-mathml-inline-unsupported",
+                LegadoPageHtmlSpannedParser.parseWithSourceMap(unsupported, density = 1f).unsupportedReason)
+        }
 
         val unsupportedBlankWidth = """<math><mi>a</mi><mspace width=""></mspace></math>"""
         assertEquals(
