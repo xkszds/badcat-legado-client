@@ -1,3 +1,12 @@
+# 第二类专属编号 698｜安全 MathML indexed root（mroot）线性语义接入 Canvas
+
+- 日期：2026-12-27；基线 main：`8af287d19fdee0431b7dec9588b384ff79b3ebb9`；承接任务697；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 实现：活动 MathML allowlist 增加受限 `mroot`；只接受 radicand + index 两个非空直接 token 或单层 mrow 操作数，输出明确的 `root(radicand,index)` 线性语义表示。生成 prefix/separator/suffix 使用现有 synthetic spans/source anchors，两个操作数的原始 UTF-16 source map 不变。
+- 边界：不是二维根号横线/指数定位；空/多余/嵌套/带属性操作数和复杂 MathML 继续 fail-closed。parser/producer/JVM contract 回归源码已补，未运行。旧 WebView fallback 保留。
+- 下一条第二类专属编号 699。详情见 `docs/task-registers/02-READER-698.md`。
+
+---
+
 # 第二类专属编号 697｜安全 MathML 分数与根式接入 Canvas 线性排版
 
 - 日期：2026-12-27；基线 main：`6a1718bee2781f06fb254a14bc70e2dbd70b36dc`；承接任务696；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

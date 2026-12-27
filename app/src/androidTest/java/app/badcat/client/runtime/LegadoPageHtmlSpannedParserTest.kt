@@ -275,6 +275,34 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun indexedRootsUseExplicitLinearNotationAndPreserveEverySourceAnchor() {
+        val html = """<math><mroot><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mn>3</mn></mroot></math>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("root(x+y,3)", parsed.spanned.toString())
+
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val xLayout = map.sourceToLayout(html.indexOf("x</mi>"))
+        val yLayout = map.sourceToLayout(html.indexOf("y</mi>"))
+        val indexLayout = map.sourceToLayout(html.indexOf("3</mn>"))
+        assertEquals('x', parsed.spanned[xLayout])
+        assertEquals('y', parsed.spanned[yLayout])
+        assertEquals('3', parsed.spanned[indexLayout])
+
+        val prefixLayout = parsed.spanned.indexOf("root(")
+        val commaLayout = parsed.spanned.indexOf(',')
+        val suffixLayout = parsed.spanned.indexOf(')')
+        assertEquals(html.indexOf("<mroot>") + "<mroot>".length, map.layoutToSource(prefixLayout))
+        assertEquals(html.indexOf("</mrow>") + "</mrow>".length, map.layoutToSource(commaLayout))
+        assertEquals(html.indexOf("</mroot>") + "</mroot>".length, map.layoutToSource(suffixLayout))
+
+        val direct = """<math><mroot><mi>x</mi><mn>2</mn></mroot></math>"""
+        val directParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(direct, density = 1f)
+        assertEquals(null, directParsed.unsupportedReason)
+        assertEquals("root(x,2)", directParsed.spanned.toString())
+    }
+
+    @Test
     fun complexOrStyledMathMlKeepsCompatibilityFallback() {
         val malformedScript = """<math><msup><mi>x</mi><mn>2</mn><mn>3</mn></msup></math>"""
         assertEquals(
@@ -300,6 +328,26 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(
             "html-mathml-inline-unsupported",
             LegadoPageHtmlSpannedParser.parseWithSourceMap(emptyRadical, density = 1f).unsupportedReason,
+        )
+        val missingRootIndex = """<math><mroot><mi>x</mi></mroot></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(missingRootIndex, density = 1f).unsupportedReason,
+        )
+        val extraRootChild = """<math><mroot><mi>x</mi><mn>2</mn><mn>3</mn></mroot></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(extraRootChild, density = 1f).unsupportedReason,
+        )
+        val emptyRootIndex = """<math><mroot><mi>x</mi><mn></mn></mroot></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(emptyRootIndex, density = 1f).unsupportedReason,
+        )
+        val nestedRoot = """<math><mroot><mfrac><mi>x</mi><mi>y</mi></mfrac><mn>2</mn></mroot></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedRoot, density = 1f).unsupportedReason,
         )
         val unsafe = """<math><mi onclick="run()">x</mi></math>"""
         assertEquals(

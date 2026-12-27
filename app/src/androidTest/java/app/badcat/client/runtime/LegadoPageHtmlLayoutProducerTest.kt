@@ -358,6 +358,27 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun indexedMathMlRootNotationReachesMeasuredCanvasTextColumns() {
+        val html = """<math><mroot><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mn>3</mn></mroot></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue(result.isComplete)
+        val measuredText = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .joinToString("") { it.text }
+        assertTrue(measuredText.contains("root(x+y,3)"))
+    }
+
+    @Test
     fun htmlInlineImageUsesCapturedDimensionsDuringStaticLayoutMeasurement() {
         val source = """cover.png,{"style":"text","width":"50%","click":"open"}"""
         val encodedSource = source.replace("\"", "&quot;")

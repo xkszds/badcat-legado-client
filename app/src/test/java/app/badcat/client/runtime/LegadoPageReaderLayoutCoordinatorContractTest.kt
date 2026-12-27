@@ -573,10 +573,13 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("html-mathml-css-cascade-unsupported"))
         assertTrue(parser.contains("sourceLayoutMap = if (parsedHtml.imageSourcesConsistent) createSourceLayoutMap"))
         assertFalse(parser.contains("activeForeignContentUnsupportedReason"))
-        assertTrue(parser.contains("val allowedElements = setOf(\"math\", \"mrow\", \"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"msup\", \"msub\", \"mfrac\", \"msqrt\")"))
+        assertTrue(parser.contains("val allowedElements = setOf(\"math\", \"mrow\", \"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"msup\", \"msub\", \"mfrac\", \"msqrt\", \"mroot\")"))
         assertTrue(parser.contains("MathMlGeneratedSpan"))
-        assertTrue(parser.contains("mathMlTags = setOf(\"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"mrow\", \"msup\", \"msub\", \"mfrac\", \"msqrt\")"))
+        assertTrue(parser.contains("mathMlTags = setOf(\"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"mrow\", \"msup\", \"msub\", \"mfrac\", \"msqrt\", \"mroot\")"))
         assertTrue(parser.contains("appendMathGeneratedAtSourceBoundary"))
+        assertTrue(parser.contains("if (name == \"mroot\")"))
+        assertTrue(parser.contains("appendGeneratedMathText(output, \"root(\")"))
+        assertTrue(parser.contains("appendGeneratedMathText(output, \",\")"))
     }
 
     @Test

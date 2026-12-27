@@ -312,11 +312,20 @@ internal object LegadoPageHtmlSpannedParser {
             var scriptStart: Int? = null,
         )
 
-        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mfrac", "msqrt")
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mfrac", "msqrt", "mroot")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
         private val syntheticStarts = HashMap<String, ArrayDeque<Int>>()
+
+        private fun appendGeneratedMathText(output: Editable, value: String) {
+            val start = output.length
+            output.append(value)
+            output.setSpan(
+                MathMlGeneratedSpan(), start, output.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
 
         override fun handleTag(
             opening: Boolean, tag: String?, output: Editable?, xmlReader: XMLReader?,
@@ -326,17 +335,16 @@ internal object LegadoPageHtmlSpannedParser {
             if (mathTag in mathMlTags) {
                 if (opening) {
                     val parent = mathMlFrames.lastOrNull()
-                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mfrac")) {
+                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mfrac" || parent.tag == "mroot")) {
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
                     }
-                    if (mathTag == "msqrt") {
-                        val generatedStart = output.length
-                        output.append('√')
-                        output.setSpan(
-                            MathMlGeneratedSpan(), generatedStart, output.length,
-                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
+                    when (mathTag) {
+                        "msqrt" -> appendGeneratedMathText(output, "√")
+                        // MathML mroot stores radicand first and index second. Keep both
+                        // operands explicit in a readable linear form instead of pretending
+                        // the text-column renderer can draw a two-dimensional indexed radical.
+                        "mroot" -> appendGeneratedMathText(output, "root(")
                     }
                     mathMlFrames += MathMlFrame(mathTag, output.length)
                 } else {
@@ -344,6 +352,7 @@ internal object LegadoPageHtmlSpannedParser {
                     if (frameIndex >= 0) {
                         while (mathMlFrames.lastIndex > frameIndex) mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
+                        if (mathTag == "mroot") appendGeneratedMathText(output, ")")
                         if (mathTag == "mi" && output.length > frame.start) {
                             output.setSpan(
                                 StyleSpan(Typeface.ITALIC), frame.start, output.length,
@@ -363,12 +372,11 @@ internal object LegadoPageHtmlSpannedParser {
                         } else if (parent?.tag == "mfrac" && parent.directChildCount == 1 &&
                             output.length > frame.start
                         ) {
-                            val generatedStart = output.length
-                            output.append('⁄')
-                            output.setSpan(
-                                MathMlGeneratedSpan(), generatedStart, output.length,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-                            )
+                            appendGeneratedMathText(output, "⁄")
+                        } else if (parent?.tag == "mroot" && parent.directChildCount == 1 &&
+                            output.length > frame.start
+                        ) {
+                            appendGeneratedMathText(output, ",")
                         }
                     }
                 }
@@ -1082,7 +1090,7 @@ internal object LegadoPageHtmlSpannedParser {
         fun unsupported(reason: String) = MathMlPreparation(html, roots.size, reason)
         if (roots.size > 32) return unsupported("html-mathml-resource-limit")
 
-        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms", "msup", "msub", "mfrac", "msqrt")
+        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms", "msup", "msub", "mfrac", "msqrt", "mroot")
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
         val rewrites = ArrayList<Triple<Int, Int, String>>()
         var totalElements = 0
@@ -1186,6 +1194,21 @@ internal object LegadoPageHtmlSpannedParser {
                                 (child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
                                     child.textNodes().any { it.getWholeText().isNotBlank() })
                         } ||
+                        element.textNodes().any { it.getWholeText().isNotBlank() }
+                    ) return unsupported("html-mathml-inline-unsupported")
+                }
+                if (name == "mroot") {
+                    val children = element.children()
+                    val invalidOperand = children.any { child ->
+                        if (child.normalName() in tokenElements) {
+                            child.text().isBlank()
+                        } else {
+                            child.normalName() != "mrow" || child.children().isEmpty() ||
+                                child.children().any { it.normalName() !in tokenElements || it.text().isBlank() } ||
+                                child.textNodes().any { it.getWholeText().isNotBlank() }
+                        }
+                    }
+                    if (children.size != 2 || invalidOperand ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
                 }
