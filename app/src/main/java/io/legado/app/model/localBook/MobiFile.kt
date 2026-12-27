@@ -20,6 +20,30 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 
+/**
+ * Appends one KF6/KF8 TOC entry with the stable identity required by BookChapter's
+ * unique (bookUrl, index) owner. The URL prefix and index are derived from the
+ * same list position; volume skip markers and next-section boundaries are retained.
+ */
+internal fun appendMobiTocChapter(
+    chapterList: ArrayList<BookChapter>,
+    chapter: BookChapter,
+    href: String,
+) {
+    val index = chapterList.size
+    chapter.index = index
+    chapter.url = "$index:$href"
+    val previous = chapterList.lastOrNull()
+    if (previous != null &&
+        previous.isVolume &&
+        previous.url.substringAfter(":") == href
+    ) {
+        previous.url = "skip:" + previous.url
+    }
+    previous?.putVariable("nextUrl", chapter.url)
+    chapterList.add(chapter)
+}
+
 class MobiFile(var book: Book) : AutoCloseable {
 
     companion object : BaseLocalBookParse {
@@ -123,20 +147,12 @@ class MobiFile(var book: Book) : AutoCloseable {
         }
 
         fun append(ref: TOC) {
-            val chapter = BookChapter()
-            chapter.bookUrl = book.bookUrl
-            chapter.title = ref.label
-            chapter.url = "${chapterList.size}:${ref.href}"
-            chapter.isVolume = ref.subitems != null
-            val lastChapter = chapterList.lastOrNull()
-            if (lastChapter != null &&
-                lastChapter.isVolume &&
-                lastChapter.url.substringAfter(":") == chapter.url.substringAfter(":")
-            ) {
-                lastChapter.url = "skip:" + lastChapter.url
+            val chapter = BookChapter().apply {
+                bookUrl = book.bookUrl
+                title = ref.label
+                isVolume = ref.subitems != null
             }
-            lastChapter?.putVariable("nextUrl", chapter.url)
-            chapterList.add(chapter)
+            appendMobiTocChapter(chapterList, chapter, ref.href)
             ref.subitems?.forEach(::append)
         }
 
@@ -164,20 +180,12 @@ class MobiFile(var book: Book) : AutoCloseable {
         }
 
         fun append(ref: TOC) {
-            val chapter = BookChapter()
-            chapter.bookUrl = book.bookUrl
-            chapter.title = ref.label
-            chapter.url = "${chapterList.size}:${ref.href}"
-            chapter.isVolume = ref.subitems != null
-            val lastChapter = chapterList.lastOrNull()
-            if (lastChapter != null &&
-                lastChapter.isVolume &&
-                lastChapter.url.substringAfter(":") == chapter.url.substringAfter(":")
-            ) {
-                lastChapter.url = "skip:" + lastChapter.url
+            val chapter = BookChapter().apply {
+                bookUrl = book.bookUrl
+                title = ref.label
+                isVolume = ref.subitems != null
             }
-            lastChapter?.putVariable("nextUrl", chapter.url)
-            chapterList.add(chapter)
+            appendMobiTocChapter(chapterList, chapter, ref.href)
             ref.subitems?.forEach(::append)
         }
 

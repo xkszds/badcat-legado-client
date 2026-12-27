@@ -1,3 +1,8 @@
+# 2026-12-28｜修复 MOBI/KF6/KF8 目录章节索引重复（第二类专属编号 740）
+
+- KF6/KF8 目录节点追加统一设置 BookChapter.index 与 URL 序号，确保与章节表 (bookUrl,index) 唯一约束一致；保留卷节点 skip 及 nextUrl 边界。
+- 新增 JVM 回归源码，覆盖前置章节、连续索引、卷节点与 KF6/KF8 共用入口。未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜闭合全局高亮规则管理的数据与生命周期细节（第二类专属编号 739）
 
 - 参照固定 Legado HighlightRuleActivity/ViewModel/Adapter/EditDialog：修复复制操作真实新增 Room 规则（全新 UUID、id=0、保留规则样式/作用范围/启停/分组、排序追加）；新增规则 maxOrder+1，避免默认 Int.MIN_VALUE 导致新规则错误置顶。
