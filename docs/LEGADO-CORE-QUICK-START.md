@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 712：MathML mspace 支持受限 linebreak="nobreak"；以 U+2060 WORD JOINER 代替默认 U+200B 自动断行标记，保留 ReplacementSpan advance、源锚点和 Canvas measured column。仅 auto/nobreak 原生支持；newline/goodbreak/badbreak 等继续 fail-closed。parser/producer/JVM contract 回归源码已补；未运行验证。下一条713。详情见 docs/task-registers/02-READER-712.md。
 - 最新任务 711：MathML mspace width/height/depth 增加有界 ex 长度；ex 从当前 TextPaint 的小写 x glyph bounds 解析真实 x-height，接入 ReplacementSpan advance 与 FontMetrics，继续由 StaticLayout/Canvas 测量。parser/producer/JVM contract 回归源码已补。下一条712。详情见 docs/task-registers/02-READER-711.md。
 - 任务710：修复 MathML mspace 垂直尺寸覆盖基准 FontMetrics 的缺口；height/depth 现在只向外扩展原字体 ascent/descent/top/bottom，保留 leading，避免小 mspace 压缩普通正文行高。parser/producer/JVM contract 回归源码已补。详情见 docs/task-registers/02-READER-710.md。
 - 任务709：MathML mspace 的 width/height/depth metrics 接入 ReplacementSpan FontMetricsInt；有界垂直尺寸进入 StaticLayout 真实行高与 Canvas measured line geometry，非法单位/负值/超限/额外属性继续 fallback。parser/producer/JVM contract 回归源码已补，运行验证未执行。详情见 docs/task-registers/02-READER-709.md。

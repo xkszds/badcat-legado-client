@@ -1,3 +1,14 @@
+# 2026-12-27｜MathML mspace 保留 nobreak 换行约束（第二类专属编号 712）
+
+- 专属编号712：mspace 增加受限 linebreak 属性；auto 保留 U+200B 断行机会，nobreak 改用 U+2060 WORD JOINER，继续经 ReplacementSpan/StaticLayout/Canvas 测量。newline/goodbreak/badbreak 不伪装为原生支持，保持 fallback。
+- 回归源码：parser 覆盖 marker/advance/source anchor/不支持模式；producer 覆盖 WORD JOINER measured Canvas column；JVM contract 锁定 break-mode gate。验证未运行。
+
+## 第二类阅读器迁移进度（任务 712）
+
+- MathML mspace 的 nobreak 语义已接入 native text-layout marker；其他需要强制换行或断行优先级的模式继续安全回退。
+
+---
+
 # 2026-12-27｜MathML mspace 按字体 x-height 解析 ex 长度（第二类专属编号 711）
 
 - 专属编号711：mspace width/height/depth 引入 em/ex 有界长度模型；ex 由本次 TextPaint 的小写 x glyph bounds 解析，不固定近似为0.5em。原有 em、mu 与命名间距保持。

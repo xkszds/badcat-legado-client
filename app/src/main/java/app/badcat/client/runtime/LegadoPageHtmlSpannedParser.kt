@@ -64,6 +64,7 @@ internal object LegadoPageHtmlSpannedParser {
         val width: MathMlSpaceDimension,
         val height: MathMlSpaceDimension,
         val depth: MathMlSpaceDimension,
+        val linebreak: String,
     )
 
     private data class MathMlPreparation(
@@ -414,7 +415,8 @@ internal object LegadoPageHtmlSpannedParser {
         }
         private fun appendGeneratedMathSpace(output: Editable, metrics: MathMlSpaceMetrics) {
             val start = output.length
-            output.append('\u200B')
+            // U+200B preserves automatic breaks; U+2060 models linebreak=nobreak.
+            output.append(if (metrics.linebreak == "nobreak") '\u2060' else '\u200B')
             output.setSpan(MathMlGeneratedSpan(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             output.setSpan(MathMlSpaceSpan(metrics), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
@@ -1408,17 +1410,26 @@ internal object LegadoPageHtmlSpannedParser {
                         }
                     }
                 } else if (name == "mspace") {
-                    if (element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth") }) {
+                    if (element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth", "linebreak") }) {
                         return unsupported("html-mathml-inline-unsupported")
                     }
                     fun dimension(attribute: String): MathMlSpaceDimension? =
                         parseMathMlSpaceDimension(
                             element.attributes().firstOrNull { it.key.equals(attribute, ignoreCase = true) }?.value,
                         )
+                    val linebreak = element.attributes()
+                        .firstOrNull { it.key.equals("linebreak", ignoreCase = true) }
+                        ?.value?.trim()?.lowercase() ?: "auto"
+                    // Forced newline and good/bad break priorities are not equivalent to
+                    // Android StaticLayout's available text-break controls.
+                    if (linebreak !in setOf("auto", "nobreak")) {
+                        return unsupported("html-mathml-inline-unsupported")
+                    }
                     val metrics = MathMlSpaceMetrics(
                         width = dimension("width") ?: return unsupported("html-mathml-inline-unsupported"),
                         height = dimension("height") ?: return unsupported("html-mathml-inline-unsupported"),
                         depth = dimension("depth") ?: return unsupported("html-mathml-inline-unsupported"),
+                        linebreak = linebreak,
                     )
                     mathMlSpaceMetricsByElement[element] = metrics
                 } else if (element.attributes().size() != 0) {

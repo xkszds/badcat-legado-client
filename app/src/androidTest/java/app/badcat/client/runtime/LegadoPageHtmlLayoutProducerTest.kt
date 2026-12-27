@@ -1175,4 +1175,13 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(justifiedLast.isParagraphEnd)
         assertEquals(naturalLast.columns.last().endPx, justifiedLast.columns.last().endPx, 1f)
     }
+    @Test
+    fun mathMlMspaceNoBreakMarkerRemainsAMeasuredCanvasSpace() {
+        val result = LegadoPageHtmlLayoutProducer.produce(html = """<math><mi>a</mi><mspace width="0.5em" linebreak="nobreak"/><mi>b</mi></math>""",
+            paint = TextPaint().apply { textSize = 24f }, chapterStartUtf16 = 0, paragraphNumber = 1,
+            topPx = 0f, lineWidthPx = 320, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 320)
+        assertTrue("nobreak mspace should remain native: ${result.unsupportedReason}", result.isComplete)
+        val column = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>().single { it.text == "\u2060" }
+        assertTrue(column.endPx - column.startPx in 11f..13f)
+    }
 }
