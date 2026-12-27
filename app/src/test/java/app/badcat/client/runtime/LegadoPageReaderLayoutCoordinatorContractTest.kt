@@ -575,6 +575,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertFalse(parser.contains("activeForeignContentUnsupportedReason"))
         assertTrue(parser.contains("val allowedElements = setOf(\"math\", \"mrow\", \"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"msup\", \"msub\", \"mfrac\", \"msqrt\")"))
         assertTrue(parser.contains("MathMlGeneratedSpan"))
+        assertTrue(parser.contains("mathMlTags = setOf(\"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"mrow\", \"msup\", \"msub\", \"mfrac\", \"msqrt\")"))
         assertTrue(parser.contains("appendMathGeneratedAtSourceBoundary"))
     }
 

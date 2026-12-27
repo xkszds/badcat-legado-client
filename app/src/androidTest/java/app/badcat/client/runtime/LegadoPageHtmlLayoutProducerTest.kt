@@ -333,7 +333,7 @@ class LegadoPageHtmlLayoutProducerTest {
 
     @Test
     fun mathMlFractionAndSquareRootGlyphsReachMeasuredHtmlColumns() {
-        val html = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac><msqrt><mi>x</mi></msqrt></math>"""
+        val html = """<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>c</mi></mrow></mfrac><msqrt><mrow><mi>x</mi><mn>2</mn></mrow></msqrt></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html,
             paint = TextPaint().apply { textSize = 24f },
@@ -352,6 +352,9 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.any { it.text == "a" })
         assertTrue(columns.any { it.text == "b" })
         assertTrue(columns.any { it.text == "x" })
+        assertTrue(columns.any { it.text == "+" })
+        assertTrue(columns.any { it.text == "c" })
+        assertTrue(columns.any { it.text == "2" })
     }
 
     @Test
