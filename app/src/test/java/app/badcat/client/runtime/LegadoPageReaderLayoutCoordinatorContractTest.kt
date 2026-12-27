@@ -590,6 +590,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("insertGeneratedMathText(output, separatorOffset, \",\"))"))
         assertTrue(parser.contains("if (name == \"mfenced\")"))
         assertTrue(parser.contains("children.size in 1..32"))
+        assertTrue(parser.contains("validExpression(it, structuredDepth, allowMrow = true)"))
+        assertTrue(parser.contains("children.any { hasVisibleContent(it) }"))
         assertTrue(parser.contains("children[1].normalName() != \"mo\""))
         assertTrue(parser.contains("\"msup\", \"mover\" -> SuperscriptSpan()"))
         assertTrue(parser.contains("fun validExpression("))

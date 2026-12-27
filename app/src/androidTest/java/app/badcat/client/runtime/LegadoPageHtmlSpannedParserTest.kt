@@ -293,6 +293,22 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(firstClose + "</mi>".length, threeMap.layoutToSource(commaPositions[0]))
         assertEquals(secondClose + "</mi>".length, threeMap.layoutToSource(commaPositions[1]))
 
+        val groupedOperand = """<math><mfenced><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfenced></math>"""
+        val groupedParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(groupedOperand, density = 1f)
+        assertEquals(null, groupedParsed.unsupportedReason)
+        assertEquals("(a+b,c)", groupedParsed.spanned.toString())
+
+        val fractionOperand = """<math><mfenced><mfrac><mi>a</mi><mi>b</mi></mfrac><mi>c</mi></mfenced></math>"""
+        val fractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fractionOperand, density = 1f)
+        assertEquals(null, fractionParsed.unsupportedReason)
+        assertEquals("(a⁄b,c)", fractionParsed.spanned.toString())
+
+        val nestedRowOperand = """<math><mfenced><mrow><mrow><mi>a</mi></mrow><mi>b</mi></mrow><mi>c</mi></mfenced></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedRowOperand, density = 1f).unsupportedReason,
+        )
+
         val tooManyChildren = "<math><mfenced>" +
             List(33) { "<mi>x</mi>" }.joinToString("") +
             "</mfenced></math>"

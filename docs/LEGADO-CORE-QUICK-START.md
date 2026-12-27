@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 704：将默认 mfenced 扩展为1至32个非空直接 token；逗号在前一 token 结束边界插入，保留标签间格式空白，所有分隔符通过 synthetic source-map anchor 映射。空列表、超限和自定义属性继续 fallback。parser/producer/JVM contract 回归源码已补，未运行。下一条705。详情见 docs/task-registers/02-READER-704.md。
+- 最新任务 705：mfenced 的1至32个直接 operand 复用 bounded validExpression，支持安全 mrow/mfrac/msqrt/mroot/嵌套 mfenced 子表达式；逗号仍插入前一 operand 结束边界并保持 source-map anchor。非法/超深结构继续 fallback。parser/producer/JVM contract 回归源码已补，未运行。下一条706。详情见 docs/task-registers/02-READER-705.md。
+- 任务 704：将默认 mfenced 扩展为1至32个非空直接 token；逗号在前一 token 结束边界插入，保留标签间格式空白，所有分隔符通过 synthetic source-map anchor 映射。空列表、超限和自定义属性继续 fallback。parser/producer/JVM contract 回归源码已补，未运行。下一条705。详情见 docs/task-registers/02-READER-704.md。
 - 任务 703：将一层 token-only mrow 复合表达式接入 msup/msub/mover/munder 的 base；原生输出显式分组括号，script Span 只作用于第二个直接 token，原始 UTF-16 source map 不变；嵌套/结构化 base 与 script-side mrow 继续 fallback。parser/producer/JVM contract 回归源码已补，未运行。下一条 704。详情见 docs/task-registers/02-READER-703.md。
 - 任务 702：将默认 mfenced 二元表达式接入 Canvas；仅接受无属性的两个非空直接 token，输出默认 (a,b)，生成的左右括号和逗号使用 MathMlGeneratedSpan 与原始 UTF-16 tag boundary 映射；自定义 delimiters/separators 和其他 child count 继续 fallback。parser/producer/JVM contract 回归源码已补，未运行。下一条 703。详情见 docs/task-registers/02-READER-702.md。
 - 任务 701：将受限 MathML mover/munder 非 accent script 接入既有原生上下标度量链；mover 第二 token 使用 SuperscriptSpan，munder 使用 SubscriptSpan，mo accent/二维结构继续 fallback；原始 HTML UTF-16 source map 不变。parser/producer/JVM contract 回归源码已补，未运行。详情见 docs/task-registers/02-READER-701.md。

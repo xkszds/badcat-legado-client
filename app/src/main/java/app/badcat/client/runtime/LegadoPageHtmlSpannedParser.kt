@@ -1185,7 +1185,9 @@ internal object LegadoPageHtmlSpannedParser {
             if (name == "mfenced") {
                 val children = element.children()
                 return children.size in 1..32 && !hasNonWhitespaceText(element) &&
-                    children.all { validToken(it) }
+                    children.all {
+                        validExpression(it, structuredDepth, allowMrow = true)
+                    } && children.any { hasVisibleContent(it) }
             }
             if (name !in structuredElements || structuredDepth >= 2 || hasNonWhitespaceText(element)) {
                 return false

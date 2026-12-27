@@ -1,14 +1,20 @@
-## 第二类阅读器迁移进度（任务 704）
+## 第二类阅读器迁移进度（任务 705）
 
-- 任务704：默认无属性 mfenced 接受1至32个非空直接 token；在下一子项开始时把逗号插入前一 token 的结束边界，避免逗号落到标签间格式空白之后；括号/逗号均保留原始 UTF-16 synthetic source-map anchor。空列表、超限、非 token 子项和自定义属性继续 fail-closed。
-- 任务703：msup/msub/mover/munder 的 base 支持直接非空 token 或一层 token-only mrow；生成括号映射到原始 tag boundary，script Span 仅作用于第二个直接 token；嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
-- 任务702：默认 mfenced 双 token 形式接入 Canvas，输出 (a,b)，生成括号/逗号保留 UTF-16 source-map anchor；自定义属性、分隔符和其他 child count 继续 fail-closed。
-- 任务701：安全 MathML mover/munder 非 accent script 接入现有 SuperscriptSpan/SubscriptSpan 度量链；mo accent/复杂结构继续 fail-closed。
-- 任务700：安全 MathML 线性表达式扩展到最多两层受限嵌套；mrow 分组、嵌套分数/根式/indexed root 使用显式括号；mroot index 必须是非空直接 token。
-- 任务699：拒绝空 token、空 mrow、空分数/根式操作数和空上下标操作数；whitespace-only mtext 不可单独构成分数或根式操作数。
-- 任务698/697：受限 mroot、mfrac/msqrt 接入原生线性表示；任务695/696接入 MathML token/row 与简单上下标；任务694接入安全 inline SVG 几何子集。
+- 任务705：mfenced 的1至32个直接 operand 复用 bounded validExpression，支持现有安全子集中的 token、mrow、mfrac/msqrt/mroot 和嵌套 mfenced；operand 必须可见，非法/超深结构继续 fail-closed。separator 仍插入前一 operand 结束边界。
+- 任务704：默认无属性 mfenced 接受1至32个非空直接 token；逗号插入前一 token 结束边界，保留标签间格式空白并映射到原始 UTF-16 source anchor。
+- 任务703：msup/msub/mover/munder 的 base 支持直接非空 token 或一层 token-only mrow；script Span 仅作用于第二个直接 token。
+- 任务702：默认 mfenced 双 token 形式接入 Canvas，输出 (a,b) 并保留 source-map anchors。
+- 任务701/700/699：非 accent mover/munder、最多两层受限嵌套表达式与空操作数 fail-closed 门禁已迁移。
+- 任务698/697/696/695/694：受限 mroot、mfrac/msqrt、简单上下标、MathML token/row 与安全 inline SVG 几何子集已接入原生 Canvas。
 - 当前边界：Canvas 是正常阅读主路径；DOM-only/JS 驱动页面、完整 HTML5/SVG/MathML/特殊资源等价及部分高级 CSS 仍有兼容依赖。旧阅读器主体和按需 WebView fallback 不得提前删除。
 
+
+
+# 2026-12-27｜默认 mfenced 复合 operand 迁移（第二类专属编号 705）
+
+- 专属编号705：mfenced 的1至32个直接 operand 改为复用 bounded validExpression，接入已有 token、mrow、mfrac/msqrt/mroot 与嵌套 mfenced 线性表示；每个 operand 必须可见，保留结构深度门禁。
+- parser instrumentation 覆盖 mrow/mfrac operands 与非法 nested mrow；producer instrumentation 覆盖混合复合 operand 的 Canvas measured columns；JVM contract 锁定 validExpression 复用与可见内容门禁。
+- 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号706。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 
