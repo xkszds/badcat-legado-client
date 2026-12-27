@@ -21,6 +21,13 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
+import io.legado.app.constant.AppConst
+import io.legado.app.lib.dialogs.SelectItem
+import io.legado.app.ui.file.HandleFileContract
+import io.legado.app.utils.ACache
+import io.legado.app.utils.FileDoc
+import io.legado.app.utils.createFileIfNotExist
+import io.legado.app.utils.openOutputStream
 import androidx.preference.PreferenceManager
 import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
@@ -114,6 +121,7 @@ import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isPdf
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.ui.login.SourceLoginJsExtensions
+import java.util.Date
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -883,6 +891,24 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var legacyBookmarkRestoreGeneration = 0L
     private var imageClickJob: Job? = null
     @Volatile private var imageClickGeneration: Long = 0L
+    private var readerImageRefreshJob: Job? = null
+    @Volatile private var readerImageRefreshGeneration: Long = 0L
+    private var readerImageSaveJob: Job? = null
+    @Volatile private var readerImageSaveGeneration: Long = 0L
+    private var pendingReaderImageSaveSource: String? = null
+    private val readerImageFolderPicker = registerForActivityResult(HandleFileContract()) { result ->
+        val uri = result.uri
+        if (uri == null) {
+            pendingReaderImageSaveSource = null
+        } else {
+            ACache.get().put(AppConst.imagePathKey, uri.toString())
+            val pendingSource = pendingReaderImageSaveSource
+            pendingReaderImageSaveSource = null
+            if (!pendingSource.isNullOrBlank()) {
+                saveNativeReaderImageToFolder(pendingSource, uri.toString())
+            }
+        }
+    }
     private var buttonClickJob: Job? = null
     @Volatile private var buttonClickGeneration: Long = 0L
     private var readerTouchStartY = 0f
@@ -1022,6 +1048,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 ReaderImagePreview.show(
                         this@SourceChapterActivity, imageUrl, sourceId, column.altText,
                     )
+            }
+            onImageLongPress = { column ->
+                showNativeReaderImageActions(column)
             }
             onLinkClick = { column ->
                 column.linkUrl?.takeIf(String::isNotBlank)?.let { target ->
@@ -5310,6 +5339,145 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         )
     }
 
+    private fun nativeReaderImageUrl(column: app.badcat.client.runtime.LegadoPageImageColumn): String {
+        val anchor = currentChapterImageAnchors.firstOrNull {
+            it.sourceExpression == column.source || it.sourceUrl == column.source
+        }
+        val matcher = AnalyzeUrl.paramPattern.matcher(column.source)
+        return anchor?.sourceUrl
+            ?: if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
+    }
+
+    private fun showNativeReaderImageActions(column: app.badcat.client.runtime.LegadoPageImageColumn) {
+        if (column.source.isBlank() || isFinishing || isDestroyed) return
+        val actions = arrayOf("查看图片", "刷新图片", "保存图片", "阅读菜单", "选择保存目录")
+        val dialog = BadcatTheme.alertBuilder(this)
+            .setTitle(column.altText?.takeIf(String::isNotBlank) ?: "图片操作")
+            .setItems(actions) { _, index ->
+                when (index) {
+                    0 -> ReaderImagePreview.show(
+                        this@SourceChapterActivity, nativeReaderImageUrl(column), sourceId, column.altText,
+                    )
+                    1 -> refreshNativeReaderImage(column.source)
+                    2 -> saveNativeReaderImage(column.source)
+                    3 -> showReaderTools()
+                    4 -> chooseNativeReaderImageFolder(saveAfterSelection = false)
+                }
+            }
+            .setNegativeButton("取消", null)
+            .create()
+        pageReaderView.pauseAutoPageForDialog(dialog)
+        dialog.setOnDismissListener { pageReaderView.resumeAutoPageForDialog(dialog) }
+        dialog.show()
+    }
+
+    private fun chooseNativeReaderImageFolder(saveAfterSelection: Boolean, sourceExpression: String? = null) {
+        pendingReaderImageSaveSource = if (saveAfterSelection) sourceExpression else null
+        val actions = arrayListOf<SelectItem<Int>>()
+        ACache.get().getAsString(AppConst.imagePathKey)?.takeIf(String::isNotBlank)?.let {
+            actions += SelectItem(it, -1)
+        }
+        readerImageFolderPicker.launch {
+            mode = HandleFileContract.DIR
+            otherActions = actions
+        }
+    }
+
+    private fun saveNativeReaderImage(sourceExpression: String) {
+        if (sourceExpression.isBlank()) return
+        val folder = ACache.get().getAsString(AppConst.imagePathKey)?.takeIf(String::isNotBlank)
+        if (folder == null) {
+            chooseNativeReaderImageFolder(saveAfterSelection = true, sourceExpression = sourceExpression)
+        } else {
+            saveNativeReaderImageToFolder(sourceExpression, folder)
+        }
+    }
+
+    private fun saveNativeReaderImageToFolder(sourceExpression: String, folderUri: String) {
+        if (sourceExpression.isBlank() || folderUri.isBlank()) return
+        val expectedSourceId = sourceId
+        val expectedBookUrl = bookUrl
+        val expectedChapterUrl = currentChapterUrl
+        val expectedChapterIndex = currentIndex
+        val generation = ++readerImageSaveGeneration
+        readerImageSaveJob?.cancel()
+        readerImageSaveJob = lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val source = SourceHelp.getSource(expectedSourceId) as? LegadoBookSource
+                    ?: error("未找到当前书源")
+                val book = appDb.bookDao.getBook(expectedBookUrl) ?: error("未找到当前小说")
+                if (book.origin != expectedSourceId) error("当前小说与书源不匹配")
+                val chapter = appDb.bookChapterDao.getChapter(expectedBookUrl, expectedChapterIndex)
+                    ?: error("未找到当前章节")
+                if (chapter.url != expectedChapterUrl) return@launch
+                currentCoroutineContext().ensureActive()
+                val cachedImage = ImageProvider.cacheImage(book, sourceExpression, source)
+                if (!cachedImage.isFile || cachedImage.length() <= 0L) error("图片资源为空或下载失败")
+                val extension = cachedImage.extension
+                    .takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) }
+                    ?.lowercase() ?: "jpg"
+                val fileName = "${AppConst.fileNameFormat.format(Date())}.$extension"
+                val target = FileDoc.fromDir(folderUri).createFileIfNotExist(fileName)
+                cachedImage.inputStream().use { input ->
+                    target.openOutputStream().getOrThrow().use { output -> input.copyTo(output) }
+                }
+                withContext(Dispatchers.Main) {
+                    if (generation != readerImageSaveGeneration || isFinishing || isDestroyed) return@withContext
+                    android.widget.Toast.makeText(
+                        this@SourceChapterActivity, "图片已保存", android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                withContext(Dispatchers.Main) {
+                    if (generation == readerImageSaveGeneration && !isFinishing && !isDestroyed) {
+                        android.widget.Toast.makeText(
+                            this@SourceChapterActivity,
+                            "保存图片失败：${error.message ?: "未知错误"}",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun refreshNativeReaderImage(sourceExpression: String) {
+        if (sourceExpression.isBlank()) return
+        val expectedSourceId = sourceId
+        val expectedBookUrl = bookUrl
+        val expectedChapterUrl = currentChapterUrl
+        val expectedChapterIndex = currentIndex
+        val generation = ++readerImageRefreshGeneration
+        readerImageRefreshJob?.cancel()
+        readerImageRefreshJob = lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val book = appDb.bookDao.getBook(expectedBookUrl) ?: error("未找到当前小说")
+                if (book.origin != expectedSourceId) error("当前小说与书源不匹配")
+                val chapter = appDb.bookChapterDao.getChapter(expectedBookUrl, expectedChapterIndex)
+                    ?: error("未找到当前章节")
+                if (chapter.url != expectedChapterUrl) return@launch
+                ImageProvider.clearImage(book, sourceExpression)
+                withContext(Dispatchers.Main) {
+                    if (generation != readerImageRefreshGeneration || isFinishing || isDestroyed ||
+                        currentChapterUrl != expectedChapterUrl || currentIndex != expectedChapterIndex
+                    ) return@withContext
+                    pageReaderView.refreshVisibleImages()
+                    status.text = "图片缓存已清除，正在重新加载"
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                withContext(Dispatchers.Main) {
+                    if (generation == readerImageRefreshGeneration && !isFinishing && !isDestroyed) {
+                        status.text = "刷新图片失败：${error.message ?: "未知错误"}"
+                    }
+                }
+            }
+        }
+    }
+
     /** Execute the pinned image click rule through the factory-installed source Rhino runtime. */
     private fun executeImageClickScript(anchor: ChapterImageAnchor) {
         val script = anchor.imageClickScript?.takeIf(String::isNotBlank) ?: return
@@ -6703,6 +6871,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         imageClickGeneration++
         imageClickJob?.cancel()
         imageClickJob = null
+        readerImageRefreshGeneration++
+        readerImageRefreshJob?.cancel()
+        readerImageRefreshJob = null
+        readerImageSaveGeneration++
+        readerImageSaveJob?.cancel()
+        readerImageSaveJob = null
+        pendingReaderImageSaveSource = null
         buttonClickGeneration++
         buttonClickJob?.cancel()
         buttonClickJob = null

@@ -1,3 +1,9 @@
+# 2026-12-28｜将原生阅读器图片长按操作迁入 Canvas（第二类专属编号 733）
+
+- Canvas 长按命中图片列时触发 Activity 图片操作回调；普通文本仍进入文本选择，长按手势不会在 ACTION_UP 再触发点击/翻页。
+- Activity 图片菜单接通预览、书籍级缓存清除+Canvas 可见图重载、书源上下文图片缓存+用户目录保存、阅读菜单和目录选择；保存/刷新异步任务有书源/书籍/章节与 generation 核对。
+- 新增 ReaderView 与 Activity contract 源码；未运行 Gradle/JUnit/Instrumentation/API28/API35/CI/构建/APK。
+
 # 2026-12-28｜旧 WebView fallback 仅路由顶层导航（第二类专属编号 732）
 
 - 现代 WebResourceRequest 导航 callback 仅对主框架调用 Activity 安全路由；子框架返回 false 交给 WebView 自行加载；销毁状态与无效请求继续 fail-closed。

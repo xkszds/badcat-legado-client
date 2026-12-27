@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 732：旧 WebView fallback 仅将顶层导航交给 Activity 安全路由，子框架导航继续由 WebView 自行处理，避免 iframe 被误拦截；新增 host navigation contract，未运行验证。下一条733。详情见 docs/task-registers/02-READER-732.md。
+- 最新任务 733：原生 Canvas 长按命中图片后接入图片操作菜单，支持预览、清除书籍级图片缓存并重载可见图片、按书源上下文缓存并保存到用户目录，以及阅读菜单/目录选择；新增 ReaderView 与 Activity contract，未运行验证。下一条734。详情见 docs/task-registers/02-READER-733.md。
+- 前序任务 732：旧 WebView fallback 仅将顶层导航交给 Activity 安全路由，子框架导航继续由 WebView 自行处理，避免 iframe 被误拦截；新增 host navigation contract，未运行验证。详情见 docs/task-registers/02-READER-732.md。
 - 前序任务 731：旧书签跳转优先迁入原生 Canvas；点击书签先保留章节 fenced 的 pending request，等待原生布局发布后按 UTF-16 source position 定位，并把旧 paragraph-only bookmark 升级为 `_position_utf16`。仅原生布局门禁失败或无可用原生锚点时才交给 WebView bookmark adapter。新增 native bookmark/Activity contract，未运行验证。下一条732。详情见 docs/task-registers/02-READER-731.md。
 - 前序任务 730：将旧阅读器跨章节锚点导航迁入原生 Canvas；目录章节链接携带 fragment 跳转后，优先由目标章节 Canvas 布局的 anchorLayoutPositions 恢复位置，不再强制依赖 WebView；若目标章节仍需兼容 fallback，共享待处理状态继续由 page-finished DOM 适配器接管。新增 Activity contract，未运行验证。下一条731。详情见 docs/task-registers/02-READER-730.md。
 - 前序任务 729：修复旧 WebView fallback 相对链接/资源 base 与顶层导航；保留 synthetic document identity，复用安全链接 resolver 处理本章锚点、目录章节和外链确认。跨章节 fragment 在 fallback 文档加载后恢复。未运行验证。详情见 docs/task-registers/02-READER-729.md。

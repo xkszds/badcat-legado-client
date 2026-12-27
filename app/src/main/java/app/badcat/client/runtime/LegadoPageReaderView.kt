@@ -84,6 +84,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     var onTapAction: ((Int) -> Unit)? = null
     var onImageClick: ((LegadoPageImageColumn) -> Unit)? = null
     var onImagePreview: ((LegadoPageImageColumn) -> Unit)? = null
+    var onImageLongPress: ((LegadoPageImageColumn) -> Unit)? = null
     var onLinkClick: ((LegadoPageHtmlColumn) -> Unit)? = null
     var onButtonClick: ((LegadoPageButtonColumn) -> Unit)? = null
     var onReviewClick: ((LegadoPageReviewColumn) -> Unit)? = null
@@ -661,6 +662,15 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     fun setImageFileResolver(resolver: ((String) -> File?)?) {
         imageFileResolver = resolver
+    }
+
+    /** Drop reader-owned image targets and request the current viewport again. */
+    fun refreshVisibleImages() {
+        if (chapter == null) return
+        clearImageRequests()
+        invalidateSimulationBitmaps()
+        requestVisiblePageImages()
+        invalidate()
     }
 
     /**
@@ -2581,6 +2591,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         // Consume the long press even on non-text columns so ACTION_UP cannot
         // fall through into a delayed image/link tap.
         selectionLongPressTriggered = true
+        imageColumnAt(x, y)?.let { image ->
+            onImageLongPress?.invoke(image)
+            return
+        }
         val column = textColumnAt(x, y) ?: return
         val selection = LegadoPageTextSelection.from(column) ?: return
         selectedTextSelection = selection
@@ -2600,6 +2614,28 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             selectedTextSelection = selection
             invalidate()
         }
+    }
+
+    private fun imageColumnAt(x: Float, y: Float): LegadoPageImageColumn? {
+        val value = chapter ?: return null
+        if (value.pageSize == 0) return null
+        val localX = x - paddingLeft
+        val pageAndY = if (pageAnimMode == PageAnim.scrollPageAnim) {
+            val pageHeight = scrollPageHeightPx()
+            if (pageHeight <= 0f) return null
+            val absoluteY = y - paddingTop + scrollOffsetPx
+            val heights = scrollPageHeights()
+            val index = LegadoPageScrollGeometry.pageIndexForOffset(absoluteY, heights, pageHeight)
+            index to (absoluteY - LegadoPageScrollGeometry.pageOffset(index, heights))
+        } else {
+            pageIndex to (y - paddingTop)
+        }
+        val page = value.getPage(pageAndY.first) ?: return null
+        val leftSide = localX < width / 2f
+        val line = page.lines.asReversed().firstOrNull {
+            (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, pageAndY.second, 0f)
+        } ?: return null
+        return line.touchedColumn(localX, pageAndY.second, 0f) as? LegadoPageImageColumn
     }
 
     private fun textColumnAt(x: Float, y: Float): LegadoPageTypedColumn? {
