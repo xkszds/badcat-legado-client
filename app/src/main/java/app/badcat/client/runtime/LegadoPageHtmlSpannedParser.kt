@@ -21,6 +21,9 @@ import android.text.style.UnderlineSpan
 import android.text.style.ImageSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.ReplacementSpan
+import android.text.style.StyleSpan
+import android.text.style.SuperscriptSpan
+import android.text.style.SubscriptSpan
 import java.util.ArrayDeque
 import org.xml.sax.XMLReader
 import kotlin.math.roundToInt
@@ -302,6 +305,15 @@ internal object LegadoPageHtmlSpannedParser {
         private val density: Float,
         private val cssTypefaces: Map<String, android.graphics.Typeface>,
     ) : Html.TagHandler {
+        private data class MathMlFrame(
+            val tag: String,
+            val start: Int,
+            var directChildCount: Int = 0,
+            var scriptStart: Int? = null,
+        )
+
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "msup", "msub")
+        private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
         private val syntheticStarts = HashMap<String, ArrayDeque<Int>>()
@@ -310,6 +322,41 @@ internal object LegadoPageHtmlSpannedParser {
             opening: Boolean, tag: String?, output: Editable?, xmlReader: XMLReader?,
         ) {
             if (output == null || tag == null) return
+            val mathTag = tag.lowercase()
+            if (mathTag in mathMlTags) {
+                if (opening) {
+                    val parent = mathMlFrames.lastOrNull()
+                    if (parent?.tag == "msup" || parent?.tag == "msub") {
+                        parent.directChildCount++
+                        if (parent.directChildCount == 2) parent.scriptStart = output.length
+                    }
+                    mathMlFrames += MathMlFrame(mathTag, output.length)
+                } else {
+                    val frameIndex = mathMlFrames.indexOfLast { it.tag == mathTag }
+                    if (frameIndex >= 0) {
+                        while (mathMlFrames.lastIndex > frameIndex) mathMlFrames.removeAt(mathMlFrames.lastIndex)
+                        val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
+                        if (mathTag == "mi" && output.length > frame.start) {
+                            output.setSpan(
+                                StyleSpan(Typeface.ITALIC), frame.start, output.length,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                            )
+                        }
+                        val parent = mathMlFrames.lastOrNull()
+                        if ((parent?.tag == "msup" || parent?.tag == "msub") &&
+                            parent.directChildCount == 2 && parent.scriptStart == frame.start &&
+                            output.length > frame.start
+                        ) {
+                            val scriptSpan = if (parent.tag == "msup") SuperscriptSpan() else SubscriptSpan()
+                            output.setSpan(
+                                scriptSpan, frame.start, output.length,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                            )
+                        }
+                    }
+                }
+                return
+            }
             if (tag.startsWith(LegadoPageHtmlSpannedParser.SYNTHETIC_TAG_PREFIX)) {
                 val token = tag.removePrefix(LegadoPageHtmlSpannedParser.SYNTHETIC_TAG_PREFIX).split('-')
                 val elementIndex = token.getOrNull(0)?.toIntOrNull() ?: return
@@ -1018,7 +1065,7 @@ internal object LegadoPageHtmlSpannedParser {
         fun unsupported(reason: String) = MathMlPreparation(html, roots.size, reason)
         if (roots.size > 32) return unsupported("html-mathml-resource-limit")
 
-        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms")
+        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms", "msup", "msub")
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
         val rewrites = ArrayList<Triple<Int, Int, String>>()
         var totalElements = 0
@@ -1027,7 +1074,6 @@ internal object LegadoPageHtmlSpannedParser {
         fun rewrittenTag(tag: String, sourceName: String): String? {
             val targetName = when (sourceName) {
                 "math", "mrow" -> "span"
-                "mi" -> "i"
                 else -> sourceName
             }
             val pattern = Regex(
@@ -1087,6 +1133,12 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 if (name in tokenElements && element.children().isNotEmpty()) {
                     return unsupported("html-mathml-inline-unsupported")
+                }
+                if (name == "msup" || name == "msub") {
+                    val children = element.children()
+                    if (children.size != 2 || children.any { it.normalName() !in tokenElements } ||
+                        element.textNodes().any { it.getWholeText().isNotBlank() }
+                    ) return unsupported("html-mathml-inline-unsupported")
                 }
                 if (element.childNodes().any { it !is Element && it !is TextNode && it !is Comment }) {
                     return unsupported("html-mathml-inline-unsupported")

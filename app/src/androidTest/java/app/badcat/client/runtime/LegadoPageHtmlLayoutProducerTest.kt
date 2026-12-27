@@ -310,6 +310,28 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun mathMlSuperscriptAndSubscriptReachMeasuredCanvasBaselineShift() {
+        val html = """<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msub><mi>a</mi><mi>i</mi></msub></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(columns.any { it.text == "2" && it.baselineShiftPx < 0f })
+        assertTrue(columns.any { it.text == "i" && it.baselineShiftPx > 0f })
+        assertTrue(columns.any { it.text == "x" && it.baselineShiftPx == 0f })
+        assertTrue(columns.any { it.text == "a" && it.baselineShiftPx == 0f })
+    }
+
+    @Test
     fun htmlInlineImageUsesCapturedDimensionsDuringStaticLayoutMeasurement() {
         val source = """cover.png,{"style":"text","width":"50%","click":"open"}"""
         val encodedSource = source.replace("\"", "&quot;")

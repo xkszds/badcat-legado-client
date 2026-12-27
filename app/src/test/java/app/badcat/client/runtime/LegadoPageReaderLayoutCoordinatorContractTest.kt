@@ -577,6 +577,21 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun mathMlScriptTokensUseRealSuperscriptSubscriptSpanAndCanvasBaselinePipeline() {
+        val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        val model = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+
+        assertTrue(parser.contains("mathMlTags = setOf(\"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"msup\", \"msub\")"))
+        assertTrue(parser.contains("SuperscriptSpan()"))
+        assertTrue(parser.contains("SubscriptSpan()"))
+        assertTrue(producer.contains("baselineShiftPx = metricPaint.baselineShift.toFloat()"))
+        assertTrue(model.contains("val baselineShiftPx: Float = 0f"))
+        assertTrue(view.contains("column.baselineShiftPx"))
+    }
+
+    @Test
     fun inlineSvgUsesTheAllowlistedSourceAndRealCanvasImagePipeline() {
         val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
         val svg = File("src/main/java/io/legado/app/utils/SvgUtils.kt").readText()

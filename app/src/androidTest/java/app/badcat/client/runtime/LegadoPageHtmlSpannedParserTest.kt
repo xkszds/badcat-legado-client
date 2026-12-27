@@ -232,6 +232,26 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun mathMlSuperscriptAndSubscriptTokensUseNativeMetricSpans() {
+        val html = """<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msub><mi>a</mi><mi>i</mi></msub></math>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.sourceLayoutMap != null)
+
+        val x = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("x</mi>"))
+        val two = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("2</mn>"))
+        val a = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("a</mi>"))
+        val i = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("i</mi>", html.indexOf("<msub>")))
+        assertTrue(parsed.spanned.getSpans(two, two + 1, android.text.style.SuperscriptSpan::class.java).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(i, i + 1, android.text.style.SubscriptSpan::class.java).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(x, x + 1, android.text.style.SuperscriptSpan::class.java).isEmpty())
+        assertTrue(parsed.spanned.getSpans(a, a + 1, android.text.style.SubscriptSpan::class.java).isEmpty())
+        assertTrue(parsed.spanned.getSpans(i, i + 1, android.text.style.StyleSpan::class.java).any {
+            it.style == android.graphics.Typeface.ITALIC
+        })
+    }
+
+    @Test
     fun complexOrStyledMathMlKeepsCompatibilityFallback() {
         val fraction = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"""
         assertEquals(
