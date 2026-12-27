@@ -1,5 +1,6 @@
 ## 第二类阅读器迁移进度（任务 691）
 
+- 任务692将活动 inline SVG/MathML foreign-content 纳入 Canvas HTML parser 的明确 unsupported contract，防止静默丢失 SVG path/MathML token 后发布不完整章节；template 惰性内容不触发，外部 SVG 图片仍由 ImageProvider/SvgUtils 原生显示。Android parser 测试源码已补，未运行。
 - 任务691修复同章节 WebView 重载期间历史书签跳转丢失：新增 bookmark 专属 pending viewport anchor 和 request generation，旧文档 callback 仅在仍拥有当前请求时重新排队；新 page-finished 优先消费匹配 bookmark anchor。persistReaderViewport capture callback 增加 host document-generation fence，旧文档 snapshot 不得持久化。
 - 任务690收口其余 DOM adapter 的导航取消、scroll-generation release、异常与 host-generation fence；任务689修正净化模型测试签名；任务688修正 callback 结构；任务687修复 scroll-generation 租约泄漏；任务686修复导航取消 callback 丢失。
 - 本轮仅静态源码/回归契约审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK 未运行。未改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。

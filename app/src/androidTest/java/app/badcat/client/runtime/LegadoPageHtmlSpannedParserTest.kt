@@ -98,9 +98,11 @@ class LegadoPageHtmlSpannedParserTest {
         val inertOnly = """
             <!-- <p class="comment-only" id="fake" style="color:red">ignored</p> -->
             <script>const fake = '<p class="script-only" id="fake" style="color:red">';</script>
-            <template><p class="template-only" id="fake" style="color:red">ignored</p></template>
-            <svg><g class="svg-only" id="fake" style="color:red"></g></svg>
-            <math><mi class="math-only" id="fake" style="color:red"></mi></math>
+            <template>
+                <p class="template-only" id="fake" style="color:red">ignored</p>
+                <svg><g class="svg-only" id="fake" style="color:red"></g></svg>
+                <math><mi class="math-only" id="fake" style="color:red"></mi></math>
+            </template>
             <p>Visible text</p>
         """.trimIndent()
         val parsedInertOnly = LegadoPageHtmlSpannedParser.parseWithSourceMap(inertOnly, density = 1f)
@@ -111,6 +113,18 @@ class LegadoPageHtmlSpannedParserTest {
             density = 1f,
         )
         assertEquals("html-class-without-embedded-css", activeClassWithoutStylesheet.unsupportedReason)
+    }
+
+    @Test
+    fun activeMathMlIsRejectedWhileTemplateMathMlRemainsInert() {
+        val inert = """<template><math><mi>x</mi></math><svg><path d="M0 0"/></svg></template><p>visible</p>"""
+        assertEquals(null, LegadoPageHtmlSpannedParser.parseWithSourceMap(inert, density = 1f).unsupportedReason)
+
+        val math = """<p>before</p><math><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math><p>after</p>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(math, density = 1f).unsupportedReason,
+        )
     }
 
     @Test
@@ -139,7 +153,7 @@ class LegadoPageHtmlSpannedParserTest {
             android.text.style.ForegroundColorSpan::class.java,
         )
 
-        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("html-svg-inline-unsupported", parsed.unsupportedReason)
         assertTrue(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
         assertTrue(text.contains("EMPTY"))
         assertFalse(text.contains("RAW-EMPTY"))
@@ -176,7 +190,7 @@ class LegadoPageHtmlSpannedParserTest {
             android.text.style.ForegroundColorSpan::class.java,
         )
 
-        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("html-svg-inline-unsupported", parsed.unsupportedReason)
         assertTrue(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
         assertFalse(colors.any { it.foregroundColor == android.graphics.Color.RED })
         assertFalse(parsed.spanned.toString().contains("const fake"))

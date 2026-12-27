@@ -821,6 +821,28 @@ internal object LegadoPageHtmlSpannedParser {
         return null
     }
 
+    private fun activeForeignContentUnsupportedReason(html: String): String? {
+        val document = Parser.htmlParser().parseInput(html, "")
+        fun isActive(element: Element): Boolean {
+            var current: Element? = element
+            while (current != null) {
+                if (current.normalName() == "template") return false
+                if (current !== element && current.normalName() == "noscript") return false
+                current = current.parent()
+            }
+            return true
+        }
+        return document.getAllElements().firstOrNull { element ->
+            element.normalName() in setOf("svg", "math") && isActive(element)
+        }?.let { element ->
+            when (element.normalName()) {
+                "svg" -> "html-svg-inline-unsupported"
+                "math" -> "html-mathml-inline-unsupported"
+                else -> null
+            }
+        }
+    }
+
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
     private fun normalizeHtmlCss(
         html: String,
@@ -831,7 +853,12 @@ internal object LegadoPageHtmlSpannedParser {
     ): NormalizedHtml {
         val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
             ?: return NormalizedHtml(html, "html-css-resource-syntax-unsupported")
-        var unsupportedReason: String? = null
+        // SVG/MathML foreign-content trees are not rendered by Android Html/TagSoup.
+        // Do not publish a partial Canvas chapter that silently drops vector/semantic
+        // content; until their native layout adapters are wired, fail closed to the
+        // compatibility renderer. External SVG image resources remain native via
+        // ImageProvider/SvgUtils and are not classified as inline foreign content.
+        var unsupportedReason: String? = activeForeignContentUnsupportedReason(html)
         val cssParts = ArrayList<String>()
         htmlResources.forEach { resource ->
             when (resource.name) {
