@@ -2593,6 +2593,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun beginTextSelection(x: Float, y: Float) {
+        // A new long press replaces any previous search/manual selection, including
+        // when text selection is disabled or the gesture lands on a blank/image area.
+        val hadSelection = selectedTextSelection != null
+        selectedTextSelection = null
+        activeSelectionHandle = null
+        selectionAnchorStartUtf16 = null
+        selectionAnchorEndUtf16 = null
+        if (hadSelection) invalidate()
         // Consume the long press even on non-text columns so ACTION_UP cannot
         // fall through into a delayed image/link tap.
         selectionLongPressTriggered = true
