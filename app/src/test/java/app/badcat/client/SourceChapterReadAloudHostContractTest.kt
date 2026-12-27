@@ -58,9 +58,9 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun applyReaderUiSettings()")
         val navigation = reader.substringAfter("private fun handleLegacyReaderNavigation(")
             .substringBefore("private fun scrollLegacyReaderFragment(")
-        assertTrue(navigation.contains("pendingLegacyFragmentChapterUrl = targetChapterUrl"))
-        assertTrue(navigation.contains("pendingLegacyFragmentId = LegadoPageLinkTargetResolver.decodeFragment(resolved.fragment)"))
-        assertTrue(restore.contains("pendingLegacyFragmentChapterUrl == currentChapterUrl"))
+        assertTrue(navigation.contains("pendingReaderFragmentChapterUrl = targetChapterUrl"))
+        assertTrue(navigation.contains("pendingReaderFragmentId = resolved.fragment?.let"))
+        assertTrue(restore.contains("pendingReaderFragmentChapterUrl == currentChapterUrl"))
         assertTrue(restore.contains("if (pendingFragment != null)"))
         assertTrue(restore.contains("scrollLegacyReaderFragment("))
         assertTrue(restore.contains("expectedChapterUrl = expectedChapterUrl"))
@@ -1147,6 +1147,31 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(progress.contains("(sourceLength ?: table?.chapterLength ?: 1).coerceAtLeast(1)"))
     }
 
+
+    @Test
+    fun nativeCanvasCrossChapterFragmentsRestoreFromThePublishedCanvasLayout() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val link = reader.substringAfter("onLinkClick = { column ->")
+            .substringBefore("onCenterTap = { showReaderTools() }")
+        val chapterBranch = link.substringAfter("chapterIndex >= 0 && chapterIndex != currentIndex ->")
+            .substringBefore("chapterIndex >= 0 ->")
+        assertTrue(chapterBranch.contains("pendingReaderFragmentChapterUrl = targetChapterUrl.takeIf"))
+        assertTrue(chapterBranch.contains("pendingReaderFragmentId = resolved.fragment?.let"))
+        assertTrue(chapterBranch.contains("loadChapterAt(chapterIndex)"))
+
+        val apply = reader.substringAfter("private fun applyPendingReaderFragmentIfReady()")
+            .substringBefore("private fun applyPendingHighlightPositionIfReady()")
+        assertTrue(apply.contains("if (!nativePageReady || !nativePageReaderActive) return"))
+        assertTrue(apply.contains("layout.anchorLayoutPositions[fragmentId]"))
+        assertTrue(apply.contains("pageReaderView.showLayoutPosition(targetPosition)"))
+        assertTrue(apply.contains("pendingReaderFragmentChapterUrl = null"))
+        assertFalse(apply.contains("legacyReaderDomViewportAdapter"))
+
+        val publish = reader.substringAfter("nativePageReaderActive = true")
+            .substringBefore("} else if (!nativePageAnimationSupported)")
+        assertTrue(publish.contains("applyPendingReaderFragmentIfReady()"))
+    }
 
     @Test
     fun nativeReaderRetainsLegadoCustomKeysAndMouseWheelNavigation() {

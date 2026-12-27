@@ -786,8 +786,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var legacyReaderDocumentAdapter: LegacyReaderDocumentAdapter? = null
     private var legacyReaderDomViewportAdapter: LegacyReaderDomViewportAdapter? = null
     private var legacyReaderDomReadAloudAdapter: LegacyReaderDomReadAloudAdapter? = null
-    private var pendingLegacyFragmentChapterUrl: String? = null
-    private var pendingLegacyFragmentId: String? = null
+    private var pendingReaderFragmentChapterUrl: String? = null
+    private var pendingReaderFragmentId: String? = null
     private lateinit var readerContent: FrameLayout
     private lateinit var pageReaderView: LegadoPageReaderView
     private var nativePageLayoutJob: Job? = null
@@ -1047,7 +1047,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     status.text = "已跳转到锚点"
                                 }
                             }
-                            chapterIndex >= 0 && chapterIndex != currentIndex -> loadChapterAt(chapterIndex)
+                            chapterIndex >= 0 && chapterIndex != currentIndex -> {
+                                val targetChapterUrl = chapters[chapterIndex].url
+                                pendingReaderFragmentChapterUrl = targetChapterUrl.takeIf { resolved.fragment != null }
+                                pendingReaderFragmentId = resolved.fragment?.let {
+                                    LegadoPageLinkTargetResolver.decodeFragment(it)
+                                }
+                                loadChapterAt(chapterIndex)
+                            }
                             chapterIndex >= 0 -> Unit
                             else -> runCatching {
                                 // Match the pinned OpenUrlConfirmActivity gate for external chapter links.
@@ -2203,11 +2210,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             chapterIndex >= 0 && chapterIndex != currentIndex -> {
                 val targetChapterUrl = chapters[chapterIndex].url
-                loadChapterAt(chapterIndex)
-                if (resolved.fragment != null) {
-                    pendingLegacyFragmentChapterUrl = targetChapterUrl
-                    pendingLegacyFragmentId = LegadoPageLinkTargetResolver.decodeFragment(resolved.fragment)
+                pendingReaderFragmentChapterUrl = targetChapterUrl.takeIf { resolved.fragment != null }
+                pendingReaderFragmentId = resolved.fragment?.let {
+                    LegadoPageLinkTargetResolver.decodeFragment(it)
                 }
+                loadChapterAt(chapterIndex)
             }
             chapterIndex >= 0 -> Unit
             else -> runCatching {
@@ -2342,12 +2349,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
             },
         )
-        val pendingFragment = pendingLegacyFragmentId.takeIf {
-            pendingLegacyFragmentChapterUrl == currentChapterUrl
+        val pendingFragment = pendingReaderFragmentId.takeIf {
+            pendingReaderFragmentChapterUrl == currentChapterUrl
         }
         if (pendingFragment != null) {
-            pendingLegacyFragmentChapterUrl = null
-            pendingLegacyFragmentId = null
+            pendingReaderFragmentChapterUrl = null
+            pendingReaderFragmentId = null
         }
         val bookmarkTarget = restorePlan.bookmarkTarget
         val bookmarkPositionKey = restorePlan.bookmarkPositionKey
@@ -2761,11 +2768,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val requestedChapter = chapters.getOrNull(target)
-        if (pendingLegacyFragmentChapterUrl != null &&
-            pendingLegacyFragmentChapterUrl != requestedChapter?.url
+        if (pendingReaderFragmentChapterUrl != null &&
+            pendingReaderFragmentChapterUrl != requestedChapter?.url
         ) {
-            pendingLegacyFragmentChapterUrl = null
-            pendingLegacyFragmentId = null
+            pendingReaderFragmentChapterUrl = null
+            pendingReaderFragmentId = null
         }
         if (pendingReaderProgressRestore != null &&
             requestedChapter?.url != pendingReaderProgressRestore?.first
@@ -4551,6 +4558,33 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun applyPendingReaderFragmentIfReady() {
+        val fragmentId = pendingReaderFragmentId ?: return
+        if (pendingReaderFragmentChapterUrl != currentChapterUrl) {
+            pendingReaderFragmentChapterUrl = null
+            pendingReaderFragmentId = null
+            return
+        }
+        if (!nativePageReady || !nativePageReaderActive) return
+        val layout = nativePageLayoutResult ?: return
+        pendingReaderFragmentChapterUrl = null
+        pendingReaderFragmentId = null
+        val anchorPosition = layout.anchorLayoutPositions[fragmentId]
+        if (anchorPosition == null) {
+            status.text = "未找到目标章节锚点：$fragmentId"
+            return
+        }
+        val lastLine = layout.chapter.lastPage.lines.lastOrNull()
+        val targetPosition = lastLine?.let { line ->
+            anchorPosition.coerceAtMost(
+                (line.chapterPosition + line.charSize - 1).coerceAtLeast(line.chapterPosition),
+            )
+        } ?: anchorPosition
+        pageReaderView.showLayoutPosition(targetPosition)
+        status.text = "已跳转到目标章节锚点"
+        updateReaderProgress()
+    }
+
     private fun applyPendingHighlightPositionIfReady() {
         val target = legacyDomAnchorState.pendingHighlightPositionUtf16 ?: return
         if (isFinishing || isDestroyed || currentChapterUrl != legacyDomAnchorState.pendingHighlightChapterUrl) return
@@ -5846,6 +5880,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         pageReaderView.publishCurrentPosition()
                         applyPendingContentSearchHit()
                         applyPendingHighlightPositionIfReady()
+                        // Explicit cross-chapter links take precedence over restored positional state.
+                        applyPendingReaderFragmentIfReady()
                     } else if (!nativePageAnimationSupported) {
                         nativePageReady = false
                         clearNativePageReviewContext()

@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 729：迁移旧 WebView fallback 的链接兼容；HTML 使用真实章节 base 解析相对链接/资源，host 拦截顶层导航，Activity 复用安全链接 resolver 处理本章锚点、目录章节和外链确认；跨章节 fragment 等待目标文档加载后恢复。新增 Activity/DOM adapter 回归源码，未运行验证。下一条730。详情见 docs/task-registers/02-READER-729.md。
+- 最新任务 730：将旧阅读器跨章节锚点导航迁入原生 Canvas；目录章节链接携带 fragment 跳转后，优先由目标章节 Canvas 布局的 anchorLayoutPositions 恢复位置，不再强制依赖 WebView；若目标章节仍需兼容 fallback，共享待处理状态继续由 page-finished DOM 适配器接管。新增 Activity contract，未运行验证。下一条731。详情见 docs/task-registers/02-READER-730.md。
+- 前序任务 729：修复旧 WebView fallback 相对链接/资源 base 与顶层导航；保留 synthetic document identity，复用安全链接 resolver 处理本章锚点、目录章节和外链确认。跨章节 fragment 在 fallback 文档加载后恢复。未运行验证。详情见 docs/task-registers/02-READER-729.md。
 - 前序任务 726：连续滚动新触摸中止仍在运行的 Scroller fling 并复位 dragging；任务727将其收敛到既有共享取消入口，避免重复状态所有权。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-726.md。
 - 前序任务 725：修正连续滚动首次越过 slop 的首帧偏移；普通阅读首次越阈只重设 pointer 0 起点和 offset baseline，不应用该首帧 delta，后续 MOVE 才滚动。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-725.md。
 - 前序任务 724：将连续滚动速度采样前移至 slop 判断之前；每个 ACTION_MOVE 先 addMovement + computeCurrentVelocity(1000)，保留越阈前速度轨迹。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-724.md。

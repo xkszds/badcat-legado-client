@@ -1,3 +1,12 @@
+# 2026-12-28｜将旧阅读器跨章节锚点导航迁入原生 Canvas（第二类专属编号 730）
+
+- 专属编号730：补齐旧阅读器目录内跨章节链接的 fragment 语义。Canvas 原先只加载目标章节而丢弃 fragment；现在先记录目标章节 URL + fragment，目标章节原生布局发布后从 anchorLayoutPositions 定位并由 Canvas 接管。显式链接定位优先于目标章节保存进度、待处理搜索命中和高亮定位。
+- 共享待处理状态保留 WebView fallback：目标章节若因 CSS/HTML/布局门禁不能进入 Canvas，既有 page-finished DOM 适配器仍消费同一 fragment；正常 Canvas 成功路径不创建/访问 WebView。
+- 回归源码：新增 native cross-chapter fragment Activity contract，并更新 fallback fragment contract。Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK 未运行；旧阅读器主体与 WebView fallback 保留。
+- 下一条第二类专属编号：731。
+
+---
+
 # 2026-12-28｜迁移旧阅读器 fallback 的链接与锚点兼容（第二类专属编号 729）
 
 - 专属编号729：修复旧 WebView fallback 相对链接/资源错误解析到 reader.invalid、顶层链接可默认导航离开兼容文档的问题。保留 synthetic document URL 作身份 fence，HTML 增加安全真实章节 base；host 拦截现代/旧 WebView 导航回调，Activity 复用 Canvas 的 resolver 路由本章 fragment、目录章节、跨章节 fragment 和外链确认。
