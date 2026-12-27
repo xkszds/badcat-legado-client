@@ -1,3 +1,8 @@
+# 2026-12-28｜修复高亮规则管理 contract 的编译与调用断言（第二类专属编号 745）
+
+- 补齐 assertFalse 的 JUnit import；contract 的新增/编辑断言改为匹配生产代码真实使用的 insert(candidate.copy(order = nextOrder)) 与 update(latest.copy(...))，避免测试源码本身编译失败或错误地锁定不存在的调用。
+- 静态对照 JUnit 4.13.2、DAO 签名和 Activity 实现；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜修复 MOBI 文本流跨记录 skip 与 EOF 越界（第二类专属编号 744）
 
 - skip 现在拒绝非正数请求、避免 Long→Int 溢出，跨记录按累计偏移定位；恰好到 EOF 时切换到终止状态，不再尝试读取记录总数索引。

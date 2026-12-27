@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 744：修复 MOBI 文本流 skip 的 Long→Int 溢出、负数状态污染和恰好到 EOF 时越界读取；跨记录按累计偏移定位，EOF 不再读取不存在的记录。新增 JVM 回归源码，未运行验证。下一条 745。详情见 docs/task-registers/02-READER-744.md。
+- 最新任务 745：修复自动高亮规则管理 contract 的 assertFalse 缺失导入及 DAO insert/update 断言与真实生产调用不一致；按实际 maxOrder 插入和 latest.copy 更新路径校准。静态复核，未运行验证。下一条 746。详情见 docs/task-registers/02-READER-745.md。
+- 前序任务 744：修复 MOBI 文本流 skip 的 Long→Int 溢出、负数状态污染和恰好到 EOF 时越界读取；跨记录按累计偏移定位，EOF 不再读取不存在的记录。新增 JVM 回归源码，未运行验证。详情见 docs/task-registers/02-READER-744.md。
 - 前序任务 743：修复 MOBI 文本记录索引校验的 AND 条件错误；现在在访问 PDB 记录前拒绝负索引、越界索引及空记录集，新增 JVM 回归源码，未运行验证。详情见 docs/task-registers/02-READER-743.md。
 - 前序任务 742：修复 MOBI KF6 多个目录项落在同一 page-break section 时重复读取整段正文；现在按 TOC filepos 切片，并在同/后续 section 的下一章边界停止。新增 JVM 回归源码，未运行验证。详情见 docs/task-registers/02-READER-742.md。
 - 前序任务 741：修复 MOBI KF8 最后一章 next position 为空时 getTextByHref 返回空串、导致首个 section 丢失；无有效下一位置读取完整当前 section，异常范围回退，正常章节仍走有界读取。新增 JVM 回归源码，未运行验证。详情见 docs/task-registers/02-READER-741.md。

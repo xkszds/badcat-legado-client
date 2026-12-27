@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,8 +41,8 @@ class SourceChapterHighlightRuleManagementContractTest {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         listOf(
             "appDb.highlightRuleDao.all",
-            "appDb.highlightRuleDao.insert(candidate)",
-            "appDb.highlightRuleDao.update(candidate)",
+            "appDb.highlightRuleDao.insert(candidate.copy(order = nextOrder))",
+            "appDb.highlightRuleDao.update(latest.copy(",
             "appDb.highlightRuleDao.delete(*latest.toTypedArray())",
             "appDb.highlightRuleDao.move(",
             "appDb.highlightRuleDao.moveGroup(",
