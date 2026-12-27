@@ -1645,10 +1645,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val completion = when {
             migrationCompletion == null -> onViewportPersisted
             onViewportPersisted == null -> migrationCompletion
-            else -> { anchorPersisted ->
+            else -> ({ anchorPersisted: Boolean ->
                 migrationCompletion(anchorPersisted)
                 onViewportPersisted(anchorPersisted)
-            }
+            })
         }
         persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, completion)
         lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
