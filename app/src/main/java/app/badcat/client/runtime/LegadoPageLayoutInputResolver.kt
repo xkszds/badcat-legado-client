@@ -99,12 +99,16 @@ internal object LegadoPageLayoutInputResolver {
             for (source in imageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
                 if (!isRequestCurrent()) return null
                 val measured = try {
+                    if (SvgUtils.isInlineSvgSource(source)) {
+                        SvgUtils.getSizeFromInlineSvgSource(source)
+                    } else {
                     // Prefer the bounded, read-only metadata paths for existing local images.
                     // For uncached remote/unsupported local images, fall back to the pinned
                     // ImageProvider contract: cacheImage() then getImageSize(). This is required
                     // before pagination because TextChapterLayout measures using that size.
                     LegadoCachedImageDimensions.readExisting(models.book, source)
                         ?: ImageProvider.getImageSize(models.book, source, models.source)
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {

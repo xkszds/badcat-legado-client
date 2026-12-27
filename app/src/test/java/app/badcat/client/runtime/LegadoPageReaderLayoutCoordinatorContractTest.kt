@@ -565,5 +565,29 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(confirmation.contains("private fun openExternal(uri: Uri)"))
     }
 
+    @Test
+    fun inlineSvgUsesTheAllowlistedSourceAndRealCanvasImagePipeline() {
+        val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        val svg = File("src/main/java/io/legado/app/utils/SvgUtils.kt").readText()
+        val inputResolver = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+
+        assertTrue(parser.contains("prepareInlineSvgHtml"))
+        assertTrue(parser.contains("isSafeInlineSvg"))
+        assertTrue(parser.contains("createSourceLayoutMap(html, spanned, normalized.inlineSvgRecords)"))
+        assertTrue(parser.contains("html-svg-css-cascade-unsupported"))
+        assertTrue(parser.contains("html-svg-inline-source-forged"))
+        assertTrue(svg.contains("inlineSvgSource(svgText: String)"))
+        assertTrue(svg.contains("getSizeFromInlineSvgSource(source: String)"))
+        assertTrue(svg.contains("fun createBitmapFromInlineSvgSource(source: String, width: Int, height: Int? = null)"))
+        assertTrue(inputResolver.contains("SvgUtils.getSizeFromInlineSvgSource(source)"))
+        assertTrue(activity.contains("SvgUtils.createBitmapFromInlineSvgSource(source, widthPx, heightPx)"))
+        val inlineRequest = view.indexOf("if (SvgUtils.isInlineSvgSource(url))")
+        val inlineFallback = view.indexOf("target.onLoadFailed(null)", inlineRequest)
+        assertTrue(inlineRequest >= 0 && inlineFallback > inlineRequest)
+        assertTrue(view.contains("requestGeneration != imageRequestGeneration"))
+    }
+
 
 }

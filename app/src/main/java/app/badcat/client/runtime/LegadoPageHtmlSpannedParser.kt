@@ -28,6 +28,7 @@ import org.jsoup.nodes.DataNode
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
+import io.legado.app.utils.SvgUtils
 
 /**
  * Parses the pinned <usehtml> custom tags without flattening Spanned offsets.
@@ -51,7 +52,9 @@ internal object LegadoPageHtmlSpannedParser {
         val imageAltTexts: Map<String, List<String?>> = emptyMap(),
     )
 
-    private data class NormalizedHtml(val html: String, val unsupportedReason: String?)
+    private data class InlineSvgRecord(val sourceStartUtf16: Int, val sourceEndUtf16: Int, val source: String, val altText: String?)
+    private data class InlineSvgPreparation(val html: String, val records: List<InlineSvgRecord>, val unsupportedReason: String? = null)
+    private data class NormalizedHtml(val html: String, val unsupportedReason: String?, val inlineSvgRecords: List<InlineSvgRecord> = emptyList())
 
     private data class NormalizedSpanned(
         val spanned: Spanned,
@@ -78,11 +81,11 @@ internal object LegadoPageHtmlSpannedParser {
         val spanned = parsedHtml.spanned
         return Parsed(
             spanned = spanned,
-            sourceLayoutMap = if (parsedHtml.imageSourcesConsistent) createSourceLayoutMap(html, spanned) else null,
+            sourceLayoutMap = if (parsedHtml.imageSourcesConsistent) createSourceLayoutMap(html, spanned, normalized.inlineSvgRecords) else null,
             unsupportedReason = normalized.unsupportedReason
                 ?: if (parsedHtml.imageSourcesConsistent) null else "html-image-source-mismatch",
             anchorSourceOffsets = collectAnchorSourceOffsets(html),
-            imageAltTexts = collectImageAltTexts(html),
+            imageAltTexts = collectImageAltTexts(normalized.html),
         )
     }
 
@@ -114,17 +117,30 @@ internal object LegadoPageHtmlSpannedParser {
      */
     internal fun collectImageSources(htmlDocuments: Iterable<String>): List<String> {
         val sources = LinkedHashSet<String>()
-        htmlDocuments.forEach { html ->
-            val resources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
-                ?: return@forEach
-            resources.asSequence()
-                .filter { it.name == "img" }
-                .mapNotNull { resource ->
-                    resource.attributes["src"]
-                        ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
-                        ?.takeIf(String::isNotEmpty)
+        var inlineSvgCount = 0
+        var inlineSvgEncodedChars = 0
+        for (html in htmlDocuments) {
+            val prepared = prepareInlineSvgHtml(html)
+            val resources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(prepared.html) ?: continue
+            for (resource in resources) {
+                if (resource.name != "img") continue
+                val source = resource.attributes["src"]
+                    ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
+                    ?.takeIf(String::isNotEmpty) ?: continue
+                if (SvgUtils.isInlineSvgSource(source)) {
+                    if (prepared.records.none { it.source == source }) continue
+                    if (sources.add(source)) {
+                        inlineSvgCount++
+                        inlineSvgEncodedChars += source.length
+                        if (inlineSvgCount > 32 || inlineSvgEncodedChars > 2 * 1024 * 1024) {
+                            // Do not partially paginate a chapter after dropping a vector image.
+                            return emptyList()
+                        }
+                    }
+                } else {
+                    sources.add(source)
                 }
-                .forEach(sources::add)
+            }
         }
         return sources.toList()
     }
@@ -136,19 +152,16 @@ internal object LegadoPageHtmlSpannedParser {
      */
     internal fun collectImageAltTexts(html: String): Map<String, List<String?>> {
         val descriptions = LinkedHashMap<String, MutableList<String?>>()
-        val resources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
+        val prepared = prepareInlineSvgHtml(html)
+        val resources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(prepared.html)
             ?: return emptyMap()
         resources.asSequence()
             .filter { it.name == "img" }
             .forEach { resource ->
                 val source = resource.attributes["src"]
                     ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
-                // alt is descriptive text, not a URL/token: preserve every authored space.
                 val alt = resource.attributes["alt"]?.takeIf(String::isNotEmpty)
-                if (!source.isNullOrEmpty()) {
-                    // Keep one entry per active img occurrence, including missing alt values.
-                    descriptions.getOrPut(source) { ArrayList() }.add(alt)
-                }
+                if (!source.isNullOrEmpty()) descriptions.getOrPut(source) { ArrayList() }.add(alt)
             }
         return descriptions.mapValues { (_, values) -> values.toList() }
     }
@@ -821,6 +834,156 @@ internal object LegadoPageHtmlSpannedParser {
         return null
     }
 
+    /** Convert only bounded, inert-safe SVG fragments to self-contained native image sources. */
+    private fun prepareInlineSvgHtml(html: String): InlineSvgPreparation {
+        val document = Parser.htmlParser().setTrackPosition(true).parseInput(html, "")
+        fun isActive(element: Element): Boolean {
+            var current: Element? = element
+            while (current != null) {
+                if (current.normalName() == "template") return false
+                if (current !== element && current.normalName() == "noscript") return false
+                current = current.parent()
+            }
+            return true
+        }
+        val roots = document.getAllElements().filter { element ->
+            element.normalName() == "svg" && isActive(element) &&
+                element.parents().none { it.normalName() == "svg" }
+        }
+        if (roots.isEmpty()) {
+            val forged = hasUntrustedInlineSvgImageSource(html, emptySet())
+            return InlineSvgPreparation(
+                html, emptyList(),
+                if (forged) "html-svg-inline-source-forged" else null,
+            )
+        }
+        val records = ArrayList<InlineSvgRecord>(roots.size)
+        for (element in roots) {
+            if (element.parents().any { it.normalName() in setOf("a", "button") }) {
+                return InlineSvgPreparation(html, emptyList(), "html-svg-interactive-wrapper-unsupported")
+            }
+            val startRange = element.sourceRange()
+            val endRange = element.endSourceRange()
+            if (!startRange.isTracked || startRange.isImplicit ||
+                !endRange.isTracked || endRange.isImplicit
+            ) return InlineSvgPreparation(html, emptyList(), "html-svg-source-range-unsupported")
+            val start = startRange.start().pos()
+            val closeStart = endRange.start().pos()
+            if (start !in html.indices || closeStart !in start until html.length) {
+                return InlineSvgPreparation(html, emptyList(), "html-svg-source-range-invalid")
+            }
+            val closeTagEnd = findTagEnd(html, closeStart)
+                ?: return InlineSvgPreparation(html, emptyList(), "html-svg-closing-tag-invalid")
+            if (!html.substring(closeStart, closeTagEnd).startsWith("</svg", ignoreCase = true)) {
+                return InlineSvgPreparation(html, emptyList(), "html-svg-closing-tag-invalid")
+            }
+            val svgText = html.substring(start, closeTagEnd)
+            if (!isSafeInlineSvg(svgText)) {
+                return InlineSvgPreparation(html, emptyList(), "html-svg-inline-unsupported")
+            }
+            val source = SvgUtils.inlineSvgSource(svgText)
+                ?: return InlineSvgPreparation(html, emptyList(), "html-svg-inline-size-limit")
+            val altText = element.selectFirst("title, desc")?.text()?.trim()?.takeIf(String::isNotEmpty)
+            records += InlineSvgRecord(start, closeTagEnd, source, altText)
+        }
+        if (records.size > 32 || records.sumOf { it.sourceEndUtf16 - it.sourceStartUtf16 } > 2 * 1024 * 1024) {
+            return InlineSvgPreparation(html, emptyList(), "html-svg-inline-resource-limit")
+        }
+        var normalized = html
+        records.sortedByDescending { it.sourceStartUtf16 }.forEach { record ->
+            val alt = record.altText.orEmpty()
+                .replace("&", "&amp;").replace("\"", "&quot;")
+                .replace("<", "&lt;").replace(">", "&gt;")
+            val imageTag = if (alt.isEmpty()) {
+                "<img src=\"\${record.source}\" />"
+            } else {
+                "<img src=\"\${record.source}\" alt=\"\${alt}\" />"
+            }
+            normalized = normalized.replaceRange(record.sourceStartUtf16, record.sourceEndUtf16, imageTag)
+        }
+        val allowedSources = records.mapTo(HashSet()) { it.source }
+        if (hasUntrustedInlineSvgImageSource(normalized, allowedSources)) {
+            return InlineSvgPreparation(html, emptyList(), "html-svg-inline-source-forged")
+        }
+        return InlineSvgPreparation(normalized, records)
+    }
+
+    private fun hasUntrustedInlineSvgImageSource(html: String, allowedSources: Set<String>): Boolean {
+        val resources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html) ?: return false
+        return resources.asSequence()
+            .filter { it.name == "img" }
+            .mapNotNull { resource ->
+                resource.attributes["src"]
+                    ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
+            }
+            .any { source -> SvgUtils.isInlineSvgSource(source) && source !in allowedSources }
+    }
+
+    private fun isSafeInlineSvg(svgText: String): Boolean {
+        if (svgText.length !in 1..(512 * 1024) ||
+            Regex("""(?is)<!\s*(?:DOCTYPE|ENTITY)\b""").containsMatchIn(svgText)
+        ) return false
+        val document = runCatching { Parser.xmlParser().parseInput(svgText, "") }.getOrNull() ?: return false
+        val roots = document.children()
+        if (roots.size != 1 || roots.first().normalName() != "svg") return false
+        val allowedElements = setOf(
+            "svg", "g", "defs", "path", "rect", "circle", "ellipse", "line",
+            "polyline", "polygon", "lineargradient", "radialgradient", "stop",
+            "clippath", "mask", "title", "desc",
+        )
+        val allowedAttributes = setOf(
+            "xmlns", "version", "id", "viewbox", "width", "height", "x", "y", "cx", "cy", "r", "rx", "ry",
+            "x1", "y1", "x2", "y2", "dx", "dy", "rotate", "d", "points", "fill", "fill-rule",
+            "fill-opacity", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",
+            "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset", "stroke-opacity",
+            "opacity", "transform", "preserveaspectratio", "offset", "stop-color", "stop-opacity",
+            "gradientunits", "gradienttransform", "spreadmethod", "clip-path", "clip-rule", "mask",
+            "display", "visibility", "color", "shape-rendering", "vector-effect", "xml:space",
+        )
+        val elements = roots.first().getAllElements()
+        if (elements.size > 2048) return false
+        for (element in elements) {
+            if (element.normalName() !in allowedElements || element.attributes().size() > 32) return false
+            var depth = 0
+            var parent = element.parent()
+            while (parent != null && parent !== document) {
+                depth++
+                parent = parent.parent()
+            }
+            if (depth > 32) return false
+            for (attribute in element.attributes()) {
+                val key = attribute.key.lowercase()
+                val value = attribute.value
+                if (key !in allowedAttributes || key.startsWith("on") ||
+                    value.length > 8192 || value.any { it.code < 0x20 && it != '\n' && it != '\r' && it != '\t' }
+                ) return false
+                if (key == "xmlns" && value != "http://www.w3.org/2000/svg") return false
+                if (value.contains("url(", ignoreCase = true)) {
+                    val urls = Regex("""(?i)url\s*\(([^)]*)\)""").findAll(value).toList()
+                    if (urls.isEmpty() || urls.any { match ->
+                        val reference = match.groupValues[1].trim().trim('\'', '"')
+                        !reference.matches(Regex("""#[A-Za-z_][A-Za-z0-9_.:-]*"""))
+                    }) return false
+                }
+                if (Regex("""(?i)(?:javascript:|https?:|file:|content:|data:|//)""").containsMatchIn(value)) return false
+                if (Regex("""(?i)(?:\\bcurrentcolor\\b|\\binherit\\b|var\\s*\\()""").containsMatchIn(value)) return false
+            }
+            element.childNodes().filterIsInstance<TextNode>().forEach { textNode ->
+                if (textNode.getWholeText().isNotBlank() &&
+                    element.normalName() !in setOf("title", "desc")
+                ) return false
+            }
+        }
+        val size = runCatching { SvgUtils.getSizeFromSvgText(svgText) }.getOrNull() ?: return false
+        val validationBitmap = SvgUtils.createBitmapFromSvgText(
+            svgText,
+            size.width.coerceAtMost(64).coerceAtLeast(1),
+            size.height.coerceAtMost(64).coerceAtLeast(1),
+        ) ?: return false
+        validationBitmap.recycle()
+        return true
+    }
+
     private fun activeForeignContentUnsupportedReason(html: String): String? {
         val document = Parser.htmlParser().parseInput(html, "")
         fun isActive(element: Element): Boolean {
@@ -833,14 +996,8 @@ internal object LegadoPageHtmlSpannedParser {
             return true
         }
         return document.getAllElements().firstOrNull { element ->
-            element.normalName() in setOf("svg", "math") && isActive(element)
-        }?.let { element ->
-            when (element.normalName()) {
-                "svg" -> "html-svg-inline-unsupported"
-                "math" -> "html-mathml-inline-unsupported"
-                else -> null
-            }
-        }
+            element.normalName() == "math" && isActive(element)
+        }?.let { "html-mathml-inline-unsupported" }
     }
 
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
@@ -851,14 +1008,14 @@ internal object LegadoPageHtmlSpannedParser {
         cssTypefaces: Map<String, android.graphics.Typeface>,
         additionalCss: String,
     ): NormalizedHtml {
-        val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(html)
-            ?: return NormalizedHtml(html, "html-css-resource-syntax-unsupported")
-        // SVG/MathML foreign-content trees are not rendered by Android Html/TagSoup.
-        // Do not publish a partial Canvas chapter that silently drops vector/semantic
-        // content; until their native layout adapters are wired, fail closed to the
-        // compatibility renderer. External SVG image resources remain native via
-        // ImageProvider/SvgUtils and are not classified as inline foreign content.
-        var unsupportedReason: String? = activeForeignContentUnsupportedReason(html)
+        val inlineSvg = prepareInlineSvgHtml(html)
+        val sourceHtml = inlineSvg.html
+        val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(sourceHtml)
+            ?: return NormalizedHtml(sourceHtml, "html-css-resource-syntax-unsupported", inlineSvg.records)
+        // Safe inline SVG roots become bounded native image resources after XML allowlist
+        // validation. MathML and unsafe SVG remain on the compatibility renderer.
+        var unsupportedReason: String? = inlineSvg.unsupportedReason
+            ?: activeForeignContentUnsupportedReason(sourceHtml)
         val cssParts = ArrayList<String>()
         htmlResources.forEach { resource ->
             when (resource.name) {
@@ -881,7 +1038,11 @@ internal object LegadoPageHtmlSpannedParser {
             }
         }
         if (additionalCss.isNotBlank()) cssParts += additionalCss
-        val rawCssText = cssParts.joinToString("\n")
+        val rawCssText = cssParts.joinToString("
+")
+        if (inlineSvg.records.isNotEmpty() && rawCssText.isNotBlank()) {
+            unsupportedReason = unsupportedReason ?: "html-svg-css-cascade-unsupported"
+        }
         val (cssText, commentsComplete) = stripCssComments(rawCssText)
         if (!commentsComplete) unsupportedReason = unsupportedReason ?: "html-css-comment-syntax-unsupported"
         val (mediaExpandedCss, mediaError) = expandSupportedMediaRules(cssText)
@@ -937,6 +1098,9 @@ internal object LegadoPageHtmlSpannedParser {
         // which can spuriously enter the CSS pass or force a WebView fallback.
         val activeElements = htmlResources.filter { it.isActiveDocumentResource }
         val hasInlineStyle = activeElements.any { !it.attributes["style"].isNullOrBlank() }
+        if (inlineSvg.records.isNotEmpty() && hasInlineStyle) {
+            unsupportedReason = unsupportedReason ?: "html-svg-css-cascade-unsupported"
+        }
         val hasClassOrId = activeElements.any {
             "class" in it.attributes || "id" in it.attributes
         }
@@ -952,7 +1116,7 @@ internal object LegadoPageHtmlSpannedParser {
         val elementFacts = cssPrepass.facts
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
-            return NormalizedHtml(normalizedHtml, unsupportedReason)
+            return NormalizedHtml(normalizedHtml, unsupportedReason, inlineSvg.records)
         }
         data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: (() -> String?)?)
         val frames = ArrayList<StyledFrame>()
@@ -2752,7 +2916,11 @@ internal object LegadoPageHtmlSpannedParser {
         return tag.substring(0, insertion) + styleAttribute + tag.substring(insertion)
     }
 
-    private fun createSourceLayoutMap(html: String, spanned: Spanned): LegadoPageSourceLayoutMap? {
+    private fun createSourceLayoutMap(
+        html: String,
+        spanned: Spanned,
+        inlineSvgRecords: List<InlineSvgRecord>,
+    ): LegadoPageSourceLayoutMap? {
         return runCatching {
             val builder = LegadoPageSourceLayoutMap.Builder(html.length)
             val imageSpans = spanned.getSpans(0, spanned.length, ImageSpan::class.java).filter { it.source != null }.sortedBy { spanned.getSpanStart(it) }
@@ -2762,6 +2930,7 @@ internal object LegadoPageHtmlSpannedParser {
             val consumedSynthetic = HashSet<SyntheticSourceSpan>()
             val sourceElements = ArrayList<Pair<String, Int>>()
             val consumedImages = HashSet<ImageSpan>()
+            val inlineSvgByStart = inlineSvgRecords.associateBy { it.sourceStartUtf16 }
             val consumedRules = HashSet<HorizontalRuleSpan>()
             var elementIndex = 0
             var sourceCursor = 0
@@ -2856,6 +3025,20 @@ internal object LegadoPageHtmlSpannedParser {
                         } else if (!tag.endsWith("/>")) buttonDepth++
                     }
                     when {
+                        name.equals("svg", true) && !tag.startsWith("</") && inlineSvgByStart.containsKey(sourceCursor) -> {
+                            val record = inlineSvgByStart[sourceCursor] ?: return null
+                            val span = imageSpans.firstOrNull { it !in consumedImages && it.source == record.source }
+                                ?: return null
+                            val spanStart = spanned.getSpanStart(span).coerceAtLeast(0)
+                            val spanEnd = spanned.getSpanEnd(span).coerceAtLeast(spanStart + 1).coerceAtMost(spanned.length)
+                            require(spanStart >= layoutCursor && spanEnd > spanStart)
+                            appendOutputGap(spanStart)
+                            builder.appendReplacement(record.sourceEndUtf16 - sourceCursor, spanEnd - spanStart)
+                            layoutCursor = spanEnd
+                            consumedImages += span
+                            sourceCursor = record.sourceEndUtf16
+                            continue
+                        }
                         name.equals("img", true) && !tag.startsWith("</") -> {
                             val source = attribute(tag, "src")
                                 ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
@@ -2945,7 +3128,7 @@ internal object LegadoPageHtmlSpannedParser {
                 attribute(tag, "name")?.trim()?.takeIf(String::isNotEmpty)
             } else null
             if (id != null || legacyName != null) {
-                val targetOffset = if (name.equals("img", true) || name.equals("hr", true)) {
+                val targetOffset = if (name.equals("img", true) || name.equals("hr", true) || name.equals("svg", true)) {
                     cursor
                 } else {
                     firstRenderableSourceOffset(html, tagEnd)

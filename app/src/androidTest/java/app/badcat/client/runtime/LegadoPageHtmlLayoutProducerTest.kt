@@ -333,6 +333,32 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun safeInlineSvgFlowsThroughHtmlProducerIntoNativeImageColumn() {
+        val html = """<p>Before <svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12"><rect x="1" y="1" width="22" height="10" fill="#336699"/></svg> after</p>"""
+        val source = LegadoPageHtmlSpannedParser.collectImageSources(listOf(html))
+            .single { io.legado.app.utils.SvgUtils.isInlineSvgSource(it) }
+        val size = requireNotNull(io.legado.app.utils.SvgUtils.getSizeFromInlineSvgSource(source))
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 7,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "TEXT",
+            imageSizes = mapOf(source to LegadoPageImageSize(size.width, size.height)),
+            visibleWidthPx = 300,
+        )
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        val sourceLayoutPosition = requireNotNull(result.sourceLayoutMap?.sourceToLayout(html.indexOf("<svg")))
+        assertTrue(result.isComplete)
+        assertEquals(source, image.source)
+        assertEquals(LegadoPageImageSize(size.width, size.height), image.imageSize)
+        assertEquals(7 + sourceLayoutPosition, image.chapterStart)
+    }
+
+    @Test
     fun htmlStandaloneImageUsesPinnedImagePageGeometryAndRetainsClick() {
         val source = """diagram.png,{"style":"SINGLE","click":"open-diagram"}"""
         val encodedSource = source.replace("\"", "&quot;")

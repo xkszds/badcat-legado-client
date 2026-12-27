@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.RectF
 import android.graphics.drawable.PictureDrawable
 import android.util.Size
+import android.util.Base64
 import java.io.ByteArrayInputStream
 import java.io.FileInputStream
 import java.io.InputStream
@@ -69,6 +70,43 @@ internal fun calculateSvgBitmapSize(
 
 @Suppress("WeakerAccess", "MemberVisibilityCanBePrivate")
 object SvgUtils {
+
+    private const val INLINE_SOURCE_PREFIX = "badcat-inline-svg:"
+    private const val INLINE_SOURCE_MAX_ENCODED_LENGTH = 700 * 1024
+
+    fun inlineSvgSource(svgText: String): String? {
+        if (svgText.isEmpty() || svgText.length > MAX_SVG_TEXT_LENGTH) return null
+        val bytes = svgText.toByteArray(Charsets.UTF_8)
+        if (bytes.isEmpty() || bytes.size > MAX_SVG_TEXT_LENGTH) return null
+        return INLINE_SOURCE_PREFIX + Base64.encodeToString(bytes, Base64.NO_WRAP)
+    }
+
+    fun isInlineSvgSource(source: String): Boolean =
+        source.startsWith(INLINE_SOURCE_PREFIX) &&
+            source.length <= INLINE_SOURCE_PREFIX.length + INLINE_SOURCE_MAX_ENCODED_LENGTH
+
+    private fun decodeInlineSvgSource(source: String): String? {
+        if (!isInlineSvgSource(source)) return null
+        val encoded = source.removePrefix(INLINE_SOURCE_PREFIX)
+        if (encoded.isEmpty()) return null
+        val bytes = runCatching { Base64.decode(encoded, Base64.NO_WRAP) }.getOrNull() ?: return null
+        if (bytes.isEmpty() || bytes.size > MAX_SVG_TEXT_LENGTH) return null
+        return runCatching { String(bytes, Charsets.UTF_8) }.getOrNull()
+            ?.takeIf { it.isNotEmpty() && it.length <= MAX_SVG_TEXT_LENGTH }
+    }
+
+    fun getSizeFromInlineSvgSource(source: String): Size? =
+        decodeInlineSvgSource(source)?.let(::getSizeFromSvgText)
+
+    fun createBitmapFromInlineSvgSource(source: String, width: Int, height: Int? = null): Bitmap? =
+        decodeInlineSvgSource(source)?.let { createBitmapFromSvgText(it, width, height) }
+
+    fun getSizeFromSvgText(svgText: String): Size? {
+        if (svgText.isEmpty() || svgText.length > MAX_SVG_TEXT_LENGTH) return null
+        return runCatching {
+            ByteArrayInputStream(svgText.toByteArray(Charsets.UTF_8)).use { getSize(it) }
+        }.getOrNull()
+    }
 
     /**
      * 从Svg中解码bitmap

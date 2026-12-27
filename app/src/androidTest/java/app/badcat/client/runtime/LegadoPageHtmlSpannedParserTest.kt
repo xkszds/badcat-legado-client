@@ -130,6 +130,80 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun safeInlineSvgUsesNativeImageSpanAndPreservesOriginalSourceCoordinates() {
+        val html = """<p>Before <svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12"><title>Blue mark</title><rect x="1" y="1" width="22" height="10" fill="#336699"/></svg> after</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val image = parsed.spanned.getSpans(0, parsed.spanned.length, android.text.style.ImageSpan::class.java).single()
+        val source = requireNotNull(image.source)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(io.legado.app.utils.SvgUtils.isInlineSvgSource(source))
+        assertEquals(
+            listOf(source),
+            LegadoPageHtmlSpannedParser.collectImageSources(listOf(html)).filter {
+                io.legado.app.utils.SvgUtils.isInlineSvgSource(it)
+            },
+        )
+        assertEquals(listOf("Blue mark"), parsed.imageAltTexts[source])
+        val bitmap = io.legado.app.utils.SvgUtils.createBitmapFromInlineSvgSource(source, 48, 24)
+        assertTrue(bitmap != null && bitmap.width > 0 && bitmap.height > 0)
+        bitmap?.recycle()
+        val svgStart = html.indexOf("<svg")
+        val svgEnd = html.indexOf("</svg>") + "</svg>".length
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val placeholder = requireNotNull(map.sourceToLayout(svgStart))
+        assertEquals(placeholder, map.sourceToLayout(svgEnd - 1))
+        assertEquals(svgStart, map.layoutToSource(placeholder))
+    }
+
+    @Test
+    fun unsafeInlineSvgAndSvgWithExternalCssRemainOnCompatibilityRenderer() {
+        val unsafe = """<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><path d="M0 0"/></svg>"""
+        assertEquals("html-svg-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(unsafe, density = 1f).unsupportedReason)
+        val textSvg = """<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><text x="1" y="8">not native yet</text></svg>"""
+        assertEquals(
+            "html-svg-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(textSvg, density = 1f).unsupportedReason,
+        )
+        val css = """<style>svg path { fill: red; }</style><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0L10 10"/></svg>"""
+        assertEquals("html-svg-css-cascade-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(css, density = 1f).unsupportedReason)
+    }
+
+    @Test
+    fun authoredInlineSvgCacheSchemeCannotBypassSvgAllowlist() {
+        val html = """<img src="badcat-inline-svg:PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PC9zdmc+">"""
+        assertEquals(
+            "html-svg-inline-source-forged",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f).unsupportedReason,
+        )
+        assertTrue(
+            LegadoPageHtmlSpannedParser.collectImageSources(listOf(html))
+                .none { io.legado.app.utils.SvgUtils.isInlineSvgSource(it) },
+        )
+    }
+
+    @Test
+    fun inlineSvgInsideInteractiveAnchorKeepsCompatibilityFallback() {
+        val html = """<a href="https://example.test"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="4"/></svg></a>"""
+        assertEquals(
+            "html-svg-interactive-wrapper-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f).unsupportedReason,
+        )
+    }
+
+    @Test
+    fun inlineSvgAggregateLimitFailsClosedAcrossHtmlBlocks() {
+        val documents = (0 until 33).map { index ->
+            """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect id="shape-$index" x="0" y="0" width="10" height="10"/></svg>"""
+        }
+        assertTrue(
+            LegadoPageHtmlSpannedParser.collectImageSources(documents)
+                .none { io.legado.app.utils.SvgUtils.isInlineSvgSource(it) },
+        )
+    }
+
+    @Test
     fun activeMathMlIsRejectedWhileTemplateMathMlRemainsInert() {
         val inert = """<template><math><mi>x</mi></math><svg><path d="M0 0"/></svg></template><p>visible</p>"""
         assertEquals(null, LegadoPageHtmlSpannedParser.parseWithSourceMap(inert, density = 1f).unsupportedReason)

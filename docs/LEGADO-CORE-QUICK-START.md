@@ -12,8 +12,9 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 693：修复外部 SVG 原生图片 intrinsic size 的小数截断；document dimensions 与 viewBox 按轴回退并向上取整，避免合法 fractional SVG 被缩小或变成零尺寸。回归源码已补，未运行。下一条 694。详情见 `docs/task-registers/02-READER-693.md`。
-- 任务 692：将活动 inline SVG/MathML foreign-content 识别接入 HTML→Spanned→Canvas fail-closed 管线，防止 TagSoup 忽略 SVG path/MathML token 后仍发布不完整章节；template 惰性内容不触发，外部 SVG 图片仍走既有 ImageProvider/SvgUtils 原生路径。测试源码已补，未运行。详情见 `docs/task-registers/02-READER-692.md`。
+- 最新任务 694：将通过 XML allowlist 的 inline SVG 几何子集接入 HTML→ImageSpan→source map→ImageColumn→request-fenced bitmap resolver→Canvas；内存尺寸/解码不走书籍文件缓存或网络，页面发布前执行 64×64 有界 raster preflight，并限制整章 SVG 数量/总编码体积。保留 UTF-16 映射和 title/desc alt；SVG text、交互祖先、脚本/外部引用、inline CSS/stylesheet cascade、MathML 继续 fail-closed。回归源码已补，未运行。下一条 695。详情见 `docs/task-registers/02-READER-694.md`。
+- 任务 693：修复外部 SVG 原生图片 intrinsic size 的小数截断；document dimensions 与 viewBox 按轴回退并向上取整，避免合法 fractional SVG 被缩小或变成零尺寸。回归源码已补，未运行。详情见 `docs/task-registers/02-READER-693.md`。
+- 任务 692：建立活动 inline SVG/MathML foreign-content fail-closed 边界，避免 TagSoup 静默丢失内容；任务694已将通过 allowlist 的 SVG 基础矢量子集迁入 Canvas，MathML、unsafe/复杂 SVG 仍 fallback。详情见 `docs/task-registers/02-READER-692.md`。
 - 最新任务 691：修复同章节 WebView 重载时历史书签跳转因旧 callback 被正确 fence 后丢失的问题；新增 bookmark 专属 pending DOM anchor 与 request generation，导航取消后可由新 page-finished 续接；viewport capture 增加 host-generation fence，旧文档快照不再写入偏好。静态审查，验证未运行。下一条 692。详情见 `docs/task-registers/02-READER-691.md`。
 - 任务 690：收口剩余 DOM 适配器调用点的取消、generation release 与同步异常路径；书签/历史 fallback/朗读/UTF-16 高亮恢复统一增加 host-generation fence、once guard 和异常保护，只有真实 DOM restore/highlight 成功后才持久化位置。静态审查，验证未运行。详情见 `docs/task-registers/02-READER-690.md`。
 - 任务 689：修正 BadcatPurificationModelsTest 仍断言旧三参数 page-finished restore 调用的问题；测试现锁定 host document generation 捕获、四参数 restore 调用与 generation fence，并拒绝旧签名。静态审查，验证未运行。详情见 `docs/task-registers/02-READER-689.md`。

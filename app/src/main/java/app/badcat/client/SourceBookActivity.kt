@@ -5641,6 +5641,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             // PDF pages render directly into a bounded reader bitmap; do not
                             // route synthetic numeric hrefs through the persistent image cache.
                             if (models.book.isPdf) null
+                            else if (io.legado.app.utils.SvgUtils.isInlineSvgSource(source)) null
                             else BookHelp.getImage(models.book, source).takeIf { it.isFile }
                         }
                         if (models.book.isPdf) {
@@ -5654,6 +5655,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             )
                         } else {
                             pageReaderView.setImageBitmapResolver(resolver = { source, widthPx, heightPx ->
+                                if (io.legado.app.utils.SvgUtils.isInlineSvgSource(source)) {
+                                    io.legado.app.utils.SvgUtils.createBitmapFromInlineSvgSource(source, widthPx, heightPx)
+                                } else {
                                 // Read-only EPUB/MOBI dimension probing does not populate
                                 // BookHelp's image cache; materialize the archive resource here
                                 // before ImageProvider.getImage decodes its cached file.
@@ -5666,6 +5670,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     // normal error bitmap when the archive/network cache write fails.
                                 }
                                 ImageProvider.getImage(models.book, source, widthPx, heightPx)
+                                }
                             })
                         }
                     }

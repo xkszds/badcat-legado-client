@@ -2352,7 +2352,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         ) ?: return
         // Capture the book-scoped file and measured dimensions before creating the
         // asynchronous target; both belong to this exact immutable image column.
-        val cachedFile = runCatching {
+        val cachedFile = if (SvgUtils.isInlineSvgSource(url)) null else runCatching {
             imageFileResolver?.invoke(url)?.takeIf { it.isFile }
         }.getOrNull()
         val requestGeneration = imageRequestGeneration
@@ -2480,6 +2480,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
         }
         targets[url] = target
+        if (SvgUtils.isInlineSvgSource(url)) {
+            // Sanitized inline SVG is already in memory; bypass Glide/network loading
+            // and enter the existing generation-fenced bitmap fallback directly.
+            target.onLoadFailed(null)
+            return
+        }
         val matcher = AnalyzeUrl.paramPattern.matcher(url)
         val requestUrl = if (matcher.find()) url.substring(0, matcher.start()) else url
         Glide.with(this)
