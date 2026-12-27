@@ -1,3 +1,8 @@
+# 2026-12-28｜旧 WebView fallback 仅路由顶层导航（第二类专属编号 732）
+
+- 现代 WebResourceRequest 导航 callback 仅对主框架调用 Activity 安全路由；子框架返回 false 交给 WebView 自行加载；销毁状态与无效请求继续 fail-closed。
+- 新增 SourceChapterReadAloudHostContractTest 源码契约，锁定 child-frame guard 先于 URL 解析和导航分发。
+
 # 2026-12-28｜旧书签跳转优先迁入原生 Canvas（第二类专属编号 731）
 
 - 专属编号731：书签跳转改为章节 URL fenced pending navigation；原生 Canvas 布局 ready 后按 UTF-16 source position 映射定位，兼容历史 paragraph ID 映射后升级持久化 `_position_utf16`，或使用已有 native page。Canvas 布局未 ready 时不提前切换 WebView。

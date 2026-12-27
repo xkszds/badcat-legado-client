@@ -62,6 +62,8 @@ internal class LegacyReaderWebViewHost(
                 request: WebResourceRequest?,
             ): Boolean {
                 if (destroyed) return true
+                // Child frames own their navigation; only top-level links enter the reader router.
+                if (request?.isForMainFrame == false) return false
                 val target = request?.url?.toString()?.takeIf(String::isNotBlank) ?: return true
                 return runCatching { dispatchNavigation(target) }.getOrDefault(true)
             }

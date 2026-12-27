@@ -129,6 +129,22 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun legacyWebViewRoutesOnlyTopLevelNavigationAndLeavesChildFramesToWebView() {
+        val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
+        val modernCallback = host.substringAfter(
+            "override fun shouldOverrideUrlLoading(\\n                view: WebView?,\\n                request: WebResourceRequest?,\\n            ): Boolean {",
+        ).substringBefore("@Suppress(\\"DEPRECATION\\")")
+        val childFrameGuard = modernCallback.indexOf("if (request?.isForMainFrame == false) return false")
+        val targetResolution = modernCallback.indexOf("val target = request?.url")
+        val dispatch = modernCallback.indexOf("dispatchNavigation(target)")
+        assertTrue(childFrameGuard >= 0)
+        assertTrue(targetResolution > childFrameGuard)
+        assertTrue(dispatch > targetResolution)
+        assertTrue(modernCallback.contains("if (destroyed) return true"))
+        assertTrue(modernCallback.contains("?: return true"))
+    }
+
+    @Test
     fun failedLegacyViewportRestoreUsesPixelFallbackOrRetainsTheAnchorForRetry() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
