@@ -65,6 +65,8 @@ class SourceChapterHighlightRuleManagementContractTest {
         assertTrue(manager.contains("order = nextOrder"))
         assertFalse(manager.contains("ClipData.newPlainText"))
         assertTrue(manager.contains("timeoutMillisecond = parsedTimeout ?: 0L"))
+        assertTrue(manager.contains("readBoundedHighlightRuleFile(it, MAX_RULE_FILE_BYTES)"))
+        assertTrue(manager.contains("bytes.size > MAX_RULE_FILE_BYTES"))
         val activityResults = manager.substringAfter("override fun onActivityResult(")
         assertTrue(Regex("if \\(isFinishing \\|\\| isDestroyed\\) return@post").findAll(activityResults).count() == 2)
         assertTrue(manifest.contains("ReaderHighlightRuleManagementActivity"))

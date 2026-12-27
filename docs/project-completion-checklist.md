@@ -1,3 +1,8 @@
+# 2026-12-28｜限制高亮规则 JSON 导入导出的内存边界（第二类专属编号 747）
+
+- 规则文件导入按 UTF-8 字节流限制 8 MiB，超限在 JSON 解析前拒绝；导出生成数据后同样检查 8 MiB，超限提示缩小选择范围，不截断。
+- 新增 JVM 回归源码覆盖多字节 UTF-8、精确边界、超限与非法上限。未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜闭合高亮规则导入导出的 Activity 销毁回调（第二类专属编号 746）
 
 - 导入/导出 worker 的主线程完成回调增加 isFinishing/isDestroyed fence，避免文件操作完成后更新已销毁 Activity；补充 contract 检查两个回调入口。

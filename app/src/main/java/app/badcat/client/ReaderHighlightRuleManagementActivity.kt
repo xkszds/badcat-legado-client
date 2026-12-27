@@ -24,8 +24,27 @@ import io.legado.app.data.entities.HighlightRule
 import io.legado.app.data.entities.HighlightRuleFile
 import io.legado.app.ui.association.parseHighlightRuleFile
 import io.legado.app.utils.GSON
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.Executors
+
+/** Reads a UTF-8 rule file with a strict byte cap before JSON parsing allocates its object graph. */
+internal fun readBoundedHighlightRuleFile(input: InputStream, maxBytes: Int): String {
+    require(maxBytes > 0)
+    val output = ByteArrayOutputStream(minOf(maxBytes, 8 * 1024))
+    val buffer = ByteArray(8 * 1024)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count == 0) continue
+        require(count <= maxBytes - total) { "规则文件超过大小限制" }
+        total += count
+        output.write(buffer, 0, count)
+    }
+    return String(output.toByteArray(), Charsets.UTF_8)
+}
 
 /** Global manager for the single Room-owned automatic highlight-rule catalog. */
 class ReaderHighlightRuleManagementActivity : Activity() {
@@ -468,7 +487,9 @@ class ReaderHighlightRuleManagementActivity : Activity() {
 
     private fun exportRules(rules: List<HighlightRule>) {
         if (rules.isEmpty()) return toast("没有可导出的规则")
-        pendingExport = GSON.toJson(HighlightRuleFile(HighlightRuleFile.TYPE, rules)).toByteArray(Charsets.UTF_8)
+        val bytes = GSON.toJson(HighlightRuleFile(HighlightRuleFile.TYPE, rules)).toByteArray(Charsets.UTF_8)
+        if (bytes.size > MAX_RULE_FILE_BYTES) return toast("导出文件超过大小限制，请缩小选择范围")
+        pendingExport = bytes
         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
@@ -484,7 +505,7 @@ class ReaderHighlightRuleManagementActivity : Activity() {
         when (requestCode) {
             REQUEST_IMPORT -> worker.execute {
                 val result = runCatching {
-                    val text = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    val text = contentResolver.openInputStream(uri)?.use { readBoundedHighlightRuleFile(it, MAX_RULE_FILE_BYTES) }
                         ?: error("无法读取导入文件")
                     val parsed = parseHighlightRuleFile(text)
                     appDb.highlightRuleDao.importRules(parsed)
@@ -529,5 +550,6 @@ class ReaderHighlightRuleManagementActivity : Activity() {
         const val UNGROUPED = "\u0000"
         const val REQUEST_IMPORT = 7381
         const val REQUEST_EXPORT = 7382
+        const val MAX_RULE_FILE_BYTES = 8 * 1024 * 1024
     }
 }
