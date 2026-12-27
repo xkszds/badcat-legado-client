@@ -788,6 +788,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var legacyReaderDomReadAloudAdapter: LegacyReaderDomReadAloudAdapter? = null
     private var pendingReaderFragmentChapterUrl: String? = null
     private var pendingReaderFragmentId: String? = null
+    private var pendingReaderBookmarkChapterUrl: String? = null
+    private var pendingReaderBookmarkKey: String? = null
+    private var pendingReaderBookmarkSourcePosition: Int? = null
+    private var pendingReaderBookmarkNativePage: Int = -1
+    private var pendingReaderBookmarkOffsetPx: Int = 0
+    private var pendingReaderBookmarkFallbackScrollY: Int = 0
+    private var pendingReaderBookmarkParagraphId: String? = null
     private lateinit var readerContent: FrameLayout
     private lateinit var pageReaderView: LegadoPageReaderView
     private var nativePageLayoutJob: Job? = null
@@ -2768,6 +2775,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val requestedChapter = chapters.getOrNull(target)
+        if (pendingReaderBookmarkChapterUrl != null &&
+            pendingReaderBookmarkChapterUrl != requestedChapter?.url
+        ) clearPendingReaderBookmark()
         if (pendingReaderFragmentChapterUrl != null &&
             pendingReaderFragmentChapterUrl != requestedChapter?.url
         ) {
@@ -4859,29 +4869,81 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val bookmarkParagraphId = savedViewportItemId ?: savedSourcePosition?.let { sourcePosition ->
             bookmarkParagraphs.firstOrNull { sourcePosition in it.startUtf16..it.endUtf16 }?.id
         }
+        pendingReaderBookmarkChapterUrl = currentChapterUrl
+        pendingReaderBookmarkKey = key
+        pendingReaderBookmarkSourcePosition = savedSourcePosition
+        pendingReaderBookmarkNativePage = savedNativePage
+        pendingReaderBookmarkOffsetPx = savedViewportOffsetPx
+        pendingReaderBookmarkFallbackScrollY = position
+        pendingReaderBookmarkParagraphId = bookmarkParagraphId
+
         if (nativePageReaderActive) {
-            val bookmarkLayoutPosition = savedSourcePosition?.let { sourcePosition ->
-                nativePageLayoutResult?.let { result ->
-                    LegadoPageReaderProgress.layoutPosition(
-                        sourcePosition,
-                        result.chapter.titleLayoutLength,
-                        result.sourceLayoutMap,
-                    )
-                }
-            }
-            when {
-                bookmarkLayoutPosition != null ->
-                    pageReaderView.showLayoutPosition(bookmarkLayoutPosition, savedViewportOffsetPx)
-                savedNativePage >= 0 ->
-                    pageReaderView.showPage(savedNativePage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
-                else -> restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)
-            }
-        } else {
-            // Even a pixel-only legacy bookmark must pass through the same fenced DOM
-            // restore so its original key is upgraded to a stable paragraph/source anchor.
-            restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)
+            applyPendingReaderBookmarkIfReady()
+        } else if (nativePageLayoutJob?.isActive != true) {
+            // Prefer Canvas when the current chapter is natively representable. A fail-closed
+            // native gate routes the same pending request through the legacy bookmark adapter.
+            scheduleNativePageLayout()
         }
+    }
+
+    private fun applyPendingReaderBookmarkIfReady() {
+        val chapterUrl = pendingReaderBookmarkChapterUrl ?: return
+        if (chapterUrl != currentChapterUrl) {
+            clearPendingReaderBookmark()
+            return
+        }
+        if (!nativePageReady || !nativePageReaderActive) return
+        val layout = nativePageLayoutResult ?: return
+        val key = pendingReaderBookmarkKey
+        val sourcePosition = pendingReaderBookmarkSourcePosition
+        val offsetPx = pendingReaderBookmarkOffsetPx
+        val layoutPosition = sourcePosition?.let {
+            LegadoPageReaderProgress.layoutPosition(
+                it, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
+            )
+        }
+        when {
+            layoutPosition != null -> pageReaderView.showLayoutPosition(layoutPosition, offsetPx)
+            pendingReaderBookmarkNativePage >= 0 -> pageReaderView.showPage(
+                pendingReaderBookmarkNativePage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)),
+            )
+            else -> {
+                restorePendingReaderBookmarkInWebViewIfReady()
+                return
+            }
+        }
+        if (key != null && sourcePosition != null) {
+            // Upgrade a legacy DOM paragraph bookmark to the renderer-neutral UTF-16 anchor.
+            preferences.edit().putInt("${key}_position_utf16", sourcePosition).apply()
+        }
+        clearPendingReaderBookmark()
         status.text = "已跳转到本章书签"
+        updateReaderProgress()
+    }
+
+    private fun restorePendingReaderBookmarkInWebViewIfReady(): Boolean {
+        val chapterUrl = pendingReaderBookmarkChapterUrl ?: return false
+        if (chapterUrl != currentChapterUrl) {
+            clearPendingReaderBookmark()
+            return false
+        }
+        val position = pendingReaderBookmarkFallbackScrollY
+        val paragraphId = pendingReaderBookmarkParagraphId
+        val offsetPx = pendingReaderBookmarkOffsetPx
+        val key = pendingReaderBookmarkKey
+        clearPendingReaderBookmark()
+        restoreLegacyBookmarkInWebView(position, paragraphId, offsetPx, key)
+        return true
+    }
+
+    private fun clearPendingReaderBookmark() {
+        pendingReaderBookmarkChapterUrl = null
+        pendingReaderBookmarkKey = null
+        pendingReaderBookmarkSourcePosition = null
+        pendingReaderBookmarkNativePage = -1
+        pendingReaderBookmarkOffsetPx = 0
+        pendingReaderBookmarkFallbackScrollY = 0
+        pendingReaderBookmarkParagraphId = null
     }
 
     private fun restoreLegacyBookmarkInWebView(
@@ -5878,6 +5940,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         legacyDomAnchorState.clearPendingViewport(clearScrollY = true)
                         clearPendingNativeFallbackViewport()
                         pageReaderView.publishCurrentPosition()
+                        // Legacy bookmark identities are resolved to UTF-16 and consumed by Canvas.
+                        applyPendingReaderBookmarkIfReady()
                         applyPendingContentSearchHit()
                         applyPendingHighlightPositionIfReady()
                         // Explicit cross-chapter links take precedence over restored positional state.
@@ -6379,6 +6443,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun restorePendingNativeFallbackViewportIfReady() {
         ensureLegacyReaderDocumentLoaded()
+        if (restorePendingReaderBookmarkInWebViewIfReady()) return
         val snapshot = legacyDomAnchorState.pendingNativeFallbackViewportAnchor ?: return
         if (legacyDomAnchorState.pendingNativeFallbackSourceId != sourceId || legacyDomAnchorState.pendingNativeFallbackBookUrl != bookUrl ||
             legacyDomAnchorState.pendingNativeFallbackChapterUrl != currentChapterUrl ||

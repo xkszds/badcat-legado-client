@@ -1,3 +1,12 @@
+# 2026-12-28｜旧书签跳转优先迁入原生 Canvas（第二类专属编号 731）
+
+- 专属编号731：书签跳转改为章节 URL fenced pending navigation；原生 Canvas 布局 ready 后按 UTF-16 source position 映射定位，兼容历史 paragraph ID 映射后升级持久化 `_position_utf16`，或使用已有 native page。Canvas 布局未 ready 时不提前切换 WebView。
+- WebView bookmark adapter 只在原生布局 fail-closed 或无原生锚点时接管；旧像素位置、DOM paragraph ID、offset、bookmark key 与 document fence 保留。切章清除过期请求。
+- 回归源码：更新 native bookmark contract，新增 Activity contract。Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK 未运行；旧阅读器主体及 WebView fallback 保留。
+- 下一条第二类专属编号：732。
+
+---
+
 # 2026-12-28｜将旧阅读器跨章节锚点导航迁入原生 Canvas（第二类专属编号 730）
 
 - 专属编号730：补齐旧阅读器目录内跨章节链接的 fragment 语义。Canvas 原先只加载目标章节而丢弃 fragment；现在先记录目标章节 URL + fragment，目标章节原生布局发布后从 anchorLayoutPositions 定位并由 Canvas 接管。显式链接定位优先于目标章节保存进度、待处理搜索命中和高亮定位。

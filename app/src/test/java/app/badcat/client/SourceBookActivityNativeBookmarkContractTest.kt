@@ -20,9 +20,15 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(save.contains("_position_utf16"))
         assertTrue(save.contains("_viewport_item"))
         assertTrue(save.contains("_viewport_offset"))
-        assertTrue(jump.contains("LegadoPageReaderProgress.layoutPosition("))
-        assertTrue(jump.contains("pageReaderView.showLayoutPosition(bookmarkLayoutPosition, viewportOffset)"))
-        assertTrue(jump.contains("pageReaderView.showPage(savedPage"))
+        assertTrue(jump.contains("pendingReaderBookmarkSourcePosition = savedSourcePosition"))
+        assertTrue(jump.contains("applyPendingReaderBookmarkIfReady()"))
+        val restore = activity.substringAfter("private fun applyPendingReaderBookmarkIfReady()")
+            .substringBefore("private fun restorePendingReaderBookmarkInWebViewIfReady()")
+        assertTrue(restore.contains("LegadoPageReaderProgress.layoutPosition("))
+        assertTrue(restore.contains("pageReaderView.showLayoutPosition(layoutPosition, offsetPx)"))
+        assertTrue(restore.contains("pageReaderView.showPage("))
+        assertTrue(restore.contains("_position_utf16"))
+        assertTrue(restore.contains("clearPendingReaderBookmark()"))
     }
     @Test
     fun nativeSelectionBookmarkPersistsMappedSourcePositionAndExcerptInExistingManager() {

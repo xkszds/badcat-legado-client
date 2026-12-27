@@ -231,6 +231,40 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun legacyBookmarkRequestsPreferCanvasAndUseWebViewOnlyAfterNativeLayoutFallback() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val jump = reader.substringAfter("private fun jumpToChapterBookmark()")
+            .substringBefore("private fun applyPendingReaderBookmarkIfReady()")
+        assertTrue(jump.contains("pendingReaderBookmarkChapterUrl = currentChapterUrl"))
+        assertTrue(jump.contains("pendingReaderBookmarkSourcePosition = savedSourcePosition"))
+        assertTrue(jump.contains("nativePageLayoutJob?.isActive != true"))
+        assertTrue(jump.contains("scheduleNativePageLayout()"))
+        assertFalse(jump.contains("restoreLegacyBookmarkInWebView(position, bookmarkParagraphId"))
+
+        val native = reader.substringAfter("private fun applyPendingReaderBookmarkIfReady()")
+            .substringBefore("private fun restorePendingReaderBookmarkInWebViewIfReady()")
+        assertTrue(native.contains("if (!nativePageReady || !nativePageReaderActive) return"))
+        assertTrue(native.contains("LegadoPageReaderProgress.layoutPosition("))
+        assertTrue(native.contains("pageReaderView.showLayoutPosition(layoutPosition, offsetPx)"))
+        assertTrue(native.contains("putInt(\"\${key}_position_utf16\", sourcePosition)"))
+
+        val fallback = reader.substringAfter("private fun restorePendingReaderBookmarkInWebViewIfReady()")
+            .substringBefore("private fun clearPendingReaderBookmark()")
+        assertTrue(fallback.contains("restoreLegacyBookmarkInWebView(position, paragraphId, offsetPx, key)"))
+        val dispatch = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
+            .substringBefore("private fun renderReaderDocument()")
+        assertTrue(dispatch.contains("restorePendingReaderBookmarkInWebViewIfReady()"))
+        val publish = reader.substringAfter("nativePageReaderActive = true")
+            .substringBefore("} else if (!nativePageAnimationSupported)")
+        assertTrue(publish.contains("applyPendingReaderBookmarkIfReady()"))
+        val chapter = reader.substringAfter("private fun loadChapterAt(")
+            .substringBefore("private fun ")
+        assertTrue(chapter.contains("pendingReaderBookmarkChapterUrl != requestedChapter?.url"))
+        assertTrue(chapter.contains("clearPendingReaderBookmark()"))
+    }
+
+    @Test
     fun nativeReadAloudHighlightsDoNotDependOnTheLegacyWebViewDocument() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
@@ -929,8 +963,12 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun restoreLegacyBookmarkInWebView(")
         assertTrue(jump.contains("val savedNativePage = preferences.getInt("))
         assertTrue(jump.contains(", -1)"))
-        assertTrue(jump.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
-        assertTrue(jump.contains("restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)"))
+        assertTrue(jump.contains("ReadAloudTextMap.paragraphs(normalizedChapterText)"))
+        assertTrue(jump.contains("pendingReaderBookmarkSourcePosition = savedSourcePosition"))
+        assertTrue(jump.contains("applyPendingReaderBookmarkIfReady()"))
+        val pendingBookmarkFallback = reader.substringAfter("private fun restorePendingReaderBookmarkInWebViewIfReady()")
+            .substringBefore("private fun clearPendingReaderBookmark()")
+        assertTrue(pendingBookmarkFallback.contains("restoreLegacyBookmarkInWebView(position, paragraphId, offsetPx, key)"))
 
         val fallbackMethod = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
             .substringBefore("private fun applyReaderUiSettings()")
@@ -1035,13 +1073,23 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
-    fun pixelOnlyLegacyBookmarksUseTheFencedAnchorMigrationPath() {
+    fun pixelOnlyLegacyBookmarksWaitForCanvasAndRetainTheFencedWebViewMigrationFallback() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val jump = reader.substringAfter("private fun jumpToChapterBookmark()")
-            .substringBefore("private fun restoreLegacyBookmarkInWebView(")
-        assertTrue(jump.contains("restoreLegacyBookmarkInWebView(position, bookmarkParagraphId, savedViewportOffsetPx, key)"))
+            .substringBefore("private fun applyPendingReaderBookmarkIfReady()")
+        assertTrue(jump.contains("pendingReaderBookmarkFallbackScrollY = position"))
+        assertTrue(jump.contains("pendingReaderBookmarkSourcePosition = savedSourcePosition"))
         assertFalse(jump.contains("readerScroll.post"))
+
+        val fallback = reader.substringAfter("private fun restorePendingReaderBookmarkInWebViewIfReady()")
+            .substringBefore("private fun clearPendingReaderBookmark()")
+        assertTrue(fallback.contains("restoreLegacyBookmarkInWebView(position, paragraphId, offsetPx, key)"))
+        val legacy = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
+            .substringBefore("private fun showReaderTools()")
+        assertTrue(legacy.contains("bookmarkRequestGeneration != legacyBookmarkRestoreGeneration"))
+        assertTrue(legacy.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(legacy.contains("persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)"))
     }
     @Test
     fun purificationInjectionFailureCannotBlockReaderPositionRestoration() {
