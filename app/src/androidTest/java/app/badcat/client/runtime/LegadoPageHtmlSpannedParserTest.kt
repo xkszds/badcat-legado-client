@@ -316,6 +316,53 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun mathMlScriptsAcceptOneLevelGroupedBaseAndPreserveSourceCoordinates() {
+        val html = """<math><msup><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mn>2</mn></msup><msub><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>i</mi></msub></math>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("(x+y)2(a+b)i", parsed.spanned.toString())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+
+        val sourceTokens = listOf(
+            "x</mi>" to 'x',
+            "y</mi>" to 'y',
+            "2</mn>" to '2',
+            "a</mi>" to 'a',
+            "b</mi>" to 'b',
+            "i</mi>" to 'i',
+        )
+        val layoutPositions = sourceTokens.map { (suffix, expected) ->
+            val sourcePosition = html.indexOf(suffix)
+            assertTrue(sourcePosition >= 0)
+            requireNotNull(map.sourceToLayout(sourcePosition)).also { layoutPosition ->
+                assertEquals(expected, parsed.spanned[layoutPosition])
+            }
+        }
+        val x = layoutPositions[0]
+        val y = layoutPositions[1]
+        val two = layoutPositions[2]
+        val a = layoutPositions[3]
+        val b = layoutPositions[4]
+        val i = layoutPositions[5]
+        assertTrue(parsed.spanned.getSpans(two, two + 1, android.text.style.SuperscriptSpan::class.java).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(i, i + 1, android.text.style.SubscriptSpan::class.java).isNotEmpty())
+        listOf(x, y, a, b).forEach { position ->
+            assertTrue(parsed.spanned.getSpans(position, position + 1, android.text.style.SuperscriptSpan::class.java).isEmpty())
+            assertTrue(parsed.spanned.getSpans(position, position + 1, android.text.style.SubscriptSpan::class.java).isEmpty())
+        }
+
+        val nestedRowBase = """<math><msup><mrow><mrow><mi>x</mi></mrow></mrow><mn>2</mn></msup></math>"""
+        val structuredRowBase = """<math><msup><mrow><mi>x</mi><mfrac><mi>a</mi><mi>b</mi></mfrac></mrow><mn>2</mn></msup></math>"""
+        val groupedScriptToken = """<math><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup></math>"""
+        listOf(nestedRowBase, structuredRowBase, groupedScriptToken).forEach { invalid ->
+            assertEquals(
+                "html-mathml-inline-unsupported",
+                LegadoPageHtmlSpannedParser.parseWithSourceMap(invalid, density = 1f).unsupportedReason,
+            )
+        }
+    }
+
+    @Test
     fun safeMathMlFractionsAndSquareRootsUseNativeLinearGlyphsAndPreserveSourceMap() {
         val fraction = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"""
         val fractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fraction, density = 1f)

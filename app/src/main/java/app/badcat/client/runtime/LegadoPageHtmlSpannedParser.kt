@@ -344,7 +344,11 @@ internal object LegadoPageHtmlSpannedParser {
                     val nestedStructured = mathTag in structuredTags &&
                         mathMlFrames.any { it.tag in setOf("mrow", "mfrac", "msqrt", "mroot") }
                     val groupedRowOperand = mathTag == "mrow" &&
-                        (parent?.tag == "mfrac" || parent?.tag == "msqrt")
+                        (parent?.tag == "mfrac" || parent?.tag == "msqrt" ||
+                            (parent != null &&
+                                parent.tag in setOf("msup", "msub", "mover", "munder") &&
+                                parent.directChildCount == 1)
+                        )
                     val needsGrouping = nestedStructured || groupedRowOperand
                     if (needsGrouping) appendGeneratedMathText(output, "(")
                     when (mathTag) {
@@ -1131,6 +1135,16 @@ internal object LegadoPageHtmlSpannedParser {
             ) return false
             return (name == "mtext" && allowWhitespaceMtext) || hasVisibleContent(element)
         }
+        fun validScriptBase(element: Element): Boolean {
+            if (validToken(element)) return true
+            if (element.normalName() != "mrow" || element.attributes().size() != 0 ||
+                hasNonWhitespaceText(element)
+            ) return false
+            val children = element.children()
+            return children.isNotEmpty() &&
+                children.all { validToken(it, allowWhitespaceMtext = true) } &&
+                children.any { hasVisibleContent(it) }
+        }
 
         fun validExpression(
             element: Element,
@@ -1153,7 +1167,7 @@ internal object LegadoPageHtmlSpannedParser {
             if (name == "msup" || name == "msub" || name == "mover" || name == "munder") {
                 val children = element.children()
                 return children.size == 2 && !hasNonWhitespaceText(element) &&
-                    children.all { validToken(it) } &&
+                    validScriptBase(children[0]) && validToken(children[1]) &&
                     (name == "msup" || name == "msub" || children[1].normalName() != "mo")
             }
             if (name == "mfenced") {

@@ -335,6 +335,28 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun mathMlGroupedScriptBaseKeepsOnlyTheScriptTokenOnShiftedBaseline() {
+        val html = """<math><msup><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mn>2</mn></msup><msub><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>i</mi></msub></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue("Grouped script base should remain native: ${result.unsupportedReason}", result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(columns.any { it.text.contains("(x+y)") && it.baselineShiftPx == 0f })
+        assertTrue(columns.any { it.text == "2" && it.baselineShiftPx < 0f })
+        assertTrue(columns.any { it.text.contains("(a+b)") && it.baselineShiftPx == 0f })
+        assertTrue(columns.any { it.text == "i" && it.baselineShiftPx > 0f })
+    }
+
+    @Test
     fun mathMlFractionAndSquareRootGlyphsReachMeasuredHtmlColumns() {
         val html = """<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>c</mi></mrow></mfrac><msqrt><mrow><mi>x</mi><mn>2</mn></mrow></msqrt></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(

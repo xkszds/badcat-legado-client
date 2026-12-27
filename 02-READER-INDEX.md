@@ -1,3 +1,14 @@
+# 第二类专属编号 703｜将受限 mrow 复合表达式接入 MathML 上下标 base
+
+- 日期：2026-12-27；基线 main：e70f3223b77859ba23786fbc81298a169de2314e；承接任务702；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 实现：msup/msub/mover/munder 的 base 现在可为直接非空 token 或一层 token-only mrow；TagHandler 为分组 base 生成括号，并仍只对第二个直接 token 应用 SuperscriptSpan/SubscriptSpan。原始 UTF-16 source map 不变；嵌套 mrow、结构化 base、script-side mrow、mo accent 继续 fallback。
+- 生产调用链：tracked MathML tree → script-base allowlist → mrow grouping span → script token metric span → StaticLayout → measured baselineShiftPx → ReaderView Canvas。
+- 回归源码：parser instrumentation 覆盖映射/Span/拒绝边界；HTML producer instrumentation 覆盖 base/script baseline；JVM contract 同步 allowlist 与接线。Gradle/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。
+- 静态 Gradle 依赖审计未发现旧阅读器专属第三方库；WebView 为平台 API，WebKit/Glide/AndroidSVG/Jsoup/RecyclerView 仍有共享调用方，不作删除。
+- 旧阅读器主体和按需 WebView fallback 保留。下一条第二类专属编号：704。
+
+---
+
 # 第二类专属编号 702｜默认 mfenced 二元表达式接入 Canvas
 
 - 日期：2026-12-27；基线 main：3f098a77bae065480e701c25bef479f61b7452c9；承接任务701；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

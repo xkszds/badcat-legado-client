@@ -1,4 +1,8 @@
-## 第二类阅读器迁移进度（任务 702）
+## 第二类阅读器迁移进度（任务 703）
+
+- 任务703将一层 token-only mrow 复合表达式接入 MathML 上下标/over-under base；生成括号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary，script Span 仍只作用于第二个直接 token。嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
+- 任务702将默认 mfenced 双 token 形式接入原生 Canvas，输出 (a,b)，生成括号/逗号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary；自定义属性、分隔符及其他 child count 继续 fail-closed。
+
 
 - 任务702将默认 mfenced 双 token 形式接入原生 Canvas，输出 (a,b)，生成括号/逗号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary；自定义属性、分隔符及其他 child count 继续 fail-closed。
 - 任务701将安全 MathML mover/munder 非 accent script 接入现有 SuperscriptSpan/SubscriptSpan 度量链；第二个 token 进入真实 baseline shift，mo accent/复杂结构继续 fail-closed，原始 UTF-16 source map 不变。
@@ -10,6 +14,13 @@
 - 原生 Canvas 是正常阅读主路径；DOM-only/JS 驱动页面、完整 HTML5/SVG/MathML/特殊资源等价及部分高级 CSS 仍有兼容依赖。旧阅读器主体和按需 WebView fallback 不得提前删除。
 
 
+
+# 2026-12-27｜MathML 上下标 base 的受限 mrow 迁移（第二类专属编号 703）
+
+- 专属编号703：修复 msup/msub/mover/munder 仅接受两个直接 token、导致合法单层 mrow base 回退 WebView 的缺口。base 可为直接非空 token 或仅含非空 token 的一层 mrow；TagHandler 生成分组括号，并仅对第二个直接 token 应用上下标 metric span。
+- 新增 parser instrumentation 覆盖 grouped base、UTF-16 token mapping、script-only Span 与非法嵌套/结构化/script-side mrow；新增 producer instrumentation 锁定 base 零 baseline shift、script token 非零 shift；更新 JVM reader contract 的 MathML allowlist 与生产门禁。
+- 静态 Gradle 依赖审计未发现旧阅读器专属第三方库；WebView 为 Android 平台 API，其余相关库仍被共享原生图片、HTML 解析或非阅读器 UI 使用，因此未改 Gradle 声明。
+- 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号704。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 
