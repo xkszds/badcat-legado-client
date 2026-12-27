@@ -1,10 +1,9 @@
-## 第二类阅读器迁移进度（任务 694）
+## 第二类阅读器迁移进度（任务 696）
 
-- 任务694将通过 XML allowlist 的 inline SVG 几何子集接入原生图片链：HTML5 活动节点与 source range → 内存 SVG source → 有界 intrinsic size → ImageSpan/source map → ImageColumn → request-fenced bitmap resolver → Canvas；保留 UTF-16 锚点与 title/desc alt，执行 64×64 raster preflight、4096 px/4,194,304 pixel 尺寸上限与整章 sentinel 回退；SVG text/交互祖先/外部引用/脚本/inline CSS/stylesheet cascade 均 fail-closed。回归源码已补。
-- 任务692最初将活动 inline SVG/MathML foreign-content 纳入 Canvas HTML parser 的明确 unsupported contract；任务694已替换其中的安全 SVG 子集，MathML/unsafe SVG 仍 fail-closed，防止静默丢失 SVG path/MathML token 后发布不完整章节；template 惰性内容不触发，外部 SVG 图片仍由 ImageProvider/SvgUtils 原生显示。Android parser 测试源码已补，未运行。
+- 任务696将安全 MathML `msup/msub` 上下标接入既有 Spanned/StaticLayout/Canvas 度量链：仅接受恰好两个直接 token 子节点，第二个 token 分别应用 SuperscriptSpan/SubscriptSpan，`mi` 保留 italic；原始 HTML 不插入字符，UTF-16 source map 不变。复杂嵌套、分数/根式、未知结构和 CSS cascade 继续 fail-closed 到按需 WebView。
+- 任务695已将安全 MathML token/row 子集接入 Canvas，支持 `math/mrow/mi/mn/mo/mtext/ms` 线性文本结构；任务696在其上补齐简单上下标。任务694已将安全 inline SVG 几何子集接入原生图片链，外部 SVG 图片仍由 ImageProvider/SvgUtils 原生显示；SVG text/交互祖先/外部引用/脚本/inline CSS/stylesheet cascade 继续 fail-closed。
 - 任务691修复同章节 WebView 重载期间历史书签跳转丢失：新增 bookmark 专属 pending viewport anchor 和 request generation，旧文档 callback 仅在仍拥有当前请求时重新排队；新 page-finished 优先消费匹配 bookmark anchor。persistReaderViewport capture callback 增加 host document-generation fence，旧文档 snapshot 不得持久化。
 - 任务690收口其余 DOM adapter 的导航取消、scroll-generation release、异常与 host-generation fence；任务689修正净化模型测试签名；任务688修正 callback 结构；任务687修复 scroll-generation 租约泄漏；任务686修复导航取消 callback 丢失。
-- 任务694已接入安全 inline SVG 子集的原生 Canvas 图片生产链，并新增 parser、producer 与真实 Activity/ReaderView resolver 接线回归源码。任务692的 MathML/unsafe SVG fail-closed 边界继续有效。旧 WebView fallback 保留。
 - DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
 
 
@@ -1256,3 +1255,9 @@
 - 上游对照：pinned `TextChapterLayout` 对普通文本走 `setTypeText`，对 `<usehtml>` 走 `setTypeHtml`；Badcat 的 ReaderCssDocument 额外给普通正文建立 `.reader-paragraph` CSS scope。本任务补的是 Badcat CSS profile 与原生 Spanned producer 的接合，不改变 Legado 原始正文分块/图片请求契约。
 - 边界：本记录仅关闭“CSS profile 导致普通文本/混合章节必然回退”的一条缺口；不代表所有 CSS 属性/选择器、分页/绘制差异、图片/链接/按钮/朗读/进度/书签等整体等价，也不允许删除旧 WebView。
 - 验证状态：生产调用链、回归源码和文档已更新；本轮未运行 Gradle/JUnit/Android instrumentation/API 28/35/第一层 CI，未构建 APK。未修改 workflow、未访问服务器、未触碰原始 APK/原始数据；第二层八大类验收未启动。
+
+# 2026-12-27｜MathML 简单上下标接入原生度量链（第二类专属编号 696）
+
+- 专属编号 696：将安全 MathML `msup/msub` 接入现有 Android Spanned/StaticLayout/Canvas 上下标路径。只接受两个直接 token 子节点，第二个 token 应用 SuperscriptSpan/SubscriptSpan，`mi` 由 TagHandler 保留斜体；不插入源字符，保持 UTF-16 source map。
+- 同步增加 parser Span/source-map、HTML producer baselineShift 与 JVM 生产链 contract 回归源码；复杂嵌套、分数/根式、未知节点/属性及 CSS cascade 仍走按需 WebView。旧阅读器主体与 WebView fallback 保留。
+- 第二类专属编号：已登记至 696，下一条 697。
