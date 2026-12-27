@@ -1,11 +1,11 @@
-## 第二类阅读器迁移进度（任务 697）
+## 第二类阅读器迁移进度（任务 699）
 
-- 任务697在任务695/696安全 MathML token 与上下标基础上，增加 `mfrac/msqrt` 的受限原生线性表示：分数以 `numerator⁄denominator` 显示，根式以 `√content` 显示；生成 glyph 通过 source-map synthetic anchor 接回原始 tag boundary，原始 token 的 UTF-16 source map 不变。该能力不是二维堆叠分数/根号横线；mroot、嵌套二维结构、矩阵/表格和 CSS cascade 仍 fallback。
-- 任务696的 `msup/msub` 上下标继续使用原生 SuperscriptSpan/SubscriptSpan，并沿 StaticLayout→Canvas baseline shift 绘制。
-- 任务695已将安全 MathML token/row 子集接入 Canvas，支持 `math/mrow/mi/mn/mo/mtext/ms` 线性文本结构；任务696在其上补齐简单上下标。任务694已将安全 inline SVG 几何子集接入原生图片链，外部 SVG 图片仍由 ImageProvider/SvgUtils 原生显示；SVG text/交互祖先/外部引用/脚本/inline CSS/stylesheet cascade 继续 fail-closed。
-- 任务691修复同章节 WebView 重载期间历史书签跳转丢失：新增 bookmark 专属 pending viewport anchor 和 request generation，旧文档 callback 仅在仍拥有当前请求时重新排队；新 page-finished 优先消费匹配 bookmark anchor。persistReaderViewport capture callback 增加 host document-generation fence，旧文档 snapshot 不得持久化。
-- 任务690收口其余 DOM adapter 的导航取消、scroll-generation release、异常与 host-generation fence；任务689修正净化模型测试签名；任务688修正 callback 结构；任务687修复 scroll-generation 租约泄漏；任务686修复导航取消 callback 丢失。
-- DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
+- 任务699收紧安全 MathML token 门禁：拒绝空 token、空 mrow、空分数/根式操作数和空上下标操作数，避免 Html/Spanned 转换时内容静默消失；whitespace-only mtext 不可单独构成分数或根式操作数。非法结构继续 fail-closed 到 WebView。
+- 任务698已将受限 `mroot` 接入原生 Canvas 线性语义表示，输出 `root(radicand,index)` 并保留生成文本的 source-map synthetic anchors；不代表二维根号指数排版。
+- 任务697已将受限 `mfrac/msqrt` 接入原生线性表示，分别输出 `numerator⁄denominator` 与 `√content`；生成 glyph 保留原始 UTF-16 source map。
+- 任务695/696已接入 MathML token/row 与简单上下标；任务694已将安全 inline SVG 几何子集接入原生图片链。复杂 MathML、SVG text/交互祖先/外部引用/脚本/CSS cascade 继续 fail-closed。
+- 原生 Canvas 是正常阅读主路径；DOM-only/JS 驱动页面、完整 HTML5/SVG/MathML/特殊资源等价及部分高级 CSS 仍有兼容依赖。旧阅读器主体和按需 WebView fallback 不得提前删除。
+
 
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
@@ -1269,3 +1269,9 @@
 - 生产调用链：HTML5 tracked tree/结构 allowlist → 等长 tag normalization → TagHandler synthetic glyph → Spanned/StaticLayout → measured HTML columns → ReaderView Canvas。回归源码覆盖 parser/source map、producer columns 和 JVM contract。
 - 呈现边界：当前为线性 fraction slash/radical prefix，不是二维堆叠分数线/根号上横线；mroot、嵌套结构、矩阵/表格、CSS cascade 继续 fallback。测试未运行；未启动 CI、未构建 APK、未访问服务器；旧阅读器与 WebView fallback 保留。
 - 第二类专属编号：已登记至697，下一条698。
+
+# 2026-12-27｜收紧原生 MathML 空 token 门禁（第二类专属编号 699）
+
+- 专属编号699：修复空 MathML token 在 Html/Spanned 转换中消失、却被原生分数/根式/上下标接受的问题。token 必须有文本节点且不得有子元素；mrow、mfrac、msqrt、msup/msub 操作数必须含有效内容；whitespace-only mtext 不能单独充当分数/根式操作数。
+- 增加 Android parser instrumentation 与 JVM reader contract 回归源码，覆盖空分子/分母、分组 token、根式、上下标和仅含空白的操作数；非法结构继续按需回退 WebView。
+- 不改变合法公式线性输出、原始 UTF-16 source map、Canvas 测量链和旧阅读器兼容边界。第二类专属编号：已登记至699，下一条700。
