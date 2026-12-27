@@ -1,8 +1,8 @@
-## 第二类阅读器迁移进度（任务 688）
+## 第二类阅读器迁移进度（任务 689）
 
-- 任务688校正任务687前移 scroll-generation completion 后的 callback 结构与缩进，并将同步异常回归契约精确定位到 evaluator catch 分支；不改变 generation ownership 与 fallback 行为。
-- 任务687修复旧文档 callback 未释放自身 programmatic-scroll generation 的问题；任务686修复导航取消时旧 WebView evaluation callback 丢失和同 URL 新文档 fence；任务685修正重试调度测试签名；任务684封闭 DOM viewport 重试异常；任务683补齐有限重试；任务682保留失败 paragraph anchor；任务681确保净化注入完成后才恢复阅读位置。
-- 本轮仅静态源码结构审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK 未运行。未改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
+- 任务689修正净化模型测试中旧三参数 page-finished restore 调用断言；现在锁定 host document generation 捕获、四参数 restore 调用和 generation fence，避免测试继续要求已废弃的 Activity 调用签名。
+- 任务688校正任务687前移 scroll-generation completion 后的 callback 结构与缩进，并收紧同步异常 catch 契约；任务687修复旧文档 callback 的 scroll-generation 租约泄漏；任务686修复导航取消时旧 WebView evaluation callback 丢失和同 URL 新文档 fence；任务685修正重试调度测试签名。
+- 本轮仅静态源码审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK 未运行。未改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
 - DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
 
 
