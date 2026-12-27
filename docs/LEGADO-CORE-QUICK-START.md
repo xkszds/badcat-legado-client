@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 694：将通过 XML allowlist 的 inline SVG 几何子集接入 HTML→ImageSpan→source map→ImageColumn→request-fenced bitmap resolver→Canvas；内存尺寸/解码不走书籍文件缓存或网络，页面发布前执行 64×64 raster preflight，布局尺寸限制为 4096 px/4,194,304 pixels，整章超限通过 sentinel 整章回退。保留 UTF-16 映射和 title/desc alt；SVG text、交互祖先、脚本/外部引用、inline CSS/stylesheet cascade、MathML 继续 fail-closed。回归源码已补，未运行。下一条 695。详情见 `docs/task-registers/02-READER-694.md`。
+- 最新任务 695：安全 MathML token/row 子集接入 HTML→Spanned→原始 UTF-16 source map→Canvas；只支持 math/mrow/mi/mn/mo/mtext/ms 线性文本结构，mi 原生斜体，等长 tag normalization 不移动源坐标。分数/根式/上下标/表格/语义注释/未知属性、交互祖先及任何 CSS cascade 继续 fail-closed 到按需 WebView；template 惰性 MathML 不触发。回归源码已补，未运行。下一条 696。详情见 `docs/task-registers/02-READER-695.md`。
+- 任务 694：安全 inline SVG 几何子集已接入 HTML→ImageSpan→source map→ImageColumn→request-fenced bitmap resolver→Canvas；内存尺寸/解码不走书籍文件缓存或网络，页面发布前执行 64×64 raster preflight，布局尺寸限制为 4096 px/4,194,304 pixels，整章超限通过 sentinel 整章回退。保留 UTF-16 映射和 title/desc alt；SVG text、交互祖先、脚本/外部引用、inline CSS/stylesheet cascade 继续 fail-closed。回归源码已补，未运行。详情见 `docs/task-registers/02-READER-694.md`。
 - 任务 693：修复外部 SVG 原生图片 intrinsic size 的小数截断；document dimensions 与 viewBox 按轴回退并向上取整，避免合法 fractional SVG 被缩小或变成零尺寸。回归源码已补，未运行。详情见 `docs/task-registers/02-READER-693.md`。
 - 任务 692：建立活动 inline SVG/MathML foreign-content fail-closed 边界，避免 TagSoup 静默丢失内容；任务694已将通过 allowlist 的 SVG 基础矢量子集迁入 Canvas，MathML、unsafe/复杂 SVG 仍 fallback。详情见 `docs/task-registers/02-READER-692.md`。
 - 最新任务 691：修复同章节 WebView 重载时历史书签跳转因旧 callback 被正确 fence 后丢失的问题；新增 bookmark 专属 pending DOM anchor 与 request generation，导航取消后可由新 page-finished 续接；viewport capture 增加 host-generation fence，旧文档快照不再写入偏好。静态审查，验证未运行。下一条 692。详情见 `docs/task-registers/02-READER-691.md`。

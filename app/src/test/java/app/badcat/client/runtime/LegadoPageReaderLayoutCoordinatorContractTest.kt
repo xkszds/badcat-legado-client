@@ -566,6 +566,17 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun mathMlTokenSubsetIsBoundedAndKeepsComplexMarkupOnFallback() {
+        val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        assertTrue(parser.contains("prepareMathMlHtml(inlineSvg.html)"))
+        assertTrue(parser.contains("MathMlPreparation"))
+        assertTrue(parser.contains("html-mathml-css-cascade-unsupported"))
+        assertTrue(parser.contains("sourceLayoutMap = if (parsedHtml.imageSourcesConsistent) createSourceLayoutMap"))
+        assertFalse(parser.contains("activeForeignContentUnsupportedReason"))
+        assertTrue(parser.contains("val allowedElements = setOf(\"math\", \"mrow\", \"mi\", \"mn\", \"mo\", \"mtext\", \"ms\")"))
+    }
+
+    @Test
     fun inlineSvgUsesTheAllowlistedSourceAndRealCanvasImagePipeline() {
         val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
         val svg = File("src/main/java/io/legado/app/utils/SvgUtils.kt").readText()

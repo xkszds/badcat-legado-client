@@ -1,3 +1,15 @@
+# 第二类专属编号 695｜将安全 MathML token/row 子集接入 Canvas HTML 正文链
+
+- 日期：2026-12-27；基线 main：`d1d52b60049095444533dcb63e4b7233704b57fa`；承接任务694；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游对照：固定上游的正文 HTML 仍由 Android Spanned/HTML 列布局承接；未发现 MathML 专用原生布局调用链。本任务只在 Badcat HTML→Spanned→Canvas 生产管线增加安全的线性 token/row 子集，不声称上游 MathML 等价。
+- 支持范围：活动 MathML root 仅允许 `math/mrow/mi/mn/mo/mtext/ms`；`math` 与 `mrow` 归一为中性 span，`mi` 归一为 italic，数字/运算符/文本 token 保留为线性文本。tag name 改写按原始 UTF-16 长度补空格，避免改变源坐标；原有 source-layout map 仍从原始 HTML 建立。仅允许 MathML root 的精确 MathML xmlns 和 `display=inline`，子节点不允许属性；token 节点只能含文本。
+- 兼容边界：分数、根式、上下标、矩阵/表格、semantics/annotation、未知标签/属性、非 inline display、活动交互祖先、无效/隐式 source range、超限节点/深度/公式长度继续 fail-closed 到按需 WebView。任何 stylesheet/additional CSS 或活动 inline style 存在时，MathML 保持 fallback，避免把原 MathML selector/cascade 错投到 span/i。template/noscript 惰性 MathML 不触发 fallback；不触碰 SVG 子集与外部 SVG ImageProvider 链。
+- 实际调用链：HTML → HTML5 tracked tree 识别活动 MathML → allowlist/source-range 校验 → 等长 tag normalization → Android Html/Spanned（`mi` italic）→ 原始 source UTF-16 map → 既有 HTML measured columns → Canvas；超出子集由 `Parsed.unsupportedReason` 阻止 layout 发布并走 LegacyReaderWebViewHost。
+- 回归源码：Android parser instrumentation 覆盖 token/row 原生解析、italic、source-layout UTF-16 对齐、template 惰性内容、分数/属性/stylesheet fallback；JVM reader contract 锁定生产 parser 接线、allowlist 与 CSS fail-closed。未运行测试。
+- 验证/边界：仅静态源码与调用链审查；Gradle/Kotlin/JUnit/Android instrumentation/API28/API35/第一层 CI/第二层八大类/APK 均 NOT RUN。未修改 workflow、未启动/取消 CI、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。下一条第二类专属编号 696。
+
+---
+
 # 第二类专属编号 694｜将安全 inline SVG 子集接入 Canvas 原生图片链
 
 - 日期：2026-12-27；基线 main：`9f76f1c290f22803dad68476d835f0d8e183a81b`；承接任务693；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

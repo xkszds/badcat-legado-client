@@ -213,14 +213,40 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun activeMathMlIsRejectedWhileTemplateMathMlRemainsInert() {
+    fun safeMathMlTokenRowsUseCanvasAndPreserveSourceCoordinates() {
         val inert = """<template><math><mi>x</mi></math><svg><path d="M0 0"/></svg></template><p>visible</p>"""
         assertEquals(null, LegadoPageHtmlSpannedParser.parseWithSourceMap(inert, density = 1f).unsupportedReason)
 
-        val math = """<p>before</p><math><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math><p>after</p>"""
+        val math = """<p>before</p><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math><p>after</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(math, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(parsed.spanned.toString().contains("x+1"))
+        val sourcePosition = math.indexOf("x</mi>")
+        val layoutPosition = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(sourcePosition)
+        assertEquals('x', parsed.spanned[layoutPosition])
+        assertTrue(
+            parsed.spanned.getSpans(
+                layoutPosition, layoutPosition + 1, android.text.style.StyleSpan::class.java,
+            ).any { it.style == android.graphics.Typeface.ITALIC },
+        )
+    }
+
+    @Test
+    fun complexOrStyledMathMlKeepsCompatibilityFallback() {
+        val fraction = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(math, density = 1f).unsupportedReason,
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(fraction, density = 1f).unsupportedReason,
+        )
+        val unsafe = """<math><mi onclick="run()">x</mi></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(unsafe, density = 1f).unsupportedReason,
+        )
+        val styled = """<style>mi { color: red; }</style><math><mi>x</mi></math>"""
+        assertEquals(
+            "html-mathml-css-cascade-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(styled, density = 1f).unsupportedReason,
         )
     }
 

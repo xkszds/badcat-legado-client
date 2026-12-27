@@ -24,6 +24,7 @@ import android.text.style.ReplacementSpan
 import java.util.ArrayDeque
 import org.xml.sax.XMLReader
 import kotlin.math.roundToInt
+import org.jsoup.nodes.Comment
 import org.jsoup.nodes.DataNode
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
@@ -55,6 +56,7 @@ internal object LegadoPageHtmlSpannedParser {
 
     private data class InlineSvgRecord(val sourceStartUtf16: Int, val sourceEndUtf16: Int, val source: String, val altText: String?)
     private data class InlineSvgPreparation(val html: String, val records: List<InlineSvgRecord>, val unsupportedReason: String? = null)
+    private data class MathMlPreparation(val html: String, val rootCount: Int, val unsupportedReason: String? = null)
     private data class NormalizedHtml(val html: String, val unsupportedReason: String?, val inlineSvgRecords: List<InlineSvgRecord> = emptyList())
 
     private data class NormalizedSpanned(
@@ -989,8 +991,16 @@ internal object LegadoPageHtmlSpannedParser {
         return true
     }
 
-    private fun activeForeignContentUnsupportedReason(html: String): String? {
-        val document = Parser.htmlParser().parseInput(html, "")
+    /**
+     * Admit only a deliberately small, text-preserving MathML presentation subset.
+     *
+     * MathML token/row tags are not interpreted by Android Html.fromHtml. Normalize
+     * math/mrow to neutral spans and mi to italic while keeping every tag length
+     * unchanged; this preserves the original source-to-layout coordinate walk.
+     * Constructs needing two-dimensional layout remain on the compatibility renderer.
+     */
+    private fun prepareMathMlHtml(html: String): MathMlPreparation {
+        val document = Parser.htmlParser().setTrackPosition(true).parseInput(html, "")
         fun isActive(element: Element): Boolean {
             var current: Element? = element
             while (current != null) {
@@ -1000,9 +1010,136 @@ internal object LegadoPageHtmlSpannedParser {
             }
             return true
         }
-        return document.getAllElements().firstOrNull { element ->
-            element.normalName() == "math" && isActive(element)
-        }?.let { "html-mathml-inline-unsupported" }
+        val roots = document.getAllElements().filter { element ->
+            element.normalName() == "math" && isActive(element) &&
+                element.parents().none { it.normalName() == "math" }
+        }
+        if (roots.isEmpty()) return MathMlPreparation(html, 0)
+        fun unsupported(reason: String) = MathMlPreparation(html, roots.size, reason)
+        if (roots.size > 32) return unsupported("html-mathml-resource-limit")
+
+        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms")
+        val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
+        val rewrites = ArrayList<Triple<Int, Int, String>>()
+        var totalElements = 0
+        var totalTextChars = 0
+
+        fun rewrittenTag(tag: String, sourceName: String): String? {
+            val targetName = when (sourceName) {
+                "math", "mrow" -> "span"
+                "mi" -> "i"
+                else -> sourceName
+            }
+            val pattern = Regex(
+                """^(<\s*/?\s*)""" + Regex.escape(sourceName) + """(?=[\s/>])""",
+                RegexOption.IGNORE_CASE,
+            )
+            val match = pattern.find(tag) ?: return null
+            val paddedName = targetName.padEnd(sourceName.length, ' ')
+            if (paddedName.length != sourceName.length) return null
+            return tag.replaceRange(match.range, match.groupValues[1] + paddedName)
+        }
+
+        for (root in roots) {
+            if (root.parents().any { it.normalName() in setOf("a", "button", "svg") }) {
+                return unsupported("html-mathml-interactive-wrapper-unsupported")
+            }
+            val elements = root.getAllElements()
+            totalElements += elements.size
+            if (totalElements > 2048) return unsupported("html-mathml-resource-limit")
+            totalTextChars += elements.sumOf { element ->
+                element.textNodes().sumOf { node -> node.getWholeText().length }
+            }
+            if (totalTextChars > 256 * 1024) return unsupported("html-mathml-resource-limit")
+
+            val rootStartRange = root.sourceRange()
+            val rootEndRange = root.endSourceRange()
+            if (!rootStartRange.isTracked || rootStartRange.isImplicit ||
+                !rootEndRange.isTracked || rootEndRange.isImplicit
+            ) return unsupported("html-mathml-source-range-unsupported")
+            val rootStart = rootStartRange.start().pos()
+            val rootCloseStart = rootEndRange.start().pos()
+            val rootCloseEnd = findTagEnd(html, rootCloseStart)
+                ?: return unsupported("html-mathml-source-range-unsupported")
+            if (rootStart !in html.indices || rootCloseEnd - rootStart > 512 * 1024) {
+                return unsupported("html-mathml-resource-limit")
+            }
+
+            for (element in elements) {
+                val name = element.normalName()
+                if (name !in allowedElements || (element !== root && name == "math")) {
+                    return unsupported("html-mathml-inline-unsupported")
+                }
+                if (element === root) {
+                    for (attribute in element.attributes()) {
+                        when (attribute.key.lowercase()) {
+                            "xmlns" -> if (attribute.value != "http://www.w3.org/1998/Math/MathML") {
+                                return unsupported("html-mathml-inline-unsupported")
+                            }
+                            "display" -> if (!attribute.value.equals("inline", ignoreCase = true)) {
+                                return unsupported("html-mathml-inline-unsupported")
+                            }
+                            else -> return unsupported("html-mathml-inline-unsupported")
+                        }
+                    }
+                } else if (element.attributes().size() != 0) {
+                    return unsupported("html-mathml-inline-unsupported")
+                }
+                if (name in tokenElements && element.children().isNotEmpty()) {
+                    return unsupported("html-mathml-inline-unsupported")
+                }
+                if (element.childNodes().any { it !is Element && it !is TextNode && it !is Comment }) {
+                    return unsupported("html-mathml-inline-unsupported")
+                }
+                if (element.textNodes().any { node ->
+                        node.getWholeText().any { char ->
+                            char.code == 0 || (char.code < 0x20 && char !in listOf('\t', '\n', '\r', '\u000C'))
+                        }
+                    }
+                ) return unsupported("html-mathml-inline-unsupported")
+
+                var depth = 0
+                var parent = element.parent()
+                while (parent != null && parent !== root.parent()) {
+                    depth++
+                    parent = parent.parent()
+                }
+                if (depth > 32) return unsupported("html-mathml-resource-limit")
+
+                val startRange = element.sourceRange()
+                val endRange = element.endSourceRange()
+                if (!startRange.isTracked || startRange.isImplicit ||
+                    !endRange.isTracked || endRange.isImplicit
+                ) return unsupported("html-mathml-source-range-unsupported")
+                val openStart = startRange.start().pos()
+                val openEnd = findTagEnd(html, openStart)
+                    ?: return unsupported("html-mathml-source-range-unsupported")
+                val closeStart = endRange.start().pos()
+                val closeEnd = findTagEnd(html, closeStart)
+                    ?: return unsupported("html-mathml-source-range-unsupported")
+                if (openStart !in html.indices || closeStart !in html.indices ||
+                    !html.substring(closeStart, closeEnd).trimStart().startsWith("</", ignoreCase = true)
+                ) return unsupported("html-mathml-source-range-unsupported")
+
+                val opening = html.substring(openStart, openEnd)
+                val closing = html.substring(closeStart, closeEnd)
+                val rewrittenOpening = rewrittenTag(opening, name)
+                    ?: return unsupported("html-mathml-source-range-unsupported")
+                val rewrittenClosing = rewrittenTag(closing, name)
+                    ?: return unsupported("html-mathml-source-range-unsupported")
+                if (rewrittenOpening.length != openEnd - openStart ||
+                    rewrittenClosing.length != closeEnd - closeStart
+                ) return unsupported("html-mathml-source-range-unsupported")
+                if (rewrittenOpening != opening) rewrites += Triple(openStart, openEnd, rewrittenOpening)
+                if (rewrittenClosing != closing) rewrites += Triple(closeStart, closeEnd, rewrittenClosing)
+            }
+        }
+
+        var normalized = html
+        rewrites.sortedByDescending { it.first }.forEach { (start, end, replacement) ->
+            normalized = normalized.replaceRange(start, end, replacement)
+        }
+        return MathMlPreparation(normalized, roots.size)
     }
 
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
@@ -1014,13 +1151,13 @@ internal object LegadoPageHtmlSpannedParser {
         additionalCss: String,
     ): NormalizedHtml {
         val inlineSvg = prepareInlineSvgHtml(html)
-        val sourceHtml = inlineSvg.html
+        val mathMl = prepareMathMlHtml(inlineSvg.html)
+        val sourceHtml = mathMl.html
         val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(sourceHtml)
             ?: return NormalizedHtml(sourceHtml, "html-css-resource-syntax-unsupported", inlineSvg.records)
-        // Safe inline SVG roots become bounded native image resources after XML allowlist
-        // validation. MathML and unsafe SVG remain on the compatibility renderer.
-        var unsupportedReason: String? = inlineSvg.unsupportedReason
-            ?: activeForeignContentUnsupportedReason(sourceHtml)
+        // Safe inline SVG images and a bounded text-only MathML presentation subset
+        // enter Canvas; unsupported foreign-content remains fail-closed to WebView.
+        var unsupportedReason: String? = inlineSvg.unsupportedReason ?: mathMl.unsupportedReason
         val cssParts = ArrayList<String>()
         htmlResources.forEach { resource ->
             when (resource.name) {
@@ -1047,6 +1184,9 @@ internal object LegadoPageHtmlSpannedParser {
 ")
         if (inlineSvg.records.isNotEmpty() && rawCssText.isNotBlank()) {
             unsupportedReason = unsupportedReason ?: "html-svg-css-cascade-unsupported"
+        }
+        if (mathMl.rootCount > 0 && rawCssText.isNotBlank()) {
+            unsupportedReason = unsupportedReason ?: "html-mathml-css-cascade-unsupported"
         }
         val (cssText, commentsComplete) = stripCssComments(rawCssText)
         if (!commentsComplete) unsupportedReason = unsupportedReason ?: "html-css-comment-syntax-unsupported"
@@ -1085,7 +1225,7 @@ internal object LegadoPageHtmlSpannedParser {
         // active-document style elements above. Descending offsets keep every range
         // anchored to the original document and never rewrite tag-shaped text inside
         // comments or raw-text content.
-        var normalizedHtml = html
+        var normalizedHtml = mathMl.html
         htmlResources.asSequence()
             .filter { it.name == "style" || it.name == "script" }
             .sortedByDescending { it.contentStart ?: -1 }
@@ -1105,6 +1245,9 @@ internal object LegadoPageHtmlSpannedParser {
         val hasInlineStyle = activeElements.any { !it.attributes["style"].isNullOrBlank() }
         if (inlineSvg.records.isNotEmpty() && hasInlineStyle) {
             unsupportedReason = unsupportedReason ?: "html-svg-css-cascade-unsupported"
+        }
+        if (mathMl.rootCount > 0 && hasInlineStyle) {
+            unsupportedReason = unsupportedReason ?: "html-mathml-css-cascade-unsupported"
         }
         val hasClassOrId = activeElements.any {
             "class" in it.attributes || "id" in it.attributes
