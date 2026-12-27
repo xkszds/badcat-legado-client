@@ -46,6 +46,26 @@ internal fun readBoundedHighlightRuleFile(input: InputStream, maxBytes: Int): St
     return String(output.toByteArray(), Charsets.UTF_8)
 }
 
+/** Serializes a rule file without allowing Gson to grow an unbounded export buffer. */
+internal fun encodeBoundedHighlightRuleFile(file: HighlightRuleFile, maxBytes: Int): ByteArray {
+    require(maxBytes > 0)
+    val output = object : ByteArrayOutputStream() {
+        override fun write(value: Int) {
+            require(count < maxBytes) { "规则文件超过大小限制" }
+            super.write(value)
+        }
+
+        override fun write(buffer: ByteArray, offset: Int, length: Int) {
+            require(length <= maxBytes - count) { "规则文件超过大小限制" }
+            super.write(buffer, offset, length)
+        }
+    }
+    java.io.OutputStreamWriter(output, Charsets.UTF_8).use { writer ->
+        GSON.toJson(file, writer)
+    }
+    return output.toByteArray()
+}
+
 /** Global manager for the single Room-owned automatic highlight-rule catalog. */
 class ReaderHighlightRuleManagementActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
@@ -487,8 +507,9 @@ class ReaderHighlightRuleManagementActivity : Activity() {
 
     private fun exportRules(rules: List<HighlightRule>) {
         if (rules.isEmpty()) return toast("没有可导出的规则")
-        val bytes = GSON.toJson(HighlightRuleFile(HighlightRuleFile.TYPE, rules)).toByteArray(Charsets.UTF_8)
-        if (bytes.size > MAX_RULE_FILE_BYTES) return toast("导出文件超过大小限制，请缩小选择范围")
+        val bytes = runCatching {
+            encodeBoundedHighlightRuleFile(HighlightRuleFile(HighlightRuleFile.TYPE, rules), MAX_RULE_FILE_BYTES)
+        }.getOrElse { return toast("导出失败：${it.message.orEmpty()}") }
         pendingExport = bytes
         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)

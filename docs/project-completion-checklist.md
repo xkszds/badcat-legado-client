@@ -1,3 +1,8 @@
+# 2026-12-28｜将高亮规则 JSON 导出限制前移到序列化过程（第二类专属编号 748）
+
+- 导出由 Gson 直接写入受限 UTF-8 ByteArrayOutputStream，每次写入前检查 8 MiB 剩余容量；超限在序列化过程中停止，避免先构造完整超大 JSON String/ByteArray。
+- 新增 JVM 回归源码覆盖 UTF-8 精确上限、超限中止和非法上限。未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜限制高亮规则 JSON 导入导出的内存边界（第二类专属编号 747）
 
 - 规则文件导入按 UTF-8 字节流限制 8 MiB，超限在 JSON 解析前拒绝；导出生成数据后同样检查 8 MiB，超限提示缩小选择范围，不截断。
