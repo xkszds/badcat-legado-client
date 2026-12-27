@@ -1,3 +1,14 @@
+# 第二类专属编号 727｜统一连续滚动新手势的 Scroller 中止入口
+
+- 日期：2026-12-28；基于 main `aab58ff1d730a6703f1f03d114fb2cc407cc3340`；承接任务726；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核任务726发现 ACTION_DOWN 的直接 Scroller 中止/dragging reset 与既有 `cancelPageTurn()` 重复；后者已负责 Scroller forceFinished、dragging/pointer 清理及 VelocityTracker 回收。
+- 修正：移除 ACTION_DOWN 重复状态重置，以 `cancelPageTurn()` 作为共享取消入口；新 VelocityTracker 在共享取消之后创建，当前 offset 不变。
+- 回归源码：contract 锁定 ACTION_DOWN → cancelPageTurn → 新 VelocityTracker，以及共享入口内 forceFinished → dragging reset；禁止在 ACTION_DOWN 再复制该逻辑。
+- 边界：仅收敛状态所有权，不改变手势行为和任务720–726既有 pointer/velocity/slop/fling 语义；旧 renderer/WebView fallback 保留。未运行验证。
+- 下一条第二类专属编号：728。
+
+---
+
 # 第二类专属编号 726｜新触摸开始时中止仍在运行的连续滚动惯性
 
 - 日期：2026-12-28；基于 main `064bd51942039969b113a5b7f7846d5b1d437dee`；承接任务725；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -1,3 +1,14 @@
+# 2026-12-28｜统一连续滚动新手势的 Scroller 中止入口（第二类专属编号 727）
+
+- 专属编号727：复核发现任务726新增的 ACTION_DOWN Scroller 中止/dragging reset 已由既有 cancelPageTurn() 完整承担；移除重复实现，以共享取消入口统一管理 Scroller、pointer、VelocityTracker 与拖动状态。新手势在取消后初始化。
+- 回归源码：contract 锁定 ACTION_DOWN 先调用 cancelPageTurn，取消入口内部 forceFinished 与 dragging reset 的顺序，以及新 VelocityTracker 后置创建。
+
+## 第二类阅读器迁移进度（任务 727）
+
+- 连续滚动中止逻辑只有一个生产状态所有者；不改变当前 offset、fling 或触摸行为，旧 renderer/WebView fallback 保留。
+
+---
+
 # 2026-12-28｜新触摸开始时中止仍在运行的连续滚动惯性（第二类专属编号 726）
 
 - 专属编号726：对齐固定 ScrollPageDelegate 的 ACTION_DOWN → abortAnim 生命周期；连续滚动收到新触摸时先终止未结束的 Scroller fling 并复位 dragging，再建立新触点与速度追踪，防止旧 computeScroll 覆盖新手势位置。

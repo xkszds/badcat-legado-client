@@ -503,19 +503,25 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun continuousScrollTouchDownAbortsAnActiveFlingBeforeStartingANewGesture() {
+    fun continuousScrollTouchDownUsesSharedGestureCancellationBeforeStartingANewGesture() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
         val down = touch.substringAfter("MotionEvent.ACTION_DOWN -> {")
             .substringBefore("MotionEvent.ACTION_POINTER_DOWN ->")
+        val cancel = source.substringAfter("private fun cancelPageTurn() {")
+            .substringBefore("\n    private fun contentWidthPx()")
 
-        val abortFling = down.indexOf("scrollScroller.forceFinished(true)")
-        val resetDragging = down.indexOf("scrollDragging = false")
+        val cancelGesture = down.indexOf("cancelPageTurn()")
         val createVelocityTracker = down.indexOf("velocityTracker = VelocityTracker.obtain().also { it.clear() }")
-        assertTrue(down.contains("if (pageAnimMode == PageAnim.scrollPageAnim)"))
+        val abortFling = cancel.indexOf("scrollScroller.forceFinished(true)")
+        val resetDragging = cancel.indexOf("scrollDragging = false")
+
+        assertTrue(cancelGesture >= 0)
+        assertTrue(createVelocityTracker > cancelGesture)
         assertTrue(abortFling >= 0)
         assertTrue(resetDragging > abortFling)
-        assertTrue(createVelocityTracker > resetDragging)
+        assertFalse(down.contains("scrollScroller.forceFinished(true)"))
+        assertFalse(down.contains("scrollDragging = false"))
     }
 
     @Test

@@ -2749,11 +2749,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 pauseAutoPageForTouch()
                 resetPullBookmarkGesture(animate = false)
                 cancelPageTurn()
-                if (pageAnimMode == PageAnim.scrollPageAnim) {
-                    // Match ScrollPageDelegate.abortAnim(): a fresh touch interrupts the active fling.
-                    scrollScroller.forceFinished(true)
-                    scrollDragging = false
-                }
                 val hadSelection = selectedTextSelection != null
                 removeCallbacks(selectionLongPressRunnable)
                 val touchedHandle = selectionHandleAt(event.x, event.y)

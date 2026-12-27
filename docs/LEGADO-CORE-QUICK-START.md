@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 726：连续滚动中惯性尚未结束时收到新 ACTION_DOWN，现先中止旧 Scroller fling 并复位 dragging，再初始化新手势，避免旧惯性覆盖新触摸。新增 ReaderView contract；未运行验证。下一条727。详情见 docs/task-registers/02-READER-726.md。
+- 最新任务 727：复核发现任务726新增的 ACTION_DOWN Scroller 中止与 dragging reset 已由既有 cancelPageTurn() 负责，现移除重复实现，以共享取消入口统一管理；新 VelocityTracker 在取消后创建。新增调用链 contract；未运行验证。下一条728。详情见 docs/task-registers/02-READER-727.md。
+- 前序任务 726：连续滚动新触摸中止仍在运行的 Scroller fling 并复位 dragging；任务727将其收敛到既有共享取消入口，避免重复状态所有权。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-726.md。
 - 前序任务 725：修正连续滚动首次越过 slop 的首帧偏移；普通阅读首次越阈只重设 pointer 0 起点和 offset baseline，不应用该首帧 delta，后续 MOVE 才滚动。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-725.md。
 - 前序任务 724：将连续滚动速度采样前移至 slop 判断之前；每个 ACTION_MOVE 先 addMovement + computeCurrentVelocity(1000)，保留越阈前速度轨迹。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-724.md。
 - 前序任务 723：对齐 fling 速度指针与结束时机；MOVE 采样后计算，UP/CANCEL 使用 VelocityTracker.yVelocity 默认 pointer ID 0，不在结束事件重新采样/计算。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-723.md。
