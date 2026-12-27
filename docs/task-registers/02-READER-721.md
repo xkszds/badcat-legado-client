@@ -19,7 +19,7 @@
 ## 实施结果（2026-12-27）
 
 - 生产修复：每次连续滚动 POINTER_UP 均先按 pinned ReadView.setStartPoint 的语义将起点重设为 event.x/event.y（pointer 0），并重置 scroll offset baseline；active pointer ID 仍独立按最后剩余触点规则交接。
-- 速度生命周期：ACTION_DOWN 初始化空 tracker；POINTER_DOWN/POINTER_UP/ACTION_UP 不再追加 movement 或清空 handoff 历史；仅 scrollDragging 的 ACTION_MOVE 采样，保持当前 active pointer 的 fling 速度轨迹。
+- 速度生命周期：ACTION_DOWN 初始化空 tracker；POINTER_DOWN/POINTER_UP/ACTION_UP/ACTION_CANCEL 不再追加 movement 或清空 handoff 历史；仅 scrollDragging 的 ACTION_MOVE 采样，保持当前 active pointer 的 fling 速度轨迹。
 - 回归源码：更新 POINTER_UP contract，新增 VelocityTracker 采样生命周期 contract。现有双指/三指 helper 测试继续覆盖 lastRemainingPointerIndex。
 - 状态：生产与回归源码已同步；本轮未运行 Gradle/JUnit/Instrumentation/CI/构建/APK/API28/35。旧阅读器主体与 WebView fallback 保留。
 - 下一条第二类专属编号：722。

@@ -3034,7 +3034,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 activeSelectionHandle = null
                 if (pageDragging) animatePageTurn(commit = false)
                 if (pageAnimMode == PageAnim.scrollPageAnim && scrollDragging) {
-                    velocityTracker?.addMovement(event)
                     velocityTracker?.computeCurrentVelocity(1000)
                     val velocityY = if (activeScrollPointerId != MotionEvent.INVALID_POINTER_ID) {
                         velocityTracker?.getYVelocity(activeScrollPointerId) ?: 0f

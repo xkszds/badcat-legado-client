@@ -482,6 +482,9 @@ class LegadoPageReaderViewContractTest {
         val up = touch.substringAfter("MotionEvent.ACTION_UP -> {")
             .substringBefore("MotionEvent.ACTION_CANCEL ->")
         assertFalse(up.contains("addMovement(event)"))
+
+        val cancel = touch.substringAfter("MotionEvent.ACTION_CANCEL -> {")
+        assertFalse(cancel.contains("addMovement(event)"))
     }
 
     @Test

@@ -1,6 +1,6 @@
 # 2026-12-27｜对齐连续滚动 POINTER_UP 起点与速度采样生命周期（第二类专属编号 721）
 
-- 专属编号721：每次连续滚动 POINTER_UP 均按 pinned ReadView.setStartPoint(event.x,event.y,false) 重设 pointer 0 起点和 scroll offset baseline；active pointer ID 仍按最后剩余触点规则独立交接。VelocityTracker 改为 ACTION_DOWN 初始化、仅在有效 ACTION_MOVE 采样，避免 pointer handoff 丢失其他触点的速度历史。
+- 专属编号721：每次连续滚动 POINTER_UP 均按 pinned ReadView.setStartPoint(event.x,event.y,false) 重设 pointer 0 起点和 scroll offset baseline；active pointer ID 仍按最后剩余触点规则独立交接。VelocityTracker 改为 ACTION_DOWN 初始化、仅在有效 ACTION_MOVE 采样，ACTION_UP/CANCEL 不追加样本，pointer handoff 不清空其他触点的速度历史。
 - 回归源码：更新 ReaderView pointer-up contract，新增 VelocityTracker 采样生命周期 contract。
 
 ## 第二类阅读器迁移进度（任务 721）
