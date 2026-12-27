@@ -30,6 +30,16 @@ import kotlin.math.max
 import kotlin.math.min
 
 @Suppress("SpellCheckingInspection")
+/**
+ * Validates a PalmDOC text-record index before translating it to a PDB record.
+ * The two invalid ranges are mutually exclusive, so they must be joined with OR.
+ */
+internal fun validateMobiTextRecordIndex(index: Int, textRecordCount: Int) {
+    if (index < 0 || index >= textRecordCount) {
+        throw IndexOutOfBoundsException("Text record index out of bounds")
+    }
+}
+
 abstract class MobiBook(
     private val pdbFile: PDBFile,
     val headers: MobiEntryHeaders,
@@ -90,9 +100,7 @@ abstract class MobiBook(
     }
 
     fun getTextRecord(index: Int): ByteArray {
-        if (index < 0 && index >= palmdoc.numTextRecords) {
-            throw IndexOutOfBoundsException("Text record index out of bounds")
-        }
+        validateMobiTextRecordIndex(index, palmdoc.numTextRecords)
         var content = getRecord(index + 1).array()
         content = removeTrailingEntries(content)
         return decompressor.decompress(content)

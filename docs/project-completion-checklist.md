@@ -1,3 +1,8 @@
+# 2026-12-28｜修复 MOBI 文本记录索引越界判断（第二类专属编号 743）
+
+- MOBI 文本记录索引校验由互斥条件 AND 改为 OR，在读取 PDB 记录前拒绝负索引和越界索引；新增 JVM 回归源码覆盖合法边界、负数、末端越界和空记录集。
+- 未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜修复 MOBI KF6 同一 section 多章重复正文（第二类专属编号 742）
 
 - KF6 正文按 TOC filepos 从当前 section 精确切片；同 section 下一章作为结束位置，跨 section 时在目标 section 前停止，避免多个目录项重复展示整段正文。
