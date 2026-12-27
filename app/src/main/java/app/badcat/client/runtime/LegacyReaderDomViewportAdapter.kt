@@ -65,18 +65,18 @@ internal class LegacyReaderDomViewportAdapter(
                 var attemptCallbackDelivered = false
                 try {
                     evaluateJavascript(script) { result ->
-                    if (attemptCallbackDelivered || completionDelivered) {
-                        return@evaluateJavascript
+                        if (attemptCallbackDelivered || completionDelivered) {
+                            return@evaluateJavascript
+                        }
+                        attemptCallbackDelivered = true
+                        when {
+                            result == "true" -> finish(result)
+                            !isCurrent() -> finish(null)
+                            attempts >= maxAttempts -> finish(result)
+                            !scheduleNextAttempt() -> finish(result)
+                        }
                     }
-                    attemptCallbackDelivered = true
-                    when {
-                        result == "true" -> finish(result)
-                        !isCurrent() -> finish(null)
-                        attempts >= maxAttempts -> finish(result)
-                        !scheduleNextAttempt() -> finish(result)
-                    }
-                }
-            } catch (error: Exception) {
+                } catch (error: Exception) {
                 // A delayed retry runs after the Activity's initial try/catch has returned.
                 // Keep every attempt locally guarded so a transient WebView/JS-lease failure
                 // cannot escape the UI callback and strand the programmatic-scroll lease.

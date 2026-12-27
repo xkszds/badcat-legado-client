@@ -1,7 +1,7 @@
-## 第二类阅读器迁移进度（任务 681）
+## 第二类阅读器迁移进度（任务 684）
 
-- 任务681修复 WebView page-finished 的异步竞态：先等待当前文档的 Badcat AdBlock/AdMark 注入完成（或确认当前页无注入），再消费书签、旧像素滚动和 DOM viewport 恢复状态；无脚本页面也推进 generation ticket，过期 URL/旧 generation 不得触发恢复。Activity 恢复入口再次验证 documentVersion/URL，注入异常仍不阻断阅读恢复。
-- 任务680修复旧像素进度迁移 lease 只能在 DOM paragraph anchor 实际持久化后完成；已加载文档失败时原位重试。
+- 任务684封闭 DOM viewport 同文档延迟重试的异常路径：每轮 evaluator 同步抛错均在 adapter 内收口并按有限失败继续重试；重试次数耗尽、章节/文档/滚动 fence 失效或 scheduler 拒绝/抛错时只完成一次回调，交由既有 pixel fallback/anchor retain。
+- 任务683补齐同文档有限重试；任务682保留失败的 paragraph anchor 并安全回退；任务681确保 page-finished 等待净化注入完成后才消费阅读位置。
 - DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
 
 
