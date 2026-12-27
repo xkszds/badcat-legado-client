@@ -1,3 +1,14 @@
+# 第二类专属编号 713｜修复嵌套 MathML mspace 的 linebreak 前置校验
+
+- 日期：2026-12-27；基线 main：30778cd40ece03847c82bc32f3b4e3c2f27d02ec；承接任务712；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 缺口：任务712已在 mspace 后续遍历中允许 linebreak="auto"/"nobreak"，但递归 validExpression() 的 mspace 分支仍只允许 width/height/depth，且不检查 linebreak 值；导致带 linebreak 的直接或 mrow/结构化嵌套 mspace 在进入后续处理前就被拒绝。
+- 修复：递归门禁同步允许 linebreak 属性，并在同一层验证规范化值仅为 auto/nobreak；其他 newline/goodbreak/badbreak/未知值仍 fail-closed。后续提取与 WORD JOINER/ReplacementSpan/StaticLayout/Canvas 路径保持不变。
+- 回归源码：扩展 parser instrumentation 覆盖直接 nobreak 与 mrow 内 nobreak 的 marker/控制字符，以及嵌套 newline 拒绝；JVM contract 锁定 validExpression 的属性和值门禁。
+- 边界：修复任务712引入的递归校验不一致，不扩展 MathML 支持范围；旧阅读器主体和按需 WebView fallback 保留。验证未运行。
+- 下一条第二类专属编号：714。
+
+---
+
 # 第二类专属编号 712｜MathML mspace 保留 nobreak 换行约束
 
 - 日期：2026-12-27；基线 main：fcebbe3c8dd235712201720b90342708d0226420；承接任务711；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

@@ -2240,5 +2240,21 @@ class LegadoPageHtmlSpannedParserTest {
             """<math><mi>a</mi><mspace linebreak="newline"/><mi>b</mi></math>""", density = 1f,
         )
         assertEquals("html-mathml-inline-unsupported", unsupported.unsupportedReason)
+
+        val nested = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<math><mrow><mi>a</mi><mspace width="0.5em" linebreak="nobreak"/><mi>b</mi></mrow></math>""",
+            density = 1f,
+        )
+        assertEquals(null, nested.unsupportedReason)
+        val nestedMarker = nested.spanned.indexOf('\u200B')
+        assertTrue(nestedMarker > 0)
+        assertEquals('\u2060', nested.spanned[nestedMarker - 1])
+        assertEquals('\u2060', nested.spanned[nestedMarker + 1])
+
+        val nestedUnsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<math><mrow><mi>a</mi><mspace linebreak="newline"/><mi>b</mi></mrow></math>""",
+            density = 1f,
+        )
+        assertEquals("html-mathml-inline-unsupported", nestedUnsupported.unsupportedReason)
     }
 }

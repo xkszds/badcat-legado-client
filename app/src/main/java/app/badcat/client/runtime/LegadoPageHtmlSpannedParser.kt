@@ -1301,8 +1301,12 @@ internal object LegadoPageHtmlSpannedParser {
             if (name in tokenElements) return validToken(element, allowWhitespaceMtext)
             if (name == "mspace") {
                 if (element.children().isNotEmpty() || element.textNodes().isNotEmpty() ||
-                    element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth") }
+                    element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth", "linebreak") }
                 ) return false
+                val linebreak = element.attributes()
+                    .firstOrNull { it.key.equals("linebreak", ignoreCase = true) }
+                    ?.value?.trim()?.lowercase() ?: "auto"
+                if (linebreak !in setOf("auto", "nobreak")) return false
                 fun dimension(attribute: String): MathMlSpaceDimension? =
                     parseMathMlSpaceDimension(
                         element.attributes().firstOrNull { it.key.equals(attribute, ignoreCase = true) }?.value,
