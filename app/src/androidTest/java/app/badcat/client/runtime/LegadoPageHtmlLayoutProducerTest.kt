@@ -1176,6 +1176,33 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals(naturalLast.columns.last().endPx, justifiedLast.columns.last().endPx, 1f)
     }
     @Test
+    fun mathMlMspaceLinebreakAutoCanWrapButNoBreakKeepsTheWholeSequenceTogether() {
+        val paint = TextPaint().apply { textSize = 24f; density = 1f }
+        val lineWidth = kotlin.math.ceil(
+            paint.measureText("a") + 12f + paint.measureText("b") / 2f,
+        ).toInt()
+        val auto = LegadoPageHtmlLayoutProducer.produce(
+            html = """<math><mi>a</mi><mspace width="0.5em" linebreak="auto"/><mi>b</mi></math>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = lineWidth, imageStyle = null, imageSizes = emptyMap(),
+            visibleWidthPx = lineWidth,
+        )
+        val noBreak = LegadoPageHtmlLayoutProducer.produce(
+            html = """<math><mi>a</mi><mspace width="0.5em" linebreak="nobreak"/><mi>b</mi></math>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = lineWidth, imageStyle = null, imageSizes = emptyMap(),
+            visibleWidthPx = lineWidth,
+        )
+        assertTrue("auto mspace should remain native: ${auto.unsupportedReason}", auto.isComplete)
+        assertTrue("nobreak mspace should remain native: ${noBreak.unsupportedReason}", noBreak.isComplete)
+        assertTrue("auto mspace should expose a StaticLayout break opportunity", auto.measuredLines.size >= 2)
+        assertEquals("nobreak must not split the surrounding tokens", 1, noBreak.measuredLines.size)
+        val noBreakColumns = noBreak.measuredLines.single().columns.filterIsInstance<LegadoPageHtmlColumn>()
+        assertEquals(2, noBreakColumns.count { it.text == "\u2060" })
+        assertTrue(noBreakColumns.any { it.text == "\u200B" })
+    }
+
+    @Test
     fun mathMlMspaceNoBreakMarkerRemainsAMeasuredCanvasSpace() {
         val result = LegadoPageHtmlLayoutProducer.produce(html = """<math><mi>a</mi><mspace width="0.5em" linebreak="nobreak"/><mi>b</mi></math>""",
             paint = TextPaint().apply { textSize = 24f }, chapterStartUtf16 = 0, paragraphNumber = 1,
