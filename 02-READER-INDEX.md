@@ -1,3 +1,14 @@
+# 第二类专属编号 724｜将连续滚动速度采样前移至滑动阈值判断之前
+
+- 日期：2026-12-27；基于 main `f61f17cbfc9f0ed1ac2d5099f950381bbffe2416`；承接任务723；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：每个连续滚动 ACTION_MOVE 进入分支即 addMovement + computeCurrentVelocity(1000)，先于 active pointer lookup 和 Euclidean slop gate；不再只采样 scrollDragging 后的 MOVE。
+- 回归源码：更新 ReaderView contract，锁定采样早于 pointer lookup/slop gate，且 scrollDragging 内无重复采样。验证未运行。
+- 边界：仅恢复阈值前 MOVE 速度历史；任务720–723指针交接、起点重置、slop、默认 yVelocity pointer ID 0 与滚动几何保持。旧阅读器主体/WebView fallback 保留。
+- 状态：生产代码与回归源码已更新；静态审查，验证未运行。
+- 下一条第二类专属编号：725。
+
+---
+
 # 第二类专属编号 723｜对齐连续滚动 fling 的上游速度指针与计算时机
 
 - 日期：2026-12-27；基于 main `8f43c520b03de2fcb609e8519b3e571c39ccb03d`；承接任务722；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

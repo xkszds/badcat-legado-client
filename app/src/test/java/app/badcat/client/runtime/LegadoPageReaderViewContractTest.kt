@@ -454,7 +454,7 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun continuousScrollVelocityTrackerSamplesOnlyAcceptedMoveEventsLikeLegado() {
+    fun continuousScrollVelocityTrackerSamplesEveryMoveBeforeDragSlopLikeLegado() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val touch = view.substringAfter("override fun onTouchEvent(event: MotionEvent)")
         val down = touch.substringAfter("MotionEvent.ACTION_DOWN -> {")
@@ -476,10 +476,17 @@ class LegadoPageReaderViewContractTest {
             .substringBefore("MotionEvent.ACTION_UP ->")
         val scrollMove = move.substringAfter("if (pageAnimMode == PageAnim.scrollPageAnim) {")
             .substringBefore("if (pageAnimMode == PageAnim.coverPageAnim")
-        val dragging = scrollMove.substringAfter("if (scrollDragging) {").trimStart()
-        assertTrue(dragging.startsWith("velocityTracker?.addMovement(event)"))
-        assertTrue(dragging.indexOf("velocityTracker?.computeCurrentVelocity(1000)") >
-            dragging.indexOf("velocityTracker?.addMovement(event)"))
+        val movementSample = scrollMove.indexOf("velocityTracker?.addMovement(event)")
+        val velocityCalculation = scrollMove.indexOf("velocityTracker?.computeCurrentVelocity(1000)")
+        val pointerLookup = scrollMove.indexOf("val pointerIndex = event.findPointerIndex(activeScrollPointerId)")
+        val slopGate = scrollMove.indexOf("val startsScrollDragging = !scrollDragging")
+        val dragging = scrollMove.substringAfter("if (scrollDragging) {")
+        assertTrue(movementSample >= 0)
+        assertTrue(velocityCalculation > movementSample)
+        assertTrue(pointerLookup > velocityCalculation)
+        assertTrue(slopGate > pointerLookup)
+        assertFalse(dragging.contains("addMovement(event)"))
+        assertFalse(dragging.contains("computeCurrentVelocity("))
 
         val up = touch.substringAfter("MotionEvent.ACTION_UP -> {")
             .substringBefore("MotionEvent.ACTION_CANCEL ->")

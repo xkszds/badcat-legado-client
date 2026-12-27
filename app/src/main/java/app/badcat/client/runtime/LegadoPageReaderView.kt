@@ -2850,6 +2850,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     }
                 }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
+                    // Pinned ScrollPageDelegate samples every MOVE before evaluating the slop gate.
+                    velocityTracker?.addMovement(event)
+                    velocityTracker?.computeCurrentVelocity(1000)
                     val pointerIndex = event.findPointerIndex(activeScrollPointerId)
                         .takeIf { it >= 0 } ?: event.pointerCount - 1
                     val dx = event.getX(pointerIndex) - downX
@@ -2861,8 +2864,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         onUserPageNavigation?.invoke()
                     }
                     if (scrollDragging) {
-                        velocityTracker?.addMovement(event)
-                        velocityTracker?.computeCurrentVelocity(1000)
                         val value = chapter ?: return true
                         val viewportHeight = scrollPageHeightPx()
                         if (viewportHeight <= 0f || value.pageSize == 0) return true

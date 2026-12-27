@@ -7,7 +7,7 @@
 - 实施范围：
   1. 连续滚动模式下，每次 ACTION_POINTER_UP 都先将 downX/downY 设为 event.x/event.y，并将 scrollDownOffsetPx 设为当前 scrollOffsetPx；该重置不依赖被抬起的 pointer 是否为 active。
   2. 保留任务720的 active pointer ID 交接：只有 active pointer 被抬起时，按 lastRemainingPointerIndex 选择后续最后活动触点；未抬起 active pointer 时保持其 ID。
-  3. 对齐速度采样生命周期：ACTION_DOWN 初始化/清空 tracker；POINTER_DOWN/POINTER_UP/ACTION_UP 不额外 addMovement、不在 pointer handoff 时清空；只有连续滚动 ACTION_MOVE 已进入 scrollDragging 处理时才追加 movement，供 ACTION_UP 按当前 active pointer 计算 fling。
+  3. 对齐速度采样生命周期：ACTION_DOWN 初始化/清空 tracker；POINTER_DOWN/POINTER_UP/ACTION_UP 不额外 addMovement、不在 pointer handoff 时清空；连续滚动模式下每个 ACTION_MOVE 都追加 movement（包括 slop 未越过阶段），POINTER_DOWN/POINTER_UP/ACTION_UP 不追加；采样在 slop gate 之前，具体时序由任务724按固定 ScrollPageDelegate 校准。
   4. 保持现有滚动方向/slop gate、滚动偏移公式、fling 参数、单指滚动、横向分页、书签/选择/TTS 和章节进度映射不变。
 - 真实调用链：MotionEvent ACTION_DOWN/POINTER_DOWN/POINTER_UP/MOVE/UP → LegadoPageReaderView.onTouchEvent → downX/downY + scrollDownOffsetPx → activeScrollPointerId → ACTION_MOVE findPointerIndex / scrollOffsetPx → VelocityTracker.getYVelocity(activePointerId) → startScrollFling。
 - 允许修改文件：`app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt`、`app/src/test/java/app/badcat/client/runtime/LegadoPageReaderViewContractTest.kt`；同步文档：`02-READER-INDEX.md`、`docs/LEGADO-CORE-QUICK-START.md`、`docs/project-completion-checklist.md`（只更新代码进度摘要，不写验证结果）。
@@ -27,3 +27,7 @@
 ## 后续精确上游校准（任务723）
 
 - 任务723复核 pinned ScrollPageDelegate.onAnimStart 使用 `mVelocity.yVelocity`（默认 pointer ID 0），而不是当前活动 pointer ID；并将 computeCurrentVelocity 固定在每次有效 MOVE 采样后。任务721保留的 MOVE-only movement 生命周期不变，fling velocity 的 pointer 选择/计算时机以任务723为准。
+
+## 任务724后续校准
+
+- 固定 ScrollPageDelegate.onScroll 每次 ACTION_MOVE 均先 addMovement/computeCurrentVelocity，再进行 slop 判断；本地此前仅在 scrollDragging 后采样。任务724已将采样提升到滚动 ACTION_MOVE 分支入口，覆盖越过 slop 前的轨迹。

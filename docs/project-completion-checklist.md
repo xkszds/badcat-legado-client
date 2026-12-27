@@ -1,11 +1,11 @@
-# 2026-12-27｜对齐连续滚动 fling 的上游速度指针与计算时机（第二类专属编号 723）
+# 2026-12-27｜将连续滚动速度采样前移至滑动阈值判断之前（第二类专属编号 724）
 
-- 专属编号723：ScrollPageDelegate 在有效 MOVE 的 addMovement 后立即 computeCurrentVelocity(1000)，onAnimStart 使用 VelocityTracker.yVelocity 默认 pointer ID 0；ACTION_UP/CANCEL 不追加采样或重新计算。Canvas 已对齐此时序与指针选择，仍保留 activeScrollPointerId 仅用于触摸坐标跟踪。
-- 回归源码：扩展 ReaderView contract，锁定 MOVE add→compute 顺序、UP/CANCEL 默认 yVelocity 与无额外采样/计算。
+- 专属编号724：固定 ScrollPageDelegate 每次 ACTION_MOVE 均先 addMovement + computeCurrentVelocity(1000)，再判断 slop；Canvas 现于连续滚动 MOVE 分支入口采样，覆盖尚未越过阈值的移动历史。UP/CANCEL 仍使用 VelocityTracker.yVelocity 默认 pointer ID 0。
+- 回归源码：ReaderView contract 锁定采样早于 pointer lookup/slop gate，scrollDragging 内无重复采样；ACTION_DOWN 初始化及 POINTER_DOWN/UP、ACTION_UP/CANCEL 无额外采样保持。
 
-## 第二类阅读器迁移进度（任务 723）
+## 第二类阅读器迁移进度（任务 724）
 
-- 连续滚动 fling 速度采样与 pinned 上游一致；任务721 pointer/起点生命周期、任务722 Euclidean slop/首次起点重置保持不变，旧 renderer/fallback 保留。
+- 连续滚动速度历史覆盖每个 ACTION_MOVE，与 pinned ScrollPageDelegate 的采样时序一致；任务720–723的 pointer handoff、起点、Euclidean slop 与默认 yVelocity 指针保持不变，旧 renderer/fallback 保留。
 
 ---
 
