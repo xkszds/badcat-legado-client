@@ -260,6 +260,8 @@ class LegadoPageHtmlSpannedParserTest {
         val fractionMap = requireNotNull(fractionParsed.sourceLayoutMap)
         assertEquals('a', fractionParsed.spanned[fractionMap.sourceToLayout(fraction.indexOf("a</mi>"))])
         assertEquals('b', fractionParsed.spanned[fractionMap.sourceToLayout(fraction.indexOf("b</mi>"))])
+        val slashLayout = fractionParsed.spanned.indexOf("⁄")
+        assertEquals(fraction.indexOf("</mi>") + "</mi>".length, fractionMap.layoutToSource(slashLayout))
 
         val radical = """<math><msqrt><mi>x</mi><mn>2</mn></msqrt></math>"""
         val radicalParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(radical, density = 1f)
@@ -268,6 +270,8 @@ class LegadoPageHtmlSpannedParserTest {
         val radicalMap = requireNotNull(radicalParsed.sourceLayoutMap)
         assertEquals('x', radicalParsed.spanned[radicalMap.sourceToLayout(radical.indexOf("x</mi>"))])
         assertEquals('2', radicalParsed.spanned[radicalMap.sourceToLayout(radical.indexOf("2</mn>"))])
+        val radicalLayout = radicalParsed.spanned.indexOf("√")
+        assertEquals(radical.indexOf("<msqrt>") + "<msqrt>".length, radicalMap.layoutToSource(radicalLayout))
     }
 
     @Test
@@ -281,6 +285,16 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(
             "html-mathml-inline-unsupported",
             LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedFraction, density = 1f).unsupportedReason,
+        )
+        val extraFractionChild = """<math><mfrac><mi>a</mi><mi>b</mi><mi>c</mi></mfrac></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(extraFractionChild, density = 1f).unsupportedReason,
+        )
+        val emptyRadical = """<math><msqrt></msqrt></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(emptyRadical, density = 1f).unsupportedReason,
         )
         val unsafe = """<math><mi onclick="run()">x</mi></math>"""
         assertEquals(
