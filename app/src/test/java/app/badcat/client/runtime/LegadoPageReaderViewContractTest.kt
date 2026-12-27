@@ -1052,4 +1052,26 @@ class LegadoPageReaderViewContractTest {
         assertTrue(activity.contains("toggleSelectionHighlight(selection)"))
     }
 
+    @Test
+    fun horizontalPageDragCanReverseDirectionBeforeRelease() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val reverse = source.substringAfter("private fun switchPageDragDirection(")
+            .substringBefore("private fun animatePageTurn(")
+        assertTrue(reverse.contains("val target = pageIndex + direction"))
+        assertTrue(reverse.contains("if (target !in pages.indices) return false"))
+        assertTrue(reverse.contains("pageTurnDirection = direction"))
+        assertTrue(reverse.contains("pageTurnTargetIndex = target"))
+        assertTrue(reverse.contains("downX = touchX"))
+        assertTrue(reverse.contains("downY = touchY"))
+        assertTrue(reverse.contains("pageTurnOffsetPx = 0f"))
+        assertTrue(reverse.contains("requestPageImages(target)"))
+        assertTrue(reverse.contains("simulationCorner = if (direction > 0)"))
+
+        val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
+            .substringBefore("override fun performClick()")
+        assertTrue(touch.contains("pageTurnDirection > 0 && dx > 0f -> -1"))
+        assertTrue(touch.contains("pageTurnDirection < 0 && dx < 0f -> 1"))
+        assertTrue(touch.contains("switchPageDragDirection(reverseDirection, event.x, event.y)"))
+    }
+
 }

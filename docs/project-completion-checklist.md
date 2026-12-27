@@ -1,3 +1,14 @@
+# 2026-12-27｜迁移旧阅读器横向拖动反向切页手势（第二类专属编号 717）
+
+- 专属编号717：固定 Legado 旧 HorizontalPageDelegate 支持拖动越过起点后反向切换相邻页；Canvas ReaderView 现于 ACTION_MOVE 中同步切换 target、拖动原点、偏移与仿真角点，并为新目标请求图片。
+- 回归源码：扩展 ReaderView JVM contract，锁定 NEXT/PREV 反向检测、目标边界、触点/偏移重置和新目标图片请求；未运行验证。
+
+## 第二类阅读器迁移进度（任务 717）
+
+- 已将旧横向翻页的中途反向拖动行为接入 Canvas 实际触摸生产路径；旧 renderer/fallback 保留。
+
+---
+
 # 2026-12-27｜HTML ButtonSpan 完整映射为单一 Canvas 操作列（第二类专属编号 716）
 
 - 专属编号716：修复完整 label ButtonSpan 被 HTML producer 按 code point 多次消费的问题；按 ReplacementSpan 的真实 start/end 一次消费完整按钮范围，输出一个覆盖完整测量宽度的按钮操作列。无效或跨 StaticLayout 行边界的 span 安全回退。

@@ -1204,6 +1204,44 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun scrollPageHeights(): List<Float> =
         chapter?.pages?.map { it.heightPx.coerceAtLeast(1f) }.orEmpty()
 
+    /**
+     * Reverse an in-progress horizontal page drag when the pointer crosses its
+     * current origin, matching the pinned Legado HorizontalPageDelegate behavior.
+     */
+    private fun switchPageDragDirection(direction: Int, touchX: Float, touchY: Float): Boolean {
+        val pages = chapter?.pages ?: return false
+        if (direction == pageTurnDirection) return false
+        val target = pageIndex + direction
+        if (target !in pages.indices) return false
+
+        pageTurnDirection = direction
+        pageTurnTargetIndex = target
+        downX = touchX
+        downY = touchY
+        pageTurnOffsetPx = 0f
+        if (pageAnimMode == PageAnim.simulationPageAnim) {
+            simulationTouchX = touchX.coerceIn(0.1f, (width - 0.1f).coerceAtLeast(0.1f))
+            simulationTouchY = touchY.coerceIn(0.1f, (height - 0.1f).coerceAtLeast(0.1f))
+            simulationCorner = if (direction > 0) {
+                if (width / 2f > touchX) {
+                    LegadoPageSimulationGeometry.corner(width, height, width - touchX, touchY)
+                } else {
+                    LegadoPageSimulationGeometry.corner(width, height, touchX, touchY)
+                }
+            } else {
+                if (touchX > width / 2f) {
+                    LegadoPageSimulationGeometry.corner(width, height, touchX, height.toFloat())
+                } else {
+                    LegadoPageSimulationGeometry.corner(width, height, width - touchX, height.toFloat())
+                }
+            }
+            simulationAnimationStartY = simulationTouchY
+        }
+        requestPageImages(target)
+        invalidate()
+        return true
+    }
+
     private fun animatePageTurn(commit: Boolean) {
         val targetIndex = pageTurnTargetIndex ?: return
         val pageWidth = contentWidthPx()
@@ -2813,7 +2851,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (pageAnimMode == PageAnim.coverPageAnim || pageAnimMode == PageAnim.slidePageAnim ||
             pageAnimMode == PageAnim.simulationPageAnim
         ) {
-                    val dx = event.x - downX
+                    var dx = event.x - downX
                     val dy = event.y - downY
                     val slop = resources.displayMetrics.density *
                         if (pageAnimMode == PageAnim.simulationPageAnim) 24f else 48f
@@ -2838,6 +2876,19 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         }
                     }
                     if (pageDragging) {
+                        // Match Legado's HorizontalPageDelegate: crossing the active drag
+                        // origin in the opposite direction switches to the adjacent page
+                        // instead of pinning the original target until ACTION_UP.
+                        val reverseDirection = when {
+                            pageTurnDirection > 0 && dx > 0f -> -1
+                            pageTurnDirection < 0 && dx < 0f -> 1
+                            else -> 0
+                        }
+                        if (reverseDirection != 0 &&
+                            switchPageDragDirection(reverseDirection, event.x, event.y)
+                        ) {
+                            dx = 0f
+                        }
                         if (pageAnimMode == PageAnim.simulationPageAnim) {
                             simulationTouchX = event.x.coerceIn(0.1f, (width - 0.1f).coerceAtLeast(0.1f))
                             var touchY = event.y
