@@ -50,6 +50,21 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
+    fun cancelledStaleRestoreStillReleasesOnlyItsOwnProgrammaticScrollGeneration() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val restore = reader.substringAfter("private fun restoreLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
+        val callback = restore.substringAfter("val onRestored: (String?) -> Unit = { result ->")
+            .substringBefore("            try {")
+        assertTrue(callback.indexOf("completeProgrammaticScroll(scrollGeneration)") >= 0)
+        assertTrue(callback.indexOf("completeProgrammaticScroll(scrollGeneration)") < callback.indexOf("restoreIsCurrent()"))
+        assertTrue(callback.contains("if (completed && restoreIsCurrent())"))
+        val catchBlock = restore.substringAfter("} catch (error: Exception) {")
+        assertTrue(catchBlock.indexOf("completeProgrammaticScroll(scrollGeneration)") < catchBlock.indexOf("restoreIsCurrent()"))
+    }
+
+    @Test
     fun legacyWebViewNavigationCompletesCancelledEvaluationsAndFencesPageRestoreCallbacks() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

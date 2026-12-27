@@ -1,7 +1,7 @@
-## 第二类阅读器迁移进度（任务 686）
+## 第二类阅读器迁移进度（任务 687）
 
-- 任务686修复 WebView 导航/销毁时旧 `evaluateJavascript` callback 被丢弃造成的异步悬挂：Scoped executor 导航取消所有 pending callback 并以 null 一次性完成；host document generation 贯穿 page-ready、DOM restore 与 retry fence，阻止同 URL 新文档误接收旧恢复任务；已销毁 host 的新 evaluation 立即完成 null。
-- 任务685修正任务684重试调度函数的过期测试签名；任务684封闭 DOM viewport 同文档延迟重试中的 evaluator/scheduler 异常；任务683补齐有限重试；任务682保留失败 paragraph anchor；任务681确保 page-finished 等待净化注入完成后才消费阅读位置。
+- 任务687修复任务686后续审查发现的 scroll-generation 租约泄漏：旧文档 callback 即使已被 generation fence 判为过期，也先尝试完成自己持有的程序化滚动 generation；仅当前 generation 且文档/章节仍有效时才执行 pixel fallback、位置持久化或进度更新，旧 callback 不会清除用户滚动或更新恢复任务。
+- 任务686修复导航/销毁时旧 WebView evaluation callback 丢失造成的异步悬挂；任务685修正重试调度函数的过期测试签名；任务684封闭 DOM viewport 重试异常；任务683补齐有限重试；任务682保留失败 paragraph anchor；任务681确保净化注入完成后才恢复阅读位置。
 - 本轮仅源码静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK 未运行。未改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
 - DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
 

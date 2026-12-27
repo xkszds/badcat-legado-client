@@ -2202,7 +2202,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 evaluateJavascript = { script, callback ->
                     legacyReaderWebViewHost.evaluateJavascript(script, callback)
                 },
-             ) { pageIsCurrent ->
+            ) { pageIsCurrent ->
                 if (pageIsCurrent &&
                     legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
                 ) {
@@ -2323,9 +2323,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val onRestored: (String?) -> Unit = { result ->
                 if (!callbackDelivered) {
                     callbackDelivered = true
-                    if (restoreIsCurrent()) {
-                        val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                        if (completed) {
+                    // Always release this generation when its callback settles, even if
+                    // navigation made the document stale; the generation check protects
+                    // any newer user/programmatic scroll from being cleared.
+                    val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                    if (completed && restoreIsCurrent()) {
                             try {
                                 if (result == "true") {
                                     clearMatchingNativeFallbackAnchor()
@@ -2365,11 +2367,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     "WebView paragraph restore could not be evaluated; using fallback",
                     error,
                 )
-                if (!callbackDelivered && restoreIsCurrent() &&
-                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                ) {
+                if (!callbackDelivered) {
                     callbackDelivered = true
-                    applyPixelFallbackOrRetain()
+                    val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                    if (completed && restoreIsCurrent()) applyPixelFallbackOrRetain()
                 }
             }
         }
