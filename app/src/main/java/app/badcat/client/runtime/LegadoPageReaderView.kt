@@ -99,6 +99,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
     private val imageClickPolicy = LegadoPageImageClickPolicy()
+    private val highlightTapPolicy = LegadoPageHighlightTapPolicy()
     @Volatile private var imageFileResolver: ((String) -> File?)? = null
     @Volatile private var imageBitmapResolver: (suspend (String, Int, Int) -> Bitmap?)? = null
     @Volatile private var imageBitmapResolverTransfersOwnership: Boolean = false
@@ -755,6 +756,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         stopAutoPage()
         resetPullBookmarkGesture(animate = false)
         cancelPageTurn()
+        highlightTapPolicy.cancel()
         clearImageRequests()
         clearAccessibilityFocus()
         accessibilityVirtualIds.clear()
@@ -792,6 +794,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     fun clearChapter() {
         stopAutoPage()
         cancelPageTurn()
+        highlightTapPolicy.cancel()
         clearImageRequests()
         clearAccessibilityFocus()
         accessibilityVirtualIds.clear()
@@ -2593,6 +2596,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun beginTextSelection(x: Float, y: Float) {
+        highlightTapPolicy.cancel()
         // A new long press replaces any previous search/manual selection, including
         // when text selection is disabled or the gesture lands on a blank/image area.
         val hadSelection = selectedTextSelection != null
@@ -2608,8 +2612,20 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             onImageLongPress?.invoke(image)
             return
         }
-        if (!AppConfig.textSelectAble) return
         val hit = textHitAt(x, y) ?: return
+        val existingHighlight = selectionHighlightAt(hit.column)
+        val highlightTrigger = AppConfig.highlightActionTrigger ?: "click"
+        val isHtmlLink = (hit.column as? LegadoPageHtmlColumn)?.linkUrl?.isNullOrBlank() == false
+        if (LegadoPageHighlightTapPolicy.shouldOpenOnLongPress(
+                highlightTrigger, isHtmlLink, existingHighlight != null,
+            )
+        ) {
+            onHighlightClick?.let { callback ->
+                callback(existingHighlight!!)
+                return
+            }
+        }
+        if (!AppConfig.textSelectAble) return
         val content = chapter?.getContent() ?: return
         val selection = LegadoPageLongPressSelection.resolve(
             page = hit.page,
@@ -2692,13 +2708,29 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun textColumnAt(x: Float, y: Float): LegadoPageTypedColumn? =
         textHitAt(x, y)?.column
 
+    private fun selectionHighlightAt(column: LegadoPageTypedColumn): LegadoPageHighlightRange? {
+        if (column.chapterEnd <= column.chapterStart) return null
+        return highlightRanges.asSequence()
+            .filter {
+                it.isSelection && it.startUtf16 < column.chapterEnd &&
+                    it.endUtf16 > column.chapterStart
+            }
+            .minByOrNull { it.endUtf16 - it.startUtf16 }
+    }
+
     private fun hitTest(x: Float, y: Float): Boolean {
-        val value = chapter ?: return false
-        if (value.pageSize == 0) return false
+        val value = chapter
+        if (value == null || value.pageSize == 0) {
+            highlightTapPolicy.cancel()
+            return false
+        }
         val localX = x - paddingLeft
         val pageAndY = if (pageAnimMode == PageAnim.scrollPageAnim) {
             val pageHeight = scrollPageHeightPx()
-            if (pageHeight <= 0f) return false
+            if (pageHeight <= 0f) {
+                highlightTapPolicy.cancel()
+                return false
+            }
             val absoluteY = y - paddingTop + scrollOffsetPx
             val heights = scrollPageHeights()
             val index = LegadoPageScrollGeometry.pageIndexForOffset(
@@ -2708,29 +2740,49 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         } else {
             pageIndex to (y - paddingTop)
         }
-        val page = value.getPage(pageAndY.first) ?: return false
+        val page = value.getPage(pageAndY.first)
+        if (page == null) {
+            highlightTapPolicy.cancel()
+            return false
+        }
         val localY = pageAndY.second
         val leftSide = localX < (width / 2).toFloat()
         val line = page.lines.asReversed().firstOrNull {
             (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, localY, 0f)
-        } ?: return false
+        }
+        if (line == null) {
+            highlightTapPolicy.cancel()
+            return false
+        }
         val column = line.touchedColumn(localX, localY, 0f)
         val selectionHighlight = when (column) {
-            is LegadoPageTextColumn -> highlightRanges.asSequence()
-                .filter { it.isSelection && it.startUtf16 < column.chapterEnd && it.endUtf16 > column.chapterStart }
-                .minByOrNull { it.endUtf16 - it.startUtf16 }
+            is LegadoPageTextColumn -> selectionHighlightAt(column)
             is LegadoPageHtmlColumn -> if (column.linkUrl.isNullOrBlank()) {
-                highlightRanges.asSequence()
-                    .filter { it.isSelection && it.startUtf16 < column.chapterEnd && it.endUtf16 > column.chapterStart }
-                    .minByOrNull { it.endUtf16 - it.startUtf16 }
+                selectionHighlightAt(column)
             } else null
             else -> null
         }
-        if (selectionHighlight != null) {
-            onHighlightClick?.let { callback ->
-                callback(selectionHighlight)
-                return true
+        val highlightDecision = highlightTapPolicy.onTap(
+            trigger = AppConfig.highlightActionTrigger ?: "click",
+            target = selectionHighlight?.let {
+                LegadoPageHighlightTapPolicy.Target(page.index, it.startUtf16, it.endUtf16)
+            },
+            nowMs = android.os.SystemClock.uptimeMillis(),
+            xPx = x,
+            yPx = y,
+            doubleTapTimeoutMs = ViewConfiguration.getDoubleTapTimeout().toLong(),
+            doubleTapSlopPx = ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat(),
+        )
+        when (highlightDecision) {
+            LegadoPageHighlightTapPolicy.Decision.OPEN -> {
+                val callback = onHighlightClick
+                if (selectionHighlight != null && callback != null) {
+                    callback(selectionHighlight)
+                    return true
+                }
             }
+            LegadoPageHighlightTapPolicy.Decision.CONSUMED -> return true
+            LegadoPageHighlightTapPolicy.Decision.NOT_HANDLED -> Unit
         }
         val imageDecision = imageClickPolicy.decide(
             mode = AppConfig.clickImgWay,
@@ -2925,6 +2977,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         LegadoPageTouchSlop.hasCrossedSlop(dx, dy, pageTouchSlop)
                     if (startsScrollDragging) {
                         scrollDragging = true
+                        highlightTapPolicy.cancel()
                         onUserPageNavigation?.invoke()
                     }
                     if (scrollDragging) {
@@ -2963,6 +3016,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         val target = pageIndex + direction
                         if (chapter?.pages?.indices?.contains(target) == true) {
                             pageDragging = true
+                            highlightTapPolicy.cancel()
                             pageTurnTargetIndex = target
                             pageTurnDirection = direction
                             // Pinned HorizontalPageDelegate resets its start point to the
@@ -3065,6 +3119,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     if (abs(dx) > resources.displayMetrics.density * 48f &&
                         abs(dx) > abs(dy) * 1.2f
                     ) {
+                        highlightTapPolicy.cancel()
                         onUserPageNavigation?.invoke()
                         if (dx < 0f) nextPage() else previousPage()
                     } else if (event.eventTime - downAt < 600L) {
@@ -3089,6 +3144,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (abs(dx) > resources.displayMetrics.density * 48f &&
                     abs(dx) > abs(dy) * 1.2f
                 ) {
+                    highlightTapPolicy.cancel()
                     onUserPageNavigation?.invoke()
                     if (dx < 0f) nextPage() else previousPage()
                 } else if (event.eventTime - downAt < 600L) {
@@ -3099,6 +3155,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                highlightTapPolicy.cancel()
                 removeCallbacks(selectionLongPressRunnable)
                 val wasPullingBookmark = pullBookmarkState != LegadoPagePullBookmarkState.NONE
                 resetPullBookmarkGesture()

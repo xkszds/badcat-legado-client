@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 735：已保存文本高亮按 Legado `highlightActionTrigger` 支持 click/longPress/doubleTap/off；双击首击消费并按同页/范围/时间/slop 校验，长按 HTML 链接高亮保留上游例外。仅覆盖 `isSelection=true` 的用户高亮，不含规则高亮管理。新增 tap policy 与 ReaderView contract，未运行验证。下一条736。详情见 `docs/task-registers/02-READER-735.md`。
 - 最新任务 734：Canvas 长按文本按固定 Legado 偏好选中单词或整段，并遵守“允许选择文字”；默认 BreakIterator 单词、整段模式按当前页段落边界/首尾有效列，图片长按仍优先；新长按会先清除旧选区，避免禁用/空白/图片场景重放旧菜单。新增选择策略与 ReaderView contract，未运行验证。下一条735。详情见 `docs/task-registers/02-READER-734.md`。
 - 最新任务 733：原生 Canvas 长按命中图片后接入图片操作菜单，支持预览、清除书籍级图片缓存并重载可见图片、按书源上下文缓存并保存到用户目录，以及阅读菜单/目录选择；新增 ReaderView 与 Activity contract，未运行验证。下一条734。详情见 docs/task-registers/02-READER-733.md。
 - 前序任务 732：旧 WebView fallback 仅将顶层导航交给 Activity 安全路由，子框架导航继续由 WebView 自行处理，避免 iframe 被误拦截；新增 host navigation contract，未运行验证。详情见 docs/task-registers/02-READER-732.md。

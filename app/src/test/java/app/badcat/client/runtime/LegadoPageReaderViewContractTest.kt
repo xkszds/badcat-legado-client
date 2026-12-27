@@ -1226,6 +1226,28 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun savedHighlightActionsFollowPinnedClickLongPressDoubleTapAndOffPreferences() {
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val begin = reader.substringAfter("private fun beginTextSelection(")
+            .substringBefore("private fun extendTextSelection(")
+        assertTrue(begin.contains("highlightTapPolicy.cancel()"))
+        assertTrue(begin.contains("selectionHighlightAt(hit.column)"))
+        assertTrue(begin.contains("LegadoPageHighlightTapPolicy.shouldOpenOnLongPress("))
+        assertTrue(begin.contains("AppConfig.highlightActionTrigger ?: \"click\""))
+
+        val hit = reader.substringAfter("private fun hitTest(")
+            .substringBefore("private fun dispatchConfiguredTapAction(")
+        assertTrue(hit.contains("highlightTapPolicy.onTap("))
+        assertTrue(hit.contains("LegadoPageHighlightTapPolicy.Target(page.index"))
+        assertTrue(hit.contains("LegadoPageHighlightTapPolicy.Decision.CONSUMED"))
+        assertTrue(hit.contains("LegadoPageHighlightTapPolicy.Decision.OPEN"))
+
+        val config = File("src/main/java/io/legado/app/help/config/AppConfig.kt").readText()
+        assertTrue(config.contains("val highlightActionTrigger: String?"))
+        assertTrue(config.contains("getString(PreferKey.highlightActionTrigger, \"click\")"))
+    }
+
+    @Test
     fun horizontalPageDragCanReverseDirectionBeforeRelease() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val reverse = source.substringAfter("private fun switchPageDragDirection(")

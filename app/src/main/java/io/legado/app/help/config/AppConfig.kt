@@ -130,6 +130,10 @@ object AppConfig {
     val textSelectAble: Boolean
         get() = defaultPreferences().getBoolean(PreferKey.textSelectAble, true)
 
+    /** Pinned ContentTextView preference: choose click/long-press/double-tap/off highlight actions. */
+    val highlightActionTrigger: String?
+        get() = defaultPreferences().getString(PreferKey.highlightActionTrigger, "click")
+
     /** Pinned ReadView preference: select the whole visible paragraph on long press. */
     val longPressSelectParagraph: Boolean
         get() = defaultPreferences().getBoolean(PreferKey.longPressSelectParagraph, false)
