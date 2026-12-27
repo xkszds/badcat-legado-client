@@ -12,6 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 685：修正 DOM 视口重试异常回归中的过期方法签名断言；生产 adapter 使用无参数 `scheduleNextAttempt(): Boolean`，测试此前误断言 `scheduleNextAttempt(null)`。只修正源码契约，保留 evaluator 异常、scheduler 异常、once guard 和最大次数断言；静态审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行。下一条 686。详情见 `docs/task-registers/02-READER-685.md`。
 - 最新任务 684：封闭 DOM 视口延迟重试中的同步异常。每轮 evaluator 抛错均在 adapter 内按失败收口，剩余次数内继续有限重试；次数耗尽、document/scroll fence 失效或 scheduler 拒绝/抛错时只完成一次 null，交回既有 pixel fallback/anchor retain。新增延迟 evaluator 异常、全轮异常和 scheduler 异常回归及 Activity contract。静态审查，Gradle/JUnit/Instrumentation/API28/35/CI/APK 未运行；WebView fallback 保留。下一条 685。详情见 `docs/task-registers/02-READER-684.md`。
 - 任务 683：DOM viewport adapter 对 false/null 结果最多执行三次 evaluate，Activity 通过32ms UI调度重试，并以 chapter/document fence + programmatic scroll generation 阻止过期文档或用户滚动后的重试；耗尽后仍走原 pixel fallback/anchor retain。详情见 `docs/task-registers/02-READER-683.md`。
 - 任务 681：WebView page-finished 先等待当前页面 Badcat 净化脚本的 host evaluator callback，再消费书签/滚动/DOM viewport restore plan；无脚本页面立即完成当前 generation ticket，stale URL/generation 不得触发恢复；同步异常仍继续恢复。Activity 再次校验 documentVersion/URL；新增生命周期与接线回归源码。静态审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK；WebView fallback 保留。下一条 682。详情见 `docs/task-registers/02-READER-681.md`。

@@ -73,7 +73,7 @@ class SourceChapterReadAloudHostContractTest {
         val adapter = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderDomViewportAdapter.kt").readText()
         val retry = adapter.substringAfter("fun restoreParagraphViewportWithRetry(")
         assertTrue(retry.contains("catch (error: Exception)"))
-        assertTrue(retry.contains("scheduleNextAttempt(null)"))
+        assertTrue(retry.contains("fun scheduleNextAttempt(): Boolean ="))
         assertTrue(retry.contains("runCatching { scheduleRetry(attempt) }.getOrDefault(false)"))
         assertTrue(retry.contains("if (!attemptCallbackDelivered && !completionDelivered)"))
         assertTrue(retry.contains("attempts >= maxAttempts"))
