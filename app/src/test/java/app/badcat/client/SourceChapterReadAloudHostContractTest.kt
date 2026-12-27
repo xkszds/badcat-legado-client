@@ -132,8 +132,8 @@ class SourceChapterReadAloudHostContractTest {
     fun legacyWebViewRoutesOnlyTopLevelNavigationAndLeavesChildFramesToWebView() {
         val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
         val modernCallback = host.substringAfter(
-            "override fun shouldOverrideUrlLoading(\\n                view: WebView?,\\n                request: WebResourceRequest?,\\n            ): Boolean {",
-        ).substringBefore("@Suppress(\\"DEPRECATION\\")")
+            "override fun shouldOverrideUrlLoading(\n                view: WebView?,\n                request: WebResourceRequest?,\n            ): Boolean {",
+        ).substringBefore("@Suppress(\"DEPRECATION\")")
         val childFrameGuard = modernCallback.indexOf("if (request?.isForMainFrame == false) return false")
         val targetResolution = modernCallback.indexOf("val target = request?.url")
         val dispatch = modernCallback.indexOf("dispatchNavigation(target)")
