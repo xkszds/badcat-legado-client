@@ -1265,7 +1265,7 @@
 
 # 2026-12-27｜MathML 分数与根式安全线性表示接入 Canvas（第二类专属编号 697）
 
-- 专属编号697：活动 MathML allowlist 增加 mfrac/msqrt。mfrac 仅接受两个直接 token 子元素，输出 numerator⁄denominator；msqrt 仅接受直接 token 子元素，输出 √content。生成 glyph 使用专用 MathMlGeneratedSpan，并在 source-layout map 构建时按相邻原始 tag boundary 追加 synthetic mapping，保留源 token UTF-16 精确坐标。
+- 专属编号697：活动 MathML allowlist 增加 mfrac/msqrt。mfrac 仅接受两个直接 token 或单层 mrow 子元素，输出 numerator⁄denominator；msqrt 仅接受直接 token 或单层 mrow 子元素，输出 √content。生成 glyph 使用专用 MathMlGeneratedSpan，并在 source-layout map 构建时按相邻原始 tag boundary 追加 synthetic mapping，保留源 token UTF-16 精确坐标。
 - 生产调用链：HTML5 tracked tree/结构 allowlist → 等长 tag normalization → TagHandler synthetic glyph → Spanned/StaticLayout → measured HTML columns → ReaderView Canvas。回归源码覆盖 parser/source map、producer columns 和 JVM contract。
 - 呈现边界：当前为线性 fraction slash/radical prefix，不是二维堆叠分数线/根号上横线；mroot、嵌套结构、矩阵/表格、CSS cascade 继续 fallback。测试未运行；未启动 CI、未构建 APK、未访问服务器；旧阅读器与 WebView fallback 保留。
 - 第二类专属编号：已登记至697，下一条698。
