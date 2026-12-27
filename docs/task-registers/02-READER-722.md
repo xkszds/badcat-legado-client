@@ -5,12 +5,12 @@
 - 上游依据：固定 ReadView 的 `pageSlopSquare2` 为 `pageTouchSlop * pageTouchSlop`，默认 pageTouchSlop 为 ViewConfiguration.scaledTouchSlop，用户配置非零时使用配置值。ScrollPageDelegate.onScroll 将最后活动 pointer 与 startX/startY 的 dx/dy 转为 Int，按 `dx*dx + dy*dy > slopSquare` 严格判断移动开始；首次越阈时先以当前最后活动触点更新滚动位置，再调用 `ReadView.setStartPoint(event.x,event.y,false)` 重设起点。该门禁不要求纵向位移大于横向位移。
 - 当前缺口：Canvas 连续滚动仍使用固定 8dp 阈值并额外要求 `abs(dy) > abs(dx) * 1.15`，斜向/横向移动与上游不同；首次进入 scrollDragging 后仍沿用 ACTION_DOWN/最近 POINTER_DOWN 的起点，没有在应用首次滚动位移后按 event.x/event.y 重设起点。
 - 实施范围：
-  1. 新增纯 JVM scroll-drag gesture helper：将 dx/dy 截断为 Int，按安全平方距离严格比较 `distanceSquared > slopPx²`；使用既有 `AppConfig.pageTouchSlop`，零值回退 scaledTouchSlop。
+  1. 将现有 `LegadoPageHorizontalDragGesture.hasCrossedSlop` 的通用平方距离实现抽取为共享纯 JVM `LegadoPageTouchSlop.hasCrossedSlop`，由横向分页与连续滚动共同调用，避免复制门禁逻辑；将 dx/dy 截断为 Int，按安全平方距离严格比较 `distanceSquared > slopPx²`；使用既有 `AppConfig.pageTouchSlop`，零值回退 scaledTouchSlop。
   2. 移除连续滚动的固定 8dp 与纵向 1.15 倍方向门禁；首次越阈时先按当前 delta 更新 scrollOffsetPx，再将 downX/downY 重设为 event.x/event.y（pointer 0）并将 scrollDownOffsetPx 固定到当前滚动位置，复现上游 setTouchPoint → setStartPoint 的先后顺序。
   3. 保留任务721的 pointer-up 起点、active pointer ID 交接和 MOVE-only VelocityTracker 生命周期；不改变现有 scroll geometry clamp、可见页/进度回调、fling 参数和滚动动画。
 - 真实调用链：MotionEvent.ACTION_MOVE → active pointer findPointerIndex → dx/dy → configured slop helper → first drag transition → scrollOffsetPx update → event.x/event.y start reset + offset baseline → page index/progress/image request → MOVE velocity sampling → ACTION_UP fling。
-- 允许修改文件：`app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt`、新增 `app/src/main/java/app/badcat/client/runtime/LegadoPageScrollDragGesture.kt`、新增对应 `app/src/test/java/app/badcat/client/runtime/LegadoPageScrollDragGestureTest.kt`、扩展 `app/src/test/java/app/badcat/client/runtime/LegadoPageReaderViewContractTest.kt`；同步 `02-READER-INDEX.md`、quick-start、project completion code-progress summary 与本任务登记。
+- 允许修改文件：`app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt`、新增 `app/src/main/java/app/badcat/client/runtime/LegadoPageTouchSlop.kt`、新增对应 `app/src/test/java/app/badcat/client/runtime/LegadoPageTouchSlopTest.kt`，并更新 `LegadoPageHorizontalDragGesture.kt` 与其测试以委派共享 helper、扩展 `app/src/test/java/app/badcat/client/runtime/LegadoPageReaderViewContractTest.kt`；同步 `02-READER-INDEX.md`、quick-start、project completion code-progress summary 与本任务登记。
 - 回归风险：首帧滚动必须先应用旧起点到当前触点的位移，再重设 pointer 0 起点；如果先重设会丢失首次滚动距离。多指时 active pointer 与 reset origin 可以不是同一个 pointer，这是固定上游语义。必须保留严格大于阈值而非大于等于。
-- 必需回归：helper 覆盖严格阈值边界、横向/纵向/斜向距离、负方向和浮点转 Int；ReaderView contract 锁定配置阈值、删除固定方向门禁、首次 scroll offset 更新先于 event.x/event.y 起点重置，并锁定任务721 pointer/velocity 生命周期不回退。
+- 必需回归：共享 helper 覆盖严格阈值边界、横向/纵向/斜向距离、负方向和浮点转 Int；ReaderView contract 锁定配置阈值、删除固定方向门禁、首次 scroll offset 更新先于 event.x/event.y 起点重置，并锁定任务721 pointer/velocity 生命周期不回退。
 - 验收/退出：静态审查生产调用链与固定上游；新增 JVM 回归源码。Gradle/JUnit/Instrumentation/CI/构建/APK/API28/35 验证均不在本任务授权内，维持 NOT RUN。
 - 排除：不改变任务721 pointer lifecycle、连续滚动 fling 参数、横向分页 centroid/阈值、pull-bookmark/selection/TTS、章节进度映射、旧阅读器主体/WebView fallback；不访问服务器、不修改原始 APK/原始本地数据、不修改 workflow。
