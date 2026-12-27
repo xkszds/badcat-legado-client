@@ -1,3 +1,14 @@
+# 第二类专属编号 683｜同文档内有限重试 DOM 视口锚点恢复
+
+- 日期：2026-12-27；基线 main：`579b9132273ad058c5d24f401f54891c8dcb8604`；承接任务682；固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：任务682失败时保留 anchor，但恢复入口只由 onPageFinished 触发；当前文档不会因 pending state 被保留而自动再次 page-finished，短暂 DOM/layout timing failure 缺少同文档重试。
+- 修复：DOM viewport adapter 增加最多三次有限 evaluate，false/null 后由 Activity 在32ms后调度；成功立即结束，耗尽交给既有 pixel fallback/anchor retain。每次 callback/整体完成均 once guard；chapter/document fence 失效、用户滚动使 programmatic generation 失效或 scheduler 失败时停止。
+- 回归：adapter JVM 源码覆盖 false/null→success、最大次数、重复 callback、stale fence 和 scheduler 失败；Activity contract 锁定三次上限、32ms 调度和 scroll/document fence。
+- 固定上游：pinned ReadBookActivity.onPause → ReadView.updateScrollReadPosition → ReadBook.saveRead 顺序不变；只改善 Badcat WebView fallback，不改变 Legado Bookmark/chapterPos 或 Canvas 进度契约。
+- 验证：源码与固定上游静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/API35/第一层 CI/第二层八大类/APK 均未运行；WebView fallback 保留。下一条 684。
+
+---
+
 # 第二类专属编号 682｜DOM 视口恢复失败时保留锚点并安全回退
 
 - 日期：2026-12-27；基线 main：`5d1ad67cc4c18634029a07baff54bcd34c13afaa`；承接任务681；固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。

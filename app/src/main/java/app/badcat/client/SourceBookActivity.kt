@@ -2343,7 +2343,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             try {
                 checkNotNull(legacyReaderDomViewportAdapter)
-                    .restoreParagraphViewport(viewportItemId, viewportOffsetPx, onRestored)
+                    .restoreParagraphViewportWithRetry(
+                        itemId = viewportItemId,
+                        offsetPx = viewportOffsetPx,
+                        maxAttempts = 3,
+                        isCurrent = { restoreIsCurrent() && readerScrollState.isProgrammatic },
+                        scheduleRetry = { retry -> view.postDelayed({ retry() }, 32L) },
+                        onRestored = onRestored,
+                    )
             } catch (error: Exception) {
                 android.util.Log.w(
                     "BadcatReader",

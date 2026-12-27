@@ -66,4 +66,119 @@ class LegacyReaderDomViewportAdapterTest {
         assertTrue(failure.isFailure)
         assertEquals(false, evaluated)
     }
+    @Test
+    fun paragraphRestoreRetriesFalseAndNullOnTheSameDocumentUntilItSucceeds() {
+        val scheduled = mutableListOf<() -> Unit>()
+        val results = mutableListOf("false", "null", "true")
+        var evaluations = 0
+        var completionCount = 0
+        var restored: String? = null
+        val adapter = LegacyReaderDomViewportAdapter { _, callback ->
+            evaluations++
+            callback(results.removeAt(0))
+        }
+
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12",
+            offsetPx = -8,
+            maxAttempts = 3,
+            isCurrent = { true },
+            scheduleRetry = { retry -> scheduled += retry; true },
+        ) {
+            completionCount++
+            restored = it
+        }
+
+        assertEquals(1, evaluations)
+        assertEquals(1, scheduled.size)
+        scheduled.removeAt(0).invoke()
+        assertEquals(2, evaluations)
+        assertEquals(1, scheduled.size)
+        scheduled.removeAt(0).invoke()
+        assertEquals(3, evaluations)
+        assertEquals("true", restored)
+        assertEquals(1, completionCount)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun paragraphRestoreStopsAtAttemptLimitAndIgnoresDuplicateCallbacks() {
+        val scheduled = mutableListOf<() -> Unit>()
+        var evaluations = 0
+        var completionCount = 0
+        var restored: String? = "not-finished"
+        val adapter = LegacyReaderDomViewportAdapter { _, callback ->
+            evaluations++
+            callback("false")
+            callback("true")
+        }
+
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12",
+            offsetPx = 0,
+            maxAttempts = 2,
+            isCurrent = { true },
+            scheduleRetry = { retry -> scheduled += retry; true },
+        ) {
+            completionCount++
+            restored = it
+        }
+
+        assertEquals(1, evaluations)
+        assertEquals(1, scheduled.size)
+        scheduled.removeAt(0).invoke()
+        assertEquals(2, evaluations)
+        assertEquals("false", restored)
+        assertEquals(1, completionCount)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun paragraphRestoreDoesNotRetryAfterDocumentFenceExpires() {
+        val scheduled = mutableListOf<() -> Unit>()
+        var current = true
+        var evaluations = 0
+        var restored: String? = "not-finished"
+        val adapter = LegacyReaderDomViewportAdapter { _, callback ->
+            evaluations++
+            callback("false")
+        }
+
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12",
+            offsetPx = 0,
+            maxAttempts = 3,
+            isCurrent = { current },
+            scheduleRetry = { retry -> scheduled += retry; true },
+        ) { restored = it }
+
+        current = false
+        scheduled.removeAt(0).invoke()
+
+        assertEquals(1, evaluations)
+        assertNull(restored)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun paragraphRestoreStopsWhenUiSchedulerCannotQueueRetry() {
+        var evaluations = 0
+        var restored: String? = "not-finished"
+        val adapter = LegacyReaderDomViewportAdapter { _, callback ->
+            evaluations++
+            callback("false")
+        }
+
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12",
+            offsetPx = 0,
+            maxAttempts = 3,
+            isCurrent = { true },
+            scheduleRetry = { false },
+        ) { restored = it }
+
+        assertEquals(1, evaluations)
+        assertNull(restored)
+    }
+
 }
