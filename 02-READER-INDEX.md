@@ -1,3 +1,12 @@
+# 第二类专属编号 708｜修复 MathML mspace 自闭合元素的 TagSoup 生命周期
+
+- 日期：2026-12-27；基线 main：87c345bb5c2b016877e4c9d47312cc60e1ad6aa0；承接任务707；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 修复：mspace 是 MathML 空元素，不依赖 Html.fromHtml/TagSoup 为自闭合标签发出 end callback；opening callback 立即生成 U+200B + ReplacementSpan，避免 marker 丢失及 frame 残留。mfrac/mroot/mfenced operand 分隔符顺序保持。
+- 回归源码：显式/自闭合、连续不同宽度空元素、source anchor、后随空白，以及 producer 实际测量宽度。
+- 下一条第二类专属编号：709。
+
+---
+
 # 第二类专属编号 707｜受限 MathML mspace 水平 advance 接入 Canvas
 
 - 日期：2026-12-27；基线 main：806f62537ce2e8b7eb9b9dafe4295d95040946ba；承接任务706；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

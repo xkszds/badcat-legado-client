@@ -342,7 +342,10 @@ class LegadoPageHtmlSpannedParserTest {
             12,
             span.getSize(android.text.TextPaint().apply { textSize = 24f }, parsed.spanned, marker, marker + 1, null),
         )
-        assertEquals(html.indexOf("</mspace>"), requireNotNull(parsed.sourceLayoutMap).layoutToSource(marker))
+        assertEquals(
+            html.indexOf(">") + 1,
+            requireNotNull(parsed.sourceLayoutMap).layoutToSource(marker),
+        )
         val map = requireNotNull(parsed.sourceLayoutMap)
         assertEquals('a', parsed.spanned[requireNotNull(map.sourceToLayout(html.indexOf("a</mi>")))])
         assertEquals('b', parsed.spanned[requireNotNull(map.sourceToLayout(html.indexOf("b</mi>")))])
@@ -398,6 +401,40 @@ class LegadoPageHtmlSpannedParserTest {
                 namedMarker, namedMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
             ).single().getSize(android.text.TextPaint().apply { textSize = 24f }, namedParsed.spanned, namedMarker, namedMarker + 1, null),
         )
+
+        val adjacentSpaces = """<math><mi>a</mi><mspace width="0.5em"/><mspace width="1em"/><mi>b</mi></math>"""
+        val adjacentParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(adjacentSpaces, density = 1f)
+        assertEquals(null, adjacentParsed.unsupportedReason)
+        val adjacentMarkers = adjacentParsed.spanned.toString().indices.filter {
+            adjacentParsed.spanned[it] == '\u200B'
+        }
+        assertEquals(2, adjacentMarkers.size)
+        val adjacentWidths = adjacentMarkers.map { position ->
+            adjacentParsed.spanned.getSpans(
+                position, position + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+            ).single().getSize(
+                android.text.TextPaint().apply { textSize = 24f },
+                adjacentParsed.spanned, position, position + 1, null,
+            )
+        }
+        assertEquals(listOf(12, 24), adjacentWidths)
+        val adjacentMap = requireNotNull(adjacentParsed.sourceLayoutMap)
+        assertTrue(adjacentMap.layoutToSource(adjacentMarkers[0]) in adjacentSpaces.indexOf("<mspace")..adjacentSpaces.indexOf("/>"))
+        val secondSpaceStart = adjacentSpaces.indexOf("<mspace", adjacentSpaces.indexOf("<mspace") + 1)
+        assertTrue(adjacentMap.layoutToSource(adjacentMarkers[1]) in secondSpaceStart..adjacentSpaces.indexOf("/>", secondSpaceStart))
+
+        val trailingWhitespace = """<math><mi>a</mi><mspace width="0.5em"/> <mi>b</mi></math>"""
+        val whitespaceParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(trailingWhitespace, density = 1f)
+        assertEquals(null, whitespaceParsed.unsupportedReason)
+        val whitespaceMarker = whitespaceParsed.spanned.indexOf('\u200B')
+        val whitespaceB = whitespaceParsed.spanned.indexOf('b')
+        assertTrue(whitespaceMarker in 0 until whitespaceB)
+        assertEquals(12, whitespaceParsed.spanned.getSpans(
+            whitespaceMarker, whitespaceMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+        ).single().getSize(
+            android.text.TextPaint().apply { textSize = 24f },
+            whitespaceParsed.spanned, whitespaceMarker, whitespaceMarker + 1, null,
+        ))
 
         val unsupportedUnit = """<math><mi>a</mi><mspace width="2px"></mspace><mi>b</mi></math>"""
         assertEquals(

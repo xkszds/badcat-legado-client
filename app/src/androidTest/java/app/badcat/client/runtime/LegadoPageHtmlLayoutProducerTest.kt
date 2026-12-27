@@ -404,6 +404,21 @@ class LegadoPageHtmlLayoutProducerTest {
             .filterIsInstance<LegadoPageHtmlColumn>()
             .single { it.text == "\u200B" }
         assertTrue(space.endPx - space.startPx in 11f..13f)
+        val explicitHtml = """<math><mi>a</mi><mspace width="0.5em"></mspace><mi>b</mi></math>"""
+        val explicitResult = LegadoPageHtmlLayoutProducer.produce(
+            html = explicitHtml,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue("explicit mspace should remain native: ${explicitResult.unsupportedReason}", explicitResult.isComplete)
+        assertTrue(explicitResult.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().any { it.text == "\u200B" && it.endPx - it.startPx in 11f..13f })
     }
 
     @Test

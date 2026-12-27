@@ -1,3 +1,14 @@
+# 2026-12-27｜修复 MathML mspace 自闭合元素的 TagSoup 生命周期（第二类专属编号 708）
+
+- 专属编号708：mspace 空元素不再依赖 TagSoup closing callback；opening callback 立即生成 U+200B + ReplacementSpan，防止自闭合元素 advance 丢失和 MathMlFrame 残留。mfrac/mroot/mfenced 中 mspace operand 的分隔符顺序保持。
+- 回归源码：显式/自闭合、连续不同宽度空元素、source anchor、后随格式空白及 producer 实际测量宽度。
+
+## 第二类阅读器迁移进度（任务 708）
+
+- 修复任务707的真实生命周期缺口：Android Html.fromHtml/TagSoup 对 MathML 自闭合空元素不保证 end callback；将 marker/ReplacementSpan 生成移动到 opening callback，避免未闭合 frame 干扰后续节点。保持 HTML5 prepass 宽度校验、有序 queue、StaticLayout 与 Canvas 测量链。
+
+---
+
 # 2026-12-27｜受限 MathML mspace 水平 advance 接入 Canvas（第二类专属编号 707）
 
 - 专属编号707：活动 MathML allowlist 增加空元素 mspace（忽略 root 外及 template 惰性内容）；仅接受 width 缺省/0、非负且不超过16em的 em/mu 或命名水平间距。TagHandler 生成 U+200B marker 并附加 MathMlSpaceSpan(ReplacementSpan)，StaticLayout 按 textSize 计算真实 advance，HTML producer ReplacementSpan allowlist 放行后读取 measured column 几何进入 Canvas；source-map 按显式闭合/自闭合标签边界映射 marker。

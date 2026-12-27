@@ -595,6 +595,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("\"mspace\""))
         assertTrue(parser.contains("MathMlSpaceSpan"))
         assertTrue(parser.contains("appendGeneratedMathSpace"))
+        assertTrue(parser.contains("MathML mspace is an empty element"))
+        assertTrue(parser.contains("val childStart = output.length"))
         assertTrue(parser.contains("mathMlSpaceWidthsByElement"))
         assertTrue(parser.contains("List<Float?>"))
         assertTrue(producer.contains("MathMlSpaceSpan"))

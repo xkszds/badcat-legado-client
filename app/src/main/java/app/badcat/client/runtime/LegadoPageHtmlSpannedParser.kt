@@ -360,7 +360,6 @@ internal object LegadoPageHtmlSpannedParser {
             var scriptStart: Int? = null,
             var pendingSeparatorOffset: Int? = null,
             val needsGrouping: Boolean = false,
-            val spaceWidthEm: Float? = null,
         )
 
         private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mspace", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom")
@@ -430,18 +429,35 @@ internal object LegadoPageHtmlSpannedParser {
                         // the text-column renderer can draw a two-dimensional indexed radical.
                         "mroot" -> appendGeneratedMathText(output, "root(")
                     }
-                    val spaceWidthEm = if (mathTag == "mspace") {
-                        mathMlSpaceWidthsEm.getOrNull(nextMathMlSpaceWidthIndex++)
-                    } else null
+                    if (mathTag == "mspace") {
+                        // MathML mspace is an empty element. Html.fromHtml uses TagSoup's
+                        // HTML parsing rules, which do not reliably emit an end callback for
+                        // self-closing foreign elements. Emit its measured marker at the
+                        // opening boundary instead of waiting for a synthetic closing tag.
+                        val widthEm = mathMlSpaceWidthsEm.getOrNull(nextMathMlSpaceWidthIndex++)
+                        val childStart = output.length
+                        if (widthEm != null) appendGeneratedMathSpace(output, widthEm)
+                        val parentFrame = mathMlFrames.lastOrNull()
+                        if (parentFrame != null && output.length > childStart) {
+                            when {
+                                parentFrame.tag == "mfrac" && parentFrame.directChildCount == 1 ->
+                                    appendGeneratedMathText(output, "⁄")
+                                parentFrame.tag == "mroot" && parentFrame.directChildCount == 1 ->
+                                    appendGeneratedMathText(output, ",")
+                                parentFrame.tag == "mfenced" ->
+                                    parentFrame.pendingSeparatorOffset = output.length
+                            }
+                        }
+                        return
+                    }
                     mathMlFrames += MathMlFrame(
-                        mathTag, output.length, needsGrouping = needsGrouping, spaceWidthEm = spaceWidthEm,
+                        mathTag, output.length, needsGrouping = needsGrouping,
                     )
                 } else {
                     val frameIndex = mathMlFrames.indexOfLast { it.tag == mathTag }
                     if (frameIndex >= 0) {
                         while (mathMlFrames.lastIndex > frameIndex) mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
-                        if (mathTag == "mspace") frame.spaceWidthEm?.let { appendGeneratedMathSpace(output, it) }
                         if (mathTag == "mphantom" && output.length > frame.start) {
                             output.setSpan(
                                 LegadoPageHtmlSpannedParser.MathMlPhantomSpan(),
