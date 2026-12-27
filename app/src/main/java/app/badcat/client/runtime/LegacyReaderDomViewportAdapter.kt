@@ -53,7 +53,7 @@ internal class LegacyReaderDomViewportAdapter(
         }
 
         lateinit var attempt: () -> Unit
-        fun scheduleNextAttempt(lastResult: String?): Boolean =
+        fun scheduleNextAttempt(): Boolean =
             runCatching { scheduleRetry(attempt) }.getOrDefault(false)
         attempt = {
             if (completionDelivered) {
@@ -63,7 +63,8 @@ internal class LegacyReaderDomViewportAdapter(
             } else {
                 attempts++
                 var attemptCallbackDelivered = false
-                evaluateJavascript(script) { result ->
+                try {
+                    evaluateJavascript(script) { result ->
                     if (attemptCallbackDelivered || completionDelivered) {
                         return@evaluateJavascript
                     }
@@ -72,7 +73,7 @@ internal class LegacyReaderDomViewportAdapter(
                         result == "true" -> finish(result)
                         !isCurrent() -> finish(null)
                         attempts >= maxAttempts -> finish(result)
-                        !scheduleNextAttempt(result) -> finish(result)
+                        !scheduleNextAttempt() -> finish(result)
                     }
                 }
             } catch (error: Exception) {
@@ -84,7 +85,7 @@ internal class LegacyReaderDomViewportAdapter(
                     when {
                         !isCurrent() -> finish(null)
                         attempts >= maxAttempts -> finish(null)
-                        !scheduleNextAttempt(null) -> finish(null)
+                        !scheduleNextAttempt() -> finish(null)
                     }
                 }
             }
