@@ -1,8 +1,8 @@
 # 2026-12-27｜受限 MathML mspace 水平 advance 接入 Canvas（第二类专属编号 707）
 
-- 专属编号707：活动 MathML allowlist 增加空元素 mspace；仅接受 width 缺省/0、非负且不超过16em的 em/mu 或命名水平间距。TagHandler 生成 U+200B marker 并附加 MathMlSpaceSpan(ReplacementSpan)，StaticLayout 按 textSize 计算真实 advance，HTML producer 读取 measured column 几何进入 Canvas；source-map 将 marker 映射到 mspace 结束标签边界。
+- 专属编号707：活动 MathML allowlist 增加空元素 mspace（忽略 root 外及 template 惰性内容）；仅接受 width 缺省/0、非负且不超过16em的 em/mu 或命名水平间距。TagHandler 生成 U+200B marker 并附加 MathMlSpaceSpan(ReplacementSpan)，StaticLayout 按 textSize 计算真实 advance，HTML producer 读取 measured column 几何进入 Canvas；source-map 将 marker 映射到 mspace 结束标签边界。
 - 安全边界：不接受 height/depth、负 advance、px/pt/%/未知单位、额外属性或非空内容；不改变原始 HTML 和源 UTF-16 坐标，旧 WebView fallback 保留。
-- 回归源码：parser instrumentation 覆盖实际 span advance、source anchor 与拒绝边界；producer instrumentation 覆盖 Canvas measured column 宽度；JVM contract 锁定真实生产接线。仅静态源码审查，Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。
+- 回归源码：parser instrumentation 覆盖实际 span advance、source anchor、root 外/惰性 MathML 隔离及拒绝边界；producer instrumentation 覆盖 Canvas measured column 宽度；JVM contract 锁定真实生产接线。
 
 ## 第二类阅读器迁移进度（任务 707）
 

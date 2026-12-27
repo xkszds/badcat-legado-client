@@ -347,6 +347,30 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals('a', parsed.spanned[requireNotNull(map.sourceToLayout(html.indexOf("a</mi>")))])
         assertEquals('b', parsed.spanned[requireNotNull(map.sourceToLayout(html.indexOf("b</mi>")))])
 
+        val outsideMath = """<mspace width="2em"></mspace><math><mspace width="0.5em"></mspace></math>"""
+        val outsideParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(outsideMath, density = 1f)
+        assertEquals(null, outsideParsed.unsupportedReason)
+        assertEquals(1, outsideParsed.spanned.toString().count { it == '\u200B' })
+        val activeSpace = outsideParsed.spanned.indexOf('\u200B')
+        assertEquals(
+            12,
+            outsideParsed.spanned.getSpans(
+                activeSpace, activeSpace + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+            ).single().getSize(android.text.TextPaint().apply { textSize = 24f }, outsideParsed.spanned, activeSpace, activeSpace + 1, null),
+        )
+
+        val inertMath = """<template><math><mspace width="2em"></mspace></math></template><math><mspace width="0.5em"></mspace></math>"""
+        val inertParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(inertMath, density = 1f)
+        assertEquals(null, inertParsed.unsupportedReason)
+        assertEquals(1, inertParsed.spanned.toString().count { it == '\u200B' })
+        val inertActive = inertParsed.spanned.indexOf('\u200B')
+        assertEquals(
+            12,
+            inertParsed.spanned.getSpans(
+                inertActive, inertActive + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+            ).single().getSize(android.text.TextPaint().apply { textSize = 24f }, inertParsed.spanned, inertActive, inertActive + 1, null),
+        )
+
         val unsupportedUnit = """<math><mi>a</mi><mspace width="2px"></mspace><mi>b</mi></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
