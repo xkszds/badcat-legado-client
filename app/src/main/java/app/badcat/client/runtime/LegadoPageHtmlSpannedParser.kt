@@ -313,7 +313,7 @@ internal object LegadoPageHtmlSpannedParser {
             val needsGrouping: Boolean = false,
         )
 
-        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mfrac", "msqrt", "mroot")
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
@@ -336,7 +336,7 @@ internal object LegadoPageHtmlSpannedParser {
             if (mathTag in mathMlTags) {
                 if (opening) {
                     val parent = mathMlFrames.lastOrNull()
-                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mfrac" || parent.tag == "mroot")) {
+                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mover" || parent.tag == "munder" || parent.tag == "mfrac" || parent.tag == "mroot")) {
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
                     }
@@ -369,11 +369,16 @@ internal object LegadoPageHtmlSpannedParser {
                             )
                         }
                         val parent = mathMlFrames.lastOrNull()
-                        if (parent != null && (parent.tag == "msup" || parent.tag == "msub") &&
+                        if (parent != null &&
+                            (parent.tag == "msup" || parent.tag == "msub" ||
+                                parent.tag == "mover" || parent.tag == "munder") &&
                             parent.directChildCount == 2 && parent.scriptStart == frame.start &&
                             output.length > frame.start
                         ) {
-                            val scriptSpan = if (parent.tag == "msup") SuperscriptSpan() else SubscriptSpan()
+                            val scriptSpan = when (parent.tag) {
+                                "msup", "mover" -> SuperscriptSpan()
+                                else -> SubscriptSpan()
+                            }
                             output.setSpan(
                                 scriptSpan, frame.start, output.length,
                                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
@@ -1101,7 +1106,7 @@ internal object LegadoPageHtmlSpannedParser {
 
         val allowedElements = setOf(
             "math", "mrow", "mi", "mn", "mo", "mtext", "ms",
-            "msup", "msub", "mfrac", "msqrt", "mroot",
+            "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot",
         )
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
         val structuredElements = setOf("mfrac", "msqrt", "mroot")
@@ -1140,10 +1145,11 @@ internal object LegadoPageHtmlSpannedParser {
                         )
                     } && children.any { hasVisibleContent(it) }
             }
-            if (name == "msup" || name == "msub") {
+            if (name == "msup" || name == "msub" || name == "mover" || name == "munder") {
                 val children = element.children()
                 return children.size == 2 && !hasNonWhitespaceText(element) &&
-                    children.all { validToken(it) }
+                    children.all { validToken(it) } &&
+                    (name == "msup" || name == "msub" || children[1].normalName() != "mo")
             }
             if (name !in structuredElements || structuredDepth >= 2 || hasNonWhitespaceText(element)) {
                 return false

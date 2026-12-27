@@ -311,7 +311,7 @@ class LegadoPageHtmlLayoutProducerTest {
 
     @Test
     fun mathMlSuperscriptAndSubscriptReachMeasuredCanvasBaselineShift() {
-        val html = """<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msub><mi>a</mi><mi>i</mi></msub></math>"""
+        val html = """<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msub><mi>a</mi><mi>i</mi></msub><mover><mo>∑</mo><mi>n</mi></mover><munder><mo>∑</mo><mi>j</mi></munder></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html,
             paint = TextPaint().apply { textSize = 24f },
@@ -329,6 +329,9 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.any { it.text == "i" && it.baselineShiftPx > 0f })
         assertTrue(columns.any { it.text == "x" && it.baselineShiftPx == 0f })
         assertTrue(columns.any { it.text == "a" && it.baselineShiftPx == 0f })
+        assertTrue(columns.any { it.text == "n" && it.baselineShiftPx < 0f })
+        assertTrue(columns.any { it.text == "j" && it.baselineShiftPx > 0f })
+        assertTrue(columns.any { it.text == "∑" && it.baselineShiftPx == 0f })
     }
 
     @Test

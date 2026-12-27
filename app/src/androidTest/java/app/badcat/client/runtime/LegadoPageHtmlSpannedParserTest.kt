@@ -252,6 +252,27 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun mathMlMoverAndMunderUseNativeMetricSpansForNonAccentScripts() {
+        val html = """<math><mover><mo>∑</mo><mi>n</mi></mover><munder><mo>∑</mo><mi>i</mi></munder></math>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("∑n∑i", parsed.spanned.toString())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val n = map.sourceToLayout(html.indexOf("n</mi>"))
+        val i = map.sourceToLayout(html.indexOf("i</mi>"))
+        assertTrue(parsed.spanned.getSpans(n, n + 1, android.text.style.SuperscriptSpan::class.java).isNotEmpty())
+        assertTrue(parsed.spanned.getSpans(i, i + 1, android.text.style.SubscriptSpan::class.java).isNotEmpty())
+        assertEquals('n', parsed.spanned[n])
+        assertEquals('i', parsed.spanned[i])
+
+        val accentOver = """<math><mover><mi>x</mi><mo>¯</mo></mover></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(accentOver, density = 1f).unsupportedReason,
+        )
+    }
+
+    @Test
     fun safeMathMlFractionsAndSquareRootsUseNativeLinearGlyphsAndPreserveSourceMap() {
         val fraction = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"""
         val fractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fraction, density = 1f)
