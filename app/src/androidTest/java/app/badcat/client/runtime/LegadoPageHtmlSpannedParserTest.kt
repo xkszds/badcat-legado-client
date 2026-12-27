@@ -116,6 +116,20 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun externalSvgImageRemainsEligibleForNativeImageColumn() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p>Before <img src="diagram.svg" alt="Diagram"> after</p>""",
+            density = 1f,
+            imageSizes = mapOf("diagram.svg" to LegadoPageImageSize(240, 120)),
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals(
+            listOf("diagram.svg"),
+            LegadoPageHtmlSpannedParser.collectImageSources(listOf("""<img src="diagram.svg" alt="Diagram">""")),
+        )
+    }
+
+    @Test
     fun activeMathMlIsRejectedWhileTemplateMathMlRemainsInert() {
         val inert = """<template><math><mi>x</mi></math><svg><path d="M0 0"/></svg></template><p>visible</p>"""
         assertEquals(null, LegadoPageHtmlSpannedParser.parseWithSourceMap(inert, density = 1f).unsupportedReason)
