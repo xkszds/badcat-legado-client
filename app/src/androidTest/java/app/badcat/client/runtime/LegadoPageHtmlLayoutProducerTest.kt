@@ -72,6 +72,35 @@ class LegadoPageHtmlLayoutProducerTest {
             .any { it.isHorizontalRule })
     }
     @Test
+    fun zeroAdvanceCombiningMarkStaysInItsBaseGlyphCanvasColumn() {
+        val html = "e\u0301"
+        val paint = TextPaint().apply { textSize = 24f }
+        val advances = FloatArray(html.length)
+        paint.getTextWidths(html, 0, html.length, advances)
+        assertEquals(0f, advances[1], 0.001f)
+
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = paint,
+            chapterStartUtf16 = 41,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 240,
+        )
+        val columns = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(result.isComplete)
+        assertEquals(1, columns.size)
+        assertEquals(html, columns.single().text)
+        assertEquals(41, columns.single().chapterStart)
+        assertEquals(43, columns.single().chapterEnd)
+        assertEquals(43, result.nextLayoutPositionUtf16)
+    }
+
+    @Test
     fun customMetricAffectingSpanPaintStateSurvivesIntoCanvasColumns() {
         val html = "<span>Wide</span>"
         val paint = TextPaint().apply { textSize = 20f }

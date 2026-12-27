@@ -682,5 +682,16 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("requestGeneration != imageRequestGeneration"))
     }
 
+    @Test
+    fun htmlCanvasColumnsKeepZeroAdvanceShapingMarksWithTheirBaseGlyph() {
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        assertTrue(producer.contains("paint.getTextWidths(measuredSpanned, 0, measuredSpanned.length, clusterWidths)"))
+        assertTrue(producer.contains("clusterWidths[next] == 0f"))
+        assertTrue(producer.contains("!isZeroWidthChar(measuredSpanned[next])"))
+        assertTrue(producer.contains("measuredSpanned.subSequence(index, next).toString()"))
+        assertTrue(producer.contains("char.code == 0x200B || char.code == 0x200C || char.code == 0x2060"))
+        assertTrue(producer.contains("getSpans(next, next + 1, ReplacementSpan::class.java).isEmpty()"))
+    }
+
 
 }

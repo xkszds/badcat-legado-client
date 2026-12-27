@@ -137,6 +137,9 @@ internal object LegadoPageHtmlLayoutProducer {
         var currentParagraphNumber = paragraphNumber
         var unsupportedJustification: String? = null
         val imageAltOccurrences = HashMap<String, Int>()
+        // Per-UTF-16-unit advances mirror the pinned upstream cluster grouping contract.
+        val clusterWidths = FloatArray(measuredSpanned.length)
+        paint.getTextWidths(measuredSpanned, 0, measuredSpanned.length, clusterWidths)
 
         fun nextImageAltText(source: String): String? {
             val alternatives = parsed.imageAltTexts[source] ?: return null
@@ -199,8 +202,20 @@ internal object LegadoPageHtmlLayoutProducer {
             }
 
             while (index < end) {
-                val next = (index + Character.charCount(Character.codePointAt(spanned, index))).coerceAtMost(end)
-                val value = spanned.subSequence(index, next).toString()
+                var next = (index + Character.charCount(Character.codePointAt(measuredSpanned, index)))
+                    .coerceAtMost(end)
+                if (measuredSpanned.getSpans(index, next, ReplacementSpan::class.java).isEmpty()) {
+                    // Match pinned Legado's shaped-cluster projection: zero-advance marks
+                    // stay attached to their base glyph, while explicit zero-width controls
+                    // and ReplacementSpan markers remain independent Canvas columns.
+                    while (next < end && clusterWidths[next] == 0f &&
+                        !isZeroWidthChar(measuredSpanned[next]) && measuredSpanned[next] != '\n' &&
+                        measuredSpanned.getSpans(next, next + 1, ReplacementSpan::class.java).isEmpty()
+                    ) {
+                        next++
+                    }
+                }
+                val value = measuredSpanned.subSequence(index, next).toString()
                 if (value == "\n" || value == "\r") {
                     index = next
                     continue
@@ -836,6 +851,9 @@ internal object LegadoPageHtmlLayoutProducer {
         }
         return result
     }
+
+    private fun isZeroWidthChar(char: Char): Boolean =
+        char.code == 0x200B || char.code == 0x200C || char.code == 0x2060
 
     private fun incomplete(
         lines: List<LegadoPageMeasuredLineInput>,
