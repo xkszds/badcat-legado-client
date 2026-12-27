@@ -1089,11 +1089,24 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(text.length, map.layoutLengthUtf16)
         assertEquals(html.indexOf("parent"), map.layoutToSource(text.indexOf("parent")))
 
-        val multiple = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            """<p style="text-shadow:1px 2px red, 3px 4px blue">unsupported</p>""",
-            density = 1f,
-        )
-        assertTrue(multiple.unsupportedReason != null)
+        val multipleHtml = """<p style="text-shadow:1px 2px red, 3px 4px rgba(1, 2, 3, .5)">multiple</p>"""
+        val multiple = LegadoPageHtmlSpannedParser.parseWithSourceMap(multipleHtml, density = 1f)
+        assertEquals(null, multiple.unsupportedReason)
+        val multipleText = multiple.spanned.toString()
+        val multipleStart = multipleText.indexOf("multiple")
+        val multipleSpan = multiple.spanned.getSpans(
+            multipleStart, multipleStart + 1, LegadoPageHtmlSpannedParser.CssTextShadowSpan::class.java,
+        ).minByOrNull { multiple.spanned.getSpanEnd(it) - multiple.spanned.getSpanStart(it) }
+        val layers = requireNotNull(multipleSpan?.shadows)
+        assertEquals(2, layers.size)
+        assertEquals(1f, layers[0].dxPx, 0.001f)
+        assertEquals(2f, layers[0].dyPx, 0.001f)
+        assertEquals(0xffff0000.toInt(), layers[0].color)
+        assertEquals(3f, layers[1].dxPx, 0.001f)
+        assertEquals(4f, layers[1].dyPx, 0.001f)
+        assertEquals(0x80010203.toInt(), layers[1].color)
+        assertEquals(multipleText.length, multiple.sourceLayoutMap?.layoutLengthUtf16)
+        assertEquals(multipleHtml.indexOf("multiple"), multiple.sourceLayoutMap?.layoutToSource(multipleStart))
     }
 
     @Test

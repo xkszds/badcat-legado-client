@@ -1700,7 +1700,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             canvas.drawLine(column.startPx, line.lineTopPx, column.endPx, line.lineTopPx, rulePaint)
                         } else {
                             val basePaint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
-                            val paint = if (column.textShadow != null) android.text.TextPaint(basePaint) else basePaint
+                            val paint = if (column.textShadows != null) android.text.TextPaint(basePaint) else basePaint
                             paint.textSize = column.textSizePx
                             column.typeface?.let { paint.typeface = it }
                             paint.textScaleX = column.textScaleX
@@ -1717,13 +1717,23 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             } else {
                                 column.textColor?.let { paint.color = it }
                             }
-                            column.textShadow?.let { shadow ->
-                                val resolvedShadow = shadow.resolve(paint.textSize)
-                                paint.setShadowLayer(
-                                    resolvedShadow.blurPx, resolvedShadow.dxPx, resolvedShadow.dyPx,
-                                    resolvedShadow.color ?: paint.color,
-                                )
+                            // CSS lists are painted back-to-front; the final unshadowed pass
+                            // restores the glyph fill after every independently colored layer.
+                            column.textShadows?.takeIf { it.isNotEmpty() }?.let { shadows ->
+                                val shadowPaint = android.text.TextPaint(paint)
+                                shadows.asReversed().forEach { shadow ->
+                                    val resolved = shadow.resolve(shadowPaint.textSize)
+                                    shadowPaint.setShadowLayer(
+                                        resolved.blurPx, resolved.dxPx, resolved.dyPx,
+                                        resolved.color ?: shadowPaint.color,
+                                    )
+                                    LegadoPageHighlightRenderer.drawText(
+                                        canvas, line, column, column.text, shadowPaint, 0f, highlightRanges,
+                                    )
+                                    shadowPaint.clearShadowLayer()
+                                }
                             }
+                            if (column.textShadows != null) paint.clearShadowLayer()
                             // Pinned TextHtmlColumn.draw underlines URLSpan links. Keep that
                             // default when no explicit native underline run owns the glyph;
                             // CSS underline itself is painted by the measured decoration run.

@@ -288,6 +288,11 @@ internal object ReaderCssDocument {
 
     private fun isNativeTextShadowValue(value: String): Boolean {
         if (value.equals("none", ignoreCase = true)) return true
+        val layers = splitCssCommaSeparated(value)
+        return layers.size in 1..4 && layers.all(::isNativeTextShadowLayerValue)
+    }
+
+    private fun isNativeTextShadowLayerValue(value: String): Boolean {
         val tokens = splitCssWhitespaceTokens(value)
         if (tokens.isEmpty()) return false
         var colorSeen = false
@@ -310,6 +315,36 @@ internal object ReaderCssDocument {
             lengths += number
         }
         return lengths.size in 2..3
+    }
+
+    private fun splitCssCommaSeparated(value: String): List<String> {
+        val parts = ArrayList<String>()
+        var depth = 0
+        var quote: Char? = null
+        var escaped = false
+        var start = 0
+        for (index in value.indices) {
+            val char = value[index]
+            if (escaped) { escaped = false; continue }
+            if (char == '\\') { escaped = true; continue }
+            if (quote != null) { if (char == quote) quote = null; continue }
+            when (char) {
+                '\'', '"' -> quote = char
+                '(' -> depth++
+                ')' -> { if (depth == 0) return emptyList(); depth-- }
+                ',' -> if (depth == 0) {
+                    val part = value.substring(start, index).trim()
+                    if (part.isEmpty()) return emptyList()
+                    parts += part
+                    start = index + 1
+                }
+            }
+        }
+        if (depth != 0 || quote != null || escaped) return emptyList()
+        val last = value.substring(start).trim()
+        if (last.isEmpty()) return emptyList()
+        parts += last
+        return parts
     }
 
     private fun splitCssWhitespaceTokens(value: String): List<String> {

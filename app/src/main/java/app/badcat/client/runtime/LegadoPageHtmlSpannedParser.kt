@@ -1951,7 +1951,7 @@ internal object LegadoPageHtmlSpannedParser {
         val decorationThicknessSpecified: Boolean = false,
         val textUnderlineOffsetPx: Float? = null, val textUnderlineOffsetFraction: Float? = null,
         val textUnderlineOffsetSpecified: Boolean = false,
-        val textShadow: LegadoPageCssTextShadow? = null, val textShadowSpecified: Boolean = false,
+        val textShadows: List<LegadoPageCssTextShadow>? = null, val textShadowSpecified: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
         val fullJustify: Boolean = false,
     )
@@ -2173,7 +2173,7 @@ internal object LegadoPageHtmlSpannedParser {
         var textUnderlineOffsetPx: Float? = null
         var textUnderlineOffsetFraction: Float? = null
         var textUnderlineOffsetSpecified = false
-        var textShadow: LegadoPageCssTextShadow? = null
+        var textShadows: List<LegadoPageCssTextShadow>? = null
         var textShadowSpecified = false
         var hasDecoration = false
         var alignment: Layout.Alignment? = null
@@ -2437,8 +2437,8 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 "text-shadow" -> {
                     textShadowSpecified = true
-                    textShadow = if (value.equals("none", ignoreCase = true)) null
-                        else parseCssTextShadow(value, density) ?: return null
+                    textShadows = if (value.equals("none", ignoreCase = true)) emptyList()
+                        else parseCssTextShadows(value, density) ?: return null
                 }
                 "text-decoration" -> {
                     // Shorthand resets the longhands first; optional shorthand components
@@ -2563,7 +2563,7 @@ internal object LegadoPageHtmlSpannedParser {
             textUnderlineOffsetPx = textUnderlineOffsetPx,
             textUnderlineOffsetFraction = textUnderlineOffsetFraction,
             textUnderlineOffsetSpecified = textUnderlineOffsetSpecified,
-            textShadow = textShadow, textShadowSpecified = textShadowSpecified,
+            textShadows = textShadows, textShadowSpecified = textShadowSpecified,
             hasDecoration = hasDecoration,
             alignment = alignment, fullJustify = fullJustify,
         )
@@ -2656,7 +2656,43 @@ internal object LegadoPageHtmlSpannedParser {
         return parsed.joinToString(", ")
     }
 
-    private fun parseCssTextShadow(value: String, density: Float): LegadoPageCssTextShadow? {
+    private fun parseCssTextShadows(value: String, density: Float): List<LegadoPageCssTextShadow>? {
+        val layers = splitCssCommaSeparated(value)
+        if (layers.isEmpty() || layers.size > 4) return null
+        return layers.map { layer -> parseCssTextShadowLayer(layer, density) ?: return null }
+    }
+
+    private fun splitCssCommaSeparated(value: String): List<String> {
+        val parts = ArrayList<String>()
+        var depth = 0
+        var quote: Char? = null
+        var escaped = false
+        var start = 0
+        for (index in value.indices) {
+            val char = value[index]
+            if (escaped) { escaped = false; continue }
+            if (char == '\\') { escaped = true; continue }
+            if (quote != null) { if (char == quote) quote = null; continue }
+            when (char) {
+                '\'', '"' -> quote = char
+                '(' -> depth++
+                ')' -> { if (depth == 0) return emptyList(); depth-- }
+                ',' -> if (depth == 0) {
+                    val part = value.substring(start, index).trim()
+                    if (part.isEmpty()) return emptyList()
+                    parts += part
+                    start = index + 1
+                }
+            }
+        }
+        if (depth != 0 || quote != null || escaped) return emptyList()
+        val last = value.substring(start).trim()
+        if (last.isEmpty()) return emptyList()
+        parts += last
+        return parts
+    }
+
+    private fun parseCssTextShadowLayer(value: String, density: Float): LegadoPageCssTextShadow? {
         val tokens = splitCssWhitespaceTokens(value)
         if (tokens.isEmpty()) return null
         var color: Int? = null
@@ -3021,7 +3057,7 @@ internal object LegadoPageHtmlSpannedParser {
             )
         }
         if (spec.textShadowSpecified) {
-            output.setSpan(CssTextShadowSpan(spec.textShadow), start, end, flags)
+            output.setSpan(CssTextShadowSpan(spec.textShadows), start, end, flags)
         }
         if (spec.hasDecoration) {
             // CSS on this element replaces TagSoup's presentational <u>/<s>/<strike>
@@ -3085,17 +3121,11 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
-    /** Carries one bounded CSS text shadow to the measured Canvas text column. */
-    internal class CssTextShadowSpan(val shadow: LegadoPageCssTextShadow?) : CharacterStyle() {
-        override fun updateDrawState(textPaint: TextPaint) {
-            val value = shadow
-            if (value == null) textPaint.clearShadowLayer()
-            else value.resolve(textPaint.textSize).let { resolved ->
-                textPaint.setShadowLayer(
-                    resolved.blurPx, resolved.dxPx, resolved.dyPx, resolved.color ?: textPaint.color,
-                )
-            }
-        }
+    /** Carries CSS shadow layers as non-metric markers; Canvas owns final multi-pass drawing. */
+    internal class CssTextShadowSpan(val shadows: List<LegadoPageCssTextShadow>?) : CharacterStyle() {
+        /** Compatibility accessor for single-layer callers. */
+        val shadow: LegadoPageCssTextShadow? get() = shadows?.firstOrNull()
+        override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
     /** Carries CSS decoration color to Canvas without changing glyph paint or layout metrics. */

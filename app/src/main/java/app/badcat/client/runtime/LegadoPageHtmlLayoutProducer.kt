@@ -427,11 +427,11 @@ internal object LegadoPageHtmlLayoutProducer {
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
                     }?.let { span -> span.absolutePx ?: span.fraction?.times(metricPaint.textSize) } ?: 0f,
-                    textShadow = if (isMathMlPhantom) null else measuredSpanned.getSpans(
+                    textShadows = if (isMathMlPhantom) null else measuredSpanned.getSpans(
                         index, next, LegadoPageHtmlSpannedParser.CssTextShadowSpan::class.java,
                     ).minByOrNull { span ->
                         measuredSpanned.getSpanEnd(span) - measuredSpanned.getSpanStart(span)
-                    }?.shadow,
+                    }?.shadows,
                     backgroundColor = if (isMathMlPhantom) null else measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = metricPaint.baselineShift.toFloat(),
                     typeface = metricPaint.typeface?.takeIf { it != paint.typeface },

@@ -1,3 +1,11 @@
+# 第二类专属编号 749｜将多重 CSS text-shadow 从 WebView fallback 迁入原生 Canvas
+
+- 日期：2026-12-28；基于 main 6dae6838c42b2cfc4b15b351ae2d8ae3bbac23f9；承接任务 748。
+- 修复：最多 4 层多重阴影进入原生 Canvas；native gate 与 Spanned parser 进行括号/引号安全的顶层逗号拆分和逐层边界校验；Canvas 按 CSS 层顺序绘制，保留 currentColor、none 继承重置和 UTF-16 source map。
+- 回归源码：覆盖多层 CSS、函数颜色中的逗号、非法层、生产列传递和 Canvas 多 pass。未运行验证。下一条 750。详情见 docs/task-registers/02-READER-749.md。
+
+---
+
 # 第二类专属编号 748｜将高亮规则 JSON 导出限制前移到序列化过程
 
 - 日期：2026-12-28；基于 main 9e29fcb55ca37db68e2d11e5dc9124ea0e54133d；承接任务 747。

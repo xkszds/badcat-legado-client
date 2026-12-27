@@ -34,7 +34,7 @@ internal data class LegadoPageTextColumn(
         xPx.isFinite() && xPx > startPx && xPx < endPx
 }
 
-/** Single CSS text-shadow layer carried from Spanned to the native Canvas text painter. */
+/** One CSS text-shadow layer carried from Spanned to the native Canvas text painter. */
 internal data class LegadoPageCssTextShadow(
     val dxPx: Float,
     val dyPx: Float,
@@ -106,8 +106,10 @@ internal data class LegadoPageHtmlColumn(
     val decorationThicknessPx: Float? = null,
     /** CSS text-underline-offset in measured pixels; positive moves the underline away from the baseline. */
     val decorationOffsetPx: Float = 0f,
-    val textShadow: LegadoPageCssTextShadow? = null,
+    val textShadows: List<LegadoPageCssTextShadow>? = null,
 ) : LegadoPageTypedColumn {
+    /** First CSS layer, retained for callers that only need a single-layer summary. */
+    val textShadow: LegadoPageCssTextShadow? get() = textShadows?.firstOrNull()
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
         require(text.length == chapterEnd - chapterStart)
@@ -117,6 +119,7 @@ internal data class LegadoPageHtmlColumn(
         require(decorationStyle in setOf("solid", "double", "dotted", "dashed", "wavy"))
         require(decorationThicknessPx == null || (decorationThicknessPx.isFinite() && decorationThicknessPx >= 0f))
         require(decorationOffsetPx.isFinite())
+        require(textShadows == null || textShadows.size <= 4)
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

@@ -811,7 +811,8 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun textShadowFlowsIntoMeasuredColumnsWithoutChangingSourceOffsets() {
         val html = """<span style="text-shadow:1px 2px 3px rgba(1, 2, 3, .5)">Shadow</span>
-            <span style="text-shadow:none">Plain</span>""".trimIndent()
+            <span style="text-shadow:none">Plain</span>
+            <span style="text-shadow:1px 2px red, 3px 4px blue">Multiple</span>""".trimIndent()
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
             chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 300,
@@ -826,6 +827,10 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals(0x80010203.toInt(), shadow.textShadow?.color)
         val plain = columns.first { it.text.contains("P") }
         assertEquals(null, plain.textShadow)
+        val multiple = columns.first { it.text == "M" }
+        assertEquals(2, multiple.textShadows?.size)
+        assertEquals(0xffff0000.toInt(), multiple.textShadows?.get(0)?.color)
+        assertEquals(0xff0000ff.toInt(), multiple.textShadows?.get(1)?.color)
         assertEquals(html.indexOf("Shadow"), result.sourceLayoutMap?.layoutToSource(0))
     }
 

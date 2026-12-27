@@ -204,20 +204,23 @@ class ReaderCssDocumentTest {
     }
 
     @Test
-    fun nativeCssProjectionAcceptsOneBoundedTextShadowAndRejectsUnsupportedForms() {
+    fun nativeCssProjectionAcceptsBoundedMultipleTextShadowsAndRejectsUnsupportedForms() {
         listOf(
             "1px 2px",
             "-1.5pt 2px 3px currentColor",
             "1px 2px 3px rgba(1, 2, 3, .5)",
             "0.5em 1px 0.1em currentColor",
             "none",
+            "1px 2px red, 3px 4px blue",
+            "1px 2px rgba(1, 2, 3, .5), -2pt 0 1em currentColor",
         ).forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(
                 listOf(".reader-paragraph" to "text-shadow:$value;"),
             ) != null)
         }
         listOf(
-            "1px 2px 3px red, 4px 5px blue",
+            "1px 2px red, 3px 4px -1px blue",
+            "1px 2px red, 3px 4px blue, 5px 6px green, 7px 8px black, 9px 10px white",
             "1 2px",
             "1px 2px -1px",
             "1px 2px 5000px",

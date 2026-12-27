@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 748：导出 JSON 改为 Gson→UTF-8 Writer→受限 ByteArrayOutputStream，序列化过程中即执行 8 MiB 上限，不再先生成超大 String/ByteArray 再检查。新增 JVM 回归源码，未运行验证。下一条 749。详情见 docs/task-registers/02-READER-748.md。
+- 最新任务 749：多重 CSS text-shadow（最多 4 层）贯通 native CSS gate、Spanned marker、measured HTML column 与 Canvas 逆序多 pass 绘制；保留 currentColor/none 语义和 source map。新增/更新 CSS、parser、layout 与 View contract，静态复核，未运行验证。下一条 750。详情见 docs/task-registers/02-READER-749.md。
+- 前序任务 748：导出 JSON 改为 Gson→UTF-8 Writer→受限 ByteArrayOutputStream，序列化过程中即执行 8 MiB 上限，不再先生成超大 String/ByteArray 再检查。新增 JVM 回归源码，未运行验证。下一条 749。详情见 docs/task-registers/02-READER-748.md。
 - 前序任务 747：高亮规则 JSON 导入/导出统一限制 8 MiB；导入在读取过程中按 UTF-8 字节数拒绝超限文件，导出在生成文件后、保存待写入数据前拒绝超限，不截断数据。新增边界回归源码，未运行验证。详情见 docs/task-registers/02-READER-747.md。
 - 前序任务 746：高亮规则管理页导入/导出 worker 回调增加 Activity 销毁 fence；Activity 已退出时只完成已启动的文件/Room 操作，不再向已销毁 UI 投递 Toast/刷新。扩展 contract，未运行验证。详情见 docs/task-registers/02-READER-746.md。
 - 前序任务 745：修复自动高亮规则管理 contract 的 assertFalse 缺失导入及 DAO insert/update 断言与真实生产调用不一致；按实际 maxOrder 插入和 latest.copy 更新路径校准。静态复核，未运行验证。详情见 docs/task-registers/02-READER-745.md。
