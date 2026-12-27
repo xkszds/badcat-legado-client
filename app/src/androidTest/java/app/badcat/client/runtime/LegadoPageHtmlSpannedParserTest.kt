@@ -329,6 +329,41 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun mathMlMphantomKeepsLayoutAndSourceMapButMakesItsInkTransparent() {
+        val html = """<math><mphantom><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mphantom><mo>+</mo><mi>z</mi></math>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("x+y+z", parsed.spanned.toString())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val x = requireNotNull(map.sourceToLayout(html.indexOf("x</mi>")))
+        val z = requireNotNull(map.sourceToLayout(html.indexOf("z</mi>")))
+        val phantomColor = parsed.spanned.getSpans(
+            x, x + 1, android.text.style.ForegroundColorSpan::class.java,
+        ).firstOrNull()
+        assertEquals(android.graphics.Color.TRANSPARENT, phantomColor?.foregroundColor)
+        assertTrue(
+            parsed.spanned.getSpans(
+                z, z + 1, android.text.style.ForegroundColorSpan::class.java,
+            ).none { it.foregroundColor == android.graphics.Color.TRANSPARENT },
+        )
+        assertEquals('x', parsed.spanned[x])
+        assertEquals('z', parsed.spanned[z])
+
+        val empty = """<math><mphantom></mphantom></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(empty, density = 1f).unsupportedReason,
+        )
+        val tooMany = "<math><mphantom>" +
+            List(33) { "<mi>x</mi>" }.joinToString("") +
+            "</mphantom></math>"
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(tooMany, density = 1f).unsupportedReason,
+        )
+    }
+
+    @Test
     fun mathMlMoverAndMunderUseNativeMetricSpansForNonAccentScripts() {
         val html = """<math><mover><mo>∑</mo><mi>n</mi></mover><munder><mo>∑</mo><mi>i</mi></munder></math>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

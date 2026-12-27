@@ -314,7 +314,7 @@ internal object LegadoPageHtmlSpannedParser {
             val needsGrouping: Boolean = false,
         )
 
-        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced")
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
@@ -379,6 +379,13 @@ internal object LegadoPageHtmlSpannedParser {
                     if (frameIndex >= 0) {
                         while (mathMlFrames.lastIndex > frameIndex) mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
+                        if (mathTag == "mphantom" && output.length > frame.start) {
+                            output.setSpan(
+                                ForegroundColorSpan(android.graphics.Color.TRANSPARENT),
+                                frame.start, output.length,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                            )
+                        }
                         if (mathTag == "mroot" || mathTag == "mfenced") appendGeneratedMathText(output, ")")
                         if (frame.needsGrouping) appendGeneratedMathText(output, ")")
                         if (mathTag == "mi" && output.length > frame.start) {
@@ -1127,7 +1134,7 @@ internal object LegadoPageHtmlSpannedParser {
 
         val allowedElements = setOf(
             "math", "mrow", "mi", "mn", "mo", "mtext", "ms",
-            "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced",
+            "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom",
         )
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
         val structuredElements = setOf("mfrac", "msqrt", "mroot")
@@ -1181,6 +1188,13 @@ internal object LegadoPageHtmlSpannedParser {
                 return children.size == 2 && !hasNonWhitespaceText(element) &&
                     validScriptBase(children[0]) && validToken(children[1]) &&
                     (name == "msup" || name == "msub" || children[1].normalName() != "mo")
+            }
+            if (name == "mphantom") {
+                val children = element.children()
+                return children.size in 1..32 && !hasNonWhitespaceText(element) &&
+                    children.all {
+                        validExpression(it, structuredDepth, allowMrow = true)
+                    } && children.any { hasVisibleContent(it) }
             }
             if (name == "mfenced") {
                 val children = element.children()

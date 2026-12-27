@@ -386,6 +386,26 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun mathMlMphantomUsesTransparentMeasuredHtmlColumnsWithoutRemovingTextMetrics() {
+        val html = """<math><mphantom><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mphantom><mo>+</mo><mi>z</mi></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue("mphantom should remain native: ${result.unsupportedReason}", result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(columns.any { it.text.contains("x+y") && it.textColor == android.graphics.Color.TRANSPARENT })
+        assertTrue(columns.any { it.text.contains("z") && it.textColor != android.graphics.Color.TRANSPARENT })
+    }
+
+    @Test
     fun mathMlMfencedDefaultOperandsReachMeasuredCanvasColumns() {
         val html = """<math><mfenced><mi>a</mi> <mi>b</mi> <mi>c</mi></mfenced></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(

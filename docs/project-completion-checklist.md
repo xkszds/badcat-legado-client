@@ -1,20 +1,20 @@
-## 第二类阅读器迁移进度（任务 705）
+## 第二类阅读器迁移进度（任务 706）
 
-- 任务705：mfenced 的1至32个直接 operand 复用 bounded validExpression，支持现有安全子集中的 token、mrow、mfrac/msqrt/mroot 和嵌套 mfenced；operand 必须可见，非法/超深结构继续 fail-closed。separator 仍插入前一 operand 结束边界。
-- 任务704：默认无属性 mfenced 接受1至32个非空直接 token；逗号插入前一 token 结束边界，保留标签间格式空白并映射到原始 UTF-16 source anchor。
-- 任务703：msup/msub/mover/munder 的 base 支持直接非空 token 或一层 token-only mrow；script Span 仅作用于第二个直接 token。
-- 任务702：默认 mfenced 双 token 形式接入 Canvas，输出 (a,b) 并保留 source-map anchors。
-- 任务701/700/699：非 accent mover/munder、最多两层受限嵌套表达式与空操作数 fail-closed 门禁已迁移。
+- 任务706：MathML mphantom 的1..32个非空受限表达式内容接入透明 ForegroundColorSpan；保留字符、UTF-16 source map、测量宽度和 Canvas 行布局，普通兄弟文本保持可见。
+- 任务705：mfenced 的1..32个直接 operand 复用 bounded validExpression，支持 token、mrow、mfrac/msqrt/mroot 和嵌套 mfenced。
+- 任务704：默认无属性 mfenced 支持1..32个直接 token，逗号插入前一 operand 结束边界并保留标签间空白。
+- 任务703：msup/msub/mover/munder 的 base 支持直接 token 或一层 token-only mrow，script Span 仅作用于第二个直接 token。
+- 任务702/701/700/699：默认 mfenced 双 token、非 accent mover/munder、受限嵌套表达式及空操作数门禁已迁移。
 - 任务698/697/696/695/694：受限 mroot、mfrac/msqrt、简单上下标、MathML token/row 与安全 inline SVG 几何子集已接入原生 Canvas。
 - 当前边界：Canvas 是正常阅读主路径；DOM-only/JS 驱动页面、完整 HTML5/SVG/MathML/特殊资源等价及部分高级 CSS 仍有兼容依赖。旧阅读器主体和按需 WebView fallback 不得提前删除。
 
 
 
-# 2026-12-27｜默认 mfenced 复合 operand 迁移（第二类专属编号 705）
+# 2026-12-27｜MathML mphantom 透明墨迹迁移（第二类专属编号 706）
 
-- 专属编号705：mfenced 的1至32个直接 operand 改为复用 bounded validExpression，接入已有 token、mrow、mfrac/msqrt/mroot 与嵌套 mfenced 线性表示；每个 operand 必须可见，保留结构深度门禁。
-- parser instrumentation 覆盖 mrow/mfrac operands 与非法 nested mrow；producer instrumentation 覆盖混合复合 operand 的 Canvas measured columns；JVM contract 锁定 validExpression 复用与可见内容门禁。
-- 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号706。
+- 专属编号706：受限 mphantom 接入 Canvas；对1..32个非空可见表达式内容应用 ForegroundColorSpan(Color.TRANSPARENT)，保留 Spanned 文本、source map、StaticLayout 测量宽度与行布局。
+- parser instrumentation 覆盖透明 Span、源坐标、普通兄弟颜色、空内容和33项拒绝；producer instrumentation 覆盖透明列仍参与测量、后续普通文本保持可见；JVM contract 锁定实际 allowlist/TagHandler/producer 路径。
+- 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号707。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 
