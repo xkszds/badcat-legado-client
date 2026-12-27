@@ -1,3 +1,14 @@
+# 2026-12-28｜新触摸开始时中止仍在运行的连续滚动惯性（第二类专属编号 726）
+
+- 专属编号726：对齐固定 ScrollPageDelegate 的 ACTION_DOWN → abortAnim 生命周期；连续滚动收到新触摸时先终止未结束的 Scroller fling 并复位 dragging，再建立新触点与速度追踪，防止旧 computeScroll 覆盖新手势位置。
+- 回归源码：新增 ReaderView contract，锁定 fling abort 与 dragging reset 早于新 VelocityTracker 初始化。
+
+## 第二类阅读器迁移进度（任务 726）
+
+- 连续滚动新触摸可从当前显示位置接管，不再与上一轮惯性滚动并行写入 offset；旧 renderer/WebView fallback 保留。
+
+---
+
 # 2026-12-27｜修正连续滚动首次越过 slop 时的首帧偏移语义（第二类专属编号 725）
 
 - 专属编号725：固定 ScrollPageDelegate 普通阅读首次 slop-crossing MOVE 不调用 setTouchPoint，只标记 moved 并重设 event.x/event.y 起点；Canvas 已改为首帧只重设 downX/downY 与 offset baseline，不把首帧 delta 计入 scrollOffsetPx，后续 MOVE 才更新 offset。

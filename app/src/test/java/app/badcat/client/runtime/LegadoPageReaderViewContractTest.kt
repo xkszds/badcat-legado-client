@@ -503,6 +503,22 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun continuousScrollTouchDownAbortsAnActiveFlingBeforeStartingANewGesture() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
+        val down = touch.substringAfter("MotionEvent.ACTION_DOWN -> {")
+            .substringBefore("MotionEvent.ACTION_POINTER_DOWN ->")
+
+        val abortFling = down.indexOf("scrollScroller.forceFinished(true)")
+        val resetDragging = down.indexOf("scrollDragging = false")
+        val createVelocityTracker = down.indexOf("velocityTracker = VelocityTracker.obtain().also { it.clear() }")
+        assertTrue(down.contains("if (pageAnimMode == PageAnim.scrollPageAnim)"))
+        assertTrue(abortFling >= 0)
+        assertTrue(resetDragging > abortFling)
+        assertTrue(createVelocityTracker > resetDragging)
+    }
+
+    @Test
     fun continuousScrollResetsOriginWithoutApplyingTheFirstSlopCrossingDelta() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")

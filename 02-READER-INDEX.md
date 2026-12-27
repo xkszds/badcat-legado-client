@@ -1,3 +1,14 @@
+# 第二类专属编号 726｜新触摸开始时中止仍在运行的连续滚动惯性
+
+- 日期：2026-12-28；基于 main `064bd51942039969b113a5b7f7846d5b1d437dee`；承接任务725；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：连续滚动模式 ACTION_DOWN 先 `scrollScroller.forceFinished(true)` 并清除旧 `scrollDragging`，再初始化新触点/VelocityTracker；新手势从当前 scrollOffset 接管，不再与上一轮 fling 竞争。
+- 回归源码：新增 ReaderView contract 锁定中止旧 fling、复位 dragging 早于新 VelocityTracker 初始化；未运行验证。
+- 边界：仅补齐 ScrollPageDelegate.abortAnim 的新触摸接管语义；任务720–725的 pointer、采样、速度、slop 和首帧偏移契约保持。旧阅读器主体/WebView fallback 保留。
+- 状态：生产代码与回归源码已更新；静态源码复核，运行验证未执行。
+- 下一条第二类专属编号：727。
+
+---
+
 # 第二类专属编号 725｜修正连续滚动首次越过 slop 时的首帧偏移语义
 
 - 日期：2026-12-27；基于 main `32af7043cb1e5d9e8c69eb5eeb114c44599ca003`；承接任务724；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
