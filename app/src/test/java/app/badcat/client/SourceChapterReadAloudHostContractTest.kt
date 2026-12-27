@@ -60,7 +60,9 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(callback.indexOf("completeProgrammaticScroll(scrollGeneration)") >= 0)
         assertTrue(callback.indexOf("completeProgrammaticScroll(scrollGeneration)") < callback.indexOf("restoreIsCurrent()"))
         assertTrue(callback.contains("if (completed && restoreIsCurrent())"))
-        val catchBlock = restore.substringAfter("} catch (error: Exception) {")
+        val catchBlock = restore.substringAfter(
+            "} catch (error: Exception) {\n                android.util.Log.w(\n                    \"BadcatReader\",\n                    \"WebView paragraph restore could not be evaluated; using fallback\"",
+        )
         assertTrue(catchBlock.indexOf("completeProgrammaticScroll(scrollGeneration)") < catchBlock.indexOf("restoreIsCurrent()"))
     }
 

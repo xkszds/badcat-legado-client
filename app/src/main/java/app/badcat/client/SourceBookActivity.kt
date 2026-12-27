@@ -2328,25 +2328,24 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     // any newer user/programmatic scroll from being cleared.
                     val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
                     if (completed && restoreIsCurrent()) {
-                            try {
-                                if (result == "true") {
-                                    clearMatchingNativeFallbackAnchor()
-                                    saveCurrentScrollPosition()
-                                    if (bookmarkPositionKey != null) {
-                                        persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
-                                    }
-                                    updateReaderProgress()
-                                } else {
-                                    applyPixelFallbackOrRetain()
+                        try {
+                            if (result == "true") {
+                                clearMatchingNativeFallbackAnchor()
+                                saveCurrentScrollPosition()
+                                if (bookmarkPositionKey != null) {
+                                    persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
                                 }
-                            } catch (error: Exception) {
-                                android.util.Log.w(
-                                    "BadcatReader",
-                                    "WebView paragraph restore failed; retaining or using pixel fallback",
-                                    error,
-                                )
-                                if (result != "true") retainViewportForRetry()
+                                updateReaderProgress()
+                            } else {
+                                applyPixelFallbackOrRetain()
                             }
+                        } catch (error: Exception) {
+                            android.util.Log.w(
+                                "BadcatReader",
+                                "WebView paragraph restore failed; retaining or using pixel fallback",
+                                error,
+                            )
+                            if (result != "true") retainViewportForRetry()
                         }
                     }
                 }
