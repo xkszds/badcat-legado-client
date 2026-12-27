@@ -253,6 +253,11 @@ class LegadoPageHtmlSpannedParserTest {
 
     @Test
     fun complexOrStyledMathMlKeepsCompatibilityFallback() {
+        val malformedScript = """<math><msup><mi>x</mi><mn>2</mn><mn>3</mn></msup></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(malformedScript, density = 1f).unsupportedReason,
+        )
         val fraction = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",

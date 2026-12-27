@@ -326,7 +326,7 @@ internal object LegadoPageHtmlSpannedParser {
             if (mathTag in mathMlTags) {
                 if (opening) {
                     val parent = mathMlFrames.lastOrNull()
-                    if (parent?.tag == "msup" || parent?.tag == "msub") {
+                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub")) {
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
                     }
@@ -343,7 +343,7 @@ internal object LegadoPageHtmlSpannedParser {
                             )
                         }
                         val parent = mathMlFrames.lastOrNull()
-                        if ((parent?.tag == "msup" || parent?.tag == "msub") &&
+                        if (parent != null && (parent.tag == "msup" || parent.tag == "msub") &&
                             parent.directChildCount == 2 && parent.scriptStart == frame.start &&
                             output.length > frame.start
                         ) {

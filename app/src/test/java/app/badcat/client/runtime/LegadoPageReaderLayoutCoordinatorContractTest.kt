@@ -573,7 +573,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("html-mathml-css-cascade-unsupported"))
         assertTrue(parser.contains("sourceLayoutMap = if (parsedHtml.imageSourcesConsistent) createSourceLayoutMap"))
         assertFalse(parser.contains("activeForeignContentUnsupportedReason"))
-        assertTrue(parser.contains("val allowedElements = setOf(\"math\", \"mrow\", \"mi\", \"mn\", \"mo\", \"mtext\", \"ms\")"))
+        assertTrue(parser.contains("val allowedElements = setOf(\"math\", \"mrow\", \"mi\", \"mn\", \"mo\", \"mtext\", \"ms\", \"msup\", \"msub\")"))
     }
 
     @Test
