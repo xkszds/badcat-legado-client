@@ -1822,7 +1822,7 @@ internal object LegadoPageHtmlSpannedParser {
             cursor = end
         }
         closeFramesThrough(0)
-        return NormalizedHtml(output.toString(), unsupportedReason, inlineSvg.records, mathMl.spaceWidthsEm)
+        return NormalizedHtml(output.toString(), unsupportedReason, mathMlSpaceWidthsEm = mathMl.spaceWidthsEm)
     }
 
     private data class CssSpanSpec(

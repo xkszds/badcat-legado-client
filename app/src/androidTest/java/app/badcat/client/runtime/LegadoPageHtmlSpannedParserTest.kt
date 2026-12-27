@@ -357,6 +357,12 @@ class LegadoPageHtmlSpannedParserTest {
             "html-mathml-inline-unsupported",
             LegadoPageHtmlSpannedParser.parseWithSourceMap(unsupportedVertical, density = 1f).unsupportedReason,
         )
+
+        val unsupportedBlankWidth = """<math><mi>a</mi><mspace width=""></mspace></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(unsupportedBlankWidth, density = 1f).unsupportedReason,
+        )
     }
 
     @Test
