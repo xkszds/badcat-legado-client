@@ -1,3 +1,8 @@
+# 2026-12-28｜闭合高亮规则导入导出的 Activity 销毁回调（第二类专属编号 746）
+
+- 导入/导出 worker 的主线程完成回调增加 isFinishing/isDestroyed fence，避免文件操作完成后更新已销毁 Activity；补充 contract 检查两个回调入口。
+- 未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜修复高亮规则管理 contract 的编译与调用断言（第二类专属编号 745）
 
 - 补齐 assertFalse 的 JUnit import；contract 的新增/编辑断言改为匹配生产代码真实使用的 insert(candidate.copy(order = nextOrder)) 与 update(latest.copy(...))，避免测试源码本身编译失败或错误地锁定不存在的调用。

@@ -491,6 +491,7 @@ class ReaderHighlightRuleManagementActivity : Activity() {
                     parsed.size
                 }
                 main.post {
+                    if (isFinishing || isDestroyed) return@post
                     result.onSuccess { toast("已导入并合并 $it 条规则"); reload() }
                         .onFailure { toast("导入失败：${it.message.orEmpty()}") }
                 }
@@ -503,6 +504,7 @@ class ReaderHighlightRuleManagementActivity : Activity() {
                         contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("无法写入导出文件")
                     }
                     main.post {
+                        if (isFinishing || isDestroyed) return@post
                         result.onSuccess { toast("规则导出成功") }
                             .onFailure { toast("导出失败：${it.message.orEmpty()}") }
                     }
