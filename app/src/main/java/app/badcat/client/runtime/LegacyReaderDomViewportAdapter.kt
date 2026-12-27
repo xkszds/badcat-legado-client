@@ -53,6 +53,8 @@ internal class LegacyReaderDomViewportAdapter(
         }
 
         lateinit var attempt: () -> Unit
+        fun scheduleNextAttempt(lastResult: String?): Boolean =
+            runCatching { scheduleRetry(attempt) }.getOrDefault(false)
         attempt = {
             if (completionDelivered) {
                 Unit
@@ -70,9 +72,22 @@ internal class LegacyReaderDomViewportAdapter(
                         result == "true" -> finish(result)
                         !isCurrent() -> finish(null)
                         attempts >= maxAttempts -> finish(result)
-                        !scheduleRetry(attempt) -> finish(null)
+                        !scheduleNextAttempt(result) -> finish(result)
                     }
                 }
+            } catch (error: Exception) {
+                // A delayed retry runs after the Activity's initial try/catch has returned.
+                // Keep every attempt locally guarded so a transient WebView/JS-lease failure
+                // cannot escape the UI callback and strand the programmatic-scroll lease.
+                if (!attemptCallbackDelivered && !completionDelivered) {
+                    attemptCallbackDelivered = true
+                    when {
+                        !isCurrent() -> finish(null)
+                        attempts >= maxAttempts -> finish(null)
+                        !scheduleNextAttempt(null) -> finish(null)
+                    }
+                }
+            }
             }
         }
         attempt()

@@ -161,6 +161,95 @@ class LegacyReaderDomViewportAdapterTest {
     }
 
     @Test
+    fun paragraphRestoreRetriesAfterSynchronousEvaluatorFailureOnDelayedAttempt() {
+        val scheduled = mutableListOf<() -> Unit>()
+        var evaluations = 0
+        var completionCount = 0
+        var restored: String? = null
+        val adapter = LegacyReaderDomViewportAdapter { _, callback ->
+            evaluations++
+            when (evaluations) {
+                1 -> callback("false")
+                2 -> throw IllegalStateException("temporary WebView evaluator failure")
+                else -> callback("true")
+            }
+        }
+
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12",
+            offsetPx = -8,
+            maxAttempts = 3,
+            isCurrent = { true },
+            scheduleRetry = { retry -> scheduled += retry; true },
+        ) {
+            completionCount++
+            restored = it
+        }
+
+        assertEquals(1, scheduled.size)
+        scheduled.removeAt(0).invoke()
+        assertEquals(2, evaluations)
+        assertEquals(1, scheduled.size)
+        scheduled.removeAt(0).invoke()
+
+        assertEquals(3, evaluations)
+        assertEquals("true", restored)
+        assertEquals(1, completionCount)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun paragraphRestoreCompletesOnceWhenEveryEvaluatorAttemptThrows() {
+        val scheduled = mutableListOf<() -> Unit>()
+        var evaluations = 0
+        var completionCount = 0
+        var restored: String? = "not-finished"
+        val adapter = LegacyReaderDomViewportAdapter { _, _ ->
+            evaluations++
+            throw IllegalStateException("WebView evaluator unavailable")
+        }
+
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12",
+            offsetPx = 0,
+            maxAttempts = 3,
+            isCurrent = { true },
+            scheduleRetry = { retry -> scheduled += retry; true },
+        ) {
+            completionCount++
+            restored = it
+        }
+
+        while (scheduled.isNotEmpty()) scheduled.removeAt(0).invoke()
+
+        assertEquals(3, evaluations)
+        assertNull(restored)
+        assertEquals(1, completionCount)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun paragraphRestoreFinishesSafelyWhenRetrySchedulerThrows() {
+        var completionCount = 0
+        var restored: String? = "not-finished"
+        val adapter = LegacyReaderDomViewportAdapter { _, callback -> callback("false") }
+
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12",
+            offsetPx = 0,
+            maxAttempts = 3,
+            isCurrent = { true },
+            scheduleRetry = { throw IllegalStateException("view queue unavailable") },
+        ) {
+            completionCount++
+            restored = it
+        }
+
+        assertNull(restored)
+        assertEquals(1, completionCount)
+    }
+
+    @Test
     fun paragraphRestoreStopsWhenUiSchedulerCannotQueueRetry() {
         var evaluations = 0
         var restored: String? = "not-finished"
