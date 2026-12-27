@@ -430,7 +430,7 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun continuousScrollHandsOffToLastRemainingPointerLikeLegado() {
+    fun continuousScrollPointerUpRestoresLegadoStartPointAndHandsOffActivePointer() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val pointerUp = view.substringAfter("MotionEvent.ACTION_POINTER_UP ->")
             .substringBefore("MotionEvent.ACTION_MOVE ->")
@@ -439,9 +439,49 @@ class LegadoPageReaderViewContractTest {
         ))
         assertTrue(pointerUp.contains("event.pointerCount, event.actionIndex"))
         assertTrue(pointerUp.contains("activeScrollPointerId = event.getPointerId(nextIndex)"))
-        assertTrue(pointerUp.contains("downX = event.getX(nextIndex)"))
-        assertTrue(pointerUp.contains("downY = event.getY(nextIndex)"))
+        assertTrue(pointerUp.contains("downX = event.x"))
+        assertTrue(pointerUp.contains("downY = event.y"))
+        assertTrue(pointerUp.contains("scrollDownOffsetPx = scrollOffsetPx"))
+        assertTrue(
+            pointerUp.indexOf("downX = event.x") <
+                pointerUp.indexOf("if (event.getPointerId(event.actionIndex) == activeScrollPointerId)")
+        )
+        assertFalse(pointerUp.contains("downX = event.getX(nextIndex)"))
+        assertFalse(pointerUp.contains("downY = event.getY(nextIndex)"))
+        assertFalse(pointerUp.contains("velocityTracker?.clear()"))
+        assertFalse(pointerUp.contains("velocityTracker?.addMovement(event)"))
         assertFalse(pointerUp.contains("val nextIndex = if (event.actionIndex == 0) 1 else 0"))
+    }
+
+    @Test
+    fun continuousScrollVelocityTrackerSamplesOnlyAcceptedMoveEventsLikeLegado() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val touch = view.substringAfter("override fun onTouchEvent(event: MotionEvent)")
+        val down = touch.substringAfter("MotionEvent.ACTION_DOWN -> {")
+            .substringBefore("MotionEvent.ACTION_POINTER_DOWN ->")
+        assertTrue(down.contains("VelocityTracker.obtain().also { it.clear() }"))
+        assertFalse(down.contains("addMovement(event)"))
+
+        val pointerDown = touch.substringAfter("MotionEvent.ACTION_POINTER_DOWN -> {")
+            .substringBefore("MotionEvent.ACTION_POINTER_UP ->")
+        assertFalse(pointerDown.contains("addMovement(event)"))
+        assertFalse(pointerDown.contains("velocityTracker?.clear()"))
+
+        val pointerUp = touch.substringAfter("MotionEvent.ACTION_POINTER_UP ->")
+            .substringBefore("MotionEvent.ACTION_MOVE ->")
+        assertFalse(pointerUp.contains("addMovement(event)"))
+        assertFalse(pointerUp.contains("velocityTracker?.clear()"))
+
+        val move = touch.substringAfter("MotionEvent.ACTION_MOVE -> {")
+            .substringBefore("MotionEvent.ACTION_UP ->")
+        val scrollMove = move.substringAfter("if (pageAnimMode == PageAnim.scrollPageAnim) {")
+            .substringBefore("if (pageAnimMode == PageAnim.coverPageAnim")
+        val dragging = scrollMove.substringAfter("if (scrollDragging) {").trimStart()
+        assertTrue(dragging.startsWith("velocityTracker?.addMovement(event)"))
+
+        val up = touch.substringAfter("MotionEvent.ACTION_UP -> {")
+            .substringBefore("MotionEvent.ACTION_CANCEL ->")
+        assertFalse(up.contains("addMovement(event)"))
     }
 
     @Test

@@ -1,11 +1,11 @@
-# 2026-12-27｜修复连续滚动多指抬起后的活动指针交接（第二类专属编号 720）
+# 2026-12-27｜对齐连续滚动 POINTER_UP 起点与速度采样生命周期（第二类专属编号 721）
 
-- 专属编号720：连续滚动模式下，活动 pointer 抬起后改为接管最后一个剩余触点，与固定 ScrollPageDelegate 后续 ACTION_MOVE 的 pointerCount-1 语义一致；同步重设滚动起点/offset 基准与 VelocityTracker。
-- 回归源码：新增 pointer handoff helper JVM 测试，覆盖双指、三指和无效索引；扩展 ReaderView contract 锁定生产接线。未运行验证。
+- 专属编号721：每次连续滚动 POINTER_UP 均按 pinned ReadView.setStartPoint(event.x,event.y,false) 重设 pointer 0 起点和 scroll offset baseline；active pointer ID 仍按最后剩余触点规则独立交接。VelocityTracker 改为 ACTION_DOWN 初始化、仅在有效 ACTION_MOVE 采样，避免 pointer handoff 丢失其他触点的速度历史。
+- 回归源码：更新 ReaderView pointer-up contract，新增 VelocityTracker 采样生命周期 contract。
 
-## 第二类阅读器迁移进度（任务 720）
+## 第二类阅读器迁移进度（任务 721）
 
-- 连续滚动多指 pointer handoff 已接入 Canvas 生产触摸链；单指滚动/fling、横向分页焦点与阈值逻辑未改，旧 renderer/fallback 保留。
+- 连续滚动多指交接同时保留上游起点重置与 MOVE-only 速度采样语义；横向分页焦点/阈值与滚动 slop gate 未改，旧 renderer/fallback 保留。
 
 ---
 

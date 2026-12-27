@@ -1,3 +1,14 @@
+# 第二类专属编号 721｜对齐连续滚动 POINTER_UP 起点与速度采样生命周期
+
+- 日期：2026-12-27；基于 main `9676dc1517b948e0e942917effacbce0311f530d`；承接任务720；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游依据：固定 ReadView.setStartPoint(event.x,event.y,false) 每次 POINTER_UP 都把 start/last/touch 坐标重设为 pointer 0；ScrollPageDelegate 后续 MOVE 仍取最后活动 pointer。VelocityTracker 在 ACTION_DOWN 清空、只在有效 ACTION_MOVE/onScroll 采样，pointer down/up 与 ACTION_UP 不追加 movement。
+- 修复：Canvas 每次连续滚动 POINTER_UP 无条件将 downX/downY 设为 event.x/event.y 并重置 scrollDownOffsetPx；active pointer ID 仅在自身被抬起时按 lastRemainingPointerIndex 交接。移除 ACTION_DOWN/POINTER_DOWN/POINTER_UP/ACTION_UP 的额外采样和 handoff 清空，改为仅在 scrollDragging 的 ACTION_MOVE 采样。
+- 回归源码：更新 POINTER_UP contract，覆盖起点重置先于 active ID 判断、非活动指针抬起也重置基准、活动指针独立交接；新增 VelocityTracker 生命周期 contract，锁定 MOVE-only 采样。现有 helper 测试继续覆盖双指/三指和无效索引。
+- 状态：生产代码、JVM contract、第二类索引、quick-start、任务登记与代码进度摘要已同步；未运行 Gradle/JUnit/Instrumentation/API28/API35/第一层 CI/第二层验收/APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据。
+- 下一条第二类专属编号：722。
+
+---
+
 # 第二类专属编号 720｜修复连续滚动多指抬起后的活动指针交接
 
 - 日期：2026-12-27；基线 main：826c5a5e9a4719642a730e1313a755e7411c57c3；承接任务719；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -9,6 +20,17 @@
 - 下一条第二类专属编号：721。
 
 ---
+# 第二类专属编号 719｜迁移横向翻页的上游滑动阈值与起点重置
+
+- 日期：2026-12-27；基于 main `ae2455bfa5af6604117e65f75ce47d767a5b25f2`；承接任务718；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：Canvas 横向翻页使用上游 dx²+dy² 严格阈值；接通 pageTouchSlop 偏好，默认回退 Android scaledTouchSlop；首次越阈时以 centroid 重设拖动起点，首帧偏移归零。
+- 回归源码：新增 Euclidean gesture helper JVM 测试，扩展 ReaderView contract；未运行验证。
+- 边界：仅迁移横向 drag-start gate 与首次起点重置；不改变连续滚动 pointer lifecycle。旧阅读器主体与按需 WebView fallback 保留。
+- 状态：生产代码与回归源码已提交；静态审查，验证未运行。此前 quick-start/任务登记有记录，但索引漏列，本次补齐索引。
+- 下一条第二类专属编号：720。
+
+---
+
 
 # 第二类专属编号 718｜迁移横向翻页的多指焦点跟踪
 

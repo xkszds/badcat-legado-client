@@ -2777,7 +2777,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     activeScrollPointerId = event.getPointerId(0)
                     scrollDownOffsetPx = scrollOffsetPx
-                    velocityTracker = VelocityTracker.obtain().also { it.addMovement(event) }
+                    velocityTracker = VelocityTracker.obtain().also { it.clear() }
                 }
                 pullBookmarkCandidate = AppConfig.pullToToggleBookmark && !hadSelection && !autoPageRunning &&
                     (pageAnimMode != PageAnim.scrollPageAnim || currentChapterPositionUtf16 == 0)
@@ -2796,26 +2796,23 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     downY = event.getY(pointerIndex)
                     scrollDownOffsetPx = scrollOffsetPx
                     velocityTracker = velocityTracker ?: VelocityTracker.obtain()
-                    velocityTracker?.clear()
-                    velocityTracker?.addMovement(event)
                 }
                 return true
             }
             MotionEvent.ACTION_POINTER_UP -> {
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
-                    velocityTracker?.addMovement(event)
+                    // Pinned ReadView.setStartPoint(event.x, event.y, false) resets the origin
+                    // to pointer 0 on every pointer-up, independently of which pointer is active.
+                    downX = event.x
+                    downY = event.y
+                    scrollDownOffsetPx = scrollOffsetPx
                     if (event.getPointerId(event.actionIndex) == activeScrollPointerId) {
-                        // ScrollPageDelegate follows the last remaining pointer after ACTION_POINTER_UP.
+                        // Subsequent ScrollPageDelegate moves follow the last remaining pointer.
                         val nextIndex = LegadoPageScrollPointerHandoff.lastRemainingPointerIndex(
                             event.pointerCount, event.actionIndex,
                         )
                         if (nextIndex != null) {
                             activeScrollPointerId = event.getPointerId(nextIndex)
-                            downX = event.getX(nextIndex)
-                            downY = event.getY(nextIndex)
-                            scrollDownOffsetPx = scrollOffsetPx
-                            velocityTracker?.clear()
-                            velocityTracker?.addMovement(event)
                         } else {
                             activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
                         }
@@ -2853,7 +2850,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     }
                 }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
-                    velocityTracker?.addMovement(event)
                     val pointerIndex = event.findPointerIndex(activeScrollPointerId)
                         .takeIf { it >= 0 } ?: event.pointerCount - 1
                     val dx = event.getX(pointerIndex) - downX
@@ -2864,6 +2860,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         onUserPageNavigation?.invoke()
                     }
                     if (scrollDragging) {
+                        velocityTracker?.addMovement(event)
                         val value = chapter ?: return true
                         val viewportHeight = scrollPageHeightPx()
                         if (viewportHeight <= 0f || value.pageSize == 0) return true
@@ -2975,7 +2972,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     return true
                 }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
-                    velocityTracker?.addMovement(event)
                     if (scrollDragging) {
                         velocityTracker?.computeCurrentVelocity(1000)
                         val velocityY = if (activeScrollPointerId != MotionEvent.INVALID_POINTER_ID) {
