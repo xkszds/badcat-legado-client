@@ -12,7 +12,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 736：规则高亮 ruleId 从 HighlightRuleMatcher 保留到 Canvas range，支持 click/longPress/doubleTap/off；阅读中可编辑匹配规则、启停、删除、复制，变更后重算当前高亮。样式编辑与独立全局规则管理页仍未迁移。新增 Room/Canvas contract，未运行验证。下一条737。详情见 `docs/task-registers/02-READER-736.md`。
+- 最新任务 737：阅读中自动高亮规则编辑器接入完整 HighlightStyle，覆盖背景/形状/文字效果/装饰/阴影/字体/间距等字段；样式与匹配字段同一 Room update 持久化，刷新当前 Canvas。新增完整样式字段与 Activity 调用链 contract；未运行验证。独立全局规则管理页仍待迁移。下一条738。详情见 `docs/task-registers/02-READER-737.md`。
 - 最新任务 734：Canvas 长按文本按固定 Legado 偏好选中单词或整段，并遵守“允许选择文字”；默认 BreakIterator 单词、整段模式按当前页段落边界/首尾有效列，图片长按仍优先；新长按会先清除旧选区，避免禁用/空白/图片场景重放旧菜单。新增选择策略与 ReaderView contract，未运行验证。下一条735。详情见 `docs/task-registers/02-READER-734.md`。
 - 最新任务 733：原生 Canvas 长按命中图片后接入图片操作菜单，支持预览、清除书籍级图片缓存并重载可见图片、按书源上下文缓存并保存到用户目录，以及阅读菜单/目录选择；新增 ReaderView 与 Activity contract，未运行验证。下一条734。详情见 docs/task-registers/02-READER-733.md。
 - 前序任务 732：旧 WebView fallback 仅将顶层导航交给 Activity 安全路由，子框架导航继续由 WebView 自行处理，避免 iframe 被误拦截；新增 host navigation contract，未运行验证。详情见 docs/task-registers/02-READER-732.md。

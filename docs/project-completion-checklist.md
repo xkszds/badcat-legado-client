@@ -1,3 +1,9 @@
+# 2026-12-28｜迁移自动高亮规则完整样式编辑（第二类专属编号 737）
+
+- 阅读中规则编辑菜单接入完整 HighlightStyle 编辑器，支持背景颜色/形状、自定义文字色、粗斜体、下划线种类/颜色/宽度/距离、删除线/边框/强调点、阴影、字体路径/大小、字距、水平内边距、PILL padding scale 与 reserveTextSpace。
+- 保存通过 HighlightRule.applyStyle 规范化并序列化，与规则匹配字段同一次 Room update 持久化；保留 UUID、scope、group、排序和启停状态，刷新当前 Canvas。
+- 新增 Activity/style-field contract；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。独立全局规则管理页仍待迁移。
+
 # 2026-12-28｜迁移规则高亮身份与阅读中操作菜单（第二类专属编号 736）
 
 - HighlightRuleMatcher 返回的 ruleId 已从 ReaderHighlightMarkup 保留到原生 measured highlight range；Canvas 能区分用户手动高亮与规则高亮，并将规则点击/长按/双击路由到独立规则菜单。

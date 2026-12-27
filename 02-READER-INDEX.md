@@ -1,4 +1,14 @@
-# 第二类专属编号 736｜迁移规则高亮身份与阅读中操作菜单
+# 第二类专属编号 737｜迁移自动高亮规则完整样式编辑
+
+- 日期：2026-12-28；承接任务736；固定 Legado 上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 阅读中规则编辑现在可打开完整样式编辑器，覆盖背景颜色/形状、自定义文字色、粗斜体、下划线类型/颜色/宽度/距离、删除线/边框/强调点、阴影、字体路径/大小、字距、水平内边距、PILL padding scale 与 reserveTextSpace。
+- 保存时通过 `HighlightRule.applyStyle` 序列化规范化样式，并与匹配规则字段在同一 Room update 中持久化；保留原规则 UUID、scope、group、排序和启停状态，随后刷新当前章节 Canvas。
+- 回归 contract 锁定真实 Activity 调用链、全部 HighlightStyle 可编辑字段覆盖与持久化；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。
+- 下一条第二类专属编号：738。详情见 `docs/task-registers/02-READER-737.md`。
+
+---
+
+
 
 - 日期：2026-12-28；基于 main `367c54e4589ad2252d7fd4caaa277c25df02a237`；承接任务735；固定 Legado 上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 缺口：`HighlightRuleMatcher.RuleMatch` 已返回 `ruleId`，但 `ReaderHighlightMarkup.StyledRange` 和 `LegadoPageHighlightSourceRange/Range` 丢弃该身份；Canvas 只能识别手动高亮，规则高亮虽能绘制，却无法响应旧阅读器的点击/长按/双击触发和规则管理操作。

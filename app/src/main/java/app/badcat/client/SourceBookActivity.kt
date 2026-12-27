@@ -3479,6 +3479,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
         }
+        var editedStyle = rule.styleObj()
+        val styleButton = Button(this).apply {
+            text = "编辑高亮样式"
+            setOnClickListener {
+                ReaderHighlightRuleStyleDialog.show(this@SourceBookActivity, editedStyle) {
+                    editedStyle = it
+                    text = "已设置高亮样式 · 点击修改"
+                }
+            }
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dpReader(16), dpReader(8), dpReader(16), dpReader(8))
@@ -3487,6 +3497,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             addView(regexCheck, LinearLayout.LayoutParams(-1, -2))
             addView(titleCheck, LinearLayout.LayoutParams(-1, -2))
             addView(bodyCheck, LinearLayout.LayoutParams(-1, -2))
+            addView(styleButton, LinearLayout.LayoutParams(-1, -2))
             addView(timeoutInput, LinearLayout.LayoutParams(-1, -2))
         }
         val scroll = ScrollView(this).apply { addView(content) }
@@ -3520,7 +3531,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     applyToTitle = titleCheck.isChecked,
                     applyToBody = bodyCheck.isChecked,
                     timeoutMillisecond = timeout,
-                )
+                ).also { it.applyStyle(editedStyle) }
                 if (!updated.isValid()) {
                     patternInput.error = "正则表达式无效"
                     return@setOnClickListener
