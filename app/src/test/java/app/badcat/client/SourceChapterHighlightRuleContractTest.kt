@@ -30,3 +30,36 @@ class SourceChapterHighlightRuleContractTest {
             .forEach { field -> assertTrue("Missing style field: $field", styleEditor.contains(field)) }
     }
 }
+
+
+class SourceChapterHighlightRuleManagementContractTest {
+    @org.junit.Test
+    fun globalRuleManagerUsesTheSingleRoomOwnerAndReturnsToCanvasRefreshPath() {
+        val manager = File("app/src/main/java/app/badcat/client/ReaderHighlightRuleManagementActivity.kt").readText()
+        val manifest = File("app/src/main/AndroidManifest.xml").readText()
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        listOf(
+            "appDb.highlightRuleDao.all",
+            "appDb.highlightRuleDao.insert(candidate)",
+            "appDb.highlightRuleDao.update(candidate)",
+            "appDb.highlightRuleDao.delete(*latest.toTypedArray())",
+            "appDb.highlightRuleDao.move(",
+            "appDb.highlightRuleDao.moveGroup(",
+            "appDb.highlightRuleDao.importRules(parsed)",
+            "HighlightRuleFile(HighlightRuleFile.TYPE, rules)",
+            "ReaderHighlightRuleStyleDialog.show",
+            "REQUEST_IMPORT",
+            "REQUEST_EXPORT",
+        ).forEach { assertTrue("Missing manager operation: $it", manager.contains(it)) }
+        assertTrue(manager.contains("search.addTextChangedListener"))
+        assertTrue(manager.contains("activeGroup"))
+        assertTrue(manager.contains("selectedRules()"))
+        assertTrue(manager.contains("moveSelectedToGroup()"))
+        assertTrue(manifest.contains("ReaderHighlightRuleManagementActivity"))
+        assertTrue(activity.contains('"高亮管理", "自动高亮规则"'))
+        assertTrue(activity.contains("ReaderHighlightRuleManagementActivity::class.java"))
+        val resume = activity.substringAfter("override fun onResume()")
+            .substringBefore("override fun onPause()")
+        assertTrue(resume.contains("refreshHighlightMarkup()"))
+    }
+}

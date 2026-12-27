@@ -5283,7 +5283,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun showReaderTools() {
-        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度", "翻页动画", "高亮管理")
+        val actions = arrayOf("字号减小", "字号增大", "行距减小", "行距增大", "切换背景", "阅读设置", "CSS 自定义", "章节目录", "保存书签", "跳转本章书签", "恢复默认阅读设置", "朗读控制", if (pageReaderView.isAutoPageRunning) "停止自动翻页" else "自动翻页", "自动翻页速度", "翻页动画", "高亮管理", "自动高亮规则")
         val dialog = BadcatTheme.alertBuilder(this)
             .setTitle("阅读设置 · " + textSizeSp.toInt() + "sp · 行距 " + lineSpacingMultiplier)
             .setItems(actions) { _, index ->
@@ -5304,6 +5304,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     13 -> showAutoPageSpeedDialog()
                     14 -> showPageAnimationDialog()
                     15 -> startActivity(Intent(this, ReaderHighlightActivity::class.java))
+                    16 -> startActivity(Intent(this, ReaderHighlightRuleManagementActivity::class.java))
                 }
             }
             .create()

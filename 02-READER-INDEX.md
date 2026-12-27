@@ -1,3 +1,14 @@
+# 第二类专属编号 738｜迁移自动高亮规则全局管理页
+
+- 日期：2026-12-28；承接任务737；固定 Legado 上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新增独立 `ReaderHighlightRuleManagementActivity`，接入阅读工具入口与 Manifest；以既有 `HighlightRuleDao` / Room 表为唯一数据源，不另建规则存储。
+- 管理能力：按名称/匹配内容/作用范围/分组搜索；全部/未分组/指定分组筛选；新增/编辑规则、完整样式编辑、启停、删除、单条及批量置顶/置底、批量启停/删除、分组创建/重命名/取消分组/移动规则；JSON 导入按 UUID 合并、导出全部或所选。
+- 数据一致性：复用 DAO 的 UUID 校验、事务导入和排序；取消分组只清空 group、不删除规则；管理页返回阅读器时 SourceChapterActivity 的 onResume 重新读取 Room 并刷新当前 Canvas。
+- 回归 contract 覆盖管理入口、Manifest、Room CRUD/排序/分组/导入导出、样式编辑与返回刷新接线。未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK；旧阅读器主体与 WebView fallback 保留。
+- 下一条第二类专属编号：739。详情见 `docs/task-registers/02-READER-738.md`。
+
+---
+
 # 第二类专属编号 737｜迁移自动高亮规则完整样式编辑
 
 - 日期：2026-12-28；承接任务736；固定 Legado 上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

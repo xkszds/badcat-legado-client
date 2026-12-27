@@ -1,3 +1,10 @@
+# 2026-12-28｜迁移自动高亮规则全局管理页（第二类专属编号 738）
+
+- 新增独立自动高亮规则管理 Activity，并注册 Manifest、接入阅读工具入口；所有读写仍由现有 HighlightRuleDao/Room 唯一持有。
+- 支持规则搜索、全部/未分组/分组筛选、新增编辑、完整样式编辑、启用禁用、删除、单条/批量排序、批量启停/删除、分组创建/重命名/取消分组/移动规则、JSON 导入 UUID 合并与导出全部/所选。
+- 取消分组只将规则 group 置空，不删除规则；导入复用现有 parser/UUID 校验/DAO 事务合并；阅读页 onResume 重读 Room 并刷新当前 Canvas。
+- 新增管理页 contract，覆盖 Activity/Manifest/工具入口、DAO 操作、样式入口、导入导出及返回刷新路径。未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜迁移自动高亮规则完整样式编辑（第二类专属编号 737）
 
 - 阅读中规则编辑菜单接入完整 HighlightStyle 编辑器，支持背景颜色/形状、自定义文字色、粗斜体、下划线种类/颜色/宽度/距离、删除线/边框/强调点、阴影、字体路径/大小、字距、水平内边距、PILL padding scale 与 reserveTextSpace。
