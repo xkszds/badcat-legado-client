@@ -50,6 +50,27 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
+    fun legacyWebViewNavigationCompletesCancelledEvaluationsAndFencesPageRestoreCallbacks() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
+        val executor = File("app/src/main/java/app/badcat/client/runtime/ScopedWebViewJavascriptExecutor.kt").readText()
+        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun restoreLegacyReaderPageFinished(")
+        val restore = reader.substringAfter("private fun restoreLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
+        assertTrue(host.contains("navigationGeneration++"))
+        assertTrue(host.contains("fun currentDocumentGeneration(): Long"))
+        assertTrue(host.contains("fun isCurrentDocumentGeneration(expected: Long): Boolean"))
+        assertTrue(host.contains("if (destroyed) {\n            callback(null)"))
+        assertTrue(executor.contains("cancelled.forEach { request -> runCatching { request.callback(null) } }"))
+        assertTrue(pageFinished.contains("val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()"))
+        assertTrue(pageFinished.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(restore.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(restore.contains("restoreIsCurrent() && readerScrollState.isProgrammatic"))
+    }
+
+    @Test
     fun failedLegacyViewportRestoreUsesPixelFallbackOrRetainsTheAnchorForRetry() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

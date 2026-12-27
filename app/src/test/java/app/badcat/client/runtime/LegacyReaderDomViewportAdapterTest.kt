@@ -9,6 +9,39 @@ import org.junit.Test
 class LegacyReaderDomViewportAdapterTest {
 
     @Test
+    fun navigationCancellationCompletesRestoreAndPreventsRetryIntoTheNextDocument() {
+        var navigationGeneration = 1L
+        val completions = mutableListOf<(String?) -> Unit>()
+        val scheduled = mutableListOf<() -> Unit>()
+        var evaluations = 0
+        var restored: String? = "pending"
+        var completionCount = 0
+        val executor = ScopedWebViewJavascriptExecutor(
+            isJavaScriptEnabled = { false },
+            setJavaScriptEnabled = { },
+            evaluateScript = { _, callback -> evaluations++; completions += callback },
+        )
+        val adapter = LegacyReaderDomViewportAdapter(executor::evaluate)
+        val expectedGeneration = navigationGeneration
+        adapter.restoreParagraphViewportWithRetry(
+            itemId = "p:4:12", offsetPx = -8, maxAttempts = 3,
+            isCurrent = { navigationGeneration == expectedGeneration },
+            scheduleRetry = { retry -> scheduled += retry; true },
+        ) {
+            completionCount++
+            restored = it
+        }
+        navigationGeneration++
+        executor.onNavigationStarted()
+        assertTrue(restored == null)
+        assertTrue(completionCount == 1)
+        assertTrue(evaluations == 1)
+        assertTrue(scheduled.isEmpty())
+        completions.single()("late old-document result")
+        assertTrue(completionCount == 1)
+    }
+
+    @Test
     fun captureBuildsDomQueryAndDecodesStableViewportSnapshot() {
         var evaluatedScript: String? = null
         val adapter = LegacyReaderDomViewportAdapter { script, callback ->

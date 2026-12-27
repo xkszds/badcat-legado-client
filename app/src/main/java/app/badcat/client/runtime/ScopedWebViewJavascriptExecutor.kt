@@ -2,73 +2,83 @@ package app.badcat.client.runtime
 
 /**
  * Temporarily enables JavaScript only while trusted app-owned scripts are evaluated.
- * Concurrent internal scripts share one lease; navigation invalidates old callbacks
- * and restores the page's original setting before the next document is loaded.
+ * Concurrent internal scripts share one lease; navigation completes every stale
+ * callback with null and restores the page's original setting before the next document.
  */
 internal class ScopedWebViewJavascriptExecutor(
     private val isJavaScriptEnabled: () -> Boolean,
     private val setJavaScriptEnabled: (Boolean) -> Unit,
     private val evaluateScript: (String, (String?) -> Unit) -> Unit,
 ) {
+    private class PendingEvaluation(
+        val generation: Long,
+        val callback: (String?) -> Unit,
+        var completed: Boolean = false,
+    )
+
     private val lock = Any()
     private var generation = 0L
-    private var pendingEvaluations = 0
+    private val pendingEvaluations = LinkedHashSet<PendingEvaluation>()
     private var originalJavaScriptEnabled: Boolean? = null
 
     fun evaluate(script: String, callback: (String?) -> Unit) {
-        var completed = false
-        val requestGeneration = synchronized(lock) {
-            if (pendingEvaluations == 0) {
-                originalJavaScriptEnabled = isJavaScriptEnabled()
-            }
-            pendingEvaluations++
+        val pending = synchronized(lock) {
+            if (pendingEvaluations.isEmpty()) originalJavaScriptEnabled = isJavaScriptEnabled()
+            val request = PendingEvaluation(generation, callback)
+            pendingEvaluations += request
             try {
                 if (!isJavaScriptEnabled()) setJavaScriptEnabled(true)
             } catch (error: Exception) {
-                finishLocked(generation)
+                pendingEvaluations.remove(request)
+                restoreOriginalSettingIfIdleLocked()
                 throw error
             }
-            generation
+            request
         }
 
-        fun finishOnce() {
-            synchronized(lock) {
-                if (completed) return
-                completed = true
-                finishLocked(requestGeneration)
+        fun finishOnce(result: String?, deliverCallback: Boolean = true) {
+            val shouldDeliver = synchronized(lock) {
+                if (pending.completed) false else {
+                    pending.completed = true
+                    pendingEvaluations.remove(pending)
+                    if (pending.generation == generation) restoreOriginalSettingIfIdleLocked()
+                    deliverCallback
+                }
             }
+            if (shouldDeliver) pending.callback(result)
         }
 
         try {
-            evaluateScript(script) { result ->
-                finishOnce()
-                callback(result)
-            }
+            evaluateScript(script) { result -> finishOnce(result) }
         } catch (error: Exception) {
-            finishOnce()
+            // Preserve synchronous-throw semantics while releasing the JS lease.
+            finishOnce(null, deliverCallback = false)
             throw error
         }
     }
 
-    /** Called before a new document starts, so late callbacks cannot alter its settings. */
+    /**
+     * Called before a new document starts. Pending callers must be completed as well
+     * as invalidated: otherwise their owners can retain programmatic-scroll or
+     * page-ready state forever when WebView drops an old evaluateJavascript callback.
+     */
     fun onNavigationStarted() {
-        synchronized(lock) {
+        val cancelled = synchronized(lock) {
             generation++
-            pendingEvaluations = 0
-            val restore = originalJavaScriptEnabled
-            originalJavaScriptEnabled = null
-            restore?.let { enabled -> runCatching { setJavaScriptEnabled(enabled) } }
+            val stale = pendingEvaluations.toList()
+            stale.forEach { it.completed = true }
+            pendingEvaluations.clear()
+            restoreOriginalSettingIfIdleLocked()
+            stale
         }
+        // Never invoke Activity/adapter callbacks while holding the lease lock.
+        cancelled.forEach { request -> runCatching { request.callback(null) } }
     }
 
-    /** Must be called with [lock] held so a new lease cannot capture a temporary setting. */
-    private fun finishLocked(requestGeneration: Long) {
-        if (requestGeneration != generation || pendingEvaluations == 0) return
-        pendingEvaluations--
-        if (pendingEvaluations == 0) {
-            val restore = originalJavaScriptEnabled
-            originalJavaScriptEnabled = null
-            restore?.let { enabled -> runCatching { setJavaScriptEnabled(enabled) } }
-        }
+    private fun restoreOriginalSettingIfIdleLocked() {
+        if (pendingEvaluations.isNotEmpty()) return
+        val restore = originalJavaScriptEnabled
+        originalJavaScriptEnabled = null
+        restore?.let { enabled -> runCatching { setJavaScriptEnabled(enabled) } }
     }
 }

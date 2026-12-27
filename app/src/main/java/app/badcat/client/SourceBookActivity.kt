@@ -2193,6 +2193,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         // may consume the pending bookmark/scroll restoration position.
         if (url != latestReaderBaseUrl) return
         val documentVersion = readerDocumentVersion
+        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
         try {
             webViewPurificationAdapter.onPageFinished(
                 webView = view,
@@ -2201,9 +2202,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 evaluateJavascript = { script, callback ->
                     legacyReaderWebViewHost.evaluateJavascript(script, callback)
                 },
-            ) { pageIsCurrent ->
-                if (pageIsCurrent) {
-                    restoreLegacyReaderPageFinished(view, url, documentVersion)
+             ) { pageIsCurrent ->
+                if (pageIsCurrent &&
+                    legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                ) {
+                    restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)
                 }
             }
         } catch (error: Exception) {
@@ -2213,7 +2216,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 "WebView purification callback failed; continuing reader restoration",
                 error,
             )
-            restoreLegacyReaderPageFinished(view, url, documentVersion)
+            if (legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)) {
+                restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)
+            }
         }
     }
 
@@ -2222,9 +2227,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         view: android.webkit.WebView,
         url: String?,
         documentVersion: Long,
+        hostDocumentGeneration: Long,
     ) {
         if (isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
-            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
+            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
+            !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
         ) return
         val restorePlan = LegacyReaderPageFinishedRestoreAdapter.consume(
             state = legacyDomAnchorState,
@@ -2247,7 +2254,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             !isFinishing && !isDestroyed &&
                 documentVersion == readerDocumentVersion &&
                 expectedChapterUrl == currentChapterUrl &&
-                url == latestReaderBaseUrl && view.url == latestReaderBaseUrl
+                url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
+                legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
 
         fun retainViewportForRetry() {
             LegacyReaderPageFinishedRestoreAdapter.retainViewportForRetry(

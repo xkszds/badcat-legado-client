@@ -20,6 +20,9 @@ internal class LegacyReaderWebViewHost(
     @Volatile
     private var destroyed = false
 
+    @Volatile
+    private var navigationGeneration = 0L
+
     val webView: WebView = object : WebView(context) {
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (destroyed) return false
@@ -43,6 +46,7 @@ internal class LegacyReaderWebViewHost(
         webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                navigationGeneration++
                 javascriptExecutor.onNavigationStarted()
             }
 
@@ -60,9 +64,17 @@ internal class LegacyReaderWebViewHost(
     )
 
     fun evaluateJavascript(script: String, callback: (String?) -> Unit) {
-        if (destroyed) return
+        if (destroyed) {
+            callback(null)
+            return
+        }
         javascriptExecutor.evaluate(script, callback)
     }
+
+    fun currentDocumentGeneration(): Long = navigationGeneration
+
+    fun isCurrentDocumentGeneration(expected: Long): Boolean =
+        !destroyed && navigationGeneration == expected
 
     fun destroy() {
         if (destroyed) return

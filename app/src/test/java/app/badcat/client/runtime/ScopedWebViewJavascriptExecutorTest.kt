@@ -54,15 +54,66 @@ class ScopedWebViewJavascriptExecutorTest {
             evaluateScript = { _, callback -> completions += callback },
         )
 
-        executor.evaluate("old page") { }
+        var cancelled: String? = "pending"
+        executor.evaluate("old page") { cancelled = it }
         executor.onNavigationStarted()
         assertFalse(enabled)
+        assertTrue(cancelled == null)
 
         executor.evaluate("new page") { }
         assertTrue(enabled)
         completions[0]("stale")
         assertTrue(enabled)
         completions[1]("current")
+        assertFalse(enabled)
+    }
+
+    @Test
+    fun navigationCompletesEveryPendingCallbackOnceAndIgnoresLateWebViewResults() {
+        var enabled = false
+        val completions = mutableListOf<(String?) -> Unit>()
+        val results = mutableListOf<String?>()
+        var firstCount = 0
+        var secondCount = 0
+        val executor = ScopedWebViewJavascriptExecutor(
+            isJavaScriptEnabled = { enabled },
+            setJavaScriptEnabled = { enabled = it },
+            evaluateScript = { _, callback -> completions += callback },
+        )
+        executor.evaluate("old first") { firstCount++; results += it }
+        executor.evaluate("old second") { secondCount++; results += it }
+        assertTrue(enabled)
+
+        executor.onNavigationStarted()
+        assertFalse(enabled)
+        assertTrue(results == listOf(null, null))
+        assertTrue(firstCount == 1 && secondCount == 1)
+
+        completions[0]("stale first")
+        completions[1]("stale second")
+        assertTrue(results == listOf(null, null))
+        assertTrue(firstCount == 1 && secondCount == 1)
+
+        executor.evaluate("new document") { results += it }
+        assertTrue(enabled)
+        completions[2]("current")
+        assertFalse(enabled)
+        assertTrue(results == listOf(null, null, "current"))
+    }
+
+    @Test
+    fun navigationCancellationCallbackFailureDoesNotStarveOtherPendingCallbacks() {
+        var enabled = false
+        var delivered = false
+        val executor = ScopedWebViewJavascriptExecutor(
+            isJavaScriptEnabled = { enabled },
+            setJavaScriptEnabled = { enabled = it },
+            evaluateScript = { _, _ -> },
+        )
+        executor.evaluate("throwing callback") { error("consumer callback failed") }
+        executor.evaluate("surviving callback") { delivered = it == null }
+        executor.onNavigationStarted()
+        assertTrue(delivered)
         assertFalse(enabled)
     }
 
