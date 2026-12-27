@@ -12,12 +12,13 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
+- 最新任务 741：修复 MOBI KF8 最后一章 next position 为空时 getTextByHref 返回空串、导致首个 section 丢失；无有效下一位置读取完整当前 section，异常范围回退，正常章节仍走有界读取。新增 JVM 回归源码，未运行验证。下一条 742。详情见 docs/task-registers/02-READER-741.md。
 - 最新任务 740：修复 MOBI KF6/KF8 目录追加时只写 URL 序号、不写 BookChapter.index 的问题；共用追加器按列表位置分配唯一 index，并保留卷节点 skip 与 nextUrl。新增 JVM 回归源码，未运行验证。下一条第二类专属编号 741。详情见 docs/task-registers/02-READER-740.md。
-- 最新任务 739：修正全局高亮规则管理的复制/排序/编辑并发/超时校验与 onResume Room 重读；复制会真实插入新 UUID 规则并保留样式、分组和启停字段。扩展 contract，未运行验证。下一条第二类专属编号 740。详情见 `docs/task-registers/02-READER-739.md`。
+- 前序任务 739：修正全局高亮规则管理的复制/排序/编辑并发/超时校验与 onResume Room 重读；复制会真实插入新 UUID 规则并保留样式、分组和启停字段。扩展 contract，未运行验证。详情见 `docs/task-registers/02-READER-739.md`。
 - 前序任务 738：新增自动高亮规则全局管理页，复用唯一 Room DAO；支持搜索/分组筛选、规则新增编辑与完整样式、启停删除、批量操作、排序、分组管理、JSON 导入导出。详情见 `docs/task-registers/02-READER-738.md`。
 - 前序任务 737：阅读中规则编辑接入完整 HighlightStyle，样式与匹配字段同一 Room update 持久化并刷新当前 Canvas。详情见 `docs/task-registers/02-READER-737.md`。
-- 最新任务 734：Canvas 长按文本按固定 Legado 偏好选中单词或整段，并遵守“允许选择文字”；默认 BreakIterator 单词、整段模式按当前页段落边界/首尾有效列，图片长按仍优先；新长按会先清除旧选区，避免禁用/空白/图片场景重放旧菜单。新增选择策略与 ReaderView contract，未运行验证。下一条735。详情见 `docs/task-registers/02-READER-734.md`。
-- 最新任务 733：原生 Canvas 长按命中图片后接入图片操作菜单，支持预览、清除书籍级图片缓存并重载可见图片、按书源上下文缓存并保存到用户目录，以及阅读菜单/目录选择；新增 ReaderView 与 Activity contract，未运行验证。下一条734。详情见 docs/task-registers/02-READER-733.md。
+- 前序任务 734：Canvas 长按文本按固定 Legado 偏好选中单词或整段，并遵守“允许选择文字”；默认 BreakIterator 单词、整段模式按当前页段落边界/首尾有效列，图片长按仍优先；新长按会先清除旧选区，避免禁用/空白/图片场景重放旧菜单。新增选择策略与 ReaderView contract，未运行验证。详情见 `docs/task-registers/02-READER-734.md`。
+- 前序任务 733：原生 Canvas 长按命中图片后接入图片操作菜单，支持预览、清除书籍级图片缓存并重载可见图片、按书源上下文缓存并保存到用户目录，以及阅读菜单/目录选择；新增 ReaderView 与 Activity contract，未运行验证。详情见 docs/task-registers/02-READER-733.md。
 - 前序任务 732：旧 WebView fallback 仅将顶层导航交给 Activity 安全路由，子框架导航继续由 WebView 自行处理，避免 iframe 被误拦截；新增 host navigation contract，未运行验证。详情见 docs/task-registers/02-READER-732.md。
 - 前序任务 731：旧书签跳转优先迁入原生 Canvas；点击书签先保留章节 fenced 的 pending request，等待原生布局发布后按 UTF-16 source position 定位，并把旧 paragraph-only bookmark 升级为 `_position_utf16`。仅原生布局门禁失败或无可用原生锚点时才交给 WebView bookmark adapter。新增 native bookmark/Activity contract，未运行验证。下一条732。详情见 docs/task-registers/02-READER-731.md。
 - 前序任务 730：将旧阅读器跨章节锚点导航迁入原生 Canvas；目录章节链接携带 fragment 跳转后，优先由目标章节 Canvas 布局的 anchorLayoutPositions 恢复位置，不再强制依赖 WebView；若目标章节仍需兼容 fallback，共享待处理状态继续由 page-finished DOM 适配器接管。新增 Activity contract，未运行验证。下一条731。详情见 docs/task-registers/02-READER-730.md。

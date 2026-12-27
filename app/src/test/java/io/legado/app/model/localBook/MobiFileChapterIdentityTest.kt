@@ -29,6 +29,45 @@ class MobiFileChapterIdentityTest {
     }
 
     @Test
+    fun kf8FinalChapterKeepsItsInitialSectionWhenThereIsNoNextPosition() {
+        val result = resolveMobiKf8InitialSectionContent(
+            hasValidNextPosition = false,
+            fullSectionContent = { "first-section-and-rest" },
+            boundedSectionContent = { "empty-range" },
+        )
+
+        assertEquals("first-section-and-rest", result)
+    }
+
+    @Test
+    fun kf8UsesBoundedRangeWhenValidAndFallsBackWhenRangeFails() {
+        val bounded = resolveMobiKf8InitialSectionContent(
+            hasValidNextPosition = true,
+            fullSectionContent = { "whole-section" },
+            boundedSectionContent = { "bounded-section" },
+        )
+        val failed = resolveMobiKf8InitialSectionContent(
+            hasValidNextPosition = true,
+            fullSectionContent = { "whole-section" },
+            boundedSectionContent = { throw IllegalArgumentException("invalid fragment range") },
+        )
+
+        assertEquals("bounded-section", bounded)
+        assertEquals("whole-section", failed)
+    }
+
+    @Test
+    fun productionKf8PathUsesTheGuardedInitialSectionResolver() {
+        val root = generateSequence(File(requireNotNull(System.getProperty("user.dir"))).absoluteFile) {
+            it.parentFile
+        }.first { File(it, "app/src/main").isDirectory }
+        val source = File(root, "app/src/main/java/io/legado/app/model/localBook/MobiFile.kt").readText()
+
+        assertTrue(source.contains("resolveMobiKf8InitialSectionContent("))
+        assertTrue(source.contains("hasValidNextPosition = nextPos != null"))
+    }
+
+    @Test
     fun bothMobiVariantsUseTheSharedIdentityAppender() {
         val root = generateSequence(File(requireNotNull(System.getProperty("user.dir"))).absoluteFile) {
             it.parentFile

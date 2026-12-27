@@ -1,3 +1,8 @@
+# 2026-12-28｜修复 MOBI KF8 最后一章丢失首个 section（第二类专属编号 741）
+
+- KF8 最后一章 nextUrl/next position 为空时，改为读取当前 section 全文；正常有效下一位置继续使用有界片段读取，异常范围回退当前 section，避免首个 section 静默丢失。
+- 新增 JVM 回归源码，覆盖无 next position、有界读取及异常回退。未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜修复 MOBI/KF6/KF8 目录章节索引重复（第二类专属编号 740）
 
 - KF6/KF8 目录节点追加统一设置 BookChapter.index 与 URL 序号，确保与章节表 (bookUrl,index) 唯一约束一致；保留卷节点 skip 及 nextUrl 边界。

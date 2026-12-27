@@ -44,6 +44,25 @@ internal fun appendMobiTocChapter(
     chapterList.add(chapter)
 }
 
+/**
+ * A KF8 final chapter has no next position. In that case getTextByHref returns an
+ * empty string, so the first section must be read whole before following sections.
+ * A malformed bounded range also falls back to the current section rather than
+ * silently dropping its opening content.
+ */
+internal fun resolveMobiKf8InitialSectionContent(
+    hasValidNextPosition: Boolean,
+    fullSectionContent: () -> String,
+    boundedSectionContent: () -> String,
+): String {
+    if (!hasValidNextPosition) return fullSectionContent()
+    return try {
+        boundedSectionContent()
+    } catch (_: Exception) {
+        fullSectionContent()
+    }
+}
+
 class MobiFile(var book: Book) : AutoCloseable {
 
     companion object : BaseLocalBookParse {
@@ -240,7 +259,14 @@ class MobiFile(var book: Book) : AutoCloseable {
         val nextPos = kf8Book.parsePosURI(nextSectionHref)
 
         val sb = StringBuilder()
-        sb.append(kf8Book.getTextByHref(chapter.url, nextSectionHref))
+        sb.append(
+            resolveMobiKf8InitialSectionContent(
+                hasValidNextPosition = nextPos != null &&
+                    kf8Book.getSectionByHref(nextSectionHref) != null,
+                fullSectionContent = { kf8Book.getSectionText(section) },
+                boundedSectionContent = { kf8Book.getTextByHref(chapter.url, nextSectionHref) },
+            )
+        )
         while (true) {
             if (nextPos != null && section.frags.any { it.index == nextPos.fid }) {
                 break
