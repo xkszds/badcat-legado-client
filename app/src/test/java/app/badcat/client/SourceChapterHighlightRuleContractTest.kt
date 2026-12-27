@@ -48,6 +48,11 @@ class SourceChapterHighlightRuleManagementContractTest {
             "appDb.highlightRuleDao.importRules(parsed)",
             "HighlightRuleFile(HighlightRuleFile.TYPE, rules)",
             "ReaderHighlightRuleStyleDialog.show",
+            "UUID.randomUUID().toString()",
+            "appDb.highlightRuleDao.maxOrder",
+            "candidate.timeoutMillisecond <= 0L",
+            "latest.copy(",
+            "override fun onResume()",
             "REQUEST_IMPORT",
             "REQUEST_EXPORT",
         ).forEach { assertTrue("Missing manager operation: $it", manager.contains(it)) }
@@ -55,6 +60,10 @@ class SourceChapterHighlightRuleManagementContractTest {
         assertTrue(manager.contains("activeGroup"))
         assertTrue(manager.contains("selectedRules()"))
         assertTrue(manager.contains("moveSelectedToGroup()"))
+        assertTrue(manager.contains("name = latest.name.ifBlank { latest.pattern } + \"（副本）\""))
+        assertTrue(manager.contains("order = nextOrder"))
+        assertFalse(manager.contains("ClipData.newPlainText"))
+        assertTrue(manager.contains("timeoutMillisecond = parsedTimeout ?: 0L"))
         assertTrue(manifest.contains("ReaderHighlightRuleManagementActivity"))
         assertTrue(activity.contains('"高亮管理", "自动高亮规则"'))
         assertTrue(activity.contains("ReaderHighlightRuleManagementActivity::class.java"))

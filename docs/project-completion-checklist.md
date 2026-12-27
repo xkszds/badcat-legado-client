@@ -1,3 +1,9 @@
+# 2026-12-28｜闭合全局高亮规则管理的数据与生命周期细节（第二类专属编号 739）
+
+- 参照固定 Legado HighlightRuleActivity/ViewModel/Adapter/EditDialog：修复复制操作真实新增 Room 规则（全新 UUID、id=0、保留规则样式/作用范围/启停/分组、排序追加）；新增规则 maxOrder+1，避免默认 Int.MIN_VALUE 导致新规则错误置顶。
+- 编辑时从 Room 重读最新实体，仅更新表单管理字段，避免陈旧 UI 快照覆盖样式/排序/UUID 等并发字段；超时必须为正数，否则提示；管理页 onResume 重新读取 Room。
+- 扩展 Activity contract；未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜迁移自动高亮规则全局管理页（第二类专属编号 738）
 
 - 新增独立自动高亮规则管理 Activity，并注册 Manifest、接入阅读工具入口；所有读写仍由现有 HighlightRuleDao/Room 唯一持有。

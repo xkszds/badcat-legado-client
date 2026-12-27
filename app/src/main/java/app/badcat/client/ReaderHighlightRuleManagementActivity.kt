@@ -1,8 +1,6 @@
 package app.badcat.client
 
 import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -26,6 +24,7 @@ import io.legado.app.data.entities.HighlightRule
 import io.legado.app.data.entities.HighlightRuleFile
 import io.legado.app.ui.association.parseHighlightRuleFile
 import io.legado.app.utils.GSON
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /** Global manager for the single Room-owned automatic highlight-rule catalog. */
@@ -45,7 +44,6 @@ class ReaderHighlightRuleManagementActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildScreen()
-        reload()
     }
 
     private fun buildScreen() {
@@ -126,6 +124,11 @@ class ReaderHighlightRuleManagementActivity : Activity() {
             textSize = 11f
             setOnClickListener { click() }
         }, LinearLayout.LayoutParams(0, dp(42), 1f))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reload()
     }
 
     private fun reload() {
@@ -257,10 +260,18 @@ class ReaderHighlightRuleManagementActivity : Activity() {
             action(buttons, "置顶") { mutate("调整规则顺序") { appDb.highlightRuleDao.move(setOf(rule.uuid), true) } }
             action(buttons, "置底") { mutate("调整规则顺序") { appDb.highlightRuleDao.move(setOf(rule.uuid), false) } }
             action(buttons, "复制") {
-                getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
-                    ClipData.newPlainText("高亮规则", GSON.toJson(rule.copy(id = 0L, uuid = java.util.UUID.randomUUID().toString())))
-                )
-                toast("已复制规则 JSON")
+                mutate("复制规则") {
+                    val latest = appDb.highlightRuleDao.findById(rule.id) ?: error("规则已不存在")
+                    val nextOrder = appDb.highlightRuleDao.maxOrder
+                        .let { if (it == Int.MAX_VALUE) it else it + 1 }
+                    val duplicate = latest.copy(
+                        id = 0L,
+                        uuid = UUID.randomUUID().toString(),
+                        name = latest.name.ifBlank { latest.pattern } + "（副本）",
+                        order = nextOrder,
+                    )
+                    appDb.highlightRuleDao.insert(duplicate)
+                }
             }
             action(buttons, "删除") { confirmDelete(listOf(rule)) }
             card.addView(buttons)
@@ -346,23 +357,44 @@ class ReaderHighlightRuleManagementActivity : Activity() {
             .setView(scroll)
             .setNegativeButton("取消", null)
             .setPositiveButton("保存") { _, _ ->
+                val parsedTimeout = timeout.text.toString().toLongOrNull()
                 val candidate = (existing ?: HighlightRule()).copy(
                     name = name.text.toString().trim(),
                     pattern = pattern.text.toString(),
                     scope = scope.text.toString().trim().ifBlank { null },
                     group = group.text.toString().trim().ifBlank { null },
-                    timeoutMillisecond = timeout.text.toString().toLongOrNull()
-                        ?.takeIf { it > 0 } ?: HighlightRule.DEFAULT_TIMEOUT_MILLISECONDS,
+                    timeoutMillisecond = parsedTimeout ?: 0L,
                     isRegex = regex.isChecked,
                     isEnabled = enabled.isChecked,
                     applyToTitle = title.isChecked,
                     applyToBody = body.isChecked,
                 )
-                if (candidate.pattern.isBlank() || !candidate.isValid() || (!candidate.applyToTitle && !candidate.applyToBody)) {
-                    toast("匹配内容、正则表达式或标题/正文范围无效")
+                if (candidate.pattern.isBlank() || !candidate.isValid() ||
+                    (!candidate.applyToTitle && !candidate.applyToBody) ||
+                    candidate.timeoutMillisecond <= 0L
+                ) {
+                    toast("匹配内容、正则表达式、超时或标题/正文范围无效")
                 } else mutate("保存规则") {
-                    if (candidate.id == 0L) appDb.highlightRuleDao.insert(candidate)
-                    else appDb.highlightRuleDao.update(candidate)
+                    if (candidate.id == 0L) {
+                        val nextOrder = appDb.highlightRuleDao.maxOrder
+                            .let { if (it == Int.MAX_VALUE) it else it + 1 }
+                        appDb.highlightRuleDao.insert(candidate.copy(order = nextOrder))
+                    } else {
+                        val latest = appDb.highlightRuleDao.findById(candidate.id) ?: error("规则已不存在")
+                        appDb.highlightRuleDao.update(
+                            latest.copy(
+                                name = candidate.name,
+                                pattern = candidate.pattern,
+                                scope = candidate.scope,
+                                group = candidate.group,
+                                timeoutMillisecond = candidate.timeoutMillisecond,
+                                isRegex = candidate.isRegex,
+                                isEnabled = candidate.isEnabled,
+                                applyToTitle = candidate.applyToTitle,
+                                applyToBody = candidate.applyToBody,
+                            )
+                        )
+                    }
                 }
             }.show()
     }

@@ -1,3 +1,13 @@
+# 第二类专属编号 739｜闭合全局高亮规则管理的数据与生命周期细节
+
+- 日期：2026-12-28；基于 main `486277be5b8a621030f94cb4350e4ba012017a3d`；承接任务738；固定 Legado 上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照上游 `HighlightRuleActivity/HighlightRuleViewModel/HighlightRuleAdapter/HighlightRuleEditDialog`，修正管理页操作语义：复制真实创建新 Room 规则（新 UUID、id=0、保留样式/范围/启停/分组并追加排序）；新增规则按 maxOrder+1 排到末尾；编辑时重读最新 Room 实体，只更新表单负责字段，避免用旧列表快照覆盖并发更新的 style/order/UUID。
+- 规则超时输入不再静默回退默认值，非法/非正数直接提示；管理页每次 onResume 重读唯一 Room owner。
+- 扩展管理页 contract，锁定复制插入、UUID/排序、并发字段保护、超时校验及 onResume reload。
+- 静态源码复核；未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/构建/APK。旧 WebView fallback 保留。下一条第二类专属编号：740。
+
+---
+
 # 第二类专属编号 738｜迁移自动高亮规则全局管理页
 
 - 日期：2026-12-28；承接任务737；固定 Legado 上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
