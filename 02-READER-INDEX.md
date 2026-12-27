@@ -1,3 +1,13 @@
+# 第二类专属编号 710｜MathML mspace 垂直度量保留字体基准行高
+
+- 日期：2026-12-27；基线 main：190004584e1aae7559d729817bf2cfb6377b978a；承接任务709；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 缺口：任务709将 mspace height/depth 直接覆盖 ReplacementSpan 收到的 FontMetricsInt；当 mspace 盒子小于周围字体度量时，会把 ascent/descent/top/bottom 缩小，可能压扁同一行的普通文字度量，并丢弃原 leading。
+- 修复：mspace 仅扩展基准字体行度量：ascent 取原值与 -height 的较小值，descent 取原值与 depth 的较大值；top/bottom 只向外扩展，leading 保留。水平 advance、baseline-relative height/depth、source map 与 fail-closed 尺寸门禁不变。
+- 回归源码：parser instrumentation 覆盖大尺寸扩展与小尺寸不得缩小基准 FontMetricsInt；producer instrumentation 锁定小尺寸 mspace 不得压缩普通正文行高；JVM contract 锁定 min/max 合并和 leading 保留。
+- 下一条第二类专属编号：711。
+
+---
+
 # 第二类专属编号 709｜MathML mspace 垂直尺寸接入原生行度量
 
 - 日期：2026-12-27；基线 main：0ec9b375755ae7fcb2bedf86ab4e4773d3dea300；承接任务708；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

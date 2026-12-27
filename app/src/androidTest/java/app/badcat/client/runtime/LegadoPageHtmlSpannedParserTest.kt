@@ -461,10 +461,42 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, verticalParsed.unsupportedReason)
         val verticalMarker = verticalParsed.spanned.indexOf('\u200B')
         val verticalSpan = verticalParsed.spanned.getSpans(verticalMarker, verticalMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java).single()
-        val verticalMetrics = android.graphics.Paint.FontMetricsInt()
-        assertEquals(12, verticalSpan.getSize(android.text.TextPaint().apply { textSize = 24f }, verticalParsed.spanned, verticalMarker, verticalMarker + 1, verticalMetrics))
-        assertTrue(verticalMetrics.ascent <= -48)
-        assertTrue(verticalMetrics.descent >= 12)
+        val verticalPaint = android.text.TextPaint().apply { textSize = 24f }
+        val verticalBaseMetrics = verticalPaint.fontMetricsInt
+        val verticalMetrics = android.graphics.Paint.FontMetricsInt().apply {
+            top = verticalBaseMetrics.top
+            ascent = verticalBaseMetrics.ascent
+            descent = verticalBaseMetrics.descent
+            bottom = verticalBaseMetrics.bottom
+            leading = verticalBaseMetrics.leading
+        }
+        assertEquals(12, verticalSpan.getSize(verticalPaint, verticalParsed.spanned, verticalMarker, verticalMarker + 1, verticalMetrics))
+        assertTrue(verticalMetrics.ascent <= minOf(verticalBaseMetrics.ascent, -48))
+        assertTrue(verticalMetrics.descent >= maxOf(verticalBaseMetrics.descent, 12))
+        assertTrue(verticalMetrics.top <= verticalBaseMetrics.top)
+        assertTrue(verticalMetrics.bottom >= verticalBaseMetrics.bottom)
+        assertEquals(verticalBaseMetrics.leading, verticalMetrics.leading)
+
+        val compactSpace = "<math><mspace height=\"0.25em\" depth=\"0.25em\"/></math>"
+        val compactParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(compactSpace, density = 1f)
+        assertEquals(null, compactParsed.unsupportedReason)
+        val compactMarker = compactParsed.spanned.indexOf(0x200B.toChar())
+        val compactPaint = android.text.TextPaint().apply { textSize = 24f }
+        val compactBase = compactPaint.fontMetricsInt
+        val compactMetrics = android.graphics.Paint.FontMetricsInt().apply {
+            top = compactBase.top
+            ascent = compactBase.ascent
+            descent = compactBase.descent
+            bottom = compactBase.bottom
+            leading = compactBase.leading
+        }
+        compactParsed.spanned.getSpans(compactMarker, compactMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java).single()
+            .getSize(compactPaint, compactParsed.spanned, compactMarker, compactMarker + 1, compactMetrics)
+        assertTrue(compactMetrics.ascent <= compactBase.ascent)
+        assertTrue(compactMetrics.descent >= compactBase.descent)
+        assertEquals(compactBase.top, compactMetrics.top)
+        assertEquals(compactBase.bottom, compactMetrics.bottom)
+        assertEquals(compactBase.leading, compactMetrics.leading)
         assertTrue(requireNotNull(verticalParsed.sourceLayoutMap).layoutToSource(verticalMarker) in verticalSpace.indexOf("<mspace")..verticalSpace.indexOf("/>"))
 
         val heightOnly = """<math><mspace height="1em"/></math>"""

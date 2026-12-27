@@ -1,3 +1,14 @@
+# 2026-12-27｜MathML mspace 垂直度量保留字体基准行高（第二类专属编号 710）
+
+- 专属编号710：MathMlSpaceSpan 不再覆盖 ReplacementSpan 收到的字体基准 FontMetricsInt；ascent/descent 按 baseline-relative height/depth 向外合并，top/bottom 保持外包范围，leading 保留。
+- 回归源码：parser 覆盖大尺寸扩展、小尺寸保留基准度量；producer 覆盖小尺寸 mspace 不压缩正文行高；JVM contract 锁定合并规则。
+
+## 第二类阅读器迁移进度（任务 710）
+
+- 修复任务709垂直留白接入后的行度量回归风险；小尺寸 mspace 不再压扁同一行普通文字的字体度量。
+
+---
+
 # 2026-12-27｜MathML mspace 垂直尺寸接入原生行度量（第二类专属编号 709）
 
 - 专属编号709：将 mspace width/height/depth 转为有界尺寸 metrics；ReplacementSpan 将 height/depth 写入 baseline-relative FontMetricsInt，StaticLayout 测量真实行高，HTML producer 沿原 measured line geometry 发布到 Canvas。

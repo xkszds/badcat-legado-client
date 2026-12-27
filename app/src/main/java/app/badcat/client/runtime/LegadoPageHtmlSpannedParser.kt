@@ -328,11 +328,12 @@ internal object LegadoPageHtmlSpannedParser {
             val depthPx = (textSize * metrics.depthEm).roundToInt().coerceAtLeast(0)
             if (heightPx > 0 || depthPx > 0) fm?.let {
                 // The invisible mspace box participates in StaticLayout's baseline metrics.
-                it.ascent = -heightPx
-                it.descent = depthPx
-                it.top = it.ascent
-                it.bottom = it.descent
-                it.leading = 0
+                // ReplacementSpan receives the run's existing paint metrics. Expand only
+                // the baseline-relative box; never shrink the surrounding glyph metrics.
+                it.ascent = minOf(it.ascent, -heightPx)
+                it.descent = maxOf(it.descent, depthPx)
+                it.top = minOf(it.top, it.ascent)
+                it.bottom = maxOf(it.bottom, it.descent)
             }
             return (textSize * metrics.widthEm).roundToInt().coerceAtLeast(0)
         }

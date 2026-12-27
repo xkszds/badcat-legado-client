@@ -440,6 +440,16 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(expandedHeight >= baselineHeight + 24f)
         val space = expanded.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>().single { it.text == "\u200B" }
         assertTrue(space.endPx - space.startPx in 11f..13f)
+
+        val compact = LegadoPageHtmlLayoutProducer.produce(
+            html = "<math><mi>x</mi><mspace height=\"0.25em\" depth=\"0.25em\"/></math>",
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 320,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 320,
+        )
+        assertTrue("compact vertical mspace should remain native: " + compact.unsupportedReason, compact.isComplete)
+        val compactHeight = compact.measuredLines.single().lineBottomPx - compact.measuredLines.single().lineTopPx
+        assertTrue("mspace must not shrink the surrounding text line", compactHeight >= baselineHeight)
     }
 
     @Test
