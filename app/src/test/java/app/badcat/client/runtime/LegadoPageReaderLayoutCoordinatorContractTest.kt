@@ -598,6 +598,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("mathMlSpaceWidthsByElement"))
         assertTrue(parser.contains("List<Float?>"))
         assertTrue(producer.contains("MathMlSpaceSpan"))
+        assertTrue(producer.contains("span !is LegadoPageHtmlSpannedParser.MathMlSpaceSpan"))
         assertTrue(parser.contains("MathMlPhantomSpan()"))
         assertTrue(parser.contains("validExpression(it, structuredDepth, allowMrow = true)"))
         assertTrue(parser.contains("children.any { hasVisibleContent(it) }"))

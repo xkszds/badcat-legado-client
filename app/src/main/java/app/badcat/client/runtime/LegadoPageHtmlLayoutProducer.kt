@@ -111,7 +111,8 @@ internal object LegadoPageHtmlLayoutProducer {
         ).any { span ->
             span !is ImageSpan &&
                 span !is LegadoPageHtmlSpannedParser.ButtonSpan &&
-                span !is LegadoPageHtmlSpannedParser.HorizontalRuleSpan
+                span !is LegadoPageHtmlSpannedParser.HorizontalRuleSpan &&
+                span !is LegadoPageHtmlSpannedParser.MathMlSpaceSpan
         }
         if (unsupportedReplacement) {
             return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
