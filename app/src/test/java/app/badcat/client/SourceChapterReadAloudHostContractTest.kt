@@ -147,6 +147,32 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun legacyDomFallbackCallbacksAreFencedAndReleaseTheirOwnScrollGenerations() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val bookmark = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
+            .substringBefore("private fun showReaderTools()")
+        val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
+            .substringBefore("private fun renderReaderDocument()")
+        val highlight = reader.substringAfter("private fun applyReadAloudHighlight(")
+            .substringBefore("private fun clearReadAloudHighlight()")
+        val textPosition = reader.substringAfter("private fun applyPendingHighlightPositionIfReady()")
+            .substringBefore("private fun applyPendingContentSearchHit()")
+
+        assertTrue(bookmark.contains("val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()"))
+        assertTrue(bookmark.indexOf("completeProgrammaticScroll(scrollGeneration)") < bookmark.indexOf("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(bookmark.contains("catch (error: Exception)"))
+        assertTrue(fallback.contains("val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()"))
+        assertTrue(fallback.indexOf("completeProgrammaticScroll(scrollGeneration)") < fallback.indexOf("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(fallback.contains("catch (error: Exception)"))
+        assertTrue(highlight.contains("result == \"true\""))
+        assertTrue(highlight.indexOf("legacyReaderDomReadAloudAdapter ?: return@post") < highlight.indexOf("beginProgrammaticScroll()"))
+        assertTrue(highlight.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(textPosition.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(textPosition.contains("catch (error: Exception)"))
+    }
+
+    @Test
     fun nativeReadAloudHighlightsDoNotDependOnTheLegacyWebViewDocument() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

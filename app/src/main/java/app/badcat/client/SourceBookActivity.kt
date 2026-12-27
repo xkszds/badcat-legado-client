@@ -1449,17 +1449,29 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             // Only the legacy DOM renderer depends on WebView initialization and document version.
             if (!::body.isInitialized || documentVersion != readerDocumentVersion) return@post
+            val domReadAloudAdapter = legacyReaderDomReadAloudAdapter ?: return@post
+            val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
             val scrollGeneration = if (scrollIntoView) {
                 readerScrollState.beginProgrammaticScroll()
             } else null
-            val domReadAloudAdapter = legacyReaderDomReadAloudAdapter ?: return@post
-            domReadAloudAdapter.highlight(target, scrollIntoView) {
-                if (isFinishing || isDestroyed) return@highlight
-                if (scrollGeneration != null) {
-                    val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                    if (documentVersion == readerDocumentVersion &&
-                        chapterUrl == currentChapterUrl && completed
-                    ) saveCurrentScrollPosition()
+            var callbackDelivered = false
+            try {
+                domReadAloudAdapter.highlight(target, scrollIntoView) { result ->
+                    if (callbackDelivered) return@highlight
+                    callbackDelivered = true
+                    if (scrollGeneration != null) {
+                        val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                        if (completed && result == "true" && !isFinishing && !isDestroyed &&
+                            documentVersion == readerDocumentVersion && chapterUrl == currentChapterUrl &&
+                            legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                        ) saveCurrentScrollPosition()
+                    }
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("BadcatReader", "Legacy DOM read-aloud highlight failed", error)
+                if (!callbackDelivered && scrollGeneration != null) {
+                    callbackDelivered = true
+                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
                 }
             }
         }
@@ -1472,7 +1484,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
             // The DOM is consulted only when the legacy renderer owns the visible chapter.
             if (!nativePageReaderActive && ::body.isInitialized) {
-                legacyReaderDomReadAloudAdapter?.clear()
+                runCatching { legacyReaderDomReadAloudAdapter?.clear() }
             }
         }
     }
@@ -4472,16 +4484,26 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val offset = (target - paragraph.startUtf16).coerceAtLeast(0)
         val version = readerDocumentVersion
         val chapter = currentChapterUrl
-        checkNotNull(legacyReaderDomViewportAdapter).restoreTextPosition(paragraph.id, offset) { result ->
-            if (isFinishing || isDestroyed || version != readerDocumentVersion ||
-                chapter != currentChapterUrl || body.url != latestReaderBaseUrl
-            ) return@restoreTextPosition
-            legacyDomAnchorState.clearPendingHighlightPosition()
-            if (result == "true") {
-                saveCurrentScrollPosition()
-                status.text = "已定位到高亮"
-            } else status.text = "当前兼容页面未找到高亮位置"
-            updateReaderProgress()
+        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
+        val viewportAdapter = legacyReaderDomViewportAdapter ?: return
+        var callbackDelivered = false
+        try {
+            viewportAdapter.restoreTextPosition(paragraph.id, offset) { result ->
+                if (callbackDelivered) return@restoreTextPosition
+                callbackDelivered = true
+                if (isFinishing || isDestroyed || version != readerDocumentVersion ||
+                    chapter != currentChapterUrl || body.url != latestReaderBaseUrl ||
+                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                ) return@restoreTextPosition
+                legacyDomAnchorState.clearPendingHighlightPosition()
+                if (result == "true") {
+                    saveCurrentScrollPosition()
+                    status.text = "已定位到高亮"
+                } else status.text = "当前兼容页面未找到高亮位置"
+                updateReaderProgress()
+            }
+        } catch (error: Exception) {
+            android.util.Log.w("BadcatReader", "Legacy DOM highlight position restore failed", error)
         }
     }
 
@@ -4764,23 +4786,50 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             updateReaderProgress()
             return
         }
+        val viewportAdapter = legacyReaderDomViewportAdapter ?: return
+        val expectedChapterUrl = currentChapterUrl
+        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        checkNotNull(legacyReaderDomViewportAdapter).restoreParagraphViewport(stableViewportItemId, stableViewportOffsetPx) { result ->
-            if (isFinishing || isDestroyed || !::body.isInitialized) return@restoreParagraphViewport
-            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-            if (documentVersion != readerDocumentVersion || body.url != latestReaderBaseUrl || !completed) {
-                return@restoreParagraphViewport
+        var callbackDelivered = false
+        try {
+            viewportAdapter.restoreParagraphViewport(stableViewportItemId, stableViewportOffsetPx) { result ->
+                if (callbackDelivered) return@restoreParagraphViewport
+                callbackDelivered = true
+                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                if (!completed || isFinishing || isDestroyed || !::body.isInitialized ||
+                    documentVersion != readerDocumentVersion || expectedChapterUrl != currentChapterUrl ||
+                    body.url != latestReaderBaseUrl ||
+                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                ) return@restoreParagraphViewport
+                if (result == "true") {
+                    saveCurrentScrollPosition()
+                } else {
+                    body.scrollTo(0, fallbackScrollY)
+                    saveCurrentScrollPosition()
+                }
+                if (bookmarkPositionKey != null) {
+                    persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
+                }
+                updateReaderProgress()
             }
-            if (result == "true") {
-                saveCurrentScrollPosition()
-            } else {
-                body.scrollTo(0, fallbackScrollY)
-                saveCurrentScrollPosition()
+        } catch (error: Exception) {
+            android.util.Log.w("BadcatReader", "Legacy bookmark viewport restore failed; using pixel fallback", error)
+            if (!callbackDelivered) {
+                callbackDelivered = true
+                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                if (completed && !isFinishing && !isDestroyed && ::body.isInitialized &&
+                    documentVersion == readerDocumentVersion && expectedChapterUrl == currentChapterUrl &&
+                    body.url == latestReaderBaseUrl &&
+                    legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                ) {
+                    body.scrollTo(0, fallbackScrollY)
+                    saveCurrentScrollPosition()
+                    if (bookmarkPositionKey != null) {
+                        persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
+                    }
+                    updateReaderProgress()
+                }
             }
-            if (bookmarkPositionKey != null) {
-                persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
-            }
-            updateReaderProgress()
         }
     }
 
@@ -6167,17 +6216,31 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val offset = snapshot.offsetPx
         val documentVersion = readerDocumentVersion
+        val expectedChapterUrl = currentChapterUrl
+        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
+        val viewportAdapter = legacyReaderDomViewportAdapter ?: return
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        checkNotNull(legacyReaderDomViewportAdapter).restoreParagraphViewport(snapshot.itemId, offset) { result ->
-            if (isFinishing || isDestroyed || !::body.isInitialized) return@restoreParagraphViewport
-            val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-            if (documentVersion != readerDocumentVersion || !completed) {
-                return@restoreParagraphViewport
+        var callbackDelivered = false
+        try {
+            viewportAdapter.restoreParagraphViewport(snapshot.itemId, offset) { result ->
+                if (callbackDelivered) return@restoreParagraphViewport
+                callbackDelivered = true
+                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                if (!completed || isFinishing || isDestroyed || !::body.isInitialized ||
+                    documentVersion != readerDocumentVersion || expectedChapterUrl != currentChapterUrl ||
+                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                ) return@restoreParagraphViewport
+                if (result == "true") {
+                    clearPendingNativeFallbackViewport(snapshot)
+                    saveCurrentScrollPosition()
+                    updateReaderProgress()
+                }
             }
-            if (result == "true") {
-                clearPendingNativeFallbackViewport(snapshot)
-                saveCurrentScrollPosition()
-                updateReaderProgress()
+        } catch (error: Exception) {
+            android.util.Log.w("BadcatReader", "Native fallback viewport restore failed; keeping its anchor", error)
+            if (!callbackDelivered) {
+                callbackDelivered = true
+                readerScrollState.completeProgrammaticScroll(scrollGeneration)
             }
         }
     }
