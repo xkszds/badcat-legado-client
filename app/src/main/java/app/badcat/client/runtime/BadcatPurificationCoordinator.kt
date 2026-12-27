@@ -65,7 +65,9 @@ internal class WebViewPurificationInjectionLifecycle {
         // A stale page-finished callback must not invalidate the current page's ticket.
         if (currentUrl != pageUrl) return null
         generation++
-        return if (hasScript) Ticket(generation, pageUrl) else null
+        // A matching page without an injection still owns a completion ticket: reader
+        // restoration must wait until this generation has superseded older injections.
+        return Ticket(generation, pageUrl)
     }
 
     /** True only while this ticket still belongs to the current document generation. */
@@ -92,6 +94,7 @@ class BadcatWebViewPurificationAdapter(
         pageUrl: String,
         documentUrl: String? = webView.url,
         evaluateJavascript: (String, (String?) -> Unit) -> Unit,
+        onPageReady: (Boolean) -> Unit,
     ) {
         val script = BadcatPurificationUrlPolicy.injectionForPage(coordinator.snapshot(), pageUrl)
         val lifecycle = synchronized(lifecycles) {
@@ -101,16 +104,31 @@ class BadcatWebViewPurificationAdapter(
             pageUrl = documentUrl.orEmpty(),
             currentUrl = webView.url,
             hasScript = script != null,
-        ) ?: return
-        val injection = script ?: return
+        ) ?: run {
+            onPageReady(false)
+            return
+        }
+        var completionDelivered = false
+        fun deliverPageReady() {
+            if (completionDelivered) return
+            completionDelivered = true
+            // The callback is true only for the newest ticket and matching live document.
+            onPageReady(lifecycle.complete(ticket, runCatching { webView.url }.getOrNull()))
+        }
+        val injection = script
+        if (injection == null) {
+            deliverPageReady()
+            return
+        }
 
         try {
             evaluateJavascript(injection) {
+                // DOM restoration must run after the injection evaluator has completed.
                 // No WebSettings mutation here: the shared host executor owns JS restoration.
-                lifecycle.complete(ticket, runCatching { webView.url }.getOrNull())
+                deliverPageReady()
             }
         } catch (error: Exception) {
-            lifecycle.complete(ticket, runCatching { webView.url }.getOrNull())
+            deliverPageReady()
             android.util.Log.w("BadcatPurification", "WebView purification injection failed", error)
         }
     }

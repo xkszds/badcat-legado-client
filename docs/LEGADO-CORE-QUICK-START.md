@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 680：旧像素进度迁移只有在 DOM paragraph viewport anchor 确实写入偏好后才完成；失败/空结果/过期文档保留 lease，已加载文档改为原位重试而非重复 reload。pause/save callback 仍可在 capture 失败时继续。新增状态机与 Activity contract 回归源码；静态审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK；WebView fallback 保留。下一条 681。详情见 `docs/task-registers/02-READER-680.md`。
+- 最新任务 681：WebView page-finished 先等待当前页面 Badcat 净化脚本的 host evaluator callback，再消费书签/滚动/DOM viewport restore plan；无脚本页面立即完成当前 generation ticket，stale URL/generation 不得触发恢复；同步异常仍继续恢复。Activity 再次校验 documentVersion/URL；新增生命周期与接线回归源码。静态审查，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK；WebView fallback 保留。下一条 682。详情见 `docs/task-registers/02-READER-681.md`。
+- 任务 680：旧像素进度迁移只有在 DOM paragraph viewport anchor 确实写入偏好后才完成；失败/空结果/过期文档保留 lease，已加载文档改为原位重试而非重复 reload。详情见 `docs/task-registers/02-READER-680.md`。
 - 任务 679：将旧像素进度转 DOM anchor 的 pending chapter/document 状态机迁入 `LegacyReaderPositionMigration`，统一 lease 匹配、stale 清理、首次迁移、已加载文档 invalidate 决策和 fenced completion；Activity 保留 preference/source-position 读取、WebView load 与 Canvas layout 触发。详情见 `docs/task-registers/02-READER-679.md`。
 - CSS 任务 674：补齐用户 CSS profile 的 important 闭环。`ReaderCssDocument.sanitizeDeclarations` 先提取 compact/spaced/case-insensitive priority marker，再校验属性值并规范化保留 `!important`；`renderNativeRules` 对去标记后的值执行原有 native gate。JVM 与 Android instrumentation 回归源码覆盖 profile → native projection → HTML cascade、specificity 与 inline priority。验证未运行。下一条 675。详情见 `docs/task-registers/02-READER-674.md`。
 - 任务 673：修正 HTML stylesheet/inline CSS declaration priority 标记解析，兼容标准允许的 `! important` 空白形式；通过 `parseCssDeclarations` 与 `applyCssRulesToTag` 保留重要声明在 specificity/order/inline merge 中的优先级。任务674继续接通用户 CSS profile sanitizer/native projection。详情见 `docs/task-registers/02-READER-673.md`。
@@ -23,6 +24,7 @@
 - 任务 666：修正快速启动文档滞后的阅读器任务状态；将 quick-start、第二类索引、专属登记簿统一到任务665已完成、下一条编号666，避免继续按过期任务663推进。仅文档同步，未改生产/测试代码，未运行验证。详情见 `docs/task-registers/02-READER-666.md`。
 - 任务 665：修复任务663后遗留的过期 Android instrumentation 契约；stylesheet normal/italic/default oblique/10deg 与 inline -12deg 均核对实际 TextPaint skew/typeface，越界/多角度/非deg仍 fail-closed。生产代码不变；@font-face oblique descriptor 继续 WebView fallback。验证未运行。详情见 `docs/task-registers/02-READER-665.md`。
 - 任务 664：收口 oblique 继承回归并复审当前阅读器边界；确认 DOM-only/JS 驱动页面、HTML5/SVG/MathML 和部分高级 CSS 仍需兼容 fallback，旧阅读器主体不得提前删除。
+- 当前整体边界（任务681）：WebView fallback 的 page-finished 恢复等待当前净化注入完成，并通过 document/generation fence；JS 设置 lease 仍由 ScopedWebViewJavascriptExecutor 独占。Canvas 是正常阅读主路径，旧 WebView 仅按需 fallback。
 - 当前整体边界（任务679）：Canvas 是正常主阅读路径；旧 WebView 仅在原生门禁失败或历史 DOM/像素位置迁移需要时按需创建。HTML document builder/load/version fence、DOM viewport capture/restore、page-finished 历史 bookmark/scroll/viewport 状态消费、DOM 朗读高亮与历史像素进度迁移状态机已迁入独立 adapter；Activity 仍拥有页面/章节生命周期 fence、Canvas/DOM 分流、speech/document/chapter/scroll generation、WebView load/scroll 调用、进度持久化与净化 page-finished 协调。DOM-only/JS 驱动页面、HTML5/SVG/MathML 与 CSS 全量等价未证明；旧 WebView fallback 和必要兼容组件不得删除。完整设备验收未运行。
 - 前序任务 662：原生 text-shadow 支持 bounded em 偏移/模糊，模型保留 px+em，Canvas 按每个 measured text run 的最终字号解析；currentColor 按当前元素颜色解析。补齐 CSS gate/parser/layout/Canvas 回归与 guide，验证未运行。
 - 前序任务 661：修正 text-decoration-thickness em/% 的解析基准，按 decoration originating element 字号固定粗细；通过 ownerToken 与覆盖完整装饰范围的字号 span 解析，补充嵌套同范围回归，验证未运行。

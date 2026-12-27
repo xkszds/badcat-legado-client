@@ -366,6 +366,27 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun pageFinishedRestorationWaitsForPurificationInjectionCompletion() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
+        val dispatch = pageFinished.substringBefore("private fun restoreLegacyReaderPageFinished(")
+        val restore = pageFinished.substringAfter("private fun restoreLegacyReaderPageFinished(")
+        val adapter = File("app/src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
+        val adapterMethod = adapter.substringAfter("fun onPageFinished(")
+        assertTrue(dispatch.contains("onPageReady =") || dispatch.contains(") { pageIsCurrent ->"))
+        assertTrue(dispatch.indexOf("pageIsCurrent") < dispatch.indexOf("restoreLegacyReaderPageFinished"))
+        assertFalse(dispatch.contains("LegacyReaderPageFinishedRestoreAdapter.consume("))
+        assertTrue(restore.contains("LegacyReaderPageFinishedRestoreAdapter.consume("))
+        assertTrue(adapterMethod.contains("if (injection == null)"))
+        assertTrue(adapterMethod.indexOf("evaluateJavascript(injection)") < adapterMethod.indexOf("deliverPageReady()"))
+        assertTrue(adapterMethod.contains("lifecycle.complete(ticket"))
+        assertTrue(restore.contains("documentVersion != readerDocumentVersion"))
+        assertTrue(restore.contains("view.url != latestReaderBaseUrl"))
+    }
+
+    @Test
     fun stalePageFinishedBookmarkPostCannotScrollIntoAnotherWebViewDocument() {
         val source = projectFile().readText()
         val pageFinished = source.substringAfter("private fun onLegacyReaderPageFinished(")

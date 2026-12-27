@@ -2194,8 +2194,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (url != latestReaderBaseUrl) return
         val documentVersion = readerDocumentVersion
         try {
-            webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl) { script, callback ->
-                legacyReaderWebViewHost.evaluateJavascript(script, callback)
+            webViewPurificationAdapter.onPageFinished(
+                webView = view,
+                pageUrl = latestReaderSourceUrl,
+                documentUrl = latestReaderBaseUrl,
+                evaluateJavascript = { script, callback ->
+                    legacyReaderWebViewHost.evaluateJavascript(script, callback)
+                },
+            ) { pageIsCurrent ->
+                if (pageIsCurrent) {
+                    restoreLegacyReaderPageFinished(view, url, documentVersion)
+                }
             }
         } catch (error: Exception) {
             // Optional AdBlock/AdMark injection must never block reading-position restoration.
@@ -2204,7 +2213,19 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 "WebView purification callback failed; continuing reader restoration",
                 error,
             )
+            restoreLegacyReaderPageFinished(view, url, documentVersion)
         }
+    }
+
+    /** Run bookmark/viewport restoration only after the current page's optional DOM injection settles. */
+    private fun restoreLegacyReaderPageFinished(
+        view: android.webkit.WebView,
+        url: String?,
+        documentVersion: Long,
+    ) {
+        if (isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
+            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
+        ) return
         val restorePlan = LegacyReaderPageFinishedRestoreAdapter.consume(
             state = legacyDomAnchorState,
             currentChapterUrl = currentChapterUrl,
@@ -2288,7 +2309,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             // Re-evaluate only after the matching document and its chapter metadata are ready.
         }
     }
-    
+    }
 
     private fun applyReaderUiSettings() {
         val showProgress = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)

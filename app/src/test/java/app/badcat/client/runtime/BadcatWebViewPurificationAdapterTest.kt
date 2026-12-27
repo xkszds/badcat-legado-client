@@ -13,13 +13,13 @@ class BadcatWebViewPurificationAdapterTest {
             "https://reader.invalid/1/",
             hasScript = true,
         )!!
-        assertFalse(
-            lifecycle.begin(
-                "https://reader.invalid/2/",
-                "https://reader.invalid/2/",
-                hasScript = false,
-            ) != null,
+        val second = lifecycle.begin(
+            "https://reader.invalid/2/",
+            "https://reader.invalid/2/",
+            hasScript = false,
         )
+        assertTrue(second != null)
+        assertTrue(lifecycle.complete(second!!, "https://reader.invalid/2/"))
         assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
     }
 
@@ -68,14 +68,14 @@ class BadcatWebViewPurificationAdapterTest {
             hasScript = true,
         )!!
 
-        assertTrue(
-            lifecycle.begin(
-                "https://reader.invalid/2/",
-                "https://reader.invalid/2/",
-                hasScript = false,
-            ) == null,
+        val currentWithoutScript = lifecycle.begin(
+            "https://reader.invalid/2/",
+            "https://reader.invalid/2/",
+            hasScript = false,
         )
+        assertTrue(currentWithoutScript != null)
         assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
+        assertTrue(lifecycle.complete(currentWithoutScript!!, "https://reader.invalid/2/"))
     }
 
     @Test
@@ -95,6 +95,18 @@ class BadcatWebViewPurificationAdapterTest {
             ) == null,
         )
         assertTrue(lifecycle.complete(current, "https://reader.invalid/current/"))
+    }
+
+    @Test
+    fun matchingPageWithoutScriptStillProducesACompletionTicket() {
+        val lifecycle = WebViewPurificationInjectionLifecycle()
+        val ticket = lifecycle.begin(
+            "https://reader.invalid/no-script/",
+            "https://reader.invalid/no-script/",
+            hasScript = false,
+        )
+        assertTrue(ticket != null)
+        assertTrue(lifecycle.complete(ticket!!, "https://reader.invalid/no-script/"))
     }
 
     @Test
