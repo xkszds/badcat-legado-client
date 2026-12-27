@@ -1158,18 +1158,24 @@ internal object LegadoPageHtmlSpannedParser {
                 } else if (element.attributes().size() != 0) {
                     return unsupported("html-mathml-inline-unsupported")
                 }
-                if (name in tokenElements && element.children().isNotEmpty()) {
+                if (name in tokenElements &&
+                    (element.children().isNotEmpty() || element.textNodes().isEmpty())
+                ) {
+                    // Empty token elements otherwise disappear in Html/Spanned and can
+                    // leave a native fraction, script, or radical with a missing operand.
                     return unsupported("html-mathml-inline-unsupported")
                 }
                 if (name == "mrow") {
                     if (element.children().isEmpty() ||
                         element.children().any { it.normalName() !in tokenElements } ||
+                        element.children().none { it.text().isNotBlank() } ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
                 }
                 if (name == "msup" || name == "msub") {
                     val children = element.children()
-                    if (children.size != 2 || children.any { it.normalName() !in tokenElements } ||
+                    if (children.size != 2 ||
+                        children.any { it.normalName() !in tokenElements || it.text().isBlank() } ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
                 }
@@ -1178,9 +1184,13 @@ internal object LegadoPageHtmlSpannedParser {
                     if (children.size != 2 ||
                         children.any { it.normalName() !in tokenElements && it.normalName() != "mrow" } ||
                         children.any { child ->
-                            child.normalName() == "mrow" &&
-                                (child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
-                                    child.textNodes().any { it.getWholeText().isNotBlank() })
+                            if (child.normalName() == "mrow") {
+                                child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
+                                    child.children().none { it.text().isNotBlank() } ||
+                                    child.textNodes().any { it.getWholeText().isNotBlank() }
+                            } else {
+                                child.text().isBlank()
+                            }
                         } ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
@@ -1190,9 +1200,17 @@ internal object LegadoPageHtmlSpannedParser {
                     if (children.isEmpty() ||
                         children.any { it.normalName() !in tokenElements && it.normalName() != "mrow" } ||
                         children.any { child ->
-                            child.normalName() == "mrow" &&
-                                (child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
-                                    child.textNodes().any { it.getWholeText().isNotBlank() })
+                            if (child.normalName() == "mrow") {
+                                child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
+                                    child.children().none { it.text().isNotBlank() } ||
+                                    child.textNodes().any { it.getWholeText().isNotBlank() }
+                            } else {
+                                child.text().isBlank()
+                            }
+                        } ||
+                        children.none { child ->
+                            if (child.normalName() == "mrow") child.children().any { it.text().isNotBlank() }
+                            else child.text().isNotBlank()
                         } ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")

@@ -1,3 +1,13 @@
+# 第二类专属编号 699｜拒绝空 MathML token 导致的原生内容丢失
+
+- 日期：2026-12-27；基线 main：`c138d3dfb80cdbb62c635eb879356cfb6f7d928d`；承接任务698；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口与修复：空 MathML token 会在 Html/Spanned 转换中消失，旧门禁却允许其进入分数、上下标、根式和 mrow，导致原生公式静默丢失操作数。现要求 token 有文本节点且无子元素，mrow、分数、根式和上下标操作数必须非空；whitespace-only mtext 不能单独构成分数/根式操作数。非法结构继续 fail-closed 到 WebView。
+- 回归源码：Android parser instrumentation 覆盖空分子/分母、mrow、根式、上下标与 whitespace-only 操作数；JVM contract 锁定门禁。未运行。
+- 边界：合法公式输出、source map、Canvas 生产链不变；不是二维 MathML 排版。旧 WebView fallback 保留。
+- 下一条第二类专属编号 700。详情见 `docs/task-registers/02-READER-699.md`。
+
+---
+
 # 第二类专属编号 698｜安全 MathML indexed root（mroot）线性语义接入 Canvas
 
 - 日期：2026-12-27；基线 main：`8af287d19fdee0431b7dec9588b384ff79b3ebb9`；承接任务697；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

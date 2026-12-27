@@ -303,6 +303,37 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun emptyMathMlTokensCannotSilentlyEraseRequiredOperands() {
+        val malformed = listOf(
+            """<math><mfrac><mi></mi><mi>b</mi></mfrac></math>""",
+            """<math><mfrac><mi>a</mi><mi></mi></mfrac></math>""",
+            """<math><mfrac><mrow><mi></mi></mrow><mi>b</mi></mfrac></math>""",
+            """<math><msqrt><mi></mi></msqrt></math>""",
+            """<math><msup><mi>x</mi><mn></mn></msup></math>""",
+            """<math><msub><mi></mi><mn>2</mn></msub></math>""",
+            """<math><mrow><mi></mi></mrow></math>""",
+        )
+        malformed.forEach { html ->
+            assertEquals(
+                "html-mathml-inline-unsupported",
+                LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f).unsupportedReason,
+                html,
+            )
+        }
+
+        val whitespaceFraction = """<math><mfrac><mtext> </mtext><mi>b</mi></mfrac></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(whitespaceFraction, density = 1f).unsupportedReason,
+        )
+        val whitespaceRadical = """<math><msqrt><mtext> </mtext></msqrt></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(whitespaceRadical, density = 1f).unsupportedReason,
+        )
+    }
+
+    @Test
     fun complexOrStyledMathMlKeepsCompatibilityFallback() {
         val malformedScript = """<math><msup><mi>x</mi><mn>2</mn><mn>3</mn></msup></math>"""
         assertEquals(

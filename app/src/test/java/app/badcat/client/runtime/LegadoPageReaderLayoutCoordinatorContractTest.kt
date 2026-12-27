@@ -580,6 +580,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("if (name == \"mroot\")"))
         assertTrue(parser.contains("appendGeneratedMathText(output, \"root(\")"))
         assertTrue(parser.contains("appendGeneratedMathText(output, \",\")"))
+        assertTrue(parser.contains("element.textNodes().isEmpty()"))
+        assertTrue(parser.contains("children.none { it.text().isNotBlank() }"))
     }
 
     @Test
