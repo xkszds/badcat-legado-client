@@ -1,13 +1,12 @@
-# 第二类专属编号 719｜迁移横向翻页的上游滑动阈值与起点重置
+# 第二类专属编号 720｜修复连续滚动多指抬起后的活动指针交接
 
-- 日期：2026-12-27；基线 main：ae2455bfa5af6604117e65f75ce47d767a5b25f2；承接任务718；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 旧阅读器依据：固定上游 HorizontalPageDelegate 使用整数 dx/dy 的平方和与 pageSlopSquare2 比较；首次越阈时将 focusX/focusY 设为新的翻页起点。
-- 缺口：Canvas 以固定 48dp/24dp 横向阈值并限制横向角度，且首次拖动沿用 ACTION_DOWN 起点；与上游配置阈值和焦点起点重置不一致。
-- 修复：新增 Euclidean drag-start helper；AppConfig 读取既有 PreferKey.pageTouchSlop，未配置时回退 scaledTouchSlop；Canvas cover/slide/simulation 统一采用平方距离判定，首次越阈重设 centroid 起点并归零偏移。
-- 回归源码：新增 helper JVM 测试，扩展 ReaderView contract，修正任务717中被任务718更新后已过期的 event.x/event.y 断言。
-- 边界：不改变连续滚动、pull-bookmark、文本选择、ACTION_UP 点击和翻页提交阈值；旧阅读器主体与按需 WebView fallback 保留。
-- 状态：生产代码、JVM 回归源码、第二类索引、quick-start、完成清单代码进度摘要及任务登记同步；仅静态源码/上游调用链复核，验证未运行。
-- 下一条第二类专属编号：720。
+- 日期：2026-12-27；基线 main：826c5a5e9a4719642a730e1313a755e7411c57c3；承接任务719；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 缺口：固定 ScrollPageDelegate 在 POINTER_UP 后继续使用最后一个剩余触点；Canvas 活动指针抬起时旧逻辑在 index0/index1 间二选一，三指及以上可能接管错误触点。
+- 修复：新增 lastRemainingPointerIndex helper，按 POINTER_UP 事件仍包含抬起指针的规则选取最后剩余触点；同步重设 active pointer、downX/downY、滚动 offset 基准和 VelocityTracker。
+- 回归源码：新增 JVM helper 测试覆盖双指/三指及无效索引；扩展 ReaderView contract 锁定生产 POINTER_UP 接线。
+- 边界：只改连续滚动多指 pointer handoff；横向分页 centroid/阈值、滚动单指、fling、书签和选择手势不变；旧 renderer/fallback 保留。
+- 状态：生产代码、JVM 回归源码、第二类索引、quick-start、完成清单代码进度摘要与任务登记同步；静态复核，验证未运行。
+- 下一条第二类专属编号：721。
 
 ---
 

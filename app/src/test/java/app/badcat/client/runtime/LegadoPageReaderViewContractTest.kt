@@ -430,6 +430,21 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun continuousScrollHandsOffToLastRemainingPointerLikeLegado() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val pointerUp = view.substringAfter("MotionEvent.ACTION_POINTER_UP ->")
+            .substringBefore("MotionEvent.ACTION_MOVE ->")
+        assertTrue(pointerUp.contains(
+            "LegadoPageScrollPointerHandoff.lastRemainingPointerIndex("
+        ))
+        assertTrue(pointerUp.contains("event.pointerCount, event.actionIndex"))
+        assertTrue(pointerUp.contains("activeScrollPointerId = event.getPointerId(nextIndex)"))
+        assertTrue(pointerUp.contains("downX = event.getX(nextIndex)"))
+        assertTrue(pointerUp.contains("downY = event.getY(nextIndex)"))
+        assertFalse(pointerUp.contains("val nextIndex = if (event.actionIndex == 0) 1 else 0"))
+    }
+
+    @Test
     fun readerViewOwnsOnlyOneDetachCleanupOverride() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertEquals(1, Regex("""override fun onDetachedFromWindow\s*\(""").findAll(view).count())

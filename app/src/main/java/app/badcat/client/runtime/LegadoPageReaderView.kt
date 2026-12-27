@@ -2805,14 +2805,19 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     velocityTracker?.addMovement(event)
                     if (event.getPointerId(event.actionIndex) == activeScrollPointerId) {
-                        val nextIndex = if (event.actionIndex == 0) 1 else 0
-                        if (nextIndex < event.pointerCount) {
+                        // ScrollPageDelegate follows the last remaining pointer after ACTION_POINTER_UP.
+                        val nextIndex = LegadoPageScrollPointerHandoff.lastRemainingPointerIndex(
+                            event.pointerCount, event.actionIndex,
+                        )
+                        if (nextIndex != null) {
                             activeScrollPointerId = event.getPointerId(nextIndex)
                             downX = event.getX(nextIndex)
                             downY = event.getY(nextIndex)
                             scrollDownOffsetPx = scrollOffsetPx
                             velocityTracker?.clear()
                             velocityTracker?.addMovement(event)
+                        } else {
+                            activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
                         }
                     }
                 }

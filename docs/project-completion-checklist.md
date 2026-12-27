@@ -1,3 +1,14 @@
+# 2026-12-27｜修复连续滚动多指抬起后的活动指针交接（第二类专属编号 720）
+
+- 专属编号720：连续滚动模式下，活动 pointer 抬起后改为接管最后一个剩余触点，与固定 ScrollPageDelegate 后续 ACTION_MOVE 的 pointerCount-1 语义一致；同步重设滚动起点/offset 基准与 VelocityTracker。
+- 回归源码：新增 pointer handoff helper JVM 测试，覆盖双指、三指和无效索引；扩展 ReaderView contract 锁定生产接线。未运行验证。
+
+## 第二类阅读器迁移进度（任务 720）
+
+- 连续滚动多指 pointer handoff 已接入 Canvas 生产触摸链；单指滚动/fling、横向分页焦点与阈值逻辑未改，旧 renderer/fallback 保留。
+
+---
+
 # 2026-12-27｜迁移横向翻页上游滑动阈值与起点重置（第二类专属编号 719）
 
 - 专属编号719：Canvas 横向翻页改用上游 dx²+dy² 严格阈值；AppConfig 接通既有 pageTouchSlop 偏好，默认使用 Android scaledTouchSlop。首次越阈时以 centroid 重设拖动起点，首帧偏移归零。
