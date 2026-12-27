@@ -126,6 +126,14 @@ object AppConfig {
     val clickImgWay: String?
         get() = defaultPreferences().getString(PreferKey.clickImgWay, null)
 
+    /** Pinned ContentTextView preference: allow long-press text selection. */
+    val textSelectAble: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.textSelectAble, true)
+
+    /** Pinned ReadView preference: select the whole visible paragraph on long press. */
+    val longPressSelectParagraph: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.longPressSelectParagraph, false)
+
     /** Pinned ChapterProvider horizontal double-page preference (0/1/2/3). */
     val doublePageHorizontal: String?
         get() = defaultPreferences().getString(PreferKey.doublePageHorizontal, null)

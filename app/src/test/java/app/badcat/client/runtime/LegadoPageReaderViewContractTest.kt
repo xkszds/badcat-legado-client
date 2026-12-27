@@ -1200,6 +1200,28 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun longPressTextSelectionUsesPinnedWordParagraphAndEnablePreferences() {
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val begin = reader.substringAfter("private fun beginTextSelection(")
+            .substringBefore("private fun extendTextSelection(")
+        assertTrue(begin.indexOf("imageColumnAt") < begin.indexOf("if (!AppConfig.textSelectAble) return"))
+        assertTrue(begin.contains("if (!AppConfig.textSelectAble) return"))
+        assertTrue(begin.contains("LegadoPageLongPressSelection.resolve("))
+        assertTrue(begin.contains("selectParagraph = AppConfig.longPressSelectParagraph"))
+
+        val hit = reader.substringAfter("private fun textHitAt(")
+            .substringBefore("private fun textColumnAt(")
+        assertTrue(hit.contains("page.lines.indices.reversed()"))
+        assertTrue(hit.contains("ReaderTextHit(page, lineIndex, column as LegadoPageTypedColumn)"))
+
+        val config = File("src/main/java/io/legado/app/help/config/AppConfig.kt").readText()
+        assertTrue(config.contains("val textSelectAble: Boolean"))
+        assertTrue(config.contains("getBoolean(PreferKey.textSelectAble, true)"))
+        assertTrue(config.contains("val longPressSelectParagraph: Boolean"))
+        assertTrue(config.contains("getBoolean(PreferKey.longPressSelectParagraph, false)"))
+    }
+
+    @Test
     fun horizontalPageDragCanReverseDirectionBeforeRelease() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val reverse = source.substringAfter("private fun switchPageDragDirection(")

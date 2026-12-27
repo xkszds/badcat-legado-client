@@ -67,6 +67,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
     private enum class SelectionHandle { START, END }
+    private data class ReaderTextHit(
+        val page: LegadoPageTextPage,
+        val lineIndex: Int,
+        val column: LegadoPageTypedColumn,
+    )
 
     /** A restore request received before the first usable scroll viewport exists. */
     private sealed class PendingScrollTarget {
@@ -2595,8 +2600,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             onImageLongPress?.invoke(image)
             return
         }
-        val column = textColumnAt(x, y) ?: return
-        val selection = LegadoPageTextSelection.from(column) ?: return
+        if (!AppConfig.textSelectAble) return
+        val hit = textHitAt(x, y) ?: return
+        val content = chapter?.getContent() ?: return
+        val selection = LegadoPageLongPressSelection.resolve(
+            page = hit.page,
+            lineIndex = hit.lineIndex,
+            positionUtf16 = hit.column.chapterStart,
+            content = content,
+            selectParagraph = AppConfig.longPressSelectParagraph,
+        ) ?: return
         selectedTextSelection = selection
         selectionAnchorStartUtf16 = selection.startLayoutUtf16
         selectionAnchorEndUtf16 = selection.endLayoutUtf16
@@ -2638,7 +2651,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return line.touchedColumn(localX, pageAndY.second, 0f) as? LegadoPageImageColumn
     }
 
-    private fun textColumnAt(x: Float, y: Float): LegadoPageTypedColumn? {
+    private fun textHitAt(x: Float, y: Float): ReaderTextHit? {
         val value = chapter ?: return null
         if (value.pageSize == 0) return null
         val localX = x - paddingLeft
@@ -2654,15 +2667,22 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
         val page = value.getPage(pageAndY.first) ?: return null
         val leftSide = localX < width / 2f
-        val line = page.lines.asReversed().firstOrNull {
-            (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, pageAndY.second, 0f)
+        val lineIndex = page.lines.indices.reversed().firstOrNull { index ->
+            val line = page.lines[index]
+            (!page.doublePage || line.isLeftLine == leftSide) &&
+                line.isTouch(localX, pageAndY.second, 0f)
         } ?: return null
-        return when (val column = line.touchedColumn(localX, pageAndY.second, 0f)) {
-            is LegadoPageTextColumn -> column
-            is LegadoPageHtmlColumn -> column
+        val line = page.getLine(lineIndex)
+        val column = line.touchedColumn(localX, pageAndY.second, 0f)
+        return when (column) {
+            is LegadoPageTextColumn, is LegadoPageHtmlColumn ->
+                ReaderTextHit(page, lineIndex, column as LegadoPageTypedColumn)
             else -> null
         }
     }
+
+    private fun textColumnAt(x: Float, y: Float): LegadoPageTypedColumn? =
+        textHitAt(x, y)?.column
 
     private fun hitTest(x: Float, y: Float): Boolean {
         val value = chapter ?: return false
