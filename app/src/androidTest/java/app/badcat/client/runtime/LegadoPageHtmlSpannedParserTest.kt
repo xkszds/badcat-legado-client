@@ -282,10 +282,10 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, oneParsed.unsupportedReason)
         assertEquals("(a)", oneParsed.spanned.toString())
 
-        val threeChildren = """<math><mfenced><mi>a</mi><mi>b</mi><mi>c</mi></mfenced></math>"""
+        val threeChildren = """<math><mfenced><mi>a</mi> <mi>b</mi> <mi>c</mi></mfenced></math>"""
         val threeParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(threeChildren, density = 1f)
         assertEquals(null, threeParsed.unsupportedReason)
-        assertEquals("(a,b,c)", threeParsed.spanned.toString())
+        assertEquals("(a, b, c)", threeParsed.spanned.toString())
         val threeMap = requireNotNull(threeParsed.sourceLayoutMap)
         val commaPositions = listOf(threeParsed.spanned.indexOf(','), threeParsed.spanned.indexOf(',', threeParsed.spanned.indexOf(',') + 1))
         val firstClose = threeChildren.indexOf("</mi>")

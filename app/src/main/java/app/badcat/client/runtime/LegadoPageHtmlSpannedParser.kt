@@ -310,6 +310,7 @@ internal object LegadoPageHtmlSpannedParser {
             val start: Int,
             var directChildCount: Int = 0,
             var scriptStart: Int? = null,
+            var pendingSeparatorOffset: Int? = null,
             val needsGrouping: Boolean = false,
         )
 
@@ -327,6 +328,14 @@ internal object LegadoPageHtmlSpannedParser {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
+        private fun insertGeneratedMathText(output: Editable, start: Int, value: String) {
+            require(start in 0..output.length)
+            output.insert(start, value)
+            output.setSpan(
+                MathMlGeneratedSpan(), start, start + value.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
 
         override fun handleTag(
             opening: Boolean, tag: String?, output: Editable?, xmlReader: XMLReader?,
@@ -337,11 +346,13 @@ internal object LegadoPageHtmlSpannedParser {
                 if (opening) {
                     val parent = mathMlFrames.lastOrNull()
                     if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mover" || parent.tag == "munder" || parent.tag == "mfrac" || parent.tag == "mroot" || parent.tag == "mfenced")) {
+                        if (parent.tag == "mfenced" && parent.directChildCount > 0) {
+                            val separatorOffset = parent.pendingSeparatorOffset ?: output.length
+                            insertGeneratedMathText(output, separatorOffset, ",")
+                            parent.pendingSeparatorOffset = null
+                        }
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
-                        if (parent.tag == "mfenced" && parent.directChildCount > 1) {
-                            appendGeneratedMathText(output, ",")
-                        }
                     }
                     val structuredTags = setOf("mfrac", "msqrt", "mroot")
                     val nestedStructured = mathTag in structuredTags &&
@@ -399,6 +410,8 @@ internal object LegadoPageHtmlSpannedParser {
                             output.length > frame.start
                         ) {
                             appendGeneratedMathText(output, ",")
+                        } else if (parent?.tag == "mfenced" && output.length > frame.start) {
+                            parent.pendingSeparatorOffset = output.length
 
                     }
                 }

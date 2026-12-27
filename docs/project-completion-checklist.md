@@ -1,6 +1,6 @@
 ## 第二类阅读器迁移进度（任务 704）
 
-- 任务704将默认 mfenced 扩展为1至32个非空直接 token；在第二及后续子项开始前生成逗号，左右括号与所有逗号均通过 synthetic source-map anchor 映射到原始 UTF-16 tag boundary。空列表、超限、非 token 子项及自定义属性继续 fail-closed。
+- 任务704将默认 mfenced 扩展为1至32个非空直接 token；逗号延迟到下一个子项开始时插入前一 token 结束边界，确保标签间格式空白位于逗号之后；括号/逗号均通过 synthetic source-map anchor 映射。空列表、超限、非 token 子项及自定义属性继续 fail-closed。
 - 任务703将一层 token-only mrow 复合表达式接入 MathML 上下标/over-under base；生成括号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary，script Span 仍只作用于第二个直接 token。嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
 
 
@@ -28,7 +28,7 @@
 
 # 2026-12-27｜MathML 默认 mfenced 多操作数迁移（第二类专属编号 704）
 
-- 专属编号704：默认无属性 mfenced 从仅允许两个 token 扩展为1至32个非空直接 token；逗号在第二及后续 token 开始前生成，source-map synthetic anchor 对应相邻原始 tag boundary。空列表、33项及非 token/带属性结构继续 fail-closed。
+- 专属编号704：默认无属性 mfenced 从仅允许两个 token 扩展为1至32个非空直接 token；在下一 token 开始时将逗号插入前一 token 结束边界，避免逗号落在标签间格式空白之后；source-map synthetic anchor 对应原始 UTF-16 tag boundary。空列表、33项及非 token/带属性结构继续 fail-closed。
 - parser instrumentation 覆盖1/2/3项 fence、每个逗号 source mapping、空列表与上限；producer instrumentation 覆盖三项 fence 的 Canvas measured columns；JVM contract 同步 child-open separator 与有界 child count。
 - 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号705。
 
