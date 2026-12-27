@@ -347,6 +347,9 @@ class LegadoPageHtmlLayoutProducerTest {
         )
         assertTrue(result.isComplete)
         val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val measuredText = columns.joinToString("") { it.text }
+        assertTrue(measuredText.contains("(a+b)⁄(c)"))
+        assertTrue(measuredText.contains("√(x2)"))
         assertTrue(columns.any { it.text == "⁄" })
         assertTrue(columns.any { it.text == "√" })
         assertTrue(columns.any { it.text == "a" })
@@ -355,6 +358,27 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.any { it.text == "+" })
         assertTrue(columns.any { it.text == "c" })
         assertTrue(columns.any { it.text == "2" })
+    }
+
+    @Test
+    fun nestedMathMlFractionReachesMeasuredCanvasColumnsWithGrouping() {
+        val html = """<math><mfrac><mrow><mi>a</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mrow><mi>d</mi></mfrac></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue(result.isComplete)
+        val measuredText = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .joinToString("") { it.text }
+        assertTrue(measuredText.contains("(a(b⁄c))⁄d"))
     }
 
     @Test

@@ -343,12 +343,67 @@ class LegadoPageHtmlSpannedParserTest {
         val nestedFraction = """<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>c</mi></mrow></mfrac></math>"""
         val nestedFractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedFraction, density = 1f)
         assertEquals(null, nestedFractionParsed.unsupportedReason)
-        assertEquals("a+b⁄c", nestedFractionParsed.spanned.toString())
+        assertEquals("(a+b)⁄(c)", nestedFractionParsed.spanned.toString())
+        val groupedFractionMap = requireNotNull(nestedFractionParsed.sourceLayoutMap)
+        assertEquals(
+            nestedFraction.indexOf("<mrow>") + "<mrow>".length,
+            groupedFractionMap.layoutToSource(nestedFractionParsed.spanned.toString().indexOf('(')),
+        )
+        assertEquals(
+            nestedFraction.indexOf("</mrow>") + "</mrow>".length,
+            groupedFractionMap.layoutToSource(nestedFractionParsed.spanned.toString().indexOf(')')),
+        )
 
         val nestedMath = """<math><mfrac><mrow><mi>a</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mrow><mi>d</mi></mfrac></math>"""
+        val nestedMathParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedMath, density = 1f)
+        assertEquals(null, nestedMathParsed.unsupportedReason)
+        assertEquals("(a(b⁄c))⁄d", nestedMathParsed.spanned.toString())
+        val nestedMathMap = requireNotNull(nestedMathParsed.sourceLayoutMap)
+        val nestedMathText = nestedMathParsed.spanned.toString()
+        val outerGroupOpen = nestedMathText.indexOf('(')
+        val innerGroupOpen = nestedMathText.indexOf('(', outerGroupOpen + 1)
+        val innerGroupClose = nestedMathText.indexOf(')')
+        val outerGroupClose = nestedMathText.indexOf(')', innerGroupClose + 1)
+        assertEquals(
+            nestedMath.indexOf("<mrow>") + "<mrow>".length,
+            nestedMathMap.layoutToSource(outerGroupOpen),
+        )
+        assertEquals(
+            nestedMath.indexOf("<mfrac>", nestedMath.indexOf("<mrow>")) + "<mfrac>".length,
+            nestedMathMap.layoutToSource(innerGroupOpen),
+        )
+        assertEquals(
+            nestedMath.indexOf("</mfrac>") + "</mfrac>".length,
+            nestedMathMap.layoutToSource(innerGroupClose),
+        )
+        assertEquals(
+            nestedMath.indexOf("</mrow>") + "</mrow>".length,
+            nestedMathMap.layoutToSource(outerGroupClose),
+        )
+
+        val paragraphFormula = """<p>lead</p><p><math><mfrac><mi>a</mi><mi>b</mi></mfrac></math></p>"""
+        val paragraphFormulaParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(paragraphFormula, density = 1f)
+        assertEquals(null, paragraphFormulaParsed.unsupportedReason)
+        val paragraphFormulaMap = requireNotNull(paragraphFormulaParsed.sourceLayoutMap)
+        assertEquals(
+            paragraphFormula.indexOf("</mi>") + "</mi>".length,
+            paragraphFormulaMap.layoutToSource(paragraphFormulaParsed.spanned.toString().indexOf('⁄')),
+        )
+
+        val nestedRadical = """<math><msqrt><mfrac><mi>a</mi><mi>b</mi></mfrac></msqrt></math>"""
+        val nestedRadicalParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedRadical, density = 1f)
+        assertEquals(null, nestedRadicalParsed.unsupportedReason)
+        assertEquals("√(a⁄b)", nestedRadicalParsed.spanned.toString())
+
+        val nestedIndexedRoot = """<math><mroot><mfrac><mi>a</mi><mi>b</mi></mfrac><mn>3</mn></mroot>"""
+        val nestedIndexedRootParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedIndexedRoot, density = 1f)
+        assertEquals(null, nestedIndexedRootParsed.unsupportedReason)
+        assertEquals("root((a⁄b),3)", nestedIndexedRootParsed.spanned.toString())
+
+        val excessiveNesting = """<math><mfrac><mfrac><mfrac><mi>a</mi><mi>b</mi></mfrac><mi>c</mi></mfrac><mi>d</mi></mfrac></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedMath, density = 1f).unsupportedReason,
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(excessiveNesting, density = 1f).unsupportedReason,
         )
         val extraFractionChild = """<math><mfrac><mi>a</mi><mi>b</mi><mi>c</mi></mfrac></math>"""
         assertEquals(
@@ -376,9 +431,13 @@ class LegadoPageHtmlSpannedParserTest {
             LegadoPageHtmlSpannedParser.parseWithSourceMap(emptyRootIndex, density = 1f).unsupportedReason,
         )
         val nestedRoot = """<math><mroot><mfrac><mi>x</mi><mi>y</mi></mfrac><mn>2</mn></mroot></math>"""
+        val nestedRootParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedRoot, density = 1f)
+        assertEquals(null, nestedRootParsed.unsupportedReason)
+        assertEquals("root((x⁄y),2)", nestedRootParsed.spanned.toString())
+        val groupedRootIndex = """<math><mroot><mi>x</mi><mrow><mn>3</mn></mrow></mroot></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedRoot, density = 1f).unsupportedReason,
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(groupedRootIndex, density = 1f).unsupportedReason,
         )
         val unsafe = """<math><mi onclick="run()">x</mi></math>"""
         assertEquals(

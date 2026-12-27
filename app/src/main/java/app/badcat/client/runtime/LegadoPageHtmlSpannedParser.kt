@@ -310,6 +310,7 @@ internal object LegadoPageHtmlSpannedParser {
             val start: Int,
             var directChildCount: Int = 0,
             var scriptStart: Int? = null,
+            val needsGrouping: Boolean = false,
         )
 
         private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mfrac", "msqrt", "mroot")
@@ -339,6 +340,13 @@ internal object LegadoPageHtmlSpannedParser {
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
                     }
+                    val structuredTags = setOf("mfrac", "msqrt", "mroot")
+                    val nestedStructured = mathTag in structuredTags &&
+                        mathMlFrames.any { it.tag in setOf("mrow", "mfrac", "msqrt", "mroot") }
+                    val groupedRowOperand = mathTag == "mrow" &&
+                        (parent?.tag == "mfrac" || parent?.tag == "msqrt")
+                    val needsGrouping = nestedStructured || groupedRowOperand
+                    if (needsGrouping) appendGeneratedMathText(output, "(")
                     when (mathTag) {
                         "msqrt" -> appendGeneratedMathText(output, "√")
                         // MathML mroot stores radicand first and index second. Keep both
@@ -346,13 +354,14 @@ internal object LegadoPageHtmlSpannedParser {
                         // the text-column renderer can draw a two-dimensional indexed radical.
                         "mroot" -> appendGeneratedMathText(output, "root(")
                     }
-                    mathMlFrames += MathMlFrame(mathTag, output.length)
+                    mathMlFrames += MathMlFrame(mathTag, output.length, needsGrouping = needsGrouping)
                 } else {
                     val frameIndex = mathMlFrames.indexOfLast { it.tag == mathTag }
                     if (frameIndex >= 0) {
                         while (mathMlFrames.lastIndex > frameIndex) mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         if (mathTag == "mroot") appendGeneratedMathText(output, ")")
+                        if (frame.needsGrouping) appendGeneratedMathText(output, ")")
                         if (mathTag == "mi" && output.length > frame.start) {
                             output.setSpan(
                                 StyleSpan(Typeface.ITALIC), frame.start, output.length,
@@ -1090,17 +1099,74 @@ internal object LegadoPageHtmlSpannedParser {
         fun unsupported(reason: String) = MathMlPreparation(html, roots.size, reason)
         if (roots.size > 32) return unsupported("html-mathml-resource-limit")
 
-        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms", "msup", "msub", "mfrac", "msqrt", "mroot")
+        val allowedElements = setOf(
+            "math", "mrow", "mi", "mn", "mo", "mtext", "ms",
+            "msup", "msub", "mfrac", "msqrt", "mroot",
+        )
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
+        val structuredElements = setOf("mfrac", "msqrt", "mroot")
         val rewrites = ArrayList<Triple<Int, Int, String>>()
         var totalElements = 0
         var totalTextChars = 0
 
+        fun hasNonWhitespaceText(element: Element): Boolean =
+            element.textNodes().any { it.getWholeText().isNotBlank() }
+
+        fun hasVisibleContent(element: Element): Boolean = element.text().isNotBlank()
+
+        fun validToken(element: Element, allowWhitespaceMtext: Boolean = false): Boolean {
+            val name = element.normalName()
+            if (name !in tokenElements || element.children().isNotEmpty() ||
+                element.attributes().size() != 0 || element.textNodes().isEmpty()
+            ) return false
+            return (name == "mtext" && allowWhitespaceMtext) || hasVisibleContent(element)
+        }
+
+        fun validExpression(
+            element: Element,
+            structuredDepth: Int,
+            allowWhitespaceMtext: Boolean = false,
+            allowMrow: Boolean = true,
+        ): Boolean {
+            val name = element.normalName()
+            if (name in tokenElements) return validToken(element, allowWhitespaceMtext)
+            if (name == "mrow") {
+                if (!allowMrow) return false
+                val children = element.children()
+                return children.isNotEmpty() && !hasNonWhitespaceText(element) &&
+                    children.all {
+                        validExpression(
+                            it, structuredDepth, allowWhitespaceMtext = true, allowMrow = false,
+                        )
+                    } && children.any { hasVisibleContent(it) }
+            }
+            if (name == "msup" || name == "msub") {
+                val children = element.children()
+                return children.size == 2 && !hasNonWhitespaceText(element) &&
+                    children.all { validToken(it) }
+            }
+            if (name !in structuredElements || structuredDepth >= 2 || hasNonWhitespaceText(element)) {
+                return false
+            }
+            val children = element.children()
+            val nextDepth = structuredDepth + 1
+            return when (name) {
+                "mfrac" -> children.size == 2 &&
+                    children.all { validExpression(it, nextDepth) }
+                "msqrt" -> children.isNotEmpty() &&
+                    children.all { validExpression(it, nextDepth, allowWhitespaceMtext = true) } &&
+                    children.any { hasVisibleContent(it) }
+                "mroot" -> children.size == 2 &&
+                    validExpression(children[0], nextDepth) && validToken(children[1])
+                else -> false
+            }
+        }
+
         fun rewrittenTag(tag: String, sourceName: String): String? {
             val targetName = when (sourceName) {
                 "math" -> "span"
-                // Preserve mrow as a TagHandler boundary so mfrac can insert its
-                // generated separator after an entire grouped numerator.
+                // Preserve mrow as a TagHandler boundary so grouping and separators
+                // remain attached to the original operand boundary.
                 else -> sourceName
             }
             val pattern = Regex(
@@ -1124,6 +1190,9 @@ internal object LegadoPageHtmlSpannedParser {
                 element.textNodes().sumOf { node -> node.getWholeText().length }
             }
             if (totalTextChars > 256 * 1024) return unsupported("html-mathml-resource-limit")
+            if (root.children().isEmpty() || hasNonWhitespaceText(root) ||
+                root.children().any { !validExpression(it, structuredDepth = 0) }
+            ) return unsupported("html-mathml-inline-unsupported")
 
             val rootStartRange = root.sourceRange()
             val rootEndRange = root.endSourceRange()
@@ -1161,74 +1230,7 @@ internal object LegadoPageHtmlSpannedParser {
                 if (name in tokenElements &&
                     (element.children().isNotEmpty() || element.textNodes().isEmpty())
                 ) {
-                    // Empty token elements otherwise disappear in Html/Spanned and can
-                    // leave a native fraction, script, or radical with a missing operand.
                     return unsupported("html-mathml-inline-unsupported")
-                }
-                if (name == "mrow") {
-                    if (element.children().isEmpty() ||
-                        element.children().any { it.normalName() !in tokenElements } ||
-                        element.children().none { it.text().isNotBlank() } ||
-                        element.textNodes().any { it.getWholeText().isNotBlank() }
-                    ) return unsupported("html-mathml-inline-unsupported")
-                }
-                if (name == "msup" || name == "msub") {
-                    val children = element.children()
-                    if (children.size != 2 ||
-                        children.any { it.normalName() !in tokenElements || it.text().isBlank() } ||
-                        element.textNodes().any { it.getWholeText().isNotBlank() }
-                    ) return unsupported("html-mathml-inline-unsupported")
-                }
-                if (name == "mfrac") {
-                    val children = element.children()
-                    if (children.size != 2 ||
-                        children.any { it.normalName() !in tokenElements && it.normalName() != "mrow" } ||
-                        children.any { child ->
-                            if (child.normalName() == "mrow") {
-                                child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
-                                    child.children().none { it.text().isNotBlank() } ||
-                                    child.textNodes().any { it.getWholeText().isNotBlank() }
-                            } else {
-                                child.text().isBlank()
-                            }
-                        } ||
-                        element.textNodes().any { it.getWholeText().isNotBlank() }
-                    ) return unsupported("html-mathml-inline-unsupported")
-                }
-                if (name == "msqrt") {
-                    val children = element.children()
-                    if (children.isEmpty() ||
-                        children.any { it.normalName() !in tokenElements && it.normalName() != "mrow" } ||
-                        children.any { child ->
-                            if (child.normalName() == "mrow") {
-                                child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
-                                    child.children().none { it.text().isNotBlank() } ||
-                                    child.textNodes().any { it.getWholeText().isNotBlank() }
-                            } else {
-                                child.text().isBlank()
-                            }
-                        } ||
-                        children.none { child ->
-                            if (child.normalName() == "mrow") child.children().any { it.text().isNotBlank() }
-                            else child.text().isNotBlank()
-                        } ||
-                        element.textNodes().any { it.getWholeText().isNotBlank() }
-                    ) return unsupported("html-mathml-inline-unsupported")
-                }
-                if (name == "mroot") {
-                    val children = element.children()
-                    val invalidOperand = children.any { child ->
-                        if (child.normalName() in tokenElements) {
-                            child.text().isBlank()
-                        } else {
-                            child.normalName() != "mrow" || child.children().isEmpty() ||
-                                child.children().any { it.normalName() !in tokenElements || it.text().isBlank() } ||
-                                child.textNodes().any { it.getWholeText().isNotBlank() }
-                        }
-                    }
-                    if (children.size != 2 || invalidOperand ||
-                        element.textNodes().any { it.getWholeText().isNotBlank() }
-                    ) return unsupported("html-mathml-inline-unsupported")
                 }
                 if (element.childNodes().any { it !is Element && it !is TextNode && it !is Comment }) {
                     return unsupported("html-mathml-inline-unsupported")
@@ -3259,15 +3261,17 @@ internal object LegadoPageHtmlSpannedParser {
                     }
             }
             fun appendMathGeneratedAtSourceBoundary(): Boolean {
-                mathGeneratedSpans.filter { it !in consumedMathGenerated && spanned.getSpanStart(it) == layoutCursor }
-                    .forEach { span ->
-                        val start = spanned.getSpanStart(span).coerceAtLeast(0)
-                        val end = spanned.getSpanEnd(span).coerceAtLeast(start)
-                        if (end <= start || start != layoutCursor) return false
-                        builder.appendSynthetic(end - start, sourceAnchorUtf16 = sourceCursor)
-                        layoutCursor = end
-                        consumedMathGenerated += span
-                    }
+                while (true) {
+                    val span = mathGeneratedSpans.firstOrNull {
+                        it !in consumedMathGenerated && spanned.getSpanStart(it) == layoutCursor
+                    } ?: break
+                    val start = spanned.getSpanStart(span).coerceAtLeast(0)
+                    val end = spanned.getSpanEnd(span).coerceAtLeast(start)
+                    if (end <= start || start != layoutCursor) return false
+                    builder.appendSynthetic(end - start, sourceAnchorUtf16 = sourceCursor)
+                    layoutCursor = end
+                    consumedMathGenerated += span
+                }
                 return true
             }
             fun closeSourceElementsThrough(index: Int) {

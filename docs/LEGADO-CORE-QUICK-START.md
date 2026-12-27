@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 699：拒绝会在 Html/Spanned 转换中静默消失的空 MathML token。token 必须有文本节点且无子元素；mrow、分数、根式和上下标的实际操作数必须非空，whitespace-only mtext 不能单独构成分数/根式操作数；非法结构继续 fail-closed 到 WebView。Android parser 与 JVM contract 回归源码已补，未运行。下一条 700。详情见 `docs/task-registers/02-READER-699.md`。
+- 最新任务 700：将受限嵌套 MathML 表达式接入原生线性 Canvas 链；mfrac/msqrt/mroot 最多两层结构深度，mrow 分组和嵌套表达式使用显式括号，mroot index 严格要求非空直接 token；source-map 支持同一 tag boundary 连续 synthetic spans。parser/producer/JVM contract 回归源码已补，未运行。下一条 701。详情见 docs/task-registers/02-READER-700.md。
+- 任务 699：拒绝会在 Html/Spanned 转换中静默消失的空 MathML token。token 必须有文本节点且无子元素；mrow、分数、根式和上下标的实际操作数必须非空，whitespace-only mtext 不能单独构成分数/根式操作数；非法结构继续 fail-closed 到 WebView。Android parser 与 JVM contract 回归源码已补，未运行。详情见 docs/task-registers/02-READER-699.md。
 - 任务 698：安全 MathML `mroot` 接入原生 Canvas 线性语义表示；只接受两个非空直接 token 或单层 mrow 操作数，按 MathML radicand/index 顺序输出 `root(radicand,index)`。生成 prefix/分隔符/suffix 通过 synthetic spans 与 source-map anchors 映射，原始操作数 UTF-16 source map 保持精确；这不是二维根号指数排版。parser/producer/JVM contract 回归源码已补，未运行。详情见 `docs/task-registers/02-READER-698.md`。
 - 任务 697：安全 MathML `mfrac/msqrt` 接入原生 Canvas 线性排版；mfrac 显示 `numerator⁄denominator`，msqrt 显示 `√content`；两者支持单层 mrow 分组。生成符号通过专用 synthetic span 按原始 tag boundary 映射，不伪造源字符；原有 token UTF-16 source map 保持精确。二维堆叠分数/根号横线、多层嵌套结构和 CSS cascade 仍 fallback。parser/producer/JVM contract 回归源码已补，未运行。详情见 `docs/task-registers/02-READER-697.md`。
 - 任务 696：安全 MathML `msup/msub` 上下标接入既有 SuperscriptSpan/SubscriptSpan 度量链；仅允许恰好两个直接 token 子节点，第二个子节点分别应用上/下标，`mi` 由 TagHandler 保留斜体。原始 HTML 不插入字符，source UTF-16 map 不变；分数/根式/复杂嵌套、CSS cascade 与未知结构继续 fallback。详情见 `docs/task-registers/02-READER-696.md`。
