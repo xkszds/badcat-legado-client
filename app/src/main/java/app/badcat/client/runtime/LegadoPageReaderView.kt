@@ -1717,6 +1717,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             } else {
                                 column.textColor?.let { paint.color = it }
                             }
+                            if (column.textShadows != null) paint.clearShadowLayer()
+                            // Pinned TextHtmlColumn.draw underlines URLSpan links. Keep that
+                            // default when no explicit native underline run owns the glyph;
+                            // CSS underline itself is painted by the measured decoration run.
+                            paint.isUnderlineText = column.linkUrl != null && !column.isUnderline
+                            paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
                             // CSS lists are painted back-to-front; the final unshadowed pass
                             // restores the glyph fill after every independently colored layer.
                             column.textShadows?.takeIf { it.isNotEmpty() }?.let { shadows ->
@@ -1734,11 +1740,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 }
                             }
                             if (column.textShadows != null) paint.clearShadowLayer()
-                            // Pinned TextHtmlColumn.draw underlines URLSpan links. Keep that
-                            // default when no explicit native underline run owns the glyph;
-                            // CSS underline itself is painted by the measured decoration run.
-                            paint.isUnderlineText = column.linkUrl != null && !column.isUnderline
-                            paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
                             val columnBaseline = baseline + column.baselineShiftPx
                             column.backgroundColor?.let { color ->
                                 val metrics = paint.fontMetrics
