@@ -136,6 +136,7 @@ internal object LegadoPageHighlightRenderer {
     fun drawText(
         canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageTypedColumn, text: String,
         basePaint: Paint, drawOffsetPx: Float, ranges: List<LegadoPageHighlightRange>,
+        cssTextShadows: List<LegadoPageCssTextShadow>? = null,
     ) {
         val style = styleFor(column, ranges)
         val styledPaint = style?.let {
@@ -144,6 +145,20 @@ internal object LegadoPageHighlightRenderer {
         val paint = styledPaint ?: basePaint
         val api35Offset = if (Build.VERSION.SDK_INT >= 35) paint.letterSpacing * paint.textSize * 0.5f else 0f
         val renderedOffset = drawOffsetPx + api35Offset
+        // Draw CSS shadows behind the glyphs in reverse list order. Keep them separate
+        // from HighlightStyle.shadow so both visual systems can coexist on the same run.
+        cssTextShadows?.takeIf { it.isNotEmpty() }?.let { shadows ->
+            val shadowPaint = Paint(paint)
+            shadows.asReversed().forEach { shadow ->
+                val resolved = shadow.resolve(basePaint.textSize)
+                shadowPaint.setShadowLayer(
+                    resolved.blurPx, resolved.dxPx, resolved.dyPx,
+                    resolved.color ?: basePaint.color,
+                )
+                canvas.drawText(text, column.startPx + renderedOffset, line.lineBasePx, shadowPaint)
+                shadowPaint.clearShadowLayer()
+            }
+        }
         canvas.drawText(text, column.startPx + renderedOffset, line.lineBasePx, paint)
         if (style != null && styledPaint != null) {
             try {

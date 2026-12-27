@@ -1730,25 +1730,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             }
                             canvas.save()
                             canvas.translate(0f, column.baselineShiftPx)
-                            // CSS lists are painted back-to-front; the final unshadowed pass
-                            // restores the glyph fill after every independently colored layer.
-                            column.textShadows?.takeIf { it.isNotEmpty() }?.let { shadows ->
-                                val shadowPaint = android.text.TextPaint(paint)
-                                shadows.asReversed().forEach { shadow ->
-                                    val resolved = shadow.resolve(shadowPaint.textSize)
-                                    shadowPaint.setShadowLayer(
-                                        resolved.blurPx, resolved.dxPx, resolved.dyPx,
-                                        resolved.color ?: shadowPaint.color,
-                                    )
-                                    LegadoPageHighlightRenderer.drawText(
-                                        canvas, line, column, column.text, shadowPaint, 0f, highlightRanges,
-                                    )
-                                    shadowPaint.clearShadowLayer()
-                                }
-                            }
-                            if (column.textShadows != null) paint.clearShadowLayer()
                             LegadoPageHighlightRenderer.drawText(
                                 canvas, line, column, column.text, paint, 0f, highlightRanges,
+                                cssTextShadows = column.textShadows,
                             )
                             canvas.restore()
                             if (column.isUnderline || column.isStrikeThrough || column.isOverline) {
