@@ -1,5 +1,12 @@
-## 第二类阅读器迁移进度（任务 706）
+# 2026-12-27｜受限 MathML mspace 水平 advance 接入 Canvas（第二类专属编号 707）
 
+- 专属编号707：活动 MathML allowlist 增加空元素 mspace；仅接受 width 缺省/0、非负且不超过16em的 em/mu 或命名水平间距。TagHandler 生成 U+200B marker 并附加 MathMlSpaceSpan(ReplacementSpan)，StaticLayout 按 textSize 计算真实 advance，HTML producer 读取 measured column 几何进入 Canvas；source-map 将 marker 映射到 mspace 结束标签边界。
+- 安全边界：不接受 height/depth、负 advance、px/pt/%/未知单位、额外属性或非空内容；不改变原始 HTML 和源 UTF-16 坐标，旧 WebView fallback 保留。
+- 回归源码：parser instrumentation 覆盖实际 span advance、source anchor 与拒绝边界；producer instrumentation 覆盖 Canvas measured column 宽度；JVM contract 锁定真实生产接线。仅静态源码审查，Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。
+
+## 第二类阅读器迁移进度（任务 707）
+
+- 任务707：受限 MathML mspace 水平 advance 接入 Canvas；空元素通过 U+200B generated marker + ReplacementSpan 进入 StaticLayout，支持缺省/0、非负且不超过16em的 em/mu 与命名间距，producer 按真实测量几何发布不可见空白列；source map 锚定结束标签。垂直尺寸/负 advance/未知单位/额外属性继续 fallback。
 - 任务706：MathML mphantom 的1..32个非空受限表达式内容接入 MathMlPhantomSpan marker；producer 显式透明绘制色并抑制装饰/背景/链接，保留字符、UTF-16 source map、测量宽度和 Canvas 行布局，普通兄弟文本保持可见。
 - 任务705：mfenced 的1..32个直接 operand 复用 bounded validExpression，支持 token、mrow、mfrac/msqrt/mroot 和嵌套 mfenced。
 - 任务704：默认无属性 mfenced 支持1..32个直接 token，逗号插入前一 operand 结束边界并保留标签间空白。

@@ -1,3 +1,13 @@
+# 第二类专属编号 707｜受限 MathML mspace 水平 advance 接入 Canvas
+
+- 日期：2026-12-27；基线 main：806f62537ce2e8b7eb9b9dafe4295d95040946ba；承接任务706；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 实现：将空元素 mspace 接入受限 MathML allowlist；只接受 width 缺省/0、非负且不超过16em的 em/mu 或 MathML 命名水平间距。以 U+200B generated marker + ReplacementSpan 提供真实 StaticLayout advance，producer 复用测量后的 Canvas 列几何绘制不可见 marker；source map 将 marker 锚定到 mspace 结束标签边界。
+- 边界：height/depth、负 advance、px/pt/百分比/未知单位、额外属性和非空 mspace 内容继续 fail-closed；不改变原始 HTML/UTF-16 源坐标，不伪造二维 MathML 支持。
+- 回归源码：parser instrumentation 覆盖 em advance、source anchor、非法单位/垂直属性；producer instrumentation 覆盖 marker 列实际宽度；JVM contract 锁定 allowlist、ReplacementSpan 与 Canvas producer 接线。未运行。
+- 旧阅读器主体和按需 WebView fallback 保留。下一条第二类专属编号：708。
+
+---
+
 # 第二类专属编号 706｜MathML mphantom 透明墨迹接入 Canvas
 
 - 日期：2026-12-27；基线 main：9dfe2a0c9a66dd8a44a3989f6deb8891fe474165；承接任务705；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

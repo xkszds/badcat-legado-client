@@ -386,6 +386,27 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun mathMlMspaceWidthIsMeasuredAsAnInvisibleCanvasColumn() {
+        val html = """<math><mspace width="0.5em"></mspace></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue("mspace should remain native: ${result.unsupportedReason}", result.isComplete)
+        val space = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .single { it.text == "\\u200B" }
+        assertTrue(space.endPx - space.startPx in 11f..13f)
+    }
+
+    @Test
     fun mathMlMphantomUsesTransparentMeasuredHtmlColumnsWithoutRemovingTextMetrics() {
         val html = """<math><mphantom><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mphantom><mo>+</mo><mi>z</mi></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(

@@ -329,6 +329,37 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun mathMlMspaceUsesBoundedReplacementAdvanceAndSourceAnchor() {
+        val html = """<math><mi>a</mi><mspace width="0.5em"></mspace><mi>b</mi></math>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val marker = parsed.spanned.indexOf('\\u200B')
+        assertTrue(marker >= 0)
+        val span = parsed.spanned.getSpans(
+            marker, marker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+        ).single()
+        assertEquals(
+            12,
+            span.getSize(android.text.TextPaint().apply { textSize = 24f }, parsed.spanned, marker, marker + 1, null),
+        )
+        assertEquals(html.indexOf("</mspace>"), requireNotNull(parsed.sourceLayoutMap).layoutToSource(marker))
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        assertEquals('a', parsed.spanned[requireNotNull(map.sourceToLayout(html.indexOf("a</mi>")))])
+        assertEquals('b', parsed.spanned[requireNotNull(map.sourceToLayout(html.indexOf("b</mi>")))])
+
+        val unsupportedUnit = """<math><mi>a</mi><mspace width="2px"></mspace><mi>b</mi></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(unsupportedUnit, density = 1f).unsupportedReason,
+        )
+        val unsupportedVertical = """<math><mi>a</mi><mspace width="1em" height="1em"></mspace></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(unsupportedVertical, density = 1f).unsupportedReason,
+        )
+    }
+
+    @Test
     fun mathMlMphantomKeepsLayoutAndSourceMapButMakesItsInkTransparent() {
         val html = """<math><mphantom><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mphantom><mo>+</mo><mi>z</mi></math>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

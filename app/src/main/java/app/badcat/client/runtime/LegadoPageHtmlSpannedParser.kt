@@ -60,6 +60,28 @@ internal object LegadoPageHtmlSpannedParser {
     private data class InlineSvgRecord(val sourceStartUtf16: Int, val sourceEndUtf16: Int, val source: String, val altText: String?)
     private data class InlineSvgPreparation(val html: String, val records: List<InlineSvgRecord>, val unsupportedReason: String? = null)
     private data class MathMlPreparation(val html: String, val rootCount: Int, val unsupportedReason: String? = null)
+
+    /** Bounded positive horizontal MathML spacing; unsupported dimensions remain on WebView. */
+    private fun parseMathMlSpaceWidthEm(raw: String?): Float? {
+        if (raw.isNullOrBlank()) return 0f
+        val value = raw.trim().lowercase()
+        val named = mapOf(
+            "veryverythinmathspace" to (1f / 18f),
+            "verythinmathspace" to (2f / 18f),
+            "thinmathspace" to (3f / 18f),
+            "mediummathspace" to (4f / 18f),
+            "thickmathspace" to (5f / 18f),
+            "verythickmathspace" to (6f / 18f),
+            "veryverythickmathspace" to (7f / 18f),
+        )[value]
+        if (named != null) return named
+        if (value == "0" || value == "0em" || value == "0mu") return 0f
+        val match = Regex("""^([+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))(em|mu)$""").matchEntire(value)
+            ?: return null
+        val amount = match.groupValues[1].toFloatOrNull() ?: return null
+        val em = if (match.groupValues[2] == "mu") amount / 18f else amount
+        return em.takeIf { it.isFinite() && it in 0f..16f }
+    }
     private data class NormalizedHtml(val html: String, val unsupportedReason: String?, val inlineSvgRecords: List<InlineSvgRecord> = emptyList())
 
     private data class NormalizedSpanned(
@@ -281,6 +303,18 @@ internal object LegadoPageHtmlSpannedParser {
         ) = Unit
     }
 
+    internal class MathMlSpaceSpan(private val widthEm: Float) : ReplacementSpan() {
+        override fun getSize(
+            paint: Paint, text: CharSequence?, start: Int, end: Int,
+            fm: Paint.FontMetricsInt?,
+        ): Int = (paint.textSize * widthEm).roundToInt().coerceAtLeast(0)
+
+        override fun draw(
+            canvas: Canvas, text: CharSequence?, start: Int, end: Int,
+            x: Float, top: Int, y: Int, bottom: Int, paint: Paint,
+        ) = Unit
+    }
+
     internal class HorizontalRuleSpan(private val density: Float) : ReplacementSpan() {
         override fun getSize(
             paint: Paint, text: CharSequence?, start: Int, end: Int,
@@ -312,9 +346,10 @@ internal object LegadoPageHtmlSpannedParser {
             var scriptStart: Int? = null,
             var pendingSeparatorOffset: Int? = null,
             val needsGrouping: Boolean = false,
+            val spaceWidthEm: Float = 0f,
         )
 
-        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom")
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mspace", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
@@ -328,6 +363,13 @@ internal object LegadoPageHtmlSpannedParser {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
+        private fun appendGeneratedMathSpace(output: Editable, widthEm: Float) {
+            val start = output.length
+            output.append('\\u200B')
+            output.setSpan(MathMlGeneratedSpan(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            output.setSpan(MathMlSpaceSpan(widthEm), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
         private fun insertGeneratedMathText(output: Editable, start: Int, value: String) {
             require(start in 0..output.length)
             output.insert(start, value)
@@ -373,12 +415,21 @@ internal object LegadoPageHtmlSpannedParser {
                         // the text-column renderer can draw a two-dimensional indexed radical.
                         "mroot" -> appendGeneratedMathText(output, "root(")
                     }
-                    mathMlFrames += MathMlFrame(mathTag, output.length, needsGrouping = needsGrouping)
+                    val spaceWidthEm = if (mathTag == "mspace") {
+                        val attributes = runCatching {
+                            xmlReader?.getProperty("http://www.ccil.org/~cowan/tagsoup/properties/attributes") as? org.xml.sax.Attributes
+                        }.getOrNull()
+                        parseMathMlSpaceWidthEm(attributes?.getValue("width")) ?: 0f
+                    } else 0f
+                    mathMlFrames += MathMlFrame(
+                        mathTag, output.length, needsGrouping = needsGrouping, spaceWidthEm = spaceWidthEm,
+                    )
                 } else {
                     val frameIndex = mathMlFrames.indexOfLast { it.tag == mathTag }
                     if (frameIndex >= 0) {
                         while (mathMlFrames.lastIndex > frameIndex) mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
+                        if (mathTag == "mspace") appendGeneratedMathSpace(output, frame.spaceWidthEm)
                         if (mathTag == "mphantom" && output.length > frame.start) {
                             output.setSpan(
                                 LegadoPageHtmlSpannedParser.MathMlPhantomSpan(),
@@ -1134,7 +1185,7 @@ internal object LegadoPageHtmlSpannedParser {
 
         val allowedElements = setOf(
             "math", "mrow", "mi", "mn", "mo", "mtext", "ms",
-            "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom",
+            "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom", "mspace",
         )
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
         val structuredElements = setOf("mfrac", "msqrt", "mroot")
@@ -1173,6 +1224,11 @@ internal object LegadoPageHtmlSpannedParser {
         ): Boolean {
             val name = element.normalName()
             if (name in tokenElements) return validToken(element, allowWhitespaceMtext)
+            if (name == "mspace") {
+                return element.children().isEmpty() && element.textNodes().isEmpty() &&
+                    element.attributes().all { it.key.equals("width", ignoreCase = true) } &&
+                    parseMathMlSpaceWidthEm(element.attributes()["width"]) != null
+            }
             if (name == "mrow") {
                 if (!allowMrow) return false
                 val children = element.children()
@@ -1282,6 +1338,10 @@ internal object LegadoPageHtmlSpannedParser {
                             else -> return unsupported("html-mathml-inline-unsupported")
                         }
                     }
+                } else if (name == "mspace") {
+                    if (element.attributes().any { !it.key.equals("width", ignoreCase = true) } ||
+                        parseMathMlSpaceWidthEm(element.attributes()["width"]) == null
+                    ) return unsupported("html-mathml-inline-unsupported")
                 } else if (element.attributes().size() != 0) {
                     return unsupported("html-mathml-inline-unsupported")
                 }
