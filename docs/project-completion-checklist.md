@@ -1,36 +1,14 @@
 ## 第二类阅读器迁移进度（任务 704）
 
-- 任务704将默认 mfenced 扩展为1至32个非空直接 token；逗号延迟到下一个子项开始时插入前一 token 结束边界，确保标签间格式空白位于逗号之后；括号/逗号均通过 synthetic source-map anchor 映射。空列表、超限、非 token 子项及自定义属性继续 fail-closed。
-- 任务703将一层 token-only mrow 复合表达式接入 MathML 上下标/over-under base；生成括号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary，script Span 仍只作用于第二个直接 token。嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
+- 任务704：默认无属性 mfenced 接受1至32个非空直接 token；在下一子项开始时把逗号插入前一 token 的结束边界，避免逗号落到标签间格式空白之后；括号/逗号均保留原始 UTF-16 synthetic source-map anchor。空列表、超限、非 token 子项和自定义属性继续 fail-closed。
+- 任务703：msup/msub/mover/munder 的 base 支持直接非空 token 或一层 token-only mrow；生成括号映射到原始 tag boundary，script Span 仅作用于第二个直接 token；嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
+- 任务702：默认 mfenced 双 token 形式接入 Canvas，输出 (a,b)，生成括号/逗号保留 UTF-16 source-map anchor；自定义属性、分隔符和其他 child count 继续 fail-closed。
+- 任务701：安全 MathML mover/munder 非 accent script 接入现有 SuperscriptSpan/SubscriptSpan 度量链；mo accent/复杂结构继续 fail-closed。
+- 任务700：安全 MathML 线性表达式扩展到最多两层受限嵌套；mrow 分组、嵌套分数/根式/indexed root 使用显式括号；mroot index 必须是非空直接 token。
+- 任务699：拒绝空 token、空 mrow、空分数/根式操作数和空上下标操作数；whitespace-only mtext 不可单独构成分数或根式操作数。
+- 任务698/697：受限 mroot、mfrac/msqrt 接入原生线性表示；任务695/696接入 MathML token/row 与简单上下标；任务694接入安全 inline SVG 几何子集。
+- 当前边界：Canvas 是正常阅读主路径；DOM-only/JS 驱动页面、完整 HTML5/SVG/MathML/特殊资源等价及部分高级 CSS 仍有兼容依赖。旧阅读器主体和按需 WebView fallback 不得提前删除。
 
-
-- 任务703将一层 token-only mrow 复合表达式接入 MathML 上下标/over-under base；生成括号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary，script Span 仍只作用于第二个直接 token。嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
-- 任务702将默认 mfenced 双 token 形式接入原生 Canvas，输出 (a,b)，生成括号/逗号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary；自定义属性、分隔符及其他 child count 继续 fail-closed。
-
-
-- 任务702将默认 mfenced 双 token 形式接入原生 Canvas，输出 (a,b)，生成括号/逗号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary；自定义属性、分隔符及其他 child count 继续 fail-closed。
-- 任务701将安全 MathML mover/munder 非 accent script 接入现有 SuperscriptSpan/SubscriptSpan 度量链；第二个 token 进入真实 baseline shift，mo accent/复杂结构继续 fail-closed，原始 UTF-16 source map 不变。
-- 任务700将安全 MathML 线性表达式扩展到最多两层受限嵌套；mrow 分组、嵌套分数/根式/indexed root 通过括号明确边界，mroot index 必须是非空直接 token；source-map 支持同一原始 tag boundary 的连续 synthetic spans。超深/未知结构继续 fail-closed。
-- 任务699收紧安全 MathML token 门禁：拒绝空 token、空 mrow、空分数/根式操作数和空上下标操作数，避免 Html/Spanned 转换时内容静默消失；whitespace-only mtext 不可单独构成分数或根式操作数。非法结构继续 fail-closed 到 WebView。
-- 任务698已将受限 `mroot` 接入原生 Canvas 线性语义表示，输出 `root(radicand,index)` 并保留生成文本的 source-map synthetic anchors；不代表二维根号指数排版。
-- 任务697已将受限 `mfrac/msqrt` 接入原生线性表示，分别输出 `numerator⁄denominator` 与 `√content`；生成 glyph 保留原始 UTF-16 source map。
-- 任务695/696已接入 MathML token/row 与简单上下标；任务694已将安全 inline SVG 几何子集接入原生图片链。复杂 MathML、SVG text/交互祖先/外部引用/脚本/CSS cascade 继续 fail-closed。
-- 原生 Canvas 是正常阅读主路径；DOM-only/JS 驱动页面、完整 HTML5/SVG/MathML/特殊资源等价及部分高级 CSS 仍有兼容依赖。旧阅读器主体和按需 WebView fallback 不得提前删除。
-
-
-
-# 2026-12-27｜MathML 上下标 base 的受限 mrow 迁移（第二类专属编号 703）
-
-- 专属编号703：修复 msup/msub/mover/munder 仅接受两个直接 token、导致合法单层 mrow base 回退 WebView 的缺口。base 可为直接非空 token 或仅含非空 token 的一层 mrow；TagHandler 生成分组括号，并仅对第二个直接 token 应用上下标 metric span。
-- 新增 parser instrumentation 覆盖 grouped base、UTF-16 token mapping、script-only Span 与非法嵌套/结构化/script-side mrow；新增 producer instrumentation 锁定 base 零 baseline shift、script token 非零 shift；更新 JVM reader contract 的 MathML allowlist 与生产门禁。
-- 静态 Gradle 依赖审计未发现旧阅读器专属第三方库；WebView 为 Android 平台 API，其余相关库仍被共享原生图片、HTML 解析或非阅读器 UI 使用，因此未改 Gradle 声明。
-- 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号704。
-
-# 2026-12-27｜MathML 默认 mfenced 多操作数迁移（第二类专属编号 704）
-
-- 专属编号704：默认无属性 mfenced 从仅允许两个 token 扩展为1至32个非空直接 token；在下一 token 开始时将逗号插入前一 token 结束边界，避免逗号落在标签间格式空白之后；source-map synthetic anchor 对应原始 UTF-16 tag boundary。空列表、33项及非 token/带属性结构继续 fail-closed。
-- parser instrumentation 覆盖1/2/3项 fence、每个逗号 source mapping、空列表与上限；producer instrumentation 覆盖三项 fence 的 Canvas measured columns；JVM contract 同步 child-open separator 与有界 child count。
-- 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号705。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 

@@ -2,7 +2,7 @@
 
 - 日期：2026-12-27；基线 main：205f8d56c2616f94fcd6aeda41b35d7dfe7d7c49；承接任务703；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 实现：默认无属性 mfenced 扩展为1至32个非空直接 token；逗号延迟到下一个子项开始时插入前一 token 结束边界，确保 HTML 格式空白保留在逗号之后；所有逗号与括号继续通过 synthetic source-map anchor 映射。空列表、超过32项、非 token 子项和自定义属性继续 fallback。
-- 回归源码：parser instrumentation 覆盖1/2/3项与每个逗号的源坐标、空列表/33项拒绝；producer instrumentation 覆盖三项 fence measured columns；JVM contract 锁定 child-open separator 与有界 child count。验证未运行。
+- 回归源码：parser instrumentation 覆盖1/2/3项、带格式空白的逗号顺序与每个逗号的源坐标、空列表/33项拒绝；producer instrumentation 覆盖三项 fence measured columns；JVM contract 锁定前一 token 结束边界插入与有界 child count。验证未运行。
 - 旧阅读器主体与按需 WebView fallback 保留。下一条第二类专属编号：705。
 
 ---
