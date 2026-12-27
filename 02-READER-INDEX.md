@@ -1,3 +1,14 @@
+# 第二类专属编号 722｜迁移连续滚动的欧氏滑动阈值与首次起点重置
+
+- 日期：2026-12-27；基于 main `c60bc4b7b042aa685c675557a823da85dd5534f7`；承接任务721；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：连续滚动与横向分页共用严格 Euclidean touch-slop helper；连续滚动按配置 pageTouchSlop² 判断，不再额外要求纵向位移占优。首次越阈时先应用当前滚动位移，再以 event.x/event.y 重设 pointer 0 起点和 offset baseline。
+- 回归源码：新增共享 touch-slop JVM 测试，覆盖严格边界、横/纵/斜向及 Float→Int 语义；扩展 ReaderView contract 锁定生产门禁和首帧重置顺序。未运行验证。
+- 边界：仅迁移连续滚动 drag-start 与首次起点重置；保留任务721 pointer/VelocityTracker 生命周期、fling 与 scroll geometry。旧阅读器主体与按需 WebView fallback 保留。
+- 状态：生产代码与回归源码已更新；静态审查，验证未运行。
+- 下一条第二类专属编号：723。
+
+---
+
 # 第二类专属编号 721｜对齐连续滚动 POINTER_UP 起点与速度采样生命周期
 
 - 日期：2026-12-27；基于 main `9676dc1517b948e0e942917effacbce0311f530d`；承接任务720；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

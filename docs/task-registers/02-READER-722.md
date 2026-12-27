@@ -1,7 +1,7 @@
 # 第二类专属编号 722｜迁移连续滚动的欧氏滑动阈值与首次起点重置
 
 - 日期：2026-12-27；起始 main HEAD：`f3e91e58c9f22ae1ab7404b2954dc9d72b02e579`；承接任务721；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 任务状态：已登记，实施中。唯一归属：第二类原生阅读器。
+- 任务状态：生产代码与回归源码已更新，静态复核完成；验证未运行。唯一归属：第二类原生阅读器。
 - 上游依据：固定 ReadView 的 `pageSlopSquare2` 为 `pageTouchSlop * pageTouchSlop`，默认 pageTouchSlop 为 ViewConfiguration.scaledTouchSlop，用户配置非零时使用配置值。ScrollPageDelegate.onScroll 将最后活动 pointer 与 startX/startY 的 dx/dy 转为 Int，按 `dx*dx + dy*dy > slopSquare` 严格判断移动开始；首次越阈时先以当前最后活动触点更新滚动位置，再调用 `ReadView.setStartPoint(event.x,event.y,false)` 重设起点。该门禁不要求纵向位移大于横向位移。
 - 当前缺口：Canvas 连续滚动仍使用固定 8dp 阈值并额外要求 `abs(dy) > abs(dx) * 1.15`，斜向/横向移动与上游不同；首次进入 scrollDragging 后仍沿用 ACTION_DOWN/最近 POINTER_DOWN 的起点，没有在应用首次滚动位移后按 event.x/event.y 重设起点。
 - 实施范围：
@@ -14,3 +14,11 @@
 - 必需回归：共享 helper 覆盖严格阈值边界、横向/纵向/斜向距离、负方向和浮点转 Int；ReaderView contract 锁定配置阈值、删除固定方向门禁、首次 scroll offset 更新先于 event.x/event.y 起点重置，并锁定任务721 pointer/velocity 生命周期不回退。
 - 验收/退出：静态审查生产调用链与固定上游；新增 JVM 回归源码。Gradle/JUnit/Instrumentation/CI/构建/APK/API28/35 验证均不在本任务授权内，维持 NOT RUN。
 - 排除：不改变任务721 pointer lifecycle、连续滚动 fling 参数、横向分页 centroid/阈值、pull-bookmark/selection/TTS、章节进度映射、旧阅读器主体/WebView fallback；不访问服务器、不修改原始 APK/原始本地数据、不修改 workflow。
+
+## 实施结果（2026-12-27）
+
+- 共享门禁：将严格欧氏 touch-slop 逻辑抽取为 LegadoPageTouchSlop，横向分页和连续滚动共用；AppConfig.pageTouchSlop 非零时使用配置值，零值回退 scaledTouchSlop。
+- 连续滚动：移除固定 8dp 与纵向 1.15 倍方向门禁；首次越阈先按旧起点应用滚动 offset，再按 event.x/event.y 重设 pointer 0 起点及 offset baseline。
+- 回归源码：新增共享 helper JVM 测试；横向 helper 测试仅保留方向映射；扩展 ReaderView contract 覆盖横向/连续滚动共用门禁与首帧重置顺序。
+- 状态：生产代码与回归源码已同步；Gradle/JUnit/Instrumentation/CI/构建/APK/API28/35 均未运行。旧阅读器主体与 WebView fallback 保留。
+- 下一条第二类专属编号：723。

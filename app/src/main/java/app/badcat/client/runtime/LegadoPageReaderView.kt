@@ -117,7 +117,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var pullBookmarkState = LegadoPagePullBookmarkState.NONE
     private var pullBookmarkOffsetPx = 0f
     private var pullBookmarkAnimator: ValueAnimator? = null
-    private val horizontalPageTouchSlop: Int
+    private val pageTouchSlop: Int
         get() = AppConfig.pageTouchSlop.takeIf { it > 0 }
             ?: ViewConfiguration.get(context).scaledTouchSlop
     private val pullBookmarkTouchSlop: Int get() = ViewConfiguration.get(context).scaledTouchSlop
@@ -2854,8 +2854,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         .takeIf { it >= 0 } ?: event.pointerCount - 1
                     val dx = event.getX(pointerIndex) - downX
                     val dy = event.getY(pointerIndex) - downY
-                    val slop = resources.displayMetrics.density * 8f
-                    if (!scrollDragging && abs(dy) > slop && abs(dy) > abs(dx) * 1.15f) {
+                    val startsScrollDragging = !scrollDragging &&
+                        LegadoPageTouchSlop.hasCrossedSlop(dx, dy, pageTouchSlop)
+                    if (startsScrollDragging) {
                         scrollDragging = true
                         onUserPageNavigation?.invoke()
                     }
@@ -2867,6 +2868,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(
                             scrollDownOffsetPx - dy, scrollPageHeights(), viewportHeight,
                         )
+                        if (startsScrollDragging) {
+                            // ScrollPageDelegate applies the first delta before resetting to pointer 0.
+                            downX = event.x
+                            downY = event.y
+                            scrollDownOffsetPx = scrollOffsetPx
+                        }
                         updatePageIndexFromScroll(notifyHost = true)
                         requestVisiblePageImages()
                         invalidate()
@@ -2881,7 +2888,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     val dy = focusY - downY
                     if (!pageDragging &&
                         LegadoPageHorizontalDragGesture.hasCrossedSlop(
-                            dx, dy, horizontalPageTouchSlop,
+                            dx, dy, pageTouchSlop,
                         )
                     ) {
                         val direction = LegadoPageHorizontalDragGesture.direction(dx)

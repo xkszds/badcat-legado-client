@@ -1,11 +1,11 @@
-# 2026-12-27｜对齐连续滚动 POINTER_UP 起点与速度采样生命周期（第二类专属编号 721）
+# 2026-12-27｜迁移连续滚动的欧氏滑动阈值与首次起点重置（第二类专属编号 722）
 
-- 专属编号721：每次连续滚动 POINTER_UP 均按 pinned ReadView.setStartPoint(event.x,event.y,false) 重设 pointer 0 起点和 scroll offset baseline；active pointer ID 仍按最后剩余触点规则独立交接。VelocityTracker 改为 ACTION_DOWN 初始化、仅在有效 ACTION_MOVE 采样，ACTION_UP/CANCEL 不追加样本，pointer handoff 不清空其他触点的速度历史。
-- 回归源码：更新 ReaderView pointer-up contract，新增 VelocityTracker 采样生命周期 contract。
+- 专属编号722：连续滚动与横向分页共用严格 Euclidean touch-slop helper；按配置 pageTouchSlop² 判定，不再使用固定8dp/纵向1.15倍方向门禁。首次越阈先应用当前滚动位移，再以 event.x/event.y 重设 pointer 0 起点与 offset baseline。
+- 回归源码：新增共享 touch-slop JVM 测试，覆盖严格边界、横向/纵向/斜向及 Float→Int 语义；扩展 ReaderView contract 锁定配置门禁与首帧重置顺序。
 
-## 第二类阅读器迁移进度（任务 721）
+## 第二类阅读器迁移进度（任务 722）
 
-- 连续滚动多指交接同时保留上游起点重置与 MOVE-only 速度采样语义；横向分页焦点/阈值与滚动 slop gate 未改，旧 renderer/fallback 保留。
+- 连续滚动 drag-start 与横向分页共用配置化 Euclidean slop；首次滚动位移先提交，再重设上游起点。任务721的 pointer/VelocityTracker 生命周期保持不变，旧 renderer/fallback 保留。
 
 ---
 

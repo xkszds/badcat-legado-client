@@ -488,6 +488,31 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun continuousScrollUsesPinnedEuclideanSlopAndResetsOriginAfterFirstMovement() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
+            .substringBefore("override fun performClick()")
+        val move = touch.substringAfter("MotionEvent.ACTION_MOVE -> {")
+            .substringBefore("MotionEvent.ACTION_UP ->")
+        val scroll = move.substringAfter("if (pageAnimMode == PageAnim.scrollPageAnim) {")
+            .substringBefore("if (pageAnimMode == PageAnim.coverPageAnim")
+        assertTrue(source.contains("private val pageTouchSlop: Int"))
+        assertTrue(source.contains("AppConfig.pageTouchSlop.takeIf { it > 0 }"))
+        assertTrue(scroll.contains(
+            "LegadoPageTouchSlop.hasCrossedSlop(dx, dy, pageTouchSlop)"
+        ))
+        assertFalse(scroll.contains("abs(dy) > abs(dx) * 1.15f"))
+        assertFalse(scroll.contains("resources.displayMetrics.density * 8f"))
+        val offsetUpdate = scroll.indexOf("scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(")
+        val startReset = scroll.indexOf("if (startsScrollDragging)")
+        assertTrue(offsetUpdate >= 0)
+        assertTrue(startReset > offsetUpdate)
+        assertTrue(scroll.substring(startReset).contains("downX = event.x"))
+        assertTrue(scroll.substring(startReset).contains("downY = event.y"))
+        assertTrue(scroll.substring(startReset).contains("scrollDownOffsetPx = scrollOffsetPx"))
+    }
+
+    @Test
     fun readerViewOwnsOnlyOneDetachCleanupOverride() {
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertEquals(1, Regex("""override fun onDetachedFromWindow\s*\(""").findAll(view).count())
@@ -1140,8 +1165,8 @@ class LegadoPageReaderViewContractTest {
         val horizontal = touch.substringAfter("if (pageAnimMode == PageAnim.coverPageAnim ||")
             .substringBefore("            MotionEvent.ACTION_UP ->")
         assertTrue(source.contains("AppConfig.pageTouchSlop.takeIf { it > 0 }"))
-        assertTrue(horizontal.contains("LegadoPageHorizontalDragGesture.hasCrossedSlop("))
-        assertTrue(horizontal.contains("dx, dy, horizontalPageTouchSlop"))
+        assertTrue(horizontal.contains("LegadoPageTouchSlop.hasCrossedSlop("))
+        assertTrue(horizontal.contains("dx, dy, pageTouchSlop"))
         assertTrue(horizontal.contains("val direction = LegadoPageHorizontalDragGesture.direction(dx)"))
         assertTrue(horizontal.contains("downX = focusX"))
         assertTrue(horizontal.contains("downY = focusY"))
