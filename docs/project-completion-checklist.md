@@ -1,3 +1,9 @@
+# 2026-12-28｜迁移规则高亮身份与阅读中操作菜单（第二类专属编号 736）
+
+- HighlightRuleMatcher 返回的 ruleId 已从 ReaderHighlightMarkup 保留到原生 measured highlight range；Canvas 能区分用户手动高亮与规则高亮，并将规则点击/长按/双击路由到独立规则菜单。
+- 阅读中规则菜单接入 Room：编辑匹配字段、启用/禁用、删除、复制；变更后重算当前章节高亮。
+- 规则样式编辑与独立全局规则管理页仍未迁移。
+
 # 2026-12-28｜迁移已保存高亮点击/长按/双击触发策略（第二类专属编号 735）
 
 - Canvas 已保存文本高亮操作接通既有 Legado 触发偏好：click、longPress、doubleTap、off；双击首击消费并按页/范围/时间/移动距离识别第二击。

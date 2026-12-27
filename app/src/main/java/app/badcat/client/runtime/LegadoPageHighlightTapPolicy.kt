@@ -9,6 +9,7 @@ internal class LegadoPageHighlightTapPolicy {
         val pageIndex: Int,
         val startUtf16: Int,
         val endUtf16: Int,
+        val ruleId: Long? = null,
     ) {
         init {
             require(pageIndex >= 0 && startUtf16 >= 0 && endUtf16 > startUtf16)

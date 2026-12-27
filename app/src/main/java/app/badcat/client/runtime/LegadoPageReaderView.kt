@@ -95,6 +95,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     var onReviewClick: ((LegadoPageReviewColumn) -> Unit)? = null
     var onTextSelection: ((LegadoPageTextSelection) -> Unit)? = null
     var onHighlightClick: ((LegadoPageHighlightRange) -> Unit)? = null
+    var onHighlightRuleClick: ((Long) -> Unit)? = null
 
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
@@ -2615,15 +2616,26 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
         val hit = textHitAt(x, y) ?: return
         val existingHighlight = selectionHighlightAt(hit.column)
+        val existingRuleHighlight = ruleHighlightAt(hit.column)
         val highlightTrigger = AppConfig.highlightActionTrigger ?: "click"
         val isHtmlLink = (hit.column as? LegadoPageHtmlColumn)?.linkUrl?.isNullOrBlank() == false
         if (LegadoPageHighlightTapPolicy.shouldOpenOnLongPress(
-                highlightTrigger, isHtmlLink, existingHighlight != null,
+                highlightTrigger, isHtmlLink,
+                existingHighlight != null || existingRuleHighlight != null,
             )
         ) {
-            onHighlightClick?.let { callback ->
-                callback(existingHighlight!!)
-                return
+            if (existingHighlight != null) {
+                onHighlightClick?.let { callback ->
+                    callback(existingHighlight)
+                    return
+                }
+            } else {
+                existingRuleHighlight?.ruleId?.let { ruleId ->
+                    onHighlightRuleClick?.let { callback ->
+                        callback(ruleId)
+                        return
+                    }
+                }
             }
         }
         if (!AppConfig.textSelectAble) return
@@ -2719,6 +2731,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             .minByOrNull { it.endUtf16 - it.startUtf16 }
     }
 
+    private fun ruleHighlightAt(column: LegadoPageTypedColumn): LegadoPageHighlightRange? {
+        if (column.chapterEnd <= column.chapterStart) return null
+        return highlightRanges.asSequence()
+            .filter {
+                !it.isSelection && it.ruleId != null &&
+                    it.startUtf16 < column.chapterEnd && it.endUtf16 > column.chapterStart
+            }
+            .minByOrNull { it.endUtf16 - it.startUtf16 }
+    }
+
     private fun hitTest(x: Float, y: Float): Boolean {
         val value = chapter
         if (value == null || value.pageSize == 0) {
@@ -2763,10 +2785,20 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             } else null
             else -> null
         }
+        val ruleHighlight = when (column) {
+            is LegadoPageTextColumn -> ruleHighlightAt(column)
+            is LegadoPageHtmlColumn -> if (column.linkUrl.isNullOrBlank()) {
+                ruleHighlightAt(column)
+            } else null
+            else -> null
+        }
+        val actionableHighlight = selectionHighlight ?: ruleHighlight
         val highlightDecision = highlightTapPolicy.onTap(
             trigger = AppConfig.highlightActionTrigger ?: "click",
-            target = selectionHighlight?.let {
-                LegadoPageHighlightTapPolicy.Target(page.index, it.startUtf16, it.endUtf16)
+            target = actionableHighlight?.let {
+                LegadoPageHighlightTapPolicy.Target(
+                    page.index, it.startUtf16, it.endUtf16, ruleId = it.ruleId,
+                )
             },
             nowMs = android.os.SystemClock.uptimeMillis(),
             xPx = x,
@@ -2776,10 +2808,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         )
         when (highlightDecision) {
             LegadoPageHighlightTapPolicy.Decision.OPEN -> {
-                val callback = onHighlightClick
-                if (selectionHighlight != null && callback != null) {
-                    callback(selectionHighlight)
-                    return true
+                if (selectionHighlight != null) {
+                    onHighlightClick?.let { callback ->
+                        callback(selectionHighlight)
+                        return true
+                    }
+                } else {
+                    ruleHighlight?.ruleId?.let { ruleId ->
+                        onHighlightRuleClick?.let { callback ->
+                            callback(ruleId)
+                            return true
+                        }
+                    }
                 }
             }
             LegadoPageHighlightTapPolicy.Decision.CONSUMED -> return true

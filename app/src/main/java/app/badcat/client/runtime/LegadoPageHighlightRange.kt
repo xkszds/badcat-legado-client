@@ -2,10 +2,22 @@ package app.badcat.client.runtime
 
 import io.legado.app.help.HighlightStyle
 
-internal data class LegadoPageHighlightSourceRange(val startUtf16: Int, val endUtf16: Int, val style: HighlightStyle, val isSelection: Boolean = false) {
+internal data class LegadoPageHighlightSourceRange(
+    val startUtf16: Int,
+    val endUtf16: Int,
+    val style: HighlightStyle,
+    val isSelection: Boolean = false,
+    val ruleId: Long? = null,
+) {
     init { require(startUtf16 >= 0 && endUtf16 > startUtf16) }
 }
-internal data class LegadoPageHighlightRange(val startUtf16: Int, val endUtf16: Int, val style: HighlightStyle, val isSelection: Boolean = false) {
+internal data class LegadoPageHighlightRange(
+    val startUtf16: Int,
+    val endUtf16: Int,
+    val style: HighlightStyle,
+    val isSelection: Boolean = false,
+    val ruleId: Long? = null,
+) {
     init { require(startUtf16 >= 0 && endUtf16 > startUtf16) }
 }
 
@@ -28,7 +40,7 @@ internal object LegadoPageHighlightRangeMapper {
             if (range.endUtf16.toLong() > sourceEnd) return null
             if (range.startUtf16 < titleLengthUtf16) {
                 val titleEnd = minOf(range.endUtf16, titleLengthUtf16)
-                if (titleEnd > range.startUtf16) mapped += LegadoPageHighlightRange(range.startUtf16, titleEnd, range.style, range.isSelection)
+                if (titleEnd > range.startUtf16) mapped += LegadoPageHighlightRange(range.startUtf16, titleEnd, range.style, range.isSelection, range.ruleId)
             }
             val bodyStart = maxOf(range.startUtf16, bodySourceStart)
             if (range.endUtf16 > bodyStart) {
@@ -37,7 +49,8 @@ internal object LegadoPageHighlightRangeMapper {
                 val layoutStart = sourceLayoutMap.sourceToLayout(localStart) ?: return null
                 val layoutEnd = sourceLayoutMap.sourceToLayout(localEnd) ?: return null
                 if (layoutEnd > layoutStart) mapped += LegadoPageHighlightRange(
-                    titleLayoutLengthUtf16 + layoutStart, titleLayoutLengthUtf16 + layoutEnd, range.style, range.isSelection,
+                    titleLayoutLengthUtf16 + layoutStart, titleLayoutLengthUtf16 + layoutEnd,
+                    range.style, range.isSelection, range.ruleId,
                 )
             }
         }

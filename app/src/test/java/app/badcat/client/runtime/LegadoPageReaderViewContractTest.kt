@@ -1256,6 +1256,29 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun nativeRuleHighlightRetainsRuleIdentityThroughMarkupMappingAndReaderDispatch() {
+        val markup = File("src/main/java/app/badcat/client/ReaderHighlightMarkup.kt").readText()
+        assertTrue(markup.contains("ruleId = it.ruleId"))
+        assertTrue(markup.contains("it.isSelection, it.ruleId"))
+
+        val ranges = File("src/main/java/app/badcat/client/runtime/LegadoPageHighlightRange.kt").readText()
+        assertTrue(ranges.contains("val ruleId: Long? = null"))
+        assertTrue(ranges.contains("range.style, range.isSelection, range.ruleId"))
+
+        val reader = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(reader.contains("var onHighlightRuleClick: ((Long) -> Unit)? = null"))
+        assertTrue(reader.contains("private fun ruleHighlightAt("))
+        assertTrue(reader.contains("onHighlightRuleClick?.let"))
+        assertTrue(reader.contains("ruleId = it.ruleId"))
+
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("onHighlightRuleClick = { ruleId ->"))
+        assertTrue(activity.contains("appDb.highlightRuleDao.update(updated)"))
+        assertTrue(activity.contains("appDb.highlightRuleDao.delete(rule)"))
+        assertTrue(activity.contains("private fun showNativeHighlightRuleActions(ruleId: Long)"))
+    }
+
+    @Test
     fun horizontalPageDragCanReverseDirectionBeforeRelease() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val reverse = source.substringAfter("private fun switchPageDragDirection(")

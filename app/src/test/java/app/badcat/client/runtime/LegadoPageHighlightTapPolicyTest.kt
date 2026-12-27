@@ -92,6 +92,21 @@ class LegadoPageHighlightTapPolicyTest {
     }
 
     @Test
+    fun doubleTapTreatsDifferentRuleIdsAsDifferentHighlightTargets() {
+        val policy = LegadoPageHighlightTapPolicy()
+        val ruleA = LegadoPageHighlightTapPolicy.Target(2, 40, 52, ruleId = 11L)
+        val ruleB = LegadoPageHighlightTapPolicy.Target(2, 40, 52, ruleId = 12L)
+        assertEquals(
+            LegadoPageHighlightTapPolicy.Decision.CONSUMED,
+            policy.onTap("doubleTap", ruleA, 100L, 20f, 30f, 300L, 24f),
+        )
+        assertEquals(
+            LegadoPageHighlightTapPolicy.Decision.CONSUMED,
+            policy.onTap("doubleTap", ruleB, 150L, 20f, 30f, 300L, 24f),
+        )
+    }
+
+    @Test
     fun longPressUsesPinnedLinkExceptionAndNeverOpensWithoutAHighlight() {
         assertTrue(LegadoPageHighlightTapPolicy.shouldOpenOnLongPress("longPress", false, true))
         assertFalse(LegadoPageHighlightTapPolicy.shouldOpenOnLongPress("click", false, true))

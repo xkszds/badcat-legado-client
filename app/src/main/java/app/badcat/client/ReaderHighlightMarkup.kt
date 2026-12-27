@@ -28,7 +28,13 @@ internal object ReaderHighlightMarkup {
         val selectedText: String? = null,
     )
 
-    private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle, val isSelection: Boolean = false)
+    private data class StyledRange(
+        val start: Int,
+        val end: Int,
+        val style: HighlightStyle,
+        val isSelection: Boolean = false,
+        val ruleId: Long? = null,
+    )
 
     fun build(
         chapterTitle: String,
@@ -61,7 +67,7 @@ internal object ReaderHighlightMarkup {
         // Do not display a partial result when cancellation or a regex deadline occurs.
         val ranges = buildList {
             if (result.completed) {
-                result.matches.forEach { add(StyledRange(it.start, it.end, it.style)) }
+                result.matches.forEach { add(StyledRange(it.start, it.end, it.style, ruleId = it.ruleId)) }
             }
             selectionHighlights.forEach { selection ->
                 if (selection.startUtf16 >= 0 && selection.endUtf16 > selection.startUtf16 &&
@@ -95,7 +101,9 @@ internal object ReaderHighlightMarkup {
             bodyHtml = bodyHtml,
             completed = result.completed,
             hasHighlights = ranges.isNotEmpty(),
-            highlightRanges = ranges.map { LegadoPageHighlightSourceRange(it.start, it.end, it.style, it.isSelection) },
+            highlightRanges = ranges.map {
+                LegadoPageHighlightSourceRange(it.start, it.end, it.style, it.isSelection, it.ruleId)
+            },
         )
     }
 

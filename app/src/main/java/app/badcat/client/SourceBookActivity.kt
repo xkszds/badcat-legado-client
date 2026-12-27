@@ -1151,6 +1151,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     showNativeHighlightActionMenu(selection)
                 }
             }
+            onHighlightRuleClick = { ruleId ->
+                showNativeHighlightRuleActions(ruleId)
+            }
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                 val sizeChanged = right - left != oldRight - oldLeft ||
                     bottom - top != oldBottom - oldTop
@@ -3406,6 +3409,177 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             .setNegativeButton("关闭", null)
+            .show()
+    }
+
+
+    private fun showNativeHighlightRuleActions(ruleId: Long) {
+        worker.execute {
+            val rule = runCatching { appDb.highlightRuleDao.findById(ruleId) }.getOrNull()
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                if (rule == null) {
+                    status.text = "这条高亮规则已不存在"
+                    refreshHighlightMarkup()
+                    return@post
+                }
+                val toggleLabel = if (rule.isEnabled) "禁用规则" else "启用规则"
+                BadcatTheme.alertBuilder(this)
+                    .setTitle(rule.getDisplayName())
+                    .setMessage(rule.pattern)
+                    .setItems(arrayOf("编辑匹配规则", toggleLabel, "删除规则", "复制规则文本")) { _, which ->
+                        when (which) {
+                            0 -> editNativeHighlightRule(rule)
+                            1 -> setNativeHighlightRuleEnabled(rule.id, !rule.isEnabled)
+                            2 -> confirmDeleteNativeHighlightRule(rule)
+                            3 -> {
+                                getSystemService(android.content.ClipboardManager::class.java)
+                                    ?.setPrimaryClip(android.content.ClipData.newPlainText("高亮规则", rule.pattern))
+                                android.widget.Toast.makeText(this, "已复制规则文本", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    .setNegativeButton("关闭", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun editNativeHighlightRule(rule: io.legado.app.data.entities.HighlightRule) {
+        val nameInput = android.widget.EditText(this).apply {
+            hint = "规则名称（可选）"
+            setText(rule.name)
+            setSingleLine(true)
+        }
+        val patternInput = android.widget.EditText(this).apply {
+            hint = "匹配文本或正则表达式"
+            setText(rule.pattern)
+            minLines = 2
+            maxLines = 4
+            gravity = android.view.Gravity.TOP
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        }
+        val regexCheck = android.widget.CheckBox(this).apply {
+            text = "正则表达式"
+            isChecked = rule.isRegex
+        }
+        val titleCheck = android.widget.CheckBox(this).apply {
+            text = "应用到章节标题"
+            isChecked = rule.applyToTitle
+        }
+        val bodyCheck = android.widget.CheckBox(this).apply {
+            text = "应用到正文"
+            isChecked = rule.applyToBody
+        }
+        val timeoutInput = android.widget.EditText(this).apply {
+            hint = "正则超时（毫秒）"
+            setText(rule.timeoutMillisecond.toString())
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpReader(16), dpReader(8), dpReader(16), dpReader(8))
+            addView(nameInput, LinearLayout.LayoutParams(-1, -2))
+            addView(patternInput, LinearLayout.LayoutParams(-1, -2))
+            addView(regexCheck, LinearLayout.LayoutParams(-1, -2))
+            addView(titleCheck, LinearLayout.LayoutParams(-1, -2))
+            addView(bodyCheck, LinearLayout.LayoutParams(-1, -2))
+            addView(timeoutInput, LinearLayout.LayoutParams(-1, -2))
+        }
+        val scroll = ScrollView(this).apply { addView(content) }
+        val dialog = BadcatTheme.alertBuilder(this)
+            .setTitle("编辑高亮规则")
+            .setView(scroll)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pattern = patternInput.text?.toString().orEmpty()
+                if (pattern.isBlank()) {
+                    patternInput.error = "匹配内容不能为空"
+                    return@setOnClickListener
+                }
+                if (!titleCheck.isChecked && !bodyCheck.isChecked) {
+                    bodyCheck.error = "至少选择标题或正文"
+                    return@setOnClickListener
+                }
+                val timeout = timeoutInput.text?.toString()?.toLongOrNull()
+                    ?.takeIf { it in 1L..120_000L }
+                if (timeout == null) {
+                    timeoutInput.error = "超时必须在 1–120000 毫秒之间"
+                    return@setOnClickListener
+                }
+                val updated = rule.copy(
+                    name = nameInput.text?.toString()?.trim().orEmpty(),
+                    pattern = pattern,
+                    isRegex = regexCheck.isChecked,
+                    applyToTitle = titleCheck.isChecked,
+                    applyToBody = bodyCheck.isChecked,
+                    timeoutMillisecond = timeout,
+                )
+                if (!updated.isValid()) {
+                    patternInput.error = "正则表达式无效"
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                worker.execute {
+                    val result = runCatching { appDb.highlightRuleDao.update(updated) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        if (result.isSuccess) {
+                            status.text = "高亮规则已更新"
+                            refreshHighlightMarkup()
+                        } else {
+                            status.text = "更新高亮规则失败：${result.exceptionOrNull()?.message.orEmpty()}"
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun setNativeHighlightRuleEnabled(ruleId: Long, enabled: Boolean) {
+        worker.execute {
+            val result = runCatching {
+                val rule = appDb.highlightRuleDao.findById(ruleId) ?: error("高亮规则已不存在")
+                appDb.highlightRuleDao.update(rule.copy(isEnabled = enabled))
+            }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                if (result.isSuccess) {
+                    status.text = if (enabled) "高亮规则已启用" else "高亮规则已禁用"
+                    refreshHighlightMarkup()
+                } else {
+                    status.text = "更新高亮规则失败：${result.exceptionOrNull()?.message.orEmpty()}"
+                }
+            }
+        }
+    }
+
+    private fun confirmDeleteNativeHighlightRule(rule: io.legado.app.data.entities.HighlightRule) {
+        BadcatTheme.alertBuilder(this)
+            .setTitle("删除高亮规则")
+            .setMessage("删除“${rule.getDisplayName()}”？此操作不会删除已保存的手动高亮。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("删除") { _, _ ->
+                worker.execute {
+                    val result = runCatching { appDb.highlightRuleDao.delete(rule) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        if (result.isSuccess) {
+                            status.text = "高亮规则已删除"
+                            refreshHighlightMarkup()
+                        } else {
+                            status.text = "删除高亮规则失败：${result.exceptionOrNull()?.message.orEmpty()}"
+                        }
+                    }
+                }
+            }
             .show()
     }
 

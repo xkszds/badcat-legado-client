@@ -10,7 +10,7 @@ import org.junit.Test
 class ReaderHighlightMarkupTest {
     @Test
     fun bodyMatchesAreEscapedAndStyled() {
-        val rule = HighlightRule(pattern = "secret").apply {
+        val rule = HighlightRule(id = 42L, pattern = "secret").apply {
             applyStyle(HighlightStyle(fill = 0xFFFFCC00.toInt(), bold = true))
         }
         val markup = ReaderHighlightMarkup.build("Chapter", "A secret & <word>", listOf(rule))
@@ -18,6 +18,7 @@ class ReaderHighlightMarkupTest {
         assertTrue(markup.hasHighlights)
         assertEquals(10, markup.highlightRanges.single().startUtf16)
         assertEquals(16, markup.highlightRanges.single().endUtf16)
+        assertEquals(42L, markup.highlightRanges.single().ruleId)
         assertTrue(markup.hasNativeCompatibleHighlights)
         assertTrue(markup.bodyHtml.contains("<span style=\"background-color:rgba("))
         assertTrue(markup.bodyHtml.contains("font-weight:700"))
