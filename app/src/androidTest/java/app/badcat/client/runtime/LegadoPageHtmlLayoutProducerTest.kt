@@ -387,7 +387,7 @@ class LegadoPageHtmlLayoutProducerTest {
 
     @Test
     fun mathMlMfencedDefaultOperandsReachMeasuredCanvasColumns() {
-        val html = """<math><mfenced><mi>a</mi><mi>b</mi></mfenced></math>"""
+        val html = """<math><mfenced><mi>a</mi><mi>b</mi><mi>c</mi></mfenced></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html,
             paint = TextPaint().apply { textSize = 24f },
@@ -403,7 +403,7 @@ class LegadoPageHtmlLayoutProducerTest {
         val measuredText = result.measuredLines.flatMap { it.columns }
             .filterIsInstance<LegadoPageHtmlColumn>()
             .joinToString("") { it.text }
-        assertTrue(measuredText.contains("(a,b)"))
+        assertTrue(measuredText.contains("(a,b,c)"))
     }
 
     @Test

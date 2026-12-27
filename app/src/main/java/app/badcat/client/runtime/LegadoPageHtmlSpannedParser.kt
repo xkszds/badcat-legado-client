@@ -339,6 +339,9 @@ internal object LegadoPageHtmlSpannedParser {
                     if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mover" || parent.tag == "munder" || parent.tag == "mfrac" || parent.tag == "mroot" || parent.tag == "mfenced")) {
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
+                        if (parent.tag == "mfenced" && parent.directChildCount > 1) {
+                            appendGeneratedMathText(output, ",")
+                        }
                     }
                     val structuredTags = setOf("mfrac", "msqrt", "mroot")
                     val nestedStructured = mathTag in structuredTags &&
@@ -396,11 +399,7 @@ internal object LegadoPageHtmlSpannedParser {
                             output.length > frame.start
                         ) {
                             appendGeneratedMathText(output, ",")
-                        } else if (parent?.tag == "mfenced" && parent.directChildCount == 1 &&
-                            output.length > frame.start
-                        ) {
-                            appendGeneratedMathText(output, ",")
-                        }
+
                     }
                 }
                 return
@@ -1172,7 +1171,7 @@ internal object LegadoPageHtmlSpannedParser {
             }
             if (name == "mfenced") {
                 val children = element.children()
-                return children.size == 2 && !hasNonWhitespaceText(element) &&
+                return children.size in 1..32 && !hasNonWhitespaceText(element) &&
                     children.all { validToken(it) }
             }
             if (name !in structuredElements || structuredDepth >= 2 || hasNonWhitespaceText(element)) {

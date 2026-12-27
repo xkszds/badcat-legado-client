@@ -1,4 +1,8 @@
-## 第二类阅读器迁移进度（任务 703）
+## 第二类阅读器迁移进度（任务 704）
+
+- 任务704将默认 mfenced 扩展为1至32个非空直接 token；在第二及后续子项开始前生成逗号，左右括号与所有逗号均通过 synthetic source-map anchor 映射到原始 UTF-16 tag boundary。空列表、超限、非 token 子项及自定义属性继续 fail-closed。
+- 任务703将一层 token-only mrow 复合表达式接入 MathML 上下标/over-under base；生成括号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary，script Span 仍只作用于第二个直接 token。嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
+
 
 - 任务703将一层 token-only mrow 复合表达式接入 MathML 上下标/over-under base；生成括号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary，script Span 仍只作用于第二个直接 token。嵌套/结构化 base、script-side mrow 与 mo accent 继续 fail-closed。
 - 任务702将默认 mfenced 双 token 形式接入原生 Canvas，输出 (a,b)，生成括号/逗号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary；自定义属性、分隔符及其他 child count 继续 fail-closed。
@@ -21,6 +25,12 @@
 - 新增 parser instrumentation 覆盖 grouped base、UTF-16 token mapping、script-only Span 与非法嵌套/结构化/script-side mrow；新增 producer instrumentation 锁定 base 零 baseline shift、script token 非零 shift；更新 JVM reader contract 的 MathML allowlist 与生产门禁。
 - 静态 Gradle 依赖审计未发现旧阅读器专属第三方库；WebView 为 Android 平台 API，其余相关库仍被共享原生图片、HTML 解析或非阅读器 UI 使用，因此未改 Gradle 声明。
 - 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号704。
+
+# 2026-12-27｜MathML 默认 mfenced 多操作数迁移（第二类专属编号 704）
+
+- 专属编号704：默认无属性 mfenced 从仅允许两个 token 扩展为1至32个非空直接 token；逗号在第二及后续 token 开始前生成，source-map synthetic anchor 对应相邻原始 tag boundary。空列表、33项及非 token/带属性结构继续 fail-closed。
+- parser instrumentation 覆盖1/2/3项 fence、每个逗号 source mapping、空列表与上限；producer instrumentation 覆盖三项 fence 的 Canvas measured columns；JVM contract 同步 child-open separator 与有界 child count。
+- 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号705。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）
 

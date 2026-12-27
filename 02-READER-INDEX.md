@@ -1,3 +1,12 @@
+# 第二类专属编号 704｜默认 mfenced 多操作数分隔接入 Canvas
+
+- 日期：2026-12-27；基线 main：205f8d56c2616f94fcd6aeda41b35d7dfe7d7c49；承接任务703；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 实现：默认无属性 mfenced 扩展为1至32个非空直接 token；输出默认括号与逗号分隔，逗号在第二及后续子项开始前生成并通过 synthetic source-map anchor 映射。空列表、超过32项、非 token 子项和自定义属性继续 fallback。
+- 回归源码：parser instrumentation 覆盖1/2/3项与每个逗号的源坐标、空列表/33项拒绝；producer instrumentation 覆盖三项 fence measured columns；JVM contract 锁定 child-open separator 与有界 child count。验证未运行。
+- 旧阅读器主体与按需 WebView fallback 保留。下一条第二类专属编号：705。
+
+---
+
 # 第二类专属编号 703｜将受限 mrow 复合表达式接入 MathML 上下标 base
 
 - 日期：2026-12-27；基线 main：e70f3223b77859ba23786fbc81298a169de2314e；承接任务702；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

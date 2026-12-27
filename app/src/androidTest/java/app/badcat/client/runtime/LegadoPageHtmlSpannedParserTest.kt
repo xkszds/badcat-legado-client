@@ -278,14 +278,32 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals("(a,b)⁄c", fractionParsed.spanned.toString())
 
         val oneChild = """<math><mfenced><mi>a</mi></mfenced></math>"""
-        assertEquals(
-            "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(oneChild, density = 1f).unsupportedReason,
-        )
+        val oneParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(oneChild, density = 1f)
+        assertEquals(null, oneParsed.unsupportedReason)
+        assertEquals("(a)", oneParsed.spanned.toString())
+
         val threeChildren = """<math><mfenced><mi>a</mi><mi>b</mi><mi>c</mi></mfenced></math>"""
+        val threeParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(threeChildren, density = 1f)
+        assertEquals(null, threeParsed.unsupportedReason)
+        assertEquals("(a,b,c)", threeParsed.spanned.toString())
+        val threeMap = requireNotNull(threeParsed.sourceLayoutMap)
+        val commaPositions = listOf(threeParsed.spanned.indexOf(','), threeParsed.spanned.indexOf(',', threeParsed.spanned.indexOf(',') + 1))
+        val firstClose = threeChildren.indexOf("</mi>")
+        val secondClose = threeChildren.indexOf("</mi>", firstClose + "</mi>".length)
+        assertEquals(firstClose + "</mi>".length, threeMap.layoutToSource(commaPositions[0]))
+        assertEquals(secondClose + "</mi>".length, threeMap.layoutToSource(commaPositions[1]))
+
+        val tooManyChildren = "<math><mfenced>" +
+            List(33) { "<mi>x</mi>" }.joinToString("") +
+            "</mfenced></math>"
         assertEquals(
             "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(threeChildren, density = 1f).unsupportedReason,
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(tooManyChildren, density = 1f).unsupportedReason,
+        )
+        val emptyFence = """<math><mfenced></mfenced></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(emptyFence, density = 1f).unsupportedReason,
         )
         val customDelimiters = """<math><mfenced open="[" close="]"><mi>a</mi><mi>b</mi></mfenced></math>"""
         assertEquals(
