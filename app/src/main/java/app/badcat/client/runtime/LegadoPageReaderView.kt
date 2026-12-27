@@ -1205,6 +1205,26 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         chapter?.pages?.map { it.heightPx.coerceAtLeast(1f) }.orEmpty()
 
     /**
+     * Match the pinned HorizontalPageDelegate focal point for multi-touch page drags.
+     * POINTER_UP excludes the lifted pointer while averaging the remaining contacts.
+     */
+    private fun horizontalPageFocus(event: MotionEvent): Pair<Float, Float> {
+        val pointerUp = event.actionMasked == MotionEvent.ACTION_POINTER_UP
+        val skipIndex = if (pointerUp) event.actionIndex else -1
+        var sumX = 0f
+        var sumY = 0f
+        var count = 0
+        for (index in 0 until event.pointerCount) {
+            if (index == skipIndex) continue
+            sumX += event.getX(index)
+            sumY += event.getY(index)
+            count++
+        }
+        if (count == 0) return event.x to event.y
+        return (sumX / count) to (sumY / count)
+    }
+
+    /**
      * Reverse an in-progress horizontal page drag when the pointer crosses its
      * current origin, matching the pinned Legado HorizontalPageDelegate behavior.
      */
@@ -2851,8 +2871,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (pageAnimMode == PageAnim.coverPageAnim || pageAnimMode == PageAnim.slidePageAnim ||
             pageAnimMode == PageAnim.simulationPageAnim
         ) {
-                    var dx = event.x - downX
-                    val dy = event.y - downY
+                    val (focusX, focusY) = horizontalPageFocus(event)
+                    var dx = focusX - downX
+                    val dy = focusY - downY
                     val slop = resources.displayMetrics.density *
                         if (pageAnimMode == PageAnim.simulationPageAnim) 24f else 48f
                     if (!pageDragging && abs(dx) > slop && abs(dx) > abs(dy) * 1.2f) {
@@ -2885,13 +2906,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             else -> 0
                         }
                         if (reverseDirection != 0 &&
-                            switchPageDragDirection(reverseDirection, event.x, event.y)
+                            switchPageDragDirection(reverseDirection, focusX, focusY)
                         ) {
                             dx = 0f
                         }
                         if (pageAnimMode == PageAnim.simulationPageAnim) {
-                            simulationTouchX = event.x.coerceIn(0.1f, (width - 0.1f).coerceAtLeast(0.1f))
-                            var touchY = event.y
+                            simulationTouchX = focusX.coerceIn(0.1f, (width - 0.1f).coerceAtLeast(0.1f))
+                            var touchY = focusY
                             if ((downY > height / 3f && downY < height * 2f / 3f) || pageTurnDirection < 0) {
                                 touchY = height.toFloat()
                             }

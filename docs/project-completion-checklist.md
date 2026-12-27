@@ -1,3 +1,14 @@
+# 2026-12-27｜迁移旧阅读器横向翻页多指焦点（第二类专属编号 718）
+
+- 专属编号718：固定 Legado HorizontalPageDelegate 使用所有活动指针的平均焦点，POINTER_UP 时排除即将抬起的 pointer；Canvas 横向拖动、反向切页和仿真触点现统一使用同一焦点。
+- 回归源码：扩展 ReaderView JVM contract，锁定指针平均、POINTER_UP 排除规则与横向拖动接线；未运行验证。
+
+## 第二类阅读器迁移进度（任务 718）
+
+- 已将旧横向翻页多指焦点算法接入 Canvas 触摸生产路径；连续滚动独立指针生命周期未改，旧 renderer/fallback 保留。
+
+---
+
 # 2026-12-27｜迁移旧阅读器横向拖动反向切页手势（第二类专属编号 717）
 
 - 专属编号717：固定 Legado 旧 HorizontalPageDelegate 支持拖动越过起点后反向切换相邻页；Canvas ReaderView 现于 ACTION_MOVE 中同步切换 target、拖动原点、偏移与仿真角点，并为新目标请求图片。

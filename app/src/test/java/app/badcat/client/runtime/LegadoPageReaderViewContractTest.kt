@@ -1074,4 +1074,29 @@ class LegadoPageReaderViewContractTest {
         assertTrue(touch.contains("switchPageDragDirection(reverseDirection, event.x, event.y)"))
     }
 
+    @Test
+    fun horizontalPageDragUsesPinnedMultiPointerFocalPoint() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val focus = source.substringAfter("private fun horizontalPageFocus(")
+            .substringBefore("private fun switchPageDragDirection(")
+        assertTrue(focus.contains("event.actionMasked == MotionEvent.ACTION_POINTER_UP"))
+        assertTrue(focus.contains("val skipIndex = if (pointerUp) event.actionIndex else -1"))
+        assertTrue(focus.contains("for (index in 0 until event.pointerCount)"))
+        assertTrue(focus.contains("if (index == skipIndex) continue"))
+        assertTrue(focus.contains("sumX += event.getX(index)"))
+        assertTrue(focus.contains("sumY += event.getY(index)"))
+        assertTrue(focus.contains("(sumX / count) to (sumY / count)"))
+
+        val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
+            .substringBefore("override fun performClick()")
+        val horizontal = touch.substringAfter("if (pageAnimMode == PageAnim.coverPageAnim ||")
+            .substringBefore("return true\n            }\n            MotionEvent.ACTION_UP")
+        assertTrue(horizontal.contains("val (focusX, focusY) = horizontalPageFocus(event)"))
+        assertTrue(horizontal.contains("var dx = focusX - downX"))
+        assertTrue(horizontal.contains("val dy = focusY - downY"))
+        assertTrue(horizontal.contains("switchPageDragDirection(reverseDirection, focusX, focusY)"))
+        assertTrue(horizontal.contains("simulationTouchX = focusX.coerceIn"))
+        assertTrue(horizontal.contains("var touchY = focusY"))
+    }
+
 }
