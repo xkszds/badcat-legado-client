@@ -60,6 +60,7 @@ internal class WebViewPurificationInjectionLifecycle {
     fun begin(
         pageUrl: String,
         currentUrl: String?,
+        hasScript: Boolean,
     ): Ticket? {
         // A stale page-finished callback must not invalidate the current page's ticket.
         if (currentUrl != pageUrl) return null
@@ -102,6 +103,7 @@ class BadcatWebViewPurificationAdapter(
         val ticket = lifecycle.begin(
             pageUrl = documentUrl.orEmpty(),
             currentUrl = webView.url,
+            hasScript = script != null,
         ) ?: run {
             onPageReady(false)
             return

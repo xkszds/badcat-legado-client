@@ -11,10 +11,12 @@ class BadcatWebViewPurificationAdapterTest {
         val first = lifecycle.begin(
             "https://reader.invalid/1/",
             "https://reader.invalid/1/",
+            hasScript = true,
         )!!
         val second = lifecycle.begin(
             "https://reader.invalid/2/",
             "https://reader.invalid/2/",
+            hasScript = false,
         )
         assertTrue(second != null)
         assertTrue(lifecycle.complete(second!!, "https://reader.invalid/2/"))
@@ -27,10 +29,12 @@ class BadcatWebViewPurificationAdapterTest {
         val first = lifecycle.begin(
             "https://reader.invalid/1/",
             "https://reader.invalid/1/",
+            hasScript = true,
         )!!
         val second = lifecycle.begin(
             "https://reader.invalid/2/",
             "https://reader.invalid/2/",
+            hasScript = true,
         )!!
 
         assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
@@ -43,10 +47,12 @@ class BadcatWebViewPurificationAdapterTest {
         val first = lifecycle.begin(
             "https://reader.invalid/same/",
             "https://reader.invalid/same/",
+            hasScript = true,
         )!!
         val second = lifecycle.begin(
             "https://reader.invalid/same/",
             "https://reader.invalid/same/",
+            hasScript = true,
         )!!
 
         assertFalse(lifecycle.complete(first, "https://reader.invalid/same/"))
@@ -59,11 +65,13 @@ class BadcatWebViewPurificationAdapterTest {
         val first = lifecycle.begin(
             "https://reader.invalid/1/",
             "https://reader.invalid/1/",
+            hasScript = true,
         )!!
 
         val currentWithoutScript = lifecycle.begin(
             "https://reader.invalid/2/",
             "https://reader.invalid/2/",
+            hasScript = false,
         )
         assertTrue(currentWithoutScript != null)
         assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
@@ -76,12 +84,14 @@ class BadcatWebViewPurificationAdapterTest {
         val current = lifecycle.begin(
             "https://reader.invalid/current/",
             "https://reader.invalid/current/",
+            hasScript = true,
         )!!
 
         assertTrue(
             lifecycle.begin(
                 "https://reader.invalid/stale/",
                 "https://reader.invalid/current/",
+                hasScript = true,
             ) == null,
         )
         assertTrue(lifecycle.complete(current, "https://reader.invalid/current/"))
@@ -93,6 +103,7 @@ class BadcatWebViewPurificationAdapterTest {
         val ticket = lifecycle.begin(
             "https://reader.invalid/no-script/",
             "https://reader.invalid/no-script/",
+            hasScript = false,
         )
         assertTrue(ticket != null)
         assertTrue(lifecycle.complete(ticket!!, "https://reader.invalid/no-script/"))
@@ -105,6 +116,7 @@ class BadcatWebViewPurificationAdapterTest {
             lifecycle.begin(
                 "https://reader.invalid/stale/",
                 "https://reader.invalid/current/",
+                hasScript = true,
             ) == null,
         )
     }
