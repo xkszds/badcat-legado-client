@@ -69,8 +69,8 @@ class SourceChapterReadAloudHostContractTest {
     fun pageFinishedRestoreHelpersRemainInsideTheReaderActivityClass() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        assertTrue(reader.contains("\\n    private fun applyReaderUiSettings()"))
-        assertFalse(reader.contains("\\n    }\\n    }\\n\\n    private fun applyReaderUiSettings()"))
+        assertTrue(reader.contains("\n        }\n    }\n\n    private fun applyReaderUiSettings()"))
+        assertFalse(reader.contains("\n        }\n    }\n    }\n\n    private fun applyReaderUiSettings()"))
     }
 
 

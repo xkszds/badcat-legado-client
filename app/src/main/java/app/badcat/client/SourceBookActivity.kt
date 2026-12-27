@@ -2367,6 +2367,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             applyPendingHighlightPositionIfReady()
             // Re-evaluate only after the matching document and its chapter metadata are ready.
         }
+    }
 
     private fun applyReaderUiSettings() {
         val showProgress = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)
