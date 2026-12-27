@@ -29,6 +29,73 @@ class MobiFileChapterIdentityTest {
     }
 
     @Test
+    fun kf6ChaptersSharingOneSectionAreSlicedAtTheirOwnTocPositions() {
+        val first = resolveMobiKf6SectionSlice(
+            sectionStart = 100,
+            sectionTextLength = 80,
+            chapterFilePosition = 110,
+            nextChapterFilePosition = 145,
+            currentSectionIndex = 2,
+            nextChapterSectionIndex = 2,
+        )
+        val second = resolveMobiKf6SectionSlice(
+            sectionStart = 100,
+            sectionTextLength = 80,
+            chapterFilePosition = 145,
+            nextChapterFilePosition = null,
+            currentSectionIndex = 2,
+            nextChapterSectionIndex = null,
+        )
+
+        assertEquals(10, first?.startOffset)
+        assertEquals(45, first?.endOffset)
+        assertEquals(true, first?.endsAtNextChapter)
+        assertEquals(45, second?.startOffset)
+        assertEquals(80, second?.endOffset)
+        assertEquals(false, second?.endsAtNextChapter)
+    }
+
+    @Test
+    fun kf6StopsBeforeTheNextChapterEvenWhenItStartsInAnotherSection() {
+        val slice = resolveMobiKf6SectionSlice(
+            sectionStart = 100,
+            sectionTextLength = 80,
+            chapterFilePosition = 110,
+            nextChapterFilePosition = 220,
+            currentSectionIndex = 2,
+            nextChapterSectionIndex = 3,
+        )
+
+        assertEquals(10, slice?.startOffset)
+        assertEquals(80, slice?.endOffset)
+        assertEquals(false, slice?.endsAtNextChapter)
+    }
+
+    @Test
+    fun kf6RejectsChapterPositionsOutsideTheResolvedSection() {
+        assertEquals(null, resolveMobiKf6SectionSlice(
+            sectionStart = 100,
+            sectionTextLength = 80,
+            chapterFilePosition = 181,
+            nextChapterFilePosition = null,
+            currentSectionIndex = 2,
+            nextChapterSectionIndex = null,
+        ))
+    }
+
+    @Test
+    fun productionKf6PathUsesTocBoundarySlicingAndStopsAtNextSection() {
+        val root = generateSequence(File(requireNotNull(System.getProperty("user.dir"))).absoluteFile) {
+            it.parentFile
+        }.first { File(it, "app/src/main").isDirectory }
+        val source = File(root, "app/src/main/java/io/legado/app/model/localBook/MobiFile.kt").readText()
+
+        assertTrue(source.contains("resolveMobiKf6SectionSlice("))
+        assertTrue(source.contains("nextChapterSection?.index == section.index"))
+        assertTrue(source.contains("firstSectionText.substring(firstSectionSlice.startOffset"))
+    }
+
+    @Test
     fun kf8FinalChapterKeepsItsInitialSectionWhenThereIsNoNextPosition() {
         val result = resolveMobiKf8InitialSectionContent(
             hasValidNextPosition = false,

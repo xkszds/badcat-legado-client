@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 741：修复 MOBI KF8 最后一章 next position 为空时 getTextByHref 返回空串、导致首个 section 丢失；无有效下一位置读取完整当前 section，异常范围回退，正常章节仍走有界读取。新增 JVM 回归源码，未运行验证。下一条 742。详情见 docs/task-registers/02-READER-741.md。
+- 最新任务 742：修复 MOBI KF6 多个目录项落在同一 page-break section 时重复读取整段正文；现在按 TOC filepos 切片，并在同/后续 section 的下一章边界停止。新增 JVM 回归源码，未运行验证。下一条 743。详情见 docs/task-registers/02-READER-742.md。
+- 前序任务 741：修复 MOBI KF8 最后一章 next position 为空时 getTextByHref 返回空串、导致首个 section 丢失；无有效下一位置读取完整当前 section，异常范围回退，正常章节仍走有界读取。新增 JVM 回归源码，未运行验证。详情见 docs/task-registers/02-READER-741.md。
 - 前序任务 740：修复 MOBI KF6/KF8 目录追加时只写 URL 序号、不写 BookChapter.index 的问题；共用追加器按列表位置分配唯一 index，并保留卷节点 skip 与 nextUrl。新增 JVM 回归源码，未运行验证。详情见 docs/task-registers/02-READER-740.md。
 - 前序任务 739：修正全局高亮规则管理的复制/排序/编辑并发/超时校验与 onResume Room 重读；复制会真实插入新 UUID 规则并保留样式、分组和启停字段。扩展 contract，未运行验证。详情见 `docs/task-registers/02-READER-739.md`。
 - 前序任务 738：新增自动高亮规则全局管理页，复用唯一 Room DAO；支持搜索/分组筛选、规则新增编辑与完整样式、启停删除、批量操作、排序、分组管理、JSON 导入导出。详情见 `docs/task-registers/02-READER-738.md`。

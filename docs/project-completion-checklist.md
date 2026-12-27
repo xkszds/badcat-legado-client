@@ -1,3 +1,8 @@
+# 2026-12-28｜修复 MOBI KF6 同一 section 多章重复正文（第二类专属编号 742）
+
+- KF6 正文按 TOC filepos 从当前 section 精确切片；同 section 下一章作为结束位置，跨 section 时在目标 section 前停止，避免多个目录项重复展示整段正文。
+- 新增 JVM 回归源码覆盖同 section 切片、跨 section 边界、无下一章及越界位置。未运行 Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK。
+
 # 2026-12-28｜修复 MOBI KF8 最后一章丢失首个 section（第二类专属编号 741）
 
 - KF8 最后一章 nextUrl/next position 为空时，改为读取当前 section 全文；正常有效下一位置继续使用有界片段读取，异常范围回退当前 section，避免首个 section 静默丢失。

@@ -63,6 +63,38 @@ internal fun resolveMobiKf8InitialSectionContent(
     }
 }
 
+/**
+ * KF6 TOC positions are byte offsets inside page-break sections. Multiple TOC
+ * entries can point into one section, so chapter content must be sliced at the
+ * next entry rather than returning the same whole section for every chapter.
+ */
+internal data class MobiKf6SectionSlice(
+    val startOffset: Int,
+    val endOffset: Int,
+    val endsAtNextChapter: Boolean,
+)
+
+internal fun resolveMobiKf6SectionSlice(
+    sectionStart: Int,
+    sectionTextLength: Int,
+    chapterFilePosition: Int,
+    nextChapterFilePosition: Int?,
+    currentSectionIndex: Int,
+    nextChapterSectionIndex: Int?,
+): MobiKf6SectionSlice? {
+    val startOffset = chapterFilePosition - sectionStart
+    if (startOffset !in 0..sectionTextLength) return null
+    val endsAtNextChapter = nextChapterFilePosition != null &&
+        nextChapterSectionIndex == currentSectionIndex &&
+        nextChapterFilePosition >= chapterFilePosition
+    val endOffset = if (endsAtNextChapter) {
+        (nextChapterFilePosition!! - sectionStart).coerceIn(startOffset, sectionTextLength)
+    } else {
+        sectionTextLength
+    }
+    return MobiKf6SectionSlice(startOffset, endOffset, endsAtNextChapter)
+}
+
 class MobiFile(var book: Book) : AutoCloseable {
 
     companion object : BaseLocalBookParse {
@@ -225,18 +257,30 @@ class MobiFile(var book: Book) : AutoCloseable {
         if (chapter.isVolume && chapter.url.startsWith("skip:")) return ""
         var section = kf6Book.getSectionByHref(chapter.url) ?: return null
         val nextSectionHref = chapter.getVariable("nextUrl")
+        val chapterFilePosition = chapter.url.substringAfter("filepos:").toIntOrNull() ?: return null
+        val nextChapterFilePosition = nextSectionHref.substringAfter("filepos:").toIntOrNull()
+        val nextChapterSection = nextChapterFilePosition?.let {
+            kf6Book.getSectionByHref(nextSectionHref)
+        }
 
+        val firstSectionText = kf6Book.getSectionText(section)
+        val firstSectionSlice = resolveMobiKf6SectionSlice(
+            sectionStart = section.start,
+            sectionTextLength = firstSectionText.length,
+            chapterFilePosition = chapterFilePosition,
+            nextChapterFilePosition = nextChapterFilePosition,
+            currentSectionIndex = section.index,
+            nextChapterSectionIndex = nextChapterSection?.index,
+        ) ?: return null
         val sb = StringBuilder()
-        sb.append(kf6Book.getSectionText(section))
-        while (true) {
-            section = section.next ?: break
-            if (section.href == nextSectionHref) {
-                break
+        sb.append(firstSectionText.substring(firstSectionSlice.startOffset, firstSectionSlice.endOffset))
+        if (!firstSectionSlice.endsAtNextChapter) {
+            while (true) {
+                section = section.next ?: break
+                if (nextChapterSection?.index == section.index) break
+                if (kf6Book.sectionIdMap[section.index] != null) break
+                sb.append(kf6Book.getSectionText(section))
             }
-            if (kf6Book.sectionIdMap[section.index] != null) {
-                break
-            }
-            sb.append(kf6Book.getSectionText(section))
         }
 
         val soup = Jsoup.parse(sb.toString())
