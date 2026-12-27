@@ -871,6 +871,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var highlightRefreshGeneration: Long = 0L
     private val readerScrollState = ReadAloudReaderScrollState()
     private val legacyDomAnchorState = LegacyReaderDomAnchorState()
+    private var legacyBookmarkRestoreGeneration = 0L
     private var imageClickJob: Job? = null
     @Volatile private var imageClickGeneration: Long = 0L
     private var buttonClickJob: Job? = null
@@ -1706,6 +1707,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onPersisted?.invoke(anchorPersisted)
         }
         val expectedUrl = latestReaderBaseUrl
+        val expectedHostDocumentGeneration = if (::legacyReaderWebViewHost.isInitialized) legacyReaderWebViewHost.currentDocumentGeneration() else -1L
         if (!::body.isInitialized || chapterUrl.isBlank() || readerScrollState.isProgrammatic ||
             body.url != expectedUrl || body.progress < 100
         ) {
@@ -1720,7 +1722,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             viewportAdapter.captureFirstVisibleParagraph { snapshot ->
                 var anchorPersisted = false
                 try {
-                    if (isDestroyed || !::body.isInitialized) return@captureFirstVisibleParagraph
+                    if (isFinishing || isDestroyed || !::body.isInitialized ||
+                        !legacyReaderWebViewHost.isCurrentDocumentGeneration(expectedHostDocumentGeneration)
+                    ) return@captureFirstVisibleParagraph
                     if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
                         body.url != expectedUrl
                     ) return@captureFirstVisibleParagraph
@@ -4752,6 +4756,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val stableViewportOffsetPx = if (stableViewportItemId != null) viewportOffsetPx else 0
         // A new restore supersedes any earlier pending legacy bookmark request.
+        val bookmarkRequestGeneration = ++legacyBookmarkRestoreGeneration
         legacyDomAnchorState.clearPendingBookmarkRequest()
         nativePageReaderActive = false
         if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
@@ -4789,6 +4794,24 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val viewportAdapter = legacyReaderDomViewportAdapter ?: return
         val expectedChapterUrl = currentChapterUrl
         val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
+        fun retainPendingBookmarkForNextDocument() {
+            if (bookmarkRequestGeneration != legacyBookmarkRestoreGeneration ||
+                isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
+                expectedChapterUrl != currentChapterUrl
+            ) return
+            if (legacyDomAnchorState.pendingBookmarkPositionKey != null &&
+                legacyDomAnchorState.pendingBookmarkPositionKey != bookmarkPositionKey
+            ) return
+            legacyDomAnchorState.pendingBookmarkY = fallbackScrollY.takeIf { stableViewportItemId == null }
+            legacyDomAnchorState.pendingBookmarkFallbackY =
+                fallbackScrollY.takeIf { stableViewportItemId != null && bookmarkPositionKey != null }
+            legacyDomAnchorState.pendingBookmarkPositionKey = bookmarkPositionKey
+            legacyDomAnchorState.pendingBookmarkChapterUrl = expectedChapterUrl.takeIf { bookmarkPositionKey != null }
+            legacyDomAnchorState.pendingBookmarkDocumentVersion =
+                documentVersion.takeIf { bookmarkPositionKey != null } ?: -1L
+            legacyDomAnchorState.pendingBookmarkViewportItemId = stableViewportItemId
+            legacyDomAnchorState.pendingBookmarkViewportOffsetPx = stableViewportOffsetPx
+        }
         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
         var callbackDelivered = false
         try {
@@ -4796,11 +4819,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 if (callbackDelivered) return@restoreParagraphViewport
                 callbackDelivered = true
                 val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                if (!completed || isFinishing || isDestroyed || !::body.isInitialized ||
-                    documentVersion != readerDocumentVersion || expectedChapterUrl != currentChapterUrl ||
-                    body.url != latestReaderBaseUrl ||
-                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                if (!completed) return@restoreParagraphViewport
+                if (isFinishing || isDestroyed || !::body.isInitialized ||
+                    documentVersion != readerDocumentVersion || expectedChapterUrl != currentChapterUrl
                 ) return@restoreParagraphViewport
+                if (body.url != latestReaderBaseUrl ||
+                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                ) {
+                    retainPendingBookmarkForNextDocument()
+                    return@restoreParagraphViewport
+                }
                 if (result == "true") {
                     saveCurrentScrollPosition()
                 } else {
@@ -4818,10 +4846,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 callbackDelivered = true
                 val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
                 if (completed && !isFinishing && !isDestroyed && ::body.isInitialized &&
-                    documentVersion == readerDocumentVersion && expectedChapterUrl == currentChapterUrl &&
-                    body.url == latestReaderBaseUrl &&
-                    legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                    documentVersion == readerDocumentVersion && expectedChapterUrl == currentChapterUrl
                 ) {
+                    if (body.url != latestReaderBaseUrl ||
+                        !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                    ) {
+                        retainPendingBookmarkForNextDocument()
+                        return
+                    }
                     body.scrollTo(0, fallbackScrollY)
                     saveCurrentScrollPosition()
                     if (bookmarkPositionKey != null) {

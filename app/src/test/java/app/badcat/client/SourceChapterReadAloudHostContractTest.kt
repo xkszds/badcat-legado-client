@@ -147,6 +147,23 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun bookmarkAndViewportCaptureCallbacksPreserveGenerationOwnedStateAcrossNavigation() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val bookmark = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
+            .substringBefore("private fun showReaderTools()")
+        val capture = reader.substringAfter("private fun persistReaderViewport(")
+            .substringBefore("private fun persistScrollPositionIfNeeded()")
+        assertTrue(bookmark.contains("bookmarkRequestGeneration != legacyBookmarkRestoreGeneration"))
+        assertTrue(bookmark.contains("pendingBookmarkViewportItemId = stableViewportItemId"))
+        assertTrue(bookmark.contains("retainPendingBookmarkForNextDocument()"))
+        assertTrue(bookmark.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
+        assertTrue(capture.contains("expectedHostDocumentGeneration"))
+        assertTrue(capture.contains("isCurrentDocumentGeneration(expectedHostDocumentGeneration)"))
+        assertTrue(capture.contains("deliverCompletion(anchorPersisted)"))
+    }
+
+    @Test
     fun legacyDomFallbackCallbacksAreFencedAndReleaseTheirOwnScrollGenerations() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 690：收口剩余 DOM 适配器调用点的取消、generation release 与同步异常路径；书签/历史 fallback/朗读/UTF-16 高亮恢复统一增加 host-generation fence、once guard 和异常保护，只有真实 DOM restore/highlight 成功后才持久化位置。静态审查，验证未运行。下一条 691。详情见 `docs/task-registers/02-READER-690.md`。
+- 最新任务 691：修复同章节 WebView 重载时历史书签跳转因旧 callback 被正确 fence 后丢失的问题；新增 bookmark 专属 pending DOM anchor 与 request generation，导航取消后可由新 page-finished 续接；viewport capture 增加 host-generation fence，旧文档快照不再写入偏好。静态审查，验证未运行。下一条 692。详情见 `docs/task-registers/02-READER-691.md`。
+- 任务 690：收口剩余 DOM 适配器调用点的取消、generation release 与同步异常路径；书签/历史 fallback/朗读/UTF-16 高亮恢复统一增加 host-generation fence、once guard 和异常保护，只有真实 DOM restore/highlight 成功后才持久化位置。静态审查，验证未运行。详情见 `docs/task-registers/02-READER-690.md`。
 - 任务 689：修正 BadcatPurificationModelsTest 仍断言旧三参数 page-finished restore 调用的问题；测试现锁定 host document generation 捕获、四参数 restore 调用与 generation fence，并拒绝旧签名。静态审查，验证未运行。详情见 `docs/task-registers/02-READER-689.md`。
 - 任务 688：修正任务687的 DOM restore callback 多余闭合并统一 page-finished 缩进；同时将回归契约精确定位到 evaluator 同步异常 catch，锁定 callback/catch 均先完成自身 scroll generation 再检查 document fence。静态结构审查，验证未运行。详情见 `docs/task-registers/02-READER-688.md`。
 - 任务 687：修复过期文档取消回调的程序化滚动租约泄漏；Activity 的 DOM restore callback 和同步异常 catch 现在无论 document fence 是否有效，都会先尝试完成自己持有的 scroll generation，再仅在 generation 与文档均当前时执行 fallback/持久化，旧 generation 不会清除用户或新恢复任务状态。静态审查，验证未运行。详情见 `docs/task-registers/02-READER-687.md`。

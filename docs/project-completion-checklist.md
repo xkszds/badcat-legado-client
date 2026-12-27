@@ -1,7 +1,7 @@
-## 第二类阅读器迁移进度（任务 690）
+## 第二类阅读器迁移进度（任务 691）
 
-- 任务690复核所有剩余 DOM adapter 调用点，修复书签视口恢复、Canvas→WebView 历史锚点恢复、朗读 DOM 高亮和 UTF-16 高亮定位的导航取消/同步异常缺口；各调用增加 host document generation fence 与 once guard，scroll callback 先释放自身 generation，失败/过期结果不写回位置，书签同步失败保留 pixel fallback，native-fallback 保留 anchor。
-- 任务689修正净化模型测试的四参数 page-finished restore 契约；任务688修正 callback 结构；任务687修复 scroll-generation 租约泄漏；任务686修复 WebView 导航取消 callback 丢失及同 URL generation fence。
+- 任务691修复同章节 WebView 重载期间历史书签跳转丢失：新增 bookmark 专属 pending viewport anchor 和 request generation，旧文档 callback 仅在仍拥有当前请求时重新排队；新 page-finished 优先消费匹配 bookmark anchor。persistReaderViewport capture callback 增加 host document-generation fence，旧文档 snapshot 不得持久化。
+- 任务690收口其余 DOM adapter 的导航取消、scroll-generation release、异常与 host-generation fence；任务689修正净化模型测试签名；任务688修正 callback 结构；任务687修复 scroll-generation 租约泄漏；任务686修复导航取消 callback 丢失。
 - 本轮仅静态源码/回归契约审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK 未运行。未改 workflow、未访问服务器、未操作原始 APK/原始数据；旧 WebView fallback 保留。
 - DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
 

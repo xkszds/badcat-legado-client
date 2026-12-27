@@ -25,6 +25,9 @@ internal class LegacyReaderDomAnchorState {
     var pendingBookmarkPositionKey: String? = null
     var pendingBookmarkChapterUrl: String? = null
     var pendingBookmarkDocumentVersion: Long = -1L
+    /** Bookmark-specific DOM anchor survives cancellation while the same chapter reloads. */
+    var pendingBookmarkViewportItemId: String? = null
+    var pendingBookmarkViewportOffsetPx: Int = 0
 
     /** Legacy pixel-only progress is held until its DOM paragraph anchor is migrated. */
     var pendingLegacyScrollMigrationChapterUrl: String? = null
@@ -38,6 +41,8 @@ internal class LegacyReaderDomAnchorState {
         pendingBookmarkPositionKey = null
         pendingBookmarkChapterUrl = null
         pendingBookmarkDocumentVersion = -1L
+        pendingBookmarkViewportItemId = null
+        pendingBookmarkViewportOffsetPx = 0
     }
 
     fun clearPendingViewport(clearScrollY: Boolean = false) {

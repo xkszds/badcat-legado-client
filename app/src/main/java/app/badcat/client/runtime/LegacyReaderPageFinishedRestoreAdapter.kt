@@ -36,6 +36,8 @@ internal object LegacyReaderPageFinishedRestoreAdapter {
         val bookmarkTarget = state.pendingBookmarkY.takeIf { bookmarkMatchesCurrentDocument }
         val bookmarkPositionKey = state.pendingBookmarkPositionKey.takeIf { bookmarkMatchesCurrentDocument }
         val bookmarkFallbackTarget = state.pendingBookmarkFallbackY.takeIf { bookmarkMatchesCurrentDocument }
+        val bookmarkViewportItemId = state.pendingBookmarkViewportItemId.takeIf { bookmarkMatchesCurrentDocument }
+        val bookmarkViewportOffsetPx = state.pendingBookmarkViewportOffsetPx
 
         val migrationChapterUrl = state.pendingLegacyScrollMigrationChapterUrl
         val migrationDocumentVersion = state.pendingLegacyScrollMigrationDocumentVersion
@@ -45,8 +47,9 @@ internal object LegacyReaderPageFinishedRestoreAdapter {
             readLegacyScrollY()
         } else null
 
-        val viewportItemId = state.pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }
-        val viewportOffsetPx = state.pendingViewportOffsetPx
+        val viewportItemId = bookmarkViewportItemId
+            ?: state.pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }
+        val viewportOffsetPx = if (bookmarkViewportItemId != null) bookmarkViewportOffsetPx else state.pendingViewportOffsetPx
         val nativeFallbackAnchor = state.pendingNativeFallbackViewportAnchor
 
         state.clearPendingBookmarkRequest()

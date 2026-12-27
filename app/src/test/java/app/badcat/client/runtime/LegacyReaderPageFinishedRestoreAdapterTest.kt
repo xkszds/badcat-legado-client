@@ -10,6 +10,28 @@ import org.junit.Test
 
 class LegacyReaderPageFinishedRestoreAdapterTest {
     @Test
+    fun legacyBookmarkViewportAnchorSurvivesSameChapterDocumentNavigation() {
+        val state = LegacyReaderDomAnchorState()
+        state.pendingBookmarkPositionKey = "bookmark-key"
+        state.pendingBookmarkChapterUrl = "chapter-a"
+        state.pendingBookmarkDocumentVersion = 7L
+        state.pendingBookmarkFallbackY = 240
+        state.pendingBookmarkViewportItemId = "p:8:13"
+        state.pendingBookmarkViewportOffsetPx = -17
+        state.pendingViewportItemId = "p:2:4"
+        state.pendingViewportOffsetPx = 5
+
+        val plan = LegacyReaderPageFinishedRestoreAdapter.consume(
+            state = state, currentChapterUrl = "chapter-a", documentVersion = 7L, readLegacyScrollY = { 0 },
+        )
+
+        assertEquals("p:8:13", plan.viewportItemId)
+        assertEquals(-17, plan.viewportOffsetPx)
+        assertEquals(240, plan.fallbackTarget)
+        assertNull(state.pendingBookmarkViewportItemId)
+    }
+
+    @Test
     fun matchingBookmarkWinsAndItsOneShotStateIsConsumed() {
         val state = LegacyReaderDomAnchorState().apply {
             pendingBookmarkY = 120
