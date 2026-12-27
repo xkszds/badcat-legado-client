@@ -1,3 +1,15 @@
+# 第二类专属编号 723｜对齐连续滚动 fling 的上游速度指针与计算时机
+
+- 日期：2026-12-27；基于 main `8f43c520b03de2fcb609e8519b3e571c39ccb03d`；承接任务722；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游依据：ScrollPageDelegate.onScroll 每次有效 MOVE 先 addMovement 再 computeCurrentVelocity(1000)；onAnimStart 使用 mVelocity.yVelocity（默认 pointer ID 0）。ACTION_UP/CANCEL 不追加 movement 或重新计算。
+- 修复：Canvas 在有效 scrollDragging MOVE 中追加 movement 后立即计算 velocity；UP/CANCEL 直接使用 VelocityTracker.yVelocity，不再按 activeScrollPointerId 查询，也不在结束事件重新计算。
+- 回归源码：扩展 ReaderView contract，锁定 MOVE 的 add→compute 顺序、UP/CANCEL 的默认 yVelocity 使用及无额外采样/计算。未运行验证。
+- 边界：仅校准 fling velocity 的指针选择与计算时机；保留任务721/722的 pointer handoff、MOVE-only sampling、Euclidean slop 和滚动起点语义。旧阅读器主体与按需 WebView fallback 保留。
+- 状态：生产代码与回归源码已更新；静态审查，验证未运行。
+- 下一条第二类专属编号：724。
+
+---
+
 # 第二类专属编号 722｜迁移连续滚动的欧氏滑动阈值与首次起点重置
 
 - 日期：2026-12-27；基于 main `c60bc4b7b042aa685c675557a823da85dd5534f7`；承接任务721；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

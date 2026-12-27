@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 722：迁移连续滚动欧氏滑动阈值与首次起点重置；横向/纵向/斜向均按配置 pageTouchSlop 的平方距离严格比较，首次越阈先应用滚动位移再重设 pointer 0 起点。新增共享 touch-slop JVM 测试与 ReaderView contract；未运行验证。下一条723。详情见 docs/task-registers/02-READER-722.md。
+- 最新任务 723：对齐连续滚动 fling 的上游速度指针与计算时机；MOVE 采样后立即 computeCurrentVelocity(1000)，UP/CANCEL 使用 VelocityTracker.yVelocity 默认 pointer ID 0。新增 ReaderView contract；未运行验证。下一条724。详情见 docs/task-registers/02-READER-723.md。
+- 前序任务 722：迁移连续滚动欧氏滑动阈值与首次起点重置；横向/纵向/斜向均按配置 pageTouchSlop 的平方距离严格比较，首次越阈先应用滚动位移再重设 pointer 0 起点。新增共享 touch-slop JVM 测试与 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-722.md。
 - 前序任务 721：对齐连续滚动 POINTER_UP 起点与速度采样生命周期；每次抬起均按上游 event.x/event.y（pointer 0）重设滚动基准，活动 pointer ID 仍独立交接；VelocityTracker 仅在有效 ACTION_MOVE 采样；ACTION_UP/CANCEL 不追加采样。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-721.md。
 - 前序任务 720：修复连续滚动多指抬起后的活动指针交接；按固定 ScrollPageDelegate 的最后剩余触点语义选择后续 active pointer。其起点与速度采样细节由任务721进一步校准。新增 JVM helper 测试与 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-720.md。
 - 前序任务 719：将固定 Legado HorizontalPageDelegate 的平方距离滑动阈值和首次拖动起点重置迁入 Canvas；接通既有 pageTouchSlop 偏好，默认回退 Android scaledTouchSlop，斜向位移按 Euclidean 距离判定。新增 JVM helper 测试并修正旧 centroid contract 断言；未运行验证。已由任务720承接。详情见 docs/task-registers/02-READER-719.md。

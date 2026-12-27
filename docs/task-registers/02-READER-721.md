@@ -23,3 +23,7 @@
 - 回归源码：更新 POINTER_UP contract，新增 VelocityTracker 采样生命周期 contract。现有双指/三指 helper 测试继续覆盖 lastRemainingPointerIndex。
 - 状态：生产与回归源码已同步；本轮未运行 Gradle/JUnit/Instrumentation/CI/构建/APK/API28/35。旧阅读器主体与 WebView fallback 保留。
 - 下一条第二类专属编号：722。
+
+## 后续精确上游校准（任务723）
+
+- 任务723复核 pinned ScrollPageDelegate.onAnimStart 使用 `mVelocity.yVelocity`（默认 pointer ID 0），而不是当前活动 pointer ID；并将 computeCurrentVelocity 固定在每次有效 MOVE 采样后。任务721保留的 MOVE-only movement 生命周期不变，fling velocity 的 pointer 选择/计算时机以任务723为准。

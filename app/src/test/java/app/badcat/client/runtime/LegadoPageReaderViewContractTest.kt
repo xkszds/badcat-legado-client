@@ -478,13 +478,21 @@ class LegadoPageReaderViewContractTest {
             .substringBefore("if (pageAnimMode == PageAnim.coverPageAnim")
         val dragging = scrollMove.substringAfter("if (scrollDragging) {").trimStart()
         assertTrue(dragging.startsWith("velocityTracker?.addMovement(event)"))
+        assertTrue(dragging.indexOf("velocityTracker?.computeCurrentVelocity(1000)") >
+            dragging.indexOf("velocityTracker?.addMovement(event)"))
 
         val up = touch.substringAfter("MotionEvent.ACTION_UP -> {")
             .substringBefore("MotionEvent.ACTION_CANCEL ->")
         assertFalse(up.contains("addMovement(event)"))
+        assertFalse(up.contains("computeCurrentVelocity("))
+        assertTrue(up.contains("velocityTracker?.yVelocity ?: 0f"))
 
         val cancel = touch.substringAfter("MotionEvent.ACTION_CANCEL -> {")
         assertFalse(cancel.contains("addMovement(event)"))
+        assertFalse(cancel.contains("computeCurrentVelocity("))
+        assertTrue(cancel.contains("velocityTracker?.yVelocity ?: 0f"))
+
+        assertFalse(touch.contains("getYVelocity(activeScrollPointerId)"))
     }
 
     @Test

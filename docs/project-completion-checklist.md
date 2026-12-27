@@ -1,11 +1,11 @@
-# 2026-12-27｜迁移连续滚动的欧氏滑动阈值与首次起点重置（第二类专属编号 722）
+# 2026-12-27｜对齐连续滚动 fling 的上游速度指针与计算时机（第二类专属编号 723）
 
-- 专属编号722：连续滚动与横向分页共用严格 Euclidean touch-slop helper；按配置 pageTouchSlop² 判定，不再使用固定8dp/纵向1.15倍方向门禁。首次越阈先应用当前滚动位移，再以 event.x/event.y 重设 pointer 0 起点与 offset baseline。
-- 回归源码：新增共享 touch-slop JVM 测试，覆盖严格边界、横向/纵向/斜向及 Float→Int 语义；扩展 ReaderView contract 锁定配置门禁与首帧重置顺序。
+- 专属编号723：ScrollPageDelegate 在有效 MOVE 的 addMovement 后立即 computeCurrentVelocity(1000)，onAnimStart 使用 VelocityTracker.yVelocity 默认 pointer ID 0；ACTION_UP/CANCEL 不追加采样或重新计算。Canvas 已对齐此时序与指针选择，仍保留 activeScrollPointerId 仅用于触摸坐标跟踪。
+- 回归源码：扩展 ReaderView contract，锁定 MOVE add→compute 顺序、UP/CANCEL 默认 yVelocity 与无额外采样/计算。
 
-## 第二类阅读器迁移进度（任务 722）
+## 第二类阅读器迁移进度（任务 723）
 
-- 连续滚动 drag-start 与横向分页共用配置化 Euclidean slop；首次滚动位移先提交，再重设上游起点。任务721的 pointer/VelocityTracker 生命周期保持不变，旧 renderer/fallback 保留。
+- 连续滚动 fling 速度采样与 pinned 上游一致；任务721 pointer/起点生命周期、任务722 Euclidean slop/首次起点重置保持不变，旧 renderer/fallback 保留。
 
 ---
 

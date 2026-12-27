@@ -2862,6 +2862,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     }
                     if (scrollDragging) {
                         velocityTracker?.addMovement(event)
+                        velocityTracker?.computeCurrentVelocity(1000)
                         val value = chapter ?: return true
                         val viewportHeight = scrollPageHeightPx()
                         if (viewportHeight <= 0f || value.pageSize == 0) return true
@@ -2980,10 +2981,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 }
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     if (scrollDragging) {
-                        velocityTracker?.computeCurrentVelocity(1000)
-                        val velocityY = if (activeScrollPointerId != MotionEvent.INVALID_POINTER_ID) {
-                            velocityTracker?.getYVelocity(activeScrollPointerId) ?: 0f
-                        } else 0f
+                        val velocityY = velocityTracker?.yVelocity ?: 0f
                         startScrollFling(velocityY)
                         scrollDragging = false
                         activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
@@ -3041,10 +3039,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 activeSelectionHandle = null
                 if (pageDragging) animatePageTurn(commit = false)
                 if (pageAnimMode == PageAnim.scrollPageAnim && scrollDragging) {
-                    velocityTracker?.computeCurrentVelocity(1000)
-                    val velocityY = if (activeScrollPointerId != MotionEvent.INVALID_POINTER_ID) {
-                        velocityTracker?.getYVelocity(activeScrollPointerId) ?: 0f
-                    } else 0f
+                    val velocityY = velocityTracker?.yVelocity ?: 0f
                     startScrollFling(velocityY)
                 }
                 scrollDragging = false
