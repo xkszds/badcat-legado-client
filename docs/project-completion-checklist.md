@@ -1,6 +1,6 @@
 ## 第二类阅读器迁移进度（任务 706）
 
-- 任务706：MathML mphantom 的1..32个非空受限表达式内容接入透明 ForegroundColorSpan；保留字符、UTF-16 source map、测量宽度和 Canvas 行布局，普通兄弟文本保持可见。
+- 任务706：MathML mphantom 的1..32个非空受限表达式内容接入 MathMlPhantomSpan marker；producer 显式透明绘制色并抑制装饰/背景/链接，保留字符、UTF-16 source map、测量宽度和 Canvas 行布局，普通兄弟文本保持可见。
 - 任务705：mfenced 的1..32个直接 operand 复用 bounded validExpression，支持 token、mrow、mfrac/msqrt/mroot 和嵌套 mfenced。
 - 任务704：默认无属性 mfenced 支持1..32个直接 token，逗号插入前一 operand 结束边界并保留标签间空白。
 - 任务703：msup/msub/mover/munder 的 base 支持直接 token 或一层 token-only mrow，script Span 仅作用于第二个直接 token。
@@ -12,7 +12,7 @@
 
 # 2026-12-27｜MathML mphantom 透明墨迹迁移（第二类专属编号 706）
 
-- 专属编号706：受限 mphantom 接入 Canvas；对1..32个非空可见表达式内容应用 ForegroundColorSpan(Color.TRANSPARENT)，保留 Spanned 文本、source map、StaticLayout 测量宽度与行布局。
+- 专属编号706：受限 mphantom 接入 Canvas；对1..32个非空可见表达式内容应用 MathMlPhantomSpan marker，producer 显式透明 textColor 并抑制装饰/背景/链接，保留 Spanned 文本、source map、StaticLayout 测量宽度与行布局。
 - parser instrumentation 覆盖透明 Span、源坐标、普通兄弟颜色、空内容和33项拒绝；producer instrumentation 覆盖透明列仍参与测量、后续普通文本保持可见；JVM contract 锁定实际 allowlist/TagHandler/producer 路径。
 - 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号707。
 
