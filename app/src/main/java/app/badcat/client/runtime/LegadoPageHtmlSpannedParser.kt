@@ -312,7 +312,7 @@ internal object LegadoPageHtmlSpannedParser {
             var scriptStart: Int? = null,
         )
 
-        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "msup", "msub", "mfrac", "msqrt")
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mfrac", "msqrt")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
@@ -1090,7 +1090,9 @@ internal object LegadoPageHtmlSpannedParser {
 
         fun rewrittenTag(tag: String, sourceName: String): String? {
             val targetName = when (sourceName) {
-                "math", "mrow" -> "span"
+                "math" -> "span"
+                // Preserve mrow as a TagHandler boundary so mfrac can insert its
+                // generated separator after an entire grouped numerator.
                 else -> sourceName
             }
             val pattern = Regex(
@@ -1151,15 +1153,33 @@ internal object LegadoPageHtmlSpannedParser {
                 if (name in tokenElements && element.children().isNotEmpty()) {
                     return unsupported("html-mathml-inline-unsupported")
                 }
+                if (name == "mrow") {
+                    if (element.children().isEmpty() ||
+                        element.children().any { it.normalName() !in tokenElements } ||
+                        element.textNodes().any { it.getWholeText().isNotBlank() }
+                    ) return unsupported("html-mathml-inline-unsupported")
+                }
                 if (name == "msup" || name == "msub" || name == "mfrac") {
                     val children = element.children()
-                    if (children.size != 2 || children.any { it.normalName() !in tokenElements } ||
+                    if (children.size != 2 ||
+                        children.any { it.normalName() !in tokenElements && it.normalName() != "mrow" } ||
+                        children.any { child ->
+                            child.normalName() == "mrow" &&
+                                (child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
+                                    child.textNodes().any { it.getWholeText().isNotBlank() })
+                        } ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
                 }
                 if (name == "msqrt") {
                     val children = element.children()
-                    if (children.isEmpty() || children.any { it.normalName() !in tokenElements } ||
+                    if (children.isEmpty() ||
+                        children.any { it.normalName() !in tokenElements && it.normalName() != "mrow" } ||
+                        children.any { child ->
+                            child.normalName() == "mrow" &&
+                                (child.children().isEmpty() || child.children().any { it.normalName() !in tokenElements } ||
+                                    child.textNodes().any { it.getWholeText().isNotBlank() })
+                        } ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
                 }

@@ -281,10 +281,15 @@ class LegadoPageHtmlSpannedParserTest {
             "html-mathml-inline-unsupported",
             LegadoPageHtmlSpannedParser.parseWithSourceMap(malformedScript, density = 1f).unsupportedReason,
         )
-        val nestedFraction = """<math><mfrac><mrow><mi>a</mi></mrow><mi>b</mi></mfrac></math>"""
+        val nestedFraction = """<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>c</mi></mrow></mfrac></math>"""
+        val nestedFractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedFraction, density = 1f)
+        assertEquals(null, nestedFractionParsed.unsupportedReason)
+        assertEquals("a+b⁄c", nestedFractionParsed.spanned.toString())
+
+        val nestedMath = """<math><mfrac><mrow><mi>a</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mrow><mi>d</mi></mfrac></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedFraction, density = 1f).unsupportedReason,
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedMath, density = 1f).unsupportedReason,
         )
         val extraFractionChild = """<math><mfrac><mi>a</mi><mi>b</mi><mi>c</mi></mfrac></math>"""
         assertEquals(
