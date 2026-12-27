@@ -1,5 +1,6 @@
-## 第二类阅读器迁移进度（任务 701）
+## 第二类阅读器迁移进度（任务 702）
 
+- 任务702将默认 mfenced 双 token 形式接入原生 Canvas，输出 (a,b)，生成括号/逗号通过 MathMlGeneratedSpan 映射到原始 UTF-16 tag boundary；自定义属性、分隔符及其他 child count 继续 fail-closed。
 - 任务701将安全 MathML mover/munder 非 accent script 接入现有 SuperscriptSpan/SubscriptSpan 度量链；第二个 token 进入真实 baseline shift，mo accent/复杂结构继续 fail-closed，原始 UTF-16 source map 不变。
 - 任务700将安全 MathML 线性表达式扩展到最多两层受限嵌套；mrow 分组、嵌套分数/根式/indexed root 通过括号明确边界，mroot index 必须是非空直接 token；source-map 支持同一原始 tag boundary 的连续 synthetic spans。超深/未知结构继续 fail-closed。
 - 任务699收紧安全 MathML token 门禁：拒绝空 token、空 mrow、空分数/根式操作数和空上下标操作数，避免 Html/Spanned 转换时内容静默消失；whitespace-only mtext 不可单独构成分数或根式操作数。非法结构继续 fail-closed 到 WebView。

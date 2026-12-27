@@ -252,6 +252,49 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun mathMlMfencedUsesDefaultParenthesesAndCommaWithSourceAnchors() {
+        val html = """<math><mfenced><mi>a</mi><mi>b</mi></mfenced></math>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("(a,b)", parsed.spanned.toString())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val text = parsed.spanned.toString()
+        assertEquals(
+            html.indexOf("<mfenced>") + "<mfenced>".length,
+            map.layoutToSource(text.indexOf('(')),
+        )
+        assertEquals(
+            html.indexOf("</mi>") + "</mi>".length,
+            map.layoutToSource(text.indexOf(',')),
+        )
+        assertEquals(
+            html.indexOf("</mfenced>") + "</mfenced>".length,
+            map.layoutToSource(text.indexOf(')')),
+        )
+
+        val fraction = """<math><mfrac><mfenced><mi>a</mi><mi>b</mi></mfenced><mi>c</mi></mfrac></math>"""
+        val fractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fraction, density = 1f)
+        assertEquals(null, fractionParsed.unsupportedReason)
+        assertEquals("(a,b)⁄c", fractionParsed.spanned.toString())
+
+        val oneChild = """<math><mfenced><mi>a</mi></mfenced></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(oneChild, density = 1f).unsupportedReason,
+        )
+        val threeChildren = """<math><mfenced><mi>a</mi><mi>b</mi><mi>c</mi></mfenced></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(threeChildren, density = 1f).unsupportedReason,
+        )
+        val customDelimiters = """<math><mfenced open="[" close="]"><mi>a</mi><mi>b</mi></mfenced></math>"""
+        assertEquals(
+            "html-mathml-inline-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(customDelimiters, density = 1f).unsupportedReason,
+        )
+    }
+
+    @Test
     fun mathMlMoverAndMunderUseNativeMetricSpansForNonAccentScripts() {
         val html = """<math><mover><mo>∑</mo><mi>n</mi></mover><munder><mo>∑</mo><mi>i</mi></munder></math>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

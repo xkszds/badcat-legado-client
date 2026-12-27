@@ -313,7 +313,7 @@ internal object LegadoPageHtmlSpannedParser {
             val needsGrouping: Boolean = false,
         )
 
-        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot")
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
@@ -336,7 +336,7 @@ internal object LegadoPageHtmlSpannedParser {
             if (mathTag in mathMlTags) {
                 if (opening) {
                     val parent = mathMlFrames.lastOrNull()
-                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mover" || parent.tag == "munder" || parent.tag == "mfrac" || parent.tag == "mroot")) {
+                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mover" || parent.tag == "munder" || parent.tag == "mfrac" || parent.tag == "mroot" || parent.tag == "mfenced")) {
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
                     }
@@ -348,6 +348,7 @@ internal object LegadoPageHtmlSpannedParser {
                     val needsGrouping = nestedStructured || groupedRowOperand
                     if (needsGrouping) appendGeneratedMathText(output, "(")
                     when (mathTag) {
+                        "mfenced" -> appendGeneratedMathText(output, "(")
                         "msqrt" -> appendGeneratedMathText(output, "√")
                         // MathML mroot stores radicand first and index second. Keep both
                         // operands explicit in a readable linear form instead of pretending
@@ -360,7 +361,7 @@ internal object LegadoPageHtmlSpannedParser {
                     if (frameIndex >= 0) {
                         while (mathMlFrames.lastIndex > frameIndex) mathMlFrames.removeAt(mathMlFrames.lastIndex)
                         val frame = mathMlFrames.removeAt(mathMlFrames.lastIndex)
-                        if (mathTag == "mroot") appendGeneratedMathText(output, ")")
+                        if (mathTag == "mroot" || mathTag == "mfenced") appendGeneratedMathText(output, ")")
                         if (frame.needsGrouping) appendGeneratedMathText(output, ")")
                         if (mathTag == "mi" && output.length > frame.start) {
                             output.setSpan(
@@ -388,6 +389,10 @@ internal object LegadoPageHtmlSpannedParser {
                         ) {
                             appendGeneratedMathText(output, "⁄")
                         } else if (parent?.tag == "mroot" && parent.directChildCount == 1 &&
+                            output.length > frame.start
+                        ) {
+                            appendGeneratedMathText(output, ",")
+                        } else if (parent?.tag == "mfenced" && parent.directChildCount == 1 &&
                             output.length > frame.start
                         ) {
                             appendGeneratedMathText(output, ",")
@@ -1106,7 +1111,7 @@ internal object LegadoPageHtmlSpannedParser {
 
         val allowedElements = setOf(
             "math", "mrow", "mi", "mn", "mo", "mtext", "ms",
-            "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot",
+            "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced",
         )
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
         val structuredElements = setOf("mfrac", "msqrt", "mroot")
@@ -1150,6 +1155,11 @@ internal object LegadoPageHtmlSpannedParser {
                 return children.size == 2 && !hasNonWhitespaceText(element) &&
                     children.all { validToken(it) } &&
                     (name == "msup" || name == "msub" || children[1].normalName() != "mo")
+            }
+            if (name == "mfenced") {
+                val children = element.children()
+                return children.size == 2 && !hasNonWhitespaceText(element) &&
+                    children.all { validToken(it) }
             }
             if (name !in structuredElements || structuredDepth >= 2 || hasNonWhitespaceText(element)) {
                 return false

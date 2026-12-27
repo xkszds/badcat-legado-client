@@ -364,6 +364,27 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun mathMlMfencedDefaultOperandsReachMeasuredCanvasColumns() {
+        val html = """<math><mfenced><mi>a</mi><mi>b</mi></mfenced></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue(result.isComplete)
+        val measuredText = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .joinToString("") { it.text }
+        assertTrue(measuredText.contains("(a,b)"))
+    }
+
+    @Test
     fun nestedMathMlFractionReachesMeasuredCanvasColumnsWithGrouping() {
         val html = """<math><mfrac><mrow><mi>a</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mrow><mi>d</mi></mfrac></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
