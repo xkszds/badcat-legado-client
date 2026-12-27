@@ -204,7 +204,21 @@ internal object LegadoPageHtmlLayoutProducer {
             while (index < end) {
                 var next = (index + Character.charCount(Character.codePointAt(measuredSpanned, index)))
                     .coerceAtMost(end)
-                if (measuredSpanned.getSpans(index, next, ReplacementSpan::class.java).isEmpty()) {
+                val button = measuredSpanned.getSpans(
+                    index, next, LegadoPageHtmlSpannedParser.ButtonSpan::class.java,
+                ).firstOrNull()
+                if (button != null) {
+                    val buttonStart = measuredSpanned.getSpanStart(button)
+                    val buttonEnd = measuredSpanned.getSpanEnd(button)
+                    if (buttonStart != index || buttonEnd <= index || buttonEnd > end) {
+                        return incomplete(
+                            lines, chapterStartUtf16 + index, durY, "html-button-span-range-invalid",
+                        )
+                    }
+                    // ButtonSpan is one ReplacementSpan over its complete label, not one
+                    // independent action per code point. Consume the exact measured span.
+                    next = buttonEnd
+                } else if (measuredSpanned.getSpans(index, next, ReplacementSpan::class.java).isEmpty()) {
                     // Match pinned Legado's shaped-cluster projection: zero-advance marks
                     // stay attached to their base glyph, while explicit zero-width controls
                     // and ReplacementSpan markers remain independent Canvas columns.
@@ -294,7 +308,6 @@ internal object LegadoPageHtmlLayoutProducer {
                     continue
                 }
 
-                val button = measuredSpanned.getSpans(index, next, LegadoPageHtmlSpannedParser.ButtonSpan::class.java).firstOrNull()
                 if (button != null) {
                     val left = layout.getPrimaryHorizontal(index)
                     val right = layout.getPrimaryHorizontal(next)

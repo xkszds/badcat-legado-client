@@ -72,6 +72,34 @@ class LegadoPageHtmlLayoutProducerTest {
             .any { it.isHorizontalRule })
     }
     @Test
+    fun buttonReplacementSpanProducesOneCanvasActionColumnForTheWholeLabel() {
+        val label = "打开阅读目录"
+        val chapterStart = 73
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = "<button>${label}@onclick:openToc()</button>",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = chapterStart,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+
+        assertTrue(result.isComplete)
+        val buttons = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageButtonColumn>()
+        assertEquals(1, buttons.size)
+        assertEquals(label, buttons.single().label)
+        assertEquals("openToc()", buttons.single().action)
+        assertEquals(chapterStart, buttons.single().chapterStart)
+        assertTrue(buttons.single().endPx > buttons.single().startPx)
+        assertEquals(chapterStart + label.length, result.nextLayoutPositionUtf16)
+        assertEquals(label, result.measuredLines.joinToString("") { it.text })
+    }
+
+    @Test
     fun zeroAdvanceCombiningMarkStaysInItsBaseGlyphCanvasColumn() {
         val html = "e\u0301"
         val paint = TextPaint().apply { textSize = 24f }

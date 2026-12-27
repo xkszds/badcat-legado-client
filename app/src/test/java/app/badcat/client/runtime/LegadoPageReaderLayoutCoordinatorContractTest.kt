@@ -693,5 +693,20 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(producer.contains("getSpans(next, next + 1, ReplacementSpan::class.java).isEmpty()"))
     }
 
+    @Test
+    fun htmlButtonReplacementSpanIsConsumedAsOneCanvasActionColumn() {
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        val loop = producer.substringAfter("while (index < end) {").substringBefore("val value = measuredSpanned.subSequence(index, next)")
+        assertTrue(loop.contains("LegadoPageHtmlSpannedParser.ButtonSpan::class.java"))
+        assertTrue(loop.contains("val buttonStart = measuredSpanned.getSpanStart(button)"))
+        assertTrue(loop.contains("val buttonEnd = measuredSpanned.getSpanEnd(button)"))
+        assertTrue(loop.contains("buttonStart != index || buttonEnd <= index || buttonEnd > end"))
+        assertTrue(loop.contains("next = buttonEnd"))
+        val buttonBranch = producer.substringAfter("if (button != null) {").substringBefore("val isRule =")
+        assertTrue(buttonBranch.contains("layout.getPrimaryHorizontal(next)"))
+        assertTrue(buttonBranch.contains("label = button.name"))
+        assertTrue(buttonBranch.contains("index = next"))
+    }
+
 
 }

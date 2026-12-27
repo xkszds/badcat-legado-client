@@ -1,3 +1,14 @@
+# 2026-12-27｜HTML ButtonSpan 完整映射为单一 Canvas 操作列（第二类专属编号 716）
+
+- 专属编号716：修复完整 label ButtonSpan 被 HTML producer 按 code point 多次消费的问题；按 ReplacementSpan 的真实 start/end 一次消费完整按钮范围，输出一个覆盖完整测量宽度的按钮操作列。无效或跨 StaticLayout 行边界的 span 安全回退。
+- 回归源码：新增多字中文按钮 instrumentation，锁定单列数量、完整 label/action、实际点击宽度和 UTF-16 章节位置；新增 JVM contract 锁定完整 span range 消费与单列分支。
+
+## 第二类阅读器迁移进度（任务 716）
+
+- HTML ButtonSpan 的完整 ReplacementSpan → StaticLayout → 单一 Canvas ButtonColumn → ReaderView 绘制/触摸/无障碍回调链已补齐源码。
+
+---
+
 # 2026-12-27｜MathML mspace 保留 nobreak 换行约束（第二类专属编号 712）
 
 - 专属编号712：mspace 增加受限 linebreak 属性；auto 保留 U+200B 断行机会，nobreak 在 ReplacementSpan 两侧插入 U+2060 WORD JOINER，继续经 ReplacementSpan/StaticLayout/Canvas 测量。newline/goodbreak/badbreak 不伪装为原生支持，保持 fallback。
