@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream
 import java.io.FileInputStream
 import java.io.InputStream
 import com.caverock.androidsvg.SVG
+import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -16,6 +17,24 @@ import kotlin.math.sqrt
 private const val MAX_SVG_BITMAP_DIMENSION = 4096
 private const val MAX_SVG_BITMAP_PIXELS = 4_194_304L
 private const val MAX_SVG_TEXT_LENGTH = 512 * 1024
+
+internal fun calculateSvgIntrinsicSize(
+    documentWidthPx: Float,
+    documentHeightPx: Float,
+    viewBoxWidthPx: Float?,
+    viewBoxHeightPx: Float?,
+): Pair<Int, Int>? {
+    fun resolveDimension(document: Float, viewBox: Float?): Int? {
+        val value = document.takeIf { it.isFinite() && it > 0f }
+            ?: viewBox?.takeIf { it.isFinite() && it > 0f }
+            ?: return null
+        return ceil(value.toDouble()).toInt().takeIf { it > 0 }
+    }
+
+    val width = resolveDimension(documentWidthPx, viewBoxWidthPx) ?: return null
+    val height = resolveDimension(documentHeightPx, viewBoxHeightPx) ?: return null
+    return width to height
+}
 
 internal fun calculateSvgBitmapSize(
     sourceWidth: Int,
@@ -136,11 +155,14 @@ object SvgUtils {
     }
 
     private fun getSize(svg: SVG): Size {
-        val width = svg.documentWidth.toInt().takeIf { it > 0 }
-            ?: (svg.documentViewBox.right - svg.documentViewBox.left).toInt()
-        val height = svg.documentHeight.toInt().takeIf { it > 0 }
-            ?: (svg.documentViewBox.bottom - svg.documentViewBox.top).toInt()
-        return Size(width, height)      
+        val viewBox = svg.documentViewBox
+        val dimensions = calculateSvgIntrinsicSize(
+            documentWidthPx = svg.documentWidth,
+            documentHeightPx = svg.documentHeight,
+            viewBoxWidthPx = viewBox?.width(),
+            viewBoxHeightPx = viewBox?.height(),
+        ) ?: throw IllegalArgumentException("SVG has no usable intrinsic dimensions")
+        return Size(dimensions.first, dimensions.second)
     }
 
 }
