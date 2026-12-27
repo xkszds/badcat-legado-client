@@ -1,6 +1,6 @@
 ## 第二类阅读器迁移进度（任务 694）
 
-- 任务694将通过 XML allowlist 的 inline SVG 几何子集接入原生图片链：HTML5 活动节点与 source range → 内存 SVG source → intrinsic size → ImageSpan/source map → ImageColumn → request-fenced bitmap resolver → Canvas；保留 UTF-16 锚点与 title/desc alt，执行 64×64 有界 raster preflight 与整章资源上限；SVG text/交互祖先/外部引用/脚本/inline CSS/stylesheet cascade 均 fail-closed。回归源码已补。
+- 任务694将通过 XML allowlist 的 inline SVG 几何子集接入原生图片链：HTML5 活动节点与 source range → 内存 SVG source → 有界 intrinsic size → ImageSpan/source map → ImageColumn → request-fenced bitmap resolver → Canvas；保留 UTF-16 锚点与 title/desc alt，执行 64×64 raster preflight、4096 px/4,194,304 pixel 尺寸上限与整章 sentinel 回退；SVG text/交互祖先/外部引用/脚本/inline CSS/stylesheet cascade 均 fail-closed。回归源码已补。
 - 任务692最初将活动 inline SVG/MathML foreign-content 纳入 Canvas HTML parser 的明确 unsupported contract；任务694已替换其中的安全 SVG 子集，MathML/unsafe SVG 仍 fail-closed，防止静默丢失 SVG path/MathML token 后发布不完整章节；template 惰性内容不触发，外部 SVG 图片仍由 ImageProvider/SvgUtils 原生显示。Android parser 测试源码已补，未运行。
 - 任务691修复同章节 WebView 重载期间历史书签跳转丢失：新增 bookmark 专属 pending viewport anchor 和 request generation，旧文档 callback 仅在仍拥有当前请求时重新排队；新 page-finished 优先消费匹配 bookmark anchor。persistReaderViewport capture callback 增加 host document-generation fence，旧文档 snapshot 不得持久化。
 - 任务690收口其余 DOM adapter 的导航取消、scroll-generation release、异常与 host-generation fence；任务689修正净化模型测试签名；任务688修正 callback 结构；任务687修复 scroll-generation 租约泄漏；任务686修复导航取消 callback 丢失。

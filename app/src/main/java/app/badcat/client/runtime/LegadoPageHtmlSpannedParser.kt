@@ -38,6 +38,7 @@ internal object LegadoPageHtmlSpannedParser {
     const val HR_PLACE_CHAR = "—"
     const val HR_PLACE_STR = "———"
     private const val BUTTON_SPLIT = "@onclick:"
+    internal const val INLINE_SVG_RESOURCE_LIMIT_SENTINEL = "badcat-inline-svg-limit-exceeded"
     private const val MAX_CSS_METRIC_VALUE = 4096f
     private const val MAX_CSS_RELATIVE_SCALE = 16f
     private val DEFAULT_CSS_QUOTES = listOf("“" to "”", "‘" to "’")
@@ -113,7 +114,9 @@ internal object LegadoPageHtmlSpannedParser {
      * Collect canonical active-document img[src] values for image prefetch and post-TagSoup
      * ImageSpan normalization. Reuse the stylesheet resolver's HTML tokenizer so inert
      * template/noscript and foreign-content markup cannot trigger image requests or shift
-     * the active ImageSpan occurrence sequence.
+     * the active ImageSpan occurrence sequence. If the chapter-wide inline SVG budget is
+     * exceeded, return a sentinel that makes the layout resolver reject the whole chapter
+     * instead of silently dropping vector images and publishing a partial page.
      */
     internal fun collectImageSources(htmlDocuments: Iterable<String>): List<String> {
         val sources = LinkedHashSet<String>()
@@ -134,7 +137,7 @@ internal object LegadoPageHtmlSpannedParser {
                         inlineSvgEncodedChars += source.length
                         if (inlineSvgCount > 32 || inlineSvgEncodedChars > 2 * 1024 * 1024) {
                             // Do not partially paginate a chapter after dropping a vector image.
-                            return emptyList()
+                            return listOf(INLINE_SVG_RESOURCE_LIMIT_SENTINEL)
                         }
                     }
                 } else {

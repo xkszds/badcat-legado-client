@@ -26,10 +26,14 @@ internal object LegadoPageLayoutInputResolver {
         enableImage: Boolean,
     ): List<String> {
         val sources = linkedSetOf<String>()
+        val bodySources = bodyImageSources.toList()
+        if (bodySources.any { it == LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL }) {
+            sources += LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL
+        }
         if (showTitle && showTitleImage) {
             titleImageSource?.takeIf(String::isNotBlank)?.let(sources::add)
         }
-        if (enableImage) bodyImageSources.asSequence()
+        if (enableImage) bodySources.asSequence()
             .filter(String::isNotBlank)
             .forEach { sources.add(it) }
         return sources.toList()
@@ -57,6 +61,11 @@ internal object LegadoPageLayoutInputResolver {
             "Page-layout fence does not match the resolved chapter models"
         }
         if (!isRequestCurrent()) return null
+
+        val requestedImageSources = imageSources.toList()
+        if (requestedImageSources.any {
+                it == LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL
+            }) return null
 
         // The pinned ChapterProvider reads ReadBookConfig.reviewIconSvg and parses
         // the template with the count placeholder replaced by "88". Capture that
@@ -96,7 +105,7 @@ internal object LegadoPageLayoutInputResolver {
 
         val sizes = LinkedHashMap<String, LegadoPageImageSize>()
         if (resolvedStyle.enableImage || resolvedStyle.showTitleImage) {
-            for (source in imageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
+            for (source in requestedImageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
                 if (!isRequestCurrent()) return null
                 val measured = try {
                     if (SvgUtils.isInlineSvgSource(source)) {

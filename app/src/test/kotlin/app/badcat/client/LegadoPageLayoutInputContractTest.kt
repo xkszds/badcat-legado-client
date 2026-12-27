@@ -10,6 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import app.badcat.client.runtime.LegadoPageImageSize
+import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.captureReviewIconAspectRatio
 import app.badcat.client.runtime.snapshotReviewIconSvgTemplate
@@ -210,5 +211,20 @@ class LegadoPageLayoutInputContractTest {
         )
     }
 
+
+    @Test
+    fun inlineSvgChapterLimitSentinelPropagatesEvenWhenImagesAreDisabled() {
+        val sources = LegadoPageLayoutInputResolver.visibleImageSources(
+            titleImageSource = null,
+            bodyImageSources = listOf(LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL),
+            showTitle = false,
+            showTitleImage = false,
+            enableImage = false,
+        )
+        assertEquals(
+            listOf(LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL),
+            sources,
+        )
+    }
 
 }

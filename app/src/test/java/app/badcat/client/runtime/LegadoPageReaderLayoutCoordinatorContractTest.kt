@@ -578,6 +578,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("createSourceLayoutMap(html, spanned, normalized.inlineSvgRecords)"))
         assertTrue(parser.contains("html-svg-css-cascade-unsupported"))
         assertTrue(parser.contains("html-svg-inline-source-forged"))
+        assertTrue(parser.contains("INLINE_SVG_RESOURCE_LIMIT_SENTINEL"))
+        assertTrue(inputResolver.contains("INLINE_SVG_RESOURCE_LIMIT_SENTINEL"))
         assertTrue(svg.contains("inlineSvgSource(svgText: String)"))
         assertTrue(svg.contains("getSizeFromInlineSvgSource(source: String)"))
         assertTrue(svg.contains("fun createBitmapFromInlineSvgSource(source: String, width: Int, height: Int? = null)"))

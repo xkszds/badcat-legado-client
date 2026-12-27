@@ -104,7 +104,11 @@ object SvgUtils {
     fun getSizeFromSvgText(svgText: String): Size? {
         if (svgText.isEmpty() || svgText.length > MAX_SVG_TEXT_LENGTH) return null
         return runCatching {
-            ByteArrayInputStream(svgText.toByteArray(Charsets.UTF_8)).use { getSize(it) }
+            ByteArrayInputStream(svgText.toByteArray(Charsets.UTF_8)).use { inputStream ->
+                val intrinsic = getSize(SVG.getFromInputStream(inputStream))
+                val bounded = calculateSvgBitmapSize(intrinsic.width, intrinsic.height)
+                Size(bounded.first, bounded.second)
+            }
         }.getOrNull()
     }
 

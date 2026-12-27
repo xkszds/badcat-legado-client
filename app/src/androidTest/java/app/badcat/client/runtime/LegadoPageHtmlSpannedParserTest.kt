@@ -193,13 +193,22 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun inlineSvgIntrinsicSizeIsBoundedBeforeChapterPagination() {
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="100000" height="100000" viewBox="0 0 100000 100000"><rect x="0" y="0" width="100000" height="100000"/></svg>"""
+        val source = requireNotNull(io.legado.app.utils.SvgUtils.inlineSvgSource(svg))
+        val size = requireNotNull(io.legado.app.utils.SvgUtils.getSizeFromInlineSvgSource(source))
+        assertTrue(size.width <= 4096 && size.height <= 4096)
+        assertTrue(size.width.toLong() * size.height.toLong() <= 4_194_304L)
+    }
+
+    @Test
     fun inlineSvgAggregateLimitFailsClosedAcrossHtmlBlocks() {
         val documents = (0 until 33).map { index ->
             """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect id="shape-$index" x="0" y="0" width="10" height="10"/></svg>"""
         }
         assertTrue(
-            LegadoPageHtmlSpannedParser.collectImageSources(documents)
-                .none { io.legado.app.utils.SvgUtils.isInlineSvgSource(it) },
+            LegadoPageHtmlSpannedParser.collectImageSources(documents).single() ==
+                LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL,
         )
     }
 
