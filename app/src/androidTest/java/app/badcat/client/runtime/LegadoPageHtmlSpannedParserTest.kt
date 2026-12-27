@@ -2229,8 +2229,10 @@ class LegadoPageHtmlSpannedParserTest {
         val html = """<math><mi>a</mi><mspace width="0.5em" linebreak="nobreak"/><mi>b</mi></math>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
-        val marker = parsed.spanned.indexOf('\u2060')
-        assertTrue(marker >= 0)
+        val marker = parsed.spanned.indexOf('\u200B')
+        assertTrue(marker > 0)
+        assertEquals('\u2060', parsed.spanned[marker - 1])
+        assertEquals('\u2060', parsed.spanned[marker + 1])
         assertEquals(12, parsed.spanned.getSpans(marker, marker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java).single().getSize(android.text.TextPaint().apply { textSize = 24f }, parsed.spanned, marker, marker + 1, null))
         val sourceMap = requireNotNull(parsed.sourceLayoutMap)
         assertTrue(sourceMap.layoutToSource(marker) in html.indexOf("<mspace")..html.indexOf("/>"))

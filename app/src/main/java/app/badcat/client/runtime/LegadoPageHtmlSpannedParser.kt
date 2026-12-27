@@ -415,10 +415,19 @@ internal object LegadoPageHtmlSpannedParser {
         }
         private fun appendGeneratedMathSpace(output: Editable, metrics: MathMlSpaceMetrics) {
             val start = output.length
-            // U+200B preserves automatic breaks; U+2060 models linebreak=nobreak.
-            output.append(if (metrics.linebreak == "nobreak") '\u2060' else '\u200B')
+            val noBreak = metrics.linebreak == "nobreak"
+            // Android's MeasuredParagraph masks ReplacementSpan characters as U+FFFC
+            // before line breaking. Keep WORD JOINER controls outside the measured span
+            // so they remain visible to StaticLayout's Unicode line-break algorithm.
+            if (noBreak) output.append('\u2060')
+            val markerStart = output.length
+            output.append('\u200B')
+            if (noBreak) output.append('\u2060')
             output.setSpan(MathMlGeneratedSpan(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            output.setSpan(MathMlSpaceSpan(metrics), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            output.setSpan(
+                MathMlSpaceSpan(metrics), markerStart, markerStart + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
         }
 
         private fun insertGeneratedMathText(output: Editable, start: Int, value: String) {

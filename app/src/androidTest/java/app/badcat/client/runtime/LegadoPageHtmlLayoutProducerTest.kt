@@ -1181,7 +1181,9 @@ class LegadoPageHtmlLayoutProducerTest {
             paint = TextPaint().apply { textSize = 24f }, chapterStartUtf16 = 0, paragraphNumber = 1,
             topPx = 0f, lineWidthPx = 320, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 320)
         assertTrue("nobreak mspace should remain native: ${result.unsupportedReason}", result.isComplete)
-        val column = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>().single { it.text == "\u2060" }
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val column = columns.single { it.text == "\u200B" }
+        assertTrue(columns.count { it.text == "\u2060" } == 2)
         assertTrue(column.endPx - column.startPx in 11f..13f)
     }
 }

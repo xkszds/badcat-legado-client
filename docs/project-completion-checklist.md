@@ -1,6 +1,6 @@
 # 2026-12-27｜MathML mspace 保留 nobreak 换行约束（第二类专属编号 712）
 
-- 专属编号712：mspace 增加受限 linebreak 属性；auto 保留 U+200B 断行机会，nobreak 改用 U+2060 WORD JOINER，继续经 ReplacementSpan/StaticLayout/Canvas 测量。newline/goodbreak/badbreak 不伪装为原生支持，保持 fallback。
+- 专属编号712：mspace 增加受限 linebreak 属性；auto 保留 U+200B 断行机会，nobreak 在 ReplacementSpan 两侧插入 U+2060 WORD JOINER，继续经 ReplacementSpan/StaticLayout/Canvas 测量。newline/goodbreak/badbreak 不伪装为原生支持，保持 fallback。
 - 回归源码：parser 覆盖 marker/advance/source anchor/不支持模式；producer 覆盖 WORD JOINER measured Canvas column；JVM contract 锁定 break-mode gate。验证未运行。
 
 ## 第二类阅读器迁移进度（任务 712）
