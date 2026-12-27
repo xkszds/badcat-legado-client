@@ -1,6 +1,6 @@
 # 2026-12-28｜多重 CSS text-shadow 迁入原生 Canvas（第二类专属编号 749）
 
-- 多重阴影最多 4 层；native CSS gate、Spanned parser、measured HTML column 与 Canvas 逆序多 pass 绘制真实接通；非法列表仍回退 WebView。
+- 多重阴影最多 4 层；native CSS gate、Spanned parser、measured HTML column 与 HighlightRenderer 逆序多 pass 绘制真实接通；与 HighlightStyle 阴影共存，非法列表仍回退 WebView。
 - 回归源码覆盖函数颜色逗号、合法/非法多层列表、列数据与 Canvas 接线；静态复核，未运行 Gradle/JUnit/Instrumentation/API28/35/CI/APK。
 
 # 2026-12-28｜将高亮规则 JSON 导出限制前移到序列化过程（第二类专属编号 748）
