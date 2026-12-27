@@ -77,18 +77,18 @@ internal class LegacyReaderDomViewportAdapter(
                         }
                     }
                 } catch (error: Exception) {
-                // A delayed retry runs after the Activity's initial try/catch has returned.
-                // Keep every attempt locally guarded so a transient WebView/JS-lease failure
-                // cannot escape the UI callback and strand the programmatic-scroll lease.
-                if (!attemptCallbackDelivered && !completionDelivered) {
-                    attemptCallbackDelivered = true
-                    when {
-                        !isCurrent() -> finish(null)
-                        attempts >= maxAttempts -> finish(null)
-                        !scheduleNextAttempt() -> finish(null)
+                    // A delayed retry runs after the Activity's initial try/catch has returned.
+                    // Keep every attempt locally guarded so a transient WebView/JS-lease failure
+                    // cannot escape the UI callback and strand the programmatic-scroll lease.
+                    if (!attemptCallbackDelivered && !completionDelivered) {
+                        attemptCallbackDelivered = true
+                        when {
+                            !isCurrent() -> finish(null)
+                            attempts >= maxAttempts -> finish(null)
+                            !scheduleNextAttempt() -> finish(null)
+                        }
                     }
                 }
-            }
             }
         }
         attempt()
