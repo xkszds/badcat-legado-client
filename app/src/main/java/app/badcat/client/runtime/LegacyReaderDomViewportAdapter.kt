@@ -94,6 +94,10 @@ internal class LegacyReaderDomViewportAdapter(
         attempt()
     }
 
+    fun scrollToFragment(fragment: String, onRestored: (String?) -> Unit) {
+        evaluateJavascript(LegacyReaderDomAnchorScripts.scrollToFragment(fragment), onRestored)
+    }
+
     fun restoreTextPosition(
         itemId: String,
         textOffsetUtf16: Int,

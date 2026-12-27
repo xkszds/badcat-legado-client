@@ -786,6 +786,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var legacyReaderDocumentAdapter: LegacyReaderDocumentAdapter? = null
     private var legacyReaderDomViewportAdapter: LegacyReaderDomViewportAdapter? = null
     private var legacyReaderDomReadAloudAdapter: LegacyReaderDomReadAloudAdapter? = null
+    private var pendingLegacyFragmentChapterUrl: String? = null
+    private var pendingLegacyFragmentId: String? = null
     private lateinit var readerContent: FrameLayout
     private lateinit var pageReaderView: LegadoPageReaderView
     private var nativePageLayoutJob: Job? = null
@@ -2163,6 +2165,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             dispatchTouchEvent = ::handleLegacyReaderTouchEvent,
             dispatchScrollChanged = ::handleLegacyReaderScrollChanged,
             dispatchPageFinished = ::onLegacyReaderPageFinished,
+            dispatchNavigation = ::handleLegacyReaderNavigation,
         )
         body = legacyReaderWebViewHost.webView
         legacyReaderDocumentAdapter = LegacyReaderDocumentAdapter(this, body)
@@ -2173,6 +2176,88 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
         ))
+    }
+
+    /**
+     * Keep legacy fallback links on the same safe route as native Canvas links.
+     * The document's <base> points at currentChapterUrl while loadDataWithBaseURL keeps
+     * its synthetic reader.invalid identity for stale-document fencing.
+     */
+    private fun handleLegacyReaderNavigation(targetUrl: String): Boolean {
+        val resolved = LegadoPageLinkTargetResolver.resolve(currentChapterUrl, targetUrl)
+        if (resolved == null) {
+            status.text = "已拦截非网页链接"
+            return true
+        }
+        val currentDocumentUrl = LegadoPageLinkTargetResolver.canonicalDocumentUrl(
+            currentChapterUrl, currentChapterUrl,
+        )
+        val chapterIndex = chapters.indexOfFirst { chapter ->
+            !chapter.isVolume &&
+                LegadoPageLinkTargetResolver.canonicalDocumentUrl(currentChapterUrl, chapter.url) ==
+                    resolved.documentUrl
+        }
+        when {
+            resolved.fragment != null && resolved.documentUrl == currentDocumentUrl -> {
+                scrollLegacyReaderFragment(resolved.fragment)
+            }
+            chapterIndex >= 0 && chapterIndex != currentIndex -> {
+                val targetChapterUrl = chapters[chapterIndex].url
+                loadChapterAt(chapterIndex)
+                if (resolved.fragment != null) {
+                    pendingLegacyFragmentChapterUrl = targetChapterUrl
+                    pendingLegacyFragmentId = LegadoPageLinkTargetResolver.decodeFragment(resolved.fragment)
+                }
+            }
+            chapterIndex >= 0 -> Unit
+            else -> runCatching {
+                startActivity(
+                    Intent(this@SourceChapterActivity, SourceOpenUrlConfirmActivity::class.java)
+                        .putExtra("uri", resolved.url),
+                )
+            }.onFailure { status.text = "无法打开链接：" + it.message.orEmpty() }
+        }
+        return true
+    }
+
+    private fun scrollLegacyReaderFragment(
+        fragment: String,
+        view: android.webkit.WebView = body,
+        expectedChapterUrl: String = currentChapterUrl,
+        documentVersion: Long = readerDocumentVersion,
+        hostDocumentGeneration: Long = legacyReaderWebViewHost.currentDocumentGeneration(),
+    ) {
+        val expectedBaseUrl = latestReaderBaseUrl
+        val expectedFragment = LegadoPageLinkTargetResolver.decodeFragment(fragment)
+        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+        var callbackDelivered = false
+        val onRestored: (String?) -> Unit = { result ->
+            if (!callbackDelivered) {
+                callbackDelivered = true
+                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                if (completed && !isFinishing && !isDestroyed &&
+                    expectedChapterUrl == currentChapterUrl &&
+                    documentVersion == readerDocumentVersion &&
+                    expectedBaseUrl == latestReaderBaseUrl &&
+                    view.url == expectedBaseUrl &&
+                    legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
+                ) {
+                    status.text = if (result == "true") "已跳转到锚点" else "未找到本章锚点：" + expectedFragment
+                    updateReaderProgress()
+                }
+            }
+        }
+        try {
+            checkNotNull(legacyReaderDomViewportAdapter).scrollToFragment(expectedFragment, onRestored)
+        } catch (error: Exception) {
+            if (!callbackDelivered) {
+                callbackDelivered = true
+                readerScrollState.completeProgrammaticScroll(scrollGeneration)
+            }
+            if (!isFinishing && !isDestroyed) {
+                status.text = "锚点跳转失败：" + error.message.orEmpty()
+            }
+        }
     }
 
     private fun handleLegacyReaderTouchEvent(event: android.view.MotionEvent) {
@@ -2257,6 +2342,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
             },
         )
+        val pendingFragment = pendingLegacyFragmentId.takeIf {
+            pendingLegacyFragmentChapterUrl == currentChapterUrl
+        }
+        if (pendingFragment != null) {
+            pendingLegacyFragmentChapterUrl = null
+            pendingLegacyFragmentId = null
+        }
         val bookmarkTarget = restorePlan.bookmarkTarget
         val bookmarkPositionKey = restorePlan.bookmarkPositionKey
         val fallbackTarget = restorePlan.fallbackTarget
@@ -2314,7 +2406,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             updateReaderProgress()
         }
 
-        if (bookmarkTarget != null || viewportItemId == null) {
+        if (pendingFragment != null) {
+            // An explicit cross-chapter link takes precedence over the destination's saved position.
+            scrollLegacyReaderFragment(
+                fragment = pendingFragment,
+                view = view,
+                expectedChapterUrl = expectedChapterUrl,
+                documentVersion = documentVersion,
+                hostDocumentGeneration = hostDocumentGeneration,
+            )
+        } else if (bookmarkTarget != null || viewportItemId == null) {
             val target = bookmarkTarget ?: fallbackTarget
             if (target != null) {
                 val scrollGeneration = readerScrollState.beginProgrammaticScroll()
@@ -2660,6 +2761,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val requestedChapter = chapters.getOrNull(target)
+        if (pendingLegacyFragmentChapterUrl != null &&
+            pendingLegacyFragmentChapterUrl != requestedChapter?.url
+        ) {
+            pendingLegacyFragmentChapterUrl = null
+            pendingLegacyFragmentId = null
+        }
         if (pendingReaderProgressRestore != null &&
             requestedChapter?.url != pendingReaderProgressRestore?.first
         ) pendingReaderProgressRestore = null
@@ -6229,6 +6336,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 bodyMarkup = currentHighlightMarkup?.bodyHtml,
                 chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
                 paragraphIndentHandled = currentChapterParagraphIndentApplied,
+                documentBaseUrl = currentChapterUrl,
             ),
         )
     }

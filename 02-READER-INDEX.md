@@ -1,3 +1,12 @@
+# 第二类专属编号 729｜迁移旧阅读器 fallback 的链接与锚点兼容
+
+- 日期：2026-12-28；基于 main `fef92b0d7e6cf0a681a23b526363af855a1488d8`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 旧 WebView fallback 原先未拦截顶层链接，且兼容 HTML 缺少真实章节 base，导致相对链接/资源指向 reader.invalid，点击外链可能导航离开受 fence 保护的合成文档。
+- 修正：合成 loadDataWithBaseURL 身份保持不变，HTML 增加安全真实章节 `<base href>`；host 拦截两种 shouldOverrideUrlLoading，Activity 复用 resolver 路由本章锚点、目录章节和外链确认；跨章节 fragment 在目标文档 page-finished 后恢复。
+- 新增 Activity/DOM adapter 回归源码；未运行验证。详情见 `docs/task-registers/02-READER-729.md`。下一条730。
+
+---
+
 # 第二类专属编号 728｜对齐连续滚动 ACTION_CANCEL 的上游惯性收尾
 
 - 日期：2026-12-28；基于 main `f734849a533733ec38de2eae9885f7096fe579eb`；承接任务727；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

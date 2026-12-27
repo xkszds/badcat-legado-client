@@ -41,6 +41,7 @@ internal object ReaderCssDocument {
         bodyMarkup: String? = null,
         chapterTitleMarkup: String? = null,
         paragraphIndentHandled: Boolean = false,
+        documentBaseUrl: String? = null,
     ): String {
         val css = activeCss(context)
         val paragraphs = bodyMarkup ?: ReadAloudTextMap.paragraphs(text)
@@ -51,6 +52,11 @@ internal object ReaderCssDocument {
             }
         val bg = String.format("#%06X", 0xFFFFFF and background)
         val fg = String.format("#%06X", 0xFFFFFF and foreground)
+        val safeDocumentBaseUrl = documentBaseUrl
+            ?.takeIf(::isSafeDocumentBaseUrl)
+            ?.substringBefore('#')
+            ?.let(::escape)
+        val baseMarkup = safeDocumentBaseUrl?.let { """<base href="$it">""" }.orEmpty()
         val bookTitleMarkup = bookTitle.takeIf(String::isNotBlank)?.let {
             """<div class="reader-book-title">${escape(it)}</div>"""
         }.orEmpty()
@@ -61,6 +67,7 @@ internal object ReaderCssDocument {
         return """
             <!doctype html><html><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+            $baseMarkup
             <style>
             html,body{margin:0;padding:0;background:$bg;color:$fg}
             body{font-size:${textSizeSp * context.resources.displayMetrics.scaledDensity}px;line-height:$lineSpacing;font-family:sans-serif}
@@ -525,6 +532,12 @@ internal object ReaderCssDocument {
             "$property:$value${if (priorityValue.important) " !important" else ""}"
         }.joinToString(";")
     }
+
+    private fun isSafeDocumentBaseUrl(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) &&
+            !uri.host.isNullOrBlank() && uri.rawUserInfo == null
+    }.getOrDefault(false)
 
     private fun escape(value: String): String = value
         .replace("&", "&amp;").replace("<", "&lt;")

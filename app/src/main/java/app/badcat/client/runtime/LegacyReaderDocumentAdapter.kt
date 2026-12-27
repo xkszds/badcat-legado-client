@@ -34,6 +34,7 @@ internal class LegacyReaderDocumentAdapter(
             bodyMarkup = request.bodyMarkup,
             chapterTitleMarkup = request.chapterTitleMarkup,
             paragraphIndentHandled = request.paragraphIndentHandled,
+            documentBaseUrl = request.documentBaseUrl,
         )
         webView.loadDataWithBaseURL(request.baseUrl, html, "text/html", "UTF-8", null)
         loadState.markLoaded(request.documentVersion)
@@ -54,6 +55,7 @@ internal data class LegacyReaderDocumentRequest(
     val bodyMarkup: String?,
     val chapterTitleMarkup: String?,
     val paragraphIndentHandled: Boolean,
+    val documentBaseUrl: String? = null,
 )
 
 /** JVM-testable owner for the compatibility document's loaded-version fence. */

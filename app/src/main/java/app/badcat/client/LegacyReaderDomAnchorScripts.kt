@@ -46,6 +46,23 @@ internal object LegacyReaderDomAnchorScripts {
         """.trimIndent()
     }
 
+    fun scrollToFragment(fragment: String): String {
+        require(fragment.isNotBlank() && fragment.length <= 512) { "Invalid legacy fragment" }
+        val safeFragment = JSONObject.quote(fragment)
+        return """
+            (function(id) {
+                var target = document.getElementById(id);
+                if (!target) {
+                    var named = document.getElementsByName(id);
+                    target = named.length ? named[0] : null;
+                }
+                if (!target) return false;
+                target.scrollIntoView({block: 'start'});
+                return true;
+            })($safeFragment);
+        """.trimIndent()
+    }
+
     fun restoreTextPosition(itemId: String, textOffsetUtf16: Int, topOffsetPx: Int = 24): String {
         require(paragraphIdPattern.matches(itemId)) { "Invalid legacy paragraph identity" }
         require(textOffsetUtf16 >= 0) { "Negative legacy text offset" }

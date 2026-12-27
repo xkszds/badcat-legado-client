@@ -42,6 +42,22 @@ class LegacyReaderDomViewportAdapterTest {
     }
 
     @Test
+    fun fragmentRestoreUsesQuotedIdOrNameLookupAndReturnsTheDomResult() {
+        var script: String? = null
+        var result: String? = null
+        val adapter = LegacyReaderDomViewportAdapter { value, callback ->
+            script = value
+            callback("true")
+        }
+        adapter.scrollToFragment("chapter's section") { result = it }
+        assertTrue(script.orEmpty().contains("document.getElementById(id)"))
+        assertTrue(script.orEmpty().contains("document.getElementsByName(id)"))
+        assertTrue(script.orEmpty().contains("target.scrollIntoView({block: 'start'})"))
+        assertTrue(script.orEmpty().contains("chapter\\'s section"))
+        assertEquals("true", result)
+    }
+
+    @Test
     fun captureBuildsDomQueryAndDecodesStableViewportSnapshot() {
         var evaluatedScript: String? = null
         val adapter = LegacyReaderDomViewportAdapter { script, callback ->

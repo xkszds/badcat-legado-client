@@ -1,3 +1,12 @@
+# 2026-12-28｜迁移旧阅读器 fallback 的链接与锚点兼容（第二类专属编号 729）
+
+- 专属编号729：修复旧 WebView fallback 相对链接/资源错误解析到 reader.invalid、顶层链接可默认导航离开兼容文档的问题。保留 synthetic document URL 作身份 fence，HTML 增加安全真实章节 base；host 拦截现代/旧 WebView 导航回调，Activity 复用 Canvas 的 resolver 路由本章 fragment、目录章节、跨章节 fragment 和外链确认。
+- 回归源码：Activity contract 覆盖真实 base/synthetic identity 分离、导航拦截和跨章节 fragment document fence；DOM adapter 覆盖 JSON quoting、id/name 查找及 fragment 滚动回调。
+- 状态：生产代码与回归源码已同步；静态检查待提交后复核；Gradle/JUnit/Instrumentation/API28/35/CI/构建/APK 未运行。旧 WebView fallback 保留。
+- 下一条第二类专属编号：730。
+
+---
+
 # 2026-12-28｜对齐连续滚动 ACTION_CANCEL 的上游惯性收尾（第二类专属编号 728）
 
 - 专属编号728：固定 ScrollPageDelegate 在 ACTION_CANCEL 无条件启动惯性收尾；Canvas 现对非下拉书签手势统一使用 MOVE 阶段采样的 yVelocity 启动既有 fling，再清理 dragging/pointer/tracker。

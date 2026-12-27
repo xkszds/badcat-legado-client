@@ -26,6 +26,47 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
+    fun legacyFallbackLinksUseTheSourceChapterBaseAndNeverNavigateTheWebViewAway() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
+        val document = File("app/src/main/java/app/badcat/client/ReaderCssDocument.kt").readText()
+        val documentAdapter = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderDocumentAdapter.kt").readText()
+        val navigation = reader.substringAfter("private fun handleLegacyReaderNavigation(")
+            .substringBefore("private fun scrollLegacyReaderFragment(")
+        val load = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
+            .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
+        assertTrue(host.contains("shouldOverrideUrlLoading("))
+        assertTrue(host.contains("dispatchNavigation(target)"))
+        assertTrue(reader.contains("dispatchNavigation = ::handleLegacyReaderNavigation"))
+        assertTrue(navigation.contains("LegadoPageLinkTargetResolver.resolve(currentChapterUrl, targetUrl)"))
+        assertTrue(navigation.contains("loadChapterAt(chapterIndex)"))
+        assertTrue(navigation.contains("SourceOpenUrlConfirmActivity"))
+        assertTrue(navigation.contains("scrollLegacyReaderFragment"))
+        assertTrue(load.contains("baseUrl = latestReaderBaseUrl"))
+        assertTrue(load.contains("documentBaseUrl = currentChapterUrl"))
+        assertTrue(document.contains("<base href="))
+        assertTrue(document.contains("isSafeDocumentBaseUrl"))
+        assertTrue(documentAdapter.contains("documentBaseUrl = request.documentBaseUrl"))
+    }
+
+    @Test
+    fun legacyCrossChapterFragmentIsRestoredOnlyAfterItsMatchingDocumentLoads() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val restore = reader.substringAfter("private fun restoreLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
+        val navigation = reader.substringAfter("private fun handleLegacyReaderNavigation(")
+            .substringBefore("private fun scrollLegacyReaderFragment(")
+        assertTrue(navigation.contains("pendingLegacyFragmentChapterUrl = targetChapterUrl"))
+        assertTrue(navigation.contains("pendingLegacyFragmentId = LegadoPageLinkTargetResolver.decodeFragment(resolved.fragment)"))
+        assertTrue(restore.contains("pendingLegacyFragmentChapterUrl == currentChapterUrl"))
+        assertTrue(restore.contains("if (pendingFragment != null)"))
+        assertTrue(restore.contains("scrollLegacyReaderFragment("))
+        assertTrue(restore.contains("expectedChapterUrl = expectedChapterUrl"))
+    }
+
+    @Test
     fun legacyDomScriptsAndPurificationShareScopedJavaScriptExecution() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

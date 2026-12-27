@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.view.MotionEvent
 import android.view.ViewGroup
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
@@ -16,6 +17,7 @@ internal class LegacyReaderWebViewHost(
     private val dispatchTouchEvent: (MotionEvent) -> Unit,
     private val dispatchScrollChanged: () -> Unit,
     private val dispatchPageFinished: (WebView, String?) -> Unit,
+    private val dispatchNavigation: (String) -> Boolean,
 ) {
     @Volatile
     private var destroyed = false
@@ -53,6 +55,22 @@ internal class LegacyReaderWebViewHost(
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 if (!destroyed) dispatchPageFinished(view, url)
+            }
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?,
+            ): Boolean {
+                if (destroyed) return true
+                val target = request?.url?.toString()?.takeIf(String::isNotBlank) ?: return true
+                return runCatching { dispatchNavigation(target) }.getOrDefault(true)
+            }
+
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                if (destroyed) return true
+                val target = url?.takeIf(String::isNotBlank) ?: return true
+                return runCatching { dispatchNavigation(target) }.getOrDefault(true)
             }
         }
     }
