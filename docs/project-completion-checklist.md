@@ -6,7 +6,7 @@
 
 ## 第二类阅读器迁移进度（任务 707）
 
-- 任务707：受限 MathML mspace 水平 advance 接入 Canvas；空元素通过 U+200B generated marker + ReplacementSpan 进入 StaticLayout，支持缺省/0、非负且不超过16em的 em/mu 与命名间距，producer 按真实测量几何发布不可见空白列；source map 锚定结束标签。垂直尺寸/负 advance/未知单位/额外属性继续 fallback。
+- 任务707：受限 MathML mspace 水平 advance 接入 Canvas；空元素（含自闭合形式）通过 U+200B generated marker + ReplacementSpan 进入 StaticLayout，支持缺省/0、非负且不超过16em的 em/mu 与命名间距，producer 按真实测量几何发布不可见空白列；source map 锚定结束标签。垂直尺寸/负 advance/未知单位/额外属性继续 fallback。
 - 任务706：MathML mphantom 的1..32个非空受限表达式内容接入 MathMlPhantomSpan marker；producer 显式透明绘制色并抑制装饰/背景/链接，保留字符、UTF-16 source map、测量宽度和 Canvas 行布局，普通兄弟文本保持可见。
 - 任务705：mfenced 的1..32个直接 operand 复用 bounded validExpression，支持 token、mrow、mfrac/msqrt/mroot 和嵌套 mfenced。
 - 任务704：默认无属性 mfenced 支持1..32个直接 token，逗号插入前一 operand 结束边界并保留标签间空白。

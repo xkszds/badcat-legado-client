@@ -387,7 +387,7 @@ class LegadoPageHtmlLayoutProducerTest {
 
     @Test
     fun mathMlMspaceWidthIsMeasuredAsAnInvisibleCanvasColumn() {
-        val html = """<math><mspace width="0.5em"></mspace></math>"""
+        val html = """<math><mspace width="0.5em"/></math>"""
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html,
             paint = TextPaint().apply { textSize = 24f },

@@ -1377,6 +1377,24 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                 ) return unsupported("html-mathml-inline-unsupported")
 
+                if (name == "mspace") {
+                    val startRange = element.sourceRange()
+                    if (!startRange.isTracked || startRange.isImplicit) {
+                        return unsupported("html-mathml-source-range-unsupported")
+                    }
+                    val openStart = startRange.start().pos()
+                    val openEnd = findTagEnd(html, openStart)
+                        ?: return unsupported("html-mathml-source-range-unsupported")
+                    if (openStart !in html.indices) return unsupported("html-mathml-source-range-unsupported")
+                    val endRange = element.endSourceRange()
+                    if ((!endRange.isTracked || endRange.isImplicit) &&
+                        !html.substring(openStart, openEnd).trimEnd().endsWith("/>")) {
+                        return unsupported("html-mathml-source-range-unsupported")
+                    }
+                    // mspace is an empty MathML element; keep its original tag bytes intact.
+                    continue
+                }
+
                 var depth = 0
                 var parent = element.parent()
                 while (parent != null && parent !== root.parent()) {

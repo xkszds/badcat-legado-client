@@ -371,6 +371,23 @@ class LegadoPageHtmlSpannedParserTest {
             ).single().getSize(android.text.TextPaint().apply { textSize = 24f }, inertParsed.spanned, inertActive, inertActive + 1, null),
         )
 
+        val selfClosing = """<math><mi>a</mi><mspace width="0.5em"/><mi>b</mi></math>"""
+        val selfClosingParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(selfClosing, density = 1f)
+        assertEquals(null, selfClosingParsed.unsupportedReason)
+        val selfClosingMarker = selfClosingParsed.spanned.indexOf('\u200B')
+        assertTrue(selfClosingMarker >= 0)
+        val selfClosingMap = requireNotNull(selfClosingParsed.sourceLayoutMap)
+        assertTrue(
+            selfClosingMap.layoutToSource(selfClosingMarker) in
+                selfClosing.indexOf("<mspace")..selfClosing.indexOf("/>"),
+        )
+        assertEquals(
+            12,
+            selfClosingParsed.spanned.getSpans(
+                selfClosingMarker, selfClosingMarker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
+            ).single().getSize(android.text.TextPaint().apply { textSize = 24f }, selfClosingParsed.spanned, selfClosingMarker, selfClosingMarker + 1, null),
+        )
+
         val unsupportedUnit = """<math><mi>a</mi><mspace width="2px"></mspace><mi>b</mi></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
