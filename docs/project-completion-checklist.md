@@ -1,11 +1,11 @@
-# 2026-12-27｜将连续滚动速度采样前移至滑动阈值判断之前（第二类专属编号 724）
+# 2026-12-27｜修正连续滚动首次越过 slop 时的首帧偏移语义（第二类专属编号 725）
 
-- 专属编号724：固定 ScrollPageDelegate 每次 ACTION_MOVE 均先 addMovement + computeCurrentVelocity(1000)，再判断 slop；Canvas 现于连续滚动 MOVE 分支入口采样，覆盖尚未越过阈值的移动历史。UP/CANCEL 仍使用 VelocityTracker.yVelocity 默认 pointer ID 0。
-- 回归源码：ReaderView contract 锁定采样早于 pointer lookup/slop gate，scrollDragging 内无重复采样；ACTION_DOWN 初始化及 POINTER_DOWN/UP、ACTION_UP/CANCEL 无额外采样保持。
+- 专属编号725：固定 ScrollPageDelegate 普通阅读首次 slop-crossing MOVE 不调用 setTouchPoint，只标记 moved 并重设 event.x/event.y 起点；Canvas 已改为首帧只重设 downX/downY 与 offset baseline，不把首帧 delta 计入 scrollOffsetPx，后续 MOVE 才更新 offset。
+- 回归源码：ReaderView contract 锁定起点重置先于 offset 更新，offset 更新仅位于后续 MOVE 的 else 分支；任务724速度采样仍早于 slop gate。
 
-## 第二类阅读器迁移进度（任务 724）
+## 第二类阅读器迁移进度（任务 725）
 
-- 连续滚动速度历史覆盖每个 ACTION_MOVE，与 pinned ScrollPageDelegate 的采样时序一致；任务720–723的 pointer handoff、起点、Euclidean slop 与默认 yVelocity 指针保持不变，旧 renderer/fallback 保留。
+- 连续滚动首次越阈不再额外跳动，后续 MOVE 才产生滚动增量；任务720–724 pointer handoff、速度采样、Euclidean slop 与默认 yVelocity 指针保持不变，旧 renderer/fallback 保留。
 
 ---
 

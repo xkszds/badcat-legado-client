@@ -503,7 +503,7 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun continuousScrollUsesPinnedEuclideanSlopAndResetsOriginAfterFirstMovement() {
+    fun continuousScrollResetsOriginWithoutApplyingTheFirstSlopCrossingDelta() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
             .substringBefore("override fun performClick()")
@@ -518,13 +518,15 @@ class LegadoPageReaderViewContractTest {
         ))
         assertFalse(scroll.contains("abs(dy) > abs(dx) * 1.15f"))
         assertFalse(scroll.contains("resources.displayMetrics.density * 8f"))
-        val offsetUpdate = scroll.indexOf("scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(")
         val startReset = scroll.indexOf("if (startsScrollDragging)")
-        assertTrue(offsetUpdate >= 0)
-        assertTrue(startReset > offsetUpdate)
-        assertTrue(scroll.substring(startReset).contains("downX = event.x"))
-        assertTrue(scroll.substring(startReset).contains("downY = event.y"))
-        assertTrue(scroll.substring(startReset).contains("scrollDownOffsetPx = scrollOffsetPx"))
+        val offsetUpdate = scroll.indexOf("scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(")
+        assertTrue(startReset >= 0)
+        assertTrue(offsetUpdate > startReset)
+        val resetBlock = scroll.substring(startReset, offsetUpdate)
+        assertTrue(resetBlock.contains("downX = event.x"))
+        assertTrue(resetBlock.contains("downY = event.y"))
+        assertTrue(resetBlock.contains("scrollDownOffsetPx = scrollOffsetPx"))
+        assertTrue(scroll.substring(startReset).contains("} else {"))
     }
 
     @Test

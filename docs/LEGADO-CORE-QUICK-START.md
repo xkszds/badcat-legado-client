@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 724：将连续滚动速度采样前移至 slop 判断之前；每个 ACTION_MOVE 先 addMovement + computeCurrentVelocity(1000)，再做 pointer lookup/slop gate，保留越阈前速度轨迹。新增 ReaderView contract；未运行验证。下一条725。详情见 docs/task-registers/02-READER-724.md。
+- 最新任务 725：修正连续滚动首次越过 slop 的首帧偏移；普通阅读首次越阈只重设 pointer 0 起点和 offset baseline，不应用该首帧 delta，后续 MOVE 才滚动。新增 ReaderView contract；未运行验证。下一条726。详情见 docs/task-registers/02-READER-725.md。
+- 前序任务 724：将连续滚动速度采样前移至 slop 判断之前；每个 ACTION_MOVE 先 addMovement + computeCurrentVelocity(1000)，保留越阈前速度轨迹。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-724.md。
 - 前序任务 723：对齐 fling 速度指针与结束时机；MOVE 采样后计算，UP/CANCEL 使用 VelocityTracker.yVelocity 默认 pointer ID 0，不在结束事件重新采样/计算。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-723.md。
 - 前序任务 722：迁移连续滚动欧氏滑动阈值与首次起点重置；横向/纵向/斜向均按配置 pageTouchSlop 的平方距离严格比较，首次越阈先应用滚动位移再重设 pointer 0 起点。新增共享 touch-slop JVM 测试与 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-722.md。
 - 前序任务 721：对齐连续滚动 POINTER_UP 起点与速度采样生命周期；每次抬起均按上游 event.x/event.y（pointer 0）重设滚动基准，活动 pointer ID 仍独立交接；VelocityTracker 仅在有效 ACTION_MOVE 采样；ACTION_UP/CANCEL 不追加采样。新增 ReaderView contract；未运行验证。详情见 docs/task-registers/02-READER-721.md。

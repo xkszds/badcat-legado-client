@@ -2867,14 +2867,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         val value = chapter ?: return true
                         val viewportHeight = scrollPageHeightPx()
                         if (viewportHeight <= 0f || value.pageSize == 0) return true
-                        scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(
-                            scrollDownOffsetPx - dy, scrollPageHeights(), viewportHeight,
-                        )
                         if (startsScrollDragging) {
-                            // ScrollPageDelegate applies the first delta before resetting to pointer 0.
+                            // Pinned ScrollPageDelegate does not call setTouchPoint on the first
+                            // slop-crossing MOVE; it resets the origin and begins scrolling next MOVE.
                             downX = event.x
                             downY = event.y
                             scrollDownOffsetPx = scrollOffsetPx
+                        } else {
+                            scrollOffsetPx = LegadoPageScrollGeometry.clampOffset(
+                                scrollDownOffsetPx - dy, scrollPageHeights(), viewportHeight,
+                            )
                         }
                         updatePageIndexFromScroll(notifyHost = true)
                         requestVisiblePageImages()

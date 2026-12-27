@@ -11,3 +11,7 @@
 - 验收/退出：静态复核固定 ScrollPageDelegate 与本地 ACTION_MOVE 调用顺序；Gradle/JUnit/Instrumentation/CI/构建/APK/API28/35 均未运行，维持 NOT RUN。
 - 排除：不改变任务720–723的指针身份/起点/slop/速度 pointer ID 0 契约，不调整 Scroller 边界和滚动几何，不删除旧阅读器主体/WebView fallback，不访问服务器、不修改原始 APK/数据、不修改 workflow。
 - 下一条第二类专属编号：725。
+
+## 后续语义纠正（任务725）
+
+- 任务725复核普通阅读首次越阈 MOVE 的 `isMoved` 状态：pinned 在本次 MOVE 不调用 setTouchPoint，而是直接 setStartPoint；Canvas 因而不应将该 MOVE 的 delta 计入 scrollOffset。已修正并扩展 ReaderView contract。

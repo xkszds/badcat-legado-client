@@ -1,3 +1,14 @@
+# 第二类专属编号 725｜修正连续滚动首次越过 slop 时的首帧偏移语义
+
+- 日期：2026-12-27；基于 main `32af7043cb1e5d9e8c69eb5eeb114c44599ca003`；承接任务724；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：普通阅读首次 ACTION_MOVE 越过 slop 时只重设 event.x/event.y 起点和当前 offset baseline，不应用该首帧 delta；后续 MOVE 才更新 scrollOffsetPx。对应 pinned isMoved → setTouchPoint → setStartPoint 顺序。
+- 回归源码：ReaderView contract 锁定首次起点重置先于 offset 更新，并验证首次重置与后续 offset 更新分支分离。验证未运行。
+- 边界：长截图 isLongScreenShot 特例不属于 Canvas 普通阅读；任务720–724的指针交接、采样、速度、slop 和兼容回退保持。旧阅读器主体/WebView fallback 保留。
+- 状态：生产代码与回归源码已更新；静态审查，验证未运行。
+- 下一条第二类专属编号：726。
+
+---
+
 # 第二类专属编号 724｜将连续滚动速度采样前移至滑动阈值判断之前
 
 - 日期：2026-12-27；基于 main `f61f17cbfc9f0ed1ac2d5099f950381bbffe2416`；承接任务723；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
