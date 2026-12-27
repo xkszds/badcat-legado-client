@@ -117,6 +117,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var pullBookmarkState = LegadoPagePullBookmarkState.NONE
     private var pullBookmarkOffsetPx = 0f
     private var pullBookmarkAnimator: ValueAnimator? = null
+    private val horizontalPageTouchSlop: Int
+        get() = AppConfig.pageTouchSlop.takeIf { it > 0 }
+            ?: ViewConfiguration.get(context).scaledTouchSlop
     private val pullBookmarkTouchSlop: Int get() = ViewConfiguration.get(context).scaledTouchSlop
     private val pullBookmarkTriggerDistance: Int
         get() = LegadoPagePullBookmarkGesture.resolveDistance(AppConfig.pullBookmarkDistance, pullBookmarkTouchSlop)
@@ -2874,22 +2877,37 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     val (focusX, focusY) = horizontalPageFocus(event)
                     var dx = focusX - downX
                     val dy = focusY - downY
-                    val slop = resources.displayMetrics.density *
-                        if (pageAnimMode == PageAnim.simulationPageAnim) 24f else 48f
-                    if (!pageDragging && abs(dx) > slop && abs(dx) > abs(dy) * 1.2f) {
-                        val target = if (dx < 0f) pageIndex + 1 else pageIndex - 1
+                    if (!pageDragging &&
+                        LegadoPageHorizontalDragGesture.hasCrossedSlop(
+                            dx, dy, horizontalPageTouchSlop,
+                        )
+                    ) {
+                        val direction = LegadoPageHorizontalDragGesture.direction(dx)
+                        val target = pageIndex + direction
                         if (chapter?.pages?.indices?.contains(target) == true) {
                             pageDragging = true
                             pageTurnTargetIndex = target
-                            pageTurnDirection = if (dx < 0f) 1 else -1
+                            pageTurnDirection = direction
+                            // Pinned HorizontalPageDelegate resets its start point to the
+                            // focal point that first crosses slop; the first frame therefore
+                            // starts at zero offset and subsequent movement drives the turn.
+                            downX = focusX
+                            downY = focusY
+                            dx = 0f
                             if (pageAnimMode == PageAnim.simulationPageAnim) {
+                                simulationTouchX = focusX.coerceIn(0.1f, (width - 0.1f).coerceAtLeast(0.1f))
+                                simulationTouchY = focusY.coerceIn(0.1f, (height - 0.1f).coerceAtLeast(0.1f))
                                 simulationCorner = when (pageTurnDirection) {
-                                    1 -> if (width / 2f > downX) {
-                                        LegadoPageSimulationGeometry.corner(width, height, width - downX, downY)
-                                    } else LegadoPageSimulationGeometry.corner(width, height, downX, downY)
-                                    else -> if (downX > width / 2f) {
-                                        LegadoPageSimulationGeometry.corner(width, height, downX, height.toFloat())
-                                    } else LegadoPageSimulationGeometry.corner(width, height, width - downX, height.toFloat())
+                                    1 -> if (width / 2f > focusX) {
+                                        LegadoPageSimulationGeometry.corner(width, height, width - focusX, focusY)
+                                    } else {
+                                        LegadoPageSimulationGeometry.corner(width, height, focusX, focusY)
+                                    }
+                                    else -> if (focusX > width / 2f) {
+                                        LegadoPageSimulationGeometry.corner(width, height, focusX, height.toFloat())
+                                    } else {
+                                        LegadoPageSimulationGeometry.corner(width, height, width - focusX, height.toFloat())
+                                    }
                                 }
                                 simulationAnimationStartY = simulationTouchY
                             }

@@ -12,8 +12,9 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 718：将固定 Legado HorizontalPageDelegate 的多指焦点计算迁入 Canvas 横向翻页；所有活动触点求平均，POINTER_UP 排除即将抬起的触点，并将焦点用于拖动/反向切页/仿真触点。新增 ReaderView JVM contract；未运行验证。下一条719。详情见 docs/task-registers/02-READER-718.md。
-- 最新任务 717：将旧阅读器横向翻页拖动中途反向切页行为迁入 Canvas；拖动方向越过当前起点时切换到相邻反方向页面，重置触点原点/偏移并重新请求目标页图片，仿真翻页同步更新角点。新增 ReaderView JVM contract；未运行验证。下一条718。详情见 docs/task-registers/02-READER-717.md。
+- 最新任务 719：将固定 Legado HorizontalPageDelegate 的平方距离滑动阈值和首次拖动起点重置迁入 Canvas；接通既有 pageTouchSlop 偏好，默认回退 Android scaledTouchSlop，斜向位移按 Euclidean 距离判定。新增 JVM helper 测试并修正旧 centroid contract 断言；未运行验证。下一条720。详情见 docs/task-registers/02-READER-719.md。
+- 前序任务 718：将固定 Legado HorizontalPageDelegate 的多指焦点计算迁入 Canvas 横向翻页；所有活动触点求平均，POINTER_UP 排除即将抬起的触点，并将焦点用于拖动/反向切页/仿真触点。新增 ReaderView JVM contract；未运行验证。下一条719。详情见 docs/task-registers/02-READER-718.md。
+- 前序任务 717：将旧阅读器横向翻页拖动中途反向切页行为迁入 Canvas；拖动方向越过当前起点时切换到相邻反方向页面，重置触点原点/偏移并重新请求目标页图片，仿真翻页同步更新角点。新增 ReaderView JVM contract；未运行验证。已由任务718承接。详情见 docs/task-registers/02-READER-717.md。
 - 前序任务 716：修复 HTML TagHandler 的整段 ButtonSpan 被 producer 按 code point 重复消费、生成多个重复按钮点击列的问题；producer 现在验证 span start/end 并一次消费完整 ReplacementSpan，输出一个具有完整测量宽度的 Canvas 按钮列。新增多字中文按钮 Android instrumentation 与 JVM contract；未运行验证。详情见 docs/task-registers/02-READER-716.md。
 - 前序任务 715：修复 HTML producer 按单个 Unicode 码点拆分 Canvas 列、未沿用固定 Legado 上游零 advance shaping cluster 合并规则的问题；组合音标等零宽后续字符现在并入基字符列，U+200B/U+200C/U+2060 控制符与 ReplacementSpan 仍保持独立边界。新增 Android producer instrumentation 与 JVM contract；仅静态审查，未运行验证。下一条716。详情见 docs/task-registers/02-READER-715.md。
 - 前序任务 714：补齐 mspace 的真实换行行为回归；以动态临界行宽对比 StaticLayout 的 linebreak="auto" 可换行与 "nobreak" 不拆分相邻 token，并核对 WORD JOINER/ZWSP Canvas columns。仅增加 Android producer instrumentation，未改生产逻辑、未运行验证。详情见 docs/task-registers/02-READER-714.md。

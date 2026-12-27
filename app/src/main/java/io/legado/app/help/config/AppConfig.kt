@@ -28,6 +28,10 @@ object AppConfig {
             defaultPreferences().edit().putInt(PreferKey.threadCount, value).apply()
         }
 
+    /** Legacy horizontal page-drag threshold; zero keeps Android's scaled touch slop. */
+    val pageTouchSlop: Int
+        get() = defaultPreferences().getInt(PreferKey.pageTouchSlop, 0)
+
     var bitmapCacheSize: Int
         get() = defaultPreferences().getInt("bitmapCacheSize", 50)
         set(value) { defaultPreferences().edit().putInt("bitmapCacheSize", value.coerceIn(1, 1024)).apply() }

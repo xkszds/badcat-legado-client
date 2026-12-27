@@ -1,3 +1,16 @@
+# 第二类专属编号 719｜迁移横向翻页的上游滑动阈值与起点重置
+
+- 日期：2026-12-27；基线 main：ae2455bfa5af6604117e65f75ce47d767a5b25f2；承接任务718；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 旧阅读器依据：固定上游 HorizontalPageDelegate 使用整数 dx/dy 的平方和与 pageSlopSquare2 比较；首次越阈时将 focusX/focusY 设为新的翻页起点。
+- 缺口：Canvas 以固定 48dp/24dp 横向阈值并限制横向角度，且首次拖动沿用 ACTION_DOWN 起点；与上游配置阈值和焦点起点重置不一致。
+- 修复：新增 Euclidean drag-start helper；AppConfig 读取既有 PreferKey.pageTouchSlop，未配置时回退 scaledTouchSlop；Canvas cover/slide/simulation 统一采用平方距离判定，首次越阈重设 centroid 起点并归零偏移。
+- 回归源码：新增 helper JVM 测试，扩展 ReaderView contract，修正任务717中被任务718更新后已过期的 event.x/event.y 断言。
+- 边界：不改变连续滚动、pull-bookmark、文本选择、ACTION_UP 点击和翻页提交阈值；旧阅读器主体与按需 WebView fallback 保留。
+- 状态：生产代码、JVM 回归源码、第二类索引、quick-start、完成清单代码进度摘要及任务登记同步；仅静态源码/上游调用链复核，验证未运行。
+- 下一条第二类专属编号：720。
+
+---
+
 # 第二类专属编号 718｜迁移横向翻页的多指焦点跟踪
 
 - 日期：2026-12-27；基线 main：c19e225eafdc2974204e2799e05f2acbf930e149；承接任务717；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -11,7 +24,6 @@
 - 下一条第二类专属编号：719。
 
 ---
-
 # 第二类专属编号 717｜迁移横向翻页拖动中的反向切页手势
 
 - 日期：2026-12-27；基线 main：20088984db989468111401c9b09b7429e3717a26；承接任务716；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

@@ -1071,7 +1071,24 @@ class LegadoPageReaderViewContractTest {
             .substringBefore("override fun performClick()")
         assertTrue(touch.contains("pageTurnDirection > 0 && dx > 0f -> -1"))
         assertTrue(touch.contains("pageTurnDirection < 0 && dx < 0f -> 1"))
-        assertTrue(touch.contains("switchPageDragDirection(reverseDirection, event.x, event.y)"))
+        assertTrue(touch.contains("switchPageDragDirection(reverseDirection, focusX, focusY)"))
+    }
+
+    @Test
+    fun horizontalPageDragUsesPinnedEuclideanSlopAndResetsItsOrigin() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
+            .substringBefore("override fun performClick()")
+        val horizontal = touch.substringAfter("if (pageAnimMode == PageAnim.coverPageAnim ||")
+            .substringBefore("            MotionEvent.ACTION_UP ->")
+        assertTrue(source.contains("AppConfig.pageTouchSlop.takeIf { it > 0 }"))
+        assertTrue(horizontal.contains("LegadoPageHorizontalDragGesture.hasCrossedSlop("))
+        assertTrue(horizontal.contains("dx, dy, horizontalPageTouchSlop"))
+        assertTrue(horizontal.contains("val direction = LegadoPageHorizontalDragGesture.direction(dx)"))
+        assertTrue(horizontal.contains("downX = focusX"))
+        assertTrue(horizontal.contains("downY = focusY"))
+        assertFalse(horizontal.contains("abs(dx) > abs(dy) * 1.2f"))
+        assertFalse(horizontal.contains("resources.displayMetrics.density *"))
     }
 
     @Test

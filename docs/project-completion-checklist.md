@@ -1,3 +1,14 @@
+# 2026-12-27｜迁移横向翻页上游滑动阈值与起点重置（第二类专属编号 719）
+
+- 专属编号719：Canvas 横向翻页改用上游 dx²+dy² 严格阈值；AppConfig 接通既有 pageTouchSlop 偏好，默认使用 Android scaledTouchSlop。首次越阈时以 centroid 重设拖动起点，首帧偏移归零。
+- 回归源码：新增 Euclidean gesture helper JVM 测试；扩展 ReaderView contract，并修正任务717中已过期的单指坐标断言。未运行验证。
+
+## 第二类阅读器迁移进度（任务 719）
+
+- 横向 cover/slide/simulation 的 drag-start gate 与起点重置已按固定上游接入 Canvas 生产触摸路径；连续滚动 pointer lifecycle 未改，旧 renderer/fallback 保留。
+
+---
+
 # 2026-12-27｜迁移旧阅读器横向翻页多指焦点（第二类专属编号 718）
 
 - 专属编号718：固定 Legado HorizontalPageDelegate 使用所有活动指针的平均焦点，POINTER_UP 时排除即将抬起的 pointer；Canvas 横向拖动、反向切页和仿真触点现统一使用同一焦点。
