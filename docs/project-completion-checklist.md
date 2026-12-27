@@ -1,7 +1,8 @@
-## 第二类阅读器迁移进度（任务 679）
+## 第二类阅读器迁移进度（任务 680）
 
 - 任务675—678已分别迁出旧 HTML 文档构建/加载、DOM viewport 脚本执行、page-finished 历史书签/像素状态规划消费和 DOM 朗读高亮/清理脚本。
-- 任务679将历史像素进度迁移的 pending chapter/document 状态机（创建、匹配、stale 清理、文档 invalidate 决策与 fenced completion）迁入 `LegacyReaderPositionMigration`；Activity 保留用户偏好/source-position 读取、WebView load 与 Canvas layout 触发。
+- 任务679将历史像素进度迁移的 pending chapter/document 状态机（创建、匹配、stale 清理、文档 invalidate 决策与 fenced completion）迁入 `LegacyReaderPositionMigration`。
+- 任务680修复迁移 lease 可能在 DOM capture 失败/空结果/过期文档时被误完成的问题：viewport persistence 明确返回是否成功写入 anchor；仅成功后清理 lease；已加载文档的失败 capture 原位重试，不重复 reload；pause/save callback 仍能继续。
 - DOM 净化注入协调、历史状态写回/迁移完成后的 UI 协调、特殊 HTML/CSS 与 DOM-only 页面仍有兼容依赖；旧 WebView fallback 不得删除。
 
 # 第二类阅读器当前总边界复审（2026-12-27，任务674）

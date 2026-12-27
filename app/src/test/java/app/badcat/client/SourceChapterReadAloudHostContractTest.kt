@@ -272,6 +272,30 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(highlight.contains("legacyDomAnchorState.pendingScrollY = body.scrollY"))
     }
 
+
+    @Test
+    fun legacyPixelProgressMigrationWaitsForPersistedAnchorAndRetriesWithoutReloading() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val save = reader.substringAfter("private fun saveCurrentScrollPosition(")
+            .substringBefore("private fun persistReaderViewport(")
+        val persist = reader.substringAfter("private fun persistReaderViewport(")
+            .substringBefore("private fun persistScrollPositionIfNeeded(")
+        val layout = reader.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun isNativePageReviewContextCurrent")
+        assertTrue(save.contains("legacyScrollMigrationCompletionCallback()"))
+        assertTrue(save.contains("persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, completion)"))
+        assertTrue(persist.contains("deliverCompletion(false)"))
+        assertTrue(persist.contains("deliverCompletion(anchorPersisted)"))
+        assertTrue(persist.contains("anchorPersisted = true"))
+        assertTrue(layout.contains("legacyPositionMigration.captureLoadedDocument"))
+        assertTrue(layout.contains("body.visibility = View.VISIBLE"))
+        assertTrue(layout.indexOf("captureLoadedDocument") < layout.indexOf("shouldLoadLegacyDocument"))
+        val migration = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderPositionMigration.kt").readText()
+        assertTrue(migration.contains("completeAfterViewportCapture"))
+        assertTrue(migration.contains("if (!viewportAnchorPersisted) return false"))
+    }
+
     @Test
     fun nativeProgressAndPositionPersistenceDoNotRequireLegacyViews() {
         val source = projectFile().readText()

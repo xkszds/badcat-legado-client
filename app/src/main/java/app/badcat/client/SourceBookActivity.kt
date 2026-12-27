@@ -1631,7 +1631,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
-    private fun saveCurrentScrollPosition(onViewportPersisted: (() -> Unit)? = null) {
+    private fun saveCurrentScrollPosition(onViewportPersisted: ((Boolean) -> Unit)? = null) {
         if (currentChapterUrl.isBlank()) return
         // Native renderers own their viewport state; they must not depend on the legacy ScrollView.
         if (nativePageReaderActive) {
@@ -1641,8 +1641,43 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::readerScroll.isInitialized) return
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         preferences.edit().putInt(key, readerScroll.scrollY.coerceAtLeast(0)).apply()
-        persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, onViewportPersisted)
+        val migrationCompletion = legacyScrollMigrationCompletionCallback()
+        val completion = when {
+            migrationCompletion == null -> onViewportPersisted
+            onViewportPersisted == null -> migrationCompletion
+            else -> { anchorPersisted ->
+                migrationCompletion(anchorPersisted)
+                onViewportPersisted(anchorPersisted)
+            }
+        }
+        persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, completion)
         lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    /** Retry migration against the current loaded DOM; never reload a document just to retry capture. */
+    private fun legacyScrollMigrationCompletionCallback(): ((Boolean) -> Unit)? {
+        val expectedChapterUrl = currentChapterUrl
+        val expectedDocumentVersion = readerDocumentVersion
+        if (!LegacyReaderPositionMigration.matchesPending(
+                state = legacyDomAnchorState,
+                chapterUrl = expectedChapterUrl,
+                documentVersion = expectedDocumentVersion,
+            )
+        ) return null
+        return { anchorPersisted ->
+            if (!isFinishing && !isDestroyed &&
+                LegacyReaderPositionMigration.completeAfterViewportCapture(
+                    state = legacyDomAnchorState,
+                    expectedChapterUrl = expectedChapterUrl,
+                    expectedDocumentVersion = expectedDocumentVersion,
+                    currentChapterUrl = currentChapterUrl,
+                    currentDocumentVersion = readerDocumentVersion,
+                    viewportAnchorPersisted = anchorPersisted,
+                )
+            ) {
+                scheduleNativePageLayout()
+            }
+        }
     }
 
     /** Save the first visible paragraph identity and its viewport-relative pixel offset. */
@@ -1650,21 +1685,28 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         positionKey: String = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
         chapterUrl: String = currentChapterUrl,
         documentVersion: Long = readerDocumentVersion,
-        onPersisted: (() -> Unit)? = null,
+        onPersisted: ((Boolean) -> Unit)? = null,
     ) {
+        var completionDelivered = false
+        fun deliverCompletion(anchorPersisted: Boolean) {
+            if (completionDelivered) return
+            completionDelivered = true
+            onPersisted?.invoke(anchorPersisted)
+        }
         val expectedUrl = latestReaderBaseUrl
         if (!::body.isInitialized || chapterUrl.isBlank() || readerScrollState.isProgrammatic ||
             body.url != expectedUrl || body.progress < 100
         ) {
-            onPersisted?.invoke()
+            deliverCompletion(false)
             return
         }
         val viewportAdapter = legacyReaderDomViewportAdapter ?: run {
-            onPersisted?.invoke()
+            deliverCompletion(false)
             return
         }
         try {
             viewportAdapter.captureFirstVisibleParagraph { snapshot ->
+                var anchorPersisted = false
                 try {
                     if (isDestroyed || !::body.isInitialized) return@captureFirstVisibleParagraph
                     if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
@@ -1680,15 +1722,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         .putInt("${positionKey}_viewport_offset", captured.offsetPx)
                         .apply()
                     scheduleReaderProgressPersistence()
+                    anchorPersisted = true
                 } finally {
-                    // Pause callers must continue even when the DOM has no visible paragraph
-                    // or the document fence rejects this late callback.
-                    onPersisted?.invoke()
+                    // A pause save may continue without an anchor, but a legacy migration
+                    // lease must only complete after a matching anchor was persisted.
+                    deliverCompletion(anchorPersisted)
                 }
             }
         } catch (error: Exception) {
             android.util.Log.w("BadcatReader", "读取 WebView 阅读视口失败", error)
-            onPersisted?.invoke()
+            deliverCompletion(false)
         }
     }
 
@@ -1706,10 +1749,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::body.isInitialized) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastScrollPositionPersistedAt < SCROLL_POSITION_SAVE_INTERVAL_MS) return
-        val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
-        preferences.edit().putInt(positionKey, body.scrollY.coerceAtLeast(0)).apply()
-        persistReaderViewport(positionKey, currentChapterUrl, readerDocumentVersion)
-        lastScrollPositionPersistedAt = now
+        saveCurrentScrollPosition()
     }
 
     private fun restoreCurrentScrollPosition() {
@@ -2175,9 +2215,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         )
         val bookmarkTarget = restorePlan.bookmarkTarget
         val bookmarkPositionKey = restorePlan.bookmarkPositionKey
-        val migrationChapterUrl = restorePlan.migrationChapterUrl
-        val migrationDocumentVersion = restorePlan.migrationDocumentVersion
-        val legacyScrollMigrationMatches = restorePlan.legacyScrollMigrationMatches
         val fallbackTarget = restorePlan.fallbackTarget
         // If the stored paragraph ID no longer resolves, restore the original
         // pixel offset once, then capture a fresh DOM anchor before Canvas takes over.
@@ -2197,19 +2234,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         completed
                     ) {
                         view.scrollTo(0, target)
-                        val onLegacyAnchorPersisted: (() -> Unit)? = if (legacyScrollMigrationMatches) {
-                            {
-                                if (LegacyReaderPositionMigration.complete(
-                                        state = legacyDomAnchorState,
-                                        expectedChapterUrl = migrationChapterUrl,
-                                        expectedDocumentVersion = migrationDocumentVersion,
-                                        currentChapterUrl = currentChapterUrl,
-                                        currentDocumentVersion = readerDocumentVersion,
-                                    )
-                                ) scheduleNativePageLayout()
-                            }
-                        } else null
-                        saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)
+                        saveCurrentScrollPosition()
                         if (bookmarkPositionKey != null) {
                             persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
                         }
@@ -5087,6 +5112,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 body.url == latestReaderBaseUrl && body.progress >= 100,
             shouldMigrate = ::shouldMigrateLegacyScrollPosition,
         )
+        if (legacyPositionMigration.captureLoadedDocument) {
+            if (::body.isInitialized) body.visibility = View.VISIBLE
+            saveCurrentScrollPosition()
+            return
+        }
         if (legacyPositionMigration.shouldLoadLegacyDocument) {
             if (legacyPositionMigration.invalidateLoadedDocument) {
                 legacyReaderDocumentAdapter?.invalidate()
