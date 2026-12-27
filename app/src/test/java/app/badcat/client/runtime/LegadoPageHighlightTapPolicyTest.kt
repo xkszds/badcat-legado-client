@@ -78,6 +78,20 @@ class LegadoPageHighlightTapPolicyTest {
     }
 
     @Test
+    fun explicitCancellationPreventsAStaleSecondTapFromOpening() {
+        val policy = LegadoPageHighlightTapPolicy()
+        assertEquals(
+            LegadoPageHighlightTapPolicy.Decision.CONSUMED,
+            policy.onTap("doubleTap", target, 100L, 20f, 30f, 300L, 24f),
+        )
+        policy.cancel()
+        assertEquals(
+            LegadoPageHighlightTapPolicy.Decision.CONSUMED,
+            policy.onTap("doubleTap", target, 150L, 20f, 30f, 300L, 24f),
+        )
+    }
+
+    @Test
     fun longPressUsesPinnedLinkExceptionAndNeverOpensWithoutAHighlight() {
         assertTrue(LegadoPageHighlightTapPolicy.shouldOpenOnLongPress("longPress", false, true))
         assertFalse(LegadoPageHighlightTapPolicy.shouldOpenOnLongPress("click", false, true))

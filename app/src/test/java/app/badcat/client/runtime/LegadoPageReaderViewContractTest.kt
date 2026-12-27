@@ -1242,6 +1242,14 @@ class LegadoPageReaderViewContractTest {
         assertTrue(hit.contains("LegadoPageHighlightTapPolicy.Decision.CONSUMED"))
         assertTrue(hit.contains("LegadoPageHighlightTapPolicy.Decision.OPEN"))
 
+        val pageChange = reader.substringAfter("private fun setPage(")
+            .substringBefore("fun setReadAloudPosition(")
+        assertTrue(pageChange.contains("if (index != pageIndex) highlightTapPolicy.cancel()"))
+        val touch = reader.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
+            .substringBefore("override fun performClick()")
+        assertTrue(touch.contains("highlightTapPolicy.cancel()"))
+        assertTrue(touch.contains("pullBookmarkState != LegadoPagePullBookmarkState.NONE"))
+
         val config = File("src/main/java/io/legado/app/help/config/AppConfig.kt").readText()
         assertTrue(config.contains("val highlightActionTrigger: String?"))
         assertTrue(config.contains("getString(PreferKey.highlightActionTrigger, \"click\")"))

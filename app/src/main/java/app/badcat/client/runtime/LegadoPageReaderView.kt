@@ -887,6 +887,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (index == pageIndex &&
             !(pageAnimMode == PageAnim.scrollPageAnim && pendingScrollTarget != null)
         ) return false
+        if (index != pageIndex) highlightTapPolicy.cancel()
         pageIndex = index
         autoPageProgressPx = 0f
         invalidateSimulationBitmaps()
@@ -2954,6 +2955,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         event.x - downX, event.y - downY, pullBookmarkTouchSlop, pullBookmarkTriggerDistance,
                     )
                     if (pullBookmarkState != LegadoPagePullBookmarkState.NONE || state != LegadoPagePullBookmarkState.NONE) {
+                        highlightTapPolicy.cancel()
                         pullBookmarkState = if (state == LegadoPagePullBookmarkState.NONE) LegadoPagePullBookmarkState.PULLING else state
                         removeCallbacks(selectionLongPressRunnable)
                         selectionLongPressTriggered = false
@@ -3084,6 +3086,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(selectionLongPressRunnable)
                 if (pullBookmarkState != LegadoPagePullBookmarkState.NONE) {
+                    highlightTapPolicy.cancel()
                     val toggle = LegadoPagePullBookmarkGesture.classify(
                         event.x - downX, event.y - downY, pullBookmarkTouchSlop, pullBookmarkTriggerDistance,
                     ) == LegadoPagePullBookmarkState.READY
