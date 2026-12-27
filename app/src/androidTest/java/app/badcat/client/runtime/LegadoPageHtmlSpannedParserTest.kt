@@ -252,16 +252,35 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun safeMathMlFractionsAndSquareRootsUseNativeLinearGlyphsAndPreserveSourceMap() {
+        val fraction = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"""
+        val fractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fraction, density = 1f)
+        assertEquals(null, fractionParsed.unsupportedReason)
+        assertEquals("a⁄b", fractionParsed.spanned.toString())
+        val fractionMap = requireNotNull(fractionParsed.sourceLayoutMap)
+        assertEquals('a', fractionParsed.spanned[fractionMap.sourceToLayout(fraction.indexOf("a</mi>"))])
+        assertEquals('b', fractionParsed.spanned[fractionMap.sourceToLayout(fraction.indexOf("b</mi>"))])
+
+        val radical = """<math><msqrt><mi>x</mi><mn>2</mn></msqrt></math>"""
+        val radicalParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(radical, density = 1f)
+        assertEquals(null, radicalParsed.unsupportedReason)
+        assertEquals("√x2", radicalParsed.spanned.toString())
+        val radicalMap = requireNotNull(radicalParsed.sourceLayoutMap)
+        assertEquals('x', radicalParsed.spanned[radicalMap.sourceToLayout(radical.indexOf("x</mi>"))])
+        assertEquals('2', radicalParsed.spanned[radicalMap.sourceToLayout(radical.indexOf("2</mn>"))])
+    }
+
+    @Test
     fun complexOrStyledMathMlKeepsCompatibilityFallback() {
         val malformedScript = """<math><msup><mi>x</mi><mn>2</mn><mn>3</mn></msup></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
             LegadoPageHtmlSpannedParser.parseWithSourceMap(malformedScript, density = 1f).unsupportedReason,
         )
-        val fraction = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"""
+        val nestedFraction = """<math><mfrac><mrow><mi>a</mi></mrow><mi>b</mi></mfrac></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(fraction, density = 1f).unsupportedReason,
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(nestedFraction, density = 1f).unsupportedReason,
         )
         val unsafe = """<math><mi onclick="run()">x</mi></math>"""
         assertEquals(

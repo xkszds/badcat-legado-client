@@ -332,6 +332,29 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun mathMlFractionAndSquareRootGlyphsReachMeasuredHtmlColumns() {
+        val html = """<math><mfrac><mi>a</mi><mi>b</mi></mfrac><msqrt><mi>x</mi></msqrt></math>"""
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 24f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 320,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 320,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(columns.any { it.text == "⁄" })
+        assertTrue(columns.any { it.text == "√" })
+        assertTrue(columns.any { it.text == "a" })
+        assertTrue(columns.any { it.text == "b" })
+        assertTrue(columns.any { it.text == "x" })
+    }
+
+    @Test
     fun htmlInlineImageUsesCapturedDimensionsDuringStaticLayoutMeasurement() {
         val source = """cover.png,{"style":"text","width":"50%","click":"open"}"""
         val encodedSource = source.replace("\"", "&quot;")

@@ -312,7 +312,7 @@ internal object LegadoPageHtmlSpannedParser {
             var scriptStart: Int? = null,
         )
 
-        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "msup", "msub")
+        private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "msup", "msub", "mfrac", "msqrt")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
@@ -326,9 +326,17 @@ internal object LegadoPageHtmlSpannedParser {
             if (mathTag in mathMlTags) {
                 if (opening) {
                     val parent = mathMlFrames.lastOrNull()
-                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub")) {
+                    if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mfrac")) {
                         parent.directChildCount++
                         if (parent.directChildCount == 2) parent.scriptStart = output.length
+                    }
+                    if (mathTag == "msqrt") {
+                        val generatedStart = output.length
+                        output.append('√')
+                        output.setSpan(
+                            MathMlGeneratedSpan(), generatedStart, output.length,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                        )
                     }
                     mathMlFrames += MathMlFrame(mathTag, output.length)
                 } else {
@@ -350,6 +358,15 @@ internal object LegadoPageHtmlSpannedParser {
                             val scriptSpan = if (parent.tag == "msup") SuperscriptSpan() else SubscriptSpan()
                             output.setSpan(
                                 scriptSpan, frame.start, output.length,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                            )
+                        } else if (parent?.tag == "mfrac" && parent.directChildCount == 1 &&
+                            output.length > frame.start
+                        ) {
+                            val generatedStart = output.length
+                            output.append('⁄')
+                            output.setSpan(
+                                MathMlGeneratedSpan(), generatedStart, output.length,
                                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                             )
                         }
@@ -1065,7 +1082,7 @@ internal object LegadoPageHtmlSpannedParser {
         fun unsupported(reason: String) = MathMlPreparation(html, roots.size, reason)
         if (roots.size > 32) return unsupported("html-mathml-resource-limit")
 
-        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms", "msup", "msub")
+        val allowedElements = setOf("math", "mrow", "mi", "mn", "mo", "mtext", "ms", "msup", "msub", "mfrac", "msqrt")
         val tokenElements = setOf("mi", "mn", "mo", "mtext", "ms")
         val rewrites = ArrayList<Triple<Int, Int, String>>()
         var totalElements = 0
@@ -1134,9 +1151,15 @@ internal object LegadoPageHtmlSpannedParser {
                 if (name in tokenElements && element.children().isNotEmpty()) {
                     return unsupported("html-mathml-inline-unsupported")
                 }
-                if (name == "msup" || name == "msub") {
+                if (name == "msup" || name == "msub" || name == "mfrac") {
                     val children = element.children()
                     if (children.size != 2 || children.any { it.normalName() !in tokenElements } ||
+                        element.textNodes().any { it.getWholeText().isNotBlank() }
+                    ) return unsupported("html-mathml-inline-unsupported")
+                }
+                if (name == "msqrt") {
+                    val children = element.children()
+                    if (children.isEmpty() || children.any { it.normalName() !in tokenElements } ||
                         element.textNodes().any { it.getWholeText().isNotBlank() }
                     ) return unsupported("html-mathml-inline-unsupported")
                 }
@@ -2780,6 +2803,11 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
+    /** Generated MathML glyphs have no literal source characters; the source map anchors them at the adjacent tag boundary. */
+    internal class MathMlGeneratedSpan : CharacterStyle() {
+        override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+
     private const val CSS_SPAN_TAG_PREFIX = "badcatcss_"
     private const val SYNTHETIC_TAG_PREFIX = "badcatgen-"
 
@@ -3127,6 +3155,9 @@ internal object LegadoPageHtmlSpannedParser {
             val ruleSpans = spanned.getSpans(0, spanned.length, HorizontalRuleSpan::class.java).sortedBy { spanned.getSpanStart(it) }
             val syntheticSpans = spanned.getSpans(0, spanned.length, SyntheticSourceSpan::class.java).toList()
             val syntheticByElement = syntheticSpans.groupBy { it.elementIndex }
+            val mathGeneratedSpans = spanned.getSpans(0, spanned.length, MathMlGeneratedSpan::class.java)
+                .sortedBy { spanned.getSpanStart(it) }
+            val consumedMathGenerated = HashSet<MathMlGeneratedSpan>()
             val consumedSynthetic = HashSet<SyntheticSourceSpan>()
             val sourceElements = ArrayList<Pair<String, Int>>()
             val consumedImages = HashSet<ImageSpan>()
@@ -3160,6 +3191,18 @@ internal object LegadoPageHtmlSpannedParser {
                         consumedSynthetic += span
                     }
             }
+            fun appendMathGeneratedAtSourceBoundary(): Boolean {
+                mathGeneratedSpans.filter { it !in consumedMathGenerated && spanned.getSpanStart(it) == layoutCursor }
+                    .forEach { span ->
+                        val start = spanned.getSpanStart(span).coerceAtLeast(0)
+                        val end = spanned.getSpanEnd(span).coerceAtLeast(start)
+                        if (end <= start || start != layoutCursor) return false
+                        builder.appendSynthetic(end - start, sourceAnchorUtf16 = sourceCursor)
+                        layoutCursor = end
+                        consumedMathGenerated += span
+                    }
+                return true
+            }
             fun closeSourceElementsThrough(index: Int) {
                 while (sourceElements.size > index) {
                     val (_, closedIndex) = sourceElements.removeAt(sourceElements.lastIndex)
@@ -3182,6 +3225,7 @@ internal object LegadoPageHtmlSpannedParser {
                 return true
             }
             while (sourceCursor < html.length) {
+                if (!appendMathGeneratedAtSourceBoundary()) return null
                 if (html[sourceCursor] == '<') {
                     val tagEnd = findTagEnd(html, sourceCursor)
                     if (tagEnd == null) {
@@ -3292,6 +3336,7 @@ internal object LegadoPageHtmlSpannedParser {
             closeSourceElementsThrough(0)
             require(consumedImages.size == imageSpans.size && consumedRules.size == ruleSpans.size)
             require(consumedSynthetic.size == syntheticSpans.size)
+            require(consumedMathGenerated.size == mathGeneratedSpans.size)
             appendOutputGap(plain.length)
             builder.build().also { require(it.layoutLengthUtf16 == spanned.length) }
         }.getOrNull()

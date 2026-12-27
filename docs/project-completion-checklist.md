@@ -1,6 +1,7 @@
-## 第二类阅读器迁移进度（任务 696）
+## 第二类阅读器迁移进度（任务 697）
 
-- 任务696将安全 MathML `msup/msub` 上下标接入既有 Spanned/StaticLayout/Canvas 度量链：仅接受恰好两个直接 token 子节点，第二个 token 分别应用 SuperscriptSpan/SubscriptSpan，`mi` 保留 italic；原始 HTML 不插入字符，UTF-16 source map 不变。复杂嵌套、分数/根式、未知结构和 CSS cascade 继续 fail-closed 到按需 WebView。
+- 任务697在任务695/696安全 MathML token 与上下标基础上，增加 `mfrac/msqrt` 的受限原生线性表示：分数以 `numerator⁄denominator` 显示，根式以 `√content` 显示；生成 glyph 通过 source-map synthetic anchor 接回原始 tag boundary，原始 token 的 UTF-16 source map 不变。该能力不是二维堆叠分数/根号横线；mroot、嵌套二维结构、矩阵/表格和 CSS cascade 仍 fallback。
+- 任务696的 `msup/msub` 上下标继续使用原生 SuperscriptSpan/SubscriptSpan，并沿 StaticLayout→Canvas baseline shift 绘制。
 - 任务695已将安全 MathML token/row 子集接入 Canvas，支持 `math/mrow/mi/mn/mo/mtext/ms` 线性文本结构；任务696在其上补齐简单上下标。任务694已将安全 inline SVG 几何子集接入原生图片链，外部 SVG 图片仍由 ImageProvider/SvgUtils 原生显示；SVG text/交互祖先/外部引用/脚本/inline CSS/stylesheet cascade 继续 fail-closed。
 - 任务691修复同章节 WebView 重载期间历史书签跳转丢失：新增 bookmark 专属 pending viewport anchor 和 request generation，旧文档 callback 仅在仍拥有当前请求时重新排队；新 page-finished 优先消费匹配 bookmark anchor。persistReaderViewport capture callback 增加 host document-generation fence，旧文档 snapshot 不得持久化。
 - 任务690收口其余 DOM adapter 的导航取消、scroll-generation release、异常与 host-generation fence；任务689修正净化模型测试签名；任务688修正 callback 结构；任务687修复 scroll-generation 租约泄漏；任务686修复导航取消 callback 丢失。
@@ -1261,3 +1262,10 @@
 - 专属编号 696：将安全 MathML `msup/msub` 接入现有 Android Spanned/StaticLayout/Canvas 上下标路径。只接受两个直接 token 子节点，第二个 token 应用 SuperscriptSpan/SubscriptSpan，`mi` 由 TagHandler 保留斜体；不插入源字符，保持 UTF-16 source map。
 - 同步增加 parser Span/source-map、HTML producer baselineShift 与 JVM 生产链 contract 回归源码；复杂嵌套、分数/根式、未知节点/属性及 CSS cascade 仍走按需 WebView。旧阅读器主体与 WebView fallback 保留。
 - 第二类专属编号：已登记至 696，下一条 697。
+
+# 2026-12-27｜MathML 分数与根式安全线性表示接入 Canvas（第二类专属编号 697）
+
+- 专属编号697：活动 MathML allowlist 增加 mfrac/msqrt。mfrac 仅接受两个直接 token 子元素，输出 numerator⁄denominator；msqrt 仅接受直接 token 子元素，输出 √content。生成 glyph 使用专用 MathMlGeneratedSpan，并在 source-layout map 构建时按相邻原始 tag boundary 追加 synthetic mapping，保留源 token UTF-16 精确坐标。
+- 生产调用链：HTML5 tracked tree/结构 allowlist → 等长 tag normalization → TagHandler synthetic glyph → Spanned/StaticLayout → measured HTML columns → ReaderView Canvas。回归源码覆盖 parser/source map、producer columns 和 JVM contract。
+- 呈现边界：当前为线性 fraction slash/radical prefix，不是二维堆叠分数线/根号上横线；mroot、嵌套结构、矩阵/表格、CSS cascade 继续 fallback。测试未运行；未启动 CI、未构建 APK、未访问服务器；旧阅读器与 WebView fallback 保留。
+- 第二类专属编号：已登记至697，下一条698。
