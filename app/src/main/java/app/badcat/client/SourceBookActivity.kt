@@ -2242,74 +2242,131 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val viewportItemId = restorePlan.viewportItemId
         val viewportOffsetPx = restorePlan.viewportOffsetPx
         val nativeFallbackAnchor = restorePlan.nativeFallbackAnchor
-        if (restorePlan.clearPendingNativeFallbackViewport) clearPendingNativeFallbackViewport()
+        val expectedChapterUrl = currentChapterUrl
+        fun restoreIsCurrent(): Boolean =
+            !isFinishing && !isDestroyed &&
+                documentVersion == readerDocumentVersion &&
+                expectedChapterUrl == currentChapterUrl &&
+                url == latestReaderBaseUrl && view.url == latestReaderBaseUrl
+
+        fun retainViewportForRetry() {
+            LegacyReaderPageFinishedRestoreAdapter.retainViewportForRetry(
+                state = legacyDomAnchorState,
+                itemId = viewportItemId ?: return,
+                offsetPx = viewportOffsetPx,
+                expectedChapterUrl = expectedChapterUrl,
+                expectedDocumentVersion = documentVersion,
+                currentChapterUrl = currentChapterUrl,
+                currentDocumentVersion = readerDocumentVersion,
+            )
+        }
+
+        fun clearMatchingNativeFallbackAnchor() {
+            if (nativeFallbackAnchor?.itemId == viewportItemId &&
+                legacyDomAnchorState.pendingNativeFallbackSourceId == sourceId &&
+                legacyDomAnchorState.pendingNativeFallbackBookUrl == bookUrl &&
+                legacyDomAnchorState.pendingNativeFallbackChapterUrl == expectedChapterUrl &&
+                legacyDomAnchorState.pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
+                legacyDomAnchorState.pendingNativeFallbackTextSnapshot == currentChapterText
+            ) {
+                clearPendingNativeFallbackViewport(nativeFallbackAnchor)
+            }
+        }
+
+        fun applyPixelFallbackOrRetain() {
+            if (!restoreIsCurrent()) return
+            if (fallbackTarget != null) {
+                view.scrollTo(0, fallbackTarget)
+                clearMatchingNativeFallbackAnchor()
+                saveCurrentScrollPosition()
+                if (bookmarkPositionKey != null) {
+                    persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
+                }
+            } else {
+                // A failed DOM lookup with no pixel fallback must not discard the
+                // paragraph identity; a later matching page can retry the restore.
+                retainViewportForRetry()
+            }
+            updateReaderProgress()
+        }
+
         if (bookmarkTarget != null || viewportItemId == null) {
             val target = bookmarkTarget ?: fallbackTarget
             if (target != null) {
                 val scrollGeneration = readerScrollState.beginProgrammaticScroll()
                 view.post {
-                    if (isFinishing || isDestroyed) return@post
+                    if (!restoreIsCurrent()) return@post
                     val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                    if (documentVersion == readerDocumentVersion &&
-                        url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
-                        completed
-                    ) {
+                    if (completed && restoreIsCurrent()) {
                         view.scrollTo(0, target)
+                        if (restorePlan.clearPendingNativeFallbackViewport) {
+                            clearPendingNativeFallbackViewport()
+                        }
                         saveCurrentScrollPosition()
                         if (bookmarkPositionKey != null) {
-                            persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
+                            persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
                         }
                     }
                 }
             }
         } else {
             val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-            checkNotNull(legacyReaderDomViewportAdapter).restoreParagraphViewport(viewportItemId, viewportOffsetPx) { result ->
-                if (isFinishing || isDestroyed) return@restoreParagraphViewport
-                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                if (documentVersion != readerDocumentVersion ||
-                    url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
-                    !completed
-                ) {
-                    return@restoreParagraphViewport
-                }
-                if (result == "true") {
-                    if (nativeFallbackAnchor?.itemId == viewportItemId &&
-                        legacyDomAnchorState.pendingNativeFallbackSourceId == sourceId &&
-                        legacyDomAnchorState.pendingNativeFallbackBookUrl == bookUrl &&
-                        legacyDomAnchorState.pendingNativeFallbackChapterUrl == currentChapterUrl &&
-                        legacyDomAnchorState.pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
-                        legacyDomAnchorState.pendingNativeFallbackTextSnapshot == currentChapterText
-                    ) clearPendingNativeFallbackViewport(nativeFallbackAnchor)
-                    saveCurrentScrollPosition()
-                } else if (fallbackTarget != null) {
-                    view.scrollTo(0, fallbackTarget)
-                    saveCurrentScrollPosition()
-                    if (nativeFallbackAnchor?.itemId == viewportItemId) {
-                        clearPendingNativeFallbackViewport(nativeFallbackAnchor)
+            var callbackDelivered = false
+            val onRestored: (String?) -> Unit = { result ->
+                if (!callbackDelivered) {
+                    callbackDelivered = true
+                    if (restoreIsCurrent()) {
+                        val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                        if (completed) {
+                            try {
+                                if (result == "true") {
+                                    clearMatchingNativeFallbackAnchor()
+                                    saveCurrentScrollPosition()
+                                    if (bookmarkPositionKey != null) {
+                                        persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
+                                    }
+                                    updateReaderProgress()
+                                } else {
+                                    applyPixelFallbackOrRetain()
+                                }
+                            } catch (error: Exception) {
+                                android.util.Log.w(
+                                    "BadcatReader",
+                                    "WebView paragraph restore failed; retaining or using pixel fallback",
+                                    error,
+                                )
+                                if (result != "true") retainViewportForRetry()
+                            }
+                        }
                     }
                 }
-                // Match the immediate restore path: refresh the original bookmark key
-                // after a paragraph restore succeeds or a real scrollY fallback is applied.
-                if (bookmarkPositionKey != null && (result == "true" || fallbackTarget != null)) {
-                    persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
+            }
+            try {
+                checkNotNull(legacyReaderDomViewportAdapter)
+                    .restoreParagraphViewport(viewportItemId, viewportOffsetPx, onRestored)
+            } catch (error: Exception) {
+                android.util.Log.w(
+                    "BadcatReader",
+                    "WebView paragraph restore could not be evaluated; using fallback",
+                    error,
+                )
+                if (!callbackDelivered && restoreIsCurrent() &&
+                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                ) {
+                    callbackDelivered = true
+                    applyPixelFallbackOrRetain()
                 }
-                updateReaderProgress()
             }
         }
         view.post {
             // onPageFinished may be queued just before a chapter/document switch.
             // Never apply paragraph-mode state from a callback owned by an older document.
-            if (isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
-                url != latestReaderBaseUrl || view.url != latestReaderBaseUrl
-            ) return@post
+            if (!restoreIsCurrent()) return@post
             updateReaderProgress()
             applyPendingContentSearchHit()
             applyPendingHighlightPositionIfReady()
             // Re-evaluate only after the matching document and its chapter metadata are ready.
         }
-    }
-    }
 
     private fun applyReaderUiSettings() {
         val showProgress = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)

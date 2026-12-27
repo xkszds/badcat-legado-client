@@ -86,4 +86,37 @@ class LegacyReaderPageFinishedRestoreAdapterTest {
         assertNull(state.pendingBookmarkPositionKey)
         assertNull(state.pendingViewportItemId)
     }
+    @Test
+    fun failedViewportRestoreCanBeRetriedOnlyForTheSameDocumentAndCannotOverwriteNewerCapture() {
+        val state = LegacyReaderDomAnchorState()
+        assertTrue(
+            LegacyReaderPageFinishedRestoreAdapter.retainViewportForRetry(
+                state, "p:4:12", 18, "chapter-a", 7L, "chapter-a", 7L,
+            ),
+        )
+        assertEquals("p:4:12", state.pendingViewportItemId)
+        assertEquals(18, state.pendingViewportOffsetPx)
+
+        state.pendingViewportItemId = "p:9:3"
+        state.pendingViewportOffsetPx = -6
+        assertFalse(
+            LegacyReaderPageFinishedRestoreAdapter.retainViewportForRetry(
+                state, "p:4:12", 18, "chapter-a", 7L, "chapter-a", 7L,
+            ),
+        )
+        assertEquals("p:9:3", state.pendingViewportItemId)
+        assertEquals(-6, state.pendingViewportOffsetPx)
+    }
+
+    @Test
+    fun failedViewportRestoreFromAStaleDocumentCannotBeRequeued() {
+        val state = LegacyReaderDomAnchorState()
+        assertFalse(
+            LegacyReaderPageFinishedRestoreAdapter.retainViewportForRetry(
+                state, "p:4:12", 18, "chapter-a", 7L, "chapter-b", 8L,
+            ),
+        )
+        assertNull(state.pendingViewportItemId)
+    }
 }
+

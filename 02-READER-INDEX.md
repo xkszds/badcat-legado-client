@@ -1,3 +1,15 @@
+# 第二类专属编号 682｜DOM 视口恢复失败时保留锚点并安全回退
+
+- 日期：2026-12-27；基线 main：`5d1ad67cc4c18634029a07baff54bcd34c13afaa`；承接任务681；固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 缺口：任务677将待恢复 viewport anchor 作为 one-shot plan 消费，但异步 DOM restore 返回 false/null、evaluateJavascript 同步抛错或恢复回调处理失败且没有可用 pixel fallback 时，pending paragraph ID/offset 已清空，后续页面无法重试。任务681还在拆分恢复方法时遗留一个多余的类级右花括号，导致后续 Activity 成员方法落在类外。
+- 修复：DOM restore 成功时沿用原流程；失败时优先使用已保存的 pixel fallback。没有 pixel fallback 时，仅在 chapter URL + documentVersion 仍匹配且没有更新的 viewport capture 时，把原 paragraph ID/offset 重新登记为待重试状态。同步 evaluator 异常也走同一 fallback/retain 分支；重复 callback 不重复消费。将 native fallback anchor 清理推迟到实际恢复成功后，并移除任务681遗留的多余类级右花括号。
+- 回归：扩展 LegacyReaderPageFinishedRestoreAdapterTest，覆盖同文档失败重试、stale chapter/document 拒绝重试及不覆盖更新 viewport；扩展 Activity contract 锁定异常 fallback、retry 接线和 Activity 成员作用域。
+- 固定上游：pinned `ReadBookActivity.onPause()` 先调用 `ReadView.updateScrollReadPosition()` 再 `ReadBook.saveRead()`；`ReadView` 只在当前可见、布局有效且章节身份匹配时保存位置。本任务只修复 Badcat WebView fallback 的异步 DOM 位置恢复，不改变 Legado Bookmark/chapterPos 或 Canvas 进度契约。
+- 验证：仅完成 GitHub 源码、固定上游与回归源码静态审查；未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/API35/第一层 CI/第二层八大类/APK。未修改 workflow、未访问服务器、未操作原始 APK/原始数据；WebView fallback 保留。
+- 下一条第二类专属编号：683。
+
+---
+
 # 第二类专属编号 681｜净化注入完成后再恢复 WebView 阅读位置
 
 - 日期：2026-12-27；基线 main：`68b37f28f836c4826fcdfecf3df40d24ebe1cd53`；承接任务680；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

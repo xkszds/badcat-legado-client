@@ -65,4 +65,26 @@ internal object LegacyReaderPageFinishedRestoreAdapter {
             clearPendingNativeFallbackViewport = bookmarkTarget != null,
         )
     }
+
+    /**
+     * Re-queue a paragraph anchor after a failed DOM restore. A stale callback must not
+     * resurrect state for another chapter/document or overwrite a newer viewport capture.
+     */
+    fun retainViewportForRetry(
+        state: LegacyReaderDomAnchorState,
+        itemId: String,
+        offsetPx: Int,
+        expectedChapterUrl: String,
+        expectedDocumentVersion: Long,
+        currentChapterUrl: String?,
+        currentDocumentVersion: Long,
+    ): Boolean {
+        if (expectedChapterUrl != currentChapterUrl ||
+            expectedDocumentVersion != currentDocumentVersion ||
+            state.pendingViewportItemId != null
+        ) return false
+        state.pendingViewportItemId = itemId
+        state.pendingViewportOffsetPx = offsetPx
+        return true
+    }
 }

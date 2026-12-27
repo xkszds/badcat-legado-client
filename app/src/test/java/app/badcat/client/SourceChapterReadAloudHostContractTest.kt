@@ -50,6 +50,31 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
+    fun failedLegacyViewportRestoreUsesPixelFallbackOrRetainsTheAnchorForRetry() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val restore = reader.substringAfter("private fun restoreLegacyReaderPageFinished(")
+            .substringBefore("private fun applyReaderUiSettings()")
+        val adapter = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderPageFinishedRestoreAdapter.kt").readText()
+        assertTrue(restore.contains("restoreParagraphViewport(viewportItemId, viewportOffsetPx, onRestored)"))
+        assertTrue(restore.contains("catch (error: Exception)"))
+        assertTrue(restore.contains("applyPixelFallbackOrRetain()"))
+        assertTrue(restore.contains("retainViewportForRetry()"))
+        assertTrue(restore.contains("expectedChapterUrl == currentChapterUrl"))
+        assertTrue(adapter.contains("expectedDocumentVersion != currentDocumentVersion"))
+        assertTrue(adapter.contains("state.pendingViewportItemId != null"))
+    }
+
+    @Test
+    fun pageFinishedRestoreHelpersRemainInsideTheReaderActivityClass() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        assertTrue(reader.contains("\\n    private fun applyReaderUiSettings()"))
+        assertFalse(reader.contains("\\n    }\\n    }\\n\\n    private fun applyReaderUiSettings()"))
+    }
+
+
+    @Test
     fun temporaryJavascriptLeaseUsesOnlyEscapedAppGeneratedChapterMarkup() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
