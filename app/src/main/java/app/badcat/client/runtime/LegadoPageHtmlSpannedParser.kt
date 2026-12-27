@@ -968,7 +968,9 @@ internal object LegadoPageHtmlSpannedParser {
                         !reference.matches(Regex("""#[A-Za-z_][A-Za-z0-9_.:-]*"""))
                     }) return false
                 }
-                if (Regex("""(?i)(?:javascript:|https?:|file:|content:|data:|//)""").containsMatchIn(value)) return false
+                if (key != "xmlns" &&
+                    Regex("""(?i)(?:javascript:|https?:|file:|content:|data:|//)""").containsMatchIn(value)
+                ) return false
                 if (Regex("""(?i)(?:\\bcurrentcolor\\b|\\binherit\\b|var\\s*\\()""").containsMatchIn(value)) return false
             }
             element.childNodes().filterIsInstance<TextNode>().forEach { textNode ->
