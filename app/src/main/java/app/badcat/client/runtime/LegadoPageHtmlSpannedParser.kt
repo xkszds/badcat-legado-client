@@ -76,7 +76,7 @@ internal object LegadoPageHtmlSpannedParser {
         )[value]
         if (named != null) return named
         if (value == "0" || value == "0em" || value == "0mu") return 0f
-        val match = Regex("""^([+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))(em|mu)$""").matchEntire(value)
+        val match = Regex("""^([+]?(?:\d+(?:\.\d*)?|\.\d+))(em|mu)$""").matchEntire(value)
             ?: return null
         val amount = match.groupValues[1].toFloatOrNull() ?: return null
         val em = if (match.groupValues[2] == "mu") amount / 18f else amount
@@ -365,7 +365,7 @@ internal object LegadoPageHtmlSpannedParser {
         }
         private fun appendGeneratedMathSpace(output: Editable, widthEm: Float) {
             val start = output.length
-            output.append('\\u200B')
+            output.append('\u200B')
             output.setSpan(MathMlGeneratedSpan(), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             output.setSpan(MathMlSpaceSpan(widthEm), start, output.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }

@@ -402,7 +402,7 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue("mspace should remain native: ${result.unsupportedReason}", result.isComplete)
         val space = result.measuredLines.flatMap { it.columns }
             .filterIsInstance<LegadoPageHtmlColumn>()
-            .single { it.text == "\\u200B" }
+            .single { it.text == "\u200B" }
         assertTrue(space.endPx - space.startPx in 11f..13f)
     }
 

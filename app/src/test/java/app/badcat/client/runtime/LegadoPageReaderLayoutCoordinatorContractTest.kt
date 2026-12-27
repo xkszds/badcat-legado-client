@@ -568,6 +568,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
     fun mathMlTokenSubsetIsBoundedAndKeepsComplexMarkupOnFallback() {
         val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
         assertTrue(parser.contains("prepareMathMlHtml(inlineSvg.html)"))
         assertTrue(parser.contains("MathMlPreparation"))
         assertTrue(parser.contains("html-mathml-css-cascade-unsupported"))

@@ -333,7 +333,7 @@ class LegadoPageHtmlSpannedParserTest {
         val html = """<math><mi>a</mi><mspace width="0.5em"></mspace><mi>b</mi></math>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
-        val marker = parsed.spanned.indexOf('\\u200B')
+        val marker = parsed.spanned.indexOf('\u200B')
         assertTrue(marker >= 0)
         val span = parsed.spanned.getSpans(
             marker, marker + 1, LegadoPageHtmlSpannedParser.MathMlSpaceSpan::class.java,
