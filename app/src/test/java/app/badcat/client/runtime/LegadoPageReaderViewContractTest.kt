@@ -503,6 +503,27 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun continuousScrollCancelStartsThePinnedFlingEvenBeforeDragSlop() {
+        val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")
+        val cancel = touch.substringAfter("MotionEvent.ACTION_CANCEL -> {")
+            .substringBefore("\n            }\n        }")
+        val bookmarkGuard = cancel.indexOf("!wasPullingBookmark")
+        val startFling = cancel.indexOf("startScrollFling(velocityY)")
+        val draggingReset = cancel.indexOf("scrollDragging = false")
+        val pointerReset = cancel.indexOf("activeScrollPointerId = MotionEvent.INVALID_POINTER_ID")
+        val trackerRelease = cancel.indexOf("velocityTracker?.recycle()")
+        assertTrue(cancel.contains("val wasPullingBookmark = pullBookmarkState != LegadoPagePullBookmarkState.NONE"))
+        assertTrue(bookmarkGuard >= 0)
+        assertTrue(startFling > bookmarkGuard)
+        assertTrue(draggingReset > startFling)
+        assertTrue(pointerReset > draggingReset)
+        assertTrue(trackerRelease > pointerReset)
+        assertFalse(cancel.substringBefore("startScrollFling(velocityY)").contains("&& scrollDragging"))
+        assertTrue(cancel.contains("velocityTracker?.yVelocity ?: 0f"))
+    }
+
+    @Test
     fun continuousScrollTouchDownUsesSharedGestureCancellationBeforeStartingANewGesture() {
         val source = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         val touch = source.substringAfter("override fun onTouchEvent(event: MotionEvent): Boolean {")

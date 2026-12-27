@@ -1,3 +1,14 @@
+# 2026-12-28｜对齐连续滚动 ACTION_CANCEL 的上游惯性收尾（第二类专属编号 728）
+
+- 专属编号728：固定 ScrollPageDelegate 在 ACTION_CANCEL 无条件启动惯性收尾；Canvas 现对非下拉书签手势统一使用 MOVE 阶段采样的 yVelocity 启动既有 fling，再清理 dragging/pointer/tracker。
+- 回归源码：新增 ReaderView contract，锁定取消 fling 不依赖 scrollDragging，且在手势状态回收前执行；书签下拉取消仍隔离。
+
+## 第二类阅读器迁移进度（任务 728）
+
+- 连续滚动取消事件现在保留 slop 前 MOVE 的速度历史；不改变 ACTION_UP 点击/轻扫分派、pointer/slop 和 fling 边界。
+
+---
+
 # 2026-12-28｜统一连续滚动新手势的 Scroller 中止入口（第二类专属编号 727）
 
 - 专属编号727：复核发现任务726新增的 ACTION_DOWN Scroller 中止/dragging reset 已由既有 cancelPageTurn() 完整承担；移除重复实现，以共享取消入口统一管理 Scroller、pointer、VelocityTracker 与拖动状态。新手势在取消后初始化。

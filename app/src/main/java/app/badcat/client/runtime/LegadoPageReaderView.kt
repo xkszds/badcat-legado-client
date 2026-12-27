@@ -3041,7 +3041,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 selectionLongPressTriggered = false
                 activeSelectionHandle = null
                 if (pageDragging) animatePageTurn(commit = false)
-                if (pageAnimMode == PageAnim.scrollPageAnim && scrollDragging) {
+                // Pinned ScrollPageDelegate starts its fling on ACTION_CANCEL even when
+                // the drag never crossed slop; pre-slop MOVE samples still contribute velocity.
+                // A pull-to-toggle-bookmark gesture is a Canvas-only interaction and must not fling.
+                if (pageAnimMode == PageAnim.scrollPageAnim && !wasPullingBookmark) {
                     val velocityY = velocityTracker?.yVelocity ?: 0f
                     startScrollFling(velocityY)
                 }

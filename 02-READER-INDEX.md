@@ -1,4 +1,13 @@
-# 第二类专属编号 727｜统一连续滚动新手势的 Scroller 中止入口
+# 第二类专属编号 728｜对齐连续滚动 ACTION_CANCEL 的上游惯性收尾
+
+- 日期：2026-12-28；基于 main `f734849a533733ec38de2eae9885f7096fe579eb`；承接任务727；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 上游 `ScrollPageDelegate.onTouch()` 对 ACTION_CANCEL 无条件调用 `onAnimStart()`，使用 MOVE 阶段已采样的默认 `yVelocity` 启动惯性滚动；Canvas 原先仅在 `scrollDragging` 已成立时启动，丢弃未越过 slop 手势的取消速度历史。
+- 修正：连续滚动 ACTION_CANCEL（排除 Canvas 下拉切换书签）现在始终调用既有 `startScrollFling(yVelocity)`，然后再清理 dragging、pointer 和 VelocityTracker。
+- 回归源码：contract 锁定 fling 不依赖 `scrollDragging`、先于手势状态回收，并保留书签下拉取消的隔离。
+- 边界：不改 ACTION_UP 点击/轻扫、MOVE 采样、pointer/slop、fling bounds 和滚动进度；旧 renderer/WebView fallback 保留。运行验证未执行。
+- 下一条第二类专属编号：729。
+
+---
 
 - 日期：2026-12-28；基于 main `aab58ff1d730a6703f1f03d114fb2cc407cc3340`；承接任务726；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 复核任务726发现 ACTION_DOWN 的直接 Scroller 中止/dragging reset 与既有 `cancelPageTurn()` 重复；后者已负责 Scroller forceFinished、dragging/pointer 清理及 VelocityTracker 回收。
