@@ -13,7 +13,7 @@
 
 ## 第二类：原生阅读器
 - 最新任务 741：修复 MOBI KF8 最后一章 next position 为空时 getTextByHref 返回空串、导致首个 section 丢失；无有效下一位置读取完整当前 section，异常范围回退，正常章节仍走有界读取。新增 JVM 回归源码，未运行验证。下一条 742。详情见 docs/task-registers/02-READER-741.md。
-- 最新任务 740：修复 MOBI KF6/KF8 目录追加时只写 URL 序号、不写 BookChapter.index 的问题；共用追加器按列表位置分配唯一 index，并保留卷节点 skip 与 nextUrl。新增 JVM 回归源码，未运行验证。下一条第二类专属编号 741。详情见 docs/task-registers/02-READER-740.md。
+- 前序任务 740：修复 MOBI KF6/KF8 目录追加时只写 URL 序号、不写 BookChapter.index 的问题；共用追加器按列表位置分配唯一 index，并保留卷节点 skip 与 nextUrl。新增 JVM 回归源码，未运行验证。详情见 docs/task-registers/02-READER-740.md。
 - 前序任务 739：修正全局高亮规则管理的复制/排序/编辑并发/超时校验与 onResume Room 重读；复制会真实插入新 UUID 规则并保留样式、分组和启停字段。扩展 contract，未运行验证。详情见 `docs/task-registers/02-READER-739.md`。
 - 前序任务 738：新增自动高亮规则全局管理页，复用唯一 Room DAO；支持搜索/分组筛选、规则新增编辑与完整样式、启停删除、批量操作、排序、分组管理、JSON 导入导出。详情见 `docs/task-registers/02-READER-738.md`。
 - 前序任务 737：阅读中规则编辑接入完整 HighlightStyle，样式与匹配字段同一 Room update 持久化并刷新当前 Canvas。详情见 `docs/task-registers/02-READER-737.md`。
