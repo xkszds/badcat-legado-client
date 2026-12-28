@@ -11,7 +11,7 @@ internal object ReaderCssDocument {
     private const val MAX_ACTIVE_CSS_CHARS = 1_000_000
     private const val MAX_PROFILE_JSON_CHARS = 8 * 1024 * 1024
     private val allowedProperties = setOf(
-        "color", "background-color", "font-size", "font-weight", "font-style",
+        "color", "background-color", "background-image", "font-size", "font-weight", "font-style",
         "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing", "word-spacing",
         "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform",
         "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
@@ -155,7 +155,7 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
-            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform", "direction", "writing-mode", "hyphens", "text-orientation", "text-align-last", "text-emphasis-style", "unicode-bidi", "visibility", "opacity", "overflow", "overflow-x", "overflow-y", "box-sizing", "text-overflow", "border", "border-top", "border-right", "border-bottom", "border-left", "border-style", "outline", "outline-style", "vertical-align", "word-spacing",
+            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform", "direction", "writing-mode", "hyphens", "text-orientation", "text-align-last", "text-emphasis-style", "unicode-bidi", "background-image", "visibility", "opacity", "overflow", "overflow-x", "overflow-y", "box-sizing", "text-overflow", "border", "border-top", "border-right", "border-bottom", "border-left", "border-style", "outline", "outline-style", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap", "tab-size")
         val declaredProperties = rules.flatMap { (_, rawDeclarations) ->
             sanitizeDeclarations(rawDeclarations).split(';').filter(String::isNotBlank).map { declaration ->
@@ -189,6 +189,7 @@ internal object ReaderCssDocument {
                         (property == "text-align-last" && !value.equals("auto", ignoreCase = true)) ||
                         (property == "unicode-bidi" && !value.equals("normal", ignoreCase = true)) ||
                         (property == "text-emphasis-style" && !value.equals("none", ignoreCase = true)) ||
+                        (property == "background-image" && !value.equals("none", ignoreCase = true)) ||
                         (property == "visibility" && !value.equals("visible", ignoreCase = true)) ||
                         (property == "opacity" && value.toFloatOrNull() != 1f) ||
                         (property in setOf("overflow", "overflow-x", "overflow-y") &&

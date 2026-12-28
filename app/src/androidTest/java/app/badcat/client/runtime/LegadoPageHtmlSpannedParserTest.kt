@@ -2740,4 +2740,32 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+    @Test
+    fun backgroundImageNoneIsNativeNoOpAndActualImageLayersFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="background-image:none">No background image layer</p>""", density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        assertTrue(inline.spanned.toString().contains("No background image layer"))
+        val index = inline.spanned.toString().indexOf("No background")
+        assertTrue(inline.spanned.getSpans(
+            index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "background-image" })
+        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { background-image:none; }</style><p>No background stylesheet</p>""", density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.toString().contains("No background stylesheet"))
+        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
+
+        listOf("url(cover.png)", "linear-gradient(red, blue)", "inherit").forEach { layer ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="background-image:$layer">Must render image layer</p>""", density = 1f,
+            )
+            assertTrue("$layer must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+    }
+
 }

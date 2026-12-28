@@ -659,4 +659,17 @@ class ReaderCssDocumentTest {
             }
     }
 
+    @Test
+    fun nativeCssProjectionAcceptsOnlyNoBackgroundImageLayer() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "background-image:none;"),
+        )
+        assertTrue(css != null && css.contains("background-image:none"))
+        listOf("url(cover.png)", "linear-gradient(red, blue)", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "background-image:$value;"),
+            ) == null)
+        }
+    }
+
 }

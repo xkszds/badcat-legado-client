@@ -1,13 +1,19 @@
-# 2026-12-28｜迁移无阴影与零边框几何默认值（第二类专属编号 779）
+# 2026-12-28｜迁移 background-image:none 默认声明（第二类专属编号 780）
 
-- 用户 CSS profile/native projection/parser 仅接受 `box-shadow:none`、零 `border-radius` 和零 `border-width` no-op；不改变绘制、布局几何或 UTF-16 source/layout map。
-- 可见阴影、非零圆角/边框宽度继续 fail-closed，尚未原生实现。
-- 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-779.md`。
+- 用户 CSS profile/native projection/parser 仅接受 `background-image:none` no-op；不创建背景图层或资源请求，不改变正文、StaticLayout 或 UTF-16 source/layout map。
+- URL、gradient 与 `inherit` 继续 fail-closed，实际背景图层仍走 WebView fallback。
+- 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-780.md`。
 
-# 2026-12-28｜迁移 text-emphasis-style:none 默认声明（第二类专属编号 778）
+# 2026-12-28｜迁移 text-emphasis-style:none 默认声明（第二类专属编号 779）
 
 - 用户 CSS profile/native projection/parser 仅接受 `text-emphasis-style:none` no-op；不生成 emphasis glyph，不改变正文、StaticLayout 度量或 UTF-16 source/layout map。
 - `filled`、`open`、`dot`、`circle`、`sesame`、`double-circle`、`inherit` 继续 fail-closed，可见强调标记仍走 WebView fallback。
+- 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-779.md`。
+
+# 2026-12-28｜迁移 unicode-bidi:normal 显式默认声明（第二类专属编号 778）
+
+- 用户 CSS profile/native projection/parser 仅接受 `unicode-bidi:normal` no-op；不引入 embedding/isolation 状态，不改变正文、StaticLayout 度量或 UTF-16 source/layout map。
+- `embed`、`bidi-override`、`isolate`、`isolate-override`、`plaintext`、`inherit` 继续 fail-closed，复杂 bidi 语义保留 WebView fallback。
 - 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-778.md`。
 
 # 2026-12-28｜迁移 text-align-last:auto 默认对齐声明（第二类专属编号 777）

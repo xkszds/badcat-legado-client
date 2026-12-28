@@ -1,3 +1,12 @@
+# 第二类专属编号 780｜迁移 background-image:none 默认声明
+
+- 日期：2026-12-28；基于 main `7d47e651eb02767d818e0d1f7d662b80937c3e64`；承接任务779；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 用户 CSS profile/native projection/parser 仅放行 `background-image:none` no-op；不创建背景图层或资源请求，不改变正文、布局或 UTF-16 source/layout map。
+- URL、gradient 与 `inherit` 继续 fail-closed；背景图层解析、加载和绘制尚未迁移。
+- 回归源码覆盖 JVM projection、inline/stylesheet parser 与 measured Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
+
+---
+
 # 第二类专属编号 778｜迁移 unicode-bidi:normal 显式默认声明
 
 - 日期：2026-12-28；基于 main 3d8c563fc5531c692e1c8b00c4489a756656803e；承接任务777；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -20,18 +29,9 @@
 
 ---
 
-# 第二类专属编号 779｜迁移无阴影与零边框几何默认值
+# 第二类专属编号 779｜迁移 text-emphasis-style:none 默认声明
 
-- 日期：2026-12-28；基于 main `394d6f7f008c1d5ec3e1b7d0a7e366f084f24f55`；承接任务778；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 用户 CSS profile/native projection/parser 仅放行 `box-shadow:none`、零 `border-radius` 和零 `border-width`，通过 `CssDefaultNoOpSpan` 保留声明范围，不改变绘制、度量或 UTF-16 source/layout map。
-- 可见阴影、非零圆角/边框宽度和不在安全语法内的复合值继续 fail-closed；这些视觉效果尚未原生实现。
-- 回归源码覆盖 JVM projection、inline/stylesheet parser 与 measured Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
-
----
-
-# 第二类专属编号 778｜迁移 text-emphasis-style:none 默认声明
-
-- 日期：2026-12-28；基于 main `3d8c563fc5531c692e1c8b00c4489a756656803e`；承接任务777；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 日期：2026-12-28；基于 main `7d47e651eb02767d818e0d1f7d662b80937c3e64`；承接任务778；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 用户 CSS profile/native projection/parser 仅放行 `text-emphasis-style:none`，通过 `CssDefaultNoOpSpan` 保留范围，不改变 glyph、度量或 UTF-16 source/layout map。
 - `filled`、`open`、`dot`、`circle`、`sesame`、`double-circle`、`inherit` 继续 fail-closed；可见强调标记尚未实现。
 - 回归源码覆盖 JVM projection、inline/stylesheet parser 与 measured Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。

@@ -2295,6 +2295,11 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("none", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
+                "background-image" -> {
+                    // CSS initial none contributes no image layer or geometry.
+                    if (!value.equals("none", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
                 "visibility" -> {
                     if (!value.equals("visible", ignoreCase = true)) return null
                     noOpDefaults += property
