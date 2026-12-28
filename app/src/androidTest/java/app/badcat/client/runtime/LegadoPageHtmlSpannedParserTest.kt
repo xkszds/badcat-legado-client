@@ -171,7 +171,6 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    @Test
     fun inlineSvgTitleAndDescriptionAreCombinedForCanvasAccessibility() {
         val html = """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><title>Sales chart</title><desc>Monthly revenue rises steadily.</desc><circle cx="5" cy="5" r="4"/></svg>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
@@ -184,6 +183,7 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals("Decorative diagram description.", descriptionParsed.imageAltTexts.values.single().single())
     }
 
+    @Test
     fun authoredInlineSvgCacheSchemeCannotBypassSvgAllowlist() {
         val html = """<img src="badcat-inline-svg:PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PC9zdmc+">"""
         assertEquals(
