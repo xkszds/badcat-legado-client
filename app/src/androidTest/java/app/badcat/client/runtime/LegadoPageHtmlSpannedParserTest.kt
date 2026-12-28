@@ -1503,7 +1503,7 @@ class LegadoPageHtmlSpannedParserTest {
         val preElement = LegadoPageHtmlSpannedParser.parseWithSourceMap(preHtml, density = 1f)
         assertEquals(null, preElement.unsupportedReason)
         val preText = preElement.spanned.toString()
-        assertTrue(preText.contains("Alpha  \tBeta\n  Gamma\tDelta\nEnd"))
+        assertTrue(preText.contains("Alpha  \tBeta\n  Gamma\tDelta\u000CEnd"))
         val preMap = requireNotNull(preElement.sourceLayoutMap)
         assertEquals(preElement.spanned.length, preMap.layoutLengthUtf16)
         assertEquals(preHtml.length, preMap.sourceLengthUtf16)
@@ -1520,8 +1520,9 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(layoutPreNewline, preMap.sourceToLayout(sourcePreNewline + 1))
         assertEquals(sourcePreNewline, preMap.layoutToSource(layoutPreNewline))
         val sourcePreFormFeed = preHtml.indexOf('\u000C')
-        val layoutPreFormFeed = preText.indexOf('\n', layoutPreNewline + 1)
+        val layoutPreFormFeed = preText.indexOf('\u000C')
         assertEquals(layoutPreFormFeed, preMap.sourceToLayout(sourcePreFormFeed))
+        assertEquals(sourcePreFormFeed, preMap.layoutToSource(layoutPreFormFeed))
 
         val preCssOverride = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<style>pre { white-space: normal; }</style><pre>Preserve  spaces</pre>",

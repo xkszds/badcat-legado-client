@@ -5,7 +5,7 @@
 ## 迁移内容
 
 - 在 HTML→Spanned source-map walker 中跟踪活动 `<pre>` 元素栈；仅在其文本内容范围内启用保留空白映射，不改变普通 HTML 的 `white-space: normal` 折叠规则。
-- 预格式文本中的连续普通空格和 TAB 保持原字符与 UTF-16 长度；实体 TAB 解码为 TAB；LF、CR、CRLF 和 form-feed 按预格式文本换行边界映射到 LF，CRLF 的两个源 UTF-16 单元映射到一个布局换行。
+- 预格式文本中的连续普通空格和 TAB 保持原字符与 UTF-16 长度；实体 TAB 解码为 TAB；LF、CR、CRLF 按预格式文本换行边界映射到 LF，CRLF 的两个源 UTF-16 单元映射到一个布局换行；form-feed 保留为原字符并保持一对一坐标。
 - 仅当不存在作者 stylesheet、additional CSS 或 inline style 时允许原生 `<pre>`；一旦存在作者 CSS，因本轮尚未实现 white-space 级联覆盖计算，继续返回明确 unsupported reason，避免把 `white-space: normal` 等覆盖错误地忽略。
 - 使用现有 `LegadoPageSourceLayoutMap` 记录直接源字符与 replacement 字符区间；不改变章节正文身份、书签/进度/锚点的统一 UTF-16 坐标契约。
 
@@ -15,7 +15,7 @@
 
 ## 回归源码
 
-- Parser instrumentation：重复空格、TAB、实体 TAB、CRLF、form-feed、布局长度、可见文本起点 source→layout / layout→source，以及连续空格不折叠。
+- Parser instrumentation：重复空格、TAB、实体 TAB、CRLF、form-feed 原字符、布局长度、可见文本起点 source→layout / layout→source，以及连续空格不折叠。
 - Layout producer instrumentation：确认 `<pre>` 不触发旧 WebView fallback，预格式文本进入 measured HTML columns，source length 与原始 HTML UTF-16 长度一致。
 - CSS stylesheet/inline 覆盖回归：确认 `pre { white-space: normal }` 与 `<pre style="white-space:normal">` 在 cascade 尚未投影时明确 fail-closed。
 

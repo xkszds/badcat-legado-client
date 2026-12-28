@@ -3848,6 +3848,7 @@ internal object LegadoPageHtmlSpannedParser {
                 decoded = when {
                     !preserveWhitespace -> " "
                     sourceHtml[index] == '\t' -> "\t"
+                    sourceHtml[index] == '\u000C' -> "\u000C"
                     else -> "\n"
                 }
                 replacement = decoded[0] != sourceHtml[index]
@@ -3858,7 +3859,6 @@ internal object LegadoPageHtmlSpannedParser {
             if (preserveWhitespace) {
                 val normalized = decoded.replace("\r\n", "\n")
                     .replace('\r', '\n')
-                    .replace('\u000C', '\n')
                 if (normalized != decoded) {
                     decoded = normalized
                     replacement = true
