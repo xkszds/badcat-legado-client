@@ -1,8 +1,8 @@
-# 2026-12-28｜恢复无阴影与零边框默认值生产链（第二类专属编号 781）
+# 2026-12-28｜恢复无阴影与零边框默认值生产链（第二类专属编号 782）
 
 - 修复任务779能力被后续 unicode-bidi 提交回退的问题：恢复 `box-shadow:none`、零 `border-radius`、零 `border-width` 的 native CSS supported/value gate 与 parser no-op marker。
 - 恢复 JVM projection 与 parser fail-closed 回归；既有 producer 回归保留。可见阴影和非零几何继续 fallback。
-- 仅静态核对源码与调用链，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。详情见 `docs/task-registers/02-READER-781.md`。
+- 仅静态核对源码与调用链，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。详情见 `docs/task-registers/02-READER-782.md`。
 
 # 2026-12-28｜迁移无背景图层时的 background 默认值（第二类专属编号 781）
 
