@@ -1,3 +1,9 @@
+# 第二类专属编号 797｜保留 data:image 正文资源的旧 HTML 渲染兼容
+
+- 活动且可见的 `data:image/*` 资源在 Canvas 尺寸预取前切回现有 WebView HTML renderer，避免 ImageProvider 返回错误占位尺寸后误发布 Canvas 图片列；隐藏资源不触发 fallback。原生 data URI 解码尚未迁移。静态审查，NOT RUN。详见 `docs/task-registers/02-READER-797.md`。
+
+---
+
 # 第二类专属编号 796｜闭合普通正文装饰性图片 alt 的 Canvas 传播与朗读
 
 - 普通 TEXT 正文图片的显式 `alt=""` 与缺失 alt 已补充 planner、inline/standalone producer 及宿主朗读投影回归；缺失仍为 null，装饰图片不朗读，混排保留有描述图片。静态审查，NOT RUN。详见 `docs/task-registers/02-READER-796.md`。

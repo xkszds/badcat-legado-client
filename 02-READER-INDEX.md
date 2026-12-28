@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜797
+
+- 可见的 `data:image/*` 正文资源不再进入仅支持书籍文件/书源下载的 ImageProvider 尺寸预取；在 Canvas 发布前切回现有 WebView HTML 兼容路径，隐藏图片仍不触发回退。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-797.md`。
+
+---
+
 # 第二类最新迁移补记｜796
 
 - 普通 TEXT 正文图片的显式 `alt=""` 已补齐 planner → inline/standalone measured image → 宿主朗读投影回归；缺失 alt 仍为 null，装饰图片不朗读，混排时保留有描述图片。NOT RUN。详见 `docs/task-registers/02-READER-796.md`。

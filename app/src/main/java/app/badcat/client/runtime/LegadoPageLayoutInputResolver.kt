@@ -18,6 +18,16 @@ internal object LegadoPageLayoutInputResolver {
      * Restrict image-size resolution to resources that can actually be displayed
      * by this chapter's current reader style.
      */
+    /**
+     * The pinned ImageProvider stores book/network images as files and returns its
+     * error bitmap dimensions for an unsupported source. Browser data images are
+     * therefore not a valid Canvas resource until a bounded in-memory decoder exists.
+     * Keep those visible resources on the legacy HTML renderer instead of publishing
+     * a measured Canvas image column that can only draw the error placeholder.
+     */
+    internal fun requiresLegacyImageFallback(imageSources: Iterable<String>): Boolean =
+        imageSources.any { it.trimStart().startsWith("data:image/", ignoreCase = true) }
+
     internal fun visibleImageSources(
         titleImageSource: String?,
         bodyImageSources: Iterable<String>,
@@ -66,6 +76,7 @@ internal object LegadoPageLayoutInputResolver {
         if (requestedImageSources.any {
                 it == LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL
             }) return null
+        if (requiresLegacyImageFallback(requestedImageSources)) return null
 
         // The pinned ChapterProvider reads ReadBookConfig.reviewIconSvg and parses
         // the template with the count placeholder replaced by "88". Capture that

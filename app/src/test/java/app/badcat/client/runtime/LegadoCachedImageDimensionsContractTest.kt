@@ -106,6 +106,47 @@ class LegadoCachedImageDimensionsContractTest {
         assertArrayEquals(bytes, LegadoCachedImageDimensions.readBoundedImageBytes(zeroThenData, bytes.size))
     }
 
+
+    @Test
+    fun visibleDataImagesUseLegacyHtmlRendererInsteadOfCanvasErrorBitmap() {
+        val embedded = listOf(
+            "data:image/png;base64,iVBORw0KGgo=",
+            "DATA:IMAGE/JPEG;base64,/9j/4AAQ",
+            "data:image/svg+xml,%3Csvg%3E",
+        )
+        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(embedded))
+        assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+            listOf("https://cdn.example/book-cover.jpg", "epub/image/cover.png", "badcat-inline-svg:0"),
+        ))
+
+        val hidden = LegadoPageLayoutInputResolver.visibleImageSources(
+            titleImageSource = null,
+            bodyImageSources = embedded,
+            showTitle = true,
+            showTitleImage = false,
+            enableImage = false,
+        )
+        assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(hidden))
+
+        val visible = LegadoPageLayoutInputResolver.visibleImageSources(
+            titleImageSource = null,
+            bodyImageSources = embedded,
+            showTitle = true,
+            showTitleImage = false,
+            enableImage = true,
+        )
+        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(visible))
+    }
+
+    @Test
+    fun embeddedImageFallbackRunsBeforePinnedImageProviderDimensionRequests() {
+        val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        val fallback = resolver.indexOf("if (requiresLegacyImageFallback(requestedImageSources)) return null")
+        val imageProvider = resolver.indexOf("ImageProvider.getImageSize(models.book, source, models.source)")
+        assertTrue(fallback >= 0)
+        assertTrue(imageProvider > fallback)
+    }
+
     private fun projectFile(path: String): File {
         return listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
             ?: error("Missing project file: $path")
