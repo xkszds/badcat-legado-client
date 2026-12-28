@@ -6,16 +6,14 @@ import org.junit.Test
 
 class ReadAloudReaderScrollStateTest {
     @Test
-    fun manualScrollInvalidatesPendingSpeechFollowAndProgrammaticRestore() {
+    fun manualNavigationInvalidatesPendingSpeechFollowAndProgrammaticRestore() {
         val state = ReadAloudReaderScrollState()
         val speech = state.requestSpeechFollow()
         val restore = state.beginProgrammaticScroll()
         state.beginUserScroll()
         assertFalse(state.isSpeechRequestCurrent(speech))
         assertFalse(state.completeProgrammaticScroll(restore))
-        assertTrue(state.onScrolled())
-        state.onIdle()
-        assertFalse(state.onScrolled())
+        assertFalse(state.isProgrammatic)
     }
 
     @Test
@@ -38,11 +36,10 @@ class ReadAloudReaderScrollStateTest {
     }
 
     @Test
-    fun invalidationClearsUserAndProgrammaticScrollState() {
+    fun invalidationClearsProgrammaticScrollState() {
         val state = ReadAloudReaderScrollState()
-        state.beginUserScroll()
+        state.beginProgrammaticScroll()
         state.invalidate()
         assertFalse(state.isProgrammatic)
-        assertFalse(state.onScrolled())
     }
 }

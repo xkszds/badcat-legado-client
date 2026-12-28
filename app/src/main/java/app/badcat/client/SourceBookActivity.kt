@@ -1031,7 +1031,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 readerScrollState.beginUserScroll()
                 ReadAloud.detachReadAloudFollow()
                 pageReaderView.clearReadAloudPosition()
-                readerScrollState.onIdle()
             }
             onImageClick = { column ->
                 val anchor = currentChapterImageAnchors.firstOrNull {
@@ -1275,12 +1274,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 ?.times(target)?.div(100L))?.toInt() ?: 0
                             table?.pageIndexForPosition(pagePosition)?.let(pageReaderView::showPage)
                         }
-                        readerScrollState.onIdle()
-                    } else {
-                        readerScrollState.onIdle()
-                    } else {
-                        readerScrollState.onIdle()
-                    }
+                            } else {
+                            } else {
+                            }
                 }
             })
         }
@@ -2124,10 +2120,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 app.badcat.client.runtime.ReaderKeyDirection.NEXT -> pageReaderView.nextPage()
                 app.badcat.client.runtime.ReaderKeyDirection.PREVIOUS -> pageReaderView.previousPage()
             }
-            readerScrollState.onIdle()
             return
         }
-        readerScrollState.onIdle()
     }
 
     private fun queueMouseWheelPage(direction: app.badcat.client.runtime.ReaderKeyDirection) {
@@ -2161,7 +2155,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             ReadAloud.detachReadAloudFollow()
             pageReaderView.clearReadAloudPosition()
             pageReaderView.scrollByPixels(-distancePx)
-            readerScrollState.onIdle()
         } else if (nativePageReaderActive) {
             queueMouseWheelPage(direction)
         }
