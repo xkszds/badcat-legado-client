@@ -19,11 +19,9 @@ internal object LegadoPageLayoutInputResolver {
      * by this chapter's current reader style.
      */
     /**
-     * The pinned ImageProvider stores book/network images as files and returns its
-     * error bitmap dimensions for an unsupported source. Browser data images are
-     * therefore not a valid Canvas resource until a bounded in-memory decoder exists.
-     * Keep those visible resources on the legacy HTML renderer instead of publishing
-     * a measured Canvas image column that can only draw the error placeholder.
+     * Raster data URLs are accepted only when the bounded native decoder can read
+     * their intrinsic dimensions. Unsupported/malformed data URLs stay on the legacy
+     * HTML renderer rather than publishing a Canvas column with an error placeholder.
      */
     internal fun requiresLegacyImageFallback(imageSources: Iterable<String>): Boolean =
         imageSources.any { LegadoPageDataImage.isDataImage(it) && LegadoPageDataImage.readSize(it) == null }

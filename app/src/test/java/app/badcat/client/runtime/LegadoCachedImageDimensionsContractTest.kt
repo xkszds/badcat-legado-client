@@ -117,7 +117,10 @@ class LegadoCachedImageDimensionsContractTest {
         assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(embedded.take(2)))
         assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(listOf("data:image/svg+xml,%3Csvg%3E")))
         assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
-            listOf("https://cdn.example/book-cover.jpg", "epub/image/cover.png", "badcat-inline-svg:0", "data:image/png;base64,not-valid-base64"),
+            listOf("https://cdn.example/book-cover.jpg", "epub/image/cover.png", "badcat-inline-svg:0"),
+        ))
+        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+            listOf("data:image/png;base64,not-valid-base64"),
         ))
 
         val hidden = LegadoPageLayoutInputResolver.visibleImageSources(

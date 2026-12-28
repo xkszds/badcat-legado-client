@@ -1,6 +1,5 @@
 package app.badcat.client.runtime
 
-import android.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,9 +26,13 @@ class LegadoPageDataImageTest {
 
     @Test
     fun percentEncodedRasterDataUrlUsesTheSameIntrinsicAndDecodeBytes() {
-        val source = "data:image/png,%89PNG%0D%0A%1A%0A"
-        assertNull(LegadoPageDataImage.readSize(source))
-        assertNull(LegadoPageDataImage.decode(source, 32, 32))
+        val source = "data:image/png,%89PNG%0D%0A%1A%0A%00%00%00%0DIHDR%00%00%00%01%00%00%00%01%08%04%00%00%00%B5%1C%0C%02%00%00%00%0BIDATx%DAc%FC%FF%1F%00%03%03%02%00%EF%BF%A5d%00%00%00%00IEND%AEB%60%82"
+        assertEquals(1, LegadoPageDataImage.readSize(source)?.width)
+        assertEquals(1, LegadoPageDataImage.readSize(source)?.height)
+        val bitmap = LegadoPageDataImage.decode(source, 32, 32)
+        assertNotNull(bitmap)
+        assertEquals(1, bitmap?.width)
+        bitmap?.recycle()
     }
 
     @Test
