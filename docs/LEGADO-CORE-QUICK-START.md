@@ -1,4 +1,4 @@
-- 第二类任务786：CSS 非零 margin-right/padding-right px/pt longhand 接入 Canvas 行级 StaticLayout trailing indent；仅块级标签支持，多段独立重排，缩进数组按 UTF-16 最大行数预留，避免重排后继承上一行末项；行内/复杂范围与非零 shorthand/百分比继续 fallback。新增 projection/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-786.md`。
+- 第二类任务786：CSS 非零 margin-right/padding-right px/pt longhand 接入 Canvas 行级 StaticLayout trailing indent；仅块级标签支持，多段独立重排并覆盖后续无 inset 段落不继承前段末项缩进；缩进数组按 UTF-16 最大行数预留；行内/复杂范围与非零 shorthand/百分比继续 fallback。新增 projection/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-786.md`。
 # 项目快速启动与当前状态
 
 - 第二类任务785：native CSS/parser 接入 margin/padding 零 shorthand 与 margin-right/padding-right 零值；按 CSS 声明顺序处理 shorthand reset，非零 right inset 和非零 shorthand 继续 fallback。新增 gate/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-785.md`。

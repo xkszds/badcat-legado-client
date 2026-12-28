@@ -15,7 +15,7 @@
 
 - JVM projection：非零 px/pt right longhand 接受；非零 shorthand、非零百分比拒绝。
 - Parser instrumentation：right margin/padding 相加、margin/padding shorthand 各自 reset、stylesheet cascade、零百分比 no-op 和 inline element fail-closed。
-- Producer instrumentation：多段独立右缩进参与 StaticLayout 重排、UTF-16 source map 长度不变、行内范围 fallback。
+- Producer instrumentation：多段独立右缩进参与 StaticLayout 重排、后续未设置右 inset 的段落不继承前段末项缩进、UTF-16 source map 长度不变、行内范围 fallback。
 
 ## 边界与验证
 

@@ -1519,10 +1519,12 @@ class LegadoPageHtmlLayoutProducerTest {
 
     @Test
     fun rightInsetsNarrowEachStyledParagraphAndKeepSourceLayoutOffsets() {
-        val html = """<p style="margin-right:24px;padding-right:12px">A long paragraph whose available line width is reduced by its right margin and padding.</p><p style="padding-right:30px">A second paragraph also has its own trailing content inset.</p>"""
+        val thirdText = "A final unstyled paragraph must not inherit the previous block's trailing inset when later lines are reflowed."
+        val html = """<p style="margin-right:24px;padding-right:12px">A long paragraph whose available line width is reduced by its right margin and padding.</p><p style="padding-right:30px">A second paragraph also has its own trailing content inset.</p><p>$thirdText</p>"""
+        val plainHtml = """<p>A long paragraph whose available line width is reduced by its right margin and padding.</p><p>A second paragraph also has its own trailing content inset.</p><p>$thirdText</p>"""
         val paint = TextPaint().apply { textSize = 20f }
         val plain = LegadoPageHtmlLayoutProducer.produce(
-            html = """<p>A long paragraph whose available line width is reduced by its right margin and padding.</p><p>A second paragraph also has its own trailing content inset.</p>""",
+            html = plainHtml,
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
             imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
         )
@@ -1533,6 +1535,11 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue("right inset should be measured natively: ${inset.unsupportedReason}", inset.isComplete)
         assertTrue(inset.measuredLines.size > plain.measuredLines.size)
         assertEquals(html.length, inset.sourceLayoutMap?.sourceLengthUtf16)
+        val insetThirdStart = requireNotNull(inset.sourceLayoutMap).sourceToLayout(html.indexOf(thirdText))
+        val plainThirdStart = requireNotNull(plain.sourceLayoutMap).sourceToLayout(plainHtml.indexOf(thirdText))
+        val insetThirdLines = inset.measuredLines.filter { it.chapterPosition >= insetThirdStart }
+        val plainThirdLines = plain.measuredLines.filter { it.chapterPosition >= plainThirdStart }
+        assertEquals("unstyled paragraph must keep its original line count", plainThirdLines.size, insetThirdLines.size)
         val inline = LegadoPageHtmlLayoutProducer.produce(
             html = """<p>before <span style="margin-right:12px">inline</span> after</p>""",
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
