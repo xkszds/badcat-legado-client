@@ -1652,6 +1652,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         resetPullBookmarkGesture(animate = false)
         cancelPageTurn()
         selectionLongPressTriggered = false
+        horizontalPanDragging = false
+        horizontalPanStartOffsetPx = horizontalScrollOffsetPx
         activeSelectionHandle = null
         selectedTextSelection = null
         selectionAnchorStartUtf16 = null
@@ -2768,7 +2770,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun imageColumnAt(x: Float, y: Float): LegadoPageImageColumn? {
         val value = chapter ?: return null
         if (value.pageSize == 0) return null
-        val localX = x - paddingLeft + horizontalScrollOffsetPx + horizontalScrollOffsetPx + horizontalScrollOffsetPx
+        val localX = x - paddingLeft + horizontalScrollOffsetPx
         val pageAndY = if (pageAnimMode == PageAnim.scrollPageAnim) {
             val pageHeight = scrollPageHeightPx()
             if (pageHeight <= 0f) return null
@@ -2790,7 +2792,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun textHitAt(x: Float, y: Float): ReaderTextHit? {
         val value = chapter ?: return null
         if (value.pageSize == 0) return null
-        val localX = x - paddingLeft
+        val localX = x - paddingLeft + horizontalScrollOffsetPx
         val pageAndY = if (pageAnimMode == PageAnim.scrollPageAnim) {
             val pageHeight = scrollPageHeightPx()
             if (pageHeight <= 0f) return null
@@ -2846,7 +2848,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             highlightTapPolicy.cancel()
             return false
         }
-        val localX = x - paddingLeft
+        val localX = x - paddingLeft + horizontalScrollOffsetPx
         val pageAndY = if (pageAnimMode == PageAnim.scrollPageAnim) {
             val pageHeight = scrollPageHeightPx()
             if (pageHeight <= 0f) {
@@ -3131,11 +3133,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         horizontalPanStartOffsetPx, panDx, horizontalMaximum,
                     )
                     if (abs(targetOffset - horizontalScrollOffsetPx) > 0.5f) {
+                        val startsHorizontalPan = !horizontalPanDragging
                         horizontalPanDragging = true
-                        highlightTapPolicy.cancel()
-                        onUserPageNavigation?.invoke()
-                        removeCallbacks(selectionLongPressRunnable)
-                        pullBookmarkCandidate = false
+                        if (startsHorizontalPan) {
+                            highlightTapPolicy.cancel()
+                            onUserPageNavigation?.invoke()
+                            removeCallbacks(selectionLongPressRunnable)
+                            pullBookmarkCandidate = false
+                        }
                         horizontalScrollOffsetPx = targetOffset
                         updateAccessibilityDescription()
                         invalidate()
