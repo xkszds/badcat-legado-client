@@ -1,3 +1,10 @@
+# 2026-12-28｜强制 Canvas-only 并关闭阅读器 WebView fallback（第二类专属编号 806）
+
+- 用户明确确认接受旧 DOM/像素书签迁移、特殊 HTML/CSS/动画资源浏览器兼容、DOM 朗读高亮及阅读页 AdBlock/AdMark 注入暂时丢失。生产入口已改为 native layout gate 不通过即显示明确不可用状态，不再创建/加载阅读器 WebView；旧 DOM 书签无法映射时提示不支持。
+- 该提交尚未物理删除 Activity 内历史 DOM/HTML/host/adapter 代码及旧专属测试；下一条任务807继续完成调用点清理与文件删除。验证 NOT RUN。
+
+---
+
 # 2026-12-28｜动画图片元数据探测超限时安全回退（第二类专属编号 804）
 
 - PNG/APNG 的 acTL 可能位于有界 chunk/字节扫描范围之后；动画 WebP 的 chunk 也可能跨越 1MiB 探测前缀。此前探测循环到达上限会直接返回静态，可能把未检查完整的动画资源送入 Glide.asBitmap。现在探测到达字节/chunk 上限且仍有未扫描数据时按“不确定”处理并回 WebView；已识别 IDAT/IEND 或完整 RIFF 结束的静态资源保持原生路径。新增延迟 acTL、超大 PNG 元数据及 WebP 大 chunk 回归源码。NOT RUN。

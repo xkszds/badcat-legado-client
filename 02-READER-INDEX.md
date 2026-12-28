@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜806
+
+- 用户确认接受旧阅读器 DOM/像素书签迁移、特殊 HTML/CSS/动画资源浏览器兼容、DOM 朗读高亮及阅读页 AdBlock/AdMark 注入暂时丢失。任务806开始强制 Canvas-only：native layout gate 不通过时不再创建/加载 WebView，而是显示明确不可用状态；旧 DOM 书签无法映射时提示不支持。此提交仅关闭 fallback 的生产入口，旧 Activity 死代码/host/adapter/HTML builder/测试文件尚未物理删除，后续任务807继续清理。验证 NOT RUN。详见 `docs/task-registers/02-READER-806.md`。
+
+---
+
 # 第二类最新迁移补记｜805
 
 - 文件格式探测现在区分“完整数据”与“文件前缀后仍有未读字节”；PNG 扫描恰好在 1MiB chunk 边界结束且尚未到 IDAT/IEND 时保守回退，避免漏掉后续 APNG acTL。WebP 同步接收前缀截断信息。新增精确边界缓存文件回归源码，NOT RUN。详见 `docs/task-registers/02-READER-805.md`。

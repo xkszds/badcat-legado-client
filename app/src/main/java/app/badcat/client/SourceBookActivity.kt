@@ -5191,7 +5191,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 pendingReaderBookmarkNativePage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)),
             )
             else -> {
-                restorePendingReaderBookmarkInWebViewIfReady()
+                clearPendingReaderBookmark()
+                status.text = "旧版 DOM 书签位置无法在原生阅读器中恢复"
+                status.visibility = View.VISIBLE
                 return
             }
         }
@@ -6843,84 +6845,36 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      * HTML construction and document-version load fencing live in the compatibility adapter;
      * Activity retains chapter identity and renderer visibility.
      */
+    /**
+     * The legacy WebView renderer has been explicitly retired. Keep this narrow
+     * rejection point while remaining callers are removed from the Activity.
+     */
     private fun ensureLegacyReaderDocumentLoaded() {
-        createLegacyReaderWebView()
-        if (::readerContent.isInitialized) readerContent.visibility = View.VISIBLE
-        body.visibility = View.VISIBLE
-        if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
-        val (background, foreground) = when (readerTheme) {
-            1 -> Color.rgb(244, 234, 211) to Color.rgb(75, 61, 43)
-            2 -> Color.rgb(28, 30, 34) to Color.rgb(220, 222, 226)
-            else -> Color.WHITE to Color.rgb(35, 35, 35)
-        }
-        checkNotNull(legacyReaderDocumentAdapter) {
-            "Legacy reader document adapter must be created with its WebView host"
-        }.loadIfNeeded(
-            LegacyReaderDocumentRequest(
-                documentVersion = readerDocumentVersion,
-                baseUrl = latestReaderBaseUrl,
-                text = currentChapterText,
-                textSizeSp = textSizeSp,
-                lineSpacing = lineSpacingMultiplier,
-                background = background,
-                foreground = foreground,
-                bookTitle = bookName,
-                chapterTitle = currentChapterTitle,
-                bodyMarkup = currentHighlightMarkup?.bodyHtml,
-                chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
-                paragraphIndentHandled = currentChapterParagraphIndentApplied,
-                documentBaseUrl = currentChapterUrl,
-            ),
-        )
+        showNativeReaderUnavailable()
     }
 
+    /**
+     * Unsupported native content is no longer routed to the legacy DOM renderer.
+     * Drop transient fallback anchors without rewriting the user's persisted progress.
+     */
     private fun restorePendingNativeFallbackViewportIfReady() {
-        ensureLegacyReaderDocumentLoaded()
-        if (restorePendingReaderBookmarkInWebViewIfReady()) return
-        val snapshot = legacyDomAnchorState.pendingNativeFallbackViewportAnchor ?: return
-        if (legacyDomAnchorState.pendingNativeFallbackSourceId != sourceId || legacyDomAnchorState.pendingNativeFallbackBookUrl != bookUrl ||
-            legacyDomAnchorState.pendingNativeFallbackChapterUrl != currentChapterUrl ||
-            legacyDomAnchorState.pendingNativeFallbackChapterIndex != (chapters.getOrNull(currentIndex)?.index ?: currentIndex) ||
-            legacyDomAnchorState.pendingNativeFallbackTextSnapshot != currentChapterText
-        ) {
-            clearPendingNativeFallbackViewport()
-            return
+        clearPendingReaderBookmark()
+        clearPendingNativeFallbackViewport()
+        legacyDomAnchorState.clearPendingBookmarkRequest()
+        showNativeReaderUnavailable()
+    }
+
+    private fun showNativeReaderUnavailable() {
+        nativePageReady = false
+        nativePageReaderActive = false
+        if (::pageReaderView.isInitialized) {
+            pageReaderView.clearChapter()
+            pageReaderView.visibility = View.GONE
         }
-        if (legacyDomAnchorState.pendingBookmarkY != null || !::body.isInitialized ||
-            body.url != latestReaderBaseUrl || body.progress < 100
-        ) return
-        if (!LegacyReaderDomAnchorScripts.isValidParagraphIdentity(snapshot.itemId)) {
-            clearPendingNativeFallbackViewport()
-            return
-        }
-        val offset = snapshot.offsetPx
-        val documentVersion = readerDocumentVersion
-        val expectedChapterUrl = currentChapterUrl
-        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
-        val viewportAdapter = legacyReaderDomViewportAdapter ?: return
-        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        var callbackDelivered = false
-        try {
-            viewportAdapter.restoreParagraphViewport(snapshot.itemId, offset) { result ->
-                if (callbackDelivered) return@restoreParagraphViewport
-                callbackDelivered = true
-                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                if (!completed || isFinishing || isDestroyed || !::body.isInitialized ||
-                    documentVersion != readerDocumentVersion || expectedChapterUrl != currentChapterUrl ||
-                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-                ) return@restoreParagraphViewport
-                if (result == "true") {
-                    clearPendingNativeFallbackViewport(snapshot)
-                    saveCurrentScrollPosition()
-                    updateReaderProgress()
-                }
-            }
-        } catch (error: Exception) {
-            android.util.Log.w("BadcatReader", "Native fallback viewport restore failed; keeping its anchor", error)
-            if (!callbackDelivered) {
-                callbackDelivered = true
-                readerScrollState.completeProgrammaticScroll(scrollGeneration)
-            }
+        if (::readerContent.isInitialized) readerContent.visibility = View.GONE
+        if (::status.isInitialized) {
+            status.text = "此章节不受当前原生阅读器支持，无法显示。"
+            status.visibility = View.VISIBLE
         }
     }
 

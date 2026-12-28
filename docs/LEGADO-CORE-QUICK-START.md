@@ -1,3 +1,10 @@
+# 第二类专属编号 806｜强制 Canvas-only 并关闭阅读器 WebView fallback
+
+- 用户确认接受旧 DOM/像素书签迁移、特殊 HTML/CSS/动画资源浏览器兼容、DOM 朗读高亮及阅读页 AdBlock/AdMark 注入暂时丢失。任务806关闭 native layout 失败后的 WebView 创建/加载，改为明确不可用状态；旧 DOM 书签无法映射时明确提示。
+- 这是生产入口切断，不是旧代码物理删除完成：Activity 历史方法/字段/调用、HTML builder、DOM adapters、host 和专属测试尚待任务807继续清理。NOT RUN。详见 `docs/task-registers/02-READER-806.md`。
+
+---
+
 # 第二类专属编号 805｜文件前缀恰好在 PNG chunk 边界截断时保守回退
 
 - 第二类任务805：修复动画图片文件探测在 1MiB 前缀恰好落在 PNG chunk 边界时仍会漏检的问题。文件探测现在把“文件还有未读取字节”显式传入有界格式扫描；PNG 尚未到 IDAT/IEND/acTL 时按不确定处理，WebP 同样考虑截断前缀且未见 VP8X 的情况。新增精确 1MiB 边界 APNG 缓存文件回归源码。NOT RUN。详见 `docs/task-registers/02-READER-805.md`。
