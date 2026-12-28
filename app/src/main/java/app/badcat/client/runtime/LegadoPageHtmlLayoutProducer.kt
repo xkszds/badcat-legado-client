@@ -151,17 +151,25 @@ internal object LegadoPageHtmlLayoutProducer {
             return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
                 "html-right-inset-no-wrap-width-unsupported")
         }
+        // StaticLayout repeats the final indent when its arrays are shorter than the line count.
+        // Reserve the UTF-16 upper bound so newly wrapped lines never inherit a preceding block's inset.
+        val rightIndentCapacity = measuredSpanned.length + 1
         fun buildStaticLayout(rightIndents: IntArray? = null): StaticLayout {
             val builder = StaticLayout.Builder
                 .obtain(measuredSpanned, 0, measuredSpanned.length, paint, layoutWidthPx)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setIncludePad(true)
                 .setUseLineSpacingFromFallbacks(true)
-            if (rightIndents != null) builder.setIndents(IntArray(rightIndents.size), rightIndents)
+            if (rightIndents != null) {
+                val leftIndents = IntArray(rightIndentCapacity)
+                val fullRightIndents = IntArray(rightIndentCapacity)
+                rightIndents.copyInto(fullRightIndents)
+                builder.setIndents(leftIndents, fullRightIndents)
+            }
             return builder.build()
         }
         fun rightIndentsFor(layout: StaticLayout): IntArray? {
-            val insets = IntArray(layout.lineCount)
+            val insets = IntArray(rightIndentCapacity)
             for (span in rightInsetSpans) {
                 val spanStart = measuredSpanned.getSpanStart(span)
                 val spanEnd = measuredSpanned.getSpanEnd(span)
@@ -190,7 +198,7 @@ internal object LegadoPageHtmlLayoutProducer {
             return insets
         }
         var layout = buildStaticLayout()
-        var rightIndentsPx = IntArray(layout.lineCount)
+        var rightIndentsPx = IntArray(rightIndentCapacity)
         if (rightInsetSpans.isNotEmpty()) {
             var converged = false
             for (iteration in 0 until 8) {
