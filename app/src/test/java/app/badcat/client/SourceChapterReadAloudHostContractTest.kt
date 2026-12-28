@@ -1377,6 +1377,15 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(pointerDown.contains("dismissTextMagnifier()"))
         assertTrue(disabled.contains("dismissTextMagnifier()"))
         assertTrue(destroy.contains("releaseTextMagnifier()"))
+        assertTrue(destroy.contains("selectionLongPressTriggered = false"))
+        assertTrue(destroy.contains("activeSelectionHandle = null"))
+        assertTrue(destroy.contains("selectedTextSelection = null"))
+        assertTrue(destroy.contains("selectionAnchorStartUtf16 = null"))
+        assertTrue(destroy.contains("selectionAnchorEndUtf16 = null"))
+        assertTrue(destroy.contains("scrollDragging = false"))
+        assertTrue(destroy.contains("activeScrollPointerId = MotionEvent.INVALID_POINTER_ID"))
+        assertTrue(destroy.indexOf("velocityTracker?.recycle()") < destroy.indexOf("velocityTracker = null"))
+        assertTrue(destroy.contains("velocityTracker = null"))
         assertTrue(release.indexOf("dismissTextMagnifier()") < release.indexOf("selectionMagnifier = null"))
     }
 

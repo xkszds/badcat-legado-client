@@ -646,6 +646,15 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         removeCallbacks(selectionLongPressRunnable)
         releaseTextMagnifier()
+        selectionLongPressTriggered = false
+        activeSelectionHandle = null
+        selectedTextSelection = null
+        selectionAnchorStartUtf16 = null
+        selectionAnchorEndUtf16 = null
+        scrollDragging = false
+        activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
+        velocityTracker?.recycle()
+        velocityTracker = null
     }
 
     private fun resetPullBookmarkGesture(animate: Boolean = true) {

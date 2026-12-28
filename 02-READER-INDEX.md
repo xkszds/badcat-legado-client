@@ -1,3 +1,11 @@
+# 第二类专属编号 755｜永久销毁时回收选区与触摸追踪状态
+
+- `onReaderHostDestroyed()` 在释放 Magnifier 后清空长按/手柄/文本选区/UTF-16 锚点，并终止连续滚动拖动态、重置 active pointer、recycle 并清空 VelocityTracker。
+- 仅永久 host destroy 执行彻底回收；普通 `onDetachedFromWindow()` 保持既有可重新挂载语义。
+- 扩展 host destroy contract 锁定每项状态清理及 tracker recycle-before-null 顺序；静态审查，未运行验证。详情见 `docs/task-registers/02-READER-755.md`。
+
+---
+
 # 第二类专属编号 754｜释放阅读宿主销毁后的选区放大镜资源
 
 - `LegadoPageReaderView` 在 reader host 永久销毁时先 dismiss 平台 `Magnifier`，再清空缓存引用；普通 View detach 仍只 dismiss，以允许合法重新挂载复用。

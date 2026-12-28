@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 754：阅读宿主永久销毁时 dismiss 并清空缓存的 Canvas 选区 Magnifier 引用；普通 detach 仍保留可复用实例。扩展 contract 覆盖新触摸/多指/禁用/抬起/取消/detach/host destroy；静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-754.md`。
+- 最新任务 755：永久销毁时除释放 Magnifier 外，清空长按/手柄/选区/UTF-16 锚点、连续滚动拖动态与 active pointer，并 recycle/清空 VelocityTracker；普通 detach 保持复用。扩展 host destroy contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-755.md`。
+- 前序任务 754：阅读宿主永久销毁时 dismiss 并清空缓存的 Canvas 选区 Magnifier 引用；普通 detach 仍保留可复用实例。扩展 contract 覆盖新触摸/多指/禁用/抬起/取消/detach/host destroy；静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-754.md`。
 - 前序任务 753：迁移 Canvas 文本选区拖动放大镜；拖动 START/END 手柄时使用平台 Magnifier 显示手指下方正文，所有触摸终止、取消与销毁路径关闭放大镜；不改变 UTF-16 选区范围。静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-753.md`。
 - 前序任务 752：统一自动翻页与阅读锁屏的常亮状态所有权；自动翻页运行时取消普通锁屏 timer 并保持常亮，停止后恢复用户配置时长，销毁时在 View 停止回调后再次清理。扩展 Activity contract；仅静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-752.md`。
 - 前序任务 751：迁移旧阅读器双指替换预览；使用原始章节 + pinned ContentProcessor 重新处理相反替换状态，UTF-16 anchor 定位并恢复临时正文/标题/图片锚点/高亮/进度快照；图片锚点双侧上下文可验证后重映射，预览位置仅用内存 override。仅静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-751.md`。
@@ -1726,3 +1727,10 @@
 - 753 已在手柄拖动中按需创建并在手势结束时 dismiss Magnifier；进一步核对永久 host destroy 与普通 View detach 的资源语义，前者需要释放 View 对缓存 Magnifier 的强引用，后者则可能重新挂载，不应清空可复用实例。
 - 新增 releaseTextMagnifier：先 dismiss，再将 selectionMagnifier 置 null；onReaderHostDestroyed 使用释放入口，onDetachedFromWindow 继续只 dismiss。
 - 扩展 contract 覆盖 ACTION_DOWN、ACTION_POINTER_DOWN、disabled cleanup、ACTION_UP/CANCEL、detach、host destroy 与 dismiss-before-null 顺序。仅静态审查，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
+
+## 2026-12-28 follow-up｜第二类专属任务 755：永久销毁时回收选区与触摸追踪状态
+
+- 固定上游 ReadView.onDestroy() 除 dismiss Magnifier 外，还执行 cancelTouchGestures() 与 curPage.cancelSelect()。对照本地 Canvas 的生命周期状态后发现，任务754只释放 Magnifier；host destroy 未清空 selectedTextSelection、START/END handle、UTF-16 anchors、selectionLongPressTriggered、连续滚动拖动态/pointer，也未 recycle VelocityTracker。
+- onReaderHostDestroyed 在停止自动翻页、清理 owner/动画、释放 Magnifier 后，显式清空上述选区/手势状态，active pointer 设为 INVALID_POINTER_ID，并按 recycle → null 回收 VelocityTracker。普通 onDetachedFromWindow 不清空这些可复用状态，避免 detach/reattach 破坏正常 View 生命周期。
+- 扩展 SourceChapterReadAloudHostContractTest，锁定永久销毁所有状态清理和 VelocityTracker recycle-before-null 顺序。仅静态审查，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
