@@ -2888,6 +2888,39 @@ class LegadoPageHtmlSpannedParserTest {
         ).isEmpty())
         assertTrue("margin" !in staleSideMarkers)
         assertTrue("padding" !in staleSideMarkers)
+        val zeroSideLonghands = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-left:0;padding-left:0;margin-top:0;padding-top:0;margin-bottom:0;padding-bottom:0">Zero side declarations</p>""",
+            density = 1f,
+        )
+        assertEquals(null, zeroSideLonghands.unsupportedReason)
+        val zeroSideStart = zeroSideLonghands.spanned.toString().indexOf("Zero side")
+        val expectedSideMarkers = setOf(
+            "margin-left", "padding-left", "margin-top",
+            "padding-top", "margin-bottom", "padding-bottom",
+        )
+        val actualSideMarkers = zeroSideLonghands.spanned.getSpans(
+            zeroSideStart, zeroSideStart + 1,
+            LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).map { it.property }.toSet()
+        assertTrue(actualSideMarkers.containsAll(expectedSideMarkers))
+
+        val sideLonghandOverrides = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-left:0;margin-left:4px;padding-left:0;padding-left:2px;margin-top:0;margin-top:3px;padding-top:0;padding-top:2px;margin-bottom:0;margin-bottom:3px;padding-bottom:0;padding-bottom:2px">Non-zero side overrides</p>""",
+            density = 1f,
+        )
+        assertEquals(null, sideLonghandOverrides.unsupportedReason)
+        val overrideStart = sideLonghandOverrides.spanned.toString().indexOf("Non-zero")
+        val overrideMarkers = sideLonghandOverrides.spanned.getSpans(
+            overrideStart, overrideStart + 1,
+            LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).map { it.property }.toSet()
+        assertTrue(overrideMarkers.intersect(expectedSideMarkers).isEmpty())
+        val overrideLeft = sideLonghandOverrides.spanned.getSpans(
+            overrideStart, overrideStart + 1,
+            android.text.style.LeadingMarginSpan.Standard::class.java,
+        ).single()
+        assertEquals(6, overrideLeft.getLeadingMargin(true))
+
         listOf("margin:4px 2%", "padding:3px 2% 1px", "margin:1px 2px 3px 4px 5px",
             "padding:-1px 2px", "margin:1em").forEach { declaration ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(

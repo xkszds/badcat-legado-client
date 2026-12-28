@@ -1,3 +1,12 @@
+# 第二类专属编号 789｜修复盒模型 longhand 零值标记的声明顺序
+
+- 日期：2026-12-28；基线 main `06d043f45f0f1e9f32d87175565d608b0c3001a0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：margin/padding 的 left/top/bottom 六个 longhand 零值声明记录对应 no-op marker；后续非零同属性声明清除该 marker，并清除对应 shorthand marker，保持最终盒模型几何和声明顺序。
+- 回归：parser instrumentation 断言六个零值 marker 确实存在、同属性非零覆盖后 marker 消失且合成左 inset 为最终值；任务788 shorthand reset 回归仍覆盖完整四边清理。
+- 状态：源码与回归源码已补；NOT RUN。旧阅读器/WebView fallback 保留。详见 `docs/task-registers/02-READER-789.md`。
+
+---
+
 # 第二类专属编号 788｜修复 margin/padding shorthand 覆盖残留 longhand no-op 标记
 
 - 日期：2026-12-28；基于 main `d1d9395cdba9391c2f3558b5986055429670caf4`；承接任务787；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

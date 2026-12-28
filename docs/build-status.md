@@ -1,3 +1,9 @@
+# 第二类专属编号 789｜修复盒模型 longhand 零值标记声明顺序（源码与回归已补，未运行）
+
+- margin/padding 的 left/top/bottom 六个 longhand 零值现在生成对应 no-op marker；后续非零同属性覆盖会清除 marker 和对应 shorthand marker。
+- 新增 parser instrumentation 验证 marker 存在、覆盖清理和最终左 inset；CSS 几何与 UTF-16/source-layout map 不变。
+- Gradle/Kotlin compile/JUnit/Instrumentation/API28/API35/CI NOT RUN；未构建 APK；旧阅读器与 WebView fallback 保留。
+
 # 第二类专属编号 788｜修复 margin/padding shorthand 覆盖残留 longhand no-op 标记（源码与回归已补，未运行）
 
 - margin/padding shorthand 分别清除对应四个 longhand no-op 标记，避免前置零值声明的 CssDefaultNoOpSpan 在后续非零 shorthand reset 后残留；几何值与 CSS 声明顺序不变。

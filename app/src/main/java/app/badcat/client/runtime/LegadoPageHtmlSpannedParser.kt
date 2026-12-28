@@ -2585,7 +2585,12 @@ internal object LegadoPageHtmlSpannedParser {
                         "margin-bottom" -> marginBottomPx = inset
                         "padding-bottom" -> paddingBottomPx = inset
                     }
-                    if (inset > 0) {
+                    if (inset == 0) {
+                        noOpDefaults += property
+                    } else {
+                        // A later non-zero longhand replaces this property's earlier
+                        // zero-value no-op marker and overrides the shorthand value.
+                        noOpDefaults -= property
                         noOpDefaults -= if (property.startsWith("margin")) "margin" else "padding"
                     }
                 }

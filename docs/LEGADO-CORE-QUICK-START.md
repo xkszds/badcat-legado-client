@@ -1,3 +1,5 @@
+- 第二类任务789：修复 margin/padding left/top/bottom longhand 零值 no-op marker 与同属性非零覆盖的声明顺序；六个 side longhand 零值现在有明确 marker，非零覆盖清除旧 marker 和对应 shorthand marker；补 parser instrumentation 回归，NOT RUN。详见 `docs/task-registers/02-READER-789.md`。
+
 - 第二类任务788：修复非零 margin/padding shorthand 覆盖时残留的 longhand no-op span；shorthand 重置对应四边时清除该组四个旧 longhand marker，补 parser instrumentation 回归源码，NOT RUN。详见 `docs/task-registers/02-READER-788.md`。
 
 - 第二类任务787：迁移非零 margin/padding shorthand 到 Canvas；支持 CSS 1–4 值 px/pt/zero 展开，保留声明顺序 reset/longhand 覆盖，左右逐行缩进、上下首末行间距及 UTF-16 source map 回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-787.md`。
