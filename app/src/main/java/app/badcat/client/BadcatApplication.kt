@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.runtime.BadcatPpRuleCatalogStore
+import app.badcat.engine.EngineResult
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
 import io.legado.app.help.config.AppConfig
@@ -71,6 +73,15 @@ class BadcatApplication : Application() {
         startupScope.launch {
             runCatching {
                 BadcatRuntimeBootstrap.ensure(applicationContext)
+                when (val catalog = BadcatPpRuleCatalogStore.load(applicationContext)) {
+                    is EngineResult.Success -> AppLog.put(
+                        "Badcat offline PPRule catalog loaded: ${catalog.value.items.size} hosts",
+                    )
+                    is EngineResult.Failure -> AppLog.put(
+                        "Badcat offline PPRule catalog is unavailable",
+                        IllegalStateException(catalog.message, catalog.cause),
+                    )
+                }
                 AutoTask.all()
                 AutoTaskScheduler.refresh(applicationContext)
             }.onFailure {

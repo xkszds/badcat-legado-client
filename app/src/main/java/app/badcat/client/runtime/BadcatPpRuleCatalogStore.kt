@@ -1,0 +1,54 @@
+package app.badcat.client.runtime
+
+import android.content.Context
+import app.badcat.engine.BadcatPpRuleAssetDecoder
+import app.badcat.engine.BadcatPpRuleCatalog
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import java.io.IOException
+
+/**
+ * Process-wide owner of the pinned, offline Badcat PPRule catalog.
+ *
+ * The catalog is loaded from the packaged asset on an IO startup path. The
+ * decoder enforces compressed/decompressed bounds and the APK-derived SHA-256
+ * before any host rule can be selected. A failed load is not cached, so a
+ * transient asset-access failure can be retried by a later caller.
+ */
+object BadcatPpRuleCatalogStore {
+    const val ASSET_PATH = "pprule/trans.proto.br"
+
+    private val lock = Any()
+
+    @Volatile
+    private var cachedCatalog: BadcatPpRuleCatalog? = null
+
+    fun load(context: Context): EngineResult<BadcatPpRuleCatalog> {
+        cachedCatalog?.let { return EngineResult.Success(it) }
+        return synchronized(lock) {
+            cachedCatalog?.let { return@synchronized EngineResult.Success(it) }
+            val appContext = context.applicationContext
+            val result = try {
+                BadcatPpRuleAssetDecoder.decodeCatalogAsset(
+                    appContext.assets.open(ASSET_PATH),
+                )
+            } catch (error: IOException) {
+                EngineResult.Failure(
+                    EngineErrorCode.NOT_FOUND,
+                    "Packaged Badcat PPRule asset could not be opened",
+                    error,
+                )
+            } catch (error: SecurityException) {
+                EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Packaged Badcat PPRule asset access was denied",
+                    error,
+                )
+            }
+            if (result is EngineResult.Success) cachedCatalog = result.value
+            result
+        }
+    }
+
+    fun current(): BadcatPpRuleCatalog? = cachedCatalog
+}

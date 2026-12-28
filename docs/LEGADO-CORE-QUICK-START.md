@@ -1,3 +1,12 @@
+# 2026-12-29｜第五类专属编号 7：纳入原版离线规则资产并接入 Android AssetManager
+
+- 用户上传的 Base64 传输文件已读取；92,984 个 Base64 字符解码为 69,736-byte Brotli 资源，SHA-256 为 501121cc2ef0b2c927b7f18da803ac3e62c21cd01abe7f23d08fb2056b4adffd，与此前工作容器核验值一致。
+- 将真实二进制资产加入 app/src/main/assets/pprule/trans.proto.br；新增 BadcatPpRuleCatalogStore，通过 Android AssetManager 加载并调用有界 Brotli/SHA-256 decoder；应用启动 IO 路径加载并记录 typed failure。Catalog 成功后缓存为进程级只读快照。
+- 新增 Robolectric 生产资产加载回归源码，断言版本 1、1,583 个 Host 和进程缓存身份。测试未运行；Gradle/JUnit/Instrumentation/API28/API35/APK/CI 未运行。
+- 当前闭合的是离线资产入库与 Android AssetManager 目录加载，不代表 PPRule 已接入网页详情/目录/正文或 Legado 原始 HTML 请求阶段；Host 生产路由、结构化链接/图片锚点与 UTF-16 source-map 仍待继续。JS 书源仍保持 fail-closed；不恢复正文 WebView。
+- 提交基线：f6df2ce9d04853074f2ac0306ac6260803f8a435；本次提交使用 [skip ci]，未启动 CI；未修改 workflow、未访问服务器或修改原版 APK/DEX/数据。
+
+---
 # 2026-12-29｜第五类专属编号 6：修正离线 Brotli 解码边界细节
 
 - SHA-256 十六进制输出显式按无符号字节格式化；解码器负责关闭传入的压缩资源流。

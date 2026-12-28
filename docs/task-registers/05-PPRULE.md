@@ -197,3 +197,17 @@
 - 验证状态：新增测试源码未运行；未运行 Gradle/JUnit/Instrumentation、API28/API35、APK 构建或 CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/数据。
 - 下一步：可靠提交 app/src/main/assets/trans.proto.br（或等价受校验资源）后，接 Android AssetManager 加载，再进入 Host 路由与真实页面链路；JS 源仍须 fail closed，普通 Legado 源只能在原始 HTML 请求阶段评估 PPRule。
 - 下一条第五类专属编号：6。
+# 第五类专属编号 6｜修正离线 Brotli 解码边界细节
+
+- 日期：2026-12-29；基线 main：d54f5e70f911ddd9a47ffd0a0d7715fbb1b37903。
+- SHA-256 十六进制输出显式按无符号字节格式化；修正扩张测试注释（测试数据为 ASCII '0'，不是零值字节）；解码器负责关闭传入压缩资源流。
+- 回归源码已同步；Gradle/JUnit/Instrumentation/API28/API35/APK/CI 未运行。
+
+# 第五类专属编号 7｜纳入原版离线规则资产并接入 Android AssetManager
+
+- 日期：2026-12-29；基线 main：f6df2ce9d04853074f2ac0306ac6260803f8a435。
+- 将原版 APK 提取并核验的 Brotli 资产加入 app/src/main/assets/pprule/trans.proto.br。传输文件为 92,984 字符 Base64，解码后 69,736 bytes，SHA-256 501121cc2ef0b2c927b7f18da803ac3e62c21cd01abe7f23d08fb2056b4adffd。
+- 新增 BadcatPpRuleCatalogStore，通过 Android AssetManager 打开固定资源路径，调用有界 Brotli 解码与原版 trans.proto SHA-256 校验；成功后缓存不可变 Catalog。应用启动 IO 初始化路径加载并记录 typed failure，不影响既有 Legado runtime/自动任务启动。
+- 新增 Robolectric 回归源码，验证真实 packaged asset 解码后版本为 1、Host 数为 1,583，并验证进程缓存快照身份。
+- 本条只闭合资源入库与 Android AssetManager 目录加载；网页搜索/详情/目录/正文 PPRule Host 路由、Legado 普通源 raw HTML hook、JS typed raw-response 契约、Canvas 链接锚点与 UTF-16 source-map 仍未闭合。未运行测试/构建/CI/APK；不修改 workflow、不访问服务器、不操作原版 APK/DEX/数据。
+- 下一条第五类专属编号：8。
