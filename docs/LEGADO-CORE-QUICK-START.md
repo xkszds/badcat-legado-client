@@ -1,3 +1,12 @@
+# 2026-12-29｜第五类专属编号 5：加入有界 Brotli 规则资产解码入口
+
+- 新增 BadcatPpRuleAssetDecoder：压缩输入上限 256 KiB、解压输出上限 8 MiB，并对解压后的 Protobuf 字节执行固定 SHA-256 校验；通过校验后才交给现有 Catalog。
+- 增加压缩流损坏、摘要不符、输入超限和解压炸弹回归源码；未执行 Gradle/JUnit 验证。
+- 资产仍未进入仓库：当前 GitHub 文件写入接口不能从本地容器路径直接上传二进制；本轮不伪造资源路径、不把压缩数据转成不完整文本。应用仍不能加载 1,583 条真实规则，下一步须先可靠入库，再接 Android AssetManager。
+- 未接生产页面链路；未运行构建/CI/API28/35/APK；未修改 workflow、未访问服务器或原版 APK/DEX/数据。
+
+---
+
 # 2026-12-29｜第五类专属编号 4：恢复原版 PPRule 规则资产并纠正 wire 字段映射
 
 - 从 Library 全量分页找回原版 APK；核对 SHA-256 `a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e`，只读提取 `assets/trans.proto`（802,268 bytes，SHA-256 `670345711e927030cdad0d98082f73d17778fc6e40a708e74159abc5ca79ed3e`）。

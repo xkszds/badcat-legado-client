@@ -186,3 +186,14 @@
 - 状态边界：`BadcatPpRuleCatalog` 与小说 XPath 文本提取能力已写入主线；本次恢复的 `trans.proto` 已在当前工作环境提取并校验，但尚未作为项目 asset 提交到 GitHub，因此应用运行时尚不能加载这 1,583 条真实规则。下一步先将该资产纳入项目可复现的离线资源，再接规则目录加载与 Host 路由；生产调用链仍未接入。
 - 验证：本轮只读 APK ZIP CRC、SHA-256、protobuf wire 统计及 DEX generated constants 静态核验；未运行 Gradle/JUnit/Instrumentation、API28/API35、第一层 CI 或 APK 构建。未修改 workflow、未触发/取消 CI、未访问服务器、未修改原始 APK/DEX/原始数据。
 - 下一条第五类专属编号：5。
+
+# 第五类专属编号 5｜建立有界 Brotli 离线规则资产解码入口
+
+- 日期：2026-12-29；基线 main：bead30347cd97660d44b72b5e34936e52ef9e89d。
+- 主归属：第五类 PPRule；第三类 Legado 运行时仅在后续生产接入阶段提供原始响应生命周期；第二类 Canvas 不参与规则资产解码。
+- 新增 BadcatPpRuleAssetDecoder：压缩输入上限 256 KiB，Brotli 解压输出上限 8 MiB；解压后对完整原始 Protobuf 字节执行固定 SHA-256 校验（670345711e927030cdad0d98082f73d17778fc6e40a708e74159abc5ca79ed3e），校验成功后才允许交给 BadcatPpRuleCatalog.decode。失败返回 typed failure，不产生空规则目录、不执行规则 JS。
+- 新增回归源码覆盖 Brotli 空流、摘要不匹配、非法摘要、解压输出超限（小体积扩张流）和压缩输入超限。
+- 明确阻塞：原版 trans.proto 与 trans.proto.br 已在当前工作容器中存在并核验，但 GitHub 连接没有接受本地路径的二进制上传能力；本轮未将 69,736-byte Brotli 文件入库。因此 Android AssetManager 尚无可读取资源，Catalog 尚未获得真实 1,583 项规则。不得把解码入口误报为资产已入库或生产可用。
+- 验证状态：新增测试源码未运行；未运行 Gradle/JUnit/Instrumentation、API28/API35、APK 构建或 CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/数据。
+- 下一步：可靠提交 app/src/main/assets/trans.proto.br（或等价受校验资源）后，接 Android AssetManager 加载，再进入 Host 路由与真实页面链路；JS 源仍须 fail closed，普通 Legado 源只能在原始 HTML 请求阶段评估 PPRule。
+- 下一条第五类专属编号：6。
