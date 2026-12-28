@@ -19,13 +19,13 @@ object BadcatPpRuleAssetDecoder {
     fun decodeBrotliAsset(
         input: InputStream,
         expectedSha256: String = TRANS_PROTO_SHA256,
-    ): EngineResult<ByteArray> {
-        if (!expectedSha256.matches(SHA256_PATTERN)) return EngineResult.Failure(
-            EngineErrorCode.INVALID_SOURCE,
-            "Badcat PPRule asset requires a valid SHA-256 expectation",
-        )
-        return try {
-            val compressed = input.use(::readCompressedBounded)
+    ): EngineResult<ByteArray> = try {
+        input.use { source ->
+            if (!expectedSha256.matches(SHA256_PATTERN)) return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Badcat PPRule asset requires a valid SHA-256 expectation",
+            )
+            val compressed = readCompressedBounded(source)
             val decoded = ByteArrayOutputStream()
             BrotliInputStream(ByteArrayInputStream(compressed)).use { brotli ->
                 val buffer = ByteArray(BUFFER_SIZE)
@@ -48,18 +48,18 @@ object BadcatPpRuleAssetDecoder {
                 "Badcat PPRule asset SHA-256 does not match the pinned source",
             )
             EngineResult.Success(bytes)
-        } catch (error: CompressedAssetTooLarge) {
-            EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Badcat PPRule compressed asset exceeds the input size limit",
-            )
-        } catch (error: Exception) {
-            EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "Badcat PPRule Brotli asset is malformed",
-                error,
-            )
         }
+    } catch (error: CompressedAssetTooLarge) {
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Badcat PPRule compressed asset exceeds the input size limit",
+        )
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.PARSE,
+            "Badcat PPRule Brotli asset is malformed",
+            error,
+        )
     }
 
     fun decodeCatalogAsset(input: InputStream): EngineResult<BadcatPpRuleCatalog> =
