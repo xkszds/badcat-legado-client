@@ -1,6 +1,6 @@
 # 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed（源码与回归已补，未运行）
 
-- ReaderCssDocument projection 与 parser 将 box inset px/pt 数值统一限制为 4096；inline 上 margin/padding shorthand 与四边 longhand 统一 fail-closed。
+- ReaderCssDocument projection 与 parser 将 box inset px/pt 数值统一限制为 4096；inline 上产生非零几何的 margin/padding shorthand 与四边 longhand fail-closed；全零 no-op 保留。
 - profile→Canvas instrumentation 使用 shorthand，新增 4097px/pt 与 inline margin:4px 0 负例；Gradle/Kotlin compile/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。
 
 # 第二类专属编号 789｜修复盒模型 longhand 零值标记声明顺序（源码与回归已补，未运行）

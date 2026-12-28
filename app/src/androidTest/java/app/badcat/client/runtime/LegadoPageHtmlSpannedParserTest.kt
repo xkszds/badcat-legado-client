@@ -2921,6 +2921,10 @@ class LegadoPageHtmlSpannedParserTest {
         ).single()
         assertEquals(6, overrideLeft.getLeadingMargin(true))
 
+        val inlineZeroNoOp = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p><span style="margin:0">Inline no-op shorthand</span></p>""", density = 1f,
+        )
+        assertEquals(null, inlineZeroNoOp.unsupportedReason)
         val inlineZeroRight = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p><span style="margin:4px 0">Inline block shorthand</span></p>""", density = 1f,
         )

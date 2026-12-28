@@ -1,6 +1,6 @@
 # 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed
 
-- ReaderCssDocument 与 Spanned parser 对 px/pt box inset 统一使用 4096 CSS 单位上限；inline span 的 shorthand 与四边 longhand 均 fail-closed。
+- ReaderCssDocument 与 Spanned parser 对 px/pt box inset 统一使用 4096 CSS 单位上限；inline span 上产生非零几何的 shorthand 与四边 longhand fail-closed；全零 no-op 保留。
 - profile→Canvas shorthand 回归源码已补，4097px/pt 与 inline zero-right shorthand 负例已补；NOT RUN。下一条第二类专属编号：791。
 
 ---

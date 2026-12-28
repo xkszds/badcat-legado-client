@@ -1,6 +1,6 @@
 # 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed
 
-- projection 与 parser 的 px/pt box inset 数值上限统一为 4096；inline 上所有 margin/padding shorthand 和四边 longhand 统一 fail-closed，即使 right side 为零。
+- projection 与 parser 的 px/pt box inset 数值上限统一为 4096；inline 上产生非零盒模型几何的 margin/padding shorthand 和四边 longhand fail-closed，即使 right side 为零；全零 no-op 不误判为布局几何。
 - profile→Canvas 回归改用非零 shorthand，另覆盖 4097px/pt 与 inline margin:4px 0 负例；源码已更新，NOT RUN。详见 docs/task-registers/02-READER-790.md。
 
 ---

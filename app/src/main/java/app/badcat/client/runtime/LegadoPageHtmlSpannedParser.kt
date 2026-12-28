@@ -1901,9 +1901,13 @@ internal object LegadoPageHtmlSpannedParser {
                     ?: inheritedFontStyle
                 element.computedFontStyle = computedFontStyle
                 val blockElement = name.lowercase() in CSS_BLOCK_TAGS
-                if (("text-indent" in declarationMap ||
-                        declarationMap.keys.any { it in CSS_BLOCK_INSET_PROPERTIES }
-                    ) && !blockElement
+                val hasBoxInsetDeclarations = declarationMap.keys.any { it in CSS_BLOCK_INSET_PROPERTIES }
+                val boxInsetSpec = if (hasBoxInsetDeclarations) parseCssSpanSpec(visualStyle, density) else null
+                val hasBlockInsetGeometry = boxInsetSpec?.let {
+                    it.leftInsetPx != null || it.topInsetPx != null ||
+                        it.bottomInsetPx != null || it.rightInsetPx != null
+                } == true
+                if (("text-indent" in declarationMap || hasBlockInsetGeometry) && !blockElement
                 ) unsupportedReason = unsupportedReason ?: "html-css-block-inset-inline-unsupported"
                 if (declarationMap["text-align"]?.value?.equals("justify", ignoreCase = true) == true && !blockElement) {
                     unsupportedReason = unsupportedReason ?: "html-css-justify-inline-unsupported"

@@ -1,4 +1,4 @@
-- 第二类任务790：统一 CSS box inset projection/parser 数值上限（4096 CSS 单位），inline 上所有 margin/padding box inset（含右侧为零的 shorthand）fail-closed；profile→Canvas shorthand 回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-790.md。
+- 第二类任务790：统一 CSS box inset projection/parser 数值上限（4096 CSS 单位），inline 上所有产生非零几何的 margin/padding box inset（含右侧为零但其他边非零的 shorthand）fail-closed，全零 no-op 保留；profile→Canvas shorthand 回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-790.md。
 
 - 第二类任务789：修复 margin/padding left/top/bottom longhand 零值 no-op marker 与同属性非零覆盖的声明顺序；六个 side longhand 零值现在有明确 marker，非零覆盖清除旧 marker 和对应 shorthand marker；补 parser instrumentation 回归，NOT RUN。详见 `docs/task-registers/02-READER-789.md`。
 
