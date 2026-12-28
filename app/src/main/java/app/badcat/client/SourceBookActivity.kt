@@ -14,7 +14,9 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import android.widget.Button
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.FrameLayout
@@ -65,6 +67,9 @@ import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import io.legado.app.model.ReadAloud
 import io.legado.app.help.TTS
 import io.legado.app.help.HighlightStyle
+import io.legado.app.help.HighlightAnchor
+import io.legado.app.help.book.BookHelp
+import io.legado.app.help.book.ContentProcessor
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.google.android.material.tabs.TabLayout
@@ -105,6 +110,7 @@ import app.badcat.client.storage.toCatalogFallbackBookDetail
 import app.badcat.client.storage.toEngineBookChapter
 import app.badcat.client.storage.mergeIntoSearchBook
 import app.badcat.engine.ChapterCatalogQuery
+import app.badcat.engine.CssChapterContentParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
@@ -883,6 +889,22 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var currentChapterBookContent: ProcessedBookContent? = null
     @Volatile private var currentChapterImageAnchorsComplete: Boolean = true
     @Volatile private var currentChapterParagraphIndentApplied: Boolean = false
+    private var isReplacePreviewActive = false
+    private var replacePreviewTransition = false
+    private var replacePreviewLayoutSourcePosition: Int? = null
+    private var replacePreviewSnapshot: ReaderReplacePreviewSnapshot? = null
+    private var replacePreviewBuildJob: Job? = null
+    private var replacePreviewGeneration = 0L
+    private var replacePreviewGestureState = ReplacePreviewGestureState.IDLE
+    private val replacePreviewPointerIds = intArrayOf(MotionEvent.INVALID_POINTER_ID, MotionEvent.INVALID_POINTER_ID)
+    private val replacePreviewStartX = FloatArray(2)
+    private val replacePreviewStartY = FloatArray(2)
+    private val replacePreviewLongPressRunnable = Runnable {
+        if (replacePreviewGestureState == ReplacePreviewGestureState.PENDING) {
+            replacePreviewGestureState = ReplacePreviewGestureState.ACTIVE
+            beginReaderReplacePreview()
+        }
+    }
     private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
     private val readAloudEventSubscriptions = mutableListOf<AutoCloseable>()
     private var highlightRefreshGeneration: Long = 0L
@@ -929,6 +951,29 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var readerProgressSyncInFlight = false
     private var pendingReaderProgressSync: ReaderProgressSyncRequest? = null
     private var pendingReaderProgressRestore: Pair<String, Int>? = null
+
+    private enum class ReplacePreviewGestureState { IDLE, PENDING, ACTIVE, CONSUMED }
+
+    private data class ReaderReplacePreviewSnapshot(
+        val chapterUrl: String,
+        val chapterIndex: Int,
+        val title: String,
+        val text: String,
+        val imageAnchors: List<ChapterImageAnchor>,
+        val imageAnchorsComplete: Boolean,
+        val bookContent: ProcessedBookContent?,
+        val paragraphIndentApplied: Boolean,
+        val highlightMarkup: ReaderHighlightMarkup.Markup?,
+        val sourcePosition: Int,
+    )
+
+    private data class ReaderReplacePreviewContent(
+        val title: String,
+        val text: String,
+        val bookContent: ProcessedBookContent,
+        val imageAnchors: List<ChapterImageAnchor>,
+        val imageAnchorsComplete: Boolean,
+    )
 
     private data class NativePageReviewContext(
         val book: LegadoBook,
@@ -989,7 +1034,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             visibility = View.INVISIBLE
             setBackgroundColor(readerColors().first)
             onPageChanged = { pageIndex, chapterPosition ->
-                if (nativePageReaderActive) {
+                if (nativePageReaderActive && !isReplacePreviewActive) {
                     val sourcePosition = nativePageLayoutResult?.let { result ->
                         LegadoPageReaderProgress.sourcePosition(
                             chapterPositionUtf16 = chapterPosition,
@@ -1839,7 +1884,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun updateReaderProgress() {
-        if (!::chapterProgress.isInitialized) return
+        if (isReplacePreviewActive || !::chapterProgress.isInitialized) return
         // Canvas/paragraph progress is derived from their own measured viewport, not WebView.
         if (nativePageReaderActive) {
             val table = nativePageOffsetTable
@@ -2000,10 +2045,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun scheduleReaderProgressPersistence() {
-        if (isFinishing || isDestroyed || currentChapterUrl.isBlank()) return
+        if (isReplacePreviewActive || isFinishing || isDestroyed || currentChapterUrl.isBlank()) return
         readerProgressSaveJob?.cancel()
         readerProgressSaveJob = lifecycleScope.launch {
             delay(750L)
+            if (isReplacePreviewActive) return@launch
             val snapshot = captureReaderProgressSnapshot() ?: return@launch
             persistReaderProgressSnapshot(snapshot)
         }
@@ -2828,6 +2874,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onLoaded?.invoke(readAloudSnapshot())
             return
         }
+        finishReplacePreviewGesture(ReplacePreviewGestureState.IDLE, restoreView = false)
+        finishReaderReplacePreview(restoreView = false)
         pageReaderView.stopAutoPage()
         buttonClickGeneration++
         buttonClickJob?.cancel()
@@ -3754,6 +3802,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         tocResult: EngineResult<List<BookChapter>>,
         highlightMarkup: ReaderHighlightMarkup.Markup? = null,
     ) {
+        finishReplacePreviewGesture(ReplacePreviewGestureState.IDLE, restoreView = false)
+        finishReaderReplacePreview(restoreView = false)
         when (result) {
             is EngineResult.Success -> {
                 readerScrollState.invalidate()
@@ -5775,7 +5825,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         ) return false
         val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         val legacyScrollY = legacyDomAnchorState.pendingScrollY ?: preferences.getInt(positionKey, 0)
-        val savedSourcePosition = preferences.getInt(
+        val savedSourcePosition = replacePreviewLayoutSourcePosition ?: preferences.getInt(
             nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl), -1,
         )
         val savedNativePage = preferences.getInt(
@@ -5805,7 +5855,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         // A viewport/style change can invalidate a currently visible Canvas chapter.
         // Persist its source anchor before detaching it. Keep WebView dormant while the
         // native request runs; each fail-closed branch materializes fallback before return.
-        if (nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
+        if (!isReplacePreviewActive && nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
             preserveReaderPositionForRerender()
         }
         val generation = ++nativePageLayoutGeneration
@@ -6253,7 +6303,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         val viewportPositionKey = chapterScrollPositionKey(
                             expectedSourceId, expectedBookUrl, expectedChapter,
                         )
-                        val savedSourcePosition = preferences.getInt(
+                        val savedSourcePosition = replacePreviewLayoutSourcePosition ?: preferences.getInt(
                             nativeScrollPositionKey(expectedSourceId, expectedBookUrl, expectedChapter), -1,
                         )
                         val savedLegacyViewportItemId = legacyDomAnchorState.pendingViewportItemId
@@ -6317,8 +6367,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         restorePendingNativeFallbackViewportIfReady()
                         status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动、仿真卷页、连续滚动和无动画模式。"
                     }
-                    readAloudSession.updateSnapshot(readAloudSnapshot())
-                    updateReaderProgress()
+                    if (!isReplacePreviewActive) {
+                        readAloudSession.updateSnapshot(readAloudSnapshot())
+                        updateReaderProgress()
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -6699,7 +6751,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun persistNativePagePosition(paragraphViewport: ReaderViewportSnapshot? = null) {
-        if (!nativePageReaderActive || !isNativePageLayoutForCurrentChapter() ||
+        if (isReplacePreviewActive || !nativePageReaderActive || !isNativePageLayoutForCurrentChapter() ||
             currentChapterUrl.isBlank()
         ) return
         val editor = preferences.edit().putInt(
@@ -6847,7 +6899,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun renderReaderDocument() {
         if (currentChapterText.isEmpty()) return
-        preserveReaderPositionForRerender()
+        if (!isReplacePreviewActive && !replacePreviewTransition) preserveReaderPositionForRerender()
         if (legacyDomAnchorState.pendingNativeFallbackViewportAnchor != null &&
             (legacyDomAnchorState.pendingNativeFallbackSourceId != sourceId || legacyDomAnchorState.pendingNativeFallbackBookUrl != bookUrl ||
                 legacyDomAnchorState.pendingNativeFallbackChapterUrl != currentChapterUrl ||
@@ -6987,7 +7039,248 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (::pageReaderView.isInitialized) pageReaderView.refreshAccessibilityState()
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (replacePreviewGestureState != ReplacePreviewGestureState.IDLE) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    if (replacePreviewGestureState == ReplacePreviewGestureState.PENDING && replacePreviewPointersMoved(event)) {
+                        mainHandler.removeCallbacks(replacePreviewLongPressRunnable)
+                        replacePreviewGestureState = ReplacePreviewGestureState.CONSUMED
+                    }
+                }
+                MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_POINTER_DOWN ->
+                    finishReplacePreviewGesture(ReplacePreviewGestureState.CONSUMED)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                    finishReplacePreviewGesture(ReplacePreviewGestureState.IDLE)
+            }
+            return true
+        }
+        if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && event.pointerCount == 2 &&
+            nativePageReaderActive && ::pageReaderView.isInitialized && pageReaderView.canStartReplacePreviewGesture()
+        ) {
+            for (pointer in 0..1) {
+                replacePreviewPointerIds[pointer] = event.getPointerId(pointer)
+                replacePreviewStartX[pointer] = event.getX(pointer)
+                replacePreviewStartY[pointer] = event.getY(pointer)
+            }
+            pageReaderView.cancelTouchGesturesForReplacePreview()
+            replacePreviewGestureState = ReplacePreviewGestureState.PENDING
+            mainHandler.postDelayed(replacePreviewLongPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
+            return true
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun replacePreviewPointersMoved(event: MotionEvent): Boolean {
+        if (event.pointerCount != 2) return true
+        val slop = ViewConfiguration.get(this).scaledTouchSlop.toFloat()
+        val slopSquared = slop * slop
+        for (pointer in 0..1) {
+            val index = event.findPointerIndex(replacePreviewPointerIds[pointer])
+            if (index < 0) return true
+            val dx = event.getX(index) - replacePreviewStartX[pointer]
+            val dy = event.getY(index) - replacePreviewStartY[pointer]
+            if (dx * dx + dy * dy > slopSquared) return true
+        }
+        return false
+    }
+
+    private fun finishReplacePreviewGesture(nextState: ReplacePreviewGestureState, restoreView: Boolean = true) {
+        val wasActive = replacePreviewGestureState == ReplacePreviewGestureState.ACTIVE
+        mainHandler.removeCallbacks(replacePreviewLongPressRunnable)
+        replacePreviewGestureState = nextState
+        if (wasActive) finishReaderReplacePreview(restoreView)
+    }
+
+    private fun beginReaderReplacePreview() {
+        if (isReplacePreviewActive || replacePreviewBuildJob?.isActive == true) return
+        if (!nativePageReaderActive || !isNativePageLayoutForCurrentChapter() ||
+            currentChapterUrl.isBlank() || currentChapterBookContent == null
+        ) {
+            status.text = "当前章节暂不支持双指替换预览"
+            return
+        }
+        persistNativePagePosition()
+        readerProgressSaveJob?.cancel()
+        val chapter = chapters.getOrNull(currentIndex) ?: return
+        val chapterIndex = chapter.index
+        val snapshot = ReaderReplacePreviewSnapshot(
+            chapterUrl = currentChapterUrl,
+            chapterIndex = chapterIndex,
+            title = currentChapterTitle,
+            text = currentChapterText,
+            imageAnchors = currentChapterImageAnchors.toList(),
+            imageAnchorsComplete = currentChapterImageAnchorsComplete,
+            bookContent = currentChapterBookContent?.immutableCopy(),
+            paragraphIndentApplied = currentChapterParagraphIndentApplied,
+            highlightMarkup = currentHighlightMarkup,
+            sourcePosition = currentNativeSourcePosition(),
+        )
+        val expectedChapterUrl = currentChapterUrl
+        val generation = ++replacePreviewGeneration
+        replacePreviewBuildJob = lifecycleScope.launch {
+            val preview = try {
+                buildReaderReplacePreviewContent(expectedChapterUrl, chapterIndex)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (generation == replacePreviewGeneration && !isFinishing && !isDestroyed) {
+                    status.text = "替换预览失败：\${error.message ?: error.javaClass.simpleName}"
+                }
+                return@launch
+            }
+            if (generation != replacePreviewGeneration || isFinishing || isDestroyed ||
+                currentChapterUrl != expectedChapterUrl ||
+                chapters.getOrNull(currentIndex)?.index != chapterIndex
+            ) return@launch
+            if (preview.text == snapshot.text && preview.title == snapshot.title) {
+                status.text = "当前替换规则没有产生不同正文"
+                return@launch
+            }
+
+            replacePreviewLayoutSourcePosition = LegadoPageReplacePreviewPositionResolver.resolve(
+                sourceText = snapshot.text,
+                sourcePosition = snapshot.sourcePosition,
+                previewText = preview.text,
+            )
+            replacePreviewSnapshot = snapshot
+            isReplacePreviewActive = true
+            ReadAloud.detachReadAloudFollow()
+            pageReaderView.clearReadAloudPosition()
+            currentChapterTitle = preview.title
+            if (::chapterTitleView.isInitialized) chapterTitleView.text = preview.title
+            currentChapterText = preview.text
+            currentChapterBookContent = preview.bookContent.immutableCopy()
+            currentChapterImageAnchors = preview.imageAnchors.toList()
+            currentChapterImageAnchorsComplete = preview.imageAnchorsComplete
+            currentChapterParagraphIndentApplied = true
+            currentHighlightMarkup = null
+            highlightRefreshGeneration++
+            imageClickGeneration++
+            imageClickJob?.cancel()
+            imageClickJob = null
+            readerImageRefreshGeneration++
+            readerImageRefreshJob?.cancel()
+            readerImageRefreshJob = null
+            status.text = "替换预览中 · 松开双指恢复"
+            replacePreviewTransition = true
+            try {
+                renderReaderDocument()
+            } finally {
+                replacePreviewTransition = false
+            }
+        }
+    }
+
+    private suspend fun buildReaderReplacePreviewContent(
+        chapterUrl: String,
+        chapterIndex: Int,
+    ): ReaderReplacePreviewContent = withContext(Dispatchers.IO) {
+        val book = appDb.bookDao.getBook(bookUrl)
+            ?: error("当前小说尚未持久化，无法生成替换预览")
+        check(book.bookUrl == bookUrl && book.origin == sourceId) {
+            "替换预览读取到的小说身份与当前阅读器不一致"
+        }
+        val chapter = appDb.bookChapterDao.getChapterList(bookUrl)
+            .singleOrNull { it.index == chapterIndex && it.url == chapterUrl }
+            ?: error("当前章节不存在或身份不唯一，无法生成替换预览")
+        check(chapter.bookUrl == bookUrl && !chapter.isVolume) {
+            "替换预览章节不属于当前小说或是目录卷标题"
+        }
+        val rawContent = BookHelp.getContent(book, chapter)?.takeIf(String::isNotEmpty)
+            ?: error("当前章节没有可重新处理的原始正文缓存")
+        val parsed = when (val result = CssChapterContentParser().parseRenderedContent(
+            rawContent, chapter.url, chapter.title,
+        )) {
+            is EngineResult.Failure -> error(result.message)
+            is EngineResult.Success -> result.value
+        }
+        val processor = ContentProcessor.get(book)
+        val replaceEnabled = !book.getUseReplaceRule()
+        val (previewTitle, processed) = synchronized(processor) {
+            processor.upReplaceRules()
+            val title = chapter.getDisplayTitle(
+                replaceRules = processor.getTitleReplaceRules(),
+                useReplace = replaceEnabled,
+                replaceBook = book.toReplaceBook(),
+            )
+            val content = processor.getContent(
+                book = book,
+                chapter = chapter,
+                content = parsed.text,
+                includeTitle = false,
+                replaceEnabledOverride = replaceEnabled,
+            )
+            title to content
+        }
+        val previewText = processed.textList.joinToString("\n")
+        check(previewText.isNotBlank()) { "替换规则处理后的正文为空" }
+        val remappedImageAnchors = LegadoPageReplacePreviewPositionResolver.remapImageAnchors(
+            sourceText = parsed.text,
+            previewText = previewText,
+            anchors = parsed.imageAnchors,
+        )
+        ReaderReplacePreviewContent(
+            title = previewTitle.ifBlank { chapter.title },
+            text = previewText,
+            bookContent = ProcessedBookContent(
+                sameTitleRemoved = processed.sameTitleRemoved,
+                textList = processed.textList.toList(),
+                effectiveReplaceRules = null,
+                titleLength = processed.titleLength,
+                displayTitle = previewTitle,
+            ),
+            imageAnchors = remappedImageAnchors ?: emptyList(),
+            imageAnchorsComplete = parsed.imageAnchorsComplete && remappedImageAnchors != null,
+        )
+    }
+
+    private fun currentNativeSourcePosition(): Int {
+        val saved = preferences.getInt(
+            nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0,
+        ).coerceAtLeast(0)
+        val layout = nativePageLayoutResult ?: return saved
+        val sourceMap = layout.sourceLayoutMap ?: return saved
+        val bodyPosition = (pageReaderView.currentChapterPositionUtf16 - layout.chapter.titleLayoutLength)
+            .coerceIn(0, sourceMap.layoutLengthUtf16)
+        return sourceMap.layoutToSource(bodyPosition)?.coerceIn(0, sourceMap.sourceLengthUtf16) ?: saved
+    }
+
+    private fun finishReaderReplacePreview(restoreView: Boolean) {
+        replacePreviewGeneration++
+        replacePreviewBuildJob?.cancel()
+        replacePreviewBuildJob = null
+        val snapshot = replacePreviewSnapshot
+        replacePreviewSnapshot = null
+        isReplacePreviewActive = false
+        replacePreviewLayoutSourcePosition = null
+        if (snapshot == null) return
+        if (snapshot.chapterUrl != currentChapterUrl ||
+            snapshot.chapterIndex != chapters.getOrNull(currentIndex)?.index
+        ) return
+
+        currentChapterTitle = snapshot.title
+        currentChapterText = snapshot.text
+        currentChapterImageAnchors = snapshot.imageAnchors.toList()
+        currentChapterImageAnchorsComplete = snapshot.imageAnchorsComplete
+        currentChapterBookContent = snapshot.bookContent?.immutableCopy()
+        currentChapterParagraphIndentApplied = snapshot.paragraphIndentApplied
+        currentHighlightMarkup = snapshot.highlightMarkup
+        if (::chapterTitleView.isInitialized) chapterTitleView.text = snapshot.title
+        if (restoreView && !isFinishing && !isDestroyed) {
+            status.text = "阅读中 · \${currentIndex + 1}/\${chapters.size.coerceAtLeast(1)} 章"
+            replacePreviewTransition = true
+            try {
+                renderReaderDocument()
+            } finally {
+                replacePreviewTransition = false
+            }
+        }
+    }
+
     override fun onPause() {
+        finishReplacePreviewGesture(ReplacePreviewGestureState.IDLE, restoreView = true)
+        finishReaderReplacePreview(restoreView = true)
         if (::pageReaderView.isInitialized) pageReaderView.pauseAutoPageForLifecycle()
         mainHandler.removeCallbacks(infoRefreshRunnable)
         lateinit var syncFallback: Runnable
@@ -7029,6 +7322,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
+        finishReplacePreviewGesture(ReplacePreviewGestureState.IDLE, restoreView = false)
+        finishReaderReplacePreview(restoreView = false)
         readerProgressSaveJob?.cancel()
         readerProgressSaveJob = null
         if (progressNetworkListenerRegistered) {
