@@ -1,3 +1,10 @@
+# 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed
+
+- projection 与 parser 的 px/pt box inset 数值上限统一为 4096；inline 上所有 margin/padding shorthand 和四边 longhand 统一 fail-closed，即使 right side 为零。
+- profile→Canvas 回归改用非零 shorthand，另覆盖 4097px/pt 与 inline margin:4px 0 负例；源码已更新，NOT RUN。详见 docs/task-registers/02-READER-790.md。
+
+---
+
 # 第二类专属编号 789｜修复盒模型 longhand 零值标记的声明顺序
 
 - 日期：2026-12-28；基线 main `06d043f45f0f1e9f32d87175565d608b0c3001a0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

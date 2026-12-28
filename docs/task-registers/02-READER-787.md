@@ -5,7 +5,7 @@
 ## 缺口与边界
 
 - 任务786已接通非零 `margin-right`/`padding-right` longhand 的 StaticLayout trailing indent，但 `margin`/`padding` shorthand 仍只接受零值；常见的 `margin: 4px 8px`、`padding: 2pt 3pt` 仍会导致整章退回 WebView。
-- 本任务只开放可精确映射的有界子集：1–4 个非负 `px`/`pt` 值或零值（含 `0%`）；非零百分比、负值、非零 unitless、相对单位、函数值及超过四项继续 fail-closed。
+- 本任务只开放可精确映射的有界子集：1–4 个非负 `px`/`pt` 值或零值（含 `0%`），每个绝对数值不超过 4096 CSS 单位；非零百分比、负值、非零 unitless、相对单位、函数值及超过四项继续 fail-closed。行内元素即使右侧值为零，只要 shorthand 仍含有左/上/下盒模型几何，也必须 fallback。
 
 ## 生产调用链
 

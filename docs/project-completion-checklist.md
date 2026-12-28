@@ -1,3 +1,9 @@
+# 2026-12-28｜收紧 CSS box shorthand 数值上限与 inline fail-closed（第二类专属编号 790）
+
+- ReaderCssDocument projection 与 Spanned parser 统一将绝对 px/pt box inset 限制为有限非负且不超过 4096 CSS 单位，避免 projection 与 parser 接受范围不一致。
+- HTML normalizer 的 block gate 覆盖 margin/padding shorthand 与全部四边 longhand；inline span 即使 right side 为零、但仍包含其他边盒模型几何，也 fail-closed。
+- Profile→Canvas instrumentation 使用 margin/padding shorthand 验证真实 projection→parser→StaticLayout→Canvas 路径；新增 4097px/pt 与 inline zero-right shorthand 负例。源码已更新，NOT RUN。详见 docs/task-registers/02-READER-790.md。
+
 # 2026-12-28｜迁移 CSS 非零右侧 margin/padding 到 Canvas 行布局（第二类专属编号 786）
 
 - SourceBookActivity → ReaderCssDocument.nativeCss/renderNativeRules → LayoutInput.additionalCss → Coordinator → ChapterBodyLayoutProducer → HTML parser/StaticLayout → Canvas columns 的实际调用链已接通。native CSS gate 与 Spanned parser 接入非零 margin-right/padding-right px/pt longhand；CSS shorthand reset 分别清除对应 margin/padding 右侧值，仅块级标签允许生成右侧行几何。

@@ -1,3 +1,10 @@
+# 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed
+
+- ReaderCssDocument 与 Spanned parser 对 px/pt box inset 统一使用 4096 CSS 单位上限；inline span 的 shorthand 与四边 longhand 均 fail-closed。
+- profile→Canvas shorthand 回归源码已补，4097px/pt 与 inline zero-right shorthand 负例已补；NOT RUN。下一条第二类专属编号：791。
+
+---
+
 # 第二类专属编号 787｜迁移非零 margin/padding shorthand 到 Canvas
 
 - 日期：2026-12-28；基于 main `063cb01dd81f219c4933263393089266cadbca7e`；承接任务786；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

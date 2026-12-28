@@ -138,3 +138,8 @@ Reader CSS profiles accept a terminal priority marker in both compact `!importan
 
 - The Canvas HTML pipeline accepts the explicit CSS value `white-space: normal`. It uses the same source-mapped HTML whitespace collapse as the default reader document, including ASCII spaces, tabs, CR/LF and form-feed; non-breaking spaces remain significant.
 - Preserving modes (`pre`, `pre-wrap`, `pre-line`, `nowrap`, `break-spaces`) are not claimed as native and continue to fail closed to the WebView fallback. HTML `<pre>` elements also remain on the WebView path so tabs and repeated spaces are not collapsed.
+
+
+## Native Canvas box insets
+
+The native projection and Spanned parser share a 4096 CSS-unit ceiling for absolute px/pt box insets. One-to-four-value margin/padding shorthands expand in top/right/bottom/left order. Nonzero percentages, negative values, relative units, unsupported functions, and inline box geometry fail closed to the existing WebView path; even a shorthand with a zero right side is rejected on inline elements when its other sides would create block geometry.
