@@ -7,7 +7,7 @@
 - 新阅读器在提交测量章节时汇总所有 page/line/column 的最大 endPx，得到 chapter-wide horizontal overflow extent；按当前 viewport 宽度计算可平移范围。
 - Canvas drawPage 对整页内容应用统一 horizontalScrollOffsetPx；覆盖普通/连续滚动/翻页动画/模拟翻页缓存，不改变章节 UTF-16 位置和垂直页高。
 - 横向拖动只在真实存在水平溢出且手势以横向为主时接管；从左向右/从右向左均按边界 clamp。到达起始边缘可继续沿原翻页逻辑导航，已经接管的拖动不会误触发页面翻转。
-- hitTest、图片/正文列命中、选区句柄、最近文本列、链接/图片无障碍 bounds 全部反向加回水平偏移；双页 side 判断仍按屏幕坐标，避免平移后把可见左/右半页判反。
+- hitTest、图片/正文列命中、选区句柄、最近文本列、链接/图片无障碍 bounds 全部反向加回水平偏移；双页 left/right side 依据加回偏移后的内容坐标判断，确保横移后逻辑分栏与可见内容一致。
 - AccessibilityEvent 提供 scrollX/maxScrollX；节点增加 ACTION_SCROLL_LEFT/RIGHT；横向移动触发同一用户导航回调以解除朗读跟随，并刷新虚拟节点 bounds。
 - RTL 超宽 no-wrap 不使用扩大 line box 后错误右对齐；producer 在检测到 RTL paragraph direction 时明确保留 WebView fallback。LTR 纯 pre/nowrap block 由任务769扩大测量宽度、由本任务横向平移接管。
 

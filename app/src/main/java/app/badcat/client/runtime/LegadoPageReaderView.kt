@@ -2811,7 +2811,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             pageIndex to (y - paddingTop)
         }
         val page = value.getPage(pageAndY.first) ?: return null
-        val leftSide = (x - paddingLeft) < width / 2f
+        val leftSide = localX < width / 2f
         val line = page.lines.asReversed().firstOrNull {
             (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, pageAndY.second, 0f)
         } ?: return null
@@ -2833,7 +2833,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             pageIndex to (y - paddingTop)
         }
         val page = value.getPage(pageAndY.first) ?: return null
-        val leftSide = (x - paddingLeft) < width / 2f
+        val leftSide = localX < width / 2f
         val lineIndex = page.lines.indices.reversed().firstOrNull { index ->
             val line = page.lines[index]
             (!page.doublePage || line.isLeftLine == leftSide) &&
@@ -2899,7 +2899,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             return false
         }
         val localY = pageAndY.second
-        val leftSide = (x - paddingLeft) < (width / 2).toFloat()
+        val leftSide = localX < (width / 2).toFloat()
         val line = page.lines.asReversed().firstOrNull {
             (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, localY, 0f)
         }
