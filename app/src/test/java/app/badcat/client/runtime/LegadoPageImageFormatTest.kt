@@ -4,7 +4,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.Base64
 
 class LegadoPageImageFormatTest {
     @Test
@@ -19,9 +18,9 @@ class LegadoPageImageFormatTest {
 
     @Test
     fun animatedDataUrlsAreDetectedByPayloadRatherThanSharedMimeExtension() {
-        val apngUrl = "data:image/png;base64," + Base64.getEncoder().encodeToString(apng())
-        val animatedWebpUrl = "data:image/webp;base64," + Base64.getEncoder().encodeToString(webp(animated = true))
-        val staticWebpUrl = "data:image/webp;base64," + Base64.getEncoder().encodeToString(webp(animated = false))
+        val apngUrl = "data:image/png;base64," + percentEncoded(apng())
+        val animatedWebpUrl = "data:image/webp;base64," + percentEncoded(webp(animated = true))
+        val staticWebpUrl = "data:image/webp;base64," + percentEncoded(webp(animated = false))
         assertTrue(LegadoPageImageFormat.isAnimatedSource(apngUrl))
         assertTrue(LegadoPageImageFormat.isAnimatedSource(animatedWebpUrl))
         assertFalse(LegadoPageImageFormat.isAnimatedSource(staticWebpUrl))
@@ -51,6 +50,11 @@ class LegadoPageImageFormatTest {
         assertFalse(LegadoPageImageFormat.isAnimatedBytes(malformedPng))
         assertFalse(LegadoPageImageFormat.isAnimatedBytes(malformedWebp))
     }
+
+    private fun percentEncoded(bytes: ByteArray): String =
+        bytes.joinToString("") { byte ->
+            "%" + (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+        }
 
     private fun gif87a() = byteArrayOf(0x47, 0x49, 0x46, 0x38, 0x37, 0x61)
     private fun gif89a() = byteArrayOf(0x47, 0x49, 0x46, 0x38, 0x39, 0x61)
