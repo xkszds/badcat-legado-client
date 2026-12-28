@@ -2,6 +2,8 @@ package app.badcat.client.runtime
 
 import android.util.Size
 import io.legado.app.model.ImageProvider
+import io.legado.app.help.book.BookHelp
+import io.legado.app.help.book.isPdf
 import io.legado.app.utils.SvgUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +26,10 @@ internal object LegadoPageLayoutInputResolver {
      * HTML renderer rather than publishing a Canvas column with an error placeholder.
      */
     internal fun requiresLegacyImageFallback(imageSources: Iterable<String>): Boolean =
-        imageSources.any { LegadoPageDataImage.isDataImage(it) && LegadoPageDataImage.readSize(it) == null }
+        imageSources.any {
+            LegadoPageImageFormat.isGifSource(it) ||
+                (LegadoPageDataImage.isDataImage(it) && LegadoPageDataImage.readSize(it) == null)
+        }
 
     internal fun visibleImageSources(
         titleImageSource: String?,
@@ -135,6 +140,23 @@ internal object LegadoPageLayoutInputResolver {
                     null
                 } ?: continue
                 if (!isRequestCurrent()) return null
+                // ImageProvider may have just downloaded an extensionless GIF into the
+                // book-scoped cache. Glide.asBitmap would retain only one frame, so do
+                // not publish a Canvas chapter for a resource identified by its bytes.
+                val cachedGif = if (models.book.isPdf ||
+                    SvgUtils.isInlineSvgSource(source) ||
+                    LegadoPageDataImage.isDataImage(source)
+                ) {
+                    false
+                } else {
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            LegadoPageImageFormat.isGifFile(BookHelp.getImage(models.book, source))
+                        }.getOrDefault(false)
+                    }
+                }
+                if (!isRequestCurrent()) return null
+                if (cachedGif) return null
                 snapshotImageSize(measured)?.let { sizes[source] = it }
             }
         }

@@ -1,3 +1,9 @@
+# 第二类专属编号 801｜保留缓存与远程 GIF 图片的浏览器动画语义
+
+- GIF data URI、常见 .gif URL，以及尺寸解析后识别出的 extensionless/伪装扩展缓存 GIF 均回到 WebView，避免 Glide.asBitmap 丢失帧时序；回归源码已补，NOT RUN。归档内部无扩展名且未缓存的特殊资源仍待审计。详见 docs/task-registers/02-READER-801.md。
+
+---
+
 # 第二类专属编号 800｜保留 GIF data:image 的动画兼容
 
 - GIF data URI 不再进入 `Glide.asBitmap()` 静态 Canvas 路径，避免丢失动画帧；可见 GIF 继续走旧 HTML/WebView 浏览器动画兼容。PNG/JPEG/WebP 原生路径不变。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-800.md`。

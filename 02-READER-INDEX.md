@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜801
+
+- 普通远程/缓存 GIF 也不再进入 Glide.asBitmap 静态帧 Canvas 链：先按 URL path 扩展识别，尺寸解析后再按缓存文件 GIF87a/GIF89a 签名兜底；命中即回 WebView 保留动画。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-801.md。
+
+---
+
 # 第二类最新迁移补记｜800
 
 - GIF data:image 不再进入 Glide.asBitmap 的静态帧 Canvas 链；可见 GIF 保留 WebView 浏览器动画兼容。PNG/JPEG/WebP 原生路径不变。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-800.md`。

@@ -143,6 +143,44 @@ class LegadoCachedImageDimensionsContractTest {
     }
 
     @Test
+    fun gifUrlsUseLegacyHtmlRendererAndCachedExtensionlessGifIsDetectedByBytes() {
+        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+            listOf(
+                "https://cdn.example/animation.gif",
+                "https://cdn.example/image.GIF?token=reader#frame",
+                "data:image/gif;base64,not-even-decoded",
+            ),
+        ))
+        assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+            listOf("https://cdn.example/cover.jpg?format=gif"),
+        ))
+
+        val file = File.createTempFile("reader-gif-", ".cache")
+        try {
+            file.writeBytes(byteArrayOf(0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x00))
+            assertTrue(LegadoPageImageFormat.isGifFile(file))
+            file.writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
+            assertFalse(LegadoPageImageFormat.isGifFile(file))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun cachedGifSignatureIsCheckedAfterDimensionResolutionBeforeCanvasSizePublication() {
+        val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        val measured = resolver.indexOf("val measured = try")
+        val gifProbe = resolver.indexOf("LegadoPageImageFormat.isGifFile(BookHelp.getImage(models.book, source))")
+        val publishSize = resolver.indexOf("snapshotImageSize(measured)?.let { sizes[source] = it }")
+        assertTrue(measured >= 0)
+        assertTrue(gifProbe > measured)
+        assertTrue(publishSize > gifProbe)
+        assertTrue(resolver.contains("withContext(Dispatchers.IO)"))
+        assertTrue(resolver.indexOf("if (!isRequestCurrent()) return null", gifProbe) > gifProbe)
+        assertTrue(resolver.contains("import io.legado.app.help.book.isPdf"))
+    }
+
+    @Test
     fun embeddedImageFallbackRunsBeforePinnedImageProviderDimensionRequests() {
         val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
         val fallback = resolver.indexOf("if (requiresLegacyImageFallback(requestedImageSources)) return null")

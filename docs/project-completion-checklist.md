@@ -1,3 +1,10 @@
+# 2026-12-28｜保留普通远程/缓存 GIF 动画兼容（第二类专属编号 801）
+
+- 普通远程/缓存 GIF 不再进入 Glide.asBitmap 静态 Bitmap 链；URL 扩展名先行识别，缓存文件 GIF87a/GIF89a 签名在尺寸解析后兜底，命中时保持 WebView 浏览器动画。
+- 回归源码覆盖 URL 变体与缓存文件签名；未运行验证。
+
+---
+
 # 2026-12-28｜保留 GIF data:image 动画兼容（第二类专属编号 800）
 
 - GIF data URI 从原生静态 Bitmap 白名单移除；可见 GIF 通过既有 WebView HTML fallback 保留浏览器动画行为，PNG/JPEG/WebP 仍走 Canvas 原生路径。
