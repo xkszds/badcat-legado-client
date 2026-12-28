@@ -645,7 +645,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         resetPullBookmarkGesture(animate = false)
         cancelPageTurn()
         removeCallbacks(selectionLongPressRunnable)
-        dismissTextMagnifier()
+        releaseTextMagnifier()
     }
 
     private fun resetPullBookmarkGesture(animate: Boolean = true) {
@@ -1991,6 +1991,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private fun dismissTextMagnifier() {
         selectionMagnifier?.dismiss()
+    }
+
+    /** Release the cached platform overlay when the reader host is permanently destroyed. */
+    private fun releaseTextMagnifier() {
+        dismissTextMagnifier()
+        selectionMagnifier = null
     }
 
     private fun extendSelectionHandle(handle: SelectionHandle, x: Float, y: Float) {

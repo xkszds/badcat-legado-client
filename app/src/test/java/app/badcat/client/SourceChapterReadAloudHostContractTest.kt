@@ -1358,6 +1358,14 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun dispatchPageChanged()")
         val destroy = view.substringAfter("fun onReaderHostDestroyed()")
             .substringBefore("private fun resetPullBookmarkGesture")
+        val down = view.substringAfter("MotionEvent.ACTION_DOWN -> {")
+            .substringBefore("MotionEvent.ACTION_POINTER_DOWN -> {")
+        val pointerDown = view.substringAfter("MotionEvent.ACTION_POINTER_DOWN -> {")
+            .substringBefore("MotionEvent.ACTION_MOVE -> {")
+        val disabled = view.substringAfter("private fun cancelDisabledTouchGesture()")
+            .substringBefore("override fun onTouchEvent(event: MotionEvent)")
+        val release = view.substringAfter("private fun releaseTextMagnifier()")
+            .substringBefore("private fun extendSelectionHandle")
         assertTrue(view.contains("private var selectionMagnifier: android.widget.Magnifier? = null"))
         assertTrue(view.contains("private fun showTextMagnifier(x: Float, y: Float)"))
         assertTrue(view.contains("android.widget.Magnifier(this)"))
@@ -1365,7 +1373,11 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(up.contains("dismissTextMagnifier()"))
         assertTrue(cancel.contains("dismissTextMagnifier()"))
         assertTrue(detach.contains("dismissTextMagnifier()"))
-        assertTrue(destroy.contains("dismissTextMagnifier()"))
+        assertTrue(down.contains("dismissTextMagnifier()"))
+        assertTrue(pointerDown.contains("dismissTextMagnifier()"))
+        assertTrue(disabled.contains("dismissTextMagnifier()"))
+        assertTrue(destroy.contains("releaseTextMagnifier()"))
+        assertTrue(release.indexOf("dismissTextMagnifier()") < release.indexOf("selectionMagnifier = null"))
     }
 
 

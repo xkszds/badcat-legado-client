@@ -1,3 +1,11 @@
+# 第二类专属编号 754｜释放阅读宿主销毁后的选区放大镜资源
+
+- `LegadoPageReaderView` 在 reader host 永久销毁时先 dismiss 平台 `Magnifier`，再清空缓存引用；普通 View detach 仍只 dismiss，以允许合法重新挂载复用。
+- 扩展选区放大镜 contract，覆盖新触摸、多指、禁用、抬起、取消、detach 与 host destroy；确认释放顺序为 dismiss 后置空。
+- 静态源码审查，未运行验证。详情见 `docs/task-registers/02-READER-754.md`。
+
+---
+
 # 第二类专属编号 753｜迁移 Canvas 文本选区拖动放大镜
 
 - Canvas 选区 START/END 手柄拖动时调用 API 28 `Magnifier` 放大手指下方正文；不改变 measured column 命中或 UTF-16 selection anchor。
