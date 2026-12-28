@@ -3429,6 +3429,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         removeCallbacks(selectionLongPressRunnable)
         dismissTextMagnifier()
+        // A touch stream cannot continue across detach/reattach. Discard its pending
+        // double-tap and first-pointer timestamp so a later gesture starts cleanly.
+        highlightTapPolicy.cancel()
+        downAt = 0L
+        resetPullBookmarkGesture(animate = false)
         selectionLongPressTriggered = false
         cancelPageTurn()
         clearImageRequests()

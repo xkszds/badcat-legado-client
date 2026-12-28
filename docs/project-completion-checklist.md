@@ -1,3 +1,8 @@
+# 2026-12-28｜View detach 时终止跨挂载的瞬态阅读手势（第二类专属编号 757）
+
+- View 普通 detach 不再保留无法跨挂载完成的 pending highlight double-tap、双指替换预览 first-touch 时间戳及 pull-bookmark 动画/偏移；保留用户文本选区与可复用 Magnifier。
+- 扩展真实 ReaderView contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
 # 2026-12-28｜宿主销毁时清理待确认高亮双击与按下时刻（第二类专属编号 756）
 
 - 固定上游 ReadView.onDestroy 经 cancelTouchGestures/cancelNonPdfGestures 取消当前高亮点击状态；本地 Canvas 在永久 host destroy 时新增 highlightTapPolicy.cancel()，丢弃未完成双击。
