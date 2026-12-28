@@ -1578,15 +1578,17 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, afterBlock.unsupportedReason)
         assertTrue(afterBlock.spanned.toString().contains("Second  block"))
 
-        val tabSizeHtml = "<style>p { white-space:pre-wrap; tab-size:4; }</style><p>A\tB</p>"
+        val tabSizeHtml = "<style>div { white-space:pre-wrap; tab-size:8; } span { tab-size:4; }</style>" +
+            "<div>A<span>\tB</span></div>"
         val tabSizeParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(tabSizeHtml, density = 1f)
         assertEquals(null, tabSizeParsed.unsupportedReason)
         val tabIndex = tabSizeParsed.spanned.indexOf("\t")
         assertTrue(tabIndex >= 0)
-        val tabSizeSpan = tabSizeParsed.spanned.getSpans(
+        val tabSizeSpans = tabSizeParsed.spanned.getSpans(
             tabIndex, tabIndex + 1, LegadoPageHtmlSpannedParser.CssTabSizeSpan::class.java,
-        ).maxByOrNull { it.depth }
-        assertEquals(4, tabSizeSpan?.spaces)
+        )
+        assertTrue(tabSizeSpans.any { it.spaces == 8 })
+        assertEquals(4, tabSizeSpans.maxByOrNull { it.depth }?.spaces)
         assertEquals(tabSizeParsed.spanned.length, tabSizeParsed.sourceLayoutMap?.layoutLengthUtf16)
 
         val inheritedHtml = "<style>div { white-space: pre-wrap; } span { white-space: normal; }</style>" +
