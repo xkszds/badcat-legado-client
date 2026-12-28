@@ -1486,7 +1486,18 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(plain.spanned.toString(), styled.spanned.toString())
         assertTrue(styled.spanned.toString().contains("Gamma\u00a0Delta"))
         assertTrue(styled.spanned.toString().contains("Alpha Beta Gamma\u00a0Delta Epsilon"))
-        assertTrue(styled.sourceLayoutMap?.layoutLengthUtf16 == styled.spanned.length)
+        val sourceMap = requireNotNull(styled.sourceLayoutMap)
+        assertEquals(styled.spanned.length, sourceMap.layoutLengthUtf16)
+        // Collapsed source whitespace must remain addressable without shifting the
+        // following visible text used by bookmarks, selection and reading progress.
+        val sourceBeta = "<style>p { white-space: normal; }</style><p>$source</p>".indexOf("Beta")
+        val layoutBeta = styled.spanned.toString().indexOf("Beta")
+        assertTrue(sourceBeta >= 0 && layoutBeta >= 0)
+        assertEquals(layoutBeta, sourceMap.sourceToLayout(sourceBeta))
+        assertEquals(sourceBeta, sourceMap.layoutToSource(layoutBeta))
+        val sourceSecondSpace = "<style>p { white-space: normal; }</style><p>$source</p>".indexOf("Alpha") + "Alpha ".length
+        val layoutAfterCollapsedRun = styled.spanned.toString().indexOf("Beta")
+        assertEquals(layoutAfterCollapsedRun - 1, sourceMap.sourceToLayout(sourceSecondSpace))
 
         val preElement = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<pre>Preserve  tabs\t and lines\n</pre>", density = 1f,
