@@ -1,3 +1,13 @@
+# 2026-12-29｜第五类专属编号 11：普通 Legado 目录原始 HTML 接入 Badcat listRule
+
+- 普通源 BookChapterList 每个目录响应页都按最终 redirectUrl Host 读取离线 Catalog；仅小说 dataType=0 且 listRule 是已验证 XPath 时，先在原始 HTML 选择目录节点，再交给 pinned Legado TocRule 的 chapterName/chapterUrl/VIP/pay/updateTime/volume/wordCount 字段规则解析。
+- PPRule 无匹配、无节点、非 XPath、节点类型不支持或字段解析为空时，回退原 Legado chapterList 选择器；多页 nextTocUrl、请求、并发、书籍/章节绑定、source `-` 顺序和 book.getReverseToc() 保持 Legado 现有实现。JS 书源仍在 WebBook 分派到 JsSourceBook，不进入此普通源 hook。
+- 原版 DEX 的 TransEngine.transList 通过 TransUtils XPath 选择 Element，读取节点 href/text 生成 Chapter；isListReverse 的已恢复调用者位于漫画/视频链，不能据此把 chapterIsReverse 套用到小说目录。本实现不猜测小说反转语义，也不改变 Legado 的目录排序。
+- 新增 XPath 目录节点类型/顺序/无命中/RE fail-closed 回归源码，以及普通源生产接线和 JS 分流 contract 源码；同步修正上一条详情 contract 测试对 suspend helper 签名的断言。测试未运行；Gradle/JUnit/Instrumentation/API28/API35/APK/CI 未运行。
+- 提交基线：3c6ee0bb9469bb29f324bbbf8d37c0d798d8975e；代码提交使用 [skip ci]，未启动 CI；未访问服务器、未修改 workflow、未修改原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-29｜第五类专属编号 10：目录加载强制切换 IO，避免正文/详情冷启动阻塞
 
 - 将 BadcatPpRuleCatalogStore.load 改为 suspend，并在内部统一 withContext(Dispatchers.IO) 执行 AssetManager 读取、Brotli 解压和 protobuf 目录解码；进程缓存命中仍直接返回，不重复解码。
