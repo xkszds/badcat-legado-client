@@ -223,4 +223,35 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(detail.contains("canReName || book.name.isEmpty()"))
         assertTrue(detail.contains("canReName || book.author.isEmpty()"))
     }
+
+    @Test
+    fun ordinaryLegadoTocUsesBadcatListRuleAsRawNodeSelectorAndKeepsLegadoFieldRules() {
+        val toc = projectFile("src/main/java/io/legado/app/model/webBook/BookChapterList.kt").readText()
+        val inner = toc.indexOf("private suspend fun analyzeChapterList(")
+        val pprule = toc.indexOf("resolveBadcatPpRuleListElements(book, redirectUrl, body)", inner)
+        val sourceSelector = toc.indexOf("val sourceElements = analyzeRule.getElements(listRule)", inner)
+        val parseCall = toc.indexOf("parseChapterElements(", pprule)
+        val fallback = toc.indexOf("if (chapterList.isEmpty() && badcatElements != null)", parseCall)
+        val chapterName = toc.indexOf("analyzeRule.splitSourceRule(tocRule.chapterName)", fallback)
+        val chapterUrl = toc.indexOf("analyzeRule.splitSourceRule(tocRule.chapterUrl)", fallback)
+        assertTrue(inner >= 0)
+        assertTrue(sourceSelector > inner)
+        assertTrue(pprule > sourceSelector)
+        assertTrue(parseCall > pprule)
+        assertTrue(fallback > parseCall)
+        assertTrue(chapterName > fallback)
+        assertTrue(chapterUrl > chapterName)
+        assertTrue(toc.contains("catalog.selectForUrl(redirectUrl)"))
+        assertTrue(toc.contains("item.dataTypeValue != 0"))
+        assertTrue(toc.contains("item.listRule ?: return null"))
+        assertTrue(toc.contains("SourceDocument(redirectUrl, body)"))
+        assertTrue(toc.contains("normalizeChapterOrder(chapterList, reverse, book.getReverseToc())"))
+        assertTrue(toc.contains("tocRule.nextTocUrl"))
+        val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        val jsDispatch = webBook.indexOf("if (bookSource.isJsSource())", webBook.indexOf("suspend fun getChapterListAwait("))
+        val legadoToc = webBook.indexOf("BookChapterList.analyzeChapterList(", jsDispatch)
+        assertTrue(jsDispatch >= 0)
+        assertTrue(legadoToc > jsDispatch)
+        assertTrue(webBook.indexOf("return JsSourceBook.getChapterListAwait(bookSource, book)", jsDispatch) < legadoToc)
+    }
 }

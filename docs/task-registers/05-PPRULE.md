@@ -237,3 +237,13 @@
 - BookContent 正文与 BookInfo 详情接入 helper 改为 suspend，避免首次加载与应用启动预加载竞态时在调用线程执行压缩解码。
 - Robolectric packaged-asset 测试改为 runBlocking 调用；未运行测试/构建/CI。
 - 下一条第五类专属编号：11。
+
+# 第五类专属编号 11｜普通 Legado 目录原始 HTML 阶段接入 Badcat listRule
+
+- 日期：2026-12-29；基线 main：3c6ee0bb9469bb29f324bbbf8d37c0d798d8975e。
+- 新增 BadcatPpRuleEvaluator.extractNovelListElements：仅接受已恢复 XPath，并要求所有命中均为 DOM Element；保持 XPath 返回顺序，不把标量、正则或字符串片段伪装成 Element。
+- 普通源 BookChapterList 每个目录响应页以最终 redirectUrl Host 选择离线 Catalog；仅小说 dataType=0 且 listRule XPath 有命中时，使用命中 Element 作为 Legado AnalyzeRule 的当前节点，再由 Legado TocRule.chapterName/chapterUrl/isVip/isPay/updateTime/isVolume 等现有字段规则提取章节数据。
+- 先保留原 Legado chapterList 选择结果；PPRule 不支持/无匹配/空节点/无法提取章节时回退原 selector。多页 nextTocUrl、AnalyzeUrl 请求/并发、normalizeChapterOrder、书籍反转偏好、章节索引及 updateBookTocInfo 不变。JS 书源在 WebBook 先分派 JsSourceBook，不进入普通 BookChapterList hook。
+- 原版 DEX：TransEngine.transList 通过 TransUtils（DEX 中类描述符 La/b/a/a/f;，source string `TransUtils`）按 PPRule XPath 取 Elements，循环读取每个 Element 的 href 与 text 构造 sens.Base.Chapter，并进行 URL 规范化/去重；仅对原版特定 host 执行额外比较排序。isListReverse() 读取 listRule.chapterIsReverse，但已恢复调用点位于漫画/视频链，小说 transList 调用链未调用它；因此本轮不把 chapterIsReverse 强行映射到小说 Legado 目录反转。
+- 新增 evaluator 节点保真/顺序/空命中/RE fail-closed 测试源码及普通源目录接线/JS 分流 contract 源码。未运行 Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未写总必读清单验证记录。
+- 不包含原版网页搜索/WAP 页面点击链、PPRule nextPageRule/pageJs/URL 转换、JS 源 typed raw-response 或 Canvas link-anchor/source-map。下一条第五类专属编号：12。

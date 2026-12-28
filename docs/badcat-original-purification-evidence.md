@@ -72,7 +72,7 @@ Do not merge PPRule or AdMarkRuleItem into Legado ReplaceRule JSON. Do not silen
 - Bounded Java/Kotlin regex replacement: implemented with timeout detection; timed-out rules are disabled in the local catalog.
 - JavaScript @js replacement expressions: bounded Rhino execution is wired with result/book/chapter context and per-rule helper state (log, logType, get, put, MD5, digest and HMAC). This is a limited host, not full upstream RegexJsExtensions/JsEncodeUtils compatibility; Chinese conversion and symmetric/asymmetric crypto helpers are not yet ported.
 - Development-only rule manager screen: implemented; it is not the original Badcat settings UI.
-- Original Badcat WebView JS injection, AdMark service, and PPRule execution: not ported.
+- Original Badcat WebView JS injection and AdMark service are not fully ported. PPRule now has a packaged offline catalog/Host selector and partial ordinary-Legado detail, chapter-body, and TOC hooks; the original webpage/WAP click-through chain and remaining PPRule runtime semantics are still incomplete.
 - Original Badcat UI/resource reconstruction: not yet integrated into the host app.
 
 ## Next verification tasks
@@ -131,7 +131,7 @@ This is a page / pagination / chapter / video rule container. It is a distinct r
 2. Keep the original on/off preference separate from Legado replacement-rule enablement.
 3. Implement local, user-owned ad-mark CRUD and a safe WebView adapter before attempting any optional service synchronization.
 4. Do not hard-code or recreate the original private service endpoints/protocols from symbols alone. Any network integration requires a documented, authorized service contract.
-5. The current project still does not contain the original WebView injection script, the complete AdMark matching/removal implementation, or the PPRule runtime. The findings above are reverse-engineering evidence, not a claim that original purification has been ported.
+5. The current project still lacks the complete original WebView injection script and AdMark matching/removal implementation. The PPRule decoder, packaged catalog, Host routing, and partial ordinary-Legado detail/body/TOC hooks are present, but the original webpage/WAP click-through path and PPRule JS/pagination/URL semantics are not fully restored.
 
 
 ## Shared Legado + Badcat integration progress
@@ -233,10 +233,20 @@ Keep three domains separate: WAP search-result purification; WebView AdBlock URL
 
 This was a read-only reverse-engineering pass. No APK/DEX/original data was modified; no server was accessed; no build, test, CI, or APK validation was run.
 
+## Method-level TOC integration evidence (2026-12-29)
+
+- Original APK/DEX remain read-only reference inputs. The APK SHA-256 is `a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e`; companion DEX ZIP SHA-256 is `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`.
+- Method-level static DEX inspection confirms `TransEngine.transList` resolves the host's PPConfigItem, reads `listRule`, then calls the `TransUtils` helper. The helper parses the raw page with Jsoup, evaluates the rule's XPath to Elements, iterates the Elements in returned order, reads direct `href` and `text()`, normalizes the URL, creates protobuf Chapter records, and de-duplicates. Two exceptional host fragments (`57mh.com`, `wuqimh`) enter a separate comparator sort path; do not generalize that special-case ordering to all hosts.
+- `TransEngine.isListReverse(host)` reads `listRule.chapterIsReverse`. The recovered call sites are `com.reader.reader.control.a$4.run` (comic list) and `com.search.player.b.b$1.subscribe` (video list); the recovered novel `transList` caller does not call `isListReverse`. The seven novel catalog flags therefore do not prove that the original novel TOC pipeline reverses its list.
+- In the Legado-source mode, the integration deliberately uses Badcat `listRule` only to select raw-HTML Elements, then passes those Elements to pinned Legado `AnalyzeRule` for the source's own chapter name/URL and VIP/pay/update-time/volume fields. Legado pagination, deduplication, source-order and book reverse settings remain authoritative. This is distinct from the original webpage-search path, which still needs its own Host-driven detail/TOC/body adapter.
+
 ## PPRule offline asset recovery (2026-12-29, read-only)
 
 - Original APK copy `坏坏猫_1.5.0.5(2).apk`: SHA-256 `a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e`, 24,608,277 bytes. ZIP integrity check passed (3,177 entries, no CRC failure). Companion DEX ZIP SHA-256: `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`.
 - Extracted original `assets/trans.proto`: 802,268 bytes, SHA-256 `670345711e927030cdad0d98082f73d17778fc6e40a708e74159abc5ca79ed3e`.
 - Independent wire decode: 1,583 PPConfigItem records; dataType values 0/1/2 occur 1,425/83/75 times; all 1,583 hosts are non-empty and unique. Novel dataType 0 has 1,425 XPath list rules and 1,425 XPath content rules; bookName has 1,378 entries (1,372 XPath + 6 default-RE); author has 1,332 entries (917 XPath + 415 default-RE); seven novel list rules set chapterIsReverse; PC2WAP and WAP2PC strings occur 1,346 and 1,382 times respectively; no novel record enables isNotUseReferer.
 - The DEX generated constants establish PPConfigItem field 4 = PC2WAP_RULE and field 5 = WAP2PC_RULE. RuleType constants are RE=0 and XPATH=1. The local decoder's field 4/5 mapping was corrected accordingly. Missing ruleType uses the protobuf default 0 (RE), which matters when counting author/book-name regex rules.
-- The extracted asset is retained read-only in the current analysis workspace; it has not yet been added to the project repository, so the app does not yet load the real offline catalog. No production PPRule call site is claimed.
+- The original Brotli asset `app/src/main/assets/pprule/trans.proto.br` is now packaged in the project (69,736 bytes; SHA-256 `501121cc2ef0b2c927b7f18da803ac3e62c21cd01abe7f23d08fb2056b4adffd`). `BadcatPpRuleCatalogStore` loads and verifies it through AssetManager and bounded Brotli/SHA-256 decoding; the immutable catalog contains 1,583 unique hosts.
+- Production integration is partial: ordinary Legado `BookInfo` applies novel name/author rules to raw detail HTML; `BookContent` applies a supported XPath content rule to raw chapter HTML; `BookChapterList` applies a supported XPath listRule to raw TOC HTML nodes before existing Legado chapter-field rules. Unsupported/empty/failed rules fall back to Legado selectors. JS sources remain on their own JsSourceBook lifecycle.
+- DEX call-chain recovery: `TransEngine.transList` resolves the Host rule then calls the obfuscated `TransUtils` list helper; that helper uses Jsoup XPath, reads each selected Element's `href` and `text()`, builds `sens.Base.Chapter`, and normalizes/deduplicates URLs. `isListReverse()` reads `listRule.chapterIsReverse`; its recovered call sites are comic/video paths, not the novel `transList` caller. Do not infer novel reverse semantics from the seven static catalog flags.
+- Remaining gaps: original webpage/WAP click-through detail/TOC/body route; full host-specific TransUtils URL normalization and exceptional host sort parity; PPRule `pageJs`/`pageJsForSingleHtml`/`nextPageRule`; JS-source typed raw-HTML contract; exact URL conversion/Referer triggers; Canvas link anchors and UTF-16 source-map mapping. No claim of full PPRule parity.

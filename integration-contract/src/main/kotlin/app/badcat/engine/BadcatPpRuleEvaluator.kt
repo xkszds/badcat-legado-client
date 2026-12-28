@@ -74,6 +74,42 @@ object BadcatPpRuleEvaluator {
     }
 
     /**
+     * Select the original Badcat novel TOC list nodes from the raw response.
+     * The selected Elements are handed to Legado's existing TocRule field
+     * extractors; this method does not invent chapter title/URL or ordering
+     * semantics. Novel list rules recovered from the packaged catalog are XPath.
+     */
+    fun extractNovelListElements(
+        document: SourceDocument,
+        rule: BadcatPpRule,
+    ): EngineResult<List<Element>> {
+        if (rule.pageRule.isBlank()) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Badcat novel list PPRule pageRule is blank",
+            )
+        }
+        if (rule.ruleType != BadcatPpRuleType.XPATH) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Badcat novel list extraction currently requires a verified XPath rule",
+            )
+        }
+        return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule)) {
+            is EngineResult.Failure -> selected
+            is EngineResult.Success -> {
+                if (selected.value.any { !it.isElement }) {
+                    EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "Badcat novel list XPath must select DOM elements",
+                    )
+                } else {
+                    EngineResult.Success(selected.value.map { it.asElement() })
+                }
+            }
+        }
+    }
+    /**
      * Extracts a novel body using the recovered TransUtils text-node traversal subset.
      *
      * Only XPath rules are accepted here: the recovered original novel content rules

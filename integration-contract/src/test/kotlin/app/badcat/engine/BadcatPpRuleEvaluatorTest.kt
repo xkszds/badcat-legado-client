@@ -40,6 +40,40 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun novelListPpRuleReturnsSelectedElementsInDocumentOrder() {
+        val document = SourceDocument(
+            url = "https://reader.example/toc/1",
+            body = """<ul id="toc"><li><a class="chapter" href="/chapter/1">One</a></li>
+                <li><a class="chapter" href="/chapter/2">Two</a></li></ul>""",
+        )
+        val result = BadcatPpRuleEvaluator.extractNovelListElements(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='toc']//a[@class='chapter']"),
+        )
+        val elements = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value
+        assertEquals(listOf("/chapter/1", "/chapter/2"), elements.map { it.attr("href") })
+        assertEquals(listOf("One", "Two"), elements.map { it.text() })
+    }
+
+    @Test
+    fun novelListPpRuleReturnsEmptyForNoMatchAndFailsClosedForRegex() {
+        val document = SourceDocument("https://reader.example/toc", "<a href='/1'>One</a>")
+        val empty = BadcatPpRuleEvaluator.extractNovelListElements(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//div[@id='missing']"),
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(empty).value)
+
+        val regex = BadcatPpRuleEvaluator.extractNovelListElements(
+            document,
+            BadcatPpRule(ruleTypeValue = 0, pageRule = "<a>(.*?)</a>"),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(regex).code,
+        )
+    }
+    @Test
     fun xpathContentExtractionPreservesNestedTextAndParagraphBreaks() {
         val document = SourceDocument(
             url = "https://reader.example/chapter/1",

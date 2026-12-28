@@ -18,6 +18,13 @@ import io.legado.app.model.analyzeRule.AnalyzeRule
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setChapter
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setCoroutineContext
 import io.legado.app.model.analyzeRule.AnalyzeUrl
+import app.badcat.client.runtime.BadcatPpRuleCatalogStore
+import app.badcat.engine.BadcatPpRuleEvaluator
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceDocument
+import io.legado.app.help.book.isAudio
+import io.legado.app.help.book.isOnLineTxt
+import io.legado.app.help.book.isVideo
 import io.legado.app.utils.isTrue
 import io.legado.app.utils.mapAsync
 import kotlinx.coroutines.ensureActive
@@ -210,7 +217,9 @@ object BookChapterList {
         //获取目录列表
         val chapterList = arrayListOf<BookChapter>()
         Debug.log(bookSource.bookSourceUrl, "┌获取目录列表", log)
-        val elements = analyzeRule.getElements(listRule)
+        val sourceElements = analyzeRule.getElements(listRule)
+        val badcatElements = resolveBadcatPpRuleListElements(book, redirectUrl, body)
+        val elements = badcatElements ?: sourceElements
         Debug.log(bookSource.bookSourceUrl, "└列表大小:${elements.size}", log)
         //获取下一页链接
         val nextUrlList = arrayListOf<String>()
@@ -231,6 +240,36 @@ object BookChapterList {
             )
         }
         currentCoroutineContext().ensureActive()
+        var chapterList = parseChapterElements(
+            elements, analyzeRule, book, baseUrl, redirectUrl, tocRule, bookSource, log,
+        )
+        if (chapterList.isEmpty() && badcatElements != null) {
+            currentCoroutineContext().ensureActive()
+            analyzeRule.setContent(body).setBaseUrl(baseUrl)
+            analyzeRule.setRedirectUrl(redirectUrl)
+            analyzeRule.setCoroutineContext(currentCoroutineContext())
+            chapterList = parseChapterElements(
+                sourceElements, analyzeRule, book, baseUrl, redirectUrl, tocRule, bookSource, log,
+            )
+        }
+        return Pair(chapterList, nextUrlList)
+    }
+
+    /**
+     * Parse selected TOC elements with Legado's own chapterName/chapterUrl,
+     * VIP/pay, volume, update-time and word-count rules.
+     */
+    private suspend fun parseChapterElements(
+        elements: List<Any>,
+        analyzeRule: AnalyzeRule,
+        book: Book,
+        baseUrl: String,
+        redirectUrl: String,
+        tocRule: TocRule,
+        bookSource: BookSource,
+        log: Boolean,
+    ): ArrayList<BookChapter> {
+        val chapterList = arrayListOf<BookChapter>()
         if (elements.isNotEmpty()) {
             Debug.log(bookSource.bookSourceUrl, "┌解析目录列表", log)
             val nameRule = analyzeRule.splitSourceRule(tocRule.chapterName)
@@ -270,25 +309,19 @@ object BookChapterList {
                         bookChapter.url = bookChapter.title + index
                         Debug.log(
                             bookSource.bookSourceUrl,
-                            "⇒一级目录${index}未获取到url,使用标题替代"
+                            "⇒一级目录${index}未获取到url,使用标题替代",
                         )
                     } else {
                         bookChapter.url = baseUrl
                         Debug.log(
                             bookSource.bookSourceUrl,
-                            "⇒目录${index}未获取到url,使用baseUrl替代"
+                            "⇒目录${index}未获取到url,使用baseUrl替代",
                         )
                     }
                 }
                 if (bookChapter.title.isNotEmpty()) {
-                    val isVip = analyzeRule.getString(vipRule)
-                    val isPay = analyzeRule.getString(payRule)
-                    if (isVip.isTrue()) {
-                        bookChapter.isVip = true
-                    }
-                    if (isPay.isTrue()) {
-                        bookChapter.isPay = true
-                    }
+                    if (analyzeRule.getString(vipRule).isTrue()) bookChapter.isVip = true
+                    if (analyzeRule.getString(payRule).isTrue()) bookChapter.isPay = true
                     chapterList.add(bookChapter)
                 }
             }
@@ -299,9 +332,9 @@ object BookChapterList {
                 Debug.log(bookSource.bookSourceUrl, "≡首章信息", log)
                 Debug.log(bookSource.bookSourceUrl, "◇章节名称:${chapterList[0].title}", log)
                 Debug.log(bookSource.bookSourceUrl, "◇章节链接:${chapterList[0].url}", log)
-                chapterList[0].wordCount?.run{
+                chapterList[0].wordCount?.run {
                     Debug.log(bookSource.bookSourceUrl, "◇章节信息:${chapterList[0].tag} $this", log)
-                    Debug.log(bookSource.bookSourceUrl, "⇒已识别到章节信息中的字数",log)
+                    Debug.log(bookSource.bookSourceUrl, "⇒已识别到章节信息中的字数", log)
                 } ?: run {
                     Debug.log(bookSource.bookSourceUrl, "◇章节信息:${chapterList[0].tag}", log)
                 }
@@ -309,9 +342,44 @@ object BookChapterList {
                 Debug.log(bookSource.bookSourceUrl, "◇是否购买:${chapterList[0].isPay}", log)
             }
         }
-        return Pair(chapterList, nextUrlList)
+        return chapterList
     }
 
+    /**
+     * Use the offline Badcat novel listRule only as a raw-HTML node selector.
+     * Legado remains responsible for chapter fields, pagination, sorting, and
+     * source/book reverse preferences. No novel chapterIsReverse semantics are
+     * inferred here: the recovered isListReverse callers are comic/video paths.
+     * Unsupported, empty, or failed PPRule selection falls back to Legado's
+     * configured chapterList selector.
+     */
+    private suspend fun resolveBadcatPpRuleListElements(
+        book: Book,
+        redirectUrl: String,
+        body: String,
+    ): List<Any>? {
+        if (book.isAudio || book.isVideo || book.isOnLineTxt || book.isImage || book.isWebFile) {
+            return null
+        }
+        val catalog = when (val loaded = BadcatPpRuleCatalogStore.load(appCtx)) {
+            is EngineResult.Failure -> return null
+            is EngineResult.Success -> loaded.value
+        }
+        val item = when (val selected = catalog.selectForUrl(redirectUrl)) {
+            is EngineResult.Failure -> return null
+            is EngineResult.Success -> selected.value ?: return null
+        }
+        if (item.dataTypeValue != 0) return null
+        val rule = item.listRule ?: return null
+        val elements = when (val selected = BadcatPpRuleEvaluator.extractNovelListElements(
+            SourceDocument(redirectUrl, body),
+            rule,
+        )) {
+            is EngineResult.Failure -> return null
+            is EngineResult.Success -> selected.value
+        }
+        return elements.takeIf { it.isNotEmpty() }
+    }
     private fun upChapterInfo(list: ArrayList<BookChapter>, book: Book) {
         if (!AppConfig.tocCountWords) {
             return
