@@ -2989,6 +2989,47 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun rubyOverAndCenteredAlignmentDefaultsUseNativeCanvasSpan() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p><ruby style="ruby-position:over;ruby-align:center">漢<rt>かん</rt></ruby></p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        val ruby = inline.spanned.getSpans(0, inline.spanned.length, LegadoPageHtmlSpannedParser.RubySpan::class.java).single()
+        assertEquals("漢", ruby.baseText)
+        assertEquals("かん", ruby.annotationText)
+        val rubyStart = inline.spanned.getSpanStart(ruby)
+        assertTrue(inline.spanned.getSpans(
+            rubyStart, rubyStart + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "ruby-position" })
+        assertTrue(inline.spanned.getSpans(
+            rubyStart, rubyStart + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "ruby-align" })
+        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>ruby { ruby-position:over; ruby-align:center; }</style><p><ruby>漢<rt>かん</rt></ruby></p>""",
+            density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.getSpans(
+            0, stylesheet.spanned.length, LegadoPageHtmlSpannedParser.RubySpan::class.java,
+        ).size == 1)
+        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
+
+        listOf("under", "inter-character", "inherit").forEach { value ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<ruby style="ruby-position:$value">漢<rt>かん</rt></ruby>""", density = 1f,
+            )
+            assertTrue("$value must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+        val unsupportedAlign = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>ruby { ruby-align:space-around; }</style><ruby>漢<rt>かん</rt></ruby>""", density = 1f,
+        )
+        assertTrue(unsupportedAlign.unsupportedReason != null)
+    }
+
+    @Test
     fun complexRubyAndRubySpecificCssRemainOnCompatibilityRenderer() {
         val complex = """<ruby><rb>漢</rb><rt>かん</rt><rt>カン</rt></ruby>"""
         assertEquals("html-ruby-structure-unsupported",

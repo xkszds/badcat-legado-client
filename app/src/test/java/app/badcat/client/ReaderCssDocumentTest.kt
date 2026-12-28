@@ -671,6 +671,24 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyCanvasRubyAlignmentDefaults() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "ruby-position:over; ruby-align:center;"),
+        )
+        assertTrue(css != null && css.contains("ruby-position:over") && css.contains("ruby-align:center"))
+        listOf("under", "inter-character", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "ruby-position:$value;"),
+            ) == null)
+        }
+        listOf("start", "space-around", "space-between", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "ruby-align:$value;"),
+            ) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsOnlyDefaultBackgroundClip() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "background-clip:border-box;"),

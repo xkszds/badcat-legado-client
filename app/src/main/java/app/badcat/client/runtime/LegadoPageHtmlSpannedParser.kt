@@ -1654,6 +1654,19 @@ internal object LegadoPageHtmlSpannedParser {
             val end = element.endSourceRange()
             return start.isTracked && !start.isImplicit && end.isTracked && !end.isImplicit
         }
+        fun hasOnlyNativeRubyDefaults(element: Element): Boolean {
+            val attributes = element.attributes()
+            if (attributes.size() == 0) return true
+            if (attributes.size() != 1 || !attributes.hasKey("style")) return false
+            val declarations = parseCssDeclarations(attributes["style"].orEmpty())
+            return declarations.isNotEmpty() && declarations.all { (property, declaration) ->
+                when (property.lowercase()) {
+                    "ruby-position" -> declaration.value.equals("over", ignoreCase = true)
+                    "ruby-align" -> declaration.value.equals("center", ignoreCase = true)
+                    else -> false
+                }
+            }
+        }
         val active = document.getAllElements().filter(::isActive)
         val roots = active.filter { element ->
             element.normalName() == "ruby" &&
@@ -1665,7 +1678,7 @@ internal object LegadoPageHtmlSpannedParser {
         if (annotations.any { node -> node.parents().none { it.normalName() == "ruby" && isActive(it) } }) return unsupported()
         var nativeRootCount = 0
         for (root in roots) {
-            if (root.attributes().size() != 0 || !hasExplicitRange(root)) return unsupported()
+            if (!hasOnlyNativeRubyDefaults(root) || !hasExplicitRange(root)) return unsupported()
             val baseText = StringBuilder()
             var annotationCount = 0
             var annotationText = ""
@@ -1682,19 +1695,19 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     is Element -> when (node.normalName()) {
                         "rb" -> {
-                            if (seenRubyParenthesis || seenAnnotation || node.attributes().size() != 0 ||
+                            if (seenRubyParenthesis || seenAnnotation || !hasOnlyNativeRubyDefaults(node) ||
                                 !hasExplicitRange(node) || node.childNodes().any { it !is TextNode && it !is Comment }
                             ) return unsupported()
                             baseText.append(node.text())
                         }
                         "rp" -> {
-                            if (node.attributes().size() != 0 || ++parenthesisCount > 2 ||
+                            if (!hasOnlyNativeRubyDefaults(node) || ++parenthesisCount > 2 ||
                                 !hasExplicitRange(node) || node.childNodes().any { it !is TextNode && it !is Comment }
                             ) return unsupported()
                             seenRubyParenthesis = true
                         }
                         "rt" -> {
-                            if (seenAnnotation || node.attributes().size() != 0 || !hasExplicitRange(node) ||
+                            if (seenAnnotation || !hasOnlyNativeRubyDefaults(node) || !hasExplicitRange(node) ||
                                 node.childNodes().any { it !is TextNode && it !is Comment }
                             ) return unsupported()
                             annotationCount++
@@ -1839,8 +1852,16 @@ internal object LegadoPageHtmlSpannedParser {
         val (ruleBlocks, rulesComplete) = parseCssRuleBlocks(effectiveCssText)
         if (!rulesComplete) unsupportedReason = unsupportedReason ?: "html-css-rule-syntax-unsupported"
         if (ruby.rootCount > 0 && ruleBlocks.any { block ->
-                Regex("""(?i)(?:^|[,\s>+~])(?:ruby|rt|rp|rb|\*)(?=$|[\s.#:\[>+~,*])|:not\(""")
+                val targetsRuby = Regex("""(?i)(?:^|[,\s>+~])(?:ruby|rt|rp|rb|\*)(?=$|[\s.#:\[>+~,*])|:not\(|:has\(|:(?:first|last|only|nth)-(?:last-)?(?:child|of-type)\b|:empty\b""")
                     .containsMatchIn(block.selectorText)
+                val declarations = parseCssDeclarations(block.declarationsText)
+                targetsRuby && (declarations.isEmpty() || declarations.any { (property, declaration) ->
+                    when (property.lowercase()) {
+                        "ruby-position" -> !declaration.value.equals("over", ignoreCase = true)
+                        "ruby-align" -> !declaration.value.equals("center", ignoreCase = true)
+                        else -> true
+                    }
+                })
             }
         ) unsupportedReason = unsupportedReason ?: "html-ruby-css-cascade-unsupported"
         ruleBlocks.forEach { block ->
@@ -2518,6 +2539,18 @@ internal object LegadoPageHtmlSpannedParser {
                 "text-emphasis-style" -> {
                     // CSS initial none paints no emphasis marks and does not affect metrics.
                     if (!value.equals("none", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "ruby-position" -> {
+                    // The native ruby span places its annotation above the base text.
+                    // Only the matching CSS over value is representable without new geometry.
+                    if (!value.equals("over", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "ruby-align" -> {
+                    // RubySpan centers the annotation over its base run; other alignments
+                    // require annotation-specific spacing and remain on the compatibility path.
+                    if (!value.equals("center", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
                 "background-image" -> {

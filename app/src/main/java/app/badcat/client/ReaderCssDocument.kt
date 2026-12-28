@@ -156,7 +156,7 @@ internal object ReaderCssDocument {
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
             "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform", "direction", "writing-mode", "hyphens", "text-orientation", "text-align-last", "text-emphasis-style", "unicode-bidi", "background-image", "background-repeat", "background-position", "background-size", "background-attachment", "background-origin", "background-clip", "box-shadow", "border-radius", "border-width", "visibility", "opacity", "overflow", "overflow-x", "overflow-y", "box-sizing", "text-overflow", "border", "border-top", "border-right", "border-bottom", "border-left", "border-style", "outline", "outline-style", "vertical-align", "word-spacing",
-            "margin", "margin-left", "margin-right", "padding", "padding-left", "padding-right", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap", "tab-size")
+            "margin", "margin-left", "margin-right", "padding", "padding-left", "padding-right", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap", "tab-size", "ruby-position", "ruby-align")
         val declaredProperties = rules.flatMap { (_, rawDeclarations) ->
             sanitizeDeclarations(rawDeclarations).split(';').filter(String::isNotBlank).map { declaration ->
                 declaration.substringBefore(':').trim().lowercase()
@@ -189,6 +189,8 @@ internal object ReaderCssDocument {
                         (property == "text-align-last" && !value.equals("auto", ignoreCase = true)) ||
                         (property == "unicode-bidi" && !value.equals("normal", ignoreCase = true)) ||
                         (property == "text-emphasis-style" && !value.equals("none", ignoreCase = true)) ||
+                         (property == "ruby-position" && !value.equals("over", ignoreCase = true)) ||
+                         (property == "ruby-align" && !value.equals("center", ignoreCase = true)) ||
                         (property == "box-shadow" && !value.equals("none", ignoreCase = true)) ||
                         (property == "background-clip" && !value.equals("border-box", ignoreCase = true)) ||
                         (property == "border-radius" && !Regex("""^0(?:px|pt|%)?$""", RegexOption.IGNORE_CASE).matches(value)) ||

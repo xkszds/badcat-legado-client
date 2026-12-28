@@ -1,3 +1,10 @@
+# 第二类专属编号 792｜迁移 ruby-position:over 与 ruby-align:center 默认样式到 Canvas
+
+- 简单单注音 ruby 的 inline style / stylesheet 仅接受 `ruby-position:over` 与 `ruby-align:center`，与现有 RubySpan 的注音上置、居中绘制一致；source UTF-16/sourceLayoutMap 不变。
+- 非默认位置/对齐、其它 ruby 子树样式、复杂结构与不受支持 selector 继续 fail-closed 到 WebView。JVM projection 与 Android parser 回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-792.md`。
+
+---
+
 - 第二类任务791：将安全单注音 HTML ruby 接入原生 Spanned/Canvas；HTML5 活动节点验证 → RubySpan 行高/宽度测量 → measured HTML column → Canvas base + 上方注音绘制；复杂结构和 ruby 专属 CSS 继续 WebView fallback。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-791.md。
 
 - 第二类任务790：统一 CSS box inset projection/parser 数值上限（4096 CSS 单位），inline 上所有产生非零几何的 margin/padding box inset（含右侧为零但其他边非零的 shorthand）fail-closed，全零 no-op 保留；profile→Canvas shorthand 回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-790.md。
