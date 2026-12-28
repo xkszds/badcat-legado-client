@@ -1346,6 +1346,30 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
+    fun nativeSelectionHandleDragShowsAndDismissesPinnedMagnifier() {
+        val view = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val move = view.substringAfter("MotionEvent.ACTION_MOVE -> {")
+            .substringBefore("MotionEvent.ACTION_UP -> {")
+        val up = view.substringAfter("MotionEvent.ACTION_UP -> {")
+            .substringBefore("MotionEvent.ACTION_CANCEL -> {")
+        val cancel = view.substringAfter("MotionEvent.ACTION_CANCEL -> {")
+            .substringBefore("        }\n        return true")
+        val detach = view.substringAfter("override fun onDetachedFromWindow()")
+            .substringBefore("private fun dispatchPageChanged()")
+        val destroy = view.substringAfter("fun onReaderHostDestroyed()")
+            .substringBefore("private fun resetPullBookmarkGesture")
+        assertTrue(view.contains("private var selectionMagnifier: android.widget.Magnifier? = null"))
+        assertTrue(view.contains("private fun showTextMagnifier(x: Float, y: Float)"))
+        assertTrue(view.contains("android.widget.Magnifier(this)"))
+        assertTrue(move.contains("showTextMagnifier(event.x, event.y)"))
+        assertTrue(up.contains("dismissTextMagnifier()"))
+        assertTrue(cancel.contains("dismissTextMagnifier()"))
+        assertTrue(detach.contains("dismissTextMagnifier()"))
+        assertTrue(destroy.contains("dismissTextMagnifier()"))
+    }
+
+
+    @Test
     fun nativeTapActionElevenUsesInBookSearchAndThirteenTogglesPlayback() {
         val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val callback = activity.substringAfter("onTapAction = { action ->")

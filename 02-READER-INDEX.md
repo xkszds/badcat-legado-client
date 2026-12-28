@@ -1,3 +1,10 @@
+# 第二类专属编号 753｜迁移 Canvas 文本选区拖动放大镜
+
+- Canvas 选区 START/END 手柄拖动时调用 API 28 `Magnifier` 放大手指下方正文；不改变 measured column 命中或 UTF-16 selection anchor。
+- 新触摸、多指触摸、抬起、取消、View detach、host destroy 和 View disabled 均关闭放大镜；扩展 Activity/View contract，未运行验证。详情见 `docs/task-registers/02-READER-753.md`。
+
+---
+
 # 第二类专属编号 752｜统一自动翻页与阅读锁屏的常亮状态所有权
 
 - 自动翻页运行时优先保持屏幕常亮，取消普通阅读锁屏计时；定时回调二次检查自动翻页状态，防止旧 timer 提前关闭屏幕。

@@ -1,3 +1,9 @@
+# 2026-12-28｜迁移 Canvas 文本选区拖动放大镜（第二类专属编号 753）
+
+- 选区 START/END 手柄拖动时通过 API 28 `Magnifier` 显示手指下方放大正文；放大镜仅负责视觉辅助，不修改命中列、选区 anchor 或 UTF-16 range。
+- 新触摸、多指触摸、抬起、取消、View detach/disabled 和 reader host destroy 均 dismiss；扩展 View/Activity contract。
+- 仅静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
 # 2026-12-28｜统一自动翻页与阅读锁屏的常亮状态所有权（第二类专属编号 752）
 
 - 自动翻页期间由自动翻页状态优先持有 `FLAG_KEEP_SCREEN_ON`，普通阅读锁屏 timer 被取消；timer 回调再次检查自动翻页状态，避免过期回调关闭屏幕。

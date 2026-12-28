@@ -166,6 +166,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var selectionLongPressTriggered = false
     private var selectedTextSelection: LegadoPageTextSelection? = null
     private var activeSelectionHandle: SelectionHandle? = null
+    private var selectionMagnifier: android.widget.Magnifier? = null
     private var selectionAnchorStartUtf16: Int? = null
     private var selectionAnchorEndUtf16: Int? = null
     private val selectionLongPressRunnable = Runnable { beginTextSelection(downX, downY) }
@@ -644,6 +645,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         resetPullBookmarkGesture(animate = false)
         cancelPageTurn()
         removeCallbacks(selectionLongPressRunnable)
+        dismissTextMagnifier()
     }
 
     private fun resetPullBookmarkGesture(animate: Boolean = true) {
@@ -1979,6 +1981,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         return nearest
     }
 
+    private fun showTextMagnifier(x: Float, y: Float) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return
+        val magnifier = selectionMagnifier
+            ?: android.widget.Magnifier(this).also { selectionMagnifier = it }
+        runCatching { magnifier.show(x, y) }
+            .onFailure { dismissTextMagnifier() }
+    }
+
+    private fun dismissTextMagnifier() {
+        selectionMagnifier?.dismiss()
+    }
+
     private fun extendSelectionHandle(handle: SelectionHandle, x: Float, y: Float) {
         // Handles are drawn below the baseline; resolve the finger to the nearest
         // measured text column so horizontal drags remain usable at the handle's Y.
@@ -2906,6 +2920,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     /** Cancel any in-flight gesture if the host is disabled mid-stream. */
     private fun cancelDisabledTouchGesture() {
         removeCallbacks(selectionLongPressRunnable)
+        dismissTextMagnifier()
         resetPullBookmarkGesture(animate = false)
         selectionLongPressTriggered = false
         activeSelectionHandle = null
@@ -2928,6 +2943,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 pauseAutoPageForTouch()
+                dismissTextMagnifier()
                 resetPullBookmarkGesture(animate = false)
                 cancelPageTurn()
                 val hadSelection = selectedTextSelection != null
@@ -2966,6 +2982,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                dismissTextMagnifier()
                 resetPullBookmarkGesture(animate = false)
                 removeCallbacks(selectionLongPressRunnable)
                 selectionLongPressTriggered = false
@@ -3004,8 +3021,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             MotionEvent.ACTION_MOVE -> {
                 if (selectionLongPressTriggered) {
                     val handle = activeSelectionHandle
-                    if (handle != null) extendSelectionHandle(handle, event.x, event.y)
-                    else extendTextSelection(event.x, event.y)
+                    if (handle != null) {
+                        extendSelectionHandle(handle, event.x, event.y)
+                        showTextMagnifier(event.x, event.y)
+                    } else {
+                        extendTextSelection(event.x, event.y)
+                    }
                     return true
                 }
                 if (!selectionLongPressTriggered &&
@@ -3148,6 +3169,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_UP -> {
+                dismissTextMagnifier()
                 removeCallbacks(selectionLongPressRunnable)
                 if (pullBookmarkState != LegadoPagePullBookmarkState.NONE) {
                     highlightTapPolicy.cancel()
@@ -3222,6 +3244,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                dismissTextMagnifier()
                 highlightTapPolicy.cancel()
                 removeCallbacks(selectionLongPressRunnable)
                 val wasPullingBookmark = pullBookmarkState != LegadoPagePullBookmarkState.NONE
@@ -3388,6 +3411,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         removeCallbacks(selectionLongPressRunnable)
+        dismissTextMagnifier()
         selectionLongPressTriggered = false
         cancelPageTurn()
         clearImageRequests()

@@ -578,3 +578,11 @@
 - 752 将两种状态收口到 `scheduleReadingLock()`：自动翻页优先保持常亮并取消普通 timer；timer 到期时二次检查自动翻页状态；停止自动翻页后恢复用户配置的锁屏时长。
 - Activity 销毁时在 ReaderView 停止回调之后再次清理 timer 与窗口标志，避免 teardown 回调重新排定任务。
 - 扩展 Activity contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体和 WebView fallback 保留。
+
+
+## 2026-12-28 follow-up｜第二类专属任务 753：迁移 Canvas 文本选区拖动放大镜
+
+- pinned `ReadView.selectMoveAtRaw()` 在拖动选区起点/终点手柄后调用 API 28 `SelectionMagnifierApi28.show(x,y)`；当前 Canvas 选区手柄虽已更新 measured column 与 UTF-16 anchor，但缺少触点放大反馈。
+- 753 在 `LegadoPageReaderView` 接入惰性 `android.widget.Magnifier`，只用于 active selection handle 的 MOVE；不改变选区命中与 source/layout 坐标。
+- ACTION_UP/CANCEL、新触摸、多指、View detach/disabled 和 host destroy 统一 dismiss，避免放大镜跨手势或生命周期残留。
+- 扩展 Activity/View contract；静态审查，Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。
