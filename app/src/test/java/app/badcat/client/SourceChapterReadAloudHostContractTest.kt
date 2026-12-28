@@ -16,6 +16,9 @@ class SourceChapterReadAloudHostContractTest {
         val activity = source()
         assertTrue(activity.contains("private lateinit var pageReaderView: LegadoPageReaderView"))
         assertTrue(activity.contains("scheduleNativePageLayout()"))
+        val render = activity.substringAfter("private fun renderReaderDocument()")
+            .substringBefore("private fun applyReaderTheme()")
+        assertFalse(render.contains("clearPendingReaderBookmark()"))
         assertTrue(activity.contains("showNativeReaderUnavailable()"))
         listOf("android.webkit.WebView", "LegacyReaderWebViewHost", "LegacyReaderDocumentAdapter",
             "LegacyReaderDomViewportAdapter", "loadDataWithBaseURL", "evaluateJavascript",

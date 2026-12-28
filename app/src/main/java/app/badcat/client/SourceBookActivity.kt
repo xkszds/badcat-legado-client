@@ -2024,12 +2024,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun uploadReaderProgress(showFeedback: Boolean, onlyIfInBookshelf: Boolean) =
         syncReaderProgress(showFeedback, onlyIfInBookshelf, compareRemote = false)
 
-    /** Create the compatibility WebView only after a native-layout gate requires fallback. */
-    /**
-     * Keep legacy fallback links on the same safe route as native Canvas links.
-     * The document's <base> points at currentChapterUrl while loadDataWithBaseURL keeps
-     * its synthetic reader.invalid identity for stale-document fencing.
-     */
     private fun applyReaderUiSettings() {
         val showProgress = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)
         chapterProgress.visibility = if (showProgress) View.VISIBLE else View.GONE
@@ -5042,7 +5036,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun scheduleNativePageLayout() {
         if (!::pageReaderView.isInitialized) return
         // A viewport/style change can invalidate a currently visible Canvas chapter.
-        // Persist its source anchor before detaching it. Keep WebView dormant while the
+        // Persist its source anchor before detaching the current Canvas layout while the
         // native request runs; each fail-closed branch materializes fallback before return.
         if (!isReplacePreviewActive && nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
             preserveReaderPositionForRerender()
@@ -5099,7 +5093,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val bodyBlocks = bodyContent.textList.toList()
             // Ordinary TEXT blocks are wrapped in the same reader-paragraph CSS scope as
             // ReaderCssDocument and measured by the native Spanned producer. Unsupported
-            // declarations still fail closed in nativeCss()/the parser and retain WebView.
+            // declarations still fail closed in nativeCss()/the parser and are reported as unsupported.
             val sourceText = bodyBlocks.joinToString("\n")
             if (width <= expectedPaddingLeft + expectedPaddingRight ||
                 height <= expectedPaddingTop + expectedPaddingBottom ||
@@ -5276,7 +5270,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         chapterTextLength = sourceText.length,
                     )
                     // Unsupported metric/padding/font/PILL highlight geometry must stay on the
-                    // established WebView path. Decide before expensive native chapter measurement.
+                    // unsupported-content state. Decide before expensive native chapter measurement.
                     if (currentHighlightMarkup?.hasNativeCompatibleHighlights == false) {
                         showNativeReaderUnavailable()
                         return@launch
@@ -5511,8 +5505,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 )
                             }
                         }
-                        readerAnchorState.clearPendingViewport(clearScrollY = true)
-                        
+                        readerAnchorState.clearPendingViewport()
                         pageReaderView.publishCurrentPosition()
                         // Legacy bookmark identities are resolved to UTF-16 and consumed by Canvas.
                         applyPendingReaderBookmarkIfReady()
@@ -5963,19 +5956,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         persistNativePagePosition(snapshot)
     }
 
-    /**
-     * The legacy WebView renderer has been explicitly retired. Keep this narrow
-     * rejection point while remaining callers are removed from the Activity.
-     */
-    /**
-     * Unsupported native content is no longer routed to the legacy DOM renderer.
-     * Drop transient fallback anchors without rewriting the user's persisted progress.
-     */
+    /** Shows a stable, visible failure state when Canvas cannot render this chapter or mode. */
     private fun showNativeReaderUnavailable() {
         clearPendingReaderBookmark()
         nativePageReady = false
         nativePageReaderActive = false
-        clearPendingReaderBookmark()
         if (::pageReaderView.isInitialized) {
             pageReaderView.clearChapter()
             pageReaderView.visibility = View.GONE
@@ -6002,7 +5987,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         nativePageLayoutBodyTextSnapshot = null
         nativePageLayoutBodyContent = null
         nativePageLayoutTitleSnapshot = null
-        clearPendingReaderBookmark()
         if (::pageReaderView.isInitialized) {
             pageReaderView.clearChapter()
             pageReaderView.visibility = View.INVISIBLE
