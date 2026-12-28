@@ -1,3 +1,10 @@
+# 2026-12-28｜保留 HTML 显式空 alt 图片的装饰性无障碍语义（第二类专属编号 795）
+
+- HTML 图片 alt 采集保留缺失/null、显式空字符串和非空描述三态；显式装饰性图片在无可访问动作时不生成 TalkBack 虚拟子节点，也不进入宿主朗读描述；预览/书源点击动作仍保留可访问节点。
+- 同 src occurrence 的 parser instrumentation 与 ReaderView contract 回归源码已补；静态源码审查，NOT RUN。旧阅读器主体与 WebView fallback 保留。
+
+---
+
 # 2026-12-28｜合并 inline SVG title/desc 的 Canvas 无障碍描述（第二类专属编号 794）
 
 - 任务694已把安全 inline SVG 接入 Canvas 图片链，但预处理原先只读取第一个 title 或 desc；同时存在 title 时会丢弃详细 desc。

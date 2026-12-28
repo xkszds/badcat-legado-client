@@ -1,3 +1,15 @@
+# 第二类专属编号 795｜保留显式空 alt 图片的装饰性无障碍语义
+
+- 显式 `alt=""` 与缺失 alt 分开保留；无 accessibility action 的装饰性图片不进入 TalkBack 虚拟节点/宿主朗读描述；仍可预览或执行书源点击的图片保留通用动作名称。回归源码已补，NOT RUN。下一条第二类专属编号：796。
+
+---
+
+# 第二类专属编号 794｜合并 inline SVG 的 title 与 desc 无障碍描述
+
+- 安全 inline SVG 的 title 与 desc 按名称优先、描述随后合并为 Canvas 图片 alt；复用现有 ImageColumn/TalkBack 节点，不扩展 SVG 白名单。回归源码已补，NOT RUN。下一条第二类专属编号：795。
+
+---
+
 # 第二类专属编号 791｜将安全单注音 HTML ruby 迁入 Canvas
 
 - 安全简单 ruby 的活动 HTML 节点校验、RubySpan 度量、measured HTML column 和 Canvas 注音绘制已接入；复杂结构与 ruby 专属 CSS fail-closed。

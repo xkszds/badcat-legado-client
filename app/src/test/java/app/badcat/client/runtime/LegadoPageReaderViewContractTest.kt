@@ -216,6 +216,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(body.contains("altText = image.reference.altText"))
         assertTrue(body.contains("altText = image.altText"))
         assertTrue(reader.contains("column.altText?.takeIf(String::isNotEmpty) ?: \"图片\""))
+        assertTrue(reader.contains("column.altText == \"\" && !(this@LegadoPageReaderView.isEnabled && targetClickable)"))
+        assertTrue(reader.contains("targetAvailable && !decorativeImageWithoutAction"))
     }
 
     @Test
@@ -235,6 +237,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("LegadoPageAccessibilityLineText.build(line)"))
         assertTrue(projection.contains("images.asReversed().forEach"))
         assertTrue(projection.contains("'祢'"))
+        assertTrue(projection.contains("\"\" -> \"\" // Explicitly decorative HTML image."))
+        assertTrue(projection.contains("images.filterNot { it.altText == \"\" }"))
     }
 
     @Test

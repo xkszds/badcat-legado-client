@@ -500,9 +500,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         is LegadoPageReviewColumn -> "评论，${column.count}"
                         else -> null
                     }
-                    // Images remain exposed as readable virtual nodes even when image
-                    // activation is disabled; their click action follows the same policy
-                    // as physical image taps and the pinned ContentTextView behavior.
+                    // Images remain exposed even when activation is disabled, except an
+                    // explicitly decorative alt="" image with no available accessibility action.
+                    // A preview/script action keeps that image discoverable with the generic label.
                     val targetAvailable = when (column) {
                         is LegadoPageButtonColumn -> onButtonClick != null
                         is LegadoPageImageColumn -> true
@@ -524,7 +524,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         is LegadoPageReviewColumn -> onReviewClick != null
                         else -> false
                     }
-                    if (label != null && targetAvailable) {
+                    val decorativeImageWithoutAction = column is LegadoPageImageColumn &&
+                        column.altText == "" && !(this@LegadoPageReaderView.isEnabled && targetClickable)
+                    if (label != null && targetAvailable && !decorativeImageWithoutAction) {
                         appendTarget(
                             visiblePageIndex, lineIndex, columnIndex, column, label,
                             boundsFor(pageTop, line, listOf(column)),

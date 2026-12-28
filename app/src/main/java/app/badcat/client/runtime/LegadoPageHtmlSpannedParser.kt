@@ -53,7 +53,7 @@ internal object LegadoPageHtmlSpannedParser {
         val unsupportedReason: String? = null,
         /** First visible measured-source UTF-16 position for each HTML id/name fragment. */
         val anchorSourceOffsets: Map<String, Int> = emptyMap(),
-        /** Non-empty decoded alt descriptions keyed by decoded img[src]. */
+        /** Per-occurrence decoded alt values keyed by img[src]; null means missing, empty means explicitly decorative. */
         val imageAltTexts: Map<String, List<String?>> = emptyMap(),
     )
 
@@ -222,7 +222,7 @@ internal object LegadoPageHtmlSpannedParser {
             .forEach { resource ->
                 val source = resource.attributes["src"]
                     ?.let { LegadoPageExternalStylesheetResolver.normalizeHtmlUrlAttribute(it) }
-                val alt = resource.attributes["alt"]?.takeIf(String::isNotEmpty)
+                val alt = resource.attributes["alt"]
                 if (!source.isNullOrEmpty()) descriptions.getOrPut(source) { ArrayList() }.add(alt)
             }
         return descriptions.mapValues { (_, values) -> values.toList() }

@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜795
+
+- HTML `alt=""` 与缺失 alt 现在分开保留；显式装饰性图片不再产生无意义 TalkBack 节点/宿主朗读标签，但存在预览或书源点击动作时仍保留可操作节点。详见 `docs/task-registers/02-READER-795.md`；回归源码已补，NOT RUN。
+
+---
+
 # 第二类最新迁移补记｜794
 
 - 安全 inline SVG 的 `title` 与 `desc` 现在合并进入 Canvas 图片 alt，补齐 TalkBack 图片节点的名称与描述；仅静态审查，验证 NOT RUN。详见 `docs/task-registers/02-READER-794.md`。

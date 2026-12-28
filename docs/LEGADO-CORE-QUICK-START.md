@@ -1,3 +1,9 @@
+# 第二类专属编号 795｜保留显式空 alt 图片的装饰性无障碍语义
+
+- HTML 图片 alt 元数据区分缺失、显式空字符串与非空描述；无可访问动作的装饰性图片不进入 TalkBack 子节点/宿主描述，可操作图片仍保留通用动作名称。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-795.md`。
+
+---
+
 # 第二类专属编号 794｜合并 inline SVG 的 title 与 desc 无障碍描述
 
 - inline SVG 的首个 title 与 desc 按名称优先、描述随后合并为 Canvas 图片 alt，继续复用 ImageColumn/TalkBack 虚拟节点；只修无障碍文本，不扩展 SVG 绘制白名单。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-794.md`。

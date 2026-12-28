@@ -2299,12 +2299,12 @@ class LegadoPageHtmlSpannedParserTest {
     @Test
     fun repeatedImageSourceRetainsEachOccurrenceAltAndMissingAltSlot() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            """<img src="same.png" alt="First &amp; primary"><img src="same.png" alt="Second"><img src="same.png">""",
+            """<img src="same.png" alt="First &amp; primary"><img src="same.png" alt="Second"><img src="same.png" alt=""><img src="same.png">""",
             density = 1f,
         )
 
         assertEquals(
-            listOf("First & primary", "Second", null),
+            listOf("First & primary", "Second", "", null),
             parsed.imageAltTexts["same.png"],
         )
     }
