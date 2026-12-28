@@ -817,4 +817,28 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
     }
 
+    @Test
+    fun noShadowAndZeroBorderDefaultsFlowFromCssProfileIntoCanvasColumns() {
+        val html = """<p class="reader-paragraph">No Shadow Zero Border Defaults</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "box-shadow:none; border-radius:0; border-width:0px;"),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html, density = 1f, additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 260, imageStyle = null, imageSizes = emptyMap(),
+            visibleWidthPx = 260, parsedOverride = parsed,
+        )
+        assertTrue("box decoration defaults must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("No Shadow Zero Border Defaults"))
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
 }

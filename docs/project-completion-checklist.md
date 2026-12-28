@@ -1,3 +1,9 @@
+# 2026-12-28｜迁移无阴影与零边框几何默认值（第二类专属编号 779）
+
+- 用户 CSS profile/native projection/parser 仅接受 `box-shadow:none`、零 `border-radius` 和零 `border-width` no-op；不改变绘制、布局几何或 UTF-16 source/layout map。
+- 可见阴影、非零圆角/边框宽度继续 fail-closed，尚未原生实现。
+- 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-779.md`。
+
 # 2026-12-28｜迁移 text-emphasis-style:none 默认声明（第二类专属编号 778）
 
 - 用户 CSS profile/native projection/parser 仅接受 `text-emphasis-style:none` no-op；不生成 emphasis glyph，不改变正文、StaticLayout 度量或 UTF-16 source/layout map。

@@ -2289,6 +2289,18 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("none", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
+                "box-shadow" -> {
+                    if (!value.equals("none", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "border-radius" -> {
+                    if (!Regex("""^0(?:px|pt|%)?$""", RegexOption.IGNORE_CASE).matches(value)) return null
+                    noOpDefaults += property
+                }
+                "border-width" -> {
+                    if (!Regex("""^0(?:px|pt)?$""", RegexOption.IGNORE_CASE).matches(value)) return null
+                    noOpDefaults += property
+                }
                 "visibility" -> {
                     if (!value.equals("visible", ignoreCase = true)) return null
                     noOpDefaults += property

@@ -645,4 +645,24 @@ class ReaderCssDocumentTest {
             }
     }
 
+    @Test
+    fun nativeCssProjectionAcceptsOnlyNoShadowAndZeroBorderDefaults() {
+        listOf(
+            "box-shadow:none", "border-radius:0", "border-radius:0px",
+            "border-radius:0pt", "border-radius:0%", "border-width:0", "border-width:0px",
+        ).forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) != null)
+        }
+        listOf(
+            "box-shadow:0 2px 4px #000", "border-radius:4px",
+            "border-radius:0 4px", "border-width:1px", "border-width:0%",
+        ).forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) == null)
+        }
+    }
+
 }
