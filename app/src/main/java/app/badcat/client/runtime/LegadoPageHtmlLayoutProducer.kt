@@ -196,7 +196,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 for (lineIndex in 0 until layout.lineCount) {
                     val lineStart = layout.getLineStart(lineIndex)
                     val lineEnd = layout.getLineEnd(lineIndex)
-                    val contentEnd = if (lineEnd > lineStart && measuredSpanned[lineEnd - 1] == '\\n') {
+                    val contentEnd = if (lineEnd > lineStart && measuredSpanned[lineEnd - 1] == '\n') {
                         lineEnd - 1
                     } else lineEnd
                     if (lineStart == spanStart) startBoundary = true
@@ -219,7 +219,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 val lineStart = layout.getLineStart(lineIndex)
                 val lineEnd = layout.getLineEnd(lineIndex)
                 if (lineEnd <= lineStart) continue
-                val firstInParagraph = lineStart == 0 || measuredSpanned[lineStart - 1] == '\\n'
+                val firstInParagraph = lineStart == 0 || measuredSpanned[lineStart - 1] == '\n'
                 val leadingInset = leadingMargins.asSequence()
                     .filter { measuredSpanned.getSpanStart(it) < lineEnd &&
                         measuredSpanned.getSpanEnd(it) > lineStart }
