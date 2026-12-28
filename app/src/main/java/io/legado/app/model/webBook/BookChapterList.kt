@@ -215,7 +215,6 @@ object BookChapterList {
         analyzeRule.setRedirectUrl(redirectUrl)
         analyzeRule.setCoroutineContext(currentCoroutineContext())
         //获取目录列表
-        val chapterList = arrayListOf<BookChapter>()
         Debug.log(bookSource.bookSourceUrl, "┌获取目录列表", log)
         val sourceElements = analyzeRule.getElements(listRule)
         val badcatElements = resolveBadcatPpRuleListElements(book, redirectUrl, body)
