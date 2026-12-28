@@ -130,6 +130,12 @@ internal object LegadoPageHtmlLayoutProducer {
             emptyList(), chapterStartUtf16 + spanned.length, topPx,
             "html-tab-stop-font-metrics-mixed-unsupported",
         )
+        if (!directionLtrIsSafe(measuredSpanned)) {
+            return incomplete(
+                emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-direction-ltr-bidi-content-unsupported",
+            )
+        }
         val paddingInsets = paddingResult.second
         val layoutWidthPx = noWrapLayoutWidthPx(measuredSpanned, paint, lineWidthPx)
         val layout = StaticLayout.Builder
@@ -542,6 +548,37 @@ internal object LegadoPageHtmlLayoutProducer {
                     }
                 }
             }
+        }
+        return true
+    }
+
+    /**
+     * Android's default first-strong paragraph direction differs from explicit
+     * CSS direction:ltr when RTL strong characters or bidi controls are present.
+     * Until per-range bidi embeddings are represented natively, accept this
+     * no-op declaration only for blocks containing no RTL/bidi control codepoints.
+     */
+    private fun directionLtrIsSafe(spanned: Spanned): Boolean {
+        val markers = spanned.getSpans(
+            0, spanned.length, LegadoPageHtmlSpannedParser.CssDirectionLtrSpan::class.java,
+        )
+        if (markers.isEmpty()) return true
+        val text = spanned.toString()
+        var offset = 0
+        while (offset < text.length) {
+            val codePoint = Character.codePointAt(text, offset)
+            when (Character.getDirectionality(codePoint)) {
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE,
+                Character.DIRECTIONALITY_FIRST_STRONG_ISOLATE,
+                Character.DIRECTIONALITY_POP_DIRECTIONAL_ISOLATE,
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT_EMBEDDING,
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT_OVERRIDE -> return false
+            }
+            offset += Character.charCount(codePoint)
         }
         return true
     }

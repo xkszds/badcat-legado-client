@@ -541,6 +541,19 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyDirectionLtr() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "direction:ltr;"),
+        )
+        assertTrue(css != null && css.contains("direction:ltr"))
+        listOf("rtl", "inherit", "auto").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "direction:$value;"),
+            ) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsExplicitHorizontalWritingModeDefault() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "writing-mode: horizontal-tb;"),

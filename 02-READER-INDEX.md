@@ -1,3 +1,25 @@
+# 第二类专属编号 773｜迁移 direction:ltr 的纯 LTR 安全子集
+
+- 日期：2026-12-28；基于 main 8553fc9027af7c01620ea54c331ab3c4620c7580；承接任务772；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+
+## 生产调用链
+
+- ReaderCssDocument 已允许 direction 属性，但 native CSS projection 的 supported/value gate 尚未接入；现在只接受 direction:ltr，并以带 CSS nesting depth 的 CssDirectionLtrSpan 记录有效声明。
+- direction:ltr 与原生默认方向一致的前提是 block 不含 RTL strong codepoints 或 bidi embedding/override/isolate controls。measured producer 在 StaticLayout 前扫描实际 Spanned 文本；纯 LTR 内容继续 Canvas，含 RTL/bidi 控制的内容明确 fail-closed，避免 Android first-strong 方向与 CSS 强制 LTR 不一致。
+- direction:rtl、auto、inherit 不通过 native CSS gate；不伪造方向 marker、不改正文字符、不改变 source/layout UTF-16 map。
+
+## 回归源码
+
+- JVM CSS projection 覆盖 direction:ltr 接受与 rtl/auto/inherit 拒绝。
+- Parser instrumentation 覆盖 inline ltr marker/depth 与 rtl 拒绝。
+- Producer instrumentation 覆盖纯 LTR 进入 Canvas、Arabic/RTL 内容使用兼容 fallback。
+
+## 边界
+
+- 仅迁移无 RTL/bidi 控制内容的 direction:ltr；direction:rtl、混合双向文本、bidi 控制符仍走 WebView fallback。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
+
+---
+
 # 第二类专属编号 772｜迁移 CSS text-transform:none 显式默认声明
 
 - 日期：2026-12-28；基于 main 032de3f196d7a32b3da9b3cc686b20975348174d；承接任务771；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -23,10 +45,24 @@
 # 第二类专属编号 771｜将显式 writing-mode:horizontal-tb 默认声明迁入 Canvas
 
 - 日期：2026-12-28；基于 main `8fbf5bf716eddad7cea22affb53159193acd7933`；承接任务770；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- `writing-mode` 已位于 native CSS profile allowlist，但 parser 原先没有对应分支，导致即使显式 `horizontal-tb`（与现有水平 StaticLayout/Canvas 默认布局一致）也会触发整章 fallback。
-- 现在只接受 `horizontal-tb`，作为无视觉/度量变化的 no-op marker；不改变行几何、字符、source/layout UTF-16 映射或阅读位置。`vertical-rl`、`vertical-lr`、`sideways-rl`、`sideways-lr` 继续 fail-closed。
-- 回归源码覆盖 CSS profile projection、inline/stylesheet parser、source-map 长度及实际 HTML measured producer 进入 Canvas。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
 
+## 缺口与迁移
+
+- `ReaderCssDocument` 已将 `writing-mode` 纳入 native CSS 属性 allowlist，但 HTML Spanned parser 没有对应分支；因此即使声明 `writing-mode:horizontal-tb`（与当前原生水平排版默认模式一致），也会被判为不支持并使整章回退 WebView。
+- parser 现在仅接受 `horizontal-tb`，将其记录为有效 no-op CSS 声明，使只有该声明的元素也能通过 CSS span gate；不创建绘制/度量 span，不改变 StaticLayout 的水平行几何、正文字符、source/layout UTF-16 map 或阅读位置。
+- `vertical-rl`、`vertical-lr`、`sideways-rl`、`sideways-lr` 与其它未识别值继续 fail-closed；不把竖排内容错误地伪装成水平排版，也不将 `direction`/双向文本语义纳入本任务。
+
+## 生产调用链与回归源码
+
+- native CSS projection → stylesheet/inline CSS declaration cascade → `parseCssSpanSpec` 的水平默认 no-op → Spanned/source-map → measured HTML producer → Canvas。
+- JVM CSS projection 回归确认显式 horizontal-tb 保留在 native CSS。
+- Android parser 回归覆盖 inline 与 stylesheet 声明、source-map UTF-16 长度不变及 vertical/sideways 拒绝。
+- Android producer 回归确认显式 horizontal-tb 的正文仍产生完整 native measured columns。
+
+## 边界
+
+- 仅迁移与现有水平布局完全一致的显式默认声明；真正的 vertical/sideways writing mode 仍走 WebView fallback。
+- 未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
 ---
 
 # 第二类专属编号 770｜为 Canvas 超宽预格式正文接入横向平移与交互坐标

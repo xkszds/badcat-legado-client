@@ -2505,6 +2505,25 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun explicitDirectionLtrIsNativeButRtlDirectionRemainsUnsupported() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="direction:ltr">Plain left-to-right</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        val index = inline.spanned.toString().indexOf("Plain")
+        assertTrue(inline.spanned.getSpans(
+            index, index + 1, LegadoPageHtmlSpannedParser.CssDirectionLtrSpan::class.java,
+        ).any { it.depth > 0 })
+
+        val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="direction:rtl">RTL</p>""",
+            density = 1f,
+        )
+        assertTrue(unsupported.unsupportedReason != null)
+    }
+
+    @Test
     fun explicitTextTransformNoneIsNativeButVisualTransformsFailClosed() {
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p style="text-transform:none">Unchanged glyphs</p>""",

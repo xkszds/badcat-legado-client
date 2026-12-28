@@ -1518,6 +1518,24 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun explicitDirectionLtrUsesCanvasOnlyForLtrText() {
+        val paint = TextPaint().apply { textSize = 20f }
+        val ltr = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="direction:ltr">Plain left-to-right</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        val rtl = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="direction:ltr">العربية</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue("LTR text should remain native: ${ltr.unsupportedReason}", ltr.isComplete)
+        assertTrue("RTL/bidi content must use compatibility fallback",
+            !rtl.isComplete && rtl.unsupportedReason == "html-direction-ltr-bidi-content-unsupported")
+    }
+
+    @Test
     fun explicitTextTransformNoneReachesNativeMeasuredColumns() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="text-transform:none">Unchanged native glyphs</p>""",

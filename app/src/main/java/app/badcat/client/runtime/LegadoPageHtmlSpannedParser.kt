@@ -1981,6 +1981,7 @@ internal object LegadoPageHtmlSpannedParser {
         val tabSizeSpaces: Int? = null,
         val wordBreakNormalSpecified: Boolean = false,
         val overflowWrapNormalSpecified: Boolean = false,
+        val directionLtrSpecified: Boolean = false,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
@@ -2199,6 +2200,7 @@ internal object LegadoPageHtmlSpannedParser {
         var overflowWrapNormalSpecified = false
         var writingModeHorizontalTbSpecified = false
         var textTransformNoneSpecified = false
+        var directionLtrSpecified = false
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2253,6 +2255,12 @@ internal object LegadoPageHtmlSpannedParser {
                     // transforms alter visible glyphs/source offsets and remain unsupported.
                     if (!value.equals("none", ignoreCase = true)) return null
                     textTransformNoneSpecified = true
+                }
+                "direction" -> {
+                    // LTR is a no-op only for blocks without RTL/bidi content; the
+                    // measured producer enforces that content precondition.
+                    if (!value.equals("ltr", ignoreCase = true)) return null
+                    directionLtrSpecified = true
                 }
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
@@ -2620,7 +2628,7 @@ internal object LegadoPageHtmlSpannedParser {
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
             whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified && !writingModeHorizontalTbSpecified &&
-            !textTransformNoneSpecified) return null
+            !textTransformNoneSpecified && !directionLtrSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -2636,6 +2644,7 @@ internal object LegadoPageHtmlSpannedParser {
             tabSizeSpaces = tabSizeSpaces,
             wordBreakNormalSpecified = wordBreakNormalSpecified,
             overflowWrapNormalSpecified = overflowWrapNormalSpecified,
+            directionLtrSpecified = directionLtrSpecified,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
@@ -3083,6 +3092,9 @@ internal object LegadoPageHtmlSpannedParser {
         spec.whiteSpaceMode?.let { mode ->
             output.setSpan(CssWhiteSpaceSpan(mode, cssNestingDepth), start, end, flags)
         }
+        if (spec.directionLtrSpecified) {
+            output.setSpan(CssDirectionLtrSpan(cssNestingDepth), start, end, flags)
+        }
         spec.tabSizeSpaces?.let { spaces ->
             output.setSpan(CssTabSizeSpan(spaces, cssNestingDepth), start, end, flags)
         }
@@ -3173,6 +3185,10 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     /** Carries inherited CSS white-space mode to the source-map/Canvas text projection. */
+    internal class CssDirectionLtrSpan(val depth: Int) : CharacterStyle() {
+        override fun updateDrawState(tp: TextPaint) = Unit
+    }
+
     internal class CssWhiteSpaceSpan(val mode: String, val depth: Int) : CharacterStyle() {
         init { require(mode in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap") && depth > 0) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
