@@ -589,8 +589,7 @@ internal object LegadoPageHtmlLayoutProducer {
         if (spanned.getSpans(0, spanned.length, android.text.style.LeadingMarginSpan::class.java).isNotEmpty() ||
             spanned.getSpans(0, spanned.length, android.text.style.AlignmentSpan::class.java).isNotEmpty() ||
             spanned.getSpans(0, spanned.length, LegadoPageHtmlSpannedParser.FullJustifySpan::class.java).isNotEmpty() ||
-            spanned.getSpans(0, spanned.length, ImageSpan::class.java).isNotEmpty() ||
-            spanned.getSpans(0, spanned.length, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java).isNotEmpty()
+            spanned.getSpans(0, spanned.length, ReplacementSpan::class.java).isNotEmpty()
         ) return viewportWidthPx
         val desiredWidth = Layout.getDesiredWidth(spanned, 0, spanned.length, paint)
         if (!desiredWidth.isFinite() || desiredWidth <= viewportWidthPx) return viewportWidthPx
