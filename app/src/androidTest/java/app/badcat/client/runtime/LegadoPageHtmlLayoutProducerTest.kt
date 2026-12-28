@@ -1518,6 +1518,20 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun defaultBackgroundClipWithNoImageRemainsNative() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="background-clip:border-box;background-image:none">Default background clip</p>""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue("default background clip should be native: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("Default background clip"))
+    }
+
+    @Test
     fun layoutNeutralCssDefaultsReachCanvasMeasuredColumns() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="visibility:visible;opacity:1;overflow:visible;box-sizing:content-box;text-overflow:clip;border:none;outline:none">Native layout defaults</p>""",

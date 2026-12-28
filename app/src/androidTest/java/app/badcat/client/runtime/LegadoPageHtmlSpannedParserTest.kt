@@ -2741,6 +2741,32 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun backgroundClipBorderBoxIsNativeNoOpAndOtherClipsFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="background-clip:border-box">Rectangular default clip</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        val index = inline.spanned.toString().indexOf("Rectangular")
+        assertTrue(inline.spanned.getSpans(
+            index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "background-clip" })
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { background-clip:border-box; }</style><p>Stylesheet clip default</p>""",
+            density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        listOf("padding-box", "content-box", "text", "inherit").forEach { value ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="background-clip:$value">Clip</p>""",
+                density = 1f,
+            )
+            assertTrue(value, unsupported.unsupportedReason != null)
+        }
+    }
+
+    @Test
     fun backgroundImageNoneIsNativeNoOpAndActualImageLayersFailClosed() {
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p style="background-image:none">No background image layer</p>""", density = 1f,

@@ -2324,6 +2324,12 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("none", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
+                "background-clip" -> {
+                    // border-box is the CSS initial clip and matches the Canvas
+                    // rectangular default when no clipping geometry is requested.
+                    if (!value.equals("border-box", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
                 "border-radius" -> {
                     if (!Regex("""^0(?:px|pt|%)?$""", RegexOption.IGNORE_CASE).matches(value)) return null
                     noOpDefaults += property

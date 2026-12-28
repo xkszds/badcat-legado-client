@@ -2,6 +2,8 @@
 
 # 项目快速启动与当前状态
 
+- 第二类任务783：native CSS/parser 接入 background-clip:border-box 默认值；padding-box/content-box/text 等真实裁切模式继续 fallback。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-783.md。
+
 - 第二类任务781：native CSS 接入无背景图层时的 background 初始值 repeat/0% 0%/auto/scroll/padding-box；非默认图层属性与 URL/gradient 继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-781.md`。
 
 - 第二类任务780：native CSS 接入 `background-image:none` no-op；URL/gradient/inherit 背景图层继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-780.md`。

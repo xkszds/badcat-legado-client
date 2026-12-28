@@ -660,6 +660,19 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyDefaultBackgroundClip() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "background-clip:border-box;"),
+        )
+        assertTrue(css != null && css.contains("background-clip:border-box"))
+        listOf("padding-box", "content-box", "text", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "background-clip:$value;"),
+            ) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsOnlyNoBackgroundImageLayer() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "background-image:none;"),
