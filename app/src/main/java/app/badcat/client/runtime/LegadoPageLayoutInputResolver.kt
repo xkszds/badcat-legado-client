@@ -141,9 +141,9 @@ internal object LegadoPageLayoutInputResolver {
                     null
                 } ?: continue
                 if (!isRequestCurrent()) return null
-                // ImageProvider may have just downloaded an extensionless GIF into the
-                // book-scoped cache. Glide.asBitmap would retain only one frame, so do
-                // not publish a Canvas chapter for a resource identified by its bytes.
+                // ImageProvider may have just downloaded an extensionless animated image into the
+                // book-scoped cache. Glide.asBitmap retains only one frame, so do not
+                // publish a Canvas chapter for a resource identified by its bytes.
                 if (existingImageInfo?.isAnimated == true) return null
                 val cachedFileAnimated = if (existingImageInfo != null || models.book.isPdf ||
                     SvgUtils.isInlineSvgSource(source) ||

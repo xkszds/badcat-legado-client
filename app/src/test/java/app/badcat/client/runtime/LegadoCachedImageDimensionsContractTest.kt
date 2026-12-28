@@ -92,7 +92,7 @@ class LegadoCachedImageDimensionsContractTest {
         assertTrue(mobi.contains("LegadoPageImageFormat.isAnimatedBytes(imageBytes)"))
         assertTrue(resolver.contains("existingImageInfo = LegadoCachedImageDimensions.readExistingInfo(models.book, source)"))
         assertTrue(resolver.contains("if (existingImageInfo?.isAnimated == true) return null"))
-        assertTrue(resolver.contains("if (cachedFileGif) return null"))
+        assertTrue(resolver.contains("if (cachedFileAnimated) return null"))
     }
 
     @Test
