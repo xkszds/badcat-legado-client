@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜821
+
+- 统一必读规则：正文 reader WebView renderer/fallback 已在818/819退役，不得恢复；未迁移的高级 HTML/CSS/资源在 Canvas 中明确提示并继续原生迁移；非 reader WebView/第四类 adapter 与历史数据保留。AGENTS 删除重复旧门槛，总完成清单中的旧退役门槛标为历史快照；历史任务正文不改写。详见 `docs/task-registers/02-READER-821.md`。
+
+---
+
 # 第二类最新迁移补记｜820
 
 - 正文 WebView renderer 已退役；第四类通用 WebView 注入 adapter 仍供非 reader host 使用。移除 adapter lifecycle 中无效的 `hasScript` 参数，并清除对已删除 `LegacyReaderWebViewHost`、reader DOM restore/shared JS lease 的注释耦合；保留 `requiresWebViewForUrl` 非 reader capability query、AdMark/AdBlock coordinator 和 CSS preview。验证 NOT RUN。详见 `docs/task-registers/02-READER-820.md`。

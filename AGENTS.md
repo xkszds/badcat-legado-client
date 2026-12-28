@@ -49,8 +49,8 @@ These instructions are persistent requirements for all future work on this repos
 - 第三类第 4 项中的分页是多页搜索/目录/正文数据抓取；第二类分页是正文屏幕分页。严禁混淆。
 
 ## User requirements
-- Second-category native pagination renderer implementation: a measured-page Canvas host must consume the immutable chapter/page model directly; it must be connected through a request-fenced live Activity pipeline before replacing the existing WebView. Keep WebView fallback until the native chapter is complete and all UI/progress/bookmark/read-aloud/image/link behaviors are wired.
-- **旧阅读器退役顺序（按用户最新明确要求）：** 先把旧阅读器的基本阅读功能迁入新 Canvas，并通过真实 Activity 调用链闭环：正文显示、目录/章节切换、分页与连续滚动、进度保存恢复、书签与历史数据兼容、基础字体/字号/行距/主题、常用图片资源、阅读菜单与基本交互。基本功能迁移闭环后，删除旧阅读器主体/旧主路径；若高级 CSS/HTML、特殊资源、DOM 注入或第四类净化仍需兼容，必须先从旧阅读器主体拆出为独立、按需、边界清晰的兼容适配器，不得把旧主 renderer 原样保留并改名，也不得破坏其必要职责。随后继续补齐新 Canvas 的高级 CSS/HTML、字体/SVG/特殊资源、朗读/高亮、净化集成和兼容行为。每一步均需追踪真实调用链、数据/生命周期与回归源码；验证、API 28/35、CI、APK 仍按独立授权执行。审计记录见 `docs/task-registers/02-READER-418.md`。
+- Second-category native pagination renderer: the measured-page Canvas host consumes the immutable chapter/page model through a request-fenced live Activity pipeline. The reader-specific WebView renderer/fallback was physically retired in tasks 818–819 under the user's 2026-12-28 authorization. Do not restore it for unsupported content; report an explicit unsupported state and continue migrating capabilities to Canvas. Preserve non-reader WebViews and the separate fourth-category purification adapter.
+- **旧阅读器退役状态与后续路线（按用户最新明确要求）：** 基本阅读功能已迁入新 Canvas；任务818/819已物理删除正文 reader WebView renderer/fallback 与仅供其使用的 host/DOM 状态/HTML builder。用户接受特殊 HTML/CSS/动画资源、旧 DOM 书签/像素进度、reader-side DOM 朗读高亮和 reader-side AdBlock/AdMark callback 暂时缺失；不支持内容必须明确显示不可用原因，不得空白、静默跳过或自动回退。继续补齐 Canvas 原生高级 CSS/HTML、字体/SVG/特殊资源、朗读/高亮、无障碍、选择/手势与异常恢复；第四类非 reader WebView adapter 和历史数据保留。每一步追踪真实调用链、数据/生命周期与回归源码；验证、API28/35、CI、APK仍按独立授权执行。审计历史见 `docs/task-registers/02-READER-418.md`。
 - **2026-12-28 用户最新明确覆盖旧 fallback 默认保留条件：** 用户已接受删除坏坏猫阅读器正文专属 WebView renderer/fallback 后，暂时失去其独有的特殊 HTML/CSS/动画图片呈现、历史 DOM 书签/像素进度迁移、WebView 朗读高亮/清理和 reader-side AdBlock/AdMark WebView 回调能力。第二类退役任务不得仅为保留这些能力而继续保留正文 fallback；不支持的内容必须在 Canvas 阅读器中明确显示不支持原因，不得空白、静默跳过或自动回退。旧 preference/书签/进度数据不得清空；已有 Canvas source/page/可解析 viewport 锚点仍应保留。该授权仅针对正文阅读器 renderer/fallback，不授权删除书源规则运行时、应用内浏览器、CSS 编辑器预览或其他非 reader WebView，也不扩大服务器、原始 APK/数据、workflow、CI、构建/APK 验证权限。
 
 ## 第二类必读路线｜先迁移旧阅读器，再建设多阅读器平台，最后做界面
@@ -221,43 +221,9 @@ These instructions are persistent requirements for all future work on this repos
 - 第五类：PPRule（小说、漫画、视频）。
 - 第三类第 4 项中的分页是多页搜索/目录/正文数据抓取；第二类分页是正文屏幕分页。严禁混淆。
 
-## User requirements
-- Second-category native pagination renderer implementation: a measured-page Canvas host must consume the immutable chapter/page model directly; it must be connected through a request-fenced live Activity pipeline before replacing the existing WebView. Keep WebView fallback until the native chapter is complete and all UI/progress/bookmark/read-aloud/image/link behaviors are wired.
-- **旧阅读器退役顺序（用户明确要求）：** 必须先把旧 WebView renderer 实际承担的所有正文、CSS/HTML、资源、交互、阅读状态、DOM 位置/书签/朗读和兼容用途迁移到新 Canvas/统一原生管线；同时处理实验段落 RecyclerView 与 WebView 净化跨类依赖。先将 WebView 降为按需 fallback，再以真实书源/章节 fixture、API 28/35、完整阅读状态与交互回归证明功能等价；只有所有退役门槛通过后才可删除 WebView 及仅供旧 renderer 使用的代码。审计记录见 `docs/task-registers/02-READER-418.md`。不得因 Canvas 已成为主 renderer 就提前删除 fallback。
-## 第二类必读路线｜先迁移旧阅读器，再建设多阅读器平台，最后做界面
+## Current user requirements
 
-这是用户明确指定的第二类长期主路线，优先级高于任何先搭空壳架构、先做新阅读器 UI 或先删除旧实现的建议。每次第二类任务开始前必须先读本节，并以 `02-READER-INDEX.md` 与当前专属任务记录追踪执行。
-
-### 总目标
-把当前旧 Badcat 阅读器实际承担的能力完整迁移到新的 Canvas/统一原生阅读器管线，使新实现真正接替旧实现；随后建立可扩展的多阅读器平台，让不同阅读器外观、布局、操作和功能能够独立组合与定制；最终再开发各阅读器的界面和交互。番茄、起点仅是风格示例，不构成数量或类型上限。
-
-### 严格执行顺序
-
-1. **第一步：先完成旧 Badcat 阅读器迁移。**
-   - 以旧 Badcat 阅读器的真实行为、代码调用链、APK/界面证据和固定上游 Legado 契约为迁移基准，不凭类名或文档宣称功能已接管。
-   - 逐项迁移旧实现承担的正文与章节显示、分页/滚动、CSS/HTML/净化、图片/字体/SVG/其它资源、链接/按钮/评论等交互、无障碍、阅读进度与位置、书签及 DOM 锚点兼容、朗读控制/跟随/高亮、选择/手势/翻页动画、阅读设置和生命周期行为。
-   - 追踪旧 WebView、Canvas、Activity、阅读状态存储、净化脚本和资源加载之间的真实调用链；发现缺口必须继续追到根因和上游语义，能修复的直接补齐代码与回归，不把问题清单当作完成成果。
-   - 保留必要的 WebView 按需 fallback，直到所有旧功能已迁移或有明确、经过验证的原生替代；用真实书源/章节 fixture、完整状态与交互回归及 API 28/35 等适用验证证明等价。未达到等价门槛前不得删除 WebView fallback、旧兼容代码或旧数据迁移路径。
-   - 本阶段只聚焦迁移和功能等价，不提前建设多阅读器空壳，不先做番茄/起点等新外观，也不以重做 UI 代替功能迁移。
-
-2. **第二步：旧阅读器迁移闭环后，再建设多阅读器平台地基。**
-   - 第一款正式阅读器模块必须是迁移完成的原版 Badcat 阅读器；公共引擎/数据能力与阅读器表现层分离，避免把 Badcat 专属逻辑写死在公共层。
-   - 建立统一章节/正文/资源/分页/阅读位置/进度/书签/朗读/缓存等公共能力，以及稳定的 Reader API、适配器和扩展点；各阅读器模块可独立定义页面结构、布局、工具栏、菜单、手势、翻页方式/动画、主题和交互策略。
-   - 支持持续增加任意数量的阅读器方案，而非只为番茄或起点做双选；支持从零创建自定义阅读器、复制现有阅读器后修改、组合可复用模块，并对每个方案独立保存、切换、版本升级和回滚。
-   - 规划阅读器模块的 manifest、版本、依赖、冲突检测、迁移与回滚；支持方案导入/导出/分享。配置包优先采用受约束的声明式描述和安全扩展 API，不因定制能力而默认执行任意不可信代码。
-   - 公共能力不得抹平阅读器差异；模块缺少能力时应明确声明并安全降级。第三方专有账号/服务不得在没有授权接口时声称可完整复制。
-
-3. **第三步：平台地基稳定后，才开始各阅读器 UI/交互实现。**
-   - 先把原版 Badcat 作为第一个模块接入并保持原有视觉与操作体验，再逐个开发其它官方/自定义阅读器方案。
-   - 每个方案的布局、页面、按钮、菜单、手势、翻页动画、主题与功能均由其自身模块定义；允许用户随时调整布局和 UI，不要求修改公共阅读内核。
-   - UI 工作不得倒置前两步顺序，也不得以某个示例风格限制未来阅读器的数量和定制范围。
-
-### 阶段退出条件与禁止事项
-- 迁移阶段未完成前，不得宣称新阅读器已完全替代旧阅读器，不得删除旧 renderer/WebView fallback。
-- 平台地基阶段未完成前，不得把单一阅读器的专属 UI 直接固化为公共架构。
-- 不得跳过旧功能盘点、真实调用链、回归覆盖和兼容数据处理；不得只新增接口/空类/架构文档就称为迁移或平台完成。
-- 每个阶段均须有可追溯的任务记录、代码与回归证据；验证、构建、APK、CI 和完整验收仍遵守各自独立授权边界。
-- 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；唯一开发主线为 `main`。不访问服务器，不修改原始 APK/原始数据。
+- The first `User requirements` section above is the single source of truth for second-category reader migration and retirement. This duplicate historical block is removed to prevent older fallback-retention wording from overriding the 2026-12-28 user authorization and current main task records.
 
 ---
 - Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.

@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜821
+
+- 统一必读规则：正文 reader WebView renderer/fallback 已在818/819退役，不得恢复；未迁移的高级 HTML/CSS/资源在 Canvas 中明确提示并继续原生迁移；非 reader WebView/第四类 adapter 与历史数据保留。AGENTS 删除重复旧门槛，总完成清单中的旧退役门槛标为历史快照；历史任务正文不改写。详见 `docs/task-registers/02-READER-821.md`。
+
+---
+
 # 2026-12-29｜第二类专属编号 820：解耦非 reader WebView 净化 adapter
 
 - WebViewPurificationInjectionLifecycle 删除无效 hasScript 参数，generation ticket 仅依赖当前 document URL；无脚本页面仍能 supersede 旧回调。
@@ -549,7 +555,7 @@
 - 任务703：msup/msub/mover/munder 的 base 支持直接 token 或一层 token-only mrow，script Span 仅作用于第二个直接 token。
 - 任务702/701/700/699：默认 mfenced 双 token、非 accent mover/munder、受限嵌套表达式及空操作数门禁已迁移。
 - 任务698/697/696/695/694：受限 mroot、mfrac/msqrt、简单上下标、MathML token/row 与安全 inline SVG 几何子集已接入原生 Canvas。
-- 当前边界：Canvas 是正常阅读主路径；DOM-only/JS 驱动页面、完整 HTML5/SVG/MathML/特殊资源等价及部分高级 CSS 仍有兼容依赖。旧阅读器主体和按需 WebView fallback 不得提前删除。
+- 历史边界快照（2026-12-27）：当时 Canvas 是正常阅读主路径，DOM-only/JS 页面、完整 HTML5/SVG/MathML/特殊资源及部分高级 CSS 尚有兼容依赖；当时的“保留旧 reader fallback”判断已被用户2026-12-28明确授权覆盖，并由任务818/819执行退役。
 
 
 
@@ -559,13 +565,13 @@
 - parser instrumentation 覆盖透明 Span、源坐标、普通兄弟颜色、空内容和33项拒绝；producer instrumentation 覆盖透明列仍参与测量、后续普通文本保持可见；JVM contract 锁定实际 allowlist/TagHandler/producer 路径。
 - 仅静态审查；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。旧阅读器主体与 WebView fallback 保留。下一条第二类专属编号707。
 
-# 第二类阅读器当前总边界复审（2026-12-27，任务674）
+# 第二类阅读器历史总边界复审（2026-12-27，任务674；已被后续用户授权覆盖）
 
 - 已有生产调用链记录：阅读器键盘/滚轮/手势/自动翻页/九宫格/进度/本书搜索（553–564）；选区、朗读、词典、书签、高亮编辑与备注（586–606及后续）；WebView host 与 AdBlock/AdMark JS lease、URL/document fence、异常/并发隔离（546–551、631–635）；HTML 属性/tokenizer/raw-text/template/foreign-content/base URL/图片资源（511–532）；DOM 书签 ID/source UTF-16/旧 scrollY 兼容（622–625）。
 - 原生 Canvas CSS 已接入受限子集，近期覆盖 text-shadow/currentColor/em、text-decoration thickness/owner font-size、font-variant-caps、普通 font-style oblique、@font-face oblique face descriptor、CSS Fonts 4 方向性角度匹配（含 0deg 分支）与请求角度残余倾斜；复杂语法继续 fail-closed 到 WebView。
 - 尚未完成：DOM-only/JS 驱动页面的原生替代；完整 HTML5/SVG/MathML/特殊资源等价证明；多重 text-shadow、from-font、现代颜色语法和部分 CSS feature cascade；旧 DOM/像素位置及历史书签兼容的完整设备验收。
-- WebView fallback、DOM 净化注入兼容层和历史位置迁移链仍是必要兼容组件。AdBlock/AdMark JS lease 生命周期已有隔离，不等于其 DOM 页面逻辑已被 Canvas 替代。
-- 退役门槛：正文、CSS、图片/资源、进度、书签、朗读、链接/交互等完成等价接管，并通过规定 API28/API35、第一层与第二层验收后，才允许删除旧阅读器主体；新阅读器仍依赖的兼容层不得删除。
+- 历史判断（2026-12-27）：当时认为 WebView fallback、DOM 净化注入和历史位置迁移链仍必要。当前正文 reader WebView fallback/host/DOM renderer 已由任务818/819删除；第四类非 reader WebView adapter 仍独立保留。
+- 当前退役状态（2026-12-29）：用户已授权先退役正文 reader WebView renderer/fallback；任务818/819已完成物理删除。不支持的正文/翻页模式在 Canvas 中明确提示，不恢复旧 renderer。继续迁移高级 CSS/HTML/资源/朗读/交互；非 reader WebView 与第四类 adapter 保留。
 - 验证状态：本任务仅完成静态源码/测试/调用链审查，未运行 Gradle/Kotlin/JUnit/Instrumentation/API28/35/第一层 CI/第二层八大类/APK。源码静态审查不等同运行验收。
 
 ## 第二类阅读器迁移进展（任务 674）
@@ -1419,8 +1425,8 @@
 
 ## 当前边界与未完成项
 - 本轮连续迁移任务 553–564，九宫格动作 8/9/11/12 已接入生产调用链；尚未运行回归/设备验收，不能仅凭源码接线宣布旧阅读器全部功能已经迁移或完全等价。
-> 本段为 2026-12-25 任务553–564完成时的历史快照；AdBlock/AdMark JS lease、HTML tokenizer/资源、DOM 书签 fence 等后续已由任务511–532、546–551、622–635继续迁移。当前未闭合边界以本文件开头的任务664复审为准。
-- 只有新阅读器对章节正文、CSS/图片/资源、进度、书签、朗读、链接/交互等完成等价接管并通过规定验收后，才可删除旧阅读器主体；删除主体时仍需保留新阅读器依赖的兼容层。
+> 本段为 2026-12-25 任务553–564完成时的历史快照；AdBlock/AdMark JS lease、HTML tokenizer/资源、DOM 书签 fence 等后续已由任务511–532、546–551、622–635继续迁移。其旧退役门槛又被用户2026-12-28授权及任务818/819覆盖；当前状态以本文件顶部任务818–821记录为准。
+- 历史退役门槛（2026-12-25）：当时要求正文、CSS/图片/资源、进度、书签、朗读、链接/交互等完成等价并通过验收后才删除旧阅读器主体。该门槛已被用户2026-12-28明确授权覆盖，任务818/819已执行；不得再将本条作为当前保留 reader WebView fallback 的依据。
 - 验证状态：本轮未运行 Gradle/JUnit/Instrumentation、API 28/35、第一层 CI 或第二层八大类验收；未构建 APK。不能将源码静态审查记作运行验证。
 - 下一条第二类专属编号：**565**。
 
