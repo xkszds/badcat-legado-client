@@ -118,3 +118,47 @@
 - 完整验收：在第一层类别全部完成后，再按总清单执行真实网页/书源 fixture、规则版本/未知字段 round-trip、小说/漫画/视频分支、Host 匹配、JS 沙箱、Canvas source-map、API28/API35 WebView/RuleAnalyzer 与 APK 检查。
 - 本次只读核对 GitHub 必读文件、登记簿和源码并登记路线；未修改生产代码、未运行测试/构建/CI、未构建 APK、未访问服务器、未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：2。
+
+# 第五类专属编号 2｜Legado 原始 HTML 接入边界复核与规则资产阻塞定位
+
+- 日期：2026-12-29；审查基线 main：`b5da2f6cad9481a2f92f3266f5c98e40a01ac92a`。
+- 主归属：第五类 PPRule；第三类 Legado 运行时提供请求与原始响应生命周期；第二类 Canvas 只消费最终结构化章节。本记录是实现前调用链审查与阻塞定位，不计为生产功能完成。
+
+## 一、已复核的真实生产调用链
+
+### 普通 Legado 书源
+
+- `LegadoBookContentProcessor.loadNativeSingleChapter()` 从 Room 读取 Book/BookChapter、还原完整 BookSource JSON 并校验身份，然后调用 `WebBook.getContentAwait(..., needSave=true)`。
+- `WebBook.getContentAwait()` 先获取 BookHelp save token 并读取缓存；普通源分支通过 `AnalyzeUrl.getStrResponseAwait()` 获得 `StrResponse`，其中 `res.url` 与 `res.body` 仍是响应 URL 和原始响应 HTML；之后把 body 传给 `BookContent.analyzeContent(...)`。
+- `BookContent.analyzeContent()` 在 `AnalyzeRule.setContent(body, baseUrl)` 后执行 Legado `ContentRule.content`、分页规则和 HtmlFormatter。故普通源存在明确的原始 HTML 窄接入点：在已完成请求、重定向与登录检查后、Legado 正文规则解析前，才能安全评估是否按 Host 应用 PPRule。
+- 此处仍需解决 PPRule 与书源 `ContentRule.content` 的优先/组合策略，以及多页正文每页分别处理、图片/链接锚点和 source-map 映射；当前不能直接替换 Legado 内容规则或只对最终纯文本运行 XPath。
+
+### Legado JS 书源
+
+- `WebBook.getContentAwait()` 将 JS 源分派到 `JsSourceBook.getContentAwait()`。
+- `JsSourceBook.getContentAwait()` 调用 JS 源 `getContent` 并接收字符串；此边界没有保证该字符串是原始 HTML，也没有可普遍恢复的响应 URL/请求上下文。
+- 因此 JS 源默认不接入 XPath PPRule。只有未来 JS 源宿主明确提供类型化原始响应载荷（HTML、最终 URL、请求上下文、来源阶段）时，才可按 Host 评估；不得把纯文本重新包装成 HTML，不得为 PPRule 重复请求，也不得绕过 JS 生命周期、登录、Cookie 或缓存 token。
+
+## 二、当前仓库资产与执行器现状
+
+- 当前 main 为 `b5da2f6cad9481a2f92f3266f5c98e40a01ac92a`。
+- 递归检查当前仓库 Git tree：`app/src/main/assets` 中未发现 `trans.proto`；现有命中只有规则证据文档、bounded decoder/evaluator 与 contract tests。原版 APK 的 802,268-byte `assets/trans.proto` 是调查记录中的证据，不等于它已被提交到新项目。
+- `BadcatPpRuleProtoDecoder` 已有有界 wire 解码和未知字段保留；`BadcatPpRuleEvaluator` 已有 RE/XPath 标量/元素选择及漫画/视频辅助提取，但未见生产调用点。
+- 现有 XPath scalar 对普通元素使用 `element.text()`；这不等价于原版 TransUtils 的递归 TextNode 提取与 `<br>/<p>` 换行语义。当前不能将该 scalar helper 直接当作小说正文生产提取器。
+- `ContentProcessor` 的正则超时异常污染正文问题仍归第三类 ReplaceRule 主责，不在本第五类任务中修复或重复计数。
+
+## 三、阻塞与下一步执行顺序
+
+1. 找回并校验原版只读 `trans.proto` 字节资产（或从原版 APK 重新提取后，以来源、长度、摘要和解码统计记录可追溯证据）；在资产缺失前不创建空规则库、不伪造默认 Host 规则。
+2. 完成规则仓库和 Host 选择策略；保留原始 wire bytes/unknown fields，规则版本和启停/回滚必须有明确所有者。
+3. 实现与 scalar 分离的小说正文提取器，按已恢复的 TransUtils 递归文本节点和段落换行语义工作；为图片/链接保留结构节点与 UTF-16 source-map 契约，不能只返回丢失结构的纯字符串。
+4. 先为普通 Legado 源设计窄的原始响应 hook，按 Host 命中后在 Legado ContentRule 解析前执行；无规则或不支持规则时原样走 Legado 既有路径。JS 源保持 fail-closed，直到其宿主提供真实原始响应载荷。
+5. 再接 Badcat 网页搜索路径：先查明当前应用是否仍有可用的原版网页搜索入口/导航生命周期；WAP 搜索 bundle 与 PPRule 页面处理分阶段接线，不借用第四类 AdBlock/AdMark adapter。
+6. 对每条真实生产路径补受控 HTML fixture 和 source-map 回归；验证/构建/CI 仍按总清单及单独授权执行。
+
+## 四、本次结论与状态
+
+- 已找到普通 Legado 源原始 HTML 的真实调用边界；已确认 JS 源没有可假定为 HTML 的返回契约。
+- 当前仓库缺少原版 `trans.proto` 文件，且尚无 PPRule evaluator 生产调用点；故本轮没有将 XPath 接入纯文本处理器，也没有生成空规则仓库或错误的默认规则。
+- 本轮未修改生产代码、未运行测试/构建/CI、未构建 APK、未访问服务器、未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：3。
