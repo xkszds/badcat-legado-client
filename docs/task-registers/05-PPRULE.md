@@ -162,3 +162,15 @@
 - 当前仓库缺少原版 `trans.proto` 文件，且尚无 PPRule evaluator 生产调用点；故本轮没有将 XPath 接入纯文本处理器，也没有生成空规则仓库或错误的默认规则。
 - 本轮未修改生产代码、未运行测试/构建/CI、未构建 APK、未访问服务器、未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：3。
+
+# 第五类专属编号 3｜补齐离线 PPRule Host 目录与小说正文文本提取基础
+
+- 日期：2026-12-29；基线 main：`92e8201c41ea49cc57c4c616aa8820287246cc46`。
+- 主归属：第五类 PPRule；第三类仍负责请求/响应与 Legado 生命周期；第二类只消费最终章节结构。
+- 新增 `BadcatPpRuleCatalog`：从完整 PPResponse 字节解码离线快照，保留原始 wire bytes 的防御性副本；暴露版本与规则项；按 HTTP(S) Host 精确选择，不推断通配符/父域继承；非法 URL、重复 Host 记录 fail closed。端口、路径与协议不参与 Host 比对；IDN 域名转 ASCII。
+- 扩展 `BadcatPpRuleEvaluator.extractContentText`：单独提供小说正文 XPath 提取路径；递归读取 TextNode.wholeText，保留文本空白；只对已证实的 `<br>` 与 `<p>` 建立换行边界；不将简单 `element.text()` 当作 TransUtils 等价实现。RE 内容规则暂不开放此提取方法。
+- 新增回归源码覆盖：嵌套文本节点/段落换行、RE fail-closed、Host 大小写/端口/IDN/精确子域边界、重复 Host 歧义、原始 wire bytes 防篡改。
+- 严格边界：本次只补齐可独立验证的目录/提取能力，不代表 PPRule 规则资产已恢复，也没有生产调用点接入。当前 Library 中可用的 DEX ZIP 仅含 7 个 DEX；未找到原始 APK 文件或 `assets/trans.proto` 字节文件。故尚不能创建真实离线规则目录，也不能启用任何 Host 的 PPRule。
+- 普通 Legado 源的原始 HTML hook 尚未改动；JS 源与网页搜索路径仍保持各自未接入状态。未恢复 WAP 搜索 bundle、未恢复 `pageJs`/`nextPageRule` 语义、不触碰第四类 adapter、不恢复旧正文 WebView。
+- 验证状态：已补回归源码；未运行 Gradle/JUnit/Instrumentation、API28/API35、第一层 CI 或 APK 构建。未修改 workflow、未触发/取消 CI、未访问服务器、未修改原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：4。

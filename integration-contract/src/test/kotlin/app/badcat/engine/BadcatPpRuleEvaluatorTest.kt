@@ -40,6 +40,35 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun xpathContentExtractionPreservesNestedTextAndParagraphBreaks() {
+        val document = SourceDocument(
+            url = "https://reader.example/chapter/1",
+            body = """<div id="content"><p>  First <b>bold</b></p>
+                <p>Second<br>line<br/><em>end</em></p></div>""",
+        )
+        val result = BadcatPpRuleEvaluator.extractContentText(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        assertEquals(
+            "  First bold\\nSecond\\nline\\nend\\n",
+            assertIs<EngineResult.Success<String?>>(result).value,
+        )
+    }
+
+    @Test
+    fun contentTextExtractionFailsClosedForRegexRules() {
+        val result = BadcatPpRuleEvaluator.extractContentText(
+            SourceDocument("https://reader.example/chapter/1", "<div>text</div>"),
+            BadcatPpRule(ruleTypeValue = 0, pageRule = """<div>(.*?)</div>"""),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+
+    @Test
     fun xpathPpRuleReturnsNullWhenNoNodeMatches() {
         val result = BadcatPpRuleEvaluator.extractScalar(
             SourceDocument("https://reader.example/", "<p>text</p>"),

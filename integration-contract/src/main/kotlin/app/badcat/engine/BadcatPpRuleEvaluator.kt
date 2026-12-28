@@ -2,6 +2,9 @@ package app.badcat.engine
 
 import com.google.gson.JsonParser
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
 import org.seimicrawler.xpath.JXDocument
 
 data class BadcatVideoLink(val title: String, val url: String)
@@ -67,6 +70,77 @@ object BadcatPpRuleEvaluator {
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Badcat PPRule uses an unknown ruleType value",
             )
+        }
+    }
+
+    /**
+     * Extracts a novel body using the recovered TransUtils text-node traversal subset.
+     *
+     * Only XPath rules are accepted here: the recovered original novel content rules
+     * use XPath, and the regex path has not been proven to share this DOM traversal.
+     * Text nodes retain their wholeText; <br> and <p> create line boundaries. Other
+     * elements are traversed without inventing block-layout semantics.
+     */
+    fun extractContentText(
+        document: SourceDocument,
+        rule: BadcatPpRule,
+    ): EngineResult<String?> {
+        if (rule.pageRule.isBlank()) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Badcat content PPRule pageRule is blank",
+            )
+        }
+        if (rule.ruleType != BadcatPpRuleType.XPATH) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Badcat novel content text extraction currently requires a verified XPath rule",
+            )
+        }
+        return try {
+            val context = JXDocument.create(Jsoup.parse(document.body, document.url))
+            val selected = context.selN(rule.pageRule).orEmpty().firstOrNull()
+                ?: return EngineResult.Success(null)
+            if (!selected.isElement) {
+                return EngineResult.Success(selected.asString())
+            }
+            val output = StringBuilder()
+            appendTransUtilsText(selected.asElement(), output)
+            EngineResult.Success(output.toString())
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "Badcat XPath content PPRule could not be evaluated",
+                error,
+            )
+        }
+    }
+
+    private fun appendTransUtilsText(node: Node, output: StringBuilder) {
+        if (node is TextNode) {
+            output.append(node.wholeText)
+            return
+        }
+        if (node is Element) {
+            when (node.normalName()) {
+                "br" -> {
+                    output.append('\\n')
+                    return
+                }
+                "p" -> {
+                    appendLineBoundary(output)
+                    node.childNodes().forEach { appendTransUtilsText(it, output) }
+                    appendLineBoundary(output)
+                    return
+                }
+            }
+        }
+        node.childNodes().forEach { appendTransUtilsText(it, output) }
+    }
+
+    private fun appendLineBoundary(output: StringBuilder) {
+        if (output.isNotEmpty() && output.last() != '\\n') {
+            output.append('\\n')
         }
     }
 
