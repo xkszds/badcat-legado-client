@@ -16,5 +16,5 @@
 
 ## 边界
 
-- 本项只解决纯 no-wrap block 的单行测量；Canvas 水平平移、横向手势、点击/选区/无障碍节点的横向坐标跟随仍需接入后续任务，未接入前超宽内容仍不能算完整交互等价。
+- 本项只解决纯 no-wrap block 的单行测量；章节级 Canvas 水平平移、横向手势、点击/选区/无障碍节点横向坐标已由后续任务770接入。
 - 不支持的 mixed blocks/特殊水平布局仍走 WebView fallback；旧 renderer/WebView fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
