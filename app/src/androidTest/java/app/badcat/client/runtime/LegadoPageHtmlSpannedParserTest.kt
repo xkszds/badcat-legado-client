@@ -1585,7 +1585,7 @@ class LegadoPageHtmlSpannedParserTest {
             LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
         ).any { it.mode == "normal" })
 
-        listOf("break-spaces")
+        listOf("unknown-value")
             .forEach { value ->
                 val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
                     "<p style=\"white-space:$value\">Unsupported</p>", density = 1f,
@@ -1612,9 +1612,8 @@ class LegadoPageHtmlSpannedParserTest {
             nowrapIndex, nowrapIndex + 1, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
         ).any { it.mode == "nowrap" })
 
-        val breakSpaces = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            "<p style=\"white-space:break-spaces\">A  B</p>", density = 1f,
-        )
+        val breakSpacesHtml = "<p style=\"white-space:break-spaces\">A  B</p>"
+        val breakSpaces = LegadoPageHtmlSpannedParser.parseWithSourceMap(breakSpacesHtml, density = 1f)
         assertEquals(null, breakSpaces.unsupportedReason)
         assertTrue(breakSpaces.spanned.toString().contains("A  B"))
         val breakSpacesIndex = breakSpaces.spanned.toString().indexOf("A")
@@ -1622,6 +1621,11 @@ class LegadoPageHtmlSpannedParserTest {
             breakSpacesIndex, breakSpacesIndex + 1,
             LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
         ).any { it.mode == "break-spaces" })
+        val breakSpacesMap = requireNotNull(breakSpaces.sourceLayoutMap)
+        val breakSpacesSourceB = breakSpacesHtml.indexOf("B")
+        val breakSpacesLayoutB = breakSpaces.spanned.toString().indexOf("B")
+        assertEquals(breakSpacesLayoutB, breakSpacesMap.sourceToLayout(breakSpacesSourceB))
+        assertEquals(breakSpacesSourceB, breakSpacesMap.layoutToSource(breakSpacesLayoutB))
 
         val defaultPreMarker = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<pre>Default  pre</pre>", density = 1f,

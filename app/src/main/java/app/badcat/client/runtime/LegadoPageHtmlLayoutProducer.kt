@@ -738,7 +738,7 @@ internal object LegadoPageHtmlLayoutProducer {
      * A block whose entire visible content is effectively pre/nowrap can be
      * measured on a wider StaticLayout line box. Mixed normal/no-wrap blocks keep
      * the viewport width because widening would silently disable wrapping elsewhere.
-     * Unsupported horizontal layout decorations return an unsupported reason instead of publishing an inaccurate Canvas layout.
+     * Horizontal decorations prevent widening; keep the viewport width and let noWrapWhiteSpaceFits fail closed if a no-wrap run overflows.
      */
     private fun noWrapLayoutWidthPx(spanned: Spanned, paint: TextPaint, viewportWidthPx: Int): Int {
         val markers = spanned.getSpans(

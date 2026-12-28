@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜823
+
+- Canvas HTML whitespace 补齐 `white-space: break-spaces` 安全子集：只接受孤立内部 U+0020 空格，复杂连续/首尾空格、TAB/form-feed 与自动换行边界仍 fail closed；source-map 双向映射契约补强。文档同步准确列出 pre/pre-wrap/pre-line/nowrap/break-spaces 支持边界。详见 `docs/task-registers/02-READER-823.md`。
+
+---
+
 # 第二类最新迁移补记｜822
 
 - 旧正文 WebView 已退役后，native HTML/CSS/image pipeline 中的旧 fallback 方法名、注释和测试描述同步改为“unsupported native content / fail closed”；不改变实际支持范围和 unsupported reason。CSS 编辑器 WebView preview、非 reader WebView、图片解码内部 fallback 与历史 DOM anchor 迁移保留。详见 `docs/task-registers/02-READER-822.md`。

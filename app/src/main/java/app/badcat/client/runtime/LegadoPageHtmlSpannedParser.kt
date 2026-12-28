@@ -3686,7 +3686,7 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     internal class CssWhiteSpaceSpan(val mode: String, val depth: Int) : CharacterStyle() {
-        init { require(mode in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap") && depth > 0) }
+        init { require(mode in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap", "break-spaces") && depth > 0) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
