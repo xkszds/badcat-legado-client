@@ -3,6 +3,7 @@ package app.badcat.client
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -13,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import androidx.preference.PreferenceManager
+import io.legado.app.constant.PreferKey
 
 /** Persistent controls for the reading screen. */
 class ReaderSettingsActivity : Activity() {
@@ -67,6 +69,17 @@ class ReaderSettingsActivity : Activity() {
         }
         addSwitch(group, "音量键翻页", "使用音量加减键向前或向后翻动正文", KEY_VOLUME_PAGE, true, fg, secondary)
         divider(group)
+        addSwitch(
+            group,
+            "双指替换预览",
+            "双指按住正文可临时预览另一种替换规则效果，松开后恢复",
+            PreferKey.twoFingerReplacePreview,
+            false,
+            fg,
+            secondary,
+            preferenceStore = legadoPrefs,
+        )
+        divider(group)
         lockSummary = addAction(group, "阅读锁屏时间", lockLabel(), "控制阅读时保持屏幕常亮的时长", fg, secondary) { chooseLockDuration() }
         divider(group)
         addSwitch(group, "展示阅读进度", "显示阅读进度条和进度信息", KEY_SHOW_PROGRESS, true, fg, secondary)
@@ -117,7 +130,16 @@ class ReaderSettingsActivity : Activity() {
         setContentView(root)
     }
 
-    private fun addSwitch(parent: LinearLayout, title: String, subtitle: String, key: String, default: Boolean, fg: Int, secondary: Int) {
+    private fun addSwitch(
+        parent: LinearLayout,
+        title: String,
+        subtitle: String,
+        key: String,
+        default: Boolean,
+        fg: Int,
+        secondary: Int,
+        preferenceStore: SharedPreferences = prefs,
+    ) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(10), 0, dp(10))
@@ -127,8 +149,10 @@ class ReaderSettingsActivity : Activity() {
                 addView(TextView(this@ReaderSettingsActivity).apply { text = subtitle; textSize = 12f; setTextColor(secondary); setPadding(0, dp(4), 0, 0) })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(Switch(this@ReaderSettingsActivity).apply {
-                isChecked = prefs.getBoolean(key, default)
-                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+                isChecked = preferenceStore.getBoolean(key, default)
+                setOnCheckedChangeListener { _, checked ->
+                    preferenceStore.edit().putBoolean(key, checked).apply()
+                }
             })
         }
         parent.addView(row)
