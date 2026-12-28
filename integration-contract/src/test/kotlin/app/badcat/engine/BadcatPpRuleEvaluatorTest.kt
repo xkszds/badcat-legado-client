@@ -51,7 +51,7 @@ class BadcatPpRuleEvaluatorTest {
             BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
         )
         assertEquals(
-            "  First bold\\nSecond\\nline\\nend\\n",
+            "  First bold\nSecond\nline\nend\n",
             assertIs<EngineResult.Success<String?>>(result).value,
         )
     }

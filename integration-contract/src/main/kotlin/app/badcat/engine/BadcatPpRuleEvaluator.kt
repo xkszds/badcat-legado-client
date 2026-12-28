@@ -124,7 +124,7 @@ object BadcatPpRuleEvaluator {
         if (node is Element) {
             when (node.normalName()) {
                 "br" -> {
-                    output.append('\\n')
+                    output.append('\n')
                     return
                 }
                 "p" -> {
@@ -139,8 +139,8 @@ object BadcatPpRuleEvaluator {
     }
 
     private fun appendLineBoundary(output: StringBuilder) {
-        if (output.isNotEmpty() && output.last() != '\\n') {
-            output.append('\\n')
+        if (output.isNotEmpty() && output.last() != '\n') {
+            output.append('\n')
         }
     }
 
