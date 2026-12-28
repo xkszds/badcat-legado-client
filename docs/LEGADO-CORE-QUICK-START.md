@@ -14,7 +14,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 757：View detach 时取消待确认高亮双击、清空双指替换预览第一触点时间戳，并取消下拉书签动画/偏移，避免临时 detach/reattach 继承不可能完成的旧触摸流；保留文本选区与可复用 Magnifier。扩展 ReaderView contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-757.md`。
+- 最新任务 758：将 CSS `text-indent: hanging` 从旧 WebView 迁入 Canvas；native gate、Spanned parser、StaticLayout 和 measured columns 已接通，有界 px/pt/em/% 支持，首行保持 flush、续行缩进；`each-line` 继续 fail-closed。回归源码已同步，未运行构建/测试/CI。详情见 `docs/task-registers/02-READER-758.md`。
 - 最新任务 756：宿主永久销毁时取消待确认的高亮双击状态，并将 downAt 归零，避免旧触摸时间影响重新挂载后的双指替换预览资格；扩展 host destroy contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-756.md`。
 - 前序任务 755：永久销毁时除释放 Magnifier 外，清空长按/手柄/选区/UTF-16 锚点、连续滚动拖动态与 active pointer，并 recycle/清空 VelocityTracker；普通 detach 保持复用。扩展 host destroy contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-755.md`。
 - 前序任务 754：阅读宿主永久销毁时 dismiss 并清空缓存的 Canvas 选区 Magnifier 引用；普通 detach 仍保留可复用实例。扩展 contract 覆盖新触摸/多指/禁用/抬起/取消/detach/host destroy；静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-754.md`。
