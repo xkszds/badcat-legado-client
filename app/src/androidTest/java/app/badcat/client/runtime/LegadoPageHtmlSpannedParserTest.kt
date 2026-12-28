@@ -2297,7 +2297,7 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun repeatedImageSourceRetainsEachOccurrenceAltAndMissingAltSlot() {
+    fun repeatedImageSourceRetainsNonEmptyDecorativeAndMissingAltSlots() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<img src="same.png" alt="First &amp; primary"><img src="same.png" alt="Second"><img src="same.png" alt=""><img src="same.png">""",
             density = 1f,

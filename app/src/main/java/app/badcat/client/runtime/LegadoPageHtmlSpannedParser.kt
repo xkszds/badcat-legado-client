@@ -209,8 +209,8 @@ internal object LegadoPageHtmlSpannedParser {
 
     /**
      * Preserve active-document img alt metadata before Html.fromHtml turns the element
-     * into ImageSpan. The shared HTML scanner keeps inert/foreign duplicate occurrences
-     * out of the source-keyed occurrence queue.
+     * into ImageSpan. Keep missing alt (null) distinct from explicit alt="" (decorative).
+     * The shared scanner excludes inert/foreign occurrences from the source-keyed queue.
      */
     internal fun collectImageAltTexts(html: String): Map<String, List<String?>> {
         val descriptions = LinkedHashMap<String, MutableList<String?>>()
