@@ -489,13 +489,17 @@ internal object LegadoPageHtmlLayoutProducer {
     private fun noWrapWhiteSpaceFits(spanned: Spanned, layout: StaticLayout): Boolean {
         val markers = spanned.getSpans(
             0, spanned.length, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
-        )
+        ).filter { spanned.getSpanStart(it) >= 0 && spanned.getSpanEnd(it) > spanned.getSpanStart(it) }
         if (markers.isEmpty()) return true
-        var runStart = -1
-        var runMode: String? = null
-        fun finishRun(end: Int): Boolean {
-            if (runStart < 0 || end <= runStart) return true
-            var cursor = runStart
+        val starts = markers.groupBy { spanned.getSpanStart(it) }
+        val ends = markers.groupBy { spanned.getSpanEnd(it) }
+        val boundaries = (starts.keys + ends.keys).distinct().sorted()
+        val active = HashSet<LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan>()
+        val priority = java.util.PriorityQueue(
+            compareByDescending<LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan> { it.depth },
+        )
+        fun rangeFits(start: Int, end: Int): Boolean {
+            var cursor = start
             while (cursor < end) {
                 val newline = spanned.indexOf("\n", cursor).takeIf { it in cursor until end }
                 val lineEnd = newline ?: end
@@ -506,20 +510,21 @@ internal object LegadoPageHtmlLayoutProducer {
             }
             return true
         }
-        for (index in 0 until spanned.length) {
-            val effective = markers.asSequence()
-                .filter { spanned.getSpanStart(it) <= index && spanned.getSpanEnd(it) > index }
-                .maxByOrNull { it.depth }?.mode
-            val activeMode = effective?.takeIf { it == "pre" || it == "nowrap" }
-            if (activeMode != runMode) {
-                if (!finishRun(index)) return false
-                runStart = if (activeMode == null) -1 else index
-                runMode = activeMode
-            } else if (activeMode != null && runStart < 0) {
-                runStart = index
+        for (index in boundaries.indices) {
+            val boundary = boundaries[index]
+            ends[boundary].orEmpty().forEach(active::remove)
+            starts[boundary].orEmpty().forEach {
+                active += it
+                priority += it
+            }
+            while (priority.peek()?.let { it !in active } == true) priority.poll()
+            val next = boundaries.getOrNull(index + 1) ?: spanned.length
+            val mode = priority.peek()?.mode
+            if (mode == "pre" || mode == "nowrap") {
+                if (!rangeFits(boundary, next)) return false
             }
         }
-        return finishRun(spanned.length)
+        return true
     }
 
     /**
