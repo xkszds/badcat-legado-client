@@ -1497,7 +1497,7 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(sourceBeta, sourceMap.layoutToSource(layoutBeta))
         val sourceSecondSpace = "<style>p { white-space: normal; }</style><p>$source</p>".indexOf("Alpha") + "Alpha ".length
         val layoutAfterCollapsedRun = styled.spanned.toString().indexOf("Beta")
-        assertEquals(layoutAfterCollapsedRun - 1, sourceMap.sourceToLayout(sourceSecondSpace))
+        assertEquals(layoutAfterCollapsedRun, sourceMap.sourceToLayout(sourceSecondSpace))
 
         val preElement = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<pre>Preserve  tabs\t and lines\n</pre>", density = 1f,
