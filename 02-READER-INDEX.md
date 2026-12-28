@@ -1,3 +1,20 @@
+# 第二类专属编号 788｜修复 margin/padding shorthand 覆盖残留 longhand no-op 标记
+
+- 日期：2026-12-28；基于 main `d1d9395cdba9391c2f3558b5986055429670caf4`；承接任务787；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 修复：margin/padding shorthand 重置对应四边时，清除该组所有旧 longhand `CssDefaultNoOpSpan` 标记，防止先前的零值声明在后续非零 shorthand 后残留；两组独立处理。
+- 回归：扩展 parser instrumentation，覆盖先前八个零值 longhand 后应用非零 shorthand，断言不残留边级或 shorthand no-op 标记。
+- 状态：源码与回归源码已补；NOT RUN。旧阅读器/WebView fallback 保留。详见 `docs/task-registers/02-READER-788.md`。
+
+---
+
+# 第二类专属编号 787｜迁移非零 margin/padding shorthand 到 Canvas
+
+- 日期：2026-12-28；基于 main `063cb01dd81f219c4933263393089266cadbca7e`；承接任务786；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- CSS gate/parser 支持 1–4 值非负 px/pt/zero shorthand，按 top/right/bottom/left 展开，保留 shorthand reset 与后续 longhand 覆盖；左右缩进接入 LeadingMarginSpan/StaticLayout rightIndents，上下间距接入现有首末行模型，保持 UTF-16 source map。
+- JVM projection、parser instrumentation、measured Canvas producer 回归源码已补；NOT RUN。详见 `docs/task-registers/02-READER-787.md`。
+
+---
+
 # 第二类专属编号 786｜迁移 CSS 非零右侧 margin/padding 到 Canvas 行布局
 
 - 日期：2026-12-28；基于 main `f1b8cb5a2cef617b3cd77dd3c961ffaf20fe5b8d`；承接任务785；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

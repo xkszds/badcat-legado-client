@@ -2335,7 +2335,9 @@ internal object LegadoPageHtmlSpannedParser {
                     marginRightPx = insets[1]
                     marginBottomPx = insets[2]
                     marginLeftPx = insets[3]
-                    noOpDefaults -= "margin-right"
+                    noOpDefaults.removeAll(
+                        setOf("margin-left", "margin-right", "margin-top", "margin-bottom"),
+                    )
                     if (insets.all { it == 0 }) noOpDefaults += property else noOpDefaults -= property
                 }
                 "margin-right" -> {
@@ -2351,7 +2353,9 @@ internal object LegadoPageHtmlSpannedParser {
                     paddingRightPx = insets[1]
                     paddingBottomPx = insets[2]
                     paddingLeftPx = insets[3]
-                    noOpDefaults -= "padding-right"
+                    noOpDefaults.removeAll(
+                        setOf("padding-left", "padding-right", "padding-top", "padding-bottom"),
+                    )
                     if (insets.all { it == 0 }) noOpDefaults += property else noOpDefaults -= property
                 }
                 "padding-right" -> {

@@ -1,3 +1,9 @@
+# 第二类专属编号 788｜修复 margin/padding shorthand 覆盖残留 longhand no-op 标记（源码与回归已补，未运行）
+
+- margin/padding shorthand 分别清除对应四个 longhand no-op 标记，避免前置零值声明的 CssDefaultNoOpSpan 在后续非零 shorthand reset 后残留；几何值与 CSS 声明顺序不变。
+- 新增 parser instrumentation，覆盖八个零值 longhand 后应用非零 margin/padding shorthand，断言不残留旧边级或 shorthand no-op marker。
+- Gradle/Kotlin compile/JUnit/Instrumentation/API28/API35/CI NOT RUN；未构建 APK；旧阅读器与 WebView fallback 保留。
+
 # 第二类专属编号 787｜迁移非零 margin/padding shorthand 到 Canvas（源码与回归已补，未运行）
 
 - CSS projection 与 Spanned parser 接入 1–4 值非负 px/pt/zero shorthand，按 top/right/bottom/left 展开；保持 margin/padding 各自四边 reset 与后续 longhand 覆盖顺序。

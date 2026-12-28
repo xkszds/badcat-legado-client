@@ -2869,6 +2869,25 @@ class LegadoPageHtmlSpannedParserTest {
             .none { it.property == "margin" || it.property == "padding" })
         assertEquals(5, resetMarker.spanned.getSpans(resetStart, resetStart + 1,
             LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single().insetPx)
+
+        val shorthandClearsEarlierSideNoOps = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-left:0;margin-right:0;margin-top:0;margin-bottom:0;padding-left:0;padding-right:0;padding-top:0;padding-bottom:0;margin:4px 8px 12px 16px;padding:2px 3px">Shorthand clears old no-op markers</p>""",
+            density = 1f,
+        )
+        assertEquals(null, shorthandClearsEarlierSideNoOps.unsupportedReason)
+        val shorthandStart = shorthandClearsEarlierSideNoOps.spanned.toString().indexOf("Shorthand")
+        val staleSideMarkers = shorthandClearsEarlierSideNoOps.spanned.getSpans(
+            shorthandStart, shorthandStart + 1,
+            LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).map { it.property }.toSet()
+        assertTrue(staleSideMarkers.intersect(
+            setOf(
+                "margin-left", "margin-right", "margin-top", "margin-bottom",
+                "padding-left", "padding-right", "padding-top", "padding-bottom",
+            ),
+        ).isEmpty())
+        assertTrue("margin" !in staleSideMarkers)
+        assertTrue("padding" !in staleSideMarkers)
         listOf("margin:4px 2%", "padding:3px 2% 1px", "margin:1px 2px 3px 4px 5px",
             "padding:-1px 2px", "margin:1em").forEach { declaration ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
