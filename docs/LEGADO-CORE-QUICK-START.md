@@ -1,5 +1,7 @@
 # 项目快速启动与当前状态
 
+- 第二类任务774：native CSS projection/parser 接入 hyphens:manual；无 U+00AD 软连字符时走 Canvas，含软连字符或 none/auto/inherit 明确 fallback，source/layout UTF-16 不变。新增 gate/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-774.md。
+
 - 第二类任务773：接入 direction:ltr 纯 LTR 安全子集；native CSS projection 仅放行 ltr，producer 检查 RTL/bidi 强字符及控制符，含双向内容继续 WebView fallback，direction:rtl 不支持。新增 CSS/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-773.md。
 
 - 第二类任务772：native CSS parser 接入显式 text-transform:none no-op；不改变字形或 UTF-16/source map，uppercase/lowercase/capitalize/full-width 等实际字符变换继续 fail-closed。新增 CSS projection/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-772.md。

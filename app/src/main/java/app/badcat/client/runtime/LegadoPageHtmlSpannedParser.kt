@@ -1982,6 +1982,7 @@ internal object LegadoPageHtmlSpannedParser {
         val wordBreakNormalSpecified: Boolean = false,
         val overflowWrapNormalSpecified: Boolean = false,
         val directionLtrSpecified: Boolean = false,
+        val hyphensManualSpecified: Boolean = false,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
@@ -2201,6 +2202,7 @@ internal object LegadoPageHtmlSpannedParser {
         var writingModeHorizontalTbSpecified = false
         var textTransformNoneSpecified = false
         var directionLtrSpecified = false
+        var hyphensManualSpecified = false
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2261,6 +2263,12 @@ internal object LegadoPageHtmlSpannedParser {
                     // measured producer enforces that content precondition.
                     if (!value.equals("ltr", ignoreCase = true)) return null
                     directionLtrSpecified = true
+                }
+                "hyphens" -> {
+                    // manual is the CSS initial mode. A visible soft hyphen needs
+                    // discretionary line-break handling and is guarded in the producer.
+                    if (!value.equals("manual", ignoreCase = true)) return null
+                    hyphensManualSpecified = true
                 }
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
@@ -2628,7 +2636,7 @@ internal object LegadoPageHtmlSpannedParser {
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
             whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified && !writingModeHorizontalTbSpecified &&
-            !textTransformNoneSpecified && !directionLtrSpecified) return null
+            !textTransformNoneSpecified && !directionLtrSpecified && !hyphensManualSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -2645,6 +2653,7 @@ internal object LegadoPageHtmlSpannedParser {
             wordBreakNormalSpecified = wordBreakNormalSpecified,
             overflowWrapNormalSpecified = overflowWrapNormalSpecified,
             directionLtrSpecified = directionLtrSpecified,
+            hyphensManualSpecified = hyphensManualSpecified,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
@@ -3095,6 +3104,9 @@ internal object LegadoPageHtmlSpannedParser {
         if (spec.directionLtrSpecified) {
             output.setSpan(CssDirectionLtrSpan(cssNestingDepth), start, end, flags)
         }
+        if (spec.hyphensManualSpecified) {
+            output.setSpan(CssHyphensManualSpan(cssNestingDepth), start, end, flags)
+        }
         spec.tabSizeSpaces?.let { spaces ->
             output.setSpan(CssTabSizeSpan(spaces, cssNestingDepth), start, end, flags)
         }
@@ -3186,6 +3198,10 @@ internal object LegadoPageHtmlSpannedParser {
 
     /** Carries inherited CSS white-space mode to the source-map/Canvas text projection. */
     internal class CssDirectionLtrSpan(val depth: Int) : CharacterStyle() {
+        override fun updateDrawState(tp: TextPaint) = Unit
+    }
+
+    internal class CssHyphensManualSpan(val depth: Int) : CharacterStyle() {
         override fun updateDrawState(tp: TextPaint) = Unit
     }
 

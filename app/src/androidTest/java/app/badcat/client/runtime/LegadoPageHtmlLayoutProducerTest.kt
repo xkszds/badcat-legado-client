@@ -1518,6 +1518,24 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun manualHyphenationUsesCanvasOnlyWithoutSoftHyphen() {
+        val paint = TextPaint().apply { textSize = 20f }
+        val plain = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="hyphens:manual">No discretionary hyphen</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        val soft = LegadoPageHtmlLayoutProducer.produce(
+            html = "<p style=\"hyphens:manual\">discretionary\u00ADbreak</p>",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue("manual hyphens without SHY should remain native: ${plain.unsupportedReason}", plain.isComplete)
+        assertTrue("manual SHY requires compatibility fallback",
+            !soft.isComplete && soft.unsupportedReason == "html-hyphens-manual-soft-hyphen-unsupported")
+    }
+
+    @Test
     fun explicitDirectionLtrUsesCanvasOnlyForLtrText() {
         val paint = TextPaint().apply { textSize = 20f }
         val ltr = LegadoPageHtmlLayoutProducer.produce(

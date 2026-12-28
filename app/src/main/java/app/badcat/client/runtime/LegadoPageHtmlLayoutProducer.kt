@@ -136,6 +136,12 @@ internal object LegadoPageHtmlLayoutProducer {
                 "html-direction-ltr-bidi-content-unsupported",
             )
         }
+        if (!hyphensManualIsSafe(measuredSpanned)) {
+            return incomplete(
+                emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-hyphens-manual-soft-hyphen-unsupported",
+            )
+        }
         val paddingInsets = paddingResult.second
         val layoutWidthPx = noWrapLayoutWidthPx(measuredSpanned, paint, lineWidthPx)
         val layout = StaticLayout.Builder
@@ -550,6 +556,18 @@ internal object LegadoPageHtmlLayoutProducer {
             }
         }
         return true
+    }
+
+    /**
+     * CSS hyphens:manual only differs from the native default when a discretionary
+     * soft hyphen is present. Keep those blocks on WebView until discretionary
+     * break positions and source/layout offsets are modeled explicitly.
+     */
+    private fun hyphensManualIsSafe(spanned: Spanned): Boolean {
+        val markers = spanned.getSpans(
+            0, spanned.length, LegadoPageHtmlSpannedParser.CssHyphensManualSpan::class.java,
+        )
+        return markers.isEmpty() || spanned.indexOf("\u00AD") < 0
     }
 
     /**

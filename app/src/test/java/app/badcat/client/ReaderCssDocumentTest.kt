@@ -541,6 +541,19 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyManualHyphenationDefault() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "hyphens:manual;"),
+        )
+        assertTrue(css != null && css.contains("hyphens:manual"))
+        listOf("none", "auto", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "hyphens:$value;"),
+            ) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsOnlyDirectionLtr() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "direction:ltr;"),

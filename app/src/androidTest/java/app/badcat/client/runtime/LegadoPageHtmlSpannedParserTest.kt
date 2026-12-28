@@ -2505,6 +2505,27 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun explicitHyphensManualIsNativeButOtherModesFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="hyphens:manual">Manual hyphenation default</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        val index = inline.spanned.toString().indexOf("Manual")
+        assertTrue(inline.spanned.getSpans(
+            index, index + 1, LegadoPageHtmlSpannedParser.CssHyphensManualSpan::class.java,
+        ).any { it.depth > 0 })
+
+        listOf("none", "auto", "inherit").forEach { mode ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="hyphens:$mode">Hyphenation</p>""",
+                density = 1f,
+            )
+            assertTrue("$mode must remain unsupported", unsupported.unsupportedReason != null)
+        }
+    }
+
+    @Test
     fun explicitDirectionLtrIsNativeButRtlDirectionRemainsUnsupported() {
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p style="direction:ltr">Plain left-to-right</p>""",
