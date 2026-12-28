@@ -6,7 +6,7 @@
 
 - 当 HTML block 的所有可见内容都处于最深有效 white-space:pre 或 nowrap marker 下时，measured producer 按整块 Layout.getDesiredWidth 扩展 StaticLayout 的 line box（最大 32,768 px），使显式换行仍分行、超宽长行不被 viewport 强制折行。
 - 混合 normal/pre 内容仍使用 viewport 宽度；如果 no-wrap 子段被迫折行则明确返回原有 unsupported reason，不能为了一个 pre 段把同一 HTML block 的普通段落也变成不换行。
-- 含水平 leading margin、alignment/full-justify、图片或水平线的块暂不扩宽，继续安全回退；异常宽度/超过上限也回退。
+- 含水平 leading margin、alignment/full-justify、任何 ReplacementSpan（包括图片/按钮/MathML 替换内容）等块暂不扩宽，继续安全回退；RTL paragraph direction、异常宽度/超过上限也回退。
 - 扩宽只改变 StaticLayout 测量宽度，不插入正文字符；source/layout UTF-16 map、章节位置和 measured columns 的文字范围保持不变。
 
 ## 回归源码

@@ -17,5 +17,5 @@
 
 ## 边界与后续
 
-- 本项把所有不发生内部换行的 pre/nowrap 内容接入 Canvas；超出 viewport 的 no-wrap 行仍有意保留 WebView 兼容路径，直到 Canvas 水平溢出/横向平移行为完整接管。
+- 本项把 viewport 内不发生内部换行的 pre/nowrap 内容接入 Canvas；纯 LTR、纯 no-wrap block 的超宽长行测量与横向平移已由后续任务769/770接管。mixed normal/pre、RTL 与特殊水平布局仍保留 WebView 兼容路径。
 - `white-space:break-spaces` 仍 fail-closed；不删除旧 renderer/WebView fallback。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。

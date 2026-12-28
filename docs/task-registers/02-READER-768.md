@@ -12,8 +12,8 @@
 
 - JVM native CSS projection 接受 break-spaces。
 - Parser instrumentation 验证原始连续空格保留及 break-spaces marker。
-- Producer instrumentation 验证孤立内部空格可换行进入 Canvas，连续空格明确走 WebView fallback。
+- Producer instrumentation 验证无自动折行的孤立内部空格可进入 Canvas；若自动折行落在保留空格后，或出现连续/行首/行尾空格，则明确走 WebView fallback。
 
 ## 边界
 
-- 这是保守的原生子集，不宣称完整 CSS break-spaces。连续/边界空格、TAB、form-feed 仍走既有 WebView 兼容路径；旧 renderer/fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+- 这是保守的原生子集，不宣称完整 CSS break-spaces。连续/边界空格、自动折行落在保留空格后、TAB、form-feed 仍走既有 WebView 兼容路径；旧 renderer/fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。

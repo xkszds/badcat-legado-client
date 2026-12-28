@@ -7,33 +7,6 @@
 
 ---
 
-# 第二类专属编号 770｜为 Canvas 超宽预格式正文接入横向平移与交互坐标
-
-- 日期：2026-12-28；基于 main `58bd70eab3c4ded012438a38f6277aef81f9492d`；承接任务769；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-
-## 生产调用链
-
-- 新阅读器在提交测量章节时汇总所有 page/line/column 的最大 endPx，得到 chapter-wide horizontal overflow extent；按当前 viewport 宽度计算可平移范围。
-- Canvas drawPage 对整页内容应用统一 horizontalScrollOffsetPx；覆盖普通/连续滚动/翻页动画/模拟翻页缓存，不改变章节 UTF-16 位置和垂直页高。
-- 横向拖动只在真实存在水平溢出且手势以横向为主时接管；从左向右/从右向左均按边界 clamp。到达起始边缘可继续沿原翻页逻辑导航，已经接管的拖动不会误触发页面翻转。
-- hitTest、图片/正文列命中、选区句柄、最近文本列、链接/图片无障碍 bounds 全部反向加回水平偏移；双页 side 判断仍按屏幕坐标，避免平移后把可见左/右半页判反。
-- AccessibilityEvent 提供 scrollX/maxScrollX；节点增加 ACTION_SCROLL_LEFT/RIGHT；横向移动触发同一用户导航回调以解除朗读跟随，并刷新虚拟节点 bounds。
-- RTL 超宽 no-wrap 不使用扩大 line box 后错误右对齐；producer 在检测到 RTL paragraph direction 时明确保留 WebView fallback。LTR 纯 pre/nowrap block 由任务769扩大测量宽度、由本任务横向平移接管。
-
-## 回归源码
-
-- 新增 horizontal geometry JVM 回归：最大偏移、左右拖动边界、无溢出、无障碍按 viewport 比例滚动。
-- 任务769 producer instrumentation 新增 RTL no-wrap overflow fallback 断言。
-- 生产代码覆盖绘制、触摸、命中、选区、链接/图片无障碍与横向滚动动作；未执行验证。
-
-## 边界
-
-- 横向平移是章节级共享偏移，和 WebView document horizontal scroll 的整体移动一致；不保存独立横向阅读进度。
-- 仅对任务769支持的纯 LTR no-wrap blocks 接管超宽显示；mixed normal/pre、RTL、leading margin、alignment/full-justify、image/HR 等仍走旧 WebView fallback。
-- 未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧 renderer/WebView fallback 保留。
-
----
-
 # 第二类专属编号 769｜将纯预格式块的超宽长行测量为单行 Canvas 内容
 
 - 日期：2026-12-28；基于 main 379294b45561264bbbba5470c241fb284c186181；承接任务768；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
@@ -42,7 +15,7 @@
 
 - 当 HTML block 的所有可见内容都处于最深有效 white-space:pre 或 nowrap marker 下时，measured producer 按整块 Layout.getDesiredWidth 扩展 StaticLayout 的 line box（最大 32,768 px），使显式换行仍分行、超宽长行不被 viewport 强制折行。
 - 混合 normal/pre 内容仍使用 viewport 宽度；如果 no-wrap 子段被迫折行则明确返回原有 unsupported reason，不能为了一个 pre 段把同一 HTML block 的普通段落也变成不换行。
-- 含水平 leading margin、alignment/full-justify、图片或水平线的块暂不扩宽，继续安全回退；异常宽度/超过上限也回退。
+- 含水平 leading margin、alignment/full-justify、任何 ReplacementSpan（包括图片/按钮/MathML 替换内容）等块暂不扩宽，继续安全回退；RTL paragraph direction、异常宽度/超过上限也回退。
 - 扩宽只改变 StaticLayout 测量宽度，不插入正文字符；source/layout UTF-16 map、章节位置和 measured columns 的文字范围保持不变。
 
 ## 回归源码
@@ -71,11 +44,11 @@
 
 - JVM native CSS projection 接受 break-spaces。
 - Parser instrumentation 验证原始连续空格保留及 break-spaces marker。
-- Producer instrumentation 验证孤立内部空格可换行进入 Canvas，连续空格明确走 WebView fallback。
+- Producer instrumentation 验证无自动折行的孤立内部空格可进入 Canvas；若自动折行落在保留空格后，或出现连续/行首/行尾空格，则明确走 WebView fallback。
 
 ## 边界
 
-- 这是保守的原生子集，不宣称完整 CSS break-spaces。连续/边界空格、TAB、form-feed 仍走既有 WebView 兼容路径；旧 renderer/fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+- 这是保守的原生子集，不宣称完整 CSS break-spaces。连续/边界空格、自动折行落在保留空格后、TAB、form-feed 仍走既有 WebView 兼容路径；旧 renderer/fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
 
 ---
 
@@ -98,7 +71,7 @@
 
 ## 边界与后续
 
-- 本项把所有不发生内部换行的 pre/nowrap 内容接入 Canvas；超出 viewport 的 no-wrap 行仍有意保留 WebView 兼容路径，直到 Canvas 水平溢出/横向平移行为完整接管。
+- 本项把 viewport 内不发生内部换行的 pre/nowrap 内容接入 Canvas；纯 LTR、纯 no-wrap block 的超宽长行测量与横向平移已由后续任务769/770接管。mixed normal/pre、RTL 与特殊水平布局仍保留 WebView 兼容路径。
 - `white-space:break-spaces` 仍 fail-closed；不删除旧 renderer/WebView fallback。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
 
 ---
