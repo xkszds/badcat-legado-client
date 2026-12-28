@@ -1,3 +1,9 @@
+# 第二类专属编号 813｜解除 Badcat DOM 净化策略对 Canvas 阅读的阻断
+
+- Canvas layout 不再因 `requiresWebViewForUrl` 判定而 return/等待旧 fallback；章节继续进入 native CSS 与 page layout。保留 URL policy 供非 reader WebView。后续任务继续移除 reader-side page-finished injection/host。验证 NOT RUN。详见 `docs/task-registers/02-READER-813.md`。
+
+---
+
 # 第二类专属编号 812｜删除 DOM anchor state 中的孤儿迁移 lease 字段
 
 - 删除 DOM anchor state 中无消费者的 pendingLegacyScrollMigration chapter/document fields 和 clear method；state test 保留 highlight identity fence。其余 bookmark/viewport/native fallback state 与持久化 keys 不变。验证 NOT RUN。详见 `docs/task-registers/02-READER-812.md`。

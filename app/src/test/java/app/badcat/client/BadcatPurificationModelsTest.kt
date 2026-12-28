@@ -200,20 +200,20 @@ class BadcatPurificationModelsTest {
     }
 
     @Test
-    fun nativeReaderKeepsDomPurificationOnTheWebViewFallbackPath() {
+    fun nativeReaderDoesNotBlockCanvasOnWebViewPurificationRequirement() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val schedule = activity.substringAfter("private fun scheduleNativePageLayout()")
             .substringBefore("private fun ")
-        assertTrue(schedule.indexOf("if (!::pageReaderView.isInitialized) return") < schedule.indexOf("requiresWebViewForUrl"))
-        assertTrue(schedule.contains("webViewPurificationAdapter.requiresWebViewForUrl(currentChapterUrl)"))
-        assertTrue(schedule.contains("restorePendingNativeFallbackViewportIfReady()"))
-        assertTrue(schedule.indexOf("requiresWebViewForUrl") < schedule.indexOf("ReaderCssDocument.nativeCss"))
+        assertFalse(schedule.contains("requiresWebViewForUrl"))
+        assertTrue(schedule.contains("ReaderCssDocument.nativeCss"))
+        assertTrue(schedule.contains("pageReaderView.post"))
 
-        val adapter = File("src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
-        assertTrue(adapter.contains("fun requiresWebViewForUrl(pageUrl: String): Boolean"))
-        assertTrue(adapter.contains("BadcatPurificationUrlPolicy.requiresWebViewForPage(coordinator.snapshot(), pageUrl)"))
+        // Keep the URL policy available to non-reader WebView consumers; it no longer
+        // decides whether the native reader is allowed to lay out a chapter.
+        val coordinator = File("src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
+        assertTrue(coordinator.contains("fun requiresWebViewForUrl(pageUrl: String): Boolean"))
+        assertTrue(coordinator.contains("BadcatPurificationUrlPolicy.requiresWebViewForPage(coordinator.snapshot(), pageUrl)"))
     }
-
 
     @Test
     fun webViewPurificationUsesTheActualChapterUrlNotTheSyntheticDocumentBase() {

@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜813
+
+- 删除 `scheduleNativePageLayout()` 中 `requiresWebViewForUrl(currentChapterUrl)` 的 WebView fallback early-return，避免 Badcat DOM 净化策略把章节挡在 Canvas layout 之外；保留 coordinator URL policy 供非 reader WebView 使用。reader-side page-finished injection/host 仍待后续任务退役。验证 NOT RUN。详见 `docs/task-registers/02-READER-813.md`。
+
+---
+
 # 第二类最新迁移补记｜812
 
 - 删除 `LegacyReaderDomAnchorState` 中已无生产消费者的 `pendingLegacyScrollMigrationChapterUrl`、`pendingLegacyScrollMigrationDocumentVersion` 和清理方法；对应 state test 改为仅覆盖 highlight identity fence。Bookmark、scrollY、viewport、native fallback 与持久化数据保持不变。验证 NOT RUN。详见 `docs/task-registers/02-READER-812.md`。

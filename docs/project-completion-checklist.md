@@ -1,3 +1,9 @@
+# 2026-12-28｜解除 Badcat DOM 净化策略对 Canvas 阅读的阻断（第二类专属编号 813）
+
+- 删除 scheduleNativePageLayout 中 requiresWebViewForUrl 的 WebView fallback early-return，避免章节被旧 renderer gate 阻断；保留 Badcat coordinator URL policy 供非 reader WebView 使用。
+
+---
+
 # 2026-12-28｜删除 DOM anchor state 中的孤儿迁移 lease 字段（第二类专属编号 812）
 
 - 删除 LegacyReaderDomAnchorState 中无生产消费者的 pendingLegacyScrollMigration chapter/document fields 与 clear method；state test 仅保留 highlight identity fence。其余 bookmark/scrollY/viewport/native fallback state 与 preferences 不变。
