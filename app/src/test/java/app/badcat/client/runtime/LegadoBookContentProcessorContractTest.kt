@@ -209,7 +209,7 @@ class LegadoBookContentProcessorContractTest {
     @Test
     fun ordinaryLegadoBookDetailAppliesBadcatNameAndAuthorRulesFromRawResponseAfterLegadoFields() {
         val detail = projectFile("src/main/java/io/legado/app/model/webBook/BookInfo.kt").readText()
-        val helperStart = detail.indexOf("private fun applyBadcatBookIdentityRules(")
+        val helperStart = detail.indexOf("private suspend fun applyBadcatBookIdentityRules(")
         val nameRule = detail.indexOf("item.bookNameRule", helperStart)
         val authorRule = detail.indexOf("item.authorRule", helperStart)
         val applyCall = detail.indexOf("applyBadcatBookIdentityRules(")
