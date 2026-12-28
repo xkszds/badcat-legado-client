@@ -1577,6 +1577,36 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         onAutoPageStopped?.invoke()
     }
 
+    /** True only while the first finger is an ordinary, unmoved reader press. */
+    fun canStartReplacePreviewGesture(): Boolean =
+        AppConfig.twoFingerReplacePreview &&
+            downAt > 0L &&
+            !selectionLongPressTriggered &&
+            selectedTextSelection == null &&
+            activeSelectionHandle == null &&
+            !scrollDragging &&
+            !pageDragging &&
+            pageTurnAnimator == null &&
+            !autoPageRunning
+
+    /** The Activity takes ownership of the two-pointer stream after this check succeeds. */
+    fun cancelTouchGesturesForReplacePreview() {
+        removeCallbacks(selectionLongPressRunnable)
+        resetPullBookmarkGesture(animate = false)
+        cancelPageTurn()
+        selectionLongPressTriggered = false
+        activeSelectionHandle = null
+        selectedTextSelection = null
+        selectionAnchorStartUtf16 = null
+        selectionAnchorEndUtf16 = null
+        scrollDragging = false
+        activeScrollPointerId = MotionEvent.INVALID_POINTER_ID
+        velocityTracker?.recycle()
+        velocityTracker = null
+        downAt = 0L
+        invalidate()
+    }
+
     private fun drawVisibleScrollPages(canvas: Canvas) {
         val value = chapter ?: return
         val pageHeight = scrollPageHeightPx()
