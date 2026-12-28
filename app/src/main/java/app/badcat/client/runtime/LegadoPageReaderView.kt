@@ -1417,7 +1417,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun canScrollHorizontally(forward: Boolean): Boolean {
-        if (pageTurnAnimator != null || pageDragging || scrollDragging) return false
+        if (contentWidthPx() <= 0f || pageTurnAnimator != null || pageDragging || scrollDragging) return false
         val maximum = horizontalScrollMaxPx()
         return if (forward) horizontalScrollOffsetPx < maximum else horizontalScrollOffsetPx > 0f
     }
@@ -1441,6 +1441,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         if (w != oldw || h != oldh) {
             clampHorizontalScrollOffset()
+            horizontalPanDragging = false
+            horizontalPanStartOffsetPx = horizontalScrollOffsetPx
             invalidateSimulationBitmaps()
             if (pageTurnAnimator != null || !scrollScroller.isFinished) cancelPageTurn()
             if (pageAnimMode == PageAnim.scrollPageAnim) {
