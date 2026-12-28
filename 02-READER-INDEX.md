@@ -5,6 +5,8 @@
 
 ## 生产调用链
 
+- 实际业务闭环：`SourceBookActivity` 原生阅读路径取得 `ReaderCssDocument.nativeCss()`；该方法调用 `renderNativeRules()`，结果写入 `LegadoPageLayoutInput.additionalCss`，经 `LegadoPageReaderLayoutCoordinator` → `LegadoPageChapterBodyLayoutProducer` → `LegadoPageHtmlLayoutProducer` → `LegadoPageHtmlSpannedParser` 生成右侧 span，再由 `StaticLayout.Builder.setIndents(null, rightIndents)` 测量并输出 Canvas HTML columns。任何超出支持边界的情况沿既有 unsupportedReason/协调器门禁回到 WebView，不发布部分 Canvas 页面。
+- 固定上游细节：固定版本 `TextChapterLayout.kt` 使用 `StaticLayout.Builder.setIndents(null, HangingLineWidth.rightIndents(...))`；`HangingLineWidth.kt` 明确指出数组短于最终行数时会重复末项，因此本迁移按 Spanned UTF-16 最大行数预留数组，并用后续未缩进段落回归锁定不串段。
 - `ReaderCssDocument.renderNativeRules` 放行有界非负 `margin-right` / `padding-right` px/pt longhand；零百分比仍按无操作值放行。非零 `margin` / `padding` shorthand、非零百分比及不支持单位继续 fail-closed。
 - `LegadoPageHtmlSpannedParser` 按 CSS 声明顺序维护 margin-right/padding-right；`margin:0` 只清除 margin 四边，`padding:0` 只清除 padding 四边，后续 longhand 可重新覆盖。两项右侧值相加为 `CssRightInsetSpan`，不插入字符、不改变 source/layout map。
 - 只有 p/div/blockquote/pre/list/heading/sectioning 等块级元素的 CSS span 才生成右侧几何；行内 span、伪元素和不能确认块级语义的标签继续 fail-closed，避免把 inline margin 错当成整行缩进。
