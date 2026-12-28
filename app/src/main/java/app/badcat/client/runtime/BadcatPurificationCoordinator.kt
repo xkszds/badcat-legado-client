@@ -42,11 +42,10 @@ class BadcatPurificationCoordinator(
 }
 
 /**
- * Page-generation fence for WebView injection callbacks.
+ * Page-generation fence for an app-owned WebView injection callback.
  *
- * JavaScript enablement belongs to the owning WebView host's scoped executor.
- * This lifecycle only decides whether a
- * page-finished callback still belongs to the current document.
+ * The lifecycle validates only document URL and generation. The owning WebView
+ * host retains control of JavaScript settings and page-specific follow-up.
  */
 internal class WebViewPurificationInjectionLifecycle {
     data class Ticket internal constructor(
@@ -60,13 +59,11 @@ internal class WebViewPurificationInjectionLifecycle {
     fun begin(
         pageUrl: String,
         currentUrl: String?,
-        hasScript: Boolean,
     ): Ticket? {
         // A stale page-finished callback must not invalidate the current page's ticket.
         if (currentUrl != pageUrl) return null
         generation++
-        // A matching page without an injection still owns a completion ticket: reader
-        // restoration must wait until this generation has superseded older injections.
+        // A matching page without an injection still owns a ticket, superseding older callbacks.
         return Ticket(generation, pageUrl)
     }
 
@@ -81,13 +78,13 @@ class BadcatWebViewPurificationAdapter(
 ) {
     private val lifecycles = java.util.WeakHashMap<WebView, WebViewPurificationInjectionLifecycle>()
 
-    /** Native Canvas cannot execute arbitrary DOM scripts; retain the WebView path when required. */
+    /** Capability query for non-reader consumers that can choose a DOM-capable WebView host. */
     fun requiresWebViewForUrl(pageUrl: String): Boolean =
         BadcatPurificationUrlPolicy.requiresWebViewForPage(coordinator.snapshot(), pageUrl)
 
     /**
-     * Injects only into the current fallback document. The supplied evaluator must be the
-     * LegacyReaderWebViewHost evaluator so injection and reader DOM scripts share one JS lease.
+     * Injects into the current host-owned WebView document. The evaluator is supplied
+     * by that host; this adapter does not own WebSettings or renderer lifecycle.
      */
     fun onPageFinished(
         webView: WebView,
@@ -103,7 +100,6 @@ class BadcatWebViewPurificationAdapter(
         val ticket = lifecycle.begin(
             pageUrl = documentUrl.orEmpty(),
             currentUrl = webView.url,
-            hasScript = script != null,
         ) ?: run {
             onPageReady(false)
             return
@@ -123,8 +119,8 @@ class BadcatWebViewPurificationAdapter(
 
         try {
             evaluateJavascript(injection) {
-                // DOM restoration must run after the injection evaluator has completed.
-                // No WebSettings mutation here: the shared host executor owns JS restoration.
+                // Notify the owning host only after its supplied evaluator completes.
+                // The host retains ownership of WebSettings and page-specific follow-up.
                 deliverPageReady()
             }
         } catch (error: Exception) {

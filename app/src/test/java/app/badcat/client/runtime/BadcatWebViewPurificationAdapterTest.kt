@@ -9,104 +9,93 @@ class BadcatWebViewPurificationAdapterTest {
     fun staleInjectionCompletionCannotAffectTheNextDocument() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         val first = lifecycle.begin(
-            "https://reader.invalid/1/",
-            "https://reader.invalid/1/",
-            hasScript = true,
+            "https://webview.example/1/",
+            "https://webview.example/1/",
         )!!
         val second = lifecycle.begin(
-            "https://reader.invalid/2/",
-            "https://reader.invalid/2/",
-            hasScript = false,
+            "https://webview.example/2/",
+            "https://webview.example/2/",
         )
         assertTrue(second != null)
-        assertTrue(lifecycle.complete(second!!, "https://reader.invalid/2/"))
-        assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
+        assertTrue(lifecycle.complete(second!!, "https://webview.example/2/"))
+        assertFalse(lifecycle.complete(first, "https://webview.example/2/"))
     }
 
     @Test
     fun consecutiveInjectedPagesRejectTheOlderGeneration() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         val first = lifecycle.begin(
-            "https://reader.invalid/1/",
-            "https://reader.invalid/1/",
-            hasScript = true,
+            "https://webview.example/1/",
+            "https://webview.example/1/",
         )!!
         val second = lifecycle.begin(
-            "https://reader.invalid/2/",
-            "https://reader.invalid/2/",
-            hasScript = true,
+            "https://webview.example/2/",
+            "https://webview.example/2/",
         )!!
 
-        assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
-        assertTrue(lifecycle.complete(second, "https://reader.invalid/2/"))
+        assertFalse(lifecycle.complete(first, "https://webview.example/2/"))
+        assertTrue(lifecycle.complete(second, "https://webview.example/2/"))
     }
 
     @Test
     fun completionForSameUrlButOlderGenerationIsRejected() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         val first = lifecycle.begin(
-            "https://reader.invalid/same/",
-            "https://reader.invalid/same/",
-            hasScript = true,
+            "https://webview.example/same/",
+            "https://webview.example/same/",
         )!!
         val second = lifecycle.begin(
-            "https://reader.invalid/same/",
-            "https://reader.invalid/same/",
-            hasScript = true,
+            "https://webview.example/same/",
+            "https://webview.example/same/",
         )!!
 
-        assertFalse(lifecycle.complete(first, "https://reader.invalid/same/"))
-        assertTrue(lifecycle.complete(second, "https://reader.invalid/same/"))
+        assertFalse(lifecycle.complete(first, "https://webview.example/same/"))
+        assertTrue(lifecycle.complete(second, "https://webview.example/same/"))
     }
 
     @Test
-    fun currentPageWithoutInjectionInvalidatesAnOlderTicket() {
+    fun currentPageGenerationInvalidatesOlderTicket() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         val first = lifecycle.begin(
-            "https://reader.invalid/1/",
-            "https://reader.invalid/1/",
-            hasScript = true,
+            "https://webview.example/1/",
+            "https://webview.example/1/",
         )!!
 
         val currentWithoutScript = lifecycle.begin(
-            "https://reader.invalid/2/",
-            "https://reader.invalid/2/",
-            hasScript = false,
+            "https://webview.example/2/",
+            "https://webview.example/2/",
         )
         assertTrue(currentWithoutScript != null)
-        assertFalse(lifecycle.complete(first, "https://reader.invalid/2/"))
-        assertTrue(lifecycle.complete(currentWithoutScript!!, "https://reader.invalid/2/"))
+        assertFalse(lifecycle.complete(first, "https://webview.example/2/"))
+        assertTrue(lifecycle.complete(currentWithoutScript!!, "https://webview.example/2/"))
     }
 
     @Test
     fun stalePageCallbackDoesNotInvalidateTheCurrentInjectionTicket() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         val current = lifecycle.begin(
-            "https://reader.invalid/current/",
-            "https://reader.invalid/current/",
-            hasScript = true,
+            "https://webview.example/current/",
+            "https://webview.example/current/",
         )!!
 
         assertTrue(
             lifecycle.begin(
-                "https://reader.invalid/stale/",
-                "https://reader.invalid/current/",
-                hasScript = true,
+                "https://webview.example/stale/",
+                "https://webview.example/current/",
             ) == null,
         )
-        assertTrue(lifecycle.complete(current, "https://reader.invalid/current/"))
+        assertTrue(lifecycle.complete(current, "https://webview.example/current/"))
     }
 
     @Test
-    fun matchingPageWithoutScriptStillProducesACompletionTicket() {
+    fun matchingPageAlwaysProducesACompletionTicket() {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         val ticket = lifecycle.begin(
-            "https://reader.invalid/no-script/",
-            "https://reader.invalid/no-script/",
-            hasScript = false,
+            "https://webview.example/no-script/",
+            "https://webview.example/no-script/",
         )
         assertTrue(ticket != null)
-        assertTrue(lifecycle.complete(ticket!!, "https://reader.invalid/no-script/"))
+        assertTrue(lifecycle.complete(ticket!!, "https://webview.example/no-script/"))
     }
 
     @Test
@@ -114,9 +103,8 @@ class BadcatWebViewPurificationAdapterTest {
         val lifecycle = WebViewPurificationInjectionLifecycle()
         assertTrue(
             lifecycle.begin(
-                "https://reader.invalid/stale/",
-                "https://reader.invalid/current/",
-                hasScript = true,
+                "https://webview.example/stale/",
+                "https://webview.example/current/",
             ) == null,
         )
     }

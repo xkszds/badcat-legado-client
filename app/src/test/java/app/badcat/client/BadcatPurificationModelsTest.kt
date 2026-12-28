@@ -186,7 +186,7 @@ class BadcatPurificationModelsTest {
     }
 
     @Test
-    fun webViewFallbackIsRequiredOnlyWhenEnabledPageInjectionCanRun() {
+    fun webViewCapabilityIsReportedOnlyWhenEnabledPageInjectionCanRun() {
         val enabled = BadcatPurificationSnapshot(
             webViewAdFilterEnabled = true,
             webViewInjectionScript = "window.badcatFilter = true;",
@@ -200,7 +200,7 @@ class BadcatPurificationModelsTest {
     }
 
     @Test
-    fun nativeReaderDoesNotBlockCanvasOnWebViewPurificationRequirement() {
+    fun nativeCanvasDoesNotConsultNonReaderWebViewCapabilityQuery() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val schedule = activity.substringAfter("private fun scheduleNativePageLayout()")
             .substringBefore("private fun ")

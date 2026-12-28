@@ -1,3 +1,9 @@
+## 2026-12-29 cross-category update｜第二类任务 818–820
+
+正文 reader WebView fallback 已退役（第二类818/819）。第四类 `BadcatWebViewPurificationAdapter`、`requiresWebViewForUrl` capability query 与 AdMark/AdBlock coordinator 仍保留给非 reader WebView consumer；它们不再参与 `SourceBookActivity` 的章节渲染或 fallback 决策。第二类820移除 adapter 注释中对已删除 `LegacyReaderWebViewHost`/reader DOM restore/shared JS lease 的耦合，并将 lifecycle ticket 简化为 URL + generation，不改变注入策略、AdMark 语义或 WebSettings 所有权。
+
+---
+
 # 第四类专属登记簿：AdBlock / AdMark
 
 专属编号从 1 开始。归类依据是任务主要交付目标为原版广告净化、广告拦截、广告标记、WebView 广告注入、AdMark 服务或净化设置交互。

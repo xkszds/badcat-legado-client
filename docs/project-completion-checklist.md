@@ -1,3 +1,11 @@
+# 2026-12-29｜第二类专属编号 820：解耦非 reader WebView 净化 adapter
+
+- WebViewPurificationInjectionLifecycle 删除无效 hasScript 参数，generation ticket 仅依赖当前 document URL；无脚本页面仍能 supersede 旧回调。
+- BadcatWebViewPurificationAdapter 注释不再引用已删除 LegacyReaderWebViewHost、reader DOM restore 或 shared JS lease；保留 host-supplied evaluator、非 reader requiresWebViewForUrl capability query、AdMark/AdBlock coordinator。第四类登记簿追加 cross-category 边界说明。
+- Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN；未修改 workflow、未启动/取消 CI、未访问服务器、未操作原始 APK/原始数据。
+
+---
+
 # 2026-12-29｜第二类专属编号 819：删除孤儿 WebView JS lease 与程序化滚动状态
 
 - 删除无生产 owner 的 ScopedWebViewJavascriptExecutor 及其专属测试；ReadAloudReaderScrollState 移除 WebView programmatic-scroll generation/onScrolled/onIdle，仅保留朗读跟随请求 generation。ReaderCssDocument 删除无调用者的 hasActiveCss/activeCss HTML CSS builder，保留 Canvas nativeCss/renderRules 和 CSS editor preview。非 reader WebView、第四类净化与历史 viewport 数据不动。

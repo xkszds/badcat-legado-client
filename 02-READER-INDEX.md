@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜820
+
+- 旧正文 reader WebView 已删除；第四类通用 WebView adapter 保留给非 reader host。删除生命周期的无效 `hasScript` 参数，清理对已退役 LegacyReader host/DOM restore/shared JS lease 的注释耦合；保留非 reader `requiresWebViewForUrl` capability query 和 AdBlock/AdMark 注入。验证 NOT RUN。详见 `docs/task-registers/02-READER-820.md`。
+
+---
+
 # 第二类最新迁移补记｜819
 
 - 删除无生产 owner 的 ScopedWebViewJavascriptExecutor；ReadAloudReaderScrollState 收敛为 speech-follow generation，移除旧 programmatic WebView scroll lease。ReaderCssDocument 删除孤儿 hasActiveCss/activeCss，保留 Canvas nativeCss 与 CSS editor preview。非 reader WebView/第四类净化/历史 viewport 数据不动；验证 NOT RUN。详见 `docs/task-registers/02-READER-819.md`。

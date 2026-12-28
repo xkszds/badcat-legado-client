@@ -374,6 +374,7 @@ class BadcatReadingEngineFactory(
             adMarks = badcatAdMarkCatalog,
         )
 
+    /** Adapter entry point for app-owned non-reader WebView consumers. */
     fun webViewPurificationAdapter(): BadcatWebViewPurificationAdapter =
         BadcatWebViewPurificationAdapter(purificationCoordinator())
 
