@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜818
+
+- 删除正文阅读器旧 WebView renderer/fallback、HTML document builder、DOM viewport/link/touch/scroll/page navigation 及旧像素进度链；正文仅由 Canvas 显示，不支持的内容明确提示。保留非阅读器 WebView（书源规则、应用内浏览器、CSS 编辑器预览）和 ReaderCssDocument 的 Canvas CSS 投影。
+- 不清除历史偏好/书签/进度；仍可解析的历史 paragraph viewport item/offset 映射为 Canvas anchor，旧 DOM-only 书签明确提示无法恢复。详见 `docs/task-registers/02-READER-818.md`。源码静态复核；验证 NOT RUN。
+
+---
 # 第二类最新迁移补记｜817
 
 - 旧 WebView 不再拦截章节链接或执行 DOM fragment scroll；Canvas fragment navigation 与 native anchor map 保留。详见 `docs/task-registers/02-READER-817.md`。

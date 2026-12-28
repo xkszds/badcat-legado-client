@@ -832,3 +832,10 @@ Last updated: 2026-11-15
 
 - 移除 SourceChapterActivity 的 legacy WebView navigation handler / DOM fragment scroll；WebView host 不再覆盖 shouldOverrideUrlLoading；DOM viewport adapter 删除 scrollToFragment。
 - Canvas 的跨章节 fragment request 与 anchorLayoutPositions 保留。静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。
+
+
+## 第二类专属编号 818｜物理删除旧正文 WebView 阅读器主体（2026-12-29）
+
+- 删除 Activity 内旧 WebView body/host/document/DOM viewport/touch/scroll/page navigation 与 scrollY 位置链；删除旧 host、document adapter、DOM viewport adapter、DOM scripts 与专属测试。正文阅读只保留 Canvas；不支持内容/翻页模式明确提示。
+- 保留历史 preference/bookmark/progress 数据不清除；旧 paragraph viewport item/offset 可映射到 Canvas；旧 DOM-only bookmark 明确提示无法恢复。ReaderCssDocument 保留 native CSS projection 和 CSS editor preview。
+- 源码静态复核；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。

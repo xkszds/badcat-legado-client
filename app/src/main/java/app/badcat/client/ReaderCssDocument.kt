@@ -2,9 +2,8 @@ package app.badcat.client
 
 import android.content.Context
 import org.json.JSONArray
-import app.badcat.client.runtime.ReadAloudTextMap
 
-/** Builds a local, script-free reader document and applies bounded user CSS profiles. */
+/** Projects bounded user CSS profiles to Canvas and builds isolated CSS-editor previews. */
 internal object ReaderCssDocument {
     // 100 profiles × 120 child selectors; keep rendering bounded without truncating valid saved profiles.
     private const val MAX_ACTIVE_RULES = 12_000
@@ -28,65 +27,6 @@ internal object ReaderCssDocument {
         "hyphens", "direction", "writing-mode", "text-orientation", "text-align-last", "text-emphasis-style", "unicode-bidi",
         "white-space", "word-break", "overflow-wrap", "tab-size", "opacity",
     )
-
-    fun build(
-        context: Context,
-        text: String,
-        textSizeSp: Float,
-        lineSpacing: Float,
-        background: Int,
-        foreground: Int,
-        bookTitle: String = "",
-        chapterTitle: String = "",
-        bodyMarkup: String? = null,
-        chapterTitleMarkup: String? = null,
-        paragraphIndentHandled: Boolean = false,
-        documentBaseUrl: String? = null,
-    ): String {
-        val css = activeCss(context)
-        val paragraphs = bodyMarkup ?: ReadAloudTextMap.paragraphs(text)
-            .joinToString("") { paragraph ->
-                "<p class=\"reader-paragraph\" data-read-aloud-id=\"${paragraph.id}\" " +
-                    "data-read-aloud-start=\"${paragraph.startUtf16}\" " +
-                    "data-read-aloud-end=\"${paragraph.endUtf16}\">${escape(paragraph.text)}</p>"
-            }
-        val bg = String.format("#%06X", 0xFFFFFF and background)
-        val fg = String.format("#%06X", 0xFFFFFF and foreground)
-        val safeDocumentBaseUrl = documentBaseUrl
-            ?.takeIf(::isSafeDocumentBaseUrl)
-            ?.substringBefore('#')
-            ?.let(::escape)
-        val baseMarkup = safeDocumentBaseUrl?.let { """<base href="$it">""" }.orEmpty()
-        val bookTitleMarkup = bookTitle.takeIf(String::isNotBlank)?.let {
-            """<div class="reader-book-title">${escape(it)}</div>"""
-        }.orEmpty()
-        val chapterTitleContent = chapterTitleMarkup ?: chapterTitle.takeIf(String::isNotBlank)?.let(::escape).orEmpty()
-        val chapterHeadingMarkup = chapterTitleContent.takeIf { chapterTitle.isNotBlank() }?.let {
-            """<h1 class="reader-chapter-title">$it</h1>"""
-        }.orEmpty()
-        return """
-            <!doctype html><html><head><meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-            $baseMarkup
-            <style>
-            html,body{margin:0;padding:0;background:$bg;color:$fg}
-            body{font-size:${textSizeSp * context.resources.displayMetrics.scaledDensity}px;line-height:$lineSpacing;font-family:sans-serif}
-            .reader-root{padding:16px 20px 28px;overflow-wrap:anywhere}
-            .reader-header{margin:0 0 1.5em}
-            .reader-book-title{font-size:.78em;color:inherit;opacity:.72;margin-bottom:.5em}
-            .reader-chapter-title{font-size:1.25em;line-height:1.4;font-weight:600;margin:0 0 1em;text-indent:0}
-            .reader-content{min-width:0}
-            .reader-paragraph{margin:0 0 1.15em 0;text-indent:${if (paragraphIndentHandled) "0" else "2em"};white-space:normal}
-            .reader-paragraph.read-aloud-active{background-color:rgba(255,196,64,.18);border-radius:4px}
-            .reader-footer{margin-top:2em;padding:1em 0;text-align:center;font-size:.8em;opacity:.6}
-            $css
-            </style></head><body><main class="reader-root">
-            <header class="reader-header">$bookTitleMarkup$chapterHeadingMarkup</header>
-            <article class="reader-content">$paragraphs</article>
-            <footer class="reader-footer">本章结束</footer>
-            </main></body></html>
-        """.trimIndent()
-    }
 
     fun preview(context: Context, selectorRaw: String, declarationsRaw: String): String =
         previewRules(context, listOf(selectorRaw to declarationsRaw))
@@ -636,14 +576,4 @@ internal object ReaderCssDocument {
         }.joinToString(";")
     }
 
-    private fun isSafeDocumentBaseUrl(value: String): Boolean = runCatching {
-        val uri = java.net.URI(value)
-        (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) &&
-            !uri.host.isNullOrBlank() && uri.rawUserInfo == null
-    }.getOrDefault(false)
-
-    private fun escape(value: String): String = value
-        .replace("&", "&amp;").replace("<", "&lt;")
-        .replace(">", "&gt;").replace("\"", "&quot;")
-        .replace("'", "&#39;")
 }

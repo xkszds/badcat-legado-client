@@ -1,3 +1,11 @@
+# 第二类最新迁移补记｜818
+
+- 正文阅读器旧 WebView renderer/fallback 已从 Activity 生产链物理删除：WebView host、HTML document adapter、DOM viewport/script adapters、DOM page scroll/touch/page navigation、旧像素进度保存/恢复分支均退役。正文只由 Canvas 展示；不支持的内容/翻页模式明确提示，不静默回退。
+- 保留旧偏好与书签数据不清除；可解析的历史 paragraph viewport item/offset 仍映射为 Canvas anchor；旧 DOM-only 书签明确提示无法恢复。ReaderCssDocument 仅保留 CSS profile 的 Canvas 投影和独立编辑器预览。
+- 验证 NOT RUN。详见 `docs/task-registers/02-READER-818.md`。
+
+---
+
 # 第二类最新迁移补记｜817
 
 - 删除失效的旧 WebView 章节链接拦截/DOM fragment 滚动链；Canvas 继续通过 native fragment anchor map 定位。WebView host 的其他剩余职责尚未退役；验证 NOT RUN。详见 `docs/task-registers/02-READER-817.md`。

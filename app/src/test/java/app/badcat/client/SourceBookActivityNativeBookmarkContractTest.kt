@@ -23,7 +23,7 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(jump.contains("pendingReaderBookmarkSourcePosition = savedSourcePosition"))
         assertTrue(jump.contains("applyPendingReaderBookmarkIfReady()"))
         val restore = activity.substringAfter("private fun applyPendingReaderBookmarkIfReady()")
-            .substringBefore("private fun restorePendingReaderBookmarkInWebViewIfReady()")
+            .substringBefore("private fun showReaderTools()")
         assertTrue(restore.contains("LegadoPageReaderProgress.layoutPosition("))
         assertTrue(restore.contains("pageReaderView.showLayoutPosition(layoutPosition, offsetPx)"))
         assertTrue(restore.contains("pageReaderView.showPage("))
@@ -88,7 +88,7 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(keyBuilder.contains("MessageDigest.getInstance(\"SHA-256\")"))
         assertTrue(keyBuilder.contains("selectionPositionUtf16"))
         val jump = source.substringAfter("private fun jumpToChapterBookmark()")
-            .substringBefore("private fun restoreLegacyBookmarkInWebView(")
+            .substringBefore("private fun showReaderTools()")
         assertTrue(jump.contains("intent.getStringExtra(EXTRA_BOOKMARK_KEY)"))
         assertTrue(jump.contains("bookmarkKeyMatchesCurrentChapter"))
         val manager = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
@@ -206,26 +206,19 @@ class SourceBookActivityNativeBookmarkContractTest {
 
 
     @Test
-    fun malformedLegacyBookmarkAnchorsAndSourcePositionsFailClosedToSafeFallback() {
+    fun legacyDomOnlyBookmarkIsExplicitlyRejectedWithoutWebViewRestore() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val jump = source.substringAfter("private fun jumpToChapterBookmark()")
-            .substringBefore("private fun restoreLegacyBookmarkInWebView(")
-        assertTrue(jump.contains("LegacyReaderDomAnchorScripts.isValidParagraphIdentity(itemId)"))
-        assertTrue(jump.contains("bookmarkParagraphs.any { it.id == itemId }"))
-        assertTrue(jump.contains("it in 0..normalizedChapterText.length"))
-
-        val restore = source.substringAfter("private fun restoreLegacyBookmarkInWebView(")
             .substringBefore("private fun showReaderTools()")
-        assertTrue(restore.contains("val stableViewportItemId = viewportItemId?.takeIf"))
-        assertTrue(restore.contains("pendingBookmarkY = fallbackScrollY.takeIf { stableViewportItemId == null }"))
-        assertTrue(restore.contains("pendingViewportItemId = stableViewportItemId"))
-        assertTrue(restore.contains("restoreParagraphViewport(stableViewportItemId, stableViewportOffsetPx)"))
-
-        val fallback = source.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
-            .substringBefore("private fun renderReaderDocument()")
-        assertTrue(fallback.contains("isValidParagraphIdentity(snapshot.itemId)"))
-        assertTrue(fallback.contains("clearPendingNativeFallbackViewport()"))
+        assertTrue(jump.contains("这是旧版 DOM 书签，当前原生阅读器无法恢复位置"))
+        assertFalse(jump.contains("LegacyReader"))
+        assertFalse(jump.contains("evaluateJavascript"))
+        val restore = source.substringAfter("private fun applyPendingReaderBookmarkIfReady()")
+            .substringBefore("private fun clearPendingReaderBookmark()")
+        assertTrue(restore.contains("pageReaderView.showLayoutPosition"))
+        assertTrue(restore.contains("旧版 DOM 书签位置无法在原生阅读器中恢复"))
     }
+
     @Test
     fun deletingChapterBookmarkRemovesAuthorExcerptAndNoteMetadata() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()

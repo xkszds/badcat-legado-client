@@ -1,3 +1,12 @@
+# 2026-12-29｜第二类专属编号 818：物理删除旧正文 WebView 阅读器主体
+
+- 删除 SourceBookActivity 中旧正文 WebView host/body/readerScroll、HTML 文档加载、DOM 视口捕获/恢复、旧 touch/scroll/page navigation 与 scrollY 进度分支；删除 LegacyReaderWebViewHost、LegacyReaderDocumentAdapter、LegacyReaderDomViewportAdapter、LegacyReaderDomAnchorScripts 及其专属测试。
+- ReaderCssDocument 删除仅供旧正文 HTML renderer 的 build/isSafeDocumentBaseUrl/escape，保留 Canvas native CSS projection 与 CSS 编辑器 preview。LegacyReaderDomAnchorState 改为 ReaderAnchorState，仅保留 Canvas viewport paragraph identity/offset 与朗读高亮定位状态。
+- 历史 SharedPreferences/书签/进度数据不清除；仍可解析的旧 paragraph viewport anchor 继续映射到 Canvas；旧 DOM-only bookmark 明确提示不支持。正文/翻页模式不支持时明确提示，不再回到旧阅读器。非阅读器 WebView 未删除。
+- 源码与回归契约已同步；Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN。未修改 workflow、未启动/取消 CI、未访问服务器、未操作原始 APK/原始数据。
+
+---
+
 # 2026-12-28｜删除旧 DOM-only 书签恢复与保存分支（第二类专属编号 816）
 
 - 书签保存改为 Canvas native-only；jump 不再从旧 DOM paragraph identity 推导 source position。旧 DOM-only bookmark 明确提示无法恢复，不创建 WebView restore request。删除 restoreLegacyBookmarkInWebView/pendingBookmark state；数据库/preferences 原值保留。
