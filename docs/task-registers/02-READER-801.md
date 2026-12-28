@@ -9,3 +9,4 @@
 - 边界：不把 GIF 静态化为 Canvas Bitmap；GIF 动画逐帧绘制仍未迁移，必须等 Canvas 具备帧时钟、可见性暂停、请求 generation 与 bitmap 生命周期闭环后再开放。EPUB/MOBI 内部资源通常依赖资源 href 扩展名；若归档资源无 .gif 扩展且未落入 BookHelp 文件缓存，当前签名探测无法识别，仍需单独审计该资源路径。旧阅读器主体与 WebView fallback 保留。
 - 验证：仅源码静态审查；Gradle/Kotlin compile/JUnit/Instrumentation/API28/API35/第一层 CI/第二层八大类/APK NOT RUN。未访问服务器、未修改 workflow、未操作原始 APK/原始数据。
 - 下一条第二类专属编号：802。
+- 后续闭合：任务802已将 EPUB 普通资源、OPF cover 与 MOBI/KF8/PDB 无扩展名图片的 GIF 签名并入只读 ImageInfo，归档资源未缓存时的识别缺口已闭合；见 `docs/task-registers/02-READER-802.md`。

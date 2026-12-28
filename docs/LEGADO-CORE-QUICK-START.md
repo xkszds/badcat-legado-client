@@ -6,7 +6,7 @@
 
 # 第二类专属编号 801｜保留缓存与远程 GIF 图片的浏览器动画语义
 
-- GIF data URI、常见 .gif URL，以及尺寸解析后识别出的 extensionless/伪装扩展缓存 GIF 均回到 WebView，避免 Glide.asBitmap 丢失帧时序；回归源码已补，NOT RUN。归档内部无扩展名且未缓存的特殊资源仍待审计。详见 docs/task-registers/02-READER-801.md。
+- GIF data URI、常见 .gif URL，以及尺寸解析后识别出的 extensionless/伪装扩展缓存 GIF 均回到 WebView，避免 Glide.asBitmap 丢失帧时序；回归源码已补，NOT RUN。归档内部无扩展名 EPUB/MOBI 资源已由任务802闭合。详见 docs/task-registers/02-READER-801.md。
 
 ---
 
