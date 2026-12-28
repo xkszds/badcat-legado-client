@@ -99,6 +99,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private var chapter: LegadoPageTextChapter? = null
     private var chapterContentRightPx: Float = 0f
+    private var chapterDoubleLeftContentRightPx: Float = 0f
+    private var chapterDoubleRightContentRightPx: Float = 0f
     private var horizontalScrollOffsetPx: Float = 0f
     private var horizontalPanDragging: Boolean = false
     private var horizontalPanStartOffsetPx: Float = 0f
@@ -782,7 +784,20 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         accessibilityVirtualIds.clear()
         chapter = value
         chapterContentRightPx = value.pages.asSequence()
+            .filterNot { it.doublePage }
             .flatMap { it.lines.asSequence() }
+            .flatMap { it.columns.asSequence() }
+            .maxOfOrNull { it.endPx } ?: 0f
+        chapterDoubleLeftContentRightPx = value.pages.asSequence()
+            .filter { it.doublePage }
+            .flatMap { it.lines.asSequence() }
+            .filter { it.isLeftLine }
+            .flatMap { it.columns.asSequence() }
+            .maxOfOrNull { it.endPx } ?: 0f
+        chapterDoubleRightContentRightPx = value.pages.asSequence()
+            .filter { it.doublePage }
+            .flatMap { it.lines.asSequence() }
+            .filterNot { it.isLeftLine }
             .flatMap { it.columns.asSequence() }
             .maxOfOrNull { it.endPx } ?: 0f
         horizontalScrollOffsetPx = 0f
@@ -827,6 +842,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         accessibilityVirtualIds.clear()
         chapter = null
         chapterContentRightPx = 0f
+        chapterDoubleLeftContentRightPx = 0f
+        chapterDoubleRightContentRightPx = 0f
         horizontalScrollOffsetPx = 0f
         horizontalPanDragging = false
         horizontalPanStartOffsetPx = 0f
@@ -1410,7 +1427,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         (width - paddingLeft - paddingRight).coerceAtLeast(0).toFloat()
 
     private fun horizontalScrollMaxPx(): Float =
-        LegadoPageHorizontalScrollGeometry.maxOffset(chapterContentRightPx, contentWidthPx())
+        LegadoPageHorizontalScrollGeometry.maxOffset(
+            chapterContentRightPx, contentWidthPx(),
+            chapterDoubleLeftContentRightPx, chapterDoubleRightContentRightPx,
+        )
 
     private fun clampHorizontalScrollOffset() {
         horizontalScrollOffsetPx = horizontalScrollOffsetPx.coerceIn(0f, horizontalScrollMaxPx())

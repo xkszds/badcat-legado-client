@@ -8,6 +8,8 @@ class LegadoPageHorizontalScrollGeometryTest {
     fun maxOffsetAndDragClampToMeasuredOverflow() {
         assertEquals(0f, LegadoPageHorizontalScrollGeometry.maxOffset(80f, 100f), 0f)
         assertEquals(120f, LegadoPageHorizontalScrollGeometry.maxOffset(220f, 100f), 0f)
+        assertEquals(200f, LegadoPageHorizontalScrollGeometry.maxOffset(0f, 800f, 600f, 800f), 0f)
+        assertEquals(100f, LegadoPageHorizontalScrollGeometry.maxOffset(0f, 800f, 400f, 900f), 0f)
         assertEquals(70f, LegadoPageHorizontalScrollGeometry.offsetForDrag(20f, -50f, 120f), 0f)
         assertEquals(0f, LegadoPageHorizontalScrollGeometry.offsetForDrag(20f, 80f, 120f), 0f)
         assertEquals(120f, LegadoPageHorizontalScrollGeometry.offsetForDrag(100f, -50f, 120f), 0f)

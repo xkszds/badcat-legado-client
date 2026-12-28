@@ -2,9 +2,22 @@ package app.badcat.client.runtime
 
 /** Shared, deterministic geometry for horizontal overflow in the native reader. */
 internal object LegadoPageHorizontalScrollGeometry {
-    fun maxOffset(contentRightPx: Float, viewportWidthPx: Float): Float {
-        if (!contentRightPx.isFinite() || !viewportWidthPx.isFinite()) return 0f
-        return (contentRightPx - viewportWidthPx.coerceAtLeast(0f)).coerceAtLeast(0f)
+    fun maxOffset(
+        contentRightPx: Float,
+        viewportWidthPx: Float,
+        doubleLeftContentRightPx: Float = 0f,
+        doubleRightContentRightPx: Float = 0f,
+    ): Float {
+        if (!contentRightPx.isFinite() || !viewportWidthPx.isFinite() ||
+            !doubleLeftContentRightPx.isFinite() || !doubleRightContentRightPx.isFinite()
+        ) return 0f
+        val viewport = viewportWidthPx.coerceAtLeast(0f)
+        return maxOf(
+            contentRightPx - viewport,
+            doubleLeftContentRightPx - viewport / 2f,
+            doubleRightContentRightPx - viewport,
+            0f,
+        )
     }
 
     /** A leftward finger drag reveals content to the right. */
