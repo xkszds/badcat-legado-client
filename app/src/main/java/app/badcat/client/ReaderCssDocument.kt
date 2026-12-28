@@ -66,9 +66,6 @@ internal object ReaderCssDocument {
         """.trimIndent()
     }
 
-    internal fun hasActiveCss(context: Context): Boolean = activeCss(context).isNotBlank()
-
-    /** Native pagination accepts text spans and the bounded block-inset subset. */
     internal fun nativeCss(context: Context): String? = runCatching {
         val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)
         val raw = prefs.getString("profiles_v1", "[]") ?: "[]"
@@ -404,28 +401,6 @@ internal object ReaderCssDocument {
     private fun isNativeTrailingBoxInsetValue(value: String): Boolean =
         value.trim().lowercase() in NATIVE_ZERO_BOX_INSET_VALUES || isNativeBoxInsetValue(value)
 
-    private fun activeCss(context: Context): String = runCatching {
-        val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)
-        val rawProfiles = prefs.getString("profiles_v1", "[]") ?: "[]"
-        require(rawProfiles.length <= MAX_PROFILE_JSON_CHARS) { "Reader CSS profile data exceeds the safe read limit" }
-        val profiles = JSONArray(rawProfiles)
-        val rules = buildList {
-            for (i in 0 until profiles.length()) {
-                if (size >= MAX_ACTIVE_RULES) break
-                val profile = profiles.optJSONObject(i) ?: continue
-                if (!profile.optBoolean("enabled", false)) continue
-                val profileRules = profile.optJSONArray("rules") ?: continue
-                for (j in 0 until profileRules.length()) {
-                    if (size >= MAX_ACTIVE_RULES) break
-                    val rule = profileRules.optJSONObject(j) ?: continue
-                    add(rule.optString("selector") to rule.optString("css"))
-                }
-            }
-        }
-        renderRules(rules)
-    }.getOrDefault("")
-
-    /** Applies valid rules in profile/list order; rejected rules do not consume the render budget. */
     internal fun renderRules(
         rules: List<Pair<String, String>>,
         maxRules: Int = MAX_ACTIVE_RULES,

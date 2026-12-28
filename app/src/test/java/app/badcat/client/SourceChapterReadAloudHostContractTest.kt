@@ -21,7 +21,7 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(render.contains("clearPendingReaderBookmark()"))
         assertTrue(activity.contains("showNativeReaderUnavailable()"))
         listOf("android.webkit.WebView", "LegacyReaderWebViewHost", "LegacyReaderDocumentAdapter",
-            "LegacyReaderDomViewportAdapter", "loadDataWithBaseURL", "evaluateJavascript",
+            "LegacyReaderDomViewportAdapter", "ScopedWebViewJavascriptExecutor", "loadDataWithBaseURL", "evaluateJavascript",
             "createLegacyReaderWebView", "ensureLegacyReaderDocumentLoaded")
             .forEach { assertFalse(activity.contains(it)) }
     }
@@ -99,6 +99,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(css.contains("internal fun renderNativeRules("))
         assertTrue(css.contains("fun previewRules("))
         assertFalse(css.contains("fun build("))
+        assertFalse(css.contains("hasActiveCss("))
+        assertFalse(css.contains("activeCss("))
     }
 
     @Test
@@ -111,4 +113,17 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(persist.contains("${viewportKey}_viewport_position_utf16"))
         assertFalse(activity.contains("preferences.edit().remove(positionKey)"))
     }
+    @Test
+    fun speechFollowStateHasNoRetiredProgrammaticWebViewScrollLease() {
+        val state = File("app/src/main/java/app/badcat/client/ReadAloudReaderScrollState.kt").readText()
+        assertTrue(state.contains("fun requestSpeechFollow()"))
+        assertTrue(state.contains("fun beginUserScroll()"))
+        assertTrue(state.contains("fun isSpeechRequestCurrent("))
+        assertFalse(state.contains("beginProgrammaticScroll"))
+        assertFalse(state.contains("completeProgrammaticScroll"))
+        assertFalse(state.contains("isProgrammatic"))
+        assertFalse(state.contains("onScrolled"))
+        assertFalse(state.contains("onIdle"))
+    }
+
 }

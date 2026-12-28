@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜819
+
+- 删除无生产 owner 的 ScopedWebViewJavascriptExecutor；ReadAloudReaderScrollState 收敛为 speech-follow generation，移除旧 programmatic WebView scroll lease。ReaderCssDocument 删除孤儿 hasActiveCss/activeCss，保留 Canvas nativeCss 与 CSS editor preview。非 reader WebView/第四类净化/历史 viewport 数据不动；验证 NOT RUN。详见 `docs/task-registers/02-READER-819.md`。
+
+---
+
 # 第二类最新迁移补记｜818
 
 - 正文阅读器旧 WebView renderer/fallback 已从 Activity 生产链物理删除：WebView host、HTML document adapter、DOM viewport/script adapters、DOM page scroll/touch/page navigation、旧像素进度保存/恢复分支均退役。正文只由 Canvas 展示；不支持的内容/翻页模式明确提示，不静默回退。

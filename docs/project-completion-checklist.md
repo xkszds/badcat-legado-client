@@ -1,3 +1,10 @@
+# 2026-12-29｜第二类专属编号 819：删除孤儿 WebView JS lease 与程序化滚动状态
+
+- 删除无生产 owner 的 ScopedWebViewJavascriptExecutor 及其专属测试；ReadAloudReaderScrollState 移除 WebView programmatic-scroll generation/onScrolled/onIdle，仅保留朗读跟随请求 generation。ReaderCssDocument 删除无调用者的 hasActiveCss/activeCss HTML CSS builder，保留 Canvas nativeCss/renderRules 和 CSS editor preview。非 reader WebView、第四类净化与历史 viewport 数据不动。
+- Gradle/Kotlin/JUnit/Instrumentation/API28/35/CI/APK NOT RUN；未修改 workflow、未启动/取消 CI、未访问服务器、未操作原始 APK/原始数据。
+
+---
+
 # 2026-12-29｜第二类专属编号 818：物理删除旧正文 WebView 阅读器主体
 
 - 删除 SourceBookActivity 中旧正文 WebView host/body/readerScroll、HTML 文档加载、DOM 视口捕获/恢复、旧 touch/scroll/page navigation 与 scrollY 进度分支；删除 LegacyReaderWebViewHost、LegacyReaderDocumentAdapter、LegacyReaderDomViewportAdapter、LegacyReaderDomAnchorScripts 及其专属测试。
