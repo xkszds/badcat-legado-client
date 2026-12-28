@@ -45,6 +45,24 @@ class LegadoPageAccessibilityLineTextTest {
         assertEquals("普通正文", LegadoPageAccessibilityLineText.build(textLine))
     }
 
+    @Test
+    fun explicitDecorativeAltIsOmittedFromInlineAndStandaloneSpokenDescriptions() {
+        val inline = line("前祢后", chapterPosition = 0, isImage = false).apply {
+            addColumn(imageColumn(chapterStart = 1, altText = ""))
+        }
+        val standalone = line("", chapterPosition = 8, isImage = true).apply {
+            addColumn(imageColumn(chapterStart = 8, altText = ""))
+        }
+        val mixed = line("前祢中祢后", chapterPosition = 20, isImage = false).apply {
+            addColumn(imageColumn(chapterStart = 21, altText = ""))
+            addColumn(imageColumn(chapterStart = 23, altText = "可访问图示"))
+        }
+
+        assertEquals("前后", LegadoPageAccessibilityLineText.build(inline))
+        assertEquals("", LegadoPageAccessibilityLineText.build(standalone))
+        assertEquals("前中可访问图示后", LegadoPageAccessibilityLineText.build(mixed))
+    }
+
     private fun line(text: String, chapterPosition: Int, isImage: Boolean) =
         LegadoPageTextLine(
             text = text,

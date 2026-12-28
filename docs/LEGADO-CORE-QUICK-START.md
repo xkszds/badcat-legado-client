@@ -1,3 +1,9 @@
+# 第二类专属编号 796｜闭合普通正文装饰性图片 alt 的 Canvas 传播与朗读
+
+- 普通 TEXT 正文图片的显式 `alt=""` 与缺失 alt 已补充 planner、inline/standalone producer 及宿主朗读投影回归；缺失仍为 null，装饰图片不朗读，混排保留有描述图片。静态审查，NOT RUN。详见 `docs/task-registers/02-READER-796.md`。
+
+---
+
 # 第二类专属编号 795｜保留显式空 alt 图片的装饰性无障碍语义
 
 - HTML 图片 alt 元数据区分缺失、显式空字符串与非空描述；无可访问动作的装饰性图片不进入 TalkBack 子节点/宿主描述，可操作图片仍保留通用动作名称。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-795.md`。

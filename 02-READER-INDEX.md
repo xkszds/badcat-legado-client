@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜796
+
+- 普通 TEXT 正文图片的显式 `alt=""` 已补齐 planner → inline/standalone measured image → 宿主朗读投影回归；缺失 alt 仍为 null，装饰图片不朗读，混排时保留有描述图片。NOT RUN。详见 `docs/task-registers/02-READER-796.md`。
+
+---
+
 # 第二类最新迁移补记｜795
 
 - HTML `alt=""` 与缺失 alt 现在分开保留；显式装饰性图片不再产生无意义 TalkBack 节点/宿主朗读标签，但存在预览或书源点击动作时仍保留可操作节点。详见 `docs/task-registers/02-READER-795.md`；回归源码已补，NOT RUN。

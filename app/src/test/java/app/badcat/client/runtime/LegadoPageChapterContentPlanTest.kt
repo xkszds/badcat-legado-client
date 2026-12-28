@@ -84,6 +84,16 @@ class LegadoPageChapterContentPlanTest {
     }
 
     @Test
+    fun plainTextImageReferencesDistinguishDecorativeAndMissingAlt() {
+        val images = LegadoPageChapterContentPlan.create(
+            listOf("""<img src="decorative.png" alt=""><img src="missing.png">"""),
+            adaptSpecialStyle = false,
+        ).blocks.single().images
+
+        assertEquals(listOf("", null), images.map { it.altText })
+    }
+
+    @Test
     fun specialBlocksRemainOrdinaryTextWhenSpecialStyleIsDisabled() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("[newpage]", "<usehtml><b>x</b></usehtml>"),

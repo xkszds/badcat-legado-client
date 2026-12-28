@@ -1,3 +1,9 @@
+# 第二类专属编号 796｜闭合普通正文装饰性图片 alt 的 Canvas 传播与朗读
+
+- 普通 TEXT 正文图片的显式空 alt 与缺失 alt 三态，已在 planner、inline/standalone measured image 与宿主朗读投影补充回归；NOT RUN。下一条第二类专属编号：797。
+
+---
+
 # 第二类专属编号 795｜保留显式空 alt 图片的装饰性无障碍语义
 
 - 显式 `alt=""` 与缺失 alt 分开保留；无 accessibility action 的装饰性图片不进入 TalkBack 虚拟节点/宿主朗读描述；仍可预览或执行书源点击的图片保留通用动作名称。回归源码已补，NOT RUN。下一条第二类专属编号：796。
