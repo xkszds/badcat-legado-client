@@ -1848,10 +1848,34 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             }
                             canvas.save()
                             canvas.translate(0f, column.baselineShiftPx)
-                            LegadoPageHighlightRenderer.drawText(
-                                canvas, line, column, column.text, paint, 0f, highlightRanges,
-                                cssTextShadows = column.textShadows,
-                            )
+                            val rubyBase = column.rubyBaseText
+                            val rubyAnnotation = column.rubyAnnotationText
+                            if (rubyBase != null && rubyAnnotation != null) {
+                                val baseColumn = column.copy(
+                                    text = rubyBase, chapterEnd = column.chapterStart + rubyBase.length,
+                                    rubyBaseText = null, rubyAnnotationText = null,
+                                )
+                                LegadoPageHighlightRenderer.drawText(
+                                    canvas, line, baseColumn, rubyBase, paint, 0f, highlightRanges,
+                                    cssTextShadows = column.textShadows,
+                                )
+                                val annotationPaint = android.text.TextPaint(paint).apply {
+                                    textSize = (textSize * 0.5f).coerceAtLeast(1f)
+                                    isUnderlineText = false
+                                    isStrikeThruText = false
+                                }
+                                val annotationWidth = annotationPaint.measureText(rubyAnnotation)
+                                val annotationGap = (paint.textSize * 0.08f).coerceAtLeast(1f)
+                                val annotationBaseline = columnBaseline + paint.fontMetrics.ascent - annotationGap
+                                canvas.drawText(rubyAnnotation,
+                                    column.startPx + ((column.endPx - column.startPx) - annotationWidth) / 2f,
+                                    annotationBaseline, annotationPaint)
+                            } else {
+                                LegadoPageHighlightRenderer.drawText(
+                                    canvas, line, column, column.text, paint, 0f, highlightRanges,
+                                    cssTextShadows = column.textShadows,
+                                )
+                            }
                             canvas.restore()
                             if (column.isUnderline || column.isStrikeThrough || column.isOverline) {
                                 val metrics = paint.fontMetrics

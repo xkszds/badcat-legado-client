@@ -709,4 +709,22 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
 
+
+    @Test
+    fun simpleRubySpanFlowsThroughMeasuredColumnsAndCanvasDrawing() {
+        val parser = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        val model = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(parser.contains("prepareRubyHtml"))
+        assertTrue(parser.contains("Parser.htmlParser().setTrackPosition(true).parseInput(html, \"\""))
+        assertTrue(parser.contains("rewriteRubyTagNamesForTagSoup"))
+        assertTrue(parser.contains("RubySpan(base, annotation.trim())"))
+        assertTrue(producer.contains("LegadoPageHtmlSpannedParser.RubySpan::class.java"))
+        assertTrue(producer.contains("rubyBaseText = ruby?.baseText"))
+        assertTrue(model.contains("val rubyAnnotationText: String? = null"))
+        assertTrue(view.contains("canvas.drawText(rubyAnnotation"))
+        assertTrue(view.contains("chapterEnd = column.chapterStart + rubyBase.length"))
+    }
+
 }

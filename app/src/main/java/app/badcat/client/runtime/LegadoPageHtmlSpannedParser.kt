@@ -73,6 +73,7 @@ internal object LegadoPageHtmlSpannedParser {
         val unsupportedReason: String? = null,
         val spaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
     )
+    private data class RubyPreparation(val rootCount: Int, val unsupportedReason: String? = null)
 
     /** Bounded MathML lengths; em/ex resolve against the actual TextPaint, mu is legacy 1/18em. */
     private fun parseMathMlSpaceDimension(raw: String?): MathMlSpaceDimension? {
@@ -384,11 +385,48 @@ internal object LegadoPageHtmlSpannedParser {
         ) = Unit
     }
 
+    internal class RubySpan(val baseText: String, val annotationText: String) : ReplacementSpan() {
+        private fun annotationPaint(paint: Paint) = TextPaint(paint).apply {
+            textSize = (paint.textSize * 0.5f).coerceAtLeast(1f)
+            isUnderlineText = false
+            isStrikeThruText = false
+        }
+        private fun annotationGap(paint: Paint): Int = (paint.textSize * 0.08f).roundToInt().coerceAtLeast(1)
+        override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+            val rubyPaint = annotationPaint(paint)
+            val baseWidth = paint.measureText(baseText)
+            val annotationWidth = rubyPaint.measureText(annotationText)
+            fm?.let {
+                val baseMetrics = paint.fontMetricsInt
+                val annotationMetrics = rubyPaint.fontMetricsInt
+                val annotationTop = baseMetrics.ascent + annotationMetrics.ascent - annotationGap(paint)
+                it.ascent = minOf(it.ascent, annotationTop)
+                it.top = minOf(it.top, it.ascent)
+            }
+            return maxOf(baseWidth, annotationWidth).roundToInt().coerceAtLeast(1)
+        }
+        override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int,
+            x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+            val rubyPaint = annotationPaint(paint)
+            val width = getSize(paint, text, start, end, null).toFloat()
+            val baseWidth = paint.measureText(baseText)
+            val annotationWidth = rubyPaint.measureText(annotationText)
+            canvas.drawText(baseText, x + (width - baseWidth) / 2f, y, paint)
+            canvas.drawText(annotationText, x + (width - annotationWidth) / 2f,
+                y + paint.fontMetricsInt.ascent - annotationGap(paint), rubyPaint)
+        }
+    }
+
     private class TagHandler(
         private val density: Float,
         private val cssTypefaces: Map<String, android.graphics.Typeface>,
         private val mathMlSpaceMetrics: List<MathMlSpaceMetrics?>,
     ) : Html.TagHandler {
+        private data class RubyFrame(val start: Int, var annotationStart: Int? = null, var annotationEnd: Int? = null,
+            var annotationText: String? = null, val rpStarts: ArrayDeque<Int> = ArrayDeque(),
+            val rpRanges: MutableList<Pair<Int, Int>> = ArrayList())
+        private val rubyFrames = ArrayList<RubyFrame>()
+
         private data class MathMlFrame(
             val tag: String,
             val start: Int,
@@ -589,6 +627,53 @@ internal object LegadoPageHtmlSpannedParser {
                 return
             }
             when {
+                tag.equals("rbyx", ignoreCase = true) || tag.equals("ruby", ignoreCase = true) -> {
+                    if (opening) rubyFrames += RubyFrame(output.length)
+                    else if (rubyFrames.isNotEmpty()) {
+                        val frame = rubyFrames.removeAt(rubyFrames.lastIndex)
+                        val aStart = frame.annotationStart
+                        val aEnd = frame.annotationEnd
+                        val annotation = frame.annotationText
+                        if (aStart != null && aEnd != null && aEnd > aStart &&
+                            !annotation.isNullOrBlank() && frame.start < output.length
+                        ) {
+                            val baseEnd = aStart.coerceIn(frame.start, output.length)
+                            val base = buildString {
+                                var cursor = frame.start
+                                frame.rpRanges.sortedBy { it.first }.forEach { (rpStart, rpEnd) ->
+                                    if (rpStart >= cursor && rpStart < baseEnd) {
+                                        append(output.substring(cursor, rpStart))
+                                        cursor = rpEnd.coerceAtMost(baseEnd)
+                                    }
+                                }
+                                if (cursor < baseEnd) append(output.substring(cursor, baseEnd))
+                            }
+                            var rubyEnd = output.length
+                            while (rubyEnd > frame.start && output[rubyEnd - 1].isWhitespace()) rubyEnd--
+                            if (base.isNotBlank() && rubyEnd > frame.start) output.setSpan(
+                                RubySpan(base, annotation.trim()), frame.start, rubyEnd,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                            )
+                        }
+                    }
+                }
+                tag.equals("rx", ignoreCase = true) || tag.equals("rt", ignoreCase = true) -> {
+                    val frame = rubyFrames.lastOrNull()
+                    if (frame != null) {
+                        if (opening) frame.annotationStart = output.length
+                        else {
+                            frame.annotationEnd = output.length
+                            frame.annotationText = frame.annotationStart?.let { output.substring(it, output.length) }
+                        }
+                    }
+                }
+                tag.equals("ry", ignoreCase = true) || tag.equals("rp", ignoreCase = true) -> {
+                    val frame = rubyFrames.lastOrNull()
+                    if (frame != null) {
+                        if (opening) frame.rpStarts.addLast(output.length)
+                        else if (frame.rpStarts.isNotEmpty()) frame.rpRanges += frame.rpStarts.removeLast() to output.length
+                    }
+                }
                 tag.equals("button", ignoreCase = true) -> {
                     if (opening) {
                         buttonStarts += output.length
@@ -1553,6 +1638,130 @@ internal object LegadoPageHtmlSpannedParser {
         }
     }
 
+    private fun prepareRubyHtml(html: String): RubyPreparation {
+        val document = Parser.htmlParser().setTrackPosition(true).parseInput(html, "")
+        fun isActive(element: Element): Boolean {
+            var current: Element? = element
+            while (current != null) {
+                if (current.normalName() == "template") return false
+                if (current !== element && current.normalName() == "noscript") return false
+                current = current.parent()
+            }
+            return true
+        }
+        fun hasExplicitRange(element: Element): Boolean {
+            val start = element.sourceRange()
+            val end = element.endSourceRange()
+            return start.isTracked && !start.isImplicit && end.isTracked && !end.isImplicit
+        }
+        val active = document.getAllElements().filter(::isActive)
+        val roots = active.filter { element ->
+            element.normalName() == "ruby" &&
+                element.parents().none { it.normalName() == "ruby" && isActive(it) }
+        }
+        val annotations = active.filter { it.normalName() == "rt" || it.normalName() == "rp" }
+        fun unsupported() = RubyPreparation(roots.size, "html-ruby-structure-unsupported")
+        if (roots.size > 128) return RubyPreparation(roots.size, "html-ruby-resource-limit")
+        if (annotations.any { node -> node.parents().none { it.normalName() == "ruby" && isActive(it) } }) return unsupported()
+        var nativeRootCount = 0
+        for (root in roots) {
+            if (root.attributes().size() != 0 || !hasExplicitRange(root)) return unsupported()
+            val baseText = StringBuilder()
+            var annotationCount = 0
+            var annotationText = ""
+            var seenRubyParenthesis = false
+            var seenAnnotation = false
+            var parenthesisCount = 0
+            for (node in root.childNodes()) {
+                when (node) {
+                    is TextNode -> {
+                        val value = node.getWholeText()
+                        if (seenAnnotation && value.isNotBlank()) return unsupported()
+                        if (seenRubyParenthesis && !seenAnnotation && value.isNotBlank()) return unsupported()
+                        if (!seenRubyParenthesis && !seenAnnotation) baseText.append(value)
+                    }
+                    is Element -> when (node.normalName()) {
+                        "rb" -> {
+                            if (seenRubyParenthesis || seenAnnotation || node.attributes().size() != 0 ||
+                                !hasExplicitRange(node) || node.childNodes().any { it !is TextNode && it !is Comment }
+                            ) return unsupported()
+                            baseText.append(node.text())
+                        }
+                        "rp" -> {
+                            if (node.attributes().size() != 0 || ++parenthesisCount > 2 ||
+                                !hasExplicitRange(node) || node.childNodes().any { it !is TextNode && it !is Comment }
+                            ) return unsupported()
+                            seenRubyParenthesis = true
+                        }
+                        "rt" -> {
+                            if (seenAnnotation || node.attributes().size() != 0 || !hasExplicitRange(node) ||
+                                node.childNodes().any { it !is TextNode && it !is Comment }
+                            ) return unsupported()
+                            annotationCount++
+                            annotationText = node.text()
+                            seenAnnotation = true
+                        }
+                        else -> return unsupported()
+                    }
+                    is Comment -> Unit
+                    else -> return unsupported()
+                }
+            }
+            if (annotationCount == 0) {
+                if (parenthesisCount > 0) return unsupported()
+                continue
+            }
+            if (annotationCount != 1 || baseText.isBlank() || annotationText.isBlank() ||
+                baseText.length > 256 || annotationText.length > 256
+            ) return unsupported()
+            nativeRootCount++
+        }
+        return RubyPreparation(nativeRootCount)
+    }
+
+    /** Rename ruby tags to same-length unknown TagSoup names so Html.TagHandler owns them. */
+    private fun rewriteRubyTagNamesForTagSoup(html: String): String {
+        val document = Parser.htmlParser().setTrackPosition(true).parseInput(html, "")
+        fun isActive(element: Element): Boolean {
+            var current: Element? = element
+            while (current != null) {
+                if (current.normalName() == "template") return false
+                if (current !== element && current.normalName() == "noscript") return false
+                current = current.parent()
+            }
+            return true
+        }
+        val replacements = ArrayList<Pair<IntRange, String>>()
+        fun addTagName(tagStart: Int, alias: String) {
+            val tagEnd = findTagEnd(html, tagStart) ?: return
+            val raw = html.substring(tagStart, tagEnd)
+            var cursor = 1
+            while (cursor < raw.length && raw[cursor].isWhitespace()) cursor++
+            if (cursor < raw.length && raw[cursor] == '/') cursor++
+            while (cursor < raw.length && raw[cursor].isWhitespace()) cursor++
+            val nameStart = cursor
+            while (cursor < raw.length && (raw[cursor].isLetterOrDigit() || raw[cursor] == '-' || raw[cursor] == ':')) cursor++
+            if (cursor > nameStart && cursor - nameStart == alias.length) {
+                replacements += (tagStart + nameStart until tagStart + cursor) to alias
+            }
+        }
+        document.getAllElements().filter(::isActive).forEach { element ->
+            val name = element.normalName()
+            val alias = when (name) { "ruby" -> "rbyx"; "rb" -> "rz"; "rt" -> "rx"; "rp" -> "ry"; else -> null } ?: return@forEach
+            if (name != "ruby" && element.parents().none { it.normalName() == "ruby" && isActive(it) }) return@forEach
+            val start = element.sourceRange()
+            val end = element.endSourceRange()
+            if (!start.isTracked || start.isImplicit || !end.isTracked || end.isImplicit) return@forEach
+            addTagName(start.start().pos(), alias)
+            addTagName(end.start().pos(), alias)
+        }
+        var result = html
+        replacements.sortedByDescending { it.first.first }.forEach { (range, alias) ->
+            result = result.replaceRange(range.first, range.last + 1, alias)
+        }
+        return result
+    }
+
     private fun normalizeHtmlCss(
         html: String,
         density: Float,
@@ -1562,12 +1771,17 @@ internal object LegadoPageHtmlSpannedParser {
     ): NormalizedHtml {
         val inlineSvg = prepareInlineSvgHtml(html)
         val mathMl = prepareMathMlHtml(inlineSvg.html)
+        val ruby = prepareRubyHtml(mathMl.html)
         val sourceHtml = mathMl.html
         val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(sourceHtml)
             ?: return NormalizedHtml(sourceHtml, "html-css-resource-syntax-unsupported", inlineSvg.records, mathMl.spaceMetrics)
         // Safe inline SVG images and a bounded text-only MathML presentation subset
         // enter Canvas; unsupported foreign-content remains fail-closed to WebView.
-        var unsupportedReason: String? = inlineSvg.unsupportedReason ?: mathMl.unsupportedReason
+        var unsupportedReason: String? = inlineSvg.unsupportedReason ?: mathMl.unsupportedReason ?: ruby.unsupportedReason
+        fun normalizeRubyForTagSoup(value: String): String =
+            if (ruby.rootCount > 0 && ruby.unsupportedReason == null && unsupportedReason == null) {
+                rewriteRubyTagNamesForTagSoup(value)
+            } else value
         val cssParts = ArrayList<String>()
         htmlResources.forEach { resource ->
             when (resource.name) {
@@ -1624,6 +1838,11 @@ internal object LegadoPageHtmlSpannedParser {
         var order = 0
         val (ruleBlocks, rulesComplete) = parseCssRuleBlocks(effectiveCssText)
         if (!rulesComplete) unsupportedReason = unsupportedReason ?: "html-css-rule-syntax-unsupported"
+        if (ruby.rootCount > 0 && ruleBlocks.any { block ->
+                Regex("""(?i)(?:^|[,\s>+~])(?:ruby|rt|rp|rb|\*)(?=$|[\s.#:\[>+~,*])|:not\(""")
+                    .containsMatchIn(block.selectorText)
+            }
+        ) unsupportedReason = unsupportedReason ?: "html-ruby-css-cascade-unsupported"
         ruleBlocks.forEach { block ->
             if (block.selectorText.startsWith("@")) {
                 unsupportedReason = unsupportedReason ?: "html-css-at-rule-unsupported"
@@ -1684,7 +1903,7 @@ internal object LegadoPageHtmlSpannedParser {
         val elementFacts = cssPrepass.facts
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
-            return NormalizedHtml(normalizedHtml, unsupportedReason, inlineSvg.records, mathMl.spaceMetrics)
+            return NormalizedHtml(normalizeRubyForTagSoup(normalizedHtml), unsupportedReason, inlineSvg.records, mathMl.spaceMetrics)
         }
         data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: (() -> String?)?)
         val frames = ArrayList<StyledFrame>()
@@ -1964,7 +2183,7 @@ internal object LegadoPageHtmlSpannedParser {
             cursor = end
         }
         closeFramesThrough(0)
-        return NormalizedHtml(output.toString(), unsupportedReason, mathMlSpaceMetrics = mathMl.spaceMetrics)
+        return NormalizedHtml(normalizeRubyForTagSoup(output.toString()), unsupportedReason, inlineSvgRecords = inlineSvg.records, mathMlSpaceMetrics = mathMl.spaceMetrics)
     }
 
     private data class CssSpanSpec(

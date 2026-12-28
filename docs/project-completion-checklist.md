@@ -1,3 +1,9 @@
+# 2026-12-28｜将安全单注音 HTML ruby 迁入 Canvas（第二类专属编号 791）
+
+- 原生 HTML parser 仅接受活动、无属性、单个 rt 注音、纯文本 rb/rt/rp 的简单 ruby；惰性 template/noscript 不触发。
+- TagHandler 生成 RubySpan，按 base/annotation 最大宽度和注音上方行高测量；HTML measured producer 将整段 ruby 消费为一个 Canvas column，ReaderView 使用原有高亮绘制 base 并在其上居中绘制半字号注音。
+- 复杂/嵌套/多注音、ruby 专属 CSS、通配符/`:not()` 与非文本结构 fail-closed 到 WebView；source UTF-16 文本流保持不变。回归源码已补，NOT RUN。
+
 # 2026-12-28｜收紧 CSS box shorthand 数值上限与 inline fail-closed（第二类专属编号 790）
 
 - ReaderCssDocument projection 与 Spanned parser 统一将绝对 px/pt box inset 限制为有限非负且不超过 4096 CSS 单位，避免 projection 与 parser 接受范围不一致。

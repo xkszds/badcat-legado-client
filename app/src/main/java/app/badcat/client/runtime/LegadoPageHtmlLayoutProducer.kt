@@ -131,7 +131,8 @@ internal object LegadoPageHtmlLayoutProducer {
             span !is ImageSpan &&
                 span !is LegadoPageHtmlSpannedParser.ButtonSpan &&
                 span !is LegadoPageHtmlSpannedParser.HorizontalRuleSpan &&
-                span !is LegadoPageHtmlSpannedParser.MathMlSpaceSpan
+                span !is LegadoPageHtmlSpannedParser.MathMlSpaceSpan &&
+                span !is LegadoPageHtmlSpannedParser.RubySpan
         }
         if (unsupportedReplacement) {
             return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
@@ -360,6 +361,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 val button = measuredSpanned.getSpans(
                     index, next, LegadoPageHtmlSpannedParser.ButtonSpan::class.java,
                 ).firstOrNull()
+                val ruby = measuredSpanned.getSpans(index, next, LegadoPageHtmlSpannedParser.RubySpan::class.java).firstOrNull()
                 if (button != null) {
                     val buttonStart = measuredSpanned.getSpanStart(button)
                     val buttonEnd = measuredSpanned.getSpanEnd(button)
@@ -371,6 +373,13 @@ internal object LegadoPageHtmlLayoutProducer {
                     // ButtonSpan is one ReplacementSpan over its complete label, not one
                     // independent action per code point. Consume the exact measured span.
                     next = buttonEnd
+                } else if (ruby != null) {
+                    val rubyStart = measuredSpanned.getSpanStart(ruby)
+                    val rubyEnd = measuredSpanned.getSpanEnd(ruby)
+                    if (rubyStart != index || rubyEnd <= index || rubyEnd > end) {
+                        return incomplete(lines, chapterStartUtf16 + index, durY, "html-ruby-span-range-invalid")
+                    }
+                    next = rubyEnd
                 } else if (measuredSpanned.getSpans(index, next, ReplacementSpan::class.java).isEmpty()) {
                     // Match pinned Legado's shaped-cluster projection: zero-advance marks
                     // stay attached to their base glyph, while explicit zero-width controls
@@ -519,6 +528,8 @@ internal object LegadoPageHtmlLayoutProducer {
                     chapterEnd = chapterStartUtf16 + next,
                     text = value,
                     textSizePx = size,
+                    rubyBaseText = ruby?.baseText,
+                    rubyAnnotationText = ruby?.annotationText,
                     textColor = color,
                     linkUrl = link,
                     isHorizontalRule = isRule,

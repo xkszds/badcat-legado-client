@@ -1,3 +1,10 @@
+# 第二类专属编号 791｜将安全单注音 HTML ruby 迁入 Canvas
+
+- 安全简单 ruby 的活动 HTML 节点校验、RubySpan 度量、measured HTML column 和 Canvas 注音绘制已接入；复杂结构与 ruby 专属 CSS fail-closed。
+- parser instrumentation 与生产链 contract 源码已补，NOT RUN。下一条第二类专属编号：792。
+
+---
+
 # 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed
 
 - ReaderCssDocument 与 Spanned parser 对 px/pt box inset 统一使用 4096 CSS 单位上限；inline span 上产生非零几何的 shorthand 与四边 longhand fail-closed；全零 no-op 保留。

@@ -107,6 +107,8 @@ internal data class LegadoPageHtmlColumn(
     /** CSS text-underline-offset in measured pixels; positive moves the underline away from the baseline. */
     val decorationOffsetPx: Float = 0f,
     val textShadows: List<LegadoPageCssTextShadow>? = null,
+    val rubyBaseText: String? = null,
+    val rubyAnnotationText: String? = null,
 ) : LegadoPageTypedColumn {
     /** First CSS layer, retained for callers that only need a single-layer summary. */
     val textShadow: LegadoPageCssTextShadow? get() = textShadows?.firstOrNull()
@@ -120,6 +122,8 @@ internal data class LegadoPageHtmlColumn(
         require(decorationThicknessPx == null || (decorationThicknessPx.isFinite() && decorationThicknessPx >= 0f))
         require(decorationOffsetPx.isFinite())
         require(textShadows == null || textShadows.size <= 4)
+        require((rubyBaseText == null) == (rubyAnnotationText == null))
+        require(rubyBaseText == null || (rubyBaseText.isNotBlank() && rubyAnnotationText!!.isNotBlank()))
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

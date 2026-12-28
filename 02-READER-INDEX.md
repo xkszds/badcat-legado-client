@@ -1,3 +1,9 @@
+# 第二类专属编号 791｜将安全单注音 HTML ruby 迁入 Canvas
+
+- 活动 HTML ruby 的简单单注音结构进入 Spanned ReplacementSpan → measured HTML column → Canvas；base/rt 同列，注音绘制在上方并参与行高测量，source UTF-16 stream 保持不变。
+- 复杂/嵌套 ruby、多注音、ruby 专属 CSS 与非文本节点 fail-closed 到 WebView；回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-791.md。
+
+---
 # 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed
 
 - projection 与 parser 的 px/pt box inset 数值上限统一为 4096；inline 上产生非零盒模型几何的 margin/padding shorthand 和四边 longhand fail-closed，即使 right side 为零；全零 no-op 不误判为布局几何。

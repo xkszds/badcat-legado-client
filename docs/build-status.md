@@ -1,3 +1,8 @@
+# 第二类专属编号 791｜将安全单注音 HTML ruby 迁入 Canvas（源码与回归已补，未运行）
+
+- 活动简单单注音 ruby 经 HTML5 结构门禁、RubySpan/StaticLayout 测量、measured HTML column 接入 ReaderView Canvas；复杂结构与 ruby 专属 CSS 继续 WebView fallback。
+- parser instrumentation 与 reader production-chain contract 已补；Gradle/Kotlin/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。
+
 # 第二类专属编号 790｜收紧 CSS box shorthand 数值上限与 inline fail-closed（源码与回归已补，未运行）
 
 - ReaderCssDocument projection 与 parser 将 box inset px/pt 数值统一限制为 4096；inline 上产生非零几何的 margin/padding shorthand 与四边 longhand fail-closed；全零 no-op 保留。

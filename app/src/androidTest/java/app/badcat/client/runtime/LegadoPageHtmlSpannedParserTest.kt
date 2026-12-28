@@ -2969,4 +2969,35 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
 
+
+    @Test
+    fun simpleRubyAnnotationUsesMeasuredNativeSpanAndPreservesSourceCoordinates() {
+        val html = """<p>Before <ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp></ruby> after</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val ruby = parsed.spanned.getSpans(0, parsed.spanned.length, LegadoPageHtmlSpannedParser.RubySpan::class.java).single()
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("漢", ruby.baseText)
+        assertEquals("かん", ruby.annotationText)
+        assertTrue(parsed.sourceLayoutMap != null)
+        val start = parsed.spanned.getSpanStart(ruby)
+        val end = parsed.spanned.getSpanEnd(ruby)
+        assertTrue(start >= 0 && end > start)
+        val paint = TextPaint().apply { textSize = 20f }
+        val metrics = android.graphics.Paint.FontMetricsInt()
+        assertTrue(ruby.getSize(paint, parsed.spanned, start, end, metrics) > 0)
+        assertTrue(metrics.ascent < paint.fontMetricsInt.ascent)
+    }
+
+    @Test
+    fun complexRubyAndRubySpecificCssRemainOnCompatibilityRenderer() {
+        val complex = """<ruby><rb>漢</rb><rt>かん</rt><rt>カン</rt></ruby>"""
+        assertEquals("html-ruby-structure-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(complex, density = 1f).unsupportedReason)
+        val styled = """<style>rt { font-size: 0.5em; }</style><ruby>漢<rt>かん</rt></ruby>"""
+        assertEquals("html-ruby-css-cascade-unsupported",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(styled, density = 1f).unsupportedReason)
+        val inert = """<template><ruby>漢<rt>かん</rt></ruby></template><p>Visible</p>"""
+        assertEquals(null, LegadoPageHtmlSpannedParser.parseWithSourceMap(inert, density = 1f).unsupportedReason)
+    }
+
 }
