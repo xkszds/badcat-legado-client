@@ -18,9 +18,9 @@ class LegadoPageImageFormatTest {
 
     @Test
     fun animatedDataUrlsAreDetectedByPayloadRatherThanSharedMimeExtension() {
-        val apngUrl = "data:image/png;base64," + percentEncoded(apng())
-        val animatedWebpUrl = "data:image/webp;base64," + percentEncoded(webp(animated = true))
-        val staticWebpUrl = "data:image/webp;base64," + percentEncoded(webp(animated = false))
+        val apngUrl = "data:image/png," + percentEncoded(apng())
+        val animatedWebpUrl = "data:image/webp," + percentEncoded(webp(animated = true))
+        val staticWebpUrl = "data:image/webp," + percentEncoded(webp(animated = false))
         assertTrue(LegadoPageImageFormat.isAnimatedSource(apngUrl))
         assertTrue(LegadoPageImageFormat.isAnimatedSource(animatedWebpUrl))
         assertFalse(LegadoPageImageFormat.isAnimatedSource(staticWebpUrl))
