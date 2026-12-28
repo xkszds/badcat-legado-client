@@ -1341,6 +1341,26 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun preformattedTabStopsCoverUnbreakableTextWiderThanViewport() {
+        val paint = TextPaint().apply { textSize = 18f; density = 1f }
+        val prefix = "W".repeat(120)
+        val source = SpannableString(prefix + "\tB")
+        val measured = requireNotNull(
+            LegadoPageHtmlLayoutProducer.applyPreformattedTabStops(source, paint, 48),
+        )
+        val layout = StaticLayout.Builder.obtain(
+            measured, 0, measured.length, paint, 48,
+        ).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+        val prefixWidth = Layout.getDesiredWidth(prefix, paint)
+        val interval = paint.measureText(" ") * 8f
+        val expectedStop = (kotlin.math.floor(prefixWidth / interval) + 1f) * interval
+        assertTrue("the test prefix must overflow the viewport", prefixWidth > 48f)
+        assertEquals(expectedStop, layout.getPrimaryHorizontal(prefix.length + 1), 1.5f)
+        assertEquals(source.length, measured.length)
+        assertEquals(source.toString(), measured.toString())
+    }
+
+    @Test
     fun preformattedTabsUseEightSpaceStopsWithoutChangingUtf16Offsets() {
         val paint = TextPaint().apply { textSize = 18f; density = 1f }
         val source = SpannableString("A\tB")

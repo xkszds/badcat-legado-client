@@ -1,5 +1,7 @@
 # 项目快速启动与当前状态
 
+- 第二类任务766：修复超宽预格式段落中 TAB 停靠点只覆盖 viewport、导致 Android 回退默认 20px tab 的问题。producer 按段落 desired width 扩展 stop grid，并保留 512 上限与 fail-closed；TabStopSpan 改用段落排他边界，正文与 UTF-16/source map 不变。新增超宽不可断前缀回归源码，未运行验证。详见 `docs/task-registers/02-READER-766.md`。
+
 - 第二类任务765：CSS `tab-size` 接入 native gate/parser/Canvas measured producer，支持有界整数 1–32；每个 TAB 按级联后的 tab-size × 当前字体空格 advance 建立停靠点，未声明默认 8；非整数/长度单位/越界值 fail-closed。新增 gate/parser/StaticLayout/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-765.md`。
 
 - 第二类任务764：预格式文本含 TAB 时，Canvas measured producer 按 TAB 位置有效字体度量建立 CSS 默认 8-space tab stops；不插入正文字符，UTF-16/source map 不变；混合字体度量安全回退。新增 StaticLayout 与 producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-764.md`。

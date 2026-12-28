@@ -509,11 +509,21 @@ internal object LegadoPageHtmlLayoutProducer {
                 val interval = intervals.first()
                 var stop = interval
                 var count = 0
-                val stopLimit = lineWidthPx + interval
+                // A tab may follow an unbreakable run wider than the viewport. Stops
+                // limited to lineWidthPx make Android fall back to its 20px default once
+                // that run overflows. Bound the stop grid by the paragraph's shaped desired
+                // width plus one interval per tab; pathological paragraphs fail closed.
+                val desiredWidth = Layout.getDesiredWidth(
+                    spanned, paragraphStart, paragraphEnd, paint,
+                )
+                if (!desiredWidth.isFinite() || desiredWidth < 0f) return null
+                val stopLimit = desiredWidth +
+                    lineWidthPx.toFloat() + interval * (tabIndices.size + 1)
+                if (!stopLimit.isFinite()) return null
                 while (stop <= stopLimit && count < 512) {
                     result.setSpan(
                         TabStopSpan.Standard(stop.roundToInt().coerceAtLeast(1)),
-                        paragraphStart, paragraphEnd, Spanned.SPAN_INCLUSIVE_INCLUSIVE,
+                        paragraphStart, paragraphEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                     )
                     stop += interval
                     count++
