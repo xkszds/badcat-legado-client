@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜808
+
+- 任务808移除旧 WebView 阅读进度计算分支和 `ReaderProgressMetrics` 生产类/单测；进度显示只由 Canvas source-layout/page 坐标计算，保留 UTF-16 原生进度与持久化路径。旧 WebView 保存、DOM 书签/视口迁移、host/page-finished/净化仍待清理；验证 NOT RUN。详见 `docs/task-registers/02-READER-808.md`。
+
+---
+
 # 第二类最新迁移补记｜807
 
 - 任务806关闭正文 WebView fallback 后，DOM 朗读高亮适配器已没有可用 renderer owner。任务807从 SourceChapterActivity 移除旧 DOM 朗读 adapter 的字段/创建/调用；朗读高亮只保留 Canvas native source-map 绘制，未就绪时安全跳过。删除 adapter 与其专属测试，新增 Activity contract。其余 WebView host、DOM 书签/视口迁移、page-finished/净化及 HTML builder 仍待继续清理；验证 NOT RUN。详见 `docs/task-registers/02-READER-807.md`。

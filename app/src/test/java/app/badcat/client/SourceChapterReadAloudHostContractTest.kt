@@ -555,20 +555,14 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(nativeSave >= 0)
         assertTrue(legacyScrollGuard > nativeSave)
         assertFalse(save.contains("paragraphModeActive"))
-        assertFalse(save.substringBefore("if (nativePageReaderActive)").contains("::readerScroll.isInitialized"))
 
         val progress = reader.substringAfter("private fun updateReaderProgress()")
-            .substringBefore("override fun onUserInteraction()")
-        val chapterProgressGuard = progress.indexOf("if (!::chapterProgress.isInitialized) return")
-        val nativeProgress = progress.indexOf("if (nativePageReaderActive)")
-        val legacyBodyGuard = progress.indexOf("if (!::body.isInitialized) return")
-        val legacyMetrics = progress.indexOf("ReaderProgressMetrics.calculate(")
-        assertTrue(chapterProgressGuard >= 0)
-        assertTrue(nativeProgress > chapterProgressGuard)
-        assertTrue(legacyBodyGuard > nativeProgress)
-        assertFalse(progress.contains("paragraphModeActive"))
-        assertTrue(legacyMetrics > legacyBodyGuard)
-        assertFalse(progress.substringBefore("if (nativePageReaderActive)").contains("!::body.isInitialized"))
+            .substringBefore("private fun captureReaderProgressSnapshot()")
+        assertTrue(progress.contains("if (nativePageReaderActive)"))
+        assertTrue(progress.contains("LegadoPageReaderProgress.percent("))
+        assertFalse(progress.contains("ReaderProgressMetrics"))
+        assertFalse(progress.contains("::body"))
+        assertFalse(progress.contains("body.scrollY"))
     }
 
     @Test

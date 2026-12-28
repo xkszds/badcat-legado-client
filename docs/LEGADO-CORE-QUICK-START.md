@@ -1,3 +1,10 @@
+# 第二类专属编号 808｜移除旧 WebView 阅读进度计算器
+
+- 任务806/807已切断正文 WebView 主入口并移除 DOM 朗读适配器。任务808继续移除 Activity 中仅供旧 WebView 使用的滚动进度计算分支，以及独立的 `ReaderProgressMetrics` 生产类和单测；阅读进度显示现在只从 Canvas 的 page/source-layout 坐标计算，不再读取 WebView 的 scrollY/contentHeight/scale。
+- 保留原生进度百分比、页数、章节位置和持久化 UTF-16 位置路径；未改写旧 SharedPreferences 数据。旧 WebView 位置保存、书签/视口迁移、host/page-finished/净化链仍待后续按依赖清理。验证 NOT RUN。详见 `docs/task-registers/02-READER-808.md`。
+
+---
+
 # 第二类专属编号 807｜删除旧 DOM 朗读高亮适配器
 
 - 任务806关闭正文 WebView fallback 后，旧 DOM 朗读高亮分支已无可用 renderer owner。任务807移除 Activity 对 `LegacyReaderDomReadAloudAdapter` 的字段、创建、调用和清理依赖；朗读高亮仅保留 Canvas 原生位置映射与绘制，未就绪/不可用时不再尝试 DOM。
