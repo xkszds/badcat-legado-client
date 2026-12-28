@@ -26,7 +26,7 @@ internal object ReaderCssDocument {
         "gap", "row-gap", "column-gap", "border-collapse", "border-spacing",
         "outline", "outline-color", "outline-style", "outline-width", "text-shadow",
         "hyphens", "direction", "writing-mode",
-        "white-space", "word-break", "overflow-wrap", "opacity",
+        "white-space", "word-break", "overflow-wrap", "tab-size", "opacity",
     )
 
     fun build(
