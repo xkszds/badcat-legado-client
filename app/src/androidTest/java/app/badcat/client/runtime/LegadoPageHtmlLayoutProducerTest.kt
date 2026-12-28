@@ -1518,6 +1518,20 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun zeroMarginPaddingShorthandAndRightSidesReachNativeCanvas() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="margin:0;padding:0;margin-right:0;padding-right:0">Zero box spacing</p>""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue("zero margin/padding should be native: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("Zero box spacing"))
+    }
+
+    @Test
     fun defaultBackgroundClipWithNoImageRemainsNative() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="background-clip:border-box;background-image:none">Default background clip</p>""",

@@ -2828,6 +2828,40 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun zeroMarginPaddingShorthandAndRightSidesAreNativeNoOps() {
+        val declarations = listOf(
+            "margin:0", "margin:0px", "margin:0pt", "margin:0%",
+            "margin-right:0", "padding:0", "padding:0px", "padding:0pt",
+            "padding:0%", "padding-right:0",
+        )
+        declarations.forEach { declaration ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="$declaration">Zero box spacing</p>""", density = 1f,
+            )
+            assertEquals(declaration, null, parsed.unsupportedReason)
+            val index = parsed.spanned.toString().indexOf("Zero")
+            assertTrue(declaration, parsed.spanned.getSpans(
+                index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+            ).any { it.property == declaration.substringBefore(':') })
+        }
+        val orderReset = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-left:12px;margin:0;padding-top:8px;padding:0">Reset spacing</p>""",
+            density = 1f,
+        )
+        assertEquals(null, orderReset.unsupportedReason)
+        assertTrue(orderReset.spanned.getSpans(
+            0, orderReset.spanned.length, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "margin" })
+        listOf("margin:4px", "margin-right:2px", "padding:3px", "padding-right:1px")
+            .forEach { declaration ->
+                val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                    """<p style="$declaration">Unsupported spacing</p>""", density = 1f,
+                )
+                assertTrue(declaration, unsupported.unsupportedReason != null)
+            }
+    }
+
+    @Test
     fun noShadowAndZeroBorderDefaultsAreNativeNoOps() {
         val defaults = listOf("box-shadow:none", "border-radius:0px", "border-width:0")
         defaults.forEach { declaration ->

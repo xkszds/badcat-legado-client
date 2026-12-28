@@ -713,6 +713,26 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyZeroMarginAndPaddingShorthandAndRightSides() {
+        val safe = listOf(
+            "margin:0", "margin:0px", "margin:0pt", "margin:0%",
+            "margin-right:0", "margin-right:0px", "padding:0", "padding:0px",
+            "padding:0pt", "padding:0%", "padding-right:0", "padding-right:0pt",
+        )
+        safe.forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) != null)
+        }
+        listOf("margin:4px", "margin-right:2px", "padding:3px", "padding-right:1px")
+            .forEach { declaration ->
+                assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "$declaration;"),
+                ) == null)
+            }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsOnlyNoShadowAndZeroBorderDefaults() {
         listOf(
             "box-shadow:none", "border-radius:0", "border-radius:0px",

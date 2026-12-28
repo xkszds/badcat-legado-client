@@ -156,7 +156,7 @@ internal object ReaderCssDocument {
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
             "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform", "direction", "writing-mode", "hyphens", "text-orientation", "text-align-last", "text-emphasis-style", "unicode-bidi", "background-image", "background-repeat", "background-position", "background-size", "background-attachment", "background-origin", "background-clip", "box-shadow", "border-radius", "border-width", "visibility", "opacity", "overflow", "overflow-x", "overflow-y", "box-sizing", "text-overflow", "border", "border-top", "border-right", "border-bottom", "border-left", "border-style", "outline", "outline-style", "vertical-align", "word-spacing",
-            "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap", "tab-size")
+            "margin", "margin-left", "margin-right", "padding", "padding-left", "padding-right", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap", "tab-size")
         val declaredProperties = rules.flatMap { (_, rawDeclarations) ->
             sanitizeDeclarations(rawDeclarations).split(';').filter(String::isNotBlank).map { declaration ->
                 declaration.substringBefore(':').trim().lowercase()
@@ -217,6 +217,8 @@ internal object ReaderCssDocument {
                             !Regex("""^(?:auto|0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em|%))$""", RegexOption.IGNORE_CASE).matches(value)) ||
                         (property == "text-underline-offset" && !isNativeTextUnderlineOffsetValue(value)) ||
                         (property == "text-indent" && !isNativeTextIndentValue(value)) ||
+                        (property in NATIVE_ZERO_BOX_INSET_PROPERTIES &&
+                            value.lowercase() !in NATIVE_ZERO_BOX_INSET_VALUES) ||
                         (property in NATIVE_BOX_INSET_PROPERTIES && !isNativeBoxInsetValue(value))
                 }) return null
                 val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->
@@ -440,6 +442,12 @@ internal object ReaderCssDocument {
     private val NATIVE_BOX_INSET_PROPERTIES = setOf(
         "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom",
     )
+
+    private val NATIVE_ZERO_BOX_INSET_PROPERTIES = setOf(
+        "margin", "margin-right", "padding", "padding-right",
+    )
+
+    private val NATIVE_ZERO_BOX_INSET_VALUES = setOf("0", "0px", "0pt", "0%")
 
     private fun activeCss(context: Context): String = runCatching {
         val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)

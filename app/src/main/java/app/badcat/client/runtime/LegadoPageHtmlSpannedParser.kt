@@ -2324,6 +2324,28 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("none", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
+                "margin" -> {
+                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
+                    marginLeftPx = 0
+                    marginTopPx = 0
+                    marginBottomPx = 0
+                    noOpDefaults += property
+                }
+                "margin-right" -> {
+                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
+                    noOpDefaults += property
+                }
+                "padding" -> {
+                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
+                    paddingLeftPx = 0
+                    paddingTopPx = 0
+                    paddingBottomPx = 0
+                    noOpDefaults += property
+                }
+                "padding-right" -> {
+                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
+                    noOpDefaults += property
+                }
                 "background-clip" -> {
                     // border-box is the CSS initial clip and matches the Canvas
                     // rectangular default when no clipping geometry is requested.
