@@ -1,3 +1,11 @@
+# 第二类专属编号 752｜统一自动翻页与阅读锁屏的常亮状态所有权
+
+- 自动翻页运行时优先保持屏幕常亮，取消普通阅读锁屏计时；定时回调二次检查自动翻页状态，防止旧 timer 提前关闭屏幕。
+- 自动翻页停止后恢复用户配置的阅读锁屏时长；Activity 销毁时在 ReaderView 停止回调后再次清理 timer 和窗口标志。
+- 扩展 Activity contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。详情见 `docs/task-registers/02-READER-752.md`。
+
+---
+
 # 第二类专属编号 751｜迁移双指替换预览与临时正文状态恢复
 
 - 日期：2026-12-28；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

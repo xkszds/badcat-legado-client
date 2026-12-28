@@ -1,3 +1,9 @@
+# 2026-12-28｜统一自动翻页与阅读锁屏的常亮状态所有权（第二类专属编号 752）
+
+- 自动翻页期间由自动翻页状态优先持有 `FLAG_KEEP_SCREEN_ON`，普通阅读锁屏 timer 被取消；timer 回调再次检查自动翻页状态，避免过期回调关闭屏幕。
+- 自动翻页停止后重新应用用户配置的锁屏时长；Activity 销毁时在 ReaderView 停止回调后再次移除 timer 并清除窗口标志。
+- 扩展 Activity contract 覆盖自动翻页优先级、timer 二次检查、停止后恢复及销毁清理。仅静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
 # 2026-12-28｜迁移旧阅读器双指替换预览与临时正文状态恢复（第二类专属编号 751）
 
 - 补齐既有 `twoFingerReplacePreview` 偏好读取与阅读设置开关；Canvas Activity 接管双指稳定长按、移动取消和释放恢复。

@@ -1320,6 +1320,32 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
+    fun autoPageOwnsKeepScreenOnUntilStoppedAndReadingLockIsRestored() {
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = activity.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val lock = reader.substringAfter("private fun scheduleReadingLock()")
+            .substringBefore("override fun onUserInteraction()")
+        val timeout = lock.substringAfter("val task = Runnable {")
+            .substringBefore("lockScreenRunnable = task")
+        val stopped = reader.substringAfter("onAutoPageStopped = {")
+            .substringBefore("onToggleBookmark =")
+        val toggle = reader.substringAfter("private fun toggleAutoPage()")
+            .substringBefore("private fun showAutoPageSpeedDialog()")
+        val destroy = reader.substringAfter("override fun onDestroy()")
+            .substringBefore("companion object")
+
+        assertTrue(lock.indexOf("pageReaderView.isAutoPageRunning") < lock.indexOf("val minutes"))
+        assertTrue(timeout.contains("pageReaderView.isAutoPageRunning"))
+        assertTrue(timeout.contains("return@Runnable"))
+        assertTrue(stopped.contains("scheduleReadingLock()"))
+        assertFalse(stopped.contains("clearFlags"))
+        assertTrue(toggle.contains("scheduleReadingLock()"))
+        assertTrue(destroy.indexOf("pageReaderView.onReaderHostDestroyed()") < destroy.lastIndexOf("lockScreenRunnable?.let"))
+        assertTrue(destroy.contains("lockScreenRunnable = null"))
+    }
+
+
+    @Test
     fun nativeTapActionElevenUsesInBookSearchAndThirteenTogglesPlayback() {
         val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val callback = activity.substringAfter("onTapAction = { action ->")

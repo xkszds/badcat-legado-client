@@ -1149,7 +1149,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             onCenterTap = { showReaderTools() }
-            onAutoPageStopped = { window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            onAutoPageStopped = { scheduleReadingLock() }
             onToggleBookmark = { toggleChapterBookmark() }
             onTapAction = { action ->
                 when (action) {
@@ -2606,6 +2606,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun scheduleReadingLock() {
         lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
         lockScreenRunnable = null
+        if (isFinishing || isDestroyed) {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            return
+        }
+        // Auto paging owns the keep-screen-on flag until it stops. Never let a
+        // previously scheduled reading-lock timeout turn the display off mid-run.
+        if (::pageReaderView.isInitialized && pageReaderView.isAutoPageRunning) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            return
+        }
         val minutes = readerUiPrefs.getInt(ReaderSettingsActivity.KEY_LOCK_MINUTES, 0).coerceIn(0, 60)
         if (minutes <= 0) {
             window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -2613,8 +2623,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val task = Runnable {
-            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             lockScreenRunnable = null
+            if (isFinishing || isDestroyed) {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                return@Runnable
+            }
+            if (::pageReaderView.isInitialized && pageReaderView.isAutoPageRunning) {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                return@Runnable
+            }
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         lockScreenRunnable = task
         mainHandler.postDelayed(task, minutes * 60_000L)
@@ -5424,7 +5442,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         ReadAloud.stop(this)
         if (pageReaderView.startAutoPage()) {
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            scheduleReadingLock()
             status.text = "自动翻页已开始"
         } else status.text = "正文尚未排版，暂时无法自动翻页"
     }
@@ -7374,6 +7392,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         mainHandler.removeCallbacks(wheelPreviousPageRunnable)
         pendingWheelDirection = null
         if (::pageReaderView.isInitialized) pageReaderView.onReaderHostDestroyed()
+        // stopAutoPage may notify onAutoPageStopped during host teardown; remove
+        // any lock timer it attempted to restore before releasing the window flag.
+        lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
+        lockScreenRunnable = null
         selectedTextTts?.let { tts ->
             runCatching { tts.stop() }
             runCatching { tts.clearTts() }

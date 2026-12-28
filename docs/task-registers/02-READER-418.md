@@ -570,3 +570,11 @@
 - 本地此前只有 PreferKey 常量；751 补齐 AppConfig 读取、ReaderSettingsActivity 默认偏好开关、View 手势准入/取消入口和 Activity 两指事件状态机。预览使用 BookHelp 原始正文、CssChapterContentParser 与 ContentProcessor，不改写 Book 的 useReplaceRule 持久配置。
 - 临时快照包含标题、正文、BookContent、图片锚点完整性、高亮 markup 与 source UTF-16 位置；预览位置只通过内存 override 交给 Canvas 布局，不覆盖持久化进度键。预览期间跳过位置持久化、朗读快照更新和阅读进度刷新；图片节点 offset 以双侧上下文重映射，无法证明时 fail-closed。切章、暂停、销毁和手势取消均终止过期构建并恢复原状态。
 - 新增位置/图片锚点映射 JVM 回归与 Activity/View/设置/恢复链 contract。静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
+
+## 2026-12-28 follow-up｜第二类专属任务 752：统一自动翻页与阅读锁屏的常亮状态所有权
+
+- Canvas 自动翻页与阅读锁屏时长此前分别直接控制 `FLAG_KEEP_SCREEN_ON`：旧锁屏 timer 可能在自动翻页期间清除常亮标志；自动翻页停止回调又会无条件清除用户配置的锁屏时长。
+- 752 将两种状态收口到 `scheduleReadingLock()`：自动翻页优先保持常亮并取消普通 timer；timer 到期时二次检查自动翻页状态；停止自动翻页后恢复用户配置的锁屏时长。
+- Activity 销毁时在 ReaderView 停止回调之后再次清理 timer 与窗口标志，避免 teardown 回调重新排定任务。
+- 扩展 Activity contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体和 WebView fallback 保留。
