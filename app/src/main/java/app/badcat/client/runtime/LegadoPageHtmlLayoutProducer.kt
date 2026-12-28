@@ -131,8 +131,9 @@ internal object LegadoPageHtmlLayoutProducer {
             "html-tab-stop-font-metrics-mixed-unsupported",
         )
         val paddingInsets = paddingResult.second
+        val layoutWidthPx = noWrapLayoutWidthPx(measuredSpanned, paint, lineWidthPx)
         val layout = StaticLayout.Builder
-            .obtain(measuredSpanned, 0, measuredSpanned.length, paint, lineWidthPx)
+            .obtain(measuredSpanned, 0, measuredSpanned.length, paint, layoutWidthPx)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setIncludePad(true)
             .setUseLineSpacingFromFallbacks(true)
@@ -536,6 +537,61 @@ internal object LegadoPageHtmlLayoutProducer {
         }
         return true
     }
+
+    /**
+     * A block whose entire visible content is effectively pre/nowrap can be
+     * measured on a wider StaticLayout line box. Mixed normal/no-wrap blocks keep
+     * the viewport width because widening would silently disable wrapping elsewhere.
+     * Unsupported horizontal layout decorations also retain the compatibility path.
+     */
+    private fun noWrapLayoutWidthPx(spanned: Spanned, paint: TextPaint, viewportWidthPx: Int): Int {
+        val markers = spanned.getSpans(
+            0, spanned.length, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).filter { spanned.getSpanStart(it) >= 0 && spanned.getSpanEnd(it) > spanned.getSpanStart(it) }
+        if (markers.isEmpty()) return viewportWidthPx
+        val starts = markers.groupBy { spanned.getSpanStart(it) }
+        val ends = markers.groupBy { spanned.getSpanEnd(it) }
+        val boundaries = (starts.keys + ends.keys).distinct().sorted()
+        val active = HashSet<LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan>()
+        val priority = java.util.PriorityQueue(
+            compareByDescending<LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan> { it.depth },
+        )
+        var hasNoWrapText = false
+        var allVisibleTextNoWrap = true
+        for (index in boundaries.indices) {
+            val start = boundaries[index]
+            ends[start].orEmpty().forEach(active::remove)
+            starts[start].orEmpty().forEach {
+                active += it
+                priority += it
+            }
+            while (priority.peek()?.let { it !in active } == true) priority.poll()
+            val end = boundaries.getOrNull(index + 1) ?: spanned.length
+            if (end <= start) continue
+            val hasVisibleText = (start until end).any { offset ->
+                !spanned[offset].isWhitespace() && spanned[offset] != '\uFFFC'
+            }
+            if (!hasVisibleText) continue
+            when (priority.peek()?.mode) {
+                "pre", "nowrap" -> hasNoWrapText = true
+                else -> allVisibleTextNoWrap = false
+            }
+        }
+        if (!hasNoWrapText || !allVisibleTextNoWrap) return viewportWidthPx
+        if (spanned.getSpans(0, spanned.length, android.text.style.LeadingMarginSpan::class.java).isNotEmpty() ||
+            spanned.getSpans(0, spanned.length, android.text.style.AlignmentSpan::class.java).isNotEmpty() ||
+            spanned.getSpans(0, spanned.length, LegadoPageHtmlSpannedParser.FullJustifySpan::class.java).isNotEmpty() ||
+            spanned.getSpans(0, spanned.length, ImageSpan::class.java).isNotEmpty() ||
+            spanned.getSpans(0, spanned.length, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java).isNotEmpty()
+        ) return viewportWidthPx
+        val desiredWidth = Layout.getDesiredWidth(spanned, 0, spanned.length, paint)
+        if (!desiredWidth.isFinite() || desiredWidth <= viewportWidthPx) return viewportWidthPx
+        val expandedWidth = kotlin.math.ceil(desiredWidth + viewportWidthPx).toLong()
+        return expandedWidth.takeIf { it <= MAX_NATIVE_NO_WRAP_LAYOUT_WIDTH_PX }?.toInt()
+            ?: viewportWidthPx
+    }
+
+    private const val MAX_NATIVE_NO_WRAP_LAYOUT_WIDTH_PX = 32_768
 
     /**
      * CSS pre/nowrap is native only while each effective no-wrap text run stays on

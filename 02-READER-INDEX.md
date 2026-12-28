@@ -1,23 +1,23 @@
-# 第二类专属编号 768｜迁移 break-spaces 的安全空白子集到 Canvas
+# 第二类专属编号 769｜将纯预格式块的超宽长行测量为单行 Canvas 内容
 
-- 日期：2026-12-28；基于 main `744e0343ed47c8961e2a7e9b7dca21d4462cc391`；承接任务767；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 日期：2026-12-28；基于 main 379294b45561264bbbba5470c241fb284c186181；承接任务768；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 
-## 生产调用链
+## 生产测量链
 
-- native CSS projection / HTML parser 接受 `white-space:break-spaces`，source-layout walker 保留普通空格、TAB、显式换行和 form-feed，不执行 normal/nowrap 折叠。
-- measured producer 只在 Android StaticLayout 的普通空格断行能等价表达时发布 Canvas：有效 break-spaces run 仅允许孤立的行内 U+0020 空格；连续空格、行首/行尾空格、TAB 与 form-feed 均明确回退，避免丢失 CSS 的逐空白断行机会和 trailing-space hanging 宽度语义。
-- nested white-space marker 按最深 CSS 深度判定；子元素 normal/pre-wrap 等覆盖不会被父元素 break-spaces 错误扩张。source/layout UTF-16 映射保持原样。
+- 当 HTML block 的所有可见内容都处于最深有效 white-space:pre 或 nowrap marker 下时，measured producer 按整块 Layout.getDesiredWidth 扩展 StaticLayout 的 line box（最大 32,768 px），使显式换行仍分行、超宽长行不被 viewport 强制折行。
+- 混合 normal/pre 内容仍使用 viewport 宽度；如果 no-wrap 子段被迫折行则明确返回原有 unsupported reason，不能为了一个 pre 段把同一 HTML block 的普通段落也变成不换行。
+- 含水平 leading margin、alignment/full-justify、图片或水平线的块暂不扩宽，继续安全回退；异常宽度/超过上限也回退。
+- 扩宽只改变 StaticLayout 测量宽度，不插入正文字符；source/layout UTF-16 map、章节位置和 measured columns 的文字范围保持不变。
 
 ## 回归源码
 
-- JVM native CSS projection 接受 break-spaces。
-- Parser instrumentation 验证原始连续空格保留及 break-spaces marker。
-- Producer instrumentation 验证孤立内部空格可换行进入 Canvas，连续空格明确走 WebView fallback。
+- Producer instrumentation 将原任务767的超宽 <pre> 预期从错误自动折行/回退更新为 native 单行，断言 measured column 右边界超过 viewport。
+- 新增混合 normal + 超宽 pre fixture，确保不能为 pre 扩宽整块后误取消 normal 段落换行；沿用 fitting pre/nowrap 与 UTF-16/TAB 回归。
 
 ## 边界
 
-- 这是保守的原生子集，不宣称完整 CSS break-spaces。连续/边界空格、TAB、form-feed 仍走既有 WebView 兼容路径；旧 renderer/fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
-
+- 本项只解决纯 no-wrap block 的单行测量；Canvas 水平平移、横向手势、点击/选区/无障碍节点的横向坐标跟随仍需接入后续任务，未接入前超宽内容仍不能算完整交互等价。
+- 不支持的 mixed blocks/特殊水平布局仍走 WebView fallback；旧 renderer/WebView fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
 ---
 
 # 第二类专属编号 764｜迁移预格式文本的 CSS 八空格 TAB 停靠点

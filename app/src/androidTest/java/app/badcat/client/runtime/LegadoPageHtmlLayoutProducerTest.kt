@@ -1358,11 +1358,21 @@ class LegadoPageHtmlLayoutProducerTest {
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
             lineWidthPx = 48, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 48,
         )
+        val mixedOverflow = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p>normal words must still wrap</p><pre>WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW</pre>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 48, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 48,
+        )
         assertTrue("fitting pre should remain native: ${fittingPre.unsupportedReason}", fittingPre.isComplete)
         assertTrue("fitting nowrap should remain native: ${fittingNowrap.unsupportedReason}", fittingNowrap.isComplete)
-        assertTrue("overflowing pre must use compatibility fallback",
-            !overflowingPre.isComplete &&
-                overflowingPre.unsupportedReason == "html-white-space-no-wrap-overflows-viewport")
+        assertTrue("an all-pre block should retain its long line natively: ${overflowingPre.unsupportedReason}",
+            overflowingPre.isComplete && overflowingPre.measuredLines.size == 1)
+        val wideColumns = overflowingPre.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(wideColumns.maxOf { it.endPx } > 48f)
+        assertTrue("mixed normal/pre content must not widen normal paragraphs",
+            !mixedOverflow.isComplete &&
+                mixedOverflow.unsupportedReason == "html-white-space-no-wrap-overflows-viewport")
         val preColumns = fittingPre.measuredLines.flatMap { it.columns }
             .filterIsInstance<LegadoPageHtmlColumn>()
         assertTrue(preColumns.joinToString("") { it.text }.contains("Short  code"))
