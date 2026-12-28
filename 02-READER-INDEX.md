@@ -1,3 +1,12 @@
+# 第二类专属编号 781｜迁移无背景图层时的 background 默认值
+
+- 日期：2026-12-28；基于 main `6c55ca46665756e55f43927a175c3a901eb97c5d`；承接任务780；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 用户 CSS profile/native projection/parser 仅放行 `background-repeat:repeat`、`background-position:0% 0%`、`background-size:auto`、`background-attachment:scroll`、`background-origin:padding-box`；与 `background-image:none` 组合时不创建背景图层或资源请求。
+- 非默认 repeat/position/size/attachment/origin 与 URL/gradient 背景图层继续 fail-closed。
+- 回归源码覆盖 JVM projection、inline/stylesheet parser 与 measured Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
+
+---
+
 # 第二类专属编号 780｜迁移 background-image:none 默认声明
 
 - 日期：2026-12-28；基于 main `7d47e651eb02767d818e0d1f7d662b80937c3e64`；承接任务779；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

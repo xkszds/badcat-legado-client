@@ -1,3 +1,9 @@
+# 2026-12-28｜迁移无背景图层时的 background 默认值（第二类专属编号 781）
+
+- 用户 CSS profile/native projection/parser 仅接受 `background-repeat:repeat`、`background-position:0% 0%`、`background-size:auto`、`background-attachment:scroll`、`background-origin:padding-box` no-op；与 `background-image:none` 组合时不创建背景图层或资源请求。
+- 非默认 repeat/position/size/attachment/origin 与 URL/gradient 背景图层继续 fail-closed。
+- 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-781.md`。
+
 # 2026-12-28｜迁移 background-image:none 默认声明（第二类专属编号 780）
 
 - 用户 CSS profile/native projection/parser 仅接受 `background-image:none` no-op；不创建背景图层或资源请求，不改变正文、StaticLayout 或 UTF-16 source/layout map。

@@ -2768,4 +2768,37 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+    @Test
+    fun backgroundLayerInitialValuesAreNativeNoOpsAndNonDefaultsFailClosed() {
+        val defaults = listOf(
+            "background-image:none", "background-repeat:repeat",
+            "background-position:0% 0%", "background-size:auto",
+            "background-attachment:scroll", "background-origin:padding-box",
+        )
+        defaults.forEach { declaration ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="$declaration">No background image layer</p>""", density = 1f,
+            )
+            assertEquals(declaration, null, parsed.unsupportedReason)
+            val index = parsed.spanned.toString().indexOf("No background")
+            assertTrue(declaration, parsed.spanned.getSpans(
+                index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+            ).any { it.property == declaration.substringBefore(':') })
+            assertEquals(parsed.spanned.length, parsed.sourceLayoutMap?.layoutLengthUtf16)
+        }
+        val unsupported = listOf(
+            "background-repeat:no-repeat", "background-repeat:space",
+            "background-position:center", "background-position:10px 20px",
+            "background-size:cover", "background-size:contain",
+            "background-attachment:fixed", "background-attachment:local",
+            "background-origin:border-box", "background-origin:content-box",
+        )
+        unsupported.forEach { declaration ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="$declaration">Unsupported background layer</p>""", density = 1f,
+            )
+            assertTrue(declaration, parsed.unsupportedReason != null)
+        }
+    }
+
 }

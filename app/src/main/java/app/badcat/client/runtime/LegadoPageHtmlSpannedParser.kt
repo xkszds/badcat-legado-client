@@ -2300,6 +2300,26 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("none", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
+                "background-repeat" -> {
+                    if (!value.equals("repeat", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "background-position" -> {
+                    if (!value.equals("0% 0%", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "background-size" -> {
+                    if (!value.equals("auto", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "background-attachment" -> {
+                    if (!value.equals("scroll", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "background-origin" -> {
+                    if (!value.equals("padding-box", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
                 "visibility" -> {
                     if (!value.equals("visible", ignoreCase = true)) return null
                     noOpDefaults += property

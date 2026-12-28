@@ -865,4 +865,30 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
     }
 
+    @Test
+    fun backgroundImageLayerDefaultsFlowFromCssProfileIntoCanvasColumns() {
+        val html = """<p class="reader-paragraph">No Background Image Layer</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to
+                "background-image:none; background-repeat:repeat; background-position:0% 0%; " +
+                    "background-size:auto; background-attachment:scroll; background-origin:padding-box;"),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html, density = 1f, additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(),
+            visibleWidthPx = 240, parsedOverride = parsed,
+        )
+        assertTrue("background layer defaults must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("No Background Image Layer"))
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
 }

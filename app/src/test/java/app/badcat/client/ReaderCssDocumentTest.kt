@@ -672,4 +672,31 @@ class ReaderCssDocumentTest {
         }
     }
 
+    @Test
+    fun nativeCssProjectionAcceptsOnlyBackgroundLayerDefaultsWithoutAnImage() {
+        val defaults = listOf(
+            "background-image:none", "background-repeat:repeat",
+            "background-position:0% 0%", "background-size:auto",
+            "background-attachment:scroll", "background-origin:padding-box",
+        )
+        defaults.forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) != null)
+        }
+        val unsupported = listOf(
+            "background-image:url(cover.png)", "background-image:linear-gradient(red, blue)",
+            "background-repeat:no-repeat", "background-repeat:space",
+            "background-position:center", "background-position:10px 20px",
+            "background-size:cover", "background-size:contain",
+            "background-attachment:fixed", "background-attachment:local",
+            "background-origin:border-box", "background-origin:content-box",
+        )
+        unsupported.forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) == null)
+        }
+    }
+
 }
