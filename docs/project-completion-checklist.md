@@ -1,3 +1,9 @@
+# 2026-12-28｜迁移旧阅读器双指替换预览与临时正文状态恢复（第二类专属编号 751）
+
+- 补齐既有 `twoFingerReplacePreview` 偏好读取与阅读设置开关；Canvas Activity 接管双指稳定长按、移动取消和释放恢复。
+- 预览从原始章节缓存经固定 Legado `CssChapterContentParser` / `ContentProcessor` 按相反替换状态重新处理；UTF-16 anchor 映射当前位置，图片锚点双侧上下文验证后重映射。
+- 原文、标题、BookContent、图片锚点、高亮与位置快照仅用于临时预览；预览位置不写持久化进度，预览期间抑制进度/朗读快照更新，切章/暂停/销毁时取消过期任务并恢复。
+- 新增位置/图片锚点 JVM 回归与 Activity/View/偏好/状态恢复 contract。仅静态源码审查；Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。旧阅读器主体与 WebView fallback 保留。
 # 2026-12-28｜多重 CSS text-shadow 迁入原生 Canvas（第二类专属编号 749）
 
 - 多重阴影最多 4 层；native CSS gate、Spanned parser、measured HTML column 与 HighlightRenderer 逆序多 pass 绘制真实接通；与 HighlightStyle 阴影共存，非法列表仍回退 WebView。
