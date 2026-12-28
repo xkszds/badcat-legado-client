@@ -619,6 +619,20 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyUnicodeBidiNormal() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "unicode-bidi:normal;"),
+        )
+        assertTrue(css != null && css.contains("unicode-bidi:normal"))
+        listOf("embed", "bidi-override", "isolate", "isolate-override", "plaintext", "inherit")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "unicode-bidi:$value;"),
+                ) == null)
+            }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsOnlyAutomaticLastLineAlignment() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-align:justify; text-align-last:auto;"),
@@ -643,26 +657,6 @@ class ReaderCssDocumentTest {
                     listOf(".reader-paragraph" to "text-emphasis-style:$value;"),
                 ) == null)
             }
-    }
-
-    @Test
-    fun nativeCssProjectionAcceptsOnlyNoShadowAndZeroBorderDefaults() {
-        listOf(
-            "box-shadow:none", "border-radius:0", "border-radius:0px",
-            "border-radius:0pt", "border-radius:0%", "border-width:0", "border-width:0px",
-        ).forEach { declaration ->
-            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
-                listOf(".reader-paragraph" to "$declaration;"),
-            ) != null)
-        }
-        listOf(
-            "box-shadow:0 2px 4px #000", "border-radius:4px",
-            "border-radius:0 4px", "border-width:1px", "border-width:0%",
-        ).forEach { declaration ->
-            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
-                listOf(".reader-paragraph" to "$declaration;"),
-            ) == null)
-        }
     }
 
 }

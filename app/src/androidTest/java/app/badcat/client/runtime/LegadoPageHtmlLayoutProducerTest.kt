@@ -1555,6 +1555,20 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun unicodeBidiNormalFlowsThroughNativeMeasuredColumns() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="unicode-bidi:normal">Plain bidi flow</p>""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue("unicode-bidi:normal should be native: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("Plain bidi flow"))
+    }
+
+    @Test
     fun explicitDirectionLtrUsesCanvasOnlyForLtrText() {
         val paint = TextPaint().apply { textSize = 20f }
         val ltr = LegadoPageHtmlLayoutProducer.produce(

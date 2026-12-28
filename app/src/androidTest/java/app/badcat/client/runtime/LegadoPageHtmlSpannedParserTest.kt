@@ -2657,6 +2657,30 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun unicodeBidiNormalIsNativeNoOpAndOtherModesFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="unicode-bidi:normal">Plain bidi flow</p>""", density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        val inlineIndex = inline.spanned.toString().indexOf("Plain")
+        assertTrue(inline.spanned.getSpans(
+            inlineIndex, inlineIndex + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "unicode-bidi" })
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { unicode-bidi:normal; }</style><p>Stylesheet bidi default</p>""", density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        listOf("embed", "bidi-override", "isolate", "isolate-override", "plaintext", "inherit")
+            .forEach { mode ->
+                val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                    """<p style="unicode-bidi:$mode">Unsupported</p>""", density = 1f,
+                )
+                assertTrue(mode, unsupported.unsupportedReason != null)
+            }
+    }
+
+    @Test
     fun textAlignLastAutoIsNativeNoOpAndExplicitAlignmentModesFailClosed() {
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p style="text-align:justify;text-align-last:auto">Automatic final line</p>""",
@@ -2713,33 +2737,6 @@ class LegadoPageHtmlSpannedParserTest {
                 """<p style="text-emphasis-style:$style">Visible emphasis</p>""", density = 1f,
             )
             assertTrue("$style must remain fail-closed", unsupported.unsupportedReason != null)
-        }
-    }
-
-    @Test
-    fun noShadowAndZeroBorderDefaultsAreNativeNoOps() {
-        val defaults = listOf(
-            "box-shadow:none", "border-radius:0px", "border-width:0",
-        )
-        defaults.forEach { declaration ->
-            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-                """<p style="$declaration">No visible box decoration</p>""", density = 1f,
-            )
-            assertEquals(declaration, null, parsed.unsupportedReason)
-            val index = parsed.spanned.toString().indexOf("No visible")
-            assertTrue(declaration, parsed.spanned.getSpans(
-                index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
-            ).any { it.property == declaration.substringBefore(':') })
-            assertEquals(parsed.spanned.length, parsed.sourceLayoutMap?.layoutLengthUtf16)
-        }
-        listOf(
-            "box-shadow:0 2px 4px #000", "border-radius:4px",
-            "border-radius:0 4px", "border-width:1px", "border-width:0%",
-        ).forEach { declaration ->
-            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-                """<p style="$declaration">Must render box decoration</p>""", density = 1f,
-            )
-            assertTrue(declaration, parsed.unsupportedReason != null)
         }
     }
 

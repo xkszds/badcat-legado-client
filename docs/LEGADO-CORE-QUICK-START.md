@@ -1,5 +1,7 @@
 # 项目快速启动与当前状态
 
+- 第二类任务778：native CSS projection/parser 接入 unicode-bidi:normal no-op；embed/override/isolate/plaintext 等需要 bidi run 模型的值继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-778.md。
+
 - 第二类任务779：native CSS 接入 `box-shadow:none`、零 `border-radius`、零 `border-width` 安全默认值；可见阴影与非零几何继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-779.md`。
 
 - 第二类任务778：native CSS 接入 `text-emphasis-style:none` no-op；filled/open/dot/circle/sesame 等可见强调标记继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-778.md`。
