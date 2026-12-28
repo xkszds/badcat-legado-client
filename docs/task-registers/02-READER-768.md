@@ -5,7 +5,7 @@
 ## 生产调用链
 
 - native CSS projection / HTML parser 接受 `white-space:break-spaces`，source-layout walker 保留普通空格、TAB、显式换行和 form-feed，不执行 normal/nowrap 折叠。
-- measured producer 只在 Android StaticLayout 的普通空格断行能等价表达时发布 Canvas：有效 break-spaces run 仅允许孤立的行内 U+0020 空格；连续空格、行首/行尾空格、TAB 与 form-feed 均明确回退，避免丢失 CSS 的逐空白断行机会和 trailing-space hanging 宽度语义。
+- measured producer 只在 Android StaticLayout 的普通空格断行能等价表达时发布 Canvas：有效 break-spaces run 仅允许不发生自动折行的孤立行内 U+0020 空格；连续/行首/行尾空格、自动折行落在保留空格后、TAB 与 form-feed 均明确回退，避免丢失 CSS 的逐空白断行机会和 trailing-space hanging 宽度语义。
 - nested white-space marker 按最深 CSS 深度判定；子元素 normal/pre-wrap 等覆盖不会被父元素 break-spaces 错误扩张。source/layout UTF-16 映射保持原样。
 
 ## 回归源码

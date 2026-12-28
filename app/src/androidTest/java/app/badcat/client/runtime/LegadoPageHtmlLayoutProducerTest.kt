@@ -1377,6 +1377,11 @@ class LegadoPageHtmlLayoutProducerTest {
         val safe = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="white-space:break-spaces">one two three four</p>""",
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 300, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        val wrapped = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="white-space:break-spaces">one two three four</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
             lineWidthPx = 72, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 72,
         )
         val complex = LegadoPageHtmlLayoutProducer.produce(
@@ -1385,6 +1390,9 @@ class LegadoPageHtmlLayoutProducerTest {
             lineWidthPx = 72, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 72,
         )
         assertTrue("isolated interior spaces should remain native: ${safe.unsupportedReason}", safe.isComplete)
+        assertTrue("an automatic line break after a preserved space requires compatibility fallback",
+            !wrapped.isComplete &&
+                wrapped.unsupportedReason == "html-white-space-break-spaces-complex-whitespace-unsupported")
         assertTrue("consecutive spaces require compatibility fallback",
             !complex.isComplete &&
                 complex.unsupportedReason == "html-white-space-break-spaces-complex-whitespace-unsupported")

@@ -1,6 +1,6 @@
 # 项目快速启动与当前状态
 
-- 第二类任务768：接入 `white-space:break-spaces` 安全子集；保留空白并仅对孤立内部普通空格走 Canvas，连续/边界空格、TAB、form-feed 因 StaticLayout 断行/悬挂宽度差异明确回退。CSS gate/parser/producer 已接入，source map UTF-16 不变；未运行验证。详见 `docs/task-registers/02-READER-768.md`。
+- 第二类任务768：接入 `white-space:break-spaces` 安全子集；保留空白并仅对孤立内部普通空格走 Canvas，连续/边界空格、自动折行落在保留空格后、TAB、form-feed 因 StaticLayout 断行/悬挂宽度差异明确回退。CSS gate/parser/producer 已接入，source map UTF-16 不变；未运行验证。详见 `docs/task-registers/02-READER-768.md`。
 
 - 第二类任务767：native CSS/HTML parser 接入 `white-space:pre` 与 `nowrap`，HTML `<pre>` 增加最低优先级默认 pre marker，按真实 StaticLayout 结果检测有效 no-wrap run；不发生内部换行时 Canvas 原生呈现，超宽/被迫折行时明确走既有 WebView fallback，避免错误换行。source-map UTF-16 不变；break-spaces 仍 fallback。新增 gate/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-767.md`。
 
