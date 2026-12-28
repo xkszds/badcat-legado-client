@@ -171,6 +171,10 @@ object AppConfig {
     val longPressSelectParagraph: Boolean
         get() = defaultPreferences().getBoolean(PreferKey.longPressSelectParagraph, false)
 
+    /** Pinned ReadView preference: hold two fingers to preview the opposite replace-rule state. */
+    val twoFingerReplacePreview: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.twoFingerReplacePreview, false)
+
     /** Pinned ChapterProvider horizontal double-page preference (0/1/2/3). */
     val doublePageHorizontal: String?
         get() = defaultPreferences().getString(PreferKey.doublePageHorizontal, null)
