@@ -295,7 +295,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     fun uncachedImagesFallBackToPinnedImageProviderBeforeNativeMeasurement() {
         val resolver = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
         val upstream = File("src/main/java/app/badcat/client/runtime/LegadoPageLayoutModels.kt").readText()
-        assertTrue(resolver.contains("LegadoCachedImageDimensions.readExisting(models.book, source)"))
+        assertTrue(resolver.contains("LegadoCachedImageDimensions.readExistingInfo(models.book, source)"))
         assertTrue(resolver.contains("?: ImageProvider.getImageSize(models.book, source, models.source)"))
         assertTrue(resolver.contains("if (!isRequestCurrent()) return null"))
         assertTrue(resolver.contains("catch (cancelled: CancellationException)"))

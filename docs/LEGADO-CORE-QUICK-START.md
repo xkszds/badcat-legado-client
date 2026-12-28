@@ -1,3 +1,9 @@
+# 第二类专属编号 802｜保留 EPUB/MOBI 无扩展名 GIF 的动画兼容
+
+- EPUB 普通资源/OPF cover 与 MOBI/KF8/PDB 无扩展名 GIF 现在由只读图片元数据同时返回尺寸与 GIF signature；Resolver 在发布 Canvas layout 前回 WebView。兼容 Size API 保留，回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-802.md。
+
+---
+
 # 第二类专属编号 801｜保留缓存与远程 GIF 图片的浏览器动画语义
 
 - GIF data URI、常见 .gif URL，以及尺寸解析后识别出的 extensionless/伪装扩展缓存 GIF 均回到 WebView，避免 Glide.asBitmap 丢失帧时序；回归源码已补，NOT RUN。归档内部无扩展名且未缓存的特殊资源仍待审计。详见 docs/task-registers/02-READER-801.md。

@@ -28,7 +28,7 @@ class LegadoCachedImageDimensionsContractTest {
     fun uncachedMobiImagesDispatchToBoundedReadOnlyPdbResolver() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
         assertTrue(source.contains("import io.legado.app.help.book.isMobi"))
-        assertTrue(source.contains("book.isMobi -> LegadoMobiImageDimensions.read(book, source)"))
+        assertTrue(source.contains("book.isMobi -> LegadoMobiImageDimensions.readInfo(book, source)"))
         assertTrue(source.indexOf("book.isEpub ->") < source.indexOf("book.isMobi ->"))
     }
 
@@ -36,7 +36,7 @@ class LegadoCachedImageDimensionsContractTest {
     fun uncachedPdfDimensionsUsePageMetadataWithoutRenderingOrCaching() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
 
-        assertTrue(source.contains("book.isPdf -> readPdfPageSize(book, source)"))
+        assertTrue(source.contains("book.isPdf -> readPdfPageSize(book, source)?.let { ImageInfo(it, false) }"))
         assertTrue(source.contains("PdfRenderer(fileDescriptor)"))
         assertTrue(source.contains("renderer.openPage(pageIndex).use"))
         assertTrue(source.contains("page.width"))
@@ -52,13 +52,13 @@ class LegadoCachedImageDimensionsContractTest {
     fun uncachedEpubDimensionsUseReadOnlyBoundedZipResources() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
 
-        assertTrue(source.contains("book.isEpub -> readEpubImageSize(book, source)"))
+        assertTrue(source.contains("book.isEpub -> readEpubImageInfo(book, source)"))
         assertTrue(source.contains("URLDecoder.decode(source, \"UTF-8\")"))
         assertTrue(source.contains("BookHelp.getBookPFD(book)"))
         assertTrue(source.contains("AndroidZipFile(descriptor, book.originName)"))
         assertTrue(source.contains("entry.size > MAX_EPUB_IMAGE_BYTES"))
         assertTrue(source.contains("readBoundedImageBytes(input, MAX_EPUB_IMAGE_BYTES)"))
-        assertTrue(source.contains("if (source == \"cover.jpeg\") return readEpubCoverImageSize(zip)"))
+        assertTrue(source.contains("if (source == \"cover.jpeg\") return readEpubCoverImageInfo(zip)"))
         assertTrue(source.contains("zip.close()"))
         assertFalse(source.contains("EpubFile.getImage"))
         assertFalse(source.contains("ImageProvider.cacheImage"))
@@ -80,6 +80,19 @@ class LegadoCachedImageDimensionsContractTest {
         assertFalse(source.contains("EpubFile.getImage"))
         assertFalse(source.contains("upBookCover"))
         assertFalse(source.contains("FileOutputStream"))
+    }
+
+    @Test
+    fun readOnlyArchiveImageMetadataCarriesGifFormatWithTheMeasuredDimensions() {
+        val cached = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
+        val mobi = projectFile("src/main/java/app/badcat/client/runtime/LegadoMobiImageDimensions.kt").readText()
+        val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        assertTrue(cached.contains("imageInfo(bytes)"))
+        assertTrue(cached.contains("LegadoPageImageFormat.isGifBytes(bytes)"))
+        assertTrue(mobi.contains("LegadoPageImageFormat.isGifBytes(imageBytes)"))
+        assertTrue(resolver.contains("existingImageInfo = LegadoCachedImageDimensions.readExistingInfo(models.book, source)"))
+        assertTrue(resolver.contains("if (existingImageInfo?.isGif == true) return null"))
+        assertTrue(resolver.contains("if (cachedFileGif) return null"))
     }
 
     @Test

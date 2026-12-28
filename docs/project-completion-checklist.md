@@ -1,3 +1,10 @@
+# 2026-12-28｜闭合 EPUB/MOBI 无扩展名 GIF 动画兼容（第二类专属编号 802）
+
+- 只读 EPUB/MOBI 图片尺寸解析现在同步保留 GIF 文件签名元数据；普通 EPUB 资源、OPF cover、MOBI/KF8/PDB 无扩展名 GIF 在 Canvas size map 发布前回到 WebView。
+- 回归源码覆盖归档格式元数据与 resolver 发布门禁；未运行验证。
+
+---
+
 # 2026-12-28｜保留普通远程/缓存 GIF 动画兼容（第二类专属编号 801）
 
 - 普通远程/缓存 GIF 不再进入 Glide.asBitmap 静态 Bitmap 链；URL 扩展名先行识别，缓存文件 GIF87a/GIF89a 签名在尺寸解析后兜底，命中时保持 WebView 浏览器动画。

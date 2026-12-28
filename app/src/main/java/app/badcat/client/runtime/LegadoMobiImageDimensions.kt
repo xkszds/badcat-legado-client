@@ -27,7 +27,9 @@ private const val PDB_RECORD_ENTRY_BYTES = 8
  */
 internal object LegadoMobiImageDimensions {
 
-    fun read(book: Book, href: String): Size? = runCatching {
+    fun read(book: Book, href: String): Size? = readInfo(book, href)?.size
+
+    fun readInfo(book: Book, href: String): LegadoCachedImageDimensions.ImageInfo? = runCatching {
         if (href.isBlank()) return null
         val descriptor = BookHelp.getBookPFD(book) ?: return null
         ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
@@ -89,7 +91,9 @@ internal object LegadoMobiImageDimensions {
                 recordCount = recordCount,
             ) ?: return null
             val imageBytes = readRecord(recordIndex, MAX_MOBI_IMAGE_BYTES) ?: return null
-            decodeSize(imageBytes)
+            decodeSize(imageBytes)?.let {
+                LegadoCachedImageDimensions.ImageInfo(it, LegadoPageImageFormat.isGifBytes(imageBytes))
+            }
         }
     }.getOrNull()
 

@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜802
+
+- EPUB/MOBI 无扩展名归档 GIF 也通过只读 ImageInfo(size,isGif) 保留格式元数据，Resolver 在 Canvas 发布前 fallback；EPUB cover、MOBI/KF8/PDB 与缓存文件同一字节探测。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-802.md。
+
+---
+
 # 第二类最新迁移补记｜801
 
 - 普通远程/缓存 GIF 也不再进入 Glide.asBitmap 静态帧 Canvas 链：先按 URL path 扩展识别，尺寸解析后再按缓存文件 GIF87a/GIF89a 签名兜底；命中即回 WebView 保留动画。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-801.md。

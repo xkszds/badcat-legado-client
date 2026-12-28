@@ -17,6 +17,9 @@ internal object LegadoPageImageFormat {
         return path.endsWith(".gif", ignoreCase = true)
     }
 
+    fun isGifBytes(bytes: ByteArray): Boolean =
+        bytes.size >= 6 && bytes.copyOfRange(0, 6).let { it.contentEquals(GIF87A) || it.contentEquals(GIF89A) }
+
     /** Reads only the six-byte GIF signature; does not decode or allocate image pixels. */
     fun isGifFile(file: File?): Boolean {
         if (file == null || !file.isFile || file.length() < 6L) return false
@@ -30,7 +33,7 @@ internal object LegadoPageImageFormat {
                     if (count == 0) continue
                     offset += count
                 }
-                signature.contentEquals(GIF87A) || signature.contentEquals(GIF89A)
+                isGifBytes(signature)
             }
         }.getOrDefault(false)
     }

@@ -51,27 +51,35 @@ private const val MAX_EPUB_ENTRY_COUNT = 20_000
 private const val DEFAULT_EPUB_PACKAGE_PATH = "OEBPS/content.opf"
 
 object LegadoCachedImageDimensions {
-    suspend fun readExisting(book: Book, source: String): Size? = withContext(Dispatchers.IO) {
+    data class ImageInfo(val size: Size, val isGif: Boolean)
+
+    suspend fun readExistingInfo(book: Book, source: String): ImageInfo? = withContext(Dispatchers.IO) {
         if (source.isBlank()) return@withContext null
         val file = BookHelp.getImage(book, source)
         if (file.isFile) {
-            return@withContext BitmapUtils.getImageSize(file.absolutePath)
+            val size = BitmapUtils.getImageSize(file.absolutePath)
                 ?: SvgUtils.getSize(file.absolutePath)
+            return@withContext size?.let {
+                ImageInfo(it, LegadoPageImageFormat.isGifFile(file))
+            }
         }
         when {
-            book.isPdf -> readPdfPageSize(book, source)
-            book.isEpub -> readEpubImageSize(book, source)
-            book.isMobi -> LegadoMobiImageDimensions.read(book, source)
+            book.isPdf -> readPdfPageSize(book, source)?.let { ImageInfo(it, false) }
+            book.isEpub -> readEpubImageInfo(book, source)
+            book.isMobi -> LegadoMobiImageDimensions.readInfo(book, source)
             else -> null
         }
     }
+
+    suspend fun readExisting(book: Book, source: String): Size? =
+        readExistingInfo(book, source)?.size
 
     /**
      * Read an EPUB image directly from the archive. This deliberately does not
      * construct EpubFile: its initializer may write a missing cover. The pinned
      * synthetic "cover.jpeg" name is resolved separately through OPF metadata.
      */
-    private fun readEpubImageSize(book: Book, source: String): Size? = runCatching {
+    private fun readEpubImageInfo(book: Book, source: String): ImageInfo? = runCatching {
         val href = URLDecoder.decode(source, "UTF-8")
         val descriptor = BookHelp.getBookPFD(book) ?: return null
         val zip = try {
@@ -83,14 +91,14 @@ object LegadoCachedImageDimensions {
 
         try {
             if (zip.size() > MAX_EPUB_ENTRY_COUNT) return null
-            if (source == "cover.jpeg") return readEpubCoverImageSize(zip)
+            if (source == "cover.jpeg") return readEpubCoverImageInfo(zip)
             val entry = zip.getEntry(href) ?: return null
             if (entry.size > MAX_EPUB_IMAGE_BYTES) return null
             val bytes = zip.getInputStream(entry).use { input ->
                 readBoundedImageBytes(input, MAX_EPUB_IMAGE_BYTES)
             } ?: return null
 
-            decodeImageSize(bytes)
+            imageInfo(bytes)
         } finally {
             // Entry stream is closed by use{} before AndroidZipFile closes its PFD.
             zip.close()
@@ -102,7 +110,7 @@ object LegadoCachedImageDimensions {
      * Only container.xml and the OPF are materialized, each under a metadata cap; all
      * other archive resources remain lazy until the selected cover stream is read.
      */
-    private fun readEpubCoverImageSize(zip: AndroidZipFile): Size? {
+    private fun readEpubCoverImageInfo(zip: AndroidZipFile): ImageInfo? {
         val containerEntry = zip.getEntry("META-INF/container.xml")
         val packageHref = if (containerEntry == null) {
             DEFAULT_EPUB_PACKAGE_PATH
@@ -138,7 +146,7 @@ object LegadoCachedImageDimensions {
         val coverBytes = coverResource.inputStream.use { input ->
             readBoundedImageBytes(input, MAX_EPUB_IMAGE_BYTES)
         } ?: return null
-        return decodeImageSize(coverBytes)
+        return imageInfo(coverBytes)
     }
 
     private fun parseContainerPackageHref(bytes: ByteArray): String? = runCatching {
@@ -150,6 +158,9 @@ object LegadoCachedImageDimensions {
             ?: return null
         rootFile.getAttribute("full-path").takeIf { it.isNotBlank() }
     }.getOrNull()
+
+    private fun imageInfo(bytes: ByteArray): ImageInfo? =
+        decodeImageSize(bytes)?.let { ImageInfo(it, LegadoPageImageFormat.isGifBytes(bytes)) }
 
     private fun decodeImageSize(bytes: ByteArray): Size? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

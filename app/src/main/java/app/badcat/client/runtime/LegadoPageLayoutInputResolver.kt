@@ -121,18 +121,19 @@ internal object LegadoPageLayoutInputResolver {
         if (resolvedStyle.enableImage || resolvedStyle.showTitleImage) {
             for (source in requestedImageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
                 if (!isRequestCurrent()) return null
+                var existingImageInfo: LegadoCachedImageDimensions.ImageInfo? = null
                 val measured = try {
                     if (LegadoPageDataImage.isDataImage(source)) {
                         LegadoPageDataImage.readSize(source)
                     } else if (SvgUtils.isInlineSvgSource(source)) {
                         SvgUtils.getSizeFromInlineSvgSource(source)
                     } else {
-                    // Prefer the bounded, read-only metadata paths for existing local images.
-                    // For uncached remote/unsupported local images, fall back to the pinned
-                    // ImageProvider contract: cacheImage() then getImageSize(). This is required
-                    // before pagination because TextChapterLayout measures using that size.
-                    LegadoCachedImageDimensions.readExisting(models.book, source)
-                        ?: ImageProvider.getImageSize(models.book, source, models.source)
+                        // Preserve intrinsic dimensions and the detected format from one
+                        // bounded read-only archive/file pass. Uncached network images still
+                        // use the pinned ImageProvider download/measurement contract.
+                        existingImageInfo = LegadoCachedImageDimensions.readExistingInfo(models.book, source)
+                        existingImageInfo?.size
+                            ?: ImageProvider.getImageSize(models.book, source, models.source)
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -143,7 +144,8 @@ internal object LegadoPageLayoutInputResolver {
                 // ImageProvider may have just downloaded an extensionless GIF into the
                 // book-scoped cache. Glide.asBitmap would retain only one frame, so do
                 // not publish a Canvas chapter for a resource identified by its bytes.
-                val cachedGif = if (models.book.isPdf ||
+                if (existingImageInfo?.isGif == true) return null
+                val cachedFileGif = if (existingImageInfo != null || models.book.isPdf ||
                     SvgUtils.isInlineSvgSource(source) ||
                     LegadoPageDataImage.isDataImage(source)
                 ) {
@@ -156,7 +158,7 @@ internal object LegadoPageLayoutInputResolver {
                     }
                 }
                 if (!isRequestCurrent()) return null
-                if (cachedGif) return null
+                if (cachedFileGif) return null
                 snapshotImageSize(measured)?.let { sizes[source] = it }
             }
         }
