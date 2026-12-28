@@ -26,7 +26,7 @@ internal object LegadoPageLayoutInputResolver {
      * a measured Canvas image column that can only draw the error placeholder.
      */
     internal fun requiresLegacyImageFallback(imageSources: Iterable<String>): Boolean =
-        imageSources.any { it.trimStart().startsWith("data:image/", ignoreCase = true) }
+        imageSources.any { LegadoPageDataImage.isDataImage(it) && LegadoPageDataImage.readSize(it) == null }
 
     internal fun visibleImageSources(
         titleImageSource: String?,
@@ -119,7 +119,9 @@ internal object LegadoPageLayoutInputResolver {
             for (source in requestedImageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
                 if (!isRequestCurrent()) return null
                 val measured = try {
-                    if (SvgUtils.isInlineSvgSource(source)) {
+                    if (LegadoPageDataImage.isDataImage(source)) {
+                        LegadoPageDataImage.readSize(source)
+                    } else if (SvgUtils.isInlineSvgSource(source)) {
                         SvgUtils.getSizeFromInlineSvgSource(source)
                     } else {
                     // Prefer the bounded, read-only metadata paths for existing local images.

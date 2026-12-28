@@ -1,3 +1,9 @@
+# 第二类专属编号 798｜将有界 raster data:image 资源接入 Canvas 图片链
+
+- PNG/JPEG/GIF/WebP raster data URI 通过同一有界解码器提供布局固有尺寸和 Canvas bitmap；支持 Base64/百分号字节编码，限制 URI/字节/尺寸/像素，SVG/未知 MIME/损坏资源仍 WebView fallback。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-798.md`。
+
+---
+
 # 第二类专属编号 797｜保留 data:image 正文资源的旧 HTML 渲染兼容
 
 - 活动且可见的 `data:image/*` 资源在 Canvas 尺寸预取前切回现有 WebView HTML renderer，避免 ImageProvider 返回错误占位尺寸后误发布 Canvas 图片列；隐藏资源不触发 fallback。原生 data URI 解码尚未迁移。静态审查，NOT RUN。详见 `docs/task-registers/02-READER-797.md`。

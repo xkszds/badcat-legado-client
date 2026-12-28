@@ -63,6 +63,7 @@ import app.badcat.client.runtime.LegadoPageViewport
 import app.badcat.client.runtime.LegadoPagePaintMetrics
 import app.badcat.client.runtime.LegadoPageStyleSnapshot
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
+import app.badcat.client.runtime.LegadoPageDataImage
 import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import io.legado.app.model.ReadAloud
 import io.legado.app.help.TTS
@@ -6272,6 +6273,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             // route synthetic numeric hrefs through the persistent image cache.
                             if (models.book.isPdf) null
                             else if (io.legado.app.utils.SvgUtils.isInlineSvgSource(source)) null
+                            else if (LegadoPageDataImage.isDataImage(source)) null
                             else BookHelp.getImage(models.book, source).takeIf { it.isFile }
                         }
                         if (models.book.isPdf) {
@@ -6285,7 +6287,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             )
                         } else {
                             pageReaderView.setImageBitmapResolver(resolver = { source, widthPx, heightPx ->
-                                if (io.legado.app.utils.SvgUtils.isInlineSvgSource(source)) {
+                                if (LegadoPageDataImage.isDataImage(source)) {
+                                    LegadoPageDataImage.decode(source, widthPx, heightPx)
+                                } else if (io.legado.app.utils.SvgUtils.isInlineSvgSource(source)) {
                                     io.legado.app.utils.SvgUtils.createBitmapFromInlineSvgSource(source, widthPx, heightPx)
                                 } else {
                                 // Read-only EPUB/MOBI dimension probing does not populate

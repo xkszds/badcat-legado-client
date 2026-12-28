@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜798
+
+- 有界 PNG/JPEG/GIF/WebP raster data URI 已接入 Canvas 尺寸测量与最终 bitmap 解码；同一字节解析器，限制输入/像素规模；SVG、未知 MIME、损坏或超限继续 fallback。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-798.md`。
+
+---
+
 # 第二类最新迁移补记｜797
 
 - 可见的 `data:image/*` 正文资源不再进入仅支持书籍文件/书源下载的 ImageProvider 尺寸预取；在 Canvas 发布前切回现有 WebView HTML 兼容路径，隐藏图片仍不触发回退。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-797.md`。
