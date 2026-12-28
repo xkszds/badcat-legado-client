@@ -1,3 +1,9 @@
+# 第二类专属编号 799｜收紧 raster data:image Base64 解码的输入校验
+
+- Base64 raster data URI 解码前校验字符集、padding 与长度，接受 ASCII 换行空白但拒绝其它非法字符；预估解码上限后再分配缓冲区。非法资源继续 WebView fallback；回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-799.md`。
+
+---
+
 # 第二类专属编号 798｜将有界 raster data:image 资源接入 Canvas 图片链
 
 - PNG/JPEG/GIF/WebP raster data URI 通过同一有界解码器提供布局固有尺寸和 Canvas bitmap；支持 Base64/百分号字节编码，限制 URI/字节/尺寸/像素，SVG/未知 MIME/损坏资源仍 WebView fallback。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-798.md`。

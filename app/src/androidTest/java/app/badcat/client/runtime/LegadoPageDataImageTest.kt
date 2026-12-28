@@ -44,6 +44,22 @@ class LegadoPageDataImageTest {
     }
 
     @Test
+    fun base64RasterDataUrlRejectsIgnoredGarbageAndMalformedPadding() {
+        assertNull(LegadoPageDataImage.readSize("data:image/png;base64,$onePixelPng!!!!"))
+        assertNull(LegadoPageDataImage.readSize("data:image/png;base64,$onePixelPng="))
+        assertNull(LegadoPageDataImage.readSize("data:image/png;base64,A"))
+        assertNull(LegadoPageDataImage.readSize("data:image/png;base64,${onePixelPng.dropLast(1)}=="))
+    }
+
+    @Test
+    fun base64RasterDataUrlAllowsAsciiWhitespaceWithoutRelaxingAlphabetValidation() {
+        val wrapped = onePixelPng.chunked(12).joinToString("\n")
+        val source = "data:image/png;base64,$wrapped"
+        assertEquals(1, LegadoPageDataImage.readSize(source)?.width)
+        assertEquals(1, LegadoPageDataImage.readSize(source)?.height)
+    }
+
+    @Test
     fun dataImageDetectionDoesNotCaptureOrdinaryBookOrWebResources() {
         assertTrue(LegadoPageDataImage.isDataImage(" DATA:image/png;base64,$onePixelPng "))
         assertNull(LegadoPageDataImage.readSize("https://cdn.example/image.png"))

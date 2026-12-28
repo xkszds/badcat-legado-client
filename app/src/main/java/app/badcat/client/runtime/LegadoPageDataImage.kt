@@ -73,12 +73,49 @@ internal object LegadoPageDataImage {
         val base64 = metadata.drop(1).any { it.equals("base64", ignoreCase = true) }
         val encoded = value.substring(comma + 1)
         val bytes = if (base64) {
-            runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull()
+            decodeBase64Bytes(encoded)
         } else {
             decodePercentBytes(encoded)
         } ?: return null
         if (bytes.isEmpty() || bytes.size > MAX_DECODED_BYTES) return null
         return Payload(bytes, mime)
+    }
+
+    /**
+     * Android's DEFAULT decoder silently skips arbitrary non-Base64 characters.
+     * Validate the data-URL payload first so malformed input cannot be accepted
+     * merely because the platform decoder is permissive. ASCII whitespace remains
+     * accepted for compatibility with wrapped Base64 data.
+     */
+    private fun decodeBase64Bytes(value: String): ByteArray? {
+        val compact = StringBuilder(value.length)
+        for (char in value) {
+            when (char) {
+                ' ', '\t', '\r', '\n' -> Unit
+                in 'A'..'Z', in 'a'..'z', in '0'..'9', '+', '/', '=' -> compact.append(char)
+                else -> return null
+            }
+        }
+        if (compact.isEmpty()) return null
+        val encoded = compact.toString()
+        val paddingStart = encoded.indexOf('=')
+        if (paddingStart >= 0) {
+            val paddingCount = encoded.length - paddingStart
+            if (paddingCount !in 1..2 ||
+                encoded.substring(paddingStart).any { it != '=' } ||
+                encoded.length % 4 != 0
+            ) return null
+            val unpaddedLength = paddingStart
+            if ((paddingCount == 1 && unpaddedLength % 4 != 3) ||
+                (paddingCount == 2 && unpaddedLength % 4 != 2)
+            ) return null
+        } else if (encoded.length % 4 == 1) {
+            return null
+        }
+        val paddingBytes = if (paddingStart >= 0) encoded.length - paddingStart else 0
+        val maximumDecodedBytes = (encoded.length.toLong() * 3L / 4L) - paddingBytes
+        if (maximumDecodedBytes > MAX_DECODED_BYTES) return null
+        return runCatching { Base64.decode(encoded, Base64.NO_WRAP) }.getOrNull()
     }
 
     private fun decodePercentBytes(value: String): ByteArray? {

@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜799
+
+- raster data:image 的 Base64 输入现在先校验字符集、padding 与长度，仅接受 ASCII 空白换行；拒绝 Android Base64 默认解码器原先可能忽略的垃圾字符，并在解码前估算字节上限。非法资源继续 WebView fallback。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-799.md`。
+
+---
+
 # 第二类最新迁移补记｜798
 
 - 有界 PNG/JPEG/GIF/WebP raster data URI 已接入 Canvas 尺寸测量与最终 bitmap 解码；同一字节解析器，限制输入/像素规模；SVG、未知 MIME、损坏或超限继续 fallback。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-798.md`。
