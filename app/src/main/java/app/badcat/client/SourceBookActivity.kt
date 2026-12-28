@@ -3138,8 +3138,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 if (currentHighlightMarkup != markup) {
                     currentHighlightMarkup = markup
-                    // renderReaderDocument() snapshots the active native/paragraph viewport
-                    // before invalidating that renderer; never read the hidden WebView here.
+                    // renderReaderDocument() snapshots the active Canvas viewport before
+                    // invalidating the current layout; never read stale DOM state here.
                     renderReaderDocument()
                 }
             }
@@ -5037,7 +5037,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::pageReaderView.isInitialized) return
         // A viewport/style change can invalidate a currently visible Canvas chapter.
         // Persist its source anchor before detaching the current Canvas layout while the
-        // native request runs; each fail-closed branch materializes fallback before return.
+        // native request runs; unsupported branches report a visible failure instead of falling back.
         if (!isReplacePreviewActive && nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
             preserveReaderPositionForRerender()
         }

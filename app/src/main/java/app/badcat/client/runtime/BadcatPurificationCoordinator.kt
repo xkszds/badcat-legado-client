@@ -44,8 +44,8 @@ class BadcatPurificationCoordinator(
 /**
  * Page-generation fence for WebView injection callbacks.
  *
- * JavaScript enablement belongs to the owning WebView host's scoped executor.
- * This lifecycle only decides whether a
+ * JavaScript enablement belongs exclusively to LegacyReaderWebViewHost's
+ * ScopedWebViewJavascriptExecutor. This lifecycle only decides whether a
  * page-finished callback still belongs to the current document.
  */
 internal class WebViewPurificationInjectionLifecycle {
