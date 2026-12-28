@@ -1866,7 +1866,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                 }
                                 val annotationWidth = annotationPaint.measureText(rubyAnnotation)
                                 val annotationGap = (paint.textSize * 0.08f).coerceAtLeast(1f)
-                                val annotationBaseline = columnBaseline + paint.fontMetrics.ascent - annotationGap
+                                val annotationBaseline = baseline + paint.fontMetrics.ascent - annotationGap
                                 canvas.drawText(rubyAnnotation,
                                     column.startPx + ((column.endPx - column.startPx) - annotationWidth) / 2f,
                                     annotationBaseline, annotationPaint)

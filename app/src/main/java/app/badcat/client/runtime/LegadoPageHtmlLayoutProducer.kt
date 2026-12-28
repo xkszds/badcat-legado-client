@@ -379,6 +379,12 @@ internal object LegadoPageHtmlLayoutProducer {
                     if (rubyStart != index || rubyEnd <= index || rubyEnd > end) {
                         return incomplete(lines, chapterStartUtf16 + index, durY, "html-ruby-span-range-invalid")
                     }
+                    val rubyWidth = kotlin.math.abs(
+                        layout.getPrimaryHorizontal(rubyEnd) - layout.getPrimaryHorizontal(index),
+                    )
+                    if (!rubyWidth.isFinite() || rubyWidth > lineWidthPx) {
+                        return incomplete(lines, chapterStartUtf16 + index, durY, "html-ruby-run-too-wide")
+                    }
                     next = rubyEnd
                 } else if (measuredSpanned.getSpans(index, next, ReplacementSpan::class.java).isEmpty()) {
                     // Match pinned Legado's shaped-cluster projection: zero-advance marks

@@ -403,7 +403,7 @@ internal object LegadoPageHtmlSpannedParser {
                 it.ascent = minOf(it.ascent, annotationTop)
                 it.top = minOf(it.top, it.ascent)
             }
-            return maxOf(baseWidth, annotationWidth).roundToInt().coerceAtLeast(1)
+            return kotlin.math.ceil(maxOf(baseWidth, annotationWidth).toDouble()).toInt().coerceAtLeast(1)
         }
         override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int,
             x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
