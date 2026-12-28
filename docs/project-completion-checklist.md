@@ -1,8 +1,20 @@
 # 2026-12-28｜收紧 CSS box shorthand 数值上限与 inline fail-closed（第二类专属编号 790）
 
 - ReaderCssDocument projection 与 Spanned parser 统一将绝对 px/pt box inset 限制为有限非负且不超过 4096 CSS 单位，避免 projection 与 parser 接受范围不一致。
-- HTML normalizer 的 block gate 覆盖 margin/padding shorthand 与全部四边 longhand；inline span 即使 right side 为零、但仍包含其他边盒模型几何，也 fail-closed。
+- HTML normalizer 的 block gate 覆盖 margin/padding shorthand 与全部四边 longhand；inline span 只要最终存在非零边几何（即使 right side 为零、其他边仍有几何）就 fail-closed；全零 shorthand/right no-op 保留。
 - Profile→Canvas instrumentation 使用 margin/padding shorthand 验证真实 projection→parser→StaticLayout→Canvas 路径；新增 4097px/pt 与 inline zero-right shorthand 负例。源码已更新，NOT RUN。详见 docs/task-registers/02-READER-790.md。
+
+# 2026-12-28｜修复盒模型 longhand 零值标记的声明顺序（第二类专属编号 789）
+
+- margin/padding 的 left/top/bottom 六个 longhand 零值生成 no-op marker；后续非零同属性覆盖清除旧 marker 和对应 shorthand marker。parser instrumentation 已补，NOT RUN。详见 docs/task-registers/02-READER-789.md。
+
+# 2026-12-28｜修复 margin/padding shorthand 覆盖残留 longhand no-op 标记（第二类专属编号 788）
+
+- shorthand 重置对应四边时清除该组四个 longhand no-op marker，避免旧零值 marker 覆盖新几何。parser instrumentation 已补，NOT RUN。详见 docs/task-registers/02-READER-788.md。
+
+# 2026-12-28｜迁移非零 margin/padding shorthand 到 Canvas（第二类专属编号 787）
+
+- CSS 1–4 值非负 px/pt/zero shorthand 按 top/right/bottom/left 展开；左右缩进与上下首末行间距接入 Canvas measured layout，保留声明顺序 reset/longhand 覆盖。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-787.md。
 
 # 2026-12-28｜迁移 CSS 非零右侧 margin/padding 到 Canvas 行布局（第二类专属编号 786）
 
