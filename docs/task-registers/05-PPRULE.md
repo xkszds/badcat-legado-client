@@ -229,3 +229,11 @@
 - 修正任务 8 中原 analyzeContent 的 @Throws 注解因插入位置而挂到 helper 的问题，恢复到原私有 suspend 解析方法。
 - 新增普通详情 PPRule 调用顺序 contract 回归源码，未运行。TOC listRule 与排序语义尚未接入；网页搜索/WAP 路径、JS raw-response、URL/Referer/JS/分页字段、Canvas link anchors/source-map 仍未闭合。
 - 下一条第五类专属编号：10。
+
+# 第五类专属编号 10｜目录解码强制 IO，避免冷加载阻塞主线程
+
+- 日期：2026-12-29；基线 main：bbf215e2132cd2a7b7230b3465ff43b6f98e0f23。
+- BadcatPpRuleCatalogStore.load 改为 suspend + withContext(Dispatchers.IO)，把 AssetManager 读取、有界 Brotli 解压、SHA-256 校验和 protobuf decode 固定放在 IO dispatcher；缓存命中不重复工作。
+- BookContent 正文与 BookInfo 详情接入 helper 改为 suspend，避免首次加载与应用启动预加载竞态时在调用线程执行压缩解码。
+- Robolectric packaged-asset 测试改为 runBlocking 调用；未运行测试/构建/CI。
+- 下一条第五类专属编号：11。

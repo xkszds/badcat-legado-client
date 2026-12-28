@@ -1,3 +1,12 @@
+# 2026-12-29｜第五类专属编号 10：目录加载强制切换 IO，避免正文/详情冷启动阻塞
+
+- 将 BadcatPpRuleCatalogStore.load 改为 suspend，并在内部统一 withContext(Dispatchers.IO) 执行 AssetManager 读取、Brotli 解压和 protobuf 目录解码；进程缓存命中仍直接返回，不重复解码。
+- 普通源 BookContent 正文 helper 与 BookInfo 详情 helper 同步改为 suspend 调用，确保即使启动预加载尚未完成，首次正文/详情触发的冷加载也不会在主线程执行。应用启动预加载仍沿用同一入口。
+- Robolectric 资源测试改为 runBlocking 调用 suspend loader。未运行测试/构建/设备/CI。
+- 提交基线：bbf215e2132cd2a7b7230b3465ff43b6f98e0f23；使用 [skip ci]，不触发 CI。
+
+---
+
 # 2026-12-29｜第五类专属编号 9：接入普通 Legado 详情页书名/作者 PPRule
 
 - 普通源 BookInfo.analyzeBookInfo 在完成既有 Legado 详情字段解析后，使用同一原始详情 HTML、最终响应 URL Host 查找离线 Catalog；仅小说 dataType=0 时分别执行 bookNameRule/authorRule，沿用 BookHelp.formatBookName/formatBookAuthor，并尊重 canReName 与已有字段。

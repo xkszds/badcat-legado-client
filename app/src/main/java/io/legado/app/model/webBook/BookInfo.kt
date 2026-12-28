@@ -194,7 +194,7 @@ object BookInfo {
      * detail response already owned by the ordinary Legado request lifecycle.
      * Missing or unsupported PPRule data leaves the parsed Legado values intact.
      */
-    private fun applyBadcatBookIdentityRules(
+    private suspend fun applyBadcatBookIdentityRules(
         book: Book,
         bookSource: BookSource,
         body: String,

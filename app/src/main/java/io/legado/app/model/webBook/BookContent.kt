@@ -229,7 +229,7 @@ object BookContent {
      * existing Legado ContentRule path; notably, links are not discarded while
      * the Canvas link-anchor model is still unavailable.
      */
-    private fun resolveBadcatPpRuleContent(
+    private suspend fun resolveBadcatPpRuleContent(
         book: Book,
         chapter: BookChapter,
         redirectUrl: String,

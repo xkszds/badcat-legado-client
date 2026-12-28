@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 class BadcatPpRuleCatalogStoreTest {
 
     @Test
-    fun loadsPinnedCatalogFromPackagedAssetAndCachesVerifiedSnapshot() {
+    fun loadsPinnedCatalogFromPackagedAssetAndCachesVerifiedSnapshot() = kotlinx.coroutines.runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
         val loaded = BadcatPpRuleCatalogStore.load(context)

@@ -6,6 +6,8 @@ import app.badcat.engine.BadcatPpRuleCatalog
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Process-wide owner of the pinned, offline Badcat PPRule catalog.
@@ -23,9 +25,9 @@ object BadcatPpRuleCatalogStore {
     @Volatile
     private var cachedCatalog: BadcatPpRuleCatalog? = null
 
-    fun load(context: Context): EngineResult<BadcatPpRuleCatalog> {
-        cachedCatalog?.let { return EngineResult.Success(it) }
-        return synchronized(lock) {
+    suspend fun load(context: Context): EngineResult<BadcatPpRuleCatalog> = withContext(Dispatchers.IO) {
+        cachedCatalog?.let { return@withContext EngineResult.Success(it) }
+        synchronized(lock) {
             cachedCatalog?.let { return@synchronized EngineResult.Success(it) }
             val appContext = context.applicationContext
             val result = try {
