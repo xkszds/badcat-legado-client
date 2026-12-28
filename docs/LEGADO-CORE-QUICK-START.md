@@ -1,8 +1,6 @@
-- 第二类任务784：修复 Canvas 正文切换到必须执行 DOM 注入脚本的 WebView fallback 前未保存原生视口的问题；复用既有 native anchor/进度保存链，替换预览期间不持久化临时位置。新增 Activity contract，未运行验证。详见 `docs/task-registers/02-READER-784.md`。
-
 # 项目快速启动与当前状态
 
-- 第二类任务784：native CSS/parser 接入 margin/padding 零 shorthand 与 margin-right/padding-right 零值；按 CSS 声明顺序处理 shorthand reset，非零 right inset 和非零 shorthand 继续 fallback。新增 gate/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-784.md。
+- 第二类任务785：native CSS/parser 接入 margin/padding 零 shorthand 与 margin-right/padding-right 零值；按 CSS 声明顺序处理 shorthand reset，非零 right inset 和非零 shorthand 继续 fallback。新增 gate/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-785.md`。
 
 - 第二类任务784：修复 Canvas 正文切换到必须执行 DOM 注入脚本的 WebView fallback 前未保存原生视口的问题；复用既有 native anchor/进度保存链，替换预览期间不持久化临时位置。新增 Activity contract，未运行验证。详见 `docs/task-registers/02-READER-784.md`。
 

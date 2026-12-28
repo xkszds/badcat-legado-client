@@ -1,6 +1,6 @@
-# 第二类专属编号 784｜迁移零 margin/padding shorthand 与右侧零值
+# 第二类专属编号 785｜迁移零 margin/padding shorthand 与右侧零值
 
-- 日期：2026-12-28；基于 main ab6082e31976524c97792d3d5613c0062d1739cf；承接任务783；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 日期：2026-12-28；基于 main `ab6082e31976524c97792d3d5613c0062d1739cf`；承接任务784；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 
 ## 生产调用链
 

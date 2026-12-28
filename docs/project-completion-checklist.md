@@ -1,3 +1,8 @@
+# 2026-12-28｜迁移零 margin/padding shorthand 与右侧零值（第二类专属编号 785）
+
+- native CSS projection 与 Spanned parser 仅接受 margin/padding 零 shorthand 与 right-side 零值；shorthand 按声明顺序重置已建模的 left/top/bottom inset，非零 right inset 与非零 shorthand 继续 fallback。
+- 新增 JVM projection、Parser instrumentation 与 measured Canvas producer 回归源码；未运行验证。详情见 `docs/task-registers/02-READER-785.md`。
+
 # 2026-12-28｜脚本必需 fallback 切换前保存 Canvas 视口（第二类专属编号 784）
 
 - 修复 `scheduleNativePageLayout()` 的早退分支：DOM 注入脚本要求 WebView fallback 时，先保存仍活跃的 Canvas 原生 viewport/source anchor 和进度，再加载/恢复兼容文档；替换预览期间不保存临时位置。
