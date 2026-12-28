@@ -4864,3 +4864,10 @@
 - 兼容边界：不改变 HTML 源长度、章节 UTF-16 位置、分页测量或 Canvas 绘制契约；复杂二维 MathML、未支持属性与 CSS cascade 仍保留 WebView fallback。旧阅读器主体与 fallback 不删除。
 - 回归源码：扩展 Android parser instrumentation，覆盖自定义开闭符号、分隔符序列/末项重复、source-map anchor 与超长属性拒绝。源码已补，未运行。
 - 验证：Gradle/Kotlin compile/JUnit/Instrumentation/API28/API35/CI/APK NOT RUN；未访问服务器、未修改 workflow、未触碰原始 APK/数据。
+
+
+# 第二类专属编号 794｜合并 inline SVG 的 title 与 desc 无障碍描述
+
+- 安全 inline SVG 的预处理原先使用首个 `title, desc` 作为图片 alt；当 SVG 同时有 title 与 desc 时只保留 title，丢失描述信息。
+- 生产链现在按 title→desc 顺序读取首个直接子节点的非空文本并合并为 alt，沿用 ImageColumn 与 ReaderView TalkBack 虚拟节点。
+- Android parser instrumentation 覆盖 title+desc 合并和 desc-only；未运行验证。旧 WebView fallback 保留。

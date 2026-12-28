@@ -1,3 +1,9 @@
+# 2026-12-28｜合并 inline SVG title/desc 的 Canvas 无障碍描述（第二类专属编号 794）
+
+- 任务694已把安全 inline SVG 接入 Canvas 图片链，但预处理原先只读取第一个 title 或 desc；同时存在 title 时会丢弃详细 desc。
+- 现在按 title→desc 顺序合并首个直接子节点的非空文本，作为 ImageColumn alt；沿用现有属性转义和 ReaderView TalkBack 虚拟节点，不改变布局、图片生命周期、点击或 source map。
+- Android parser 回归覆盖 title+desc 与 desc-only；静态源码审查，NOT RUN。旧阅读器主体与 WebView fallback 保留。
+
 # 2026-12-28｜将安全单注音 HTML ruby 迁入 Canvas（第二类专属编号 791）
 
 - 原生 HTML parser 仅接受活动、无属性、单个 rt 注音、纯文本 rb/rt/rp 的简单 ruby；惰性 template/noscript 不触发。

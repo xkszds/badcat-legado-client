@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜794
+
+- 安全 inline SVG 的 `title` 与 `desc` 现在合并进入 Canvas 图片 alt，补齐 TalkBack 图片节点的名称与描述；仅静态审查，验证 NOT RUN。详见 `docs/task-registers/02-READER-794.md`。
+
+---
+
 # 第二类最新迁移补记｜793
 
 - MathML `mfenced` 的 `open`、`close`、`separators` 属性已进入 Canvas Spanned/TagHandler 生产链；有界校验、source-map anchor 与超限 fallback 见 `docs/task-registers/02-READER-793.md`。

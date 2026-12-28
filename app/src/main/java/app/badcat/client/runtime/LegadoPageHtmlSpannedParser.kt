@@ -1241,7 +1241,10 @@ internal object LegadoPageHtmlSpannedParser {
             }
             val source = SvgUtils.inlineSvgSource(svgText)
                 ?: return InlineSvgPreparation(html, emptyList(), "html-svg-inline-size-limit")
-            val altText = element.selectFirst("title, desc")?.text()?.trim()?.takeIf(String::isNotEmpty)
+            val altText = listOf("title", "desc").mapNotNull { name ->
+                element.children().firstOrNull { it.normalName() == name }
+                    ?.text()?.trim()?.takeIf(String::isNotEmpty)
+            }.distinct().joinToString(". ").takeIf(String::isNotEmpty)
             records += InlineSvgRecord(start, closeTagEnd, source, altText)
         }
         if (records.size > 32 || records.sumOf { it.sourceEndUtf16 - it.sourceStartUtf16 } > 2 * 1024 * 1024) {

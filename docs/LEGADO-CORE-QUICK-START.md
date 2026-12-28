@@ -1,3 +1,9 @@
+# 第二类专属编号 794｜合并 inline SVG 的 title 与 desc 无障碍描述
+
+- inline SVG 的首个 title 与 desc 按名称优先、描述随后合并为 Canvas 图片 alt，继续复用 ImageColumn/TalkBack 虚拟节点；只修无障碍文本，不扩展 SVG 绘制白名单。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-794.md`。
+
+---
+
 # 第二类专属编号 792｜迁移 ruby-position:over 与 ruby-align:center 默认样式到 Canvas
 
 - 简单单注音 ruby 的 inline style / stylesheet 仅接受 `ruby-position:over` 与 `ruby-align:center`，与现有 RubySpan 的注音上置、居中绘制一致；source UTF-16/sourceLayoutMap 不变。
