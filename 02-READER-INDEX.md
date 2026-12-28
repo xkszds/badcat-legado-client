@@ -25,6 +25,127 @@
 
 ---
 
+# 第二类专属编号 769｜将纯预格式块的超宽长行测量为单行 Canvas 内容
+
+- 日期：2026-12-28；基于 main 379294b45561264bbbba5470c241fb284c186181；承接任务768；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+
+## 生产测量链
+
+- 当 HTML block 的所有可见内容都处于最深有效 white-space:pre 或 nowrap marker 下时，measured producer 按整块 Layout.getDesiredWidth 扩展 StaticLayout 的 line box（最大 32,768 px），使显式换行仍分行、超宽长行不被 viewport 强制折行。
+- 混合 normal/pre 内容仍使用 viewport 宽度；如果 no-wrap 子段被迫折行则明确返回原有 unsupported reason，不能为了一个 pre 段把同一 HTML block 的普通段落也变成不换行。
+- 含水平 leading margin、alignment/full-justify、图片或水平线的块暂不扩宽，继续安全回退；异常宽度/超过上限也回退。
+- 扩宽只改变 StaticLayout 测量宽度，不插入正文字符；source/layout UTF-16 map、章节位置和 measured columns 的文字范围保持不变。
+
+## 回归源码
+
+- Producer instrumentation 将原任务767的超宽 <pre> 预期从错误自动折行/回退更新为 native 单行，断言 measured column 右边界超过 viewport。
+- 新增混合 normal + 超宽 pre fixture，确保不能为 pre 扩宽整块后误取消 normal 段落换行；沿用 fitting pre/nowrap 与 UTF-16/TAB 回归。
+
+## 边界
+
+- 本项只解决纯 no-wrap block 的单行测量；章节级 Canvas 水平平移、横向手势、点击/选区/无障碍节点横向坐标已由后续任务770接入。
+- 不支持的 mixed blocks/特殊水平布局仍走 WebView fallback；旧 renderer/WebView fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+
+---
+
+# 第二类专属编号 768｜迁移 break-spaces 的安全空白子集到 Canvas
+
+- 日期：2026-12-28；基于 main `744e0343ed47c8961e2a7e9b7dca21d4462cc391`；承接任务767；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+
+## 生产调用链
+
+- native CSS projection / HTML parser 接受 `white-space:break-spaces`，source-layout walker 保留普通空格、TAB、显式换行和 form-feed，不执行 normal/nowrap 折叠。
+- measured producer 只在 Android StaticLayout 的普通空格断行能等价表达时发布 Canvas：有效 break-spaces run 仅允许不发生自动折行的孤立行内 U+0020 空格；连续/行首/行尾空格、自动折行落在保留空格后、TAB 与 form-feed 均明确回退，避免丢失 CSS 的逐空白断行机会和 trailing-space hanging 宽度语义。
+- nested white-space marker 按最深 CSS 深度判定；子元素 normal/pre-wrap 等覆盖不会被父元素 break-spaces 错误扩张。source/layout UTF-16 映射保持原样。
+
+## 回归源码
+
+- JVM native CSS projection 接受 break-spaces。
+- Parser instrumentation 验证原始连续空格保留及 break-spaces marker。
+- Producer instrumentation 验证孤立内部空格可换行进入 Canvas，连续空格明确走 WebView fallback。
+
+## 边界
+
+- 这是保守的原生子集，不宣称完整 CSS break-spaces。连续/边界空格、TAB、form-feed 仍走既有 WebView 兼容路径；旧 renderer/fallback 保留。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+
+---
+
+# 第二类专属编号 767｜迁移 white-space:pre / nowrap 的空白与受限不换行语义
+
+- 日期：2026-12-28；基于 main `2351c648df557a283aa5ae31892a7a47a430ec55`；承接任务766；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+
+## 生产调用链修复
+
+- native CSS projection 与 HTML CSS parser 同步接受 `white-space:pre`、`white-space:nowrap`。前者保留空格/TAB/显式换行；后者按 normal/nowrap 规则折叠连续空白和换行。
+- HTML5 活动 DOM 中的 `<pre>` 注入最低优先级 user-agent 默认 `white-space:pre` marker；stylesheet/profile 和 inline author declarations 仍按 specificity/order/important 覆盖。template、SVG、MathML 与 noscript 内的伪 pre 不触发默认 marker。
+- Spanned white-space marker 传入 source-map-aware walker；原有 UTF-16 映射继续负责实体、CRLF、折叠空白和 TAB 的源坐标，不插入可见字符。
+- measured producer 在实际 StaticLayout 建成后按每个字符的最深 CSS marker 找出有效 pre/nowrap run；逐显式换行段检查是否被 viewport 强制拆到多行。没有发生内部折行时直接走现有 StaticLayout → measured columns → Canvas；若 viewport、字体、margin 或嵌套布局导致内部折行，则整块返回明确 `html-white-space-no-wrap-overflows-viewport`，由既有 WebView fallback 保持原语义，不把错误换行显示给用户。
+
+## 回归源码
+
+- JVM CSS projection 覆盖 pre/nowrap 接受及 break-spaces/inherit 拒绝。
+- Parser instrumentation 覆盖 CSS pre 保留空白、nowrap 折叠、默认 HTML pre marker、author CSS normal 覆盖默认 pre，以及 marker 存在。
+- Producer instrumentation 覆盖 viewport 内 pre/nowrap 进入 Canvas、超宽 HTML pre 明确回退；既有 source/layout UTF-16 与 TAB 回归继续覆盖。
+
+## 边界与后续
+
+- 本项把所有不发生内部换行的 pre/nowrap 内容接入 Canvas；超出 viewport 的 no-wrap 行仍有意保留 WebView 兼容路径，直到 Canvas 水平溢出/横向平移行为完整接管。
+- `white-space:break-spaces` 仍 fail-closed；不删除旧 renderer/WebView fallback。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+
+---
+
+# 第二类专属编号 766｜修复超宽预格式段落的 TAB 停靠点覆盖
+
+- 日期：2026-12-28；基于 main `bdcd00c2f770079b25ab7fa9b1044d4a826592bf`；承接任务765；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+
+## 根因与生产修复
+
+- 任务764/765 的 TabStopSpan grid 只生成到 viewport 宽度附近。若预格式段落先出现超出 viewport 的不可断词串，再出现 TAB，Android 找不到大于当前水平位置的显式停靠点，会退回平台默认 20px tab increment，导致 CSS 八空格/显式 tab-size 语义失效。
+- measured producer 现在使用 `Layout.getDesiredWidth` 估算整个段落的排版宽度，并额外纳入 viewport 与每个 TAB 的间隔余量，生成覆盖超宽前缀的段落级停靠点。
+- 保留 512 个 stop 的硬上限；宽度异常、非有限值或需要超过上限时 fail-closed，不让错误停靠结果静默进入 Canvas。
+- TabStopSpan 使用段落范围上的 `SPAN_EXCLUSIVE_EXCLUSIVE`，避免在段落边界插入内容时意外扩展 span。正文字符、source/layout UTF-16 长度与坐标不变。
+
+## 实际调用链与回归源码
+
+HTML/CSS parser（CSS 默认 8 或最深 tab-size marker）→ measured producer（当前字体间隔 + 段落宽度上界）→ paragraph TabStopSpan grid → StaticLayout → measured columns → Canvas。
+- 新增超宽不可断前缀后接 TAB 的 StaticLayout 回归源码，断言 TAB 后字符仍落在正确的下一个 CSS stop，而非 Android 默认 20px stop；同时锁定原始字符串及 UTF-16 长度不变。
+- 沿用既有默认 8-space、显式 tab-size 和混合字体 fail-closed 回归源码。
+
+## 边界与验证
+
+- 此修复只补齐超宽段落的 TAB stop 覆盖，不实现 CSS `white-space:pre` 的全行不换行，也不改变 `pre-wrap`/ `pre-line` 的折叠与换行语义。
+- 仅源码静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
+---
+
+# 第二类专属编号 765｜迁移 CSS tab-size 整数值到 Canvas
+
+- 日期：2026-12-28；基于 main `c1aada95458663a0aed7f1cb482c8b2df3e6107f`；承接任务764；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+
+## 生产迁移
+
+- `ReaderCssDocument.renderNativeRules` 与 HTML CSS parser 同步接受 `tab-size` 整数 1–32；0、超界、长度单位、auto、inherit 等值明确拒绝。
+- 新增 `CssTabSizeSpan(spaces, depth)`，与 `CssWhiteSpaceSpan` 使用同一 CSS wrapper 嵌套深度。source/layout walker 不插入字符，正文坐标不变。
+- `LegadoPageHtmlLayoutProducer.applyPreformattedTabStops` 在每个 TAB 位置查询最深有效 tab-size marker；用 `tab-size × 当前 TAB 字体空格 advance` 计算该段落的 tab stop。没有显式声明时回落 CSS 初始值 8。
+- 同段落 TAB 的最终间隔不一致时仍 fail-closed，因为 Android `TabStopSpan` 是段落级停靠表，不能用一个 grid 假装支持同段不同 tab-size。
+
+## 实际调用链
+
+CSS profile / embedded stylesheet / inline style → native CSS gate → CSS cascade wrapper → `CssTabSizeSpan` → measured producer per-TAB style lookup → paragraph TabStopSpan grid → StaticLayout → measured HTML columns → Canvas。
+
+## 回归源码
+
+- JVM CSS projection：1/4/8/32 接受；0/33/4px/auto/inherit 拒绝。
+- Parser instrumentation：级联 marker 的 spaces=4、深度选择及 source/layout 长度不变。
+- Producer instrumentation：真实 `white-space:pre-wrap;tab-size:4` 的 B 起点等于四个空格 advance，且完整进入 native measured path。
+
+## 边界与验证
+
+- 显式 `tab-size` 仅支持 1–32 整数；CSS 长度值及动态混合字体 tab grids 暂不支持，保持 fail-closed。
+- 不改变 CSS 默认八空格行为、pre-line 空白折叠、pre-wrap 自动换行或 HTML `<pre>` 保留字符；不解决 CSS `white-space:pre` 长行不换行。
+- 仅源码静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+---
+
 # 第二类专属编号 764｜迁移预格式文本的 CSS 八空格 TAB 停靠点
 
 - 日期：2026-12-28；基于 main `465386ac9c5e86e32226c868d6a50010df79dfb7`；承接任务763；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
