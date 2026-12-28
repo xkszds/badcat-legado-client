@@ -2801,4 +2801,30 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+    @Test
+    fun noShadowAndZeroBorderDefaultsAreNativeNoOps() {
+        val defaults = listOf("box-shadow:none", "border-radius:0px", "border-width:0")
+        defaults.forEach { declaration ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="$declaration">No visible box decoration</p>""", density = 1f,
+            )
+            assertEquals(declaration, null, parsed.unsupportedReason)
+            val index = parsed.spanned.toString().indexOf("No visible")
+            assertTrue(declaration, parsed.spanned.getSpans(
+                index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+            ).any { it.property == declaration.substringBefore(':') })
+            assertEquals(parsed.spanned.length, parsed.sourceLayoutMap?.layoutLengthUtf16)
+        }
+        listOf(
+            "box-shadow:0 2px 4px #000", "border-radius:4px",
+            "border-radius:0 4px", "border-width:1px", "border-width:0%",
+        ).forEach { declaration ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="$declaration">Must render box decoration</p>""", density = 1f,
+            )
+            assertTrue(declaration, parsed.unsupportedReason != null)
+        }
+    }
+
+
 }
