@@ -1375,7 +1375,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun explicitCssTabSizeControlsPreformattedCanvasTabStops() {
         val paint = TextPaint().apply { textSize = 18f; density = 1f }
-        val html = """<p style="white-space:pre-wrap;tab-size:4">A\tB</p>"""
+        val html = "<p style=\"white-space:pre-wrap;tab-size:4\">A\tB</p>"
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         assertEquals(null, parsed.unsupportedReason)
         val measured = requireNotNull(

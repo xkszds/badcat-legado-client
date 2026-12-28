@@ -1578,7 +1578,7 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, afterBlock.unsupportedReason)
         assertTrue(afterBlock.spanned.toString().contains("Second  block"))
 
-        val tabSizeHtml = """<style>p { white-space:pre-wrap; tab-size:4; }</style><p>A\tB</p>"""
+        val tabSizeHtml = "<style>p { white-space:pre-wrap; tab-size:4; }</style><p>A\tB</p>"
         val tabSizeParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(tabSizeHtml, density = 1f)
         assertEquals(null, tabSizeParsed.unsupportedReason)
         val tabIndex = tabSizeParsed.spanned.indexOf("\t")
