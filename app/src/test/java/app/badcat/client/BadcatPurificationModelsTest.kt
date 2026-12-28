@@ -216,11 +216,11 @@ class BadcatPurificationModelsTest {
     }
 
     @Test
-    fun readerPageFinishedDoesNotInjectWebViewPurificationCallbacks() {
+    fun readerPageFinishedRestoreChainIsRemoved() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        assertFalse(activity.contains("webViewPurificationAdapter"))
-        assertFalse(activity.contains("latestReaderSourceUrl"))
-        assertTrue(activity.contains("restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)"))
+        assertFalse(activity.contains("LegacyReaderPageFinishedRestoreAdapter"))
+        assertFalse(activity.contains("onLegacyReaderPageFinished"))
+        assertFalse(activity.contains("restoreLegacyReaderPageFinished"))
     }
 
     @Test

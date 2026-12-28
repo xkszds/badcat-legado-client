@@ -41,7 +41,6 @@ import app.badcat.client.runtime.LegacyReaderWebViewHost
 import app.badcat.client.runtime.LegacyReaderDocumentAdapter
 import app.badcat.client.runtime.LegacyReaderDocumentRequest
 import app.badcat.client.runtime.LegacyReaderDomViewportAdapter
-import app.badcat.client.runtime.LegacyReaderPageFinishedRestoreAdapter
 import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.LegadoPageTextSelection
 import app.badcat.client.runtime.ReaderContentSearch
@@ -2138,7 +2137,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             context = this,
             dispatchTouchEvent = ::handleLegacyReaderTouchEvent,
             dispatchScrollChanged = ::handleLegacyReaderScrollChanged,
-            dispatchPageFinished = ::onLegacyReaderPageFinished,
+            dispatchPageFinished = { _, _ -> },
             dispatchNavigation = ::handleLegacyReaderNavigation,
         )
         body = legacyReaderWebViewHost.webView
@@ -2261,188 +2260,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         updateReaderProgress()
         persistScrollPositionIfNeeded()
     }
-    private fun onLegacyReaderPageFinished(view: android.webkit.WebView, url: String?) {
-        if (isFinishing || isDestroyed || url != latestReaderBaseUrl) return
-        val documentVersion = readerDocumentVersion
-        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
-        restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)
-    }
-
-    /** Run bookmark/viewport restoration only after the current page's optional DOM injection settles. */
-    private fun restoreLegacyReaderPageFinished(
-        view: android.webkit.WebView,
-        url: String?,
-        documentVersion: Long,
-        hostDocumentGeneration: Long,
-    ) {
-        if (isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
-            url != latestReaderBaseUrl || view.url != latestReaderBaseUrl ||
-            !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-        ) return
-        val restorePlan = LegacyReaderPageFinishedRestoreAdapter.consume(
-            state = legacyDomAnchorState,
-            currentChapterUrl = currentChapterUrl,
-            documentVersion = documentVersion,
-        )
-        val pendingFragment = pendingReaderFragmentId.takeIf {
-            pendingReaderFragmentChapterUrl == currentChapterUrl
-        }
-        if (pendingFragment != null) {
-            pendingReaderFragmentChapterUrl = null
-            pendingReaderFragmentId = null
-        }
-        val bookmarkTarget = restorePlan.bookmarkTarget
-        val bookmarkPositionKey = restorePlan.bookmarkPositionKey
-        val fallbackTarget = restorePlan.fallbackTarget
-        // If the stored paragraph ID no longer resolves, restore the original
-        // pixel offset once, then capture a fresh DOM anchor before Canvas takes over.
-        val viewportItemId = restorePlan.viewportItemId
-        val viewportOffsetPx = restorePlan.viewportOffsetPx
-        val nativeFallbackAnchor = restorePlan.nativeFallbackAnchor
-        val expectedChapterUrl = currentChapterUrl
-        fun restoreIsCurrent(): Boolean =
-            !isFinishing && !isDestroyed &&
-                documentVersion == readerDocumentVersion &&
-                expectedChapterUrl == currentChapterUrl &&
-                url == latestReaderBaseUrl && view.url == latestReaderBaseUrl &&
-                legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-
-        fun retainViewportForRetry() {
-            LegacyReaderPageFinishedRestoreAdapter.retainViewportForRetry(
-                state = legacyDomAnchorState,
-                itemId = viewportItemId ?: return,
-                offsetPx = viewportOffsetPx,
-                expectedChapterUrl = expectedChapterUrl,
-                expectedDocumentVersion = documentVersion,
-                currentChapterUrl = currentChapterUrl,
-                currentDocumentVersion = readerDocumentVersion,
-            )
-        }
-
-        fun clearMatchingNativeFallbackAnchor() {
-            if (nativeFallbackAnchor?.itemId == viewportItemId &&
-                legacyDomAnchorState.pendingNativeFallbackSourceId == sourceId &&
-                legacyDomAnchorState.pendingNativeFallbackBookUrl == bookUrl &&
-                legacyDomAnchorState.pendingNativeFallbackChapterUrl == expectedChapterUrl &&
-                legacyDomAnchorState.pendingNativeFallbackChapterIndex == (chapters.getOrNull(currentIndex)?.index ?: currentIndex) &&
-                legacyDomAnchorState.pendingNativeFallbackTextSnapshot == currentChapterText
-            ) {
-                clearPendingNativeFallbackViewport(nativeFallbackAnchor)
-            }
-        }
-
-        fun applyPixelFallbackOrRetain() {
-            if (!restoreIsCurrent()) return
-            if (fallbackTarget != null) {
-                view.scrollTo(0, fallbackTarget)
-                clearMatchingNativeFallbackAnchor()
-                saveCurrentScrollPosition()
-                if (bookmarkPositionKey != null) {
-                    persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
-                }
-            } else {
-                // A failed DOM lookup with no pixel fallback must not discard the
-                // paragraph identity; a later matching page can retry the restore.
-                retainViewportForRetry()
-            }
-            updateReaderProgress()
-        }
-
-        if (pendingFragment != null) {
-            // An explicit cross-chapter link takes precedence over the destination's saved position.
-            scrollLegacyReaderFragment(
-                fragment = pendingFragment,
-                view = view,
-                expectedChapterUrl = expectedChapterUrl,
-                documentVersion = documentVersion,
-                hostDocumentGeneration = hostDocumentGeneration,
-            )
-        } else if (bookmarkTarget != null || viewportItemId == null) {
-            val target = bookmarkTarget ?: fallbackTarget
-            if (target != null) {
-                val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-                view.post {
-                    if (!restoreIsCurrent()) return@post
-                    val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                    if (completed && restoreIsCurrent()) {
-                        view.scrollTo(0, target)
-                        if (restorePlan.clearPendingNativeFallbackViewport) {
-                            clearPendingNativeFallbackViewport()
-                        }
-                        saveCurrentScrollPosition()
-                        if (bookmarkPositionKey != null) {
-                            persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
-                        }
-                    }
-                }
-            }
-        } else {
-            val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-            var callbackDelivered = false
-            val onRestored: (String?) -> Unit = { result ->
-                if (!callbackDelivered) {
-                    callbackDelivered = true
-                    // Always release this generation when its callback settles, even if
-                    // navigation made the document stale; the generation check protects
-                    // any newer user/programmatic scroll from being cleared.
-                    val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                    if (completed && restoreIsCurrent()) {
-                        try {
-                            if (result == "true") {
-                                clearMatchingNativeFallbackAnchor()
-                                saveCurrentScrollPosition()
-                                if (bookmarkPositionKey != null) {
-                                    persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
-                                }
-                                updateReaderProgress()
-                            } else {
-                                applyPixelFallbackOrRetain()
-                            }
-                        } catch (error: Exception) {
-                            android.util.Log.w(
-                                "BadcatReader",
-                                "WebView paragraph restore failed; retaining or using pixel fallback",
-                                error,
-                            )
-                            if (result != "true") retainViewportForRetry()
-                        }
-                    }
-                }
-            }
-            try {
-                checkNotNull(legacyReaderDomViewportAdapter)
-                    .restoreParagraphViewportWithRetry(
-                        itemId = viewportItemId,
-                        offsetPx = viewportOffsetPx,
-                        maxAttempts = 3,
-                        isCurrent = { restoreIsCurrent() && readerScrollState.isProgrammatic },
-                        scheduleRetry = { retry -> view.postDelayed({ retry() }, 32L) },
-                        onRestored = onRestored,
-                    )
-            } catch (error: Exception) {
-                android.util.Log.w(
-                    "BadcatReader",
-                    "WebView paragraph restore could not be evaluated; using fallback",
-                    error,
-                )
-                if (!callbackDelivered) {
-                    callbackDelivered = true
-                    val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                    if (completed && restoreIsCurrent()) applyPixelFallbackOrRetain()
-                }
-            }
-        }
-        view.post {
-            // onPageFinished may be queued just before a chapter/document switch.
-            // Never apply paragraph-mode state from a callback owned by an older document.
-            if (!restoreIsCurrent()) return@post
-            updateReaderProgress()
-            applyPendingContentSearchHit()
-            applyPendingHighlightPositionIfReady()
-            // Re-evaluate only after the matching document and its chapter metadata are ready.
-        }
-    }
-
     private fun applyReaderUiSettings() {
         val showProgress = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)
         chapterProgress.visibility = if (showProgress) View.VISIBLE else View.GONE

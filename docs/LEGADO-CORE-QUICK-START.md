@@ -1,3 +1,9 @@
+# 第二类专属编号 815｜删除旧 WebView page-finished bookmark/viewport restore 链
+
+- 删除旧 page-finished bookmark/viewport restore 和 adapter；reader host callback 暂设 no-op。Canvas 跨章节 fragment 继续通过 native anchor layout map 定位；旧 DOM bookmark/viewport preferences 保留但不再恢复。验证 NOT RUN。详见 `docs/task-registers/02-READER-815.md`。
+
+---
+
 # 第二类专属编号 814｜移除阅读器 AdBlock/AdMark WebView 注入 callback
 
 - Reader/detail 不再持有 BadcatWebViewPurificationAdapter；page-finished callback 直接执行仍暂留的 bookmark/viewport restore，不再注入或等待 AdBlock/AdMark 脚本。保留 coordinator/URL policy 供非 reader WebView。验证 NOT RUN。详见 `docs/task-registers/02-READER-814.md`。

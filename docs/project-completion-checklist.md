@@ -1,3 +1,9 @@
+# 2026-12-28｜删除旧 WebView page-finished bookmark/viewport restore 链（第二类专属编号 815）
+
+- 删除 onLegacyReaderPageFinished/restoreLegacyReaderPageFinished 与 LegacyReaderPageFinishedRestoreAdapter；host page-finished callback 暂设 no-op。Canvas fragment 通过 applyPendingReaderFragmentIfReady/native anchor map 保留。旧 DOM bookmark/viewport preferences 不清除。
+
+---
+
 # 2026-12-28｜移除阅读器 AdBlock/AdMark WebView 注入 callback（第二类专属编号 814）
 
 - Reader/detail 删除 BadcatWebViewPurificationAdapter 字段与初始化；page-finished callback 不再注入 AdBlock/AdMark，直接进入暂留的 bookmark/viewport restore。latestReaderSourceUrl 注入专属状态删除；coordinator/URL policy 保留给非 reader WebView。

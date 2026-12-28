@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜815
+
+- 删除 `onLegacyReaderPageFinished` / `restoreLegacyReaderPageFinished` 与 `LegacyReaderPageFinishedRestoreAdapter`，reader host page-finished dispatch 暂用 no-op。历史 DOM bookmark/viewport restore 退役；Canvas 跨章节 fragment 仍通过 `applyPendingReaderFragmentIfReady` 和 native anchor layout map 定位。旧持久化数据不清除；验证 NOT RUN。详见 `docs/task-registers/02-READER-815.md`。
+
+---
+
 # 第二类最新迁移补记｜814
 
 - 移除 SourceBookActivity/SourceChapterActivity 的 BadcatWebViewPurificationAdapter 持有与初始化；reader page-finished callback 不再执行 AdBlock/AdMark WebView injection，直接进入暂留的 bookmark/viewport restore。移除 latestReaderSourceUrl 注入专属状态；保留 BadcatPurificationCoordinator/URL policy 给非 reader WebView。验证 NOT RUN。详见 `docs/task-registers/02-READER-814.md`。
