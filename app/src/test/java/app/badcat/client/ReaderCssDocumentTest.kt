@@ -527,6 +527,14 @@ class ReaderCssDocumentTest {
 
 
     @Test
+    fun nativeCssProjectionAcceptsExplicitTextTransformNone() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-transform: none;"),
+        )
+        assertTrue(css != null && css.contains("text-transform:none"))
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsExplicitHorizontalWritingModeDefault() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "writing-mode: horizontal-tb;"),

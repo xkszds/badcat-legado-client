@@ -2505,6 +2505,32 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun explicitTextTransformNoneIsNativeButVisualTransformsFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="text-transform:none">Unchanged glyphs</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        assertTrue(inline.spanned.toString().contains("Unchanged glyphs"))
+        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { text-transform:none; }</style><p>Unchanged stylesheet glyphs</p>""",
+            density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.toString().contains("Unchanged stylesheet glyphs"))
+
+        listOf("uppercase", "lowercase", "capitalize", "full-width").forEach { transform ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="text-transform:$transform">Transform</p>""",
+                density = 1f,
+            )
+            assertTrue("$transform must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+    }
+
+    @Test
     fun explicitHorizontalWritingModeIsNativeDefaultWhileVerticalModesFailClosed() {
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p style="writing-mode:horizontal-tb">Horizontal inline</p>""",

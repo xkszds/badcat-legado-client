@@ -2198,6 +2198,7 @@ internal object LegadoPageHtmlSpannedParser {
         var wordBreakNormalSpecified = false
         var overflowWrapNormalSpecified = false
         var writingModeHorizontalTbSpecified = false
+        var textTransformNoneSpecified = false
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2246,6 +2247,12 @@ internal object LegadoPageHtmlSpannedParser {
                     // line geometry and must continue through the compatibility renderer.
                     if (!value.equals("horizontal-tb", ignoreCase = true)) return null
                     writingModeHorizontalTbSpecified = true
+                }
+                "text-transform" -> {
+                    // Explicit none is identical to the native text projection. Other
+                    // transforms alter visible glyphs/source offsets and remain unsupported.
+                    if (!value.equals("none", ignoreCase = true)) return null
+                    textTransformNoneSpecified = true
                 }
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
@@ -2612,7 +2619,8 @@ internal object LegadoPageHtmlSpannedParser {
             fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
-            whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified && !writingModeHorizontalTbSpecified) return null
+            whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified && !writingModeHorizontalTbSpecified &&
+            !textTransformNoneSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,

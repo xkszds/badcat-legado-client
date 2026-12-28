@@ -1518,6 +1518,26 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun explicitTextTransformNoneReachesNativeMeasuredColumns() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="text-transform:none">Unchanged native glyphs</p>""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 240,
+        )
+        assertTrue("text-transform:none must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val text = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .joinToString("") { it.text }
+        assertTrue(text.contains("Unchanged native glyphs"))
+    }
+
+    @Test
     fun explicitHorizontalWritingModeReachesNativeMeasuredColumns() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="writing-mode:horizontal-tb">Horizontal native flow</p>""",

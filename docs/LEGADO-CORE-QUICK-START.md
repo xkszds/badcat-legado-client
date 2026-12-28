@@ -1,5 +1,7 @@
 # 项目快速启动与当前状态
 
+- 第二类任务772：native CSS parser 接入显式 text-transform:none no-op；不改变字形或 UTF-16/source map，uppercase/lowercase/capitalize/full-width 等实际字符变换继续 fail-closed。新增 CSS projection/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-772.md。
+
 - 第二类任务771：将显式 `writing-mode:horizontal-tb` 作为原生水平排版的 CSS 默认 no-op 接入 Canvas；vertical/sideways writing modes 继续 fail-closed。覆盖 inline/stylesheet parser、source-map 长度、measured producer 与 native CSS projection 回归。未运行验证。详见 `docs/task-registers/02-READER-771.md`。
 
 - 第二类任务770：为纯 LTR pre/nowrap 超宽内容接入章节级 Canvas 横向平移；统一修正绘制、点击/图片/链接命中、选区句柄、无障碍节点 bounds 和 ACTION_SCROLL_LEFT/RIGHT。RTL 超宽 no-wrap 明确 WebView fallback；新增横向几何回归源码，未运行验证。详见 docs/task-registers/02-READER-770.md。
