@@ -826,3 +826,9 @@ Last updated: 2026-11-15
 - 段落模式退出仅在 WebView URL 匹配当前 latestReaderBaseUrl、页面加载完成且正文有效时执行 DOM 视口恢复；UI post 回调再次校验 readerDocumentVersion、章节 URL、WebView URL/加载状态。
 - fallback 未就绪时不触碰休眠旧 DOM，保留 item/offset 交由按需 fallback 文档 onPageFinished 恢复链处理。
 - 新增 Activity 源码契约；静态审查完成。Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧 WebView fallback 保留。
+
+
+## 第二类专属编号 817 — 删除失效 WebView 章节链接导航链（2026-12-29）
+
+- 移除 SourceChapterActivity 的 legacy WebView navigation handler / DOM fragment scroll；WebView host 不再覆盖 shouldOverrideUrlLoading；DOM viewport adapter 删除 scrollToFragment。
+- Canvas 的跨章节 fragment request 与 anchorLayoutPositions 保留。静态审查；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。

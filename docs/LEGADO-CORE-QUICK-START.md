@@ -1,3 +1,8 @@
+# 第二类最新迁移补记｜817
+
+- 旧 WebView 不再拦截章节链接或执行 DOM fragment scroll；Canvas fragment navigation 与 native anchor map 保留。详见 `docs/task-registers/02-READER-817.md`。
+
+---
 # 第二类专属编号 816｜删除旧 DOM-only 书签恢复与保存分支
 
 - 新书签仅保存 Canvas native page/source UTF-16/viewport anchor；旧 DOM-only 书签提示无法恢复、不创建 WebView pending request。删除 DOM bookmark helper 与 pendingBookmark state group；旧持久化记录不清除。验证 NOT RUN。详见 `docs/task-registers/02-READER-816.md`。

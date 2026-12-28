@@ -43,45 +43,20 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
-    fun legacyFallbackLinksUseTheSourceChapterBaseAndNeverNavigateTheWebViewAway() {
+    fun readerWebViewNoLongerOwnsChapterLinkNavigation() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
-        val document = File("app/src/main/java/app/badcat/client/ReaderCssDocument.kt").readText()
-        val documentAdapter = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderDocumentAdapter.kt").readText()
-        val navigation = reader.substringAfter("private fun handleLegacyReaderNavigation(")
-            .substringBefore("private fun scrollLegacyReaderFragment(")
-        val load = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
-            .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
-        assertTrue(host.contains("shouldOverrideUrlLoading("))
-        assertTrue(host.contains("dispatchNavigation(target)"))
-        assertTrue(reader.contains("dispatchNavigation = ::handleLegacyReaderNavigation"))
-        assertTrue(navigation.contains("LegadoPageLinkTargetResolver.resolve(currentChapterUrl, targetUrl)"))
-        assertTrue(navigation.contains("loadChapterAt(chapterIndex)"))
-        assertTrue(navigation.contains("SourceOpenUrlConfirmActivity"))
-        assertTrue(navigation.contains("scrollLegacyReaderFragment"))
-        assertTrue(load.contains("baseUrl = latestReaderBaseUrl"))
-        assertTrue(load.contains("documentBaseUrl = currentChapterUrl"))
-        assertTrue(document.contains("<base href="))
-        assertTrue(document.contains("isSafeDocumentBaseUrl"))
-        assertTrue(documentAdapter.contains("documentBaseUrl = request.documentBaseUrl"))
+        val viewport = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderDomViewportAdapter.kt").readText()
+        assertFalse(reader.contains("handleLegacyReaderNavigation"))
+        assertFalse(reader.contains("scrollLegacyReaderFragment"))
+        assertFalse(host.contains("dispatchNavigation"))
+        assertFalse(host.contains("shouldOverrideUrlLoading"))
+        assertFalse(viewport.contains("scrollToFragment"))
+        assertTrue(reader.contains("applyPendingReaderFragmentIfReady"))
+        assertTrue(reader.contains("anchorLayoutPositions"))
     }
 
-    @Test
-    fun legacyWebViewRoutesOnlyTopLevelNavigationAndLeavesChildFramesToWebView() {
-        val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
-        val modernCallback = host.substringAfter(
-            "override fun shouldOverrideUrlLoading(\n                view: WebView?,\n                request: WebResourceRequest?,\n            ): Boolean {",
-        ).substringBefore("@Suppress(\"DEPRECATION\")")
-        val childFrameGuard = modernCallback.indexOf("if (request?.isForMainFrame == false) return false")
-        val targetResolution = modernCallback.indexOf("val target = request?.url")
-        val dispatch = modernCallback.indexOf("dispatchNavigation(target)")
-        assertTrue(childFrameGuard >= 0)
-        assertTrue(targetResolution > childFrameGuard)
-        assertTrue(dispatch > targetResolution)
-        assertTrue(modernCallback.contains("if (destroyed) return true"))
-        assertTrue(modernCallback.contains("?: return true"))
-    }
 
     @Test
     fun domViewportRetryAdapterContainsDelayedEvaluatorAndSchedulerFailures() {

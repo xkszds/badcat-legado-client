@@ -17,7 +17,6 @@ internal class LegacyReaderWebViewHost(
     private val dispatchTouchEvent: (MotionEvent) -> Unit,
     private val dispatchScrollChanged: () -> Unit,
     private val dispatchPageFinished: (WebView, String?) -> Unit,
-    private val dispatchNavigation: (String) -> Boolean,
 ) {
     @Volatile
     private var destroyed = false
@@ -57,23 +56,7 @@ internal class LegacyReaderWebViewHost(
                 if (!destroyed) dispatchPageFinished(view, url)
             }
 
-            override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?,
-            ): Boolean {
-                if (destroyed) return true
-                // Child frames own their navigation; only top-level links enter the reader router.
-                if (request?.isForMainFrame == false) return false
-                val target = request?.url?.toString()?.takeIf(String::isNotBlank) ?: return true
-                return runCatching { dispatchNavigation(target) }.getOrDefault(true)
-            }
 
-            @Suppress("DEPRECATION")
-            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                if (destroyed) return true
-                val target = url?.takeIf(String::isNotBlank) ?: return true
-                return runCatching { dispatchNavigation(target) }.getOrDefault(true)
-            }
         }
     }
 

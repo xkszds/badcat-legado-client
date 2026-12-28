@@ -2135,7 +2135,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             dispatchTouchEvent = ::handleLegacyReaderTouchEvent,
             dispatchScrollChanged = ::handleLegacyReaderScrollChanged,
             dispatchPageFinished = { _, _ -> },
-            dispatchNavigation = ::handleLegacyReaderNavigation,
         )
         body = legacyReaderWebViewHost.webView
         legacyReaderDocumentAdapter = LegacyReaderDocumentAdapter(this, body)
@@ -2152,83 +2151,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      * The document's <base> points at currentChapterUrl while loadDataWithBaseURL keeps
      * its synthetic reader.invalid identity for stale-document fencing.
      */
-    private fun handleLegacyReaderNavigation(targetUrl: String): Boolean {
-        val resolved = LegadoPageLinkTargetResolver.resolve(currentChapterUrl, targetUrl)
-        if (resolved == null) {
-            status.text = "已拦截非网页链接"
-            return true
-        }
-        val currentDocumentUrl = LegadoPageLinkTargetResolver.canonicalDocumentUrl(
-            currentChapterUrl, currentChapterUrl,
-        )
-        val chapterIndex = chapters.indexOfFirst { chapter ->
-            !chapter.isVolume &&
-                LegadoPageLinkTargetResolver.canonicalDocumentUrl(currentChapterUrl, chapter.url) ==
-                    resolved.documentUrl
-        }
-        when {
-            resolved.fragment != null && resolved.documentUrl == currentDocumentUrl -> {
-                scrollLegacyReaderFragment(resolved.fragment)
-            }
-            chapterIndex >= 0 && chapterIndex != currentIndex -> {
-                val targetChapterUrl = chapters[chapterIndex].url
-                pendingReaderFragmentChapterUrl = targetChapterUrl.takeIf { resolved.fragment != null }
-                pendingReaderFragmentId = resolved.fragment?.let {
-                    LegadoPageLinkTargetResolver.decodeFragment(it)
-                }
-                loadChapterAt(chapterIndex)
-            }
-            chapterIndex >= 0 -> Unit
-            else -> runCatching {
-                startActivity(
-                    Intent(this@SourceChapterActivity, SourceOpenUrlConfirmActivity::class.java)
-                        .putExtra("uri", resolved.url),
-                )
-            }.onFailure { status.text = "无法打开链接：" + it.message.orEmpty() }
-        }
-        return true
-    }
-
-    private fun scrollLegacyReaderFragment(
-        fragment: String,
-        view: android.webkit.WebView = body,
-        expectedChapterUrl: String = currentChapterUrl,
-        documentVersion: Long = readerDocumentVersion,
-        hostDocumentGeneration: Long = legacyReaderWebViewHost.currentDocumentGeneration(),
-    ) {
-        val expectedBaseUrl = latestReaderBaseUrl
-        val expectedFragment = LegadoPageLinkTargetResolver.decodeFragment(fragment)
-        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        var callbackDelivered = false
-        val onRestored: (String?) -> Unit = { result ->
-            if (!callbackDelivered) {
-                callbackDelivered = true
-                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                if (completed && !isFinishing && !isDestroyed &&
-                    expectedChapterUrl == currentChapterUrl &&
-                    documentVersion == readerDocumentVersion &&
-                    expectedBaseUrl == latestReaderBaseUrl &&
-                    view.url == expectedBaseUrl &&
-                    legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-                ) {
-                    status.text = if (result == "true") "已跳转到锚点" else "未找到本章锚点：" + expectedFragment
-                    updateReaderProgress()
-                }
-            }
-        }
-        try {
-            checkNotNull(legacyReaderDomViewportAdapter).scrollToFragment(expectedFragment, onRestored)
-        } catch (error: Exception) {
-            if (!callbackDelivered) {
-                callbackDelivered = true
-                readerScrollState.completeProgrammaticScroll(scrollGeneration)
-            }
-            if (!isFinishing && !isDestroyed) {
-                status.text = "锚点跳转失败：" + error.message.orEmpty()
-            }
-        }
-    }
-
     private fun handleLegacyReaderTouchEvent(event: android.view.MotionEvent) {
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {

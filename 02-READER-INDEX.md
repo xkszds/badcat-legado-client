@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜817
+
+- 删除失效的旧 WebView 章节链接拦截/DOM fragment 滚动链；Canvas 继续通过 native fragment anchor map 定位。WebView host 的其他剩余职责尚未退役；验证 NOT RUN。详见 `docs/task-registers/02-READER-817.md`。
+
+---
+
 # 第二类最新迁移补记｜816
 
 - 书签保存仅接受 Canvas native page/source position；jump 只读取 `_position_utf16` / `_native_page`，旧 DOM-only 书签明确提示无法恢复且不排队 WebView restore。删除旧 DOM bookmark helper、pending fallback fields 与 State pendingBookmark group；旧数据库/preferences 不清除。验证 NOT RUN。详见 `docs/task-registers/02-READER-816.md`。
