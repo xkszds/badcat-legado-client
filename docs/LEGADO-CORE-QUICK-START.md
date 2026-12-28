@@ -12,7 +12,8 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 755：永久销毁时除释放 Magnifier 外，清空长按/手柄/选区/UTF-16 锚点、连续滚动拖动态与 active pointer，并 recycle/清空 VelocityTracker；普通 detach 保持复用。扩展 host destroy contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-755.md`。
+- 最新任务 756：宿主永久销毁时取消待确认的高亮双击状态，并将 downAt 归零，避免旧触摸时间影响重新挂载后的双指替换预览资格；扩展 host destroy contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-756.md`。
+- 前序任务 755：永久销毁时除释放 Magnifier 外，清空长按/手柄/选区/UTF-16 锚点、连续滚动拖动态与 active pointer，并 recycle/清空 VelocityTracker；普通 detach 保持复用。扩展 host destroy contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-755.md`。
 - 前序任务 754：阅读宿主永久销毁时 dismiss 并清空缓存的 Canvas 选区 Magnifier 引用；普通 detach 仍保留可复用实例。扩展 contract 覆盖新触摸/多指/禁用/抬起/取消/detach/host destroy；静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-754.md`。
 - 前序任务 753：迁移 Canvas 文本选区拖动放大镜；拖动 START/END 手柄时使用平台 Magnifier 显示手指下方正文，所有触摸终止、取消与销毁路径关闭放大镜；不改变 UTF-16 选区范围。静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-753.md`。
 - 前序任务 752：统一自动翻页与阅读锁屏的常亮状态所有权；自动翻页运行时取消普通锁屏 timer 并保持常亮，停止后恢复用户配置时长，销毁时在 View 停止回调后再次清理。扩展 Activity contract；仅静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-752.md`。
@@ -1734,3 +1735,10 @@
 - 固定上游 ReadView.onDestroy() 除 dismiss Magnifier 外，还执行 cancelTouchGestures() 与 curPage.cancelSelect()。对照本地 Canvas 的生命周期状态后发现，任务754只释放 Magnifier；host destroy 未清空 selectedTextSelection、START/END handle、UTF-16 anchors、selectionLongPressTriggered、连续滚动拖动态/pointer，也未 recycle VelocityTracker。
 - onReaderHostDestroyed 在停止自动翻页、清理 owner/动画、释放 Magnifier 后，显式清空上述选区/手势状态，active pointer 设为 INVALID_POINTER_ID，并按 recycle → null 回收 VelocityTracker。普通 onDetachedFromWindow 不清空这些可复用状态，避免 detach/reattach 破坏正常 View 生命周期。
 - 扩展 SourceChapterReadAloudHostContractTest，锁定永久销毁所有状态清理和 VelocityTracker recycle-before-null 顺序。仅静态审查，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
+
+
+## 2026-12-28 follow-up｜第二类专属任务 756：清理待确认高亮双击与按下时刻
+
+- 固定上游 ReadView.onDestroy → cancelTouchGestures → cancelNonPdfGestures → curPage.cancelHighlightTap；本地原生 Canvas 的 highlightTapPolicy 保存第一次双击的目标/坐标/时间，任务755的 host destroy 清理遗漏了该状态。downAt 也被 canStartReplacePreviewGesture 用作活动第一触点资格标记，永久销毁后应清零，避免 Activity/View 重建前残留值被误判为有效触摸。
+- onReaderHostDestroyed 新增 highlightTapPolicy.cancel() 与 downAt = 0L；普通 detach/reattach 不清除这两项以外的额外状态，不改变手势正常过程。
+- 扩展 SourceChapterReadAloudHostContractTest，锁定 host destroy 的 pending highlight tap cancellation 和 downAt reset。仅静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。旧阅读器主体与 WebView fallback 保留。

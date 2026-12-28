@@ -646,7 +646,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         removeCallbacks(selectionLongPressRunnable)
         releaseTextMagnifier()
+        highlightTapPolicy.cancel()
         selectionLongPressTriggered = false
+        downAt = 0L
         activeSelectionHandle = null
         selectedTextSelection = null
         selectionAnchorStartUtf16 = null

@@ -1,3 +1,11 @@
+# 第二类专属编号 756｜宿主销毁时取消待确认高亮双击并清空按下时刻
+
+- `onReaderHostDestroyed()` 在取消长按/释放 Magnifier 后调用 `highlightTapPolicy.cancel()`，丢弃未完成的双击高亮状态；同时将 `downAt` 归零，阻止宿主重建前遗留的按下时间参与双指替换预览资格判断。
+- 扩展真实 View host-destroy contract，锁定 pending highlight tap cancellation 与 downAt reset；固定上游 `ReadView.onDestroy → cancelTouchGestures → cancelNonPdfGestures → curPage.cancelHighlightTap` 对照完成。
+- 静态审查，未运行验证。详情见 `docs/task-registers/02-READER-756.md`。
+
+---
+
 # 第二类专属编号 755｜永久销毁时回收选区与触摸追踪状态
 
 - `onReaderHostDestroyed()` 在释放 Magnifier 后清空长按/手柄/文本选区/UTF-16 锚点，并终止连续滚动拖动态、重置 active pointer、recycle 并清空 VelocityTracker。

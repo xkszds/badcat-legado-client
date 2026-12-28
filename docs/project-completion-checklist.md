@@ -1,3 +1,19 @@
+# 2026-12-28｜宿主销毁时清理待确认高亮双击与按下时刻（第二类专属编号 756）
+
+- 固定上游 ReadView.onDestroy 经 cancelTouchGestures/cancelNonPdfGestures 取消当前高亮点击状态；本地 Canvas 在永久 host destroy 时新增 highlightTapPolicy.cancel()，丢弃未完成双击。
+- downAt 同时作为双指替换预览的第一触点资格标记；host destroy 归零，避免 View/Activity 重建后使用旧按下时间。
+- 扩展 SourceChapterReadAloudHostContractTest；仅静态源码审查，Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
+# 2026-12-28｜永久销毁时回收选区与触摸追踪状态（第二类专属编号 755）
+
+- 永久销毁时释放 Magnifier，并清空长按/手柄/文本选区/UTF-16 anchors、连续滚动拖动态与 active pointer；VelocityTracker recycle 后置空；普通 detach 保持复用。
+- 扩展 host destroy contract；仅静态审查，未运行验证。
+
+# 2026-12-28｜释放阅读宿主销毁后的选区放大镜资源（第二类专属编号 754）
+
+- 永久销毁时 dismiss Magnifier 后清空缓存引用；普通 detach 只 dismiss，保留合法重新挂载复用。
+- 扩展选区放大镜 contract；仅静态审查，未运行验证。
+
 # 2026-12-28｜迁移 Canvas 文本选区拖动放大镜（第二类专属编号 753）
 
 - 选区 START/END 手柄拖动时通过 API 28 `Magnifier` 显示手指下方放大正文；放大镜仅负责视觉辅助，不修改命中列、选区 anchor 或 UTF-16 range。
