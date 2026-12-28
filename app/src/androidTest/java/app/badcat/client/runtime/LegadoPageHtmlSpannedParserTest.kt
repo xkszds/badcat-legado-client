@@ -1589,7 +1589,15 @@ class LegadoPageHtmlSpannedParserTest {
         )
         assertTrue(tabSizeSpans.any { it.spaces == 8 })
         assertEquals(4, tabSizeSpans.maxByOrNull { it.depth }?.spaces)
-        assertEquals(tabSizeParsed.spanned.length, tabSizeParsed.sourceLayoutMap?.layoutLengthUtf16)
+        val sourceTabIndex = tabSizeHtml.indexOf("\t")
+        val tabSizeMap = requireNotNull(tabSizeParsed.sourceLayoutMap)
+        assertEquals(tabIndex, tabSizeMap.sourceToLayout(sourceTabIndex))
+        assertEquals(sourceTabIndex, tabSizeMap.layoutToSource(tabIndex))
+        val sourceBIndex = tabSizeHtml.indexOf("B")
+        val layoutBIndex = tabSizeParsed.spanned.toString().indexOf("B")
+        assertEquals(layoutBIndex, tabSizeMap.sourceToLayout(sourceBIndex))
+        assertEquals(sourceBIndex, tabSizeMap.layoutToSource(layoutBIndex))
+        assertEquals(tabSizeParsed.spanned.length, tabSizeMap.layoutLengthUtf16)
 
         val inheritedHtml = "<style>div { white-space: pre-wrap; } span { white-space: normal; }</style>" +
             "<div>Outer  <span>Inner  Text</span> Tail  End</div>"
