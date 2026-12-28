@@ -31,7 +31,7 @@ class BadcatPpRuleAssetDecoderTest {
 
     @Test
     fun rejectsBrotliExpansionBeyondDecodedLimit() {
-        // 19-byte Brotli stream expands to MAX_DECODED_BYTES + 1 zero bytes.
+        // 19-byte Brotli stream expands to MAX_DECODED_BYTES + 1 ASCII '0' bytes.
         val expansionBomb = byteArrayOf(
             0xcb.toByte(), 0xff.toByte(), 0xff.toByte(), 0x3f, 0xf8.toByte(),
             0x25, 0x60, 0xe2.toByte(), 0xb1.toByte(), 0x40, 0x20, 0xf7.toByte(),

@@ -25,7 +25,7 @@ object BadcatPpRuleAssetDecoder {
             "Badcat PPRule asset requires a valid SHA-256 expectation",
         )
         return try {
-            val compressed = readCompressedBounded(input)
+            val compressed = input.use(::readCompressedBounded)
             val decoded = ByteArrayOutputStream()
             BrotliInputStream(ByteArrayInputStream(compressed)).use { brotli ->
                 val buffer = ByteArray(BUFFER_SIZE)
@@ -42,7 +42,7 @@ object BadcatPpRuleAssetDecoder {
             }
             val bytes = decoded.toByteArray()
             val actualSha256 = MessageDigest.getInstance("SHA-256").digest(bytes)
-                .joinToString("") { byte -> "%02x".format(byte) }
+                .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
             if (!actualSha256.equals(expectedSha256, ignoreCase = true)) return EngineResult.Failure(
                 EngineErrorCode.PARSE,
                 "Badcat PPRule asset SHA-256 does not match the pinned source",
