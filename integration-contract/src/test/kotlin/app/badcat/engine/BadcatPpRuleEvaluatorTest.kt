@@ -57,6 +57,34 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun xpathContentHtmlExtractionRetainsImageAndAnchorMarkupFromFirstMatch() {
+        val document = SourceDocument(
+            url = "https://reader.example/chapter/1",
+            body = """<div id="content"><p>First</p><img src="/cover.jpg"><a href="/next">next</a></div>
+                <div id="content">later duplicate</div>""",
+        )
+        val result = BadcatPpRuleEvaluator.extractContentHtml(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("<img"))
+        assertEquals(true, html.contains("<a href=\"/next\">"))
+        assertEquals(false, html.contains("later duplicate"))
+    }
+
+    @Test
+    fun contentHtmlExtractionFailsClosedForRegexRules() {
+        val result = BadcatPpRuleEvaluator.extractContentHtml(
+            SourceDocument("https://reader.example/chapter/1", "<div>text</div>"),
+            BadcatPpRule(ruleTypeValue = 0, pageRule = "//div"),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+    @Test
     fun contentTextExtractionFailsClosedForRegexRules() {
         val result = BadcatPpRuleEvaluator.extractContentText(
             SourceDocument("https://reader.example/chapter/1", "<div>text</div>"),

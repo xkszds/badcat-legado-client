@@ -211,3 +211,12 @@
 - 新增 Robolectric 回归源码，验证真实 packaged asset 解码后版本为 1、Host 数为 1,583，并验证进程缓存快照身份。
 - 本条只闭合资源入库与 Android AssetManager 目录加载；网页搜索/详情/目录/正文 PPRule Host 路由、Legado 普通源 raw HTML hook、JS typed raw-response 契约、Canvas 链接锚点与 UTF-16 source-map 仍未闭合。未运行测试/构建/CI/APK；不修改 workflow、不访问服务器、不操作原版 APK/DEX/数据。
 - 下一条第五类专属编号：8。
+
+# 第五类专属编号 8｜普通 Legado 正文原始 HTML 阶段接入 Host PPRule
+
+- 日期：2026-12-29；基线 main：5704d20cf32b9a0f6e1d98df485d8de1e8e1aab4。
+- 扩展 BadcatPpRuleEvaluator.extractContentHtml：只接受已恢复的 XPath 内容规则，复用 pinned XPath 节点选择并返回首个匹配节点的 HTML fragment，使下游既有 HtmlFormatter 与图片锚点 parser 可以消费真实结构；不把 element.text() 或纯文本伪装成 HTML。
+- 修改 pinned app BookContent 私有 analyzeContent 页处理：每个普通源响应页在 Legado ContentRule.content 之前，以最终 redirectUrl Host 选择本地 Catalog，仅小说 dataType=0 且 contentRule XPath 实际命中时使用 PPRule。无规则/Host 不匹配/不支持/解析失败/无命中/空内容均保持原 Legado selector 路径。
+- 为避免当前 Canvas 缺少 link-anchor model 时丢失链接，对含 a/area、表单控件、媒体/嵌入元素或 onclick 的 PPRule fragment fail closed，回到既有 Legado selector。排除音视频、在线文本、卷目录及 bookUrl/tocHtml 特殊入口。JS 源不接入、不重复请求、不改变 WebBook/BookHelp 的请求、token、缓存和持久化 owner。
+- 新增 evaluator HTML fragment tests 与普通源生产调用顺序 contract test；均为源码，未运行。没有声称链接锚点或完整结构映射已完成。
+- 下一条第五类专属编号：9。

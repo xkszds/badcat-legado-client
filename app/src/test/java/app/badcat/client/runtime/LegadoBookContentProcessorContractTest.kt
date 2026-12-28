@@ -188,4 +188,21 @@ class LegadoBookContentProcessorContractTest {
         return listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
             ?: error("Missing project file: $path")
     }
+
+    @Test
+    fun ordinaryLegadoContentEvaluatesBadcatPpRuleOnRawResponseBeforeLegadoSelector() {
+        val content = projectFile("src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()
+        val methodStart = content.indexOf("private suspend fun analyzeContent(")
+        val ppruleStage = content.indexOf("resolveBadcatPpRuleContent(book, chapter, redirectUrl, body)", methodStart)
+        val legadoStage = content.indexOf("analyzeRule.getString(contentRule.content, unescape = false)", methodStart)
+
+        assertTrue(methodStart >= 0)
+        assertTrue(ppruleStage in (methodStart + 1) until legadoStage)
+        assertTrue(content.contains("SourceDocument(redirectUrl, rawHtml)"))
+        assertTrue(content.contains("BadcatPpRuleCatalogStore.load(appCtx)"))
+        assertTrue(content.contains("chapter.url == book.bookUrl"))
+        assertTrue(content.contains("fragment.select(\"img\").isEmpty()"))
+        assertTrue(content.contains("a, area, button, input, select, textarea"))
+        assertTrue(content.contains("badcatContent ?: analyzeRule.getString(contentRule.content, unescape = false)"))
+    }
 }

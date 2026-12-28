@@ -116,6 +116,37 @@ object BadcatPpRuleEvaluator {
         }
     }
 
+    /**
+     * Selects the first verified XPath content node as HTML so the downstream
+     * Legado formatter can retain supported image elements. Callers must reject
+     * interactive anchors until the Canvas link-anchor contract is available.
+     */
+    fun extractContentHtml(
+        document: SourceDocument,
+        rule: BadcatPpRule,
+    ): EngineResult<String?> {
+        if (rule.pageRule.isBlank()) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Badcat content PPRule pageRule is blank",
+            )
+        }
+        if (rule.ruleType != BadcatPpRuleType.XPATH) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Badcat novel content HTML extraction currently requires a verified XPath rule",
+            )
+        }
+        return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule)) {
+            is EngineResult.Failure -> selected
+            is EngineResult.Success -> {
+                val first = selected.value.firstOrNull()
+                    ?: return EngineResult.Success(null)
+                val html = if (first.isElement) first.asElement().outerHtml() else first.asString()
+                EngineResult.Success(html.takeIf(String::isNotBlank))
+            }
+        }
+    }
     private fun appendTransUtilsText(node: Node, output: StringBuilder) {
         if (node is TextNode) {
             output.append(node.wholeText)
