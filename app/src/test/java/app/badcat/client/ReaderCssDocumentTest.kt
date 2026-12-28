@@ -330,7 +330,14 @@ class ReaderCssDocumentTest {
         assertTrue(css.contains("padding-left:4px"))
         assertTrue(css.contains("margin-top:6px"))
         assertTrue(css.contains("padding-bottom:8px"))
-        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding-right: 8px;")) == null)
+        val trailing = ReaderCssDocument.renderNativeRules(listOf(
+            ".reader-paragraph" to "margin-right: 12px; padding-right: 8pt;",
+        ))
+        assertTrue(trailing!!.contains("margin-right:12px"))
+        assertTrue(trailing.contains("padding-right:8pt"))
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding-right: 8%;")) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 8px;")) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding: 8px;")) == null)
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin-left: 1em;")) == null)
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 8px;")) == null)
     }

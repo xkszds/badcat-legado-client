@@ -1935,7 +1935,7 @@ internal object LegadoPageHtmlSpannedParser {
                 val visualStyle = visualDeclarations.joinToString("; ") { (property, declaration) ->
                     property + ": " + declaration.value + if (declaration.important) " !important" else ""
                 }
-                val wrapper = visualStyle.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces) }
+                val wrapper = visualStyle.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density, cssTypefaces, name) }
                 if (visualStyle.isNotBlank() && wrapper == null) {
                     unsupportedReason = unsupportedReason ?: "html-css-property-unsupported"
                 }
@@ -1985,6 +1985,7 @@ internal object LegadoPageHtmlSpannedParser {
         val hyphensManualSpecified: Boolean = false,
         val noOpDefaults: Set<String> = emptySet(),
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
+        val rightInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
         val decorationStyle: String? = null, val decorationStyleSpecified: Boolean = false,
@@ -2050,6 +2051,8 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
     }
+
+    internal class CssRightInsetSpan(val insetPx: Int)
 
     private class CssBlockInsetSpan(
         private val spanStart: Int, private val spanEnd: Int,
@@ -2211,6 +2214,8 @@ internal object LegadoPageHtmlSpannedParser {
         var paddingTopPx = 0
         var marginBottomPx = 0
         var paddingBottomPx = 0
+        var marginRightPx = 0
+        var paddingRightPx = 0
         var underline = false
         var strike = false
         var overline = false
@@ -2329,22 +2334,24 @@ internal object LegadoPageHtmlSpannedParser {
                     marginLeftPx = 0
                     marginTopPx = 0
                     marginBottomPx = 0
+                    marginRightPx = 0
                     noOpDefaults += property
                 }
                 "margin-right" -> {
-                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
-                    noOpDefaults += property
+                    marginRightPx = parseCssTrailingInsetPx(value, density) ?: return null
+                    if (marginRightPx == 0) noOpDefaults += property
                 }
                 "padding" -> {
                     if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
                     paddingLeftPx = 0
                     paddingTopPx = 0
                     paddingBottomPx = 0
+                    paddingRightPx = 0
                     noOpDefaults += property
                 }
                 "padding-right" -> {
-                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
-                    noOpDefaults += property
+                    paddingRightPx = parseCssTrailingInsetPx(value, density) ?: return null
+                    if (paddingRightPx == 0) noOpDefaults += property
                 }
                 "background-clip" -> {
                     // border-box is the CSS initial clip and matches the Canvas
@@ -2744,10 +2751,11 @@ internal object LegadoPageHtmlSpannedParser {
         val leftInsetPx = marginLeftPx + paddingLeftPx
         val topInsetPx = marginTopPx + paddingTopPx
         val bottomInsetPx = marginBottomPx + paddingBottomPx
+        val rightInsetPx = marginRightPx + paddingRightPx
         if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && letterSpacingPx == null && letterSpacingEm == null &&
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
-            fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
+            fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 && rightInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
             whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified && !writingModeHorizontalTbSpecified &&
@@ -2774,6 +2782,7 @@ internal object LegadoPageHtmlSpannedParser {
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
+            rightInsetPx = rightInsetPx.takeIf { it > 0 },
             underline = underline, strikeThrough = strike, overline = overline,
             decorationColor = decorationColor, decorationColorSpecified = decorationColorSpecified,
             decorationStyle = decorationStyle, decorationStyleSpecified = decorationStyleSpecified,
@@ -2823,6 +2832,9 @@ internal object LegadoPageHtmlSpannedParser {
         if (start >= 0) tokens += value.substring(start)
         return tokens
     }
+
+    private fun parseCssTrailingInsetPx(value: String, density: Float): Int? =
+        if (value.trim().equals("0%", ignoreCase = true)) 0 else parseCssBoxInsetPx(value, density)
 
     private fun parseCssBoxInsetPx(value: String, density: Float): Int? {
         val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt)?$""", RegexOption.IGNORE_CASE)
@@ -3173,14 +3185,20 @@ internal object LegadoPageHtmlSpannedParser {
         style: String,
         density: Float,
         cssTypefaces: Map<String, android.graphics.Typeface>,
+        elementTag: String? = null,
     ): String? {
-        if (parseCssSpanSpec(style, density, cssTypefaces) == null) return null
+        val spec = parseCssSpanSpec(style, density, cssTypefaces) ?: return null
+        val blockTag = elementTag?.lowercase()?.takeIf { it in CSS_BLOCK_TAGS }
+        if (spec.rightInsetPx != null && blockTag == null) return null
+        val contextTag = blockTag ?: "inline"
         val hex = style.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        return CSS_SPAN_TAG_PREFIX + hex
+        return CSS_SPAN_TAG_PREFIX + contextTag + "_" + hex
     }
 
     private fun decodeCssSpanTag(tag: String): String? {
-        val hex = tag.removePrefix(CSS_SPAN_TAG_PREFIX)
+        val encoded = tag.removePrefix(CSS_SPAN_TAG_PREFIX)
+        val separator = encoded.indexOf('_')
+        val hex = if (separator >= 0) encoded.substring(separator + 1) else encoded
         if (hex.isEmpty() || hex.length % 2 != 0) return null
         val bytes = ByteArray(hex.length / 2)
         for (index in bytes.indices) {
@@ -3269,6 +3287,7 @@ internal object LegadoPageHtmlSpannedParser {
             output.setSpan(CssTextIndentPercentSpan(fraction, spec.textIndentHanging), start, end, flags)
         }
         spec.leftInsetPx?.let { inset -> output.setSpan(LeadingMarginSpan.Standard(inset, inset), start, end, flags) }
+        spec.rightInsetPx?.let { output.setSpan(CssRightInsetSpan(it), start, end, flags) }
         if (spec.topInsetPx != null || spec.bottomInsetPx != null) {
             output.setSpan(CssBlockInsetSpan(start, end, spec.topInsetPx ?: 0, spec.bottomInsetPx ?: 0), start, end, flags)
         }
@@ -3413,6 +3432,11 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     private const val CSS_SPAN_TAG_PREFIX = "badcatcss_"
+    private val CSS_BLOCK_TAGS = setOf(
+        "body", "div", "p", "blockquote", "pre", "li", "ul", "ol", "dl", "dt", "dd",
+        "h1", "h2", "h3", "h4", "h5", "h6", "address", "section", "article", "header",
+        "footer", "main", "aside", "nav", "figure", "figcaption",
+    )
     private const val SYNTHETIC_TAG_PREFIX = "badcatgen-"
 
     private fun parseCssAttributes(tag: String): Map<String, String> =

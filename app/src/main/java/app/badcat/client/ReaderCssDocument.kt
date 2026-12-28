@@ -219,7 +219,8 @@ internal object ReaderCssDocument {
                         (property == "text-indent" && !isNativeTextIndentValue(value)) ||
                         (property in NATIVE_ZERO_BOX_INSET_PROPERTIES &&
                             value.lowercase() !in NATIVE_ZERO_BOX_INSET_VALUES) ||
-                        (property in NATIVE_BOX_INSET_PROPERTIES && !isNativeBoxInsetValue(value))
+                        (property in NATIVE_BOX_INSET_PROPERTIES && !isNativeBoxInsetValue(value)) ||
+                        (property in NATIVE_TRAILING_BOX_INSET_PROPERTIES && !isNativeTrailingBoxInsetValue(value))
                 }) return null
                 val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->
                     var value = group.trim()
@@ -442,12 +443,12 @@ internal object ReaderCssDocument {
     private val NATIVE_BOX_INSET_PROPERTIES = setOf(
         "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom",
     )
-
-    private val NATIVE_ZERO_BOX_INSET_PROPERTIES = setOf(
-        "margin", "margin-right", "padding", "padding-right",
-    )
-
+    private val NATIVE_TRAILING_BOX_INSET_PROPERTIES = setOf("margin-right", "padding-right")
+    private val NATIVE_ZERO_BOX_INSET_PROPERTIES = setOf("margin", "padding")
     private val NATIVE_ZERO_BOX_INSET_VALUES = setOf("0", "0px", "0pt", "0%")
+
+    private fun isNativeTrailingBoxInsetValue(value: String): Boolean =
+        value.trim().lowercase() in NATIVE_ZERO_BOX_INSET_VALUES || isNativeBoxInsetValue(value)
 
     private fun activeCss(context: Context): String = runCatching {
         val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)

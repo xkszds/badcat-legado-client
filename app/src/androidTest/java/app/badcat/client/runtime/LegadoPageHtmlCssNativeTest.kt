@@ -33,6 +33,42 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun rightMarginAndPaddingBecomeOrderedNativeGeometrySpans() {
+        val html = """<p style="margin-right:12px;padding-right:8pt">Trailing inset</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val spans = parsed.spanned.getSpans(0, parsed.spanned.length,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java)
+        assertEquals(1, spans.size)
+        assertEquals(12 + (8f * 96f / 72f).toInt(), spans.single().insetPx)
+        val marginReset = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-right:12px;padding-right:8px;margin:0">Reset margin only</p>""", 1f,
+        )
+        assertEquals(8, marginReset.spanned.getSpans(0, marginReset.spanned.length,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single().insetPx)
+        val paddingReset = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-right:12px;padding-right:8px;padding:0">Reset padding only</p>""", 1f,
+        )
+        assertEquals(12, paddingReset.spanned.getSpans(0, paddingReset.spanned.length,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single().insetPx)
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p class="reader-paragraph">Stylesheet inset</p>""", 1f,
+            additionalCss = ".reader-paragraph { margin-right: 12px; padding-right: 8px; }",
+        )
+        assertEquals(20, stylesheet.spanned.getSpans(0, stylesheet.spanned.length,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single().insetPx)
+        val zeroPercent = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-right:0%;padding-right:0%">Zero percent</p>""", 1f,
+        )
+        assertTrue(zeroPercent.spanned.getSpans(0, zeroPercent.spanned.length,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).isEmpty())
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p>before <span style="margin-right:12px">inline</span> after</p>""", 1f,
+        )
+        assertEquals("html-css-property-unsupported", inline.unsupportedReason)
+    }
+
+    @Test
     fun userReaderCssIsAppliedToNativeHtmlSpansWithoutChangingSourceOffsets() {
         val html = """<p class="reader-paragraph">Profile styled</p>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(

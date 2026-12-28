@@ -144,12 +144,80 @@ internal object LegadoPageHtmlLayoutProducer {
         }
         val paddingInsets = paddingResult.second
         val layoutWidthPx = noWrapLayoutWidthPx(measuredSpanned, paint, lineWidthPx)
-        val layout = StaticLayout.Builder
-            .obtain(measuredSpanned, 0, measuredSpanned.length, paint, layoutWidthPx)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setIncludePad(true)
-            .setUseLineSpacingFromFallbacks(true)
-            .build()
+        val rightInsetSpans = measuredSpanned.getSpans(
+            0, measuredSpanned.length, LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java,
+        )
+        if (rightInsetSpans.isNotEmpty() && layoutWidthPx != lineWidthPx) {
+            return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-right-inset-no-wrap-width-unsupported")
+        }
+        fun buildStaticLayout(rightIndents: IntArray? = null): StaticLayout {
+            val builder = StaticLayout.Builder
+                .obtain(measuredSpanned, 0, measuredSpanned.length, paint, layoutWidthPx)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setIncludePad(true)
+                .setUseLineSpacingFromFallbacks(true)
+            if (rightIndents != null) builder.setIndents(IntArray(rightIndents.size), rightIndents)
+            return builder.build()
+        }
+        fun rightIndentsFor(layout: StaticLayout): IntArray? {
+            val insets = IntArray(layout.lineCount)
+            for (span in rightInsetSpans) {
+                val spanStart = measuredSpanned.getSpanStart(span)
+                val spanEnd = measuredSpanned.getSpanEnd(span)
+                if (spanStart < 0 || spanEnd <= spanStart) return null
+                var startBoundary = false
+                var endBoundary = false
+                for (lineIndex in 0 until layout.lineCount) {
+                    val lineStart = layout.getLineStart(lineIndex)
+                    val lineEnd = layout.getLineEnd(lineIndex)
+                    val contentEnd = if (lineEnd > lineStart && measuredSpanned[lineEnd - 1] == '\\n') {
+                        lineEnd - 1
+                    } else lineEnd
+                    if (lineStart == spanStart) startBoundary = true
+                    if (contentEnd == spanEnd || lineEnd == spanEnd) endBoundary = true
+                    if (contentEnd <= lineStart) continue
+                    val overlaps = lineStart < spanEnd && contentEnd > spanStart
+                    val covers = lineStart >= spanStart && contentEnd <= spanEnd
+                    if (overlaps && !covers) return null
+                    if (covers) {
+                        insets[lineIndex] += span.insetPx
+                        if (insets[lineIndex] >= lineWidthPx) return null
+                    }
+                }
+                if (!startBoundary || !endBoundary) return null
+            }
+            return insets
+        }
+        var layout = buildStaticLayout()
+        var rightIndentsPx = IntArray(layout.lineCount)
+        if (rightInsetSpans.isNotEmpty()) {
+            var converged = false
+            for (iteration in 0 until 8) {
+                val requested = rightIndentsFor(layout) ?: return incomplete(
+                    emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                    "html-right-inset-inline-or-misaligned-range-unsupported",
+                )
+                if (requested.contentEquals(rightIndentsPx)) {
+                    converged = true
+                    break
+                }
+                layout = buildStaticLayout(requested)
+                rightIndentsPx = requested
+                val measuredAgain = rightIndentsFor(layout) ?: return incomplete(
+                    emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                    "html-right-inset-reflow-range-unsupported",
+                )
+                if (measuredAgain.contentEquals(rightIndentsPx)) {
+                    converged = true
+                    break
+                }
+            }
+            if (!converged) return incomplete(
+                emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-right-inset-layout-did-not-converge",
+            )
+        }
         if (layoutWidthPx > lineWidthPx &&
             (0 until layout.lineCount).any { layout.getParagraphDirection(it) < 0 }
         ) {
@@ -209,7 +277,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         unsupportedJustification = unsupportedJustification ?: "html-justify-rtl-unsupported"
                         segmentColumns.toList()
                     } else if (shouldJustify) {
-                        justifyHtmlColumns(segmentColumns, lineWidthPx) ?: run {
+                        justifyHtmlColumns(segmentColumns, lineWidthPx - rightIndentsPx[lineIndex]) ?: run {
                             unsupportedJustification = unsupportedJustification ?: "html-justify-bidi-order-unsupported"
                             segmentColumns.toList()
                         }
@@ -400,7 +468,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 val right = maxOf(rawLeft, rawRight) - rightInset
                 segmentColumns += LegadoPageHtmlColumn(
                     startPx = if (isRule) 0f else left,
-                    endPx = if (isRule) lineWidthPx.toFloat() else right,
+                    endPx = if (isRule) (lineWidthPx - rightIndentsPx[lineIndex]).toFloat() else right,
                     chapterStart = chapterStartUtf16 + index,
                     chapterEnd = chapterStartUtf16 + next,
                     text = value,

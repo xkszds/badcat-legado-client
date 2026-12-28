@@ -1518,6 +1518,30 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun rightInsetsNarrowEachStyledParagraphAndKeepSourceLayoutOffsets() {
+        val html = """<p style="margin-right:24px;padding-right:12px">A long paragraph whose available line width is reduced by its right margin and padding.</p><p style="padding-right:30px">A second paragraph also has its own trailing content inset.</p>"""
+        val paint = TextPaint().apply { textSize = 20f }
+        val plain = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p>A long paragraph whose available line width is reduced by its right margin and padding.</p><p>A second paragraph also has its own trailing content inset.</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        val inset = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue("right inset should be measured natively: ${inset.unsupportedReason}", inset.isComplete)
+        assertTrue(inset.measuredLines.size > plain.measuredLines.size)
+        assertEquals(html.length, inset.sourceLayoutMap?.sourceLengthUtf16)
+        val inline = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p>before <span style="margin-right:12px">inline</span> after</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue(!inline.isComplete && inline.unsupportedReason == "html-css-property-unsupported")
+    }
+
+    @Test
     fun zeroMarginPaddingShorthandAndRightSidesReachNativeCanvas() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="margin:0;padding:0;margin-right:0;padding-right:0">Zero box spacing</p>""",
