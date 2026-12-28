@@ -1,4 +1,10 @@
-# 第二类专属编号 750｜恢复 Legado 九宫格偏好并修正进度比较空值收窄
+# 第二类专属编号 751｜迁移双指替换预览与临时正文状态恢复
+
+- 日期：2026-12-28；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 双指替换预览：补齐既有 PreferKey/AppConfig/阅读设置入口；Activity 接管两指长按事件，按相反 replace-rule 状态重新处理原始正文，使用 UTF-16 anchor 映射当前位置，松开/取消/切章时恢复原文和进度快照。图片锚点仅在双侧上下文可验证时重映射；预览位置只存在内存，不写持久化进度键。
+- 新增位置与图片锚点映射 JVM 回归、Activity/View/偏好/状态恢复 contract；仅静态审查，Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。详情见 `docs/task-registers/02-READER-751.md`。
+
+---
 
 # 第二类专属编号 750｜恢复 Legado 九宫格偏好并修正进度比较空值收窄
 
