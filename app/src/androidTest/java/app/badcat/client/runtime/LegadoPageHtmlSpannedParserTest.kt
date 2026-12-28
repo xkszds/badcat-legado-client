@@ -2925,6 +2925,12 @@ class LegadoPageHtmlSpannedParserTest {
             """<p><span style="margin:4px 0">Inline block shorthand</span></p>""", density = 1f,
         )
         assertEquals("html-css-block-inset-inline-unsupported", inlineZeroRight.unsupportedReason)
+        val maxInset = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin-right:4096px">Maximum supported absolute inset</p>""", density = 1f,
+        )
+        assertEquals(null, maxInset.unsupportedReason)
+        assertEquals(4096, maxInset.spanned.getSpans(0, maxInset.spanned.length,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single().insetPx)
         listOf("margin:4px 2%", "padding:3px 2% 1px", "margin:1px 2px 3px 4px 5px",
             "padding:-1px 2px", "margin:1em", "margin:4097px", "padding:4097px").forEach { declaration ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(

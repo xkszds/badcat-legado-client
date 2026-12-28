@@ -10,8 +10,8 @@
 
 ## 回归
 
-- JVM projection：4097px/4097pt 被拒绝。
-- Parser instrumentation：4097px/4097pt 被拒绝；inline span 上 margin:4px 0 因 block inset fail-closed。
+- JVM projection：4096px 边界值接受，4097px/4097pt 被拒绝。
+- Parser instrumentation：4096px 边界值接受，4097px/4097pt 被拒绝；inline span 上 margin:4px 0 因 block inset fail-closed。
 - Profile→Canvas instrumentation：用 shorthand 经过 native projection、parser 与 measured producer，确认真实换行收窄；unsupported 非零百分比仍回退。
 
 ## 验证边界
