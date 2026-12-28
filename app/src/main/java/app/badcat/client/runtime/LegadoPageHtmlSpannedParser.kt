@@ -1537,6 +1537,22 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
+    private fun hasActivePreElement(html: String): Boolean {
+        val document = Parser.htmlParser().parseInput(html, "")
+        return document.getAllElements().any { element ->
+            if (element.normalName() != "pre") return@any false
+            var current: Element? = element
+            while (current != null) {
+                val name = current.normalName()
+                if (name == "template" || name == "svg" || name == "math" ||
+                    (current !== element && name == "noscript")
+                ) return@any false
+                current = current.parent()
+            }
+            true
+        }
+    }
+
     private fun normalizeHtmlCss(
         html: String,
         density: Float,
@@ -1595,6 +1611,16 @@ internal object LegadoPageHtmlSpannedParser {
         }
         val effectiveCssText = cssWithoutFontFaces
         val rules = ArrayList<CssRule>()
+        // HTML's user-agent stylesheet gives <pre> white-space:pre. Author rules
+        // retain precedence through specificity, source order, importance and inline style.
+        if (hasActivePreElement(html)) {
+            val preSelector = parseCssSelector("pre")
+                ?: return NormalizedHtml(normalizedHtml, "html-css-pre-default-selector-unsupported",
+                    inlineSvg.records, mathMl.spaceMetrics)
+            rules += CssRule(
+                preSelector, listOf("white-space" to CssDeclaration("pre", important = false)), -1,
+            )
+        }
         var order = 0
         val (ruleBlocks, rulesComplete) = parseCssRuleBlocks(effectiveCssText)
         if (!rulesComplete) unsupportedReason = unsupportedReason ?: "html-css-rule-syntax-unsupported"
@@ -2200,7 +2226,7 @@ internal object LegadoPageHtmlSpannedParser {
             when (property) {
                 "white-space" -> {
                     whiteSpaceMode = value.lowercase()
-                    if (whiteSpaceMode !in setOf("normal", "pre-wrap", "pre-line")) return null
+                    if (whiteSpaceMode !in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap")) return null
                 }
                 "tab-size" -> {
                     tabSizeSpaces = value.toIntOrNull()?.takeIf { it in 1..32 } ?: return null
@@ -3132,7 +3158,7 @@ internal object LegadoPageHtmlSpannedParser {
 
     /** Carries inherited CSS white-space mode to the source-map/Canvas text projection. */
     internal class CssWhiteSpaceSpan(val mode: String, val depth: Int) : CharacterStyle() {
-        init { require(mode in setOf("normal", "pre-wrap", "pre-line") && depth > 0) }
+        init { require(mode in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap") && depth > 0) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
@@ -3923,7 +3949,7 @@ internal object LegadoPageHtmlSpannedParser {
                 replacement = true
             }
             val cursor = getLayoutCursor()
-            val collapsible = whiteSpaceMode == "normal" ||
+            val collapsible = whiteSpaceMode == "normal" || whiteSpaceMode == "nowrap" ||
                 (whiteSpaceMode == "pre-line" && decoded == " ")
             val previousIsWhitespace = cursor == 0 || output[cursor - 1] == ' ' || output[cursor - 1] == '\n'
             val generatedBreakAhead = cursor < output.length && output[cursor] == '\n'

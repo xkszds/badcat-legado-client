@@ -1,24 +1,24 @@
-# 第二类专属编号 766｜修复超宽预格式段落的 TAB 停靠点覆盖
+# 第二类专属编号 767｜迁移 white-space:pre / nowrap 的空白与受限不换行语义
 
-- 日期：2026-12-28；基于 main `bdcd00c2f770079b25ab7fa9b1044d4a826592bf`；承接任务765；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 日期：2026-12-28；基于 main `2351c648df557a283aa5ae31892a7a47a430ec55`；承接任务766；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 
-## 根因与生产修复
+## 生产调用链修复
 
-- 任务764/765 的 TabStopSpan grid 只生成到 viewport 宽度附近。若预格式段落先出现超出 viewport 的不可断词串，再出现 TAB，Android 找不到大于当前水平位置的显式停靠点，会退回平台默认 20px tab increment，导致 CSS 八空格/显式 tab-size 语义失效。
-- measured producer 现在使用 `Layout.getDesiredWidth` 估算整个段落的排版宽度，并额外纳入 viewport 与每个 TAB 的间隔余量，生成覆盖超宽前缀的段落级停靠点。
-- 保留 512 个 stop 的硬上限；宽度异常、非有限值或需要超过上限时 fail-closed，不让错误停靠结果静默进入 Canvas。
-- TabStopSpan 使用段落范围上的 `SPAN_EXCLUSIVE_EXCLUSIVE`，避免在段落边界插入内容时意外扩展 span。正文字符、source/layout UTF-16 长度与坐标不变。
+- native CSS projection 与 HTML CSS parser 同步接受 `white-space:pre`、`white-space:nowrap`。前者保留空格/TAB/显式换行；后者按 normal/nowrap 规则折叠连续空白和换行。
+- HTML5 活动 DOM 中的 `<pre>` 注入最低优先级 user-agent 默认 `white-space:pre` marker；stylesheet/profile 和 inline author declarations 仍按 specificity/order/important 覆盖。template、SVG、MathML 与 noscript 内的伪 pre 不触发默认 marker。
+- Spanned white-space marker 传入 source-map-aware walker；原有 UTF-16 映射继续负责实体、CRLF、折叠空白和 TAB 的源坐标，不插入可见字符。
+- measured producer 在实际 StaticLayout 建成后按每个字符的最深 CSS marker 找出有效 pre/nowrap run；逐显式换行段检查是否被 viewport 强制拆到多行。没有发生内部折行时直接走现有 StaticLayout → measured columns → Canvas；若 viewport、字体、margin 或嵌套布局导致内部折行，则整块返回明确 `html-white-space-no-wrap-overflows-viewport`，由既有 WebView fallback 保持原语义，不把错误换行显示给用户。
 
-## 实际调用链与回归源码
+## 回归源码
 
-HTML/CSS parser（CSS 默认 8 或最深 tab-size marker）→ measured producer（当前字体间隔 + 段落宽度上界）→ paragraph TabStopSpan grid → StaticLayout → measured columns → Canvas。
-- 新增超宽不可断前缀后接 TAB 的 StaticLayout 回归源码，断言 TAB 后字符仍落在正确的下一个 CSS stop，而非 Android 默认 20px stop；同时锁定原始字符串及 UTF-16 长度不变。
-- 沿用既有默认 8-space、显式 tab-size 和混合字体 fail-closed 回归源码。
+- JVM CSS projection 覆盖 pre/nowrap 接受及 break-spaces/inherit 拒绝。
+- Parser instrumentation 覆盖 CSS pre 保留空白、nowrap 折叠、默认 HTML pre marker、author CSS normal 覆盖默认 pre，以及 marker 存在。
+- Producer instrumentation 覆盖 viewport 内 pre/nowrap 进入 Canvas、超宽 HTML pre 明确回退；既有 source/layout UTF-16 与 TAB 回归继续覆盖。
 
-## 边界与验证
+## 边界与后续
 
-- 此修复只补齐超宽段落的 TAB stop 覆盖，不实现 CSS `white-space:pre` 的全行不换行，也不改变 `pre-wrap`/ `pre-line` 的折叠与换行语义。
-- 仅源码静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+- 本项把所有不发生内部换行的 pre/nowrap 内容接入 Canvas；超出 viewport 的 no-wrap 行仍有意保留 WebView 兼容路径，直到 Canvas 水平溢出/横向平移行为完整接管。
+- `white-space:break-spaces` 仍 fail-closed；不删除旧 renderer/WebView fallback。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
 
 ---
 

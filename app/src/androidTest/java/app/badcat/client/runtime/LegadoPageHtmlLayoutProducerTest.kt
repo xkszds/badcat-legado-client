@@ -1341,6 +1341,37 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun cssNoWrapModesStayNativeOnlyWhenTheirMeasuredRunsFitTheViewport() {
+        val paint = TextPaint().apply { textSize = 18f; density = 1f }
+        val fittingPre = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="white-space:pre">Short  code</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 300, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        val fittingNowrap = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="white-space:nowrap">Short  code</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 300, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 300,
+        )
+        val overflowingPre = LegadoPageHtmlLayoutProducer.produce(
+            html = """<pre>WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW</pre>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 48, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 48,
+        )
+        assertTrue("fitting pre should remain native: ${fittingPre.unsupportedReason}", fittingPre.isComplete)
+        assertTrue("fitting nowrap should remain native: ${fittingNowrap.unsupportedReason}", fittingNowrap.isComplete)
+        assertTrue("overflowing pre must use compatibility fallback",
+            !overflowingPre.isComplete &&
+                overflowingPre.unsupportedReason == "html-white-space-no-wrap-overflows-viewport")
+        val preColumns = fittingPre.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(preColumns.joinToString("") { it.text }.contains("Short  code"))
+        val nowrapColumns = fittingNowrap.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(nowrapColumns.joinToString("") { it.text }.contains("Short code"))
+    }
+
+    @Test
     fun preformattedTabStopsCoverUnbreakableTextWiderThanViewport() {
         val paint = TextPaint().apply { textSize = 18f; density = 1f }
         val prefix = "W".repeat(120)

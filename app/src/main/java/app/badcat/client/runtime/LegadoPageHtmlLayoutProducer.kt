@@ -137,6 +137,12 @@ internal object LegadoPageHtmlLayoutProducer {
             .setIncludePad(true)
             .setUseLineSpacingFromFallbacks(true)
             .build()
+        if (!noWrapWhiteSpaceFits(measuredSpanned, layout)) {
+            return incomplete(
+                emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-white-space-no-wrap-overflows-viewport",
+            )
+        }
         val lines = ArrayList<LegadoPageMeasuredLineInput>(layout.lineCount)
         val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         var durY = topPx
@@ -473,6 +479,47 @@ internal object LegadoPageHtmlLayoutProducer {
             nextParagraphNumber = currentParagraphNumber,
             anchorSourceOffsets = parsed.anchorSourceOffsets,
         )
+    }
+
+    /**
+     * CSS pre/nowrap is native only while each effective no-wrap text run stays on
+     * one StaticLayout line. Nested CSS overrides are resolved by deepest marker.
+     * If the viewport forces an internal break, preserve the legacy WebView path.
+     */
+    private fun noWrapWhiteSpaceFits(spanned: Spanned, layout: StaticLayout): Boolean {
+        val markers = spanned.getSpans(
+            0, spanned.length, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        )
+        if (markers.isEmpty()) return true
+        var runStart = -1
+        var runMode: String? = null
+        fun finishRun(end: Int): Boolean {
+            if (runStart < 0 || end <= runStart) return true
+            var cursor = runStart
+            while (cursor < end) {
+                val newline = spanned.indexOf("\n", cursor).takeIf { it in cursor until end }
+                val lineEnd = newline ?: end
+                if (lineEnd > cursor &&
+                    layout.getLineForOffset(cursor) != layout.getLineForOffset(lineEnd - 1)
+                ) return false
+                cursor = if (newline == null) end else newline + 1
+            }
+            return true
+        }
+        for (index in 0 until spanned.length) {
+            val effective = markers.asSequence()
+                .filter { spanned.getSpanStart(it) <= index && spanned.getSpanEnd(it) > index }
+                .maxByOrNull { it.depth }?.mode
+            val activeMode = effective?.takeIf { it == "pre" || it == "nowrap" }
+            if (activeMode != runMode) {
+                if (!finishRun(index)) return false
+                runStart = if (activeMode == null) -1 else index
+                runMode = activeMode
+            } else if (activeMode != null && runStart < 0) {
+                runStart = index
+            }
+        }
+        return finishRun(spanned.length)
     }
 
     /**

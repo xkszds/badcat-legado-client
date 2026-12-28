@@ -1537,13 +1537,41 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, inlinePreCssOverride.unsupportedReason)
         assertTrue(inlinePreCssOverride.spanned.toString().contains("Preserve spaces"))
 
-        listOf("pre", "nowrap", "break-spaces")
+        listOf("break-spaces")
             .forEach { value ->
                 val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
                     "<p style=\"white-space:$value\">Unsupported</p>", density = 1f,
                 )
                 assertTrue(value, unsupported.unsupportedReason != null)
             }
+
+        val cssPre = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style=\"white-space:pre\">Keep  spaces\\nAnd line</p>", density = 1f,
+        )
+        assertEquals(null, cssPre.unsupportedReason)
+        assertTrue(cssPre.spanned.toString().contains("Keep  spaces\\nAnd line"))
+        val preMarkerIndex = cssPre.spanned.toString().indexOf("Keep")
+        assertTrue(cssPre.spanned.getSpans(
+            preMarkerIndex, preMarkerIndex + 1, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).any { it.mode == "pre" })
+        val nowrap = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style=\"white-space:nowrap\">Collapse  spaces\\nAnd line</p>", density = 1f,
+        )
+        assertEquals(null, nowrap.unsupportedReason)
+        assertTrue(nowrap.spanned.toString().contains("Collapse spaces And line"))
+        val nowrapIndex = nowrap.spanned.toString().indexOf("Collapse")
+        assertTrue(nowrap.spanned.getSpans(
+            nowrapIndex, nowrapIndex + 1, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).any { it.mode == "nowrap" })
+
+        val defaultPreMarker = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<pre>Default  pre</pre>", density = 1f,
+        )
+        assertEquals(null, defaultPreMarker.unsupportedReason)
+        val defaultPreIndex = defaultPreMarker.spanned.toString().indexOf("Default")
+        assertTrue(defaultPreMarker.spanned.getSpans(
+            defaultPreIndex, defaultPreIndex + 1, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).any { it.mode == "pre" })
     }
 
     @Test
