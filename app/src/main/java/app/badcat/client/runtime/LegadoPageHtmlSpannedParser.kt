@@ -2226,7 +2226,7 @@ internal object LegadoPageHtmlSpannedParser {
             when (property) {
                 "white-space" -> {
                     whiteSpaceMode = value.lowercase()
-                    if (whiteSpaceMode !in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap")) return null
+                    if (whiteSpaceMode !in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap", "break-spaces")) return null
                 }
                 "tab-size" -> {
                     tabSizeSpaces = value.toIntOrNull()?.takeIf { it in 1..32 } ?: return null
@@ -3886,7 +3886,7 @@ internal object LegadoPageHtmlSpannedParser {
         getLayoutCursor: () -> Int,
         setLayoutCursor: (Int) -> Unit,
     ): Boolean {
-        val preserveSpaces = whiteSpaceMode == "pre" || whiteSpaceMode == "pre-wrap"
+        val preserveSpaces = whiteSpaceMode == "pre" || whiteSpaceMode == "pre-wrap" || whiteSpaceMode == "break-spaces"
         val preserveLineBreaks = preserveSpaces || whiteSpaceMode == "pre-line"
         var index = start
         while (index < end) {

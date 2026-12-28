@@ -175,7 +175,7 @@ internal object ReaderCssDocument {
                     val priorityValue = parseImportantPriority(declaration.substringAfter(':', ""))
                     val value = priorityValue.value
                     property !in supported ||
-                        (property == "white-space" && value.lowercase() !in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap")) ||
+                        (property == "white-space" && value.lowercase() !in setOf("normal", "pre", "pre-wrap", "pre-line", "nowrap", "break-spaces")) ||
                         (property == "tab-size" && value.toIntOrNull()?.let { it in 1..32 } != true) ||
                         (property in setOf("word-break", "overflow-wrap") && !value.equals("normal", ignoreCase = true)) ||
                         ((property == "font-variant" || property == "font-variant-caps") &&

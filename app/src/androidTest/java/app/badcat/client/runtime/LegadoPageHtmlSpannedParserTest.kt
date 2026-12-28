@@ -1574,6 +1574,17 @@ class LegadoPageHtmlSpannedParserTest {
             nowrapIndex, nowrapIndex + 1, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
         ).any { it.mode == "nowrap" })
 
+        val breakSpaces = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p style=\"white-space:break-spaces\">A  B</p>", density = 1f,
+        )
+        assertEquals(null, breakSpaces.unsupportedReason)
+        assertTrue(breakSpaces.spanned.toString().contains("A  B"))
+        val breakSpacesIndex = breakSpaces.spanned.toString().indexOf("A")
+        assertTrue(breakSpaces.spanned.getSpans(
+            breakSpacesIndex, breakSpacesIndex + 1,
+            LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).any { it.mode == "break-spaces" })
+
         val defaultPreMarker = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<pre>Default  pre</pre>", density = 1f,
         )

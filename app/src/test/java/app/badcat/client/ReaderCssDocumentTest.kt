@@ -268,13 +268,13 @@ class ReaderCssDocumentTest {
 
     @Test
     fun nativeCssProjectionAcceptsOnlyCanvasWhitespaceModes() {
-        listOf("normal", "pre", "pre-wrap", "pre-line", "nowrap").forEach { value ->
+        listOf("normal", "pre", "pre-wrap", "pre-line", "nowrap", "break-spaces").forEach { value ->
             val projected = ReaderCssDocument.renderNativeRules(
                 listOf(".reader-paragraph" to "white-space: $value;"),
             )
             assertTrue(value, projected?.contains("white-space:$value") == true)
         }
-        listOf("break-spaces", "inherit")
+        listOf("inherit")
             .forEach { value ->
                 assertTrue(value, ReaderCssDocument.renderNativeRules(
                     listOf(".reader-paragraph" to "white-space:$value;"),

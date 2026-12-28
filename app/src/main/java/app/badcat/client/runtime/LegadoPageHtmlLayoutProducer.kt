@@ -143,6 +143,12 @@ internal object LegadoPageHtmlLayoutProducer {
                 "html-white-space-no-wrap-overflows-viewport",
             )
         }
+        if (!breakSpacesWhitespaceIsSafe(measuredSpanned)) {
+            return incomplete(
+                emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-white-space-break-spaces-complex-whitespace-unsupported",
+            )
+        }
         val lines = ArrayList<LegadoPageMeasuredLineInput>(layout.lineCount)
         val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         var durY = topPx
@@ -479,6 +485,47 @@ internal object LegadoPageHtmlLayoutProducer {
             nextParagraphNumber = currentParagraphNumber,
             anchorSourceOffsets = parsed.anchorSourceOffsets,
         )
+    }
+
+    /**
+     * StaticLayout's ordinary space break opportunities match the supported
+     * break-spaces subset only for isolated interior U+0020 spaces. Consecutive,
+     * leading/trailing spaces and preserved TAB/form-feed need break opportunities
+     * and hanging-width behavior Android does not expose through this projection.
+     * Resolve nested CSS markers by depth and fail closed only for effective runs.
+     */
+    private fun breakSpacesWhitespaceIsSafe(spanned: Spanned): Boolean {
+        val markers = spanned.getSpans(
+            0, spanned.length, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).filter { spanned.getSpanStart(it) >= 0 && spanned.getSpanEnd(it) > spanned.getSpanStart(it) }
+        if (markers.isEmpty()) return true
+        val starts = markers.groupBy { spanned.getSpanStart(it) }
+        val ends = markers.groupBy { spanned.getSpanEnd(it) }
+        val boundaries = (starts.keys + ends.keys).distinct().sorted()
+        val active = HashSet<LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan>()
+        val priority = java.util.PriorityQueue(
+            compareByDescending<LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan> { it.depth },
+        )
+        for (index in boundaries.indices) {
+            val start = boundaries[index]
+            ends[start].orEmpty().forEach(active::remove)
+            starts[start].orEmpty().forEach {
+                active += it
+                priority += it
+            }
+            while (priority.peek()?.let { it !in active } == true) priority.poll()
+            if (priority.peek()?.mode != "break-spaces") continue
+            val end = boundaries.getOrNull(index + 1) ?: spanned.length
+            for (offset in start until end) {
+                when (spanned[offset]) {
+                    '\t', '\u000C' -> return false
+                    ' ' -> if (offset == start || offset + 1 >= end ||
+                        spanned[offset + 1] == ' ' || spanned[offset + 1] == '\n'
+                    ) return false
+                }
+            }
+        }
+        return true
     }
 
     /**

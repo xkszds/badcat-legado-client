@@ -1372,6 +1372,25 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun breakSpacesUsesCanvasForIsolatedInteriorSpacesAndFallsBackForComplexRuns() {
+        val paint = TextPaint().apply { textSize = 18f; density = 1f }
+        val safe = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="white-space:break-spaces">one two three four</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 72, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 72,
+        )
+        val complex = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="white-space:break-spaces">one  two</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 72, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 72,
+        )
+        assertTrue("isolated interior spaces should remain native: ${safe.unsupportedReason}", safe.isComplete)
+        assertTrue("consecutive spaces require compatibility fallback",
+            !complex.isComplete &&
+                complex.unsupportedReason == "html-white-space-break-spaces-complex-whitespace-unsupported")
+    }
+
+    @Test
     fun preformattedTabStopsCoverUnbreakableTextWiderThanViewport() {
         val paint = TextPaint().apply { textSize = 18f; density = 1f }
         val prefix = "W".repeat(120)
