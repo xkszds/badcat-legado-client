@@ -1,3 +1,13 @@
+# 第二类专属编号 764｜迁移预格式文本的 CSS 八空格 TAB 停靠点
+
+- 日期：2026-12-28；基于 main `465386ac9c5e86e32226c868d6a50010df79dfb7`；承接任务763；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Canvas measured producer 在每个含 TAB 的段落按 TAB 位置的有效 MetricAffectingSpan 计算空格 advance，并建立每 8 个空格宽度一个 TabStopSpan；不插入正文字符，UTF-16/source map 长度不变。
+- 同一段落 TAB 的有效字体度量不一致或停靠点数量超出安全上限时明确 fail-closed。
+- 回归源码使用 StaticLayout 核对 `A\tB` 中 B 落在八空格停靠点，验证 producer 实际接管 `<pre>`，并覆盖混合字体度量拒绝。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+- 下一条第二类专属编号 765。
+
+---
+
 # 第二类专属编号 763｜迁移 CSS white-space:pre-wrap 与 pre-line
 
 - 日期：2026-12-28；基于 main `d686c07e3d0348c95fb4cc18ae125e9a41cd635b`；承接任务762；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

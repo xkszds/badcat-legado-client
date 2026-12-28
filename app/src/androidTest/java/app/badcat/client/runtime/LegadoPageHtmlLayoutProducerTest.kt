@@ -1,6 +1,8 @@
 package app.badcat.client.runtime
 
 import android.text.TextPaint
+import android.text.StaticLayout
+import android.text.Layout
 import io.legado.app.help.HighlightStyle
 import android.os.LocaleList
 import android.os.Build
@@ -1336,6 +1338,38 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(measuredText.contains("Alpha  \tBeta"))
         assertTrue(measuredText.contains("Gamma"))
         assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
+    @Test
+    fun preformattedTabsUseEightSpaceStopsWithoutChangingUtf16Offsets() {
+        val paint = TextPaint().apply { textSize = 18f; density = 1f }
+        val source = SpannableString("A\tB")
+        val measured = requireNotNull(
+            LegadoPageHtmlLayoutProducer.applyPreformattedTabStops(source, paint, 500),
+        )
+        assertEquals(source.length, measured.length)
+        assertEquals(source.toString(), measured.toString())
+        val layout = StaticLayout.Builder.obtain(
+            measured, 0, measured.length, paint, 500,
+        ).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+        val expectedStop = paint.measureText(" ") * 8f
+        assertEquals(expectedStop, layout.getPrimaryHorizontal(2), 0.75f)
+
+        val html = "<pre>A\tB</pre>"
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1,
+            topPx = 0f, lineWidthPx = 500, imageStyle = null,
+            imageSizes = emptyMap(), visibleWidthPx = 500,
+        )
+        assertTrue("preformatted TAB should stay native: ${result.unsupportedReason}", result.isComplete)
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+        assertEquals(result.sourceLayoutMap?.layoutLengthUtf16,
+            result.measuredLines.flatMap { it.columns }
+                .filterIsInstance<LegadoPageHtmlColumn>().sumOf { it.text.length })
+
+        val mixed = SpannableString("A\tB\tC")
+        mixed.setSpan(android.text.style.AbsoluteSizeSpan(36), 4, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        assertEquals(null, LegadoPageHtmlLayoutProducer.applyPreformattedTabStops(mixed, paint, 500))
     }
 
     @Test

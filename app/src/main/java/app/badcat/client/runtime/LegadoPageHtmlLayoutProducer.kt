@@ -22,6 +22,7 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.SuperscriptSpan
 import android.text.style.SubscriptSpan
 import android.text.style.MetricAffectingSpan
+import android.text.style.TabStopSpan
 import android.graphics.Typeface
 import android.text.style.URLSpan
 import io.legado.app.help.HighlightStyle
@@ -123,7 +124,12 @@ internal object LegadoPageHtmlLayoutProducer {
             pagePaddingLeftPx, pagePaddingRightPx,
         )
         val paddingResult = applyHighlightStyles(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)
-        val measuredSpanned = paddingResult.first
+        val measuredSpanned = applyPreformattedTabStops(
+            paddingResult.first, paint, lineWidthPx,
+        ) ?: return incomplete(
+            emptyList(), chapterStartUtf16 + spanned.length, topPx,
+            "html-tab-stop-font-metrics-mixed-unsupported",
+        )
         val paddingInsets = paddingResult.second
         val layout = StaticLayout.Builder
             .obtain(measuredSpanned, 0, measuredSpanned.length, paint, lineWidthPx)
@@ -467,6 +473,53 @@ internal object LegadoPageHtmlLayoutProducer {
             nextParagraphNumber = currentParagraphNumber,
             anchorSourceOffsets = parsed.anchorSourceOffsets,
         )
+    }
+
+    /**
+     * Android defaults to 20 px tabs; HTML preformatted text defaults to eight
+     * advances of the current font's space glyph. Add paragraph-local stops without
+     * inserting characters, preserving every UTF-16 source/layout coordinate.
+     */
+    internal fun applyPreformattedTabStops(
+        spanned: Spanned,
+        paint: TextPaint,
+        lineWidthPx: Int,
+    ): Spanned? {
+        if (lineWidthPx <= 0 || spanned.indexOf("\t") < 0) return spanned
+        val result = SpannableString(spanned)
+        var paragraphStart = 0
+        while (paragraphStart < spanned.length) {
+            val newline = spanned.indexOf("\n", paragraphStart)
+            val paragraphEnd = if (newline >= 0) newline + 1 else spanned.length
+            val tabIndices = (paragraphStart until paragraphEnd).filter { spanned[it] == '\t' }
+            if (tabIndices.isNotEmpty()) {
+                val intervals = tabIndices.map { tabIndex ->
+                    val tabPaint = TextPaint(paint)
+                    spanned.getSpans(tabIndex, tabIndex + 1, MetricAffectingSpan::class.java)
+                        .forEach { it.updateMeasureState(tabPaint) }
+                    tabPaint.measureText(" ") * 8f
+                }
+                if (intervals.any { !it.isFinite() || it <= 0f }) return null
+                val minInterval = intervals.minOrNull() ?: return null
+                val maxInterval = intervals.maxOrNull() ?: return null
+                if (maxInterval - minInterval > 0.5f) return null
+                val interval = intervals.first()
+                var stop = interval
+                var count = 0
+                val stopLimit = lineWidthPx + interval
+                while (stop <= stopLimit && count < 512) {
+                    result.setSpan(
+                        TabStopSpan.Standard(stop.roundToInt().coerceAtLeast(1)),
+                        paragraphStart, paragraphEnd, Spanned.SPAN_INCLUSIVE_INCLUSIVE,
+                    )
+                    stop += interval
+                    count++
+                }
+                if (stop <= stopLimit) return null
+            }
+            paragraphStart = paragraphEnd
+        }
+        return result
     }
 
     private fun resolveCssTextIndent(source: Spanned, basePaint: TextPaint, lineWidthPx: Int): Spanned {
