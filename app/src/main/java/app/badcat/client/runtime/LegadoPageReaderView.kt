@@ -3134,7 +3134,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 val panDx = event.getX(panPointerIndex) - downX
                 val panDy = event.getY(panPointerIndex) - downY
                 val horizontalMaximum = horizontalScrollMaxPx()
-                if (horizontalMaximum > 0f &&
+                if (!scrollDragging && !pageDragging && horizontalMaximum > 0f &&
                     abs(panDx) > ViewConfiguration.get(context).scaledTouchSlop &&
                     abs(panDx) > abs(panDy) * 1.2f
                 ) {
