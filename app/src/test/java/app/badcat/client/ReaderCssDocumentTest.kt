@@ -631,4 +631,18 @@ class ReaderCssDocumentTest {
         }
     }
 
+    @Test
+    fun nativeCssProjectionAcceptsOnlyNoTextEmphasisMarks() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-emphasis-style:none;"),
+        )
+        assertTrue(css != null && css.contains("text-emphasis-style:none"))
+        listOf("filled", "open", "dot", "circle", "sesame", "double-circle", "inherit")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "text-emphasis-style:$value;"),
+                ) == null)
+            }
+    }
+
 }

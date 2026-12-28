@@ -2284,6 +2284,11 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("auto", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
+                "text-emphasis-style" -> {
+                    // CSS initial none paints no emphasis marks and does not affect metrics.
+                    if (!value.equals("none", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
                 "visibility" -> {
                     if (!value.equals("visible", ignoreCase = true)) return null
                     noOpDefaults += property

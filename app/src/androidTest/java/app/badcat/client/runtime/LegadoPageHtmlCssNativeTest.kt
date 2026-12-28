@@ -793,4 +793,28 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
     }
 
+    @Test
+    fun textEmphasisStyleNoneFlowsFromCssProfileIntoCanvasColumns() {
+        val html = """<p class="reader-paragraph">No Text Emphasis Marks</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-emphasis-style:none;"),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html, density = 1f, additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(),
+            visibleWidthPx = 240, parsedOverride = parsed,
+        )
+        assertTrue("text-emphasis-style:none must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("No Text Emphasis Marks"))
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
 }

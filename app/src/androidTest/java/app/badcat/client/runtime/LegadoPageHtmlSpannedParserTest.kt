@@ -2686,4 +2686,34 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+    @Test
+    fun textEmphasisStyleNoneIsNativeNoOpAndVisibleMarkStylesFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="text-emphasis-style:none">No emphasis marks</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        assertTrue(inline.spanned.toString().contains("No emphasis marks"))
+        val index = inline.spanned.toString().indexOf("No emphasis")
+        assertTrue(inline.spanned.getSpans(
+            index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "text-emphasis-style" })
+        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { text-emphasis-style:none; }</style><p>No emphasis stylesheet</p>""",
+            density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.toString().contains("No emphasis stylesheet"))
+        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
+
+        listOf("filled", "open", "dot", "circle", "sesame", "double-circle", "inherit").forEach { style ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="text-emphasis-style:$style">Visible emphasis</p>""", density = 1f,
+            )
+            assertTrue("$style must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+    }
+
 }

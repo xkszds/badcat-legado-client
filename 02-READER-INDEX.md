@@ -1,3 +1,12 @@
+# 第二类专属编号 778｜迁移 text-emphasis-style:none 默认声明
+
+- 日期：2026-12-28；基于 main `3d8c563fc5531c692e1c8b00c4489a756656803e`；承接任务777；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 用户 CSS profile/native projection/parser 仅放行 `text-emphasis-style:none`，通过 `CssDefaultNoOpSpan` 保留范围，不改变 glyph、度量或 UTF-16 source/layout map。
+- `filled`、`open`、`dot`、`circle`、`sesame`、`double-circle`、`inherit` 继续 fail-closed；可见强调标记尚未实现。
+- 回归源码覆盖 JVM projection、inline/stylesheet parser 与 measured Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
+
+---
+
 # 第二类专属编号 777｜迁移 text-align-last:auto 默认对齐声明
 
 - 日期：2026-12-28；基于 main `2fc5f61319b795eb61b41277a703dfddaff8f9fd`；承接任务776；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
