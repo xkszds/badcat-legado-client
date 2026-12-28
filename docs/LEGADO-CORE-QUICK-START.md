@@ -1,5 +1,6 @@
 # 项目快速启动与当前状态
 
+- 第二类任务759：CSS `white-space: normal` 已接入 native CSS gate 与 HTML CSS parser；空格、tab、CR/LF、form-feed 使用 source-mapped collapse，NBSP 保留；`pre`/`pre-wrap`/`pre-line`/`nowrap`/`break-spaces` 仍 fail-closed。回归源码已同步，未运行构建/测试/CI。详见 `docs/task-registers/02-READER-759.md`。
 - 第二类任务758：CSS `text-indent: hanging` 已接入 native CSS gate → Spanned marker → StaticLayout LeadingMarginSpan → Canvas measured columns；px/pt/em/% 有界支持，首行保持 flush、续行缩进，UTF-16/source map 不变；`each-line` 仍 fail-closed。回归源码已同步，未运行构建/测试/CI。详见 `docs/task-registers/02-READER-758.md`。
 
 ## 必读与执行边界

@@ -267,6 +267,20 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyNormalWhiteSpaceForCanvas() {
+        val normal = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "white-space: normal;"),
+        )
+        assertTrue(normal!!.contains("white-space:normal"))
+        listOf("pre", "pre-wrap", "pre-line", "nowrap", "break-spaces", "inherit")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "white-space:$value;"),
+                ) == null)
+            }
+    }
+
+    @Test
     fun nativeCssProjectionSupportsHangingTextIndentAndRejectsUnmodeledFlags() {
         listOf("2em hanging", "hanging 2em", "12px hanging", "10% hanging", "0 hanging")
             .forEach { value ->

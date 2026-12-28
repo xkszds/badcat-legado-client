@@ -126,3 +126,9 @@ Reader CSS profiles accept a terminal priority marker in both compact `!importan
 
 - `text-indent: <px|pt|em|%> hanging` is supported by the Canvas HTML pipeline. The first formatted line remains flush and subsequent lines receive the indent; relative `em` uses the effective element font size and percentages use the HTML content width.
 - The `hanging` flag may precede or follow the single supported length. `each-line`, duplicate flags, and unsupported/oversized values continue to use the WebView fallback.
+
+
+## Native CSS white-space support
+
+- The Canvas HTML pipeline accepts the explicit CSS value `white-space: normal`. It uses the same source-mapped HTML whitespace collapse as the default reader document, including ASCII spaces, tabs, CR/LF and form-feed; non-breaking spaces remain significant.
+- Preserving modes (`pre`, `pre-wrap`, `pre-line`, `nowrap`, `break-spaces`) are not claimed as native and continue to fail closed to the WebView fallback.

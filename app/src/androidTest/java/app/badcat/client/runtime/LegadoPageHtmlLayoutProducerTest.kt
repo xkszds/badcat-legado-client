@@ -1216,6 +1216,18 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun explicitNormalWhiteSpaceRemainsNativeThroughMeasuredHtmlLayout() {
+        val html = "<p style=\"white-space:normal\">Alpha  Beta Gamma Delta Epsilon Zeta Eta Theta</p>"
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html, TextPaint().apply { textSize = 18f; density = 1f },
+            0, 1, 0f, 110, null, emptyMap(), 110,
+        )
+        assertTrue("white-space:normal should stay on the Canvas path", result.isComplete)
+        assertTrue(result.measuredLines.isNotEmpty())
+        assertTrue(result.sourceLayoutMap?.layoutLengthUtf16 != null)
+    }
+
+    @Test
     fun hangingTextIndentMovesContinuationLinesInsteadOfTheFirstLine() {
         val text = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
         val result = LegadoPageHtmlLayoutProducer.produce(

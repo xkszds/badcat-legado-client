@@ -1943,6 +1943,7 @@ internal object LegadoPageHtmlSpannedParser {
         val lineHeightSpecified: Boolean = false, val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
         val textIndentPx: Int? = null, val textIndentEm: Float? = null,
         val textIndentPercent: Float? = null, val textIndentHanging: Boolean = false,
+        val whiteSpaceNormalSpecified: Boolean = false,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
@@ -2155,6 +2156,7 @@ internal object LegadoPageHtmlSpannedParser {
         var textIndentEm: Float? = null
         var textIndentPercent: Float? = null
         var textIndentHanging = false
+        var whiteSpaceNormalSpecified = false
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2182,6 +2184,10 @@ internal object LegadoPageHtmlSpannedParser {
         for ((property, declaration) in parseCssDeclarations(source)) {
             val value = declaration.value.trim()
             when (property) {
+                "white-space" -> {
+                    if (!value.equals("normal", ignoreCase = true)) return null
+                    whiteSpaceNormalSpecified = true
+                }
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
                 "font-family" -> {
@@ -2546,7 +2552,8 @@ internal object LegadoPageHtmlSpannedParser {
             wordSpacingPx == null && wordSpacingEm == null && lineHeightPx == null && lineHeightMultiplier == null && !lineHeightSpecified && verticalAlign == null &&
             fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
-            !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify) return null
+            !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
+            !whiteSpaceNormalSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -2558,6 +2565,7 @@ internal object LegadoPageHtmlSpannedParser {
             lineHeightSpecified = lineHeightSpecified, verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
             textIndentPx = textIndentPx, textIndentEm = textIndentEm, textIndentPercent = textIndentPercent,
             textIndentHanging = textIndentHanging,
+            whiteSpaceNormalSpecified = whiteSpaceNormalSpecified,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
@@ -3767,7 +3775,7 @@ internal object LegadoPageHtmlSpannedParser {
         while (index < end) {
             val sourceStart = index
             val rawLength: Int
-            val decoded: String
+            var decoded: String
             var replacement = false
             if (sourceHtml[index] == '&') {
                 val semicolon = sourceHtml.indexOf(';', index + 1)
@@ -3790,13 +3798,17 @@ internal object LegadoPageHtmlSpannedParser {
                 rawLength = if (index + 1 < end && sourceHtml[index + 1] == '\n') 2 else 1
                 decoded = " "
                 replacement = true
-            } else if (sourceHtml[index] == '\n') {
+            } else if (sourceHtml[index] == '\n' || sourceHtml[index] == '\t' || sourceHtml[index] == '\u000C') {
                 rawLength = 1
                 decoded = " "
                 replacement = true
             } else {
                 rawLength = Character.charCount(Character.codePointAt(sourceHtml, index))
                 decoded = sourceHtml.substring(index, index + rawLength)
+            }
+            if (decoded.length == 1 && (decoded[0] == '\t' || decoded[0] == '\n' || decoded[0] == '\u000C' || decoded[0] == '\r')) {
+                decoded = " "
+                replacement = true
             }
             val cursor = getLayoutCursor()
             val collapsible = decoded.length == 1 && (decoded[0] == ' ' || decoded[0] == '\n')

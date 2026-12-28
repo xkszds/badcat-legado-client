@@ -1473,6 +1473,31 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun whiteSpaceNormalUsesCanvasWhitespaceCollapseAndKeepsSourceOffsets() {
+        val source = "Alpha  \t\n  Beta&#9;  Gamma&#160;Delta\u000C Epsilon"
+        val plain = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<p>$source</p>", density = 1f,
+        )
+        val styled = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<style>p { white-space: normal; }</style><p>$source</p>", density = 1f,
+        )
+        assertEquals(null, plain.unsupportedReason)
+        assertEquals(null, styled.unsupportedReason)
+        assertEquals(plain.spanned.toString(), styled.spanned.toString())
+        assertTrue(styled.spanned.toString().contains("Gamma\u00a0Delta"))
+        assertTrue(styled.spanned.toString().contains("Alpha Beta Gamma\u00a0Delta Epsilon"))
+        assertTrue(styled.sourceLayoutMap?.layoutLengthUtf16 == styled.spanned.length)
+
+        listOf("pre", "pre-wrap", "pre-line", "nowrap", "break-spaces")
+            .forEach { value ->
+                val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                    "<p style=\"white-space:$value\">Unsupported</p>", density = 1f,
+                )
+                assertTrue(value, unsupported.unsupportedReason != null)
+            }
+    }
+
+    @Test
     fun hangingTextIndentKeepsTheFirstLineFlushAndIndentsContinuationLines() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>p.em { text-indent: hanging 2em; } p.percent { text-indent: 10% hanging; } p.px { text-indent: 12px hanging; }</style>

@@ -1,3 +1,9 @@
+## 2026-12-28 follow-up｜第二类专属任务 759：CSS white-space: normal 迁入 Canvas
+
+- native CSS gate 仅接受 `white-space:normal`；HTML CSS parser 将其识别为有效 no-op style，而真实空白归一化由 source-map-aware text mapper 完成：ASCII space/tab/CR/LF/form-feed 折叠，NBSP 保留。
+- 保留空白/禁止换行模式继续 fail-closed；旧 WebView fallback 保留。
+- 回归源码覆盖 native gate、stylesheet parse、实体 tab、NBSP、UTF-16 source map 和 measured layout complete；未运行构建、测试或 CI。
+
 ## 2026-12-28 follow-up｜第二类专属任务 758：CSS hanging text-indent 迁入 Canvas
 
 - 原生 CSS gate、HTML CSS parser 与 measured layout 已增加有界 px/pt/em/% hanging 语法；首行使用零 leading margin，续行使用 indent margin；em/百分比仍在原有实际字体/容器测量阶段解析。
