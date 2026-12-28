@@ -15,14 +15,15 @@ internal object ReaderProgressSyncPolicy {
         localChapterPosition: Int,
         remote: BookProgress?,
     ): ReaderProgressSyncAction {
-        if (remote == null ||
-            remote.durChapterIndex < localChapterIndex ||
-            (remote.durChapterIndex == localChapterIndex &&
-                remote.durChapterPos < localChapterPosition)
+        val progress = remote ?: return ReaderProgressSyncAction.UPLOAD_LOCAL
+        // Keep the nullable API boundary explicit before comparing the pinned BookProgress fields.
+        if (progress.durChapterIndex < localChapterIndex ||
+            (progress.durChapterIndex == localChapterIndex &&
+                progress.durChapterPos < localChapterPosition)
         ) return ReaderProgressSyncAction.UPLOAD_LOCAL
 
-        if (remote.durChapterIndex > localChapterIndex ||
-            remote.durChapterPos > localChapterPosition
+        if (progress.durChapterIndex > localChapterIndex ||
+            progress.durChapterPos > localChapterPosition
         ) return ReaderProgressSyncAction.RESTORE_REMOTE
 
         return ReaderProgressSyncAction.ALREADY_SYNCED

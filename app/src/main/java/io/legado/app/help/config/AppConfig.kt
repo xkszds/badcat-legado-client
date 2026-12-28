@@ -32,6 +32,39 @@ object AppConfig {
     val pageTouchSlop: Int
         get() = defaultPreferences().getInt(PreferKey.pageTouchSlop, 0)
 
+    /** Pinned Legado nine-zone tap inset and actions; values are read live from the same default preferences. */
+    var pageTouchClick: Int
+        get() = defaultPreferences().getInt(PreferKey.pageTouchClick, 0)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.pageTouchClick, value).apply() }
+
+    var clickActionTL: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionTL, 2)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionTL, value).apply() }
+    var clickActionTC: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionTC, 2)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionTC, value).apply() }
+    var clickActionTR: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionTR, 1)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionTR, value).apply() }
+    var clickActionML: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionML, 2)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionML, value).apply() }
+    var clickActionMC: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionMC, 0)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionMC, value).apply() }
+    var clickActionMR: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionMR, 1)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionMR, value).apply() }
+    var clickActionBL: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionBL, 2)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionBL, value).apply() }
+    var clickActionBC: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionBC, 1)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionBC, value).apply() }
+    var clickActionBR: Int
+        get() = defaultPreferences().getInt(PreferKey.clickActionBR, 1)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.clickActionBR, value).apply() }
+
     var bitmapCacheSize: Int
         get() = defaultPreferences().getInt("bitmapCacheSize", 50)
         set(value) { defaultPreferences().edit().putInt("bitmapCacheSize", value.coerceIn(1, 1024)).apply() }
