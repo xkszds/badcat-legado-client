@@ -1358,6 +1358,11 @@ class LegadoPageHtmlLayoutProducerTest {
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
             lineWidthPx = 48, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 48,
         )
+        val rtlOverflow = LegadoPageHtmlLayoutProducer.produce(
+            html = "<pre>" + "\u0627".repeat(40) + "</pre>",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 48, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 48,
+        )
         val mixedOverflow = LegadoPageHtmlLayoutProducer.produce(
             html = """<p>normal words must still wrap</p><pre>WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW</pre>""",
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
@@ -1370,6 +1375,9 @@ class LegadoPageHtmlLayoutProducerTest {
         val wideColumns = overflowingPre.measuredLines.flatMap { it.columns }
             .filterIsInstance<LegadoPageHtmlColumn>()
         assertTrue(wideColumns.maxOf { it.endPx } > 48f)
+        assertTrue("RTL no-wrap overflow must keep the WebView path",
+            !rtlOverflow.isComplete &&
+                rtlOverflow.unsupportedReason == "html-white-space-no-wrap-rtl-overflow-unsupported")
         assertTrue("mixed normal/pre content must not widen normal paragraphs",
             !mixedOverflow.isComplete &&
                 mixedOverflow.unsupportedReason == "html-white-space-no-wrap-overflows-viewport")

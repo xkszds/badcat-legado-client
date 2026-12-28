@@ -138,6 +138,14 @@ internal object LegadoPageHtmlLayoutProducer {
             .setIncludePad(true)
             .setUseLineSpacingFromFallbacks(true)
             .build()
+        if (layoutWidthPx > lineWidthPx &&
+            (0 until layout.lineCount).any { layout.getParagraphDirection(it) < 0 }
+        ) {
+            return incomplete(
+                emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-white-space-no-wrap-rtl-overflow-unsupported",
+            )
+        }
         if (!noWrapWhiteSpaceFits(measuredSpanned, layout)) {
             return incomplete(
                 emptyList(), chapterStartUtf16 + spanned.length, topPx,
