@@ -801,8 +801,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var pendingReaderBookmarkSourcePosition: Int? = null
     private var pendingReaderBookmarkNativePage: Int = -1
     private var pendingReaderBookmarkOffsetPx: Int = 0
-    private var pendingReaderBookmarkFallbackScrollY: Int = 0
-    private var pendingReaderBookmarkParagraphId: String? = null
     private lateinit var readerContent: FrameLayout
     private lateinit var pageReaderView: LegadoPageReaderView
     private var nativePageLayoutJob: Job? = null
@@ -904,7 +902,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var highlightRefreshGeneration: Long = 0L
     private val readerScrollState = ReadAloudReaderScrollState()
     private val legacyDomAnchorState = LegacyReaderDomAnchorState()
-    private var legacyBookmarkRestoreGeneration = 0L
     private var imageClickJob: Job? = null
     @Volatile private var imageClickGeneration: Long = 0L
     private var readerImageRefreshJob: Job? = null
@@ -3604,6 +3601,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "当前章节尚未加载，无法保存书签"
             return
         }
+        if (!nativePageReaderActive || !nativePageReady) {
+            status.text = "当前章节尚未完成原生排版，无法保存可恢复书签"
+            return
+        }
         val bookmarkChapterIndex = chapters.getOrNull(currentIndex)
             ?.takeIf { !it.isVolume && it.url == currentChapterUrl }?.index ?: currentIndex
         val selectionLayoutPosition = selectedLayoutPosition?.takeIf { !selectedText.isNullOrBlank() }
@@ -3651,9 +3652,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val nativeBookmarkViewport = if (nativePageReaderActive && selectionLayoutPosition == null) {
             nativeParagraphViewportSnapshot()
         } else null
-        val position = if (nativePageReaderActive) {
-            0
-        } else if (::readerScroll.isInitialized) readerScroll.scrollY.coerceAtLeast(0) else legacyDomAnchorState.pendingScrollY ?: 0
+        val position = 0
         val encoded = bookmarkKey.removePrefix("chapter_bookmark_")
         val editor = preferences.edit()
             .putInt(bookmarkKey, position)
@@ -3682,9 +3681,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
         }
         editor.apply()
-        if (!nativePageReaderActive) {
-            persistReaderViewport(bookmarkKey, currentChapterUrl, readerDocumentVersion)
-        }
         status.text = if (selectedText.isNullOrBlank()) {
             "书签已保存（当前位置），可在「我的 - 书签管理」查看"
         } else {
@@ -4748,37 +4744,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "本章还没有可唯一定位的书签"
             return
         }
-        val position = preferences.getInt(key, 0).coerceAtLeast(0)
-        val savedNativePage = preferences.getInt("${key}_native_page", -1)
         val normalizedChapterText = ReadAloudTextMap.normalizeText(currentChapterText)
-        val bookmarkParagraphs = ReadAloudTextMap.paragraphs(normalizedChapterText)
-        val savedViewportItemId = preferences.getString("${key}_viewport_item", null)
-            ?.takeIf { itemId ->
-                LegacyReaderDomAnchorScripts.isValidParagraphIdentity(itemId) &&
-                    bookmarkParagraphs.any { it.id == itemId }
-            }
-        val savedViewportOffsetPx = preferences.getInt("${key}_viewport_offset", 0)
+        val savedNativePage = preferences.getInt("${key}_native_page", -1)
         val savedSourcePosition = preferences.getInt("${key}_position_utf16", Int.MIN_VALUE)
             .takeIf { it in 0..normalizedChapterText.length }
-            ?: savedViewportItemId?.let { itemId ->
-                bookmarkParagraphs.firstOrNull { it.id == itemId }?.startUtf16
-            }
-        val bookmarkParagraphId = savedViewportItemId ?: savedSourcePosition?.let { sourcePosition ->
-            bookmarkParagraphs.firstOrNull { sourcePosition in it.startUtf16..it.endUtf16 }?.id
+        if (savedSourcePosition == null && savedNativePage < 0) {
+            status.text = "这是旧版 DOM 书签，当前原生阅读器无法恢复位置"
+            status.visibility = View.VISIBLE
+            return
         }
+        val savedViewportOffsetPx = preferences.getInt("${key}_viewport_offset", 0)
         pendingReaderBookmarkChapterUrl = currentChapterUrl
         pendingReaderBookmarkKey = key
         pendingReaderBookmarkSourcePosition = savedSourcePosition
         pendingReaderBookmarkNativePage = savedNativePage
         pendingReaderBookmarkOffsetPx = savedViewportOffsetPx
-        pendingReaderBookmarkFallbackScrollY = position
-        pendingReaderBookmarkParagraphId = bookmarkParagraphId
 
         if (nativePageReaderActive) {
             applyPendingReaderBookmarkIfReady()
         } else if (nativePageLayoutJob?.isActive != true) {
-            // Prefer Canvas when the current chapter is natively representable. A fail-closed
-            // native gate routes the same pending request through the legacy bookmark adapter.
             scheduleNativePageLayout()
         }
     }
@@ -4820,151 +4804,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         updateReaderProgress()
     }
 
-    private fun restorePendingReaderBookmarkInWebViewIfReady(): Boolean {
-        val chapterUrl = pendingReaderBookmarkChapterUrl ?: return false
-        if (chapterUrl != currentChapterUrl) {
-            clearPendingReaderBookmark()
-            return false
-        }
-        val position = pendingReaderBookmarkFallbackScrollY
-        val paragraphId = pendingReaderBookmarkParagraphId
-        val offsetPx = pendingReaderBookmarkOffsetPx
-        val key = pendingReaderBookmarkKey
-        clearPendingReaderBookmark()
-        restoreLegacyBookmarkInWebView(position, paragraphId, offsetPx, key)
-        return true
-    }
-
     private fun clearPendingReaderBookmark() {
         pendingReaderBookmarkChapterUrl = null
         pendingReaderBookmarkKey = null
         pendingReaderBookmarkSourcePosition = null
         pendingReaderBookmarkNativePage = -1
         pendingReaderBookmarkOffsetPx = 0
-        pendingReaderBookmarkFallbackScrollY = 0
-        pendingReaderBookmarkParagraphId = null
-    }
-
-    private fun restoreLegacyBookmarkInWebView(
-        fallbackScrollY: Int,
-        viewportItemId: String?,
-        viewportOffsetPx: Int,
-        bookmarkPositionKey: String? = null,
-    ) {
-        // Persisted DOM anchors are legacy metadata, not authoritative positions.
-        // Reject malformed or stale identities and fall back to the saved pixel/source anchor.
-        val stableViewportItemId = viewportItemId?.takeIf {
-            LegacyReaderDomAnchorScripts.isValidParagraphIdentity(it)
-        }
-        val stableViewportOffsetPx = if (stableViewportItemId != null) viewportOffsetPx else 0
-        // A new restore supersedes any earlier pending legacy bookmark request.
-        val bookmarkRequestGeneration = ++legacyBookmarkRestoreGeneration
-        legacyDomAnchorState.clearPendingBookmarkRequest()
-        nativePageReaderActive = false
-        if (::pageReaderView.isInitialized) pageReaderView.visibility = View.GONE
-        readerContent.visibility = View.VISIBLE
-        if (::body.isInitialized) {
-            body.visibility = View.VISIBLE
-            body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        }
-        val documentReady = ::body.isInitialized && body.url == latestReaderBaseUrl && body.progress >= 100
-        if (!documentReady) {
-            legacyDomAnchorState.pendingBookmarkY = fallbackScrollY.takeIf { stableViewportItemId == null }
-            legacyDomAnchorState.pendingBookmarkFallbackY = fallbackScrollY.takeIf { stableViewportItemId != null && bookmarkPositionKey != null }
-            legacyDomAnchorState.pendingBookmarkPositionKey = bookmarkPositionKey
-            legacyDomAnchorState.pendingBookmarkChapterUrl = currentChapterUrl.takeIf { bookmarkPositionKey != null }
-            legacyDomAnchorState.pendingBookmarkDocumentVersion =
-                readerDocumentVersion.takeIf { bookmarkPositionKey != null } ?: -1L
-            legacyDomAnchorState.pendingViewportItemId = stableViewportItemId
-            legacyDomAnchorState.pendingViewportOffsetPx = stableViewportOffsetPx
-            if (::body.isInitialized && body.url != latestReaderBaseUrl &&
-                legacyReaderDocumentAdapter?.isLoaded(readerDocumentVersion) == true
-            ) legacyReaderDocumentAdapter?.invalidate()
-            ensureLegacyReaderDocumentLoaded()
-            return
-        }
-        val documentVersion = readerDocumentVersion
-        if (stableViewportItemId == null) {
-            body.scrollTo(0, fallbackScrollY)
-            saveCurrentScrollPosition()
-            if (bookmarkPositionKey != null) {
-                persistReaderViewport(bookmarkPositionKey, currentChapterUrl, documentVersion)
-            }
-            updateReaderProgress()
-            return
-        }
-        val viewportAdapter = legacyReaderDomViewportAdapter ?: return
-        val expectedChapterUrl = currentChapterUrl
-        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
-        fun retainPendingBookmarkForNextDocument() {
-            if (bookmarkRequestGeneration != legacyBookmarkRestoreGeneration ||
-                isFinishing || isDestroyed || documentVersion != readerDocumentVersion ||
-                expectedChapterUrl != currentChapterUrl
-            ) return
-            if (legacyDomAnchorState.pendingBookmarkPositionKey != null &&
-                legacyDomAnchorState.pendingBookmarkPositionKey != bookmarkPositionKey
-            ) return
-            legacyDomAnchorState.pendingBookmarkY = fallbackScrollY.takeIf { stableViewportItemId == null }
-            legacyDomAnchorState.pendingBookmarkFallbackY =
-                fallbackScrollY.takeIf { stableViewportItemId != null && bookmarkPositionKey != null }
-            legacyDomAnchorState.pendingBookmarkPositionKey = bookmarkPositionKey
-            legacyDomAnchorState.pendingBookmarkChapterUrl = expectedChapterUrl.takeIf { bookmarkPositionKey != null }
-            legacyDomAnchorState.pendingBookmarkDocumentVersion =
-                documentVersion.takeIf { bookmarkPositionKey != null } ?: -1L
-            legacyDomAnchorState.pendingBookmarkViewportItemId = stableViewportItemId
-            legacyDomAnchorState.pendingBookmarkViewportOffsetPx = stableViewportOffsetPx
-        }
-        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-        var callbackDelivered = false
-        try {
-            viewportAdapter.restoreParagraphViewport(stableViewportItemId, stableViewportOffsetPx) { result ->
-                if (callbackDelivered) return@restoreParagraphViewport
-                callbackDelivered = true
-                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                if (!completed) return@restoreParagraphViewport
-                if (isFinishing || isDestroyed || !::body.isInitialized ||
-                    documentVersion != readerDocumentVersion || expectedChapterUrl != currentChapterUrl
-                ) return@restoreParagraphViewport
-                if (body.url != latestReaderBaseUrl ||
-                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-                ) {
-                    retainPendingBookmarkForNextDocument()
-                    return@restoreParagraphViewport
-                }
-                if (result == "true") {
-                    saveCurrentScrollPosition()
-                } else {
-                    body.scrollTo(0, fallbackScrollY)
-                    saveCurrentScrollPosition()
-                }
-                if (bookmarkPositionKey != null) {
-                    persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
-                }
-                updateReaderProgress()
-            }
-        } catch (error: Exception) {
-            android.util.Log.w("BadcatReader", "Legacy bookmark viewport restore failed; using pixel fallback", error)
-            if (!callbackDelivered) {
-                callbackDelivered = true
-                val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                if (completed && !isFinishing && !isDestroyed && ::body.isInitialized &&
-                    documentVersion == readerDocumentVersion && expectedChapterUrl == currentChapterUrl
-                ) {
-                    if (body.url != latestReaderBaseUrl ||
-                        !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-                    ) {
-                        retainPendingBookmarkForNextDocument()
-                        return
-                    }
-                    body.scrollTo(0, fallbackScrollY)
-                    saveCurrentScrollPosition()
-                    if (bookmarkPositionKey != null) {
-                        persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)
-                    }
-                    updateReaderProgress()
-                }
-            }
-        }
     }
 
     private fun showReaderTools() {
@@ -6371,12 +6216,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun preserveReaderPositionForRerender() {
-        if (legacyDomAnchorState.pendingBookmarkY != null || legacyDomAnchorState.pendingBookmarkFallbackY != null) clearPendingNativeFallbackViewport()
         when {
             nativePageReaderActive -> {
                 if (!isNativePageLayoutForCurrentChapter()) return
                 val snapshot = nativeParagraphViewportSnapshot()
-                if (snapshot != null && legacyDomAnchorState.pendingBookmarkY == null && legacyDomAnchorState.pendingBookmarkFallbackY == null) {
+                if (snapshot != null) {
                     legacyDomAnchorState.pendingNativeFallbackViewportAnchor = snapshot
                     legacyDomAnchorState.pendingNativeFallbackChapterUrl = currentChapterUrl
                     legacyDomAnchorState.pendingNativeFallbackSourceId = sourceId
@@ -6388,8 +6232,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 persistNativePagePosition(snapshot)
             }
-            ::body.isInitialized && currentChapterUrl.isNotBlank() && legacyDomAnchorState.pendingBookmarkY == null &&
-                legacyDomAnchorState.pendingBookmarkFallbackY == null && legacyDomAnchorState.pendingScrollY == null &&
+            ::body.isInitialized && currentChapterUrl.isNotBlank() && legacyDomAnchorState.pendingScrollY == null &&
                 body.contentHeight > 0 -> legacyDomAnchorState.pendingScrollY = body.scrollY.coerceAtLeast(0)
         }
     }
@@ -6413,7 +6256,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun restorePendingNativeFallbackViewportIfReady() {
         clearPendingReaderBookmark()
         clearPendingNativeFallbackViewport()
-        legacyDomAnchorState.clearPendingBookmarkRequest()
         showNativeReaderUnavailable()
     }
 
@@ -6458,13 +6300,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         readerScrollState.invalidate()
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
-        // A same-chapter rerender (resume/theme/font changes) replaces the pending
-        // WebView document, but must not invalidate an in-flight legacy bookmark restore.
-        if (legacyDomAnchorState.pendingBookmarkPositionKey != null &&
-            legacyDomAnchorState.pendingBookmarkChapterUrl == currentChapterUrl
-        ) {
-            legacyDomAnchorState.pendingBookmarkDocumentVersion = readerDocumentVersion
-        }
         nativePageReaderActive = false
         readerContent.visibility = View.VISIBLE
         if (::body.isInitialized) body.visibility = View.GONE

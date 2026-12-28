@@ -1,3 +1,9 @@
+# 第二类专属编号 816｜删除旧 DOM-only 书签恢复与保存分支
+
+- 新书签仅保存 Canvas native page/source UTF-16/viewport anchor；旧 DOM-only 书签提示无法恢复、不创建 WebView pending request。删除 DOM bookmark helper 与 pendingBookmark state group；旧持久化记录不清除。验证 NOT RUN。详见 `docs/task-registers/02-READER-816.md`。
+
+---
+
 # 第二类专属编号 815｜删除旧 WebView page-finished bookmark/viewport restore 链
 
 - 删除旧 page-finished bookmark/viewport restore 和 adapter；reader host callback 暂设 no-op。Canvas 跨章节 fragment 继续通过 native anchor layout map 定位；旧 DOM bookmark/viewport preferences 保留但不再恢复。验证 NOT RUN。详见 `docs/task-registers/02-READER-815.md`。

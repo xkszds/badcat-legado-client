@@ -1,9 +1,8 @@
 package app.badcat.client
 
 /**
- * Owns pending DOM/viewport anchors shared by the legacy WebView fallback and
- * the native Canvas hand-off. Activity remains responsible for lifecycle and
- * chapter/document identity fences before consuming these values.
+ * Owns viewport, highlight and native-fallback anchors used by the Canvas reader.
+ * Legacy DOM-only bookmark requests are intentionally not retained here.
  */
 internal class LegacyReaderDomAnchorState {
     var pendingNativeFallbackViewportAnchor: ReaderViewportSnapshot? = null
@@ -18,29 +17,8 @@ internal class LegacyReaderDomAnchorState {
     var pendingHighlightChapterUrl: String? = null
     var pendingHighlightChapterIndex: Int? = null
 
-    var pendingBookmarkY: Int? = null
-    /** ScrollY fallback for a bookmark whose saved paragraph identity no longer exists. */
-    var pendingBookmarkFallbackY: Int? = null
-    /** Bookmark identity retained until the matching legacy document has restored its viewport. */
-    var pendingBookmarkPositionKey: String? = null
-    var pendingBookmarkChapterUrl: String? = null
-    var pendingBookmarkDocumentVersion: Long = -1L
-    /** Bookmark-specific DOM anchor survives cancellation while the same chapter reloads. */
-    var pendingBookmarkViewportItemId: String? = null
-    var pendingBookmarkViewportOffsetPx: Int = 0
-
     var pendingViewportItemId: String? = null
     var pendingViewportOffsetPx: Int = 0
-
-    fun clearPendingBookmarkRequest() {
-        pendingBookmarkY = null
-        pendingBookmarkFallbackY = null
-        pendingBookmarkPositionKey = null
-        pendingBookmarkChapterUrl = null
-        pendingBookmarkDocumentVersion = -1L
-        pendingBookmarkViewportItemId = null
-        pendingBookmarkViewportOffsetPx = 0
-    }
 
     fun clearPendingViewport(clearScrollY: Boolean = false) {
         if (clearScrollY) pendingScrollY = null

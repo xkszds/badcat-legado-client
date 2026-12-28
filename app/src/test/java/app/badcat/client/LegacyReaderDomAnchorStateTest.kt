@@ -10,8 +10,6 @@ class LegacyReaderDomAnchorStateTest {
     fun stateStartsWithoutPendingLegacyOrNativeAnchors() {
         val state = LegacyReaderDomAnchorState()
         assertNull(state.pendingScrollY)
-        assertNull(state.pendingBookmarkPositionKey)
-        assertNull(state.pendingBookmarkY)
         assertNull(state.pendingViewportItemId)
         assertEquals(0, state.pendingViewportOffsetPx)
         assertNull(state.pendingNativeFallbackViewportAnchor)
@@ -85,25 +83,11 @@ class LegacyReaderDomAnchorStateTest {
         assertEquals(newAnchor.offsetPx, state.pendingViewportOffsetPx)
     }
     @Test
-    fun bookmarkAndViewportClearsResetOnlyTheirOwnAnchorGroups() {
+    fun viewportClearsResetOnlyTheirOwnAnchorGroup() {
         val state = LegacyReaderDomAnchorState()
-        state.pendingBookmarkY = 42
-        state.pendingBookmarkFallbackY = 17
-        state.pendingBookmarkPositionKey = "bookmark-key"
-        state.pendingBookmarkChapterUrl = "chapter"
-        state.pendingBookmarkDocumentVersion = 9L
         state.pendingScrollY = 99
         state.pendingViewportItemId = "p:1:2"
         state.pendingViewportOffsetPx = -4
-
-        state.clearPendingBookmarkRequest()
-        assertNull(state.pendingBookmarkY)
-        assertNull(state.pendingBookmarkFallbackY)
-        assertNull(state.pendingBookmarkPositionKey)
-        assertNull(state.pendingBookmarkChapterUrl)
-        assertEquals(-1L, state.pendingBookmarkDocumentVersion)
-        assertEquals(99, state.pendingScrollY)
-        assertEquals("p:1:2", state.pendingViewportItemId)
 
         state.clearPendingViewport()
         assertEquals(99, state.pendingScrollY)

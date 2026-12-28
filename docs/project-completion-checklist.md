@@ -1,3 +1,9 @@
+# 2026-12-28｜删除旧 DOM-only 书签恢复与保存分支（第二类专属编号 816）
+
+- 书签保存改为 Canvas native-only；jump 不再从旧 DOM paragraph identity 推导 source position。旧 DOM-only bookmark 明确提示无法恢复，不创建 WebView restore request。删除 restoreLegacyBookmarkInWebView/pendingBookmark state；数据库/preferences 原值保留。
+
+---
+
 # 2026-12-28｜删除旧 WebView page-finished bookmark/viewport restore 链（第二类专属编号 815）
 
 - 删除 onLegacyReaderPageFinished/restoreLegacyReaderPageFinished 与 LegacyReaderPageFinishedRestoreAdapter；host page-finished callback 暂设 no-op。Canvas fragment 通过 applyPendingReaderFragmentIfReady/native anchor map 保留。旧 DOM bookmark/viewport preferences 不清除。
