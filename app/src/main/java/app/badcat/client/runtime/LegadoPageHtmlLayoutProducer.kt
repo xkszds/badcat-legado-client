@@ -179,10 +179,9 @@ internal object LegadoPageHtmlLayoutProducer {
                 .setIncludePad(true)
                 .setUseLineSpacingFromFallbacks(true)
             if (rightIndents != null) {
-                val leftIndents = IntArray(rightIndentCapacity)
                 val fullRightIndents = IntArray(rightIndentCapacity)
                 rightIndents.copyInto(fullRightIndents)
-                builder.setIndents(leftIndents, fullRightIndents)
+                builder.setIndents(null, fullRightIndents)
             }
             return builder.build()
         }

@@ -1,7 +1,7 @@
 # 2026-12-28｜迁移 CSS 非零右侧 margin/padding 到 Canvas 行布局（第二类专属编号 786）
 
 - native CSS gate 与 Spanned parser 接入非零 margin-right/padding-right px/pt longhand；CSS shorthand reset 分别清除对应 margin/padding 右侧值，仅块级标签允许生成右侧行几何。
-- Layout producer 使用 StaticLayout 行级 trailing indents 参与真实换行，并迭代处理多段各自的右侧间距；缩进数组预留 UTF-16 最大行数，避免数组长度不足时末项缩进重复到后续段落；回归源码比较后续无 inset 段落的实际行数，锁定不发生跨段污染；行内/复杂范围及同块百分比 text-indent 冲突 fail-closed。新增 JVM projection、Parser 与 producer instrumentation 回归源码。
+- Layout producer 使用 StaticLayout 行级 trailing indents 参与真实换行且保留 LeadingMarginSpan 左缩进，并迭代处理多段各自的右侧间距；缩进数组预留 UTF-16 最大行数，避免数组长度不足时末项缩进重复到后续段落；回归源码比较后续无 inset 段落的实际行数，锁定不发生跨段污染；行内/复杂范围及同块百分比 text-indent 冲突 fail-closed。新增 JVM projection、Parser 与 producer instrumentation 回归源码。
 - 仅静态源码审查，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。详情见 `docs/task-registers/02-READER-786.md`。
 
 # 2026-12-28｜迁移零 margin/padding shorthand 与右侧零值（第二类专属编号 785）
