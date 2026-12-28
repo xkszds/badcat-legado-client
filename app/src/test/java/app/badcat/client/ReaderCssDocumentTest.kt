@@ -541,6 +541,31 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyLayoutNeutralDefaults() {
+        val defaults = listOf(
+            "visibility:visible", "opacity:1", "overflow:visible", "overflow-x:visible",
+            "overflow-y:visible", "box-sizing:content-box", "text-overflow:clip",
+            "border:none", "border-top:none", "border-right:none", "border-bottom:none",
+            "border-left:none", "border-style:none", "outline:none", "outline-style:none",
+        )
+        defaults.forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) != null)
+        }
+        val unsupported = listOf(
+            "visibility:hidden", "opacity:0.5", "overflow:hidden", "overflow-x:auto",
+            "overflow-y:scroll", "box-sizing:border-box", "text-overflow:ellipsis",
+            "border:1px solid red", "outline:1px solid red",
+        )
+        unsupported.forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsOnlyManualHyphenationDefault() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "hyphens:manual;"),
@@ -576,20 +601,6 @@ class ReaderCssDocumentTest {
             .forEach { value ->
                 assertTrue(value, ReaderCssDocument.renderNativeRules(
                     listOf(".reader-paragraph" to "writing-mode:$value;"),
-                ) == null)
-            }
-    }
-
-    @Test
-    fun nativeCssProjectionAcceptsOnlyUnicodeBidiNormal() {
-        val css = ReaderCssDocument.renderNativeRules(
-            listOf(".reader-paragraph" to "unicode-bidi:normal;"),
-        )
-        assertTrue(css != null && css.contains("unicode-bidi:normal"))
-        listOf("embed", "bidi-override", "isolate", "isolate-override", "plaintext", "inherit")
-            .forEach { value ->
-                assertTrue(value, ReaderCssDocument.renderNativeRules(
-                    listOf(".reader-paragraph" to "unicode-bidi:$value;"),
                 ) == null)
             }
     }

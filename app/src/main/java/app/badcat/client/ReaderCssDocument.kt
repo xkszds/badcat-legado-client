@@ -25,7 +25,7 @@ internal object ReaderCssDocument {
         "justify-content", "align-items", "align-content", "align-self",
         "gap", "row-gap", "column-gap", "border-collapse", "border-spacing",
         "outline", "outline-color", "outline-style", "outline-width", "text-shadow",
-        "hyphens", "direction", "unicode-bidi", "writing-mode",
+        "hyphens", "direction", "writing-mode",
         "white-space", "word-break", "overflow-wrap", "tab-size", "opacity",
     )
 
@@ -155,7 +155,7 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
-            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform", "direction", "unicode-bidi", "writing-mode", "hyphens", "vertical-align", "word-spacing",
+            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform", "direction", "writing-mode", "hyphens", "visibility", "opacity", "overflow", "overflow-x", "overflow-y", "box-sizing", "text-overflow", "border", "border-top", "border-right", "border-bottom", "border-left", "border-style", "outline", "outline-style", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap", "tab-size")
         val declaredProperties = rules.flatMap { (_, rawDeclarations) ->
             sanitizeDeclarations(rawDeclarations).split(';').filter(String::isNotBlank).map { declaration ->
@@ -183,9 +183,17 @@ internal object ReaderCssDocument {
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
                         (property == "text-transform" && !value.equals("none", ignoreCase = true)) ||
                         (property == "direction" && !value.equals("ltr", ignoreCase = true)) ||
-                        (property == "unicode-bidi" && !value.equals("normal", ignoreCase = true)) ||
                         (property == "writing-mode" && !value.equals("horizontal-tb", ignoreCase = true)) ||
                         (property == "hyphens" && !value.equals("manual", ignoreCase = true)) ||
+                        (property == "visibility" && !value.equals("visible", ignoreCase = true)) ||
+                        (property == "opacity" && value.toFloatOrNull() != 1f) ||
+                        (property in setOf("overflow", "overflow-x", "overflow-y") &&
+                            !value.equals("visible", ignoreCase = true)) ||
+                        (property == "box-sizing" && !value.equals("content-box", ignoreCase = true)) ||
+                        (property == "text-overflow" && !value.equals("clip", ignoreCase = true)) ||
+                        (property in setOf("border", "border-top", "border-right", "border-bottom",
+                            "border-left", "border-style", "outline", "outline-style") &&
+                            !value.equals("none", ignoreCase = true)) ||
                         (property == "font-style" && !isNativeFontStyleValue(value)) ||
                         (property == "text-shadow" && !isNativeTextShadowValue(value)) ||
                         (property == "text-decoration" && !isNativeTextDecorationShorthandValue(value)) ||

@@ -2505,6 +2505,36 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun layoutNeutralCssDefaultsPassParserAndNonDefaultsFailClosed() {
+        val defaults = listOf(
+            "visibility:visible", "opacity:1", "overflow:visible", "overflow-x:visible",
+            "overflow-y:visible", "box-sizing:content-box", "text-overflow:clip",
+            "border:none", "outline:none",
+        )
+        defaults.forEach { declaration ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="$declaration">Native default</p>""",
+                density = 1f,
+            )
+            assertEquals(declaration, null, parsed.unsupportedReason)
+            assertTrue(declaration, parsed.spanned.toString().contains("Native default"))
+            val index = parsed.spanned.toString().indexOf("Native")
+            assertTrue(declaration, parsed.spanned.getSpans(
+                index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+            ).any { it.property == declaration.substringBefore(':') })
+        }
+        listOf("visibility:hidden", "opacity:0.5", "overflow:hidden",
+            "box-sizing:border-box", "text-overflow:ellipsis", "border:1px solid red")
+            .forEach { declaration ->
+                val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                    """<p style="$declaration">Unsupported</p>""",
+                    density = 1f,
+                )
+                assertTrue(declaration, parsed.unsupportedReason != null)
+            }
+    }
+
+    @Test
     fun explicitHyphensManualIsNativeButOtherModesFailClosed() {
         val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p style="hyphens:manual">Manual hyphenation default</p>""",
@@ -2592,28 +2622,6 @@ class LegadoPageHtmlSpannedParserTest {
             val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
                 """<p style="writing-mode:$mode">Vertical flow</p>""",
                 density = 1f,
-            )
-            assertTrue("$mode must remain fail-closed", unsupported.unsupportedReason != null)
-        }
-    }
-
-    @Test
-    fun explicitUnicodeBidiNormalIsNativeNoOpAndEmbeddingModesFailClosed() {
-        val inlineHtml = """<p style="unicode-bidi:normal">Keep normal bidi flow</p>"""
-        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(inlineHtml, density = 1f)
-        assertEquals(null, inline.unsupportedReason)
-        assertTrue(inline.spanned.toString().contains("Keep normal bidi flow"))
-        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
-
-        val stylesheetHtml = """<style>p { unicode-bidi:normal; }</style><p>Normal stylesheet bidi</p>"""
-        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(stylesheetHtml, density = 1f)
-        assertEquals(null, stylesheet.unsupportedReason)
-        assertTrue(stylesheet.spanned.toString().contains("Normal stylesheet bidi"))
-        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
-
-        listOf("embed", "bidi-override", "isolate", "isolate-override", "plaintext", "inherit").forEach { mode ->
-            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-                """<p style="unicode-bidi:$mode">Must preserve bidi semantics</p>""", density = 1f,
             )
             assertTrue("$mode must remain fail-closed", unsupported.unsupportedReason != null)
         }

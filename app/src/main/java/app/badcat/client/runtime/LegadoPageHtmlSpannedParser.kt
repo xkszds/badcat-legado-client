@@ -1983,6 +1983,7 @@ internal object LegadoPageHtmlSpannedParser {
         val overflowWrapNormalSpecified: Boolean = false,
         val directionLtrSpecified: Boolean = false,
         val hyphensManualSpecified: Boolean = false,
+        val noOpDefaults: Set<String> = emptySet(),
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
@@ -2203,7 +2204,7 @@ internal object LegadoPageHtmlSpannedParser {
         var textTransformNoneSpecified = false
         var directionLtrSpecified = false
         var hyphensManualSpecified = false
-        var unicodeBidiNormalSpecified = false
+        val noOpDefaults = linkedSetOf<String>()
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2271,11 +2272,30 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("manual", ignoreCase = true)) return null
                     hyphensManualSpecified = true
                 }
-                "unicode-bidi" -> {
-                    // The CSS initial value adds no embedding/isolation state.
-                    // Other modes need a native bidi run model and remain unsupported.
-                    if (!value.equals("normal", ignoreCase = true)) return null
-                    unicodeBidiNormalSpecified = true
+                "visibility" -> {
+                    if (!value.equals("visible", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "opacity" -> {
+                    if (value.toFloatOrNull() != 1f) return null
+                    noOpDefaults += property
+                }
+                "overflow", "overflow-x", "overflow-y" -> {
+                    if (!value.equals("visible", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "box-sizing" -> {
+                    if (!value.equals("content-box", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "text-overflow" -> {
+                    if (!value.equals("clip", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
+                "border", "border-top", "border-right", "border-bottom", "border-left",
+                "border-style", "outline", "outline-style" -> {
+                    if (!value.equals("none", ignoreCase = true)) return null
+                    noOpDefaults += property
                 }
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
@@ -2643,7 +2663,8 @@ internal object LegadoPageHtmlSpannedParser {
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
             whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified && !writingModeHorizontalTbSpecified &&
-            !textTransformNoneSpecified && !directionLtrSpecified && !hyphensManualSpecified && !unicodeBidiNormalSpecified) return null
+            !textTransformNoneSpecified && !directionLtrSpecified && !hyphensManualSpecified &&
+            noOpDefaults.isEmpty()) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -2661,6 +2682,7 @@ internal object LegadoPageHtmlSpannedParser {
             overflowWrapNormalSpecified = overflowWrapNormalSpecified,
             directionLtrSpecified = directionLtrSpecified,
             hyphensManualSpecified = hyphensManualSpecified,
+            noOpDefaults = noOpDefaults,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
@@ -3114,6 +3136,9 @@ internal object LegadoPageHtmlSpannedParser {
         if (spec.hyphensManualSpecified) {
             output.setSpan(CssHyphensManualSpan(cssNestingDepth), start, end, flags)
         }
+        spec.noOpDefaults.forEach { property ->
+            output.setSpan(CssDefaultNoOpSpan(property, cssNestingDepth), start, end, flags)
+        }
         spec.tabSizeSpaces?.let { spaces ->
             output.setSpan(CssTabSizeSpan(spaces, cssNestingDepth), start, end, flags)
         }
@@ -3209,6 +3234,10 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     internal class CssHyphensManualSpan(val depth: Int) : CharacterStyle() {
+        override fun updateDrawState(tp: TextPaint) = Unit
+    }
+
+    internal class CssDefaultNoOpSpan(val property: String, val depth: Int) : CharacterStyle() {
         override fun updateDrawState(tp: TextPaint) = Unit
     }
 

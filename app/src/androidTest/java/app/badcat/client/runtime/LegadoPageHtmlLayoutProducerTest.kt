@@ -1518,6 +1518,25 @@ class LegadoPageHtmlLayoutProducerTest {
 
 
     @Test
+    fun layoutNeutralCssDefaultsReachCanvasMeasuredColumns() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="visibility:visible;opacity:1;overflow:visible;box-sizing:content-box;text-overflow:clip;border:none;outline:none">Native layout defaults</p>""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+        )
+        assertTrue("layout-neutral defaults must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("Native layout defaults"))
+    }
+
+    @Test
     fun manualHyphenationUsesCanvasOnlyWithoutSoftHyphen() {
         val paint = TextPaint().apply { textSize = 20f }
         val plain = LegadoPageHtmlLayoutProducer.produce(
