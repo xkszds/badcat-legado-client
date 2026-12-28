@@ -563,3 +563,10 @@
 - SourceBookActivity 原先逐字段重置 pending bookmark/viewport/legacy scroll migration/highlight 状态；现在改为调用 LegacyReaderDomAnchorState 的组清理方法。
 - clearPendingViewport 默认只清 itemId/offset；仅需要同时清理 scrollY 的既有路径显式传 clearScrollY=true。fallback owner 清理继续按 expectedAnchor 与 viewport snapshot 精确匹配。
 - 增加 state lifecycle 回归，覆盖不同锚点组隔离与 scrollY 保留；测试/构建/CI NOT RUN。
+
+## 2026-12-28 follow-up｜第二类专属任务 751：双指替换预览迁入 Canvas
+
+- 固定上游 `ReadView.startReplacePreviewGesture/handleReplacePreviewGesture` 与 `ReadBook.resolveReplacePreviewPosition` 显示：两指稳定长按后以相反的 replace-rule 状态重新处理当前章节，按正文 anchor 映射预览位置，松开后恢复源章节和原位置。
+- 本地此前只有 PreferKey 常量；751 补齐 AppConfig 读取、ReaderSettingsActivity 默认偏好开关、View 手势准入/取消入口和 Activity 两指事件状态机。预览使用 BookHelp 原始正文、CssChapterContentParser 与 ContentProcessor，不改写 Book 的 useReplaceRule 持久配置。
+- 临时快照包含标题、正文、BookContent、图片锚点完整性、高亮 markup 与 source UTF-16 位置；预览位置只通过内存 override 交给 Canvas 布局，不覆盖持久化进度键。预览期间跳过位置持久化、朗读快照更新和阅读进度刷新；图片节点 offset 以双侧上下文重映射，无法证明时 fail-closed。切章、暂停、销毁和手势取消均终止过期构建并恢复原状态。
+- 新增位置/图片锚点映射 JVM 回归与 Activity/View/设置/恢复链 contract。静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN，未构建 APK。旧阅读器主体与 WebView fallback 保留。
