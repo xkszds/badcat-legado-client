@@ -1,4 +1,4 @@
-- 第二类任务781：修复任务779无阴影/零边框默认值被后续提交回退的问题，恢复 CSS native gate/parser 与 JVM/parser 回归；可见阴影和非零几何继续 fail-closed。沿用任务779的 producer 回归。未运行验证。详见 `docs/task-registers/02-READER-781.md`。
+- 第二类任务782：修复任务779无阴影/零边框默认值被后续提交回退的问题，恢复 CSS native gate/parser 与 JVM/parser 回归；可见阴影和非零几何继续 fail-closed。沿用任务779的 producer 回归。未运行验证。详见 `docs/task-registers/02-READER-782.md`。
 
 # 项目快速启动与当前状态
 
