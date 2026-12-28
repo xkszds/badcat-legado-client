@@ -1,3 +1,9 @@
+# 2026-12-28｜保留 APNG 与动画 WebP 的浏览器动画语义（第二类专属编号 803）
+
+- Canvas 图片路径补齐 GIF 以外的 APNG 与动画 WebP 格式识别，覆盖 data URI、远程缓存文件、EPUB/MOBI 归档原始字节；静态 PNG/WebP 仍走原生路径，动画格式在 Canvas size map 发布前回 WebView。新增有界 chunk 解析与 JVM 回归源码。
+
+---
+
 # 2026-12-28｜闭合 EPUB/MOBI 无扩展名 GIF 动画兼容（第二类专属编号 802）
 
 - 只读 EPUB/MOBI 图片尺寸解析现在同步保留 GIF 文件签名元数据；普通 EPUB 资源、OPF cover、MOBI/KF8/PDB 无扩展名 GIF 在 Canvas size map 发布前回到 WebView。

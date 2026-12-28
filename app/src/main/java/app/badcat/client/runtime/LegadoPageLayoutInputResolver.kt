@@ -27,7 +27,7 @@ internal object LegadoPageLayoutInputResolver {
      */
     internal fun requiresLegacyImageFallback(imageSources: Iterable<String>): Boolean =
         imageSources.any {
-            LegadoPageImageFormat.isGifSource(it) ||
+            LegadoPageImageFormat.isAnimatedSource(it) ||
                 (LegadoPageDataImage.isDataImage(it) && LegadoPageDataImage.readSize(it) == null)
         }
 
@@ -144,8 +144,8 @@ internal object LegadoPageLayoutInputResolver {
                 // ImageProvider may have just downloaded an extensionless GIF into the
                 // book-scoped cache. Glide.asBitmap would retain only one frame, so do
                 // not publish a Canvas chapter for a resource identified by its bytes.
-                if (existingImageInfo?.isGif == true) return null
-                val cachedFileGif = if (existingImageInfo != null || models.book.isPdf ||
+                if (existingImageInfo?.isAnimated == true) return null
+                val cachedFileAnimated = if (existingImageInfo != null || models.book.isPdf ||
                     SvgUtils.isInlineSvgSource(source) ||
                     LegadoPageDataImage.isDataImage(source)
                 ) {
@@ -153,12 +153,12 @@ internal object LegadoPageLayoutInputResolver {
                 } else {
                     withContext(Dispatchers.IO) {
                         runCatching {
-                            LegadoPageImageFormat.isGifFile(BookHelp.getImage(models.book, source))
+                            LegadoPageImageFormat.isAnimatedFile(BookHelp.getImage(models.book, source))
                         }.getOrDefault(false)
                     }
                 }
                 if (!isRequestCurrent()) return null
-                if (cachedFileGif) return null
+                if (cachedFileAnimated) return null
                 snapshotImageSize(measured)?.let { sizes[source] = it }
             }
         }

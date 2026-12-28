@@ -92,7 +92,7 @@ internal object LegadoMobiImageDimensions {
             ) ?: return null
             val imageBytes = readRecord(recordIndex, MAX_MOBI_IMAGE_BYTES) ?: return null
             decodeSize(imageBytes)?.let {
-                LegadoCachedImageDimensions.ImageInfo(it, LegadoPageImageFormat.isGifBytes(imageBytes))
+                LegadoCachedImageDimensions.ImageInfo(it, LegadoPageImageFormat.isAnimatedBytes(imageBytes))
             }
         }
     }.getOrNull()

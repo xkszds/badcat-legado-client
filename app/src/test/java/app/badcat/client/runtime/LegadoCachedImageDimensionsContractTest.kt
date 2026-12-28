@@ -69,7 +69,7 @@ class LegadoCachedImageDimensionsContractTest {
     fun syntheticEpubCoverUsesPinnedOpfCoverResourceWithoutEpubFileOwner() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
 
-        assertTrue(source.contains("if (source == \"cover.jpeg\") return readEpubCoverImageSize(zip)"))
+        assertTrue(source.contains("if (source == \"cover.jpeg\") return readEpubCoverImageInfo(zip)"))
         assertTrue(source.contains("PackageDocumentReader.read(Resource(packageBytes, packageHref)"))
         assertTrue(source.contains("EpubResourceProvider(ZipFileWrapper(zip))"))
         assertTrue(source.contains("LazyResource(provider, entry.size, entry.name)"))
@@ -88,10 +88,10 @@ class LegadoCachedImageDimensionsContractTest {
         val mobi = projectFile("src/main/java/app/badcat/client/runtime/LegadoMobiImageDimensions.kt").readText()
         val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
         assertTrue(cached.contains("imageInfo(bytes)"))
-        assertTrue(cached.contains("LegadoPageImageFormat.isGifBytes(bytes)"))
-        assertTrue(mobi.contains("LegadoPageImageFormat.isGifBytes(imageBytes)"))
+        assertTrue(cached.contains("LegadoPageImageFormat.isAnimatedBytes(bytes)"))
+        assertTrue(mobi.contains("LegadoPageImageFormat.isAnimatedBytes(imageBytes)"))
         assertTrue(resolver.contains("existingImageInfo = LegadoCachedImageDimensions.readExistingInfo(models.book, source)"))
-        assertTrue(resolver.contains("if (existingImageInfo?.isGif == true) return null"))
+        assertTrue(resolver.contains("if (existingImageInfo?.isAnimated == true) return null"))
         assertTrue(resolver.contains("if (cachedFileGif) return null"))
     }
 
@@ -179,11 +179,32 @@ class LegadoCachedImageDimensionsContractTest {
         }
     }
 
+
+    @Test
+    fun animatedImageMetadataFlowsThroughArchiveAndRemoteResolverBeforeCanvasPublication() {
+        val format = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageImageFormat.kt").readText()
+        val dataImage = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageDataImage.kt").readText()
+        val cached = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
+        val mobi = projectFile("src/main/java/app/badcat/client/runtime/LegadoMobiImageDimensions.kt").readText()
+        val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        assertTrue(format.contains("private fun isAnimatedPng"))
+        assertTrue(format.contains("private fun isAnimatedWebp"))
+        assertTrue(format.contains("MAX_HEADER_SCAN_BYTES"))
+        assertTrue(dataImage.contains("LegadoPageImageFormat.isAnimatedBytes(payload.bytes)"))
+        assertTrue(cached.contains("data class ImageInfo(val size: Size, val isAnimated: Boolean)"))
+        assertTrue(cached.contains("LegadoPageImageFormat.isAnimatedBytes(bytes)"))
+        assertTrue(mobi.contains("LegadoPageImageFormat.isAnimatedBytes(imageBytes)"))
+        assertTrue(resolver.contains("LegadoPageImageFormat.isAnimatedSource(it)"))
+        assertTrue(resolver.contains("existingImageInfo?.isAnimated == true"))
+        assertTrue(resolver.contains("LegadoPageImageFormat.isAnimatedFile(BookHelp.getImage(models.book, source))"))
+        assertTrue(resolver.contains("if (cachedFileAnimated) return null"))
+    }
+
     @Test
     fun cachedGifSignatureIsCheckedAfterDimensionResolutionBeforeCanvasSizePublication() {
         val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
         val measured = resolver.indexOf("val measured = try")
-        val gifProbe = resolver.indexOf("LegadoPageImageFormat.isGifFile(BookHelp.getImage(models.book, source))")
+        val gifProbe = resolver.indexOf("LegadoPageImageFormat.isAnimatedFile(BookHelp.getImage(models.book, source))")
         val publishSize = resolver.indexOf("snapshotImageSize(measured)?.let { sizes[source] = it }")
         assertTrue(measured >= 0)
         assertTrue(gifProbe > measured)

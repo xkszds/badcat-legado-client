@@ -22,6 +22,11 @@ internal object LegadoPageDataImage {
     fun isDataImage(source: String): Boolean =
         source.trimStart().startsWith("data:image/", ignoreCase = true)
 
+    fun isAnimated(source: String): Boolean {
+        val payload = readPayload(source) ?: return false
+        return LegadoPageImageFormat.isAnimatedBytes(payload.bytes)
+    }
+
     fun readSize(source: String): Size? {
         val payload = readPayload(source) ?: return null
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

@@ -51,7 +51,7 @@ private const val MAX_EPUB_ENTRY_COUNT = 20_000
 private const val DEFAULT_EPUB_PACKAGE_PATH = "OEBPS/content.opf"
 
 object LegadoCachedImageDimensions {
-    data class ImageInfo(val size: Size, val isGif: Boolean)
+    data class ImageInfo(val size: Size, val isAnimated: Boolean)
 
     suspend fun readExistingInfo(book: Book, source: String): ImageInfo? = withContext(Dispatchers.IO) {
         if (source.isBlank()) return@withContext null
@@ -60,7 +60,7 @@ object LegadoCachedImageDimensions {
             val size = BitmapUtils.getImageSize(file.absolutePath)
                 ?: SvgUtils.getSize(file.absolutePath)
             return@withContext size?.let {
-                ImageInfo(it, LegadoPageImageFormat.isGifFile(file))
+                ImageInfo(it, LegadoPageImageFormat.isAnimatedFile(file))
             }
         }
         when {
@@ -160,7 +160,7 @@ object LegadoCachedImageDimensions {
     }.getOrNull()
 
     private fun imageInfo(bytes: ByteArray): ImageInfo? =
-        decodeImageSize(bytes)?.let { ImageInfo(it, LegadoPageImageFormat.isGifBytes(bytes)) }
+        decodeImageSize(bytes)?.let { ImageInfo(it, LegadoPageImageFormat.isAnimatedBytes(bytes)) }
 
     private fun decodeImageSize(bytes: ByteArray): Size? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

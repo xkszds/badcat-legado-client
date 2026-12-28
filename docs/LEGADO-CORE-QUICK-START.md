@@ -1,3 +1,9 @@
+# 第二类专属编号 803｜保留 APNG 与动画 WebP 的浏览器动画语义
+
+- Canvas 图片链现在在 data URI、远程缓存文件及 EPUB/MOBI 归档资源中识别 GIF/APNG/动画 WebP；静态 PNG/WebP 仍可进入 Canvas，动画资源在尺寸发布前走 WebView。新增有界 chunk sniff 与 JVM 回归源码。验证 NOT RUN，详见 docs/task-registers/02-READER-803.md。
+
+---
+
 # 第二类专属编号 802｜保留 EPUB/MOBI 无扩展名 GIF 的动画兼容
 
 - EPUB 普通资源/OPF cover 与 MOBI/KF8/PDB 无扩展名 GIF 现在由只读图片元数据同时返回尺寸与 GIF signature；Resolver 在发布 Canvas layout 前回 WebView。兼容 Size API 保留，回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-802.md。

@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜803
+
+- GIF 之外，APNG 与动画 WebP 也不再被 BitmapFactory/Glide.asBitmap 静态化：data URI、远程缓存、EPUB/MOBI 归档共用有界字节签名识别；静态 PNG/WebP 不误回退。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-803.md。
+
+---
+
 # 第二类最新迁移补记｜802
 
 - EPUB/MOBI 无扩展名归档 GIF 也通过只读 ImageInfo(size,isGif) 保留格式元数据，Resolver 在 Canvas 发布前 fallback；EPUB cover、MOBI/KF8/PDB 与缓存文件同一字节探测。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-802.md。
