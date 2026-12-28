@@ -1,5 +1,7 @@
 # 项目快速启动与当前状态
 
+- 第二类任务775：native CSS 接入显式 `unicode-bidi:normal` no-op；embed/override/isolate/plaintext 等需要 bidi run 模型的值继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-775.md`。
+
 - 第二类任务774：native CSS projection/parser 接入 hyphens:manual；无 U+00AD 软连字符时走 Canvas，含软连字符或 none/auto/inherit 明确 fallback，source/layout UTF-16 不变。新增 gate/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-774.md。
 
 - 第二类任务773：接入 direction:ltr 纯 LTR 安全子集；native CSS projection 仅放行 ltr，producer 检查 RTL/bidi 强字符及控制符，含双向内容继续 WebView fallback，direction:rtl 不支持。新增 CSS/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-773.md。

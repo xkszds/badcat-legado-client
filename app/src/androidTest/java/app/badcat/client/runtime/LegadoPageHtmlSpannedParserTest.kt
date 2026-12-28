@@ -2597,4 +2597,26 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+    @Test
+    fun explicitUnicodeBidiNormalIsNativeNoOpAndEmbeddingModesFailClosed() {
+        val inlineHtml = """<p style="unicode-bidi:normal">Keep normal bidi flow</p>"""
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(inlineHtml, density = 1f)
+        assertEquals(null, inline.unsupportedReason)
+        assertTrue(inline.spanned.toString().contains("Keep normal bidi flow"))
+        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
+
+        val stylesheetHtml = """<style>p { unicode-bidi:normal; }</style><p>Normal stylesheet bidi</p>"""
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(stylesheetHtml, density = 1f)
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.toString().contains("Normal stylesheet bidi"))
+        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
+
+        listOf("embed", "bidi-override", "isolate", "isolate-override", "plaintext", "inherit").forEach { mode ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="unicode-bidi:$mode">Must preserve bidi semantics</p>""", density = 1f,
+            )
+            assertTrue("$mode must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+    }
+
 }

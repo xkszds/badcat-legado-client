@@ -1,3 +1,12 @@
+# 第二类专属编号 775｜迁移 unicode-bidi:normal 显式默认声明
+
+- 日期：2026-12-28；基于 main `195468cca29e844b8bb2772c0077449c3ad57b5e`；承接任务774；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 用户 CSS profile、native projection 与 HTML Spanned parser 仅放行 `unicode-bidi:normal`，作为不创建 embedding/isolation 状态的 no-op；inline/stylesheet 可进入 Canvas measured pipeline。
+- `embed`、`bidi-override`、`isolate`、`isolate-override`、`plaintext`、`inherit` 继续 fail-closed；当前 Canvas 没有这些模式的 bidi run 模型。
+- 回归源码覆盖 JVM projection、inline/stylesheet parser、UTF-16 source/layout map 与 measured Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
+
+---
+
 # 第二类专属编号 774｜迁移 hyphens:manual 的无软连字符安全子集
 
 - 日期：2026-12-28；基于 main 4b9053be7c582c2fcfe7a1df41c59380eb0994d3；承接任务773；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

@@ -719,4 +719,29 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
     }
 
+    @Test
+    fun explicitUnicodeBidiNormalFlowsFromCssProfileIntoCanvasColumns() {
+        val html = """<p class="reader-paragraph">Normal Unicode Bidi Flow</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "unicode-bidi:normal; direction:ltr;"),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html, density = 1f, additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("Normal Unicode Bidi Flow", parsed.spanned.toString().trim())
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 300, imageStyle = null, imageSizes = emptyMap(),
+            visibleWidthPx = 300, parsedOverride = parsed,
+        )
+        assertTrue("unicode-bidi:normal must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("Normal Unicode Bidi Flow"))
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
 }

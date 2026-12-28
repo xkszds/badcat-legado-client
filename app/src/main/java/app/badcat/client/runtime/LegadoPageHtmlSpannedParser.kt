@@ -2203,6 +2203,7 @@ internal object LegadoPageHtmlSpannedParser {
         var textTransformNoneSpecified = false
         var directionLtrSpecified = false
         var hyphensManualSpecified = false
+        var unicodeBidiNormalSpecified = false
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2269,6 +2270,12 @@ internal object LegadoPageHtmlSpannedParser {
                     // discretionary line-break handling and is guarded in the producer.
                     if (!value.equals("manual", ignoreCase = true)) return null
                     hyphensManualSpecified = true
+                }
+                "unicode-bidi" -> {
+                    // The CSS initial value adds no embedding/isolation state.
+                    // Other modes need a native bidi run model and remain unsupported.
+                    if (!value.equals("normal", ignoreCase = true)) return null
+                    unicodeBidiNormalSpecified = true
                 }
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
@@ -2636,7 +2643,7 @@ internal object LegadoPageHtmlSpannedParser {
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
             whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified && !writingModeHorizontalTbSpecified &&
-            !textTransformNoneSpecified && !directionLtrSpecified && !hyphensManualSpecified) return null
+            !textTransformNoneSpecified && !directionLtrSpecified && !hyphensManualSpecified && !unicodeBidiNormalSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,

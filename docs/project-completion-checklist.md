@@ -1,3 +1,14 @@
+# 2026-12-28｜迁移 unicode-bidi:normal 显式默认声明（第二类专属编号 775）
+
+- 用户 CSS profile、native projection 与 HTML Spanned parser 仅接受 `unicode-bidi:normal` 并作为 no-op；不引入 embedding/isolation 状态，不改变正文、StaticLayout 测量或 UTF-16 source/layout map。
+- `embed`、`bidi-override`、`isolate`、`isolate-override`、`plaintext`、`inherit` 继续 fail-closed，复杂 bidi 语义保留 WebView fallback。
+- 新增 JVM projection、inline/stylesheet parser 和 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-775.md`。
+
+# 2026-12-28｜迁移 hyphens:manual 的无软连字符安全子集（第二类专属编号 774）
+
+- native CSS projection/parser 仅接受 `hyphens:manual`；无 U+00AD 软连字符时走 Canvas，含软连字符或 `none`/`auto`/`inherit` 继续 fallback，保持 source/layout UTF-16 不变。
+- 新增 CSS gate、parser marker 与 producer fail-closed 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-774.md`。
+
 # 2026-12-28｜将显式 writing-mode:horizontal-tb 默认声明迁入 Canvas（第二类专属编号 771）
 
 - native CSS/HTML parser 仅接受显式 `writing-mode:horizontal-tb` 并作为水平布局 no-op；不创建新的文字方向/布局状态，保持现有 StaticLayout、Canvas 列坐标和 source UTF-16 map。

@@ -580,4 +580,18 @@ class ReaderCssDocumentTest {
             }
     }
 
+    @Test
+    fun nativeCssProjectionAcceptsOnlyUnicodeBidiNormal() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "unicode-bidi:normal;"),
+        )
+        assertTrue(css != null && css.contains("unicode-bidi:normal"))
+        listOf("embed", "bidi-override", "isolate", "isolate-override", "plaintext", "inherit")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "unicode-bidi:$value;"),
+                ) == null)
+            }
+    }
+
 }
