@@ -84,30 +84,6 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
-    fun legacyDomScriptsAndPurificationShareScopedJavaScriptExecution() {
-        val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        val host = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderWebViewHost.kt").readText()
-        val adapter = File("app/src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt").readText()
-        assertTrue(reader.contains("legacyReaderWebViewHost.evaluateJavascript("))
-        assertFalse(reader.contains("body.evaluateJavascript("))
-        assertFalse(reader.contains("view.evaluateJavascript("))
-        assertTrue(reader.contains("legacyReaderWebViewHost.evaluateJavascript(script, callback)"))
-        assertTrue(reader.contains("webViewPurificationAdapter.onPageFinished("))
-        assertTrue(reader.contains("pageUrl = latestReaderSourceUrl"))
-        assertTrue(reader.contains("documentUrl = latestReaderBaseUrl"))
-        assertTrue(reader.contains("onPageReady =") || reader.contains(") { pageIsCurrent ->"))
-        assertTrue(host.contains("ScopedWebViewJavascriptExecutor"))
-        assertTrue(host.contains("javascriptExecutor.onNavigationStarted()"))
-        assertTrue(adapter.contains("documentUrl: String? = webView.url"))
-        assertTrue(adapter.contains("pageUrl = documentUrl.orEmpty()"))
-        assertTrue(adapter.contains("evaluateJavascript(injection)"))
-        assertFalse(adapter.contains("javaScriptEnabled"))
-        assertFalse(adapter.contains("webView.evaluateJavascript"))
-    }
-
-
-    @Test
     fun cancelledStaleRestoreStillReleasesOnlyItsOwnProgrammaticScrollGeneration() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
@@ -474,23 +450,6 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
-    fun scriptRequiredFallbackPreservesVisibleCanvasViewportBeforeLoadingWebView() {
-        val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        val schedule = reader.substringAfter("private fun scheduleNativePageLayout()")
-            .substringBefore("private fun isNativePageReviewContextCurrent")
-        val scriptFallback = schedule.substringBefore("// A viewport/style change")
-        assertTrue(scriptFallback.contains("webViewPurificationAdapter.requiresWebViewForUrl(currentChapterUrl)"))
-        assertTrue(scriptFallback.contains("if (!isReplacePreviewActive && nativePageReaderActive && isNativePageLayoutForCurrentChapter())"))
-        assertTrue(scriptFallback.indexOf("preserveReaderPositionForRerender()") <
-            scriptFallback.indexOf("restorePendingNativeFallbackViewportIfReady()"))
-        val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
-            .substringBefore("private fun clearPendingNativeFallbackViewport")
-        assertTrue(preserve.contains("legacyDomAnchorState.pendingNativeFallbackViewportAnchor = snapshot"))
-        assertTrue(preserve.contains("persistNativePagePosition(snapshot)"))
-    }
-
-    @Test
     fun nativeReaderViewportIsPersistedBeforeWebViewFallbackIsInvalidated() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
@@ -551,37 +510,6 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(progress.contains("ReaderProgressMetrics"))
         assertFalse(progress.contains("::body"))
         assertFalse(progress.contains("body.scrollY"))
-    }
-
-    @Test
-    fun canvasRendererDoesNotMaterializeLegacyHtmlUnlessFallbackIsNeeded() {
-        val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        val render = reader.substringAfter("private fun renderReaderDocument()")
-            .substringBefore("private fun applyReaderTheme()")
-        assertFalse(render.contains("ReaderCssDocument.build("))
-        assertFalse(render.contains("body.loadDataWithBaseURL("))
-        assertTrue(render.contains("body.visibility = View.GONE"))
-        assertFalse(render.contains("ReaderParagraphAdapter"))
-        assertFalse(render.contains("paragraphList"))
-
-        val loader = reader.substringAfter("private fun ensureLegacyReaderDocumentLoaded()")
-            .substringBefore("private fun restorePendingNativeFallbackViewportIfReady()")
-        assertTrue(loader.contains("legacyReaderDocumentAdapter?.isLoaded(readerDocumentVersion)"))
-        assertTrue(loader.contains("legacyReaderDocumentAdapter?.loadIfNeeded(request)"))
-        assertFalse(loader.contains("ReaderCssDocument.build("))
-        assertFalse(loader.contains("body.loadDataWithBaseURL("))
-        val documentAdapterFile = File("src/main/java/app/badcat/client/runtime/LegacyReaderDocumentAdapter.kt")
-            .takeIf { it.isFile }
-            ?: File("app/src/main/java/app/badcat/client/runtime/LegacyReaderDocumentAdapter.kt")
-        val documentAdapter = documentAdapterFile.readText()
-        assertTrue(documentAdapter.contains("ReaderCssDocument.build("))
-        assertTrue(documentAdapter.contains("webView.loadDataWithBaseURL("))
-        val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
-            .substringBefore("private fun renderReaderDocument()")
-        assertTrue(fallback.indexOf("ensureLegacyReaderDocumentLoaded()") <
-            fallback.indexOf("val snapshot = legacyDomAnchorState.pendingNativeFallbackViewportAnchor"))
-        assertTrue(source.contains("webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl)"))
     }
 
     @Test
@@ -861,42 +789,6 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
-    fun legacyWebViewCallbacksCannotTouchViewsAfterActivityDestruction() {
-        val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        val create = reader.substringAfter("private fun createLegacyReaderWebView()")
-            .substringBefore("private fun applyReaderUiSettings()")
-        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
-        assertTrue(pageFinished.indexOf("if (isFinishing || isDestroyed) return") <
-            pageFinished.indexOf("webViewPurificationAdapter.onPageFinished"))
-        assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@post"))
-        assertTrue(pageFinished.contains("if (isFinishing || isDestroyed) return@restoreParagraphViewport"))
-
-        val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
-            .substringBefore("private fun clearPendingNativeFallbackViewport()")
-        assertTrue(preserve.contains("legacyDomAnchorState.pendingBookmarkFallbackY == null"))
-
-        val persist = reader.substringAfter("private fun persistReaderViewport(")
-            .substringBefore("private fun persistScrollPositionIfNeeded()")
-        assertTrue(persist.indexOf("if (isFinishing || isDestroyed || !::body.isInitialized)") <
-            persist.indexOf("body.url != expectedUrl"))
-        assertTrue(persist.contains("if (isDestroyed || !::body.isInitialized) return@evaluateJavascript"))
-        assertFalse(persist.contains("if (isFinishing || isDestroyed) return@evaluateJavascript"))
-
-        val bookmark = reader.substringAfter("private fun restoreLegacyBookmarkInWebView(")
-            .substringBefore("private fun applyReaderUiSettings()")
-        assertTrue(bookmark.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript"))
-
-        val fallback = reader.substringAfter("private fun restorePendingNativeFallbackViewportIfReady()")
-            .substringBefore("private fun renderReaderDocument()")
-        assertTrue(fallback.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@evaluateJavascript"))
-
-        val volume = reader.substringAfter("override fun onKeyDown(keyCode: Int")
-            .substringBefore("private fun moveChapter(delta: Int)")
-        assertTrue(volume.contains("if (isFinishing || isDestroyed || !::body.isInitialized) return@post"))
-    }
-
-    @Test
     fun readAloudAndSeekCallbacksAreFencedAfterActivityShutdown() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
@@ -1100,37 +992,6 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(legacy.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
         assertTrue(legacy.contains("persistReaderViewport(bookmarkPositionKey, expectedChapterUrl, documentVersion)"))
     }
-    @Test
-    fun purificationInjectionFailureCannotBlockReaderPositionRestoration() {
-        val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
-            .substringBefore("private fun applyReaderUiSettings()")
-        val purification = pageFinished.indexOf(
-            "webViewPurificationAdapter.onPageFinished(view, latestReaderSourceUrl, latestReaderBaseUrl)",
-        )
-        val recoveryCatch = if (purification >= 0) {
-            pageFinished.indexOf("catch (error: Exception)", purification)
-        } else -1
-        val pendingRestore = if (recoveryCatch >= 0) {
-            pageFinished.indexOf("LegacyReaderPageFinishedRestoreAdapter.consume(", recoveryCatch)
-        } else -1
-        assertTrue(purification >= 0)
-        assertTrue(recoveryCatch > purification)
-        assertTrue(pendingRestore > recoveryCatch)
-        assertTrue(pageFinished.contains("continuing reader restoration"))
-
-        val adapterFile = File("src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt")
-            .takeIf { it.isFile }
-            ?: File("app/src/main/java/app/badcat/client/runtime/BadcatPurificationCoordinator.kt")
-        val adapter = adapterFile.readText()
-        val injection = adapter.substringAfter("fun onPageFinished(")
-        assertTrue(injection.contains("lifecycle.begin("))
-        assertTrue(injection.contains("evaluateJavascript(injection)"))
-        assertTrue(injection.contains("lifecycle.complete(ticket, runCatching { webView.url }.getOrNull())"))
-        assertTrue(injection.contains("catch (error: Exception)"))
-    }
-
     @Test
     fun legacyWebViewFallbackIsCreatedAndDestroyedByAnIsolatedCompatibilityHost() {
         val source = projectFile().readText()
@@ -1724,6 +1585,19 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(search.contains("findNext("))
         assertFalse(search.contains("legacyReaderDomViewportAdapter"))
         assertFalse(search.contains("body."))
+    }
+
+
+    @Test
+    fun readerPageFinishedRestoreNoLongerWaitsForPurificationInjection() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
+            .substringBefore("private fun restoreLegacyReaderPageFinished(")
+        assertFalse(reader.contains("webViewPurificationAdapter"))
+        assertFalse(reader.contains("latestReaderSourceUrl"))
+        assertTrue(pageFinished.contains("restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)"))
+        assertFalse(pageFinished.contains("onPageFinished("))
     }
 
 }

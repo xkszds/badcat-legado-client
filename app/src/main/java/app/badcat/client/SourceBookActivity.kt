@@ -147,7 +147,6 @@ class SourceBookActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
      private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var engine: ReadingEngine
-    private lateinit var webViewPurificationAdapter: app.badcat.client.runtime.BadcatWebViewPurificationAdapter
     private lateinit var sourceId: String
     private lateinit var bookUrl: String
     private lateinit var bookName: String
@@ -198,7 +197,6 @@ class SourceBookActivity : Activity() {
             .takeIf { it != Int.MIN_VALUE }
         val engineFactory = BadcatRuntimeBootstrap.factory(applicationContext)
         engine = engineFactory.create()
-        webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
 
         status = TextView(this).apply {
             text = candidateIntro?.takeIf { it.isNotBlank() } ?: "正在加载书籍详情…"
@@ -792,7 +790,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var engine: ReadingEngine
-    private lateinit var webViewPurificationAdapter: app.badcat.client.runtime.BadcatWebViewPurificationAdapter
     private lateinit var status: TextView
     private lateinit var body: android.webkit.WebView
     private lateinit var legacyReaderWebViewHost: LegacyReaderWebViewHost
@@ -936,7 +933,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 private var lastScrollPositionPersistedAt: Long = 0L
     private var readerDocumentVersion: Long = 0L
     private var latestReaderBaseUrl: String = "https://reader.invalid/"
-    private var latestReaderSourceUrl: String = ""
     private var readingSessionStartedAt: Long = 0L
     private var cachedBatteryPercent: Int? = null
     private val preferences by lazy {
@@ -1006,7 +1002,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         super.onCreate(savedInstanceState)
         val engineFactory = BadcatRuntimeBootstrap.factory(applicationContext)
         engine = engineFactory.create()
-        webViewPurificationAdapter = engineFactory.webViewPurificationAdapter()
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         bookUrl = intent.getStringExtra(EXTRA_BOOK_URL).orEmpty()
         bookName = intent.getStringExtra(EXTRA_BOOK_NAME).orEmpty()
@@ -2267,38 +2262,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         persistScrollPositionIfNeeded()
     }
     private fun onLegacyReaderPageFinished(view: android.webkit.WebView, url: String?) {
-        if (isFinishing || isDestroyed) return
-        // Ignore callbacks from an older HTML load; only the newest document
-        // may consume the pending bookmark/scroll restoration position.
-        if (url != latestReaderBaseUrl) return
+        if (isFinishing || isDestroyed || url != latestReaderBaseUrl) return
         val documentVersion = readerDocumentVersion
         val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
-        try {
-            webViewPurificationAdapter.onPageFinished(
-                webView = view,
-                pageUrl = latestReaderSourceUrl,
-                documentUrl = latestReaderBaseUrl,
-                evaluateJavascript = { script, callback ->
-                    legacyReaderWebViewHost.evaluateJavascript(script, callback)
-                },
-            ) { pageIsCurrent ->
-                if (pageIsCurrent &&
-                    legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-                ) {
-                    restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)
-                }
-            }
-        } catch (error: Exception) {
-            // Optional AdBlock/AdMark injection must never block reading-position restoration.
-            android.util.Log.w(
-                "BadcatReader",
-                "WebView purification callback failed; continuing reader restoration",
-                error,
-            )
-            if (legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)) {
-                restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)
-            }
-        }
+        restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)
     }
 
     /** Run bookmark/viewport restoration only after the current page's optional DOM injection settles. */
@@ -6673,7 +6640,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             pageReaderView.visibility = View.INVISIBLE
         }
         readerScrollState.invalidate()
-        latestReaderSourceUrl = currentChapterUrl
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         // A same-chapter rerender (resume/theme/font changes) replaces the pending
         // WebView document, but must not invalidate an in-flight legacy bookmark restore.

@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜814
+
+- 移除 SourceBookActivity/SourceChapterActivity 的 BadcatWebViewPurificationAdapter 持有与初始化；reader page-finished callback 不再执行 AdBlock/AdMark WebView injection，直接进入暂留的 bookmark/viewport restore。移除 latestReaderSourceUrl 注入专属状态；保留 BadcatPurificationCoordinator/URL policy 给非 reader WebView。验证 NOT RUN。详见 `docs/task-registers/02-READER-814.md`。
+
+---
+
 # 第二类最新迁移补记｜813
 
 - 删除 `scheduleNativePageLayout()` 中 `requiresWebViewForUrl(currentChapterUrl)` 的 WebView fallback early-return，避免 Badcat DOM 净化策略把章节挡在 Canvas layout 之外；保留 coordinator URL policy 供非 reader WebView 使用。reader-side page-finished injection/host 仍待后续任务退役。验证 NOT RUN。详见 `docs/task-registers/02-READER-813.md`。

@@ -216,18 +216,12 @@ class BadcatPurificationModelsTest {
     }
 
     @Test
-    fun webViewPurificationUsesTheActualChapterUrlNotTheSyntheticDocumentBase() {
+    fun readerPageFinishedDoesNotInjectWebViewPurificationCallbacks() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        assertTrue(activity.contains("latestReaderSourceUrl = currentChapterUrl"))
-        assertTrue(activity.contains("webViewPurificationAdapter.onPageFinished("))
-        assertTrue(activity.contains("val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()"))
+        assertFalse(activity.contains("webViewPurificationAdapter"))
+        assertFalse(activity.contains("latestReaderSourceUrl"))
         assertTrue(activity.contains("restoreLegacyReaderPageFinished(view, url, documentVersion, hostDocumentGeneration)"))
-        assertTrue(activity.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
-        assertFalse(activity.contains("restoreLegacyReaderPageFinished(view, url, documentVersion)"))
-        assertTrue(activity.contains("legacyReaderWebViewHost.evaluateJavascript(script, callback)"))
-        assertFalse(activity.contains("webViewPurificationAdapter.onPageFinished(view, url.orEmpty())"))
     }
-
 
     @Test
     fun webViewDeleteCallbackPayloadEscapesOpaqueRuleTextAsJson() {

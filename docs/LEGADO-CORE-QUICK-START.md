@@ -1,3 +1,9 @@
+# 第二类专属编号 814｜移除阅读器 AdBlock/AdMark WebView 注入 callback
+
+- Reader/detail 不再持有 BadcatWebViewPurificationAdapter；page-finished callback 直接执行仍暂留的 bookmark/viewport restore，不再注入或等待 AdBlock/AdMark 脚本。保留 coordinator/URL policy 供非 reader WebView。验证 NOT RUN。详见 `docs/task-registers/02-READER-814.md`。
+
+---
+
 # 第二类专属编号 813｜解除 Badcat DOM 净化策略对 Canvas 阅读的阻断
 
 - Canvas layout 不再因 `requiresWebViewForUrl` 判定而 return/等待旧 fallback；章节继续进入 native CSS 与 page layout。保留 URL policy 供非 reader WebView。后续任务继续移除 reader-side page-finished injection/host。验证 NOT RUN。详见 `docs/task-registers/02-READER-813.md`。
