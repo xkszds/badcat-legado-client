@@ -1,3 +1,13 @@
+# 第二类专属编号 762｜将 HTML <pre> 基础保留空白迁入 Canvas
+
+- 日期：2026-12-28；基于 main `1c06b70176d7579a006b3ca914830a2df772db01`；承接任务761；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 生产迁移：source-layout walker 按活动 `<pre>` 元素作用域切换保留空白模式；空格与 TAB 不折叠，LF/CR/CRLF 与 form-feed 映射为保留换行；实体 TAB 同样保留。CSS/inline author style 存在时因尚未完成 white-space cascade 计算，继续 fail-closed，不猜测覆盖关系。
+- 回归源码：parser instrumentation 锁定重复空格、tab、实体 tab、换行和 source/layout UTF-16 双向坐标；HTML layout producer instrumentation 确认该正文实际进入 StaticLayout/Canvas measured columns。
+- 边界：仅迁移无作者 CSS 覆盖的 HTML `<pre>` 基础行为；CSS `pre-wrap`、`pre-line`、`nowrap`、`break-spaces` 与 CSS cascade 继续 fail-closed。未删除旧阅读器主体/WebView fallback。Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。
+- 下一条第二类专属编号 763。
+
+---
+
 # 第二类专属编号 761｜锁定空白折叠后的正文坐标映射
 
 - 日期：2026-12-28；承接任务760；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

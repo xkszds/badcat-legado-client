@@ -1652,8 +1652,11 @@ internal object LegadoPageHtmlSpannedParser {
             .toList()
         val cssPrepass = buildCssElementFacts(html, removedRawTextRanges)
         val elementFacts = cssPrepass.facts
-        if (cssPrepass.hasPreformattedElement) {
-            unsupportedReason = unsupportedReason ?: "html-preformatted-whitespace-unsupported"
+        // A bare HTML <pre> uses the browser's built-in preformatted whitespace mode.
+        // Keep it native only when no author CSS can override its inherited white-space behavior;
+        // computed CSS white-space modes remain fail-closed until their cascade is projected here.
+        if (cssPrepass.hasPreformattedElement && (rawCssText.isNotBlank() || hasInlineStyle)) {
+            unsupportedReason = unsupportedReason ?: "html-preformatted-whitespace-css-unsupported"
         }
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
@@ -3547,6 +3550,7 @@ internal object LegadoPageHtmlSpannedParser {
             var sourceCursor = 0
             var layoutCursor = 0
             var buttonDepth = 0
+            var preformattedDepth = 0
             var buttonActionStarted = false
             val plain = spanned.toString()
             fun appendOutputGap(target: Int) {
@@ -3585,11 +3589,15 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 return true
             }
+            fun updatePreformattedDepth() {
+                preformattedDepth = sourceElements.count { it.first.equals("pre", ignoreCase = true) }
+            }
             fun closeSourceElementsThrough(index: Int) {
                 while (sourceElements.size > index) {
                     val (_, closedIndex) = sourceElements.removeAt(sourceElements.lastIndex)
                     appendSyntheticFor(closedIndex, after = true)
                 }
+                updatePreformattedDepth()
             }
             fun appendTextRange(start: Int, end: Int): Boolean {
                 if (start >= end) return true
@@ -3599,7 +3607,11 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 val marker = if (buttonDepth > 0) html.indexOf(BUTTON_SPLIT, start).takeIf { it in start until end } else null
                 val visibleEnd = marker ?: end
-                if (visibleEnd > start && !appendTextUnits(html, start, visibleEnd, builder, plain, { layoutCursor }, { layoutCursor = it })) return false
+                if (visibleEnd > start && !appendTextUnits(
+                        html, start, visibleEnd, builder, plain, preformattedDepth > 0,
+                        { layoutCursor }, { layoutCursor = it },
+                    )
+                ) return false
                 if (marker != null) {
                     builder.skipSource(end - marker)
                     buttonActionStarted = true
@@ -3703,7 +3715,10 @@ internal object LegadoPageHtmlSpannedParser {
                         name.isNotEmpty() && !tag.endsWith("/>") &&
                         name.lowercase() !in setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
                             "link", "meta", "param", "source", "track", "wbr", "style", "script")
-                    ) sourceElements += name to elementIndex
+                    ) {
+                        sourceElements += name to elementIndex
+                        updatePreformattedDepth()
+                    }
                     sourceCursor = tagEnd
                     if (!tag.startsWith("</") && !tag.startsWith("<!") && !tag.startsWith("<?") &&
                         name.isNotEmpty() && name.lowercase() !in setOf("area", "base", "br", "col", "embed",
@@ -3791,7 +3806,16 @@ internal object LegadoPageHtmlSpannedParser {
         return html.length
     }
 
-    private fun appendTextUnits(sourceHtml: String, start: Int, end: Int, builder: LegadoPageSourceLayoutMap.Builder, output: String, getLayoutCursor: () -> Int, setLayoutCursor: (Int) -> Unit): Boolean {
+    private fun appendTextUnits(
+        sourceHtml: String,
+        start: Int,
+        end: Int,
+        builder: LegadoPageSourceLayoutMap.Builder,
+        output: String,
+        preserveWhitespace: Boolean,
+        getLayoutCursor: () -> Int,
+        setLayoutCursor: (Int) -> Unit,
+    ): Boolean {
         var index = start
         while (index < end) {
             val sourceStart = index
@@ -3817,22 +3841,37 @@ internal object LegadoPageHtmlSpannedParser {
                 }
             } else if (sourceHtml[index] == '\r') {
                 rawLength = if (index + 1 < end && sourceHtml[index + 1] == '\n') 2 else 1
-                decoded = " "
+                decoded = if (preserveWhitespace) "\n" else " "
                 replacement = true
             } else if (sourceHtml[index] == '\n' || sourceHtml[index] == '\t' || sourceHtml[index] == '\u000C') {
                 rawLength = 1
-                decoded = " "
-                replacement = true
+                decoded = when {
+                    !preserveWhitespace -> " "
+                    sourceHtml[index] == '\t' -> "\t"
+                    else -> "\n"
+                }
+                replacement = decoded[0] != sourceHtml[index]
             } else {
                 rawLength = Character.charCount(Character.codePointAt(sourceHtml, index))
                 decoded = sourceHtml.substring(index, index + rawLength)
             }
-            if (decoded.length == 1 && (decoded[0] == '\t' || decoded[0] == '\n' || decoded[0] == '\u000C' || decoded[0] == '\r')) {
+            if (preserveWhitespace) {
+                val normalized = decoded.replace("\r\n", "\n")
+                    .replace('\r', '\n')
+                    .replace('\u000C', '\n')
+                if (normalized != decoded) {
+                    decoded = normalized
+                    replacement = true
+                }
+            } else if (decoded.length == 1 &&
+                (decoded[0] == '\t' || decoded[0] == '\n' || decoded[0] == '\u000C' || decoded[0] == '\r')
+            ) {
                 decoded = " "
                 replacement = true
             }
             val cursor = getLayoutCursor()
-            val collapsible = decoded.length == 1 && (decoded[0] == ' ' || decoded[0] == '\n')
+            val collapsible = !preserveWhitespace && decoded.length == 1 &&
+                (decoded[0] == ' ' || decoded[0] == '\n')
             val previousIsWhitespace = cursor == 0 || output[cursor - 1] == ' ' || output[cursor - 1] == '\n'
             val generatedBreakAhead = cursor < output.length && output[cursor] == '\n'
             if (collapsible && (previousIsWhitespace || generatedBreakAhead)) {

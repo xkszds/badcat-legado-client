@@ -1315,4 +1315,27 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.count { it.text == "\u2060" } == 2)
         assertTrue(column.endPx - column.startPx in 11f..13f)
     }
+    @Test
+    fun htmlPreformattedWhitespaceIsMeasuredAndKeptOnCanvas() {
+        val html = "<pre>Alpha  \tBeta\n  Gamma</pre>"
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 18f; density = 1f },
+            chapterStartUtf16 = 23,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 180,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 180,
+        )
+        assertTrue("HTML pre should remain native: ${result.unsupportedReason}", result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+        val measuredText = columns.joinToString("") { it.text }
+        assertTrue(measuredText.contains("Alpha  \tBeta"))
+        assertTrue(measuredText.contains("Gamma"))
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
 }
