@@ -1,3 +1,9 @@
+## 2026-12-28 follow-up｜第二类专属任务 760：显式默认断行声明迁入 Canvas
+
+- native CSS gate 与 HTML Spanned parser 接受 `word-break:normal`、`overflow-wrap:normal`，将其视为无额外绘制 span 的有效默认语义；真实断行仍由 StaticLayout 测量后投影到 Canvas columns。
+- `break-all`、`keep-all`、`anywhere`、`break-word` 等非默认模式继续 fail-closed；不承诺浏览器与 Android 所有 Unicode 断行算法等价。
+- 回归源码覆盖 gate、HTML parser/source map 和 measured HTML producer；未运行构建、测试或 CI。
+
 ## 2026-12-28 follow-up｜第二类专属任务 759：CSS white-space: normal 迁入 Canvas
 
 - native CSS gate 仅接受 `white-space:normal`；HTML CSS parser 将其识别为有效 no-op style，而真实空白归一化由 source-map-aware text mapper 完成：ASCII space/tab/CR/LF/form-feed 折叠，NBSP 保留。

@@ -1228,6 +1228,17 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun explicitNormalWordBreakAndOverflowWrapRemainNativeThroughMeasuredHtmlLayout() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            """<p style="word-break:normal;overflow-wrap:normal">A long unbrokenword followed by ordinary words</p>""",
+            TextPaint().apply { textSize = 18f; density = 1f }, 0, 1, 0f, 110, null, emptyMap(), 110,
+        )
+        assertTrue("normal line breaking should stay on Canvas: ${result.unsupportedReason}", result.isComplete)
+        assertTrue(result.measuredLines.isNotEmpty())
+        assertTrue(result.sourceLayoutMap?.layoutLengthUtf16 != null)
+    }
+
+    @Test
     fun hangingTextIndentMovesContinuationLinesInsteadOfTheFirstLine() {
         val text = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
         val result = LegadoPageHtmlLayoutProducer.produce(

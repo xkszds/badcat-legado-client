@@ -281,6 +281,14 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsOnlyNormalWordBreakAndOverflowWrapForCanvas() {
+        listOf("word-break:normal;", "overflow-wrap:normal;", "word-break:normal; overflow-wrap:normal;")
+            .forEach { declaration -> assertTrue(declaration, ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to declaration)) != null) }
+        listOf("word-break:break-all;", "word-break:keep-all;", "overflow-wrap:anywhere;", "overflow-wrap:break-word;")
+            .forEach { declaration -> assertTrue(declaration, ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to declaration)) == null) }
+    }
+
+    @Test
     fun nativeCssProjectionSupportsHangingTextIndentAndRejectsUnmodeledFlags() {
         listOf("2em hanging", "hanging 2em", "12px hanging", "10% hanging", "0 hanging")
             .forEach { value ->

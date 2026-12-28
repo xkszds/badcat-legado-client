@@ -1,3 +1,10 @@
+# 第二类专属编号 760｜将显式默认断行声明迁入 Canvas
+
+- 日期：2026-12-28；基线 main：f342b243a9bca5e78be44cf4e325c32b61e9166a；承接任务759；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 迁移：native gate 与 Spanned parser 仅接受 `word-break:normal`、`overflow-wrap:normal`，作为无绘制语义声明复用 StaticLayout 默认断行与 Canvas/source-map 列投影。
+- 边界：非默认断行模式继续 fail-closed；不宣称浏览器与 Android 对所有 Unicode 的断行算法完全等价，不删除 WebView fallback。
+- 回归源码覆盖 gate、parser/source map 和 measured HTML producer；仅静态复核，未运行构建/测试/CI。
+
 # 第二类专属编号 759｜将 CSS white-space: normal 显式兼容迁入 Canvas
 
 - 日期：2026-12-28；基线 main：b04f3f4a7702715fec8bb275371727a70d96bef9；承接任务758；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

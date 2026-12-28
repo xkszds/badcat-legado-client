@@ -1503,6 +1503,21 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun normalWordBreakAndOverflowWrapUseNativeDefaultLineBreaking() {
+        val html = """<style>p { word-break: normal; overflow-wrap: normal; }</style><p>LongWord and ordinary words</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("LongWord and ordinary words", parsed.spanned.toString().trim())
+        assertTrue(parsed.sourceLayoutMap?.layoutLengthUtf16 == parsed.spanned.length)
+        listOf("""<p style="word-break:break-all">Unsupported</p>""",
+            """<p style="word-break:keep-all">Unsupported</p>""",
+            """<p style="overflow-wrap:anywhere">Unsupported</p>""",
+            """<p style="overflow-wrap:break-word">Unsupported</p>""").forEach {
+            assertTrue(LegadoPageHtmlSpannedParser.parseWithSourceMap(it, density = 1f).unsupportedReason != null)
+        }
+    }
+
+    @Test
     fun hangingTextIndentKeepsTheFirstLineFlushAndIndentsContinuationLines() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>p.em { text-indent: hanging 2em; } p.percent { text-indent: 10% hanging; } p.px { text-indent: 12px hanging; }</style>

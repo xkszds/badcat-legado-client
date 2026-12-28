@@ -156,7 +156,7 @@ internal object ReaderCssDocument {
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
             "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "vertical-align", "word-spacing",
-            "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space")
+            "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap")
         val declaredProperties = rules.flatMap { (_, rawDeclarations) ->
             sanitizeDeclarations(rawDeclarations).split(';').filter(String::isNotBlank).map { declaration ->
                 declaration.substringBefore(':').trim().lowercase()
@@ -175,7 +175,7 @@ internal object ReaderCssDocument {
                     val priorityValue = parseImportantPriority(declaration.substringAfter(':', ""))
                     val value = priorityValue.value
                     property !in supported ||
-                        (property == "white-space" && !value.equals("normal", ignoreCase = true)) ||
+                        (property in setOf("white-space", "word-break", "overflow-wrap") && !value.equals("normal", ignoreCase = true)) ||
                         ((property == "font-variant" || property == "font-variant-caps") &&
                             value.lowercase() !in setOf("normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase", "titling-caps")) ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||

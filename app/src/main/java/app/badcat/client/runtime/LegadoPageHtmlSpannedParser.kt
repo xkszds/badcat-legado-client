@@ -1951,6 +1951,8 @@ internal object LegadoPageHtmlSpannedParser {
         val textIndentPx: Int? = null, val textIndentEm: Float? = null,
         val textIndentPercent: Float? = null, val textIndentHanging: Boolean = false,
         val whiteSpaceNormalSpecified: Boolean = false,
+        val wordBreakNormalSpecified: Boolean = false,
+        val overflowWrapNormalSpecified: Boolean = false,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
@@ -2164,6 +2166,8 @@ internal object LegadoPageHtmlSpannedParser {
         var textIndentPercent: Float? = null
         var textIndentHanging = false
         var whiteSpaceNormalSpecified = false
+        var wordBreakNormalSpecified = false
+        var overflowWrapNormalSpecified = false
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2194,6 +2198,14 @@ internal object LegadoPageHtmlSpannedParser {
                 "white-space" -> {
                     if (!value.equals("normal", ignoreCase = true)) return null
                     whiteSpaceNormalSpecified = true
+                }
+                "word-break" -> {
+                    if (!value.equals("normal", ignoreCase = true)) return null
+                    wordBreakNormalSpecified = true
+                }
+                "overflow-wrap" -> {
+                    if (!value.equals("normal", ignoreCase = true)) return null
+                    overflowWrapNormalSpecified = true
                 }
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
@@ -2560,7 +2572,7 @@ internal object LegadoPageHtmlSpannedParser {
             fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
-            !whiteSpaceNormalSpecified) return null
+            !whiteSpaceNormalSpecified && !wordBreakNormalSpecified && !overflowWrapNormalSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -2573,6 +2585,8 @@ internal object LegadoPageHtmlSpannedParser {
             textIndentPx = textIndentPx, textIndentEm = textIndentEm, textIndentPercent = textIndentPercent,
             textIndentHanging = textIndentHanging,
             whiteSpaceNormalSpecified = whiteSpaceNormalSpecified,
+            wordBreakNormalSpecified = wordBreakNormalSpecified,
+            overflowWrapNormalSpecified = overflowWrapNormalSpecified,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
