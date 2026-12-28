@@ -8,6 +8,23 @@ import java.io.File
 class SourceChapterReadAloudHostContractTest {
 
     @Test
+    fun readAloudHighlightUsesOnlyTheNativeCanvasSurface() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val highlight = reader.substringAfter("private fun applyReadAloudHighlight(")
+            .substringBefore("private fun clearReadAloudHighlight()")
+        val clear = reader.substringAfter("private fun clearReadAloudHighlight()")
+            .substringBefore("override fun showReadAloudStatus(")
+        assertFalse(reader.contains("LegacyReaderDomReadAloudAdapter"))
+        assertFalse(reader.contains("legacyReaderDomReadAloudAdapter"))
+        assertTrue(highlight.contains("pageReaderView.setReadAloudPosition("))
+        assertTrue(highlight.contains("if (!nativePageReaderActive || !::pageReaderView.isInitialized) return@post"))
+        assertFalse(highlight.contains("evaluateJavascript"))
+        assertTrue(clear.contains("pageReaderView.clearReadAloudPosition()"))
+        assertFalse(clear.contains("evaluateJavascript"))
+    }
+
+    @Test
     fun legacyHtmlDocumentConstructionAndLoadFenceAreOwnedByCompatibilityAdapter() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

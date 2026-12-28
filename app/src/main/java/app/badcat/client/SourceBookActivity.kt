@@ -41,7 +41,6 @@ import app.badcat.client.runtime.LegacyReaderWebViewHost
 import app.badcat.client.runtime.LegacyReaderDocumentAdapter
 import app.badcat.client.runtime.LegacyReaderDocumentRequest
 import app.badcat.client.runtime.LegacyReaderDomViewportAdapter
-import app.badcat.client.runtime.LegacyReaderDomReadAloudAdapter
 import app.badcat.client.runtime.LegacyReaderPageFinishedRestoreAdapter
 import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
@@ -800,7 +799,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var legacyReaderWebViewHost: LegacyReaderWebViewHost
     private var legacyReaderDocumentAdapter: LegacyReaderDocumentAdapter? = null
     private var legacyReaderDomViewportAdapter: LegacyReaderDomViewportAdapter? = null
-    private var legacyReaderDomReadAloudAdapter: LegacyReaderDomReadAloudAdapter? = null
     private var pendingReaderFragmentChapterUrl: String? = null
     private var pendingReaderFragmentId: String? = null
     private var pendingReaderBookmarkChapterUrl: String? = null
@@ -1520,55 +1518,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         speechGeneration: Long? = null,
     ) {
         if (!readAloudHostActive) return
-        val documentVersion = readerDocumentVersion
         val chapterUrl = currentChapterUrl
         mainHandler.post {
             if (!readAloudHostActive || isFinishing || isDestroyed ||
                 currentChapterText.isEmpty() || chapterUrl != currentChapterUrl ||
                 (speechGeneration != null && !readerScrollState.isSpeechRequestCurrent(speechGeneration))
             ) return@post
+            // DOM-based highlighting belonged to the retired WebView renderer.
+            // The native Canvas renderer is the only supported reader surface now.
+            if (!nativePageReaderActive || !::pageReaderView.isInitialized) return@post
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
-            // The native Canvas renderer owns its highlight state.
-            // It must not be gated by a hidden/stale WebView document generation.
-            if (nativePageReaderActive) {
-                nativePageOffsetTable?.let { table ->
-                    nativePageLayoutResult?.sourceLayoutMap?.let { map ->
-                        pageReaderView.setReadAloudPosition(
-                            target, map, nativePageLayoutResult?.chapter?.titleLayoutLength ?: 0, table,
-                        )
-                    }
-                }
-                updateReaderProgress()
-                return@post
-            }
-            // Only the legacy DOM renderer depends on WebView initialization and document version.
-            if (!::body.isInitialized || documentVersion != readerDocumentVersion) return@post
-            val domReadAloudAdapter = legacyReaderDomReadAloudAdapter ?: return@post
-            val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
-            val scrollGeneration = if (scrollIntoView) {
-                readerScrollState.beginProgrammaticScroll()
-            } else null
-            var callbackDelivered = false
-            try {
-                domReadAloudAdapter.highlight(target, scrollIntoView) { result ->
-                    if (callbackDelivered) return@highlight
-                    callbackDelivered = true
-                    if (scrollGeneration != null) {
-                        val completed = readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                        if (completed && result == "true" && !isFinishing && !isDestroyed &&
-                            documentVersion == readerDocumentVersion && chapterUrl == currentChapterUrl &&
-                            legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-                        ) saveCurrentScrollPosition()
-                    }
-                }
-            } catch (error: Exception) {
-                android.util.Log.w("BadcatReader", "Legacy DOM read-aloud highlight failed", error)
-                if (!callbackDelivered && scrollGeneration != null) {
-                    callbackDelivered = true
-                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
+            nativePageOffsetTable?.let { table ->
+                nativePageLayoutResult?.sourceLayoutMap?.let { map ->
+                    pageReaderView.setReadAloudPosition(
+                        target, map, nativePageLayoutResult?.chapter?.titleLayoutLength ?: 0, table,
+                    )
                 }
             }
+            updateReaderProgress()
         }
     }
 
@@ -1577,10 +1545,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         mainHandler.post {
             if (!readAloudHostActive || isFinishing || isDestroyed) return@post
             if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
-            // The DOM is consulted only when the legacy renderer owns the visible chapter.
-            if (!nativePageReaderActive && ::body.isInitialized) {
-                runCatching { legacyReaderDomReadAloudAdapter?.clear() }
-            }
         }
     }
 
@@ -2263,7 +2227,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         body = legacyReaderWebViewHost.webView
         legacyReaderDocumentAdapter = LegacyReaderDocumentAdapter(this, body)
         legacyReaderDomViewportAdapter = LegacyReaderDomViewportAdapter(legacyReaderWebViewHost::evaluateJavascript)
-        legacyReaderDomReadAloudAdapter = LegacyReaderDomReadAloudAdapter(legacyReaderWebViewHost::evaluateJavascript)
         readerScroll = body
         readerContent.addView(body, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -6840,11 +6803,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         legacyDomAnchorState.clearPendingNativeFallbackViewport(expectedAnchor)
     }
 
-    /**
-     * Materialize the compatibility document only after a native Canvas gate needs fallback.
-     * HTML construction and document-version load fencing live in the compatibility adapter;
-     * Activity retains chapter identity and renderer visibility.
-     */
     /**
      * The legacy WebView renderer has been explicitly retired. Keep this narrow
      * rejection point while remaining callers are removed from the Activity.

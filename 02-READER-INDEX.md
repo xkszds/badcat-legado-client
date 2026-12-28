@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜807
+
+- 任务806关闭正文 WebView fallback 后，DOM 朗读高亮适配器已没有可用 renderer owner。任务807从 SourceChapterActivity 移除旧 DOM 朗读 adapter 的字段/创建/调用；朗读高亮只保留 Canvas native source-map 绘制，未就绪时安全跳过。删除 adapter 与其专属测试，新增 Activity contract。其余 WebView host、DOM 书签/视口迁移、page-finished/净化及 HTML builder 仍待继续清理；验证 NOT RUN。详见 `docs/task-registers/02-READER-807.md`。
+
+---
+
 # 第二类最新迁移补记｜806
 
 - 用户确认接受旧阅读器 DOM/像素书签迁移、特殊 HTML/CSS/动画资源浏览器兼容、DOM 朗读高亮及阅读页 AdBlock/AdMark 注入暂时丢失。任务806开始强制 Canvas-only：native layout gate 不通过时不再创建/加载 WebView，而是显示明确不可用状态；旧 DOM 书签无法映射时提示不支持。此提交仅关闭 fallback 的生产入口，旧 Activity 死代码/host/adapter/HTML builder/测试文件尚未物理删除，后续任务807继续清理。验证 NOT RUN。详见 `docs/task-registers/02-READER-806.md`。

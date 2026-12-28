@@ -1,3 +1,10 @@
+# 第二类专属编号 807｜删除旧 DOM 朗读高亮适配器
+
+- 任务806关闭正文 WebView fallback 后，旧 DOM 朗读高亮分支已无可用 renderer owner。任务807移除 Activity 对 `LegacyReaderDomReadAloudAdapter` 的字段、创建、调用和清理依赖；朗读高亮仅保留 Canvas 原生位置映射与绘制，未就绪/不可用时不再尝试 DOM。
+- 删除旧 DOM adapter 与仅测试该 adapter 的专属测试；增加 Activity contract 锁定朗读高亮只调用 Canvas。旧 WebView host、DOM 书签/视口迁移、page-finished/净化和 HTML builder 尚未删除，不能视为旧阅读器全部物理清理完成。验证 NOT RUN。详见 `docs/task-registers/02-READER-807.md`。
+
+---
+
 # 第二类专属编号 806｜强制 Canvas-only 并关闭阅读器 WebView fallback
 
 - 用户确认接受旧 DOM/像素书签迁移、特殊 HTML/CSS/动画资源浏览器兼容、DOM 朗读高亮及阅读页 AdBlock/AdMark 注入暂时丢失。任务806关闭 native layout 失败后的 WebView 创建/加载，改为明确不可用状态；旧 DOM 书签无法映射时明确提示。
