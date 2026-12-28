@@ -116,7 +116,13 @@ internal object LegadoPageImageFormat {
             val length = uint32LittleEndian(bytes, offset + 4)
             val dataStart = cursor + 8L
             val dataEnd = dataStart + length
-            if (dataEnd > riffEnd) return false
+            if (dataEnd > riffEnd) {
+                // The declared chunk is present in the source but extends beyond
+                // our bounded prefix: its following animation metadata is unknown.
+                return dataEnd <= bytes.size.toLong() &&
+                    dataEnd <= declaredRiffEnd &&
+                    declaredRiffEnd > MAX_HEADER_SCAN_BYTES.toLong()
+            }
             when (ascii(bytes, offset, 4)) {
                 "VP8X" -> {
                     if (length < 10L) return false
