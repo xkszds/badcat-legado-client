@@ -9,3 +9,112 @@
 ## 待恢复/核对
 
 其余全局登记记录尚待恢复原始正文；PPRule 不与通用 Legado AnalyzeRule 混为一类。
+
+# 第五类专属编号 1｜坏坏猫 PPRule 与 Legado 双路径融合实施路线（路线登记，未计实现完成）
+
+- 日期：2026-12-29；基线 main：`bab415acc4bddfae09ed057d31d556a3b904648a`。
+- 主归属：第五类 PPRule。受影响依赖类：第三类 Legado 运行时（提供书源请求、JS 生命周期、详情/目录/正文数据）；第一类 Badcat UI（提供网页搜索入口、点击和页面路由）；第二类阅读器（只消费净化后的章节结构并由 Canvas 呈现）；第四类 AdBlock/AdMark 不参与本路线。
+- 本记录只确定路线、依赖顺序、边界和验收门禁；不是代码迁移完成声明，也不代表测试、构建或设备验证已执行。
+
+## 一、必须保持的双路径架构
+
+### A. 网页搜索路径（Badcat 原版网页入口）
+
+1. 用户在应用内网页搜索页使用百度、360、搜狗、神马等搜索入口；WAP 搜索结果净化脚本负责识别、聚合和展示搜索结果。
+2. 用户点击小说结果后，沿原网页导航进入目标 Host；不要求用户预先输入 URL、创建书源或手工配置规则。
+3. 在详情、目录和章节页面进入各自处理阶段时，以实际页面 URL 的 Host 查找本地 Badcat PPRule 配置，使用 PPRule/TransEngine 对应的页面规则提取字段、目录或正文。
+4. 将结构化章节正文交给现有 Canvas 原生阅读链；保留段落边界、图片锚点、链接和 UTF-16 source offset 映射。
+5. WAP 搜索脚本与 PPRule 是两个连续但独立的阶段：前者负责搜索结果识别/聚合，后者负责 Host 对应的页面/目录/正文规则。不得把 WAP bundle 当作正文净化器。
+
+### B. Legado 书源路径（Legado 原生引擎入口）
+
+1. 用户通过现有 Legado 书源搜索、打开详情、目录和章节；由 Legado 负责请求、普通/JS 书源执行、登录态、详情/目录/正文解析。
+2. 仅在取得对应阶段的原始 HTML/页面文档且 Host 命中 Badcat PPRule 时，才调用 Badcat PPRule 对应规则。必须先确认原始响应在 pinned Legado 链路中的实际可用位置；不能把已经由 Legado 解析成纯文本的正文伪装成 HTML 再执行 XPath。
+3. 若 Legado 书源自身规则已经直接产出正文文本，保持其既有解析结果；只对确实有原始 HTML 且语义匹配的阶段应用 PPRule。不得为了强行融合而重复抓取、重复提取或二次净化。
+4. PPRule 阶段结束后，再由既有 Legado ReplaceRule 执行其标题/正文替换；随后交给 Canvas。Badcat PPRule 与 Legado ReplaceRule 保持独立数据模型、独立执行器、独立开关和独立错误状态。
+
+两条路径可共用：PPRule 规则数据仓库、版本/来源标识、Host 归一化与匹配服务、规则解析基础设施、执行预算/诊断模型和 fixture 验收工具；不得共用一个解析器，也不得把两类规则合并成一个执行器。
+
+## 二、实施顺序与交付物
+
+### 阶段 0：规则资产与原版语义闭合
+
+- 以原版 APK 内置 `assets/trans.proto` 为本地离线基线；不依赖已停用服务器，不把服务端更新视为启动条件。
+- 完成 PPResponse、PPConfigItem、PPRule 字段号/类型/默认值、未知字段保留、版本字段和 dataType 枚举的证据表；规则资产必须可追溯版本和来源。
+- 恢复 TransEngine 的 Host 匹配、PC/WAP URL 转换、Referer 标记、规则类型分派、目录顺序及正文提取语义。没有方法级证据的语义标记为未恢复，不猜测。
+- 将小说、漫画、视频分派保持为明确的独立处理分支；不得把视频规则套到小说章节或把漫画图片规则当作正文文本规则。
+
+### 阶段 1：PPRule 本地仓库与 Host 选择
+
+- 解码原版内置规则，保存完整原始 wire 数据和未知字段；不得因模型尚不认识某字段而丢弃。
+- 建立 Host 归一化/匹配与规则选择服务，明确精确 Host、子域名、端口、国际化域名和异常 URL 的策略；只有从原版代码或受控 fixture 证实的匹配行为才能作为兼容语义。
+- 明确规则版本、规则来源、启用/禁用、诊断和回滚；本地资产为离线可用基线。不得把 Legado BookSource 或 ReplaceRule JSON 当作 PPRule 存储格式。
+
+### 阶段 2：小说详情、目录、正文核心执行器
+
+- 按原版语义实现 `bookNameRule`、`authorRule`、`listRule`、`contentRule`，支持已验证的 XPath 与 RE 两种 ruleType。
+- 正文提取必须保留原版递归文本节点与 `<br>`/`<p>` 换行语义；当前简单 `element.text()` 只能作为已知基础子集，不能宣称等价 TransUtils。
+- 目录提取保留 href、标题、URL 规范化、去重和已验证的章节顺序/反转行为；不可擅自推断未恢复的 next-page 行为。
+- URL 转换、`isNotUseReferer` 与 `chapterIsReverse` 按原版调用链分阶段接入；不适用的字段必须保留但不执行。
+
+### 阶段 3：漫画与视频规则分支
+
+- 漫画：验证页面列表、分页、图片 URL 提取、data-original/src 优先级、相对 URL 解析和图片资源交付；与小说正文段落链分开。
+- 视频：验证 path/episode 分组、链接与标题提取、顺序及播放器交付；现有两阶段提取 helper 不等于原版完整播放器语义。
+- 只有对应分支的输入、输出和真实 fixture 验收通过后，才开放该 dataType；未支持类型明确 fail closed，不误用小说规则。
+
+### 阶段 4：JavaScript 与分页语义
+
+- `pageJs`、`pageJsForSingleHtml` 和 `nextPageRule` 当前仍属于未闭合语义。先恢复原版调用点、参数、返回值、执行时机、单页/多页行为及错误处理。
+- 任意规则 JS 不得直接在应用主 Rhino 环境或带宿主权限的 Legado JS 上下文中执行。必须先建立独立、能力受限、可取消、有执行时间/内存/结果大小预算的执行边界，并验证无文件、网络、反射或任意宿主逃逸能力。
+- 在原版语义和安全边界未闭合前，字段只保留/显示为未支持；不得伪造空结果或静默跳过后宣称兼容。
+
+### 阶段 5：两条生产链路接入
+
+- 网页搜索路径：确认 WAP 搜索脚本的原生回调与网页导航入口；在点击进入目标页面后的详情/目录/正文阶段按 Host 选取 PPRule。WAP 搜索 bundle 只承担搜索结果识别和聚合。
+- Legado 路径：沿 pinned `WebBook.getContentAwait`、普通源 `BookContent`、JS 源 `JsSourceBook` 和 `BookHelp` 实际调用链定位原始 HTML 可用边界；必要时增加窄接口返回“原始响应 + 请求 URL + 请求上下文”，不能绕过 Legado 的请求、登录、Cookie、JS 生命周期和缓存 token。
+- 生产接入必须覆盖搜索→详情→目录→正文的真实调用点，不能只新增 helper、测试夹具或 contract interface。
+- 不得恢复旧正文 WebView renderer/fallback；不依赖远程规则服务器；不要求用户手工输入 URL。手动 URL 仅可作为高级调试工具。
+
+### 阶段 6：Canvas 结构映射与净化顺序
+
+- 明确数据阶段：HTML/DOM 页面提取 → PPRule 页面/目录/正文处理 → Legado ReplaceRule（仅 Legado 路径）→ 章节结构化结果 → Canvas。
+- 禁止同一 PPRule 或同一文本替换规则在两个阶段重复执行；为每次处理保留规则身份、版本、输入阶段和执行轨迹。
+- 净化前后保留段落、图片锚点、链接和 UTF-16 坐标契约；若规则删除/改写文本，必须产生可验证的 source-map/anchor 迁移结果。映射不完整时宁可不发布错误锚点，也不能猜位置。
+- 失败、超时、无规则、Host 不匹配或不支持字段时，保留原始有效内容或返回明确的 typed failure；不得将异常堆栈、规则名称或诊断信息写入小说正文。
+
+### 阶段 7：自动发现、人工纠错与安全验证
+
+- 对没有可用 PPRule 的网页 Host，可在真实详情/目录/章节 HTML 上运行静态候选识别，生成待审核 XPath/RE 候选；不要求用户先输入 URL。
+- 可借鉴 Inkwell 的真实页面探测、候选置信度、用户点选目录项/正文片段纠错和 dry-run 试抓，但不直接复制 CSS selector，也不把候选自动覆盖已验证规则。
+- 规则启用前必须用真实页面 fixture 试跑详情、多个目录项、至少一章正文；检查标题/作者、章节数量与顺序、正文长度/段落、广告误删、图片/链接和 source map；支持差异预览、版本回滚。
+- 对正则/ XPath/JS 设置独立执行预算、取消和失败隔离；超时不得污染正文或阻断后续章节。
+
+## 三、固定边界与禁止事项
+
+1. 不访问已停用服务器；不把远程规则同步作为本地可用前提。
+2. 原版 APK、DEX 和原始本地数据只读；不覆盖、不重签、不迁移破坏。
+3. 不恢复旧正文 WebView renderer/fallback；章节阅读始终走现有 Canvas 原生阅读器。
+4. 不合并 PPRule、Legado ReplaceRule、WAP 搜索净化、AdBlock、AdMark 五种不同职责。
+5. 不要求用户输入 URL 作为正常入口；以用户实际点击/打开的页面 Host 自动选择规则。
+6. 不推断未恢复的 JS、分页、Referer、URL 转换或播放器语义；未验证功能 fail closed。
+7. 不以 contract test/helper 存在代表生产接入完成；必须追踪并接入真实调用链。
+8. 不为净化牺牲段落、图片、链接、UTF-16 source map 或章节缓存一致性。
+
+## 四、当前源码基线与已知缺口
+
+- 当前 main：`bab415acc4bddfae09ed057d31d556a3b904648a`。
+- 已有：`BadcatPpRuleProtoDecoder` 的有界 Protobuf 子集解码与未知字段保留；`BadcatPpRuleEvaluator` 的 RE/XPath 基础选择、scalar、漫画图片/视频链接辅助提取及章节反转 helper。
+- 未证明：上述 evaluator 在生产详情/目录/正文链路存在调用点；不能把测试调用当作生产接入。
+- 已知语义缺口：TransUtils 正文递归文本节点/换行提取、完整 Host 选择、dataType 分派、URL 转换与 Referer、`pageJs`/`pageJsForSingleHtml`、`nextPageRule`。
+- Legado 生产链已由第三类记录 499 等任务接入 pinned WebBook 单章/批量内容与 BookHelp 持久化；PPRule 不能绕过这条链或擅自接管其缓存。
+- 当前 `LegadoBookContentProcessor` 接收的是 Legado 返回的章节内容并交给 `ContentProcessor`；必须先确认原始 HTML 在 pinned WebBook/普通源/JS 源哪一层可用，不能把 PPRule XPath 放在纯文本后处理阶段。
+- `ContentProcessor` 正则超时分支存在将规则名和异常堆栈写入 `mContent` 的可复核缺陷；该修复属于第三类 Legado ReplaceRule 主责，不计入第五类 PPRule 完成项，应独立登记和修复。
+
+## 五、验收门禁与状态
+
+- 当前状态：路线已登记；生产实现未开始/未闭合；本记录不声明任何 PPRule 生产功能已完成。
+- 第一层验证：待相关代码实现和回归源码闭合后，按项目总清单及独立授权执行；不得自行启动 CI。
+- 完整验收：在第一层类别全部完成后，再按总清单执行真实网页/书源 fixture、规则版本/未知字段 round-trip、小说/漫画/视频分支、Host 匹配、JS 沙箱、Canvas source-map、API28/API35 WebView/RuleAnalyzer 与 APK 检查。
+- 本次只读核对 GitHub 必读文件、登记簿和源码并登记路线；未修改生产代码、未运行测试/构建/CI、未构建 APK、未访问服务器、未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：2。
