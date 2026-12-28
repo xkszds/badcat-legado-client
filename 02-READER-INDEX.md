@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜809
+
+- 任务809移除高亮定位与正文搜索的 DOM/WebView 分支：高亮只走 Canvas source-layout 映射，搜索只走 ReaderContentSearch anchor 与 Canvas range selection；布局尚在执行时等待，失败后明确结束请求。旧 DOM 书签/视口迁移、host/page-finished/净化与 HTML builder 仍待清理；验证 NOT RUN。详见 `docs/task-registers/02-READER-809.md`。
+
+---
+
 # 第二类最新迁移补记｜808
 
 - 任务808移除旧 WebView 阅读进度计算分支和 `ReaderProgressMetrics` 生产类/单测；进度显示只由 Canvas source-layout/page 坐标计算，保留 UTF-16 原生进度与持久化路径。旧 WebView 保存、DOM 书签/视口迁移、host/page-finished/净化仍待清理；验证 NOT RUN。详见 `docs/task-registers/02-READER-808.md`。

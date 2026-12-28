@@ -4803,7 +4803,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val target = legacyDomAnchorState.pendingHighlightPositionUtf16 ?: return
         if (isFinishing || isDestroyed || currentChapterUrl != legacyDomAnchorState.pendingHighlightChapterUrl) return
         val activeIndex = chapters.getOrNull(currentIndex)?.index ?: currentIndex
-        if (legacyDomAnchorState.pendingHighlightChapterIndex != null && activeIndex != legacyDomAnchorState.pendingHighlightChapterIndex) {
+        if (legacyDomAnchorState.pendingHighlightChapterIndex != null &&
+            activeIndex != legacyDomAnchorState.pendingHighlightChapterIndex
+        ) {
             legacyDomAnchorState.clearPendingHighlightPosition()
             status.text = "章节目录已变化，已取消高亮定位"
             return
@@ -4814,56 +4816,30 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "高亮位置已超出当前正文，未执行跳转"
             return
         }
-        if (nativePageReaderActive) {
-            val layout = nativePageLayoutResult ?: return
-            val mapped = LegadoPageReaderProgress.layoutPosition(
-                target, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
-            ) ?: run {
-                legacyDomAnchorState.clearPendingHighlightPosition()
-                status.text = "当前排版无法映射该高亮位置"
+        val layout = nativePageLayoutResult
+        if (!nativePageReaderActive || layout == null) {
+            val layoutJob = nativePageLayoutJob
+            if (layoutJob?.isActive == true) {
+                layoutJob.invokeOnCompletion {
+                    mainHandler.post { applyPendingHighlightPositionIfReady() }
+                }
                 return
             }
-            pageReaderView.showLayoutPosition(mapped, 0)
             legacyDomAnchorState.clearPendingHighlightPosition()
-            status.text = "已定位到高亮"
-            updateReaderProgress()
+            status.text = "当前章节无法在原生阅读器中定位高亮"
             return
         }
-        if (!::body.isInitialized || body.visibility != View.VISIBLE ||
-            body.url != latestReaderBaseUrl || body.progress < 100
-        ) return
-        val paragraph = ReadAloudTextMap.paragraphs(text).firstOrNull {
-            target >= it.startUtf16 && target < it.endUtf16
-        } ?: ReadAloudTextMap.paragraphs(text).lastOrNull { it.endUtf16 <= target }
-        if (paragraph == null) {
+        val mapped = LegadoPageReaderProgress.layoutPosition(
+            target, layout.chapter.titleLayoutLength, layout.sourceLayoutMap,
+        ) ?: run {
             legacyDomAnchorState.clearPendingHighlightPosition()
-            status.text = "找不到高亮所在的正文段落"
+            status.text = "当前排版无法映射该高亮位置"
             return
         }
-        val offset = (target - paragraph.startUtf16).coerceAtLeast(0)
-        val version = readerDocumentVersion
-        val chapter = currentChapterUrl
-        val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()
-        val viewportAdapter = legacyReaderDomViewportAdapter ?: return
-        var callbackDelivered = false
-        try {
-            viewportAdapter.restoreTextPosition(paragraph.id, offset) { result ->
-                if (callbackDelivered) return@restoreTextPosition
-                callbackDelivered = true
-                if (isFinishing || isDestroyed || version != readerDocumentVersion ||
-                    chapter != currentChapterUrl || body.url != latestReaderBaseUrl ||
-                    !legacyReaderWebViewHost.isCurrentDocumentGeneration(hostDocumentGeneration)
-                ) return@restoreTextPosition
-                legacyDomAnchorState.clearPendingHighlightPosition()
-                if (result == "true") {
-                    saveCurrentScrollPosition()
-                    status.text = "已定位到高亮"
-                } else status.text = "当前兼容页面未找到高亮位置"
-                updateReaderProgress()
-            }
-        } catch (error: Exception) {
-            android.util.Log.w("BadcatReader", "Legacy DOM highlight position restore failed", error)
-        }
+        pageReaderView.showLayoutPosition(mapped, 0)
+        legacyDomAnchorState.clearPendingHighlightPosition()
+        status.text = "已定位到高亮"
+        updateReaderProgress()
     }
 
     private fun applyPendingContentSearchHit() {
@@ -4871,7 +4847,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (currentChapterUrl != hit.chapterUrl ||
             chapters.getOrNull(currentIndex)?.index != hit.chapterIndex
         ) return
-        if (!nativePageReaderActive || nativePageLayoutResult == null) {
+        val layout = nativePageLayoutResult
+        if (!nativePageReaderActive || layout == null) {
             val layoutJob = nativePageLayoutJob
             if (layoutJob?.isActive == true) {
                 layoutJob.invokeOnCompletion {
@@ -4879,39 +4856,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
                 return
             }
-            if (!::body.isInitialized || body.visibility != View.VISIBLE ||
-                body.url != latestReaderBaseUrl
-            ) return
-            if (hit.isRegex) {
-                status.text = "兼容阅读页面暂不支持正则结果定位"
-                pendingContentSearchHit = null
-                return
-            }
-            val documentVersion = readerDocumentVersion
-            body.setFindListener { _, numberOfMatches, done ->
-                if (!done) return@setFindListener
-                if (documentVersion != readerDocumentVersion || body.url != latestReaderBaseUrl ||
-                    currentChapterUrl != hit.chapterUrl ||
-                    chapters.getOrNull(currentIndex)?.index != hit.chapterIndex
-                ) {
-                    body.setFindListener { _, _, _ -> }
-                    return@setFindListener
-                }
-                if (numberOfMatches <= 0) {
-                    status.text = "兼容阅读页面未找到该搜索结果"
-                } else {
-                    repeat(hit.matchOrdinal.coerceIn(0, numberOfMatches - 1)) {
-                        body.findNext(true)
-                    }
-                    status.text = "已在兼容阅读页面定位搜索结果"
-                }
-                pendingContentSearchHit = null
-                body.setFindListener { _, _, _ -> }
-            }
-            body.findAllAsync(hit.query)
+            status.text = "当前章节无法在原生阅读器中定位搜索结果"
+            pendingContentSearchHit = null
             return
         }
-        val layout = nativePageLayoutResult ?: return
         val searchText = hit.searchPrefix + currentChapterText
         val match = ReaderContentSearch.resolveMatch(hit, searchText)
         if (match == null) {

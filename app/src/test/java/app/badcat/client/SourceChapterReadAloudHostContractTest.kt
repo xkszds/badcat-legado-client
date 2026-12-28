@@ -247,9 +247,6 @@ class SourceChapterReadAloudHostContractTest {
             .substringBefore("private fun renderReaderDocument()")
         val highlight = reader.substringAfter("private fun applyReadAloudHighlight(")
             .substringBefore("private fun clearReadAloudHighlight()")
-        val textPosition = reader.substringAfter("private fun applyPendingHighlightPositionIfReady()")
-            .substringBefore("private fun applyPendingContentSearchHit()")
-
         assertTrue(bookmark.contains("val hostDocumentGeneration = legacyReaderWebViewHost.currentDocumentGeneration()"))
         assertTrue(bookmark.indexOf("completeProgrammaticScroll(scrollGeneration)") < bookmark.indexOf("isCurrentDocumentGeneration(hostDocumentGeneration)"))
         assertTrue(bookmark.contains("catch (error: Exception)"))
@@ -259,8 +256,6 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(highlight.contains("result == \"true\""))
         assertTrue(highlight.indexOf("legacyReaderDomReadAloudAdapter ?: return@post") < highlight.indexOf("beginProgrammaticScroll()"))
         assertTrue(highlight.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
-        assertTrue(textPosition.contains("isCurrentDocumentGeneration(hostDocumentGeneration)"))
-        assertTrue(textPosition.contains("catch (error: Exception)"))
     }
 
     @Test
@@ -1739,6 +1734,27 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(gradle.contains("io.noties.markwon:image-glide:4.6.2"))
         assertTrue(gradle.contains("io.noties.markwon:ext-tables:4.6.2"))
         assertTrue(gradle.contains("io.noties.markwon:html:4.6.2"))
+    }
+
+    @Test
+    fun highlightAndContentSearchNavigationAreCanvasOnly() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val highlight = reader.substringAfter("private fun applyPendingHighlightPositionIfReady()")
+            .substringBefore("private fun applyPendingContentSearchHit()")
+        val search = reader.substringAfter("private fun applyPendingContentSearchHit()")
+            .substringBefore("private fun toggleReplaceRuleState()")
+
+        assertTrue(highlight.contains("LegadoPageReaderProgress.layoutPosition("))
+        assertTrue(highlight.contains("pageReaderView.showLayoutPosition(mapped, 0)"))
+        assertFalse(highlight.contains("legacyReaderDomViewportAdapter"))
+        assertFalse(highlight.contains("body."))
+        assertTrue(search.contains("ReaderContentSearch.resolveMatch(hit, searchText)"))
+        assertTrue(search.contains("pageReaderView.selectLayoutRange(layoutStart, layoutEnd)"))
+        assertFalse(search.contains("findAllAsync"))
+        assertFalse(search.contains("findNext("))
+        assertFalse(search.contains("legacyReaderDomViewportAdapter"))
+        assertFalse(search.contains("body."))
     }
 
 }
