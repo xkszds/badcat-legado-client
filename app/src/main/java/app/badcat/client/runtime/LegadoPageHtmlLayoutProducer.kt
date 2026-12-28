@@ -525,9 +525,11 @@ internal object LegadoPageHtmlLayoutProducer {
                         ) return false
                         // Android may trim a preserved space at an automatic line end;
                         // CSS break-spaces keeps its advance. Do not publish that mismatch.
-                        if (layout.getLineForOffset(offset) != layout.getLineForOffset(offset + 1)) {
-                            return false
-                        }
+                        val line = layout.getLineForOffset(offset)
+                        if (layout.getLineStart(line) == offset ||
+                            layout.getLineEnd(line) == offset + 1 ||
+                            layout.getLineForOffset(offset + 1) != line
+                        ) return false
                     }
                 }
             }
