@@ -51,6 +51,8 @@ These instructions are persistent requirements for all future work on this repos
 ## User requirements
 - Second-category native pagination renderer implementation: a measured-page Canvas host must consume the immutable chapter/page model directly; it must be connected through a request-fenced live Activity pipeline before replacing the existing WebView. Keep WebView fallback until the native chapter is complete and all UI/progress/bookmark/read-aloud/image/link behaviors are wired.
 - **旧阅读器退役顺序（按用户最新明确要求）：** 先把旧阅读器的基本阅读功能迁入新 Canvas，并通过真实 Activity 调用链闭环：正文显示、目录/章节切换、分页与连续滚动、进度保存恢复、书签与历史数据兼容、基础字体/字号/行距/主题、常用图片资源、阅读菜单与基本交互。基本功能迁移闭环后，删除旧阅读器主体/旧主路径；若高级 CSS/HTML、特殊资源、DOM 注入或第四类净化仍需兼容，必须先从旧阅读器主体拆出为独立、按需、边界清晰的兼容适配器，不得把旧主 renderer 原样保留并改名，也不得破坏其必要职责。随后继续补齐新 Canvas 的高级 CSS/HTML、字体/SVG/特殊资源、朗读/高亮、净化集成和兼容行为。每一步均需追踪真实调用链、数据/生命周期与回归源码；验证、API 28/35、CI、APK 仍按独立授权执行。审计记录见 `docs/task-registers/02-READER-418.md`。
+- **2026-12-28 用户最新明确覆盖旧 fallback 默认保留条件：** 用户已接受删除坏坏猫阅读器正文专属 WebView renderer/fallback 后，暂时失去其独有的特殊 HTML/CSS/动画图片呈现、历史 DOM 书签/像素进度迁移、WebView 朗读高亮/清理和 reader-side AdBlock/AdMark WebView 回调能力。第二类退役任务不得仅为保留这些能力而继续保留正文 fallback；不支持的内容必须在 Canvas 阅读器中明确显示不支持原因，不得空白、静默跳过或自动回退。旧 preference/书签/进度数据不得清空；已有 Canvas source/page/可解析 viewport 锚点仍应保留。该授权仅针对正文阅读器 renderer/fallback，不授权删除书源规则运行时、应用内浏览器、CSS 编辑器预览或其他非 reader WebView，也不扩大服务器、原始 APK/数据、workflow、CI、构建/APK 验证权限。
+
 ## 第二类必读路线｜先迁移旧阅读器，再建设多阅读器平台，最后做界面
 
 这是用户明确指定的第二类长期主路线，优先级高于任何先搭空壳架构、先做新阅读器 UI 或先删除旧实现的建议。每次第二类任务开始前必须先读本节，并以 `02-READER-INDEX.md` 与当前专属任务记录追踪执行。

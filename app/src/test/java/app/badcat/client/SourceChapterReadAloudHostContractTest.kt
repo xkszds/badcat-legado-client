@@ -517,26 +517,19 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
-    fun legacyPixelProgressMigrationWaitsForPersistedAnchorAndRetriesWithoutReloading() {
+    fun legacyPixelProgressNoLongerGatesCanvasLayout() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val save = reader.substringAfter("private fun saveCurrentScrollPosition(")
             .substringBefore("private fun persistReaderViewport(")
-        val persist = reader.substringAfter("private fun persistReaderViewport(")
-            .substringBefore("private fun persistScrollPositionIfNeeded(")
         val layout = reader.substringAfter("private fun scheduleNativePageLayout()")
             .substringBefore("private fun isNativePageReviewContextCurrent")
-        assertTrue(save.contains("legacyScrollMigrationCompletionCallback()"))
-        assertTrue(save.contains("persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, completion)"))
-        assertTrue(persist.contains("deliverCompletion(false)"))
-        assertTrue(persist.contains("deliverCompletion(anchorPersisted)"))
-        assertTrue(persist.contains("anchorPersisted = true"))
-        assertTrue(layout.contains("legacyPositionMigration.captureLoadedDocument"))
-        assertTrue(layout.contains("body.visibility = View.VISIBLE"))
-        assertTrue(layout.indexOf("captureLoadedDocument") < layout.indexOf("shouldLoadLegacyDocument"))
-        val migration = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderPositionMigration.kt").readText()
-        assertTrue(migration.contains("completeAfterViewportCapture"))
-        assertTrue(migration.contains("if (!viewportAnchorPersisted) return false"))
+        assertFalse(reader.contains("LegacyReaderPositionMigration"))
+        assertFalse(reader.contains("legacyScrollMigrationCompletionCallback"))
+        assertFalse(reader.contains("shouldMigrateLegacyScrollPosition"))
+        assertTrue(save.contains("persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, onViewportPersisted)"))
+        assertFalse(layout.contains("LegacyReaderPositionMigration"))
+        assertTrue(layout.contains("pageReaderView.post"))
     }
 
     @Test
@@ -1084,31 +1077,8 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
-    fun legacyPixelOnlyProgressMigratesThroughDomBeforeCanvasTakesOwnership() {
-        val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
-        val migration = reader.substringAfter("private fun shouldMigrateLegacyScrollPosition()")
-            .substringBefore("private fun scheduleNativePageLayout()")
-        assertTrue(migration.contains("nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl)"))
-        assertTrue(migration.contains("nativePagePositionKey(sourceId, bookUrl, currentChapterUrl)"))
-        assertTrue(migration.contains("ReadAloudTextMap.paragraphs(currentChapterText).any { it.id == itemId }"))
-        val schedule = reader.substringAfter("private fun scheduleNativePageLayout()")
-            .substringBefore("private fun isNativePageReviewContextCurrent(")
-        assertTrue(schedule.contains("LegacyReaderPositionMigration.prepare("))
-        assertTrue(schedule.contains("shouldMigrate = ::shouldMigrateLegacyScrollPosition"))
-        assertTrue(schedule.indexOf("LegacyReaderPositionMigration.prepare(") < schedule.indexOf("pageReaderView.post"))
-        assertTrue(schedule.contains("ensureLegacyReaderDocumentLoaded()"))
-        val migrationAdapter = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderPositionMigration.kt").readText()
-        assertTrue(migrationAdapter.contains("state.clearPendingLegacyScrollMigration()"))
-        assertTrue(migrationAdapter.contains("invalidateLoadedDocument = legacyDocumentAlreadyLoaded"))
-        val pageFinished = reader.substringAfter("private fun onLegacyReaderPageFinished(")
-            .substringBefore("private fun applyReaderUiSettings()")
-        assertTrue(pageFinished.contains("restorePlan.legacyScrollMigrationMatches"))
-        assertTrue(pageFinished.contains("LegacyReaderPositionMigration.complete("))
-        assertTrue(pageFinished.contains("saveCurrentScrollPosition(onViewportPersisted = onLegacyAnchorPersisted)"))
-        assertTrue(pageFinished.contains("scheduleNativePageLayout()"))
-        val restoreAdapter = File("app/src/main/java/app/badcat/client/runtime/LegacyReaderPageFinishedRestoreAdapter.kt").readText()
-        assertTrue(restoreAdapter.contains("readLegacyScrollY()"))
+    fun legacyPixelMigrationAdapterIsRemovedFromProduction() {
+        assertFalse(File("app/src/main/java/app/badcat/client/runtime/LegacyReaderPositionMigration.kt").exists())
     }
 
     @Test
@@ -1510,9 +1480,8 @@ class SourceChapterReadAloudHostContractTest {
         val pause = activity.substringAfterLast("override fun onPause()")
             .substringBefore("override fun onDestroy()")
         assertTrue(pause.contains("ReaderProgressSyncCompletion"))
-        assertTrue(pause.contains("mainHandler.postDelayed(syncFallback, 500L)"))
-        assertTrue(pause.contains("saveCurrentScrollPosition(onViewportPersisted = { syncCompletion.complete() })"))
-        assertTrue(pause.contains("saveCurrentScrollPosition()\n            syncCompletion.complete()"))
+        assertFalse(pause.contains("syncFallback"))
+        assertTrue(pause.contains("saveCurrentScrollPosition()\n        syncCompletion.complete()"))
         val viewport = activity.substringAfter("private fun persistReaderViewport(")
             .substringBefore("private fun persistScrollPositionIfNeeded()")
         assertTrue(viewport.contains("onPersisted?.invoke()"))

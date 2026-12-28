@@ -1,3 +1,9 @@
+# 第二类专属编号 810｜切断旧像素进度迁移的 Activity 生产入口
+
+- 删除 Activity 的 `LegacyReaderPositionMigration` producer/lease callback、`shouldMigrateLegacyScrollPosition` 与 Canvas layout prepare/reload 分支；pause/save 不再等待 WebView viewport callback。保留现有 bookmark viewport callback 与持久化 keys。State/PageFinishedRestoreAdapter 的迁移字段与分支已无 producer，下一任务继续物理删除。验证 NOT RUN。详见 `docs/task-registers/02-READER-810.md`。
+
+---
+
 # 第二类专属编号 809｜移除高亮定位与正文搜索的 DOM/WebView 导航分支
 
 - 日期：2026-12-28；基于 main `d10a9941cbea0580980db635bc322ba0c4324515`；承接任务808；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

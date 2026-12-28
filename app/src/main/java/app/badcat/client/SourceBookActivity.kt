@@ -42,7 +42,6 @@ import app.badcat.client.runtime.LegacyReaderDocumentAdapter
 import app.badcat.client.runtime.LegacyReaderDocumentRequest
 import app.badcat.client.runtime.LegacyReaderDomViewportAdapter
 import app.badcat.client.runtime.LegacyReaderPageFinishedRestoreAdapter
-import app.badcat.client.runtime.LegacyReaderPositionMigration
 import app.badcat.client.runtime.LegadoPageReaderView
 import app.badcat.client.runtime.LegadoPageTextSelection
 import app.badcat.client.runtime.ReaderContentSearch
@@ -1711,43 +1710,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::readerScroll.isInitialized) return
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         preferences.edit().putInt(key, readerScroll.scrollY.coerceAtLeast(0)).apply()
-        val migrationCompletion = legacyScrollMigrationCompletionCallback()
-        val completion = when {
-            migrationCompletion == null -> onViewportPersisted
-            onViewportPersisted == null -> migrationCompletion
-            else -> ({ anchorPersisted: Boolean ->
-                migrationCompletion(anchorPersisted)
-                onViewportPersisted(anchorPersisted)
-            })
-        }
-        persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, completion)
+        persistReaderViewport(key, currentChapterUrl, readerDocumentVersion, onViewportPersisted)
         lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
-    }
-
-    /** Retry migration against the current loaded DOM; never reload a document just to retry capture. */
-    private fun legacyScrollMigrationCompletionCallback(): ((Boolean) -> Unit)? {
-        val expectedChapterUrl = currentChapterUrl
-        val expectedDocumentVersion = readerDocumentVersion
-        if (!LegacyReaderPositionMigration.matchesPending(
-                state = legacyDomAnchorState,
-                chapterUrl = expectedChapterUrl,
-                documentVersion = expectedDocumentVersion,
-            )
-        ) return null
-        return { anchorPersisted ->
-            if (!isFinishing && !isDestroyed &&
-                LegacyReaderPositionMigration.completeAfterViewportCapture(
-                    state = legacyDomAnchorState,
-                    expectedChapterUrl = expectedChapterUrl,
-                    expectedDocumentVersion = expectedDocumentVersion,
-                    currentChapterUrl = currentChapterUrl,
-                    currentDocumentVersion = readerDocumentVersion,
-                    viewportAnchorPersisted = anchorPersisted,
-                )
-            ) {
-                scheduleNativePageLayout()
-            }
-        }
     }
 
     /** Save the first visible paragraph identity and its viewport-relative pixel offset. */
@@ -5709,28 +5673,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
-    private fun shouldMigrateLegacyScrollPosition(): Boolean {
-        if (intent.getBooleanExtra(EXTRA_JUMP_TO_BOOKMARK, false) ||
-            legacyDomAnchorState.pendingBookmarkPositionKey != null || legacyDomAnchorState.pendingBookmarkY != null || legacyDomAnchorState.pendingBookmarkFallbackY != null
-        ) return false
-        val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
-        val legacyScrollY = legacyDomAnchorState.pendingScrollY ?: preferences.getInt(positionKey, 0)
-        val savedSourcePosition = replacePreviewLayoutSourcePosition ?: preferences.getInt(
-            nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl), -1,
-        )
-        val savedNativePage = preferences.getInt(
-            nativePagePositionKey(sourceId, bookUrl, currentChapterUrl), -1,
-        )
-        val savedItemId = legacyDomAnchorState.pendingViewportItemId
-            ?: preferences.getString("${positionKey}_viewport_item", null)
-        val hasResolvableViewportAnchor = savedItemId?.let { itemId ->
-            ReadAloudTextMap.paragraphs(currentChapterText).any { it.id == itemId }
-        } == true
-        return LegacyReaderPositionMigration.requiresDomAnchorMigration(
-            legacyScrollY, savedSourcePosition, savedNativePage, hasResolvableViewportAnchor,
-        )
-    }
-
     private fun scheduleNativePageLayout() {
         if (!::pageReaderView.isInitialized) return
         // Arbitrary Badcat page scripts depend on the DOM and must not be silently
@@ -5779,26 +5721,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             currentHighlightMarkup?.let { it.hasHighlights && !it.hasNativeCompatibleHighlights } == true
         ) {
             restorePendingNativeFallbackViewportIfReady()
-            return
-        }
-        val legacyPositionMigration = LegacyReaderPositionMigration.prepare(
-            state = legacyDomAnchorState,
-            currentChapterUrl = currentChapterUrl,
-            documentVersion = readerDocumentVersion,
-            legacyDocumentAlreadyLoaded = ::body.isInitialized &&
-                body.url == latestReaderBaseUrl && body.progress >= 100,
-            shouldMigrate = ::shouldMigrateLegacyScrollPosition,
-        )
-        if (legacyPositionMigration.captureLoadedDocument) {
-            if (::body.isInitialized) body.visibility = View.VISIBLE
-            saveCurrentScrollPosition()
-            return
-        }
-        if (legacyPositionMigration.shouldLoadLegacyDocument) {
-            if (legacyPositionMigration.invalidateLoadedDocument) {
-                legacyReaderDocumentAdapter?.invalidate()
-            }
-            ensureLegacyReaderDocumentLoaded()
             return
         }
         pageReaderView.post {
@@ -7128,9 +7050,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         finishReaderReplacePreview(restoreView = true)
         if (::pageReaderView.isInitialized) pageReaderView.pauseAutoPageForLifecycle()
         mainHandler.removeCallbacks(infoRefreshRunnable)
-        lateinit var syncFallback: Runnable
         val syncCompletion = app.badcat.client.runtime.ReaderProgressSyncCompletion {
-            mainHandler.removeCallbacks(syncFallback)
             if (io.legado.app.BuildConfig.DEBUG) {
                 persistReaderProgressLocally()
             } else {
@@ -7141,18 +7061,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 )
             }
         }
-        syncFallback = Runnable { syncCompletion.complete() }
-        if (!nativePageReaderActive && ::body.isInitialized && body.progress >= 100 &&
-            !readerScrollState.isProgrammatic
-        ) {
-            // Prefer the fresh DOM paragraph anchor, but do not lose the pause save if
-            // WebView never returns its evaluateJavascript callback.
-            mainHandler.postDelayed(syncFallback, 500L)
-            saveCurrentScrollPosition(onViewportPersisted = { syncCompletion.complete() })
-        } else {
-            saveCurrentScrollPosition()
-            syncCompletion.complete()
-        }
+        saveCurrentScrollPosition()
+        syncCompletion.complete()
         if (progressNetworkListenerRegistered) {
             runCatching { progressNetworkListener.unRegister() }
             progressNetworkListenerRegistered = false

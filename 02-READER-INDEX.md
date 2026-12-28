@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜810
+
+- 任务810切断 Activity 对旧像素进度迁移状态机的生产调用：删除 `LegacyReaderPositionMigration`、`shouldMigrateLegacyScrollPosition`、layout prepare/reload 分支和 save completion lease；pause/save 不再等待 WebView viewport callback。保留 `persistReaderViewport` 的 bookmark callback 与所有历史 preference 值。State/PageFinishedRestoreAdapter 中剩余 migration 字段和分支是无 producer 的孤儿代码，任务811继续物理删除。验证 NOT RUN。详见 `docs/task-registers/02-READER-810.md`。
+
+---
+
 # 第二类最新迁移补记｜809
 
 - 任务809移除高亮定位与正文搜索的 DOM/WebView 分支：高亮只走 Canvas source-layout 映射，搜索只走 ReaderContentSearch anchor 与 Canvas range selection；布局尚在执行时等待，失败后明确结束请求。旧 DOM 书签/视口迁移、host/page-finished/净化与 HTML builder 仍待清理；验证 NOT RUN。详见 `docs/task-registers/02-READER-809.md`。

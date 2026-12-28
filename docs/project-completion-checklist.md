@@ -1,3 +1,9 @@
+# 2026-12-28｜切断旧像素进度迁移的 Activity 生产入口（第二类专属编号 810）
+
+- 删除 Activity 的 LegacyReaderPositionMigration producer/lease callback、shouldMigrateLegacyScrollPosition 与 Canvas layout prepare/reload 分支；pause/save 不再等待 WebView viewport callback。保留现有 bookmark viewport callback 与所有历史 preference keys。State/PageFinishedRestoreAdapter 中的迁移字段和分支暂为无 producer 孤儿代码，后续任务继续物理删除。
+
+---
+
 # 2026-12-28｜强制 Canvas-only 并关闭阅读器 WebView fallback（第二类专属编号 806）
 
 - 用户明确确认接受旧 DOM/像素书签迁移、特殊 HTML/CSS/动画资源浏览器兼容、DOM 朗读高亮及阅读页 AdBlock/AdMark 注入暂时丢失。生产入口已改为 native layout gate 不通过即显示明确不可用状态，不再创建/加载阅读器 WebView；旧 DOM 书签无法映射时提示不支持。
