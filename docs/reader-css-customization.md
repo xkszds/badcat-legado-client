@@ -131,4 +131,4 @@ Reader CSS profiles accept a terminal priority marker in both compact `!importan
 ## Native CSS white-space support
 
 - The Canvas HTML pipeline accepts the explicit CSS value `white-space: normal`. It uses the same source-mapped HTML whitespace collapse as the default reader document, including ASCII spaces, tabs, CR/LF and form-feed; non-breaking spaces remain significant.
-- Preserving modes (`pre`, `pre-wrap`, `pre-line`, `nowrap`, `break-spaces`) are not claimed as native and continue to fail closed to the WebView fallback.
+- Preserving modes (`pre`, `pre-wrap`, `pre-line`, `nowrap`, `break-spaces`) are not claimed as native and continue to fail closed to the WebView fallback. HTML `<pre>` elements also remain on the WebView path so tabs and repeated spaces are not collapsed.

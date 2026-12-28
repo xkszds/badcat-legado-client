@@ -797,6 +797,7 @@ internal object LegadoPageHtmlSpannedParser {
         val facts: Map<Int, CssElementFacts>,
         val activeStartOffsets: Set<Int>,
         val activeEndOffsets: Set<Int>,
+        val hasPreformattedElement: Boolean,
     )
 
     /**
@@ -857,7 +858,10 @@ internal object LegadoPageHtmlSpannedParser {
                 hasImplicitParent = element.parent()?.let { it.normalName() != "#root" && sourcePosition(it, end = false) == null } == true,
             )
         }
-        return CssPrepassFacts(facts, starts, ends)
+        return CssPrepassFacts(
+            facts, starts, ends,
+            hasPreformattedElement = elements.any { it.normalName() == "pre" && isActiveHtmlElement(it) },
+        )
     }
 
     private data class CssDeclaration(val value: String, val important: Boolean)
@@ -1648,6 +1652,9 @@ internal object LegadoPageHtmlSpannedParser {
             .toList()
         val cssPrepass = buildCssElementFacts(html, removedRawTextRanges)
         val elementFacts = cssPrepass.facts
+        if (cssPrepass.hasPreformattedElement) {
+            unsupportedReason = unsupportedReason ?: "html-preformatted-whitespace-unsupported"
+        }
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
             return NormalizedHtml(normalizedHtml, unsupportedReason, inlineSvg.records, mathMl.spaceMetrics)

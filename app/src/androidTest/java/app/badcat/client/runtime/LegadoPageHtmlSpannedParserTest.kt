@@ -1488,6 +1488,11 @@ class LegadoPageHtmlSpannedParserTest {
         assertTrue(styled.spanned.toString().contains("Alpha Beta Gamma\u00a0Delta Epsilon"))
         assertTrue(styled.sourceLayoutMap?.layoutLengthUtf16 == styled.spanned.length)
 
+        val preElement = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<pre>Preserve  tabs\t and lines\n</pre>", density = 1f,
+        )
+        assertEquals("html-preformatted-whitespace-unsupported", preElement.unsupportedReason)
+
         listOf("pre", "pre-wrap", "pre-line", "nowrap", "break-spaces")
             .forEach { value ->
                 val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
