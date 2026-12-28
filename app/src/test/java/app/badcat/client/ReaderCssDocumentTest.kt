@@ -527,11 +527,17 @@ class ReaderCssDocumentTest {
 
 
     @Test
-    fun nativeCssProjectionAcceptsExplicitTextTransformNone() {
+    fun nativeCssProjectionAcceptsOnlyTextTransformNone() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "text-transform: none;"),
         )
         assertTrue(css != null && css.contains("text-transform:none"))
+        listOf("uppercase", "lowercase", "capitalize", "full-width", "full-size-kana", "inherit")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "text-transform:$value;"),
+                ) == null)
+            }
     }
 
     @Test

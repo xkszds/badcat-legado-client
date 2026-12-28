@@ -686,4 +686,37 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(sourceStart, map.layoutToSource(map.sourceToLayout(sourceStart)!!))
     }
 
+
+    @Test
+    fun explicitTextTransformNoneFlowsThroughNativeCssProjectionIntoCanvasColumns() {
+        val html = """<p class="reader-paragraph">Preserve Source Glyphs</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-transform:none;"),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("Preserve Source Glyphs", parsed.spanned.toString().trim())
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            parsedOverride = parsed,
+        )
+        assertTrue("text-transform:none must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("Preserve Source Glyphs"))
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
 }

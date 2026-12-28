@@ -14,6 +14,11 @@
 - Parser instrumentation 覆盖 inline/stylesheet none、source/layout 长度不变及其它视觉转换值拒绝。
 - Producer instrumentation 覆盖 text-transform:none 的真实 HTML measured columns 进入 Canvas。
 
+## 闭环补充
+
+- 复核发现首轮写入虽已接入 parser no-op 与测试，但 `ReaderCssDocument.renderNativeRules()` 的 native supported/value gate 仍未包含 `text-transform`，导致用户 CSS profile 的显式 `none` 无法真正通过 projection。现已将该属性纳入 supported set，并仅放行 `none`；其它变换值继续拒绝。
+- 扩展 JVM projection 回归，明确拒绝 uppercase/lowercase/capitalize/full-width/full-size-kana/inherit；新增端到端 native projection → parser → measured producer 回归，确认实际 Canvas columns 生成及 source UTF-16 长度。
+
 ## 边界
 
 - 仅迁移无视觉变化的 none；实际字符转换仍走 WebView fallback。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。

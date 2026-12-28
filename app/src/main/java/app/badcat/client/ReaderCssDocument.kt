@@ -155,7 +155,7 @@ internal object ReaderCssDocument {
         if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
         val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
             "font-family", "font-variant", "font-variant-caps", "font-feature-settings", "line-height", "letter-spacing",
-            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "vertical-align", "word-spacing",
+            "text-align", "text-indent", "text-decoration", "text-decoration-line", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-transform", "vertical-align", "word-spacing",
             "margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom", "text-shadow", "white-space", "word-break", "overflow-wrap", "tab-size")
         val declaredProperties = rules.flatMap { (_, rawDeclarations) ->
             sanitizeDeclarations(rawDeclarations).split(';').filter(String::isNotBlank).map { declaration ->
@@ -181,6 +181,7 @@ internal object ReaderCssDocument {
                         ((property == "font-variant" || property == "font-variant-caps") &&
                             value.lowercase() !in setOf("normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase", "titling-caps")) ||
                         (property == "text-align" && value.lowercase() !in setOf("left", "right", "start", "end", "center", "justify")) ||
+                        (property == "text-transform" && !value.equals("none", ignoreCase = true)) ||
                         (property == "font-style" && !isNativeFontStyleValue(value)) ||
                         (property == "text-shadow" && !isNativeTextShadowValue(value)) ||
                         (property == "text-decoration" && !isNativeTextDecorationShorthandValue(value)) ||
