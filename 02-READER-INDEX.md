@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜804
+
+- 第二类任务804：修复动画格式有界探测的 false-negative。PNG 在 acTL 前遭遇 chunk 数/字节扫描上限、WebP 声明的 chunk 跨越 1MiB 探测前缀时，之前可能把未检查完整的图片误判为静态图；现在区分已确认静态与探测不完整，遇到仍有未扫描数据的情况 fail-closed 回 WebView。新增延迟 acTL、超大 PNG 元数据、超大 WebP chunk 回归源码。NOT RUN。详见 docs/task-registers/02-READER-804.md。
+
+---
+
 # 第二类最新迁移补记｜803
 
 - GIF 之外，APNG 与动画 WebP 也不再被 BitmapFactory/Glide.asBitmap 静态化：data URI、远程缓存、EPUB/MOBI 归档共用有界字节签名识别；静态 PNG/WebP 不误回退。回归源码已补，NOT RUN。详见 docs/task-registers/02-READER-803.md。

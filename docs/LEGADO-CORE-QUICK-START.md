@@ -1,3 +1,9 @@
+# 第二类专属编号 804｜动画图片元数据探测超限时安全回退
+
+- 第二类任务804：修复动画格式有界探测的 false-negative。PNG 在 acTL 前遭遇 chunk 数/字节扫描上限、WebP 声明的 chunk 跨越 1MiB 探测前缀时，之前可能把未检查完整的图片误判为静态图；现在区分已确认静态与探测不完整，遇到仍有未扫描数据的情况 fail-closed 回 WebView。新增延迟 acTL、超大 PNG 元数据、超大 WebP chunk 回归源码。NOT RUN。详见 docs/task-registers/02-READER-804.md。
+
+---
+
 # 第二类专属编号 803｜保留 APNG 与动画 WebP 的浏览器动画语义
 
 - Canvas 图片链现在在 data URI、远程缓存文件及 EPUB/MOBI 归档资源中识别 GIF/APNG/动画 WebP；静态 PNG/WebP 仍可进入 Canvas，动画资源在尺寸发布前走 WebView。新增有界 chunk sniff 与 JVM 回归源码。验证 NOT RUN，详见 docs/task-registers/02-READER-803.md。

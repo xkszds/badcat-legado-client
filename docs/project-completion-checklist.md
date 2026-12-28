@@ -1,3 +1,9 @@
+# 2026-12-28｜动画图片元数据探测超限时安全回退（第二类专属编号 804）
+
+- PNG/APNG 的 acTL 可能位于有界 chunk/字节扫描范围之后；动画 WebP 的 chunk 也可能跨越 1MiB 探测前缀。此前探测循环到达上限会直接返回静态，可能把未检查完整的动画资源送入 Glide.asBitmap。现在探测到达字节/chunk 上限且仍有未扫描数据时按“不确定”处理并回 WebView；已识别 IDAT/IEND 或完整 RIFF 结束的静态资源保持原生路径。新增延迟 acTL、超大 PNG 元数据及 WebP 大 chunk 回归源码。NOT RUN。
+
+---
+
 # 2026-12-28｜保留 APNG 与动画 WebP 的浏览器动画语义（第二类专属编号 803）
 
 - Canvas 图片路径补齐 GIF 以外的 APNG 与动画 WebP 格式识别，覆盖 data URI、远程缓存文件、EPUB/MOBI 归档原始字节；静态 PNG/WebP 仍走原生路径，动画格式在 Canvas size map 发布前回 WebView。新增有界 chunk 解析与 JVM 回归源码。
