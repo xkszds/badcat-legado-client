@@ -1952,6 +1952,7 @@ internal object LegadoPageHtmlSpannedParser {
         val textIndentPx: Int? = null, val textIndentEm: Float? = null,
         val textIndentPercent: Float? = null, val textIndentHanging: Boolean = false,
         val whiteSpaceMode: String? = null,
+        val tabSizeSpaces: Int? = null,
         val wordBreakNormalSpecified: Boolean = false,
         val overflowWrapNormalSpecified: Boolean = false,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
@@ -2167,6 +2168,7 @@ internal object LegadoPageHtmlSpannedParser {
         var textIndentPercent: Float? = null
         var textIndentHanging = false
         var whiteSpaceMode: String? = null
+        var tabSizeSpaces: Int? = null
         var wordBreakNormalSpecified = false
         var overflowWrapNormalSpecified = false
         var marginLeftPx = 0
@@ -2199,6 +2201,9 @@ internal object LegadoPageHtmlSpannedParser {
                 "white-space" -> {
                     whiteSpaceMode = value.lowercase()
                     if (whiteSpaceMode !in setOf("normal", "pre-wrap", "pre-line")) return null
+                }
+                "tab-size" -> {
+                    tabSizeSpaces = value.toIntOrNull()?.takeIf { it in 1..32 } ?: return null
                 }
                 "word-break" -> {
                     if (!value.equals("normal", ignoreCase = true)) return null
@@ -2573,7 +2578,7 @@ internal object LegadoPageHtmlSpannedParser {
             fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
-            whiteSpaceMode == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified) return null
+            whiteSpaceMode == null && tabSizeSpaces == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -2586,6 +2591,7 @@ internal object LegadoPageHtmlSpannedParser {
             textIndentPx = textIndentPx, textIndentEm = textIndentEm, textIndentPercent = textIndentPercent,
             textIndentHanging = textIndentHanging,
             whiteSpaceMode = whiteSpaceMode,
+            tabSizeSpaces = tabSizeSpaces,
             wordBreakNormalSpecified = wordBreakNormalSpecified,
             overflowWrapNormalSpecified = overflowWrapNormalSpecified,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
@@ -3035,6 +3041,9 @@ internal object LegadoPageHtmlSpannedParser {
         spec.whiteSpaceMode?.let { mode ->
             output.setSpan(CssWhiteSpaceSpan(mode, cssNestingDepth), start, end, flags)
         }
+        spec.tabSizeSpaces?.let { spaces ->
+            output.setSpan(CssTabSizeSpan(spaces, cssNestingDepth), start, end, flags)
+        }
         spec.color?.let { output.setSpan(ForegroundColorSpan(it), start, end, flags) }
         spec.backgroundColor?.let { output.setSpan(BackgroundColorSpan(it), start, end, flags) }
         if (spec.fontFamily != null || spec.bold != null || spec.italic != null || spec.obliqueSpecified) {
@@ -3124,6 +3133,12 @@ internal object LegadoPageHtmlSpannedParser {
     /** Carries inherited CSS white-space mode to the source-map/Canvas text projection. */
     internal class CssWhiteSpaceSpan(val mode: String, val depth: Int) : CharacterStyle() {
         init { require(mode in setOf("normal", "pre-wrap", "pre-line") && depth > 0) }
+        override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+
+    /** Inherited CSS tab-size value; the measured producer resolves its font-relative width. */
+    internal class CssTabSizeSpan(val spaces: Int, val depth: Int) : CharacterStyle() {
+        init { require(spaces in 1..32 && depth > 0) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 

@@ -283,6 +283,21 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionAcceptsBoundedIntegerTabSizeOnly() {
+        listOf(1, 4, 8, 32).forEach { value ->
+            val projected = ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "white-space:pre-wrap; tab-size:$value;"),
+            )
+            assertTrue(value.toString(), projected?.contains("tab-size:$value") == true)
+        }
+        listOf("0", "33", "4px", "auto", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "tab-size:$value;"),
+            ) == null)
+        }
+    }
+
+    @Test
     fun nativeCssProjectionAcceptsOnlyNormalWordBreakAndOverflowWrapForCanvas() {
         listOf("word-break:normal;", "overflow-wrap:normal;", "word-break:normal; overflow-wrap:normal;")
             .forEach { declaration -> assertTrue(declaration, ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to declaration)) != null) }

@@ -1373,6 +1373,31 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun explicitCssTabSizeControlsPreformattedCanvasTabStops() {
+        val paint = TextPaint().apply { textSize = 18f; density = 1f }
+        val html = """<p style="white-space:pre-wrap;tab-size:4">A\tB</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val measured = requireNotNull(
+            LegadoPageHtmlLayoutProducer.applyPreformattedTabStops(parsed.spanned, paint, 500),
+        )
+        val layout = StaticLayout.Builder.obtain(
+            measured, 0, measured.length, paint, 500,
+        ).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+        val bIndex = measured.indexOf("B")
+        assertTrue(bIndex >= 0)
+        assertEquals(paint.measureText(" ") * 4f, layout.getPrimaryHorizontal(bIndex), 0.75f)
+
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1,
+            topPx = 0f, lineWidthPx = 500, imageStyle = null,
+            imageSizes = emptyMap(), visibleWidthPx = 500,
+        )
+        assertTrue("explicit tab-size should remain native: ${result.unsupportedReason}", result.isComplete)
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
+    @Test
     fun cssPreWrapAndPreLineReachCanvasMeasuredColumns() {
         val paint = TextPaint().apply { textSize = 18f; density = 1f }
         val preWrap = LegadoPageHtmlLayoutProducer.produce(

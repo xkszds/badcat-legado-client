@@ -497,7 +497,10 @@ internal object LegadoPageHtmlLayoutProducer {
                     val tabPaint = TextPaint(paint)
                     spanned.getSpans(tabIndex, tabIndex + 1, MetricAffectingSpan::class.java)
                         .forEach { it.updateMeasureState(tabPaint) }
-                    tabPaint.measureText(" ") * 8f
+                    val tabSize = spanned.getSpans(
+                        tabIndex, tabIndex + 1, LegadoPageHtmlSpannedParser.CssTabSizeSpan::class.java,
+                    ).maxByOrNull { it.depth }?.spaces ?: 8
+                    tabPaint.measureText(" ") * tabSize
                 }
                 if (intervals.any { !it.isFinite() || it <= 0f }) return null
                 val minInterval = intervals.minOrNull() ?: return null

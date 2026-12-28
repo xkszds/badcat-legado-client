@@ -1,3 +1,13 @@
+# 第二类专属编号 765｜迁移 CSS tab-size 整数值到 Canvas
+
+- 日期：2026-12-28；基于 main `c1aada95458663a0aed7f1cb482c8b2df3e6107f`；承接任务764；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Native CSS profile gate 与 HTML parser 同步接受 `tab-size:1..32` 整数；将值作为有深度的继承 marker 传入 Spanned，producer 在每个 TAB 位置按最深 marker 选择整数倍当前字体空格 advance。
+- 未声明时保持 CSS 默认 8；同段落不同有效 tab interval 继续 fail-closed；长度单位、0、超界、auto/inherit 等继续 fail-closed。
+- 回归源码覆盖 CSS gate、parser marker/UTF-16 map、StaticLayout 四空格停靠点及真实 producer complete。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+- 下一条第二类专属编号 766。
+
+---
+
 # 第二类专属编号 764｜迁移预格式文本的 CSS 八空格 TAB 停靠点
 
 - 日期：2026-12-28；基于 main `465386ac9c5e86e32226c868d6a50010df79dfb7`；承接任务763；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
