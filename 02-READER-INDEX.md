@@ -89,7 +89,6 @@
 - 横向平移是章节级共享偏移，和 WebView document horizontal scroll 的整体移动一致；不保存独立横向阅读进度。
 - 仅对任务769支持的纯 LTR no-wrap blocks 接管超宽显示；mixed normal/pre、RTL、leading margin、alignment/full-justify、ReplacementSpan（image/button/MathML）等仍走旧 WebView fallback。
 - 未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧 renderer/WebView fallback 保留。
-
 ---
 
 # 第二类专属编号 769｜将纯预格式块的超宽长行测量为单行 Canvas 内容
