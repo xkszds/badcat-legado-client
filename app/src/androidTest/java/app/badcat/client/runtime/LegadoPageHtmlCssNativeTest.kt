@@ -69,6 +69,36 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun nativeCssRightInsetsFlowFromProfileProjectionIntoMeasuredCanvasColumns() {
+        val text = "A long profile-styled paragraph proves that the right margin and padding reduce the actual StaticLayout line width."
+        val html = """<p class="reader-paragraph">$text</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(listOf(
+            ".reader-paragraph" to "margin-right:24px; padding-right:12px;",
+        )))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html, density = 1f, additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+            parsedOverride = parsed,
+        )
+        val plain = LegadoPageHtmlLayoutProducer.produce(
+            html = html, paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue("profile right inset should reach Canvas: ${result.unsupportedReason}", result.isComplete)
+        assertTrue(result.measuredLines.size > plain.measuredLines.size)
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains(text))
+    }
+
+    @Test
     fun userReaderCssIsAppliedToNativeHtmlSpansWithoutChangingSourceOffsets() {
         val html = """<p class="reader-paragraph">Profile styled</p>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
