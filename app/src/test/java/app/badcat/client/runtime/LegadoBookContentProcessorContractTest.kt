@@ -205,4 +205,22 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(content.contains("a, area, button, input, select, textarea"))
         assertTrue(content.contains("badcatContent ?: analyzeRule.getString(contentRule.content, unescape = false)"))
     }
+
+    @Test
+    fun ordinaryLegadoBookDetailAppliesBadcatNameAndAuthorRulesFromRawResponseAfterLegadoFields() {
+        val detail = projectFile("src/main/java/io/legado/app/model/webBook/BookInfo.kt").readText()
+        val helperStart = detail.indexOf("private fun applyBadcatBookIdentityRules(")
+        val nameRule = detail.indexOf("item.bookNameRule", helperStart)
+        val authorRule = detail.indexOf("item.authorRule", helperStart)
+        val applyCall = detail.indexOf("applyBadcatBookIdentityRules(")
+        assertTrue(applyCall >= 0)
+        assertTrue(helperStart > applyCall)
+        assertTrue(nameRule > helperStart)
+        assertTrue(authorRule > nameRule)
+        assertTrue(detail.contains("SourceDocument(redirectUrl, body)"))
+        assertTrue(detail.contains("catalog.selectForUrl(redirectUrl)"))
+        assertTrue(detail.contains("item.dataTypeValue != 0"))
+        assertTrue(detail.contains("canReName || book.name.isEmpty()"))
+        assertTrue(detail.contains("canReName || book.author.isEmpty()"))
+    }
 }

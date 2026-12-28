@@ -1,3 +1,14 @@
+# 2026-12-29｜第五类专属编号 9：接入普通 Legado 详情页书名/作者 PPRule
+
+- 普通源 BookInfo.analyzeBookInfo 在完成既有 Legado 详情字段解析后，使用同一原始详情 HTML、最终响应 URL Host 查找离线 Catalog；仅小说 dataType=0 时分别执行 bookNameRule/authorRule，沿用 BookHelp.formatBookName/formatBookAuthor，并尊重 canReName 与已有字段。
+- 书源请求、重定向、登录检查、Legado 详情其他字段、目录 URL/tocHtml、JS 书源分派均不变；无规则、Host 不匹配、规则失败或不适用媒体类型时保留 Legado 解析结果。
+- 同步修正任务 8 的 @Throws 注解归属，确保仍标注原私有 suspend 正文解析方法。
+- 新增详情 raw-response→PPRule identity fields 调用顺序 contract 回归源码。测试未运行；Gradle/JUnit/Instrumentation/API28/API35/APK/CI 未运行。
+- 详情/正文普通源路径已有局部 PPRule 接入；TOC listRule、网页搜索/WAP 双路径、JS typed raw-response、PPRule URL/Referer/pageJs/nextPageRule、Canvas link-anchor/source-map 仍未闭合。
+- 提交基线：53fc7bb1760a17a6c1830e446dc3aacf57d408ae；提交使用 [skip ci]，未启动 CI；未访问服务器、未修改 workflow 或原版 APK/DEX/数据。
+
+---
+
 # 2026-12-29｜第五类专属编号 8：普通 Legado 正文原始 HTML 阶段接入 Host PPRule
 
 - 在 pinned Legado 普通源 BookContent 每页原始响应处理阶段，使用最终响应 URL 的 Host 查找离线 Catalog；仅小说 dataType=0、已恢复 XPath contentRule、实际命中且产生非空内容时，选取首个匹配 HTML 节点，再交给既有 HtmlFormatter/图片锚点解析链。

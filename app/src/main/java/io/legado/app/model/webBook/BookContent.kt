@@ -223,7 +223,6 @@ object BookContent {
         return contentStr
     }
 
-    @Throws(Exception::class)
     /**
      * Apply the local Badcat novel selector only to the actual raw response
      * for an ordinary Legado source. Unsupported structures are left to the
@@ -264,6 +263,7 @@ object BookContent {
         if (fragment.text().isBlank() && fragment.select("img").isEmpty()) return null
         return selectedHtml
     }
+    @Throws(Exception::class)
     private suspend fun analyzeContent(
         book: Book,
         baseUrl: String,

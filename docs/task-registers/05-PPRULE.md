@@ -220,3 +220,12 @@
 - 为避免当前 Canvas 缺少 link-anchor model 时丢失链接，对含 a/area、表单控件、媒体/嵌入元素或 onclick 的 PPRule fragment fail closed，回到既有 Legado selector。排除音视频、在线文本、卷目录及 bookUrl/tocHtml 特殊入口。JS 源不接入、不重复请求、不改变 WebBook/BookHelp 的请求、token、缓存和持久化 owner。
 - 新增 evaluator HTML fragment tests 与普通源生产调用顺序 contract test；均为源码，未运行。没有声称链接锚点或完整结构映射已完成。
 - 下一条第五类专属编号：9。
+
+# 第五类专属编号 9｜接入普通 Legado 详情页书名/作者 PPRule
+
+- 日期：2026-12-29；基线 main：53fc7bb1760a17a6c1830e446dc3aacf57d408ae。
+- 在 pinned BookInfo.analyzeBookInfo 完成现有 Legado 详情字段解析后，针对同一原始详情 HTML 与最终响应 URL，按离线 Catalog Host 选择小说 dataType=0 规则；分别运行 bookNameRule/authorRule，使用现有 BookHelp 格式化并尊重 canReName/空字段条件。
+- 其它 Legado 详情字段、书源请求/登录/重定向、tocUrl/tocHtml 以及 JS 书源分派不变；无规则、Host 不匹配、类型不适用或规则失败时保留 Legado 原值。
+- 修正任务 8 中原 analyzeContent 的 @Throws 注解因插入位置而挂到 helper 的问题，恢复到原私有 suspend 解析方法。
+- 新增普通详情 PPRule 调用顺序 contract 回归源码，未运行。TOC listRule 与排序语义尚未接入；网页搜索/WAP 路径、JS raw-response、URL/Referer/JS/分页字段、Canvas link anchors/source-map 仍未闭合。
+- 下一条第五类专属编号：10。
