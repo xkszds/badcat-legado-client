@@ -14,9 +14,6 @@ internal object LegacyReaderPageFinishedRestoreAdapter {
         val bookmarkTarget: Int?,
         val bookmarkPositionKey: String?,
         val fallbackTarget: Int?,
-        val migrationChapterUrl: String?,
-        val migrationDocumentVersion: Long,
-        val legacyScrollMigrationMatches: Boolean,
         val viewportItemId: String?,
         val viewportOffsetPx: Int,
         val nativeFallbackAnchor: ReaderViewportSnapshot?,
@@ -27,7 +24,6 @@ internal object LegacyReaderPageFinishedRestoreAdapter {
         state: LegacyReaderDomAnchorState,
         currentChapterUrl: String?,
         documentVersion: Long,
-        readLegacyScrollY: () -> Int,
     ): Plan {
         val bookmarkMatchesCurrentDocument =
             state.pendingBookmarkPositionKey != null &&
@@ -39,16 +35,9 @@ internal object LegacyReaderPageFinishedRestoreAdapter {
         val bookmarkViewportItemId = state.pendingBookmarkViewportItemId.takeIf { bookmarkMatchesCurrentDocument }
         val bookmarkViewportOffsetPx = state.pendingBookmarkViewportOffsetPx
 
-        val migrationChapterUrl = state.pendingLegacyScrollMigrationChapterUrl
-        val migrationDocumentVersion = state.pendingLegacyScrollMigrationDocumentVersion
-        val legacyScrollMigrationMatches = migrationChapterUrl == currentChapterUrl &&
-            migrationDocumentVersion == documentVersion
-        val fallbackTarget = bookmarkFallbackTarget ?: state.pendingScrollY ?: if (legacyScrollMigrationMatches) {
-            readLegacyScrollY()
-        } else null
+        val fallbackTarget = bookmarkFallbackTarget ?: state.pendingScrollY
 
-        val viewportItemId = bookmarkViewportItemId
-            ?: state.pendingViewportItemId.takeUnless { legacyScrollMigrationMatches }
+        val viewportItemId = bookmarkViewportItemId ?: state.pendingViewportItemId
         val viewportOffsetPx = if (bookmarkViewportItemId != null) bookmarkViewportOffsetPx else state.pendingViewportOffsetPx
         val nativeFallbackAnchor = state.pendingNativeFallbackViewportAnchor
 
@@ -59,9 +48,6 @@ internal object LegacyReaderPageFinishedRestoreAdapter {
             bookmarkTarget = bookmarkTarget,
             bookmarkPositionKey = bookmarkPositionKey,
             fallbackTarget = fallbackTarget,
-            migrationChapterUrl = migrationChapterUrl,
-            migrationDocumentVersion = migrationDocumentVersion,
-            legacyScrollMigrationMatches = legacyScrollMigrationMatches,
             viewportItemId = viewportItemId,
             viewportOffsetPx = viewportOffsetPx,
             nativeFallbackAnchor = nativeFallbackAnchor,

@@ -22,7 +22,7 @@ class LegacyReaderPageFinishedRestoreAdapterTest {
         state.pendingViewportOffsetPx = 5
 
         val plan = LegacyReaderPageFinishedRestoreAdapter.consume(
-            state = state, currentChapterUrl = "chapter-a", documentVersion = 7L, readLegacyScrollY = { 0 },
+            state = state, currentChapterUrl = "chapter-a", documentVersion = 7L,
         )
 
         assertEquals("p:8:13", plan.viewportItemId)
@@ -44,7 +44,7 @@ class LegacyReaderPageFinishedRestoreAdapterTest {
             pendingViewportOffsetPx = -9
             pendingNativeFallbackViewportAnchor = ReaderViewportSnapshot("p:3:4", 11)
         }
-        val plan = LegacyReaderPageFinishedRestoreAdapter.consume(state, "chapter-a", 7L) { 999 }
+        val plan = LegacyReaderPageFinishedRestoreAdapter.consume(state, "chapter-a", 7L)
         assertEquals(120, plan.bookmarkTarget ?: -1)
         assertEquals("bookmark-key", plan.bookmarkPositionKey)
         assertEquals(180, plan.fallbackTarget ?: -1)
@@ -58,56 +58,6 @@ class LegacyReaderPageFinishedRestoreAdapterTest {
         assertNull(state.pendingScrollY)
     }
 
-    @Test
-    fun matchingLegacyPixelMigrationReadsOldScrollYAndSuppressesStaleDomAnchor() {
-        val state = LegacyReaderDomAnchorState().apply {
-            pendingLegacyScrollMigrationChapterUrl = "chapter-b"
-            pendingLegacyScrollMigrationDocumentVersion = 12L
-            pendingViewportItemId = "p:8:16"
-            pendingViewportOffsetPx = 24
-        }
-        var readCount = 0
-        val plan = LegacyReaderPageFinishedRestoreAdapter.consume(state, "chapter-b", 12L) {
-            readCount++
-            320
-        }
-        assertTrue(plan.legacyScrollMigrationMatches)
-        assertEquals(320, plan.fallbackTarget ?: -1)
-        assertNull(plan.viewportItemId)
-        assertEquals(1, readCount)
-        assertEquals("chapter-b", state.pendingLegacyScrollMigrationChapterUrl)
-        assertEquals(12L, state.pendingLegacyScrollMigrationDocumentVersion)
-    }
-
-    @Test
-    fun staleBookmarkAndMigrationCannotOverrideCurrentPagePosition() {
-        val state = LegacyReaderDomAnchorState().apply {
-            pendingBookmarkY = 700
-            pendingBookmarkFallbackY = 710
-            pendingBookmarkPositionKey = "old-bookmark"
-            pendingBookmarkChapterUrl = "old-chapter"
-            pendingBookmarkDocumentVersion = 3L
-            pendingLegacyScrollMigrationChapterUrl = "old-chapter"
-            pendingLegacyScrollMigrationDocumentVersion = 3L
-            pendingScrollY = 55
-            pendingViewportItemId = "p:2:9"
-            pendingViewportOffsetPx = -4
-        }
-        var readLegacyScroll = false
-        val plan = LegacyReaderPageFinishedRestoreAdapter.consume(state, "current-chapter", 4L) {
-            readLegacyScroll = true
-            999
-        }
-        assertNull(plan.bookmarkTarget)
-        assertNull(plan.bookmarkPositionKey)
-        assertEquals(55, plan.fallbackTarget ?: -1)
-        assertEquals("p:2:9", plan.viewportItemId)
-        assertFalse(plan.legacyScrollMigrationMatches)
-        assertFalse(plan.clearPendingNativeFallbackViewport)
-        assertFalse(readLegacyScroll)
-        assertNull(state.pendingBookmarkPositionKey)
-        assertNull(state.pendingViewportItemId)
-    }
     @Test
     fun failedViewportRestoreCanBeRetriedOnlyForTheSameDocumentAndCannotOverwriteNewerCapture() {
         val state = LegacyReaderDomAnchorState()

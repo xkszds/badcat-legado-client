@@ -1,3 +1,9 @@
+# 第二类专属编号 811｜删除 PageFinishedRestoreAdapter 中的孤儿像素迁移分支
+
+- 删除 planner 的 migration lease matching、readLegacyScrollY 与 stale viewport suppression；Activity 不再传旧 scrollY reader，bookmark/viewport fallback 继续保留。State 中仅剩两个无消费者 lease 字段，下一任务删除。验证 NOT RUN。详见 `docs/task-registers/02-READER-811.md`。
+
+---
+
 # 第二类专属编号 810｜切断旧像素进度迁移的 Activity 生产入口
 
 - 删除 Activity 的 `LegacyReaderPositionMigration` producer/lease callback、`shouldMigrateLegacyScrollPosition` 与 Canvas layout prepare/reload 分支；pause/save 不再等待 WebView viewport callback。保留现有 bookmark viewport callback 与持久化 keys。State/PageFinishedRestoreAdapter 的迁移字段与分支已无 producer，下一任务继续物理删除。验证 NOT RUN。详见 `docs/task-registers/02-READER-810.md`。

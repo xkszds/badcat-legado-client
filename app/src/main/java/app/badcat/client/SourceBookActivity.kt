@@ -2316,9 +2316,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             state = legacyDomAnchorState,
             currentChapterUrl = currentChapterUrl,
             documentVersion = documentVersion,
-            readLegacyScrollY = {
-                preferences.getInt(chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl), 0)
-            },
         )
         val pendingFragment = pendingReaderFragmentId.takeIf {
             pendingReaderFragmentChapterUrl == currentChapterUrl
