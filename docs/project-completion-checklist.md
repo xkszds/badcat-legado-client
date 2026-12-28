@@ -1,3 +1,11 @@
+# 2026-12-29｜第四类专属编号 3：归档原版 AdBlock / AdMark 净化体系证据
+
+- 只读检查原版 APK/DEX，补充 WAP 搜索净化 bundle 与独立 WebView AdBlock、AdMark issued/report/onDeleteAd 的证据和边界；同步第四类登记簿、快速启动文档及原版净化证据文档。
+- 明确第五类 PPRule 与第四类分离；当前 app 的 AdBlock/AdMark adapter 仅保留给非 reader WebView，页面脚本/JSBridge transport/服务契约/DOM 删除闭环仍未完成。
+- 本次仅文档归档与静态证据整理；未运行测试/构建/CI/APK，未访问服务器，未修改原始 APK/DEX/原始数据或 workflow。
+
+---
+
 # 第二类最新迁移补记｜823
 
 - Canvas HTML whitespace 补齐 `white-space: break-spaces` 安全子集：只接受孤立内部 U+0020 空格，复杂连续/首尾空格、TAB/form-feed 与自动换行边界仍 fail closed；source-map 双向映射契约补强。文档同步准确列出 pre/pre-wrap/pre-line/nowrap/break-spaces 支持边界。详见 `docs/task-registers/02-READER-823.md`。

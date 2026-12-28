@@ -199,3 +199,36 @@ Additional method-level observations from the business DEX:
 - The existing client model now exposes a helper that builds the verified one-item JSON payload for each stored mark rule. This helper does not call JavaScript or remove DOM nodes.
 
 Implementation boundary remains unchanged: the client still lacks the original page-side `onDeleteAd` implementation and the full `getInfoFromJS` page script. Do not substitute guessed CSS selectors, `querySelector` deletion, or a fabricated JavaScript snippet. A faithful deletion adapter requires an authorized page-script fixture or further verified source evidence.
+
+
+## AdBlock / AdMark additional reverse-engineering evidence (2026-12-29)
+
+The original APK and companion DEX were inspected read-only. This section separates the browser-search purification bundle from the independent WebView ad-blocking and ad-marking paths.
+
+### WAP search-result purification bundle
+
+- `assets/js.proto` is a protobuf `JsScriptResponse` containing version, a roughly 405 KB `scriptCode` webpack bundle, a signature, and a small `bookDetailScript`.
+- The bundle contains Baidu, 360/so.com, Sogou, and Shenma injectors. It observes dynamic search results (including MutationObserver/XHR paths), extracts host/title/author/latest-chapter fields, filters against supported WAP novel/comic/video host lists, and returns selected book information through the WebViewJavascriptBridge `onBookInfo` handler.
+- This bundle is for browser search-result purification/aggregation. It is not the chapter-body PPRule XPath engine and is not the AdBlock JS delivered in AdMark issued responses.
+
+### Independent WebView AdBlock path
+
+- `CustomWebChromeClient.onPageFinish()` invokes `handleAdBlock()`, which delegates to `WebViewInjectHelper.initWebViewGetAdUrlPatternList()`.
+- The helper first consults local persisted URL patterns. When no local list exists, it asks the page bridge handler `getInfoFromJS`, parses the returned JSON string list, persists it, and passes the patterns to the page-side removal helper.
+- `CustomWebChromeClient.onReceivedTitle()` may invoke `handleInjectAdBlock()`. That path reads `key_ad_block_js_inject` and injects the stored script through `loadJS()`.
+- The injected script preference and the WAP search bundle are separate inputs with separate responsibilities.
+
+### AdMark issued/report and page callback
+
+- `AdMarkIssuedResponse` carries status/message/version, grouped `markItems`, and `adBlockJsInject`. Each item groups by host; each rule item carries `urlPattern` and repeated `markRules`.
+- The original URL-pattern matcher parses the JSON integer array, joins values with `/`, and searches the URL. This does not establish that `markRules` are CSS selectors.
+- The page bridge registers `adMark`. The native handler validates the `JsAdMarkInfo`, asks for confirmation, persists a local `DbAdMark`, and reports it through the AdMark presenter/service path. After a successful save, it serializes the single mark rule as a one-element JSON array and invokes page handler `onDeleteAd`.
+- The native DEX confirms the bridge names and payload shape, but the complete page-side `onDeleteAd` DOM deletion implementation and `getInfoFromJS` script are not recovered. Do not invent selectors or JavaScript behavior.
+
+### Current integration boundary
+
+The app has separate toggle/script preferences, a Badcat WebView purification adapter, local AdMark records, and a verified URL-pattern matcher. After reader WebView retirement (second-category tasks 818–820), this adapter remains for non-reader WebView consumers only; it is not part of the Canvas chapter rendering path. JSBridge queue transport, issued/report API contract and authentication, page-side scripts, confirmation UI, DOM deletion callback, and real host-level end-to-end acceptance remain incomplete.
+
+Keep three domains separate: WAP search-result purification; WebView AdBlock URL-pattern/script filtering; and AdMark user marking/reporting/deletion. Legado ReplaceRule and fifth-category PPRule are not substitutes for these mechanisms.
+
+This was a read-only reverse-engineering pass. No APK/DEX/original data was modified; no server was accessed; no build, test, CI, or APK validation was run.

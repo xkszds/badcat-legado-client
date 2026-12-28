@@ -1972,12 +1972,8 @@
 - **AnalyzeRule/AnalyzeUrl Phase 2 parity audit (2026-12-20, record 1715):** Full function-body comparison against pinned `330e606c` found no new standalone production mismatch beyond recorded transport adaptations. Nested `java.ajax` URL-option scripts/WebView remain an explicit open compatibility gap carried to core Phase 3; removing the gate before same-thread nested Rhino evaluation and re-entrancy/cancellation tests would deadlock or violate scope ownership. No validation was run.
 
 ## 第四类：AdBlock / AdMark
-- 第四类 AdBlock/AdMark：第四类专属编号 2 已恢复原版 DEX adMark → report → onDeleteAd 的调用契约；新 app 的 JSBridge transport、report API 和 DOM handler 仍未实现，禁止将 markRules 视为 CSS selector。
-- 专属编号 1：WebView 净化注入的异步完成回调增加逐 WebView generation/URL 门禁，连续页面共享首次注入前的 JavaScript 原始状态；旧页面回调不得修改新页面设置。新增纯 JVM 回归，NOT RUN。
-
-### 工具调用效率要求
-任务开始先规划所需读取与操作，避免重复读取；独立文件尽量批量读取，相关文件尽量集中修改并原子提交；预留调用完成基线检查、写入审查和提交后复核。不得为节省调用次数跳过必读清单或核验。若工具中断，核实实际写入与分支状态后如实报告，不猜测上限数值或重置时间。
-
+- 第四类专属编号 3 已归档原版 AdBlock/AdMark 逆向证据：区分 WAP 搜索结果净化 bundle、WebView URL-pattern/JS 广告过滤、AdMark 标记→report→onDeleteAd 三条链路；当前 app 的 adapter 仅供非 reader WebView 使用，JSBridge transport、issued/report 服务契约与页面 DOM 删除仍未闭合。详见 `docs/task-registers/04-ADBLOCK-ADMARK.md` 与 `docs/badcat-original-purification-evidence.md`。
+- PPRule（trans.proto、TransEngine、小说/漫画/视频规则）归第五类，不能合并到第四类。
 
 ## 2026-12-28 follow-up｜第二类专属任务 754：释放选区放大镜宿主资源
 

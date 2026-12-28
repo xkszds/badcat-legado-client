@@ -40,3 +40,21 @@
 - 报告成功后，原逻辑将单个 markRule 放入一项 ArrayList，序列化成 JSON 字符串（形如 ["rule"]），再调用 CustomWebView.callHandler("onDeleteAd", payload, callback)。原 APK 的 WebViewJavascriptBridge.js 暴露 _handleMessageFromNative；页面侧 onDeleteAd handler 执行 DOM 删除。现有 webViewDeleteCallbackPayloads() 只构造 payload，不执行 transport。
 - 仍未迁移：新 app 尚未接入原 JSBridge queue transport / adMark handler、issued/report API 与认证、确认 UI、页面侧 onDeleteAd handler。不得把 opaque markRules 当 CSS selector；不得仅因 payload 形状正确就宣称广告删除闭环完成。
 - 回归：新增 payload JSON 转义测试；静态 DEX/源码审查完成；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN。下一条第四类专属编号为 3。
+
+
+## 第四类专属编号 3｜补齐原版 AdBlock / AdMark 净化体系证据与执行边界（2026-12-29）
+
+- 基线：main `e3cc414acdc747e0f4c251fb8e4421579ae6075b`。本记录承接第四类编号 1（WebView 注入生命周期）与编号 2（AdMark DEX callback contract）；本次是只读逆向证据归档，不代表新 app 已完成原版净化移植。
+- 原版资产与机制边界：
+  - `assets/js.proto` 是 WAP 搜索结果净化脚本包（约 407,556 bytes；scriptCode 约 405,134 bytes，另含 version/signature/bookDetailScript）。脚本含百度、360、搜狗、神马搜索注入器，使用 MutationObserver/XHR 处理动态结果，按 WAP 小说/漫画/视频 Host 列表过滤并聚合搜索结果，再经 WebViewJavascriptBridge 的 `onBookInfo` 回传原生。它不是章节正文过滤脚本，也不是 AdBlock 服务端下发脚本。
+  - AdBlock 的页面广告过滤是独立 WebView 管线：`CustomWebChromeClient.onPageFinish()` → `handleAdBlock()` → `WebViewInjectHelper.initWebViewGetAdUrlPatternList()`；本地没有 URL pattern 时通过页面桥接 `getInfoFromJS` 取回并持久化 pattern 列表，再交由页面侧 helper 处理匹配广告元素。
+  - 另有 `CustomWebChromeClient.onReceivedTitle()` → `handleInjectAdBlock()`，从 `key_ad_block_js_inject` 读取 JS 并通过 `loadJS()` 注入。该 JS 与 `assets/js.proto` 的 WAP 搜索脚本是不同来源、不同用途。
+  - AdMark issued response 包含 code/message/version/markItems/adBlockJsInject；markItems 按 host 分组，AdMarkRuleItem 保存 urlPattern 与 repeated markRules。urlPattern 是 JSON 整数数组，原版转为斜杠分隔模式并匹配 URL；markRules 不能据此推断为 CSS selector。
+  - 用户在网页长按标记广告时，JSBridge `adMark` → `WebViewInjectHelper.handleAdMark()` → JsAdMarkInfo 校验与确认 → DbAdMark 本地保存 → AdMark report；成功后将单个 markRule 包装为 JSON 字符串数组，经 `callHandler("onDeleteAd", payload, callback)` 交给页面侧删除。原生 DEX 已确认 bridge 名称和 payload 形状，但页面侧 DOM 删除脚本语义仍未完整恢复。
+- 关键区分：WAP 搜索结果净化、AdBlock URL-pattern/页面脚本过滤、AdMark 用户标记与服务同步，是三条不同链路；不能与 Legado ReplaceRule 或第五类 PPRule 合并。PPRule 的 `trans.proto`、小说/漫画/视频规则及 TransEngine 执行链归第五类，不在本第四类记录中实现或计数。
+- 当前 app 状态与缺口：
+  - 已有独立的原版广告过滤开关、注入脚本设置、Badcat WebView purification adapter、AdMark 本地模型/存储与 URL-pattern matcher；保留为非 reader WebView consumer 使用。
+  - 第二类任务 818/819 已删除正文 reader WebView renderer/fallback，任务 820 解耦通用 adapter。故第四类 adapter 不再接入章节 Canvas 阅读链，只能服务非 reader WebView；不得将历史 reader 注入记录描述为当前章节净化能力。
+  - 尚未闭合：原版完整页面侧 AdBlock JS / getInfoFromJS 实现、AdMark issued/report 网络契约与认证、JSBridge queue transport、adMark handler/确认 UI、页面侧 onDeleteAd DOM 删除实现，以及与当前非 reader WebView host 的真实端到端验收。不得猜测私有 API、伪造凭据、将 markRules 当 CSS/JS 执行。
+- 证据来源：用户 Library 中原版坏坏猫 1.5.0.5 APK 与脱壳 DEX ZIP，只读解析；对应详细记录见 `docs/badcat-original-purification-evidence.md`。未修改 APK/DEX/原始数据，未访问服务器，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
+- 下一条第四类专属编号：4。
