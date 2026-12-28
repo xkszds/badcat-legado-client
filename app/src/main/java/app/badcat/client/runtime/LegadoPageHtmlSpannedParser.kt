@@ -267,7 +267,7 @@ internal object LegadoPageHtmlSpannedParser {
      * attribute tokenizer used for prefetch, alt metadata and source-layout mapping. If
      * TagSoup emits a different image occurrence set (for example from inert/foreign markup),
      * do not guess at occurrence alignment: retain the Spanned only for diagnostics and
-     * force the caller onto its existing WebView fallback.
+     * return an unsupported reason so the caller can show the explicit Canvas-reader unavailable state.
      */
     private fun normalizeImageSpanSources(
         html: String,
@@ -1832,7 +1832,7 @@ internal object LegadoPageHtmlSpannedParser {
         val htmlResources = LegadoPageExternalStylesheetResolver.scanHtmlResourceTags(sourceHtml)
             ?: return NormalizedHtml(sourceHtml, "html-css-resource-syntax-unsupported", inlineSvg.records, mathMl.spaceMetrics)
         // Safe inline SVG images and a bounded text-only MathML presentation subset
-        // enter Canvas; unsupported foreign-content remains fail-closed to WebView.
+        // enter Canvas; unsupported foreign-content remains fail-closed and is surfaced as unsupported.
         var unsupportedReason: String? = inlineSvg.unsupportedReason ?: mathMl.unsupportedReason ?: ruby.unsupportedReason
         fun normalizeRubyForTagSoup(value: String): String =
             if (ruby.rootCount > 0 && ruby.unsupportedReason == null && unsupportedReason == null) {
@@ -1943,7 +1943,7 @@ internal object LegadoPageHtmlSpannedParser {
             }
         // Use tokenizer-confirmed active element attributes. Regex checks over the
         // source also see tag-shaped text inside comments and other inert subtrees,
-        // which can spuriously enter the CSS pass or force a WebView fallback.
+        // which can spuriously enter the CSS pass or mark an otherwise supported document as unsupported.
         val activeElements = htmlResources.filter { it.isActiveDocumentResource }
         val hasInlineStyle = activeElements.any { !it.attributes["style"].isNullOrBlank() }
         if (inlineSvg.records.isNotEmpty() && hasInlineStyle) {

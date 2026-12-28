@@ -50,7 +50,7 @@ Do not assume `:modules:book` plus `:modules:rhino` alone provide the full app-l
 Responsibilities:
 - Consume normalized chapter content from the Legado runtime.
 - Own native Canvas measurement/layout, pagination, scrolling/simulation/double-page modes, typography/CSS rendering, images, highlights, reading progress/bookmarks and read-aloud behavior.
-- Keep WebView fallback until the native chapter and all reader interactions/state are fully wired.
+- The reader-specific WebView renderer/fallback is retired (tasks 818–819). Canvas is the sole chapter renderer; unsupported native content is reported explicitly while remaining capabilities are migrated. Non-reader WebViews and their separate purification adapter remain.
 - Do not own source-rule execution, network retrieval, search/detail/TOC extraction or engine cache tokens.
 
 Native reader pagination is not a Legado runtime phase and must be tracked in `02-READER-INDEX.md`.

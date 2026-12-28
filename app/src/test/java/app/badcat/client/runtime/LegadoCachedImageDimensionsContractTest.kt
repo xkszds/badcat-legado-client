@@ -121,18 +121,18 @@ class LegadoCachedImageDimensionsContractTest {
 
 
     @Test
-    fun visibleDataImagesUseLegacyHtmlRendererInsteadOfCanvasErrorBitmap() {
+    fun visibleDataImagesWithUnsupportedFormatsFailClosedBeforeCanvasErrorBitmap() {
         val embedded = listOf(
             "data:image/png;base64,iVBORw0KGgo=",
             "DATA:IMAGE/JPEG;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVFVWV1hZWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDi6KKK+ZP3E//Z",
             "data:image/svg+xml,%3Csvg%3E",
         )
-        assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(embedded.take(2)))
-        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(listOf("data:image/svg+xml,%3Csvg%3E")))
-        assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+        assertFalse(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(embedded.take(2)))
+        assertTrue(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(listOf("data:image/svg+xml,%3Csvg%3E")))
+        assertFalse(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(
             listOf("https://cdn.example/book-cover.jpg", "epub/image/cover.png", "badcat-inline-svg:0"),
         ))
-        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+        assertTrue(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(
             listOf("data:image/png;base64,not-valid-base64"),
         ))
 
@@ -143,7 +143,7 @@ class LegadoCachedImageDimensionsContractTest {
             showTitleImage = false,
             enableImage = false,
         )
-        assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(hidden))
+        assertFalse(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(hidden))
 
         val visible = LegadoPageLayoutInputResolver.visibleImageSources(
             titleImageSource = null,
@@ -152,19 +152,19 @@ class LegadoCachedImageDimensionsContractTest {
             showTitleImage = false,
             enableImage = true,
         )
-        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(visible))
+        assertTrue(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(visible))
     }
 
     @Test
-    fun gifUrlsUseLegacyHtmlRendererAndCachedExtensionlessGifIsDetectedByBytes() {
-        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+    fun gifUrlsAreRejectedByNativeLayoutAndCachedExtensionlessGifIsDetectedByBytes() {
+        assertTrue(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(
             listOf(
                 "https://cdn.example/animation.gif",
                 "https://cdn.example/image.GIF?token=reader#frame",
                 "data:image/gif;base64,not-even-decoded",
             ),
         ))
-        assertFalse(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(
+        assertFalse(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(
             listOf("https://cdn.example/cover.jpg?format=gif"),
         ))
 
@@ -215,12 +215,12 @@ class LegadoCachedImageDimensionsContractTest {
     }
 
     @Test
-    fun embeddedImageFallbackRunsBeforePinnedImageProviderDimensionRequests() {
+    fun unsupportedImageSourceGateRunsBeforePinnedImageProviderDimensionRequests() {
         val resolver = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
-        val fallback = resolver.indexOf("if (requiresLegacyImageFallback(requestedImageSources)) return null")
+        val unsupportedGate = resolver.indexOf("if (containsUnsupportedNativeImageSource(requestedImageSources)) return null")
         val imageProvider = resolver.indexOf("ImageProvider.getImageSize(models.book, source, models.source)")
-        assertTrue(fallback >= 0)
-        assertTrue(imageProvider > fallback)
+        assertTrue(unsupportedGate >= 0)
+        assertTrue(imageProvider > unsupportedGate)
     }
 
     private fun projectFile(path: String): File {

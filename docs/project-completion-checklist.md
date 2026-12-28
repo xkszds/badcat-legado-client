@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜822
+
+- 旧正文 WebView 已退役后，native HTML/CSS/image pipeline 中的旧 fallback 方法名、注释和测试描述同步改为“unsupported native content / fail closed”；不改变实际支持范围和 unsupported reason。CSS 编辑器 WebView preview、非 reader WebView、图片解码内部 fallback 与历史 DOM anchor 迁移保留。详见 `docs/task-registers/02-READER-822.md`。
+
+---
+
 # 第二类最新迁移补记｜821
 
 - 统一必读规则：正文 reader WebView renderer/fallback 已在818/819退役，不得恢复；未迁移的高级 HTML/CSS/资源在 Canvas 中明确提示并继续原生迁移；非 reader WebView/第四类 adapter 与历史数据保留。AGENTS 删除重复旧门槛，总完成清单中的旧退役门槛标为历史快照；历史任务正文不改写。详见 `docs/task-registers/02-READER-821.md`。

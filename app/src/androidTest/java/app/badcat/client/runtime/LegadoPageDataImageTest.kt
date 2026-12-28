@@ -60,10 +60,10 @@ class LegadoPageDataImageTest {
     }
 
     @Test
-    fun animatedGifDataUrlRemainsOnLegacyHtmlRenderer() {
+    fun animatedGifDataUrlIsRejectedByNativeCanvasLayout() {
         val animatedGif = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
         assertNull(LegadoPageDataImage.readSize(animatedGif))
-        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(listOf(animatedGif)))
+        assertTrue(LegadoPageLayoutInputResolver.containsUnsupportedNativeImageSource(listOf(animatedGif)))
     }
 
     @Test

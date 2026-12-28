@@ -197,7 +197,7 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun inlineSvgInsideInteractiveAnchorKeepsCompatibilityFallback() {
+    fun inlineSvgInsideInteractiveAnchorReportsUnsupportedNativeLayout() {
         val html = """<a href="https://example.test"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="4"/></svg></a>"""
         assertEquals(
             "html-svg-interactive-wrapper-unsupported",
@@ -766,7 +766,7 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun complexOrStyledMathMlKeepsCompatibilityFallback() {
+    fun complexOrStyledMathMlReportsUnsupportedNativeLayout() {
         val malformedScript = """<math><msup><mi>x</mi><mn>2</mn><mn>3</mn></msup></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
@@ -1414,7 +1414,7 @@ class LegadoPageHtmlSpannedParserTest {
         )
         unsupportedHtml.forEach { html ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
-            assertTrue("Expected WebView fallback for: $html", parsed.unsupportedReason != null)
+            assertTrue("Expected unsupported native layout for: $html", parsed.unsupportedReason != null)
         }
     }
 
@@ -2240,7 +2240,7 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun mediaTypeCommentsDoNotForceLegacyFallback() {
+    fun mediaTypeCommentsDoNotMarkNativeLayoutUnsupported() {
         val html = """<style>
             @media /* leading */ screen /* trailing */ { p { color: #ff0000; } }
             @media not /* split */ print { p { text-decoration: underline; } }

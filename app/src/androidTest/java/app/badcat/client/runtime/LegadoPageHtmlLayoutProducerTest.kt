@@ -323,7 +323,7 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
-    fun htmlWithInlineOrLinkedCssFailsClosedToWebView() {
+    fun htmlWithInlineOrLinkedCssFailsClosedAsUnsupportedNativeLayout() {
         val inputs = listOf(
             "<p style='margin-left:12px;color:red'>styled</p>",
             "<div class='poem'>line one</div>",
@@ -1375,7 +1375,7 @@ class LegadoPageHtmlLayoutProducerTest {
         val wideColumns = overflowingPre.measuredLines.flatMap { it.columns }
             .filterIsInstance<LegadoPageHtmlColumn>()
         assertTrue(wideColumns.maxOf { it.endPx } > 48f)
-        assertTrue("RTL no-wrap overflow must keep the WebView path",
+        assertTrue("RTL no-wrap overflow must be reported as unsupported",
             !rtlOverflow.isComplete &&
                 rtlOverflow.unsupportedReason == "html-white-space-no-wrap-rtl-overflow-unsupported")
         assertTrue("mixed normal/pre content must not widen normal paragraphs",
@@ -1390,7 +1390,7 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
-    fun breakSpacesUsesCanvasForIsolatedInteriorSpacesAndFallsBackForComplexRuns() {
+    fun breakSpacesUsesCanvasForIsolatedInteriorSpacesAndRejectsComplexRuns() {
         val paint = TextPaint().apply { textSize = 18f; density = 1f }
         val safe = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="white-space:break-spaces">one two three four</p>""",
@@ -1408,10 +1408,10 @@ class LegadoPageHtmlLayoutProducerTest {
             lineWidthPx = 72, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 72,
         )
         assertTrue("isolated interior spaces should remain native: ${safe.unsupportedReason}", safe.isComplete)
-        assertTrue("an automatic line break after a preserved space requires compatibility fallback",
+        assertTrue("an automatic line break after a preserved space is unsupported",
             !wrapped.isComplete &&
                 wrapped.unsupportedReason == "html-white-space-break-spaces-complex-whitespace-unsupported")
-        assertTrue("consecutive spaces require compatibility fallback",
+        assertTrue("consecutive spaces are unsupported",
             !complex.isComplete &&
                 complex.unsupportedReason == "html-white-space-break-spaces-complex-whitespace-unsupported")
     }
@@ -1633,7 +1633,7 @@ class LegadoPageHtmlLayoutProducerTest {
             lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
         )
         assertTrue("manual hyphens without SHY should remain native: ${plain.unsupportedReason}", plain.isComplete)
-        assertTrue("manual SHY requires compatibility fallback",
+        assertTrue("manual SHY is unsupported",
             !soft.isComplete && soft.unsupportedReason == "html-hyphens-manual-soft-hyphen-unsupported")
     }
 
@@ -1665,7 +1665,7 @@ class LegadoPageHtmlLayoutProducerTest {
             lineWidthPx = 240, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
         )
         assertTrue("LTR text should remain native: ${ltr.unsupportedReason}", ltr.isComplete)
-        assertTrue("RTL/bidi content must use compatibility fallback",
+        assertTrue("RTL/bidi content must be reported as unsupported",
             !rtl.isComplete && rtl.unsupportedReason == "html-direction-ltr-bidi-content-unsupported")
     }
 

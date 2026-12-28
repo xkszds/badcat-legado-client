@@ -22,10 +22,10 @@ internal object LegadoPageLayoutInputResolver {
      */
     /**
      * Raster data URLs are accepted only when the bounded native decoder can read
-     * their intrinsic dimensions. Unsupported/malformed data URLs stay on the legacy
-     * HTML renderer rather than publishing a Canvas column with an error placeholder.
+     * their intrinsic dimensions. Unsupported/malformed data URLs are rejected so Canvas never publishes an error
+     * placeholder; the Activity surfaces an explicit unsupported-content state.
      */
-    internal fun requiresLegacyImageFallback(imageSources: Iterable<String>): Boolean =
+    internal fun containsUnsupportedNativeImageSource(imageSources: Iterable<String>): Boolean =
         imageSources.any {
             LegadoPageImageFormat.isAnimatedSource(it) ||
                 (LegadoPageDataImage.isDataImage(it) && LegadoPageDataImage.readSize(it) == null)
@@ -79,7 +79,7 @@ internal object LegadoPageLayoutInputResolver {
         if (requestedImageSources.any {
                 it == LegadoPageHtmlSpannedParser.INLINE_SVG_RESOURCE_LIMIT_SENTINEL
             }) return null
-        if (requiresLegacyImageFallback(requestedImageSources)) return null
+        if (containsUnsupportedNativeImageSource(requestedImageSources)) return null
 
         // The pinned ChapterProvider reads ReadBookConfig.reviewIconSvg and parses
         // the template with the count placeholder replaced by "88". Capture that
@@ -105,7 +105,7 @@ internal object LegadoPageLayoutInputResolver {
         }
 
         // Use the real Legado source/book/chapter request context. If a linked
-        // stylesheet cannot be resolved, keep the existing WebView path visible.
+        // stylesheet cannot be resolved, publish no partial Canvas layout; the Activity reports unsupported content.
         val externalStylesheets = LegadoPageExternalStylesheetResolver.resolve(
             models = models,
             htmlDocuments = models.content.textList,

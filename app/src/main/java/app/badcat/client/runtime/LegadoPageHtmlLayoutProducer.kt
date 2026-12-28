@@ -691,8 +691,8 @@ internal object LegadoPageHtmlLayoutProducer {
 
     /**
      * CSS hyphens:manual only differs from the native default when a discretionary
-     * soft hyphen is present. Keep those blocks on WebView until discretionary
-     * break positions and source/layout offsets are modeled explicitly.
+     * soft hyphen is present. Reject those blocks until discretionary break positions
+     * and source/layout offsets are modeled explicitly.
      */
     private fun hyphensManualIsSafe(spanned: Spanned): Boolean {
         val markers = spanned.getSpans(
@@ -738,7 +738,7 @@ internal object LegadoPageHtmlLayoutProducer {
      * A block whose entire visible content is effectively pre/nowrap can be
      * measured on a wider StaticLayout line box. Mixed normal/no-wrap blocks keep
      * the viewport width because widening would silently disable wrapping elsewhere.
-     * Unsupported horizontal layout decorations also retain the compatibility path.
+     * Unsupported horizontal layout decorations return an unsupported reason instead of publishing an inaccurate Canvas layout.
      */
     private fun noWrapLayoutWidthPx(spanned: Spanned, paint: TextPaint, viewportWidthPx: Int): Int {
         val markers = spanned.getSpans(
@@ -791,7 +791,7 @@ internal object LegadoPageHtmlLayoutProducer {
     /**
      * CSS pre/nowrap is native only while each effective no-wrap text run stays on
      * one StaticLayout line. Nested CSS overrides are resolved by deepest marker.
-     * If the viewport forces an internal break, preserve the legacy WebView path.
+     * If the viewport forces an internal break, return unsupported until exact break semantics are modeled.
      */
     private fun noWrapWhiteSpaceFits(spanned: Spanned, layout: StaticLayout): Boolean {
         val markers = spanned.getSpans(
