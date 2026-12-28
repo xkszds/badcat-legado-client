@@ -336,10 +336,11 @@ class ReaderCssDocumentTest {
         assertTrue(trailing!!.contains("margin-right:12px"))
         assertTrue(trailing.contains("padding-right:8pt"))
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding-right: 8%;")) == null)
-        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 8px;")) == null)
-        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding: 8px;")) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 8px;")) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding: 8px;")) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 1px 2px 3pt 4pt;")) != null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding: 1px 2%;")) == null)
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin-left: 1em;")) == null)
-        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 8px;")) == null)
     }
 
     @Test
@@ -720,23 +721,26 @@ class ReaderCssDocumentTest {
     }
 
     @Test
-    fun nativeCssProjectionAcceptsOnlyZeroMarginAndPaddingShorthandAndRightSides() {
+    fun nativeCssProjectionAcceptsBoundedOneToFourValueMarginPaddingAndRightInsets() {
         val safe = listOf(
-            "margin:0", "margin:0px", "margin:0pt", "margin:0%",
-            "margin-right:0", "margin-right:0px", "padding:0", "padding:0px",
-            "padding:0pt", "padding:0%", "padding-right:0", "padding-right:0pt",
+            "margin:0", "margin:0px", "margin:0pt", "margin:0%", "margin:4px",
+            "margin:4px 8pt", "margin:1px 2px 3pt 4pt", "margin:0% 4px", "margin-right:2px",
+            "padding:0", "padding:0px", "padding:0pt", "padding:0%", "padding:2px",
+            "padding:2pt 3px", "padding:1px 2px 3pt 4pt", "padding:1px 2px 3px", "padding-right:1px",
         )
         safe.forEach { declaration ->
             assertTrue(declaration, ReaderCssDocument.renderNativeRules(
                 listOf(".reader-paragraph" to "$declaration;"),
             ) != null)
         }
-        listOf("margin:4px", "margin-right:2px", "padding:3px", "padding-right:1px")
-            .forEach { declaration ->
-                assertTrue(declaration, ReaderCssDocument.renderNativeRules(
-                    listOf(".reader-paragraph" to "$declaration;"),
-                ) == null)
-            }
+        listOf(
+            "margin:4px 2%", "padding:3px 2% 1px", "margin:1px 2px 3px 4px 5px",
+            "padding:-1px 2px", "margin:1em", "padding:2",
+        ).forEach { declaration ->
+            assertTrue(declaration, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "$declaration;"),
+            ) == null)
+        }
     }
 
     @Test

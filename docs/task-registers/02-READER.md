@@ -1,3 +1,10 @@
+# 第二类专属编号 787｜迁移非零 margin/padding shorthand 到 Canvas
+
+- 日期：2026-12-28；基于 main `063cb01dd81f219c4933263393089266cadbca7e`；承接任务786；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 生产链：native CSS projection 接受有界 1–4 值非负 px/pt/zero shorthand；Spanned parser 按 CSS top/right/bottom/left 展开，保留 shorthand reset 与 longhand 覆盖的声明顺序；left/right 复用 LeadingMarginSpan/StaticLayout rightIndents，top/bottom 复用首末行高度 span。回归源码已补，NOT RUN；旧 WebView fallback 保留。下一条第二类专属编号：788。
+
+---
+
 # 第二类专属编号 668｜按目标斜角补齐 @font-face oblique 最近字体面的残余倾斜
 
 - 日期：2026-12-27；基线 main：`aff5fcc1be0030935f979251ff56c0f0e48aa13c`；承接任务667；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

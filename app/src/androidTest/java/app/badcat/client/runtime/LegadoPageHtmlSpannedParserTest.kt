@@ -2828,37 +2828,53 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
-    fun zeroMarginPaddingShorthandAndRightSidesAreNativeNoOps() {
-        val declarations = listOf(
-            "margin:0", "margin:0px", "margin:0pt", "margin:0%",
-            "margin-right:0", "padding:0", "padding:0px", "padding:0pt",
-            "padding:0%", "padding-right:0",
-        )
-        declarations.forEach { declaration ->
+    fun boundedMarginPaddingShorthandExpandsAndPreservesDeclarationOrder() {
+        val zero = listOf("margin:0", "margin:0px", "margin:0pt", "margin:0%", "margin-right:0", "margin-right:0%",
+            "padding:0", "padding:0px", "padding:0pt", "padding:0%", "padding-right:0", "padding-right:0%")
+        zero.forEach { declaration ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-                """<p style="$declaration">Zero box spacing</p>""", density = 1f,
-            )
+                """<p style="$declaration">Zero box spacing</p>""", density = 1f)
             assertEquals(declaration, null, parsed.unsupportedReason)
             val index = parsed.spanned.toString().indexOf("Zero")
-            assertTrue(declaration, parsed.spanned.getSpans(
-                index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
-            ).any { it.property == declaration.substringBefore(':') })
+            assertTrue(declaration, parsed.spanned.getSpans(index, index + 1,
+                LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java)
+                .any { it.property == declaration.substringBefore(':') })
         }
-        val orderReset = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            """<p style="margin-left:12px;margin:0;padding-top:8px;padding:0">Reset spacing</p>""",
-            density = 1f,
-        )
-        assertEquals(null, orderReset.unsupportedReason)
-        assertTrue(orderReset.spanned.getSpans(
-            0, orderReset.spanned.length, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
-        ).any { it.property == "margin" })
-        listOf("margin:4px", "margin-right:2px", "padding:3px", "padding-right:1px")
-            .forEach { declaration ->
-                val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-                    """<p style="$declaration">Unsupported spacing</p>""", density = 1f,
-                )
-                assertTrue(declaration, unsupported.unsupportedReason != null)
-            }
+        val expanded = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin:4px 8px 12px 16px;padding:2pt 3pt">Expanded spacing</p>""", density = 1f)
+        assertEquals(null, expanded.unsupportedReason)
+        val textStart = expanded.spanned.toString().indexOf("Expanded")
+        val right = expanded.spanned.getSpans(textStart, textStart + 1,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single()
+        assertEquals(12, right.insetPx)
+        val left = expanded.spanned.getSpans(textStart, textStart + 1,
+            android.text.style.LeadingMarginSpan.Standard::class.java).single()
+        assertEquals(20, left.getLeadingMargin(true))
+        val order = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin:4px 8px;margin-right:2px;padding:2px 3px;padding-left:1px">Order</p>""", density = 1f)
+        assertEquals(null, order.unsupportedReason)
+        val orderStart = order.spanned.toString().indexOf("Order")
+        val orderRight = order.spanned.getSpans(orderStart, orderStart + 1,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single()
+        assertEquals(5, orderRight.insetPx)
+        val orderLeft = order.spanned.getSpans(orderStart, orderStart + 1,
+            android.text.style.LeadingMarginSpan.Standard::class.java).single()
+        assertEquals(9, orderLeft.getLeadingMargin(true))
+        val resetMarker = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="margin:0;margin-right:2px;padding:0;padding-right:3px">Reset no-op marker</p>""", density = 1f)
+        assertEquals(null, resetMarker.unsupportedReason)
+        val resetStart = resetMarker.spanned.toString().indexOf("Reset")
+        assertTrue(resetMarker.spanned.getSpans(resetStart, resetStart + 1,
+            LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java)
+            .none { it.property == "margin" || it.property == "padding" })
+        assertEquals(5, resetMarker.spanned.getSpans(resetStart, resetStart + 1,
+            LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java).single().insetPx)
+        listOf("margin:4px 2%", "padding:3px 2% 1px", "margin:1px 2px 3px 4px 5px",
+            "padding:-1px 2px", "margin:1em").forEach { declaration ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="$declaration">Unsupported spacing</p>""", density = 1f)
+            assertTrue(declaration, parsed.unsupportedReason != null)
+        }
     }
 
     @Test

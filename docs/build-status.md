@@ -1,3 +1,9 @@
+# 第二类专属编号 787｜迁移非零 margin/padding shorthand 到 Canvas（源码与回归已补，未运行）
+
+- CSS projection 与 Spanned parser 接入 1–4 值非负 px/pt/zero shorthand，按 top/right/bottom/left 展开；保持 margin/padding 各自四边 reset 与后续 longhand 覆盖顺序。
+- 左/右 inset 分别进入 LeadingMarginSpan 与 StaticLayout rightIndents；上/下 inset 进入现有首末行 LineHeightSpan。无 margin collapsing 等价声明，复杂/非法值继续 fail-closed。
+- 新增 JVM projection、Parser instrumentation 与 measured Canvas producer 回归源码。Gradle/JUnit/Instrumentation/API28/API35/CI NOT RUN；旧阅读器与 WebView fallback 保留。
+
 # 第二类专属编号 750｜恢复 Legado 九宫格偏好并修正进度比较空值收窄
 
 - 日期：2026-12-28；基线 main：`b1196c27e1b7ac1cc3b16aca0f8cc2ca41f6afde`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -218,7 +218,7 @@ internal object ReaderCssDocument {
                         (property == "text-underline-offset" && !isNativeTextUnderlineOffsetValue(value)) ||
                         (property == "text-indent" && !isNativeTextIndentValue(value)) ||
                         (property in NATIVE_ZERO_BOX_INSET_PROPERTIES &&
-                            value.lowercase() !in NATIVE_ZERO_BOX_INSET_VALUES) ||
+                            !isNativeBoxInsetShorthandValue(value)) ||
                         (property in NATIVE_BOX_INSET_PROPERTIES && !isNativeBoxInsetValue(value)) ||
                         (property in NATIVE_TRAILING_BOX_INSET_PROPERTIES && !isNativeTrailingBoxInsetValue(value))
                 }) return null
@@ -269,6 +269,13 @@ internal object ReaderCssDocument {
     private fun isNativeBoxInsetValue(value: String): Boolean =
         Regex("""^(?:0+(?:\.0+)?|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt))$""", RegexOption.IGNORE_CASE)
             .matches(value.trim())
+
+    private fun isNativeBoxInsetShorthandValue(value: String): Boolean {
+        val tokens = splitCssWhitespaceTokens(value)
+        return tokens.size in 1..4 && tokens.all { token ->
+            token.trim().equals("0%", ignoreCase = true) || isNativeBoxInsetValue(token)
+        }
+    }
 
     private fun isNativeTextDecorationShorthandValue(value: String): Boolean {
         val tokens = splitCssWhitespaceTokens(value)

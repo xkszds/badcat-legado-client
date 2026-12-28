@@ -2330,28 +2330,36 @@ internal object LegadoPageHtmlSpannedParser {
                     noOpDefaults += property
                 }
                 "margin" -> {
-                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
-                    marginLeftPx = 0
-                    marginTopPx = 0
-                    marginBottomPx = 0
-                    marginRightPx = 0
-                    noOpDefaults += property
+                    val insets = parseCssBoxInsetShorthandPx(value, density) ?: return null
+                    marginTopPx = insets[0]
+                    marginRightPx = insets[1]
+                    marginBottomPx = insets[2]
+                    marginLeftPx = insets[3]
+                    noOpDefaults -= "margin-right"
+                    if (insets.all { it == 0 }) noOpDefaults += property else noOpDefaults -= property
                 }
                 "margin-right" -> {
                     marginRightPx = parseCssTrailingInsetPx(value, density) ?: return null
-                    if (marginRightPx == 0) noOpDefaults += property
+                    if (marginRightPx == 0) noOpDefaults += property else {
+                        noOpDefaults -= property
+                        noOpDefaults -= "margin"
+                    }
                 }
                 "padding" -> {
-                    if (value.lowercase() !in setOf("0", "0px", "0pt", "0%")) return null
-                    paddingLeftPx = 0
-                    paddingTopPx = 0
-                    paddingBottomPx = 0
-                    paddingRightPx = 0
-                    noOpDefaults += property
+                    val insets = parseCssBoxInsetShorthandPx(value, density) ?: return null
+                    paddingTopPx = insets[0]
+                    paddingRightPx = insets[1]
+                    paddingBottomPx = insets[2]
+                    paddingLeftPx = insets[3]
+                    noOpDefaults -= "padding-right"
+                    if (insets.all { it == 0 }) noOpDefaults += property else noOpDefaults -= property
                 }
                 "padding-right" -> {
                     paddingRightPx = parseCssTrailingInsetPx(value, density) ?: return null
-                    if (paddingRightPx == 0) noOpDefaults += property
+                    if (paddingRightPx == 0) noOpDefaults += property else {
+                        noOpDefaults -= property
+                        noOpDefaults -= "padding"
+                    }
                 }
                 "background-clip" -> {
                     // border-box is the CSS initial clip and matches the Canvas
@@ -2572,6 +2580,9 @@ internal object LegadoPageHtmlSpannedParser {
                         "padding-top" -> paddingTopPx = inset
                         "margin-bottom" -> marginBottomPx = inset
                         "padding-bottom" -> paddingBottomPx = inset
+                    }
+                    if (inset > 0) {
+                        noOpDefaults -= if (property.startsWith("margin")) "margin" else "padding"
                     }
                 }
                 "text-decoration-line" -> {
@@ -2835,6 +2846,20 @@ internal object LegadoPageHtmlSpannedParser {
 
     private fun parseCssTrailingInsetPx(value: String, density: Float): Int? =
         if (value.trim().equals("0%", ignoreCase = true)) 0 else parseCssBoxInsetPx(value, density)
+
+    private fun parseCssBoxInsetShorthandPx(value: String, density: Float): List<Int>? {
+        val tokens = splitCssWhitespaceTokens(value)
+        if (tokens.size !in 1..4) return null
+        val parsed = ArrayList<Int>(tokens.size)
+        for (token in tokens) {
+            parsed += parseCssTrailingInsetPx(token, density) ?: return null
+        }
+        val top = parsed[0]
+        val right = parsed.getOrElse(1) { top }
+        val bottom = parsed.getOrElse(2) { top }
+        val left = parsed.getOrElse(3) { right }
+        return listOf(top, right, bottom, left)
+    }
 
     private fun parseCssBoxInsetPx(value: String, density: Float): Int? {
         val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt)?$""", RegexOption.IGNORE_CASE)

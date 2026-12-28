@@ -1520,7 +1520,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun rightInsetsNarrowEachStyledParagraphAndKeepSourceLayoutOffsets() {
         val thirdText = "A final unstyled paragraph must not inherit the previous block's trailing inset when later lines are reflowed."
-        val html = """<p style="margin-right:24px;padding-right:12px">A long paragraph whose available line width is reduced by its right margin and padding.</p><p style="padding-right:30px">A second paragraph also has its own trailing content inset.</p><p>$thirdText</p>"""
+        val html = """<p style="margin:4px 24px 6px 12px;padding:2px 8px 3px 4px">A long paragraph whose available line width is reduced by its right margin and padding.</p><p style="padding-right:30px">A second paragraph also has its own trailing content inset.</p><p>$thirdText</p>"""
         val plainHtml = """<p>A long paragraph whose available line width is reduced by its right margin and padding.</p><p>A second paragraph also has its own trailing content inset.</p><p>$thirdText</p>"""
         val paint = TextPaint().apply { textSize = 20f }
         val plain = LegadoPageHtmlLayoutProducer.produce(
@@ -1534,6 +1534,7 @@ class LegadoPageHtmlLayoutProducerTest {
         )
         assertTrue("right inset should be measured natively: ${inset.unsupportedReason}", inset.isComplete)
         assertTrue(inset.measuredLines.size > plain.measuredLines.size)
+        assertTrue(inset.nextTopPx > plain.nextTopPx)
         assertEquals(html.length, inset.sourceLayoutMap?.sourceLengthUtf16)
         val insetThirdStart = requireNotNull(inset.sourceLayoutMap).sourceToLayout(html.indexOf(thirdText))
         val plainThirdStart = requireNotNull(plain.sourceLayoutMap).sourceToLayout(plainHtml.indexOf(thirdText))

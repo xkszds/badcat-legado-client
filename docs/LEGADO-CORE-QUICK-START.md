@@ -1,3 +1,5 @@
+- 第二类任务787：迁移非零 margin/padding shorthand 到 Canvas；支持 CSS 1–4 值 px/pt/zero 展开，保留声明顺序 reset/longhand 覆盖，左右逐行缩进、上下首末行间距及 UTF-16 source map 回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-787.md`。
+
 - 第二类任务786：SourceBookActivity nativeCss → ReaderCssDocument.renderNativeRules → LayoutInput.additionalCss → Coordinator/ChapterBodyLayoutProducer → HTML parser/StaticLayout → Canvas columns 的生产调用链已接通；CSS 非零 margin-right/padding-right px/pt longhand 接入 Canvas 行级 StaticLayout trailing indent（仅设置 rightIndents，不覆盖 LeadingMarginSpan 左缩进）；仅块级标签支持，多段独立重排并覆盖后续无 inset 段落不继承前段末项缩进；百分比 text-indent 与右侧 inset 同块时 fallback；缩进数组按 UTF-16 最大行数预留；行内/复杂范围、左右缩进合计耗尽行宽、超宽资源溢出与非零 shorthand/百分比继续 fallback。新增 projection/parser/producer 与 profile→Canvas 端到端回归源码，未运行验证。详见 `docs/task-registers/02-READER-786.md`。
 # 项目快速启动与当前状态
 
