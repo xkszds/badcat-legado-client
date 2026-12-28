@@ -73,6 +73,25 @@ class LegadoPageImageFormatTest {
         assertTrue(LegadoPageImageFormat.isAnimatedBytes(lateWebp))
     }
 
+
+    @Test
+    fun cachedPngProbeFailsClosedWhenNextChunkStartsExactlyAfterOneMiBPrefix() {
+        val prefixBudget = 1024 * 1024
+        val header = PNG_SIGNATURE + chunk("IHDR", ByteArray(13))
+        val metadataPayloadSize = prefixBudget - header.size - 12
+        val metadata = chunk("iTXt", ByteArray(metadataPayloadSize))
+        val prefix = header + metadata
+        assertTrue(prefix.size == prefixBudget)
+        assertFalse(LegadoPageImageFormat.isAnimatedBytes(prefix))
+        val file = File.createTempFile("reader-late-apng-", ".cache")
+        try {
+            file.writeBytes(prefix + chunk("acTL", ByteArray(8)) + chunk("IDAT", byteArrayOf(1)))
+            assertTrue(LegadoPageImageFormat.isAnimatedFile(file))
+        } finally {
+            file.delete()
+        }
+    }
+
     @Test
     fun malformedChunkLengthsDoNotCauseOutOfBoundsReads() {
         val malformedPng = PNG_SIGNATURE + chunk("acTL", ByteArray(8)).copyOfRange(0, 13)

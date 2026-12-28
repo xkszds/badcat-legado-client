@@ -1,3 +1,9 @@
+# 第二类专属编号 805｜文件前缀恰好在 PNG chunk 边界截断时保守回退
+
+- 第二类任务805：修复动画图片文件探测在 1MiB 前缀恰好落在 PNG chunk 边界时仍会漏检的问题。文件探测现在把“文件还有未读取字节”显式传入有界格式扫描；PNG 尚未到 IDAT/IEND/acTL 时按不确定处理，WebP 同样考虑截断前缀且未见 VP8X 的情况。新增精确 1MiB 边界 APNG 缓存文件回归源码。NOT RUN。详见 `docs/task-registers/02-READER-805.md`。
+
+---
+
 # 第二类专属编号 804｜动画图片元数据探测超限时安全回退
 
 - 第二类任务804：修复动画格式有界探测的 false-negative。PNG 在 acTL 前遭遇 chunk 数/字节扫描上限、WebP 声明的 chunk 跨越 1MiB 探测前缀时，之前可能把未检查完整的图片误判为静态图；现在区分已确认静态与探测不完整，遇到仍有未扫描数据的情况 fail-closed 回 WebView。新增延迟 acTL、超大 PNG 元数据、超大 WebP chunk 回归源码。NOT RUN。详见 docs/task-registers/02-READER-804.md。

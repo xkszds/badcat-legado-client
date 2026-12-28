@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜805
+
+- 文件格式探测现在区分“完整数据”与“文件前缀后仍有未读字节”；PNG 扫描恰好在 1MiB chunk 边界结束且尚未到 IDAT/IEND 时保守回退，避免漏掉后续 APNG acTL。WebP 同步接收前缀截断信息。新增精确边界缓存文件回归源码，NOT RUN。详见 `docs/task-registers/02-READER-805.md`。
+
+---
+
 # 第二类最新迁移补记｜804
 
 - 第二类任务804：修复动画格式有界探测的 false-negative。PNG 在 acTL 前遭遇 chunk 数/字节扫描上限、WebP 声明的 chunk 跨越 1MiB 探测前缀时，之前可能把未检查完整的图片误判为静态图；现在区分已确认静态与探测不完整，遇到仍有未扫描数据的情况 fail-closed 回 WebView。新增延迟 acTL、超大 PNG 元数据、超大 WebP chunk 回归源码。NOT RUN。详见 docs/task-registers/02-READER-804.md。
