@@ -43,6 +43,37 @@ class LegadoPageImageFormatTest {
     }
 
     @Test
+    fun pngAnimationMetadataBeyondChunkBudgetFailsClosedToBrowser() {
+        val precedingChunks = buildList {
+            add(chunk("IHDR", ByteArray(13)))
+            repeat(1023) { add(chunk("tEXt", ByteArray(0))) }
+        }.fold(ByteArray(0)) { acc, value -> acc + value }
+        val lateAnimationControl = chunk("acTL", ByteArray(8))
+        val lateApng = PNG_SIGNATURE + precedingChunks + lateAnimationControl +
+            chunk("IDAT", byteArrayOf(1, 2, 3))
+        assertTrue(LegadoPageImageFormat.isAnimatedBytes(lateApng))
+    }
+
+    @Test
+    fun pngAnimationMetadataBeyondByteBudgetFailsClosedToBrowser() {
+        val largeMetadata = chunk("iTXt", ByteArray(1024 * 1024))
+        val lateApng = PNG_SIGNATURE + chunk("IHDR", ByteArray(13)) + largeMetadata +
+            chunk("acTL", ByteArray(8)) + chunk("IDAT", byteArrayOf(1))
+        assertTrue(LegadoPageImageFormat.isAnimatedBytes(lateApng))
+    }
+
+    @Test
+    fun webpProbeFailsClosedWhenDeclaredAnimationMetadataIsBeyondByteBudget() {
+        val largeStaticMetadata = "XMP ".toByteArray() + littleEndian(1024 * 1024) +
+            ByteArray(1024 * 1024)
+        val animation = "ANIM".toByteArray() + littleEndian(6) + ByteArray(6)
+        val chunks = largeStaticMetadata + animation
+        val lateWebp = "RIFF".toByteArray() + littleEndian(4 + chunks.size) +
+            "WEBP".toByteArray() + chunks
+        assertTrue(LegadoPageImageFormat.isAnimatedBytes(lateWebp))
+    }
+
+    @Test
     fun malformedChunkLengthsDoNotCauseOutOfBoundsReads() {
         val malformedPng = PNG_SIGNATURE + chunk("acTL", ByteArray(8)).copyOfRange(0, 13)
         val malformedWebp = "RIFF".toByteArray() + littleEndian(18) +

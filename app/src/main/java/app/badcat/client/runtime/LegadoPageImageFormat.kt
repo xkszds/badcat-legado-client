@@ -83,7 +83,8 @@ internal object LegadoPageImageFormat {
         if (!startsWith(bytes, PNG_SIGNATURE)) return false
         var cursor = PNG_SIGNATURE.size
         var chunks = 0
-        while (cursor + 12 <= bytes.size && cursor < MAX_HEADER_SCAN_BYTES && chunks++ < MAX_CHUNKS) {
+        while (cursor + 12 <= bytes.size && cursor < MAX_HEADER_SCAN_BYTES && chunks < MAX_CHUNKS) {
+            chunks++
             val length = uint32BigEndian(bytes, cursor)
             if (length > Int.MAX_VALUE.toLong()) return false
             val chunkEnd = cursor.toLong() + 12L + length
@@ -96,15 +97,21 @@ internal object LegadoPageImageFormat {
             if (type == "IDAT" || type == "IEND") return false
             cursor = chunkEnd.toInt()
         }
-        return false
+        // If the bounded probe stopped while bytes remain before IDAT/IEND, the
+        // format is inconclusive. Prefer WebView over silently flattening a late
+        // APNG animation-control chunk.
+        return cursor < bytes.size &&
+            (cursor >= MAX_HEADER_SCAN_BYTES || chunks >= MAX_CHUNKS)
     }
 
     private fun isAnimatedWebp(bytes: ByteArray): Boolean {
         if (bytes.size < 12 || ascii(bytes, 0, 4) != "RIFF" || ascii(bytes, 8, 4) != "WEBP") return false
-        val riffEnd = minOf(bytes.size.toLong(), uint32LittleEndian(bytes, 4) + 8L, MAX_HEADER_SCAN_BYTES.toLong())
+        val declaredRiffEnd = uint32LittleEndian(bytes, 4) + 8L
+        val riffEnd = minOf(bytes.size.toLong(), declaredRiffEnd, MAX_HEADER_SCAN_BYTES.toLong())
         var cursor = 12L
         var chunks = 0
-        while (cursor + 8L <= riffEnd && chunks++ < MAX_CHUNKS) {
+        while (cursor + 8L <= riffEnd && chunks < MAX_CHUNKS) {
+            chunks++
             val offset = cursor.toInt()
             val length = uint32LittleEndian(bytes, offset + 4)
             val dataStart = cursor + 8L
@@ -119,7 +126,13 @@ internal object LegadoPageImageFormat {
             }
             cursor = dataEnd + (length and 1L)
         }
-        return false
+        // An animation control chunk may follow bounded metadata. If the scan
+        // ended at its byte/chunk budget while the RIFF payload continues, fail
+        // closed to the browser rather than interpreting the prefix as static.
+        return (cursor + 8L <= riffEnd && chunks >= MAX_CHUNKS) ||
+            (declaredRiffEnd > MAX_HEADER_SCAN_BYTES.toLong() &&
+                bytes.size.toLong() > MAX_HEADER_SCAN_BYTES.toLong() &&
+                cursor >= MAX_HEADER_SCAN_BYTES)
     }
 
     private fun startsWith(bytes: ByteArray, prefix: ByteArray): Boolean =
