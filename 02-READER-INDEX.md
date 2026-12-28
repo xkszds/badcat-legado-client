@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜800
+
+- GIF data:image 不再进入 Glide.asBitmap 的静态帧 Canvas 链；可见 GIF 保留 WebView 浏览器动画兼容。PNG/JPEG/WebP 原生路径不变。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-800.md`。
+
+---
+
 # 第二类最新迁移补记｜799
 
 - raster data:image 的 Base64 输入现在先校验字符集、padding 与长度，仅接受 ASCII 空白换行；拒绝 Android Base64 默认解码器原先可能忽略的垃圾字符，并在解码前估算字节上限。非法资源继续 WebView fallback。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-799.md`。

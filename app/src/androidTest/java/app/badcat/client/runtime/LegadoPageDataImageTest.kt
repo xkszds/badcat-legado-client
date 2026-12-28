@@ -60,6 +60,13 @@ class LegadoPageDataImageTest {
     }
 
     @Test
+    fun animatedGifDataUrlRemainsOnLegacyHtmlRenderer() {
+        val animatedGif = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+        assertNull(LegadoPageDataImage.readSize(animatedGif))
+        assertTrue(LegadoPageLayoutInputResolver.requiresLegacyImageFallback(listOf(animatedGif)))
+    }
+
+    @Test
     fun dataImageDetectionDoesNotCaptureOrdinaryBookOrWebResources() {
         assertTrue(LegadoPageDataImage.isDataImage(" DATA:image/png;base64,$onePixelPng "))
         assertNull(LegadoPageDataImage.readSize("https://cdn.example/image.png"))

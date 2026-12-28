@@ -1,3 +1,10 @@
+# 2026-12-28｜保留 GIF data:image 动画兼容（第二类专属编号 800）
+
+- GIF data URI 从原生静态 Bitmap 白名单移除；可见 GIF 通过既有 WebView HTML fallback 保留浏览器动画行为，PNG/JPEG/WebP 仍走 Canvas 原生路径。
+- 新增 Android 回归源码锁定 GIF fallback；验证状态与运行结果未在本清单中更新。
+
+---
+
 # 2026-12-28｜收紧 raster data:image Base64 解码输入（第二类专属编号 799）
 
 - 修复有界原生 data URI 解码对非法 Base64 字符过于宽松的问题：显式校验字符集、padding、长度并在解码前估算字节上限；ASCII 换行空白仍兼容。非法资源保持 WebView fallback。

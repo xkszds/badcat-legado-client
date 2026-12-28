@@ -157,6 +157,6 @@ internal object LegadoPageDataImage {
     }
 
     private val SUPPORTED_MIME_TYPES = setOf(
-        "image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp",
+        "image/png", "image/jpeg", "image/jpg", "image/webp",
     )
 }

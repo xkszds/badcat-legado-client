@@ -1,3 +1,9 @@
+# 第二类专属编号 800｜保留 GIF data:image 的动画兼容
+
+- GIF data URI 不再进入 `Glide.asBitmap()` 静态 Canvas 路径，避免丢失动画帧；可见 GIF 继续走旧 HTML/WebView 浏览器动画兼容。PNG/JPEG/WebP 原生路径不变。回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-800.md`。
+
+---
+
 # 第二类专属编号 799｜收紧 raster data:image Base64 解码的输入校验
 
 - Base64 raster data URI 解码前校验字符集、padding 与长度，接受 ASCII 换行空白但拒绝其它非法字符；预估解码上限后再分配缓冲区。非法资源继续 WebView fallback；回归源码已补，NOT RUN。详见 `docs/task-registers/02-READER-799.md`。
