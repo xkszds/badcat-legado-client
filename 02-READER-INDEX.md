@@ -1,3 +1,10 @@
+# 第二类最新迁移补记｜793
+
+- MathML `mfenced` 的 `open`、`close`、`separators` 属性已进入 Canvas Spanned/TagHandler 生产链；有界校验、source-map anchor 与超限 fallback 见 `docs/task-registers/02-READER-793.md`。
+- Android 回归源码已补；验证 NOT RUN。旧阅读器与 WebView fallback 保留。
+
+---
+
 # 第二类专属编号 792｜迁移 ruby-position:over 与 ruby-align:center 默认样式到 Canvas
 
 - 简单单注音 ruby 的 inline style / stylesheet 仅接受 `ruby-position:over` 与 `ruby-align:center`，与现有 RubySpan 的注音上置、居中绘制一致；source UTF-16/sourceLayoutMap 不变。

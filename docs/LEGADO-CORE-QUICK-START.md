@@ -1811,3 +1811,7 @@
 - 固定上游 ReadView.onDestroy → cancelTouchGestures → cancelNonPdfGestures → curPage.cancelHighlightTap；本地原生 Canvas 的 highlightTapPolicy 保存第一次双击的目标/坐标/时间，任务755的 host destroy 清理遗漏了该状态。downAt 也被 canStartReplacePreviewGesture 用作活动第一触点资格标记，永久销毁后应清零，避免 Activity/View 重建前残留值被误判为有效触摸。
 - onReaderHostDestroyed 新增 highlightTapPolicy.cancel() 与 downAt = 0L；普通 detach/reattach 不清除这两项以外的额外状态，不改变手势正常过程。
 - 扩展 SourceChapterReadAloudHostContractTest，锁定 host destroy 的 pending highlight tap cancellation 和 downAt reset。仅静态审查；Gradle/JUnit/Instrumentation/API28/API35/CI 未运行，未构建 APK。旧阅读器主体与 WebView fallback 保留。
+
+
+## 第二类阅读器迁移补记（793）
+- MathML `mfenced` 的自定义括号/分隔符已接入新阅读器 Canvas HTML→Spanned→measured layout 链；超出有界属性范围仍回退 WebView。详见 `docs/task-registers/02-READER-793.md`。源码回归已补，验证 NOT RUN。

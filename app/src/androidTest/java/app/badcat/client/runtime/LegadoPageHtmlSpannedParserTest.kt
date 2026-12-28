@@ -322,9 +322,34 @@ class LegadoPageHtmlSpannedParserTest {
             LegadoPageHtmlSpannedParser.parseWithSourceMap(emptyFence, density = 1f).unsupportedReason,
         )
         val customDelimiters = """<math><mfenced open="[" close="]"><mi>a</mi><mi>b</mi></mfenced></math>"""
+        val customParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(customDelimiters, density = 1f)
+        assertEquals(null, customParsed.unsupportedReason)
+        assertEquals("[a,b]", customParsed.spanned.toString())
+        val customMap = requireNotNull(customParsed.sourceLayoutMap)
+        assertEquals(
+            customDelimiters.indexOf("<mfenced") + customDelimiters.substring(customDelimiters.indexOf("<mfenced")).indexOf('>') + 1,
+            customMap.layoutToSource(customParsed.spanned.indexOf('[')),
+        )
+        assertEquals(
+            customDelimiters.indexOf("</mfenced>") + "</mfenced>".length,
+            customMap.layoutToSource(customParsed.spanned.indexOf(']')),
+        )
+
+        val customSeparators = """<math><mfenced open="{" close="}" separators=";|"><mi>a</mi><mi>b</mi><mi>c</mi></mfenced></math>"""
+        val separatorsParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(customSeparators, density = 1f)
+        assertEquals(null, separatorsParsed.unsupportedReason)
+        assertEquals("{a;b|c}", separatorsParsed.spanned.toString())
+
+        val repeatedSeparator = """<math><mfenced separators=";:"><mi>a</mi><mi>b</mi><mi>c</mi><mi>d</mi></mfenced></math>"""
+        assertEquals(
+            "(a;b:c;d)",
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(repeatedSeparator, density = 1f).spanned.toString(),
+        )
+
+        val oversizedDelimiter = """<math><mfenced open="123456789"><mi>a</mi></mfenced></math>"""
         assertEquals(
             "html-mathml-inline-unsupported",
-            LegadoPageHtmlSpannedParser.parseWithSourceMap(customDelimiters, density = 1f).unsupportedReason,
+            LegadoPageHtmlSpannedParser.parseWithSourceMap(oversizedDelimiter, density = 1f).unsupportedReason,
         )
     }
 

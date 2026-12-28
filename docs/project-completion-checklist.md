@@ -1700,3 +1700,7 @@
 - 专属编号699：修复空 MathML token 在 Html/Spanned 转换中消失、却被原生分数/根式/上下标接受的问题。token 必须有文本节点且不得有子元素；mrow、mfrac、msqrt、msup/msub 操作数必须含有效内容；whitespace-only mtext 不能单独充当分数/根式操作数。
 - 增加 Android parser instrumentation 与 JVM reader contract 回归源码，覆盖空分子/分母、分组 token、根式、上下标和仅含空白的操作数；非法结构继续按需回退 WebView。
 - 不改变合法公式线性输出、原始 UTF-16 source map、Canvas 测量链和旧阅读器兼容边界。第二类专属编号：已登记至699，下一条700。
+
+
+## 阅读器迁移状态补记（2026-12-28）
+- 第二类任务 793：MathML `mfenced` 自定义开闭符号及分隔符已接入新 Canvas 生产链，Android 回归源码已补；Gradle/测试/设备/CI/APK 验证 NOT RUN。旧阅读器主体与 WebView fallback 继续保留，不能据此认定旧阅读器已完成等价迁移。

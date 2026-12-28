@@ -67,11 +67,13 @@ internal object LegadoPageHtmlSpannedParser {
         val linebreak: String,
     )
 
+    private data class MathMlFenceConfig(val open: String, val close: String, val separators: String)
     private data class MathMlPreparation(
         val html: String,
         val rootCount: Int,
         val unsupportedReason: String? = null,
         val spaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
+        val fenceConfigs: List<MathMlFenceConfig?> = emptyList(),
     )
     private data class RubyPreparation(val rootCount: Int, val unsupportedReason: String? = null)
 
@@ -108,6 +110,7 @@ internal object LegadoPageHtmlSpannedParser {
         val unsupportedReason: String?,
         val inlineSvgRecords: List<InlineSvgRecord> = emptyList(),
         val mathMlSpaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
+        val mathMlFenceConfigs: List<MathMlFenceConfig?> = emptyList(),
     )
 
     private data class NormalizedSpanned(
@@ -131,6 +134,7 @@ internal object LegadoPageHtmlSpannedParser {
         val parsedHtml = parseNormalized(
             normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces,
             inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx, normalized.mathMlSpaceMetrics,
+            normalized.mathMlFenceConfigs,
         )
         val spanned = parsedHtml.spanned
         return Parsed(
@@ -159,6 +163,7 @@ internal object LegadoPageHtmlSpannedParser {
             normalized.html,
             density, imageSizes, visibleWidthPx, cssTypefaces,
             inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx, normalized.mathMlSpaceMetrics,
+            normalized.mathMlFenceConfigs,
         )
         require(parsed.imageSourcesConsistent) { "html-image-source-mismatch" }
         return parsed.spanned
@@ -232,6 +237,7 @@ internal object LegadoPageHtmlSpannedParser {
         inlineImagePlaceholderWidthPx: Int,
         inlineImagePlaceholderHeightPx: Int,
         mathMlSpaceMetrics: List<MathMlSpaceMetrics?> = emptyList(),
+        mathMlFenceConfigs: List<MathMlFenceConfig?> = emptyList(),
     ): NormalizedSpanned {
         require(density.isFinite() && density > 0f)
         require(inlineImagePlaceholderWidthPx > 0 && inlineImagePlaceholderHeightPx > 0)
@@ -245,7 +251,7 @@ internal object LegadoPageHtmlSpannedParser {
                 setBounds(0, 0, inlineImagePlaceholderWidthPx, inlineImagePlaceholderHeightPx)
             }
         }
-        val spanned = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density, cssTypefaces, mathMlSpaceMetrics))
+        val spanned = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density, cssTypefaces, mathMlSpaceMetrics, mathMlFenceConfigs))
         return normalizeImageSpanSources(
             html = html,
             spanned = spanned,
@@ -421,6 +427,7 @@ internal object LegadoPageHtmlSpannedParser {
         private val density: Float,
         private val cssTypefaces: Map<String, android.graphics.Typeface>,
         private val mathMlSpaceMetrics: List<MathMlSpaceMetrics?>,
+        private val mathMlFenceConfigs: List<MathMlFenceConfig?>,
     ) : Html.TagHandler {
         private data class RubyFrame(val start: Int, var annotationStart: Int? = null, var annotationEnd: Int? = null,
             var annotationText: String? = null, val rpStarts: ArrayDeque<Int> = ArrayDeque(),
@@ -434,11 +441,13 @@ internal object LegadoPageHtmlSpannedParser {
             var scriptStart: Int? = null,
             var pendingSeparatorOffset: Int? = null,
             val needsGrouping: Boolean = false,
+            val fenceConfig: MathMlFenceConfig? = null,
         )
 
         private val mathMlTags = setOf("mi", "mn", "mo", "mtext", "ms", "mspace", "mrow", "msup", "msub", "mover", "munder", "mfrac", "msqrt", "mroot", "mfenced", "mphantom")
         private val mathMlFrames = ArrayList<MathMlFrame>()
         private var nextMathMlSpaceWidthIndex = 0
+        private var nextMathMlFenceConfigIndex = 0
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
         private var cssNestingDepth = 0
@@ -489,7 +498,11 @@ internal object LegadoPageHtmlSpannedParser {
                     if (parent != null && (parent.tag == "msup" || parent.tag == "msub" || parent.tag == "mover" || parent.tag == "munder" || parent.tag == "mfrac" || parent.tag == "mroot" || parent.tag == "mfenced")) {
                         if (parent.tag == "mfenced" && parent.directChildCount > 0) {
                             val separatorOffset = parent.pendingSeparatorOffset ?: output.length
-                            insertGeneratedMathText(output, separatorOffset, ",")
+                            val separators = parent.fenceConfig?.separators.orEmpty()
+                            if (separators.isNotEmpty()) {
+                                val separatorIndex = (parent.directChildCount - 1).coerceAtMost(separators.lastIndex)
+                                insertGeneratedMathText(output, separatorOffset, separators[separatorIndex].toString())
+                            }
                             parent.pendingSeparatorOffset = null
                         }
                         parent.directChildCount++
@@ -507,7 +520,10 @@ internal object LegadoPageHtmlSpannedParser {
                     val needsGrouping = nestedStructured || groupedRowOperand
                     if (needsGrouping) appendGeneratedMathText(output, "(")
                     when (mathTag) {
-                        "mfenced" -> appendGeneratedMathText(output, "(")
+                        "mfenced" -> {
+                            val config = mathMlFenceConfigs.getOrNull(nextMathMlFenceConfigIndex++)
+                            if (config?.open?.isNotEmpty() == true) appendGeneratedMathText(output, config.open)
+                        }
                         "msqrt" -> appendGeneratedMathText(output, "√")
                         // MathML mroot stores radicand first and index second. Keep both
                         // operands explicit in a readable linear form instead of pretending
@@ -535,8 +551,11 @@ internal object LegadoPageHtmlSpannedParser {
                         }
                         return
                     }
+                    val fenceConfig = if (mathTag == "mfenced") {
+                        mathMlFenceConfigs.getOrNull(nextMathMlFenceConfigIndex - 1)
+                    } else null
                     mathMlFrames += MathMlFrame(
-                        mathTag, output.length, needsGrouping = needsGrouping,
+                        mathTag, output.length, needsGrouping = needsGrouping, fenceConfig = fenceConfig,
                     )
                 } else {
                     val frameIndex = mathMlFrames.indexOfLast { it.tag == mathTag }
@@ -550,7 +569,9 @@ internal object LegadoPageHtmlSpannedParser {
                                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                             )
                         }
-                        if (mathTag == "mroot" || mathTag == "mfenced") appendGeneratedMathText(output, ")")
+                        if (mathTag == "mroot") appendGeneratedMathText(output, ")")
+                        if (mathTag == "mfenced") frame.fenceConfig?.close
+                            ?.takeIf(String::isNotEmpty)?.let { appendGeneratedMathText(output, it) }
                         if (frame.needsGrouping) appendGeneratedMathText(output, ")")
                         if (mathTag == "mi" && output.length > frame.start) {
                             output.setSpan(
@@ -1360,6 +1381,7 @@ internal object LegadoPageHtmlSpannedParser {
         var totalElements = 0
         var totalTextChars = 0
         val mathMlSpaceMetricsByElement = java.util.IdentityHashMap<Element, MathMlSpaceMetrics>()
+        val mathMlFenceConfigsByElement = java.util.IdentityHashMap<Element, MathMlFenceConfig>()
 
         fun hasNonWhitespaceText(element: Element): Boolean =
             element.textNodes().any { it.getWholeText().isNotBlank() }
@@ -1515,6 +1537,21 @@ internal object LegadoPageHtmlSpannedParser {
                             else -> return unsupported("html-mathml-inline-unsupported")
                         }
                     }
+                } else if (name == "mfenced") {
+                    if (element.attributes().any { it.key.lowercase() !in setOf("open", "close", "separators") }) {
+                        return unsupported("html-mathml-inline-unsupported")
+                    }
+                    fun fenceValue(attribute: String, default: String): String? {
+                        val raw = element.attributes().firstOrNull { it.key.equals(attribute, ignoreCase = true) }?.value ?: return default
+                        val value = if (attribute == "separators") raw.filterNot(Char::isWhitespace) else raw
+                        if (value.length > 8 || value.any { it.code < 0x20 || it.code == 0x7f || it.code in 0xD800..0xDFFF }) return null
+                        return value
+                    }
+                    mathMlFenceConfigsByElement[element] = MathMlFenceConfig(
+                        open = fenceValue("open", "(") ?: return unsupported("html-mathml-inline-unsupported"),
+                        close = fenceValue("close", ")") ?: return unsupported("html-mathml-inline-unsupported"),
+                        separators = fenceValue("separators", ",") ?: return unsupported("html-mathml-inline-unsupported"),
+                    )
                 } else if (name == "mspace") {
                     if (element.attributes().any { it.key.lowercase() !in setOf("width", "height", "depth", "linebreak") }) {
                         return unsupported("html-mathml-inline-unsupported")
@@ -1618,7 +1655,10 @@ internal object LegadoPageHtmlSpannedParser {
         val orderedSpaceMetrics = document.getAllElements()
             .filter { it.normalName() == "mspace" }
             .map { mathMlSpaceMetricsByElement[it] }
-        return MathMlPreparation(normalized, roots.size, spaceMetrics = orderedSpaceMetrics)
+        val orderedFenceConfigs = document.getAllElements()
+            .filter { it.normalName() == "mfenced" }
+            .map { mathMlFenceConfigsByElement[it] }
+        return MathMlPreparation(normalized, roots.size, spaceMetrics = orderedSpaceMetrics, fenceConfigs = orderedFenceConfigs)
     }
 
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
@@ -1924,7 +1964,10 @@ internal object LegadoPageHtmlSpannedParser {
         val elementFacts = cssPrepass.facts
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
-            return NormalizedHtml(normalizeRubyForTagSoup(normalizedHtml), unsupportedReason, inlineSvg.records, mathMl.spaceMetrics)
+            return NormalizedHtml(
+            normalizeRubyForTagSoup(normalizedHtml), unsupportedReason, inlineSvg.records,
+            mathMl.spaceMetrics, mathMl.fenceConfigs,
+        )
         }
         data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: (() -> String?)?)
         val frames = ArrayList<StyledFrame>()
@@ -2204,7 +2247,11 @@ internal object LegadoPageHtmlSpannedParser {
             cursor = end
         }
         closeFramesThrough(0)
-        return NormalizedHtml(normalizeRubyForTagSoup(output.toString()), unsupportedReason, inlineSvgRecords = inlineSvg.records, mathMlSpaceMetrics = mathMl.spaceMetrics)
+        return NormalizedHtml(
+            normalizeRubyForTagSoup(output.toString()), unsupportedReason,
+            inlineSvgRecords = inlineSvg.records, mathMlSpaceMetrics = mathMl.spaceMetrics,
+            mathMlFenceConfigs = mathMl.fenceConfigs,
+        )
     }
 
     private data class CssSpanSpec(
