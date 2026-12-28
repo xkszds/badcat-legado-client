@@ -1,3 +1,11 @@
+# 第二类专属编号 761｜锁定空白折叠后的正文坐标映射
+
+- 日期：2026-12-28；承接任务760；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 扩展 parser instrumentation 回归：精确锁定 `white-space:normal` 连续空格/tab/换行折叠后的 source→layout、layout→source 坐标，以及被折叠空白映射到的布局边界；保护书签、选择、进度和锚点共享 UTF-16 坐标。
+- `<pre>`、`pre-wrap`、`pre-line`、`nowrap`、`break-spaces` 仍 fail-closed；未移除 fallback。仅写入测试与任务记录，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。详情见 `docs/task-registers/02-READER-761.md`。
+
+---
+
 # 第二类专属编号 760｜将显式默认断行声明迁入 Canvas
 
 - 日期：2026-12-28；基线 main：f342b243a9bca5e78be44cf4e325c32b61e9166a；承接任务759；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
