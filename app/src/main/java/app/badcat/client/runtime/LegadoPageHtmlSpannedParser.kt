@@ -3610,13 +3610,22 @@ internal object LegadoPageHtmlSpannedParser {
             }
             fun whiteSpaceModeAt(layoutOffset: Int): String? {
                 if (layoutOffset !in 0 until spanned.length) return null
-                return whiteSpaceSpans.asSequence()
-                    .filter { span ->
-                        spanned.getSpanStart(span) <= layoutOffset &&
-                            spanned.getSpanEnd(span) > layoutOffset
-                    }
-                    .maxByOrNull { it.depth }
-                    ?.mode
+                var probe = layoutOffset
+                while (probe < spanned.length) {
+                    val mode = whiteSpaceSpans.asSequence()
+                        .filter { span ->
+                            spanned.getSpanStart(span) <= probe &&
+                                spanned.getSpanEnd(span) > probe
+                        }
+                        .maxByOrNull { it.depth }
+                        ?.mode
+                    if (mode != null) return mode
+                    // Html.fromHtml may insert block-separating LF characters before the
+                    // first source-backed character covered by an element's CSS wrapper.
+                    if (spanned[probe] != '\n') return null
+                    probe++
+                }
+                return null
             }
             fun appendTextRange(start: Int, end: Int): Boolean {
                 if (start >= end) return true

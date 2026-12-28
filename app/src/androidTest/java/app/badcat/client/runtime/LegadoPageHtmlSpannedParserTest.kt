@@ -1571,6 +1571,13 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(preLineBetaLayout, preLineMap.sourceToLayout(preLineBetaSource))
         assertEquals(preLineBetaSource, preLineMap.layoutToSource(preLineBetaLayout))
 
+        // The second block begins after a TagSoup-generated LF; its CSS marker
+        // starts at the first source-backed character, not necessarily at layoutCursor.
+        val afterBlockHtml = "<p>First block</p><p style=\"white-space:pre-wrap\">Second  block</p>"
+        val afterBlock = LegadoPageHtmlSpannedParser.parseWithSourceMap(afterBlockHtml, density = 1f)
+        assertEquals(null, afterBlock.unsupportedReason)
+        assertTrue(afterBlock.spanned.toString().contains("Second  block"))
+
         val inheritedHtml = "<style>div { white-space: pre-wrap; } span { white-space: normal; }</style>" +
             "<div>Outer  <span>Inner  Text</span> Tail  End</div>"
         val inherited = LegadoPageHtmlSpannedParser.parseWithSourceMap(inheritedHtml, density = 1f)
