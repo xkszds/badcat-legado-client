@@ -1417,6 +1417,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun canScrollHorizontally(forward: Boolean): Boolean {
+        if (pageTurnAnimator != null || pageDragging || scrollDragging) return false
         val maximum = horizontalScrollMaxPx()
         return if (forward) horizontalScrollOffsetPx < maximum else horizontalScrollOffsetPx > 0f
     }
@@ -1429,6 +1430,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (target == horizontalScrollOffsetPx) return false
         onUserPageNavigation?.invoke()
         horizontalScrollOffsetPx = target
+        invalidateSimulationBitmaps()
         updateAccessibilityDescription()
         invalidate()
         dispatchAccessibilityViewportChanged(forceContentChanged = true, forceScrollEvent = true)
@@ -1705,7 +1707,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             } else if (activeLines.isNotEmpty()) {
                 val top = activeLines.minOf { it.lineTopPx }
                 val bottom = activeLines.maxOf { it.lineBottomPx }
-                val right = contentWidthPx()
+                val right = activeLines.maxOfOrNull { line ->
+                    line.columns.maxOfOrNull { it.endPx } ?: 0f
+                }?.coerceAtLeast(contentWidthPx()) ?: contentWidthPx()
                 if (bottom > top && right > 0f) {
                     val radius = 4f * resources.displayMetrics.density
                     canvas.drawRoundRect(0f, top, right, bottom, radius, radius, activeReadAloudPaint)
@@ -2986,6 +2990,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         dismissTextMagnifier()
         resetPullBookmarkGesture(animate = false)
         selectionLongPressTriggered = false
+        horizontalPanDragging = false
+        horizontalPanStartOffsetPx = horizontalScrollOffsetPx
         activeSelectionHandle = null
         selectedTextSelection = null
         selectionAnchorStartUtf16 = null
@@ -3142,6 +3148,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             pullBookmarkCandidate = false
                         }
                         horizontalScrollOffsetPx = targetOffset
+                        invalidateSimulationBitmaps()
                         updateAccessibilityDescription()
                         invalidate()
                         dispatchAccessibilityViewportChanged(
