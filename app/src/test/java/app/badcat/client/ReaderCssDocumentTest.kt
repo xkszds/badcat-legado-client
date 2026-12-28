@@ -554,11 +554,17 @@ class ReaderCssDocumentTest {
     }
 
     @Test
-    fun nativeCssProjectionAcceptsExplicitHorizontalWritingModeDefault() {
+    fun nativeCssProjectionAcceptsOnlyHorizontalWritingMode() {
         val css = ReaderCssDocument.renderNativeRules(
             listOf(".reader-paragraph" to "writing-mode: horizontal-tb;"),
         )
         assertTrue(css != null && css.contains("writing-mode:horizontal-tb"))
+        listOf("vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr", "inherit")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "writing-mode:$value;"),
+                ) == null)
+            }
     }
 
 }
