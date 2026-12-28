@@ -2,7 +2,7 @@
 
 - 第二类任务768：接入 `white-space:break-spaces` 安全子集；保留空白并仅对孤立内部普通空格走 Canvas，连续/边界空格、自动折行落在保留空格后、TAB、form-feed 因 StaticLayout 断行/悬挂宽度差异明确回退。CSS gate/parser/producer 已接入，source map UTF-16 不变；未运行验证。详见 `docs/task-registers/02-READER-768.md`。
 
-- 第二类任务767：native CSS/HTML parser 接入 `white-space:pre` 与 `nowrap`，HTML `<pre>` 增加最低优先级默认 pre marker，按真实 StaticLayout 结果检测有效 no-wrap run；不发生内部换行时 Canvas 原生呈现，超宽/被迫折行时明确走既有 WebView fallback，避免错误换行。source-map UTF-16 不变；break-spaces 仍 fallback。新增 gate/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-767.md`。
+- 第二类任务767：native CSS/HTML parser 接入 `white-space:pre` 与 `nowrap`，HTML `<pre>` 增加最低优先级默认 pre marker；不发生内部换行时 Canvas 原生呈现，超宽/被迫折行时走既有 WebView fallback。`break-spaces` 安全子集由任务768接入。source-map UTF-16 不变。详见 `docs/task-registers/02-READER-767.md`。
 
 - 第二类任务766：修复超宽预格式段落中 TAB 停靠点只覆盖 viewport、导致 Android 回退默认 20px tab 的问题。producer 按段落 desired width 扩展 stop grid，并保留 512 上限与 fail-closed；TabStopSpan 改用段落排他边界，正文与 UTF-16/source map 不变。新增超宽不可断前缀回归源码，未运行验证。详见 `docs/task-registers/02-READER-766.md`。
 
@@ -10,12 +10,12 @@
 
 - 第二类任务764：预格式文本含 TAB 时，Canvas measured producer 按 TAB 位置有效字体度量建立 CSS 默认 8-space tab stops；不插入正文字符，UTF-16/source map 不变；混合字体度量安全回退。新增 StaticLayout 与 producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-764.md`。
 
-- 第二类任务763：CSS `white-space:pre-wrap` 与 `pre-line` 接入 native CSS gate → CSS span inheritance → source/layout mode projection → StaticLayout/Canvas；保留空格/显式换行或折叠水平空白并保留换行。`pre`/`nowrap`/`break-spaces` 仍 fail-closed。新增 gate/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-763.md`。
+- 第二类任务763：CSS `white-space:pre-wrap` 与 `pre-line` 接入 native CSS gate → CSS span inheritance → source/layout mode projection → StaticLayout/Canvas；保留空格/显式换行或折叠水平空白并保留换行。后续任务767接入 pre/nowrap 的受限不换行模式，任务768接入 break-spaces 安全子集；各自不等价范围继续 WebView fallback。详见 `docs/task-registers/02-READER-763.md`。
 
-- 第二类任务762：HTML `<pre>` 基础保留空白语义接入 Canvas；空格/tab 保留，CR/LF/CRLF 归一为换行、form-feed 保留原字符，source/layout UTF-16 坐标同步；CSS `pre-wrap`/`pre-line` 覆盖已由任务763接入；HTML `<pre>` 的长行仍沿 StaticLayout 自动换行，尚未等价实现 CSS `pre` 的不换行语义。新增 parser 与 measured producer 回归源码；未运行构建/测试/CI。详见 `docs/task-registers/02-READER-762.md`。
+- 第二类任务762：HTML `<pre>` 基础保留空白语义接入 Canvas；空格/tab 保留，CR/LF/CRLF 归一为换行、form-feed 保留原字符，source/layout UTF-16 坐标同步；CSS `pre-wrap`/`pre-line` 覆盖由任务763接入；任务767补齐 viewport 内 no-wrap 并让超宽长行明确 fallback，不再错误地在 Canvas 中自动折行。详见 `docs/task-registers/02-READER-762.md`。
 
 - 第二类任务760：显式 `word-break:normal` 与 `overflow-wrap:normal` 已接入 Canvas native gate/parser，复用 StaticLayout 默认断行与 source-map 列投影；非默认模式仍 fail-closed。仅静态复核，未运行构建/测试/CI。详见 `docs/task-registers/02-READER-760.md`。
-- 第二类任务759：CSS `white-space: normal` 已接入 native CSS gate 与 HTML CSS parser；空格、tab、CR/LF、form-feed 使用 source-mapped collapse，NBSP 保留；CSS `pre`/`nowrap`/`break-spaces` 仍 fail-closed；`pre-wrap`/`pre-line` 由任务763迁移。HTML `<pre>` 基础空白由任务762迁移，但长行不换行语义仍未等价。详见 `docs/task-registers/02-READER-759.md`。
+- 第二类任务759：CSS `white-space:normal` 已接入 native CSS gate 与 HTML CSS parser；空格、tab、CR/LF、form-feed 使用 source-mapped collapse，NBSP 保留；`pre-wrap`/`pre-line` 由任务763迁移，`pre`/`nowrap` 受限模式由767迁移，`break-spaces` 安全子集由768迁移。复杂/溢出语义仍按各任务边界 fallback。详见 `docs/task-registers/02-READER-759.md`。
 - 第二类任务758：CSS `text-indent: hanging` 已接入 native CSS gate → Spanned marker → StaticLayout LeadingMarginSpan → Canvas measured columns；px/pt/em/% 有界支持，首行保持 flush、续行缩进，UTF-16/source map 不变；`each-line` 仍 fail-closed。回归源码已同步，未运行构建/测试/CI。详见 `docs/task-registers/02-READER-758.md`。
 
 ## 必读与执行边界
@@ -30,7 +30,7 @@
 - 任务 2：完成坏坏猫 1.5.0.5 首页、分类、滚动、底部四入口与 Lottie 动画的静态逆向；确认 Fragment index → class 顺序：0 搜索/HomeFragment、1 收藏夹/FavoritesFragment、2 喵星/BookListHomeRootFragment、3 我的/MyFragment。详情见 `docs/task-registers/01-BADCAT-UI-002.md`。
 
 ## 第二类：原生阅读器
-- 最新任务 765：CSS `tab-size` 支持 1–32 整数并接入级联 marker 与 StaticLayout tab stops；未声明默认 8，非整数/长度单位/越界值 fail-closed。回归源码已同步，未运行构建/测试/CI。详情见 `docs/task-registers/02-READER-765.md`。
+- 最新任务 768：CSS `break-spaces` 安全子集接入 Canvas；孤立内部空格可原生，连续/边界空格、TAB、form-feed 或自动折行落在保留空格后明确 fallback。前序767接入 `pre`/`nowrap` 受限 no-wrap、766补齐超宽 TAB stop、765迁移整数 tab-size。源码回归已同步，未运行构建/测试/CI。详情见 `docs/task-registers/02-READER-768.md`。
 - 前序任务 764：预格式 TAB 采用 CSS 默认八空格停靠点；StaticLayout 前按每段有效字体度量添加 TabStopSpan，不改变正文字符与 source/layout UTF-16 坐标；混合字体度量 fail-closed。回归源码已同步，未运行构建/测试/CI。详情见 `docs/task-registers/02-READER-764.md`。
 - 前序任务 758：将 CSS `text-indent: hanging` 从旧 WebView 迁入 Canvas；native gate、Spanned parser、StaticLayout 和 measured columns 已接通，有界 px/pt/em/% 支持，首行保持 flush、续行缩进；`each-line` 继续 fail-closed。回归源码已同步，未运行构建/测试/CI。详情见 `docs/task-registers/02-READER-758.md`。
 - 最新任务 756：宿主永久销毁时取消待确认的高亮双击状态，并将 downAt 归零，避免旧触摸时间影响重新挂载后的双指替换预览资格；扩展 host destroy contract，静态审查，NOT RUN。详情见 `docs/task-registers/02-READER-756.md`。
