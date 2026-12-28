@@ -118,22 +118,16 @@ class LegacyReaderDomAnchorStateTest {
     }
 
     @Test
-    fun migrationAndHighlightClearsResetTheirOwnIdentityFences() {
+    fun clearingPendingHighlightResetsItsIdentityFence() {
         val state = LegacyReaderDomAnchorState()
-        state.pendingLegacyScrollMigrationChapterUrl = "chapter"
-        state.pendingLegacyScrollMigrationDocumentVersion = 11L
         state.pendingHighlightPositionUtf16 = 30
         state.pendingHighlightChapterUrl = "chapter"
         state.pendingHighlightChapterIndex = 4
 
-        state.clearPendingLegacyScrollMigration()
         state.clearPendingHighlightPosition()
 
-        assertNull(state.pendingLegacyScrollMigrationChapterUrl)
-        assertEquals(-1L, state.pendingLegacyScrollMigrationDocumentVersion)
         assertNull(state.pendingHighlightPositionUtf16)
         assertNull(state.pendingHighlightChapterUrl)
         assertNull(state.pendingHighlightChapterIndex)
     }
-
 }

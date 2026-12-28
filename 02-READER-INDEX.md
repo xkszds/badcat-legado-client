@@ -1,3 +1,9 @@
+# 第二类最新迁移补记｜812
+
+- 删除 `LegacyReaderDomAnchorState` 中已无生产消费者的 `pendingLegacyScrollMigrationChapterUrl`、`pendingLegacyScrollMigrationDocumentVersion` 和清理方法；对应 state test 改为仅覆盖 highlight identity fence。Bookmark、scrollY、viewport、native fallback 与持久化数据保持不变。验证 NOT RUN。详见 `docs/task-registers/02-READER-812.md`。
+
+---
+
 # 第二类最新迁移补记｜811
 
 - 删除 `LegacyReaderPageFinishedRestoreAdapter` 中的 dormant pixel migration lease matching、额外旧 scrollY 读取与 stale viewport suppression；Activity 不再传入 readLegacyScrollY。adapter 仅保留 bookmark/viewport fallback。State 中两个 migration lease 字段无生产消费者，任务812删除。旧 preferences 保留；验证 NOT RUN。详见 `docs/task-registers/02-READER-811.md`。

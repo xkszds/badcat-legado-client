@@ -1,3 +1,9 @@
+# 第二类专属编号 812｜删除 DOM anchor state 中的孤儿迁移 lease 字段
+
+- 删除 DOM anchor state 中无消费者的 pendingLegacyScrollMigration chapter/document fields 和 clear method；state test 保留 highlight identity fence。其余 bookmark/viewport/native fallback state 与持久化 keys 不变。验证 NOT RUN。详见 `docs/task-registers/02-READER-812.md`。
+
+---
+
 # 第二类专属编号 811｜删除 PageFinishedRestoreAdapter 中的孤儿像素迁移分支
 
 - 删除 planner 的 migration lease matching、readLegacyScrollY 与 stale viewport suppression；Activity 不再传旧 scrollY reader，bookmark/viewport fallback 继续保留。State 中仅剩两个无消费者 lease 字段，下一任务删除。验证 NOT RUN。详见 `docs/task-registers/02-READER-811.md`。
