@@ -1,3 +1,8 @@
+# 2026-12-28｜将 CSS hanging text-indent 从旧 WebView 迁入 Canvas（第二类专属编号 758）
+
+- native CSS profile gate、HTML CSS parser 与 StaticLayout 测量统一支持有界 px/pt/em/% hanging 缩进；首行保持版心起点，后续行应用缩进，source UTF-16/source map 不变。each-line 等未实现旗标继续 fail-closed。
+- 新增 CSS gate、Spanned parser 与 measured layout 回归源码；未运行构建、测试、APK 或 CI。
+
 # 2026-12-28｜View detach 时终止跨挂载的瞬态阅读手势（第二类专属编号 757）
 
 - View 普通 detach 不再保留无法跨挂载完成的 pending highlight double-tap、双指替换预览 first-touch 时间戳及 pull-bookmark 动画/偏移；保留用户文本选区与可复用 Magnifier。

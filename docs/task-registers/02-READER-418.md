@@ -1,3 +1,9 @@
+## 2026-12-28 follow-up｜第二类专属任务 758：CSS hanging text-indent 迁入 Canvas
+
+- 原生 CSS gate、HTML CSS parser 与 measured layout 已增加有界 px/pt/em/% hanging 语法；首行使用零 leading margin，续行使用 indent margin；em/百分比仍在原有实际字体/容器测量阶段解析。
+- `each-line`、未知/重复标记继续 fail-closed；本项不涉及 AdMark/净化桥接，不删除 WebView fallback。
+- 回归源码覆盖 profile gate、Spanned marker、级联重置、StaticLayout 几何和 UTF-16/source map。未运行构建、测试或 CI。
+
 ## 2026-12-27 follow-up｜第二类专属任务 668：@font-face oblique residual shear
 
 - 任务667最近角度匹配后的残余倾斜曾被直接清零；当请求角度与选中 face descriptor 不同时，会把请求20deg错误渲染为10deg等最近 face 角度。任务668现在按目标与face的 shear 系数差补充 TextPaint.textSkewX，精确匹配仍为零。

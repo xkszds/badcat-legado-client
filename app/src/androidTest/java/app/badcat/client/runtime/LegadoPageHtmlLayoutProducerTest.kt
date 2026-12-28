@@ -1216,6 +1216,23 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun hangingTextIndentMovesContinuationLinesInsteadOfTheFirstLine() {
+        val text = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            "<p style=\"text-indent:2em hanging\">$text</p>",
+            TextPaint().apply { textSize = 20f; density = 1f },
+            0, 1, 0f, 160, null, emptyMap(), 160,
+        )
+        assertTrue("hanging text-indent should remain native", result.isComplete)
+        assertTrue(result.measuredLines.size > 1)
+        val firstLineStart = result.measuredLines.first().columns.first().startPx
+        val secondLineStart = result.measuredLines[1].columns.first().startPx
+        assertTrue("the first line must remain flush", firstLineStart < 10f)
+        assertTrue("2em hanging indent should move continuation lines", secondLineStart > 30f)
+        assertTrue(result.sourceLayoutMap?.layoutLengthUtf16 == text.length)
+    }
+
+    @Test
     fun cssTextAlignJustifyExpandsOnlyNonFinalHtmlLines() {
         val text = "One two three four five six seven eight nine ten eleven twelve"
         val paint = TextPaint().apply { textSize = 16f; density = 1f }

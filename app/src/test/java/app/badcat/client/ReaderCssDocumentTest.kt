@@ -267,6 +267,22 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionSupportsHangingTextIndentAndRejectsUnmodeledFlags() {
+        listOf("2em hanging", "hanging 2em", "12px hanging", "10% hanging", "0 hanging")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "text-indent:$value;"),
+                ) != null)
+            }
+        listOf("hanging", "2em each-line", "2em hanging each-line", "2em hanging hanging", "17em hanging")
+            .forEach { value ->
+                assertTrue(value, ReaderCssDocument.renderNativeRules(
+                    listOf(".reader-paragraph" to "text-indent:$value;"),
+                ) == null)
+            }
+    }
+
+    @Test
     fun nativeCssProjectionSupportsBoundedBlockInsetsAndRejectsUnmodeledBoxAxes() {
         val css = ReaderCssDocument.renderNativeRules(listOf(
             ".reader-paragraph" to "margin-left: 12px; padding-left: 4px; margin-top: 6px; padding-bottom: 8px;",

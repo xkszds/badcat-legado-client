@@ -489,7 +489,7 @@ internal object LegadoPageHtmlLayoutProducer {
             val indentPx = (span.em * measurePaint.textSize).roundToInt()
             if (indentPx != 0) {
                 resolved.setSpan(
-                    LeadingMarginSpan.Standard(indentPx, 0),
+                    LeadingMarginSpan.Standard(if (span.hanging) 0 else indentPx, if (span.hanging) indentPx else 0),
                     start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                 )
             }
@@ -505,7 +505,7 @@ internal object LegadoPageHtmlLayoutProducer {
             val indentPx = (span.fraction * lineWidthPx).roundToInt()
             if (indentPx != 0) {
                 resolved.setSpan(
-                    LeadingMarginSpan.Standard(indentPx, 0),
+                    LeadingMarginSpan.Standard(if (span.hanging) 0 else indentPx, if (span.hanging) indentPx else 0),
                     start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                 )
             }

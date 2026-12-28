@@ -1942,7 +1942,7 @@ internal object LegadoPageHtmlSpannedParser {
         val lineHeightPx: Int? = null, val lineHeightMultiplier: Float? = null,
         val lineHeightSpecified: Boolean = false, val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
         val textIndentPx: Int? = null, val textIndentEm: Float? = null,
-        val textIndentPercent: Float? = null,
+        val textIndentPercent: Float? = null, val textIndentHanging: Boolean = false,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
         val underline: Boolean = false, val strikeThrough: Boolean = false, val overline: Boolean = false,
         val decorationColor: Int? = null, val decorationColorSpecified: Boolean = false,
@@ -2154,6 +2154,7 @@ internal object LegadoPageHtmlSpannedParser {
         var textIndentPx: Int? = null
         var textIndentEm: Float? = null
         var textIndentPercent: Float? = null
+        var textIndentHanging = false
         var marginLeftPx = 0
         var paddingLeftPx = 0
         var marginTopPx = 0
@@ -2313,11 +2314,16 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                 }
                 "text-indent" -> {
+                    val tokens = splitCssWhitespaceTokens(value)
+                    if (tokens.isEmpty() || tokens.size > 2 || tokens.count { it.equals("hanging", true) } > 1) return null
+                    val hanging = tokens.any { it.equals("hanging", true) }
+                    val dimension = tokens.singleOrNull { !it.equals("hanging", true) } ?: return null
                     val match = Regex("""^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
-                        .matchEntire(value) ?: return null
+                        .matchEntire(dimension) ?: return null
                     val number = match.groupValues[1].toFloatOrNull()?.takeIf {
                         it.isFinite() && kotlin.math.abs(it) <= MAX_CSS_METRIC_VALUE
                     } ?: return null
+                    textIndentHanging = hanging
                     when (match.groupValues[2].lowercase()) {
                         "px" -> {
                             textIndentPx = (number * density).roundToInt()
@@ -2551,6 +2557,7 @@ internal object LegadoPageHtmlSpannedParser {
             lineHeightPx = lineHeightPx, lineHeightMultiplier = lineHeightMultiplier,
             lineHeightSpecified = lineHeightSpecified, verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
             textIndentPx = textIndentPx, textIndentEm = textIndentEm, textIndentPercent = textIndentPercent,
+            textIndentHanging = textIndentHanging,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
             topInsetPx = topInsetPx.takeIf { it > 0 },
             bottomInsetPx = bottomInsetPx.takeIf { it > 0 },
@@ -3024,13 +3031,13 @@ internal object LegadoPageHtmlSpannedParser {
             output.setSpan(CssFontFeatureSpan(spec.fontFeatureSettings), start, end, flags)
         }
         spec.textIndentPx?.let { indent ->
-            output.setSpan(LeadingMarginSpan.Standard(indent, 0), start, end, flags)
+            output.setSpan(LeadingMarginSpan.Standard(if (spec.textIndentHanging) 0 else indent, if (spec.textIndentHanging) indent else 0), start, end, flags)
         }
         spec.textIndentEm?.let { em ->
-            output.setSpan(CssTextIndentEmSpan(em), start, end, flags)
+            output.setSpan(CssTextIndentEmSpan(em, spec.textIndentHanging), start, end, flags)
         }
         spec.textIndentPercent?.let { fraction ->
-            output.setSpan(CssTextIndentPercentSpan(fraction), start, end, flags)
+            output.setSpan(CssTextIndentPercentSpan(fraction, spec.textIndentHanging), start, end, flags)
         }
         spec.leftInsetPx?.let { inset -> output.setSpan(LeadingMarginSpan.Standard(inset, inset), start, end, flags) }
         if (spec.topInsetPx != null || spec.bottomInsetPx != null) {
@@ -3080,12 +3087,12 @@ internal object LegadoPageHtmlSpannedParser {
         if (spec.fullJustify) output.setSpan(FullJustifySpan(), start, end, flags)
     }
 
-    internal class CssTextIndentEmSpan(val em: Float) : CharacterStyle() {
+    internal class CssTextIndentEmSpan(val em: Float, val hanging: Boolean = false) : CharacterStyle() {
         init { require(em.isFinite()) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
-    internal class CssTextIndentPercentSpan(val fraction: Float) : CharacterStyle() {
+    internal class CssTextIndentPercentSpan(val fraction: Float, val hanging: Boolean = false) : CharacterStyle() {
         init { require(fraction.isFinite()) }
         override fun updateDrawState(textPaint: TextPaint) = Unit
     }

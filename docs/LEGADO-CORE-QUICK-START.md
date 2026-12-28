@@ -1,5 +1,7 @@
 # 项目快速启动与当前状态
 
+- 第二类任务758：CSS `text-indent: hanging` 已接入 native CSS gate → Spanned marker → StaticLayout LeadingMarginSpan → Canvas measured columns；px/pt/em/% 有界支持，首行保持 flush、续行缩进，UTF-16/source map 不变；`each-line` 仍 fail-closed。回归源码已同步，未运行构建/测试/CI。详见 `docs/task-registers/02-READER-758.md`。
+
 ## 必读与执行边界
 - 每次任务先读 `AGENTS.md`、本文件、对应类别索引/专属登记簿及固定上游源码。
 - 唯一开发主线为 `main`；所有写入基于任务开始和提交前核对的精确 HEAD。

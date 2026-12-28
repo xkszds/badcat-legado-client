@@ -186,9 +186,7 @@ internal object ReaderCssDocument {
                         (property == "text-decoration-thickness" &&
                             !Regex("""^(?:auto|0|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em|%))$""", RegexOption.IGNORE_CASE).matches(value)) ||
                         (property == "text-underline-offset" && !isNativeTextUnderlineOffsetValue(value)) ||
-                        (property == "text-indent" &&
-                            !Regex("""^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt|em|%)$""", RegexOption.IGNORE_CASE).matches(value) &&
-                            value.toFloatOrNull() != 0f) ||
+                        (property == "text-indent" && !isNativeTextIndentValue(value)) ||
                         (property in NATIVE_BOX_INSET_PROPERTIES && !isNativeBoxInsetValue(value))
                 }) return null
                 val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->
@@ -217,6 +215,23 @@ internal object ReaderCssDocument {
         }
     }
 
+
+    private fun isNativeTextIndentValue(value: String): Boolean {
+        val tokens = splitCssWhitespaceTokens(value)
+        if (tokens.isEmpty() || tokens.size > 2 || tokens.count { it.equals("hanging", true) } > 1) return false
+        val dimension = tokens.singleOrNull { !it.equals("hanging", true) } ?: return false
+        val match = Regex("""^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|pt|em|%)?$""", RegexOption.IGNORE_CASE)
+            .matchEntire(dimension) ?: return false
+        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+            it.isFinite() && kotlin.math.abs(it) <= 4096f
+        } ?: return false
+        return when (match.groupValues[2].lowercase()) {
+            "px", "pt" -> true
+            "em", "%" -> kotlin.math.abs(number) <= 16f
+            "" -> number == 0f
+            else -> false
+        }
+    }
 
     private fun isNativeBoxInsetValue(value: String): Boolean =
         Regex("""^(?:0+(?:\.0+)?|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt))$""", RegexOption.IGNORE_CASE)

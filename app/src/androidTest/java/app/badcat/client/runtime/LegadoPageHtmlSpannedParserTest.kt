@@ -1473,6 +1473,40 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun hangingTextIndentKeepsTheFirstLineFlushAndIndentsContinuationLines() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p.em { text-indent: hanging 2em; } p.percent { text-indent: 10% hanging; } p.px { text-indent: 12px hanging; }</style>
+                <p class="em">Em hanging</p><p class="percent">Percent hanging</p><p class="px">Pixel hanging</p>""".trimIndent(),
+            density = 1f,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned.toString()
+        val emStart = text.indexOf("Em hanging")
+        val percentStart = text.indexOf("Percent hanging")
+        val pixelStart = text.indexOf("Pixel hanging")
+        assertTrue(parsed.spanned.getSpans(emStart, emStart + 1,
+            LegadoPageHtmlSpannedParser.CssTextIndentEmSpan::class.java).single().hanging)
+        assertTrue(parsed.spanned.getSpans(percentStart, percentStart + 1,
+            LegadoPageHtmlSpannedParser.CssTextIndentPercentSpan::class.java).single().hanging)
+        val pixelMargin = parsed.spanned.getSpans(pixelStart, pixelStart + 1, LeadingMarginSpan::class.java).single()
+        assertEquals(0, pixelMargin.getLeadingMargin(true))
+        assertEquals(12, pixelMargin.getLeadingMargin(false))
+
+        val cascade = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="text-indent:2em hanging;text-indent:10%">Cascade reset</p>""", density = 1f,
+        )
+        val cascadeStart = cascade.spanned.toString().indexOf("Cascade reset")
+        assertFalse(cascade.spanned.getSpans(cascadeStart, cascadeStart + 1,
+            LegadoPageHtmlSpannedParser.CssTextIndentPercentSpan::class.java).single().hanging)
+        assertTrue(cascade.sourceLayoutMap?.layoutLengthUtf16 == cascade.spanned.length)
+
+        val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { text-indent: 2em each-line; }</style><p>Unsupported flag</p>""", density = 1f,
+        )
+        assertTrue(unsupported.unsupportedReason != null)
+    }
+
+    @Test
     fun quotedBracesInsideAttributeSelectorsDoNotTerminateCssRules() {
         val html = """<style>p[data-token="a{b}"] { color: #ff0000; }</style><p data-token="a{b}">Quoted</p>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

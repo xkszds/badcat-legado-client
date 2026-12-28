@@ -120,3 +120,9 @@ Ordinary stylesheet/inline declarations support `font-style: normal`, `italic`, 
 
 ## CSS declaration priority
 Reader CSS profiles accept a terminal priority marker in both compact `!important` and whitespace-separated `! important` forms (case-insensitive). The profile sanitizer removes the marker before checking the property's bounded native value, then preserves it in normalized CSS. The same declaration is retained in the WebView preview and in the native CSS projection; the HTML parser then applies it through the stylesheet/inline cascade. Important declarations outrank normal declarations regardless of selector specificity; among important author declarations, selector specificity and source order still apply, and inline important style wins over stylesheet important style. The marker is recognized only at the end of a declaration; unsafe or unsupported property values remain rejected and fail closed to the existing WebView fallback.
+
+
+## Native CSS text-indent hanging
+
+- `text-indent: <px|pt|em|%> hanging` is supported by the Canvas HTML pipeline. The first formatted line remains flush and subsequent lines receive the indent; relative `em` uses the effective element font size and percentages use the HTML content width.
+- The `hanging` flag may precede or follow the single supported length. `each-line`, duplicate flags, and unsupported/oversized values continue to use the WebView fallback.
