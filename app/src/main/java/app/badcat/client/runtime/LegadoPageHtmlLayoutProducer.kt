@@ -256,6 +256,13 @@ internal object LegadoPageHtmlLayoutProducer {
                 emptyList(), chapterStartUtf16 + spanned.length, topPx,
                 "html-right-inset-layout-did-not-converge",
             )
+            for (lineIndex in 0 until layout.lineCount) {
+                val contentRightPx = lineWidthPx - rightIndentsPx[lineIndex]
+                if (layout.getLineMax(lineIndex) > contentRightPx + 0.5f) {
+                    return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                        "html-right-inset-content-overflow")
+                }
+            }
         }
         if (layoutWidthPx > lineWidthPx &&
             (0 until layout.lineCount).any { layout.getParagraphDirection(it) < 0 }

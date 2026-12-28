@@ -1546,6 +1546,13 @@ class LegadoPageHtmlLayoutProducerTest {
             imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
         )
         assertTrue(!exhaustedWidth.isComplete)
+        val imageOverflow = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="margin-right:60px"><img src="wide.png" width="220" height="40"></p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
+            imageStyle = null, imageSizes = mapOf("wide.png" to LegadoPageImageSize(220, 40)),
+            visibleWidthPx = 240,
+        )
+        assertTrue(!imageOverflow.isComplete)
         val percentIndent = LegadoPageHtmlLayoutProducer.produce(
             html = """<p style="margin-right:12px;text-indent:10%">Percentage indent width depends on the reduced content box.</p>""",
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,

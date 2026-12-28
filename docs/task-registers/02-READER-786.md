@@ -9,14 +9,14 @@
 - `LegadoPageHtmlSpannedParser` 按 CSS 声明顺序维护 margin-right/padding-right；`margin:0` 只清除 margin 四边，`padding:0` 只清除 padding 四边，后续 longhand 可重新覆盖。两项右侧值相加为 `CssRightInsetSpan`，不插入字符、不改变 source/layout map。
 - 只有 p/div/blockquote/pre/list/heading/sectioning 等块级元素的 CSS span 才生成右侧几何；行内 span、伪元素和不能确认块级语义的标签继续 fail-closed，避免把 inline margin 错当成整行缩进。
 - `LegadoPageHtmlLayoutProducer` 从右侧 span 的 UTF-16 范围计算每一行 trailing indent，使用 `StaticLayout.Builder.setIndents(null, rightIndents)` 只设置物理右缩进，保留既有 LeadingMarginSpan 左侧排版链；依据重新排版后的行边界迭代至稳定。缩进数组按 UTF-16 最大行数预留容量，避免 Android StaticLayout 在数组不足时重复最后一项、将上一段缩进错误套到后续新换行。多个段落可各自设置右侧间距。
-- 右侧 span 若不能与完整行边界对齐、无换行布局需扩宽、与左侧 LeadingMarginSpan 合计耗尽行宽或重排不收敛，明确 fallback；同一块级范围若同时使用百分比 text-indent，也因其基准宽度随右侧 inset 改变而明确 fallback；justify 与水平线终点同步扣除当前行右缩进。旧阅读器主体与 WebView fallback 保留。
+- 右侧 span 若不能与完整行边界对齐、无换行布局需扩宽、与左侧 LeadingMarginSpan 合计耗尽行宽、实际测量列超出右侧内容边界或重排不收敛，明确 fallback；同一块级范围若同时使用百分比 text-indent，也因其基准宽度随右侧 inset 改变而明确 fallback；justify 与水平线终点同步扣除当前行右缩进。旧阅读器主体与 WebView fallback 保留。
 
 ## 回归源码
 
 - JVM projection：非零 px/pt right longhand 接受；非零 shorthand、非零百分比拒绝。
 - Parser instrumentation：right margin/padding 相加、margin/padding shorthand 各自 reset、stylesheet cascade、零百分比 no-op 和 inline element fail-closed。
 - 端到端 instrumentation：用户 CSS profile native projection → parser additionalCss → measured producer → Canvas HTML columns，确认真实换行收窄且 UTF-16 source map 不变。
-- Producer instrumentation：多段独立右缩进参与 StaticLayout 重排、后续未设置右 inset 的段落不继承前段末项缩进、百分比 text-indent 冲突 fallback、UTF-16 source map 长度不变、行内范围 fallback。
+- Producer instrumentation：多段独立右缩进参与 StaticLayout 重排、后续未设置右 inset 的段落不继承前段末项缩进、超宽图片不越过右侧内容边界、百分比 text-indent 冲突 fallback、UTF-16 source map 长度不变、行内范围 fallback。
 
 ## 边界与验证
 
