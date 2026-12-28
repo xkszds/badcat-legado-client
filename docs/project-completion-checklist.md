@@ -1,3 +1,9 @@
+# 2026-12-28｜迁移 text-align-last:auto 默认对齐声明（第二类专属编号 777）
+
+- 用户 CSS profile/native projection/parser 仅接受 `text-align-last:auto` no-op；默认跟随 `text-align`，Canvas 保持段落末行不执行 FullJustifySpan，不改变行对齐或 UTF-16 source/layout map。
+- `start`、`end`、`left`、`right`、`center`、`justify`、`inherit` 继续 fail-closed，显式末行对齐策略尚未迁移。
+- 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-777.md`。
+
 # 2026-12-28｜迁移水平排版下 text-orientation:mixed 默认声明（第二类专属编号 776）
 
 - 用户 CSS profile/native projection/parser 仅接受水平 writing-mode 下的 `text-orientation:mixed` no-op；不改变字形方向、StaticLayout 度量或 UTF-16 source/layout map。

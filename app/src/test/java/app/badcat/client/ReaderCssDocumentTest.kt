@@ -618,4 +618,17 @@ class ReaderCssDocumentTest {
         }
     }
 
+    @Test
+    fun nativeCssProjectionAcceptsOnlyAutomaticLastLineAlignment() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "text-align:justify; text-align-last:auto;"),
+        )
+        assertTrue(css != null && css.contains("text-align-last:auto"))
+        listOf("start", "end", "left", "right", "center", "justify", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "text-align-last:$value;"),
+            ) == null)
+        }
+    }
+
 }

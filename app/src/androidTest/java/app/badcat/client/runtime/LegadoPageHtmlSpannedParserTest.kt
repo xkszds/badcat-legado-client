@@ -2656,4 +2656,34 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+    @Test
+    fun textAlignLastAutoIsNativeNoOpAndExplicitAlignmentModesFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="text-align:justify;text-align-last:auto">Automatic final line</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        assertTrue(inline.spanned.toString().contains("Automatic final line"))
+        val index = inline.spanned.toString().indexOf("Automatic")
+        assertTrue(inline.spanned.getSpans(
+            index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "text-align-last" })
+        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { text-align-last:auto; }</style><p>Automatic stylesheet alignment</p>""",
+            density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.toString().contains("Automatic stylesheet alignment"))
+        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
+
+        listOf("start", "end", "left", "right", "center", "justify", "inherit").forEach { mode ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="text-align-last:$mode">Unsupported last-line alignment</p>""", density = 1f,
+            )
+            assertTrue("$mode must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+    }
+
 }

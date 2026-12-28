@@ -2278,6 +2278,12 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("mixed", ignoreCase = true)) return null
                     noOpDefaults += property
                 }
+                "text-align-last" -> {
+                    // CSS initial auto follows text-align; Canvas already applies
+                    // paragraph alignment and leaves the final paragraph line un-justified.
+                    if (!value.equals("auto", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
                 "visibility" -> {
                     if (!value.equals("visible", ignoreCase = true)) return null
                     noOpDefaults += property

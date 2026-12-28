@@ -1,3 +1,12 @@
+# 第二类专属编号 777｜迁移 text-align-last:auto 默认对齐声明
+
+- 日期：2026-12-28；基于 main `2fc5f61319b795eb61b41277a703dfddaff8f9fd`；承接任务776；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 用户 CSS profile/native projection/parser 仅放行 `text-align-last:auto` no-op；其默认行为跟随 `text-align`，Canvas 保持段落末行不执行 FullJustifySpan，不改变行对齐与 UTF-16 source/layout map。
+- `start`、`end`、`left`、`right`、`center`、`justify`、`inherit` 继续 fail-closed；非默认末行对齐策略尚未迁移。
+- 回归源码覆盖 JVM projection、inline/stylesheet parser 与 measured Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK；旧阅读器主体与 WebView fallback 保留。
+
+---
+
 # 第二类专属编号 776｜迁移水平排版下 text-orientation:mixed 默认声明
 
 - 日期：2026-12-28；基于 main `fc5135bf51a44f88a7841a6b451cf54de37e228a`；承接任务775；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
