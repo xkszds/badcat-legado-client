@@ -90,7 +90,7 @@ These instructions are persistent requirements for all future work on this repos
    - UI 工作不得倒置前述迁移/退役/平台顺序，也不得以某个示例风格限制未来阅读器数量和定制范围。
 
 ### 阶段退出条件与禁止事项
-- 迁移阶段未完成前，不得宣称新阅读器已完全替代旧阅读器，不得删除旧 renderer/WebView fallback。
+- 旧正文 reader WebView renderer/fallback 已在任务818/819退役，不得恢复。高级能力尚未全部迁移前，仍不得宣称新阅读器与旧阅读器完全等价；继续按 Canvas-only 补齐功能。
 - 平台地基阶段未完成前，不得把单一阅读器的专属 UI 直接固化为公共架构。
 - 不得跳过旧功能盘点、真实调用链、回归覆盖和兼容数据处理；不得只新增接口/空类/架构文档就称为迁移或平台完成。
 - 每个阶段均须有可追溯的任务记录、代码与回归证据；验证、构建、APK、CI 和完整验收仍遵守各自独立授权边界。
