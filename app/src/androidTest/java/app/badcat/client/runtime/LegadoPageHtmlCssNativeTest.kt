@@ -744,4 +744,29 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
     }
 
+    @Test
+    fun horizontalTextOrientationMixedFlowsFromCssProfileIntoCanvasColumns() {
+        val html = """<p class="reader-paragraph">Horizontal Text Orientation</p>"""
+        val css = requireNotNull(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "writing-mode:horizontal-tb; text-orientation:mixed;"),
+        ))
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html, density = 1f, additionalCss = css,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("Horizontal Text Orientation", parsed.spanned.toString().trim())
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 300, imageStyle = null, imageSizes = emptyMap(),
+            visibleWidthPx = 300, parsedOverride = parsed,
+        )
+        assertTrue("horizontal text-orientation:mixed must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val rendered = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(rendered.contains("Horizontal Text Orientation"))
+        assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
+    }
+
 }

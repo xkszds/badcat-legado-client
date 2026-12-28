@@ -1,8 +1,8 @@
 # 项目快速启动与当前状态
 
-- 第二类任务775：native CSS/parser 接入 visibility:visible、opacity:1、overflow:visible、content-box、text-overflow:clip、border/outline:none 等布局中性默认声明；非默认隐藏/裁切/透明/边框/ellipsis 值仍 fallback。新增 gate/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-775.md。
+- 第二类任务776：native CSS 接入水平排版下 `text-orientation:mixed` no-op；upright/sideways/旧式 glyph orientation 继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-776.md`。
 
-- 第二类任务775：native CSS 接入显式 `unicode-bidi:normal` no-op；embed/override/isolate/plaintext 等需要 bidi run 模型的值继续 fail-closed。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-775.md`。
+- 第二类任务775：native CSS/parser 接入 visibility:visible、opacity:1、overflow:visible、content-box、text-overflow:clip、border/outline:none 等布局中性默认声明；非默认隐藏/裁切/透明/边框/ellipsis 值仍 fallback。新增 gate/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-775.md。
 
 - 第二类任务774：native CSS projection/parser 接入 hyphens:manual；无 U+00AD 软连字符时走 Canvas，含软连字符或 none/auto/inherit 明确 fallback，source/layout UTF-16 不变。新增 gate/parser/producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-774.md。
 

@@ -1,8 +1,14 @@
-# 2026-12-28｜迁移 unicode-bidi:normal 显式默认声明（第二类专属编号 775）
+# 2026-12-28｜迁移水平排版下 text-orientation:mixed 默认声明（第二类专属编号 776）
 
-- 用户 CSS profile、native projection 与 HTML Spanned parser 仅接受 `unicode-bidi:normal` 并作为 no-op；不引入 embedding/isolation 状态，不改变正文、StaticLayout 测量或 UTF-16 source/layout map。
-- `embed`、`bidi-override`、`isolate`、`isolate-override`、`plaintext`、`inherit` 继续 fail-closed，复杂 bidi 语义保留 WebView fallback。
-- 新增 JVM projection、inline/stylesheet parser 和 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-775.md`。
+- 用户 CSS profile/native projection/parser 仅接受水平 writing-mode 下的 `text-orientation:mixed` no-op；不改变字形方向、StaticLayout 度量或 UTF-16 source/layout map。
+- `upright`、`sideways`、旧式 glyph-orientation 与 `inherit` 继续 fail-closed，竖排布局保留 WebView fallback。
+- 新增 JVM projection、inline/stylesheet parser 与 measured Canvas producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-776.md`。
+
+# 2026-12-28｜迁移 HTML/CSS 布局中性默认声明（第二类专属编号 775）
+
+- native CSS projection/parser 接受 visibility:visible、opacity:1、overflow:visible、box-sizing:content-box、text-overflow:clip、border/outline:none 等不改变 Canvas 当前默认盒模型与可见性的值；非默认隐藏/裁切/透明/边框/ellipsis 值继续 fail-closed。
+- parser 通过带 CSS nesting depth 的 no-op marker 保留声明范围，不创建绘制/度量/裁切 span，不改变正文、布局或 UTF-16 source/layout map。新增 JVM projection、parser 和 producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-775.md`。
+
 
 # 2026-12-28｜迁移 hyphens:manual 的无软连字符安全子集（第二类专属编号 774）
 

@@ -605,4 +605,17 @@ class ReaderCssDocumentTest {
             }
     }
 
+    @Test
+    fun nativeCssProjectionAcceptsOnlyHorizontalTextOrientationMixed() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "writing-mode:horizontal-tb; text-orientation:mixed;"),
+        )
+        assertTrue(css != null && css.contains("text-orientation:mixed"))
+        listOf("upright", "sideways", "use-glyph-orientation", "inherit").forEach { value ->
+            assertTrue(value, ReaderCssDocument.renderNativeRules(
+                listOf(".reader-paragraph" to "text-orientation:$value;"),
+            ) == null)
+        }
+    }
+
 }

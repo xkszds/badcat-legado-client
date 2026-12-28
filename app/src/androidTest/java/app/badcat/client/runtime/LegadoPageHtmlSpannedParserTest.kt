@@ -2627,4 +2627,33 @@ class LegadoPageHtmlSpannedParserTest {
         }
     }
 
+    @Test
+    fun textOrientationMixedIsNativeNoOpOnlyForHorizontalWritingMode() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="writing-mode:horizontal-tb;text-orientation:mixed">Horizontal mixed orientation</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        assertTrue(inline.spanned.toString().contains("Horizontal mixed orientation"))
+        val index = inline.spanned.toString().indexOf("Horizontal")
+        assertTrue(inline.spanned.getSpans(
+            index, index + 1, LegadoPageHtmlSpannedParser.CssDefaultNoOpSpan::class.java,
+        ).any { it.property == "text-orientation" })
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { writing-mode:horizontal-tb; text-orientation:mixed; }</style><p>Mixed stylesheet orientation</p>""",
+            density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.toString().contains("Mixed stylesheet orientation"))
+        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
+
+        listOf("upright", "sideways", "use-glyph-orientation", "inherit").forEach { mode ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="text-orientation:$mode">Unsupported orientation</p>""", density = 1f,
+            )
+            assertTrue("$mode must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+    }
+
 }

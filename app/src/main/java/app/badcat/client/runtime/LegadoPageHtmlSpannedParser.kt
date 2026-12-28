@@ -2272,6 +2272,12 @@ internal object LegadoPageHtmlSpannedParser {
                     if (!value.equals("manual", ignoreCase = true)) return null
                     hyphensManualSpecified = true
                 }
+                "text-orientation" -> {
+                    // The native renderer supports horizontal writing-mode only;
+                    // mixed has no glyph-orientation effect in that mode.
+                    if (!value.equals("mixed", ignoreCase = true)) return null
+                    noOpDefaults += property
+                }
                 "visibility" -> {
                     if (!value.equals("visible", ignoreCase = true)) return null
                     noOpDefaults += property
