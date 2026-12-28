@@ -1516,4 +1516,25 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(preLine.measuredLines.size > 1)
     }
 
+
+    @Test
+    fun explicitHorizontalWritingModeReachesNativeMeasuredColumns() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="writing-mode:horizontal-tb">Horizontal native flow</p>""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 240,
+        )
+        assertTrue("explicit horizontal-tb must remain Canvas eligible: ${result.unsupportedReason}", result.isComplete)
+        val text = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .joinToString("") { it.text }
+        assertTrue(text.contains("Horizontal native flow"))
+    }
+
 }

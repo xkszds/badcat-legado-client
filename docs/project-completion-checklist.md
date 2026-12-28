@@ -1,3 +1,9 @@
+# 2026-12-28｜将显式 writing-mode:horizontal-tb 默认声明迁入 Canvas（第二类专属编号 771）
+
+- native CSS/HTML parser 仅接受显式 `writing-mode:horizontal-tb` 并作为水平布局 no-op；不创建新的文字方向/布局状态，保持现有 StaticLayout、Canvas 列坐标和 source UTF-16 map。
+- vertical/sideways writing modes 仍 fail-closed，避免将竖排内容错误显示为横排。
+- 新增 CSS projection、inline/stylesheet parser、source-map 长度与真实 measured producer 回归源码；未运行构建、测试、APK 或 CI。详情见 `docs/task-registers/02-READER-771.md`。
+
 # 2026-12-28｜将 CSS hanging text-indent 从旧 WebView 迁入 Canvas（第二类专属编号 758）
 
 - native CSS profile gate、HTML CSS parser 与 StaticLayout 测量统一支持有界 px/pt/em/% hanging 缩进；首行保持版心起点，后续行应用缩进，source UTF-16/source map 不变。each-line 等未实现旗标继续 fail-closed。

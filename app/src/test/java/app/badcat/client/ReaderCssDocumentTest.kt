@@ -525,4 +525,13 @@ class ReaderCssDocumentTest {
         }
     }
 
+
+    @Test
+    fun nativeCssProjectionAcceptsExplicitHorizontalWritingModeDefault() {
+        val css = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "writing-mode: horizontal-tb;"),
+        )
+        assertTrue(css != null && css.contains("writing-mode:horizontal-tb"))
+    }
+
 }

@@ -1,5 +1,7 @@
 # 项目快速启动与当前状态
 
+- 第二类任务771：将显式 `writing-mode:horizontal-tb` 作为原生水平排版的 CSS 默认 no-op 接入 Canvas；vertical/sideways writing modes 继续 fail-closed。覆盖 inline/stylesheet parser、source-map 长度、measured producer 与 native CSS projection 回归。未运行验证。详见 `docs/task-registers/02-READER-771.md`。
+
 - 第二类任务770：为纯 LTR pre/nowrap 超宽内容接入章节级 Canvas 横向平移；统一修正绘制、点击/图片/链接命中、选区句柄、无障碍节点 bounds 和 ACTION_SCROLL_LEFT/RIGHT。RTL 超宽 no-wrap 明确 WebView fallback；新增横向几何回归源码，未运行验证。详见 docs/task-registers/02-READER-770.md。
 
 - 第二类任务769：纯 LTR pre/nowrap HTML block 在无水平 margin/alignment/image/HR 的安全条件下按 Layout.getDesiredWidth 扩大 StaticLayout line box（上限 32,768 px），使超宽长行保持单行；任务770接入横向平移及交互坐标。mixed normal/no-wrap blocks、RTL 与特殊水平布局继续安全回退。详见 docs/task-registers/02-READER-769.md。

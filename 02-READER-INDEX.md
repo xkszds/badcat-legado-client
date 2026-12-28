@@ -1,3 +1,12 @@
+# 第二类专属编号 771｜将显式 writing-mode:horizontal-tb 默认声明迁入 Canvas
+
+- 日期：2026-12-28；基于 main `8fbf5bf716eddad7cea22affb53159193acd7933`；承接任务770；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- `writing-mode` 已位于 native CSS profile allowlist，但 parser 原先没有对应分支，导致即使显式 `horizontal-tb`（与现有水平 StaticLayout/Canvas 默认布局一致）也会触发整章 fallback。
+- 现在只接受 `horizontal-tb`，作为无视觉/度量变化的 no-op marker；不改变行几何、字符、source/layout UTF-16 映射或阅读位置。`vertical-rl`、`vertical-lr`、`sideways-rl`、`sideways-lr` 继续 fail-closed。
+- 回归源码覆盖 CSS profile projection、inline/stylesheet parser、source-map 长度及实际 HTML measured producer 进入 Canvas。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+
+---
+
 # 第二类专属编号 770｜为 Canvas 超宽预格式正文接入横向平移与交互坐标
 
 - 日期：2026-12-28；基于 main `58bd70eab3c4ded012438a38f6277aef81f9492d`；承接任务769；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

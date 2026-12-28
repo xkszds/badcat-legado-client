@@ -2503,4 +2503,32 @@ class LegadoPageHtmlSpannedParserTest {
         )
         assertEquals("html-mathml-inline-unsupported", nestedUnsupported.unsupportedReason)
     }
+
+    @Test
+    fun explicitHorizontalWritingModeIsNativeDefaultWhileVerticalModesFailClosed() {
+        val inline = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p style="writing-mode:horizontal-tb">Horizontal inline</p>""",
+            density = 1f,
+        )
+        assertEquals(null, inline.unsupportedReason)
+        assertTrue(inline.spanned.toString().contains("Horizontal inline"))
+        assertEquals(inline.spanned.length, inline.sourceLayoutMap?.layoutLengthUtf16)
+
+        val stylesheet = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p { writing-mode: horizontal-tb; }</style><p>Horizontal stylesheet</p>""",
+            density = 1f,
+        )
+        assertEquals(null, stylesheet.unsupportedReason)
+        assertTrue(stylesheet.spanned.toString().contains("Horizontal stylesheet"))
+        assertEquals(stylesheet.spanned.length, stylesheet.sourceLayoutMap?.layoutLengthUtf16)
+
+        listOf("vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr").forEach { mode ->
+            val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+                """<p style="writing-mode:$mode">Vertical flow</p>""",
+                density = 1f,
+            )
+            assertTrue("$mode must remain fail-closed", unsupported.unsupportedReason != null)
+        }
+    }
+
 }
