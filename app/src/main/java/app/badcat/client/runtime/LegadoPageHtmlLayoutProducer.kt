@@ -212,6 +212,20 @@ internal object LegadoPageHtmlLayoutProducer {
                 }
                 if (!startBoundary || !endBoundary) return null
             }
+            val leadingMargins = measuredSpanned.getSpans(
+                0, measuredSpanned.length, LeadingMarginSpan::class.java,
+            )
+            for (lineIndex in 0 until layout.lineCount) {
+                val lineStart = layout.getLineStart(lineIndex)
+                val lineEnd = layout.getLineEnd(lineIndex)
+                if (lineEnd <= lineStart) continue
+                val firstInParagraph = lineStart == 0 || measuredSpanned[lineStart - 1] == '\\n'
+                val leadingInset = leadingMargins.asSequence()
+                    .filter { measuredSpanned.getSpanStart(it) < lineEnd &&
+                        measuredSpanned.getSpanEnd(it) > lineStart }
+                    .sumOf { it.getLeadingMargin(firstInParagraph).toLong() }
+                if (leadingInset + insets[lineIndex].toLong() >= lineWidthPx.toLong()) return null
+            }
             return insets
         }
         var layout = buildStaticLayout()
