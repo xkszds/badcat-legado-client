@@ -1338,4 +1338,27 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals(html.length, result.sourceLayoutMap?.sourceLengthUtf16)
     }
 
+    @Test
+    fun cssPreWrapAndPreLineReachCanvasMeasuredColumns() {
+        val paint = TextPaint().apply { textSize = 18f; density = 1f }
+        val preWrap = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="white-space:pre-wrap">One  two three four five six seven eight nine ten</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 90, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 90,
+        )
+        val preLine = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="white-space:pre-line">One  two three
+            four five six seven eight nine ten</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f,
+            lineWidthPx = 90, imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 90,
+        )
+        assertTrue("pre-wrap should remain native: ${preWrap.unsupportedReason}", preWrap.isComplete)
+        assertTrue("pre-line should remain native: ${preLine.unsupportedReason}", preLine.isComplete)
+        val wrapText = preWrap.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().joinToString("") { it.text }
+        assertTrue(wrapText.contains("One  two"))
+        assertTrue(preWrap.measuredLines.size > 1)
+        assertTrue(preLine.measuredLines.size > 1)
+    }
+
 }

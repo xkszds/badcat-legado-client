@@ -1,3 +1,14 @@
+# 第二类专属编号 763｜迁移 CSS white-space:pre-wrap 与 pre-line
+
+- 日期：2026-12-28；基于 main `d686c07e3d0348c95fb4cc18ae125e9a41cd635b`；承接任务762；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Native CSS gate/parser 接受 `normal`、`pre-wrap`、`pre-line`；CSS 声明经继承深度标记写入 Spanned，source-layout walker 在每个正文范围按最深有效声明选择空白策略。
+- `pre-wrap` 保留连续空格、TAB 和显式换行，并复用 StaticLayout 自动换行；`pre-line` 折叠水平空白但保留 LF/CR/CRLF 显式换行。HTML `<pre>` 默认保留模式可被 CSS normal 覆盖。
+- `pre`（CSS no-wrap）、`nowrap`、`break-spaces` 仍 fail-closed；HTML `<pre>` 的长行仍可能被 StaticLayout 自动换行，不宣称完整 CSS `pre` 等价。
+- 回归源码覆盖 native gate、parser 的两种模式/继承覆盖/UTF-16 映射，以及 measured producer 实际 Canvas columns。未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。
+- 下一条第二类专属编号 764。
+
+---
+
 # 第二类专属编号 762｜将 HTML <pre> 基础保留空白迁入 Canvas
 
 - 日期：2026-12-28；基于 main `1c06b70176d7579a006b3ca914830a2df772db01`；承接任务761；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

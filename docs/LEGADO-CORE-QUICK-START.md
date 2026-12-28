@@ -1,9 +1,11 @@
 # 项目快速启动与当前状态
 
-- 第二类任务762：HTML `<pre>` 基础保留空白语义接入 Canvas；空格/tab 保留，CR/LF/CRLF 归一为换行、form-feed 保留原字符，source/layout UTF-16 坐标同步；作者 CSS 覆盖时继续 fail-closed。新增 parser 与 measured producer 回归源码；未运行构建/测试/CI。详见 `docs/task-registers/02-READER-762.md`。
+- 第二类任务763：CSS `white-space:pre-wrap` 与 `pre-line` 接入 native CSS gate → CSS span inheritance → source/layout mode projection → StaticLayout/Canvas；保留空格/显式换行或折叠水平空白并保留换行。`pre`/`nowrap`/`break-spaces` 仍 fail-closed。新增 gate/parser/producer 回归源码，未运行验证。详见 `docs/task-registers/02-READER-763.md`。
+
+- 第二类任务762：HTML `<pre>` 基础保留空白语义接入 Canvas；空格/tab 保留，CR/LF/CRLF 归一为换行、form-feed 保留原字符，source/layout UTF-16 坐标同步；CSS `pre-wrap`/`pre-line` 覆盖已由任务763接入；HTML `<pre>` 的长行仍沿 StaticLayout 自动换行，尚未等价实现 CSS `pre` 的不换行语义。新增 parser 与 measured producer 回归源码；未运行构建/测试/CI。详见 `docs/task-registers/02-READER-762.md`。
 
 - 第二类任务760：显式 `word-break:normal` 与 `overflow-wrap:normal` 已接入 Canvas native gate/parser，复用 StaticLayout 默认断行与 source-map 列投影；非默认模式仍 fail-closed。仅静态复核，未运行构建/测试/CI。详见 `docs/task-registers/02-READER-760.md`。
-- 第二类任务759：CSS `white-space: normal` 已接入 native CSS gate 与 HTML CSS parser；空格、tab、CR/LF、form-feed 使用 source-mapped collapse，NBSP 保留；CSS `pre`/`pre-wrap`/`pre-line`/`nowrap`/`break-spaces` 仍 fail-closed。HTML `<pre>` 基础保留空白由任务762单独迁移；作者 CSS 覆盖时仍 fail-closed。详见 `docs/task-registers/02-READER-759.md`。
+- 第二类任务759：CSS `white-space: normal` 已接入 native CSS gate 与 HTML CSS parser；空格、tab、CR/LF、form-feed 使用 source-mapped collapse，NBSP 保留；CSS `pre`/`nowrap`/`break-spaces` 仍 fail-closed；`pre-wrap`/`pre-line` 由任务763迁移。HTML `<pre>` 基础空白由任务762迁移，但长行不换行语义仍未等价。详见 `docs/task-registers/02-READER-759.md`。
 - 第二类任务758：CSS `text-indent: hanging` 已接入 native CSS gate → Spanned marker → StaticLayout LeadingMarginSpan → Canvas measured columns；px/pt/em/% 有界支持，首行保持 flush、续行缩进，UTF-16/source map 不变；`each-line` 仍 fail-closed。回归源码已同步，未运行构建/测试/CI。详见 `docs/task-registers/02-READER-758.md`。
 
 ## 必读与执行边界

@@ -1528,14 +1528,16 @@ class LegadoPageHtmlSpannedParserTest {
             "<style>pre { white-space: normal; }</style><pre>Preserve  spaces</pre>",
             density = 1f,
         )
-        assertEquals("html-preformatted-whitespace-css-unsupported", preCssOverride.unsupportedReason)
+        assertEquals(null, preCssOverride.unsupportedReason)
+        assertTrue(preCssOverride.spanned.toString().contains("Preserve spaces"))
         val inlinePreCssOverride = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<pre style=\"white-space:normal\">Preserve  spaces</pre>",
             density = 1f,
         )
-        assertEquals("html-preformatted-whitespace-css-unsupported", inlinePreCssOverride.unsupportedReason)
+        assertEquals(null, inlinePreCssOverride.unsupportedReason)
+        assertTrue(inlinePreCssOverride.spanned.toString().contains("Preserve spaces"))
 
-        listOf("pre", "pre-wrap", "pre-line", "nowrap", "break-spaces")
+        listOf("pre", "nowrap", "break-spaces")
             .forEach { value ->
                 val unsupported = LegadoPageHtmlSpannedParser.parseWithSourceMap(
                     "<p style=\"white-space:$value\">Unsupported</p>", density = 1f,
@@ -1543,6 +1545,39 @@ class LegadoPageHtmlSpannedParserTest {
                 assertTrue(value, unsupported.unsupportedReason != null)
             }
     }
+
+    @Test
+    fun cssPreWrapAndPreLinePreserveTheirDistinctWhitespaceSemanticsAndSourceOffsets() {
+        val source = "Alpha  \tBeta\r\n  Gamma&#9;Delta"
+        val preWrapHtml = "<style>p { white-space: pre-wrap; }</style><p>$source</p>"
+        val preWrap = LegadoPageHtmlSpannedParser.parseWithSourceMap(preWrapHtml, density = 1f)
+        assertEquals(null, preWrap.unsupportedReason)
+        val preWrapText = preWrap.spanned.toString()
+        assertTrue(preWrapText.contains("Alpha  \tBeta\n  Gamma\tDelta"))
+        val preWrapMap = requireNotNull(preWrap.sourceLayoutMap)
+        val sourceBeta = preWrapHtml.indexOf("Beta")
+        val layoutBeta = preWrapText.indexOf("Beta")
+        assertEquals(layoutBeta, preWrapMap.sourceToLayout(sourceBeta))
+        assertEquals(sourceBeta, preWrapMap.layoutToSource(layoutBeta))
+
+        val preLineHtml = "<style>p { white-space: pre-line; }</style><p>$source</p>"
+        val preLine = LegadoPageHtmlSpannedParser.parseWithSourceMap(preLineHtml, density = 1f)
+        assertEquals(null, preLine.unsupportedReason)
+        val preLineText = preLine.spanned.toString()
+        assertTrue(preLineText.contains("Alpha Beta\nGamma Delta"))
+        val preLineMap = requireNotNull(preLine.sourceLayoutMap)
+        val preLineBetaSource = preLineHtml.indexOf("Beta")
+        val preLineBetaLayout = preLineText.indexOf("Beta")
+        assertEquals(preLineBetaLayout, preLineMap.sourceToLayout(preLineBetaSource))
+        assertEquals(preLineBetaSource, preLineMap.layoutToSource(preLineBetaLayout))
+
+        val inheritedHtml = "<style>div { white-space: pre-wrap; } span { white-space: normal; }</style>" +
+            "<div>Outer  <span>Inner  Text</span> Tail  End</div>"
+        val inherited = LegadoPageHtmlSpannedParser.parseWithSourceMap(inheritedHtml, density = 1f)
+        assertEquals(null, inherited.unsupportedReason)
+        assertTrue(inherited.spanned.toString().contains("Outer  Inner Text Tail  End"))
+    }
+
 
     @Test
     fun normalWordBreakAndOverflowWrapUseNativeDefaultLineBreaking() {

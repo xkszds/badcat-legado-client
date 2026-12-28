@@ -403,6 +403,7 @@ internal object LegadoPageHtmlSpannedParser {
         private var nextMathMlSpaceWidthIndex = 0
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
+        private var cssNestingDepth = 0
         private val syntheticStarts = HashMap<String, ArrayDeque<Int>>()
 
         private fun appendGeneratedMathText(output: Editable, value: String) {
@@ -571,11 +572,18 @@ internal object LegadoPageHtmlSpannedParser {
             }
             if (tag.startsWith(LegadoPageHtmlSpannedParser.CSS_SPAN_TAG_PREFIX)) {
                 val starts = cssStarts.getOrPut(tag) { ArrayDeque() }
-                if (opening) starts.addLast(output.length)
-                else if (starts.isNotEmpty()) {
+                if (opening) {
+                    starts.addLast(output.length)
+                    cssNestingDepth++
+                } else if (starts.isNotEmpty()) {
                     val start = starts.removeLast()
                     val spec = LegadoPageHtmlSpannedParser.decodeCssSpanTag(tag)?.let { LegadoPageHtmlSpannedParser.parseCssSpanSpec(it, density, cssTypefaces) }
-                    if (spec != null && output.length > start) LegadoPageHtmlSpannedParser.applyCssSpanSpec(output, start, output.length, spec, cssTypefaces)
+                    if (spec != null && output.length > start) {
+                        LegadoPageHtmlSpannedParser.applyCssSpanSpec(
+                            output, start, output.length, spec, cssTypefaces, cssNestingDepth,
+                        )
+                    }
+                    cssNestingDepth = (cssNestingDepth - 1).coerceAtLeast(0)
                     if (starts.isEmpty()) cssStarts.remove(tag)
                 }
                 return
@@ -797,7 +805,6 @@ internal object LegadoPageHtmlSpannedParser {
         val facts: Map<Int, CssElementFacts>,
         val activeStartOffsets: Set<Int>,
         val activeEndOffsets: Set<Int>,
-        val hasPreformattedElement: Boolean,
     )
 
     /**
@@ -858,10 +865,7 @@ internal object LegadoPageHtmlSpannedParser {
                 hasImplicitParent = element.parent()?.let { it.normalName() != "#root" && sourcePosition(it, end = false) == null } == true,
             )
         }
-        return CssPrepassFacts(
-            facts, starts, ends,
-            hasPreformattedElement = elements.any { it.normalName() == "pre" && isActiveHtmlElement(it) },
-        )
+        return CssPrepassFacts(facts, starts, ends)
     }
 
     private data class CssDeclaration(val value: String, val important: Boolean)
@@ -1652,12 +1656,6 @@ internal object LegadoPageHtmlSpannedParser {
             .toList()
         val cssPrepass = buildCssElementFacts(html, removedRawTextRanges)
         val elementFacts = cssPrepass.facts
-        // A bare HTML <pre> uses the browser's built-in preformatted whitespace mode.
-        // Keep it native only when no author CSS can override its inherited white-space behavior;
-        // computed CSS white-space modes remain fail-closed until their cascade is projected here.
-        if (cssPrepass.hasPreformattedElement && (rawCssText.isNotBlank() || hasInlineStyle)) {
-            unsupportedReason = unsupportedReason ?: "html-preformatted-whitespace-css-unsupported"
-        }
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
             return NormalizedHtml(normalizedHtml, unsupportedReason, inlineSvg.records, mathMl.spaceMetrics)
@@ -1953,7 +1951,7 @@ internal object LegadoPageHtmlSpannedParser {
         val lineHeightSpecified: Boolean = false, val verticalAlign: String? = null, val fontFeatureSettings: String? = null,
         val textIndentPx: Int? = null, val textIndentEm: Float? = null,
         val textIndentPercent: Float? = null, val textIndentHanging: Boolean = false,
-        val whiteSpaceNormalSpecified: Boolean = false,
+        val whiteSpaceMode: String? = null,
         val wordBreakNormalSpecified: Boolean = false,
         val overflowWrapNormalSpecified: Boolean = false,
         val leftInsetPx: Int? = null, val topInsetPx: Int? = null, val bottomInsetPx: Int? = null,
@@ -2168,7 +2166,7 @@ internal object LegadoPageHtmlSpannedParser {
         var textIndentEm: Float? = null
         var textIndentPercent: Float? = null
         var textIndentHanging = false
-        var whiteSpaceNormalSpecified = false
+        var whiteSpaceMode: String? = null
         var wordBreakNormalSpecified = false
         var overflowWrapNormalSpecified = false
         var marginLeftPx = 0
@@ -2199,8 +2197,8 @@ internal object LegadoPageHtmlSpannedParser {
             val value = declaration.value.trim()
             when (property) {
                 "white-space" -> {
-                    if (!value.equals("normal", ignoreCase = true)) return null
-                    whiteSpaceNormalSpecified = true
+                    whiteSpaceMode = value.lowercase()
+                    if (whiteSpaceMode !in setOf("normal", "pre-wrap", "pre-line")) return null
                 }
                 "word-break" -> {
                     if (!value.equals("normal", ignoreCase = true)) return null
@@ -2575,7 +2573,7 @@ internal object LegadoPageHtmlSpannedParser {
             fontFeatureSettings == null && !obliqueSpecified && textIndentPx == null && textIndentEm == null && textIndentPercent == null && leftInsetPx == 0 && topInsetPx == 0 && bottomInsetPx == 0 &&
             !decorationColorSpecified && !decorationStyleSpecified && !decorationThicknessSpecified &&
             !textUnderlineOffsetSpecified && !textShadowSpecified && !hasDecoration && !overline && alignment == null && !fullJustify &&
-            !whiteSpaceNormalSpecified && !wordBreakNormalSpecified && !overflowWrapNormalSpecified) return null
+            whiteSpaceMode == null && !wordBreakNormalSpecified && !overflowWrapNormalSpecified) return null
         return CssSpanSpec(
             color = color, backgroundColor = background, fontFamily = family,
             bold = bold, fontWeight = fontWeight, italic = italic,
@@ -2587,7 +2585,7 @@ internal object LegadoPageHtmlSpannedParser {
             lineHeightSpecified = lineHeightSpecified, verticalAlign = verticalAlign, fontFeatureSettings = fontFeatureSettings,
             textIndentPx = textIndentPx, textIndentEm = textIndentEm, textIndentPercent = textIndentPercent,
             textIndentHanging = textIndentHanging,
-            whiteSpaceNormalSpecified = whiteSpaceNormalSpecified,
+            whiteSpaceMode = whiteSpaceMode,
             wordBreakNormalSpecified = wordBreakNormalSpecified,
             overflowWrapNormalSpecified = overflowWrapNormalSpecified,
             leftInsetPx = leftInsetPx.takeIf { it > 0 },
@@ -3030,9 +3028,13 @@ internal object LegadoPageHtmlSpannedParser {
         end: Int,
         spec: CssSpanSpec,
         cssTypefaces: Map<String, android.graphics.Typeface>,
+        cssNestingDepth: Int,
     ) {
         val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         val ownerToken = Any()
+        spec.whiteSpaceMode?.let { mode ->
+            output.setSpan(CssWhiteSpaceSpan(mode, cssNestingDepth), start, end, flags)
+        }
         spec.color?.let { output.setSpan(ForegroundColorSpan(it), start, end, flags) }
         spec.backgroundColor?.let { output.setSpan(BackgroundColorSpan(it), start, end, flags) }
         if (spec.fontFamily != null || spec.bold != null || spec.italic != null || spec.obliqueSpecified) {
@@ -3117,6 +3119,12 @@ internal object LegadoPageHtmlSpannedParser {
         }
         spec.alignment?.let { output.setSpan(AlignmentSpan.Standard(it), start, end, flags) }
         if (spec.fullJustify) output.setSpan(FullJustifySpan(), start, end, flags)
+    }
+
+    /** Carries inherited CSS white-space mode to the source-map/Canvas text projection. */
+    internal class CssWhiteSpaceSpan(val mode: String, val depth: Int) : CharacterStyle() {
+        init { require(mode in setOf("normal", "pre-wrap", "pre-line") && depth > 0) }
+        override fun updateDrawState(textPaint: TextPaint) = Unit
     }
 
     internal class CssTextIndentEmSpan(val em: Float, val hanging: Boolean = false) : CharacterStyle() {
@@ -3540,6 +3548,7 @@ internal object LegadoPageHtmlSpannedParser {
             val syntheticByElement = syntheticSpans.groupBy { it.elementIndex }
             val mathGeneratedSpans = spanned.getSpans(0, spanned.length, MathMlGeneratedSpan::class.java)
                 .sortedBy { spanned.getSpanStart(it) }
+            val whiteSpaceSpans = spanned.getSpans(0, spanned.length, CssWhiteSpaceSpan::class.java).toList()
             val consumedMathGenerated = HashSet<MathMlGeneratedSpan>()
             val consumedSynthetic = HashSet<SyntheticSourceSpan>()
             val sourceElements = ArrayList<Pair<String, Int>>()
@@ -3599,6 +3608,16 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 updatePreformattedDepth()
             }
+            fun whiteSpaceModeAt(layoutOffset: Int): String? {
+                if (layoutOffset !in 0 until spanned.length) return null
+                return whiteSpaceSpans.asSequence()
+                    .filter { span ->
+                        spanned.getSpanStart(span) <= layoutOffset &&
+                            spanned.getSpanEnd(span) > layoutOffset
+                    }
+                    .maxByOrNull { it.depth }
+                    ?.mode
+            }
             fun appendTextRange(start: Int, end: Int): Boolean {
                 if (start >= end) return true
                 if (buttonActionStarted) {
@@ -3607,8 +3626,9 @@ internal object LegadoPageHtmlSpannedParser {
                 }
                 val marker = if (buttonDepth > 0) html.indexOf(BUTTON_SPLIT, start).takeIf { it in start until end } else null
                 val visibleEnd = marker ?: end
+                val mode = whiteSpaceModeAt(layoutCursor) ?: if (preformattedDepth > 0) "pre" else "normal"
                 if (visibleEnd > start && !appendTextUnits(
-                        html, start, visibleEnd, builder, plain, preformattedDepth > 0,
+                        html, start, visibleEnd, builder, plain, mode,
                         { layoutCursor }, { layoutCursor = it },
                     )
                 ) return false
@@ -3812,10 +3832,12 @@ internal object LegadoPageHtmlSpannedParser {
         end: Int,
         builder: LegadoPageSourceLayoutMap.Builder,
         output: String,
-        preserveWhitespace: Boolean,
+        whiteSpaceMode: String,
         getLayoutCursor: () -> Int,
         setLayoutCursor: (Int) -> Unit,
     ): Boolean {
+        val preserveSpaces = whiteSpaceMode == "pre" || whiteSpaceMode == "pre-wrap"
+        val preserveLineBreaks = preserveSpaces || whiteSpaceMode == "pre-line"
         var index = start
         while (index < end) {
             val sourceStart = index
@@ -3841,24 +3863,23 @@ internal object LegadoPageHtmlSpannedParser {
                 }
             } else if (sourceHtml[index] == '\r') {
                 rawLength = if (index + 1 < end && sourceHtml[index + 1] == '\n') 2 else 1
-                decoded = if (preserveWhitespace) "\n" else " "
+                decoded = if (preserveLineBreaks) "\n" else " "
                 replacement = true
             } else if (sourceHtml[index] == '\n' || sourceHtml[index] == '\t' || sourceHtml[index] == '\u000C') {
                 rawLength = 1
                 decoded = when {
-                    !preserveWhitespace -> " "
-                    sourceHtml[index] == '\t' -> "\t"
-                    sourceHtml[index] == '\u000C' -> "\u000C"
-                    else -> "\n"
+                    sourceHtml[index] == '\n' && preserveLineBreaks -> "\n"
+                    sourceHtml[index] == '\t' && preserveSpaces -> "\t"
+                    sourceHtml[index] == '\u000C' && preserveSpaces -> "\u000C"
+                    else -> " "
                 }
                 replacement = decoded[0] != sourceHtml[index]
             } else {
                 rawLength = Character.charCount(Character.codePointAt(sourceHtml, index))
                 decoded = sourceHtml.substring(index, index + rawLength)
             }
-            if (preserveWhitespace) {
-                val normalized = decoded.replace("\r\n", "\n")
-                    .replace('\r', '\n')
+            if (preserveLineBreaks) {
+                val normalized = decoded.replace("\r\n", "\n").replace('\r', '\n')
                 if (normalized != decoded) {
                     decoded = normalized
                     replacement = true
@@ -3869,19 +3890,27 @@ internal object LegadoPageHtmlSpannedParser {
                 decoded = " "
                 replacement = true
             }
+            if (!preserveSpaces && decoded == "\t") {
+                decoded = " "
+                replacement = true
+            }
+            if (!preserveSpaces && decoded == "\u000C") {
+                decoded = " "
+                replacement = true
+            }
             val cursor = getLayoutCursor()
-            val collapsible = !preserveWhitespace && decoded.length == 1 &&
-                (decoded[0] == ' ' || decoded[0] == '\n')
+            val collapsible = whiteSpaceMode == "normal" ||
+                (whiteSpaceMode == "pre-line" && decoded == " ")
             val previousIsWhitespace = cursor == 0 || output[cursor - 1] == ' ' || output[cursor - 1] == '\n'
             val generatedBreakAhead = cursor < output.length && output[cursor] == '\n'
-            if (collapsible && (previousIsWhitespace || generatedBreakAhead)) {
+            if (collapsible && decoded == " " && (previousIsWhitespace || generatedBreakAhead)) {
                 builder.skipSource(rawLength)
                 index += rawLength
                 continue
             }
             val found = output.indexOf(decoded, cursor)
             if (found < 0) {
-                if (collapsible) {
+                if (collapsible && decoded == " ") {
                     builder.skipSource(rawLength)
                     index += rawLength
                     continue
