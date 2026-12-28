@@ -1,6 +1,6 @@
 # 第二类专属编号 804｜动画图片元数据探测超限时安全回退
 
-- 日期：2026-12-28；基线 main：`b26d7f45d9364209ec9983528914378dd42980c4`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务803。
+- 日期：2026-12-28；基线 main：`90f19b651c1a1e13776bcb55c6dfd6f8b50cff5f`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；承接任务803。
 - 必读：`AGENTS.md`、quick-start、项目清单当前状态、五大类边界、`02-READER-INDEX.md`、任务803/802，以及 `LegadoPageImageFormat`、`LegadoPageLayoutInputResolver`、data URI 解码器、缓存/EPUB/MOBI 图片元数据生产链和 `LegadoPageReaderView.requestImage → Glide.asBitmap`。
 - 根因：任务803对 PNG/APNG 与 WebP 使用 1MiB/1024 chunks 有界扫描，但两个扫描器在达到上限时都可能直接返回 false。PNG 的 acTL 必须在 IDAT 前，却可以出现在大量合法 ancillary chunks 之后；WebP 的动画控制 chunk 也可能位于较大的前置 chunk 之后。探测前缀未覆盖完整元数据并不等于图片是静态图，false-negative 会把动画资源送进单 Bitmap Canvas 链，丢失帧时序。
 - 修复：
