@@ -143,7 +143,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 "html-white-space-no-wrap-overflows-viewport",
             )
         }
-        if (!breakSpacesWhitespaceIsSafe(measuredSpanned)) {
+        if (!breakSpacesWhitespaceIsSafe(measuredSpanned, layout)) {
             return incomplete(
                 emptyList(), chapterStartUtf16 + spanned.length, topPx,
                 "html-white-space-break-spaces-complex-whitespace-unsupported",
@@ -494,7 +494,7 @@ internal object LegadoPageHtmlLayoutProducer {
      * and hanging-width behavior Android does not expose through this projection.
      * Resolve nested CSS markers by depth and fail closed only for effective runs.
      */
-    private fun breakSpacesWhitespaceIsSafe(spanned: Spanned): Boolean {
+    private fun breakSpacesWhitespaceIsSafe(spanned: Spanned, layout: StaticLayout): Boolean {
         val markers = spanned.getSpans(
             0, spanned.length, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
         ).filter { spanned.getSpanStart(it) >= 0 && spanned.getSpanEnd(it) > spanned.getSpanStart(it) }
@@ -519,9 +519,16 @@ internal object LegadoPageHtmlLayoutProducer {
             for (offset in start until end) {
                 when (spanned[offset]) {
                     '\t', '\u000C' -> return false
-                    ' ' -> if (offset == start || offset + 1 >= end ||
-                        spanned[offset + 1] == ' ' || spanned[offset + 1] == '\n'
-                    ) return false
+                    ' ' -> {
+                        if (offset == start || offset + 1 >= end ||
+                            spanned[offset + 1] == ' ' || spanned[offset + 1] == '\n'
+                        ) return false
+                        // Android may trim a preserved space at an automatic line end;
+                        // CSS break-spaces keeps its advance. Do not publish that mismatch.
+                        if (layout.getLineForOffset(offset) != layout.getLineForOffset(offset + 1)) {
+                            return false
+                        }
+                    }
                 }
             }
         }
