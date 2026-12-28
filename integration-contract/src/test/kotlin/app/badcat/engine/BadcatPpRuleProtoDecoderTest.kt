@@ -25,8 +25,8 @@ class BadcatPpRuleProtoDecoderTest {
             stringField(1, "reader.example") +
                 bytesField(2, rule) +
                 bytesField(3, rule) +
-                stringField(4, "wap-to-pc") +
-                stringField(5, "pc-to-wap") +
+                stringField(4, "pc-to-wap") +
+                stringField(5, "wap-to-pc") +
                 varintField(6, 3) +
                 bytesField(7, rule) +
                 bytesField(8, rule) +

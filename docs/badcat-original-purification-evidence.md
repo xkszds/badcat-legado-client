@@ -232,3 +232,11 @@ The app has separate toggle/script preferences, a Badcat WebView purification ad
 Keep three domains separate: WAP search-result purification; WebView AdBlock URL-pattern/script filtering; and AdMark user marking/reporting/deletion. Legado ReplaceRule and fifth-category PPRule are not substitutes for these mechanisms.
 
 This was a read-only reverse-engineering pass. No APK/DEX/original data was modified; no server was accessed; no build, test, CI, or APK validation was run.
+
+## PPRule offline asset recovery (2026-12-29, read-only)
+
+- Original APK copy `坏坏猫_1.5.0.5(2).apk`: SHA-256 `a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e`, 24,608,277 bytes. ZIP integrity check passed (3,177 entries, no CRC failure). Companion DEX ZIP SHA-256: `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`.
+- Extracted original `assets/trans.proto`: 802,268 bytes, SHA-256 `670345711e927030cdad0d98082f73d17778fc6e40a708e74159abc5ca79ed3e`.
+- Independent wire decode: 1,583 PPConfigItem records; dataType values 0/1/2 occur 1,425/83/75 times; all 1,583 hosts are non-empty and unique. Novel dataType 0 has 1,425 XPath list rules and 1,425 XPath content rules; bookName has 1,378 entries (1,372 XPath + 6 default-RE); author has 1,332 entries (917 XPath + 415 default-RE); seven novel list rules set chapterIsReverse; PC2WAP and WAP2PC strings occur 1,346 and 1,382 times respectively; no novel record enables isNotUseReferer.
+- The DEX generated constants establish PPConfigItem field 4 = PC2WAP_RULE and field 5 = WAP2PC_RULE. RuleType constants are RE=0 and XPATH=1. The local decoder's field 4/5 mapping was corrected accordingly. Missing ruleType uses the protobuf default 0 (RE), which matters when counting author/book-name regex rules.
+- The extracted asset is retained read-only in the current analysis workspace; it has not yet been added to the project repository, so the app does not yet load the real offline catalog. No production PPRule call site is claimed.

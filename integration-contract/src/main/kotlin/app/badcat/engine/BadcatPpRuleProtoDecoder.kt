@@ -40,7 +40,9 @@ data class BadcatPpConfigItem(
     val host: String = "",
     val listRule: BadcatPpRule? = null,
     val contentRule: BadcatPpRule? = null,
+    /** Wire field 5: WAP2PC_RULE_FIELD_NUMBER. */
     val wap2pcRule: String = "",
+    /** Wire field 4: PC2WAP_RULE_FIELD_NUMBER. */
     val pc2wapRule: String = "",
     val dataTypeValue: Int = 0,
     val bookNameRule: BadcatPpRule? = null,
@@ -171,9 +173,9 @@ object BadcatPpRuleProtoDecoder {
                 field.number == 3 && field.wireType == WIRE_LENGTH_DELIMITED ->
                     contentRule = parseRule(field.bytesValue!!)
                 field.number == 4 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    wap2pcRule = field.stringValue()
-                field.number == 5 && field.wireType == WIRE_LENGTH_DELIMITED ->
                     pc2wapRule = field.stringValue()
+                field.number == 5 && field.wireType == WIRE_LENGTH_DELIMITED ->
+                    wap2pcRule = field.stringValue()
                 field.number == 6 && field.wireType == WIRE_VARINT ->
                     dataTypeValue = field.varintValue!!.toInt()
                 field.number == 7 && field.wireType == WIRE_LENGTH_DELIMITED ->

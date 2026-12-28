@@ -174,3 +174,15 @@
 - 普通 Legado 源的原始 HTML hook 尚未改动；JS 源与网页搜索路径仍保持各自未接入状态。未恢复 WAP 搜索 bundle、未恢复 `pageJs`/`nextPageRule` 语义、不触碰第四类 adapter、不恢复旧正文 WebView。
 - 验证状态：已补回归源码；未运行 Gradle/JUnit/Instrumentation、API28/API35、第一层 CI 或 APK 构建。未修改 workflow、未触发/取消 CI、未访问服务器、未修改原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：4。
+
+# 第五类专属编号 4｜恢复并核验原版 trans.proto 资产，纠正 PC/WAP wire 字段映射
+
+- 日期：2026-12-29；基线 main：`a60c11eee159e15789b7cf28c1b4fc450de83d90`。
+- 纠正编号 3 的资产搜索结论：此前只检查到 DEX ZIP 的 7 个 DEX，未完成 Library 全分页；本次完整分页检索后找回原版 APK `坏坏猫_1.5.0.5(2).apk`。只读核验 SHA-256：`a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e`，大小 24,608,277 bytes，ZIP 3,177 entries，CRC 检查通过。伴随 DEX ZIP SHA-256：`f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`。
+- 从原版 APK 提取 `assets/trans.proto`，大小 802,268 bytes，SHA-256：`670345711e927030cdad0d98082f73d17778fc6e40a708e74159abc5ca79ed3e`。原 APK/DEX 未修改。
+- 用原始 protobuf wire 数据核验：PPResponse 有 1,583 个 PPConfigItem，dataType 值分布 0=1,425、1=83、2=75；Host 共 1,583 个且无空值/重复。小说(0)规则统计：listRule 1,425 条 XPath；contentRule 1,425 条 XPath；bookNameRule 1,378 条（1,372 XPath、6 默认 RE）；authorRule 1,332 条（917 XPath、415 默认 RE）；listRule 的 chapterIsReverse=true 为 7 条；PC2WAP 1,346 条、WAP2PC 1,382 条；小说 isNotUseReferer 无启用项。缺省 ruleType 按原型默认值 0（RE）统计，不能误算成 XPath。
+- 从 companion DEX 的 `sens.Pp.PPConfigItem` generated field constants 直接确认：`PC2WAP_RULE_FIELD_NUMBER=4`、`WAP2PC_RULE_FIELD_NUMBER=5`。修正 `BadcatPpRuleProtoDecoder` 之前将 field 4/5 对调的映射，并同步 decoder fixture；这会影响 PC/WAP 地址转换语义，必须先修正再继续实现 URL 转换。
+- 已确认 RuleType 常量：RE=0、XPATH=1；PPResponse/PPRule 的字段号与现有 decoder 其余字段一致。当前仍未恢复 TransEngine 的实际 URL 转换调用方向/触发条件，不能仅凭字段名自动转换 URL。
+- 状态边界：`BadcatPpRuleCatalog` 与小说 XPath 文本提取能力已写入主线；本次恢复的 `trans.proto` 已在当前工作环境提取并校验，但尚未作为项目 asset 提交到 GitHub，因此应用运行时尚不能加载这 1,583 条真实规则。下一步先将该资产纳入项目可复现的离线资源，再接规则目录加载与 Host 路由；生产调用链仍未接入。
+- 验证：本轮只读 APK ZIP CRC、SHA-256、protobuf wire 统计及 DEX generated constants 静态核验；未运行 Gradle/JUnit/Instrumentation、API28/API35、第一层 CI 或 APK 构建。未修改 workflow、未触发/取消 CI、未访问服务器、未修改原始 APK/DEX/原始数据。
+- 下一条第五类专属编号：5。

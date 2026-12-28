@@ -1,3 +1,11 @@
+# 2026-12-29｜第五类专属编号 4：恢复原版 PPRule 规则资产并纠正 wire 字段映射
+
+- 从 Library 全量分页找回原版 APK；核对 SHA-256 `a62c16d99547854ff313f229649762f2d7898b4e2e0dc66574df4c43fa62480e`，只读提取 `assets/trans.proto`（802,268 bytes，SHA-256 `670345711e927030cdad0d98082f73d17778fc6e40a708e74159abc5ca79ed3e`）。
+- 规则统计：1,583 Host；小说/漫画/视频 dataType 0/1/2 分别 1,425/83/75。修正 decoder：wire field 4 是 PC2WAP，field 5 是 WAP2PC。
+- 已有离线 catalog/Host exact-match 与小说 XPath TextNode 提取子集；原始资产尚未提交到项目 assets，PPRule 尚无真实生产调用点。详情见 `docs/task-registers/05-PPRULE.md` 和 `docs/badcat-original-purification-evidence.md`。
+- 测试源码已同步，Gradle/JUnit/CI/API28/35/APK 未运行；未修改 workflow、未访问服务器或改动原始 APK/DEX。
+---
+
 # 第二类最新迁移补记｜823
 
 - Canvas HTML whitespace 补齐 `white-space: break-spaces` 安全子集：只接受孤立内部 U+0020 空格，复杂连续/首尾空格、TAB/form-feed 与自动换行边界仍 fail closed；source-map 双向映射契约补强。文档同步准确列出 pre/pre-wrap/pre-line/nowrap/break-spaces 支持边界。详见 `docs/task-registers/02-READER-823.md`。
