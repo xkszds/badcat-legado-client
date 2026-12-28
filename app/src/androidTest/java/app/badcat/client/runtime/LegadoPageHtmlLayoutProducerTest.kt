@@ -1540,6 +1540,13 @@ class LegadoPageHtmlLayoutProducerTest {
         val insetThirdLines = inset.measuredLines.filter { it.chapterPosition >= insetThirdStart }
         val plainThirdLines = plain.measuredLines.filter { it.chapterPosition >= plainThirdStart }
         assertEquals("unstyled paragraph must keep its original line count", plainThirdLines.size, insetThirdLines.size)
+        val percentIndent = LegadoPageHtmlLayoutProducer.produce(
+            html = """<p style="margin-right:12px;text-indent:10%">Percentage indent width depends on the reduced content box.</p>""",
+            paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,
+            imageStyle = null, imageSizes = emptyMap(), visibleWidthPx = 240,
+        )
+        assertTrue(!percentIndent.isComplete &&
+            percentIndent.unsupportedReason == "html-right-inset-percent-text-indent-unsupported")
         val inline = LegadoPageHtmlLayoutProducer.produce(
             html = """<p>before <span style="margin-right:12px">inline</span> after</p>""",
             paint = paint, chapterStartUtf16 = 0, paragraphNumber = 1, topPx = 0f, lineWidthPx = 240,

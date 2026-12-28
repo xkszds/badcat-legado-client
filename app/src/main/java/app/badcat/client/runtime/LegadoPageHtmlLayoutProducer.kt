@@ -86,6 +86,24 @@ internal object LegadoPageHtmlLayoutProducer {
         parsed.unsupportedReason?.let { reason ->
             return incomplete(emptyList(), chapterStartUtf16, topPx, reason)
         }
+        val parsedRightInsetSpans = parsed.spanned.getSpans(
+            0, parsed.spanned.length, LegadoPageHtmlSpannedParser.CssRightInsetSpan::class.java,
+        )
+        val percentageTextIndentSpans = parsed.spanned.getSpans(
+            0, parsed.spanned.length, LegadoPageHtmlSpannedParser.CssTextIndentPercentSpan::class.java,
+        ).filter { it.fraction != 0f }
+        val percentageIndentConflictsWithRightInset = percentageTextIndentSpans.any { indent ->
+            val indentStart = parsed.spanned.getSpanStart(indent)
+            val indentEnd = parsed.spanned.getSpanEnd(indent)
+            parsedRightInsetSpans.any { inset ->
+                indentStart < parsed.spanned.getSpanEnd(inset) &&
+                    parsed.spanned.getSpanStart(inset) < indentEnd
+            }
+        }
+        if (percentageIndentConflictsWithRightInset) {
+            return incomplete(emptyList(), chapterStartUtf16 + parsed.spanned.length, topPx,
+                "html-right-inset-percent-text-indent-unsupported")
+        }
         val spanned = resolveCssTextIndent(parsed.spanned, paint, lineWidthPx)
         val sourceMap = parsed.sourceLayoutMap ?: return incomplete(emptyList(), chapterStartUtf16, topPx, "html-source-map-unavailable")
         if (sourceMap.layoutLengthUtf16 != spanned.length) {
