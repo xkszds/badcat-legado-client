@@ -1530,12 +1530,22 @@ class LegadoPageHtmlSpannedParserTest {
         )
         assertEquals(null, preCssOverride.unsupportedReason)
         assertTrue(preCssOverride.spanned.toString().contains("Preserve spaces"))
+        val preOverrideIndex = preCssOverride.spanned.toString().indexOf("Preserve")
+        assertTrue(preCssOverride.spanned.getSpans(
+            preOverrideIndex, preOverrideIndex + 1,
+            LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).any { it.mode == "normal" })
         val inlinePreCssOverride = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<pre style=\"white-space:normal\">Preserve  spaces</pre>",
             density = 1f,
         )
         assertEquals(null, inlinePreCssOverride.unsupportedReason)
         assertTrue(inlinePreCssOverride.spanned.toString().contains("Preserve spaces"))
+        val inlinePreOverrideIndex = inlinePreCssOverride.spanned.toString().indexOf("Preserve")
+        assertTrue(inlinePreCssOverride.spanned.getSpans(
+            inlinePreOverrideIndex, inlinePreOverrideIndex + 1,
+            LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
+        ).any { it.mode == "normal" })
 
         listOf("break-spaces")
             .forEach { value ->
@@ -1546,16 +1556,16 @@ class LegadoPageHtmlSpannedParserTest {
             }
 
         val cssPre = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            "<p style=\"white-space:pre\">Keep  spaces\\nAnd line</p>", density = 1f,
+            "<p style=\"white-space:pre\">Keep  spaces\nAnd line</p>", density = 1f,
         )
         assertEquals(null, cssPre.unsupportedReason)
-        assertTrue(cssPre.spanned.toString().contains("Keep  spaces\\nAnd line"))
+        assertTrue(cssPre.spanned.toString().contains("Keep  spaces\nAnd line"))
         val preMarkerIndex = cssPre.spanned.toString().indexOf("Keep")
         assertTrue(cssPre.spanned.getSpans(
             preMarkerIndex, preMarkerIndex + 1, LegadoPageHtmlSpannedParser.CssWhiteSpaceSpan::class.java,
         ).any { it.mode == "pre" })
         val nowrap = LegadoPageHtmlSpannedParser.parseWithSourceMap(
-            "<p style=\"white-space:nowrap\">Collapse  spaces\\nAnd line</p>", density = 1f,
+            "<p style=\"white-space:nowrap\">Collapse  spaces\nAnd line</p>", density = 1f,
         )
         assertEquals(null, nowrap.unsupportedReason)
         assertTrue(nowrap.spanned.toString().contains("Collapse spaces And line"))
