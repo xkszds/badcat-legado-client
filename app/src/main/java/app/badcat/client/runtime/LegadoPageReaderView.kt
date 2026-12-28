@@ -1430,7 +1430,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (target == horizontalScrollOffsetPx) return false
         onUserPageNavigation?.invoke()
         horizontalScrollOffsetPx = target
-        invalidateSimulationBitmaps()
+        if (pageAnimMode == PageAnim.simulationPageAnim) invalidateSimulationBitmaps()
         updateAccessibilityDescription()
         invalidate()
         dispatchAccessibilityViewportChanged(forceContentChanged = true, forceScrollEvent = true)
@@ -1698,7 +1698,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     val bottom = lines.maxOf { it.lineBottomPx }
                     val halfWidth = contentWidthPx() / 2f
                     val left = if (leftSide) 0f else halfWidth
-                    val right = if (leftSide) halfWidth else contentWidthPx()
+                    val defaultRight = if (leftSide) halfWidth else contentWidthPx()
+                    val right = lines.maxOfOrNull { line ->
+                        line.columns.maxOfOrNull { it.endPx } ?: 0f
+                    }?.coerceAtLeast(defaultRight) ?: defaultRight
                     if (bottom > top && right > left) {
                         val radius = 4f * resources.displayMetrics.density
                         canvas.drawRoundRect(left, top, right, bottom, radius, radius, activeReadAloudPaint)
@@ -3148,7 +3151,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             pullBookmarkCandidate = false
                         }
                         horizontalScrollOffsetPx = targetOffset
-                        invalidateSimulationBitmaps()
+                        if (pageAnimMode == PageAnim.simulationPageAnim) invalidateSimulationBitmaps()
                         updateAccessibilityDescription()
                         invalidate()
                         dispatchAccessibilityViewportChanged(
