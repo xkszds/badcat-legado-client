@@ -340,6 +340,8 @@ class ReaderCssDocumentTest {
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding: 8px;")) != null)
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 1px 2px 3pt 4pt;")) != null)
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding: 1px 2%;")) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin: 4097px;")) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "padding: 4097pt;")) == null)
         assertTrue(ReaderCssDocument.renderNativeRules(listOf(".reader-paragraph" to "margin-left: 1em;")) == null)
     }
 

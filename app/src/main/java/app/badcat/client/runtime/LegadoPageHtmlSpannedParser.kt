@@ -1900,13 +1900,10 @@ internal object LegadoPageHtmlSpannedParser {
                 val computedFontStyle = declarationMap["font-style"]?.value?.trim()?.lowercase()
                     ?: inheritedFontStyle
                 element.computedFontStyle = computedFontStyle
-                val blockElement = name.lowercase() in setOf(
-                    "p", "div", "blockquote", "li", "pre", "section", "article",
-                    "h1", "h2", "h3", "h4", "h5", "h6",
-                )
-                if (("text-indent" in declarationMap || declarationMap.keys.any {
-                        it in setOf("margin-left", "padding-left", "margin-top", "padding-top", "margin-bottom", "padding-bottom")
-                    }) && !blockElement
+                val blockElement = name.lowercase() in CSS_BLOCK_TAGS
+                if (("text-indent" in declarationMap ||
+                        declarationMap.keys.any { it in CSS_BLOCK_INSET_PROPERTIES }
+                    ) && !blockElement
                 ) unsupportedReason = unsupportedReason ?: "html-css-block-inset-inline-unsupported"
                 if (declarationMap["text-align"]?.value?.equals("justify", ignoreCase = true) == true && !blockElement) {
                     unsupportedReason = unsupportedReason ?: "html-css-justify-inline-unsupported"
@@ -3470,6 +3467,10 @@ internal object LegadoPageHtmlSpannedParser {
         "body", "div", "p", "blockquote", "pre", "li", "ul", "ol", "dl", "dt", "dd",
         "h1", "h2", "h3", "h4", "h5", "h6", "address", "section", "article", "header",
         "footer", "main", "aside", "nav", "figure", "figcaption",
+    )
+    private val CSS_BLOCK_INSET_PROPERTIES = setOf(
+        "margin", "margin-left", "margin-right", "margin-top", "margin-bottom",
+        "padding", "padding-left", "padding-right", "padding-top", "padding-bottom",
     )
     private const val SYNTHETIC_TAG_PREFIX = "badcatgen-"
 

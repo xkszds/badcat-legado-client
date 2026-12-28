@@ -73,7 +73,7 @@ class LegadoPageHtmlCssNativeTest {
         val text = "A long profile-styled paragraph proves that the right margin and padding reduce the actual StaticLayout line width."
         val html = """<p class="reader-paragraph">$text</p>"""
         val css = requireNotNull(ReaderCssDocument.renderNativeRules(listOf(
-            ".reader-paragraph" to "margin-right:24px; padding-right:12px;",
+            ".reader-paragraph" to "margin:0 24px; padding:0 12px;",
         )))
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             html = html, density = 1f, additionalCss = css,
@@ -120,7 +120,7 @@ class LegadoPageHtmlCssNativeTest {
     fun unsupportedUserReaderCssKeepsNativeLayoutFailClosed() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<p class="reader-paragraph">Profile styled</p>""", 1f,
-            additionalCss = """.reader-paragraph { padding: 8px; }""",
+            additionalCss = """.reader-paragraph { padding: 8%; }""",
         )
         assertTrue(parsed.unsupportedReason != null)
     }

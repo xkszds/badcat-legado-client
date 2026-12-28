@@ -266,9 +266,14 @@ internal object ReaderCssDocument {
         }
     }
 
-    private fun isNativeBoxInsetValue(value: String): Boolean =
-        Regex("""^(?:0+(?:\.0+)?|(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:px|pt))$""", RegexOption.IGNORE_CASE)
-            .matches(value.trim())
+    private fun isNativeBoxInsetValue(value: String): Boolean {
+        val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|pt)?$""", RegexOption.IGNORE_CASE)
+            .matchEntire(value.trim()) ?: return false
+        val number = match.groupValues[1].toFloatOrNull()?.takeIf {
+            it.isFinite() && it >= 0f && it <= 4096f
+        } ?: return false
+        return match.groupValues[2].isNotEmpty() || number == 0f
+    }
 
     private fun isNativeBoxInsetShorthandValue(value: String): Boolean {
         val tokens = splitCssWhitespaceTokens(value)
