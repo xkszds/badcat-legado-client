@@ -1,3 +1,8 @@
+# 2026-12-28｜脚本必需 fallback 切换前保存 Canvas 视口（第二类专属编号 784）
+
+- 修复 `scheduleNativePageLayout()` 的早退分支：DOM 注入脚本要求 WebView fallback 时，先保存仍活跃的 Canvas 原生 viewport/source anchor 和进度，再加载/恢复兼容文档；替换预览期间不保存临时位置。
+- 新增 Activity contract 锁定 preserve → fallback 的真实调用顺序。仅静态源码审查，未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK。详情见 `docs/task-registers/02-READER-784.md`。
+
 # 2026-12-28｜恢复无阴影与零边框默认值生产链（第二类专属编号 782）
 
 - 修复任务779能力被后续 unicode-bidi 提交回退的问题：恢复 `box-shadow:none`、零 `border-radius`、零 `border-width` 的 native CSS supported/value gate 与 parser no-op marker。

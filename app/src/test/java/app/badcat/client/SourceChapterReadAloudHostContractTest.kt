@@ -462,6 +462,23 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun scriptRequiredFallbackPreservesVisibleCanvasViewportBeforeLoadingWebView() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val schedule = reader.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun isNativePageReviewContextCurrent")
+        val scriptFallback = schedule.substringBefore("// A viewport/style change")
+        assertTrue(scriptFallback.contains("webViewPurificationAdapter.requiresWebViewForUrl(currentChapterUrl)"))
+        assertTrue(scriptFallback.contains("if (!isReplacePreviewActive && nativePageReaderActive && isNativePageLayoutForCurrentChapter())"))
+        assertTrue(scriptFallback.indexOf("preserveReaderPositionForRerender()") <
+            scriptFallback.indexOf("restorePendingNativeFallbackViewportIfReady()"))
+        val preserve = reader.substringAfter("private fun preserveReaderPositionForRerender()")
+            .substringBefore("private fun clearPendingNativeFallbackViewport")
+        assertTrue(preserve.contains("legacyDomAnchorState.pendingNativeFallbackViewportAnchor = snapshot"))
+        assertTrue(preserve.contains("persistNativePagePosition(snapshot)"))
+    }
+
+    @Test
     fun nativeReaderViewportIsPersistedBeforeWebViewFallbackIsInvalidated() {
         val source = projectFile().readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")

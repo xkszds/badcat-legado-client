@@ -5866,6 +5866,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (::webViewPurificationAdapter.isInitialized &&
             webViewPurificationAdapter.requiresWebViewForUrl(currentChapterUrl)
         ) {
+            // Switching an already visible Canvas chapter to the DOM-required fallback
+            // must preserve its current native anchor before the compatibility document loads.
+            if (!isReplacePreviewActive && nativePageReaderActive && isNativePageLayoutForCurrentChapter()) {
+                preserveReaderPositionForRerender()
+            }
             restorePendingNativeFallbackViewportIfReady()
             return
         }

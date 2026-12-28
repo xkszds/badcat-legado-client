@@ -1,6 +1,8 @@
-- 第二类任务782：修复任务779无阴影/零边框默认值被后续提交回退的问题，恢复 CSS native gate/parser 与 JVM/parser 回归；可见阴影和非零几何继续 fail-closed。沿用任务779的 producer 回归。未运行验证。详见 `docs/task-registers/02-READER-782.md`。
+- 第二类任务784：修复 Canvas 正文切换到必须执行 DOM 注入脚本的 WebView fallback 前未保存原生视口的问题；复用既有 native anchor/进度保存链，替换预览期间不持久化临时位置。新增 Activity contract，未运行验证。详见 `docs/task-registers/02-READER-784.md`。
 
 # 项目快速启动与当前状态
+
+- 第二类任务784：修复 Canvas 正文切换到必须执行 DOM 注入脚本的 WebView fallback 前未保存原生视口的问题；复用既有 native anchor/进度保存链，替换预览期间不持久化临时位置。新增 Activity contract，未运行验证。详见 `docs/task-registers/02-READER-784.md`。
 
 - 第二类任务783：native CSS/parser 接入 background-clip:border-box 默认值；padding-box/content-box/text 等真实裁切模式继续 fallback。新增 CSS projection、inline/stylesheet parser 与 measured Canvas producer 回归源码，未运行验证。详见 docs/task-registers/02-READER-783.md。
 
