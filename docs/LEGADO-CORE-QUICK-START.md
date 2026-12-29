@@ -20,3 +20,6 @@
 
 - 编号27修复 JS 类型化批量入口注册缺口：`JsSourceConfig.extract()` 现在允许 `config.maxBatchSize` 与旧 `getContentBatch` 或 Badcat opt-in `getContentBatchResponse` 配对；两者并存时沿用生产 dispatcher 的 typed 优先级。缺少 maxBatchSize 或声明 maxBatchSize 却无批量函数仍 fail closed。测试源码覆盖 legacy/typed/双入口及两种错配拒绝；NOT RUN。
 - 下一条第五类专属编号：28。
+
+- 编号28修复 JS 类型化批量入口的预执行隔离：`JsSourceEngine.callContentBatch()` 不再在执行 `mainJs` 前暴露 `BatchContentContext`，避免顶层预执行调用 `java.cacheContent()` 绕过 typed raw-HTML 禁混写模式；选定 typed/legacy 函数后才开放对应批量桥，typed mode 在函数 eval 前启用。保留旧 `getContentBatch/cacheContent(String)` ABI 与 PPRule/token owner；回归源码 NOT RUN。
+- 下一条第五类专属编号：29。

@@ -88,9 +88,10 @@ class JsSourceEngine(
         batchContext: BatchContentContext,
         args: List<Pair<String, Any?>>,
     ): BatchCallResult {
-        this.batchContext = batchContext
         try {
-            // Typed and legacy functions share one scope/mainJs execution.
+            // mainJs is the source prelude, not the selected batch entry point.
+            // Keep the cache bridge unavailable while it runs so a top-level
+            // cacheContent call cannot bypass typed raw-HTML mode before dispatch.
             val scope = buildScope(args)
             val typedName = "getContentBatchResponse"
             val legacyName = "getContentBatch"
@@ -99,6 +100,9 @@ class JsSourceEngine(
             if (ScriptableObject.getProperty(scope, selectedName) !is JsFunction) {
                 return BatchCallResult(exists = false, value = null, rawResponse = false)
             }
+
+            // Only the chosen batch function receives the active batch bridge.
+            this.batchContext = batchContext
             if (typedExists) batchContext.enableTypedRawResponseMode()
             val callExpr = "$selectedName(${args.joinToString(", ") { it.first }})"
             val raw = compile(callExpr).eval(scope, coroutineContext)

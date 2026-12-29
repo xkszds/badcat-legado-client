@@ -636,3 +636,14 @@
 - 继续保持旧 Legado `getContentBatch/cacheContent(String)` 兼容；不改变批量协议、PPRule 执行、缓存 token/save owner 或单章回退行为。
 - 新增回归源码；NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
 - 下一条第五类专属编号：28。
+
+
+# 第五类专属编号 28｜隔离 JS 批量书源 mainJs 预执行与类型化缓存模式（2026-12-30）
+
+- 基线 main：`522487d6541b518f7264f7fd821ab0cd87f81078`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对编号26/27 的生产批量调用链继续审计：`JsSourceEngine.callContentBatch()` 原先先把 `BatchContentContext` 暴露给 `java.cacheContent()`，再调用 `buildScope()`；而 `buildScope()` 会先执行书源 `mainJs`。因此 typed batch source 的顶层预执行代码若调用缓存桥，会在 `enableTypedRawResponseMode()` 之前通过旧字符串 ABI 写入，绕过“类型化 raw HTML 批次禁止混用 legacy cacheContent”的边界。
+- 修复 dispatch 生命周期：先在没有活动 batch context 的情况下执行一次 `mainJs` 并解析 typed/legacy 入口；确认所选批量函数存在后，才向所选函数暴露 batch context。typed 模式在执行 `getContentBatchResponse` 函数体之前启用；legacy 模式仍在旧 `getContentBatch` 函数体中使用原 `java.cacheContent(chapter, content: String)`。无批量入口时不暴露缓存桥，异常/返回后均在 finally 清除 engine context。
+- 不改变同一 scope/mainJs 单次执行、typed 优先级、旧 ABI、协议校验、PPRule 提取、请求开始 token、持久化 owner、未回传章节单章回退或 WAP 独立链路。
+- 扩展生产调用顺序 contract，锁定 `buildScope` 与入口选择发生在 batch context 暴露之前，且 typed mode 必须先于 typed 函数 eval。回归源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
+- 下一条第五类专属编号：29。
