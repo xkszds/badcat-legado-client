@@ -362,3 +362,11 @@
 - `href="#"` 的 URI raw fragment 是空字符串，不应作为空名称锚点查询。Resolver 现将空 fragment 归一化为 null，Activity 因而按当前文档链接处理，不误报“未找到本章锚点”；普通非空 fragment 的 URL 解码及字面 `+` 保留逻辑不变。
 - 新增 `LegadoPageLinkTargetResolverTest` 回归源码，NOT RUN。此修复只收敛链接边界，不改变 TOC/正文多页抓取；原版 `nextPageRule/pageJs` 调用语义仍无足够证据，保持 unsupported。
 - 未运行 Gradle/JUnit/构建/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据。
+
+
+# 第五类专属编号 17｜续：未恢复分页/脚本字段 fail closed
+
+- 日期：2026-12-30；基线 main：`02f5653b39e585c67089806e20a34bcf97e3915f`。
+- 静态 WAP TOC parser 原先只拒绝非空 `nextPageRule`，仍可能静默忽略 listRule 中的 `pageJs/pageJsForSingleHtml`；正文 contentRule 同样可能只执行静态 XPath/RE 并忽略 JS/分页字段。现新增统一 guard：TOC 与正文任一 `nextPageRule/pageJs/pageJsForSingleHtml` 非空，均返回 typed `UNSUPPORTED_RULE`，不执行脚本、不把单页提取冒充完整兼容。
+- 新增回归源码覆盖 TOC 与正文三类字段，NOT RUN。原版 DEX 目前仍无已确认的 novel nextPageRule getter 消费者；真实调用点、JS 参数/返回值/生命周期及安全沙箱仍未恢复，因此没有启用多页抓取。
+- 未运行 Gradle/JUnit/构建/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据。

@@ -101,6 +101,43 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun rejectsUnrecoveredScriptFieldsInsteadOfSilentlyApplyingOnlyTheStaticSelector() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<a class='chapter' href='/c/1'>第一章</a>",
+        )
+        val baseRule = config().listRule!!
+        listOf(
+            baseRule.copy(pageJs = "return nextPage"),
+            baseRule.copy(pageJsForSingleHtml = "return JSON.stringify([])"),
+        ).forEach { rule ->
+            val result = assertIs<EngineResult.Failure>(
+                BadcatWapPageParser.parseNovelToc(document, config().copy(listRule = rule)),
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, result.code)
+        }
+
+        val chapter = SourceDocument(
+            "https://book.example/chapter/1",
+            "<div id='content'>正文</div>",
+        )
+        val contentRule = config().contentRule!!
+        listOf(
+            contentRule.copy(nextPageRule = "//a[@rel='next']/@href"),
+            contentRule.copy(pageJs = "return page + 1"),
+            contentRule.copy(pageJsForSingleHtml = "return JSON.stringify([])"),
+        ).forEach { rule ->
+            val result = assertIs<EngineResult.Failure>(
+                BadcatWapPageParser.extractSafeNovelContentHtml(
+                    chapter,
+                    config().copy(contentRule = rule),
+                ),
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, result.code)
+        }
+    }
+
+    @Test
     fun extractsSafeContentHtmlWithImagesAndAllowsOnlySafeHttpLinks() {
         val safe = SourceDocument(
             "https://book.example/chapter/1",

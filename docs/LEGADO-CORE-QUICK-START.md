@@ -1,3 +1,11 @@
+# 2026-12-30｜第五类编号 17 续：未恢复分页/脚本字段 fail closed
+
+- 复核发现 WAP 静态 TOC parser 虽已拒绝非空 `nextPageRule`，但仍可能只执行 `pageRule` 而忽略同一 PPRule 中非空的 `pageJs` / `pageJsForSingleHtml`；正文 contentRule 也可能忽略这些字段或 `nextPageRule`。这会把部分规则静默当成静态单页规则。
+- 现在 TOC 与正文入口统一检查三个未恢复字段：任一非空即返回 typed `UNSUPPORTED_RULE`，不执行 JS、不静默截断分页，也不把静态 selector 结果冒充完整结果。
+- 新增 TOC 与正文回归源码，覆盖 `pageJs`、`pageJsForSingleHtml`、`nextPageRule`。NOT RUN。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：空 fragment 归一化
 
 - 链接目标以单独的 `#` 结束时，URI 的 raw fragment 是空字符串，不代表存在一个名称为空的锚点。Resolver 现在将空 fragment 归一化为 null，避免 WAP Canvas 把“当前文档”误报成“找不到本章锚点”；非空 fragment 与百分号解码/字面加号语义不变。

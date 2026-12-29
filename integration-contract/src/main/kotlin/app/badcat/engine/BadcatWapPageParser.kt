@@ -95,10 +95,10 @@ object BadcatWapPageParser {
             EngineErrorCode.UNSUPPORTED_RULE,
             "The selected Host has no Badcat novel listRule",
         )
-        if (rule.nextPageRule.isNotBlank()) {
+        if (hasUnrecoveredPageBehavior(rule)) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
-                "Badcat novel TOC nextPageRule has not been recovered for the webpage path",
+                "Badcat novel TOC pagination/script fields have not been recovered for the webpage path",
             )
         }
         val elements = when (val result = BadcatPpRuleEvaluator.extractNovelListElements(document, rule)) {
@@ -151,6 +151,12 @@ object BadcatWapPageParser {
             EngineErrorCode.UNSUPPORTED_RULE,
             "The selected Host has no Badcat novel contentRule",
         )
+        if (hasUnrecoveredPageBehavior(rule)) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Badcat novel body pagination/script fields have not been recovered for the webpage path",
+            )
+        }
         val html = when (val result = BadcatPpRuleEvaluator.extractContentHtml(document, rule)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
@@ -213,6 +219,11 @@ object BadcatWapPageParser {
             )
         }
     }
+
+    private fun hasUnrecoveredPageBehavior(rule: BadcatPpRule): Boolean =
+        rule.nextPageRule.isNotBlank() ||
+            rule.pageJs.isNotBlank() ||
+            rule.pageJsForSingleHtml.isNotBlank()
 
     private fun resolveSafeHttpUrl(baseUrl: String, href: String): String? = runCatching {
         val base = URI(baseUrl)
