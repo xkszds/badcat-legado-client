@@ -6,5 +6,5 @@
 - 本次第五类编号18：普通 Legado PPRule 正文保留已验证的安全 HTTP(S) 链接及 id/name 文档锚点；`SourceChapterContentService` 通过 UTF-16 marker 映射穿过 `ContentProcessor` 后恢复 link/document/image anchors，marker 不完整则对应锚点 fail closed。只有 PPRule 命中结果使用 anchor-preserving formatter，普通 Legado formatter 不变；PPRule 片段跳过通用 HTML entity unescape。
 - 原版小说语义边界：DEX 证据表明小说 listRule/contentRule 执行当前响应的静态 pageRule；未发现小说 nextPageRule/pageJs/pageJsForSingleHtml 消费者。不要将漫画脚本或未来扩展冒充原版小说兼容。
 - JS 书源边界与编号19：旧 `getContent()` 字符串仍不推断为 HTML；新增可选 `getContentResponse()` 类型化协议 `badcat.pprule.raw-html.v1`，必须显式返回 `html` 与最终 HTTP(S) `url`。仅该 opt-in 响应进入小说 Host PPRule，缺 Host/规则/结构或协议字段无效时 fail closed；未实现新函数的旧 JS 书源仍走原 `getContent()`，不重复请求、不绕过 JS 生命周期、登录、Cookie 或缓存 token。
-- 验证：本次回归源码 NOT RUN；未执行 Gradle/JUnit/Instrumentation/API28/API35/CI/APK/设备验收。未访问停用服务器、未修改原版 APK/DEX/原始数据或 workflow。
+- WAP 小说网页搜索链当前生产接线已复核：小说专用入口 → 四引擎 bundle/受限 bridge → 选中结果目标页面 → Host 详情/静态目录规则 → 目录 allowlist 章节正文 → Canvas；Legado 书源链独立。编号20新增端到端生产接线 contract 源码。真实站点 fixture/设备验收及本次回归源码均 NOT RUN；未执行 Gradle/JUnit/Instrumentation/API28/API35/CI/APK/设备验收。未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：20。

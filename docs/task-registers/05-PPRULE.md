@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–17；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–19；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -532,4 +532,21 @@
 - 新增协议解析与 WebBook 接线回归源码，覆盖正确 envelope、缺字段/错误协议、危险 scheme、userinfo、空 HTML、长度上限、opt-in 优先级和缓存 owner；本次测试源码 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK；未修改 workflow、未访问停用服务器、未操作原版 APK/DEX/原始数据或总完成清单。
 - 下一条第五类专属编号：20。
+
+
+# 第五类专属编号 20｜WAP 搜索到详情、目录、正文及 Canvas 生产链路复核（2026-12-30）
+
+- 基线 main：`7c9868c139d401e3abfafda5198be213541e347d`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 核对发现：此前 WAP bridge / bundle 恢复阶段的“未接入”状态已被后续 main 生产代码取代；当前不可再把这些旧记录当作现状，也不能重复实现第二套网页阅读链。
+- 搜索入口：`SourceSearchActivity.openBadcatWapSearch()` 仅接受非空小说查询，打开 `https://m.baidu.com/s?word=...` 并显式设置 `EXTRA_BADCAT_WAP_SEARCH`；漫画/综合被明确阻止进入小说 WAP PPRule。WebViewModel 仅在该显式模式加载已入库的原版 bundle。
+- 搜索净化：`BadcatWapSearchBundleStore` 从 `assets/badcat/wap/search-bundle.js.br` 解压并核对字节数 405,134、原 protobuf MD5 `1e7d142a1aec84b48932c50c9e73111b`、SHA-256 `7dd26672e47a29c260d6b7cc5ca0aab8fac424824c298ea4a56e0eb93b411926` 和四引擎入口标记。WebView 仅在 Baidu/360/Sogou/Shenma 受支持搜索结果 URL 注入 bridge 与 bundle，带当前 document URL / generation fence；queue return 受一次性短时 lease 约束。
+- 选中结果：bridge 仅接受 allowlist 内的 `onBookInfo`（以及受限匿名 `getUserInfo`），导航 tracker 将书名/作者绑定到点击后的目标 HTTP(S) 页面及显式 redirect 链，不能以搜索页 Host 选规则，也不让普通用户链接继承书籍身份。
+- 详情/目录：WebView 仅在目标页面加载完成且 URL 与 tracker target 一致时捕获完整 DOM HTML（上限 4 MiB）。`WebViewModel.parseBadcatWapPage()` 用该页面实际 URL 精确选择离线 Host PPRule，`BadcatWapPageParser.parsePage()` 提取小说名/作者及当前响应的静态目录；章节链接必须为安全 HTTP(S)，按文档 URL 解析、去重并保留规则顺序。结果存入有界进程内 session，不保存原始 HTML/Cookie/账号信息。
+- 正文：只有主框架 URL 精确命中已净化目录 allowlist 才提升为章节导航。章节页面 DOM 再按该章节实际 URL 的 Host 选择小说 contentRule，静态安全 fragment 通过 `CssChapterContentParser` 转为 ChapterContent，存入 detail+chapter session；解析成功后启动 `BadcatWapReaderActivity`。
+- Canvas：WAP reader 仅从 session 消费结构化正文，复用现有 Canvas layout/projection、图片请求上下文、链接与文档锚点；相邻章节只请求目录中已允许的确切 URL，复用 AnalyzeUrl 并执行 WAP CookieStore/登录头隔离及 redirect 凭据作用域限制。不恢复正文 WebView，不创建 Room/书源持久化或第二套阅读器。
+- 与 Legado 书源链严格分开：WAP 路径由搜索 bundle + 浏览器 DOM 页面 + Host PPRule 驱动；Legado 路径仍由 ReadingEngine/BookSource/JsSourceBook 自己请求并按已验证的原始响应边界执行 PPRule。两者不共用页面解析调用链，不把 WAP 搜索脚本当作正文规则。
+- 新增 `BadcatWapProductionChainContractTest`，锁定网页搜索入口、bundle 显式加载/受限注入、bridge 选中结果与目标页面绑定、详情/目录 Host 解析、章节 allowlist/正文解析及 Canvas handoff 的真实生产接线。测试源码 NOT RUN。
+- 本轮未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、总完成清单、原版 APK/DEX/原始数据。
+- 仍未通过真实站点 fixture/设备验收证明所有 Host 的页面动态加载与 PPRule 命中；当前小说语义仍限于已恢复的单响应静态 pageRule。未恢复的 URL 转换/Referer 语义不得推断。
+- 下一条第五类专属编号：21。
 

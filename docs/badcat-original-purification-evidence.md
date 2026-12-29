@@ -342,3 +342,18 @@ WAP 章节页面完成 PPRule contentRule 与 pinned ChapterContent parser 后�
 - The PPRule-specific formatter preserves validated `a` and `img` elements for downstream UTF-16 link/image/document-anchor extraction. The ordinary Legado ContentRule formatter remains unchanged. Unsafe schemes, credential-bearing links, event-handler attributes and embedded controls fail closed to the existing Legado selector path.
 - JS-source content remains intentionally outside this XPath hook: pinned `JsSourceBook.getContentAwait()` returns an arbitrary JS string without a universal raw-HTML/final-URL/request-context contract. No synthetic HTML wrapping or duplicate network request is introduced.
 - Regression sources were added/updated; NOT RUN. No Gradle/JUnit/Instrumentation/API28/API35/CI/APK validation was executed. No server, original APK/DEX, original data or workflow was touched.
+
+
+## Current mainline status｜WAP 小说搜索至 Canvas 生产链（2026-12-30；supersedes earlier incomplete-status notes）
+
+The older dated entries above are historical checkpoints. Their statements that the WAP bundle, visible entry, detail/TOC/body parsing, or Canvas handoff were not implemented are superseded by the current mainline production path and must not be used as current status.
+
+- Entry: `SourceSearchActivity.openBadcatWapSearch()` opens the Baidu mobile search URL only for a non-empty novel query and sets the explicit `EXTRA_BADCAT_WAP_SEARCH` flag. Comic/combined search is rejected from this novel-only path.
+- Search bundle: `BadcatWapSearchBundleStore` loads the packaged original field-4 bundle and verifies decompressed byte count, original protobuf MD5, SHA-256, UTF-8 and four injector markers. `WebViewModel` loads it only for the explicit WAP mode. `WebViewActivity` injects the bridge and bundle only on the four recognized search-engine result URL families, with document URL and generation fences.
+- Selection: the bounded bridge queue accepts only allowlisted callbacks; `onBookInfo` metadata is bound to the subsequent target HTTP(S) navigation and its explicit redirect chain. Search-page Host is never used for target PPRule selection.
+- Detail/TOC: after the selected target document completes, its bounded DOM HTML is captured. The actual page URL selects the exact offline novel Host config; `BadcatWapPageParser` extracts book identity and the current response's static TOC links. A bounded process-local session retains parsed metadata and chapter URLs, not raw HTML or credentials.
+- Chapter/body: only a main-frame URL exactly present in that session's TOC is promoted. The chapter page's actual URL selects its Host contentRule; safe static fragment extraction and `CssChapterContentParser` produce structured `ChapterContent`.
+- Canvas: successful chapter parsing stores structured content and starts `BadcatWapReaderActivity`, which consumes the session and uses the existing Canvas layout/projection, image request context, links and document anchors. Adjacent chapter requests are restricted to exact TOC URLs and use the shared AnalyzeUrl transport with WAP-specific credential isolation.
+- This remains separate from the Legado book-source path. The WAP chain starts from browser search and captured webpage DOM; the Legado chain starts from ReadingEngine/BookSource and its own request/JS lifecycle. No WAP bundle is injected into Legado source WebViews.
+- Remaining evidence gap: no real-site fixture/device end-to-end acceptance has been run for all Host variants or dynamic page timing. The recovered original novel rule semantics are static single-response pageRule; unverified URL conversion/Referer and multi-response pagination behavior must not be inferred. No external website or disabled server was accessed for this audit.
+
