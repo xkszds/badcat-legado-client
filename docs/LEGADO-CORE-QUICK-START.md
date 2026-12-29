@@ -13,7 +13,7 @@
 - 第五类编号24删除无调用者的旧 `JsSourceBook.getContentAwait()`，消除绕过统一类型化 dispatch/cache-token owner 的第二个 JS 单章正文入口；JS 单章正文唯一经过 `WebBook.getContentAwait()`，LegacyText 与 RawNovelHtml 两种分支保持不变。回归源码 NOT RUN。
 - 第五类编号25核对 JS 批量正文边界：pinned `getContentBatch` + `java.cacheContent(chapter, content:String)` 不携带最终 URL/原始响应类型，故批量缓存内容保持 Legado LegacyText，不猜测 HTML、不执行 PPRule；未回存章节回退到单章入口时可使用 `getContentResponse`。批量 PPRule 需要另行设计带章节身份/最终 URL/HTML 的版本化协议，当前明确未闭合。contract 回归源码 NOT RUN。
 - 本次未运行 Gradle/JUnit/Robolectric/API28/API35/CI/APK/设备验收，未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据或 workflow。
-- 下一条第五类专属编号：26。
+- 编号25记录时下一条为26，已由后续编号26完成。
 
 - 第五类编号26已新增 JS 批量 opt-in 原始 HTML 协议 `getContentBatchResponse(chapters, book)` / `badcat.pprule.raw-html-batch.v1`。逐项校验协议、最终 HTTP(S) URL、HTML 上限、整数/唯一章节 index 与 bookUrl，并预检整批章节身份；类型化执行期间禁止混用旧 `cacheContent` 即时写入，并以批次开始时的书籍/书源身份快照防止 JS 修改缓存 owner。先完成整批小说 Host PPRule 安全提取，再在 BatchContentContext token 生命周期内通过专用 typed save 执行原有 ReplaceRule/持久化。新入口与旧 `getContentBatch` 在同一 JS scope 选择，mainJs 不重复执行；协议无效时不回退重跑。旧 ABI 与 LegacyText 语义不变。回归源码 NOT RUN。
 - 下一条第五类专属编号：27。
