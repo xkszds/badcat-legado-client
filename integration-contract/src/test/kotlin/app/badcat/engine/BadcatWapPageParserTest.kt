@@ -188,7 +188,7 @@ class BadcatWapPageParserTest {
     }
 
     @Test
-    fun preservesImageElementIdAtTheImagePlaceholderOffset() {
+    fun preservesImageElementIdAtItsCanvasImageAnchorOffset() {
         val parsed = assertIs<EngineResult.Success<ChapterContent>>(
             CssChapterContentParser().parseRenderedContent(
                 "<p>前<img id='cover' src='/cover.png' alt='封面'/>后</p>",
@@ -196,9 +196,17 @@ class BadcatWapPageParserTest {
                 "第一章",
             ),
         ).value
-        assertEquals("前\uFFFC后", parsed.text)
+        assertEquals("前后", parsed.text)
         assertEquals(1, parsed.documentAnchors.single().textOffsetUtf16)
         assertEquals(1, parsed.imageAnchors.single().textOffsetUtf16)
+        val projected = assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(
+            BadcatWapCanvasDocumentProjection.project(parsed),
+        ).value
+        assertTrue(
+            projected.html.contains(
+                """前<span id="cover"></span><img src="https://book.example/cover.png" alt="封面" />后""",
+            ),
+        )
     }
 
     @Test

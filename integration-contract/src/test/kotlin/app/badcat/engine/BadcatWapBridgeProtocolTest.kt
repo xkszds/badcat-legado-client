@@ -71,7 +71,7 @@ class BadcatWapBridgeProtocolTest {
     }
 
     @Test
-    fun rejectsInvalidBookNameAndOversizedAuthor() {
+    fun rejectsInvalidBookNameAndDropsOversizedOptionalAuthor() {
         val emptyName = """[{"handlerName":"onBookInfo","data":"{\"bookName\":\"  \"}"}]"""
         val emptyNameEncoded = URLEncoder.encode(emptyName, StandardCharsets.UTF_8)
         assertIs<BadcatWapBridgeProtocol.InterceptResult.Rejected>(
@@ -81,9 +81,10 @@ class BadcatWapBridgeProtocolTest {
         val tooLongAuthor = """[{"handlerName":"onBookInfo","data":"{\"bookName\":\"ok\",\"author\":\"AUTHOR\"}"}]"""
             .replace("AUTHOR", "a".repeat(513))
         val tooLongEncoded = URLEncoder.encode(tooLongAuthor, StandardCharsets.UTF_8)
-        assertIs<BadcatWapBridgeProtocol.InterceptResult.Rejected>(
+        val oversizedAuthorResult = assertIs<BadcatWapBridgeProtocol.InterceptResult.QueueMessages>(
             BadcatWapBridgeProtocol.inspectUrl("yy://return/_fetchQueue/$tooLongEncoded")
         )
+        assertEquals(listOf(BadcatWapBridgeProtocol.BookInfo("ok", "")), oversizedAuthorResult.bookInfos)
     }
 
     @Test

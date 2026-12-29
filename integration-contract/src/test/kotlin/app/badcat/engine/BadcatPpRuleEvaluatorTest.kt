@@ -77,8 +77,7 @@ class BadcatPpRuleEvaluatorTest {
     fun xpathContentExtractionPreservesNestedTextAndParagraphBreaks() {
         val document = SourceDocument(
             url = "https://reader.example/chapter/1",
-            body = """<div id="content"><p>  First <b>bold</b></p>
-                <p>Second<br>line<br/><em>end</em></p></div>""",
+            body = """<div id="content"><p>  First <b>bold</b></p><p>Second<br>line<br/><em>end</em></p></div>""",
         )
         val result = BadcatPpRuleEvaluator.extractContentText(
             document,
