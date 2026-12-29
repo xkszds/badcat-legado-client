@@ -29,3 +29,6 @@
 
 - 编号30修复 JS 书源缺少 typed/legacy 批量入口时的提前返回：现在统一经过 BatchContentContext.close()/token 释放、协程取消检查，再由 missingChapters() 返回稳定回退副本；不再把 Rhino 可见原始 chapters 直接交给单章回退，也不会吞掉 mainJs 阶段已发生的取消。旧批量 ABI 与单章回退行为不变；回归源码 NOT RUN。
 - 下一条第五类专属编号：31。
+
+- 编号31限制 JS 单章/批量类型化原始响应的最终 URL：URI 解析前最多 16 KiB，仅允许未指定端口或 1–65535 端口；超长 URL、端口 0/65536 fail closed。回归源码 NOT RUN。
+- 下一条第五类专属编号：32。

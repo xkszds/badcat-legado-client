@@ -44,6 +44,27 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun rejectsOverlongFinalUrlsAndOutOfRangeHttpPortsForSingleAndBatchResponses() {
+        val tooLongUrl = "https://reader.example/" +
+            "a".repeat(BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS)
+        val invalidUrls = listOf(
+            tooLongUrl,
+            "https://reader.example:0/chapter",
+            "https://reader.example:65536/chapter",
+        )
+        invalidUrls.forEach { url ->
+            val single = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson(url)}}"""
+            assertNull(parseBadcatJsRawNovelHtmlResponse(single))
+
+            val batch = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson(url)}}]}"""
+            assertNull(parseBadcatJsRawNovelHtmlBatchResponse(batch))
+        }
+        val boundaryUrl = "https://reader.example:65535/chapter"
+        val boundary = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson(boundaryUrl)}}"""
+        assertEquals(boundaryUrl, parseBadcatJsRawNovelHtmlResponse(boundary)?.url)
+    }
+
+    @Test
     fun typedBatchEntryPointPairsWithMaxBatchSizeAndKeepsLegacyCompatibility() {
         JsSourceConfig.validateBatchFunctionPairing(
             maxBatchSize = 10,

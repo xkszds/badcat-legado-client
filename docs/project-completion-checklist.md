@@ -1,3 +1,10 @@
+# 2026-12-30｜第五类专属编号 31：限制 JS 原始响应最终 URL 的解析资源边界
+
+- JS 单章与批量 raw-HTML envelope 共用的最终响应 URL 在 URI 解析前限制为 16 KiB，并拒绝 0 或超出 65535 的端口；协议的 HTTP(S)/host/userinfo 检查继续生效。
+- 不改变旧 Legado JS 批量 ABI、普通书源请求或独立 WAP 搜索链。
+
+---
+
 # 2026-12-30｜第五类专属编号 30：JS 批量入口缺失时统一关闭、取消检查与安全回退
 
 - JS 书源没有声明 typed/legacy 批量函数时，不再在 try 内提前返回原始 chapters；统一关闭批量上下文并释放请求 token，执行协程取消检查，再通过 missingChapters() 产生稳定回退副本。

@@ -378,3 +378,10 @@ The older dated entries above are historical checkpoints. Their statements that 
 - Keep the domains distinct: field 4 is the WAP search injector bundle; field 9 is an original TransEngine/Rhino helper; field 8 currently has no recovered consumer. None of these findings authorizes injecting field 9 into the WAP browser or the new Legado JS-source scope.
 - This is static DEX callsite evidence only. It does not prove runtime initialization order on every original app path or complete field-8 semantics. No live server, external site, original APK/DEX mutation, build, test, CI or device execution was performed.
 
+
+
+## JS typed raw-response URL bounds｜2026-12-30
+
+- Both `getContentResponse` and `getContentBatchResponse` are parsed by the same final-response URL validator. The validator rejects URL strings longer than 16 KiB before constructing `java.net.URI`, and accepts only absent ports or numeric ports 1–65535.
+- This is an input/resource bound for the Badcat opt-in typed envelope. It does not alter pinned Legado's legacy string response/cache ABI, ordinary AnalyzeUrl redirect semantics, or the independent WAP request path.
+- Regression source covers single and batch envelopes for oversized URLs, port 0, port 65536, and the accepted port-65535 boundary. NOT RUN.

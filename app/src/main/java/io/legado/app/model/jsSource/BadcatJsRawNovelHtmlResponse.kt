@@ -15,6 +15,9 @@ internal data class BadcatJsRawNovelHtmlResponse(
 
 internal const val BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL = "badcat.pprule.raw-html.v1"
 internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS = 4 * 1024 * 1024
+// Final response URLs are metadata used for Host routing, not arbitrary payloads.
+// Bound them before URI parsing for both single- and batch-response envelopes.
+internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS = 16 * 1024
 
 internal fun parseBadcatJsRawNovelHtmlResponse(json: String?): BadcatJsRawNovelHtmlResponse? {
     if (json.isNullOrBlank()) return null
@@ -27,11 +30,16 @@ internal fun parseBadcatJsRawNovelHtmlResponse(json: String?): BadcatJsRawNovelH
         ?.asString ?: return null
     if (html.isBlank() || html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS) return null
     val rawUrl = envelope.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-        ?.asString ?: return null
+        ?.asString?.takeIf {
+            it.isNotBlank() && it.length <= BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS
+        } ?: return null
     val uri = runCatching { URI(rawUrl).normalize() }.getOrNull() ?: return null
     val scheme = uri.scheme?.lowercase()
     if (scheme != "http" && scheme != "https") return null
     if (uri.host.isNullOrBlank() || uri.rawUserInfo != null) return null
+    // A URI parser accepts numeric ports outside the TCP port range; those cannot
+    // identify a usable HTTP(S) response endpoint and must not reach Host routing.
+    if (uri.port != -1 && uri.port !in 1..65535) return null
     return BadcatJsRawNovelHtmlResponse(html = html, url = uri.toASCIIString())
 }
 

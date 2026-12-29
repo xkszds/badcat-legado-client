@@ -668,3 +668,13 @@
 - 新增生产调用链 contract，锁定缺失入口分支不直接返回原 chapters，且 context close → ensureActive → missingChapters 顺序不可回退。固定上游原始批量 ABI 和函数缺失时的回退语义不变，仅修复 Badcat 扩展上下文的统一收尾边界。
 - 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未修改 workflow、原版 APK/DEX/原始数据；未访问停用服务器或外部网站。
 - 下一条第五类专属编号：31。
+
+
+# 第五类专属编号 31｜限制 JS 原始响应最终 URL 的解析资源边界（2026-12-30）
+
+- 基线 main：`1dbd5a11e9107596e3caa1b61373c326de47ae4d`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 审查编号19/26以来的 JS 单章/批量 raw-HTML envelope：HTML、批量条目数和批量总字符数已有上限，但每条最终响应 URL 直接进入 `java.net.URI(rawUrl).normalize()`，没有独立长度限制；URI 也允许保留超出 TCP 端口范围的数值端口。恶意或损坏书源可用接近 envelope 总上限的 URL 字段触发不必要的 URI 解析/分配，或让不可用端口进入 Host 选择。
+- 修复：单章和批量共用的最终 URL 解析入口在 URI 解析前限制 URL 长度为 16 KiB；只接受未指定端口或 1–65535 范围内的端口。继续拒绝非 HTTP(S)、无 host、userinfo URL；正常 HTTP(S) 路径/query 与最大合法端口保持原样，Host 规则仍只按最终响应 URL 选择。
+- 新增单章与批量 envelope 共用边界回归：超长 URL、端口 0、端口 65536 均拒绝；端口 65535 接受。未更改 pinned Legado 的旧 `getContentBatch/cacheContent(String)` ABI，也不改变 WAP 或普通 Legado 请求路径。
+- 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未修改 workflow、原版 APK/DEX/原始数据；未访问停用服务器或外部网站。
+- 下一条第五类专属编号：32。
