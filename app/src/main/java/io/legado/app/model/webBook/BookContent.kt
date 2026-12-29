@@ -223,6 +223,45 @@ object BookContent {
     }
 
     /**
+     * JS sources opt in by returning a typed raw HTML response. Unlike the legacy
+     * getContent string, this payload has an explicit final URL and is therefore
+     * eligible for the same Host-selected novel PPRule extraction as ordinary sources.
+     */
+    internal suspend fun analyzeJsRawNovelContent(
+        book: Book,
+        chapter: BookChapter,
+        response: io.legado.app.model.jsSource.BadcatJsRawNovelHtmlResponse,
+    ): String {
+        if (book.isAudio || book.isVideo || book.isOnLineTxt || chapter.isVolume ||
+            chapter.url == book.bookUrl
+        ) {
+            throw NoStackTraceException("该 JS 正文类型不支持 Badcat 小说原始 HTML PPRule")
+        }
+        val catalog = when (val loaded = BadcatPpRuleCatalogStore.load(appCtx)) {
+            is EngineResult.Failure -> throw NoStackTraceException(loaded.message)
+            is EngineResult.Success -> loaded.value
+        }
+        val item = when (val selected = catalog.selectForUrl(response.url)) {
+            is EngineResult.Failure -> throw NoStackTraceException(selected.message)
+            is EngineResult.Success -> selected.value
+                ?: throw NoStackTraceException("JS 原始 HTML 响应 URL 没有精确匹配的小说 PPRule Host")
+        }
+        if (item.dataTypeValue != 0) {
+            throw NoStackTraceException("JS 原始 HTML 响应命中非小说 PPRule Host")
+        }
+        val rule = item.contentRule
+            ?: throw NoStackTraceException("JS 原始 HTML 响应的小说 Host 缺少正文 PPRule")
+        val fragment = when (val extracted = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument(response.url, response.html),
+            rule,
+        )) {
+            is EngineResult.Failure -> throw NoStackTraceException(extracted.message)
+            is EngineResult.Success -> extracted.value
+        }
+        return HtmlFormatter.formatKeepImgAndSafeAnchors(fragment, response.url)
+    }
+
+    /**
      * Apply the local Badcat novel selector only to the actual raw response
      * for an ordinary Legado source. Unsupported structures are left to the
      * existing Legado ContentRule path. Safe HTTP(S) links and id/name anchors

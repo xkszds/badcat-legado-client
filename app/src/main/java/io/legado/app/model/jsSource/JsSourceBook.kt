@@ -17,6 +17,7 @@ import io.legado.app.help.book.removeAllBookType
 import io.legado.app.help.source.getBookType
 import io.legado.app.model.BatchContentContext
 import io.legado.app.model.Debug
+import io.legado.app.model.jsSource.parseBadcatJsRawNovelHtmlResponse
 import io.legado.app.model.webBook.BookChapterList
 import kotlinx.coroutines.ensureActive
 import splitties.init.appCtx
@@ -107,6 +108,31 @@ object JsSourceBook {
         }.onFailure {
             context.ensureActive()
         }
+    }
+
+    /**
+     * Optional Badcat-only raw HTML contract. Existing getContent() remains untouched.
+     * If getContentResponse exists, it is invoked exactly once and must return the
+     * versioned { protocol, html, url } envelope; malformed opt-in data fails closed.
+     */
+    suspend fun getContentResponseAwait(
+        source: BookSource,
+        book: Book,
+        chapter: BookChapter,
+        nextChapterUrl: String? = null,
+    ): BadcatJsRawNovelHtmlResponse? {
+        val engine = JsSourceEngine(source, coroutineContext)
+        val result = engine.callOptionalFunction(
+            "getContentResponse",
+            listOf(
+                "chapter" to chapter,
+                "book" to book,
+                "nextChapterUrl" to nextChapterUrl,
+            ),
+        )
+        if (!result.exists) return null
+        return parseBadcatJsRawNovelHtmlResponse(result.value)
+            ?: throw NoStackTraceException("JS源 getContentResponse 返回值不是有效的 Badcat 原始 HTML 响应")
     }
 
     suspend fun getContentAwait(

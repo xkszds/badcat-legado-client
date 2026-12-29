@@ -519,3 +519,17 @@
 - Legado JS 书源仍保持 fail-closed：`JsSourceBook.getContentAwait()` 的 `getContent` 返回值是任意字符串，不保证是原始 HTML，也没有普遍可用的最终响应 URL/请求上下文。本条不伪造 HTML、不重复请求、不绕过 JS 生命周期；后续需先建立明确的类型化原始响应契约。
 - 验证状态：回归源码已新增/更新，NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK。未修改 workflow、未访问停用服务器、未操作原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：19。
+
+
+# 第五类专属编号 19｜JS 书源类型化原始 HTML 响应交接（2026-12-30）
+
+- 基线 main：`45aa81b6d136b79ac74e57205d5af32fba441e3d`；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因确认：pinned `JsSourceEngine.callFunction()` 对 JS 返回值执行 JSON.stringify 并归一化为字符串；`JsSourceBook.getContentAwait()` 将该字符串直接作为章节正文并保存。字符串本身不能证明是 HTML，也没有可推断的最终响应 URL。旧 `getContent()` 的任何返回值均不得被猜测为 HTML。
+- 新增可选 JS 函数 `getContentResponse(chapter, book, nextChapterUrl)`，返回版本化 JSON 对象：`{ protocol: "badcat.pprule.raw-html.v1", html: "<raw response HTML>", url: "<final HTTP(S) response URL>" }`。新入口只调用该函数一次；协议、HTML、URL 必须通过严格类型/长度/HTTP(S)/Host/userinfo 校验。函数缺失时才走原有 `getContent()`；函数存在但载荷无效时 fail closed，不回退并重复执行脚本。
+- `WebBook.getContentAwait()` 保持原 BookHelp save-token/cache owner：JS raw-response hook 的结果通过既有 Host catalog + novel dataType=0 + contentRule + safe-fragment evaluator，再由 anchor-preserving formatter 输出；保存仍使用原 save token。未命中精确小说 Host、缺规则、非小说 Host 或不安全片段均显式失败，不把任意字符串重新包装成 HTML。
+- 旧 JS 书源不需要修改，仍完全走 `getContent()`；未新增网络请求，不绕过 JsSourceEngine 的 request-context BaseSource、JS 生命周期、登录/Cookie 或缓存 token。此接口只让主动 opt-in 且确实持有原始 HTML/最终 URL 的书源进入第二条独立 Legado 净化链。
+- JS 源示例：`getContentResponse(chapter, book, nextChapterUrl) { var response = java.get(chapter.url); return { protocol: "badcat.pprule.raw-html.v1", html: response.body(), url: response.url().toString() }; }`。此函数必须由书源自行保证返回的是未经正文提取的原始 HTML 与该次响应最终 URL。
+- 新增协议解析与 WebBook 接线回归源码，覆盖正确 envelope、缺字段/错误协议、危险 scheme、userinfo、空 HTML、长度上限、opt-in 优先级和缓存 owner；本次测试源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK；未修改 workflow、未访问停用服务器、未操作原版 APK/DEX/原始数据或总完成清单。
+- 下一条第五类专属编号：20。
+

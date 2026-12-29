@@ -5,6 +5,6 @@
 - WAP 小说链：已接入 Host 精确匹配、详情/目录静态规则、正文静态 fragment、图片/安全链接/页内锚点到 Canvas 的结构化映射、相邻目录章节原生请求和请求凭据隔离。
 - 本次第五类编号18：普通 Legado PPRule 正文保留已验证的安全 HTTP(S) 链接及 id/name 文档锚点；`SourceChapterContentService` 通过 UTF-16 marker 映射穿过 `ContentProcessor` 后恢复 link/document/image anchors，marker 不完整则对应锚点 fail closed。只有 PPRule 命中结果使用 anchor-preserving formatter，普通 Legado formatter 不变；PPRule 片段跳过通用 HTML entity unescape。
 - 原版小说语义边界：DEX 证据表明小说 listRule/contentRule 执行当前响应的静态 pageRule；未发现小说 nextPageRule/pageJs/pageJsForSingleHtml 消费者。不要将漫画脚本或未来扩展冒充原版小说兼容。
-- JS 书源边界：`JsSourceBook.getContentAwait()` 返回任意字符串，没有可通用依赖的原始 HTML/最终 URL/请求上下文契约；暂不对纯文本做 XPath，也不额外发请求。后续需先设计并验证类型化 raw-response handoff。
+- JS 书源边界与编号19：旧 `getContent()` 字符串仍不推断为 HTML；新增可选 `getContentResponse()` 类型化协议 `badcat.pprule.raw-html.v1`，必须显式返回 `html` 与最终 HTTP(S) `url`。仅该 opt-in 响应进入小说 Host PPRule，缺 Host/规则/结构或协议字段无效时 fail closed；未实现新函数的旧 JS 书源仍走原 `getContent()`，不重复请求、不绕过 JS 生命周期、登录、Cookie 或缓存 token。
 - 验证：本次回归源码 NOT RUN；未执行 Gradle/JUnit/Instrumentation/API28/API35/CI/APK/设备验收。未访问停用服务器、未修改原版 APK/DEX/原始数据或 workflow。
-- 下一条第五类专属编号：19。
+- 下一条第五类专属编号：20。
