@@ -19,7 +19,7 @@ class BadcatWapSecondaryScriptAssetTest {
     fun helperAssetIsCataloguedAsJsLibScriptFieldNineNotPpRuleVersion() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val metadata = Properties().apply {
-            context.assets.open("badcat/wap/search-bundle.properties").use(::load)
+            context.assets.open("badcat/wap/search-bundle.properties").use { load(it) }
         }
 
         assertEquals("8", metadata.getProperty("book_detail_script_field"))
