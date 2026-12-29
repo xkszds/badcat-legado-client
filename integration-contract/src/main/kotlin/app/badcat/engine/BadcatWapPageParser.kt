@@ -21,6 +21,8 @@ data class BadcatWapPageSnapshot(
     val chapters: List<BadcatWapChapterLink>,
     val tocErrorCode: EngineErrorCode? = null,
     val tocErrorMessage: String? = null,
+    /** Original PPConfigItem dataType: 0 novel, 1 comic, 2 video. */
+    val dataTypeValue: Int = 0,
 )
 
 /**
@@ -45,10 +47,10 @@ object BadcatWapPageParser {
                 "Badcat WAP detail document exceeds the configured size limit",
             )
         }
-        if (config.dataTypeValue != 0) {
+        if (config.dataTypeValue !in setOf(0, 1)) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
-                "The WAP novel reader does not apply novel PPRule to comic/video hosts",
+                "Book identity PPRule is not supported for this media type",
             )
         }
         val name = config.bookNameRule?.takeIf { it.pageRule.isNotBlank() }?.let { rule ->
@@ -124,6 +126,39 @@ object BadcatWapPageParser {
     }
 
     /**
+     * Static comic TOC extraction. The recovered comic TransList path consumes
+     * listRule.pageRule and chapterIsReverse; all packaged comic list rules use XPath.
+     */
+    fun parseComicToc(
+        document: SourceDocument,
+        config: BadcatPpConfigItem,
+    ): EngineResult<List<BadcatWapChapterLink>> {
+        if (document.body.length > MAX_DOCUMENT_CHARS) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Badcat WAP comic TOC document exceeds the configured size limit")
+        }
+        if (config.dataTypeValue != 1) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "The comic TOC parser requires a comic PPRule")
+        }
+        val rule = config.listRule ?: return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "The selected Host has no Badcat comic listRule")
+        val elements = when (val result = BadcatPpRuleEvaluator.extractNovelListElements(document, rule)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        val seen = HashSet<String>()
+        val chapters = ArrayList<BadcatWapChapterLink>()
+        elements.forEach { element ->
+            val title = element.text().trim()
+            val href = element.attr("href").trim()
+            if (title.isBlank() || href.isBlank()) return@forEach
+            val absolute = resolveSafeHttpUrl(document.url, href) ?: return@forEach
+            if (seen.add(absolute)) chapters += BadcatWapChapterLink(chapters.size, title, absolute)
+        }
+        if (chapters.isEmpty()) return EngineResult.Failure(EngineErrorCode.NOT_FOUND, "The selected Host comic listRule produced no safe chapter links on this page")
+        val ordered = if (rule.chapterIsReverse) chapters.asReversed() else chapters
+        return EngineResult.Success(ordered.mapIndexed { index, chapter -> chapter.copy(index = index) })
+    }
+
+    /**
      * Returns a static HTML fragment safe for the current Canvas text/image/link
      * model. Unsafe links and embedded controls are rejected rather than stripped
      * or flattened; safe HTTP(S) anchors are preserved for the native link path.
@@ -180,6 +215,7 @@ object BadcatWapPageParser {
         return EngineResult.Success(html)
     }
 
+    /** Dispatch only the recovered static novel and comic page paths. */
     fun parsePage(
         document: SourceDocument,
         config: BadcatPpConfigItem,
@@ -189,26 +225,65 @@ object BadcatWapPageParser {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        return when (val toc = parseNovelToc(document, config)) {
-            is EngineResult.Success -> EngineResult.Success(
-                BadcatWapPageSnapshot(
-                    detailUrl = document.url,
-                    bookName = identity.name,
-                    author = identity.author,
-                    chapters = toc.value,
-                ),
-            )
-            is EngineResult.Failure -> EngineResult.Success(
-                BadcatWapPageSnapshot(
-                    detailUrl = document.url,
-                    bookName = identity.name,
-                    author = identity.author,
-                    chapters = emptyList(),
-                    tocErrorCode = toc.code,
-                    tocErrorMessage = toc.message,
-                ),
-            )
+        val toc = when (config.dataTypeValue) {
+            0 -> parseNovelToc(document, config)
+            1 -> parseComicToc(document, config)
+            else -> return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Video PPRule requires the dedicated video path/episode flow")
         }
+        return when (toc) {
+            is EngineResult.Success -> EngineResult.Success(BadcatWapPageSnapshot(
+                detailUrl = document.url, bookName = identity.name, author = identity.author,
+                chapters = toc.value, dataTypeValue = config.dataTypeValue,
+            ))
+            is EngineResult.Failure -> EngineResult.Success(BadcatWapPageSnapshot(
+                detailUrl = document.url, bookName = identity.name, author = identity.author,
+                chapters = emptyList(), tocErrorCode = toc.code, tocErrorMessage = toc.message,
+                dataTypeValue = config.dataTypeValue,
+            ))
+        }
+    }
+
+    /** Static comic pageRule adapter; unimplemented pageJs branches fail closed. */
+    fun extractSafeComicContentHtml(
+        document: SourceDocument,
+        config: BadcatPpConfigItem,
+    ): EngineResult<String> {
+        if (document.body.length > MAX_DOCUMENT_CHARS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Badcat WAP comic page exceeds the configured size limit")
+        if (config.dataTypeValue != 1) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "The comic content parser requires a comic PPRule")
+        val rule = config.contentRule ?: return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "The selected Host has no Badcat comic contentRule")
+        if (rule.pageJs.isNotBlank() || rule.pageJsForSingleHtml.isNotBlank()) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "This comic Host requires a PPRule JavaScript path that is not enabled")
+        }
+        val urls = when (val result = BadcatPpRuleEvaluator.extractComicImageUrls(document, rule)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        if (urls.isEmpty()) return EngineResult.Failure(EngineErrorCode.NOT_FOUND, "The selected Host comic pageRule produced no safe image URLs")
+        return EngineResult.Success(buildString {
+            urls.forEach { url ->
+                append("<img src=\"")
+                append(escapeHtmlAttribute(url))
+                append("\" />")
+            }
+        })
+    }
+
+    fun extractSafeContentHtml(document: SourceDocument, config: BadcatPpConfigItem): EngineResult<String> =
+        when (config.dataTypeValue) {
+            0 -> extractSafeNovelContentHtml(document, config)
+            1 -> extractSafeComicContentHtml(document, config)
+            else -> EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Video PPRule does not use the novel/comic page content path")
+        }
+
+    private fun escapeHtmlAttribute(value: String): String = buildString(value.length) {
+        value.forEach { character -> append(when (character) {
+            '&' -> "&amp;"
+            '<' -> "&lt;"
+            '>' -> "&gt;"
+            '"' -> "&quot;"
+            '\'' -> "&#39;"
+            else -> character.toString()
+        }) }
     }
 
     private fun resolveSafeHttpUrl(baseUrl: String, href: String): String? = runCatching {
