@@ -9,7 +9,6 @@ import io.legado.app.data.entities.SearchBook
 import io.legado.app.exception.ContentEmptyException
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.exception.TocEmptyException
-import io.legado.app.help.book.BookHelp
 import io.legado.app.help.ConcurrentRateLimiter
 import io.legado.app.help.book.addType
 import io.legado.app.help.book.isWebFile

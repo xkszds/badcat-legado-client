@@ -59,6 +59,7 @@ class BadcatJsRawNovelHtmlResponseTest {
 
         assertTrue(hookEnd > hookStart)
         assertTrue(!jsSourceBook.contains("suspend fun getContentAwait("))
+        assertTrue(!jsSourceBook.contains("import io.legado.app.help.book.BookHelp"))
         assertTrue(hook.contains("callOptionalFunctionOrFallback"))
         assertTrue(hook.contains("\"getContentResponse\""))
         assertTrue(hook.contains("\"getContent\""))
