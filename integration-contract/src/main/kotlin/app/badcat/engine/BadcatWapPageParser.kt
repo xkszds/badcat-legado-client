@@ -168,7 +168,7 @@ object BadcatWapPageParser {
             )
         }
         val unsafeLink = root.select("a").any { link ->
-            (link.hasAttr("href") && resolveSafeHttpUrl(document.url, link.attr("href").trim()) == null) ||
+            (link.hasAttr("href") && (link.attr("href").isBlank() || resolveSafeHttpUrl(document.url, link.attr("href").trim()) == null)) ||
                 link.attributes().asList().any { it.key.lowercase().startsWith("on") }
         }
         if (unsafeLink || root.select(
