@@ -35,7 +35,7 @@ class BadcatWapNavigationContextTracker(initialSearchUrl: String) {
         }
     }
 
-    fun observe(url: String): BadcatWapNavigationContext? {
+    fun observe(url: String, isRedirect: Boolean = false): BadcatWapNavigationContext? {
         val uri = parseHttpUrl(url) ?: return pageContext
         val host = uri.host.lowercase(Locale.ROOT)
         lastObservedUrl = url
@@ -57,7 +57,11 @@ class BadcatWapNavigationContextTracker(initialSearchUrl: String) {
         }
 
         if (isSearchPage(url)) return pageContext
-        pageContext = current.copy(targetUrl = url, targetHost = host)
+        // Only an HTTP redirect continues the selected novel's navigation chain.
+        // A user-initiated link from that page must not inherit its book identity.
+        if (isRedirect) {
+            pageContext = current.copy(targetUrl = url, targetHost = host)
+        }
         return pageContext
     }
 
@@ -73,12 +77,8 @@ class BadcatWapNavigationContextTracker(initialSearchUrl: String) {
         pendingBookInfo = null
     }
 
-    private fun isSearchPage(url: String): Boolean {
-        if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url)) return true
-        val candidateHost = parseHttpUrl(url)?.host?.lowercase(Locale.ROOT) ?: return false
-        val anchorHost = parseHttpUrl(searchPageUrl)?.host?.lowercase(Locale.ROOT) ?: return false
-        return candidateHost == anchorHost
-    }
+    private fun isSearchPage(url: String): Boolean =
+        url == searchPageUrl || BadcatWapSearchPageMatcher.isSupportedSearchPage(url)
 
     private fun parseHttpUrl(url: String): URI? {
         val uri = runCatching { URI(url) }.getOrNull() ?: return null

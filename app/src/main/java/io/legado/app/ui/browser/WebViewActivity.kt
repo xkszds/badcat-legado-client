@@ -97,6 +97,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var wasScreenOff = false
     private var needClearHistory = true
     private var wapBridgeDocumentUrl: String? = null
+    private var wapDocumentGeneration: Long = 0
     private var wapSearchScriptDocumentUrl: String? = null
     private val isBadcatWapSearch: Boolean
         get() = intent.getBooleanExtra(EXTRA_BADCAT_WAP_SEARCH, false)
@@ -510,6 +511,9 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             request: WebResourceRequest?
         ): Boolean {
             request?.let {
+                if (isBadcatWapSearch && it.isForMainFrame && it.isRedirect) {
+                    viewModel.observeBadcatWapNavigation(it.url.toString(), isRedirect = true)
+                }
                 return shouldOverrideUrlLoading(it.url)
             }
             return true
@@ -525,6 +529,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
 
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
             if (isBadcatWapSearch) {
+                wapDocumentGeneration++
                 wapBridgeDocumentUrl = null
                 wapSearchScriptDocumentUrl = null
                 url?.let(viewModel::observeBadcatWapNavigation)
@@ -546,13 +551,21 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             if (isBadcatWapSearch && view != null && !url.isNullOrBlank()) {
                 viewModel.observeBadcatWapNavigation(url)
                 if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url) && wapBridgeDocumentUrl != url) {
-                    // Never expose the native bridge to the selected novel's own page.
+                    // A queued evaluateJavascript must never inject into a later document.
+                    val generation = wapDocumentGeneration
                     wapBridgeDocumentUrl = url
-                    view.evaluateJavascript(badcatWapBridgeScript, null)
-                    if (wapSearchScriptDocumentUrl != url) {
-                        viewModel.badcatWapSearchScript?.let { script ->
-                            wapSearchScriptDocumentUrl = url
-                            view.evaluateJavascript(script, null)
+                    view.evaluateJavascript(guardWapScript(url, badcatWapBridgeScript)) {
+                        if (
+                            generation == wapDocumentGeneration &&
+                            view.url == url &&
+                            BadcatWapSearchPageMatcher.isSupportedSearchPage(view.url.orEmpty())
+                        ) {
+                            viewModel.badcatWapSearchScript?.let { script ->
+                                if (wapSearchScriptDocumentUrl != url) {
+                                    wapSearchScriptDocumentUrl = url
+                                    view.evaluateJavascript(guardWapScript(url, script), null)
+                                }
+                            }
                         }
                     }
                 }
@@ -579,7 +592,18 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             }
         }
 
+        private fun guardWapScript(documentUrl: String, script: String): String =
+            "(function(){if(window.location.href!==${JSONObject.quote(documentUrl)})return;\n$script\n})();"
+
+        private fun isWapBridgeActiveForCurrentDocument(): Boolean {
+            if (!isBadcatWapSearch) return false
+            val activeUrl = currentWebView.url ?: return false
+            return activeUrl == wapBridgeDocumentUrl &&
+                BadcatWapSearchPageMatcher.isSupportedSearchPage(activeUrl)
+        }
+
         private fun respondToAnonymousWapUserInfo(callbackId: String) {
+            if (!isWapBridgeActiveForCurrentDocument()) return
             val responseData = JSONObject()
                 .put("us", "")
                 .put("distinc_id", "")
@@ -595,7 +619,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
 
         private fun shouldOverrideUrlLoading(url: Uri): Boolean {
-            if (isBadcatWapSearch) {
+            if (isWapBridgeActiveForCurrentDocument()) {
                 when (val bridge = BadcatWapBridgeProtocol.inspectUrl(url.toString())) {
                     BadcatWapBridgeProtocol.InterceptResult.QueueSignal -> {
                         currentWebView.evaluateJavascript(

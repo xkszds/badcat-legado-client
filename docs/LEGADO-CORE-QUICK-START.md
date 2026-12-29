@@ -1,3 +1,10 @@
+# 2026-12-29｜第五类编号 14 进展：WAP 资产、入口与导航隔离加固
+
+- 原版 field-4 WAP 搜索 bundle 已入库为 `search-bundle.js.br`（195,487 bytes）；解压后 405,134 bytes，MD5 `1e7d142a1aec84b48932c50c9e73111b`、SHA-256 `7dd26672e47a29c260d6b7cc5ca0aab8fac424824c298ea4a56e0eb93b411926`；另保留 field-7 2,379-byte secondary script。Asset Store 在 IO 线程校验压缩解码 SHA-256、原 protobuf MD5、字节数和四个 injector 入口。
+- 搜索页顶部“网页”入口已接到 `WebViewActivity` 的显式 opt-in；仅四个受支持搜索页注入原版 bridge 与 WAP bundle，Legado 书源 WebView/普通网页/CSS 预览不注入。
+- 本轮加固：脚本执行前按当前 document URL 做 JS 内部 fence，并以 page-generation + URL 二次校验，防止延迟回调把 bridge/search bundle 注入到后续小说详情页；queue transport 仅在当前仍是受支持搜索页且 bridge document URL 一致时生效。导航 tracker 只把显式 HTTP redirect 视为同一目标链，普通用户链接不再改写所选书籍 Host；同搜索 Host 的书籍详情 URL 不再被误判为搜索结果页。
+- 原版 WAP 网页详情/目录/正文 Host PPRule 会话、结构化章节/图片/链接锚点与 Canvas handoff 仍未闭合；不得把“搜索净化脚本能注入”说成“网页小说可原生阅读”。验证仍 NOT RUN。
+
 # 2026-12-29｜第五类编号 14 当前进展：原版 WAP bridge 匿名回包
 
 - 根据 APK 原版 WAP bundle 的真实调用，补齐 `getUserInfo` bridge 请求：只接受空对象 data 和严格 callbackId；Native 回传空 `us`/`distinc_id` 匿名资料，不读取或暴露真实账号标识。`onBookInfo` 仍单独做字段边界校验。

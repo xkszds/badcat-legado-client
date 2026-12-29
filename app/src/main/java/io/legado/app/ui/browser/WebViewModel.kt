@@ -58,8 +58,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
         wapNavigationTracker().accept(info)
     }
 
-    fun observeBadcatWapNavigation(url: String) {
-        wapNavigationTracker().observe(url)
+    fun observeBadcatWapNavigation(url: String, isRedirect: Boolean = false) {
+        wapNavigationTracker().observe(url, isRedirect)
     }
 
     private fun wapNavigationTracker(): BadcatWapNavigationContextTracker {
