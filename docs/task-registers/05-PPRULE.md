@@ -268,7 +268,7 @@
 - 新增 queue signal、payload、未知 handler、错误/超限、字段校验，以及目标 Host/重定向/返回搜索页上下文回归源码；未运行测试/构建/设备/CI。
 - 未打包原版 WAP `js.proto` 搜索 bundle，未添加搜索结果注入或用户入口；因此完整网页搜索模式尚未启用。下一步先把经 SHA/MD5 校验的原版 bundle 可靠入库并建立页面注入生命周期，再接目标 Host 的详情/目录/正文处理与 Canvas 结构交付。
 - 未访问服务器、未修改 workflow、未操作原始 APK/DEX/原始数据。
-- 下一条第五类专属编号：14。
+- 下一条第五类专属编号：15（独立 WAP ReadingEngine、Canvas 原生阅读交接与链接/source-map）。
 
 
 # 第五类编号 13｜主线回归修复补记：恢复误删的离线 PPRule 资产与详情/正文生产调用链
@@ -285,9 +285,9 @@
 # 第五类专属编号 14｜原版 WAP 搜索脚本资产、入口与网页阅读链
 
 - 目标：将原 APK `assets/js.proto` 中的 WAP 搜索净化脚本接入新 App，建立“网页搜索 → 净化结果聚合 → onBookInfo → Host PPRule 详情/目录/正文 → 新原生 Canvas 阅读器”闭环；与 Legado 书源搜索/解析链保持独立。
-- 已从只读原 APK 提取并核对：`assets/js.proto` 407,556 bytes，SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`；protobuf version field 3 = 1；field 4 为 405,134-byte webpack WAP bundle，MD5 field 5 = `1e7d142a1aec84b48932c50c9e73111b`；field 7 为 2,379-byte secondary JS。field 4 的 Brotli 压缩副本已在本地工作容器生成并回解校验，但尚未入库。
+- 已从只读原 APK 提取并核对：`assets/js.proto` 407,556 bytes，SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`；protobuf version field 3 = 1；field 4 为 405,134-byte webpack WAP bundle，MD5 field 5 = `1e7d142a1aec84b48932c50c9e73111b`；field 7 为 2,379-byte secondary JS。field 4 已以 Brotli 资源 `app/src/main/assets/badcat/wap/search-bundle.js.br` 入库并由 Store 校验解压 SHA-256、MD5 与字节数；field 7 secondary script 亦已单独入库。
 - bundle 静态调用链已恢复：入口按 `location.host` 分派 so.com、baidu.com、sogou.com、sm.cn 四种 Injector；点击净化结果时先调用 `WebViewJavascriptBridge.callHandler('onBookInfo', JSON.stringify({bookName, author}))`，随后跳转 `data-hostUrl`。bundle 另调用 `getUserInfo` 回调；当前 Native bridge 已允许 `onBookInfo` 与受限 `getUserInfo`；后者仅接受空对象和严格 callbackId，并返回空 `us`/`distinc_id` 匿名回包，不暴露真实账号标识。
-- 当前已具备：原版 `WebViewJavascriptBridge.js` 与 field-4 bundle/field-7 secondary script 资产；Asset Store 校验；SourceSearchActivity“网页”入口；四搜索引擎受限页面注入；受限 `yy://` queue、`getUserInfo` 匿名回包、`onBookInfo` 元数据回传；页面 generation/URL 注入 fence、当前文档 bridge gate，以及仅允许一次目标主框导航链的短时 queue lease；普通用户链接不改写所选书籍 Host。已接入目标页的静态 Host PPRule 身份/目录解析，并将结果存入有界进程内 WAP session registry；章节正文安全 HTML 提取 API 已补。尚缺：独立 WAP ReadingEngine、目标 TOC 多页/URL 转换、正文请求与 Canvas image/link/UTF-16 anchor handoff。Queue lease 回归源码已增加但未运行。
+- 当前已具备：原版 bridge 与 field-4/field-7 资产、四搜索引擎入口与受限注入、bridge queue 与匿名回包、detail/target 分离、TOC URL allowlist、章节页面 Host PPRule contentRule 及 pinned ChapterContent parser，解析文本/图片锚点存入有界 session。尚缺：独立 WAP ReadingEngine、TOC 多页/URL 转换、将 ChapterContent 转为真实 Legado reader models 并交给 Canvas、链接锚点和 UTF-16 source-map 迁移。所有新增回归源码未运行。
 - 资产阻塞已解除：field-4 原版 WAP bundle 已以 Brotli 压缩二进制资源入库，并由 `BadcatWapSearchBundleStore` 在 IO 线程验证解压 SHA-256、原 protobuf MD5、原始字节数和四个 injector 标记；field-7 secondary script 也单独保留。
 - 完成顺序：先入库并校验真实 bundle/version/MD5；再接入只在四个搜索引擎 host 注入的异步资源加载、匿名 `getUserInfo` 安全回包与 `onBookInfo`；再接入网页搜索入口与目标页 Host PPRule；最后将详情/目录/正文结构化结果交给 Canvas，并补齐图片/链接锚点与回退/生命周期。
 - 新增章节 allowlist 导航、detail/chapter 身份分离、raw DOM→Host PPRule→pinned ChapterContent parser→UTF-16 文本/图片锚点 session 生产链；回归源码 NOT RUN。

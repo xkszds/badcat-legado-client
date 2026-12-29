@@ -287,7 +287,7 @@ The initial tracker implementation would have allowed a back navigation to the s
 
 ## WAP bundle recovery status｜2026-12-29
 
-- Original `assets/js.proto` is 407,556 bytes (SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`); protobuf field 4 is the 405,134-byte four-engine webpack bundle, field 5 is its MD5 signature `1e7d142a1aec84b48932c50c9e73111b`, and field 7 is a 2,379-byte secondary script. The field-4 bundle was Brotli-compressed and round-trip checked in the local working container, but the binary has not been committed.
+- Original `assets/js.proto` is 407,556 bytes (SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`); protobuf field 4 is the 405,134-byte four-engine webpack bundle, field 5 is its MD5 signature `1e7d142a1aec84b48932c50c9e73111b`, and field 7 is a 2,379-byte secondary script. The field-4 bundle is packaged as `app/src/main/assets/badcat/wap/search-bundle.js.br` and its store verifies the decompressed SHA-256, protobuf MD5, byte count and injector markers.
 - The current WebView bridge transport and navigation context are in place; the bridge allowlists `onBookInfo` and a bounded `getUserInfo` request that receives only an empty anonymous profile (no account identifier). The search bundle, visible WAP entry, detail/TOC/body page session and Canvas handoff are not implemented. Do not claim the webpage search path is usable until those are connected.
 
 
@@ -316,3 +316,8 @@ The initial tracker implementation would have allowed a back navigation to the s
 - Chapter navigation is promoted only when the exact main-frame URL is present in the parsed TOC allowlist. Canonical detail URL is retained separately from active chapter URL, including redirects.
 - Completed chapter DOM is selected by final Host PPRule contentRule, unsafe interactive fragments fail closed, and safe static fragments are parsed by pinned `CssChapterContentParser` into UTF-16 text and image anchors. Only parsed content is retained in a bounded detail+chapter session.
 - Canvas handoff, link anchors and multi-page semantics remain incomplete; do not claim full native webpage reading.
+
+
+## WAP parsed chapter session bounds｜2026-12-29
+
+- Chapter-content snapshots are keyed by the detail/chapter URL pair, limited to 16 entries, 4 MiB UTF-16 text per chapter, and 8,192 image anchors. Replacing or evicting a detail session clears its associated chapter snapshots. Defensive copies prevent mutable anchor lists from escaping the registry.

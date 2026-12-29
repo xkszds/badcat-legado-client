@@ -16,6 +16,7 @@ object BadcatWapPageSessionRegistry {
 
     fun put(snapshot: BadcatWapPageSnapshot) {
         synchronized(lock) {
+            chapterContents.keys.removeAll { it.startsWith("$snapshot.detailUrl\\u0000") }
             sessions[snapshot.detailUrl] = snapshot.copy(chapters = snapshot.chapters.toList())
             while (sessions.size > MAX_SESSIONS) {
                 val oldest = sessions.entries.iterator()
@@ -33,6 +34,7 @@ object BadcatWapPageSessionRegistry {
 
     fun putChapterContent(detailUrl: String, chapterUrl: String, content: ChapterContent) {
         require(detailUrl.isNotBlank() && chapterUrl.isNotBlank())
+        require(content.text.length <= 4 * 1024 * 1024 && content.imageAnchors.size <= 8192) { "Badcat WAP chapter content exceeds the session limit" }
         synchronized(lock) {
             if (detailUrl !in sessions) return
             chapterContents["$detailUrl\\u0000$chapterUrl"] = content.copy(

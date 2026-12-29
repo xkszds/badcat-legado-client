@@ -50,6 +50,19 @@ class BadcatWapPageSessionRegistryTest {
     }
 
     @Test
+    fun clearingDetailSessionAlsoClearsItsChapterContent() {
+        BadcatWapPageSessionRegistry.clearForTests()
+        try {
+            val detail = "https://book.example/detail"
+            val chapter = "https://book.example/chapter/1"
+            BadcatWapPageSessionRegistry.put(BadcatWapPageSnapshot(detail, "Novel", null, emptyList()))
+            BadcatWapPageSessionRegistry.putChapterContent(detail, chapter, ChapterContent("One", "text"))
+            BadcatWapPageSessionRegistry.clear(detail)
+            assertNull(BadcatWapPageSessionRegistry.getChapterContent(detail, chapter))
+        } finally { BadcatWapPageSessionRegistry.clearForTests() }
+    }
+
+    @Test
     fun evictsLeastRecentlyUsedSessionsAtTheConfiguredBound() {
         BadcatWapPageSessionRegistry.clearForTests()
         try {
