@@ -643,7 +643,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
 
         private fun shouldOverrideUrlLoading(url: Uri): Boolean {
-            if (isWapBridgeActiveForCurrentDocument()) {
+            if (isBadcatWapSearch) {
                 when (val bridge = BadcatWapBridgeProtocol.inspectUrl(url.toString())) {
                     BadcatWapBridgeProtocol.InterceptResult.QueueSignal -> {
                         if (isWapBridgeActiveForCurrentDocument()) {
