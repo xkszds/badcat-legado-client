@@ -1,3 +1,10 @@
+# 2026-12-30｜第五类编号 17 续：补齐 ProcessedBookContent session 快照回归
+
+- 在既有 session 防御性复制回归中补上 `ProcessedBookContent.textList` 与 `effectiveReplaceRules`：验证写入后调用方清空原始列表不影响快照，读取后修改返回列表也不会污染下一次读取。
+- 该项锁定前一修复中 `immutableCopy()` 的真实数据交接契约；回归源码已补，NOT RUN。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：WAP session 完整保留 Canvas 锚点
 
 - 生产审查发现 `BadcatWapPageSessionRegistry` 在存取 `ChapterContent` 时只复制图片锚点与分页 URL；后来加入的链接锚点和文档锚点没有进入快照副本，导致 WAP 章节虽解析出链接/fragment anchor，交给 Canvas 前却会丢失。

@@ -6,6 +6,8 @@ import app.badcat.engine.ChapterContent
 import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.ChapterLinkAnchor
 import app.badcat.engine.ChapterDocumentAnchor
+import app.badcat.engine.EffectiveReplaceRuleSnapshot
+import app.badcat.engine.ProcessedBookContent
 import app.badcat.engine.EngineErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +57,10 @@ class BadcatWapPageSessionRegistryTest {
                 ChapterDocumentAnchor("middle", 1),
             )
             val nextPages = mutableListOf("https://book.example/page/2", "https://book.example/page/3")
+            val processedTexts = mutableListOf("paragraph one", "paragraph two")
+            val replaceRules = mutableListOf(
+                EffectiveReplaceRuleSnapshot(1L, "trim", pattern = "before", replacement = "after"),
+            )
             BadcatWapPageSessionRegistry.putChapterContent(
                 detail,
                 chapter,
@@ -65,23 +71,36 @@ class BadcatWapPageSessionRegistryTest {
                     nextPageUrls = nextPages,
                     linkAnchors = links,
                     documentAnchors = documentAnchors,
+                    bookContent = ProcessedBookContent(
+                        sameTitleRemoved = false,
+                        textList = processedTexts,
+                        effectiveReplaceRules = replaceRules,
+                    ),
                 ),
             )
             images.clear()
             links.clear()
             documentAnchors.clear()
             nextPages.clear()
+            processedTexts.clear()
+            replaceRules.clear()
 
             val firstRead = BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)
             assertEquals(2, firstRead?.imageAnchors?.size)
             assertEquals(2, firstRead?.linkAnchors?.size)
             assertEquals(2, firstRead?.documentAnchors?.size)
             assertEquals(2, firstRead?.nextPageUrls?.size)
+            assertEquals(2, firstRead?.bookContent?.textList?.size)
+            assertEquals(1, firstRead?.bookContent?.effectiveReplaceRules?.size)
             firstRead?.linkAnchors?.let { (it as MutableList).clear() }
             firstRead?.documentAnchors?.let { (it as MutableList).clear() }
+            firstRead?.bookContent?.textList?.let { (it as MutableList).clear() }
+            firstRead?.bookContent?.effectiveReplaceRules?.let { (it as MutableList).clear() }
             val secondRead = BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)
             assertEquals(2, secondRead?.linkAnchors?.size)
             assertEquals(2, secondRead?.documentAnchors?.size)
+            assertEquals(2, secondRead?.bookContent?.textList?.size)
+            assertEquals(1, secondRead?.bookContent?.effectiveReplaceRules?.size)
             assertNull(BadcatWapPageSessionRegistry.getChapterContent("https://other/detail", chapter))
             assertNull(BadcatWapPageSessionRegistry.getChapterContent("https://missing/detail", chapter))
         } finally { BadcatWapPageSessionRegistry.clearForTests() }

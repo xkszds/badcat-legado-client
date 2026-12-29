@@ -379,3 +379,10 @@
 - 修复：统一 `toSessionSnapshot()`，对图片、链接、文档锚点及 next-page URL 列表做独立副本，并对可选 `ProcessedBookContent` 调用 `immutableCopy()`；链接/文档锚点各限制 8192 条，next-page URL 限制 256 条，延续正文 4 MiB 与图片 8192 条限制。
 - 新增 registry 回归源码：验证写入后原始列表变更不影响 session、读取副本变更不污染后续读取，覆盖 image/link/document anchors 与 next-page URLs。NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据；未修改总完成清单。
+
+
+# 第五类专属编号 17｜续：ProcessedBookContent session 快照回归
+
+- 日期：2026-12-30；基线 main：18f7f03d17fb8e04e2f07ca8315211e086decb6b。
+- 扩展 `BadcatWapPageSessionRegistryTest`：覆盖 `ProcessedBookContent.textList` 和 `effectiveReplaceRules` 的双向防御性复制。验证写入后调用方修改原始列表不会影响缓存快照，读取后修改返回对象中的列表也不会污染后续读取。
+- 此条补足上条 `immutableCopy()` 生产逻辑的回归覆盖；源码 NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据；未修改总完成清单。
