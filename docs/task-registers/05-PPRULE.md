@@ -449,3 +449,11 @@
 - 跨 Host 或 scheme：同时删除显式 Cookie 与 Referer；跨 port：删除 Referer；同 Host/scheme 但跳出初始 path 前缀：删除 Cookie；初始路径及其下级路径保留相应凭据。策略 tag 跨 OkHttp redirect 与 Cronet redirect 保留；普通 Legado CookieStore merge 不受影响。
 - 新增 `OkHttpSourceRequestClientTest.wapRequestCredentialsAreStrippedWhenRedirectLeavesTheOriginalUrlScope`，覆盖跨 Host、兄弟路径和下级路径。NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。
+
+
+# 第五类专属编号 17｜续：WAP 重定向策略缺失初始 URL 时 fail closed
+
+- 复核发现 `LegadoCookieStorePolicyTag` 的初始 scheme/host/port/path 原先均为 nullable；若 WAP 请求的 URL 无法解析，旧逻辑将缺失 host/scheme/port 默认视为匹配，并可能把显式 Cookie/Referer 保留到后续跳转，形成 fail-open。
+- 修复：opt-out 请求必须具有完整、有效的 HTTP(S) scheme、Host、port 和绝对 path；任何初始作用域字段缺失或不完整时，立即删除 Cookie 与 Referer。有效作用域仍按既定规则处理：跨 Host/scheme 清除两者，跨 port 清除 Referer，超出初始 path segment 边界清除 Cookie。
+- 新增 `OkHttpSourceRequestClientTest.wapRedirectPolicyFailsClosedForMissingOriginAndEnforcesOriginBoundaries`，覆盖缺失初始作用域、scheme 变化、port 变化和 path-prefix collision。NOT RUN，等待本轮第一层验证。
+- 本次为必要生产安全修复及回归，触及 `integration-contract/src/main/**` 与 `integration-contract/src/test/**`，符合唯一第一层 workflow push path；将与 quick-start/专属登记同一原子 main 提交。未修改 workflow/总完成清单，不启动第二层，不构建 APK，不访问停用服务器或操作原始 APK/DEX/数据。

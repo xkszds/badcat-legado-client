@@ -1,3 +1,12 @@
+# 2026-12-30｜第五类编号 17 续：WAP 重定向策略缺失初始 URL 时 fail closed
+
+- 针对前一轮凭据作用域审查，补上 policy tag 缺失/不完整的边界：WAP opt-out 请求必须具有有效的初始 HTTP(S) scheme、Host、port 和绝对 path；任何字段缺失或格式不完整时，Cookie 与 Referer 一并剥离，不再默认把凭据视为跨重定向有效。
+- 增加回归覆盖：无初始 URL 快照时 fail closed；scheme 变化时清除 Cookie/Referer；port 变化时保留不按 port 隔离的 Cookie、清除 Referer；路径仅字符串前缀相似但不在路径边界内时清除 Cookie。
+- 此为真实 transport 安全边界修复，纳入第一层 workflow 覆盖的 integration-contract production/test paths。其余既有 WAP/Legado 请求策略不变。
+- 尚未运行测试；本次按仓库规则通过一次命中第一层 push.paths 的原子 main 提交触发唯一第一层 workflow。未启动第二层、未构建 APK、未访问停用服务器、未操作原始 APK/DEX/原始数据。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：重定向时继续限制 WAP 凭据作用域
 
 - WAP 请求的显式 Cookie/Referer 现随内部 policy tag 绑定初始请求 URL：跨 Host 或 scheme 重定向时同时剥离 Cookie 与 Referer；跨 port 时剥离 Referer；同 Host/scheme 下跳出原始 path 前缀时剥离 Cookie。初始请求以及原始路径下级资源继续保留明确的 WebView Cookie/Referer。OkHttp 每个 network exchange 与 Cronet 初始/redirect callback 共用同一策略。

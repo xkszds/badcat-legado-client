@@ -411,6 +411,57 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun wapRedirectPolicyFailsClosedForMissingOriginAndEnforcesOriginBoundaries() {
+        val jar = object : LegadoCookieStoreJar {
+            override fun loadCookieHeader(url: okhttp3.HttpUrl): String = "stored=unexpected"
+            override fun loadCookieHeaderForKey(key: String): String = "source=unexpected"
+            override fun saveLegadoResponse(url: okhttp3.HttpUrl, cookies: List<Cookie>) = Unit
+        }
+        val original = okhttp3.Request.Builder()
+            .url("https://cdn.example/images/cover.jpg")
+            .header("Cookie", "cdn_session=target-only")
+            .header("Referer", "https://book.example/chapter/2")
+            .tag(
+                LegadoCookieStorePolicyTag::class.java,
+                LegadoCookieStorePolicyTag(enabled = false),
+            )
+            .build()
+        val missingScope = original.withLegadoCookieStore(jar)
+        assertEquals(null, missingScope.header("Cookie"))
+        assertEquals(null, missingScope.header("Referer"))
+
+        val scoped = original.newBuilder()
+            .tag(
+                LegadoCookieStorePolicyTag::class.java,
+                LegadoCookieStorePolicyTag(
+                    enabled = false,
+                    initialScheme = "https",
+                    initialHost = "cdn.example",
+                    initialPort = 443,
+                    initialPath = "/images/cover.jpg",
+                ),
+            )
+            .build()
+
+        val schemeChange = scoped.newBuilder().url("http://cdn.example/images/cover.jpg").build()
+            .withLegadoCookieStore(jar)
+        assertEquals(null, schemeChange.header("Cookie"))
+        assertEquals(null, schemeChange.header("Referer"))
+
+        val portChange = scoped.newBuilder().url("https://cdn.example:8443/images/cover.jpg").build()
+            .withLegadoCookieStore(jar)
+        assertEquals("cdn_session=target-only", portChange.header("Cookie"))
+        assertEquals(null, portChange.header("Referer"))
+
+        val pathPrefixCollision = scoped.newBuilder()
+            .url("https://cdn.example/images/cover.jpg.evil")
+            .build()
+            .withLegadoCookieStore(jar)
+        assertEquals(null, pathPrefixCollision.header("Cookie"))
+        assertEquals("https://book.example/chapter/2", pathPrefixCollision.header("Referer"))
+    }
+
+    @Test
     fun jsoupPostBodyDoesNotInventContentTypeWhenHeaderIsAbsent() = runBlocking {
         val server = ServerSocket(0)
         server.soTimeout = 5_000

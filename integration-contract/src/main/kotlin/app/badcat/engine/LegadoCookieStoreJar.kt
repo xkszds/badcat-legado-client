@@ -44,10 +44,28 @@ data class LegadoCookieStorePolicyTag(
 fun Request.withLegadoCookieStore(jar: LegadoCookieStoreJar): Request {
     val policy = tag(LegadoCookieStorePolicyTag::class.java)
     if (policy != null && !policy.enabled) {
-        val sameHost = policy.initialHost?.equals(url.host, ignoreCase = true) ?: true
-        val sameScheme = policy.initialScheme?.equals(url.scheme, ignoreCase = true) ?: true
-        val samePort = policy.initialPort == null || policy.initialPort == url.port
+        // A missing/partial origin snapshot must never turn opt-out into
+        // "credentials valid everywhere". WAP requests are absolute HTTP(S).
+        val initialScheme = policy.initialScheme
+        val initialHost = policy.initialHost
+        val initialPort = policy.initialPort
         val initialPath = policy.initialPath
+        val hasInitialScope =
+            (initialScheme.equals("http", ignoreCase = true) ||
+                initialScheme.equals("https", ignoreCase = true)) &&
+                !initialHost.isNullOrBlank() &&
+                initialPort != null &&
+                !initialPath.isNullOrEmpty() &&
+                initialPath.startsWith("/")
+        if (!hasInitialScope) {
+            return newBuilder()
+                .removeHeader("Cookie")
+                .removeHeader("Referer")
+                .build()
+        }
+        val sameHost = initialHost!!.equals(url.host, ignoreCase = true)
+        val sameScheme = initialScheme!!.equals(url.scheme, ignoreCase = true)
+        val samePort = initialPort == url.port
         val pathInScope = initialPath == null || run {
             val basePath = initialPath.trimEnd('/').ifEmpty { "/" }
             url.encodedPath == initialPath ||
