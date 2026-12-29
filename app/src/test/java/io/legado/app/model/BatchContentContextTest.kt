@@ -318,6 +318,109 @@ class BatchContentContextTest {
     }
 
     @Test
+    fun typedBatchSaveFailureLeavesOnlyFailedChaptersForSingleChapterFallback() {
+        val first = chapter(51, "/read/51.html", "第五十一章")
+        val second = chapter(52, "/read/52.html", "第五十二章")
+        val tokens = listOf(first, second).associate { chapter ->
+            chapter.index to io.legado.app.help.book.ContentSaveToken(
+                io.legado.app.help.book.ContentSaveKey(book.bookUrl, chapter.index),
+                "folder",
+                0L,
+            )
+        }
+        val attempted = mutableListOf<Int>()
+        val context = BatchContentContext(
+            bookSource,
+            book,
+            listOf(first, second),
+            saveTokens = tokens,
+            releaseSaveToken = {},
+            typedContentSaver = { _, _, chapter, _, _ ->
+                attempted += chapter.index
+                chapter.index != first.index
+            },
+        )
+        context.enableTypedRawResponseMode()
+
+        context.saveTypedRawResponseContents(listOf(first to "第一章正文", second to "第二章正文"))
+        context.close()
+
+        assertEquals(listOf(51, 52), attempted)
+        assertEquals(listOf(first), context.missingChapters())
+        assertEquals(1, context.savedCount())
+    }
+
+    @Test
+    fun typedBatchCommitFinishesAllSynchronousWritesWhenCancellationArrivesMidCommit() {
+        val first = chapter(61, "/read/61.html", "第六十一章")
+        val second = chapter(62, "/read/62.html", "第六十二章")
+        val job = kotlinx.coroutines.Job()
+        val tokens = listOf(first, second).associate { chapter ->
+            chapter.index to io.legado.app.help.book.ContentSaveToken(
+                io.legado.app.help.book.ContentSaveKey(book.bookUrl, chapter.index),
+                "folder",
+                0L,
+            )
+        }
+        val attempted = mutableListOf<Int>()
+        val context = BatchContentContext(
+            bookSource,
+            book,
+            listOf(first, second),
+            coroutineContext = job,
+            saveTokens = tokens,
+            releaseSaveToken = {},
+            typedContentSaver = { _, _, chapter, _, _ ->
+                attempted += chapter.index
+                if (chapter.index == first.index) job.cancel()
+                true
+            },
+        )
+        context.enableTypedRawResponseMode()
+
+        context.saveTypedRawResponseContents(listOf(first to "第一章正文", second to "第二章正文"))
+        context.close()
+
+        assertTrue(job.isCancelled)
+        assertEquals(listOf(61, 62), attempted)
+        assertTrue(context.missingChapters().isEmpty())
+    }
+
+    @Test
+    fun typedBatchCommitRejectsCancellationBeforeAnyWrite() {
+        val only = chapter(71, "/read/71.html", "第七十一章")
+        val job = kotlinx.coroutines.Job().apply { cancel() }
+        val token = io.legado.app.help.book.ContentSaveToken(
+            io.legado.app.help.book.ContentSaveKey(book.bookUrl, only.index),
+            "folder",
+            0L,
+        )
+        var attempted = false
+        val context = BatchContentContext(
+            bookSource,
+            book,
+            listOf(only),
+            coroutineContext = job,
+            saveTokens = mapOf(only.index to token),
+            releaseSaveToken = {},
+            typedContentSaver = { _, _, _, _, _ ->
+                attempted = true
+                true
+            },
+        )
+        context.enableTypedRawResponseMode()
+
+        val failure = runCatching {
+            context.saveTypedRawResponseContents(listOf(only to "正文"))
+        }.exceptionOrNull()
+        context.close()
+
+        assertTrue(failure is java.util.concurrent.CancellationException)
+        assertFalse(attempted)
+        assertEquals(listOf(only), context.missingChapters())
+    }
+
+    @Test
     fun `closed context rejects late cache callbacks`() {
         val chapter = chapter(1, "/read/1.html", "第一章")
         val context = contextOf(chapter)

@@ -647,3 +647,14 @@
 - 扩展生产调用顺序 contract，锁定 `buildScope` 与入口选择发生在 batch context 暴露之前，且 typed mode 必须先于 typed 函数 eval。回归源码 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
 - 下一条第五类专属编号：29。
+
+
+# 第五类专属编号 29｜类型化批量保存取消边界与失败章节回退（2026-12-30）
+
+- 基线 main：`cf0f1fbcb4db2407db38467edf4d157964cd0d99`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。上游原始 JS 批量 ABI 仍是 `getContentBatch(chapters, book)` + `java.cacheContent(chapter, content: String)`；本任务仅修复 Badcat opt-in typed raw-HTML 扩展的提交边界，不改变旧 ABI。
+- 生产链缺口：`JsSourceBook.getContentBatchAwait()` 先完成整批 PPRule 提取，再逐章执行 `ensureActive()` 和 typed save；取消若发生在中途会留下已保存前缀。单章 typed save 返回 false 还会直接抛错，导致已失败章节不能通过批量返回值进入普通单章回退。生产上游 `LegadoBookContentProcessor.processBatch()` 会把批量返回的 missing chapter index 合并回调用方的单章处理队列。
+- 修复：`BatchContentContext.saveTypedRawResponseContents()` 在写入前统一检查取消状态、书籍/书源身份、唯一章节身份、请求 token，并预先应用 ReplaceRule；全部准备完成后进入无挂起点、无逐项取消检查的同步提交区。取消在提交开始前生效则零写入；提交过程中到达的取消不会打断写入前缀，全部章节都会被尝试，方法返回后调用方仍通过原协程取消检查终止后续流程。
+- 单章保存返回 false（包括请求 token 已过期/AtomicFile 写入失败）只把对应章节留在 `missingChapters()`，其余章节继续保存；调用方据此只对失败/未回传章节执行普通单章回退，不把整批已成功章节重复下载。整批协议/身份/PPRule 提取失败仍发生在提交前，保持 fail closed 且不产生部分正文写入。
+- 新增可注入的生产保存回调边界，回归源码覆盖：中途取消不会中断同步提交、提交前取消零写入、单章保存失败仅保留该章进入 fallback。未承诺跨多个章节文件的事务级原子回滚；每章仍由现有 BookHelp ContentSaveToken + AtomicFile 独立保护。
+- 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未修改 workflow、全项目完成清单、原版 APK/DEX/原始数据；未访问停用服务器或外部网站。
+- 下一条第五类专属编号：30。

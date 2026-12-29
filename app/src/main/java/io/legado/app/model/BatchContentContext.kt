@@ -35,6 +35,11 @@ class BatchContentContext(
     private val coroutineContext: CoroutineContext = EmptyCoroutineContext,
     saveTokens: Map<Int, ContentSaveToken> = emptyMap(),
     private val releaseSaveToken: (ContentSaveToken) -> Unit = BookHelp::releaseContentSaveToken,
+    private val typedContentSaver: (
+        BookSource, Book, BookChapter, String, ContentSaveToken
+    ) -> Boolean = { source, ownerBook, chapter, content, token ->
+        BookHelp.saveContent(source, ownerBook, chapter, content, token)
+    },
 ) {
 
     // Keep an internal membership snapshot separate from the list exposed to Rhino.
@@ -185,6 +190,74 @@ class BatchContentContext(
             contentStr = contentStr.split(AppPattern.LFRegex).joinToString("\n") { "　　$it" }
         }
         return contentStr
+    }
+
+    /**
+     * Commit a fully parsed and purified typed batch in one synchronous section.
+     *
+     * Cancellation is checked once before the first write. There are no suspension
+     * points or per-item cancellation checks during the commit loop, so cancellation
+     * cannot leave a prefix of this batch persisted. Individual rejected/failed writes
+     * remain unsaved and are returned by missingChapters() for ordinary single-chapter
+     * fallback. All identities, tokens and replacements are prepared before any write.
+     */
+    fun saveTypedRawResponseContents(contents: List<Pair<BookChapter, String>>) = synchronized(lock) {
+        if (!typedRawResponseMode) {
+            throw NoStackTraceException("批量原始 HTML 保存未启用类型化响应模式")
+        }
+        if (closed) throw NoStackTraceException("批量正文上下文已关闭")
+        coroutineContext.ensureActive()
+        if (book.bookUrl != batchBookUrl || book.origin != batchSourceUrl ||
+            bookSource.bookSourceUrl != batchSourceUrl
+        ) {
+            throw NoStackTraceException("批量正文的书籍或书源身份在执行期间发生变化，拒绝回存")
+        }
+
+        data class PreparedSave(
+            val index: Int,
+            val chapter: BookChapter,
+            val content: String,
+            val token: ContentSaveToken,
+        )
+
+        val seenIndexes = hashSetOf<Int>()
+        val prepared = contents.map { (chapter, rawContent) ->
+            val identity = identityOf(chapter)
+                ?: throw NoStackTraceException("类型化批量响应章节身份在保存前发生变化")
+            if (!seenIndexes.add(identity.index)) {
+                throw NoStackTraceException("类型化批量响应包含重复章节身份: ${identity.index}")
+            }
+            val canonical = batchChapterByIndex[identity.index]
+                ?: throw NoStackTraceException("类型化批量响应章节不属于当前批次: ${identity.index}")
+            if (!hasStableIdentity(canonical)) {
+                throw NoStackTraceException("类型化批量响应章节身份在保存前发生变化: ${identity.index}")
+            }
+            val token = saveTokens[identity.index]
+                ?: throw NoStackTraceException("批量正文缺少请求开始时的缓存版本: ${identity.index}")
+            coroutineContext.ensureActive()
+            val chapterForSave = canonical.copy(
+                bookUrl = identity.bookUrl,
+                index = identity.index,
+            )
+            PreparedSave(
+                identity.index,
+                chapterForSave,
+                applyContentReplace(chapterForSave, rawContent),
+                token,
+            )
+        }
+        // Cancellation during preparation must still abort before the first cache write.
+        coroutineContext.ensureActive()
+
+        // Deliberately no ensureActive() in this synchronous commit loop.
+        // A false save is isolated to that chapter; later chapters still commit.
+        prepared.forEach { item ->
+            if (item.content.isNotBlank() &&
+                typedContentSaver(bookSource, book, item.chapter, item.content, item.token)
+            ) {
+                savedIndexes.add(item.index)
+            }
+        }
     }
 
     /** Legacy Legado cacheContent path. Typed mode forbids mixing immediate string writes. */

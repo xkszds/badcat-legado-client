@@ -23,3 +23,6 @@
 
 - 编号28修复 JS 类型化批量入口的预执行隔离：`JsSourceEngine.callContentBatch()` 不再在执行 `mainJs` 前暴露 `BatchContentContext`，避免顶层预执行调用 `java.cacheContent()` 绕过 typed raw-HTML 禁混写模式；选定 typed/legacy 函数后才开放对应批量桥，typed mode 在函数 eval 前启用。保留旧 `getContentBatch/cacheContent(String)` ABI 与 PPRule/token owner；回归源码 NOT RUN。
 - 下一条第五类专属编号：29。
+
+- 编号29闭合 JS 类型化批量正文的取消/失败保存边界：整批 PPRule 解析、章节身份/token 及 ReplaceRule 预检完成后，进入无挂起点的同步提交区；取消在提交前生效则零写入，提交中途到达则不留下取消造成的已写前缀。单章保存返回 false 时仅该章保留在 missing 列表，供 LegadoBookContentProcessor 普通单章回退，其余成功章节不重复请求。各章节仍使用原 ContentSaveToken + AtomicFile 独立保存，不宣称多文件事务回滚。回归源码 NOT RUN。
+- 下一条第五类专属编号：30。

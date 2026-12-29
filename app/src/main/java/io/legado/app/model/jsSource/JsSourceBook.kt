@@ -194,23 +194,15 @@ object JsSourceBook {
                     item to chapter
                 }
                 // Complete all rule selection and safe extraction before the first cache write.
-                val extracted = ArrayList<Pair<Pair<BadcatJsRawNovelHtmlBatchItem, BookChapter>, String>>(
-                    resolved.size
-                )
+                val extracted = ArrayList<Pair<BookChapter, String>>(resolved.size)
                 for ((item, chapter) in resolved) {
                     coroutineContext.ensureActive()
                     val content = BookContent.analyzeJsRawNovelContent(book, chapter, item.response)
-                    extracted += (item to chapter) to content
+                    extracted += chapter to content
                 }
-                for ((identity, content) in extracted) {
-                    val (item, chapter) = identity
-                    coroutineContext.ensureActive()
-                    if (!batchContext.saveTypedRawResponseContent(chapter, content)) {
-                        throw NoStackTraceException(
-                            "JS 批量原始 HTML 正文净化后未能按请求缓存版本保存: ${item.chapterIndex}"
-                        )
-                    }
-                }
+                // One synchronous commit boundary prevents cancellation between per-chapter writes.
+                // Failed/stale writes stay missing and are retried by the ordinary single-chapter path.
+                batchContext.saveTypedRawResponseContents(extracted)
             }
         } finally {
             batchContext.close()
