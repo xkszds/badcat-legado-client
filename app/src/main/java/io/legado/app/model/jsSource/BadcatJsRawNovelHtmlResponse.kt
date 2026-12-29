@@ -56,7 +56,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
         ?: return null
     if (protocol != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) return null
     val entries = envelope.get("chapters")?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
-    if (entries.size() !in 1..BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS) return null
+    if (entries.size() > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS) return null
 
     val seen = hashSetOf<Int>()
     var totalChars = 0
@@ -67,7 +67,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
             ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString ?: return null
         if (!indexText.matches(Regex("-?(0|[1-9][0-9]*)"))) return null
         val indexLong = indexText.toLongOrNull() ?: return null
-        if (indexLong !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return null
+        if (indexLong !in 0L..Int.MAX_VALUE.toLong()) return null
         val index = indexLong.toInt()
         if (!seen.add(index)) return null
 
