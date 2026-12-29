@@ -1,3 +1,8 @@
+# 2026-12-29｜第五类编号 14 当前进展：原版 WAP bridge 匿名回包
+
+- 根据 APK 原版 WAP bundle 的真实调用，补齐 `getUserInfo` bridge 请求：只接受空对象 data 和严格 callbackId；Native 回传空 `us`/`distinc_id` 匿名资料，不读取或暴露真实账号标识。`onBookInfo` 仍单独做字段边界校验。
+- 该改动只闭合 bridge 协议，不代表原版 `js.proto` 已入库、WAP 搜索脚本已注入或网页阅读链已完成；二进制资源阻塞与剩余任务以第五类编号14记录为准。未运行测试/构建/CI。
+
 # 2026-12-29｜第五类编号 13：主线回归修复补记（恢复离线 PPRule 生产调用链）
 
 - 对照 task 11 的已接入状态与 main tree，发现提交 `24ff3b28cf247b1543f840cb055841bc1bc7755e` 在保留 `BookChapterList` PPRule 调用的同时，删除了 `trans.proto.br`、`BadcatPpRuleCatalogStore`、应用启动预加载以及 `BookInfo`/`BookContent` 两条生产接入；导致目录链引用缺失类、真实 Host 规则无法加载，详情/正文静默退回 Legado。
