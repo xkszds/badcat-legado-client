@@ -49,6 +49,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(batchLengthGuard >= 0)
         assertTrue(batchBlankScan > batchLengthGuard)
     }
+
     @Test
     fun rejectsMissingFieldsBlankAndOversizedHtml() {
         assertNull(parseBadcatJsRawNovelHtmlResponse(
@@ -166,6 +167,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(shared.indexOf("rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS") < shared.indexOf("rawUrl.isBlank()"))
         assertTrue(batchParser.indexOf("it.length <= 4096") < batchParser.indexOf("it.isNotBlank()"))
     }
+
     @Test
     fun rejectsMalformedDuplicateOrOversizedBatchResponses() {
         val duplicate = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7,"bookUrl":"book://one","html":"a","url":"https://reader.example/a"},{"chapterIndex":7,"bookUrl":"book://one","html":"b","url":"https://reader.example/b"}]}"""

@@ -91,7 +91,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
             ?.asString?.takeIf { it.length <= 4096 && it.isNotBlank() } ?: return null
         val html = item.get("html")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
             ?: return null
-        if (html.isBlank() || html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS) return null
+        if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS || html.isBlank()) return null
         totalChars += html.length.toLong()
         if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS.toLong()) return null
         val url = item.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
