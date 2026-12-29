@@ -202,7 +202,7 @@ class BatchContentContext(
             saveContentLocked(chapter, content)
         }
 
-    private fun saveContentLocked(identifier: Any?, content: String) {
+    private fun saveContentLocked(identifier: Any?, content: String): Boolean {
         coroutineContext.ensureActive()
         if (closed) return false
         val chapter = resolveChapter(identifier)
@@ -219,7 +219,7 @@ class BatchContentContext(
         coroutineContext.ensureActive()
         val saved = BookHelp.saveContent(bookSource, book, chapterForSave, replaced, token)
         if (saved) savedIndexes.add(identity.index)
-        saved
+        return saved
     }
 
     fun close() = synchronized(lock) {
