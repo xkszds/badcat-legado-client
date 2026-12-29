@@ -323,3 +323,13 @@
 - 新增纯 JVM BadcatWapImageRequestContext，校验 HTTP(S)、host、userinfo、Referer、Cookie/User-Agent 长度及 CR/LF；缺失目标 Host Cookie 时不借用详情/章节 Host Cookie。生产接入 LegadoPageLayoutInputResolver.resolve 的尺寸下载和 LegadoPageReaderView 的图片缓存下载；补充请求上下文单测源码与 Activity→Canvas contract assertions。
 - 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI。未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据。总完成清单未改动。
 - 仍在进行，不能标记任务17完成：WAP TOC/正文多页抓取、下一章原生请求与导航、链接 anchor/click 交互未闭合。必须继续基于已恢复的 TransEngine/Legado 请求调用链；不得臆造未恢复的 nextPageRule/pageJs/URL 转换语义，也不得恢复旧正文 WebView renderer。
+
+
+# 第五类专属编号 17｜续：目录白名单相邻章节原生获取
+
+- 日期：2026-12-30；基线 main：`5b200b5de03128e77cddb8d45a6d31512a2805a6`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新增 Canvas 阅读页上一章/下一章控件；目标只能来自当前 detail session 的相邻 TOC 项，不接受任意 URL 或按章节编号拼接地址。
+- 使用 pinned Legado AnalyzeUrl 进行原生请求，临时 BookSource 的 source identity 是目标章节 URL，关闭 CookieJar；Referer 为当前章节 URL，Cookie 从 WebView CookieManager 按目标 URL 获取，UA 使用 WebView 默认 UA。最终响应 Host 必须与请求目标 Host 相同，否则 fail closed。
+- 最终响应 URL 精确选择离线 PPRule，静态 contentRule 提取后交给 pinned CssChapterContentParser；成功结果写入有界进程 session，并重建内存 Book/BookChapter/ProcessedBookContent 交给现有 Canvas 测量布局。generation fence 与 Job cancellation 防止过期章节请求覆盖当前阅读状态；不写 Room、不恢复旧正文 WebView。
+- 新增 Activity→AnalyzeUrl→PPRule→ChapterContent→Canvas 源码契约回归与目标章节请求上下文回归；未运行。仅覆盖目录已知的相邻章节直链；JS 渲染、跨 Host redirect、Host 缺规则时明确失败。
+- 仍未闭合：原版 WAP TOC/正文多页分页字段/执行语义、Canvas link-anchor/click；不得猜测 nextPageRule/pageJs/URL 转换。测试/构建/API28/API35/APK/CI 均 NOT RUN；未修改 workflow、未访问服务器、未操作原版 APK/DEX/原始数据。

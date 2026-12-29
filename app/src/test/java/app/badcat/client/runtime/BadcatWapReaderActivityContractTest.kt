@@ -43,4 +43,24 @@ class BadcatWapReaderActivityContractTest {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")
     }
+    @Test
+    fun adjacentChapterNavigationUsesExactTocUrlAndNativeAnalyzeUrlPipeline() {
+        val source = projectFile("src/main/java/app/badcat/client/BadcatWapReaderActivity.kt").readText()
+        val navigation = source.substringAfter("private fun loadAdjacentChapter(delta: Int)")
+            .substringBefore("private fun scheduleCanvasLayout()")
+        assertTrue(navigation.contains("activeSnapshot.chapters.getOrNull(currentChapterIndex + delta)"))
+        assertTrue(navigation.contains("AnalyzeUrl("))
+        assertTrue(navigation.contains("hasLoginHeader = false"))
+        assertTrue(navigation.contains("CookieManager.getInstance().getCookie(target.url)"))
+        assertTrue(navigation.contains("refererUrl = currentChapter"))
+        assertTrue(navigation.contains("BadcatPpRuleCatalogStore.load"))
+        assertTrue(navigation.contains("BadcatWapPageParser.extractSafeNovelContentHtml"))
+        assertTrue(navigation.contains("CssChapterContentParser()"))
+        assertTrue(navigation.contains("requestedHost.equals(responseHost, true)"))
+        assertTrue(navigation.contains("BadcatWapPageSessionRegistry.putChapterContent"))
+        assertTrue(navigation.contains("requestGeneration != generation"))
+        assertFalse(navigation.contains("nextPageRule"))
+        assertFalse(navigation.contains("pageJs"))
+    }
+
 }

@@ -21,9 +21,17 @@ internal object BadcatWapImageRequestContext {
         pageUrl: String,
         cookieHeader: String?,
         userAgent: String,
+    ): BookSource? = forPage(source, imageUrl, pageUrl, cookieHeader, userAgent)
+
+    fun forPage(
+        source: BookSource,
+        pageUrl: String,
+        refererUrl: String,
+        cookieHeader: String?,
+        userAgent: String,
     ): BookSource? {
-        val image = parseHttpUrl(imageUrl) ?: return null
-        val page = parseHttpUrl(pageUrl) ?: return null
+        val target = parseHttpUrl(pageUrl) ?: return null
+        val referer = parseHttpUrl(refererUrl) ?: return null
         if (userAgent.isBlank() || userAgent.length > MAX_USER_AGENT_CHARS ||
             userAgent.any { it == '\r' || it == '\n' }
         ) return null
@@ -32,7 +40,7 @@ internal object BadcatWapImageRequestContext {
         ) return null
 
         val headers = linkedMapOf(
-            "Referer" to withoutFragment(page),
+            "Referer" to withoutFragment(referer),
             "User-Agent" to userAgent,
         )
         cookieHeader?.takeIf { it.isNotBlank() }?.let { headers["Cookie"] = it }
@@ -40,7 +48,7 @@ internal object BadcatWapImageRequestContext {
         // Disable Legado's source CookieJar for this one-off source: the explicit
         // Cookie header above already came from WebView's URL-scoped cookie store.
         return source.copy(
-            bookSourceUrl = image.toASCIIString(),
+            bookSourceUrl = target.toASCIIString(),
             header = GSON.toJson(headers),
             enabledCookieJar = false,
         )

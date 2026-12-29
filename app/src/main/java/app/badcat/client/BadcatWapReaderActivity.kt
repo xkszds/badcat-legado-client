@@ -17,6 +17,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
 import app.badcat.client.runtime.BadcatWapImageRequestContext
+import app.badcat.client.runtime.BadcatPpRuleCatalogStore
 import app.badcat.client.runtime.LegadoPageDataImage
 import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
 import app.badcat.client.runtime.LegadoPageLayoutFence
@@ -32,6 +33,8 @@ import app.badcat.client.runtime.LegadoPageViewport
 import app.badcat.engine.BadcatWapCanvasDocument
 import app.badcat.engine.BadcatWapCanvasDocumentProjection
 import app.badcat.engine.ChapterContent
+import app.badcat.engine.BadcatWapPageParser
+import app.badcat.engine.SourceDocument
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ProcessedBookContent
 import io.legado.app.constant.PageAnim
@@ -42,10 +45,13 @@ import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.model.ImageProvider
+import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.SvgUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
+import java.net.URI
 
 /** Canvas-only WAP host. Its Legado model bundle is ephemeral and never persisted. */
 class BadcatWapReaderActivity : ComponentActivity() {
@@ -60,6 +66,11 @@ class BadcatWapReaderActivity : ComponentActivity() {
     private lateinit var statusView: TextView
     private var failureView: TextView? = null
     private var layoutJob: Job? = null
+    private var chapterLoadJob: Job? = null
+    private var previousButton: TextView? = null
+    private var nextButton: TextView? = null
+    private var snapshot: app.badcat.engine.BadcatWapPageSnapshot? = null
+    private var currentChapterIndex = -1
     private var generation = 0L
     private val sessionId = System.nanoTime().coerceAtLeast(1L)
     private var detailUrl = ""
@@ -79,47 +90,13 @@ class BadcatWapReaderActivity : ComponentActivity() {
         lineSpacingMultiplier = readerPreferences.getFloat("reader_line_spacing", 1.15f).coerceIn(1.0f, 2.0f)
         buildChrome()
         if (detailUrl.isBlank() || chapterUrl.isBlank()) return showUnavailable("缺少网页书籍或章节身份")
-        val snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
+        snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
             ?: return showUnavailable("网页目录会话已过期，请返回网页重新打开章节")
-        val chapterLink = snapshot.chapters.singleOrNull { it.url == chapterUrl }
+        val chapterLink = snapshot!!.chapters.singleOrNull { it.url == chapterUrl }
             ?: return showUnavailable("当前章节不在已净化目录的允许列表中")
         val parsed = BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl)
             ?: return showUnavailable("章节正文尚未完成 PPRule 提取")
-        when (val projected = BadcatWapCanvasDocumentProjection.project(parsed)) {
-            is EngineResult.Failure -> return showUnavailable(projected.message)
-            is EngineResult.Success -> document = projected.value
-        }
-        content = parsed
-        titleView.text = snapshot.bookName
-        val source = BookSource(bookSourceUrl = detailUrl, bookSourceName = "坏坏猫网页书源")
-        val book = Book(
-            bookUrl = detailUrl,
-            origin = detailUrl,
-            originName = "坏坏猫网页书源",
-            name = snapshot.bookName,
-            author = snapshot.author.orEmpty(),
-            totalChapterNum = snapshot.chapters.size,
-            durChapterIndex = chapterLink.index,
-        ).apply { setPageAnim(PageAnim.noAnim) }
-        val chapter = BookChapter(
-            url = chapterUrl,
-            title = parsed.title.ifBlank { chapterLink.title },
-            baseUrl = chapterUrl,
-            bookUrl = detailUrl,
-            index = chapterLink.index,
-        ).apply { deferUpdates = true }
-        models = LegadoPageLayoutModels(
-            book = book,
-            chapter = chapter,
-            source = source,
-            content = ProcessedBookContent(
-                sameTitleRemoved = true,
-                textList = listOf(document!!.html),
-                effectiveReplaceRules = emptyList(),
-                titleLength = 0,
-                displayTitle = chapter.title,
-            ),
-        )
+        installChapter(chapterLink, parsed)
         pageReaderView.post { scheduleCanvasLayout() }
     }
 
@@ -173,11 +150,172 @@ class BadcatWapReaderActivity : ComponentActivity() {
         root.addView(bar, LinearLayout.LayoutParams(-1, dp(52)))
         root.addView(container, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(statusView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(2), dp(12), dp(8))
+        }
+        previousButton = TextView(this).apply {
+            text = "上一章"
+            gravity = Gravity.CENTER
+            setTextColor(foreground)
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            setOnClickListener { loadAdjacentChapter(-1) }
+        }
+        nextButton = TextView(this).apply {
+            text = "下一章"
+            gravity = Gravity.CENTER
+            setTextColor(foreground)
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            setOnClickListener { loadAdjacentChapter(1) }
+        }
+        navigation.addView(previousButton, LinearLayout.LayoutParams(0, dp(42), 1f))
+        navigation.addView(nextButton, LinearLayout.LayoutParams(0, dp(42), 1f))
+        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(48)))
         setContentView(root)
         pageReaderView.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             val changed = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop
             if (changed && oldRight > oldLeft && oldBottom > oldTop && models != null) {
                 pageReaderView.post { scheduleCanvasLayout() }
+            }
+        }
+    }
+
+    private fun installChapter(
+        chapterLink: app.badcat.engine.BadcatWapChapterLink,
+        parsed: ChapterContent,
+    ) {
+        val projected = when (val result = BadcatWapCanvasDocumentProjection.project(parsed)) {
+            is EngineResult.Failure -> {
+                showUnavailable(result.message)
+                return
+            }
+            is EngineResult.Success -> result.value
+        }
+        val activeSnapshot = snapshot ?: return showUnavailable("网页目录会话已过期")
+        chapterUrl = chapterLink.url
+        currentChapterIndex = chapterLink.index
+        content = parsed
+        document = projected
+        titleView.text = activeSnapshot.bookName
+        val source = models?.source ?: BookSource(
+            bookSourceUrl = detailUrl,
+            bookSourceName = "坏坏猫网页书源",
+        )
+        val book = Book(
+            bookUrl = detailUrl,
+            origin = detailUrl,
+            originName = "坏坏猫网页书源",
+            name = activeSnapshot.bookName,
+            author = activeSnapshot.author.orEmpty(),
+            totalChapterNum = activeSnapshot.chapters.size,
+            durChapterIndex = chapterLink.index,
+        ).apply { setPageAnim(PageAnim.noAnim) }
+        val chapter = BookChapter(
+            url = chapterLink.url,
+            title = parsed.title.ifBlank { chapterLink.title },
+            baseUrl = chapterLink.url,
+            bookUrl = detailUrl,
+            index = chapterLink.index,
+        ).apply { deferUpdates = true }
+        models = LegadoPageLayoutModels(
+            book = book,
+            chapter = chapter,
+            source = source,
+            content = ProcessedBookContent(
+                sameTitleRemoved = true,
+                textList = listOf(projected.html),
+                effectiveReplaceRules = emptyList(),
+                titleLength = 0,
+                displayTitle = chapter.title,
+            ),
+        )
+        updateChapterNavigation()
+        statusView.text = "已取得章节正文，正在生成 Canvas 页面…"
+    }
+
+    private fun updateChapterNavigation() {
+        val chapters = snapshot?.chapters.orEmpty()
+        previousButton?.isEnabled = chapterLoadJob?.isActive != true && currentChapterIndex > 0
+        nextButton?.isEnabled = chapterLoadJob?.isActive != true &&
+            currentChapterIndex >= 0 && currentChapterIndex < chapters.lastIndex
+        previousButton?.alpha = if (previousButton?.isEnabled == true) 1f else 0.45f
+        nextButton?.alpha = if (nextButton?.isEnabled == true) 1f else 0.45f
+    }
+
+    /** Fetch only the exact adjacent chapter URL already present in the PPRule TOC. */
+    private fun loadAdjacentChapter(delta: Int) {
+        val activeSnapshot = snapshot ?: return
+        val target = activeSnapshot.chapters.getOrNull(currentChapterIndex + delta) ?: return
+        val currentChapter = chapterUrl
+        chapterLoadJob?.cancel()
+        layoutJob?.cancel()
+        val requestGeneration = ++generation
+        updateChapterNavigation()
+        statusView.text = "正在原生获取：${target.title}"
+        chapterLoadJob = lifecycleScope.launch {
+            try {
+                val requestSource = BadcatWapImageRequestContext.forPage(
+                    source = models?.source ?: BookSource(
+                        bookSourceUrl = detailUrl,
+                        bookSourceName = "坏坏猫网页书源",
+                    ),
+                    pageUrl = target.url,
+                    refererUrl = currentChapter,
+                    cookieHeader = runCatching {
+                        CookieManager.getInstance().getCookie(target.url)
+                    }.getOrNull(),
+                    userAgent = WebSettings.getDefaultUserAgent(this@BadcatWapReaderActivity),
+                ) ?: throw IllegalArgumentException("目标章节请求上下文无效")
+                val response = AnalyzeUrl(
+                    mUrl = target.url,
+                    baseUrl = currentChapter,
+                    source = requestSource,
+                    hasLoginHeader = false,
+                    coroutineContext = currentCoroutineContext(),
+                ).getStrResponseAwait()
+                if (requestGeneration != generation || isFinishing || isDestroyed) return@launch
+                val requestedHost = runCatching { URI(target.url).host }.getOrNull()
+                val responseHost = runCatching { URI(response.url).host }.getOrNull()
+                if (requestedHost.isNullOrBlank() || !requestedHost.equals(responseHost, true)) {
+                    throw IllegalStateException("章节请求重定向到不同 Host，已停止解析")
+                }
+                val catalog = when (val loaded = BadcatPpRuleCatalogStore.load(this@BadcatWapReaderActivity)) {
+                    is EngineResult.Failure -> throw IllegalStateException(loaded.message)
+                    is EngineResult.Success -> loaded.value
+                }
+                val config = when (val selected = catalog.selectForUrl(response.url)) {
+                    is EngineResult.Failure -> throw IllegalStateException(selected.message)
+                    is EngineResult.Success -> selected.value
+                        ?: throw IllegalStateException("目标章节 Host 没有精确匹配的离线 PPRule")
+                }
+                val fragment = when (val extracted = BadcatWapPageParser.extractSafeNovelContentHtml(
+                    SourceDocument(response.url, response.body.orEmpty()),
+                    config,
+                )) {
+                    is EngineResult.Failure -> throw IllegalStateException(extracted.message)
+                    is EngineResult.Success -> extracted.value
+                }
+                val parsed = when (val converted = app.badcat.engine.CssChapterContentParser()
+                    .parseRenderedContent(fragment, response.url, target.title)) {
+                    is EngineResult.Failure -> throw IllegalStateException(converted.message)
+                    is EngineResult.Success -> converted.value
+                }
+                if (requestGeneration != generation || isFinishing || isDestroyed) return@launch
+                BadcatWapPageSessionRegistry.putChapterContent(detailUrl, target.url, parsed)
+                installChapter(target, parsed)
+                pageReaderView.post { scheduleCanvasLayout() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (requestGeneration == generation && !isFinishing && !isDestroyed) {
+                    statusView.text = "原生获取章节失败：${error.message.orEmpty()}"
+                }
+            } finally {
+                if (requestGeneration == generation) {
+                    chapterLoadJob = null
+                    updateChapterNavigation()
+                }
             }
         }
     }
@@ -475,6 +613,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
     override fun onDestroy() {
         generation++
         layoutJob?.cancel()
+        chapterLoadJob?.cancel()
         if (::pageReaderView.isInitialized) pageReaderView.clearChapter()
         super.onDestroy()
     }

@@ -64,4 +64,22 @@ class BadcatWapImageRequestContextTest {
         assertFalse(imageSource.header.orEmpty().contains("\"Cookie\""))
         assertTrue(imageSource.header.orEmpty().contains("\"Referer\":\"https://book.example/chapter\""))
     }
+    @Test
+    fun chapterRequestSourceUsesTargetChapterIdentityAndCurrentChapterReferer() {
+        val original = BookSource(bookSourceUrl = "https://book.example/detail")
+        val request = BadcatWapImageRequestContext.forPage(
+            source = original,
+            pageUrl = "https://book.example/chapter/3",
+            refererUrl = "https://book.example/chapter/2#page",
+            cookieHeader = "chapter_session=target",
+            userAgent = "WAP-Test-Agent",
+        )
+        assertNotNull(request)
+        assertTrue(request.bookSourceUrl == "https://book.example/chapter/3")
+        assertFalse(request.enabledCookieJar == true)
+        assertTrue(request.header.orEmpty().contains("\"Referer\":\"https://book.example/chapter/2\""))
+        assertTrue(request.header.orEmpty().contains("\"Cookie\":\"chapter_session=target\""))
+        assertTrue(original.bookSourceUrl == "https://book.example/detail")
+    }
+
 }

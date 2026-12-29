@@ -1,3 +1,13 @@
+# 2026-12-30｜第五类编号 17 进展：TOC 白名单相邻章节原生获取
+
+- 新增 WAP Canvas 阅读页上一章/下一章导航；目标只能来自当前 PPRule 目录快照的相邻章节 URL，不拼接 URL、不推断章节路径。
+- 相邻章节通过 pinned Legado AnalyzeUrl 共享请求链原生获取。临时 BookSource identity 使用目标章节 URL，关闭 CookieJar；Referer 使用当前章节 URL，Cookie 仅从 WebView CookieManager 按目标章节 URL 查询，UA 使用 WebView 默认 UA。最终响应 Host 必须与目标 Host 相同，否则停止解析。
+- 按最终响应 URL Host 选择离线 PPRule，静态 contentRule 提取后经 pinned CssChapterContentParser 形成 ChapterContent，写入有界 session 并更新内存 Legado models，复用现有 Canvas measured layout。请求 generation fence 与 Job cancellation 防止过期结果覆盖当前章节；不写 Room。
+- 新增 Activity→AnalyzeUrl→PPRule→ChapterContent→Canvas 源码契约回归及目标章节请求上下文回归；均 NOT RUN。只覆盖目录已有的相邻章节直链；JS 渲染、跨 Host redirect、缺失 Host 规则明确失败。
+- 任务17仍未整体闭合：TOC/正文多页规则语义与 Canvas 链接锚点/点击仍未完成；不猜测 nextPageRule/pageJs/URL 转换。
+
+---
+
 # 2026-12-29｜第五类编号 17 进展：WAP 图片请求按目标 Host 传递上下文
 
 - Canvas 图片尺寸预取与实际图片缓存下载统一使用逐图片请求上下文：以图片自身 HTTP(S) URL 为临时 Legado source identity，Referer 使用当前章节 URL，Cookie 仅从 Android WebView CookieManager 按该图片 URL 查询；不把书籍 Host Cookie 复制到 CDN/跨 Host 图片请求。
