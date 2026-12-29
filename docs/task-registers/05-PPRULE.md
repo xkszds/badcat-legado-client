@@ -495,3 +495,13 @@
 - 分类边界：主归属第五类编号17的 WAP→Canvas 宿主编译闭合；进度同步/朗读是其依赖的第二类既有能力，仅修复共享 facade 接口，不重复登记为第二类功能成果。总完成清单未修改。
 
 ---
+
+
+# 2026-12-30｜第五类编号17续：处理 run #604 的剩余源码级级联诊断
+
+- 复核 run #604 的完整 Kotlin 诊断清单：`LegadoPageHtmlSpannedParser` 在 `TagHandler.handleTag` 结束后缺少类闭合，导致后续 CSS span、selector、normalize helpers 被错误嵌套，并连锁产生 `LegadoPageHtmlLayoutProducer`、`LegadoPageCssFontResolver` 的大量未解析引用。前一提交已补齐 TagHandler 闭合，使 CssElement/后续 helpers 回到 parser object 作用域；CSS joinToString 的换行字面量也已修正。旧 run 的 450 条诊断是修复前的历史日志，不代表当前源码仍有 450 个独立问题。
+- 清理 `SourceBookActivity` 中无实际分支行为的空 `else`；Markdown 结果渲染改用 Markwon 的 `toMarkdown()` 返回 Spanned 后直接设置 TextView，避免旧编译器对 `setMarkdown` 调用解析为属性 setter 的错误。
+- `LegadoPageHtmlLayoutProducer` 的 span 类型/`getSpans` 泛型错误、CSS resolver 的 `stripCssComments` 未解析错误属于 parser 作用域级联；已从源码结构上修复其根因，但尚无新的 Kotlin 编译证据。
+- 仍保持源码审查状态：没有运行 Gradle、JUnit、Instrumentation 或 CI；没有构建 APK、访问服务器或触碰原始 APK/DEX/数据。第五类编号17不标记完成，等待获准的第一层验证给出当前 HEAD 的真实结果。
+
+---

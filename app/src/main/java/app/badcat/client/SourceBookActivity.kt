@@ -1274,7 +1274,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 ?.times(target)?.div(100L))?.toInt() ?: 0
                             table?.pageIndexForPosition(pagePosition)?.let(pageReaderView::showPage)
                         }
-                            } else {
                             }
                 }
             })
@@ -3827,7 +3826,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             .usePlugin(TablePlugin.create(this@SourceChapterActivity))
                             .build()
                         resultView.textClassifier = android.view.textclassifier.TextClassifier.NO_OP
-                        markwon.setMarkdown(resultView, markdown)
+                        resultView.text = markwon.toMarkdown(markdown)
                     }
                     return@onSuccess
                 }
