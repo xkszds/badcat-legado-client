@@ -321,3 +321,8 @@ The initial tracker implementation would have allowed a back navigation to the s
 ## WAP parsed chapter session bounds｜2026-12-29
 
 - Chapter-content snapshots are keyed by the detail/chapter URL pair, limited to 16 entries, 4 MiB UTF-16 text per chapter, and 8,192 image anchors. Replacing or evicting a detail session clears its associated chapter snapshots. Defensive copies prevent mutable anchor lists from escaping the registry.
+
+
+## 2026-12-29｜第五类编号 15：WAP 单章原生 Canvas handoff
+
+WAP 章节页面完成 PPRule contentRule 与 pinned ChapterContent parser 后，已自动启动独立 Canvas-only BadcatWapReaderActivity。它使用 detail+chapter session 中的结构化 ChapterContent，创建内存态 Legado 模型 bundle 并复用既有 measured Canvas pipeline；不写 Room、不调用伪造 source DAO、不恢复 reader WebView。新增 UTF-16 image-anchor → generated HTML offset 投影、属性转义、surrogate boundary 和资源大小安全限制。链接/交互仍 fail closed；多页 TOC/正文与下一章抓取、跨 Host 图片请求上下文仍未闭合。所有回归源码未运行。

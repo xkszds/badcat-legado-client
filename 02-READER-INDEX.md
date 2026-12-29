@@ -4001,3 +4001,8 @@ CSS profile / embedded stylesheet / inline style → native CSS gate → CSS cas
 - 上游边界：固定上游 `TextChapterLayout.kt` 消费 TextChapter 并按 UTF-16 位置测量/分页；旧 DOM 书签与 scrollY fallback 属于 Badcat Activity 兼容层，不改变上游分页契约。
 - 状态：生产调用链、源码契约和第二类文档静态复核；Gradle/JUnit/Instrumentation/API28/35/CI NOT RUN，未构建 APK；WebView fallback 保留。下一条第二类专属编号 465。
 
+
+
+# 第二类 cross-category update｜2026-12-29：第五类 WAP 章节 Canvas consumer
+
+第五类任务15新增独立 BadcatWapReaderActivity，作为第二类既有 LegadoPageReaderView / measured Canvas pipeline 的 consumer host。它只消费 WAP 解析完成的 ChapterContent 和临时内存 Legado models，不改变 Canvas renderer、分页/source-map 核心契约或书架书籍 Room owner；不恢复已退役的正文 WebView renderer。WAP PPRule/parser/HTML projection 仍归第五类，Canvas layout/绘制仍归第二类。WAP links、跨章请求与多页抓取不因本次接入而视为完成。

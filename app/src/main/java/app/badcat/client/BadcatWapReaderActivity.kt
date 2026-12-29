@@ -1,0 +1,452 @@
+package app.badcat.client
+
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.Bundle
+import android.text.TextPaint
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import app.badcat.client.runtime.BadcatWapPageSessionRegistry
+import app.badcat.client.runtime.LegadoPageDataImage
+import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
+import app.badcat.client.runtime.LegadoPageLayoutFence
+import app.badcat.client.runtime.LegadoPageLayoutInputResolver
+import app.badcat.client.runtime.LegadoPageLayoutModels
+import app.badcat.client.runtime.LegadoPagePaintMetrics
+import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
+import app.badcat.client.runtime.LegadoPageReaderView
+import app.badcat.client.runtime.LegadoPageStyleSnapshot
+import app.badcat.client.runtime.LegadoPageTitleTextLayoutProducer
+import app.badcat.client.runtime.LegadoPageTypefaceResolver
+import app.badcat.client.runtime.LegadoPageViewport
+import app.badcat.engine.BadcatWapCanvasDocument
+import app.badcat.engine.BadcatWapCanvasDocumentProjection
+import app.badcat.engine.ChapterContent
+import app.badcat.engine.EngineResult
+import app.badcat.engine.ProcessedBookContent
+import io.legado.app.constant.PageAnim
+import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.BookSource
+import io.legado.app.help.book.BookHelp
+import io.legado.app.help.config.AppConfig
+import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.model.ImageProvider
+import io.legado.app.utils.SvgUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+/** Canvas-only WAP host. Its Legado model bundle is ephemeral and never persisted. */
+class BadcatWapReaderActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_DETAIL_URL = "badcat_wap_reader_detail_url"
+        const val EXTRA_CHAPTER_URL = "badcat_wap_reader_chapter_url"
+    }
+
+    private lateinit var container: FrameLayout
+    private lateinit var pageReaderView: LegadoPageReaderView
+    private lateinit var titleView: TextView
+    private lateinit var statusView: TextView
+    private var failureView: TextView? = null
+    private var layoutJob: Job? = null
+    private var generation = 0L
+    private val sessionId = System.nanoTime().coerceAtLeast(1L)
+    private var detailUrl = ""
+    private var chapterUrl = ""
+    private var content: ChapterContent? = null
+    private var document: BadcatWapCanvasDocument? = null
+    private var models: LegadoPageLayoutModels? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        detailUrl = intent.getStringExtra(EXTRA_DETAIL_URL).orEmpty()
+        chapterUrl = intent.getStringExtra(EXTRA_CHAPTER_URL).orEmpty()
+        buildChrome()
+        if (detailUrl.isBlank() || chapterUrl.isBlank()) return showUnavailable("缺少网页书籍或章节身份")
+        val snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
+            ?: return showUnavailable("网页目录会话已过期，请返回网页重新打开章节")
+        val chapterLink = snapshot.chapters.singleOrNull { it.url == chapterUrl }
+            ?: return showUnavailable("当前章节不在已净化目录的允许列表中")
+        val parsed = BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl)
+            ?: return showUnavailable("章节正文尚未完成 PPRule 提取")
+        when (val projected = BadcatWapCanvasDocumentProjection.project(parsed)) {
+            is EngineResult.Failure -> return showUnavailable(projected.message)
+            is EngineResult.Success -> document = projected.value
+        }
+        content = parsed
+        titleView.text = snapshot.bookName
+        val source = BookSource(bookSourceUrl = detailUrl, bookSourceName = "坏坏猫网页书源")
+        val book = Book(
+            bookUrl = detailUrl,
+            origin = detailUrl,
+            originName = "坏坏猫网页书源",
+            name = snapshot.bookName,
+            author = snapshot.author.orEmpty(),
+            totalChapterNum = snapshot.chapters.size,
+            durChapterIndex = chapterLink.index,
+        ).apply { setPageAnim(PageAnim.noAnim) }
+        val chapter = BookChapter(
+            url = chapterUrl,
+            title = parsed.title.ifBlank { chapterLink.title },
+            baseUrl = chapterUrl,
+            bookUrl = detailUrl,
+            index = chapterLink.index,
+        ).apply { deferUpdates = true }
+        models = LegadoPageLayoutModels(
+            book = book,
+            chapter = chapter,
+            source = source,
+            content = ProcessedBookContent(
+                sameTitleRemoved = true,
+                textList = listOf(document!!.html),
+                effectiveReplaceRules = emptyList(),
+                titleLength = 0,
+                displayTitle = chapter.title,
+            ),
+        )
+        pageReaderView.post { scheduleCanvasLayout() }
+    }
+
+    private fun buildChrome() {
+        val night = AppConfig.isNightTheme
+        val background = if (night) Color.rgb(20, 20, 20) else Color.WHITE
+        val foreground = if (night) Color.rgb(232, 232, 232) else Color.rgb(42, 42, 42)
+        window.statusBarColor = background
+        window.navigationBarColor = background
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(background)
+        }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+        }
+        val back = TextView(this).apply {
+            text = "‹"
+            textSize = 32f
+            gravity = Gravity.CENTER
+            setTextColor(foreground)
+            contentDescription = "返回网页"
+            setOnClickListener { finish() }
+        }
+        titleView = TextView(this).apply {
+            text = "网页阅读"
+            textSize = 16f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(foreground)
+        }
+        bar.addView(back, LinearLayout.LayoutParams(dp(44), dp(48)))
+        bar.addView(titleView, LinearLayout.LayoutParams(0, dp(48), 1f))
+        container = FrameLayout(this).apply { setBackgroundColor(background) }
+        pageReaderView = LegadoPageReaderView(this).apply {
+            setPadding(dp(20), dp(16), dp(20), dp(24))
+            setBackgroundColor(background)
+            visibility = View.INVISIBLE
+        }
+        container.addView(pageReaderView, FrameLayout.LayoutParams(-1, -1))
+        statusView = TextView(this).apply {
+            text = "正在准备原生 Canvas 正文…"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(foreground)
+            setPadding(dp(12), dp(6), dp(12), dp(8))
+        }
+        root.addView(bar, LinearLayout.LayoutParams(-1, dp(52)))
+        root.addView(container, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(statusView, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        setContentView(root)
+        pageReaderView.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val changed = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop
+            if (changed && oldRight > oldLeft && oldBottom > oldTop && models != null) {
+                pageReaderView.post { scheduleCanvasLayout() }
+            }
+        }
+    }
+
+    private fun scheduleCanvasLayout() {
+        val activeModels = models ?: return
+        val activeContent = content ?: return
+        val projected = document ?: return
+        if (isFinishing || isDestroyed) return
+        val css = ReaderCssDocument.nativeCss(this)
+            ?: return showUnavailable("当前阅读 CSS 超出 Canvas 原生支持范围")
+        val requestGeneration = ++generation
+        layoutJob?.cancel()
+        pageReaderView.clearChapter()
+        pageReaderView.visibility = View.VISIBLE
+        failureView?.let(container::removeView)
+        failureView = null
+        val width = pageReaderView.width
+        val height = pageReaderView.height
+        if (width <= pageReaderView.paddingLeft + pageReaderView.paddingRight ||
+            height <= pageReaderView.paddingTop + pageReaderView.paddingBottom
+        ) return showUnavailable("阅读区域尺寸无效，无法分页")
+        val bodyBlocks = activeModels.content.textList.toList()
+        val bodyText = bodyBlocks.joinToString("\n")
+        val sourceId = activeModels.source.bookSourceUrl
+        val bookUrl = activeModels.book.bookUrl
+        val chapterUrlSnapshot = activeModels.chapter.url
+        val chapterIndex = activeModels.chapter.index
+        val current = {
+            requestGeneration == generation &&
+                models === activeModels && content === activeContent && document === projected &&
+                detailUrl == bookUrl && chapterUrl == chapterUrlSnapshot &&
+                sourceId == activeModels.source.bookSourceUrl &&
+                bookUrl == activeModels.book.bookUrl &&
+                chapterUrlSnapshot == activeModels.chapter.url &&
+                chapterIndex == activeModels.chapter.index &&
+                width == pageReaderView.width && height == pageReaderView.height &&
+                !isFinishing && !isDestroyed
+        }
+        layoutJob = lifecycleScope.launch {
+            try {
+                val density = resources.displayMetrics.density
+                val scaledDensity = resources.displayMetrics.scaledDensity
+                val night = AppConfig.isNightTheme
+                val background = if (night) Color.rgb(20, 20, 20) else Color.WHITE
+                val foreground = if (night) Color.rgb(232, 232, 232) else Color.rgb(42, 42, 42)
+                val systemTypeface = LegadoPageTypefaceResolver.systemFallback(AppConfig.systemTypefaces)
+                val bodyTypeface = LegadoPageTypefaceResolver.resolve(
+                    this@BadcatWapReaderActivity, ReadBookConfig.textFont, systemTypeface,
+                ) {
+                    ReadBookConfig.textFont = ""
+                    ReadBookConfig.save()
+                }
+                val titleTypeface = if (ReadBookConfig.resolvedTitleFont == ReadBookConfig.textFont) bodyTypeface
+                else LegadoPageTypefaceResolver.resolve(
+                    this@BadcatWapReaderActivity, ReadBookConfig.resolvedTitleFont, bodyTypeface,
+                ) {
+                    ReadBookConfig.titleFont = ""
+                    ReadBookConfig.save()
+                }
+                val textSizeSp = 18f
+                val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                    textSize = textSizeSp * scaledDensity
+                    color = foreground
+                    typeface = LegadoPageTypefaceResolver.bodyWeight(bodyTypeface, ReadBookConfig.textBold)
+                    letterSpacing = ReadBookConfig.letterSpacing
+                }
+                val titlePaint = TextPaint(bodyPaint).apply {
+                    textSize = LegadoPageTypefaceResolver.titleTextSizeSp(textSizeSp, ReadBookConfig.titleSize) * scaledDensity
+                    color = ReadBookConfig.titleColor.takeIf { it != 0 } ?: foreground
+                    typeface = LegadoPageTypefaceResolver.titleWeight(
+                        titleTypeface, ReadBookConfig.titleBold, ReadBookConfig.textBold,
+                    )
+                }
+                val numberPaint = TextPaint(titlePaint).apply {
+                    color = ReadBookConfig.titleNumberTextColor
+                    textSize = (textSizeSp + ReadBookConfig.titleNumberSize) * scaledDensity
+                }
+                val bodyMetrics = bodyPaint.fontMetrics
+                val titleMetrics = titlePaint.fontMetrics
+                val style = LegadoPageStyleSnapshot(
+                    showTitle = ReadBookConfig.titleMode != 2 || bodyBlocks.isEmpty(),
+                    reviewTitleOffset = 1,
+                    showTitleImage = false,
+                    enableRuby = true,
+                    enableReview = false,
+                    enableImage = true,
+                    useReplaceRule = false,
+                    reSegment = true,
+                    imageScalePercent = 100,
+                    reviewIconScalePercent = ReadBookConfig.reviewIconScale.coerceAtLeast(1),
+                    reviewIconMaxPageWidthRatio = 0.5f,
+                    isRightTitle = ReadBookConfig.isRightTitle,
+                    reviewIconColor = ReadBookConfig.reviewIconColor.takeIf { it != 0 } ?: foreground,
+                )
+                val imageSources = LegadoPageLayoutInputResolver.visibleImageSources(
+                    titleImageSource = null,
+                    bodyImageSources = LegadoPageHtmlSpannedParser.collectImageSources(bodyBlocks),
+                    showTitle = style.showTitle,
+                    showTitleImage = false,
+                    enableImage = style.enableImage,
+                )
+                val viewport = LegadoPageViewport(
+                    widthPx = width,
+                    heightPx = height,
+                    paddingLeftPx = pageReaderView.paddingLeft,
+                    paddingTopPx = pageReaderView.paddingTop,
+                    paddingRightPx = pageReaderView.paddingRight,
+                    paddingBottomPx = pageReaderView.paddingBottom,
+                    doublePage = false,
+                )
+                val paintMetrics = LegadoPagePaintMetrics(
+                    bodyTextSizePx = bodyPaint.textSize,
+                    titleTextSizePx = titlePaint.textSize,
+                    bodyFontSpacingPx = bodyMetrics.bottom - bodyMetrics.top,
+                    titleFontSpacingPx = titleMetrics.bottom - titleMetrics.top,
+                    bodyAscentPx = bodyMetrics.ascent,
+                    bodyDescentPx = bodyMetrics.descent,
+                    titleAscentPx = titleMetrics.ascent,
+                    titleDescentPx = titleMetrics.descent,
+                    density = density,
+                    scaledDensity = scaledDensity,
+                )
+                val fence = LegadoPageLayoutFence(
+                    sessionId = sessionId,
+                    requestGeneration = requestGeneration,
+                    sourceId = sourceId,
+                    bookUrl = bookUrl,
+                    chapterUrl = chapterUrlSnapshot,
+                    chapterIndex = chapterIndex,
+                    chapterTextLength = bodyText.length,
+                )
+                val input = LegadoPageLayoutInputResolver.resolve(
+                    models = activeModels,
+                    fence = fence,
+                    viewport = viewport,
+                    paints = paintMetrics,
+                    style = style,
+                    imageSources = imageSources,
+                    isRequestCurrent = current,
+                    additionalCss = css,
+                ) ?: return@launch showUnavailable("章节图片、样式或资源无法安全转换为 Canvas 布局")
+                val missingImages = imageSources.filterNot(input.imageSizes::containsKey)
+                if (missingImages.isNotEmpty()) {
+                    return@launch showUnavailable("有 ${missingImages.size} 张图片无法取得可靠尺寸，已停止发布不完整页面")
+                }
+                val indent = ReadBookConfig.paragraphIndent
+                val indentCount = indent.codePointCount(0, indent.length)
+                val imageStyle = activeModels.book.getImageStyle()
+                val alignment = when (ReadBookConfig.titleMode) {
+                    1 -> LegadoPageTitleTextLayoutProducer.Alignment.CENTER
+                    3 -> LegadoPageTitleTextLayoutProducer.Alignment.END
+                    else -> LegadoPageTitleTextLayoutProducer.Alignment.START
+                }
+                val layout = LegadoPageReaderLayoutCoordinator.layout(
+                    request = LegadoPageReaderLayoutCoordinator.Request(
+                        input = input,
+                        titleText = if (style.showTitle) activeContent.title else "",
+                        titleImageSource = null,
+                        showTitle = style.showTitle,
+                        titleNumberPaint = numberPaint,
+                        titleNumberSpacingPx = ReadBookConfig.titleNumberSpacing * density,
+                        splitChapterTitle = ReadBookConfig.splitChapterTitle,
+                        isVolumeTitle = false,
+                        bodyTextList = bodyBlocks,
+                        adaptSpecialStyle = AppConfig.adaptSpecialStyle,
+                        bodyPaint = bodyPaint,
+                        titlePaint = titlePaint,
+                        bodyLineHeightPx = bodyMetrics.bottom - bodyMetrics.top,
+                        titleLineHeightPx = titleMetrics.bottom - titleMetrics.top,
+                        lineSpacingMultiplier = 1.15f,
+                        titleTopSpacingPx = ReadBookConfig.titleTopSpacing * density,
+                        titleBottomSpacingPx = ReadBookConfig.titleBottomSpacing * density,
+                        titleParagraphSpacingTenths = ReadBookConfig.titleLineSpacingExtra.coerceAtLeast(0).toFloat(),
+                        imageParagraphSpacingPx = ReadBookConfig.paragraphSpacing * density,
+                        punctuationMode = ReadBookConfig.punctuationCompress,
+                        useZhLayout = ReadBookConfig.useZhLayout,
+                        indentCodePoints = indentCount,
+                        fullJustify = ReadBookConfig.textFullJustify,
+                        indentCharWidthPx = if (indentCount > 0) bodyPaint.measureText(indent) / indentCount else bodyPaint.textSize,
+                        globalImageStyle = imageStyle,
+                        titleAlignment = alignment,
+                        centerTitleVertically = imageStyle.equals("SINGLE", true),
+                        isScrollPageAnimation = false,
+                        imageTouchExtensionPx = dp(24).toFloat(),
+                        hangingPunctuation = ReadBookConfig.hangingPunctuation,
+                        paragraphIndentText = indent,
+                    ),
+                    isRequestCurrent = current,
+                )
+                if (!current()) return@launch
+                if (layout?.isPublishable != true) {
+                    return@launch showUnavailable(layout?.unsupportedReason ?: "Canvas 分页没有生成完整章节")
+                }
+                val pageTable = layout.layout.pageOffsetTable
+                    ?: return@launch showUnavailable("Canvas 页偏移表缺失")
+                val sourceMap = layout.layout.sourceLayoutMap
+                    ?: return@launch showUnavailable("Canvas UTF-16 source map 缺失")
+                if (pageTable.chapterLength != bodyText.length ||
+                    sourceMap.sourceLengthUtf16 != bodyText.length ||
+                    projected.sourceLengthUtf16 != activeContent.text.length
+                ) return@launch showUnavailable("网页正文与 Canvas UTF-16 坐标不一致")
+                activeContent.imageAnchors.forEach { anchor ->
+                    val htmlOffset = projected.htmlOffsetForSource(anchor.textOffsetUtf16)
+                        ?: return@launch showUnavailable("图片锚点超出网页正文 source map")
+                    if (sourceMap.sourceToLayout(htmlOffset) == null) {
+                        return@launch showUnavailable("图片锚点无法映射到 Canvas 正文")
+                    }
+                }
+                if (!current()) return@launch
+                pageReaderView.setBackgroundColor(background)
+                pageReaderView.setImageFileResolver { source ->
+                    if (LegadoPageDataImage.isDataImage(source) || SvgUtils.isInlineSvgSource(source)) null
+                    else BookHelp.getImage(activeModels.book, source).takeIf { it.isFile }
+                }
+                pageReaderView.setImageBitmapResolver(resolver = { source, widthPx, heightPx ->
+                    if (LegadoPageDataImage.isDataImage(source)) {
+                        LegadoPageDataImage.decode(source, widthPx, heightPx)
+                    } else if (SvgUtils.isInlineSvgSource(source)) {
+                        SvgUtils.createBitmapFromInlineSvgSource(source, widthPx, heightPx)
+                    } else {
+                        try {
+                            ImageProvider.cacheImage(activeModels.book, source, activeModels.source)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Preserve Canvas lifecycle; failed resources remain visible as image failures.
+                        }
+                        ImageProvider.getImage(activeModels.book, source, widthPx, heightPx)
+                    }
+                })
+                pageReaderView.submitChapter(
+                    layout.layout.chapter,
+                    sourceId,
+                    pageAnimMode = PageAnim.noAnim,
+                    isImageBook = false,
+                    isTextImageStyle = false,
+                    noAnimScrollPage = AppConfig.noAnimScrollPage,
+                )
+                pageReaderView.visibility = View.VISIBLE
+                failureView?.let(container::removeView)
+                failureView = null
+                statusView.text = "${activeContent.title} · ${pageReaderView.pageCount} 页 · 原生 Canvas"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (current()) showUnavailable("Canvas 分页失败：${error.message.orEmpty()}")
+            }
+        }
+    }
+
+    private fun showUnavailable(reason: String) {
+        if (!::container.isInitialized || !::statusView.isInitialized) return
+        generation++
+        layoutJob?.cancel()
+        if (::pageReaderView.isInitialized) {
+            pageReaderView.clearChapter()
+            pageReaderView.visibility = View.GONE
+        }
+        failureView?.let(container::removeView)
+        failureView = TextView(this).apply {
+            text = "当前网页章节无法交给原生 Canvas 阅读器\n\n$reason\n\n未启用旧 WebView 阅读回退，请返回网页重新打开章节。"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(if (AppConfig.isNightTheme) Color.LTGRAY else Color.DKGRAY)
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+        }
+        container.addView(failureView, FrameLayout.LayoutParams(-1, -1))
+        statusView.text = "Canvas 原生阅读不可用"
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onDestroy() {
+        generation++
+        layoutJob?.cancel()
+        if (::pageReaderView.isInitialized) pageReaderView.clearChapter()
+        super.onDestroy()
+    }
+}

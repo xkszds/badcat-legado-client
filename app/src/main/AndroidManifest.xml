@@ -85,6 +85,7 @@
         <activity android:name="app.badcat.client.SourceCatalogActivity" android:exported="false" />
         <activity android:name="app.badcat.client.SourceLoginUiV2Activity" android:exported="false" />
         <activity android:name="app.badcat.client.SourceSearchActivity" android:exported="false" />
+        <activity android:name="app.badcat.client.BadcatWapReaderActivity" android:exported="false" />
         <activity android:name="app.badcat.client.SourceBookActivity" android:exported="false" />
         <activity android:name="app.badcat.client.SourceChapterActivity" android:exported="false" />
         <activity

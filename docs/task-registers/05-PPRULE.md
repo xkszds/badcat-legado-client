@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–11；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–14；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -292,3 +292,15 @@
 - 完成顺序：先入库并校验真实 bundle/version/MD5；再接入只在四个搜索引擎 host 注入的异步资源加载、匿名 `getUserInfo` 安全回包与 `onBookInfo`；再接入网页搜索入口与目标页 Host PPRule；最后将详情/目录/正文结构化结果交给 Canvas，并补齐图片/链接锚点与回退/生命周期。
 - 新增章节 allowlist 导航、detail/chapter 身份分离、raw DOM→Host PPRule→pinned ChapterContent parser→UTF-16 文本/图片锚点 session 生产链；回归源码 NOT RUN。
 - 验证授权未包含在本次代码授权中；未运行 Gradle/JUnit/模拟器/API28/API35/APK/CI。未访问服务器、未修改 workflow、未修改原始 APK/DEX/用户数据。
+
+
+# 第五类专属编号 15｜WAP 已解析章节交接原生 Canvas 阅读器
+
+- 日期：2026-12-29；基线 main：79dfda030fc24b5945d9687fef86588d3a34f29c；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 生产交接：WAP 章节 DOM 经 Host PPRule contentRule 与 pinned CssChapterContentParser.parseRenderedContent 形成 ChapterContent 并存入有界 detail+chapter session；解析成功后 WebViewActivity 启动独立 BadcatWapReaderActivity。Activity 只接受 detail session TOC 中精确匹配的 chapter URL。
+- Canvas 文档投影：新增 BadcatWapCanvasDocumentProjection，将正文纯文本按 UTF-16 image-anchor offset 投影为静态 HTML；转义正文/属性并生成 ChapterContent UTF-16 boundary → generated HTML UTF-16 offset map。图片 URL scheme/长度、alt、锚点偏移（含 surrogate pair 边界）、click script 与 HTML 输出大小受限；不完整/无效锚点、图片 click script 和非 HTTP(S)/raster data image 拒绝发布。
+- 原生布局：Activity 构造内存态 pinned Legado Book/BookChapter/BookSource 与 ProcessedBookContent，复用既有 Canvas layout input resolver、measured layout coordinator、page offset/source map 与 LegadoPageReaderView.submitChapter；不写入 Room，不调用 SourceHelp 查询伪造 source，不改变 ReadBook/ChapterProvider 全局游标，不使用或恢复旧正文 WebView renderer。图片无法获得可靠尺寸、CSS 不受支持或 UTF-16/source-map 不一致时显示明确不可用原因。
+- 分类边界：WAP Host 解析、PPRule 与投影归第五类；Activity 是第二类 Canvas 的独立 consumer host，不修改 Canvas 核心 renderer。第四类 AdBlock/AdMark 仍不参与正文 reader。
+- 尚未闭合：WAP TOC/正文 nextPageRule 多页抓取、下一章原生网络获取、链接 anchor/click 交互、跨 Host 图片请求 header/cookie/referer 上下文。不得宣称 WAP 全站已具备完整阅读功能。
+- 回归源码：新增 projection UTF-16/escaping/image anchor/fail-closed tests 与 Activity→Canvas contract tests，均 NOT RUN。未运行 Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/用户数据。
+- 下一条第五类专属编号：16。

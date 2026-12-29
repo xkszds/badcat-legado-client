@@ -1,3 +1,11 @@
+# 2026-12-29｜第五类编号 15：WAP 单章接入原生 Canvas 阅读器
+
+- WAP 章节解析成功后自动交给独立 BadcatWapReaderActivity；Activity 使用有界 detail+chapter session 中的 ChapterContent，创建仅在内存中的 pinned Legado Book/BookChapter/BookSource 与 ProcessedBookContent，复用现有 LegadoPageLayoutInputResolver、LegadoPageReaderLayoutCoordinator 和 LegadoPageReaderView.submitChapter。不写 Room，不改全局 ReadBook/ChapterProvider，不恢复正文 WebView。
+- 新增 BadcatWapCanvasDocumentProjection，把结构化正文与 UTF-16 image anchors 投影为静态 HTML image nodes，并提供原文 UTF-16 boundary → generated HTML UTF-16 offset 映射；正文/属性转义、图片 URL、alt、offset、surrogate pair、click script 与输出大小均有边界校验。链接/交互控件、图片点击脚本、不完整图片锚点 fail closed。
+- 已闭合：已解析单章的原生 Canvas 显示与图片锚点坐标映射。未闭合：WAP TOC/正文 nextPageRule 多页抓取、下一章原生获取、链接锚点交互与完整跨 Host 图片请求上下文。回归源码 NOT RUN；未运行测试/构建/API28/API35/APK/CI。
+
+---
+
 # 2026-12-29｜第五类编号 14 进展：TOC 章节导航与正文 PPRule 原始页面解析
 
 - 目录 URL 作为主框章节导航 allowlist；canonical detail URL 与 active chapter URL 分离，章节 redirect 不覆盖 detail identity，非目录链接不会被误认成章节。

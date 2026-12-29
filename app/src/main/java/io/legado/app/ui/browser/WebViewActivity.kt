@@ -1,6 +1,7 @@
 package io.legado.app.ui.browser
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.net.Uri
@@ -61,6 +62,7 @@ import io.legado.app.help.webView.WebViewPool
 import io.legado.app.help.webView.WebViewPool.BLANK_HTML
 import org.json.JSONObject
 import org.json.JSONTokener
+import app.badcat.client.BadcatWapReaderActivity
 import app.badcat.engine.BadcatWapBridgeProtocol
 import app.badcat.engine.BadcatWapSearchPageMatcher
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
@@ -649,6 +651,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         wapPageCaptureDocumentUrl = url
                         if (!isFinishing && !isDestroyed && generation == wapDocumentGeneration && view.url == url) {
                             binding.titleBar.subtitle = "${selected.bookName} · ${content.title} · 已提取"
+                            startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
+                                putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, selected.detailUrl)
+                                putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, url)
+                            })
                         }
                     }, onFailure = { if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null })
                 } else if (url == selected.targetUrl) {
