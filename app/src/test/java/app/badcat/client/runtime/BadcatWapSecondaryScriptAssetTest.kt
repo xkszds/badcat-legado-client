@@ -27,7 +27,6 @@ class BadcatWapSecondaryScriptAssetTest {
         assertEquals("9", metadata.getProperty("js_lib_script_field"))
         assertEquals("badcat/wap/secondary-script.js", metadata.getProperty("js_lib_script_asset"))
         assertFalse(metadata.containsKey("secondary_script_field"))
-        assertFalse(metadata.containsKey("js_lib_script_field", "7"))
 
         val bytes = context.assets.open("badcat/wap/secondary-script.js").use { it.readBytes() }
         assertEquals(2_379, bytes.size)
