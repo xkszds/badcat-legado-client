@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +41,6 @@ class BadcatWapSecondaryScriptAssetTest {
         listOf("btoa", "atob", "globalmatch", "utf8_decode", "base64_decode").forEach {
             assertTrue("Missing helper function: $it", script.contains("$it:"))
         }
-        assertNotNull(metadata.getProperty("script_field"))
+        assertEquals("4", metadata.getProperty("script_field"))
     }
 }

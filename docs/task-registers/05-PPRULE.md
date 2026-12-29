@@ -285,7 +285,7 @@
 # 第五类专属编号 14｜原版 WAP 搜索脚本资产、入口与网页阅读链
 
 - 目标：将原 APK `assets/js.proto` 中的 WAP 搜索净化脚本接入新 App，建立“网页搜索 → 净化结果聚合 → onBookInfo → Host PPRule 详情/目录/正文 → 新原生 Canvas 阅读器”闭环；与 Legado 书源搜索/解析链保持独立。
-- 已从只读原 APK 提取并核对：`assets/js.proto` 407,556 bytes，SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`；protobuf version field 3 = 1；field 4 为 405,134-byte webpack WAP bundle，MD5 field 5 = `1e7d142a1aec84b48932c50c9e73111b`；PPResponse field 7 是 varint `ppRuleVer`、field 8 是 `bookDetailScript`、field 9 是 `jsLibScript`；已保存的 2,379-byte `secondary-script.js` 对应 field 9，不能标成 field 7。field 4 已以 Brotli 资源 `app/src/main/assets/badcat/wap/search-bundle.js.br` 入库并由 Store 校验解压 SHA-256、MD5 与字节数；field 7 secondary script 亦已单独入库。
+- 已从只读原 APK 提取并核对：`assets/js.proto` 407,556 bytes，SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`；protobuf version field 3 = 1；field 4 为 405,134-byte webpack WAP bundle，MD5 field 5 = `1e7d142a1aec84b48932c50c9e73111b`；PPResponse field 7 是 varint `ppRuleVer`、field 8 是 `bookDetailScript`、field 9 是 `jsLibScript`；已保存的 2,379-byte `secondary-script.js` 对应 field 9，不能标成 field 7。field 4 已以 Brotli 资源 `app/src/main/assets/badcat/wap/search-bundle.js.br` 入库并由 Store 校验解压 SHA-256、MD5 与字节数；field 9 `jsLibScript` helper 亦已单独入库；字段语义与运行时消费者以编号21/22的后续核对为准。
 - bundle 静态调用链已恢复：入口按 `location.host` 分派 so.com、baidu.com、sogou.com、sm.cn 四种 Injector；点击净化结果时先调用 `WebViewJavascriptBridge.callHandler('onBookInfo', JSON.stringify({bookName, author}))`，随后跳转 `data-hostUrl`。bundle 另调用 `getUserInfo` 回调；当前 Native bridge 已允许 `onBookInfo` 与受限 `getUserInfo`；后者仅接受空对象和严格 callbackId，并返回空 `us`/`distinc_id` 匿名回包，不暴露真实账号标识。
 - 当前已具备：原版 bridge 与 field-4 bundle 与 field-9 jsLibScript 资产、四搜索引擎入口与受限注入、bridge queue 与匿名回包、detail/target 分离、TOC URL allowlist、章节页面 Host PPRule contentRule 及 pinned ChapterContent parser，解析文本/图片锚点存入有界 session。尚缺：独立 WAP ReadingEngine、TOC 多页/URL 转换、将 ChapterContent 转为真实 Legado reader models 并交给 Canvas、链接锚点和 UTF-16 source-map 迁移。所有新增回归源码未运行。
 - 资产阻塞已解除：field-4 原版 WAP bundle 已以 Brotli 压缩二进制资源入库，并由 `BadcatWapSearchBundleStore` 在 IO 线程验证解压 SHA-256、原 protobuf MD5、原始字节数和四个 injector 标记；field-9 jsLibScript helper 也单独保留。
@@ -557,9 +557,24 @@
 - 按当前仓库的 `BadcatPpRuleProtoDecoder` 和 `BadcatPpRuleProtoDecoderTest` 复核原版 PPResponse 顶层 wire schema：field 7 = varint `ppRuleVer`；field 8 = `bookDetailScript`；field 9 = `jsLibScript`。现有 decoder test 已分别构造并断言 7/8/9 三个字段。
 - 之前把 2,379-byte `secondary-script.js` 标成 field 7 是元数据错误。其内容是 btoa/atob、base64、UTF-8、globalmatch helpers；本轮将其元数据归类改为 field 9 `jsLibScript`。保留现有文件名以避免无意义资源路径迁移。
 - field 8 `bookDetailScript` 与 field 9 `jsLibScript` 是不同字段；field 8 当前没有独立打包资产。不得将 field 9 polyfill 伪装成 bookDetailScript。
-- 尚未找到 field 9 helper 的原版生产消费者和调用顺序；因此不把该 helper 注入 WAP 搜索页或详情页，不推断 field 8/9 的执行时序。当前 field-4 bundle 的生产注入保持不变。
+- 本条提交时尚未恢复 field 9 helper 的原版调用点；该阶段性结论已由编号22对只读业务 DEX 的调用点审计修正。field 9 helper 不注入 WAP 搜索页或详情页，field-4 bundle 的生产注入保持不变。
 - 修正 `search-bundle.properties`、第五类历史记录对应字段表述、原版证据文档、quick-start 和五类任务索引；第五类类别定义恢复为小说/漫画/视频全域，但本阶段按用户明确要求只执行小说，漫画/视频不接入。
 - 新增 `BadcatWapSecondaryScriptAssetTest`，检查字段元数据、asset byte count、SHA-256 与 helper 内容标记；现有 decoder test 覆盖 field7/8/9 wire mapping。新增测试源码 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：22。
+
+
+# 第五类专属编号 22｜PPResponse field8/9 原版 DEX 消费链审计（2026-12-30）
+
+- 基线 main：`ec7379a8d25f917a8f03e7fe98e0a7574f93e4e4`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 证据来源：只读检查用户 Library 中的 `com.hhm.verticalsearch.zip`（19,708,863 bytes，SHA-256 `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`）。仅提取到工作目录分析，未回写/修改原 DEX。关键业务 DEX：classes4.dex SHA-256 `0d33bc1d0153f9b4fb7255731b0461af25dbe87a628200dba24e2341a6c56e05`；classes5.dex SHA-256 `35ec662a215c83fc66c3c52a81ab998af96f2fd91ea76c0c9c0db450d8ca6114`；classes6.dex SHA-256 `76b83f3f1aadce9cf1b45fdb654905e951d8e3214bacb7af6232c9b1e0db416a`。
+- field 9 `jsLibScript` 并非“没有原版消费者”：`TransEngine.a(PPResponse)`（classes4.dex，method index 9227，code offset `0x25ca84`）在 code-unit offset 514 调用 `PPResponse.getJsLibScript()`，并把返回值写入 TransEngine 的字符串字段 `h`；`TransEngine.getJsLibScript()`（method index 9230，code offset `0x25cfd0`）通过读锁返回该字段。
+- Rhino 预置链：`La/b/a/b/a.<clinit>`（classes5.dex，method index 60，code offset `0x2e30d4`）读取 `TransEngine.getJsLibScript()` 并缓存到静态字段 `a`；`La/b/a/b/a.a(Context, Scriptable, String)`（method index 61，code offset `0x2e30f8`）将缓存脚本交给 Rhino `Context.evaluateString`，随后定义 `getSensUrlJs` / `getSensHtml` 包装函数。这里是 Rhino 脚本上下文预置，不是 WebView 的 `evaluateJavascript` 注入。
+- 实际业务入口：`La/b/a/a/a.a(String, String)`（classes5.dex，method index 10，code offset `0x2e13f4`）建立 Rhino Context/standard scope，调用上述预置器，再执行 JS；`TransEngine.transComicContent()`（classes4.dex，method index 9247，code offset `0x25d77c`）在 contentRule 的 `pageJsForSingleHtml` 分支调用该 JS runner。由此确认 field 9 helper 被原版 TransEngine 的脚本执行链消费，至少明确落在漫画单响应 JS 路径。
+- 小说边界：`TransEngine.a(PPResponse)` 对 `DATA_TYPE_NOVEL` 的分支读取小说 `contentRule.pageRule`；`TransEngine.transContent()` 走 `La/b/a/a/f` 的规则提取调用，不调用上述 Rhino runner。小说分支没有 field 9 helper 执行调用点。field 9 虽然在原版共用 TransEngine 中有真实消费者，但不能据此把漫画/视频 JS 语义接到当前小说链。
+- field 8 `bookDetailScript`：对全部六个业务 DEX 的 getter 调用点进行指令级扫描，`PPResponse.getBookDetailScript()` 与 `JsScriptResponse.getBookDetailScript()` 没有生成 protobuf 类之外的业务调用者；可见引用仅是生成类自身 getter/builder/clear/serialized-size/writeTo。当前没有证据表明原版小说详情链消费该字段，也不把它打包或执行。
+- 与 WAP 搜索链区分：field 4 是四搜索引擎 WAP bundle；field 9 是原版 TransEngine/Rhino helper。field 9 不注入 WAP 搜索页、小说详情页，也不注入新 App 的 Legado 书源 JS scope。固定上游 `JsSourceEngine.buildScope()` 以书源 `mainJs` 构建其独立 scope，field 9 不属于该上游契约。
+- 修正 task14 的历史字段笔误，并将 task21“尚未找到 field9 消费者”标注为当时阶段性结论；更新当前 quick-start 与原版证据文档。将资产回归断言从宽泛的非空改为明确断言 WAP bundle 是 field 4，避免字段混淆。
+- 测试源码已更新但 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未访问停用服务器或外部网站；未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：23。
 
