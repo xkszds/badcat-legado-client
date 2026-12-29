@@ -99,9 +99,9 @@ object BadcatWapCanvasDocumentProjection {
             var documentAnchorIndex = 0
             for (offset in 0..content.text.length) {
                 while (documentAnchorIndex < documentAnchors.size && documentAnchors[documentAnchorIndex].textOffsetUtf16 == offset) {
-                    append("<a id=\"")
+                    append("<span id=\"")
                     append(escapeAttribute(documentAnchors[documentAnchorIndex].id))
-                    append("\"></a>")
+                    append("\"></span>")
                     documentAnchorIndex++
                 }
                 while (linkIndex < links.size && links[linkIndex].endOffsetUtf16 == offset) {

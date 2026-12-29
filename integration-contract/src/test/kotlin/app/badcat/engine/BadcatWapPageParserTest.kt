@@ -169,8 +169,8 @@ class BadcatWapPageParserTest {
                 ),
             ),
         ).value
-        assertTrue(projected.html.contains("<a id=\"start &amp; top\"></a>"))
-        assertTrue(projected.html.contains("<a id=\"end\"></a>"))
+        assertTrue(projected.html.contains("<span id=\"start &amp; top\"></span>"))
+        assertTrue(projected.html.contains("<span id=\"end\"></span>"))
         assertTrue(projected.html.indexOf("start &amp; top") < projected.html.indexOf("😀"))
         assertIs<EngineResult.Failure>(
             BadcatWapCanvasDocumentProjection.project(
