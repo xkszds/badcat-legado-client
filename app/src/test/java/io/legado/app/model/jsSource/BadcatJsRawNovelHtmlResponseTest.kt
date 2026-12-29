@@ -32,7 +32,7 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     @Test
     fun rejectsOversizedSingleEnvelopeBeforeJsonParsing() {
-        val prefix = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://reader.example/","padding":"""
+        val prefix = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://reader.example/","padding":""" + "\\""
         val padded = prefix + "x".repeat(BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS + 1) + "\"}"
         assertTrue(padded.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS)
         assertNull(parseBadcatJsRawNovelHtmlResponse(padded))
