@@ -117,3 +117,12 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - The existing blanket `UNSUPPORTED_RULE` gate for these three fields was too broad: it incorrectly rejected novel rules merely because comic-only or unused metadata was populated. The WAP novel parser now follows the observed original dispatch while keeping comic/video types fail-closed.
 - This resolves the original-novel semantic blocker for Task 17. Any future multi-page novel retrieval would be a separately designed extension, not a recovered Badcat 1.5.0.5 compatibility behavior.
 
+
+
+## 2026-12-30｜WAP 漫画静态 PPRule 生产子链
+
+- BadcatWapPageParser.parsePage() 显式区分 dataType=0 小说与 dataType=1 漫画；dataType=2 视频不再误入小说详情/目录解析。
+- 漫画目录使用 listRule.pageRule XPath 选择元素，读取元素 text/href、解析安全 HTTP(S) 绝对 URL、首次出现去重；仅在原规则 chapterIsReverse=true 时反转列表并重建连续 index。
+- 漫画章节使用 contentRule.pageRule 静态选择图片节点；现有 evaluator 优先 data-original，其次 src，解析相对 URL 并拒绝不安全 scheme/凭据 URL。pageJs 或 pageJsForSingleHtml 非空时拒绝执行，避免将未恢复的 WebView JavaScript 路径伪装成静态支持。
+- 图片 fragment 经 pinned CssChapterContentParser 形成 image anchors，进入既有 WAP Canvas projection 和原生图片尺寸/下载链；临时 Legado Book 标记 BookType.image。
+- 原版资产核验：83 个 dataType=1 Host 的 listRule/contentRule 均为 XPath；只有 10 个 contentRule 同时没有 pageJs/pageJsForSingleHtml。此实现是 10 个静态候选 Host 的兼容子集，不是 83 个 Host 全量完成。视频 75 个 Host 仍待单独处理。
