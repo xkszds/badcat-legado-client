@@ -3,6 +3,7 @@ package io.legado.app.model.localBook
 import android.net.Uri
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookProgress
 import io.legado.app.data.appDb
 import io.legado.app.constant.BookType
 import io.legado.app.lib.webdav.Authorization
@@ -13,7 +14,14 @@ import io.legado.app.help.book.getRemoteUrl
 import io.legado.app.help.book.isArchive
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.NetworkUtils
+import io.legado.app.utils.GSON
+import io.legado.app.utils.UrlUtil
+import io.legado.app.utils.fromJsonObject
+import io.legado.app.utils.isJson
+import io.legado.app.utils.normalizeFileName
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -25,10 +33,10 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 
 /**
- * Minimal production WebDAV restore host for the pinned local-book recovery contract.
+ * Shared WebDAV transport for local-book recovery and reader-progress synchronization.
  *
  * Uses the pinned Server -> WebDavConfig -> Authorization path when a WebDAV-origin
- * carries serverID metadata; legacy global WebDAV preferences remain the fallback.
+ * carries serverID metadata; reader progress uses the configured global WebDAV account.
  */
 internal object LocalBookWebDavRecovery {
     private val client by lazy {
@@ -37,6 +45,112 @@ internal object LocalBookWebDavRecovery {
             .readTimeout(60, TimeUnit.SECONDS)
             .callTimeout(90, TimeUnit.SECONDS)
             .build()
+    }
+
+    /** Checks local WebDAV credentials only; it deliberately performs no network request. */
+    val isConfigured: Boolean
+        get() = !AppConfig.webDavAccount.isNullOrBlank() && !AppConfig.webDavPassword.isNullOrBlank()
+
+    suspend fun uploadBookProgress(
+        book: Book,
+        toast: Boolean = false,
+        onSuccess: (() -> Unit)? = null,
+    ) = uploadBookProgress(BookProgress(book), toast, onSuccess)
+
+    suspend fun uploadBookProgress(
+        progress: BookProgress,
+        onSuccess: (() -> Unit)? = null,
+    ) = uploadBookProgress(progress, toast = false, onSuccess = onSuccess)
+
+    private suspend fun uploadBookProgress(
+        progress: BookProgress,
+        toast: Boolean,
+        onSuccess: (() -> Unit)?,
+    ) {
+        if (!isConfigured) return
+        try {
+            withContext(Dispatchers.IO) {
+                if (!NetworkUtils.isAvailable()) throw IOException("Network is unavailable")
+                val collections = progressCollectionUrls()
+                collections.forEach(::ensureCollection)
+                val url = collections.last() + progressFileName(progress.name, progress.author)
+                val body = GSON.toJson(progress)
+                    .toRequestBody("application/json; charset=utf-8".toMediaType())
+                val request = Request.Builder()
+                    .url(url)
+                    .applyAuthorization(null, url)
+                    .put(body)
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("WebDAV progress upload failed: HTTP ${response.code}")
+                    }
+                }
+            }
+            onSuccess?.invoke()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            AppLog.put("上传阅读进度失败\n${error.localizedMessage}", error, toast)
+        }
+    }
+
+    suspend fun getBookProgress(book: Book): BookProgress? = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext null
+        if (!NetworkUtils.isAvailable()) throw IOException("Network is unavailable")
+        val directory = progressDirectoryUrl()
+        val url = directory + progressFileName(book.name, book.author)
+        val request = Request.Builder()
+            .url(url)
+            .applyAuthorization(null, url)
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (response.code == 404) return@withContext null
+            if (!response.isSuccessful) {
+                throw IOException("WebDAV progress download failed: HTTP ${response.code}")
+            }
+            val json = response.body?.string().orEmpty()
+            if (!json.isJson()) throw IOException("WebDAV progress response is not valid JSON")
+            GSON.fromJsonObject<BookProgress>(json).getOrThrow()
+        }
+    }
+
+    private fun progressRootUrl(): String {
+        val configured = AppConfig.webDavUrl?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "https://dav.jianguoyun.com/dav/"
+        return normalizeDavUrl(configured).let { if (it.endsWith("/")) it else "$it/" }
+    }
+
+    private fun progressCollectionUrls(): List<String> {
+        var current = progressRootUrl()
+        val collections = ArrayList<String>()
+        AppConfig.webDavDir.split('/').filter { it.isNotBlank() }.forEach { segment ->
+            current += segment.trim('/') + "/"
+            collections += current
+        }
+        current += "bookProgress/"
+        collections += current
+        return collections
+    }
+
+    private fun progressDirectoryUrl(): String = progressCollectionUrls().last()
+
+    private fun progressFileName(name: String, author: String): String =
+        UrlUtil.replaceReservedChar("${name}_${author}".normalizeFileName()) + ".json"
+
+    private fun ensureCollection(url: String) {
+        val request = Request.Builder()
+            .url(url)
+            .applyAuthorization(null, url)
+            .method("MKCOL", null)
+            .build()
+        client.newCall(request).execute().use { response ->
+            // WebDAV servers commonly return 405 when the collection already exists.
+            if (!response.isSuccessful && response.code != 405) {
+                throw IOException("WebDAV collection creation failed: HTTP ${response.code}")
+            }
+        }
     }
 
     fun download(book: Book): Boolean {

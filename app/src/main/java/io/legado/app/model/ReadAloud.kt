@@ -66,6 +66,9 @@ object ReadAloud {
     val isRun: Boolean
         get() = ReadAloudPlaybackService.isRunning
 
+    val isPlaying: Boolean
+        get() = ReadAloudPlaybackService.isPlaying
+
     val followReadAloudPosition: Boolean
         get() = ReadAloudPlaybackService.followReadAloudPosition
 

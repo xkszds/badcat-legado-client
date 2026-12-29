@@ -111,7 +111,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookProgress
-import io.legado.app.help.AppWebDav
+import io.legado.app.model.localBook.LocalBookWebDavRecovery
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.model.SourceCallBack
 import io.legado.app.receiver.NetworkChangedListener
@@ -1134,7 +1134,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     10 -> showChapterCatalog()
                     11 -> showChapterContentSearchDialog()
                     12 -> syncReaderProgress(showFeedback = true, onlyIfInBookshelf = false)
-                    13 -> if (io.legado.app.service.BaseReadAloudService.isPlay()) {
+                    13 -> if (ReadAloud.isPlaying) {
                         ReadAloud.pause(this@SourceChapterActivity)
                     } else {
                         ReadAloud.resume(this@SourceChapterActivity)
@@ -1799,7 +1799,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             appDb.bookDao.update(book)
             SourceCallBack.callBackBook(
                 SourceCallBack.SAVE_READ,
-                appDb.bookSourceDao.getBookSource(sourceId),
+                SourceHelp.getSource(sourceId) as? LegadoBookSource,
                 book,
                 chapter,
                 savedAt.toString(),
@@ -1860,9 +1860,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                     return@async
                 }
-                if (!AppWebDav.isOk) {
+                if (!LocalBookWebDavRecovery.isConfigured) {
                     if (showFeedback) withContext(Dispatchers.Main) {
-                        if (!isFinishing && !isDestroyed) status.text = "请先配置并授权 WebDAV"
+                        if (!isFinishing && !isDestroyed) status.text = "请先配置 WebDAV 账号和密码"
                     }
                     return@async
                 }
@@ -1875,7 +1875,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 val localProgress = BookProgress(book)
                 if (!compareRemote) {
                     var uploaded = false
-                    AppWebDav.uploadBookProgress(book, toast = false) { uploaded = true }
+                    LocalBookWebDavRecovery.uploadBookProgress(book, toast = false) { uploaded = true }
                     if (uploaded) {
                         book.syncTime = System.currentTimeMillis()
                         appDb.bookDao.update(book)
@@ -1887,7 +1887,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                     return@async
                 }
-                val remoteProgress = AppWebDav.getBookProgress(book)
+                val remoteProgress = LocalBookWebDavRecovery.getBookProgress(book)
                 when (ReaderProgressSyncPolicy.decide(
                     localProgress.durChapterIndex,
                     localProgress.durChapterPos,
@@ -1895,7 +1895,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 )) {
                     ReaderProgressSyncAction.UPLOAD_LOCAL -> {
                         var uploaded = false
-                        AppWebDav.uploadBookProgress(localProgress) { uploaded = true }
+                        LocalBookWebDavRecovery.uploadBookProgress(localProgress) { uploaded = true }
                         if (uploaded) {
                             book.syncTime = System.currentTimeMillis()
                             appDb.bookDao.update(book)
@@ -1987,7 +1987,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 appDb.bookDao.update(book)
                 SourceCallBack.callBackBook(
                     SourceCallBack.SAVE_READ,
-                    appDb.bookSourceDao.getBookSource(sourceId),
+                    SourceHelp.getSource(sourceId) as? LegadoBookSource,
                     book,
                     storedChapter,
                     savedAt.toString(),

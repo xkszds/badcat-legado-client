@@ -109,6 +109,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         val isRunning: Boolean
             get() = activeService != null
 
+        val isPlaying: Boolean
+            get() = activeService?.playing == true
+
         val followReadAloudPosition: Boolean
             get() = activeService?.speechFollowState?.followReadAloudPosition ?: true
 
@@ -233,7 +236,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var engineConfigReady = false
     private var pendingPlaybackStart = false
     private var ttsReady = false
-    private var playing = false
+    @Volatile private var playing = false
     private var timerShouldRun = false
     private var timeMinute = 0
     private var timerInitialized = false

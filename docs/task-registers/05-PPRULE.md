@@ -484,3 +484,14 @@
 - 本次仅提交源码与本类别专属登记/quick-start，提交标记 `[skip ci]`；不触发第一层 workflow，不启动第二层八类验收，不修改 workflow/总完成清单。未访问停用服务器，未操作原始 APK/DEX/原始数据。
 
 ---
+
+
+# 2026-12-30｜第五类编号17续：补齐阅读器宿主缺失依赖与真实 WebDAV 进度传输
+
+- 修复 run #604 剩余的宿主依赖断点：恢复 pinned `SourceCallBack`（330e606c4d57e08adc056ff8ab7a4132c784da9）；`SourceBookActivity` 的书源回调通过 `SourceHelp.getSource(sourceId)` 从现有无损书源目录取回真实 `BookSource`，不再引用不存在的 `appDb.bookSourceDao`。
+- 不恢复已迁移/不存在的 `BaseReadAloudService`。播放状态由现有 `ReadAloudPlaybackService` 单一 owner 暴露 `isPlaying`，`ReadAloud` facade 和 action 13 使用该状态，暂停时不会误判为正在播放。
+- 不恢复缺失的旧 `AppWebDav` / `WebDav` wrapper。阅读进度同步扩展现有 `LocalBookWebDavRecovery` OkHttp/WebDAV transport，复用其 URL/Authorization host 限制；增加本地凭据检查、MKCOL collection 创建、PUT 上传、GET 下载、404 缺失语义及 JSON 校验。凭据检查不发网络请求；只有用户主动触发同步时才发出 WebDAV 请求。本轮没有访问任何服务器。
+- 新增 `ReaderProgressWebDavContractTest`，并扩展 `ReadAloudFacadeContractTest` 锁定新宿主状态 owner 与实际传输接线。测试源码未运行；未执行 Gradle、CI、APK 或设备验收。
+- 分类边界：主归属第五类编号17的 WAP→Canvas 宿主编译闭合；进度同步/朗读是其依赖的第二类既有能力，仅修复共享 facade 接口，不重复登记为第二类功能成果。总完成清单未修改。
+
+---

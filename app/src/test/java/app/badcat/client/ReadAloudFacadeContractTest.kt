@@ -16,6 +16,7 @@ class ReadAloudFacadeContractTest {
         assertTrue(reader.contains("ReadAloud.nextParagraph(this)"))
         assertTrue(reader.contains("ReadAloud.prevChapter(this)"))
         assertTrue(reader.contains("ReadAloud.nextChapter(this)"))
+        assertTrue(reader.contains("if (ReadAloud.isPlaying)"))
         assertTrue(reader.contains("ReadAloud.stop(this)"))
         assertTrue(reader.contains("readAloudSession.updateSnapshot(snapshot)"))
     }
@@ -24,6 +25,10 @@ class ReadAloudFacadeContractTest {
     fun facadeRoutesEveryControlToTheSinglePlaybackService() {
         val facade = projectFile("src/main/java/io/legado/app/model/ReadAloud.kt").readText()
         assertTrue(facade.contains("ReadAloudPlaybackService.start"))
+        assertTrue(facade.contains("val isPlaying: Boolean"))
+        val service = projectFile("src/main/java/io/legado/app/service/ReadAloudPlaybackService.kt").readText()
+        assertTrue(service.contains("val isPlaying: Boolean"))
+        assertTrue(service.contains("activeService?.playing == true"))
         assertTrue(facade.contains("ReadAloudPlaybackService.startParagraph"))
         assertTrue(facade.contains("dispatchParagraphChapter(next)"))
         assertTrue(facade.contains("fun playParagraph("))
