@@ -143,6 +143,20 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun rejectsOversizedBatchItemBeforeAnySingleEnvelopeRebuild() {
+        val oversizedHtml = "x".repeat(BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS + 1)
+        val batch = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":${io.legado.app.utils.GSON.toJson(oversizedHtml)},"url":"https://reader.example/chapter"}]}"""
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(batch))
+
+        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val batchStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")
+        val batchParser = parser.substring(batchStart)
+        assertTrue(batchStart >= 0)
+        assertTrue(batchParser.contains("createBadcatJsRawNovelHtmlResponse(html, url)"))
+        assertTrue(!batchParser.contains("GSON.toJson(itemEnvelope)"))
+        assertTrue(batchParser.indexOf("html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS") < batchParser.indexOf("createBadcatJsRawNovelHtmlResponse(html, url)"))
+    }
+    @Test
     fun rejectsMalformedDuplicateOrOversizedBatchResponses() {
         val duplicate = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7,"bookUrl":"book://one","html":"a","url":"https://reader.example/a"},{"chapterIndex":7,"bookUrl":"book://one","html":"b","url":"https://reader.example/b"}]}"""
         assertNull(parseBadcatJsRawNovelHtmlBatchResponse(duplicate))

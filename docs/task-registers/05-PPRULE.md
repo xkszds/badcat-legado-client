@@ -688,3 +688,12 @@
 - 实际调用链仍是 `WebBook.getContentAwait → JsSourceBook.getContentOrRawResponseAwait → parseBadcatJsRawNovelHtmlResponse → BookContent.analyzeJsRawNovelContent → BookHelp.saveContent`；仅收紧解析入口，不改变 JS scope/mainJs 次数、旧字符串 ABI、批量 typed 协议、缓存 token/save owner 或 WAP 独立链。
 - 新增回归源码覆盖超大单章 envelope 拒绝，并静态断言长度门禁位于 Gson 解析之前。测试未运行；未启动 CI、构建/APK 或设备验收。未访问停用服务器/外部网站，未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：33。
+
+# 第五类专属编号 33｜批量响应逐项限额并移除 JSON 二次序列化/解析（2026-12-30）
+
+- 基线 main：`ea8d2f6e7cc254c16d6f8b17bd213c3042c2552d`；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：批量 envelope 虽有限制 64 Mi 总长度、256 项和 16 Mi HTML 累计量，但逐项 HTML 在进入单章 4 Mi 上限前，会先被复制进临时 `JsonObject`、再次 JSON 序列化，再交给单章 parser 二次解析。一个超过单章 4 Mi 上限、但仍低于批量累计上限的条目，会触发不必要的多份大字符串/JSON 树分配后才被拒绝；批量路径还重复解析每个条目。
+- 修复：抽出共享的 raw HTML/最终 URL 验证构造入口。单章 parser 在解析 JSON 后调用该入口；批量 parser 对每项先检查非空和 4 Mi 单项 HTML 上限，再累加 16 Mi 总量，并直接调用共享入口校验 URL、HTTP(S)、Host、userinfo 与端口。删除临时 JsonObject、GSON.toJson 和单章 parser 二次调用；累计字符数改为 Long，避免累加溢出。
+- 真实调用链不变：`JsSourceBook.getContentBatchAwait → parseBadcatJsRawNovelHtmlBatchResponse → BookContent.analyzeJsRawNovelContent → BatchContentContext.saveTypedRawResponseContents`。旧 `getContentBatch/cacheContent(String)` ABI、单章协议、缓存 token/save owner、WAP 链均不变。
+- 新增回归源码覆盖批量单项 HTML 超限拒绝，并静态锁定批量解析器直接调用共享校验入口、不再构造并二次解析临时 JSON。测试未运行；未启动 CI、构建/APK 或设备验收。未访问停用服务器/外部网站，未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：34。

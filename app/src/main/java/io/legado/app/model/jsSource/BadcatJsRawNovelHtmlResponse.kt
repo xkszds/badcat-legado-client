@@ -30,11 +30,17 @@ internal fun parseBadcatJsRawNovelHtmlResponse(json: String?): BadcatJsRawNovelH
     if (protocol != BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL) return null
     val html = envelope.get("html")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
         ?.asString ?: return null
-    if (html.isBlank() || html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS) return null
     val rawUrl = envelope.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-        ?.asString?.takeIf {
-            it.isNotBlank() && it.length <= BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS
-        } ?: return null
+        ?.asString ?: return null
+    return createBadcatJsRawNovelHtmlResponse(html, rawUrl)
+}
+
+private fun createBadcatJsRawNovelHtmlResponse(
+    html: String,
+    rawUrl: String,
+): BadcatJsRawNovelHtmlResponse? {
+    if (html.isBlank() || html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS) return null
+    if (rawUrl.isBlank() || rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS) return null
     val uri = runCatching { URI(rawUrl).normalize() }.getOrNull() ?: return null
     val scheme = uri.scheme?.lowercase()
     if (scheme != "http" && scheme != "https") return null
@@ -69,7 +75,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
     if (entries.size() > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS) return null
 
     val seen = hashSetOf<Int>()
-    var totalChars = 0
+    var totalChars = 0L
     val result = ArrayList<BadcatJsRawNovelHtmlBatchItem>(entries.size())
     for (entry in entries) {
         val item = entry.takeIf { it.isJsonObject }?.asJsonObject ?: return null
@@ -85,16 +91,12 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
             ?.asString?.takeIf { it.isNotBlank() && it.length <= 4096 } ?: return null
         val html = item.get("html")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
             ?: return null
-        totalChars += html.length
-        if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS) return null
+        if (html.isBlank() || html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS) return null
+        totalChars += html.length.toLong()
+        if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS.toLong()) return null
         val url = item.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
             ?: return null
-        val itemEnvelope = JsonObject().apply {
-            addProperty("protocol", BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL)
-            addProperty("html", html)
-            addProperty("url", url)
-        }
-        val response = parseBadcatJsRawNovelHtmlResponse(GSON.toJson(itemEnvelope)) ?: return null
+        val response = createBadcatJsRawNovelHtmlResponse(html, url) ?: return null
         result += BadcatJsRawNovelHtmlBatchItem(index, bookUrl, response)
     }
     return result
