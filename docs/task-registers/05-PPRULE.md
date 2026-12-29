@@ -441,3 +441,11 @@
 - 回归改为真实 source-header marker 路径（不再只通过 headerMapF 注入），断言 marker 被消费、`useCookieStore=false`、`bypassLoginHeaders=true`、`loginHeaderEligible=false`，并保留显式 target URL Cookie。NOT RUN。
 - 现在 WAP 请求隔离同时覆盖 AnalyzeUrl CookieStore、共享 OkHttp/Cronet CookieStore、Cronet redirect CookieStore 和 SourceLoginSessionRequestClient 登录头；普通 Legado 请求不带 marker，默认行为不变。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。
+
+
+# 第五类专属编号 17｜续：重定向时继续限制 WAP 凭据作用域
+
+- WAP 临时请求的 Cookie/Referer 不仅需要避免借用 CookieStore，也不能在后续重定向中泄露到不匹配的目标。`LegadoCookieStorePolicyTag` 现在保存初始 scheme/host/port/path；共享 `Request.withLegadoCookieStore()` 对 opt-out 请求实施 URL 作用域校验。
+- 跨 Host 或 scheme：同时删除显式 Cookie 与 Referer；跨 port：删除 Referer；同 Host/scheme 但跳出初始 path 前缀：删除 Cookie；初始路径及其下级路径保留相应凭据。策略 tag 跨 OkHttp redirect 与 Cronet redirect 保留；普通 Legado CookieStore merge 不受影响。
+- 新增 `OkHttpSourceRequestClientTest.wapRequestCredentialsAreStrippedWhenRedirectLeavesTheOriginalUrlScope`，覆盖跨 Host、兄弟路径和下级路径。NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。

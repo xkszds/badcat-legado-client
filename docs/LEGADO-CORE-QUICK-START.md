@@ -1,3 +1,11 @@
+# 2026-12-30｜第五类编号 17 续：重定向时继续限制 WAP 凭据作用域
+
+- WAP 请求的显式 Cookie/Referer 现随内部 policy tag 绑定初始请求 URL：跨 Host 或 scheme 重定向时同时剥离 Cookie 与 Referer；跨 port 时剥离 Referer；同 Host/scheme 下跳出原始 path 前缀时剥离 Cookie。初始请求以及原始路径下级资源继续保留明确的 WebView Cookie/Referer。OkHttp 每个 network exchange 与 Cronet 初始/redirect callback 共用同一策略。
+- 新增 transport helper regression 覆盖跨 Host、同 Host 兄弟路径、原始路径下级路径三种情况。源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/数据、未修改 workflow 或总完成清单。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：WAP opt-out 同时绕过已保存书源登录头
 
 - 补齐登录态隔离：WAP 内部 CookieStore opt-out marker 现在也让 AnalyzeUrl 以 headerMapOverride 方式创建请求，SourceRequestFactory 会设置 bypassLoginHeaders=true/loginHeaderEligible=false；SourceLoginSessionRequestClient 因此不会再把同一 sourceId 的已保存登录头附加到 WAP 单页请求。显式 Referer、UA、WebView Cookie 仍保留。

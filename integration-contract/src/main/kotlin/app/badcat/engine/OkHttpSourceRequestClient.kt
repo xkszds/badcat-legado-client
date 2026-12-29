@@ -299,9 +299,16 @@ class OkHttpSourceRequestClient(
             LegadoCookieStoreKeyTag::class.java,
             request.cookieStoreKey?.let(::LegadoCookieStoreKeyTag),
         )
+        val initialCookieUrl = request.url.toHttpUrlOrNull()
         builder.tag(
             LegadoCookieStorePolicyTag::class.java,
-            LegadoCookieStorePolicyTag(request.useCookieStore),
+            LegadoCookieStorePolicyTag(
+                enabled = request.useCookieStore,
+                initialScheme = initialCookieUrl?.scheme,
+                initialHost = initialCookieUrl?.host,
+                initialPort = initialCookieUrl?.port,
+                initialPath = initialCookieUrl?.encodedPath,
+            ),
         )
         builder.tag(
             LegadoCronetRequestPolicyTag::class.java,

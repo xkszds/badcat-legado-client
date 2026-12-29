@@ -27,16 +27,38 @@ interface LegadoCookieStoreJar : CookieJar {
 /** Public request tag preserving the source-key CookieStore namespace across Cronet callbacks. */
 data class LegadoCookieStoreKeyTag(val key: String)
 
-/** Request-specific policy controlling both source-key and URL-domain CookieStore injection. */
-data class LegadoCookieStorePolicyTag(val enabled: Boolean)
+/** Request-specific policy controlling CookieStore injection and redirect credential scope. */
+data class LegadoCookieStorePolicyTag(
+    val enabled: Boolean,
+    val initialScheme: String? = null,
+    val initialHost: String? = null,
+    val initialPort: Int? = null,
+    val initialPath: String? = null,
+)
 
 /**
  * Merge the shared source-key and URL-domain CookieStore into a request unless
- * its AnalyzeUrl transport policy explicitly opts out. The tag is retained over
- * redirects so Cronet callbacks and OkHttp network exchanges share the same rule.
+ * its AnalyzeUrl transport policy explicitly opts out. For opt-out requests,
+ * explicit WAP credentials are retained only within the original URL scope.
  */
 fun Request.withLegadoCookieStore(jar: LegadoCookieStoreJar): Request {
-    if (tag(LegadoCookieStorePolicyTag::class.java)?.enabled == false) return this
+    val policy = tag(LegadoCookieStorePolicyTag::class.java)
+    if (policy?.enabled == false) {
+        val sameHost = policy.initialHost?.equals(url.host, ignoreCase = true) ?: true
+        val sameScheme = policy.initialScheme?.equals(url.scheme, ignoreCase = true) ?: true
+        val samePort = policy.initialPort == null || policy.initialPort == url.port
+        val initialPath = policy.initialPath
+        val pathInScope = initialPath == null || run {
+            val basePath = initialPath.trimEnd('/').ifEmpty { "/" }
+            url.encodedPath == initialPath ||
+                (basePath == "/" && url.encodedPath.startsWith("/")) ||
+                url.encodedPath.startsWith("$basePath/")
+        }
+        val builder = newBuilder()
+        if (!sameHost || !sameScheme || !pathInScope) builder.removeHeader("Cookie")
+        if (!sameHost || !sameScheme || !samePort) builder.removeHeader("Referer")
+        return builder.build()
+    }
     val sourceCookie = tag(LegadoCookieStoreKeyTag::class.java)
         ?.key
         ?.let(jar::loadCookieHeaderForKey)

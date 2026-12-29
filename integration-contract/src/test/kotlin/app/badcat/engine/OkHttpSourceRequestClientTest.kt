@@ -366,6 +366,51 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun wapRequestCredentialsAreStrippedWhenRedirectLeavesTheOriginalUrlScope() {
+        val jar = object : LegadoCookieStoreJar {
+            override fun loadCookieHeader(url: okhttp3.HttpUrl): String = "stored=unexpected"
+            override fun loadCookieHeaderForKey(key: String): String = "source=unexpected"
+            override fun saveLegadoResponse(url: okhttp3.HttpUrl, cookies: List<Cookie>) = Unit
+        }
+        val original = okhttp3.Request.Builder()
+            .url("https://cdn.example/images/cover.jpg?token=1")
+            .header("Cookie", "cdn_session=target-only")
+            .header("Referer", "https://book.example/chapter/2")
+            .tag(
+                LegadoCookieStorePolicyTag::class.java,
+                LegadoCookieStorePolicyTag(
+                    enabled = false,
+                    initialScheme = "https",
+                    initialHost = "cdn.example",
+                    initialPort = 443,
+                    initialPath = "/images/cover.jpg",
+                ),
+            )
+            .build()
+
+        val crossHost = original.newBuilder()
+            .url("https://external.example/assets/cover.jpg")
+            .build()
+            .withLegadoCookieStore(jar)
+        assertEquals(null, crossHost.header("Cookie"))
+        assertEquals(null, crossHost.header("Referer"))
+
+        val siblingPath = original.newBuilder()
+            .url("https://cdn.example/private/cover.jpg")
+            .build()
+            .withLegadoCookieStore(jar)
+        assertEquals(null, siblingPath.header("Cookie"))
+        assertEquals("https://book.example/chapter/2", siblingPath.header("Referer"))
+
+        val descendantPath = original.newBuilder()
+            .url("https://cdn.example/images/cover.jpg/thumb")
+            .build()
+            .withLegadoCookieStore(jar)
+        assertEquals("cdn_session=target-only", descendantPath.header("Cookie"))
+        assertEquals("https://book.example/chapter/2", descendantPath.header("Referer"))
+    }
+
+    @Test
     fun jsoupPostBodyDoesNotInventContentTypeWhenHeaderIsAbsent() = runBlocking {
         val server = ServerSocket(0)
         server.soTimeout = 5_000
