@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import io.legado.app.data.entities.BookSource
+import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.GSON
 import java.net.URI
 
@@ -42,6 +43,10 @@ internal object BadcatWapImageRequestContext {
         val headers = linkedMapOf(
             "Referer" to withoutFragment(referer),
             "User-Agent" to userAgent,
+            // AnalyzeUrl otherwise merges its domain-global CookieStore even when
+            // enabledCookieJar=false. The explicit Cookie header below is the only
+            // credential source allowed for this WAP target URL.
+            AnalyzeUrl.HEADER_SKIP_STORED_COOKIES to "true",
         )
         cookieHeader?.takeIf { it.isNotBlank() }?.let { headers["Cookie"] = it }
 

@@ -1,3 +1,12 @@
+# 2026-12-30｜第五类编号 17 续：隔离 WAP 请求与 Legado 域级 CookieStore
+
+- 固定上游 AnalyzeUrl 的 `setCookie()` 即使在 `enabledCookieJar=false` 时仍会读取 domain-global `CookieStore.getCookie(cookieDomain)`；此前 WAP 临时 BookSource 仍可能把同一注册域名的 Legado 持久/会话 Cookie 与 WebView 按目标 URL 获取的 Cookie 合并。
+- 修复：WAP 图片和相邻章节临时请求头加入内部 opt-out marker；AnalyzeUrl 初始化时消费并删除该 marker，跳过 domain-global CookieStore 合并，但保留 WAP 明确提供的 WebView Cookie、Referer、UA。marker 不进入网络请求头；普通 Legado 请求默认行为不变。
+- 新增 AnalyzeUrl transport regression：安装返回域级 Cookie 的 fake CookieStore，验证 WAP opt-out 请求只发送显式目标 URL Cookie，且 marker 不外泄；扩展 WAP 请求上下文测试。源码 NOT RUN。
+- 原版 DEX 调用链扫描现已补入此前漏扫的非空 `classes3.dex`；六份非空 DEX 均已扫描，未发现新的 novel nextPageRule consumer。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/数据、未修改 workflow 或总完成清单。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：章节请求发布后再刷新导航状态
 
 - 修复 `loadChapter()` 在新 `chapterLoadJob` 赋值前刷新按钮状态的问题。现在先创建并发布请求 Job，再刷新上一章/下一章按钮；finally 仍仅由当前 generation 清空 Job 并恢复按钮。

@@ -414,3 +414,13 @@
 
 ---
 
+
+
+# 第五类专属编号 17｜续：隔离 WAP 请求与 Legado 域级 CookieStore
+
+- 固定上游 `AnalyzeUrl.setCookie()` 的 CookieStore 读取独立于 `enabledCookieJar`：即使临时 BookSource 关闭 CookieJar，仍会按请求 URL 的注册域名读取 domain-global 持久/会话 Cookie，再与请求头 Cookie 合并。仅依赖 `enabledCookieJar=false` 不能保证 WAP 请求只使用 WebView CookieManager 按目标 URL 匹配的 Cookie。
+- 修复：WAP 临时请求头增加内部 `AnalyzeUrl.HEADER_SKIP_STORED_COOKIES` marker；AnalyzeUrl 初始化时消费并删除 marker，后续 `setCookie()` 不查询全局 CookieStore。marker 在构建网络请求前移除，显式目标 URL Cookie、当前章节 Referer 与 WebView UA 保留。图片 `ImageProvider.cacheImage → BookHelp.saveImage → AnalyzeUrl` 和相邻章节 `AnalyzeUrl` 两条请求链均经过同一 helper，因而同时隔离；普通 Legado 请求未带 marker，原有 CookieStore 行为不变。
+- 回归源码：扩展 `BadcatWapImageRequestContextTest` 锁定图片/章节临时 source 携带内部 marker；新增 `AnalyzeUrlSharedTransportTest.internalMarkerSuppressesDomainGlobalCookiesWithoutLeakingToTransport`，fake CookieStore 返回域级 Cookie，断言传输层只收到显式目标 Cookie 且 marker 不外泄。NOT RUN。
+- 原版 DEX 证据补正：此前漏扫的非空 `classes3.dex` 已加入方法/code-item 扫描；六份非空 DEX（classes.dex 至 classes6.dex）均已覆盖，classes3.dex 未发现额外 TransEngine/PPRule 消费者；classes7.dex 仅含空兼容类。原版小说静态 pageRule 的结论保持不变。
+- 同步修正文档中已过时的“尚无原生链接锚点”注释；安全 HTTP(S) 链接已由 Canvas anchor path 支持，危险链接与嵌入控件仍 fail closed。
+- 仅完成源码静态审查与回归源码编写；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI。未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。

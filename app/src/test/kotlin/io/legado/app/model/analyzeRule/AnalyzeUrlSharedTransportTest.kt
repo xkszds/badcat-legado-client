@@ -102,6 +102,39 @@ class AnalyzeUrlSharedTransportTest {
     }
 
     @Test
+    fun internalMarkerSuppressesDomainGlobalCookiesWithoutLeakingToTransport() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        CookieStore.install(object : CookieStoreBackend {
+            override fun getCookie(url: String): String = "domain_global=must_not_leak"
+            override fun getPersistentCookie(url: String): String = "domain_global=must_not_leak"
+            override fun getSessionCookie(url: String): String = ""
+            override fun saveResponseCookies(url: String, cookies: List<Cookie>) = Unit
+            override fun removeCookieKey(url: String, key: String) = Unit
+            override fun setCookie(url: String, cookie: String) = Unit
+            override fun replaceCookie(url: String, cookie: String) = Unit
+            override fun removeForUrl(url: String) = Unit
+            override fun clearPersistentCookies() = Unit
+        })
+        AnalyzeUrlHttpRuntime.install(
+            recordingClient(captured),
+            SourceRequestRateLimiter { _, _ -> Unit },
+        )
+
+        AnalyzeUrl(
+            "https://cdn.example/image.png",
+            headerMapF = linkedMapOf(
+                "Referer" to "https://book.example/chapter/2",
+                "Cookie" to "target_url_cookie=webview",
+                AnalyzeUrl.HEADER_SKIP_STORED_COOKIES to "true",
+            ),
+        ).getByteArrayAwait()
+
+        val headers = captured.single().headers
+        assertEquals("target_url_cookie=webview", headers["Cookie"])
+        assertNull(headers[AnalyzeUrl.HEADER_SKIP_STORED_COOKIES])
+    }
+
+    @Test
     fun skipRateLimitOnlySkipsTextRequestAdmission() = runBlocking {
         val limiterCalls = java.util.concurrent.atomic.AtomicInteger()
         val client = object : SourceRequestClient {

@@ -92,7 +92,7 @@ Still not implemented: pageJs, pageJsForSingleHtml execution, nextPageRule pagin
 
 ## Novel versus comic rule execution: full business-DEX call-site pass (2026-12-30)
 
-The companion `com.hhm.verticalsearch.zip` was materialized read-only and all five non-empty recovered business DEX files (`classes.dex`, `classes2.dex`, `classes4.dex`, `classes5.dex`, `classes6.dex`) were scanned at method/code-item level. `classes7.dex` contains only the compatibility `LEmpty` class.
+The companion `com.hhm.verticalsearch.zip` was materialized read-only and all six non-empty DEX files (`classes.dex`, `classes2.dex`, `classes3.dex`, `classes4.dex`, `classes5.dex`, `classes6.dex`) were scanned at method/code-item level. The additional `classes3.dex` scan found no additional TransEngine/PPRule runtime call sites. `classes7.dex` contains only the compatibility `LEmpty` class.
 
 ### Novel TOC
 

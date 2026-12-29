@@ -121,14 +121,19 @@ class AnalyzeUrl(
     var serverID: Long? = null
         private set
     private val enabledCookieJar = source?.enabledCookieJar == true
+    private var includeStoredCookies = true
 
     init {
         coroutineContext = coroutineContext.minusKey(ContinuationInterceptor)
         val selectedHeaders = headerMapF ?: runScriptWithContext(coroutineContext) {
             source?.getHeaderMap(hasLoginHeader && isLoginHeaderSite(mUrl))
         }.orEmpty()
-        sourceHeaders = LinkedHashMap(selectedHeaders)
-        headerMap.putAll(selectedHeaders)
+        val effectiveHeaders = LinkedHashMap(selectedHeaders)
+        // WAP one-off requests already carry the URL-scoped WebView Cookie header.
+        // Consume this internal marker before publishing any headers to transport.
+        includeStoredCookies = effectiveHeaders.remove(HEADER_SKIP_STORED_COOKIES) != "true"
+        sourceHeaders = LinkedHashMap(effectiveHeaders)
+        headerMap.putAll(effectiveHeaders)
         // The lowercase source-level proxy key is transport metadata, not an HTTP header.
         headerMap.remove("proxy")
         initUrl()
@@ -294,7 +299,9 @@ class AnalyzeUrl(
     }
 
     private fun setCookie() {
-        val cookie = CookieStore.getCookie(cookieDomain)
+        // enabledCookieJar controls the source CookieJar marker, not this separate
+        // domain-global CookieStore lookup. WAP one-off requests opt out explicitly.
+        val cookie = if (includeStoredCookies) CookieStore.getCookie(cookieDomain) else ""
         if (cookie.isNotEmpty()) {
             CookieManager.mergeCookies(cookie, headerMap["Cookie"])?.let { headerMap["Cookie"] = it }
         }
@@ -577,6 +584,9 @@ class AnalyzeUrl(
     }
 
     companion object {
+        /** Internal source-header marker consumed by this adapter; never sent over HTTP. */
+        const val HEADER_SKIP_STORED_COOKIES = "X-Badcat-Internal-Skip-Stored-Cookies"
+
         @JvmField
         val paramPattern = LegadoUrlOptionPattern.paramPattern
 

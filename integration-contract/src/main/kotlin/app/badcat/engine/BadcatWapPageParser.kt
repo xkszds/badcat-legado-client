@@ -124,9 +124,9 @@ object BadcatWapPageParser {
     }
 
     /**
-     * Returns only a static HTML fragment safe for the current Canvas text/image
-     * model. Until native link anchors exist, interactive or embedded content
-     * is rejected rather than silently stripped or flattened.
+     * Returns a static HTML fragment safe for the current Canvas text/image/link
+     * model. Unsafe links and embedded controls are rejected rather than stripped
+     * or flattened; safe HTTP(S) anchors are preserved for the native link path.
      */
     fun extractSafeNovelContentHtml(
         document: SourceDocument,
