@@ -10,6 +10,13 @@ import io.legado.app.help.book.isWebFile
 import io.legado.app.model.Debug
 import io.legado.app.model.analyzeRule.AnalyzeRule
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setCoroutineContext
+import app.badcat.client.runtime.BadcatPpRuleCatalogStore
+import app.badcat.engine.BadcatPpRuleEvaluator
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceDocument
+import io.legado.app.help.book.isAudio
+import io.legado.app.help.book.isOnLineTxt
+import io.legado.app.help.book.isVideo
 import io.legado.app.utils.DebugLog
 import io.legado.app.utils.HtmlFormatter
 import io.legado.app.utils.NetworkUtils
@@ -171,6 +178,52 @@ object BookInfo {
                     bookSource.bookSourceUrl,
                     "└" + TextUtils.join("，\n", book.downloadUrls!!)
                 )
+            }
+        }
+        applyBadcatBookIdentityRules(
+            book = book,
+            bookSource = bookSource,
+            body = body,
+            redirectUrl = redirectUrl,
+            canReName = canReName,
+        )
+    }
+
+    /**
+     * Apply only the original novel name/author selectors to the same raw
+     * detail response already owned by the ordinary Legado request lifecycle.
+     * Missing or unsupported PPRule data leaves the parsed Legado values intact.
+     */
+    private suspend fun applyBadcatBookIdentityRules(
+        book: Book,
+        bookSource: BookSource,
+        body: String,
+        redirectUrl: String,
+        canReName: Boolean,
+    ) {
+        if (book.isAudio || book.isVideo || book.isOnLineTxt || book.isImage || book.isWebFile) return
+        val catalog = when (val loaded = BadcatPpRuleCatalogStore.load(appCtx)) {
+            is EngineResult.Failure -> return
+            is EngineResult.Success -> loaded.value
+        }
+        val item = when (val selected = catalog.selectForUrl(redirectUrl)) {
+            is EngineResult.Failure -> return
+            is EngineResult.Success -> selected.value ?: return
+        }
+        if (item.dataTypeValue != 0) return
+        val document = SourceDocument(redirectUrl, body)
+        item.bookNameRule?.let { rule ->
+            if (canReName || book.name.isEmpty()) {
+                val value = (BadcatPpRuleEvaluator.extractScalar(document, rule) as? EngineResult.Success)
+                    ?.value?.takeIf(String::isNotBlank)
+                value?.let { BookHelp.formatBookName(it) }?.takeIf(String::isNotEmpty)?.let { book.name = it }
+            }
+        }
+        item.authorRule?.let { rule ->
+            if (canReName || book.author.isEmpty()) {
+                val value = (BadcatPpRuleEvaluator.extractScalar(document, rule) as? EngineResult.Success)
+                    ?.value?.takeIf(String::isNotBlank)
+                value?.let { BookHelp.formatBookAuthor(it) }?.takeIf(String::isNotEmpty)?.let { book.author = it }
             }
         }
     }

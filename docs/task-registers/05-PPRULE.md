@@ -269,3 +269,14 @@
 - 未打包原版 WAP `js.proto` 搜索 bundle，未添加搜索结果注入或用户入口；因此完整网页搜索模式尚未启用。下一步先把经 SHA/MD5 校验的原版 bundle 可靠入库并建立页面注入生命周期，再接目标 Host 的详情/目录/正文处理与 Canvas 结构交付。
 - 未访问服务器、未修改 workflow、未操作原始 APK/DEX/原始数据。
 - 下一条第五类专属编号：14。
+
+
+# 第五类专属编号 14｜恢复误删的离线 PPRule 资产与详情/正文生产调用链
+
+- 日期：2026-12-29；基线 main：`4f2b39e322d3cfb8b97e5a08010386a7e1cbc9bf`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：main 提交 `24ff3b28cf247b1543f840cb055841bc1bc7755e` 删除了 `app/src/main/assets/pprule/trans.proto.br`、`BadcatPpRuleCatalogStore.kt`、其 Robolectric 测试和 Application 启动预加载，并从 `BookInfo`/普通源 `BookContent` 移除 PPRule hook；但同一提交仍保留 `BookChapterList` 对缺失 Store 的引用与目录 PPRule 调用。结果是离线规则目录不可加载、目录路径存在未解析依赖，详情/正文也退回纯 Legado 解析。
+- 修复：从已验证历史 Git blob 恢复原版 69,736-byte `trans.proto.br`（SHA-256 `501121cc2ef0b2c927b7f18da803ac3e62c21cd01abe7f23d08fb2056b4adffd`）；恢复 `BadcatPpRuleCatalogStore` 的 IO 解码、SHA-256 校验、只读快照缓存和失败可重试；恢复 Application 启动预加载/typed log；恢复普通源 `BookInfo` 对同一 raw detail HTML 的 Host 书名/作者规则，以及普通源 `BookContent` 对每页 raw HTML 的 Host contentRule hook。
+- 保持原有边界：仅小说 dataType=0；普通源请求、最终 redirect URL、Cookie/登录、BookHelp token/缓存/保存 owner 不变；PPRule 无匹配/失败/空结果回退 Legado；含链接、表单、媒体、onclick 的正文 fragment 继续 fail closed；JS 源不伪装为 raw HTML，不重复请求；目录仍交由 Legado TocRule 提取字段与既有排序/分页逻辑。
+- 另将 WAP bridge asset 替换为从原始 APK 提取的原版 5,530-byte `WebViewJavascriptBridge.js`；当前 native transport 仍限制只处理 `onBookInfo`，原版 `js.proto` 搜索 bundle 与网页详情/目录/正文到 Canvas 的链路仍未接入。
+- 回归源码：恢复 packaged-asset Store 测试；既有 `LegadoBookContentProcessorContractTest` 的正文、详情和目录生产调用顺序断言重新对应生产代码。仅完成静态源码审查；Gradle/JUnit/Robolectric/Instrumentation/API28/API35/第一层 CI/第二层验收/APK 未运行。未修改 workflow、未触发/取消 CI、未访问服务器、未修改原始 APK/DEX/数据。
+- 下一条第五类专属编号：15。

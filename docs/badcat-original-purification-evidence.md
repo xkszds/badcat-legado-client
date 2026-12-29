@@ -277,3 +277,9 @@ The original APK and DEX were inspected read-only. This adds method-level transp
 ### WAP target context regression correction
 
 The initial tracker implementation would have allowed a back navigation to the search-results URL to overwrite the selected novel Host. The production ViewModel now delegates to a pure JVM tracker that remembers the search page URL separately, updates the selected target Host across redirects, and leaves the selected context intact when returning to search results. Regression sources cover target binding, redirects, search-page redirects before selection, and back navigation. Not executed.
+
+
+## 2026-12-29 regression recovery｜PPRule production path and original WAP bridge
+
+- Mainline commit `24ff3b28cf247b1543f840cb055841bc1bc7755e` removed the packaged `trans.proto.br`, its Android catalog store/startup preload, and the ordinary-source BookInfo/BookContent hooks while leaving the TOC hook in place. Task 14 restored the verified 69,736-byte asset and these production call paths from the verified historical source baseline.
+- The original APK `assets/WebViewJavascriptBridge.js` is restored as the packaged bridge script (5,530 bytes; source APK SHA-256 `9eedbf1938ccb7956d1cf11596046248f14a7cc99fec894c32d2fef61f50f69c`). This is separate from the still-unpackaged `assets/js.proto` WAP search bundle (407,556 bytes); no claim is made that WAP result purification or webpage-to-Canvas reading is complete.

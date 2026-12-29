@@ -1,3 +1,10 @@
+# 2026-12-29｜第五类专属编号 14：恢复误删的离线 PPRule 资产与生产调用链
+
+- 对照 task 11 的已接入状态与 main tree，发现提交 `24ff3b28cf247b1543f840cb055841bc1bc7755e` 在保留 `BookChapterList` PPRule 调用的同时，删除了 `trans.proto.br`、`BadcatPpRuleCatalogStore`、应用启动预加载以及 `BookInfo`/`BookContent` 两条生产接入；导致目录链引用缺失类、真实 Host 规则无法加载，详情/正文静默退回 Legado。
+- 从已验证历史 Git blob 恢复原版 `trans.proto.br`（69,736 bytes；SHA-256 `501121cc2ef0b2c927b7f18da803ac3e62c21cd01abe7f23d08fb2056b4adffd`），恢复 AssetManager 有界解码/缓存、启动预加载、普通源详情书名/作者与正文 raw HTML PPRule hook；保留 Legado selector fallback、JS 源隔离和交互链接 fail-closed。
+- 将 `WebViewJavascriptBridge.js` 从重建兼容副本替换为原版 APK 中提取的 5,530-byte 脚本；queue transport 仍只允许 `onBookInfo`，不开放任意 handler。
+- 静态调用链和文件/资产摘要核对完成；Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI 均未运行。未修改 workflow、未访问服务器、未操作原始 APK/DEX/数据。总完成清单的验证栏未改写。
+
 # 2026-12-29｜第五类专属编号 13：接入原版 WAP JSBridge queue transport 与 onBookInfo 上下文
 
 - 非 reader WebView 仅在显式 `badcat_wap_search` 模式下加载原版协议兼容的 `WebViewJavascriptBridge.js` 副本；拦截 `yy://__QUEUE_MESSAGE__/` 后调用 `_fetchQueue()`，再拦截 `yy://return/_fetchQueue/<payload>`。未知或畸形 `yy://` 不交给外部应用。

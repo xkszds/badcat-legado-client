@@ -20,6 +20,11 @@ import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setChapter
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setCoroutineContext
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setNextChapterUrl
 import io.legado.app.model.analyzeRule.AnalyzeUrl
+import app.badcat.client.runtime.BadcatPpRuleCatalogStore
+import app.badcat.engine.BadcatPpRuleEvaluator
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceDocument
+import org.jsoup.Jsoup
 import io.legado.app.utils.HtmlFormatter
 import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.mapAsync
@@ -218,6 +223,47 @@ object BookContent {
         return contentStr
     }
 
+    /**
+     * Apply the local Badcat novel selector only to the actual raw response
+     * for an ordinary Legado source. Unsupported structures are left to the
+     * existing Legado ContentRule path; notably, links are not discarded while
+     * the Canvas link-anchor model is still unavailable.
+     */
+    private suspend fun resolveBadcatPpRuleContent(
+        book: Book,
+        chapter: BookChapter,
+        redirectUrl: String,
+        rawHtml: String,
+    ): String? {
+        if (book.isAudio || book.isVideo || book.isOnLineTxt || chapter.isVolume ||
+            chapter.url == book.bookUrl
+        ) return null
+        val catalog = when (val loaded = BadcatPpRuleCatalogStore.load(appCtx)) {
+            is EngineResult.Failure -> return null
+            is EngineResult.Success -> loaded.value
+        }
+        val item = when (val selected = catalog.selectForUrl(redirectUrl)) {
+            is EngineResult.Failure -> return null
+            is EngineResult.Success -> selected.value ?: return null
+        }
+        if (item.dataTypeValue != 0) return null
+        val rule = item.contentRule ?: return null
+        val selectedHtml = when (val extracted = BadcatPpRuleEvaluator.extractContentHtml(
+            SourceDocument(redirectUrl, rawHtml),
+            rule,
+        )) {
+            is EngineResult.Failure -> return null
+            is EngineResult.Success -> extracted.value ?: return null
+        }
+        val fragment = Jsoup.parseBodyFragment(selectedHtml, redirectUrl)
+        if (fragment.select(
+                "a, area, button, input, select, textarea, iframe, object, embed, video, audio, [onclick]",
+            ).isNotEmpty()
+        ) return null
+        if (fragment.text().isBlank() && fragment.select("img").isEmpty()) return null
+        return selectedHtml
+    }
+
     @Throws(Exception::class)
     private suspend fun analyzeContent(
         book: Book,
@@ -239,7 +285,8 @@ object BookContent {
         val nextUrlList = arrayListOf<String>()
         analyzeRule.setChapter(chapter)
         //获取正文
-        var content = analyzeRule.getString(contentRule.content, unescape = false)
+        val badcatContent = resolveBadcatPpRuleContent(book, chapter, redirectUrl, body)
+        var content = badcatContent ?: analyzeRule.getString(contentRule.content, unescape = false)
         if (!book.isAudio && !book.isVideo) { //音频和视频获取的是链接，不需要html格式化
             val useHtmlMap = mutableMapOf<String, String>()
             if (AppConfig.adaptSpecialStyle) {
