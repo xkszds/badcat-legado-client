@@ -149,9 +149,10 @@ class BadcatWapReaderActivity : ComponentActivity() {
                         LegadoPageLinkTargetResolver.canonicalDocumentUrl(chapterUrl, it.url) == resolved.documentUrl
                     }
                     when {
-                        targetChapter != null -> loadChapter(targetChapter)
+                        targetChapter != null && resolved.fragment == null -> loadChapter(targetChapter)
+                        targetChapter != null -> statusView.text = "目标章节的页内锚点暂未接入"
                         resolved.documentUrl == LegadoPageLinkTargetResolver.canonicalDocumentUrl(chapterUrl, chapterUrl) ->
-                            statusView.text = "本章内锚点暂未接入"
+                            statusView.text = if (resolved.fragment == null) "链接指向当前章节" else "本章内锚点暂未接入"
                         else -> runCatching {
                             startActivity(
                                 Intent(this@BadcatWapReaderActivity, SourceOpenUrlConfirmActivity::class.java)
