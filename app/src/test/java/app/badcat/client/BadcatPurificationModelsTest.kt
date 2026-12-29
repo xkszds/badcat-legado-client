@@ -232,5 +232,14 @@ class BadcatPurificationModelsTest {
         )
     }
 
+    @Test
+    fun purificationSettingsDescribeOnlyNonReaderWebViewScriptScope() {
+        val source = File("src/main/java/app/badcat/client/BadcatPurificationActivity.kt").readText()
+        assertTrue(source.contains("启用已配置的网页过滤脚本"))
+        assertTrue(source.contains("仅控制非阅读器 WebView 页面上已配置过滤脚本的注入。"))
+        assertTrue(source.contains("不参与 Canvas 正文阅读"))
+        assertFalse(source.contains("网页阅读场景"))
+    }
+
 
 }

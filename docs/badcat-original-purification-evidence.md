@@ -326,3 +326,11 @@ The initial tracker implementation would have allowed a back navigation to the s
 ## 2026-12-29｜第五类编号 15：WAP 单章原生 Canvas handoff
 
 WAP 章节页面完成 PPRule contentRule 与 pinned ChapterContent parser 后，已自动启动独立 Canvas-only BadcatWapReaderActivity。它使用 detail+chapter session 中的结构化 ChapterContent，创建内存态 Legado 模型 bundle 并复用既有 measured Canvas pipeline；不写 Room、不调用伪造 source DAO、不恢复 reader WebView。新增 UTF-16 image-anchor → generated HTML offset 投影、属性转义、surrogate boundary 和资源大小安全限制。链接/交互仍 fail closed；多页 TOC/正文与下一章抓取、跨 Host 图片请求上下文仍未闭合。所有回归源码未运行。
+
+
+## 2026-12-30｜原版 AdBlock / AdMark 页面脚本资产交叉核验
+
+- 对用户 Library 中只读原版 APK 坏坏猫_1.5.0.5(2).apk 做 ZIP 资产清单检查：3,177 个 entries。相关 JavaScript 资产包括通用 assets/WebViewJavascriptBridge.js（5,530 bytes）与 assets/js.proto（407,556 bytes）；另有 assets/AdDex.4.0.1.dex，它不是页面脚本。
+- 在 WebViewJavascriptBridge.js 与 js.proto 原始字节中均未找到 getInfoFromJS、onDeleteAd、adMark、handleAdBlock 或 AD_BLOCK 字符串。js.proto 是独立 WAP 搜索结果 bundle，不能冒充 AdBlock 注入脚本。
+- 因此原版 DEX 中已确认的 getInfoFromJS / onDeleteAd 只证明 Native bridge 调用契约，不足以还原网站页面侧注册函数或 DOM 删除逻辑。adBlockJsInject 来自 issued response 的服务数据；在服务器停用且禁止访问的约束下，不从网络取回、不伪造替代。
+- 本次只读检查未修改原始 APK/DEX/原始数据，未访问服务器、未执行 APK。

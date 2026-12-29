@@ -58,3 +58,13 @@
   - 尚未闭合：原版完整页面侧 AdBlock JS / getInfoFromJS 实现、AdMark issued/report 网络契约与认证、JSBridge queue transport、adMark handler/确认 UI、页面侧 onDeleteAd DOM 删除实现，以及与当前非 reader WebView host 的真实端到端验收。不得猜测私有 API、伪造凭据、将 markRules 当 CSS/JS 执行。
 - 证据来源：用户 Library 中原版坏坏猫 1.5.0.5 APK 与脱壳 DEX ZIP，只读解析；对应详细记录见 `docs/badcat-original-purification-evidence.md`。未修改 APK/DEX/原始数据，未访问服务器，未运行 Gradle/JUnit/Instrumentation/API28/35/CI，未构建 APK。
 - 下一条第四类专属编号：4。
+
+
+## 第四类专属编号 4｜明确 AdBlock 设置仅作用于非阅读器 WebView（2026-12-30）
+
+- 第二类任务 818/819 已物理退役正文 reader WebView renderer/fallback，820 已将第四类 adapter 与 reader lifecycle 解耦；但广告设置页仍把脚本描述为“网页阅读场景”能力，容易误导为 Canvas 正文阅读仍会执行该脚本。
+- 修正设置页开关名称与说明：明确它只控制非阅读器 WebView 中用户已配置的网页过滤脚本；Canvas 正文阅读不消费该设置。没有扩大脚本注入范围，也没有把手动脚本配置描述为原版 AdBlock URL-pattern 自动净化已完成。
+- 只读复核原版 APK（3,177 个 ZIP entries）：相关独立资源为通用 assets/WebViewJavascriptBridge.js 与 WAP 搜索用途的 assets/js.proto；两者均不包含 getInfoFromJS 或 onDeleteAd 字符串。DEX 已确认的 handler 名称与 payload 形状不足以恢复页面侧函数实现。没有访问服务器。
+- 仍未闭合：原版 AdBlock getInfoFromJS 页面实现/完整注入脚本、AdMark issued/report 与认证、adMark bridge/确认 UI、页面侧 onDeleteAd DOM 删除语义和非 reader WebView 端到端验收。不得用猜测 CSS selector、DOM 删除脚本或私有 API 替代证据。
+- 新增 BadcatPurificationModelsTest.purificationSettingsDescribeOnlyNonReaderWebViewScriptScope 回归源码；未运行 Gradle/JUnit/Instrumentation/CI，未构建 APK。未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据。
+- 下一条第四类专属编号：5。

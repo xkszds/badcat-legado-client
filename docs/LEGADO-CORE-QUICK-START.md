@@ -1,3 +1,12 @@
+# 2026-12-30｜第四类编号4：明确 AdBlock 设置仅作用于非阅读器 WebView
+
+- 设置页不再把注入脚本描述成正文“网页阅读”能力；开关明确控制用户配置的非 reader WebView 页面脚本，不参与 Canvas 正文阅读。
+- 只读检查原版 APK 资产：通用 WebViewJavascriptBridge 与 WAP 搜索 bundle 不是 AdBlock 页面脚本；没有从 APK 资产中恢复出 getInfoFromJS/onDeleteAd 的页面侧实现。未访问停用服务器。
+- 新增 UI 范围回归源码；NOT RUN。使用 [skip ci]，未启动 CI/Gradle/APK/设备验收。第四类编号4不代表 AdBlock/AdMark 端到端闭环完成。
+- 仍待恢复页面侧 AdBlock JS、AdMark issued/report 合法服务契约、adMark 确认链与 onDeleteAd DOM 删除实现。
+- 下一条第四类专属编号：5。
+
+---
 # 2026-12-30｜第五类编号17续：处理 run #604 的剩余源码级级联诊断
 
 - 复核 run #604 的完整 Kotlin 诊断清单：`LegadoPageHtmlSpannedParser` 在 `TagHandler.handleTag` 结束后缺少类闭合，导致后续 CSS span、selector、normalize helpers 被错误嵌套，并连锁产生 `LegadoPageHtmlLayoutProducer`、`LegadoPageCssFontResolver` 的大量未解析引用。前一提交已补齐 TagHandler 闭合，使 CssElement/后续 helpers 回到 parser object 作用域；CSS joinToString 的换行字面量也已修正。旧 run 的 450 条诊断是修复前的历史日志，不代表当前源码仍有 450 个独立问题。

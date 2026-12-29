@@ -54,17 +54,17 @@ class BadcatPurificationActivity : Activity() {
         val scroll = ScrollView(this)
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val enabled = Switch(this).apply {
-            text = "启用网页广告过滤"
+            text = "启用已配置的网页过滤脚本"
             textSize = 16f
             setTextColor(ink)
             isChecked = coordinator.webViewAdFilterEnabled()
             setOnCheckedChangeListener { _, checked -> coordinator.setWebViewAdFilterEnabled(checked) }
         }
-        body.addView(sectionCard("过滤开关", "控制网页阅读场景中的广告过滤注入。") {
+        body.addView(sectionCard("过滤开关", "仅控制非阅读器 WebView 页面上已配置过滤脚本的注入。") {
             addView(enabled)
         })
         body.addView(TextView(this).apply {
-            text = "仅对 HTTP/HTTPS 网页执行已保存的注入脚本。关闭或未配置脚本时，不会改动网页原有 JavaScript 设置。"
+            text = "仅对非阅读器 WebView 承载的 HTTP/HTTPS 网页执行已保存的注入脚本。关闭或未配置脚本时，不会改动网页原有 JavaScript 设置。"
             textSize = 12f; setTextColor(muted); setPadding(0, dp(6), 0, dp(14))
         })
         body.addView(TextView(this).apply {
@@ -78,7 +78,7 @@ class BadcatPurificationActivity : Activity() {
             setText(coordinator.snapshot().webViewInjectionScript.orEmpty())
             hint = "粘贴已确认来源的网页注入脚本"
         }
-        body.addView(sectionCard("网页注入配置", "仅保存你确认来源的脚本；注入内容会在受支持的网页阅读场景中使用。") {
+        body.addView(sectionCard("网页注入配置", "仅保存你确认来源的脚本；当前仅供非阅读器 WebView 页面使用，不参与 Canvas 正文阅读。") {
             addView(scriptInput, LinearLayout.LayoutParams(-1, dp(150)))
         })
         body.addView(actionRow("保存脚本") {
