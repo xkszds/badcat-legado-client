@@ -87,6 +87,8 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(batch.indexOf("saveTypedRawResponseContent") < batch.indexOf("batchContext.close()"))
         assertTrue(jsSourceEngine.contains("val scope = buildScope(args)"))
         assertTrue(jsSourceEngine.contains("rawResponse = typedExists"))
+        assertTrue(batchContext.contains("private val batchBookUrl: String = book.bookUrl"))
+        assertTrue(batchContext.contains("private val batchSourceUrl: String = bookSource.bookSourceUrl"))
         assertTrue(batchContext.contains("fun resolveChapter(chapterIndex: Int, bookUrl: String)"))
         assertTrue(batchContext.contains("fun enableTypedRawResponseMode()"))
         assertTrue(batchContext.contains("fun saveTypedRawResponseContent"))
