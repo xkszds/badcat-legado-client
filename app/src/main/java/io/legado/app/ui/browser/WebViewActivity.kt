@@ -58,6 +58,7 @@ import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.webView.PooledWebView
 import io.legado.app.help.webView.WebViewPool
 import io.legado.app.help.webView.WebViewPool.BLANK_HTML
+import app.badcat.engine.BadcatWapBridgeProtocol
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
 import io.legado.app.help.webView.toWebViewRequestConfig
 import io.legado.app.model.Download
@@ -75,6 +76,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     companion object {
         // 是否输出日志
         var sessionShowWebLog = false
+        const val EXTRA_BADCAT_WAP_SEARCH = "badcat_wap_search"
+        private const val BADCAT_WAP_BRIDGE_ASSET = "badcat/wap/WebViewJavascriptBridge.js"
     }
 
     private lateinit var pooledWebView: PooledWebView
@@ -91,6 +94,12 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var pendingWebOrientation: Int? = null
     private var wasScreenOff = false
     private var needClearHistory = true
+    private var wapBridgeDocumentUrl: String? = null
+    private val isBadcatWapSearch: Boolean
+        get() = intent.getBooleanExtra(EXTRA_BADCAT_WAP_SEARCH, false)
+    private val badcatWapBridgeScript: String by lazy {
+        assets.open(BADCAT_WAP_BRIDGE_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
     private val saveImage = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             ACache.get().put(imagePathKey, uri.toString())
@@ -512,6 +521,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
 
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            if (isBadcatWapSearch) {
+                wapBridgeDocumentUrl = null
+                url?.let(viewModel::observeBadcatWapNavigation)
+            }
             hideCustomView()
             pendingWebOrientation = null
             if (needClearHistory) {
@@ -526,6 +539,12 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             super.onPageFinished(view, url)
             // The document created after onPageStarted may replace its injected globals.
             view?.evaluateJavascript(basicJs, null)
+            if (isBadcatWapSearch && view != null && !url.isNullOrBlank() && wapBridgeDocumentUrl != url) {
+                // Scoped to the explicitly launched WAP-search browser, before its page bundle runs.
+                wapBridgeDocumentUrl = url
+                view.evaluateJavascript(badcatWapBridgeScript, null)
+                viewModel.observeBadcatWapNavigation(url)
+            }
             val cookieManager = CookieManager.getInstance()
             url?.let {
                 CookieStore.setCookie(it, cookieManager.getCookie(it))
@@ -549,6 +568,23 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
 
         private fun shouldOverrideUrlLoading(url: Uri): Boolean {
+            if (isBadcatWapSearch) {
+                when (val bridge = BadcatWapBridgeProtocol.inspectUrl(url.toString())) {
+                    BadcatWapBridgeProtocol.InterceptResult.QueueSignal -> {
+                        currentWebView.evaluateJavascript(
+                            "window.WebViewJavascriptBridge && window.WebViewJavascriptBridge._fetchQueue();",
+                            null,
+                        )
+                        return true
+                    }
+                    is BadcatWapBridgeProtocol.InterceptResult.QueueMessages -> {
+                        bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)
+                        return true
+                    }
+                    is BadcatWapBridgeProtocol.InterceptResult.Rejected -> return true
+                    null -> Unit
+                }
+            }
             return when (url.scheme) {
                 "http", "https" -> false
                 "legado", "yuedu" -> {
