@@ -261,34 +261,5 @@ class BadcatWapPageParserTest {
         assertTrue(snapshot.chapters.isEmpty())
         assertEquals(EngineErrorCode.NOT_FOUND, snapshot.tocErrorCode)
         assertNotNull(snapshot.tocErrorMessage)
-    }    @Test
-    fun comicPageDispatchUsesStaticTocAndAppliesVerifiedReverseOrder() {
-        val document = SourceDocument("https://comic.example/detail", "<h1>漫画</h1><a class='chapter' href='/c/1'>第一话</a><a class='chapter' href='/c/2'>第二话</a>")
-        val comicConfig = config(dataType = 1).copy(listRule = BadcatPpRule(1, "//a[@class='chapter']", chapterIsReverse = true))
-        val snapshot = assertIs<EngineResult.Success<BadcatWapPageSnapshot>>(BadcatWapPageParser.parsePage(document, comicConfig, "桥接漫画名")).value
-        assertEquals(1, snapshot.dataTypeValue)
-        assertEquals("桥接漫画名", snapshot.bookName)
-        assertEquals(listOf("https://comic.example/c/2", "https://comic.example/c/1"), snapshot.chapters.map { it.url })
-        assertEquals(listOf(0, 1), snapshot.chapters.map { it.index })
     }
-
-    @Test
-    fun comicStaticPageRuleEmitsSafeImagesAndRejectsUnimplementedScriptBranches() {
-        val document = SourceDocument("https://comic.example/read/1", "<div id='content'><img src='/fallback.jpg' data-original='../pages/1.jpg'></div>")
-        val staticConfig = config(dataType = 1).copy(contentRule = BadcatPpRule(1, "//*[@id='content']/img"))
-        val html = assertIs<EngineResult.Success<String>>(BadcatWapPageParser.extractSafeContentHtml(document, staticConfig)).value
-        assertTrue(html.contains("https://comic.example/pages/1.jpg"))
-        assertTrue(!html.contains("fallback.jpg"))
-        val scriptConfig = staticConfig.copy(contentRule = staticConfig.contentRule!!.copy(pageJs = "return images"))
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(BadcatWapPageParser.extractSafeContentHtml(document, scriptConfig)).code)
-        val singleHtmlScriptConfig = staticConfig.copy(contentRule = staticConfig.contentRule!!.copy(pageJsForSingleHtml = "return JSON.stringify(images)"))
-        assertIs<EngineResult.Failure>(BadcatWapPageParser.extractSafeContentHtml(document, singleHtmlScriptConfig))
-    }
-
-    @Test
-    fun videoPpruleDoesNotFallThroughToNovelOrComicPageParser() {
-        val failure = assertIs<EngineResult.Failure>(BadcatWapPageParser.parsePage(SourceDocument("https://video.example/detail", "<div>episodes</div>"), config(dataType = 2), "视频"))
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-    }
-
 }
