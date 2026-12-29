@@ -1,3 +1,10 @@
+# 2026-12-30｜第五类编号 17 续：空锚点列表的不完整快照必须 fail closed
+
+- 复核 Canvas projection 发现：图片/链接完整性标记仅在对应锚点列表非空时检查。若解析器丢失了全部锚点、列表为空但 `*AnchorsComplete=false`，projection 会把不完整正文误判为完整内容。
+- 修正为无条件检查 image/link completeness 标记；新增空列表 + incomplete 标记的回归源码，确保即使没有剩余 anchor 也拒绝发布不完整文档。NOT RUN。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：补齐 ProcessedBookContent session 快照回归
 
 - 在既有 session 防御性复制回归中补上 `ProcessedBookContent.textList` 与 `effectiveReplaceRules`：验证写入后调用方清空原始列表不影响快照，读取后修改返回列表也不会污染下一次读取。

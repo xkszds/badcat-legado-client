@@ -32,10 +32,10 @@ object BadcatWapCanvasDocumentProjection {
         if (content.text.length > MAX_SOURCE_CHARS || content.imageAnchors.size > 8192 || content.linkAnchors.size > 8192 || content.documentAnchors.size > 8192) {
             return unsupported("WAP chapter exceeds the Canvas projection limit")
         }
-        if (content.imageAnchors.isNotEmpty() && !content.imageAnchorsComplete) {
+        if (!content.imageAnchorsComplete) {
             return unsupported("One or more WAP image anchors are incomplete")
         }
-        if (content.linkAnchors.isNotEmpty() && !content.linkAnchorsComplete) {
+        if (!content.linkAnchorsComplete) {
             return unsupported("One or more WAP link anchors are incomplete")
         }
         if (!content.documentAnchorsComplete) {

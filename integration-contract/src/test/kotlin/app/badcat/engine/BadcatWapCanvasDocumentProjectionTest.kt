@@ -82,6 +82,29 @@ class BadcatWapCanvasDocumentProjectionTest {
     }
 
     @Test
+    fun rejectsIncompleteEmptyImageAndLinkSnapshots() {
+        val incompleteImages = BadcatWapCanvasDocumentProjection.project(
+            ChapterContent(
+                title = "Chapter",
+                text = "正文",
+                imageAnchors = emptyList(),
+                imageAnchorsComplete = false,
+            ),
+        )
+        assertIs<EngineResult.Failure>(incompleteImages)
+
+        val incompleteLinks = BadcatWapCanvasDocumentProjection.project(
+            ChapterContent(
+                title = "Chapter",
+                text = "正文",
+                linkAnchors = emptyList(),
+                linkAnchorsComplete = false,
+            ),
+        )
+        assertIs<EngineResult.Failure>(incompleteLinks)
+    }
+
+    @Test
     fun rejectsIncompleteImageSnapshotsAndUnsafeSchemes() {
         val incomplete = BadcatWapCanvasDocumentProjection.project(
             ChapterContent(
