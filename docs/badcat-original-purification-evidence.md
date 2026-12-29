@@ -281,5 +281,11 @@ The initial tracker implementation would have allowed a back navigation to the s
 
 ## 2026-12-29 regression recovery｜PPRule production path and original WAP bridge
 
-- Mainline commit `24ff3b28cf247b1543f840cb055841bc1bc7755e` removed the packaged `trans.proto.br`, its Android catalog store/startup preload, and the ordinary-source BookInfo/BookContent hooks while leaving the TOC hook in place. Task 14 restored the verified 69,736-byte asset and these production call paths from the verified historical source baseline.
+- Mainline commit `24ff3b28cf247b1543f840cb055841bc1bc7755e` removed the packaged `trans.proto.br`, its Android catalog store/startup preload, and the ordinary-source BookInfo/BookContent hooks while leaving the TOC hook in place. A task-13 follow-up restored the verified 69,736-byte asset and these production call paths from the verified historical source baseline.
 - The original APK `assets/WebViewJavascriptBridge.js` is restored as the packaged bridge script (5,530 bytes; source APK SHA-256 `9eedbf1938ccb7956d1cf11596046248f14a7cc99fec894c32d2fef61f50f69c`). This is separate from the still-unpackaged `assets/js.proto` WAP search bundle (407,556 bytes); no claim is made that WAP result purification or webpage-to-Canvas reading is complete.
+
+
+## WAP bundle recovery status｜2026-12-29
+
+- Original `assets/js.proto` is 407,556 bytes (SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`); protobuf field 4 is the 405,134-byte four-engine webpack bundle, field 5 is its MD5 signature `1e7d142a1aec84b48932c50c9e73111b`, and field 7 is a 2,379-byte secondary script. The field-4 bundle was Brotli-compressed and round-trip checked in the local working container, but the binary has not been committed.
+- The current WebView bridge transport and navigation context are in place, but the search bundle, visible WAP entry, detail/TOC/body page session and Canvas handoff are not implemented. Do not claim the webpage search path is usable until those are connected.

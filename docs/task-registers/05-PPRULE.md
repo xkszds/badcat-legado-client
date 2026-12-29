@@ -271,7 +271,7 @@
 - 下一条第五类专属编号：14。
 
 
-# 第五类专属编号 14｜恢复误删的离线 PPRule 资产与详情/正文生产调用链
+# 第五类编号 13｜主线回归修复补记：恢复误删的离线 PPRule 资产与详情/正文生产调用链
 
 - 日期：2026-12-29；基线 main：`4f2b39e322d3cfb8b97e5a08010386a7e1cbc9bf`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：main 提交 `24ff3b28cf247b1543f840cb055841bc1bc7755e` 删除了 `app/src/main/assets/pprule/trans.proto.br`、`BadcatPpRuleCatalogStore.kt`、其 Robolectric 测试和 Application 启动预加载，并从 `BookInfo`/普通源 `BookContent` 移除 PPRule hook；但同一提交仍保留 `BookChapterList` 对缺失 Store 的引用与目录 PPRule 调用。结果是离线规则目录不可加载、目录路径存在未解析依赖，详情/正文也退回纯 Legado 解析。
@@ -279,4 +279,15 @@
 - 保持原有边界：仅小说 dataType=0；普通源请求、最终 redirect URL、Cookie/登录、BookHelp token/缓存/保存 owner 不变；PPRule 无匹配/失败/空结果回退 Legado；含链接、表单、媒体、onclick 的正文 fragment 继续 fail closed；JS 源不伪装为 raw HTML，不重复请求；目录仍交由 Legado TocRule 提取字段与既有排序/分页逻辑。
 - 另将 WAP bridge asset 替换为从原始 APK 提取的原版 5,530-byte `WebViewJavascriptBridge.js`；当前 native transport 仍限制只处理 `onBookInfo`，原版 `js.proto` 搜索 bundle 与网页详情/目录/正文到 Canvas 的链路仍未接入。
 - 回归源码：恢复 packaged-asset Store 测试；既有 `LegadoBookContentProcessorContractTest` 的正文、详情和目录生产调用顺序断言重新对应生产代码。仅完成静态源码审查；Gradle/JUnit/Robolectric/Instrumentation/API28/API35/第一层 CI/第二层验收/APK 未运行。未修改 workflow、未触发/取消 CI、未访问服务器、未修改原始 APK/DEX/数据。
-- 下一条第五类专属编号：15。
+- 下一条第五类专属编号：14。
+
+
+# 第五类专属编号 14｜原版 WAP 搜索脚本资产、入口与网页阅读链
+
+- 目标：将原 APK `assets/js.proto` 中的 WAP 搜索净化脚本接入新 App，建立“网页搜索 → 净化结果聚合 → onBookInfo → Host PPRule 详情/目录/正文 → 新原生 Canvas 阅读器”闭环；与 Legado 书源搜索/解析链保持独立。
+- 已从只读原 APK 提取并核对：`assets/js.proto` 407,556 bytes，SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`；protobuf version field 3 = 1；field 4 为 405,134-byte webpack WAP bundle，MD5 field 5 = `1e7d142a1aec84b48932c50c9e73111b`；field 7 为 2,379-byte secondary JS。field 4 的 Brotli 压缩副本已在本地工作容器生成并回解校验，但尚未入库。
+- bundle 静态调用链已恢复：入口按 `location.host` 分派 so.com、baidu.com、sogou.com、sm.cn 四种 Injector；点击净化结果时先调用 `WebViewJavascriptBridge.callHandler('onBookInfo', JSON.stringify({bookName, author}))`，随后跳转 `data-hostUrl`。bundle 另调用 `getUserInfo` 回调；当前 Native bridge 只允许 `onBookInfo`，尚未实现匿名兼容响应。
+- 当前已具备：原版 `WebViewJavascriptBridge.js` 资源、显式 WAP WebView opt-in gate、受限 `yy://` queue transport、`onBookInfo` payload 校验和搜索页/目标 Host 导航上下文跟踪。尚缺：`js.proto`/field4 真实资源入库、四引擎脚本注入、搜索页可见入口、详情/目录/正文 PPRule 页面会话、结构化章节/图片/链接/UTF-16 anchor 传递与 Canvas handoff。
+- 外部传输阻塞：原 APK 可在本地容器读取，但 GitHub connector 的二进制 blob 接口只接收调用参数中的 Base64 文本，`functions.exec` 不能读取 `/mnt/data` 本地路径；当前没有可用 gh CLI/本地 Git 凭据或服务器通道。未伪造/截断资源，也未添加引用不存在 asset 的空壳加载器。可靠恢复方式是将 `assets/js.proto` 或 field4 脚本另存为 Base64 文本附件上传到当前对话，使文件内容可通过 Files 文本读取后直接提交为 Git blob；无需再次上传原 APK。
+- 完成顺序：先入库并校验真实 bundle/version/MD5；再接入只在四个搜索引擎 host 注入的异步资源加载、匿名 `getUserInfo` 安全回包与 `onBookInfo`；再接入网页搜索入口与目标页 Host PPRule；最后将详情/目录/正文结构化结果交给 Canvas，并补齐图片/链接锚点与回退/生命周期。
+- 验证授权未包含在本次代码授权中；未运行 Gradle/JUnit/模拟器/API28/API35/APK/CI。未访问服务器、未修改 workflow、未修改原始 APK/DEX/用户数据。

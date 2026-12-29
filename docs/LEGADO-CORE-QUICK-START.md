@@ -1,4 +1,4 @@
-# 2026-12-29｜第五类专属编号 14：恢复误删的离线 PPRule 资产与生产调用链
+# 2026-12-29｜第五类编号 13：主线回归修复补记（恢复离线 PPRule 生产调用链）
 
 - 对照 task 11 的已接入状态与 main tree，发现提交 `24ff3b28cf247b1543f840cb055841bc1bc7755e` 在保留 `BookChapterList` PPRule 调用的同时，删除了 `trans.proto.br`、`BadcatPpRuleCatalogStore`、应用启动预加载以及 `BookInfo`/`BookContent` 两条生产接入；导致目录链引用缺失类、真实 Host 规则无法加载，详情/正文静默退回 Legado。
 - 从已验证历史 Git blob 恢复原版 `trans.proto.br`（69,736 bytes；SHA-256 `501121cc2ef0b2c927b7f18da803ac3e62c21cd01abe7f23d08fb2056b4adffd`），恢复 AssetManager 有界解码/缓存、启动预加载、普通源详情书名/作者与正文 raw HTML PPRule hook；保留 Legado selector fallback、JS 源隔离和交互链接 fail-closed。
