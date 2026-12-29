@@ -1,3 +1,11 @@
+# 2026-12-30｜第五类编号 17 续：章节请求发布后再刷新导航状态
+
+- 修复 `loadChapter()` 在新 `chapterLoadJob` 赋值前刷新按钮状态的问题。现在先创建并发布请求 Job，再刷新上一章/下一章按钮；finally 仍仅由当前 generation 清空 Job 并恢复按钮。
+- 新增 Activity contract 回归锁定刷新顺序，源码 NOT RUN。该修复防止请求开始后导航按钮短暂保持可点击，不改变请求 URL 白名单、取消/generation fence、Host 校验或 Canvas 内容管线。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/原始数据、未修改 workflow 或总完成清单。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：依据完整 DEX 调用链纠正小说分页/脚本边界
 
 - 只读扫描原版业务 DEX：小说目录 `TransEngine.transList()` 读取 listRule.pageRule 并调用静态 TransUtils/JSoup 选择器；小说正文 `TransEngine.transContent()` 读取 contentRule.pageRule 并调用静态 RE/XPath 提取器。

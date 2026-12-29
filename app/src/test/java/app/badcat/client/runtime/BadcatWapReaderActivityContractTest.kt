@@ -40,6 +40,17 @@ class BadcatWapReaderActivityContractTest {
     }
 
     @Test
+    fun chapterNavigationRefreshesAfterTheNewLoadJobIsAssigned() {
+        val source = projectFile("src/main/java/app/badcat/client/BadcatWapReaderActivity.kt").readText()
+        val load = source.substringAfter("private fun loadChapter(target:")
+            .substringBefore("private fun scheduleCanvasLayout()")
+        val launchStart = load.indexOf("chapterLoadJob = lifecycleScope.launch")
+        assertTrue(launchStart >= 0)
+        assertFalse(load.substringBefore("chapterLoadJob = lifecycleScope.launch").contains("updateChapterNavigation()"))
+        assertTrue(load.contains("        }\n        updateChapterNavigation()\n    }"))
+    }
+
+    @Test
     fun parsedWapChapterHandsOffToCanvasAndManifestRegistersTheHost() {
         val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
         val manifest = projectFile("src/main/AndroidManifest.xml").readText()

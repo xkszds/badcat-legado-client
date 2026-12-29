@@ -404,3 +404,13 @@
 - 新增回归源码：小说目录和正文规则即使带有 nextPageRule/pageJs/pageJsForSingleHtml，也仍按原版静态 pageRule 得到当前响应结果；非小说类型继续拒绝。源码 NOT RUN。
 - 该项关闭“原版小说分页/脚本语义不明”阻塞；未来真正的多页小说抓取属于独立扩展，不再列为原版 1.5.0.5 兼容缺口。Task 17 的其他 Canvas/请求链验收仍须按登记逐项核实。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/原始数据、未修改 workflow 或总完成清单。
+
+
+# 2026-12-30｜第五类编号 17 续：章节请求发布后再刷新导航状态
+
+- 修复 `loadChapter()` 在新 `chapterLoadJob` 赋值前刷新按钮状态的问题。现在先创建并发布请求 Job，再刷新上一章/下一章按钮；finally 仍仅由当前 generation 清空 Job 并恢复按钮。
+- 新增 Activity contract 回归锁定刷新顺序，源码 NOT RUN。该修复防止请求开始后导航按钮短暂保持可点击，不改变请求 URL 白名单、取消/generation fence、Host 校验或 Canvas 内容管线。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/原始数据、未修改 workflow 或总完成清单。
+
+---
+

@@ -294,7 +294,6 @@ class BadcatWapReaderActivity : ComponentActivity() {
         chapterLoadJob?.cancel()
         layoutJob?.cancel()
         val requestGeneration = ++generation
-        updateChapterNavigation()
         statusView.text = "正在原生获取：${target.title}"
         chapterLoadJob = lifecycleScope.launch {
             try {
@@ -361,6 +360,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                 }
             }
         }
+        updateChapterNavigation()
     }
 
     private fun scheduleCanvasLayout() {
