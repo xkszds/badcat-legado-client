@@ -181,9 +181,7 @@ object JsSourceBook {
             )
             if (!call.exists) {
                 Debug.log(source.bookSourceUrl, "⇒JS源缺少 getContentBatchResponse/getContentBatch 函数,退回单章下载")
-                return chapters
-            }
-            if (call.rawResponse) {
+            } else if (call.rawResponse) {
                 val responses = parseBadcatJsRawNovelHtmlBatchResponse(call.value)
                     ?: throw NoStackTraceException("JS 批量原始 HTML 响应协议无效，拒绝回退或保存")
                 val resolved = responses.map { item ->

@@ -26,3 +26,6 @@
 
 - 编号29闭合 JS 类型化批量正文的取消/失败保存边界：整批 PPRule 解析、章节身份/token 及 ReplaceRule 预检完成后，进入无挂起点的同步提交区；取消在提交前生效则零写入，提交中途到达则不留下取消造成的已写前缀。单章保存返回 false 时仅该章保留在 missing 列表，供 LegadoBookContentProcessor 普通单章回退，其余成功章节不重复请求。各章节仍使用原 ContentSaveToken + AtomicFile 独立保存，不宣称多文件事务回滚。回归源码 NOT RUN。
 - 下一条第五类专属编号：30。
+
+- 编号30修复 JS 书源缺少 typed/legacy 批量入口时的提前返回：现在统一经过 BatchContentContext.close()/token 释放、协程取消检查，再由 missingChapters() 返回稳定回退副本；不再把 Rhino 可见原始 chapters 直接交给单章回退，也不会吞掉 mainJs 阶段已发生的取消。旧批量 ABI 与单章回退行为不变；回归源码 NOT RUN。
+- 下一条第五类专属编号：31。

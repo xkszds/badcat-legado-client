@@ -658,3 +658,13 @@
 - 新增可注入的生产保存回调边界，回归源码覆盖：中途取消不会中断同步提交、提交前取消零写入、单章保存失败仅保留该章进入 fallback。未承诺跨多个章节文件的事务级原子回滚；每章仍由现有 BookHelp ContentSaveToken + AtomicFile 独立保护。
 - 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未修改 workflow、全项目完成清单、原版 APK/DEX/原始数据；未访问停用服务器或外部网站。
 - 下一条第五类专属编号：30。
+
+
+# 第五类专属编号 30｜JS 批量入口缺失时统一关闭、取消检查与安全回退（2026-12-30）
+
+- 基线 main：`5538e5c5eff6819e7eac03b06f93a4ab42533385`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 沿 pinned 上游 `JsSourceBook.getContentBatchAwait()` 与 Badcat 加强后的 `BatchContentContext` 对照发现：Badcat 入口在 `call.exists == false` 时于 try 内直接 `return chapters`。虽然 finally 会释放 token，但该提前返回跳过 finally 之后统一的 `coroutineContext.ensureActive()` 和 `batchContext.missingChapters()`。这会把已取消的批量请求误当成可继续单章回退，并把 Rhino 可见的原始章节对象直接交给回退流程，绕过 context 已有的身份恢复与脱离回调引用的副本边界。
+- 修复：缺少 typed/legacy 批量函数时只记录回退日志，不在 try 内返回；统一经过 finally 关闭 BatchContentContext 并释放请求 token，再执行协程取消检查，最后通过 `missingChapters()` 返回稳定回退副本。正常 legacy/typed 分支保持不变；若 mainJs 在未定义批量入口时取消请求，取消会在回退列表返回前正确传播。
+- 新增生产调用链 contract，锁定缺失入口分支不直接返回原 chapters，且 context close → ensureActive → missingChapters 顺序不可回退。固定上游原始批量 ABI 和函数缺失时的回退语义不变，仅修复 Badcat 扩展上下文的统一收尾边界。
+- 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未修改 workflow、原版 APK/DEX/原始数据；未访问停用服务器或外部网站。
+- 下一条第五类专属编号：31。
