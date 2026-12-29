@@ -106,6 +106,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var wapDocumentGeneration: Long = 0
     private var wapSearchScriptDocumentUrl: String? = null
     private var wapPageCaptureDocumentUrl: String? = null
+    private var wapPageCaptureInFlightUrl: String? = null
     private val isBadcatWapSearch: Boolean
         get() = intent.getBooleanExtra(EXTRA_BADCAT_WAP_SEARCH, false)
     private val badcatWapBridgeScript: String by lazy {
@@ -552,6 +553,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 wapBridgeDocumentUrl = null
                 wapSearchScriptDocumentUrl = null
                 wapPageCaptureDocumentUrl = null
+                wapPageCaptureInFlightUrl = null
                 url?.let {
                     wapQueueLease.onMainFramePageStarted(it, wapDocumentGeneration)
                     viewModel.observeBadcatWapNavigation(it)
@@ -620,7 +622,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
 
         private fun captureBadcatWapPageIfSelected(view: WebView, url: String) {
-            if (!isBadcatWapSearch || wapPageCaptureDocumentUrl == url) return
+            if (!isBadcatWapSearch || wapPageCaptureDocumentUrl == url || wapPageCaptureInFlightUrl == url) return
             val selected = viewModel.badcatWapPageContext ?: return
             if (selected.targetUrl != url) return
             val generation = wapDocumentGeneration
@@ -631,17 +633,27 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 val html = runCatching {
                     JSONTokener(encodedHtml).nextValue() as? String
                 }.getOrNull()?.takeIf(String::isNotBlank) ?: return@evaluateJavascript
-                wapPageCaptureDocumentUrl = url
-                viewModel.parseBadcatWapPage(url, html, selected.bookName) { snapshot ->
-                    if (generation == wapDocumentGeneration && view.url == url) {
+                wapPageCaptureInFlightUrl = url
+                viewModel.parseBadcatWapPage(
+                    url = url,
+                    html = html,
+                    fallbackBookName = selected.bookName,
+                    onParsed = { snapshot ->
+                        wapPageCaptureInFlightUrl = null
+                        wapPageCaptureDocumentUrl = url
+                        if (!isFinishing && !isDestroyed && generation == wapDocumentGeneration && view.url == url) {
                         val chapterStatus = if (snapshot.chapters.isNotEmpty()) {
                             "${snapshot.chapters.size} 章"
                         } else {
                             snapshot.tocErrorMessage ?: "目录未识别"
                         }
-                        binding.titleBar.subtitle = "${snapshot.bookName} · $chapterStatus"
-                    }
-                }
+                            binding.titleBar.subtitle = "${snapshot.bookName} · $chapterStatus"
+                        }
+                    },
+                    onFailure = {
+                        if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                    },
+                )
             }
         }
 

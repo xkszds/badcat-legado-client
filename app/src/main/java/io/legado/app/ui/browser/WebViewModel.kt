@@ -29,6 +29,10 @@ import io.legado.app.help.webView.WebJsExtensions.Companion.JS_INJECTION2
 import app.badcat.engine.BadcatWapBridgeProtocol
 import app.badcat.engine.EngineResult
 import app.badcat.client.runtime.BadcatWapSearchBundleStore
+import app.badcat.client.runtime.BadcatPpRuleCatalogStore
+import app.badcat.client.runtime.BadcatWapPageSessionRegistry
+import app.badcat.engine.BadcatWapPageParser
+import app.badcat.engine.SourceDocument
 
 class WebViewModel(application: Application) : BaseViewModel(application) {
     var source: BaseSource? = null
@@ -47,6 +51,39 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
     private var badcatWapNavigationTracker: BadcatWapNavigationContextTracker? = null
     var badcatWapSearchScript: String? = null
         private set
+
+    fun parseBadcatWapPage(
+        url: String,
+        html: String,
+        fallbackBookName: String,
+        onParsed: (app.badcat.engine.BadcatWapPageSnapshot) -> Unit,
+        onFailure: () -> Unit = {},
+    ) {
+        execute {
+            if (html.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) {
+                throw NoStackTraceException("Badcat WAP page exceeds the parser size limit")
+            }
+            val catalog = when (val result = BadcatPpRuleCatalogStore.load(context)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+            val config = when (val result = catalog.selectForUrl(url)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+                    ?: throw NoStackTraceException("No exact Host PPRule entry for $url")
+            }
+            when (val parsed = BadcatWapPageParser.parsePage(SourceDocument(url, html), config, fallbackBookName)) {
+                is EngineResult.Failure -> throw NoStackTraceException(parsed.message)
+                is EngineResult.Success -> parsed.value
+            }
+        }.onSuccess { snapshot ->
+            BadcatWapPageSessionRegistry.put(snapshot)
+            onParsed(snapshot)
+        }.onError {
+            onFailure()
+            it.printOnDebug()
+        }
+    }
 
     val pendingBadcatWapBookInfo: BadcatWapBridgeProtocol.BookInfo?
         get() = badcatWapNavigationTracker?.pendingBookInfo
