@@ -354,3 +354,11 @@
 - WAP Activity 实现本章 fragment 原生定位；跨目录章节链接保留 target chapter URL + fragment，目标章节布局完成后调用 Canvas showLayoutPosition；不恢复正文 WebView。
 - 新增 parser/PPRule/projection/Activity contract 回归源码，NOT RUN。TOC/正文多页抓取仍未闭合；nextPageRule/pageJs/URL 转换执行语义没有足够原版证据，不作推断。
 - 测试、构建、API28/35、APK、CI 未运行；未修改 workflow、未访问服务器、未操作原始 APK/DEX/数据。
+
+
+# 第五类专属编号 17｜续：空 fragment 归一化
+
+- 日期：2026-12-30；基线 main：`22cd4c8b254458241fb31649d9cdd2e7c9a9217f`。
+- `href="#"` 的 URI raw fragment 是空字符串，不应作为空名称锚点查询。Resolver 现将空 fragment 归一化为 null，Activity 因而按当前文档链接处理，不误报“未找到本章锚点”；普通非空 fragment 的 URL 解码及字面 `+` 保留逻辑不变。
+- 新增 `LegadoPageLinkTargetResolverTest` 回归源码，NOT RUN。此修复只收敛链接边界，不改变 TOC/正文多页抓取；原版 `nextPageRule/pageJs` 调用语义仍无足够证据，保持 unsupported。
+- 未运行 Gradle/JUnit/构建/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据。

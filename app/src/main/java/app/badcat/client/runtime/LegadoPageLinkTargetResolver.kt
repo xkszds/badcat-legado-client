@@ -29,7 +29,7 @@ internal object LegadoPageLinkTargetResolver {
         return Resolved(
             url = url,
             documentUrl = url.substringBefore('#'),
-            fragment = resolved.rawFragment,
+            fragment = resolved.rawFragment?.takeIf(String::isNotEmpty),
         )
     }
 

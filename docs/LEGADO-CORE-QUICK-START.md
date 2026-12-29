@@ -1,3 +1,10 @@
+# 2026-12-30｜第五类编号 17 续：空 fragment 归一化
+
+- 链接目标以单独的 `#` 结束时，URI 的 raw fragment 是空字符串，不代表存在一个名称为空的锚点。Resolver 现在将空 fragment 归一化为 null，避免 WAP Canvas 把“当前文档”误报成“找不到本章锚点”；非空 fragment 与百分号解码/字面加号语义不变。
+- 新增 resolver 回归源码，NOT RUN。TOC/正文多页仍保持 fail closed，未推断原版分页字段语义。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：WAP 正文页内锚点原生定位
 
 - ChapterContent 新增有界 ChapterDocumentAnchor（UTF-16 offset）；CssChapterContentParser 从正文 HTML 的 id 与传统 a[name] 收集目标位置，named-only anchors 不会误当成可点击链接。

@@ -36,6 +36,13 @@ class LegadoPageLinkTargetResolverTest {
     }
 
     @Test
+    fun treatsEmptyFragmentAsTheCurrentDocumentRatherThanAnUnknownAnchor() {
+        val resolved = LegadoPageLinkTargetResolver.resolve(base, "#")
+        assertEquals("https://reader.example/book/chapters/1.html", resolved?.documentUrl)
+        assertNull(resolved?.fragment)
+    }
+
+    @Test
     fun rejectsNonWebSchemesCredentialsAndMalformedTargets() {
         listOf(
             "javascript:alert(1)",
