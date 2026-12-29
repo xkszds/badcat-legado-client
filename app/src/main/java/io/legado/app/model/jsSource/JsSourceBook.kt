@@ -17,7 +17,6 @@ import io.legado.app.help.book.removeAllBookType
 import io.legado.app.help.source.getBookType
 import io.legado.app.model.BatchContentContext
 import io.legado.app.model.Debug
-import io.legado.app.model.jsSource.parseBadcatJsRawNovelHtmlResponse
 import io.legado.app.model.webBook.BookChapterList
 import kotlinx.coroutines.ensureActive
 import splitties.init.appCtx

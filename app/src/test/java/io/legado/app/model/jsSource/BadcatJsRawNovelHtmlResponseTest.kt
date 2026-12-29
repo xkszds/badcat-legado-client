@@ -46,9 +46,17 @@ class BadcatJsRawNovelHtmlResponseTest {
     @Test
     fun webBookUsesOptInResponseBeforeLegacyStringAndKeepsSingleCacheOwner() {
         val webBook = File("app/src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
-        val jsBranch = webBook.substring(webBook.indexOf("if (bookSource.isJsSource())", webBook.indexOf("suspend fun getContentAwait")))
+        val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val branchStart = webBook.indexOf("if (bookSource.isJsSource())", webBook.indexOf("suspend fun getContentAwait"))
+        val jsBranch = webBook.substring(branchStart)
+        val hookStart = jsSourceBook.indexOf("suspend fun getContentResponseAwait")
+        val hookEnd = jsSourceBook.indexOf("suspend fun getContentAwait", hookStart)
+        val hook = jsSourceBook.substring(hookStart, hookEnd)
+        assertTrue(hook.contains("callOptionalFunction"))
+        assertTrue(hook.contains("\"getContentResponse\""))
+        assertTrue(hook.contains("if (!result.exists) return null"))
         assertTrue(jsBranch.indexOf("getContentResponseAwait") < jsBranch.indexOf("JsSourceBook.getContentAwait"))
         assertTrue(jsBranch.indexOf("BookContent.analyzeJsRawNovelContent") < jsBranch.indexOf("BookHelp.saveContent"))
-        assertTrue(jsBranch.contains("BookHelp.contentSaveToken"))
+        assertTrue(webBook.substring(0, branchStart).contains("BookHelp.contentSaveToken"))
     }
 }
