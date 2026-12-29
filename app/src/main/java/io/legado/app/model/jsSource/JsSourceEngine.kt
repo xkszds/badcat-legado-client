@@ -128,6 +128,31 @@ class JsSourceEngine(
         )
     }
 
+    /**
+     * Evaluate an optional entry point and its legacy fallback in one source scope.
+     * The mainJs prelude is executed once, so probing for the opt-in raw-response
+     * contract cannot repeat top-level source side effects or requests.
+     */
+    internal fun callOptionalFunctionOrFallback(
+        optionalName: String?,
+        fallbackName: String,
+        args: List<Pair<String, Any?>>,
+    ): OptionalCallResult {
+        val scope = buildScope(args)
+        val optionalExists = optionalName != null &&
+            ScriptableObject.getProperty(scope, optionalName) is JsFunction
+        val selectedName = if (optionalExists) requireNotNull(optionalName) else fallbackName
+        if (ScriptableObject.getProperty(scope, selectedName) !is JsFunction) {
+            throw NoStackTraceException("JS源缺少函数 $selectedName")
+        }
+        val callExpr = "$selectedName(${args.joinToString(", ") { it.first }})"
+        val raw = compile(callExpr).eval(scope, coroutineContext)
+        return OptionalCallResult(
+            exists = optionalExists,
+            value = normalizeJsResult(raw, coroutineContext),
+        )
+    }
+
     internal data class OptionalCallResult(
         val exists: Boolean,
         val value: String?,

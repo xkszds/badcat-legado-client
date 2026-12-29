@@ -44,19 +44,32 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
-    fun webBookUsesOptInResponseBeforeLegacyStringAndKeepsSingleCacheOwner() {
+    fun webBookUsesOptionalRawResponseAndLegacyFallbackInOneSourceScope() {
         val webBook = File("app/src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val jsSourceEngine = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
         val branchStart = webBook.indexOf("if (bookSource.isJsSource())", webBook.indexOf("suspend fun getContentAwait"))
         val jsBranch = webBook.substring(branchStart)
-        val hookStart = jsSourceBook.indexOf("suspend fun getContentResponseAwait")
+        val hookStart = jsSourceBook.indexOf("suspend fun getContentOrRawResponseAwait")
         val hookEnd = jsSourceBook.indexOf("suspend fun getContentAwait", hookStart)
         val hook = jsSourceBook.substring(hookStart, hookEnd)
-        assertTrue(hook.contains("callOptionalFunction"))
+        val dispatchStart = jsSourceEngine.indexOf("internal fun callOptionalFunctionOrFallback(")
+        val dispatchEnd = jsSourceEngine.indexOf("internal data class OptionalCallResult", dispatchStart)
+        val dispatch = jsSourceEngine.substring(dispatchStart, dispatchEnd)
+
+        assertTrue(hook.contains("callOptionalFunctionOrFallback"))
         assertTrue(hook.contains("\"getContentResponse\""))
-        assertTrue(hook.contains("if (!result.exists) return null"))
-        assertTrue(jsBranch.indexOf("getContentResponseAwait") < jsBranch.indexOf("JsSourceBook.getContentAwait"))
+        assertTrue(hook.contains("\"getContent\""))
+        assertTrue(hook.contains("allowRawResponse"))
+        assertTrue(jsBranch.contains("getContentOrRawResponseAwait"))
+        assertTrue(jsBranch.contains("ChapterContentResult.RawNovelHtml"))
+        assertTrue(jsBranch.contains("ChapterContentResult.LegacyText"))
+        assertTrue(!jsBranch.contains("JsSourceBook.getContentAwait("))
         assertTrue(jsBranch.indexOf("BookContent.analyzeJsRawNovelContent") < jsBranch.indexOf("BookHelp.saveContent"))
         assertTrue(webBook.substring(0, branchStart).contains("BookHelp.contentSaveToken"))
+        assertTrue(dispatch.contains("val scope = buildScope(args)"))
+        assertTrue(dispatch.contains("ScriptableObject.getProperty(scope, optionalName)"))
+        assertTrue(dispatch.contains("ScriptableObject.getProperty(scope, selectedName)"))
+        assertTrue(dispatch.indexOf("val scope = buildScope(args)") < dispatch.indexOf("compile(callExpr).eval(scope, coroutineContext)"))
     }
 }

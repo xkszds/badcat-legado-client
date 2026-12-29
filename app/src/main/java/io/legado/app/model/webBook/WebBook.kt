@@ -419,23 +419,18 @@ object WebBook {
                 BookHelp.getContent(book, bookChapter, saveToken)?.let { return it }
             }
             if (bookSource.isJsSource()) {
-                val rawResponse = if (!bookChapter.isVolume && bookChapter.url != book.bookUrl) {
-                    JsSourceBook.getContentResponseAwait(
-                        bookSource, book, bookChapter, nextChapterUrl,
-                    )
-                } else {
-                    null
-                }
-                val content = if (rawResponse != null) {
-                    BookContent.analyzeJsRawNovelContent(book, bookChapter, rawResponse)
-                } else {
-                    JsSourceBook.getContentAwait(
-                        bookSource,
-                        book,
-                        bookChapter,
-                        nextChapterUrl,
-                        false,
-                    )
+                val chapterResult = JsSourceBook.getContentOrRawResponseAwait(
+                    source = bookSource,
+                    book = book,
+                    chapter = bookChapter,
+                    nextChapterUrl = nextChapterUrl,
+                    allowRawResponse = !bookChapter.isVolume && bookChapter.url != book.bookUrl,
+                )
+                val content = when (chapterResult) {
+                    is JsSourceBook.ChapterContentResult.RawNovelHtml ->
+                        BookContent.analyzeJsRawNovelContent(book, bookChapter, chapterResult.response)
+                    is JsSourceBook.ChapterContentResult.LegacyText ->
+                        chapterResult.content
                 }
                 if (saveToken != null) {
                     val saved = BookHelp.saveContent(

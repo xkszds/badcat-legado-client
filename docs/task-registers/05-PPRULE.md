@@ -578,3 +578,15 @@
 - 测试源码已更新但 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未访问停用服务器或外部网站；未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：23。
 
+
+
+
+# 第五类专属编号 23｜JS 书源原始响应探测与旧正文回退共用一次脚本作用域（2026-12-30）
+
+- 基线 main：`636ab40d684f3d2cda575caed07e67efd0a719e8`；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：编号19新增的 `getContentResponse` opt-in 探测与原有 `getContent` 回退分别创建 `JsSourceEngine` 并调用 `buildScope()`。固定上游与当前实现均在 `buildScope()` 中执行书源 `mainJs`；当旧书源没有 `getContentResponse` 时，一次章节读取会执行两次 `mainJs`。这可能重复主脚本顶层请求/状态副作用，违反“不增加请求、不改变旧 JS 生命周期”的兼容边界。
+- 修复：`JsSourceEngine.callOptionalFunctionOrFallback()` 在同一个 scope 中先判断可选函数；存在则仅执行 `getContentResponse`，缺失则在同一 scope 执行 `getContent`。`JsSourceBook.getContentOrRawResponseAwait()` 将两种结果封装为互斥类型；`WebBook.getContentAwait()` 只调用该统一入口，按结果走原始 HTML PPRule 或旧字符串正文。卷目录/书籍详情等不允许 raw HTML 的场景显式禁用可选入口，仍只执行一次旧函数；原卷目录短路行为、BookHelp save-token/cache owner 和单次持久化保持不变。
+- 错误边界：可选函数存在但返回协议无效时仍 fail closed，不执行旧 `getContent` 重试；旧函数缺失仍抛出原明确缺函数错误；旧书源返回字符串不推断为 HTML。
+- 新增/更新源码 contract 回归，检查单一 `buildScope`、可选/回退函数共用 scope、WebBook 不再二次创建旧 JS 调用以及原有缓存保存顺序。测试源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
+- 下一条第五类专属编号：24。

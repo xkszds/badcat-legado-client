@@ -24,6 +24,14 @@ import kotlin.coroutines.coroutineContext
 
 object JsSourceBook {
 
+    internal sealed interface ChapterContentResult {
+        data class RawNovelHtml(
+            val response: BadcatJsRawNovelHtmlResponse,
+        ) : ChapterContentResult
+
+        data class LegacyText(val content: String) : ChapterContentResult
+    }
+
     suspend fun searchAwait(
         source: BookSource,
         key: String,
@@ -110,28 +118,43 @@ object JsSourceBook {
     }
 
     /**
-     * Optional Badcat-only raw HTML contract. Existing getContent() remains untouched.
-     * If getContentResponse exists, it is invoked exactly once and must return the
-     * versioned { protocol, html, url } envelope; malformed opt-in data fails closed.
+     * Resolve one chapter through a single JS source scope. The optional raw-HTML
+     * entry point wins when enabled; otherwise the legacy getContent entry point
+     * runs in the same scope without evaluating mainJs a second time.
      */
-    suspend fun getContentResponseAwait(
+    suspend fun getContentOrRawResponseAwait(
         source: BookSource,
         book: Book,
         chapter: BookChapter,
         nextChapterUrl: String? = null,
-    ): BadcatJsRawNovelHtmlResponse? {
+        allowRawResponse: Boolean = true,
+    ): ChapterContentResult {
+        if (chapter.isVolume && chapter.url.startsWith(chapter.title)) {
+            Debug.log(source.bookSourceUrl, "⇒一级目录正文不解析")
+            return ChapterContentResult.LegacyText("")
+        }
         val engine = JsSourceEngine(source, coroutineContext)
-        val result = engine.callOptionalFunction(
-            "getContentResponse",
-            listOf(
+        val result = engine.callOptionalFunctionOrFallback(
+            optionalName = if (allowRawResponse) "getContentResponse" else null,
+            fallbackName = "getContent",
+            args = listOf(
                 "chapter" to chapter,
                 "book" to book,
                 "nextChapterUrl" to nextChapterUrl,
             ),
         )
-        if (!result.exists) return null
-        return parseBadcatJsRawNovelHtmlResponse(result.value)
-            ?: throw NoStackTraceException("JS源 getContentResponse 返回值不是有效的 Badcat 原始 HTML 响应")
+        if (result.exists) {
+            val response = parseBadcatJsRawNovelHtmlResponse(result.value)
+                ?: throw NoStackTraceException("JS源 getContentResponse 返回值不是有效的 Badcat 原始 HTML 响应")
+            return ChapterContentResult.RawNovelHtml(response)
+        }
+        val content = result.value.orEmpty()
+        if (!chapter.isVolume && content.isBlank()) {
+            throw ContentEmptyException("内容为空")
+        }
+        Debug.log(source.bookSourceUrl, content, state = 40)
+        logSummary(source.bookSourceUrl) { JsSourceDebugFormatter.content(chapter, content) }
+        return ChapterContentResult.LegacyText(content)
     }
 
     suspend fun getContentAwait(

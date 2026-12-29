@@ -8,5 +8,7 @@
 - JS 书源边界与编号19：旧 `getContent()` 字符串仍不推断为 HTML；新增可选 `getContentResponse()` 类型化协议 `badcat.pprule.raw-html.v1`，必须显式返回 `html` 与最终 HTTP(S) `url`。仅该 opt-in 响应进入小说 Host PPRule，缺 Host/规则/结构或协议字段无效时 fail closed；未实现新函数的旧 JS 书源仍走原 `getContent()`，不重复请求、不绕过 JS 生命周期、登录、Cookie 或缓存 token。
 - WAP 小说网页搜索链当前生产接线已复核：小说专用入口 → 四引擎 bundle/受限 bridge → 选中结果目标页面 → Host 详情/静态目录规则 → 目录 allowlist 章节正文 → Canvas；Legado 书源链独立。编号20新增端到端生产接线 contract 源码。真实站点 fixture/设备验收及本次回归源码均 NOT RUN；未执行 Gradle/JUnit/Instrumentation/API28/API35/CI/APK/设备验收。未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据或 workflow。
 - WAP bundle protobuf 字段核对：PPResponse field 7 是 varint `ppRuleVer`，field 8 是 `bookDetailScript`，field 9 是 `jsLibScript`。2,379-byte `secondary-script.js` 属于 field 9；原版 DEX 已确认 TransEngine 将 field 9 交给 Rhino 作为脚本预置，并在漫画 `pageJsForSingleHtml` 路径使用。小说 `transContent` 走独立 XPath/pageRule 路径，没有 field 9 Rhino 调用点；field 9 不注入 WAP WebView，也不接入当前小说链。field 8 未找到生成 protobuf 类以外的业务 getter 调用点，暂不打包/执行。
-- 第五类编号21完成字段映射纠错；编号22通过只读 DEX callsite 审计确认 field9 的原版 Rhino/漫画消费者，并确认它不属于小说净化调用链。field8 尚无非生成类消费者。资产回归源码已更新但 NOT RUN；未运行 Gradle/JUnit/Robolectric/API28/API35/CI/APK/设备验收，未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据或 workflow。
-- 下一条第五类专属编号：23。
+- 第五类编号21完成字段映射纠错；编号22通过只读 DEX callsite 审计确认 field9 的原版 Rhino/漫画消费者，并确认它不属于小说净化调用链。field8 尚无非生成类消费者。
+- 第五类编号23修复 JS 书源可选 `getContentResponse` 缺失时重复执行 `mainJs` 的问题：可选原始 HTML 函数与旧 `getContent` 回退现在在同一 JsSourceEngine scope 执行，避免重复顶层请求/状态副作用；旧字符串不被推断为 HTML，缓存 token/save owner 不变。回归源码 NOT RUN。
+- 本次未运行 Gradle/JUnit/Robolectric/API28/API35/CI/APK/设备验收，未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：24。
