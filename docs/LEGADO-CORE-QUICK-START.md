@@ -1,3 +1,9 @@
+# 2026-12-29｜第五类编号 14 进展：WAP queue 回包跨导航竞态闭合
+
+- 原版点击回调在同一 JS 任务中先 `callHandler('onBookInfo')` 再 `location.href`；隐藏 iframe 的 queue return 可能在主页面已开始导航后才到达。仅按当前 URL 校验会丢失书名/作者，直接放宽为整个 WAP 会话又会允许后续任意页面伪造 bridge 回包。
+- 新增一次性、5 秒、按搜索文档 generation 绑定的 queue lease：仅由当前已注入搜索页的 queue signal 创建；允许回包在同一搜索页或紧随其后的目标主框导航/重定向链到达；拒绝无 lease、过期、其他页面与重放；`getUserInfo` 回包仍只在原搜索文档活跃时发送。
+- 对照固定上游 WebViewClient 主框导航回调，仅用 `WebResourceRequest.isForMainFrame/isRedirect` 区分目标主框与资源/普通导航；Legado 普通 WebView 生命周期不改变。新增 lease 纯 JVM 回归源码，NOT RUN。
+
 # 2026-12-29｜第五类编号 14 进展：WAP 资产、入口与导航隔离加固
 
 - 原版 field-4 WAP 搜索 bundle 已入库为 `search-bundle.js.br`（195,487 bytes）；解压后 405,134 bytes，MD5 `1e7d142a1aec84b48932c50c9e73111b`、SHA-256 `7dd26672e47a29c260d6b7cc5ca0aab8fac424824c298ea4a56e0eb93b411926`；另保留 field-7 2,379-byte secondary script。Asset Store 在 IO 线程校验压缩解码 SHA-256、原 protobuf MD5、字节数和四个 injector 入口。

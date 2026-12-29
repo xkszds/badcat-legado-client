@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -97,6 +98,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var wasScreenOff = false
     private var needClearHistory = true
     private var wapBridgeDocumentUrl: String? = null
+    private var wapBridgeDocumentGeneration: Long = -1
+    private var wapSearchDocumentUrl: String? = null
+    private var wapSearchDocumentGeneration: Long = -1
+    private var wapQueueLease = BadcatWapBridgeQueueLease()
     private var wapDocumentGeneration: Long = 0
     private var wapSearchScriptDocumentUrl: String? = null
     private val isBadcatWapSearch: Boolean
@@ -511,8 +516,20 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             request: WebResourceRequest?
         ): Boolean {
             request?.let {
-                if (isBadcatWapSearch && it.isForMainFrame && it.isRedirect) {
-                    viewModel.observeBadcatWapNavigation(it.url.toString(), isRedirect = true)
+                if (isBadcatWapSearch && it.isForMainFrame) {
+                    val sourceUrl = wapSearchDocumentUrl
+                    val sourceGeneration = wapSearchDocumentGeneration
+                    if (sourceUrl != null && sourceGeneration >= 0) {
+                        wapQueueLease.observeMainFrameNavigation(
+                            searchPageUrl = sourceUrl,
+                            sourceGeneration = sourceGeneration,
+                            targetUrl = it.url.toString(),
+                            nowElapsedMs = SystemClock.elapsedRealtime(),
+                        )
+                    }
+                    if (it.isRedirect) {
+                        viewModel.observeBadcatWapNavigation(it.url.toString(), isRedirect = true)
+                    }
                 }
                 return shouldOverrideUrlLoading(it.url)
             }
@@ -532,7 +549,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 wapDocumentGeneration++
                 wapBridgeDocumentUrl = null
                 wapSearchScriptDocumentUrl = null
-                url?.let(viewModel::observeBadcatWapNavigation)
+                url?.let {
+                    wapQueueLease.onMainFramePageStarted(it, wapDocumentGeneration)
+                    viewModel.observeBadcatWapNavigation(it)
+                }
             }
             hideCustomView()
             pendingWebOrientation = null
@@ -554,6 +574,9 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     // A queued evaluateJavascript must never inject into a later document.
                     val generation = wapDocumentGeneration
                     wapBridgeDocumentUrl = url
+                    wapBridgeDocumentGeneration = generation
+                    wapSearchDocumentUrl = url
+                    wapSearchDocumentGeneration = generation
                     view.evaluateJavascript(guardWapScript(url, badcatWapBridgeScript)) {
                         if (
                             generation == wapDocumentGeneration &&
@@ -599,6 +622,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             if (!isBadcatWapSearch) return false
             val activeUrl = currentWebView.url ?: return false
             return activeUrl == wapBridgeDocumentUrl &&
+                wapBridgeDocumentGeneration == wapDocumentGeneration &&
                 BadcatWapSearchPageMatcher.isSupportedSearchPage(activeUrl)
         }
 
@@ -622,18 +646,37 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             if (isWapBridgeActiveForCurrentDocument()) {
                 when (val bridge = BadcatWapBridgeProtocol.inspectUrl(url.toString())) {
                     BadcatWapBridgeProtocol.InterceptResult.QueueSignal -> {
-                        currentWebView.evaluateJavascript(
-                            "window.WebViewJavascriptBridge && window.WebViewJavascriptBridge._fetchQueue();",
-                            null,
-                        )
+                        if (isWapBridgeActiveForCurrentDocument()) {
+                            val activeUrl = currentWebView.url.orEmpty()
+                            wapQueueLease.begin(
+                                searchPageUrl = activeUrl,
+                                sourceGeneration = wapDocumentGeneration,
+                                nowElapsedMs = SystemClock.elapsedRealtime(),
+                            )
+                            currentWebView.evaluateJavascript(
+                                "window.WebViewJavascriptBridge && window.WebViewJavascriptBridge._fetchQueue();",
+                                null,
+                            )
+                        }
                         return true
                     }
                     is BadcatWapBridgeProtocol.InterceptResult.QueueMessages -> {
-                        bridge.anonymousProfileCallbackIds.forEach(::respondToAnonymousWapUserInfo)
-                        bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)
+                        val accepted = wapQueueLease.canAcceptReturn(
+                            currentUrl = currentWebView.url.orEmpty(),
+                            currentGeneration = wapDocumentGeneration,
+                            nowElapsedMs = SystemClock.elapsedRealtime(),
+                        )
+                        if (accepted) {
+                            wapQueueLease.consume()
+                            bridge.anonymousProfileCallbackIds.forEach(::respondToAnonymousWapUserInfo)
+                            bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)
+                        }
                         return true
                     }
-                    is BadcatWapBridgeProtocol.InterceptResult.Rejected -> return true
+                    is BadcatWapBridgeProtocol.InterceptResult.Rejected -> {
+                        wapQueueLease.consume()
+                        return true
+                    }
                     null -> Unit
                 }
             }
