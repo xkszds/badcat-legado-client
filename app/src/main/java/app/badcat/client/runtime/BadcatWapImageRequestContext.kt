@@ -5,11 +5,11 @@ import io.legado.app.utils.GSON
 import java.net.URI
 
 /**
- * Creates an ephemeral Legado request source for one WAP image.
+ * Creates an ephemeral Legado request source for one exact WAP target URL.
  *
- * Cookies are supplied by the WebView cookie jar for the exact image URL;
- * they are never copied from the chapter/detail host. The caller owns cookie
- * lookup and this value must not be persisted or logged.
+ * Cookies are supplied by the WebView cookie jar for that exact target URL;
+ * they are never copied from another host. The caller owns cookie lookup and
+ * this value must not be persisted or logged.
  */
 internal object BadcatWapImageRequestContext {
     private const val MAX_COOKIE_HEADER_CHARS = 16 * 1024

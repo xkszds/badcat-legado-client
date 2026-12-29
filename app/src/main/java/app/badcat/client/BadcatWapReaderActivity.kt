@@ -96,7 +96,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
             ?: return showUnavailable("当前章节不在已净化目录的允许列表中")
         val parsed = BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl)
             ?: return showUnavailable("章节正文尚未完成 PPRule 提取")
-        installChapter(chapterLink, parsed)
+        if (!installChapter(chapterLink, parsed)) return showUnavailable("章节内容无法安全转换为 Canvas")
         pageReaderView.post { scheduleCanvasLayout() }
     }
 
@@ -184,15 +184,15 @@ class BadcatWapReaderActivity : ComponentActivity() {
     private fun installChapter(
         chapterLink: app.badcat.engine.BadcatWapChapterLink,
         parsed: ChapterContent,
-    ) {
+    ): Boolean {
         val projected = when (val result = BadcatWapCanvasDocumentProjection.project(parsed)) {
             is EngineResult.Failure -> {
-                showUnavailable(result.message)
-                return
+                statusView.text = result.message
+                return false
             }
             is EngineResult.Success -> result.value
         }
-        val activeSnapshot = snapshot ?: return showUnavailable("网页目录会话已过期")
+        val activeSnapshot = snapshot ?: return false
         chapterUrl = chapterLink.url
         currentChapterIndex = chapterLink.index
         content = parsed
@@ -232,6 +232,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
         )
         updateChapterNavigation()
         statusView.text = "已取得章节正文，正在生成 Canvas 页面…"
+        return true
     }
 
     private fun updateChapterNavigation() {
@@ -303,7 +304,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                 }
                 if (requestGeneration != generation || isFinishing || isDestroyed) return@launch
                 BadcatWapPageSessionRegistry.putChapterContent(detailUrl, target.url, parsed)
-                installChapter(target, parsed)
+                if (!installChapter(target, parsed)) return@launch
                 pageReaderView.post { scheduleCanvasLayout() }
             } catch (cancelled: CancellationException) {
                 throw cancelled
