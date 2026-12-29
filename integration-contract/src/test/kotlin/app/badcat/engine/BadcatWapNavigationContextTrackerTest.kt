@@ -1,0 +1,49 @@
+package app.badcat.engine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class BadcatWapNavigationContextTrackerTest {
+    @Test
+    fun bindsBookInfoToTargetNavigationAndTracksRedirectHost() {
+        val tracker = BadcatWapNavigationContextTracker("https://m.baidu.com/s?word=novel")
+        tracker.observe("https://m.baidu.com/s?word=novel")
+        tracker.accept(BadcatWapBridgeProtocol.BookInfo("Novel", "Author"))
+
+        val first = tracker.observe("http://book.example/detail/1")
+        assertEquals("book.example", first?.targetHost)
+        assertEquals("Novel", first?.bookName)
+
+        val redirected = tracker.observe("https://wap.book.example/detail/1")
+        assertEquals("wap.book.example", redirected?.targetHost)
+        assertEquals("https://wap.book.example/detail/1", redirected?.targetUrl)
+        assertNull(tracker.pendingBookInfo)
+    }
+
+    @Test
+    fun returningToSearchResultsDoesNotReplaceSelectedNovelHost() {
+        val searchUrl = "https://m.baidu.com/s?word=novel"
+        val tracker = BadcatWapNavigationContextTracker(searchUrl)
+        tracker.observe(searchUrl)
+        tracker.accept(BadcatWapBridgeProtocol.BookInfo("Novel", "Author"))
+        tracker.observe("https://book.example/detail/1")
+
+        val afterBack = tracker.observe(searchUrl)
+        assertEquals("book.example", afterBack?.targetHost)
+        assertEquals("https://book.example/detail/1", afterBack?.targetUrl)
+    }
+
+    @Test
+    fun tracksSearchRedirectBeforeBookSelectionWithoutCreatingBookContext() {
+        val tracker = BadcatWapNavigationContextTracker("http://m.baidu.com/s")
+        tracker.observe("http://m.baidu.com/s")
+        tracker.observe("https://m.baidu.com/s?word=novel")
+        assertNull(tracker.pageContext)
+        tracker.accept(BadcatWapBridgeProtocol.BookInfo("Novel", "Author"))
+        assertEquals(
+            "book.example",
+            tracker.observe("https://book.example/detail")?.targetHost,
+        )
+    }
+}

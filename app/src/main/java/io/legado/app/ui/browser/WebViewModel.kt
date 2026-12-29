@@ -27,8 +27,6 @@ import java.util.Date
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.help.webView.WebJsExtensions.Companion.JS_INJECTION2
 import app.badcat.engine.BadcatWapBridgeProtocol
-import java.net.URI
-import java.util.Locale
 
 class WebViewModel(application: Application) : BaseViewModel(application) {
     var source: BaseSource? = null
@@ -44,47 +42,27 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
     var sourceOrigin: String = ""
     var sourceType = SourceType.book
 
-    @Volatile
-    var pendingBadcatWapBookInfo: BadcatWapBridgeProtocol.BookInfo? = null
-        private set
+    private var badcatWapNavigationTracker: BadcatWapNavigationContextTracker? = null
 
-    @Volatile
-    var badcatWapPageContext: BadcatWapPageContext? = null
-        private set
+    val pendingBadcatWapBookInfo: BadcatWapBridgeProtocol.BookInfo?
+        get() = badcatWapNavigationTracker?.pendingBookInfo
 
-    data class BadcatWapPageContext(
-        val bookName: String,
-        val author: String,
-        val targetUrl: String,
-        val targetHost: String,
-    )
+    val badcatWapPageContext: BadcatWapNavigationContext?
+        get() = badcatWapNavigationTracker?.pageContext
 
     fun acceptBadcatWapBookInfo(info: BadcatWapBridgeProtocol.BookInfo) {
-        pendingBadcatWapBookInfo = info
-        badcatWapPageContext = null
+        wapNavigationTracker().accept(info)
     }
 
-    /** Bind result metadata to the actual target page and keep redirects' final Host. */
     fun observeBadcatWapNavigation(url: String) {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return
-        val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return
-        if (scheme != "http" && scheme != "https") return
-        val host = uri.host?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() } ?: return
-        val pending = pendingBadcatWapBookInfo
-        if (pending != null && url != baseUrl) {
-            badcatWapPageContext = BadcatWapPageContext(
-                bookName = pending.bookName,
-                author = pending.author,
-                targetUrl = url,
-                targetHost = host,
-            )
-            pendingBadcatWapBookInfo = null
-        } else {
-            badcatWapPageContext = badcatWapPageContext?.copy(
-                targetUrl = url,
-                targetHost = host,
-            )
-        }
+        wapNavigationTracker().observe(url)
+    }
+
+    private fun wapNavigationTracker(): BadcatWapNavigationContextTracker {
+        return badcatWapNavigationTracker
+            ?: BadcatWapNavigationContextTracker(baseUrl).also {
+                badcatWapNavigationTracker = it
+            }
     }
 
     fun initData(

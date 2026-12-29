@@ -2,7 +2,7 @@
 
 - 非 reader WebView 仅在显式 `badcat_wap_search` 模式下加载原版协议兼容的 `WebViewJavascriptBridge.js` 副本；拦截 `yy://__QUEUE_MESSAGE__/` 后调用 `_fetchQueue()`，再拦截 `yy://return/_fetchQueue/<payload>`。未知或畸形 `yy://` 不交给外部应用。
 - 新增纯 JVM queue 解码契约：只分派 `onBookInfo`，只接受 JSON 字符串中的书名/作者，限制队列/字段大小和消息数；不暴露任意 JS handler，不执行网页提供代码。
-- `WebViewModel` 将回调元数据绑定到其后的真实 HTTP(S) 导航 URL，并随重定向更新最终 Host；搜索页 Host 不会被误当作小说 Host。
+- `WebViewModel` 将回调元数据绑定到其后的真实 HTTP(S) 导航 URL，并随重定向更新最终 Host；返回搜索结果页不会覆盖已选小说的 Host。
 - 本条只闭合 native bridge transport 与目标页面身份上下文。原版 WAP `js.proto` 搜索 bundle 尚未入库/注入；网页详情/目录/正文 PPRule 和 Canvas 交接仍未闭合。不得宣称网页搜索净化链已经可用。
 - 测试源码已补但未运行；未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK，未修改 workflow，未访问服务器或修改原始 APK/DEX/数据。
 - 下一条第五类专属编号：14。

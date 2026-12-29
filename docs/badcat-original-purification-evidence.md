@@ -268,7 +268,12 @@ The original APK and DEX were inspected read-only. This adds method-level transp
 - The non-reader `WebViewActivity` now has an opt-in bridge path gated by the internal `badcat_wap_search` intent extra. The packaged `WebViewJavascriptBridge.js` is a protocol-compatible copy reconstructed from the read-only APK asset; it is not injected into Legado source WebViews, CSS preview, or ordinary browser sessions.
 - The WebView client consumes `yy://__QUEUE_MESSAGE__/`, invokes `WebViewJavascriptBridge._fetchQueue()`, then consumes `yy://return/_fetchQueue/<payload>`. Unknown/malformed `yy://` URLs are blocked in this opt-in mode instead of being externalized.
 - The pure JVM `BadcatWapBridgeProtocol` accepts only the original `onBookInfo` message, with JSON-string data containing bounded `bookName` and optional `author`. It does not dispatch arbitrary page-supplied handler names or execute page code. Payload and message count are bounded.
-- `WebViewModel` binds the selected book metadata to the subsequent HTTP(S) page navigation and tracks redirect URL/Host. This prevents using the search-engine page Host as the PPRule lookup Host.
+- `WebViewModel` delegates to `BadcatWapNavigationContextTracker`, which binds selected metadata to the subsequent HTTP(S) page, tracks redirect URL/Host, and preserves the selected target context when the user navigates back to search results.
 - The original APK WAP search `js.proto` bundle is still not packaged or injected. No web-search entry point or page-stage PPRule/Canvas handoff is claimed.
 - Regression test source added; tests/build/API28/API35/CI/APK were not run. No workflow/server/original data changes.
 
+
+
+### WAP target context regression correction
+
+The initial tracker implementation would have allowed a back navigation to the search-results URL to overwrite the selected novel Host. The production ViewModel now delegates to a pure JVM tracker that remembers the search page URL separately, updates the selected target Host across redirects, and leaves the selected context intact when returning to search results. Regression sources cover target binding, redirects, search-page redirects before selection, and back navigation. Not executed.
