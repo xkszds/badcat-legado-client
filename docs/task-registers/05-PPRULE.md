@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–24；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–25；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -601,3 +601,14 @@
 - 回归源码更新：检查 JS 书源统一入口存在、旧独立入口已删除、WebBook 只使用统一类型化 dispatch，并继续锁定 save-token/cache owner 顺序。测试源码 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
 - 下一条第五类专属编号：25。
+
+
+# 第五类专属编号 25｜JS 批量正文与原始 HTML PPRule 协议边界审计（2026-12-30）
+
+- 基线 main：`83ed926e77a99083d2a195f510e544a6c134ecac`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 沿 pinned 上游与当前生产调用链复核：JS 单章入口使用 Badcat 可选 `getContentResponse(chapter, book, nextChapterUrl)`，要求版本化 envelope 和最终 HTTP(S) URL；JS 批量入口仍遵循 Legado 原有 `getContentBatch(chapters, book)` + `java.cacheContent(chapter, content)` ABI。pinned `JsExtensions.cacheContent` 的 content 参数是 String，BatchContentContext 在回调中应用 ReplaceRule 并立即按请求 token 保存；该 ABI 不携带最终响应 URL，也没有类型化原始 HTML 阶段标识。
+- 结论：不得把批量 `cacheContent` 字符串猜成 HTML，也不得在保存后再包装成 HTML运行 XPath。已通过离线源码 contract 回归锁定批量接口仍是 LegacyText；普通 JS 单章 opt-in PPRule 与批量缓存路径保持语义隔离。
+- 明确未闭合边界：JS 书源若通过 `getContentBatch` 回存章节，其批量结果当前不进入 Badcat 原始 HTML PPRule；未回存章节回退到单章入口时，才可使用 `getContentResponse`。要让批量也支持 PPRule，需另行设计带 chapter identity、final URL、raw HTML 的版本化批量响应协议，并在 BatchContentContext 的 token/save owner 内先完成 PPRule 再持久化；本条不伪造该能力、不改变 pinned Legado ABI。
+- 新增 contract 测试源码检查批量 JS 仍经 `callContentBatch/cacheContent(String)`，且没有原始 HTML 协议解析；测试 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
+- 下一条第五类专属编号：26。

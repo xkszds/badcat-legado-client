@@ -11,5 +11,6 @@
 - 第五类编号21完成字段映射纠错；编号22通过只读 DEX callsite 审计确认 field9 的原版 Rhino/漫画消费者，并确认它不属于小说净化调用链。field8 尚无非生成类消费者。
 - 第五类编号23修复 JS 书源可选 `getContentResponse` 缺失时重复执行 `mainJs` 的问题：可选原始 HTML 函数与旧 `getContent` 回退现在在同一 JsSourceEngine scope 执行，避免重复顶层请求/状态副作用；旧字符串不被推断为 HTML，缓存 token/save owner 不变。回归源码 NOT RUN。
 - 第五类编号24删除无调用者的旧 `JsSourceBook.getContentAwait()`，消除绕过统一类型化 dispatch/cache-token owner 的第二个 JS 单章正文入口；JS 单章正文唯一经过 `WebBook.getContentAwait()`，LegacyText 与 RawNovelHtml 两种分支保持不变。回归源码 NOT RUN。
+- 第五类编号25核对 JS 批量正文边界：pinned `getContentBatch` + `java.cacheContent(chapter, content:String)` 不携带最终 URL/原始响应类型，故批量缓存内容保持 Legado LegacyText，不猜测 HTML、不执行 PPRule；未回存章节回退到单章入口时可使用 `getContentResponse`。批量 PPRule 需要另行设计带章节身份/最终 URL/HTML 的版本化协议，当前明确未闭合。contract 回归源码 NOT RUN。
 - 本次未运行 Gradle/JUnit/Robolectric/API28/API35/CI/APK/设备验收，未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据或 workflow。
-- 下一条第五类专属编号：25。
+- 下一条第五类专属编号：26。

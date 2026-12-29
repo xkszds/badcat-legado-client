@@ -75,4 +75,22 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(dispatch.contains("ScriptableObject.getProperty(scope, selectedName)"))
         assertTrue(dispatch.indexOf("val scope = buildScope(args)") < dispatch.indexOf("compile(callExpr).eval(scope, coroutineContext)"))
     }
+
+    @Test
+    fun jsBatchCacheRemainsLegacyTextAndDoesNotImplyRawHtmlPprule() {
+        val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val jsExtensions = File("app/src/main/java/io/legado/app/help/JsExtensions.kt").readText()
+        val batchContext = File("app/src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
+        val batchStart = jsSourceBook.indexOf("suspend fun getContentBatchAwait(")
+        val batchEnd = jsSourceBook.indexOf("private inline fun logSummary", batchStart)
+        val batch = jsSourceBook.substring(batchStart, batchEnd)
+
+        assertTrue(batch.contains("callContentBatch"))
+        assertTrue(jsExtensions.contains("fun cacheContent(chapter: Any?, content: String)"))
+        assertTrue(jsExtensions.contains("batchContext.saveContent(identifier, content)"))
+        assertTrue(batchContext.contains("fun saveContent(identifier: Any?, content: String)"))
+        assertTrue(!batch.contains("getContentResponse"))
+        assertTrue(!batchContext.contains("parseBadcatJsRawNovelHtmlResponse"))
+    }
+
 }
