@@ -57,6 +57,7 @@ class BatchContentContext(
     private val saveTokens: Map<Int, ContentSaveToken> = saveTokens.toMap()
     private val lock = Any()
     private var closed = false
+    private var typedRawResponseMode = false
 
     /** 已经通过 cacheContent 回存的章节序号 */
     private val savedIndexes = linkedSetOf<Int>()
@@ -104,6 +105,24 @@ class BatchContentContext(
             is CharSequence -> resolveByUrl(identifier.toString())
             else -> null
         }
+    }
+
+    /**
+     * Enable before evaluating the typed JS entry point. The legacy cacheContent
+     * bridge is blocked while this mode is active to prevent mixed partial writes.
+     */
+    fun enableTypedRawResponseMode() = synchronized(lock) {
+        if (closed) throw NoStackTraceException("批量正文上下文已关闭")
+        typedRawResponseMode = true
+    }
+
+    /** Resolve explicit immutable (bookUrl, chapterIndex) identity to a detached snapshot. */
+    fun resolveChapter(chapterIndex: Int, bookUrl: String): BookChapter? = synchronized(lock) {
+        if (closed || bookUrl != book.bookUrl) return@synchronized null
+        val chapter = batchChapterByIndex[chapterIndex] ?: return@synchronized null
+        val identity = chapterIdentityByObject[chapter] ?: return@synchronized null
+        if (identity.bookUrl != bookUrl || !hasStableIdentity(chapter)) return@synchronized null
+        chapter.copy(bookUrl = identity.bookUrl, index = identity.index)
     }
 
     /**
@@ -166,8 +185,24 @@ class BatchContentContext(
         return contentStr
     }
 
-    /** Resolve, replace and save under one lock, including duplicate-URL callbacks. */
+    /** Legacy Legado cacheContent path. Typed mode forbids mixing immediate string writes. */
     fun saveContent(identifier: Any?, content: String): Boolean = synchronized(lock) {
+        if (typedRawResponseMode) {
+            throw NoStackTraceException("类型化批量原始 HTML 模式禁止混用 java.cacheContent")
+        }
+        saveContentLocked(identifier, content)
+    }
+
+    /** Typed Kotlin path shares the same request-start token and persistence owner. */
+    fun saveTypedRawResponseContent(chapter: BookChapter, content: String): Boolean =
+        synchronized(lock) {
+            if (!typedRawResponseMode) {
+                throw NoStackTraceException("批量原始 HTML 保存未启用类型化响应模式")
+            }
+            saveContentLocked(chapter, content)
+        }
+
+    private fun saveContentLocked(identifier: Any?, content: String) {
         coroutineContext.ensureActive()
         if (closed) return false
         val chapter = resolveChapter(identifier)

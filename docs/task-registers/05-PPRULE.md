@@ -612,3 +612,16 @@
 - 新增 contract 测试源码检查批量 JS 仍经 `callContentBatch/cacheContent(String)`，且没有原始 HTML 协议解析；测试 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
 - 下一条第五类专属编号：26。
+
+
+# 第五类专属编号 26｜JS 批量原始 HTML 类型化响应接入小说 PPRule（2026-12-30）
+
+- 基线 main：`d0ae51b9224f9e51dc5a4c9d14eb0274b88e09a6`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新增可选 JS 批量入口 `getContentBatchResponse(chapters, book)`，返回 `{ protocol: "badcat.pprule.raw-html-batch.v1", chapters: [{ chapterIndex, bookUrl, html, url }] }`。每项必须明确提供书籍/章节身份、未经正文提取的原始 HTML 与该次响应最终 HTTP(S) URL；旧单章协议及 LegacyText 语义不变。
+- `JsSourceEngine.callContentBatch` 在同一个 scope 中优先探测新入口，缺失时才执行旧 `getContentBatch`；`mainJs` 只执行一次。新入口存在但 envelope 无效时 fail closed，不运行旧入口重试。
+- Kotlin 端完整校验协议、字段类型、整数 chapterIndex、唯一 index、URL/HTML、256 项上限与 16 Mi 字符总上限；随后对所有条目按 `(bookUrl, chapterIndex)` 做整批身份预检，全部通过才开始净化。
+- 类型化入口运行期间禁止混用旧 `java.cacheContent` 即时字符串写入。所有 Host 小说 PPRule 选择、安全 fragment 提取和 anchor-preserving 格式化先全部完成，再在 BatchContentContext 原请求 token 生命周期内通过专用 typed save 复用原 ReplaceRule、BookHelp 持久化和 savedIndexes owner。finally 在净化/保存完成后释放 token。
+- 旧 `java.cacheContent(chapter, content: String)` 与 pinned Legado ABI 完全保留；旧 `getContentBatch` 字符串仍不推断为 HTML。未回传章节继续单章回退；WAP 与 Legado 两条小说链保持独立。
+- 新增协议解析、重复身份/危险 URL/非整数 index/超限拒绝及生产调用顺序回归源码；测试 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
+- 下一条第五类专属编号：27。

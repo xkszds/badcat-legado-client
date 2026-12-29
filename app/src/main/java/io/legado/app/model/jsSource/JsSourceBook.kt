@@ -17,6 +17,7 @@ import io.legado.app.help.source.getBookType
 import io.legado.app.model.BatchContentContext
 import io.legado.app.model.Debug
 import io.legado.app.model.webBook.BookChapterList
+import io.legado.app.model.webBook.BookContent
 import kotlinx.coroutines.ensureActive
 import splitties.init.appCtx
 import kotlin.coroutines.coroutineContext
@@ -170,21 +171,45 @@ object JsSourceBook {
     ): List<BookChapter> {
         if (chapters.isEmpty()) return emptyList()
         val batchContext = BatchContentContext.withRequestTokens(source, book, chapters, coroutineContext)
-        val call = try {
+        try {
             Debug.log(source.bookSourceUrl, "≡JS源开始批量下载,本批${chapters.size}章")
             coroutineContext.ensureActive()
-            //每批算一次并发,批内书源自己发的请求由 AnalyzeUrl 各自限流
             ConcurrentRateLimiter(source).getConcurrentRecord()
-            JsSourceEngine(source, coroutineContext).callContentBatch(
+            val call = JsSourceEngine(source, coroutineContext).callContentBatch(
                 batchContext,
                 listOf("chapters" to chapters, "book" to book),
             )
+            if (!call.exists) {
+                Debug.log(source.bookSourceUrl, "⇒JS源缺少 getContentBatchResponse/getContentBatch 函数,退回单章下载")
+                return chapters
+            }
+            if (call.rawResponse) {
+                val responses = parseBadcatJsRawNovelHtmlBatchResponse(call.value)
+                    ?: throw NoStackTraceException("JS 批量原始 HTML 响应协议无效，拒绝回退或保存")
+                val resolved = responses.map { item ->
+                    val chapter = batchContext.resolveChapter(item.chapterIndex, item.bookUrl)
+                        ?: throw NoStackTraceException(
+                            "JS 批量原始 HTML 响应章节身份不属于当前批次: ${item.chapterIndex}"
+                        )
+                    item to chapter
+                }
+                // Complete all rule selection and safe extraction before the first cache write.
+                val extracted = resolved.map { (item, chapter) ->
+                    coroutineContext.ensureActive()
+                    (item to chapter) to BookContent.analyzeJsRawNovelContent(book, chapter, item.response)
+                }
+                for ((identity, content) in extracted) {
+                    val (item, chapter) = identity
+                    coroutineContext.ensureActive()
+                    if (!batchContext.saveTypedRawResponseContent(chapter, content)) {
+                        throw NoStackTraceException(
+                            "JS 批量原始 HTML 正文净化后未能按请求缓存版本保存: ${item.chapterIndex}"
+                        )
+                    }
+                }
+            }
         } finally {
             batchContext.close()
-        }
-        if (!call.exists) {
-            Debug.log(source.bookSourceUrl, "⇒JS源缺少 getContentBatch 函数,退回单章下载")
-            return chapters
         }
         coroutineContext.ensureActive()
         val missing = batchContext.missingChapters()

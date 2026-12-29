@@ -44,6 +44,57 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun acceptsTypedBatchRawHtmlOnlyWithUniqueExplicitChapterIdentities() {
+        val parsed = parseBadcatJsRawNovelHtmlBatchResponse(
+            """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7,"bookUrl":"book://one","html":"<article>A</article>","url":"https://reader.example/a"},{"chapterIndex":8,"bookUrl":"book://one","html":"<article>B</article>","url":"https://reader.example/b"}]}"""
+        )
+        assertEquals(listOf(7, 8), parsed?.map { it.chapterIndex })
+        assertEquals("book://one", parsed?.first()?.bookUrl)
+        assertEquals("https://reader.example/b", parsed?.last()?.response?.url)
+    }
+
+    @Test
+    fun rejectsMalformedDuplicateOrOversizedBatchResponses() {
+        val duplicate = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7,"bookUrl":"book://one","html":"a","url":"https://reader.example/a"},{"chapterIndex":7,"bookUrl":"book://one","html":"b","url":"https://reader.example/b"}]}"""
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(duplicate))
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(
+            """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7,"bookUrl":"book://other","html":"a","url":"javascript:alert(1)"}]}"""
+        ))
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(
+            """{"protocol":"other","chapters":[]}"""
+        ))
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(
+            """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7.5,"bookUrl":"book://one","html":"a","url":"https://reader.example/a"}]}"""
+        ))
+        val tooLarge = "x".repeat(BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS + 1)
+        val oversized = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7,"bookUrl":"book://one","html":${io.legado.app.utils.GSON.toJson(tooLarge)},"url":"https://reader.example/a"}]}"""
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(oversized))
+    }
+
+    @Test
+    fun typedBatchResponseRunsPpruleBeforeTokenOwnedSaveAndLegacyAbiRemainsString() {
+        val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val jsSourceEngine = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
+        val batchContext = File("app/src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
+        val extensions = File("app/src/main/java/io/legado/app/help/JsExtensions.kt").readText()
+        val start = jsSourceBook.indexOf("suspend fun getContentBatchAwait(")
+        val end = jsSourceBook.indexOf("private inline fun logSummary", start)
+        val batch = jsSourceBook.substring(start, end)
+        assertTrue(batch.contains("getContentBatchResponse"))
+        assertTrue(batch.contains("parseBadcatJsRawNovelHtmlBatchResponse"))
+        assertTrue(batch.contains("resolveChapter(item.chapterIndex, item.bookUrl)"))
+        assertTrue(batch.indexOf("BookContent.analyzeJsRawNovelContent") < batch.indexOf("saveTypedRawResponseContent"))
+        assertTrue(batch.indexOf("saveTypedRawResponseContent") < batch.indexOf("batchContext.close()"))
+        assertTrue(jsSourceEngine.contains("val scope = buildScope(args)"))
+        assertTrue(jsSourceEngine.contains("rawResponse = typedExists"))
+        assertTrue(batchContext.contains("fun resolveChapter(chapterIndex: Int, bookUrl: String)"))
+        assertTrue(batchContext.contains("fun enableTypedRawResponseMode()"))
+        assertTrue(batchContext.contains("fun saveTypedRawResponseContent"))
+        assertTrue(extensions.contains("fun cacheContent(chapter: Any?, content: String)"))
+        assertTrue(extensions.contains("batchContext.saveContent(identifier, content)"))
+    }
+
+    @Test
     fun webBookUsesOptionalRawResponseAndLegacyFallbackInOneSourceScope() {
         val webBook = File("app/src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
@@ -77,7 +128,7 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
-    fun jsBatchCacheRemainsLegacyTextAndDoesNotImplyRawHtmlPprule() {
+    fun legacyBatchCacheAbiRemainsStringAndTypedResponseIsSeparate() {
         val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
         val jsExtensions = File("app/src/main/java/io/legado/app/help/JsExtensions.kt").readText()
         val batchContext = File("app/src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
@@ -90,6 +141,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(jsExtensions.contains("batchContext.saveContent(identifier, content)"))
         assertTrue(batchContext.contains("fun saveContent(identifier: Any?, content: String)"))
         assertTrue(!batch.contains("getContentResponse"))
+        assertTrue(batch.contains("getContentBatchResponse"))
         assertTrue(!batchContext.contains("parseBadcatJsRawNovelHtmlResponse"))
     }
 

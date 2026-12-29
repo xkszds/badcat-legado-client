@@ -87,10 +87,26 @@ class JsSourceEngine(
     internal fun callContentBatch(
         batchContext: BatchContentContext,
         args: List<Pair<String, Any?>>,
-    ): OptionalCallResult {
+    ): BatchCallResult {
         this.batchContext = batchContext
         try {
-            return callOptionalFunction("getContentBatch", args)
+            // Typed and legacy functions share one scope/mainJs execution.
+            val scope = buildScope(args)
+            val typedName = "getContentBatchResponse"
+            val legacyName = "getContentBatch"
+            val typedExists = ScriptableObject.getProperty(scope, typedName) is JsFunction
+            val selectedName = if (typedExists) typedName else legacyName
+            if (ScriptableObject.getProperty(scope, selectedName) !is JsFunction) {
+                return BatchCallResult(exists = false, value = null, rawResponse = false)
+            }
+            if (typedExists) batchContext.enableTypedRawResponseMode()
+            val callExpr = "$selectedName(${args.joinToString(", ") { it.first }})"
+            val raw = compile(callExpr).eval(scope, coroutineContext)
+            return BatchCallResult(
+                exists = true,
+                value = normalizeJsResult(raw, coroutineContext),
+                rawResponse = typedExists,
+            )
         } finally {
             this.batchContext = null
         }
@@ -156,6 +172,12 @@ class JsSourceEngine(
     internal data class OptionalCallResult(
         val exists: Boolean,
         val value: String?,
+    )
+
+    internal data class BatchCallResult(
+        val exists: Boolean,
+        val value: String?,
+        val rawResponse: Boolean,
     )
 
     private fun buildScope(args: List<Pair<String, Any?>>): ScriptBindings {
