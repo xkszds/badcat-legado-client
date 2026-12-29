@@ -394,3 +394,13 @@
 - Canvas projection 原先仅在 image/link anchor 列表非空时检查完整性标记。若解析过程中所有锚点均丢失，列表为空但 `imageAnchorsComplete/linkAnchorsComplete=false`，旧判断仍会继续投影正文，形成静默丢失链接/图片的风险。
 - 修复：完整性标记改为无条件 gate；新增空 image/link 列表与 false 标记组合的 projection 回归源码，必须返回 `UNSUPPORTED_RULE`。测试源码 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据；未修改总完成清单。
+
+# 第五类专属编号 17｜续：原版小说规则调用链闭合，修正过宽 fail-closed
+
+- 日期：2026-12-30；DEX 证据输入：只读 `com.hhm.verticalsearch.zip`；main 基线：`668f42fa201c83bcda096d852f978a35c761c442`。
+- 逐方法扫描恢复的业务 DEX：小说目录由 `TransEngine.transList()` → `getListRule()` → `a/b/a/a/f` 静态 `pageRule` 选择器；小说正文由 `TransEngine.transContent()` → `getContentRule()` → `a/b/a/a/f` 静态 `pageRule` RE/XPath 提取器。
+- `pageJs` / `pageJsForSingleHtml` 的执行消费者位于漫画内容/图片提取分支；脚本通过漫画工具中的 WebView bridge/evaluateJavascript 处理页面并解析图片 URL JSON。`nextPageRule` 在全部恢复业务 DEX 中没有非生成代码 getter 消费者。
+- 结论：Badcat 1.5.0.5 小说网页链是当前响应单页静态规则提取；这三个字段不能作为小说分页/脚本能力依据。修正 WAP parser：小说 listRule/contentRule 使用 `pageRule`，保留但忽略这三个非小说运行字段；漫画/视频仍 fail closed。没有新增网络翻页、URL 拼接或 JS 执行。
+- 新增回归源码：小说目录和正文规则即使带有 nextPageRule/pageJs/pageJsForSingleHtml，也仍按原版静态 pageRule 得到当前响应结果；非小说类型继续拒绝。源码 NOT RUN。
+- 该项关闭“原版小说分页/脚本语义不明”阻塞；未来真正的多页小说抓取属于独立扩展，不再列为原版 1.5.0.5 兼容缺口。Task 17 的其他 Canvas/请求链验收仍须按登记逐项核实。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/原始数据、未修改 workflow 或总完成清单。

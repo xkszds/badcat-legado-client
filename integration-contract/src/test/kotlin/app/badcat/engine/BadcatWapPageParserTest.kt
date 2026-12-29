@@ -84,16 +84,11 @@ class BadcatWapPageParserTest {
     }
 
     @Test
-    fun rejectsUnrecoveredNextPageRuleAndNonNovelCatalogs() {
+    fun rejectsNonNovelCatalogsWithoutApplyingNovelPprule() {
         val document = SourceDocument(
             "https://book.example/detail",
             "<a class='chapter' href='/c/1'>第一章</a>",
         )
-        val nextPage = assertIs<EngineResult.Failure>(
-            BadcatWapPageParser.parseNovelToc(document, config(nextPageRule = "//a[@rel='next']/@href")),
-        )
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, nextPage.code)
-
         val comic = assertIs<EngineResult.Failure>(
             BadcatWapPageParser.parseNovelToc(document, config(dataType = 1)),
         )
@@ -101,40 +96,40 @@ class BadcatWapPageParserTest {
     }
 
     @Test
-    fun rejectsUnrecoveredScriptFieldsInsteadOfSilentlyApplyingOnlyTheStaticSelector() {
+    fun novelTocMatchesLegacyTransListAndIgnoresUnconsumedScriptAndPaginationFields() {
         val document = SourceDocument(
             "https://book.example/detail",
             "<a class='chapter' href='/c/1'>第一章</a>",
         )
-        val baseRule = config().listRule!!
-        listOf(
-            baseRule.copy(pageJs = "return nextPage"),
-            baseRule.copy(pageJsForSingleHtml = "return JSON.stringify([])"),
-        ).forEach { rule ->
-            val result = assertIs<EngineResult.Failure>(
-                BadcatWapPageParser.parseNovelToc(document, config().copy(listRule = rule)),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, result.code)
-        }
+        val rule = config().listRule!!.copy(
+            nextPageRule = "//a[@rel='next']/@href",
+            pageJs = "return nextPage",
+            pageJsForSingleHtml = "return JSON.stringify([])",
+        )
+        val parsed = assertIs<EngineResult.Success<List<BadcatWapChapterLink>>>(
+            BadcatWapPageParser.parseNovelToc(document, config().copy(listRule = rule)),
+        )
+        assertEquals(listOf("https://book.example/c/1"), parsed.value.map { it.url })
+    }
 
+    @Test
+    fun novelContentMatchesLegacyTransContentAndIgnoresComicScriptMetadata() {
         val chapter = SourceDocument(
             "https://book.example/chapter/1",
-            "<div id='content'>正文</div>",
+            "<div id='content'><p>正文</p></div>",
         )
-        val contentRule = config().contentRule!!
-        listOf(
-            contentRule.copy(nextPageRule = "//a[@rel='next']/@href"),
-            contentRule.copy(pageJs = "return page + 1"),
-            contentRule.copy(pageJsForSingleHtml = "return JSON.stringify([])"),
-        ).forEach { rule ->
-            val result = assertIs<EngineResult.Failure>(
-                BadcatWapPageParser.extractSafeNovelContentHtml(
-                    chapter,
-                    config().copy(contentRule = rule),
-                ),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, result.code)
-        }
+        val rule = config().contentRule!!.copy(
+            nextPageRule = "//a[@rel='next']/@href",
+            pageJs = "return page + 1",
+            pageJsForSingleHtml = "return JSON.stringify([])",
+        )
+        val html = assertIs<EngineResult.Success<String>>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(
+                chapter,
+                config().copy(contentRule = rule),
+            ),
+        )
+        assertTrue(html.value.contains("正文"))
     }
 
     @Test

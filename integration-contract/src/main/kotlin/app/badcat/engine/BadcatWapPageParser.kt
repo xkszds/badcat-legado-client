@@ -26,8 +26,10 @@ data class BadcatWapPageSnapshot(
 /**
  * Conservative static subset of the original TransEngine/TransUtils webpage path.
  * The caller must select the exact Host config from the offline catalog first.
- * No PPRule JavaScript, next-page script, URL conversion, or generic Legado
- * ReplaceRule execution is performed here.
+ * The original novel TransEngine.transList/transContent path is static: it
+ * consumes pageRule through the RE/XPath helper and does not execute the comic
+ * pageJs fields or nextPageRule. This adapter intentionally mirrors that
+ * single-response novel behavior; it does not invent pagination.
  */
 object BadcatWapPageParser {
     const val MAX_DOCUMENT_CHARS = 4 * 1024 * 1024
@@ -73,7 +75,8 @@ object BadcatWapPageParser {
     /**
      * Reproduces the recovered TransUtils list subset: XPath-selected Elements,
      * direct href attribute, element text, URL resolution, XPath order and
-     * first-occurrence URL de-duplication. Unsupported nextPageRule is explicit.
+     * first-occurrence URL de-duplication. Extra PPRule fields not consumed by
+     * the original novel transList path are preserved in the model but ignored.
      */
     fun parseNovelToc(
         document: SourceDocument,
@@ -95,12 +98,6 @@ object BadcatWapPageParser {
             EngineErrorCode.UNSUPPORTED_RULE,
             "The selected Host has no Badcat novel listRule",
         )
-        if (hasUnrecoveredPageBehavior(rule)) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Badcat novel TOC pagination/script fields have not been recovered for the webpage path",
-            )
-        }
         val elements = when (val result = BadcatPpRuleEvaluator.extractNovelListElements(document, rule)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
@@ -151,12 +148,6 @@ object BadcatWapPageParser {
             EngineErrorCode.UNSUPPORTED_RULE,
             "The selected Host has no Badcat novel contentRule",
         )
-        if (hasUnrecoveredPageBehavior(rule)) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Badcat novel body pagination/script fields have not been recovered for the webpage path",
-            )
-        }
         val html = when (val result = BadcatPpRuleEvaluator.extractContentHtml(document, rule)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
@@ -219,11 +210,6 @@ object BadcatWapPageParser {
             )
         }
     }
-
-    private fun hasUnrecoveredPageBehavior(rule: BadcatPpRule): Boolean =
-        rule.nextPageRule.isNotBlank() ||
-            rule.pageJs.isNotBlank() ||
-            rule.pageJsForSingleHtml.isNotBlank()
 
     private fun resolveSafeHttpUrl(baseUrl: String, href: String): String? = runCatching {
         val base = URI(baseUrl)

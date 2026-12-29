@@ -36,7 +36,7 @@ The comic page utility reads image `data-original` first and falls back to `src`
 ## Important boundaries
 
 - PPRule is a page/source extraction and pagination/comic/video rule family. It is not the same thing as Legado's chapter-body replacement rules and must not be inserted into the existing “正文替换” feature.
-- `nextPageRule` is present in the protobuf schema, but the scan found no non-generated DEX consumer reference to its getter. Its runtime semantics remain unconfirmed.
+- `nextPageRule` is present in the protobuf schema, but the complete recovered business-DEX call-site scan found no runtime consumer of its getter. For Badcat 1.5.0.5 this is not an implemented novel-pagination behavior; do not invent one.
 - The exact protobuf field numbers and every branch/edge case of the obfuscated helper methods still need a second pass before implementing a wire-compatible decoder.
 - The new client has not yet implemented this legacy PPRule runtime. Keep the original fields opaque until their full wire and execution contracts are established.
 
@@ -89,3 +89,31 @@ The bounded evaluator now also exposes a two-stage video adapter for the separat
 The bounded evaluator now also exposes two evidence-backed helpers: video link extraction resolves HTTP(S) hrefs and uses title/aria-label/text label fallbacks; comic image extraction prefers data-original, falls back to src when empty, resolves relative URLs, rejects unsafe schemes/credential URLs, and de-duplicates normalized URLs. Contract tests cover those helpers. These helpers do not yet recreate the original utility's full grouping, ordering, pagination, or UI behavior.
 
 Still not implemented: pageJs, pageJsForSingleHtml execution, nextPageRule pagination behavior, full comic page ordering/loading pipeline, video path/episode joining, and the complete TransEngine novel/comic/video dispatch. dataType remains a raw numeric value until every enum mapping and dispatch edge is confirmed. The new decoder and extraction helpers are a compatibility foundation, not a claim that the complete legacy PPRule runtime is finished.
+
+## Novel versus comic rule execution: full business-DEX call-site pass (2026-12-30)
+
+The companion `com.hhm.verticalsearch.zip` was materialized read-only and all five non-empty recovered business DEX files (`classes.dex`, `classes2.dex`, `classes4.dex`, `classes5.dex`, `classes6.dex`) were scanned at method/code-item level. `classes7.dex` contains only the compatibility `LEmpty` class.
+
+### Novel TOC
+
+- `TransEngine.transList(String, String)` selects the host rule, obtains `PPConfigItem.getListRule()`, reads the rule type and dispatches to `a/b/a/a/f.a(String, ArrayList, String, PPRule, ...)`.
+- That helper reads `PPRule.getPageRule()` and applies the recovered static JSoup/XPath or regex selector to the current response. It does not call `getPageJs`, `getPageJsForSingleHtml`, or `getNextPageRule`.
+- The novel caller `com/reader/reader/control/a$3.run()` invokes `TransEngine.transList()` and then converts the returned chapter list. It does not call `isListReverse()`; that extra caller is in the comic `a$4.run()` path.
+
+### Novel body
+
+- `TransEngine.transContent(String, String)` obtains `PPConfigItem.getContentRule()`, reads `ruleType`, then dispatches to `a/b/a/a/f.a(String, String, PPRule)`.
+- The scalar/content helper reads `pageRule` and performs static RE/XPath extraction. No page-JS or next-page getter is called on this novel content path.
+
+### Comic JavaScript
+
+- `TransEngine.transComicContent()` reads `pageJsForSingleHtml` and dispatches to the comic utility. The comic utility reads `pageRule` and `pageJs`; its script helper configures a WebView JavaScript bridge (`HTMLOUT.processHTML`), evaluates/loads the script, and parses the returned JSON array of image URLs.
+- These are comic-image/page extraction behaviors. They are not evidence that novel TOC or novel body rules execute JavaScript.
+
+### Pagination field conclusion
+
+- Across the recovered business DEX code items, `getNextPageRule()` has no non-generated runtime call site; remaining getter references are protobuf generated access/serialization code. Therefore the original 1.5.0.5 novel webpage chain does not establish `nextPageRule` pagination semantics.
+- Compatibility decision: novel `listRule` and `contentRule` use the current response's static `pageRule` exactly as the original `transList`/`transContent` paths do. `pageJs`, `pageJsForSingleHtml`, and `nextPageRule` remain preserved metadata but are ignored by the original novel path. The adapter must not execute them, fetch a guessed next URL, or claim multi-page parity.
+- The existing blanket `UNSUPPORTED_RULE` gate for these three fields was too broad: it incorrectly rejected novel rules merely because comic-only or unused metadata was populated. The WAP novel parser now follows the observed original dispatch while keeping comic/video types fail-closed.
+- This resolves the original-novel semantic blocker for Task 17. Any future multi-page novel retrieval would be a separately designed extension, not a recovered Badcat 1.5.0.5 compatibility behavior.
+

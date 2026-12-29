@@ -1,3 +1,13 @@
+# 2026-12-30｜第五类编号 17 续：依据完整 DEX 调用链纠正小说分页/脚本边界
+
+- 只读扫描原版业务 DEX：小说目录 `TransEngine.transList()` 读取 listRule.pageRule 并调用静态 TransUtils/JSoup 选择器；小说正文 `TransEngine.transContent()` 读取 contentRule.pageRule 并调用静态 RE/XPath 提取器。
+- `pageJs` / `pageJsForSingleHtml` 的实际执行调用位于漫画内容/图片提取分支，包含 WebView JS bridge 与 JSON 图片 URL 结果；不能据此要求小说路径执行 JS。
+- 完整业务 DEX 扫描未发现 `getNextPageRule()` 的非生成代码调用者。原版 1.5.0.5 没有可确认的小说 nextPageRule 分页实现。
+- 修正先前过宽的 fail-closed：小说 TOC/正文仅按当前响应的静态 pageRule 提取；其他三个字段保留为规则元数据但按原版小说路径忽略。漫画/视频 dataType 仍拒绝进入小说解析器；不执行脚本、不猜 URL、不宣称多页兼容。
+- 新增回归源码覆盖小说 listRule/contentRule 同时带有这些元数据时仍按静态 pageRule 提取。NOT RUN。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：空锚点列表的不完整快照必须 fail closed
 
 - 复核 Canvas projection 发现：图片/链接完整性标记仅在对应锚点列表非空时检查。若解析器丢失了全部锚点、列表为空但 `*AnchorsComplete=false`，projection 会把不完整正文误判为完整内容。
