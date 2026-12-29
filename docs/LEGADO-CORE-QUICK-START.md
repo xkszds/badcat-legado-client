@@ -15,5 +15,5 @@
 - 本次未运行 Gradle/JUnit/Robolectric/API28/API35/CI/APK/设备验收，未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：26。
 
-- 第五类编号26已新增 JS 批量 opt-in 原始 HTML 协议 `getContentBatchResponse(chapters, book)` / `badcat.pprule.raw-html-batch.v1`。逐项校验协议、最终 HTTP(S) URL、HTML 上限、整数/唯一章节 index 与 bookUrl，并预检整批章节身份；类型化执行期间禁止混用旧 `cacheContent` 即时写入。先完成整批小说 Host PPRule 安全提取，再在 BatchContentContext token 生命周期内通过专用 typed save 执行原有 ReplaceRule/持久化。新入口与旧 `getContentBatch` 在同一 JS scope 选择，mainJs 不重复执行；协议无效时不回退重跑。旧 ABI 与 LegacyText 语义不变。回归源码 NOT RUN。
+- 第五类编号26已新增 JS 批量 opt-in 原始 HTML 协议 `getContentBatchResponse(chapters, book)` / `badcat.pprule.raw-html-batch.v1`。逐项校验协议、最终 HTTP(S) URL、HTML 上限、整数/唯一章节 index 与 bookUrl，并预检整批章节身份；类型化执行期间禁止混用旧 `cacheContent` 即时写入，并以批次开始时的书籍/书源身份快照防止 JS 修改缓存 owner。先完成整批小说 Host PPRule 安全提取，再在 BatchContentContext token 生命周期内通过专用 typed save 执行原有 ReplaceRule/持久化。新入口与旧 `getContentBatch` 在同一 JS scope 选择，mainJs 不重复执行；协议无效时不回退重跑。旧 ABI 与 LegacyText 语义不变。回归源码 NOT RUN。
 - 下一条第五类专属编号：27。
