@@ -25,6 +25,7 @@ import app.badcat.engine.SourceDocument
 import io.legado.app.help.book.isAudio
 import io.legado.app.help.book.isOnLineTxt
 import io.legado.app.help.book.isVideo
+import io.legado.app.help.book.isWebFile
 import io.legado.app.utils.isTrue
 import io.legado.app.utils.mapAsync
 import kotlinx.coroutines.ensureActive

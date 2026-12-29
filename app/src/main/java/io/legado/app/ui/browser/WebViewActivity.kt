@@ -63,6 +63,8 @@ import io.legado.app.help.webView.WebViewPool.BLANK_HTML
 import org.json.JSONObject
 import org.json.JSONTokener
 import app.badcat.client.BadcatWapReaderActivity
+import app.badcat.client.runtime.BadcatWapPageSessionRegistry
+import app.badcat.engine.BadcatWapBridgeQueueLease
 import app.badcat.engine.BadcatWapBridgeProtocol
 import app.badcat.engine.BadcatWapSearchPageMatcher
 import io.legado.app.help.webView.WebViewPool.DATA_HTML

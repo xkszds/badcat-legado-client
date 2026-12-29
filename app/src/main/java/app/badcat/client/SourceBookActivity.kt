@@ -58,6 +58,8 @@ import app.badcat.client.runtime.LegadoPageStyleSnapshot
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.LegadoPageDataImage
 import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
+import app.badcat.client.runtime.LegadoPageLinkTargetResolver
+import app.badcat.client.runtime.LegadoPageReplacePreviewPositionResolver
 import io.legado.app.model.ReadAloud
 import io.legado.app.help.TTS
 import io.legado.app.help.HighlightStyle
@@ -110,14 +112,12 @@ import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookProgress
 import io.legado.app.help.AppWebDav
-import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.model.SourceCallBack
 import io.legado.app.receiver.NetworkChangedListener
 import io.legado.app.utils.NetworkUtils
 import io.legado.app.data.entities.Book as LegadoBook
 import io.legado.app.data.entities.BookChapter as LegadoBookChapter
-import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isPdf
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.ui.login.SourceLoginJsExtensions
@@ -1275,7 +1275,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             table?.pageIndexForPosition(pagePosition)?.let(pageReaderView::showPage)
                         }
                             } else {
-                            } else {
                             }
                 }
             })
@@ -2341,7 +2340,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 ) return@post
                 if (result is EngineResult.Success) currentIndex = target
                 renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
-                if (result is EngineResult.Success) scheduleBatchPrefetch(resolvedTarget, chapters)
+                if (result is EngineResult.Success) scheduleBatchPrefetch(target, chapters)
                 onLoaded?.invoke(if (result is EngineResult.Success) readAloudSnapshot() else null)
             }
         }
@@ -2940,7 +2939,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val styleButton = Button(this).apply {
             text = "编辑高亮样式"
             setOnClickListener {
-                ReaderHighlightRuleStyleDialog.show(this@SourceBookActivity, editedStyle) {
+                ReaderHighlightRuleStyleDialog.show(this@SourceChapterActivity, editedStyle) {
                     editedStyle = it
                     text = "已设置高亮样式 · 点击修改"
                 }
@@ -3152,7 +3151,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     ): EngineResult<app.badcat.engine.ChapterContent> {
         if (result !is EngineResult.Success) return result
         val override = preferences.getString(chapterContentOverrideKey(chapter), null) ?: return result
-        val updatedBookContent = result.value.bookContent?.copy(textList = override.split('\\n'))
+        val updatedBookContent = result.value.bookContent?.copy(textList = override.split('\n'))
         return EngineResult.Success(result.value.copy(
             text = override,
             imageAnchors = emptyList(),
@@ -3185,7 +3184,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .setPositiveButton("保存") { _, _ ->
                 val edited = edit.text.toString()
                 preferences.edit().putString(chapterContentOverrideKey(chapter), edited).apply()
-                val updatedBookContent = currentChapterBookContent?.copy(textList = edited.split('\\n'))
+                val updatedBookContent = currentChapterBookContent?.copy(textList = edited.split('\n'))
                 val content = app.badcat.engine.ChapterContent(
                     title = currentChapterTitle.ifBlank { chapter.title },
                     text = edited,
@@ -3923,7 +3922,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 setText(query)
                 setSelection(query.length)
             }
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setPadding(dpReader(12), dpReader(8), dpReader(12), dpReader(8))
@@ -4256,7 +4255,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             status.text = "未找到目标章节锚点：$fragmentId"
             return
         }
-        val lastLine = layout.chapter.lastPage.lines.lastOrNull()
+        val lastLine = layout.chapter.lastPage?.lines?.lastOrNull()
         val targetPosition = lastLine?.let { line ->
             anchorPosition.coerceAtMost(
                 (line.chapterPosition + line.charSize - 1).coerceAtLeast(line.chapterPosition),

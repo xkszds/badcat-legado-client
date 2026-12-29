@@ -3252,7 +3252,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     var dx = focusX - downX
                     val dy = focusY - downY
                     if (!pageDragging &&
-                        LegadoPageHorizontalDragGesture.hasCrossedSlop(
+                        LegadoPageTouchSlop.hasCrossedSlop(
                             dx, dy, pageTouchSlop,
                         )
                     ) {
@@ -3530,8 +3530,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
         if (!isEnabled && (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ||
                 action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ||
-                action == AccessibilityNodeInfo.ACTION_SCROLL_LEFT ||
-                action == AccessibilityNodeInfo.ACTION_SCROLL_RIGHT)
+                action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id ||
+                action == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id)
         ) return false
         return when (action) {
             AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ->
@@ -3540,9 +3540,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ->
                 performAccessibilityPageNavigation(forward = false) ||
                     super.performAccessibilityAction(action, arguments)
-            AccessibilityNodeInfo.ACTION_SCROLL_LEFT -> scrollHorizontally(forward = false) ||
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id -> scrollHorizontally(forward = false) ||
                 super.performAccessibilityAction(action, arguments)
-            AccessibilityNodeInfo.ACTION_SCROLL_RIGHT -> scrollHorizontally(forward = true) ||
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id -> scrollHorizontally(forward = true) ||
                 super.performAccessibilityAction(action, arguments)
             else -> super.performAccessibilityAction(action, arguments)
         }
@@ -3684,7 +3684,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             } else {
                 val visiblePages = LegadoPageScrollGeometry.visiblePages(
                     scrollOffsetPx, viewportHeight, heights,
-                ).orEmpty()
+                ) ?: IntRange.EMPTY
                 visiblePages.flatMap { index ->
                     val pageStart = LegadoPageScrollGeometry.pageOffset(index, heights)
                     val relativeOffset = pageStart - scrollOffsetPx

@@ -100,7 +100,7 @@ class ReaderHighlightRuleManagementActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(48)))
         search = EditText(this).apply {
             hint = "搜索规则名称、内容、作用范围或分组"
-            singleLine = true
+            setSingleLine(true)
             textSize = 14f
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(48)))

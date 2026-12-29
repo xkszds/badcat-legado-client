@@ -1,5 +1,6 @@
 package app.badcat.client
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -148,7 +149,7 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
                     gravity = Gravity.TOP
                 }
                 setPadding(dp(10), dp(8), dp(10), dp(8))
-                background = GradientDrawable().apply {
+                this.background = GradientDrawable().apply {
                     setColor(if (dark) Color.rgb(38, 42, 49) else Color.WHITE)
                     cornerRadius = dp(9).toFloat()
                     setStroke(dp(1), if (dark) Color.rgb(70, 78, 90) else Color.rgb(220, 226, 234))
@@ -429,12 +430,12 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
         }
         val findInput = EditText(this).apply {
             hint = "查找内容"
-            singleLine = true
+            setSingleLine(true)
             textSize = 14f
         }
         val replaceInput = EditText(this).apply {
             hint = "替换为"
-            singleLine = true
+            setSingleLine(true)
             textSize = 14f
         }
         val regexCheck = CheckBox(this).apply {
@@ -563,7 +564,7 @@ class ReplaceRuleEditorActivity : FragmentActivity() {
                     isDark = darkTheme
                 })
             }
-            registry.findThemeByFileName(themeName)?.let { registry.setTheme(it) }
+            (registry.findThemeByFileName(themeName) as? ThemeModel)?.let(registry::setTheme)
         }
     }
 

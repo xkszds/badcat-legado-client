@@ -8,6 +8,7 @@ internal object ReaderCssDocument {
     // 100 profiles × 120 child selectors; keep rendering bounded without truncating valid saved profiles.
     private const val MAX_ACTIVE_RULES = 12_000
     private const val MAX_ACTIVE_CSS_CHARS = 1_000_000
+    private const val MAX_CSS_RELATIVE_SCALE = 16f
     private const val MAX_PROFILE_JSON_CHARS = 8 * 1024 * 1024
     private val allowedProperties = setOf(
         "color", "background-color", "background-image", "background-repeat", "background-position", "background-size", "background-attachment", "background-origin", "background-clip", "font-size", "font-weight", "font-style",

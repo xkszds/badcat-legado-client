@@ -724,6 +724,7 @@ internal object LegadoPageHtmlSpannedParser {
             }
         }
     }
+    }
 
 
     private class CssElement(
@@ -1860,8 +1861,7 @@ internal object LegadoPageHtmlSpannedParser {
             }
         }
         if (additionalCss.isNotBlank()) cssParts += additionalCss
-        val rawCssText = cssParts.joinToString("
-")
+        val rawCssText = cssParts.joinToString("\n")
         if (inlineSvg.records.isNotEmpty() && rawCssText.isNotBlank()) {
             unsupportedReason = unsupportedReason ?: "html-svg-css-cascade-unsupported"
         }

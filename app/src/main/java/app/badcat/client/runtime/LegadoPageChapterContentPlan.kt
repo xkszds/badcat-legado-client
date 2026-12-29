@@ -96,7 +96,7 @@ internal object LegadoPageChapterContentPlan {
                         endUtf16 = match.range.last + 1,
                         tag = match.value,
                         altText = LegadoPageHtmlSpannedParser.collectImageAltTexts(match.value)
-                            .values.firstOrNull(),
+                            .values.firstOrNull()?.firstOrNull(),
                     )
                 }.toList()
             } else {

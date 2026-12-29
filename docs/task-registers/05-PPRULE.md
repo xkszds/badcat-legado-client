@@ -472,3 +472,15 @@
 - 第一层 run #603（workflow 448736911）执行 1,316 tests，仅余 bridge 的空白 bookName 测试失败。根因是 URLEncoder 将两个空格编码成 `++`，但 bridge 协议按原版 queue 语义保留字面 `+`，所以生产 parser 收到的是非空加号字符串。
 - 测试现对 URLEncoder 结果将空格对应的 `+` 替换为 `%20`，正确构造空白书名；字面加号仍按既有 protocol regression 单独覆盖。生产实现不变。
 - 本次仅改 integration-contract test source + 文档，不改 production source；不会命中 Room workflow 的 integration-contract main path。等待第一层 run #604。未修改 workflow、总完成清单或原始 APK/DEX/数据；未访问停用服务器或构建 APK。
+
+
+# 2026-12-30｜第五类编号 17 续：修复 run #604 暴露的 App/WAP 编译断点（源码未验证）
+
+- 第一层 run #604 的 `:integration-contract:test` 已执行并通过 1,316 项；完整 App JVM 测试未开始，失败位于 `:app:compileDebugKotlin`。本轮没有重跑 CI/Gradle。
+- 修复 HTML Spanned parser 的 TagHandler 缺失闭合括号与 CSS joinToString 裸换行；修正 WAP WebView bridge/session/navigation tracker imports；补齐 SourceChapterActivity 的 Canvas link/replace-preview resolver imports，并修复重复 else、章节预取索引、Activity receiver label、换行字符转义、单行输入 API 与 nullable lastPage。
+- 补齐 Canvas reader 依赖的 pinned AppConfig 偏好读取/写入（沿用既有 PreferKey 与 DefaultSharedPreferences，不新建偏好键），修正 shared touch-slop helper、AccessibilityAction id、nullable IntRange、章节图片 altText List→String、CSS scale 常量；修正 ReplaceRulePreview 使用本地 `LegadoRegexJsExtensions`，以及替换规则编辑器/高亮管理器的 Kotlin API/type errors。
+- 恢复 pinned `BookProgress` 数据模型和 `NetworkChangedListener`，并补齐 BookChapterList 的 `isWebFile` extension import。所有修改均按固定上游 `330e606c4d57e08adc056ff8ab7a4132c784da9` 核对。
+- 仍有 App 编译依赖未闭合：`AppWebDav`、`SourceCallBack`、`BaseReadAloudService` 与 `LegadoAppDatabaseFacade.bookSourceDao` 等引用仍需按 pinned 实际依赖迁移；本次不以空壳或 no-op 替代。ReplaceRulePreview、reader parser、WAP Activity 等本次源码修复尚未运行编译/测试，不宣称通过。
+- 本次仅提交源码与本类别专属登记/quick-start，提交标记 `[skip ci]`；不触发第一层 workflow，不启动第二层八类验收，不修改 workflow/总完成清单。未访问停用服务器，未操作原始 APK/DEX/原始数据。
+
+---

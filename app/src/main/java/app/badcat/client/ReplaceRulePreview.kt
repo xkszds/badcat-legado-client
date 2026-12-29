@@ -5,7 +5,7 @@ import com.script.rhino.RhinoInterruptError
 import com.script.rhino.RhinoScriptEngine
 import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.exception.NoStackTraceException
-import io.legado.app.help.RegexJsExtensions
+import app.badcat.client.runtime.LegadoRegexJsExtensions
 import io.legado.app.utils.quoteReplacementJs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +70,7 @@ object ReplaceRulePreview {
         val output = StringBuffer()
         val isJs = rule.replacement.startsWith("@js:")
         val replacement = if (isJs) rule.replacement.substring(4) else rule.replacement
-        val jsExtensions by lazy { RegexJsExtensions(rule.name) }
+        val jsExtensions by lazy { LegadoRegexJsExtensions(rule.name) }
         while (matcher.find()) {
             coroutineContext.ensureActive()
             if (isJs) {
@@ -92,7 +92,7 @@ object ReplaceRulePreview {
     private fun evaluateJsReplacement(
         script: String,
         result: String,
-        jsExtensions: RegexJsExtensions,
+        jsExtensions: LegadoRegexJsExtensions,
         coroutineContext: kotlin.coroutines.CoroutineContext
     ): String {
         // The editor has no real book/chapter object; reject direct property access rather than

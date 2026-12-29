@@ -32,6 +32,25 @@ object AppConfig {
     val pageTouchSlop: Int
         get() = defaultPreferences().getInt(PreferKey.pageTouchSlop, 0)
 
+    val keyPageOnLongPress: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.keyPageOnLongPress, false)
+
+    val mouseWheelPage: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.mouseWheelPage, true)
+
+    val mouseWheelScrollSpeed: Int
+        get() = defaultPreferences().getInt(PreferKey.mouseWheelScrollSpeed, 100).coerceIn(10, 400)
+
+    val pullToToggleBookmark: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.pullToToggleBookmark, false)
+
+    var pullBookmarkDistance: Int
+        get() = defaultPreferences().getInt(PreferKey.pullBookmarkDistance, 0)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.pullBookmarkDistance, value).apply() }
+
+    val syncBookProgressPlus: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.syncBookProgressPlus, false)
+
     /** Pinned Legado nine-zone tap inset and actions; values are read live from the same default preferences. */
     var pageTouchClick: Int
         get() = defaultPreferences().getInt(PreferKey.pageTouchClick, 0)

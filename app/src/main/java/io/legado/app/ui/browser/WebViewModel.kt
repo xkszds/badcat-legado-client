@@ -27,6 +27,8 @@ import java.util.Date
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.help.webView.WebJsExtensions.Companion.JS_INJECTION2
 import app.badcat.engine.BadcatWapBridgeProtocol
+import app.badcat.engine.BadcatWapNavigationContext
+import app.badcat.engine.BadcatWapNavigationContextTracker
 import app.badcat.engine.EngineResult
 import app.badcat.client.runtime.BadcatWapSearchBundleStore
 import app.badcat.client.runtime.BadcatPpRuleCatalogStore
