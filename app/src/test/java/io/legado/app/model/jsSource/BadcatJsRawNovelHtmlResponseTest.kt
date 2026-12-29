@@ -39,9 +39,15 @@ class BadcatJsRawNovelHtmlResponseTest {
 
         val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val lengthGuard = parser.indexOf("json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS")
+        val singleBlankScan = parser.indexOf("json.isBlank()", lengthGuard)
         val jsonParse = parser.indexOf("GSON.fromJson(json, JsonObject::class.java)")
+        val batchLengthGuard = parser.indexOf("json.length > 64 * 1024 * 1024")
+        val batchBlankScan = parser.indexOf("json.isBlank()", batchLengthGuard)
         assertTrue(lengthGuard >= 0)
-        assertTrue(jsonParse > lengthGuard)
+        assertTrue(singleBlankScan > lengthGuard)
+        assertTrue(jsonParse > singleBlankScan)
+        assertTrue(batchLengthGuard >= 0)
+        assertTrue(batchBlankScan > batchLengthGuard)
     }
     @Test
     fun rejectsMissingFieldsBlankAndOversizedHtml() {

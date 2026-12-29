@@ -1,6 +1,6 @@
 # 2026-12-30｜第五类专属编号 32：限制 JS 单章原始响应 envelope 的解析前总长度
 
-- 单章 `getContentResponse` 的 raw-HTML JSON envelope 在 Gson 解析前限制为 32 Mi 字符，避免超大附加字段绕过 HTML 字段上限、在解析阶段先消耗大量内存。
+- 单章 `getContentResponse` 的 raw-HTML JSON envelope 在空白扫描与 Gson 解析前限制为 32 Mi 字符；批量入口也先执行 64 Mi 长度门禁，避免超大输入先触发全量扫描或 JSON 分配。
 - 保持 HTML/URL 字段限制、批量 64 Mi envelope 上限、旧 Legado ABI、token/save owner 和 WAP 独立链路不变；新增解析前门禁回归源码。
 
 ---

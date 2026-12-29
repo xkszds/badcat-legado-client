@@ -33,5 +33,5 @@
 - 编号31限制 JS 单章/批量类型化原始响应的最终 URL：URI 解析前最多 16 KiB，仅允许未指定端口或 1–65535 端口；超长 URL、端口 0/65536 fail closed。回归源码 NOT RUN。
 - 下一条第五类专属编号：32。
 
-- 编号32收紧 JS 单章 raw-HTML envelope 的解析前总长度：在 Gson JSON 对象解析前限制为 32 Mi 字符，防止仅有 HTML 字段上限却允许超大附加字段先触发 JSON 分配；不改变单章/批量协议、旧 Legado ABI、缓存 owner 或 WAP 链。回归源码已补，未运行。
+- 编号32收紧 JS 单章 raw-HTML envelope 的解析前总长度：在空白扫描与 Gson JSON 对象解析前限制为 32 Mi 字符，批量入口也先执行 64 Mi 长度门禁，防止超大输入先触发全量空白扫描或 JSON 分配；不改变单章/批量协议、旧 Legado ABI、缓存 owner 或 WAP 链。回归源码已补，未运行。
 - 下一条第五类专属编号：33。

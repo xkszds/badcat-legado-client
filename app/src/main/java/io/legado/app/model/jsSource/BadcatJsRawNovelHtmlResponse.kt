@@ -22,7 +22,7 @@ internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS = 16 * 1024
 internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS = 32 * 1024 * 1024
 
 internal fun parseBadcatJsRawNovelHtmlResponse(json: String?): BadcatJsRawNovelHtmlResponse? {
-    if (json.isNullOrBlank() || json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS) return null
+    if (json == null || json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS || json.isBlank()) return null
     val envelope = runCatching { GSON.fromJson(json, JsonObject::class.java) }.getOrNull()
         ?: return null
     val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
@@ -60,7 +60,7 @@ internal const val BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS = 16 * 1024 * 
 internal fun parseBadcatJsRawNovelHtmlBatchResponse(
     json: String?,
 ): List<BadcatJsRawNovelHtmlBatchItem>? {
-    if (json.isNullOrBlank() || json.length > 64 * 1024 * 1024) return null
+    if (json == null || json.length > 64 * 1024 * 1024 || json.isBlank()) return null
     val envelope = runCatching { GSON.fromJson(json, JsonObject::class.java) }.getOrNull() ?: return null
     val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
         ?: return null
