@@ -1,3 +1,11 @@
+# 2026-12-30｜第五类编号 17 续：修正 bridge 测试中空格与字面加号的 URL 编码混淆
+
+- 第一层 run #603 已执行 1,316 tests，前两项过期断言已通过；剩余唯一失败是“纯空格 bookName”测试把空格交给 URLEncoder 编码为 `+`，而 Badcat bridge queue 按原协议保留字面加号（解码前将 `+` 保护为 `%2B`）。因此该 fixture 实际测试的是书名 `++`，不是空白书名。
+- 修正仅限测试输入：对 URLEncoder 产生的空格加号替换为 `%20`，保留字面加号语义测试不变；生产 URLDecoder/bridge 行为不修改。
+- 本次只改 integration-contract test path 与同步文档，不改 production source；继续只触发第一层 workflow，不匹配 Room workflow 的 production-source filter。等待 run #604 验证。未修改 workflow/总完成清单，不启动第二层，不构建 APK，不访问停用服务器或操作原始 APK/DEX/数据。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：第一层 run #602 的三项失败断言校正与复跑
 
 - 第一层 run #602（workflow 448736911）成功编译 integration-contract 主/测试源码并执行 1,316 tests；3 项失败均为测试预期与既有生产契约不一致：

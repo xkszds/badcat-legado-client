@@ -73,7 +73,7 @@ class BadcatWapBridgeProtocolTest {
     @Test
     fun rejectsInvalidBookNameAndDropsOversizedOptionalAuthor() {
         val emptyName = """[{"handlerName":"onBookInfo","data":"{\"bookName\":\"  \"}"}]"""
-        val emptyNameEncoded = URLEncoder.encode(emptyName, StandardCharsets.UTF_8)
+        val emptyNameEncoded = URLEncoder.encode(emptyName, StandardCharsets.UTF_8).replace("+", "%20")
         assertIs<BadcatWapBridgeProtocol.InterceptResult.Rejected>(
             BadcatWapBridgeProtocol.inspectUrl("yy://return/_fetchQueue/$emptyNameEncoded")
         )

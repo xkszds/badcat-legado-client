@@ -465,3 +465,10 @@
 - 只调整三项测试的 fixture/断言，不改变上述生产语义；图片测试额外验证 documentAnchor 与 imageAnchor 同为 UTF-16 offset 1，并检查最终 Canvas HTML 在“前/后”之间输出 cover id 与图片。
 - 额外自动触发的 Room workflow #16（ID 463241372）来自 integration-contract/src/main path filter 与第一层路径重叠。KSP/schema export 成功，Android test Kotlin compile 因既有 app 源码 unresolved references 失败，connected tests skipped；未取消、不计入第二层八类验收。
 - 当前三项 test-only 修正命中第一层 workflow path，未改 integration-contract production source，因此不会再次匹配该 Room workflow path。待第一层复跑确认。未修改 workflow、总完成清单、原始 APK/DEX/数据；未访问停用服务器或构建 APK。
+
+
+# 第五类专属编号 17｜续：修正 bridge 测试的空格 URL 编码
+
+- 第一层 run #603（workflow 448736911）执行 1,316 tests，仅余 bridge 的空白 bookName 测试失败。根因是 URLEncoder 将两个空格编码成 `++`，但 bridge 协议按原版 queue 语义保留字面 `+`，所以生产 parser 收到的是非空加号字符串。
+- 测试现对 URLEncoder 结果将空格对应的 `+` 替换为 `%20`，正确构造空白书名；字面加号仍按既有 protocol regression 单独覆盖。生产实现不变。
+- 本次仅改 integration-contract test source + 文档，不改 production source；不会命中 Room workflow 的 integration-contract main path。等待第一层 run #604。未修改 workflow、总完成清单或原始 APK/DEX/数据；未访问停用服务器或构建 APK。
