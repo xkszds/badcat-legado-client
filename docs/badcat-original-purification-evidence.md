@@ -309,3 +309,10 @@ The initial tracker implementation would have allowed a back navigation to the s
 - After the `onBookInfo` target navigation is bound, the non-reader WebView captures only the complete target document HTML (bounded to 4 MiB) and passes it through the ViewModel. The ViewModel selects the exact offline Host config and invokes `BadcatWapPageParser`; a bounded process-local session registry stores book identity, direct chapter links, and any TOC unsupported reason, but not raw HTML, cookies, or account data.
 - The parser reproduces the recovered static TransUtils subset: novel book-name/author rules; XPath-selected TOC Elements; direct `href` and `text`; safe HTTP(S) resolution; first-occurrence URL de-duplication; XPath order. Chapter content extraction returns a static HTML fragment only when no links/forms/media/embedded controls/onclick remain; otherwise it fails closed. Unrecovered `nextPageRule`, pageJs, URL conversion and Referer behavior are not guessed.
 - This connects actual target-page HTML to Host PPRule extraction and stores a usable TOC snapshot. It does not yet provide a WAP ReadingEngine, chapter fetch lifecycle, or native Canvas handoff.
+
+
+## WAP chapter navigation and body parsing｜2026-12-29
+
+- Chapter navigation is promoted only when the exact main-frame URL is present in the parsed TOC allowlist. Canonical detail URL is retained separately from active chapter URL, including redirects.
+- Completed chapter DOM is selected by final Host PPRule contentRule, unsafe interactive fragments fail closed, and safe static fragments are parsed by pinned `CssChapterContentParser` into UTF-16 text and image anchors. Only parsed content is retained in a bounded detail+chapter session.
+- Canvas handoff, link anchors and multi-page semantics remain incomplete; do not claim full native webpage reading.

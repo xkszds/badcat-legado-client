@@ -1,3 +1,9 @@
+# 2026-12-29｜第五类编号 14 进展：TOC 章节导航与正文 PPRule 原始页面解析
+
+- 目录 URL 作为主框章节导航 allowlist；canonical detail URL 与 active chapter URL 分离，章节 redirect 不覆盖 detail identity，非目录链接不会被误认成章节。
+- 章节 DOM 完成后按最终 Host 选择离线 PPRule contentRule；静态 XPath fragment 安全检查后由 pinned `CssChapterContentParser.parseRenderedContent` 转为 UTF-16 文本与图片锚点，按 detail+chapter 双键写入有界进程 session，不保存 raw HTML/Cookie/账号。
+- 已形成搜索→onBookInfo→详情 PPRule→目录 allowlist→章节→正文 PPRule→ChapterContent 图片锚点 session 的生产调用链；Legado model-backed Canvas handoff、链接锚点、多页 nextPageRule 未完成。回归源码 NOT RUN。
+
 # 2026-12-29｜第五类编号 14 进展：网页目标页首次接入 Host PPRule 静态解析
 
 - WAP `onBookInfo` 目标导航到达后，`WebViewActivity` 只对目标 URL 对应的完整页面采集有界 `documentElement.outerHTML`，经 ViewModel 读取离线 Catalog exact Host，再调用纯 JVM `BadcatWapPageParser`；解析结果进入有界进程内 `BadcatWapPageSessionRegistry`，不保存原始 HTML、Cookie 或账号信息。

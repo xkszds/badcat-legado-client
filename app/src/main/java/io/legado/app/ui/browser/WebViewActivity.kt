@@ -520,6 +520,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         ): Boolean {
             request?.let {
                 if (isBadcatWapSearch && it.isForMainFrame) {
+                    if (!it.isRedirect) viewModel.acceptBadcatWapChapterNavigation(it.url.toString())
                     val sourceUrl = wapSearchDocumentUrl
                     val sourceGeneration = wapSearchDocumentGeneration
                     if (sourceUrl != null && sourceGeneration >= 0) {
@@ -641,26 +642,25 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                     return@evaluateJavascript
                 }
-                viewModel.parseBadcatWapPage(
-                    url = url,
-                    html = html,
-                    fallbackBookName = selected.bookName,
-                    onParsed = { snapshot ->
+                val detailSnapshot = BadcatWapPageSessionRegistry.get(selected.detailUrl)
+                if (detailSnapshot?.chapters?.any { it.url == url } == true) {
+                    viewModel.parseBadcatWapChapter(selected.detailUrl, url, html, onParsed = { content ->
                         wapPageCaptureInFlightUrl = null
                         wapPageCaptureDocumentUrl = url
                         if (!isFinishing && !isDestroyed && generation == wapDocumentGeneration && view.url == url) {
-                        val chapterStatus = if (snapshot.chapters.isNotEmpty()) {
-                            "${snapshot.chapters.size} 章"
-                        } else {
-                            snapshot.tocErrorMessage ?: "目录未识别"
+                            binding.titleBar.subtitle = "${selected.bookName} · ${content.title} · 已提取"
                         }
-                            binding.titleBar.subtitle = "${snapshot.bookName} · $chapterStatus"
+                    }, onFailure = { if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null })
+                } else if (url == selected.targetUrl) {
+                    viewModel.parseBadcatWapPage(url, html, selected.bookName, onParsed = { snapshot ->
+                        wapPageCaptureInFlightUrl = null
+                        wapPageCaptureDocumentUrl = url
+                        if (!isFinishing && !isDestroyed && generation == wapDocumentGeneration && view.url == url) {
+                            val count = snapshot.chapters.size
+                            binding.titleBar.subtitle = "${snapshot.bookName} · ${if (count > 0) "$count 章" else snapshot.tocErrorMessage ?: "目录未识别"}"
                         }
-                    },
-                    onFailure = {
-                        if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
-                    },
-                )
+                    }, onFailure = { if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null })
+                } else wapPageCaptureInFlightUrl = null
             }
         }
 

@@ -33,6 +33,7 @@ import app.badcat.client.runtime.BadcatPpRuleCatalogStore
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
 import app.badcat.engine.BadcatWapPageParser
 import app.badcat.engine.SourceDocument
+import app.badcat.engine.CssChapterContentParser
 
 class WebViewModel(application: Application) : BaseViewModel(application) {
     var source: BaseSource? = null
@@ -83,6 +84,42 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             onFailure()
             it.printOnDebug()
         }
+    }
+
+
+    fun parseBadcatWapChapter(detailUrl: String, chapterUrl: String, html: String,
+        onParsed: (app.badcat.engine.ChapterContent) -> Unit, onFailure: () -> Unit = {}) {
+        execute {
+            if (html.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) throw NoStackTraceException("Badcat WAP chapter document exceeds the parser size limit")
+            val snapshot = BadcatWapPageSessionRegistry.get(detailUrl) ?: throw NoStackTraceException("Badcat WAP detail session expired")
+            val chapter = snapshot.chapters.singleOrNull { it.url == chapterUrl } ?: throw NoStackTraceException("Chapter URL is not present in the selected Badcat TOC")
+            val catalog = when (val result = BadcatPpRuleCatalogStore.load(context)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+            val config = when (val result = catalog.selectForUrl(chapterUrl)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value ?: throw NoStackTraceException("No exact Host PPRule entry for chapter Host")
+            }
+            val fragment = when (val result = BadcatWapPageParser.extractSafeNovelContentHtml(SourceDocument(chapterUrl, html), config)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+            when (val result = CssChapterContentParser().parseRenderedContent(fragment, chapterUrl, chapter.title)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+        }.onSuccess { content ->
+            BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, content)
+            onParsed(content)
+        }.onError { onFailure(); it.printOnDebug() }
+    }
+
+    fun acceptBadcatWapChapterNavigation(url: String): Boolean {
+        val current = badcatWapNavigationTracker?.pageContext ?: return false
+        val snapshot = BadcatWapPageSessionRegistry.get(current.detailUrl) ?: return false
+        if (snapshot.chapters.none { it.url == url }) return false
+        return wapNavigationTracker().observeChapter(url) != null
     }
 
     val pendingBadcatWapBookInfo: BadcatWapBridgeProtocol.BookInfo?

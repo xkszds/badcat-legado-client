@@ -6,6 +6,7 @@ import java.util.Locale
 data class BadcatWapNavigationContext(
     val bookName: String,
     val author: String,
+    val detailUrl: String,
     val targetUrl: String,
     val targetHost: String,
 )
@@ -60,8 +61,16 @@ class BadcatWapNavigationContextTracker(initialSearchUrl: String) {
         // Only an HTTP redirect continues the selected novel's navigation chain.
         // A user-initiated link from that page must not inherit its book identity.
         if (isRedirect) {
-            pageContext = current.copy(targetUrl = url, targetHost = host)
+            pageContext = if (current.targetUrl == current.detailUrl) current.copy(detailUrl = url, targetUrl = url, targetHost = host)
+            else current.copy(targetUrl = url, targetHost = host)
         }
+        return pageContext
+    }
+
+    fun observeChapter(url: String): BadcatWapNavigationContext? {
+        val current = pageContext ?: return null
+        val uri = parseHttpUrl(url) ?: return null
+        pageContext = current.copy(targetUrl = uri.toString(), targetHost = uri.host.lowercase(Locale.ROOT))
         return pageContext
     }
 
@@ -71,6 +80,7 @@ class BadcatWapNavigationContextTracker(initialSearchUrl: String) {
         pageContext = BadcatWapNavigationContext(
             bookName = pending.bookName,
             author = pending.author,
+            detailUrl = url,
             targetUrl = url,
             targetHost = uri.host.lowercase(Locale.ROOT),
         )

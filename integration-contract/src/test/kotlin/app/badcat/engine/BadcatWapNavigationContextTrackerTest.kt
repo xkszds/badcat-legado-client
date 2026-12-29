@@ -14,10 +14,12 @@ class BadcatWapNavigationContextTrackerTest {
         val first = tracker.observe("http://book.example/detail/1")
         assertEquals("book.example", first?.targetHost)
         assertEquals("Novel", first?.bookName)
+        assertEquals("http://book.example/detail/1", first?.detailUrl)
 
         val redirected = tracker.observe("https://wap.book.example/detail/1", isRedirect = true)
         assertEquals("wap.book.example", redirected?.targetHost)
         assertEquals("https://wap.book.example/detail/1", redirected?.targetUrl)
+        assertEquals("https://wap.book.example/detail/1", redirected?.detailUrl)
         assertNull(tracker.pendingBookInfo)
     }
 
@@ -47,6 +49,20 @@ class BadcatWapNavigationContextTrackerTest {
         val context = tracker.observe("https://m.baidu.com/book/123")
         assertEquals("m.baidu.com", context?.targetHost)
         assertEquals("https://m.baidu.com/book/123", context?.targetUrl)
+    }
+
+    @Test
+    fun chapterNavigationPreservesCanonicalDetailUrl() {
+        val tracker = BadcatWapNavigationContextTracker("https://m.baidu.com/s?word=novel")
+        tracker.observe("https://m.baidu.com/s?word=novel")
+        tracker.accept(BadcatWapBridgeProtocol.BookInfo("Novel", "Author"))
+        tracker.observe("https://book.example/detail/1")
+        val detail = tracker.pageContext?.detailUrl
+        val chapter = tracker.observeChapter("https://book.example/chapter/2")
+        assertEquals("https://book.example/chapter/2", chapter?.targetUrl)
+        assertEquals(detail, chapter?.detailUrl)
+        val redirect = tracker.observe("https://cdn.book.example/chapter/2", isRedirect = true)
+        assertEquals(detail, redirect?.detailUrl)
     }
 
     @Test

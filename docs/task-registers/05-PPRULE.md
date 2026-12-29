@@ -290,4 +290,5 @@
 - 当前已具备：原版 `WebViewJavascriptBridge.js` 与 field-4 bundle/field-7 secondary script 资产；Asset Store 校验；SourceSearchActivity“网页”入口；四搜索引擎受限页面注入；受限 `yy://` queue、`getUserInfo` 匿名回包、`onBookInfo` 元数据回传；页面 generation/URL 注入 fence、当前文档 bridge gate，以及仅允许一次目标主框导航链的短时 queue lease；普通用户链接不改写所选书籍 Host。已接入目标页的静态 Host PPRule 身份/目录解析，并将结果存入有界进程内 WAP session registry；章节正文安全 HTML 提取 API 已补。尚缺：独立 WAP ReadingEngine、目标 TOC 多页/URL 转换、正文请求与 Canvas image/link/UTF-16 anchor handoff。Queue lease 回归源码已增加但未运行。
 - 资产阻塞已解除：field-4 原版 WAP bundle 已以 Brotli 压缩二进制资源入库，并由 `BadcatWapSearchBundleStore` 在 IO 线程验证解压 SHA-256、原 protobuf MD5、原始字节数和四个 injector 标记；field-7 secondary script 也单独保留。
 - 完成顺序：先入库并校验真实 bundle/version/MD5；再接入只在四个搜索引擎 host 注入的异步资源加载、匿名 `getUserInfo` 安全回包与 `onBookInfo`；再接入网页搜索入口与目标页 Host PPRule；最后将详情/目录/正文结构化结果交给 Canvas，并补齐图片/链接锚点与回退/生命周期。
+- 新增章节 allowlist 导航、detail/chapter 身份分离、raw DOM→Host PPRule→pinned ChapterContent parser→UTF-16 文本/图片锚点 session 生产链；回归源码 NOT RUN。
 - 验证授权未包含在本次代码授权中；未运行 Gradle/JUnit/模拟器/API28/API35/APK/CI。未访问服务器、未修改 workflow、未修改原始 APK/DEX/用户数据。

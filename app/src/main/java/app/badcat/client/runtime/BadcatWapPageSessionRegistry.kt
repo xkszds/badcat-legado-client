@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BadcatWapPageSnapshot
+import app.badcat.engine.ChapterContent
 
 /**
  * Bounded process-local handoff from the WAP WebView page parser to the native
@@ -10,6 +11,8 @@ object BadcatWapPageSessionRegistry {
     private const val MAX_SESSIONS = 8
     private val lock = Any()
     private val sessions = LinkedHashMap<String, BadcatWapPageSnapshot>(MAX_SESSIONS, 0.75f, true)
+    private const val MAX_CHAPTER_CONTENTS = 16
+    private val chapterContents = LinkedHashMap<String, ChapterContent>(MAX_CHAPTER_CONTENTS, 0.75f, true)
 
     fun put(snapshot: BadcatWapPageSnapshot) {
         synchronized(lock) {
@@ -17,8 +20,9 @@ object BadcatWapPageSessionRegistry {
             while (sessions.size > MAX_SESSIONS) {
                 val oldest = sessions.entries.iterator()
                 if (!oldest.hasNext()) break
-                oldest.next()
+                val evicted = oldest.next().key
                 oldest.remove()
+                chapterContents.keys.removeAll { it.startsWith("$evicted\\u0000") }
             }
         }
     }
@@ -27,11 +31,37 @@ object BadcatWapPageSessionRegistry {
         sessions[detailUrl]?.let { it.copy(chapters = it.chapters.toList()) }
     }
 
+    fun putChapterContent(detailUrl: String, chapterUrl: String, content: ChapterContent) {
+        require(detailUrl.isNotBlank() && chapterUrl.isNotBlank())
+        synchronized(lock) {
+            if (detailUrl !in sessions) return
+            chapterContents["$detailUrl\\u0000$chapterUrl"] = content.copy(
+                imageAnchors = content.imageAnchors.toList(), nextPageUrls = content.nextPageUrls.toList(),
+            )
+            while (chapterContents.size > MAX_CHAPTER_CONTENTS) {
+                val oldest = chapterContents.entries.iterator()
+                if (!oldest.hasNext()) break
+                oldest.next()
+                oldest.remove()
+            }
+        }
+    }
+
+    fun getChapterContent(detailUrl: String, chapterUrl: String): ChapterContent? =
+        synchronized(lock) {
+            chapterContents["$detailUrl\\u0000$chapterUrl"]?.let {
+                it.copy(imageAnchors = it.imageAnchors.toList(), nextPageUrls = it.nextPageUrls.toList())
+            }
+        }
+
     fun clear(detailUrl: String) {
-        synchronized(lock) { sessions.remove(detailUrl) }
+        synchronized(lock) {
+            sessions.remove(detailUrl)
+            chapterContents.keys.removeAll { it.startsWith("$detailUrl\\u0000") }
+        }
     }
 
     internal fun clearForTests() {
-        synchronized(lock) { sessions.clear() }
+        synchronized(lock) { sessions.clear(); chapterContents.clear() }
     }
 }

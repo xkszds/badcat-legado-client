@@ -2,6 +2,8 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.BadcatWapChapterLink
 import app.badcat.engine.BadcatWapPageSnapshot
+import app.badcat.engine.ChapterContent
+import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.EngineErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +31,22 @@ class BadcatWapPageSessionRegistryTest {
         } finally {
             BadcatWapPageSessionRegistry.clearForTests()
         }
+    }
+
+    @Test
+    fun storesParsedChapterContentDefensivelyAndRequiresSession() {
+        BadcatWapPageSessionRegistry.clearForTests()
+        try {
+            val detail = "https://book.example/detail"
+            val chapter = "https://book.example/chapter/1"
+            BadcatWapPageSessionRegistry.put(BadcatWapPageSnapshot(detail, "Novel", null, emptyList()))
+            val anchors = mutableListOf(ChapterImageAnchor("img", "https://book.example/a.jpg", null, 1))
+            BadcatWapPageSessionRegistry.putChapterContent(detail, chapter, ChapterContent("One", "a", imageAnchors = anchors))
+            anchors.clear()
+            assertEquals(1, BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)?.imageAnchors?.size)
+            assertNull(BadcatWapPageSessionRegistry.getChapterContent("https://other/detail", chapter))
+            assertNull(BadcatWapPageSessionRegistry.getChapterContent("https://missing/detail", chapter))
+        } finally { BadcatWapPageSessionRegistry.clearForTests() }
     }
 
     @Test
