@@ -72,7 +72,7 @@ Do not merge PPRule or AdMarkRuleItem into Legado ReplaceRule JSON. Do not silen
 - Bounded Java/Kotlin regex replacement: implemented with timeout detection; timed-out rules are disabled in the local catalog.
 - JavaScript @js replacement expressions: bounded Rhino execution is wired with result/book/chapter context and per-rule helper state (log, logType, get, put, MD5, digest and HMAC). This is a limited host, not full upstream RegexJsExtensions/JsEncodeUtils compatibility; Chinese conversion and symmetric/asymmetric crypto helpers are not yet ported.
 - Development-only rule manager screen: implemented; it is not the original Badcat settings UI.
-- Original Badcat WebView JS injection and AdMark service are not fully ported. PPRule now has a packaged offline catalog/Host selector and partial ordinary-Legado detail, chapter-body, and TOC hooks; the original webpage/WAP click-through chain and remaining PPRule runtime semantics are still incomplete.
+- Original Badcat WebView JS injection and AdMark service are not fully ported. PPRule has a packaged offline catalog/Host selector, ordinary-Legado novel detail/TOC/body hooks, and a partial WAP novel click-through → Host PPRule → Canvas path. The WAP path is not full original parity; JS-source raw-response handoff and remaining verified rule semantics are still incomplete.
 - Original Badcat UI/resource reconstruction: not yet integrated into the host app.
 
 ## Next verification tasks

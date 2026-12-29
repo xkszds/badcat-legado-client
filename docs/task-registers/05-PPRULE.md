@@ -513,6 +513,7 @@
 - 生产缺口：普通 Legado 书源的 `BookContent.resolveBadcatPpRuleContent()` 原先将任何 `a` 节点视为不支持；即使 PPRule fragment 只有安全 HTTP(S) 链接，也会回退到 Legado `ContentRule.content`。同时 `HtmlFormatter.formatKeepImg()` 会剥掉所有 anchor 标签，导致 PPRule 的链接和页内锚点不能进入后续 Canvas parser。
 - 修复：`BadcatPpRuleEvaluator.extractSafeNovelContentHtml()` 现在验证 PPRule 选中的静态 fragment：拒绝表单/嵌入/脚本元素、任意事件属性、空 href、非 HTTP(S) 或带凭据链接；安全相对链接按实际响应 URL 解析为绝对 URL，保留 id/name 文档锚点。无文本/图片的空 fragment 仍回退。
 - 普通 Legado 正文链仅在成功命中 PPRule 时使用 `HtmlFormatter.formatKeepImgAndSafeAnchors()`；普通 Legado `ContentRule` 路径继续使用原有 `formatKeepImg()`，不改变其格式化语义。已验证的 anchor 随正文进入既有 ChapterContent UTF-16 link/document-anchor parser 和 Canvas 消费链；没有创建第二套阅读器或请求/缓存 owner。
+- PPRule 片段跳过通用 `unescapeHtml4`，避免把已经安全校验的文本实体重新解释成 HTML 标签/属性；普通 Legado `ContentRule` 的既有实体解码行为保持不变。
 - 新增 evaluator 回归源码覆盖相对链接规范化、id/name 锚点保留、javascript URL 与事件属性拒绝；新增 HtmlFormatter 回归源码锁定 PPRule 安全 anchor 保留及普通 formatter 原行为；扩展 Legado BookContent 生产接线 contract。
 - Legado JS 书源仍保持 fail-closed：`JsSourceBook.getContentAwait()` 的 `getContent` 返回值是任意字符串，不保证是原始 HTML，也没有普遍可用的最终响应 URL/请求上下文。本条不伪造 HTML、不重复请求、不绕过 JS 生命周期；后续需先建立明确的类型化原始响应契约。
 - 验证状态：回归源码已新增/更新，NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK。未修改 workflow、未访问停用服务器、未操作原版 APK/DEX/原始数据。
