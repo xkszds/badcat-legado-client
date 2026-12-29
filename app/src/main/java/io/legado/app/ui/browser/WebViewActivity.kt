@@ -543,20 +543,19 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             super.onPageFinished(view, url)
             // The document created after onPageStarted may replace its injected globals.
             view?.evaluateJavascript(basicJs, null)
-            if (isBadcatWapSearch && view != null && !url.isNullOrBlank() && wapBridgeDocumentUrl != url) {
-                // Scoped to the explicitly launched WAP-search browser, before its page bundle runs.
-                wapBridgeDocumentUrl = url
-                view.evaluateJavascript(badcatWapBridgeScript, null)
-                if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url) &&
-                    wapSearchScriptDocumentUrl != url
-                ) {
-                    viewModel.badcatWapSearchScript?.let { script ->
-                        wapSearchScriptDocumentUrl = url
-                        // The original four-engine bundle runs only on its supported search pages.
-                        view.evaluateJavascript(script, null)
+            if (isBadcatWapSearch && view != null && !url.isNullOrBlank()) {
+                viewModel.observeBadcatWapNavigation(url)
+                if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url) && wapBridgeDocumentUrl != url) {
+                    // Never expose the native bridge to the selected novel's own page.
+                    wapBridgeDocumentUrl = url
+                    view.evaluateJavascript(badcatWapBridgeScript, null)
+                    if (wapSearchScriptDocumentUrl != url) {
+                        viewModel.badcatWapSearchScript?.let { script ->
+                            wapSearchScriptDocumentUrl = url
+                            view.evaluateJavascript(script, null)
+                        }
                     }
                 }
-                viewModel.observeBadcatWapNavigation(url)
             }
             val cookieManager = CookieManager.getInstance()
             url?.let {
