@@ -45,7 +45,7 @@ object BadcatWapBridgeProtocol {
             return InterceptResult.Rejected("payload-size")
         }
         val payload = runCatching {
-            URLDecoder.decode(encodedPayload.replace("+", "%2B"), StandardCharsets.UTF_8)
+            URLDecoder.decode(encodedPayload.replace("+", "%2B"), "UTF-8")
         }.getOrNull() ?: return InterceptResult.Rejected("payload-encoding")
         if (payload.toByteArray(StandardCharsets.UTF_8).size > MAX_DECODED_QUEUE_BYTES) {
             return InterceptResult.Rejected("payload-size")

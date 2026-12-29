@@ -1,3 +1,12 @@
+# 2026-12-29｜第五类专属编号 13：接入原版 WAP JSBridge queue transport 与 onBookInfo 上下文
+
+- 非 reader WebView 仅在显式 `badcat_wap_search` 模式下加载原版协议兼容的 `WebViewJavascriptBridge.js` 副本；拦截 `yy://__QUEUE_MESSAGE__/` 后调用 `_fetchQueue()`，再拦截 `yy://return/_fetchQueue/<payload>`。未知或畸形 `yy://` 不交给外部应用。
+- 新增纯 JVM queue 解码契约：只分派 `onBookInfo`，只接受 JSON 字符串中的书名/作者，限制队列/字段大小和消息数；不暴露任意 JS handler，不执行网页提供代码。
+- `WebViewModel` 将回调元数据绑定到其后的真实 HTTP(S) 导航 URL，并随重定向更新最终 Host；搜索页 Host 不会被误当作小说 Host。
+- 本条只闭合 native bridge transport 与目标页面身份上下文。原版 WAP `js.proto` 搜索 bundle 尚未入库/注入；网页详情/目录/正文 PPRule 和 Canvas 交接仍未闭合。不得宣称网页搜索净化链已经可用。
+- 测试源码已补但未运行；未运行 Gradle/JUnit/Instrumentation/API28/API35/CI，未构建 APK，未修改 workflow，未访问服务器或修改原始 APK/DEX/数据。
+- 下一条第五类专属编号：14。
+
 # 2026-12-29｜第五类专属编号 12：恢复原版 WAP JSBridge queue 与 onBookInfo 原生回调契约
 
 - 原版 APK 的 `WebViewJavascriptBridge.js` 通过隐藏 iframe 发出 `yy://__QUEUE_MESSAGE__/`，随后由 `_fetchQueue()` 将 JSON 消息队列编码到 `yy://return/_fetchQueue/<payload>`；这不是普通外部 Scheme，也不能交给系统浏览器。

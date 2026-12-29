@@ -257,3 +257,15 @@
 - 本条为原版协议/调用链证据恢复；未改生产代码、未新增空壳 handler，也未声称网页搜索→详情→目录→正文已接通。下一步：受限 queue transport、目标 Host 导航上下文、资源入库，然后接真实 PPRule 页面链。
 - 验证未运行：Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/原始数据。
 - 下一条第五类专属编号：13。
+
+# 第五类专属编号 13｜接入原版 WAP JSBridge queue transport 与 onBookInfo 上下文
+
+- 日期：2026-12-29；基线 main：`ed66fa827af3874353e402309f94b6f1d3e604ca`。
+- 在 `WebViewActivity` 增加显式 `EXTRA_BADCAT_WAP_SEARCH` 模式。仅该模式加载 `assets/badcat/wap/WebViewJavascriptBridge.js` 协议兼容副本，避免把原版 bridge 注入 Legado 书源 WebView、CSS 预览或其他普通浏览页面。
+- `shouldOverrideUrlLoading` 消费原版 `yy://__QUEUE_MESSAGE__/` 信号并执行 `WebViewJavascriptBridge._fetchQueue()`；随后解析 `yy://return/_fetchQueue/<encodeURIComponent(JSON)>`。未知/畸形 `yy://` scheme 在 WAP 模式下 fail closed，不交给外部应用。
+- 新增 `BadcatWapBridgeProtocol` 纯 JVM 契约：严格限制 URI authority/path、encoded/decoded payload、队列长度和字段长度；仅识别 `onBookInfo`，仅接受原版传入的 JSON 字符串书名/作者；其他 handler 不执行，不暴露通用 JS 接口。
+- `WebViewModel` 把回调暂存的小说身份绑定到之后的 HTTP(S) 目标页面，并在重定向时更新 URL/Host。此处只记录正确上下文，不代表详情/目录/正文 PPRule 已接入。
+- 新增 queue signal、payload、未知 handler、错误/超限、字段校验等回归源码；未运行测试/构建/设备/CI。
+- 未打包原版 WAP `js.proto` 搜索 bundle，未添加搜索结果注入或用户入口；因此完整网页搜索模式尚未启用。下一步先把经 SHA/MD5 校验的原版 bundle 可靠入库并建立页面注入生命周期，再接目标 Host 的详情/目录/正文处理与 Canvas 结构交付。
+- 未访问服务器、未修改 workflow、未操作原始 APK/DEX/原始数据。
+- 下一条第五类专属编号：14。

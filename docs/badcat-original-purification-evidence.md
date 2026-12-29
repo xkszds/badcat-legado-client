@@ -263,3 +263,12 @@ The original APK and DEX were inspected read-only. This adds method-level transp
 - Integration boundary: the queue transport is shared WebView infrastructure, but handler domains remain independent. `onBookInfo` belongs to the WAP search→webpage context; AdBlock/AdMark handlers remain fourth-category functionality; PPRule remains the fifth-category Host-based page/catalog/content engine. None should be merged into Legado ReplaceRule.
 - Status: evidence recovered; production bridge and WAP resource packaging are not implemented by this record. No tests/build/APK/CI were run; no workflow/server/original APK/DEX/data was modified.
 
+## Native WAP JSBridge queue transport integration (2026-12-29)
+
+- The non-reader `WebViewActivity` now has an opt-in bridge path gated by the internal `badcat_wap_search` intent extra. The packaged `WebViewJavascriptBridge.js` is a protocol-compatible copy reconstructed from the read-only APK asset; it is not injected into Legado source WebViews, CSS preview, or ordinary browser sessions.
+- The WebView client consumes `yy://__QUEUE_MESSAGE__/`, invokes `WebViewJavascriptBridge._fetchQueue()`, then consumes `yy://return/_fetchQueue/<payload>`. Unknown/malformed `yy://` URLs are blocked in this opt-in mode instead of being externalized.
+- The pure JVM `BadcatWapBridgeProtocol` accepts only the original `onBookInfo` message, with JSON-string data containing bounded `bookName` and optional `author`. It does not dispatch arbitrary page-supplied handler names or execute page code. Payload and message count are bounded.
+- `WebViewModel` binds the selected book metadata to the subsequent HTTP(S) page navigation and tracks redirect URL/Host. This prevents using the search-engine page Host as the PPRule lookup Host.
+- The original APK WAP search `js.proto` bundle is still not packaged or injected. No web-search entry point or page-stage PPRule/Canvas handoff is claimed.
+- Regression test source added; tests/build/API28/API35/CI/APK were not run. No workflow/server/original data changes.
+
