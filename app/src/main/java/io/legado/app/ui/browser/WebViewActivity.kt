@@ -628,12 +628,19 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             val generation = wapDocumentGeneration
             val captureScript =
                 "(function(){if(location.href!==${JSONObject.quote(url)}||document.readyState!=='complete')return null;return document.documentElement.outerHTML;})()"
+            wapPageCaptureInFlightUrl = url
             view.evaluateJavascript(captureScript) { encodedHtml ->
-                if (generation != wapDocumentGeneration || view.url != url) return@evaluateJavascript
+                if (generation != wapDocumentGeneration || view.url != url) {
+                    if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                    return@evaluateJavascript
+                }
                 val html = runCatching {
                     JSONTokener(encodedHtml).nextValue() as? String
-                }.getOrNull()?.takeIf(String::isNotBlank) ?: return@evaluateJavascript
-                wapPageCaptureInFlightUrl = url
+                }.getOrNull()?.takeIf(String::isNotBlank)
+                if (html == null) {
+                    if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                    return@evaluateJavascript
+                }
                 viewModel.parseBadcatWapPage(
                     url = url,
                     html = html,
