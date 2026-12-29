@@ -505,13 +505,3 @@
 - 仍保持源码审查状态：没有运行 Gradle、JUnit、Instrumentation 或 CI；没有构建 APK、访问服务器或触碰原始 APK/DEX/数据。第五类编号17不标记完成，等待获准的第一层验证给出当前 HEAD 的真实结果。
 
 ---
-
-
-# 第五类专属编号 18｜WAP 漫画静态 PPRule → Canvas 图片章节（2026-12-30）
-
-- 以原版 trans.proto（802,268 bytes，SHA-256 670345711e927030cdad0d98082f73d17778fc6e40a708e74159abc5ca79ed3e）重新统计：dataType=1 共 83 个 Host；其 listRule/contentRule 均为 XPath。漫画 contentRule 中 55 个含 pageJs、35 个含 pageJsForSingleHtml，只有 10 个两者均为空；因此不能把现有图片提取 helper 宣称为全量漫画兼容。
-- 新增漫画 dataType=1 静态链：详情页按 listRule XPath 提取章节链接、去重并按已恢复的 chapterIsReverse 反转；章节页按 contentRule.pageRule 提取图片 URL，优先 data-original、回退 src，拒绝不安全 URL；生成仅含安全 img 的静态 HTML，复用 CssChapterContentParser、UTF-16 图片锚点、Canvas 投影和原生图片加载。
-- BadcatWapPageSnapshot 保留原始 dataType；Canvas 临时 Book 在 dataType=1 时设置 BookType.image，避免把漫画误建成文本书。
-- 漫画 pageJs / pageJsForSingleHtml 非空时明确返回 UNSUPPORTED_RULE；没有执行原版网页脚本。dataType=2 视频仍明确不进入小说/漫画正文路径，专属视频 path/episode → 播放器流程未实现。
-- 新增 parser 回归源码覆盖漫画目录逆序、静态图片 data-original 优先、JS 分支 fail-closed、视频类型不误落入漫画/小说 parser；扩展 Activity contract。源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI。未修改 workflow、未访问服务器、未操作原版 APK/DEX/原始数据。
-- 下一条第五类专属编号：19。
