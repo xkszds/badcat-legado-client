@@ -34,12 +34,16 @@ object BadcatWapPageSessionRegistry {
 
     fun putChapterContent(detailUrl: String, chapterUrl: String, content: ChapterContent) {
         require(detailUrl.isNotBlank() && chapterUrl.isNotBlank())
-        require(content.text.length <= 4 * 1024 * 1024 && content.imageAnchors.size <= 8192) { "Badcat WAP chapter content exceeds the session limit" }
+        require(
+            content.text.length <= 4 * 1024 * 1024 &&
+                content.imageAnchors.size <= 8192 &&
+                content.linkAnchors.size <= 8192 &&
+                content.documentAnchors.size <= 8192 &&
+                content.nextPageUrls.size <= 256,
+        ) { "Badcat WAP chapter content exceeds the session limit" }
         synchronized(lock) {
             if (detailUrl !in sessions) return
-            chapterContents[chapterContentKey(detailUrl, chapterUrl)] = content.copy(
-                imageAnchors = content.imageAnchors.toList(), nextPageUrls = content.nextPageUrls.toList(),
-            )
+            chapterContents[chapterContentKey(detailUrl, chapterUrl)] = content.toSessionSnapshot()
             while (chapterContents.size > MAX_CHAPTER_CONTENTS) {
                 val oldest = chapterContents.entries.iterator()
                 if (!oldest.hasNext()) break
@@ -51,9 +55,7 @@ object BadcatWapPageSessionRegistry {
 
     fun getChapterContent(detailUrl: String, chapterUrl: String): ChapterContent? =
         synchronized(lock) {
-            chapterContents[chapterContentKey(detailUrl, chapterUrl)]?.let {
-                it.copy(imageAnchors = it.imageAnchors.toList(), nextPageUrls = it.nextPageUrls.toList())
-            }
+            chapterContents[chapterContentKey(detailUrl, chapterUrl)]?.toSessionSnapshot()
         }
 
     fun clear(detailUrl: String) {
@@ -62,6 +64,14 @@ object BadcatWapPageSessionRegistry {
             chapterContents.keys.removeAll { it.startsWith(chapterContentPrefix(detailUrl)) }
         }
     }
+
+    private fun ChapterContent.toSessionSnapshot(): ChapterContent = copy(
+        imageAnchors = imageAnchors.toList(),
+        nextPageUrls = nextPageUrls.toList(),
+        linkAnchors = linkAnchors.toList(),
+        documentAnchors = documentAnchors.toList(),
+        bookContent = bookContent?.immutableCopy(),
+    )
 
     private fun chapterContentKey(detailUrl: String, chapterUrl: String): String =
         chapterContentPrefix(detailUrl) + chapterUrl

@@ -370,3 +370,12 @@
 - 静态 WAP TOC parser 原先只拒绝非空 `nextPageRule`，仍可能静默忽略 listRule 中的 `pageJs/pageJsForSingleHtml`；正文 contentRule 同样可能只执行静态 XPath/RE 并忽略 JS/分页字段。现新增统一 guard：TOC 与正文任一 `nextPageRule/pageJs/pageJsForSingleHtml` 非空，均返回 typed `UNSUPPORTED_RULE`，不执行脚本、不把单页提取冒充完整兼容。
 - 新增回归源码覆盖 TOC 与正文三类字段，NOT RUN。原版 DEX 目前仍无已确认的 novel nextPageRule getter 消费者；真实调用点、JS 参数/返回值/生命周期及安全沙箱仍未恢复，因此没有启用多页抓取。
 - 未运行 Gradle/JUnit/构建/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据。
+
+
+# 第五类专属编号 17｜续：WAP session 保留链接与文档锚点
+
+- 日期：2026-12-30；基线 main：6fe16fbf5a8b549575a4b78e61b3856cd15a292f。
+- 生产缺陷：`BadcatWapPageSessionRegistry` 写入/读取 `ChapterContent` 时仅复制 `imageAnchors` 与 `nextPageUrls`。任务17后来新增的 `linkAnchors`、`documentAnchors` 未做防御性复制，导致 session handoff 的内容快照不完整，Canvas 接收的链接点击与页内 fragment 定位数据可能丢失。
+- 修复：统一 `toSessionSnapshot()`，对图片、链接、文档锚点及 next-page URL 列表做独立副本，并对可选 `ProcessedBookContent` 调用 `immutableCopy()`；链接/文档锚点各限制 8192 条，next-page URL 限制 256 条，延续正文 4 MiB 与图片 8192 条限制。
+- 新增 registry 回归源码：验证写入后原始列表变更不影响 session、读取副本变更不污染后续读取，覆盖 image/link/document anchors 与 next-page URLs。NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据；未修改总完成清单。

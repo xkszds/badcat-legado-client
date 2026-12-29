@@ -1,3 +1,11 @@
+# 2026-12-30｜第五类编号 17 续：WAP session 完整保留 Canvas 锚点
+
+- 生产审查发现 `BadcatWapPageSessionRegistry` 在存取 `ChapterContent` 时只复制图片锚点与分页 URL；后来加入的链接锚点和文档锚点没有进入快照副本，导致 WAP 章节虽解析出链接/fragment anchor，交给 Canvas 前却会丢失。
+- 统一 `toSessionSnapshot()` 对 image/link/document anchors、next-page URL 列表做独立副本，并对 `ProcessedBookContent` 使用 `immutableCopy()`；补齐 link/document/next-page 数量边界，避免新字段绕过既有 session 限制。
+- 扩展 registry 回归源码，验证写入后原始 mutable lists 清空不影响 session，读取副本被修改也不会污染后续读取。NOT RUN。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：未恢复分页/脚本字段 fail closed
 
 - 复核发现 WAP 静态 TOC parser 虽已拒绝非空 `nextPageRule`，但仍可能只执行 `pageRule` 而忽略同一 PPRule 中非空的 `pageJs` / `pageJsForSingleHtml`；正文 contentRule 也可能忽略这些字段或 `nextPageRule`。这会把部分规则静默当成静态单页规则。

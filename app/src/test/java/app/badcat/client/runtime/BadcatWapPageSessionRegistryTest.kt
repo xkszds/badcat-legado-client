@@ -4,6 +4,8 @@ import app.badcat.engine.BadcatWapChapterLink
 import app.badcat.engine.BadcatWapPageSnapshot
 import app.badcat.engine.ChapterContent
 import app.badcat.engine.ChapterImageAnchor
+import app.badcat.engine.ChapterLinkAnchor
+import app.badcat.engine.ChapterDocumentAnchor
 import app.badcat.engine.EngineErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,10 +42,46 @@ class BadcatWapPageSessionRegistryTest {
             val detail = "https://book.example/detail"
             val chapter = "https://book.example/chapter/1"
             BadcatWapPageSessionRegistry.put(BadcatWapPageSnapshot(detail, "Novel", null, emptyList()))
-            val anchors = mutableListOf(ChapterImageAnchor("img", "https://book.example/a.jpg", null, 1))
-            BadcatWapPageSessionRegistry.putChapterContent(detail, chapter, ChapterContent("One", "a", imageAnchors = anchors))
-            anchors.clear()
-            assertEquals(1, BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)?.imageAnchors?.size)
+            val images = mutableListOf(
+                ChapterImageAnchor("img-1", "https://book.example/a.jpg", null, 1),
+                ChapterImageAnchor("img-2", "https://book.example/b.jpg", null, 2),
+            )
+            val links = mutableListOf(
+                ChapterLinkAnchor("link-1", "https://book.example/next", 0, 1),
+                ChapterLinkAnchor("link-2", "https://book.example/other", 1, 2),
+            )
+            val documentAnchors = mutableListOf(
+                ChapterDocumentAnchor("top", 0),
+                ChapterDocumentAnchor("middle", 1),
+            )
+            val nextPages = mutableListOf("https://book.example/page/2", "https://book.example/page/3")
+            BadcatWapPageSessionRegistry.putChapterContent(
+                detail,
+                chapter,
+                ChapterContent(
+                    "One",
+                    "ab",
+                    imageAnchors = images,
+                    nextPageUrls = nextPages,
+                    linkAnchors = links,
+                    documentAnchors = documentAnchors,
+                ),
+            )
+            images.clear()
+            links.clear()
+            documentAnchors.clear()
+            nextPages.clear()
+
+            val firstRead = BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)
+            assertEquals(2, firstRead?.imageAnchors?.size)
+            assertEquals(2, firstRead?.linkAnchors?.size)
+            assertEquals(2, firstRead?.documentAnchors?.size)
+            assertEquals(2, firstRead?.nextPageUrls?.size)
+            firstRead?.linkAnchors?.let { (it as MutableList).clear() }
+            firstRead?.documentAnchors?.let { (it as MutableList).clear() }
+            val secondRead = BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)
+            assertEquals(2, secondRead?.linkAnchors?.size)
+            assertEquals(2, secondRead?.documentAnchors?.size)
             assertNull(BadcatWapPageSessionRegistry.getChapterContent("https://other/detail", chapter))
             assertNull(BadcatWapPageSessionRegistry.getChapterContent("https://missing/detail", chapter))
         } finally { BadcatWapPageSessionRegistry.clearForTests() }
