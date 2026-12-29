@@ -678,3 +678,13 @@
 - 新增单章与批量 envelope 共用边界回归：超长 URL、端口 0、端口 65536 均拒绝；端口 65535 接受。未更改 pinned Legado 的旧 `getContentBatch/cacheContent(String)` ABI，也不改变 WAP 或普通 Legado 请求路径。
 - 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未修改 workflow、原版 APK/DEX/原始数据；未访问停用服务器或外部网站。
 - 下一条第五类专属编号：32。
+
+
+# 第五类专属编号 32｜限制 JS 单章原始响应 envelope 的解析前总长度（2026-12-30）
+
+- 基线 main：`17afe54b1ddeb548c5ad9e50915c9c8f67fee910`；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：编号19/31 已分别限制 HTML 字段和最终 URL，但单章 `getContentResponse` 的 JSON 字符串在 `GSON.fromJson` 前没有 envelope 总长度限制。字段级 HTML 上限是在 JSON 对象分配/解析后才检查，超大附加字段或异常转义输入仍可先消耗大量解析内存。批量入口已有 64 Mi 字符总 envelope 上限，单章入口缺少同等的解析前资源边界。
+- 修复：单章 raw-HTML envelope 在 JSON 解析前限制为 32 Mi UTF-16 字符；此上限为 4 Mi HTML 字段按最坏 `\\uXXXX` 转义膨胀（约 6 倍）及 URL/元数据留出空间。超限直接 fail closed，不进入 Gson 对象构建、Host 选择或正文持久化。既有 HTML 4 Mi、URL 16 Ki、HTTP(S)/Host/userinfo/端口校验继续生效；批量协议 64 Mi 上限不变。
+- 实际调用链仍是 `WebBook.getContentAwait → JsSourceBook.getContentOrRawResponseAwait → parseBadcatJsRawNovelHtmlResponse → BookContent.analyzeJsRawNovelContent → BookHelp.saveContent`；仅收紧解析入口，不改变 JS scope/mainJs 次数、旧字符串 ABI、批量 typed 协议、缓存 token/save owner 或 WAP 独立链。
+- 新增回归源码覆盖超大单章 envelope 拒绝，并静态断言长度门禁位于 Gson 解析之前。测试未运行；未启动 CI、构建/APK 或设备验收。未访问停用服务器/外部网站，未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：33。

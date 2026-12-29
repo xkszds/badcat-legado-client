@@ -18,9 +18,11 @@ internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS = 4 * 1024 * 1024
 // Final response URLs are metadata used for Host routing, not arbitrary payloads.
 // Bound them before URI parsing for both single- and batch-response envelopes.
 internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS = 16 * 1024
+// 4 MiB HTML may expand to 6x when JSON-escaped; leave bounded room for URL/metadata.
+internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS = 32 * 1024 * 1024
 
 internal fun parseBadcatJsRawNovelHtmlResponse(json: String?): BadcatJsRawNovelHtmlResponse? {
-    if (json.isNullOrBlank()) return null
+    if (json.isNullOrBlank() || json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS) return null
     val envelope = runCatching { GSON.fromJson(json, JsonObject::class.java) }.getOrNull()
         ?: return null
     val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }

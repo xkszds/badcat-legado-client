@@ -31,6 +31,19 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun rejectsOversizedSingleEnvelopeBeforeJsonParsing() {
+        val prefix = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://reader.example/","padding":"""
+        val padded = prefix + "x".repeat(BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS + 1) + "\"}"
+        assertTrue(padded.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS)
+        assertNull(parseBadcatJsRawNovelHtmlResponse(padded))
+
+        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val lengthGuard = parser.indexOf("json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS")
+        val jsonParse = parser.indexOf("GSON.fromJson(json, JsonObject::class.java)")
+        assertTrue(lengthGuard >= 0)
+        assertTrue(jsonParse > lengthGuard)
+    }
+    @Test
     fun rejectsMissingFieldsBlankAndOversizedHtml() {
         assertNull(parseBadcatJsRawNovelHtmlResponse(
             """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>"}"""
