@@ -16,14 +16,14 @@ object BadcatWapPageSessionRegistry {
 
     fun put(snapshot: BadcatWapPageSnapshot) {
         synchronized(lock) {
-            chapterContents.keys.removeAll { it.startsWith("$snapshot.detailUrl\\u0000") }
+            chapterContents.keys.removeAll { it.startsWith(chapterContentPrefix(snapshot.detailUrl)) }
             sessions[snapshot.detailUrl] = snapshot.copy(chapters = snapshot.chapters.toList())
             while (sessions.size > MAX_SESSIONS) {
                 val oldest = sessions.entries.iterator()
                 if (!oldest.hasNext()) break
                 val evicted = oldest.next().key
                 oldest.remove()
-                chapterContents.keys.removeAll { it.startsWith("$evicted\\u0000") }
+                chapterContents.keys.removeAll { it.startsWith(chapterContentPrefix(evicted)) }
             }
         }
     }
@@ -37,7 +37,7 @@ object BadcatWapPageSessionRegistry {
         require(content.text.length <= 4 * 1024 * 1024 && content.imageAnchors.size <= 8192) { "Badcat WAP chapter content exceeds the session limit" }
         synchronized(lock) {
             if (detailUrl !in sessions) return
-            chapterContents["$detailUrl\\u0000$chapterUrl"] = content.copy(
+            chapterContents[chapterContentKey(detailUrl, chapterUrl)] = content.copy(
                 imageAnchors = content.imageAnchors.toList(), nextPageUrls = content.nextPageUrls.toList(),
             )
             while (chapterContents.size > MAX_CHAPTER_CONTENTS) {
@@ -51,7 +51,7 @@ object BadcatWapPageSessionRegistry {
 
     fun getChapterContent(detailUrl: String, chapterUrl: String): ChapterContent? =
         synchronized(lock) {
-            chapterContents["$detailUrl\\u0000$chapterUrl"]?.let {
+            chapterContents[chapterContentKey(detailUrl, chapterUrl)]?.let {
                 it.copy(imageAnchors = it.imageAnchors.toList(), nextPageUrls = it.nextPageUrls.toList())
             }
         }
@@ -59,9 +59,14 @@ object BadcatWapPageSessionRegistry {
     fun clear(detailUrl: String) {
         synchronized(lock) {
             sessions.remove(detailUrl)
-            chapterContents.keys.removeAll { it.startsWith("$detailUrl\\u0000") }
+            chapterContents.keys.removeAll { it.startsWith(chapterContentPrefix(detailUrl)) }
         }
     }
+
+    private fun chapterContentKey(detailUrl: String, chapterUrl: String): String =
+        chapterContentPrefix(detailUrl) + chapterUrl
+
+    private fun chapterContentPrefix(detailUrl: String): String = detailUrl + '\u0000'
 
     internal fun clearForTests() {
         synchronized(lock) { sessions.clear(); chapterContents.clear() }
