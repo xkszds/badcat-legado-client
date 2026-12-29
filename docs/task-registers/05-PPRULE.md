@@ -314,3 +314,12 @@
 - 回归源码：扩展 BadcatWapReaderActivityContractTest，锁定共享偏好读取、边界约束、实际 layout request 消费，并防止重新引入局部固定字号。NOT RUN。
 - 分类边界：本条主归属第五类 WAP 阅读链的 Canvas consumer integration；排版/测量仍由第二类现有 Canvas 管线负责，不改第二类核心 renderer。没有接入 WAP 多页目录/正文、下一章网络获取、链接锚点或跨 Host 图片鉴权，不宣称 WAP 完整阅读闭环。
 - 未运行 Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/原始数据。下一条第五类专属编号：17。
+
+
+# 第五类专属编号 17｜WAP 图片请求上下文与原生阅读链剩余闭环（进行中）
+
+- 日期：2026-12-29；基线 main：`b6da89c5ffdc5a2c026b1aac7c386b8cd9948aca`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 本轮已闭合一个真实生产子链：Canvas 布局阶段图片尺寸预取与 Canvas 绘制阶段图片缓存下载，均通过逐图片临时 BookSource 提供请求头；source identity 使用图片自身 URL，Referer 使用当前章节 URL，Cookie 从 Android WebView CookieManager 按图片 URL 获取，避免将书籍 Host Cookie 泄漏到跨 Host CDN。临时 CookieJar 关闭，不复用 Legado 的另一份 CookieJar；请求头不持久化、不记录日志。
+- 新增纯 JVM BadcatWapImageRequestContext，校验 HTTP(S)、host、userinfo、Referer、Cookie/User-Agent 长度及 CR/LF；缺失目标 Host Cookie 时不借用详情/章节 Host Cookie。生产接入 LegadoPageLayoutInputResolver.resolve 的尺寸下载和 LegadoPageReaderView 的图片缓存下载；补充请求上下文单测源码与 Activity→Canvas contract assertions。
+- 回归源码 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI。未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据。总完成清单未改动。
+- 仍在进行，不能标记任务17完成：WAP TOC/正文多页抓取、下一章原生请求与导航、链接 anchor/click 交互未闭合。必须继续基于已恢复的 TransEngine/Legado 请求调用链；不得臆造未恢复的 nextPageRule/pageJs/URL 转换语义，也不得恢复旧正文 WebView renderer。

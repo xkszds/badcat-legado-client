@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import android.util.Size
 import io.legado.app.model.ImageProvider
+import io.legado.app.data.entities.BookSource
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isPdf
 import io.legado.app.utils.SvgUtils
@@ -62,6 +63,7 @@ internal object LegadoPageLayoutInputResolver {
         isRequestCurrent: () -> Boolean,
         reviewIconSvgTemplate: String? = null,
         additionalCss: String = "",
+        imageSourceForUrl: ((String) -> BookSource?)? = null,
     ): LegadoPageLayoutInput? {
         require(
             fence.sourceId == models.source.bookSourceUrl &&
@@ -132,8 +134,13 @@ internal object LegadoPageLayoutInputResolver {
                         // bounded read-only archive/file pass. Uncached network images still
                         // use the pinned ImageProvider download/measurement contract.
                         existingImageInfo = LegadoCachedImageDimensions.readExistingInfo(models.book, source)
+                        val requestSource = if (imageSourceForUrl == null) {
+                            models.source
+                        } else {
+                            imageSourceForUrl.invoke(source) ?: return null
+                        }
                         existingImageInfo?.size
-                            ?: ImageProvider.getImageSize(models.book, source, models.source)
+                            ?: ImageProvider.getImageSize(models.book, source, requestSource)
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

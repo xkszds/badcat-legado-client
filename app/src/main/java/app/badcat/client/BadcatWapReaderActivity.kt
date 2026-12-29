@@ -11,9 +11,12 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.content.Intent
+import android.webkit.CookieManager
+import android.webkit.WebSettings
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
+import app.badcat.client.runtime.BadcatWapImageRequestContext
 import app.badcat.client.runtime.LegadoPageDataImage
 import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
 import app.badcat.client.runtime.LegadoPageLayoutFence
@@ -316,6 +319,9 @@ class BadcatWapReaderActivity : ComponentActivity() {
                     imageSources = imageSources,
                     isRequestCurrent = current,
                     additionalCss = css,
+                    imageSourceForUrl = { imageUrl ->
+                        imageRequestSource(activeModels.source, imageUrl)
+                    },
                 ) ?: return@launch showUnavailable("章节图片、样式或资源无法安全转换为 Canvas 布局")
                 val missingImages = imageSources.filterNot(input.imageSizes::containsKey)
                 if (missingImages.isNotEmpty()) {
@@ -397,7 +403,9 @@ class BadcatWapReaderActivity : ComponentActivity() {
                         SvgUtils.createBitmapFromInlineSvgSource(source, widthPx, heightPx)
                     } else {
                         try {
-                            ImageProvider.cacheImage(activeModels.book, source, activeModels.source)
+                            val requestSource = imageRequestSource(activeModels.source, source)
+                                ?: throw IllegalArgumentException("网页图片请求 URL 或请求上下文无效")
+                            ImageProvider.cacheImage(activeModels.book, source, requestSource)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -424,6 +432,22 @@ class BadcatWapReaderActivity : ComponentActivity() {
                 if (current()) showUnavailable("Canvas 分页失败：${error.message.orEmpty()}")
             }
         }
+    }
+
+    /**
+     * Build a short-lived Legado source for this exact image URL. WebView cookies
+     * are queried per target URL so a cookie for one image host is never copied
+     * to another host; the chapter URL is the browser-equivalent Referer.
+     */
+    private fun imageRequestSource(source: BookSource, imageUrl: String): BookSource? {
+        val cookies = runCatching { CookieManager.getInstance().getCookie(imageUrl) }.getOrNull()
+        return BadcatWapImageRequestContext.forImage(
+            source = source,
+            imageUrl = imageUrl,
+            pageUrl = chapterUrl,
+            cookieHeader = cookies,
+            userAgent = WebSettings.getDefaultUserAgent(this),
+        )
     }
 
     private fun showUnavailable(reason: String) {

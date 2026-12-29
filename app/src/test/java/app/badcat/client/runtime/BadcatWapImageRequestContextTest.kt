@@ -1,0 +1,67 @@
+package app.badcat.client.runtime
+
+import io.legado.app.data.entities.BookSource
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class BadcatWapImageRequestContextTest {
+    @Test
+    fun imageHeadersAreScopedToTheExactTargetAndChapterReferer() {
+        val original = BookSource(
+            bookSourceUrl = "https://book.example/detail/123",
+            bookSourceName = "坏坏猫网页书源",
+        )
+        val imageSource = BadcatWapImageRequestContext.forImage(
+            source = original,
+            imageUrl = "https://cdn.example/image/cover.jpg?token=1",
+            pageUrl = "https://book.example/chapter/2#content",
+            cookieHeader = "cdn_session=target-host-cookie",
+            userAgent = "WAP-Test-Agent",
+        )
+
+        assertNotNull(imageSource)
+        assertTrue(imageSource.bookSourceUrl == "https://cdn.example/image/cover.jpg?token=1")
+        assertFalse(imageSource.enabledCookieJar == true)
+        assertTrue(imageSource.header.orEmpty().contains("\"Referer\":\"https://book.example/chapter/2\""))
+        assertTrue(imageSource.header.orEmpty().contains("\"Cookie\":\"cdn_session=target-host-cookie\""))
+        assertTrue(imageSource.header.orEmpty().contains("\"User-Agent\":\"WAP-Test-Agent\""))
+        assertTrue(original.bookSourceUrl == "https://book.example/detail/123")
+        assertTrue(original.header == null)
+    }
+
+    @Test
+    fun invalidUrlsAndHeaderInjectionAreRejected() {
+        val source = BookSource(bookSourceUrl = "https://book.example/")
+        assertNull(BadcatWapImageRequestContext.forImage(
+            source, "file:///etc/passwd", "https://book.example/chapter", null, "Agent"
+        ))
+        assertNull(BadcatWapImageRequestContext.forImage(
+            source, "https://cdn.example/image.png", "javascript:alert(1)", null, "Agent"
+        ))
+        assertNull(BadcatWapImageRequestContext.forImage(
+            source, "https://cdn.example/image.png", "https://book.example/chapter",
+            "session=abc\r\nX-Injected: yes", "Agent"
+        ))
+        assertNull(BadcatWapImageRequestContext.forImage(
+            source, "https://cdn.example/image.png", "https://book.example/chapter",
+            null, "Agent\nX-Injected: yes"
+        ))
+    }
+
+    @Test
+    fun missingTargetCookieDoesNotBorrowTheBookHostCookie() {
+        val imageSource = BadcatWapImageRequestContext.forImage(
+            source = BookSource(bookSourceUrl = "https://book.example/"),
+            imageUrl = "https://cdn.example/image.png",
+            pageUrl = "https://book.example/chapter",
+            cookieHeader = null,
+            userAgent = "Agent",
+        )
+        assertNotNull(imageSource)
+        assertFalse(imageSource.header.orEmpty().contains("\"Cookie\""))
+        assertTrue(imageSource.header.orEmpty().contains("\"Referer\":\"https://book.example/chapter\""))
+    }
+}

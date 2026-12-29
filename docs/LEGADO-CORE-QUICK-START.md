@@ -1,3 +1,12 @@
+# 2026-12-29｜第五类编号 17 进展：WAP 图片请求按目标 Host 传递上下文
+
+- Canvas 图片尺寸预取与实际图片缓存下载统一使用逐图片请求上下文：以图片自身 HTTP(S) URL 为临时 Legado source identity，Referer 使用当前章节 URL，Cookie 仅从 Android WebView CookieManager 按该图片 URL 查询；不把书籍 Host Cookie 复制到 CDN/跨 Host 图片请求。
+- 临时 BookSource 的 CookieJar 关闭，避免再合并 Legado 的另一份 CookieJar；请求头仅短暂存在于内存，不写入 WAP session、Room 或日志。拒绝非 HTTP(S)、带 userinfo URL、换行注入及超长请求头；无目标 Host Cookie 时不借用书籍 Host Cookie。
+- 已接入 LegadoPageLayoutInputResolver 的尺寸下载路径和 LegadoPageReaderView 图片缓存下载路径；新增纯 JVM 请求上下文回归源码及 Activity→Canvas 调用契约。NOT RUN。
+- 任务17仍未整体闭合：TOC/正文多页抓取、下一章原生获取、Canvas 链接锚点/点击仍待追踪真实页面/上游契约；不猜测原版未恢复的 nextPageRule/pageJs 语义。
+
+---
+
 # 2026-12-29｜第五类编号 16：WAP Canvas 阅读样式接入共享阅读偏好
 
 - 修正独立 WAP Canvas host 将正文字号固定为 18sp、行距固定为 1.15 的问题；启动时读取与主原生阅读器相同的 `badcat_reading_progress` SharedPreferences，复用 `reader_text_size`（14–32sp）与 `reader_line_spacing`（1.0–2.0）设置。
