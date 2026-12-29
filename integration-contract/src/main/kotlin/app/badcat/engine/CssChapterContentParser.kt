@@ -445,13 +445,15 @@ class CssChapterContentParser {
         val text: String,
         val imageAnchors: List<ChapterImageAnchor>,
         val imageAnchorsComplete: Boolean,
+        val linkAnchors: List<ChapterLinkAnchor>,
+        val linkAnchorsComplete: Boolean,
     )
 
     fun parseRenderedContent(content: String, baseUrl: String, title: String): EngineResult<ChapterContent> {
         val readable = if (HTML_TAG_PATTERN.containsMatchIn(content)) {
             htmlToReadableContent(content, baseUrl)
         } else {
-            ReadableChapterContent(content.replace('\u00a0', ' '), emptyList(), true)
+            ReadableChapterContent(content.replace('\u00a0', ' '), emptyList(), true, emptyList(), true)
         } ?: return EngineResult.Failure(
             EngineErrorCode.PARSE, "Pinned Legado chapter content could not be converted to readable text",
         )
@@ -464,6 +466,8 @@ class CssChapterContentParser {
             title = title, text = readable.text,
             imageAnchors = readable.imageAnchors,
             imageAnchorsComplete = readable.imageAnchorsComplete,
+            linkAnchors = readable.linkAnchors,
+            linkAnchorsComplete = readable.linkAnchorsComplete,
         ))
     }
 
@@ -489,44 +493,77 @@ class CssChapterContentParser {
             image.replaceWith(TextNode("\uFFFC"))
         }
 
+        val rawLinks = ArrayList<String?>()
+        val linkStartMarker = '\uE000'
+        val linkEndMarker = '\uE001'
+        if (body.wholeText().any { it == linkStartMarker || it == linkEndMarker }) return null
+        body.select("a").toList().forEach { link ->
+            val href = link.attr("href").trim()
+            val resolved = href.takeIf(String::isNotBlank)?.let {
+                runCatching { WebUrlResolver.resolve(baseUrl, it) }.getOrNull()
+            }?.takeIf { isSafeHttpLink(it) }
+            rawLinks += resolved
+            link.replaceWith(TextNode(linkStartMarker.toString() + link.wholeText() + linkEndMarker))
+        }
+
         val output = StringBuilder()
         val anchors = ArrayList<ChapterImageAnchor>()
+        val links = ArrayList<ChapterLinkAnchor>()
         var imageIndex = 0
+        var linkIndex = 0
+        var activeLinkStart: Int? = null
         var textLineCount = 0
         var complete = true
+        var linksComplete = true
         body.wholeText().replace('\u00a0', ' ').lineSequence().forEach { line ->
             val leading = line.indexOfFirst { !it.isWhitespace() }
                 .let { if (it < 0) line.length else it }
             val trailing = line.indexOfLast { !it.isWhitespace() } + 1
             if (trailing > leading) {
                 val segment = line.substring(leading, trailing)
-                val hasText = segment.any { it != '\uFFFC' }
+                val hasText = segment.any { it != '\uFFFC' && it != linkStartMarker && it != linkEndMarker }
                 if (hasText && textLineCount > 0) output.append('\n')
                 segment.forEach { character ->
-                    if (character == '\uFFFC') {
-                        val raw = rawImages.getOrNull(imageIndex)
-                        val offset = output.length
-                        val url = raw?.url
-                        anchors += ChapterImageAnchor(
-                            id = "image:$imageIndex:$offset",
-                            sourceUrl = url,
-                            altText = raw?.alt,
-                            textOffsetUtf16 = offset,
-                            sourceExpression = raw?.expression,
-                            imageClickScript = raw?.clickScript,
-                        )
-                        if (url.isNullOrBlank()) complete = false
-                        imageIndex++
-                    } else {
-                        output.append(character)
+                    when (character) {
+                        linkStartMarker -> activeLinkStart = output.length
+                        linkEndMarker -> {
+                            val start = activeLinkStart
+                            val end = output.length
+                            val url = rawLinks.getOrNull(linkIndex)
+                            if (start != null && end > start) links += ChapterLinkAnchor(
+                                "link:$linkIndex:$start", url, start, end,
+                            ) else linksComplete = false
+                            if (url.isNullOrBlank()) linksComplete = false
+                            activeLinkStart = null
+                            linkIndex++
+                        }
+                        '\uFFFC' -> {
+                            val raw = rawImages.getOrNull(imageIndex)
+                            val offset = output.length
+                            val url = raw?.url
+                            anchors += ChapterImageAnchor(
+                                id = "image:$imageIndex:$offset", sourceUrl = url, altText = raw?.alt,
+                                textOffsetUtf16 = offset, sourceExpression = raw?.expression,
+                                imageClickScript = raw?.clickScript,
+                            )
+                            if (url.isNullOrBlank()) complete = false
+                            imageIndex++
+                        }
+                        else -> output.append(character)
                     }
                 }
                 if (hasText) textLineCount++
             }
         }
         if (imageIndex != rawImages.size) complete = false
-        ReadableChapterContent(output.toString(), anchors, complete)
+        if (linkIndex != rawLinks.size || activeLinkStart != null) linksComplete = false
+        ReadableChapterContent(output.toString(), anchors, complete, links, linksComplete)
     }.getOrNull()
+
+    private fun isSafeHttpLink(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank() && uri.userInfo == null
+    }.getOrDefault(false)
 
     /** Matches AnalyzeUrl.paramPattern from the pinned upstream Legado commit. */
     private fun splitImageUrlOptions(rawUrl: String): Pair<String, String?> {

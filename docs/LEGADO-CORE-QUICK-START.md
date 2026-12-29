@@ -1,3 +1,13 @@
+# 2026-12-30｜第五类编号 17 进展：WAP Canvas 链接锚点解析与点击
+
+- PPRule 正文 fragment 现在仅放行有合法 HTTP(S) href 的普通 a 标签；javascript/data/file/无效 Host、事件属性、表单/媒体/嵌入控件仍 fail closed。
+- pinned ChapterContent 新增 UTF-16 半开区间 ChapterLinkAnchor；CssChapterContentParser 在保留图片锚点的同时提取链接文字范围与解析后的绝对 URL，非法链接标记不完整，不能进入 Canvas。
+- BadcatWapCanvasDocumentProjection 校验链接数量、范围、surrogate pair、重叠关系与目标 URL，再生成静态 a[href]；不执行网页 JS。现有 Legado HTML/Spanned/Canvas producer 已有 URLSpan→linkUrl→onLinkClick 链。
+- WAP Activity 复用 LegadoPageLinkTargetResolver：目录中匹配的链接使用原生章节请求管线，外部 HTTP(S) 链接走 SourceOpenUrlConfirmActivity 确认；非网页 scheme 被拦截。本章 fragment 锚点仍明确提示暂未接入。
+- 新增 PPRule、ChapterContent UTF-16、Canvas projection 和 Activity 回调源码回归，NOT RUN。任务17仍未整体闭合：TOC/正文多页规则语义尚未恢复，原版 novel nextPageRule 证据不足，不能推断分页 URL。
+
+---
+
 # 2026-12-30｜第五类编号 17 进展：TOC 白名单相邻章节原生获取
 
 - 新增 WAP Canvas 阅读页上一章/下一章导航；目标只能来自当前 PPRule 目录快照的相邻章节 URL，不拼接 URL、不推断章节路径。

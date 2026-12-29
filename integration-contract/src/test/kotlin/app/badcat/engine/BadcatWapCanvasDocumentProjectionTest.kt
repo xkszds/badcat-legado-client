@@ -63,6 +63,25 @@ class BadcatWapCanvasDocumentProjectionTest {
     }
 
     @Test
+    fun projectsLinkAnchorsWithEscapedTargetsAndPreservesUtf16Ranges() {
+        val text = "前😀链接后"
+        val document = assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(
+            BadcatWapCanvasDocumentProjection.project(
+                ChapterContent(
+                    title = "Chapter",
+                    text = text,
+                    linkAnchors = listOf(
+                        ChapterLinkAnchor("link-1", "https://book.example/read?a=1&b=2", 3, 5),
+                    ),
+                ),
+            ),
+        ).value
+        assertTrue(document.html.contains("<a href=\"https://book.example/read?a=1&amp;b=2\">"))
+        assertTrue(document.html.contains("链接</a>后"))
+        assertEquals(text.length, document.sourceLengthUtf16)
+    }
+
+    @Test
     fun rejectsIncompleteImageSnapshotsAndUnsafeSchemes() {
         val incomplete = BadcatWapCanvasDocumentProjection.project(
             ChapterContent(

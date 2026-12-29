@@ -101,7 +101,7 @@ class BadcatWapPageParserTest {
     }
 
     @Test
-    fun extractsSafeContentHtmlWithImagesAndRejectsInteractiveLinks() {
+    fun extractsSafeContentHtmlWithImagesAndAllowsOnlySafeHttpLinks() {
         val safe = SourceDocument(
             "https://book.example/chapter/1",
             "<div id='content'><p>正文<img src='/cover.jpg' alt='图'></p></div>",
@@ -112,11 +112,19 @@ class BadcatWapPageParserTest {
         assertTrue(html.value.contains("img"))
         assertTrue(html.value.contains("/cover.jpg"))
 
-        val interactive = safe.copy(
+        val linked = safe.copy(
             body = "<div id='content'><p>正文<a href='/next'>下一页</a></p></div>",
         )
+        val accepted = assertIs<EngineResult.Success<String>>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(linked, config()),
+        )
+        assertTrue(accepted.value.contains("href=\"/next\""))
+
+        val unsafe = safe.copy(
+            body = "<div id='content'><a href='javascript:alert(1)'>危险</a></div>",
+        )
         val rejected = assertIs<EngineResult.Failure>(
-            BadcatWapPageParser.extractSafeNovelContentHtml(interactive, config()),
+            BadcatWapPageParser.extractSafeNovelContentHtml(unsafe, config()),
         )
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, rejected.code)
     }

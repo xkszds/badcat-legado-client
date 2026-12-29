@@ -333,3 +333,13 @@
 - 最终响应 URL 精确选择离线 PPRule，静态 contentRule 提取后交给 pinned CssChapterContentParser；成功结果写入有界进程 session，并重建内存 Book/BookChapter/ProcessedBookContent 交给现有 Canvas 测量布局。generation fence 与 Job cancellation 防止过期章节请求覆盖当前阅读状态；不写 Room、不恢复旧正文 WebView。
 - 新增 Activity→AnalyzeUrl→PPRule→ChapterContent→Canvas 源码契约回归与目标章节请求上下文回归；未运行。仅覆盖目录已知的相邻章节直链；JS 渲染、跨 Host redirect、Host 缺规则时明确失败。
 - 仍未闭合：原版 WAP TOC/正文多页分页字段/执行语义、Canvas link-anchor/click；不得猜测 nextPageRule/pageJs/URL 转换。测试/构建/API28/API35/APK/CI 均 NOT RUN；未修改 workflow、未访问服务器、未操作原版 APK/DEX/原始数据。
+
+
+# 第五类专属编号 17｜续：WAP Canvas 安全链接锚点与点击
+
+- 日期：2026-12-30；基线 main：`954d250b391a8db8887d12c8b0a0a932e1ad1edd`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- PPRule 正文静态 fragment 只允许安全 HTTP(S) href 的普通 a 标签；拒绝不安全 scheme、空 href、事件属性和其他交互/嵌入元素。
+- ChapterContent 新增 UTF-16 半开区间 ChapterLinkAnchor；CssChapterContentParser 保留链接文本并记录绝对目标 URL/起止范围，图片锚点继续保留。链接不完整时投影拒绝发布。
+- Canvas 投影验证目标 URL、范围、surrogate pair、重叠和数量限制，再生成静态 a[href]；复用 LegadoPageHtmlSpannedParser→URLSpan→LegadoPageHtmlLayoutProducer→LegadoPageReaderView.onLinkClick。WAP Activity 将目录内链接路由到原生章节请求，外部 HTTP(S) 链接经 SourceOpenUrlConfirmActivity 二次确认；本章 fragment 明确显示暂不支持。
+- 新增 PPRule fragment、parser UTF-16、projection 和 Activity callback 源码回归；未运行。
+- 仍未闭合：TOC/正文多页抓取。Recovered novel PPRule 尚无足够 nextPageRule/pageJs/URL 转换执行证据，不猜测分页行为。测试/构建/API28/API35/APK/CI NOT RUN；不修改 workflow、不访问服务器、不操作原版 APK/DEX/数据。

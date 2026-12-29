@@ -167,13 +167,17 @@ object BadcatWapPageParser {
                 error,
             )
         }
-        if (root.select(
-                "a, area, form, input, button, select, textarea, video, audio, iframe, object, embed, [onclick]",
+        val unsafeLink = root.select("a").any { link ->
+            resolveSafeHttpUrl(document.url, link.attr("href").trim()) == null ||
+                link.attributes().asList().any { it.key.lowercase().startsWith("on") }
+        }
+        if (unsafeLink || root.select(
+                "area, form, input, button, select, textarea, video, audio, iframe, object, embed, [onclick]",
             ).isNotEmpty()
         ) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
-                "The chapter contains interactive links or embedded controls not yet represented by Canvas anchors",
+                "The chapter contains unsafe links or embedded controls not yet represented by Canvas",
             )
         }
         return EngineResult.Success(html)

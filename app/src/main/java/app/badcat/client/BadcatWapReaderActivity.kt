@@ -21,6 +21,7 @@ import app.badcat.client.runtime.BadcatPpRuleCatalogStore
 import app.badcat.client.runtime.LegadoPageDataImage
 import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
 import app.badcat.client.runtime.LegadoPageLayoutFence
+import app.badcat.client.runtime.LegadoPageLinkTargetResolver
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.LegadoPageLayoutModels
 import app.badcat.client.runtime.LegadoPagePaintMetrics
@@ -138,6 +139,28 @@ class BadcatWapReaderActivity : ComponentActivity() {
             setPadding(dp(20), dp(16), dp(20), dp(24))
             setBackgroundColor(background)
             visibility = View.INVISIBLE
+            onLinkClick = { column ->
+                val resolved = column.linkUrl?.let { LegadoPageLinkTargetResolver.resolve(chapterUrl, it) }
+                if (resolved == null) {
+                    statusView.text = "已拦截非网页链接"
+                } else {
+                    val chapters = snapshot?.chapters.orEmpty()
+                    val targetChapter = chapters.firstOrNull {
+                        LegadoPageLinkTargetResolver.canonicalDocumentUrl(chapterUrl, it.url) == resolved.documentUrl
+                    }
+                    when {
+                        targetChapter != null -> loadChapter(targetChapter)
+                        resolved.documentUrl == LegadoPageLinkTargetResolver.canonicalDocumentUrl(chapterUrl, chapterUrl) ->
+                            statusView.text = "本章内锚点暂未接入"
+                        else -> runCatching {
+                            startActivity(
+                                Intent(this@BadcatWapReaderActivity, SourceOpenUrlConfirmActivity::class.java)
+                                    .putExtra("uri", resolved.url),
+                            )
+                        }.onFailure { statusView.text = "无法打开链接：" + it.message.orEmpty() }
+                    }
+                }
+            }
         }
         container.addView(pageReaderView, FrameLayout.LayoutParams(-1, -1))
         statusView = TextView(this).apply {
@@ -246,8 +269,12 @@ class BadcatWapReaderActivity : ComponentActivity() {
 
     /** Fetch only the exact adjacent chapter URL already present in the PPRule TOC. */
     private fun loadAdjacentChapter(delta: Int) {
-        val activeSnapshot = snapshot ?: return
-        val target = activeSnapshot.chapters.getOrNull(currentChapterIndex + delta) ?: return
+        val target = snapshot?.chapters?.getOrNull(currentChapterIndex + delta) ?: return
+        loadChapter(target)
+    }
+
+    private fun loadChapter(target: app.badcat.engine.BadcatWapChapterLink) {
+        if (snapshot?.chapters?.getOrNull(target.index)?.url != target.url) return
         val currentChapter = chapterUrl
         chapterLoadJob?.cancel()
         layoutJob?.cancel()

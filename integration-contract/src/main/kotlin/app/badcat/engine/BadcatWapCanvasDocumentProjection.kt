@@ -29,11 +29,14 @@ object BadcatWapCanvasDocumentProjection {
     private const val MAX_DATA_IMAGE_CHARS = 512 * 1024
 
     fun project(content: ChapterContent): EngineResult<BadcatWapCanvasDocument> {
-        if (content.text.length > MAX_SOURCE_CHARS || content.imageAnchors.size > 8192) {
+        if (content.text.length > MAX_SOURCE_CHARS || content.imageAnchors.size > 8192 || content.linkAnchors.size > 8192) {
             return unsupported("WAP chapter exceeds the Canvas projection limit")
         }
         if (content.imageAnchors.isNotEmpty() && !content.imageAnchorsComplete) {
             return unsupported("One or more WAP image anchors are incomplete")
+        }
+        if (content.linkAnchors.isNotEmpty() && !content.linkAnchorsComplete) {
+            return unsupported("One or more WAP link anchors are incomplete")
         }
         val anchors = content.imageAnchors.withIndex()
             .sortedWith(compareBy<IndexedValue<ChapterImageAnchor>> { it.value.textOffsetUtf16 }.thenBy { it.index })
@@ -62,6 +65,17 @@ object BadcatWapCanvasDocumentProjection {
             }
         }
 
+        val links = content.linkAnchors.sortedBy { it.startOffsetUtf16 }
+        var previousLinkEnd = -1
+        for (link in links) {
+            if (link.startOffsetUtf16 !in 0 until content.text.length ||
+                link.endOffsetUtf16 !in 1..content.text.length ||
+                link.endOffsetUtf16 <= link.startOffsetUtf16 || link.startOffsetUtf16 < previousLinkEnd ||
+                !isSafeLinkUrl(link.targetUrl) || splitsSurrogate(content.text, link.startOffsetUtf16) ||
+                splitsSurrogate(content.text, link.endOffsetUtf16)
+            ) return unsupported("WAP link anchor has an invalid UTF-16 range or unsafe URL")
+            previousLinkEnd = link.endOffsetUtf16
+        }
         val html = StringBuilder((content.text.length + 64).coerceAtMost(MAX_HTML_CHARS))
         val offsets = IntArray(content.text.length + 1)
         fun append(value: String) {
@@ -71,7 +85,17 @@ object BadcatWapCanvasDocumentProjection {
         return try {
             append("<div class=\"reader-paragraph\">")
             var anchorIndex = 0
+            var linkIndex = 0
             for (offset in 0..content.text.length) {
+                while (linkIndex < links.size && links[linkIndex].endOffsetUtf16 == offset) {
+                    append("</a>")
+                    linkIndex++
+                }
+                if (linkIndex < links.size && links[linkIndex].startOffsetUtf16 == offset) {
+                    append("<a href=\"")
+                    append(escapeAttribute(links[linkIndex].targetUrl!!))
+                    append("\">")
+                }
                 offsets[offset] = html.length
                 while (anchorIndex < anchors.size && anchors[anchorIndex].textOffsetUtf16 == offset) {
                     val anchor = anchors[anchorIndex++]
@@ -104,6 +128,15 @@ object BadcatWapCanvasDocumentProjection {
         } catch (_: ProjectionLimitException) {
             unsupported("WAP Canvas HTML projection exceeds the output limit")
         }
+    }
+
+    private fun splitsSurrogate(text: String, offset: Int): Boolean =
+        offset in 1 until text.length && text[offset - 1].isHighSurrogate() && text[offset].isLowSurrogate()
+
+    private fun isSafeLinkUrl(value: String?): Boolean {
+        if (value.isNullOrBlank() || value.length > MAX_IMAGE_URL_CHARS) return false
+        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+        return uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank() && uri.userInfo == null
     }
 
     private fun isSafeImageUrl(value: String): Boolean {

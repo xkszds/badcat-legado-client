@@ -260,6 +260,14 @@ data class ChapterImageAnchor(
     val imageClickScript: String? = null,
 )
 
+data class ChapterLinkAnchor(
+    val id: String,
+    val targetUrl: String?,
+    /** UTF-16 half-open range in ChapterContent.text. */
+    val startOffsetUtf16: Int,
+    val endOffsetUtf16: Int,
+)
+
 data class ChapterContent(
     val title: String,
     val text: String,
@@ -272,6 +280,8 @@ data class ChapterContent(
     val bookContent: ProcessedBookContent? = null,
     /** All same-chapter content pages returned by Legado getStringList(nextContentUrl). */
     val nextPageUrls: List<String> = emptyList(),
+    val linkAnchors: List<ChapterLinkAnchor> = emptyList(),
+    val linkAnchorsComplete: Boolean = true,
 )
 
 /** A serializable snapshot of the ReplaceRule rows that actually changed BookContent. */
