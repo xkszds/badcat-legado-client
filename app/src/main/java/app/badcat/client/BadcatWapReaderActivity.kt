@@ -38,6 +38,7 @@ import app.badcat.engine.BadcatWapPageParser
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ProcessedBookContent
+import io.legado.app.constant.BookType
 import io.legado.app.constant.PageAnim
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -242,6 +243,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
             name = activeSnapshot.bookName,
             author = activeSnapshot.author.orEmpty(),
             totalChapterNum = activeSnapshot.chapters.size,
+            type = if (activeSnapshot.dataTypeValue == 1) BookType.image else BookType.text,
             durChapterIndex = chapterLink.index,
         ).apply { setPageAnim(PageAnim.noAnim) }
         val chapter = BookChapter(
@@ -331,7 +333,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                     is EngineResult.Success -> selected.value
                         ?: throw IllegalStateException("目标章节 Host 没有精确匹配的离线 PPRule")
                 }
-                val fragment = when (val extracted = BadcatWapPageParser.extractSafeNovelContentHtml(
+                val fragment = when (val extracted = BadcatWapPageParser.extractSafeContentHtml(
                     SourceDocument(response.url, response.body.orEmpty()),
                     config,
                 )) {
