@@ -91,13 +91,13 @@ object BadcatWapBridgeProtocol {
                     val data = objectValue.get("data")
                         ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
                         ?.asString ?: return InterceptResult.Rejected("invalid-book-info-data")
-            val parsed = runCatching { JsonParser.parseString(data) }.getOrNull()
-                ?: return InterceptResult.Rejected("invalid-book-info-json")
-            if (!parsed.isJsonObject) return InterceptResult.Rejected("book-info-not-object")
-            val fields = parsed.asJsonObject
-            val bookName = readBoundedText(fields.get("bookName"), true)
-                ?: return InterceptResult.Rejected("invalid-book-name")
-            val author = readBoundedText(fields.get("author"), false).orEmpty()
+                    val parsed = runCatching { JsonParser.parseString(data) }.getOrNull()
+                        ?: return InterceptResult.Rejected("invalid-book-info-json")
+                    if (!parsed.isJsonObject) return InterceptResult.Rejected("book-info-not-object")
+                    val fields = parsed.asJsonObject
+                    val bookName = readBoundedText(fields.get("bookName"), true)
+                        ?: return InterceptResult.Rejected("invalid-book-name")
+                    val author = readBoundedText(fields.get("author"), false).orEmpty()
                     infos += BookInfo(bookName, author)
                 }
                 else -> Unit
