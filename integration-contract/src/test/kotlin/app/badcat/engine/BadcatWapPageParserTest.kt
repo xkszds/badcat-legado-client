@@ -156,6 +156,20 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun preservesImageElementIdAtTheImagePlaceholderOffset() {
+        val parsed = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                "<p>前<img id='cover' src='/cover.png' alt='封面'/>后</p>",
+                "https://book.example/chapter/1",
+                "第一章",
+            ),
+        ).value
+        assertEquals("前\uFFFC后", parsed.text)
+        assertEquals(1, parsed.documentAnchors.single().textOffsetUtf16)
+        assertEquals(1, parsed.imageAnchors.single().textOffsetUtf16)
+    }
+
+    @Test
     fun preservesIdAndNameOnTheSameAnchorInDocumentOrderAfterLeadingWhitespace() {
         val parsed = assertIs<EngineResult.Success<ChapterContent>>(
             CssChapterContentParser().parseRenderedContent(

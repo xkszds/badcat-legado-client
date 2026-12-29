@@ -482,21 +482,6 @@ class CssChapterContentParser {
         body.select("p,div,section,article,li,h1,h2,h3,h4,h5,h6,blockquote").forEach {
             it.appendChild(TextNode("\n"))
         }
-        data class RawImage(val url: String?, val alt: String?, val expression: String?, val clickScript: String?)
-        val rawImages = ArrayList<RawImage>()
-        body.select("img").forEach { image ->
-            val rawUrl = sequenceOf("src", "data-src", "data-original", "data-url")
-                .map { image.attr(it).trim() }
-                .firstOrNull(String::isNotBlank)
-            val (urlWithoutOptions, clickScript) = splitImageUrlOptions(rawUrl.orEmpty())
-            val resolvedUrl = urlWithoutOptions.takeIf(String::isNotBlank)?.let { value ->
-                if (value.startsWith("data:", ignoreCase = true)) value
-                else runCatching { WebUrlResolver.resolve(baseUrl, value) }.getOrNull()
-            }
-            rawImages += RawImage(resolvedUrl, image.attr("alt").takeIf(String::isNotBlank), rawUrl, clickScript)
-            image.replaceWith(TextNode("\uFFFC"))
-        }
-
         val rawLinks = ArrayList<String?>()
         val rawDocumentAnchors = ArrayList<String>()
         val linkStartMarker = '\uE000'
@@ -526,21 +511,40 @@ class CssChapterContentParser {
             }
             if (newIdentifiers.isNotEmpty()) {
                 val markers = documentAnchorMarker.toString().repeat(newIdentifiers.size)
-                val firstChild = element.childNodes().firstOrNull()
-                if (firstChild is TextNode) {
-                    val raw = firstChild.getWholeText()
-                    val leading = raw.indexOfFirst { !it.isWhitespace() }
-                        .let { if (it < 0) raw.length else it }
-                    if (leading > 0) {
-                        firstChild.text(raw.substring(0, leading))
-                        firstChild.after(TextNode(markers + raw.substring(leading)))
-                    } else {
-                        firstChild.before(TextNode(markers))
-                    }
+                if (element.normalName() == "img") {
+                    element.before(TextNode(markers))
                 } else {
-                    element.prependChild(TextNode(markers))
+                    val firstChild = element.childNodes().firstOrNull()
+                    if (firstChild is TextNode) {
+                        val raw = firstChild.getWholeText()
+                        val leading = raw.indexOfFirst { !it.isWhitespace() }
+                            .let { if (it < 0) raw.length else it }
+                        if (leading > 0) {
+                            firstChild.text(raw.substring(0, leading))
+                            firstChild.after(TextNode(markers + raw.substring(leading)))
+                        } else {
+                            firstChild.before(TextNode(markers))
+                        }
+                    } else {
+                        element.prependChild(TextNode(markers))
+                    }
                 }
             }
+        }
+
+        data class RawImage(val url: String?, val alt: String?, val expression: String?, val clickScript: String?)
+        val rawImages = ArrayList<RawImage>()
+        body.select("img").forEach { image ->
+            val rawUrl = sequenceOf("src", "data-src", "data-original", "data-url")
+                .map { image.attr(it).trim() }
+                .firstOrNull(String::isNotBlank)
+            val (urlWithoutOptions, clickScript) = splitImageUrlOptions(rawUrl.orEmpty())
+            val resolvedUrl = urlWithoutOptions.takeIf(String::isNotBlank)?.let { value ->
+                if (value.startsWith("data:", ignoreCase = true)) value
+                else runCatching { WebUrlResolver.resolve(baseUrl, value) }.getOrNull()
+            }
+            rawImages += RawImage(resolvedUrl, image.attr("alt").takeIf(String::isNotBlank), rawUrl, clickScript)
+            image.replaceWith(TextNode("\uFFFC"))
         }
 
         body.select("a[href]").toList().forEach { link ->
