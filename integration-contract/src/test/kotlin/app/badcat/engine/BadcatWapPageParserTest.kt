@@ -1,0 +1,139 @@
+package app.badcat.engine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class BadcatWapPageParserTest {
+    private fun config(
+        dataType: Int = 0,
+        listRule: BadcatPpRule? = BadcatPpRule(1, "//a[@class='chapter']"),
+        contentRule: BadcatPpRule? = BadcatPpRule(1, "//div[@id='content']"),
+        nextPageRule: String = "",
+    ) = BadcatPpConfigItem(
+        host = "book.example",
+        listRule = listRule?.copy(nextPageRule = nextPageRule),
+        contentRule = contentRule,
+        dataTypeValue = dataType,
+        bookNameRule = BadcatPpRule(1, "//h1[@class='book-title']"),
+        authorRule = BadcatPpRule(1, "//span[@class='author']"),
+    )
+
+    @Test
+    fun extractsBookIdentityFromTheExactHostRulesAndUsesBridgeNameFallback() {
+        val document = SourceDocument(
+            "https://book.example/detail/1",
+            "<h1 class='book-title'>Page Novel</h1><span class='author'>Page Author</span>",
+        )
+        val parsed = assertIs<EngineResult.Success<BadcatWapBookIdentity>>(
+            BadcatWapPageParser.parseBookIdentity(document, config(), "Bridge Novel"),
+        )
+        assertEquals("Page Novel", parsed.value.name)
+        assertEquals("Page Author", parsed.value.author)
+
+        val fallback = assertIs<EngineResult.Success<BadcatWapBookIdentity>>(
+            BadcatWapPageParser.parseBookIdentity(
+                document.copy(body = "<div>no identity fields</div>"),
+                config().copy(bookNameRule = null, authorRule = null),
+                "Bridge Novel",
+            ),
+        )
+        assertEquals("Bridge Novel", fallback.value.name)
+        assertEquals(null, fallback.value.author)
+    }
+
+    @Test
+    fun extractsDirectHrefAndTextInXPathOrderAndDeduplicatesResolvedUrls() {
+        val document = SourceDocument(
+            "https://book.example/dir/index.html",
+            """
+            <a class='chapter' href='../c/1'>第一章</a>
+            <a class='chapter' href='../c/1'>重复第一章</a>
+            <a class='chapter' href='/c/2'>第二章</a>
+            """.trimIndent(),
+        )
+        val parsed = assertIs<EngineResult.Success<List<BadcatWapChapterLink>>>(
+            BadcatWapPageParser.parseNovelToc(document, config()),
+        )
+        assertEquals(2, parsed.value.size)
+        assertEquals("第一章", parsed.value[0].title)
+        assertEquals("https://book.example/c/1", parsed.value[0].url)
+        assertEquals("第二章", parsed.value[1].title)
+        assertEquals(listOf(0, 1), parsed.value.map { it.index })
+    }
+
+    @Test
+    fun filtersUnsafeAndMalformedChapterLinksWithoutReorderingValidOnes() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            """
+            <a class='chapter' href='javascript:alert(1)'>恶意链接</a>
+            <a class='chapter' href='https://other.example/c/1'>第一章</a>
+            <a class='chapter' href='//book.example/c/2'>第二章</a>
+            """.trimIndent(),
+        )
+        val parsed = assertIs<EngineResult.Success<List<BadcatWapChapterLink>>>(
+            BadcatWapPageParser.parseNovelToc(document, config()),
+        )
+        assertEquals(
+            listOf("https://other.example/c/1", "https://book.example/c/2"),
+            parsed.value.map { it.url },
+        )
+    }
+
+    @Test
+    fun rejectsUnrecoveredNextPageRuleAndNonNovelCatalogs() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<a class='chapter' href='/c/1'>第一章</a>",
+        )
+        val nextPage = assertIs<EngineResult.Failure>(
+            BadcatWapPageParser.parseNovelToc(document, config(nextPageRule = "//a[@rel='next']/@href")),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, nextPage.code)
+
+        val comic = assertIs<EngineResult.Failure>(
+            BadcatWapPageParser.parseNovelToc(document, config(dataType = 1)),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, comic.code)
+    }
+
+    @Test
+    fun extractsSafeContentHtmlWithImagesAndRejectsInteractiveLinks() {
+        val safe = SourceDocument(
+            "https://book.example/chapter/1",
+            "<div id='content'><p>正文<img src='/cover.jpg' alt='图'></p></div>",
+        )
+        val html = assertIs<EngineResult.Success<String>>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(safe, config()),
+        )
+        assertTrue(html.value.contains("img"))
+        assertTrue(html.value.contains("/cover.jpg"))
+
+        val interactive = safe.copy(
+            body = "<div id='content'><p>正文<a href='/next'>下一页</a></p></div>",
+        )
+        val rejected = assertIs<EngineResult.Failure>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(interactive, config()),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, rejected.code)
+    }
+
+    @Test
+    fun pageSnapshotRetainsIdentityWhenTocRuleDoesNotMatchCurrentPage() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<h1 class='book-title'>Page Novel</h1><span class='author'>Author</span>",
+        )
+        val snapshot = assertIs<EngineResult.Success<BadcatWapPageSnapshot>>(
+            BadcatWapPageParser.parsePage(document, config(), "Bridge Novel"),
+        ).value
+        assertEquals("Page Novel", snapshot.bookName)
+        assertEquals("Author", snapshot.author)
+        assertTrue(snapshot.chapters.isEmpty())
+        assertEquals(EngineErrorCode.NOT_FOUND, snapshot.tocErrorCode)
+        assertNotNull(snapshot.tocErrorMessage)
+    }
+}

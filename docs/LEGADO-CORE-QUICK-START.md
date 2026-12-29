@@ -1,3 +1,9 @@
+# 2026-12-29｜第五类编号 14 进展：网页目标页首次接入 Host PPRule 静态解析
+
+- WAP `onBookInfo` 目标导航到达后，`WebViewActivity` 只对目标 URL 对应的完整页面采集有界 `documentElement.outerHTML`，经 ViewModel 读取离线 Catalog exact Host，再调用纯 JVM `BadcatWapPageParser`；解析结果进入有界进程内 `BadcatWapPageSessionRegistry`，不保存原始 HTML、Cookie 或账号信息。
+- Parser 按原版 TransUtils 已恢复子集处理小说详情名/作者、XPath 目录 Element 的直接 href/text、URL 解析/去重/原 XPath 顺序；章节页 contentRule 只返回安全静态 HTML fragment，含链接/表单/媒体/onclick 时 fail closed。未猜测 URL 转换、Referer 例外、pageJs 或 nextPageRule；nextPageRule 明确返回 unsupported。
+- 该接入目前可在 WebView 目标页识别并展示解析出的章节数/目录缺口；WAP session 到 SourceBookActivity/Canvas 的独立 engine/章节内容加载尚未接通，不能称为网页小说已可原生阅读。Parser/registry 回归源码 NOT RUN。
+
 # 2026-12-29｜第五类编号 14 进展：WAP queue 回包跨导航竞态闭合
 
 - 原版点击回调在同一 JS 任务中先 `callHandler('onBookInfo')` 再 `location.href`；隐藏 iframe 的 queue return 可能在主页面已开始导航后才到达。仅按当前 URL 校验会丢失书名/作者，直接放宽为整个 WAP 会话又会允许后续任意页面伪造 bridge 回包。

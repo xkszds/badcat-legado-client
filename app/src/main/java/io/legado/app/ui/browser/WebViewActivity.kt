@@ -60,6 +60,7 @@ import io.legado.app.help.webView.PooledWebView
 import io.legado.app.help.webView.WebViewPool
 import io.legado.app.help.webView.WebViewPool.BLANK_HTML
 import org.json.JSONObject
+import org.json.JSONTokener
 import app.badcat.engine.BadcatWapBridgeProtocol
 import app.badcat.engine.BadcatWapSearchPageMatcher
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
@@ -104,6 +105,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var wapQueueLease = BadcatWapBridgeQueueLease()
     private var wapDocumentGeneration: Long = 0
     private var wapSearchScriptDocumentUrl: String? = null
+    private var wapPageCaptureDocumentUrl: String? = null
     private val isBadcatWapSearch: Boolean
         get() = intent.getBooleanExtra(EXTRA_BADCAT_WAP_SEARCH, false)
     private val badcatWapBridgeScript: String by lazy {
@@ -549,6 +551,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 wapDocumentGeneration++
                 wapBridgeDocumentUrl = null
                 wapSearchScriptDocumentUrl = null
+                wapPageCaptureDocumentUrl = null
                 url?.let {
                     wapQueueLease.onMainFramePageStarted(it, wapDocumentGeneration)
                     viewModel.observeBadcatWapNavigation(it)
@@ -570,6 +573,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             view?.evaluateJavascript(basicJs, null)
             if (isBadcatWapSearch && view != null && !url.isNullOrBlank()) {
                 viewModel.observeBadcatWapNavigation(url)
+                captureBadcatWapPageIfSelected(view, url)
                 if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url) && wapBridgeDocumentUrl != url) {
                     // A queued evaluateJavascript must never inject into a later document.
                     val generation = wapDocumentGeneration
@@ -610,6 +614,32 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         viewModel.saveVerificationResult(currentWebView) {
                             finish()
                         }
+                    }
+                }
+            }
+        }
+
+        private fun captureBadcatWapPageIfSelected(view: WebView, url: String) {
+            if (!isBadcatWapSearch || wapPageCaptureDocumentUrl == url) return
+            val selected = viewModel.badcatWapPageContext ?: return
+            if (selected.targetUrl != url) return
+            val generation = wapDocumentGeneration
+            val captureScript =
+                "(function(){if(location.href!==${JSONObject.quote(url)}||document.readyState!=='complete')return null;return document.documentElement.outerHTML;})()"
+            view.evaluateJavascript(captureScript) { encodedHtml ->
+                if (generation != wapDocumentGeneration || view.url != url) return@evaluateJavascript
+                val html = runCatching {
+                    JSONTokener(encodedHtml).nextValue() as? String
+                }.getOrNull()?.takeIf(String::isNotBlank) ?: return@evaluateJavascript
+                wapPageCaptureDocumentUrl = url
+                viewModel.parseBadcatWapPage(url, html, selected.bookName) { snapshot ->
+                    if (generation == wapDocumentGeneration && view.url == url) {
+                        val chapterStatus = if (snapshot.chapters.isNotEmpty()) {
+                            "${snapshot.chapters.size} 章"
+                        } else {
+                            snapshot.tocErrorMessage ?: "目录未识别"
+                        }
+                        binding.titleBar.subtitle = "${snapshot.bookName} · $chapterStatus"
                     }
                 }
             }
@@ -670,6 +700,11 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                             wapQueueLease.consume()
                             bridge.anonymousProfileCallbackIds.forEach(::respondToAnonymousWapUserInfo)
                             bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)
+                            currentWebView.post {
+                                currentWebView.url?.let { activeUrl ->
+                                    captureBadcatWapPageIfSelected(currentWebView, activeUrl)
+                                }
+                            }
                         }
                         return true
                     }

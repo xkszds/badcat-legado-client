@@ -302,3 +302,10 @@ The initial tracker implementation would have allowed a back navigation to the s
 
 - The original click handler enqueues `onBookInfo` and changes `location.href` in the same JavaScript task. The hidden iframe's encoded queue return may reach native after the main-frame navigation has started. A current-document-only gate would drop that legitimate return; accepting all `yy://` payloads throughout the session would let later pages forge bridge callbacks.
 - A one-shot five-second lease is now created only by a queue signal from the currently injected search document. It accepts one bounded queue return on that same document or the immediately following target main-frame navigation/redirect chain, and rejects expired, unrelated, or replayed returns. Anonymous `getUserInfo` responses are still delivered only while the original search document is active.
+
+
+## WAP target-page static PPRule parsing｜2026-12-29
+
+- After the `onBookInfo` target navigation is bound, the non-reader WebView captures only the complete target document HTML (bounded to 4 MiB) and passes it through the ViewModel. The ViewModel selects the exact offline Host config and invokes `BadcatWapPageParser`; a bounded process-local session registry stores book identity, direct chapter links, and any TOC unsupported reason, but not raw HTML, cookies, or account data.
+- The parser reproduces the recovered static TransUtils subset: novel book-name/author rules; XPath-selected TOC Elements; direct `href` and `text`; safe HTTP(S) resolution; first-occurrence URL de-duplication; XPath order. Chapter content extraction returns a static HTML fragment only when no links/forms/media/embedded controls/onclick remain; otherwise it fails closed. Unrecovered `nextPageRule`, pageJs, URL conversion and Referer behavior are not guessed.
+- This connects actual target-page HTML to Host PPRule extraction and stores a usable TOC snapshot. It does not yet provide a WAP ReadingEngine, chapter fetch lifecycle, or native Canvas handoff.
