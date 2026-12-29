@@ -43,7 +43,7 @@ data class LegadoCookieStorePolicyTag(
  */
 fun Request.withLegadoCookieStore(jar: LegadoCookieStoreJar): Request {
     val policy = tag(LegadoCookieStorePolicyTag::class.java)
-    if (policy?.enabled == false) {
+    if (policy != null && !policy.enabled) {
         val sameHost = policy.initialHost?.equals(url.host, ignoreCase = true) ?: true
         val sameScheme = policy.initialScheme?.equals(url.scheme, ignoreCase = true) ?: true
         val samePort = policy.initialPort == null || policy.initialPort == url.port
