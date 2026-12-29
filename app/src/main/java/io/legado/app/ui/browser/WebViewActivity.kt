@@ -58,6 +58,7 @@ import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.webView.PooledWebView
 import io.legado.app.help.webView.WebViewPool
 import io.legado.app.help.webView.WebViewPool.BLANK_HTML
+import org.json.JSONObject
 import app.badcat.engine.BadcatWapBridgeProtocol
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
 import io.legado.app.help.webView.toWebViewRequestConfig
@@ -567,6 +568,21 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             }
         }
 
+        private fun respondToAnonymousWapUserInfo(callbackId: String) {
+            val responseData = JSONObject()
+                .put("us", "")
+                .put("distinc_id", "")
+                .toString()
+            val responseMessage = JSONObject()
+                .put("responseId", callbackId)
+                .put("responseData", responseData)
+                .toString()
+            currentWebView.evaluateJavascript(
+                "window.WebViewJavascriptBridge && window.WebViewJavascriptBridge._handleMessageFromNative(${JSONObject.quote(responseMessage)});",
+                null,
+            )
+        }
+
         private fun shouldOverrideUrlLoading(url: Uri): Boolean {
             if (isBadcatWapSearch) {
                 when (val bridge = BadcatWapBridgeProtocol.inspectUrl(url.toString())) {
@@ -578,6 +594,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         return true
                     }
                     is BadcatWapBridgeProtocol.InterceptResult.QueueMessages -> {
+                        bridge.anonymousProfileCallbackIds.forEach(::respondToAnonymousWapUserInfo)
                         bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)
                         return true
                     }

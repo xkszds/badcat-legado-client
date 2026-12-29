@@ -35,6 +35,30 @@ class BadcatWapBridgeProtocolTest {
         assertEquals(emptyList(), result.bookInfos)
     }
 
+
+    @Test
+    fun answersOnlyTheBoundedAnonymousGetUserInfoRequest() {
+        val payload = """[{"handlerName":"getUserInfo","data":{},"callbackId":"cb_1_1735440000000"}]"""
+        val encoded = URLEncoder.encode(payload, StandardCharsets.UTF_8)
+        val result = assertIs<BadcatWapBridgeProtocol.InterceptResult.QueueMessages>(
+            BadcatWapBridgeProtocol.inspectUrl("yy://return/_fetchQueue/$encoded")
+        )
+        assertEquals(emptyList(), result.bookInfos)
+        assertEquals(listOf("cb_1_1735440000000"), result.anonymousProfileCallbackIds)
+    }
+
+    @Test
+    fun rejectsMalformedGetUserInfoCallbackAndUnexpectedPayload() {
+        val badCallback = """[{"handlerName":"getUserInfo","data":{},"callbackId":"javascript:alert(1)"}]"""
+        val badPayload = """[{"handlerName":"getUserInfo","data":{"token":"secret"},"callbackId":"cb_1_1735440000000"}]"""
+        for (payload in listOf(badCallback, badPayload)) {
+            val encoded = URLEncoder.encode(payload, StandardCharsets.UTF_8)
+            assertIs<BadcatWapBridgeProtocol.InterceptResult.Rejected>(
+                BadcatWapBridgeProtocol.inspectUrl("yy://return/_fetchQueue/$encoded")
+            )
+        }
+    }
+
     @Test
     fun rejectsMalformedOrOversizedQueues() {
         assertIs<BadcatWapBridgeProtocol.InterceptResult.Rejected>(
