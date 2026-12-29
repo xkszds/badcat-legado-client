@@ -1,3 +1,11 @@
+# 2026-12-30｜第五类编号 17 续：WAP opt-out 同时绕过已保存书源登录头
+
+- 补齐登录态隔离：WAP 内部 CookieStore opt-out marker 现在也让 AnalyzeUrl 以 headerMapOverride 方式创建请求，SourceRequestFactory 会设置 bypassLoginHeaders=true/loginHeaderEligible=false；SourceLoginSessionRequestClient 因此不会再把同一 sourceId 的已保存登录头附加到 WAP 单页请求。显式 Referer、UA、WebView Cookie 仍保留。
+- 新增 source-header 形式的 adapter regression（不使用 headerMapF），验证 marker 被消费、SourceHttpRequest.useCookieStore=false、bypassLoginHeaders=true、loginHeaderEligible=false。源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/数据、未修改 workflow 或总完成清单。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：CookieStore opt-out 贯通共享传输与 Cronet
 
 - 复核发现：仅在 AnalyzeUrl.setCookie() 跳过 CookieStore 仍不够。共享 OkHttp network interceptor 和 Cronet 初始/重定向路径还会再次合并 source-key 与 URL-domain CookieStore，可能把同一注册域的 Legado Cookie 注入 WAP 请求。

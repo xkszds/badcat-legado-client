@@ -433,3 +433,11 @@
 - 新增 `OkHttpSourceRequestClientTest.requestCanSkipSourceAndUrlDomainCookiesButKeepTheExplicitTargetCookie`：fake jar 同时返回 source-key 与 URL-domain Cookie，实际本地 ServerSocket 请求验证 tag 已到达 interceptor，最终请求仅含显式目标 Cookie。扩展 AnalyzeUrl adapter 回归断言 `SourceHttpRequest.useCookieStore=false`。NOT RUN。
 - 本项修正上一轮“仅跳过 AnalyzeUrl CookieStore 已完成隔离”的不足；现已覆盖 AnalyzeUrl、OkHttp、Cronet 初始请求和 Cronet redirect 四层。仍需在获授权后运行相关 JVM/Robolectric/transport tests；当前不宣称运行通过。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。
+
+
+# 第五类专属编号 17｜续：WAP opt-out 同时绕过已保存书源登录头
+
+- 补齐共享登录态：仅关闭 AnalyzeUrl/transport CookieStore 仍不足以排除 SourceLoginSessionRequestClient 的已保存书源登录头。WAP marker 现使 AnalyzeUrl 请求使用 `headerMapOverride=true`，将 `bypassLoginHeaders=true`、`loginHeaderEligible=false` 传入 SourceHttpRequest，阻止共享登录态包装器向临时 WAP 请求追加书源登录头。
+- 回归改为真实 source-header marker 路径（不再只通过 headerMapF 注入），断言 marker 被消费、`useCookieStore=false`、`bypassLoginHeaders=true`、`loginHeaderEligible=false`，并保留显式 target URL Cookie。NOT RUN。
+- 现在 WAP 请求隔离同时覆盖 AnalyzeUrl CookieStore、共享 OkHttp/Cronet CookieStore、Cronet redirect CookieStore 和 SourceLoginSessionRequestClient 登录头；普通 Legado 请求不带 marker，默认行为不变。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。

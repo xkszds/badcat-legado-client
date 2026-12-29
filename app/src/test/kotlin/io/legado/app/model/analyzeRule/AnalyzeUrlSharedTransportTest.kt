@@ -8,6 +8,7 @@ import app.badcat.engine.SourceOwnedHttpResponse
 import okhttp3.OkHttpClient
 import app.badcat.engine.SourceRequestRateLimiter
 import com.bumptech.glide.load.model.GlideUrl
+import io.legado.app.data.entities.BookSource
 import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.CookieStoreBackend
 import okhttp3.Cookie
@@ -122,14 +123,15 @@ class AnalyzeUrlSharedTransportTest {
 
         AnalyzeUrl(
             "https://cdn.example/image.png",
-            headerMapF = linkedMapOf(
-                "Referer" to "https://book.example/chapter/2",
-                "Cookie" to "target_url_cookie=webview",
-                AnalyzeUrl.HEADER_SKIP_STORED_COOKIES to "true",
+            source = BookSource(
+                bookSourceUrl = "https://cdn.example/",
+                header = """{"Referer":"https://book.example/chapter/2","Cookie":"target_url_cookie=webview","X-Badcat-Internal-Skip-Stored-Cookies":"true"}""",
             ),
         ).getByteArrayAwait()
 
         assertEquals(false, captured.single().useCookieStore)
+        assertTrue(captured.single().bypassLoginHeaders)
+        assertEquals(false, captured.single().loginHeaderEligible)
         val headers = captured.single().headers
         assertEquals("target_url_cookie=webview", headers["Cookie"])
         assertNull(headers[AnalyzeUrl.HEADER_SKIP_STORED_COOKIES])

@@ -284,7 +284,9 @@ class AnalyzeUrl(
             resolved = requestResolved,
             useWebView = false,
             sourceHeaders = effectiveSourceHeaders,
-            headerMapOverride = headerMapOverride,
+            // WAP one-off requests use an explicit target-URL header set and must
+            // not inherit saved source-login headers from the shared login session.
+            headerMapOverride = headerMapOverride || !includeStoredCookies,
             headerMap = effectiveSourceHeaders,
             callTimeoutMillis = callTimeout,
         )) {
