@@ -247,3 +247,13 @@
 - 原版 DEX：TransEngine.transList 通过 TransUtils（DEX 中类描述符 La/b/a/a/f;，source string `TransUtils`）按 PPRule XPath 取 Elements，循环读取每个 Element 的 href 与 text 构造 sens.Base.Chapter，并进行 URL 规范化/去重；仅对原版特定 host 执行额外比较排序。isListReverse() 读取 listRule.chapterIsReverse，但已恢复调用点位于漫画/视频链，小说 transList 调用链未调用它；因此本轮不把 chapterIsReverse 强行映射到小说 Legado 目录反转。
 - 新增 evaluator 节点保真/顺序/空命中/RE fail-closed 测试源码及普通源目录接线/JS 分流 contract 源码。未运行 Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未写总必读清单验证记录。
 - 不包含原版网页搜索/WAP 页面点击链、PPRule nextPageRule/pageJs/URL 转换、JS 源 typed raw-response 或 Canvas link-anchor/source-map。下一条第五类专属编号：12。
+
+# 第五类专属编号 12｜恢复原版 WAP JSBridge queue 与 onBookInfo 原生回调契约
+
+- 日期：2026-12-29；基线 main：`99533f9642b5ced5675bd64f36f9fcf70bc374bb`。
+- 原版 JS bridge 协议已通过 APK asset 与 DEX 方法级核对：JS 的 queue signal 为 `yy://__QUEUE_MESSAGE__/`；`_fetchQueue()` 将队列转为 `yy://return/_fetchQueue/<encodeURIComponent(JSON)>`。原版 `BridgeWebView.flushMessageQueue()` 主动调用 `javascript:WebViewJavascriptBridge._fetchQueue();`，bridge URL handler 识别返回前缀并解析队列。
+- 原版 WAP click handler 先调用 `onBookInfo(JSON.stringify({bookName, author}))`，再导航至 `data-hostUrl`。DEX 注册链：`registerWebViewHandler()` → `onBookInfo` handler → `handleOnBookInfo(String)` → 解析 `JsBookInfo` → 保存到 `search.b.a.b` holder；`JsBookInfo` 字段为 `bookName` 与 `author`。
+- 当前 app 的非 reader `WebViewActivity` 未实现该 Scheme queue transport 或 `onBookInfo` handler；其余 Scheme 会提示外部跳转。WAP bundle 与 bridge JS 也尚未作为当前仓库资源提供。因此不能仅把 WAP bundle 注入现有 WebView，必须先完成 transport 和上下文关联。
+- 本条为原版协议/调用链证据恢复；未改生产代码、未新增空壳 handler，也未声称网页搜索→详情→目录→正文已接通。下一步：受限 queue transport、目标 Host 导航上下文、资源入库，然后接真实 PPRule 页面链。
+- 验证未运行：Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/原始数据。
+- 下一条第五类专属编号：13。

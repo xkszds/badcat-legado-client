@@ -1,3 +1,13 @@
+# 2026-12-29｜第五类专属编号 12：恢复原版 WAP JSBridge queue 与 onBookInfo 原生回调契约
+
+- 原版 APK 的 `WebViewJavascriptBridge.js` 通过隐藏 iframe 发出 `yy://__QUEUE_MESSAGE__/`，随后由 `_fetchQueue()` 将 JSON 消息队列编码到 `yy://return/_fetchQueue/<payload>`；这不是普通外部 Scheme，也不能交给系统浏览器。
+- DEX 方法级证据：`com.github.lzyzsd.jsbridge.BridgeWebView.flushMessageQueue()` 调用 `javascript:WebViewJavascriptBridge._fetchQueue();`；`com.github.lzyzsd.jsbridge.b.b(String)` 识别 `yy://return/_fetchQueue/` 并解析返回队列。原生 `WebViewInjectHelper.registerWebViewHandler()` 注册 `onBookInfo`，处理链为 `handleOnBookInfo(String)` → 解析 `JsBookInfo` → 写入 `search.b.a.b` 持有的对象；模型字段只有 `bookName`、`author`。
+- WAP bundle 的点击处理先调用 `onBookInfo`（JSON 字符串仅含书名/作者），再执行 `location.href = data-hostUrl`。因此元数据消息与目标网页导航是两个相邻但独立事件；后续 PPRule 必须以真正导航后的最终 Host 选规则，不能把搜索页 Host 当成目标 Host。
+- 当前 app 的 `WebViewActivity.CustomWebViewClient.shouldOverrideUrlLoading` 仅放行 HTTP(S)、处理 legado/yuedu 导入，其余 Scheme 提示跳转外部应用；没有 `yy` queue transport、`_fetchQueue` 取队列或 `onBookInfo` handler。仓库也没有原版 `js.proto` / `WebViewJavascriptBridge.js` 资源。单纯注入 WAP bundle 会把 bridge 消息误送外部应用，无法形成点击链。
+- 本条闭合的是原版协议和原生回调的 DEX 证据恢复，不代表 app 已接入。下一步先在非 reader WebView 建立受限 queue transport 与 WAP 页面上下文，再可靠打包原版资源；之后才接目标页面详情/目录/正文 Host PPRule 和 Canvas 结构化交付。AdBlock/AdMark 与 PPRule 继续使用独立 handler/规则域，不因共用 transport 而合并。
+- 仅只读原版 APK/DEX 与 GitHub 源码；未运行测试、构建、APK、CI，未修改 workflow、未访问服务器、未修改原始 APK/DEX/原始数据。
+- 下一条第五类专属编号：13。
+
 # 2026-12-29｜第五类专属编号 11：普通 Legado 目录原始 HTML 接入 Badcat listRule
 
 - 普通源 BookChapterList 每个目录响应页都按最终 redirectUrl Host 读取离线 Catalog；仅小说 dataType=0 且 listRule 是已验证 XPath 时，先在原始 HTML 选择目录节点，再交给 pinned Legado TocRule 的 chapterName/chapterUrl/VIP/pay/updateTime/volume/wordCount 字段规则解析。
