@@ -39,6 +39,8 @@ class BatchContentContext(
 
     // Keep an internal membership snapshot separate from the list exposed to Rhino.
     // AnalyzeRule binds chapters directly; source scripts can call Java List mutators.
+    private val batchBookUrl: String = book.bookUrl
+    private val batchSourceUrl: String = bookSource.bookSourceUrl
     private val batchChapters: List<BookChapter> = chapters.toList()
     val chapters: List<BookChapter> = batchChapters.toList()
     private data class ChapterIdentity(val bookUrl: String, val index: Int)
@@ -118,7 +120,7 @@ class BatchContentContext(
 
     /** Resolve explicit immutable (bookUrl, chapterIndex) identity to a detached snapshot. */
     fun resolveChapter(chapterIndex: Int, bookUrl: String): BookChapter? = synchronized(lock) {
-        if (closed || bookUrl != book.bookUrl) return@synchronized null
+        if (closed || bookUrl != batchBookUrl || book.bookUrl != batchBookUrl) return@synchronized null
         val chapter = batchChapterByIndex[chapterIndex] ?: return@synchronized null
         val identity = chapterIdentityByObject[chapter] ?: return@synchronized null
         if (identity.bookUrl != bookUrl || !hasStableIdentity(chapter)) return@synchronized null
@@ -205,6 +207,11 @@ class BatchContentContext(
     private fun saveContentLocked(identifier: Any?, content: String): Boolean {
         coroutineContext.ensureActive()
         if (closed) return false
+        if (book.bookUrl != batchBookUrl || book.origin != batchSourceUrl ||
+            bookSource.bookSourceUrl != batchSourceUrl
+        ) {
+            throw NoStackTraceException("批量正文的书籍或书源身份在执行期间发生变化，拒绝回存")
+        }
         val chapter = resolveChapter(identifier)
             ?: throw NoStackTraceException("java.cacheContent 未唯一匹配到本批次章节,重复 URL 请传章节对象: $identifier")
         val identity = identityOf(chapter)
