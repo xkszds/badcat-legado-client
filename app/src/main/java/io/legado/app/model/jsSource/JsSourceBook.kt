@@ -194,9 +194,13 @@ object JsSourceBook {
                     item to chapter
                 }
                 // Complete all rule selection and safe extraction before the first cache write.
-                val extracted = resolved.map { (item, chapter) ->
+                val extracted = ArrayList<Pair<Pair<BadcatJsRawNovelHtmlBatchItem, BookChapter>, String>>(
+                    resolved.size
+                )
+                for ((item, chapter) in resolved) {
                     coroutineContext.ensureActive()
-                    (item to chapter) to BookContent.analyzeJsRawNovelContent(book, chapter, item.response)
+                    val content = BookContent.analyzeJsRawNovelContent(book, chapter, item.response)
+                    extracted += (item to chapter) to content
                 }
                 for ((identity, content) in extracted) {
                     val (item, chapter) = identity
