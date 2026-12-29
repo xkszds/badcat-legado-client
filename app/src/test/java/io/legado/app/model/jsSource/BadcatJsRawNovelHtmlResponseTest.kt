@@ -154,7 +154,17 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(batchStart >= 0)
         assertTrue(batchParser.contains("createBadcatJsRawNovelHtmlResponse(html, url)"))
         assertTrue(!batchParser.contains("GSON.toJson(itemEnvelope)"))
-        assertTrue(batchParser.indexOf("html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS") < batchParser.indexOf("createBadcatJsRawNovelHtmlResponse(html, url)"))
+        val itemSizeGuard = batchParser.indexOf("html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS")
+        val itemBlankScan = batchParser.indexOf("html.isBlank()", itemSizeGuard)
+        assertTrue(itemSizeGuard >= 0)
+        assertTrue(itemBlankScan > itemSizeGuard)
+        assertTrue(itemBlankScan < batchParser.indexOf("createBadcatJsRawNovelHtmlResponse(html, url)"))
+        val sharedStart = parser.indexOf("private fun createBadcatJsRawNovelHtmlResponse(")
+        val sharedEnd = parser.indexOf("\n}", sharedStart)
+        val shared = parser.substring(sharedStart, sharedEnd)
+        assertTrue(shared.indexOf("html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS") < shared.indexOf("html.isBlank()"))
+        assertTrue(shared.indexOf("rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS") < shared.indexOf("rawUrl.isBlank()"))
+        assertTrue(batchParser.indexOf("it.length <= 4096") < batchParser.indexOf("it.isNotBlank()"))
     }
     @Test
     fun rejectsMalformedDuplicateOrOversizedBatchResponses() {

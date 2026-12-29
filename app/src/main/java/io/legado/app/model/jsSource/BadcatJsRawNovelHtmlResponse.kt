@@ -39,8 +39,8 @@ private fun createBadcatJsRawNovelHtmlResponse(
     html: String,
     rawUrl: String,
 ): BadcatJsRawNovelHtmlResponse? {
-    if (html.isBlank() || html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS) return null
-    if (rawUrl.isBlank() || rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS) return null
+    if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS || html.isBlank()) return null
+    if (rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS || rawUrl.isBlank()) return null
     val uri = runCatching { URI(rawUrl).normalize() }.getOrNull() ?: return null
     val scheme = uri.scheme?.lowercase()
     if (scheme != "http" && scheme != "https") return null
@@ -88,7 +88,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
         if (!seen.add(index)) return null
 
         val bookUrl = item.get("bookUrl")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-            ?.asString?.takeIf { it.isNotBlank() && it.length <= 4096 } ?: return null
+            ?.asString?.takeIf { it.length <= 4096 && it.isNotBlank() } ?: return null
         val html = item.get("html")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
             ?: return null
         if (html.isBlank() || html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS) return null
