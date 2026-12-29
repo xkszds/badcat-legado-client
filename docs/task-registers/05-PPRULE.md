@@ -343,3 +343,14 @@
 - Canvas 投影验证目标 URL、范围、surrogate pair、重叠和数量限制，再生成静态 a[href]；复用 LegadoPageHtmlSpannedParser→URLSpan→LegadoPageHtmlLayoutProducer→LegadoPageReaderView.onLinkClick。WAP Activity 将目录内链接路由到原生章节请求，外部 HTTP(S) 链接经 SourceOpenUrlConfirmActivity 二次确认；本章 fragment 明确显示暂不支持。
 - 新增 PPRule fragment、parser UTF-16、projection 和 Activity callback 源码回归；未运行。
 - 仍未闭合：TOC/正文多页抓取。Recovered novel PPRule 尚无足够 nextPageRule/pageJs/URL 转换执行证据，不猜测分页行为。测试/构建/API28/API35/APK/CI NOT RUN；不修改 workflow、不访问服务器、不操作原版 APK/DEX/数据。
+
+
+# 第五类专属编号 17｜续：WAP 正文页内锚点原生定位
+
+- 日期：2026-12-30；基线 main：`97138a9337c0d1a95f233042e6504b3cd8181902`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- ChapterContent 新增 UTF-16 ChapterDocumentAnchor；CssChapterContentParser 收集 HTML id 与 a[name] 位置，named-only anchor 不误识别为可点击链接；嵌套 a markup fail closed。
+- PPRule 静态 fragment 允许无 href 的 id/name 锚点，仍拒绝空 href、不安全 scheme 和事件属性。
+- Canvas 投影输出静态 id anchor，沿用 LegadoPageHtmlSpannedParser 的 id/name source offset 与现有 Canvas anchorLayoutPositions。
+- WAP Activity 实现本章 fragment 原生定位；跨目录章节链接保留 target chapter URL + fragment，目标章节布局完成后调用 Canvas showLayoutPosition；不恢复正文 WebView。
+- 新增 parser/PPRule/projection/Activity contract 回归源码，NOT RUN。TOC/正文多页抓取仍未闭合；nextPageRule/pageJs/URL 转换执行语义没有足够原版证据，不作推断。
+- 测试、构建、API28/35、APK、CI 未运行；未修改 workflow、未访问服务器、未操作原始 APK/DEX/数据。

@@ -113,12 +113,21 @@ class BadcatWapPageParserTest {
         assertTrue(html.value.contains("/cover.jpg"))
 
         val linked = safe.copy(
-            body = "<div id='content'><p>正文<a href='/next'>下一页</a></p></div>",
+            body = "<div id='content'><p id='start'>正文<a name='middle'></a><a href='/next'>下一页</a></p></div>",
         )
         val accepted = assertIs<EngineResult.Success<String>>(
             BadcatWapPageParser.extractSafeNovelContentHtml(linked, config()),
         )
         assertTrue(accepted.value.contains("href=\"/next\""))
+        assertTrue(accepted.value.contains("name=\"middle\""))
+        assertTrue(accepted.value.contains("id=\"start\""))
+
+        val emptyHref = safe.copy(
+            body = "<div id='content'><a href=''>空链接</a></div>",
+        )
+        assertIs<EngineResult.Failure>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(emptyHref, config()),
+        )
 
         val unsafe = safe.copy(
             body = "<div id='content'><a href='javascript:alert(1)'>危险</a></div>",
@@ -127,6 +136,47 @@ class BadcatWapPageParserTest {
             BadcatWapPageParser.extractSafeNovelContentHtml(unsafe, config()),
         )
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, rejected.code)
+    }
+
+    @Test
+    fun parsesHtmlIdAndLegacyNameAnchorsIntoUtf16OffsetsForCanvas() {
+        val parsed = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                "<p id='start'>前<a name='middle'></a>😀<a href='/next'>下一章</a>后</p>",
+                "https://book.example/chapter/1",
+                "第一章",
+            ),
+        ).value
+        assertEquals("前😀下一章后", parsed.text)
+        assertEquals(mapOf("start" to 0, "middle" to 1),
+            parsed.documentAnchors.associate { it.id to it.textOffsetUtf16 })
+        assertTrue(parsed.documentAnchorsComplete)
+        assertEquals(1, parsed.linkAnchors.size)
+        assertEquals(3, parsed.linkAnchors.single().startOffsetUtf16)
+    }
+
+    @Test
+    fun projectsDocumentAnchorsAsEscapedStaticCanvasIdsAndRejectsSurrogateSplits() {
+        val projected = assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(
+            BadcatWapCanvasDocumentProjection.project(
+                ChapterContent(
+                    title = "Chapter",
+                    text = "前😀后",
+                    documentAnchors = listOf(
+                        ChapterDocumentAnchor("start & top", 1),
+                        ChapterDocumentAnchor("end", 4),
+                    ),
+                ),
+            ),
+        ).value
+        assertTrue(projected.html.contains("<a id=\"start &amp; top\"></a>"))
+        assertTrue(projected.html.contains("<a id=\"end\"></a>"))
+        assertTrue(projected.html.indexOf("start &amp; top") < projected.html.indexOf("😀"))
+        assertIs<EngineResult.Failure>(
+            BadcatWapCanvasDocumentProjection.project(
+                ChapterContent("Chapter", "😀", documentAnchors = listOf(ChapterDocumentAnchor("bad", 1))),
+            ),
+        )
     }
 
     @Test

@@ -260,6 +260,12 @@ data class ChapterImageAnchor(
     val imageClickScript: String? = null,
 )
 
+data class ChapterDocumentAnchor(
+    val id: String,
+    /** UTF-16 insertion point in ChapterContent.text. */
+    val textOffsetUtf16: Int,
+)
+
 data class ChapterLinkAnchor(
     val id: String,
     val targetUrl: String?,
@@ -282,6 +288,8 @@ data class ChapterContent(
     val nextPageUrls: List<String> = emptyList(),
     val linkAnchors: List<ChapterLinkAnchor> = emptyList(),
     val linkAnchorsComplete: Boolean = true,
+    val documentAnchors: List<ChapterDocumentAnchor> = emptyList(),
+    val documentAnchorsComplete: Boolean = true,
 )
 
 /** A serializable snapshot of the ReplaceRule rows that actually changed BookContent. */

@@ -81,6 +81,9 @@ class BadcatWapReaderActivity : ComponentActivity() {
     private var content: ChapterContent? = null
     private var document: BadcatWapCanvasDocument? = null
     private var models: LegadoPageLayoutModels? = null
+    private var anchorLayoutPositions: Map<String, Int> = emptyMap()
+    private var pendingFragmentChapterUrl: String? = null
+    private var pendingFragmentId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,15 +147,20 @@ class BadcatWapReaderActivity : ComponentActivity() {
                 if (resolved == null) {
                     statusView.text = "已拦截非网页链接"
                 } else {
-                    val chapters = snapshot?.chapters.orEmpty()
-                    val targetChapter = chapters.firstOrNull {
+                    val currentDocumentUrl = LegadoPageLinkTargetResolver.canonicalDocumentUrl(chapterUrl, chapterUrl)
+                    val targetChapter = snapshot?.chapters.orEmpty().firstOrNull {
                         LegadoPageLinkTargetResolver.canonicalDocumentUrl(chapterUrl, it.url) == resolved.documentUrl
                     }
                     when {
-                        targetChapter != null && resolved.fragment == null -> loadChapter(targetChapter)
-                        targetChapter != null -> statusView.text = "目标章节的页内锚点暂未接入"
-                        resolved.documentUrl == LegadoPageLinkTargetResolver.canonicalDocumentUrl(chapterUrl, chapterUrl) ->
-                            statusView.text = if (resolved.fragment == null) "链接指向当前章节" else "本章内锚点暂未接入"
+                        resolved.documentUrl == currentDocumentUrl && resolved.fragment != null ->
+                            navigateToFragment(LegadoPageLinkTargetResolver.decodeFragment(resolved.fragment))
+                        resolved.documentUrl == currentDocumentUrl ->
+                            statusView.text = "链接指向当前章节"
+                        targetChapter != null -> {
+                            pendingFragmentChapterUrl = targetChapter.url.takeIf { resolved.fragment != null }
+                            pendingFragmentId = resolved.fragment?.let(LegadoPageLinkTargetResolver::decodeFragment)
+                            loadChapter(targetChapter)
+                        }
                         else -> runCatching {
                             startActivity(
                                 Intent(this@BadcatWapReaderActivity, SourceOpenUrlConfirmActivity::class.java)
@@ -219,6 +227,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
         val activeSnapshot = snapshot ?: return false
         chapterUrl = chapterLink.url
         currentChapterIndex = chapterLink.index
+        anchorLayoutPositions = emptyMap()
         content = parsed
         document = projected
         titleView.text = activeSnapshot.bookName
@@ -277,6 +286,11 @@ class BadcatWapReaderActivity : ComponentActivity() {
     private fun loadChapter(target: app.badcat.engine.BadcatWapChapterLink) {
         if (snapshot?.chapters?.getOrNull(target.index)?.url != target.url) return
         val currentChapter = chapterUrl
+        if (pendingFragmentChapterUrl != null && pendingFragmentChapterUrl != target.url) {
+            pendingFragmentChapterUrl = null
+            pendingFragmentId = null
+        }
+        anchorLayoutPositions = emptyMap()
         chapterLoadJob?.cancel()
         layoutJob?.cancel()
         val requestGeneration = ++generation
@@ -581,6 +595,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                         ImageProvider.getImage(activeModels.book, source, widthPx, heightPx)
                     }
                 })
+                anchorLayoutPositions = layout.layout.anchorLayoutPositions.toMap()
                 pageReaderView.submitChapter(
                     layout.layout.chapter,
                     sourceId,
@@ -593,6 +608,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                 failureView?.let(container::removeView)
                 failureView = null
                 statusView.text = "${activeContent.title} · ${pageReaderView.pageCount} 页 · 原生 Canvas"
+                applyPendingFragmentIfReady()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -606,6 +622,29 @@ class BadcatWapReaderActivity : ComponentActivity() {
      * are queried per target URL so a cookie for one image host is never copied
      * to another host; the chapter URL is the browser-equivalent Referer.
      */
+    private fun navigateToFragment(fragmentId: String) {
+        val position = anchorLayoutPositions[fragmentId]
+        if (position == null) {
+            statusView.text = "未找到本章锚点：$fragmentId"
+        } else {
+            pageReaderView.showLayoutPosition(position)
+            statusView.text = "已跳转到锚点：$fragmentId"
+        }
+    }
+
+    private fun applyPendingFragmentIfReady() {
+        val targetChapterUrl = pendingFragmentChapterUrl ?: return
+        if (targetChapterUrl != chapterUrl) {
+            pendingFragmentChapterUrl = null
+            pendingFragmentId = null
+            return
+        }
+        val fragmentId = pendingFragmentId ?: return
+        pendingFragmentChapterUrl = null
+        pendingFragmentId = null
+        navigateToFragment(fragmentId)
+    }
+
     private fun imageRequestSource(source: BookSource, imageUrl: String): BookSource? {
         val cookies = runCatching { CookieManager.getInstance().getCookie(imageUrl) }.getOrNull()
         return BadcatWapImageRequestContext.forImage(
@@ -621,6 +660,9 @@ class BadcatWapReaderActivity : ComponentActivity() {
         if (!::container.isInitialized || !::statusView.isInitialized) return
         generation++
         layoutJob?.cancel()
+        anchorLayoutPositions = emptyMap()
+        pendingFragmentChapterUrl = null
+        pendingFragmentId = null
         if (::pageReaderView.isInitialized) {
             pageReaderView.clearChapter()
             pageReaderView.visibility = View.GONE

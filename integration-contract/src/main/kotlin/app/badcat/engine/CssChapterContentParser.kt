@@ -447,13 +447,15 @@ class CssChapterContentParser {
         val imageAnchorsComplete: Boolean,
         val linkAnchors: List<ChapterLinkAnchor>,
         val linkAnchorsComplete: Boolean,
+        val documentAnchors: List<ChapterDocumentAnchor>,
+        val documentAnchorsComplete: Boolean,
     )
 
     fun parseRenderedContent(content: String, baseUrl: String, title: String): EngineResult<ChapterContent> {
         val readable = if (HTML_TAG_PATTERN.containsMatchIn(content)) {
             htmlToReadableContent(content, baseUrl)
         } else {
-            ReadableChapterContent(content.replace('\u00a0', ' '), emptyList(), true, emptyList(), true)
+            ReadableChapterContent(content.replace('\u00a0', ' '), emptyList(), true, emptyList(), true, emptyList(), true)
         } ?: return EngineResult.Failure(
             EngineErrorCode.PARSE, "Pinned Legado chapter content could not be converted to readable text",
         )
@@ -468,6 +470,8 @@ class CssChapterContentParser {
             imageAnchorsComplete = readable.imageAnchorsComplete,
             linkAnchors = readable.linkAnchors,
             linkAnchorsComplete = readable.linkAnchorsComplete,
+            documentAnchors = readable.documentAnchors,
+            documentAnchorsComplete = readable.documentAnchorsComplete,
         ))
     }
 
@@ -494,10 +498,45 @@ class CssChapterContentParser {
         }
 
         val rawLinks = ArrayList<String?>()
+        val rawDocumentAnchors = ArrayList<String>()
         val linkStartMarker = '\uE000'
         val linkEndMarker = '\uE001'
-        if (body.wholeText().any { it == linkStartMarker || it == linkEndMarker }) return null
-        body.select("a").toList().forEach { link ->
+        val documentAnchorMarker = '\uE002'
+        if (body.wholeText().any { it == linkStartMarker || it == linkEndMarker || it == documentAnchorMarker }) return null
+        if (body.select("a a").isNotEmpty()) return null
+
+        val seenDocumentAnchors = HashSet<String>()
+        var documentAnchorsComplete = true
+        body.select("[id],a[name]").toList().forEach { element ->
+            val identifiers = ArrayList<String>()
+            element.attr("id").trim().takeIf(String::isNotEmpty)?.let(identifiers::add)
+            if (element.normalName() == "a") {
+                element.attr("name").trim().takeIf(String::isNotEmpty)?.let(identifiers::add)
+            }
+            identifiers.forEach { id ->
+                if (id.length > 4096 || rawDocumentAnchors.size >= 8192) {
+                    documentAnchorsComplete = false
+                } else if (seenDocumentAnchors.add(id)) {
+                    rawDocumentAnchors += id
+                    val firstChild = element.childNodes().firstOrNull()
+                    if (firstChild is TextNode) {
+                        val raw = firstChild.getWholeText()
+                        val leading = raw.indexOfFirst { !it.isWhitespace() }
+                            .let { if (it < 0) raw.length else it }
+                        if (leading > 0) {
+                            firstChild.text(raw.substring(0, leading))
+                            firstChild.after(TextNode(documentAnchorMarker.toString() + raw.substring(leading)))
+                        } else {
+                            firstChild.before(TextNode(documentAnchorMarker.toString()))
+                        }
+                    } else {
+                        element.prependChild(TextNode(documentAnchorMarker.toString()))
+                    }
+                }
+            }
+        }
+
+        body.select("a[href]").toList().forEach { link ->
             val href = link.attr("href").trim()
             val resolved = href.takeIf(String::isNotBlank)?.let {
                 runCatching { WebUrlResolver.resolve(baseUrl, it) }.getOrNull()
@@ -509,8 +548,10 @@ class CssChapterContentParser {
         val output = StringBuilder()
         val anchors = ArrayList<ChapterImageAnchor>()
         val links = ArrayList<ChapterLinkAnchor>()
+        val documentAnchors = ArrayList<ChapterDocumentAnchor>()
         var imageIndex = 0
         var linkIndex = 0
+        var documentAnchorIndex = 0
         var activeLinkStart: Int? = null
         var textLineCount = 0
         var complete = true
@@ -521,10 +562,16 @@ class CssChapterContentParser {
             val trailing = line.indexOfLast { !it.isWhitespace() } + 1
             if (trailing > leading) {
                 val segment = line.substring(leading, trailing)
-                val hasText = segment.any { it != '\uFFFC' && it != linkStartMarker && it != linkEndMarker }
+                val hasText = segment.any { it != '\uFFFC' && it != linkStartMarker && it != linkEndMarker && it != documentAnchorMarker }
                 if (hasText && textLineCount > 0) output.append('\n')
                 segment.forEach { character ->
                     when (character) {
+                        documentAnchorMarker -> {
+                            val id = rawDocumentAnchors.getOrNull(documentAnchorIndex)
+                            if (id != null) documentAnchors += ChapterDocumentAnchor(id, output.length)
+                            else documentAnchorsComplete = false
+                            documentAnchorIndex++
+                        }
                         linkStartMarker -> activeLinkStart = output.length
                         linkEndMarker -> {
                             val start = activeLinkStart
@@ -557,7 +604,11 @@ class CssChapterContentParser {
         }
         if (imageIndex != rawImages.size) complete = false
         if (linkIndex != rawLinks.size || activeLinkStart != null) linksComplete = false
-        ReadableChapterContent(output.toString(), anchors, complete, links, linksComplete)
+        if (documentAnchorIndex != rawDocumentAnchors.size) documentAnchorsComplete = false
+        ReadableChapterContent(
+            output.toString(), anchors, complete, links, linksComplete,
+            documentAnchors, documentAnchorsComplete,
+        )
     }.getOrNull()
 
     private fun isSafeHttpLink(value: String): Boolean = runCatching {

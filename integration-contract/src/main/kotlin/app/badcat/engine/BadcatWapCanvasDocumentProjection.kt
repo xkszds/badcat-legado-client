@@ -29,7 +29,7 @@ object BadcatWapCanvasDocumentProjection {
     private const val MAX_DATA_IMAGE_CHARS = 512 * 1024
 
     fun project(content: ChapterContent): EngineResult<BadcatWapCanvasDocument> {
-        if (content.text.length > MAX_SOURCE_CHARS || content.imageAnchors.size > 8192 || content.linkAnchors.size > 8192) {
+        if (content.text.length > MAX_SOURCE_CHARS || content.imageAnchors.size > 8192 || content.linkAnchors.size > 8192 || content.documentAnchors.size > 8192) {
             return unsupported("WAP chapter exceeds the Canvas projection limit")
         }
         if (content.imageAnchors.isNotEmpty() && !content.imageAnchorsComplete) {
@@ -37,6 +37,9 @@ object BadcatWapCanvasDocumentProjection {
         }
         if (content.linkAnchors.isNotEmpty() && !content.linkAnchorsComplete) {
             return unsupported("One or more WAP link anchors are incomplete")
+        }
+        if (!content.documentAnchorsComplete) {
+            return unsupported("One or more WAP document anchors are incomplete")
         }
         val anchors = content.imageAnchors.withIndex()
             .sortedWith(compareBy<IndexedValue<ChapterImageAnchor>> { it.value.textOffsetUtf16 }.thenBy { it.index })
@@ -65,6 +68,13 @@ object BadcatWapCanvasDocumentProjection {
             }
         }
 
+        val documentAnchors = content.documentAnchors.sortedBy { it.textOffsetUtf16 }
+        for (anchor in documentAnchors) {
+            if (anchor.id.isBlank() || anchor.id.length > MAX_ALT_CHARS ||
+                anchor.textOffsetUtf16 !in 0..content.text.length ||
+                splitsSurrogate(content.text, anchor.textOffsetUtf16)
+            ) return unsupported("WAP document anchor has an invalid ID or UTF-16 offset")
+        }
         val links = content.linkAnchors.sortedBy { it.startOffsetUtf16 }
         var previousLinkEnd = -1
         for (link in links) {
@@ -86,7 +96,14 @@ object BadcatWapCanvasDocumentProjection {
             append("<div class=\"reader-paragraph\">")
             var anchorIndex = 0
             var linkIndex = 0
+            var documentAnchorIndex = 0
             for (offset in 0..content.text.length) {
+                while (documentAnchorIndex < documentAnchors.size && documentAnchors[documentAnchorIndex].textOffsetUtf16 == offset) {
+                    append("<a id=\"")
+                    append(escapeAttribute(documentAnchors[documentAnchorIndex].id))
+                    append("\"></a>")
+                    documentAnchorIndex++
+                }
                 while (linkIndex < links.size && links[linkIndex].endOffsetUtf16 == offset) {
                     append("</a>")
                     linkIndex++
@@ -124,6 +141,7 @@ object BadcatWapCanvasDocumentProjection {
             }
             append("</div>")
             if (anchorIndex != anchors.size) unsupported("WAP image anchor could not be projected")
+            else if (documentAnchorIndex != documentAnchors.size) unsupported("WAP document anchor could not be projected")
             else EngineResult.Success(BadcatWapCanvasDocument.create(html.toString(), offsets))
         } catch (_: ProjectionLimitException) {
             unsupported("WAP Canvas HTML projection exceeds the output limit")

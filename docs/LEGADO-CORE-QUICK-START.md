@@ -1,3 +1,13 @@
+# 2026-12-30｜第五类编号 17 续：WAP 正文页内锚点原生定位
+
+- ChapterContent 新增有界 ChapterDocumentAnchor（UTF-16 offset）；CssChapterContentParser 从正文 HTML 的 id 与传统 a[name] 收集目标位置，named-only anchors 不会误当成可点击链接。
+- PPRule 静态 fragment 允许无 href 的 id/name 锚点，但仍拒绝空 href、非法 scheme 与事件属性。
+- BadcatWapCanvasDocumentProjection 在对应 UTF-16 位置输出静态 id anchor；复用 LegadoPageHtmlSpannedParser 的 HTML id/name→source offset→Canvas anchorLayoutPositions 生产链。
+- WAP Activity 对同章节 fragment 使用 anchorLayoutPositions + showLayoutPosition；跨目录章节 fragment 保存目标章节 URL/fragment，目标章节 Canvas layout 发布后一次性定位。未找到锚点显示明确状态，不回退 WebView。
+- 新增 parser、PPRule、projection 与 Activity contract 回归源码，NOT RUN。TOC/正文多页抓取仍未闭合；没有足够原版 novel nextPageRule 执行证据，不猜测 URL 转换或脚本语义。
+
+---
+
 # 2026-12-30｜第五类编号 17 进展：WAP Canvas 链接锚点解析与点击
 
 - PPRule 正文 fragment 现在仅放行有合法 HTTP(S) href 的普通 a 标签；javascript/data/file/无效 Host、事件属性、表单/媒体/嵌入控件仍 fail closed。
