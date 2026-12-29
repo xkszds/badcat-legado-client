@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–19；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–24；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -590,3 +590,14 @@
 - 新增/更新源码 contract 回归，检查单一 `buildScope`、可选/回退函数共用 scope、WebBook 不再二次创建旧 JS 调用以及原有缓存保存顺序。测试源码 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
 - 下一条第五类专属编号：24。
+
+
+# 第五类专属编号 24｜移除绕过统一 PPRule 入口的孤立 JS 正文方法（2026-12-30）
+
+- 基线 main：`a286ee228db02901cf5c3799a12956ba68b7387d`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 调用点审计：当前 main 的生产章节入口为 `WebBook.getContentAwait()`，其 JS 分支只调用 `JsSourceBook.getContentOrRawResponseAwait()`，并按 `RawNovelHtml/LegacyText` 结果分别进入小说 PPRule 或旧字符串兼容路径。仓库代码搜索未发现任何 `JsSourceBook.getContentAwait()` 调用者。
+- 缺口：`JsSourceBook` 仍保留一份公开的旧 `getContentAwait()`，它会直接执行 `getContent` 并独立处理保存；该孤立入口绕过类型化原始响应协议与统一 WebBook cache-token owner，容易被后续调用误接回第二条正文执行路径。
+- 修复：删除无调用者的旧 JS 正文入口及其专属 `BookHelp` import；保留 pinned Legado 必需的 JS 搜索/详情/目录/批量方法。所有 JS 单章正文继续唯一经过 WebBook 的统一入口；旧书源仍由同一 scope 中的 `getContent` 回退，显式 raw HTML 仍由 `getContentResponse` 处理，不增加请求或改变 batch 合同。
+- 回归源码更新：检查 JS 书源统一入口存在、旧独立入口已删除、WebBook 只使用统一类型化 dispatch，并继续锁定 save-token/cache owner 顺序。测试源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
+- 下一条第五类专属编号：25。

@@ -157,37 +157,6 @@ object JsSourceBook {
         return ChapterContentResult.LegacyText(content)
     }
 
-    suspend fun getContentAwait(
-        source: BookSource,
-        book: Book,
-        chapter: BookChapter,
-        nextChapterUrl: String? = null,
-        needSave: Boolean = true,
-    ): String {
-        if (chapter.isVolume && chapter.url.startsWith(chapter.title)) {
-            Debug.log(source.bookSourceUrl, "⇒一级目录正文不解析")
-            return ""
-        }
-        val engine = JsSourceEngine(source, coroutineContext)
-        val content = engine.callFunction(
-            "getContent",
-            listOf(
-                "chapter" to chapter,
-                "book" to book,
-                "nextChapterUrl" to nextChapterUrl,
-            ),
-        ).orEmpty()
-        if (!chapter.isVolume && content.isBlank()) {
-            throw ContentEmptyException("内容为空")
-        }
-        Debug.log(source.bookSourceUrl, content, state = 40)
-        logSummary(source.bookSourceUrl) { JsSourceDebugFormatter.content(chapter, content) }
-        if (needSave) {
-            BookHelp.saveContent(source, book, chapter, content)
-        }
-        return content
-    }
-
     /**
      * 批量正文。
      *
