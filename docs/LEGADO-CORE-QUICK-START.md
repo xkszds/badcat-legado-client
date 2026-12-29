@@ -1,3 +1,11 @@
+# 2026-12-29｜第五类编号 16：WAP Canvas 阅读样式接入共享阅读偏好
+
+- 修正独立 WAP Canvas host 将正文字号固定为 18sp、行距固定为 1.15 的问题；启动时读取与主原生阅读器相同的 `badcat_reading_progress` SharedPreferences，复用 `reader_text_size`（14–32sp）与 `reader_line_spacing`（1.0–2.0）设置。
+- 标题字号与章节编号字号继续基于实际正文字号和 pinned ReadBookConfig 规则计算；分页测量使用相同的行距偏好。没有引入第二套偏好键或改写用户已有设置。
+- 新增 Activity→Canvas contract 回归断言，覆盖共享偏好读取、边界限制及实际 layout request 消费。回归源码 NOT RUN；未运行测试/构建/API28/API35/APK/CI。
+
+---
+
 # 2026-12-29｜第五类编号 15：WAP 单章接入原生 Canvas 阅读器
 
 - WAP 章节解析成功后自动交给独立 BadcatWapReaderActivity；Activity 使用有界 detail+chapter session 中的 ChapterContent，创建仅在内存中的 pinned Legado Book/BookChapter/BookSource 与 ProcessedBookContent，复用现有 LegadoPageLayoutInputResolver、LegadoPageReaderLayoutCoordinator 和 LegadoPageReaderView.submitChapter。不写 Room，不改全局 ReadBook/ChapterProvider，不恢复正文 WebView。

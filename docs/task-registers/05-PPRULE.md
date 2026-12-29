@@ -304,3 +304,13 @@
 - 尚未闭合：WAP TOC/正文 nextPageRule 多页抓取、下一章原生网络获取、链接 anchor/click 交互、跨 Host 图片请求 header/cookie/referer 上下文。不得宣称 WAP 全站已具备完整阅读功能。
 - 回归源码：新增 projection UTF-16/escaping/image anchor/fail-closed tests 与 Activity→Canvas contract tests，均 NOT RUN。未运行 Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/用户数据。
 - 下一条第五类专属编号：16。
+
+
+# 第五类专属编号 16｜WAP Canvas 阅读样式接入共享阅读偏好
+
+- 日期：2026-12-29；基线 main：791f227de79f25087f660d0e9876d98a8ea6186b；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 发现：任务15的独立 BadcatWapReaderActivity 虽复用 Canvas 的字体、CSS、排版与图片管线，但正文字号仍在布局协程中硬编码为 18sp，行距也固定为 1.15；主原生阅读器使用的用户偏好键 badcat_reading_progress/reader_text_size 与 reader_line_spacing 没有传递到 WAP host，导致同一用户、同一阅读引擎的两条阅读入口外观不一致。
+- 修复：WAP Activity 在构建界面前读取主阅读器相同的 SharedPreferences 与键；字号限制 14–32sp，行距限制 1.0–2.0；标题字号、章节编号字号基于当前正文字号继续沿用 ReadBookConfig 的既有规则，Measured Canvas layout 使用用户行距。未创建新偏好文件/键，不写回或覆盖用户设置。
+- 回归源码：扩展 BadcatWapReaderActivityContractTest，锁定共享偏好读取、边界约束、实际 layout request 消费，并防止重新引入局部固定字号。NOT RUN。
+- 分类边界：本条主归属第五类 WAP 阅读链的 Canvas consumer integration；排版/测量仍由第二类现有 Canvas 管线负责，不改第二类核心 renderer。没有接入 WAP 多页目录/正文、下一章网络获取、链接锚点或跨 Host 图片鉴权，不宣称 WAP 完整阅读闭环。
+- 未运行 Gradle/JUnit/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未修改原始 APK/DEX/原始数据。下一条第五类专属编号：17。

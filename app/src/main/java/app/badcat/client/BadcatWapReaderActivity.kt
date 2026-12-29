@@ -61,6 +61,8 @@ class BadcatWapReaderActivity : ComponentActivity() {
     private val sessionId = System.nanoTime().coerceAtLeast(1L)
     private var detailUrl = ""
     private var chapterUrl = ""
+    private var textSizeSp = 18f
+    private var lineSpacingMultiplier = 1.15f
     private var content: ChapterContent? = null
     private var document: BadcatWapCanvasDocument? = null
     private var models: LegadoPageLayoutModels? = null
@@ -69,6 +71,9 @@ class BadcatWapReaderActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         detailUrl = intent.getStringExtra(EXTRA_DETAIL_URL).orEmpty()
         chapterUrl = intent.getStringExtra(EXTRA_CHAPTER_URL).orEmpty()
+        val readerPreferences = getSharedPreferences("badcat_reading_progress", MODE_PRIVATE)
+        textSizeSp = readerPreferences.getFloat("reader_text_size", 18f).coerceIn(14f, 32f)
+        lineSpacingMultiplier = readerPreferences.getFloat("reader_line_spacing", 1.15f).coerceIn(1.0f, 2.0f)
         buildChrome()
         if (detailUrl.isBlank() || chapterUrl.isBlank()) return showUnavailable("缺少网页书籍或章节身份")
         val snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
@@ -230,15 +235,15 @@ class BadcatWapReaderActivity : ComponentActivity() {
                     ReadBookConfig.titleFont = ""
                     ReadBookConfig.save()
                 }
-                val textSizeSp = 18f
+                val activeTextSizeSp = textSizeSp
                 val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-                    textSize = textSizeSp * scaledDensity
+                    textSize = activeTextSizeSp * scaledDensity
                     color = foreground
                     typeface = LegadoPageTypefaceResolver.bodyWeight(bodyTypeface, ReadBookConfig.textBold)
                     letterSpacing = ReadBookConfig.letterSpacing
                 }
                 val titlePaint = TextPaint(bodyPaint).apply {
-                    textSize = LegadoPageTypefaceResolver.titleTextSizeSp(textSizeSp, ReadBookConfig.titleSize) * scaledDensity
+                    textSize = LegadoPageTypefaceResolver.titleTextSizeSp(activeTextSizeSp, ReadBookConfig.titleSize) * scaledDensity
                     color = ReadBookConfig.titleColor.takeIf { it != 0 } ?: foreground
                     typeface = LegadoPageTypefaceResolver.titleWeight(
                         titleTypeface, ReadBookConfig.titleBold, ReadBookConfig.textBold,
@@ -246,7 +251,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                 }
                 val numberPaint = TextPaint(titlePaint).apply {
                     color = ReadBookConfig.titleNumberTextColor
-                    textSize = (textSizeSp + ReadBookConfig.titleNumberSize) * scaledDensity
+                    textSize = (activeTextSizeSp + ReadBookConfig.titleNumberSize) * scaledDensity
                 }
                 val bodyMetrics = bodyPaint.fontMetrics
                 val titleMetrics = titlePaint.fontMetrics
@@ -340,7 +345,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                         titlePaint = titlePaint,
                         bodyLineHeightPx = bodyMetrics.bottom - bodyMetrics.top,
                         titleLineHeightPx = titleMetrics.bottom - titleMetrics.top,
-                        lineSpacingMultiplier = 1.15f,
+                        lineSpacingMultiplier = lineSpacingMultiplier,
                         titleTopSpacingPx = ReadBookConfig.titleTopSpacing * density,
                         titleBottomSpacingPx = ReadBookConfig.titleBottomSpacing * density,
                         titleParagraphSpacingTenths = ReadBookConfig.titleLineSpacingExtra.coerceAtLeast(0).toFloat(),
