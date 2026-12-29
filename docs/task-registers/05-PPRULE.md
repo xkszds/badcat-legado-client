@@ -285,10 +285,10 @@
 # 第五类专属编号 14｜原版 WAP 搜索脚本资产、入口与网页阅读链
 
 - 目标：将原 APK `assets/js.proto` 中的 WAP 搜索净化脚本接入新 App，建立“网页搜索 → 净化结果聚合 → onBookInfo → Host PPRule 详情/目录/正文 → 新原生 Canvas 阅读器”闭环；与 Legado 书源搜索/解析链保持独立。
-- 已从只读原 APK 提取并核对：`assets/js.proto` 407,556 bytes，SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`；protobuf version field 3 = 1；field 4 为 405,134-byte webpack WAP bundle，MD5 field 5 = `1e7d142a1aec84b48932c50c9e73111b`；field 7 为 2,379-byte secondary JS。field 4 已以 Brotli 资源 `app/src/main/assets/badcat/wap/search-bundle.js.br` 入库并由 Store 校验解压 SHA-256、MD5 与字节数；field 7 secondary script 亦已单独入库。
+- 已从只读原 APK 提取并核对：`assets/js.proto` 407,556 bytes，SHA-256 `014a07c9e007385649f224541237594c6488523513d749f641ef6cfe77be0622`；protobuf version field 3 = 1；field 4 为 405,134-byte webpack WAP bundle，MD5 field 5 = `1e7d142a1aec84b48932c50c9e73111b`；PPResponse field 7 是 varint `ppRuleVer`、field 8 是 `bookDetailScript`、field 9 是 `jsLibScript`；已保存的 2,379-byte `secondary-script.js` 对应 field 9，不能标成 field 7。field 4 已以 Brotli 资源 `app/src/main/assets/badcat/wap/search-bundle.js.br` 入库并由 Store 校验解压 SHA-256、MD5 与字节数；field 7 secondary script 亦已单独入库。
 - bundle 静态调用链已恢复：入口按 `location.host` 分派 so.com、baidu.com、sogou.com、sm.cn 四种 Injector；点击净化结果时先调用 `WebViewJavascriptBridge.callHandler('onBookInfo', JSON.stringify({bookName, author}))`，随后跳转 `data-hostUrl`。bundle 另调用 `getUserInfo` 回调；当前 Native bridge 已允许 `onBookInfo` 与受限 `getUserInfo`；后者仅接受空对象和严格 callbackId，并返回空 `us`/`distinc_id` 匿名回包，不暴露真实账号标识。
-- 当前已具备：原版 bridge 与 field-4/field-7 资产、四搜索引擎入口与受限注入、bridge queue 与匿名回包、detail/target 分离、TOC URL allowlist、章节页面 Host PPRule contentRule 及 pinned ChapterContent parser，解析文本/图片锚点存入有界 session。尚缺：独立 WAP ReadingEngine、TOC 多页/URL 转换、将 ChapterContent 转为真实 Legado reader models 并交给 Canvas、链接锚点和 UTF-16 source-map 迁移。所有新增回归源码未运行。
-- 资产阻塞已解除：field-4 原版 WAP bundle 已以 Brotli 压缩二进制资源入库，并由 `BadcatWapSearchBundleStore` 在 IO 线程验证解压 SHA-256、原 protobuf MD5、原始字节数和四个 injector 标记；field-7 secondary script 也单独保留。
+- 当前已具备：原版 bridge 与 field-4 bundle 与 field-9 jsLibScript 资产、四搜索引擎入口与受限注入、bridge queue 与匿名回包、detail/target 分离、TOC URL allowlist、章节页面 Host PPRule contentRule 及 pinned ChapterContent parser，解析文本/图片锚点存入有界 session。尚缺：独立 WAP ReadingEngine、TOC 多页/URL 转换、将 ChapterContent 转为真实 Legado reader models 并交给 Canvas、链接锚点和 UTF-16 source-map 迁移。所有新增回归源码未运行。
+- 资产阻塞已解除：field-4 原版 WAP bundle 已以 Brotli 压缩二进制资源入库，并由 `BadcatWapSearchBundleStore` 在 IO 线程验证解压 SHA-256、原 protobuf MD5、原始字节数和四个 injector 标记；field-9 jsLibScript helper 也单独保留。
 - 完成顺序：先入库并校验真实 bundle/version/MD5；再接入只在四个搜索引擎 host 注入的异步资源加载、匿名 `getUserInfo` 安全回包与 `onBookInfo`；再接入网页搜索入口与目标页 Host PPRule；最后将详情/目录/正文结构化结果交给 Canvas，并补齐图片/链接锚点与回退/生命周期。
 - 新增章节 allowlist 导航、detail/chapter 身份分离、raw DOM→Host PPRule→pinned ChapterContent parser→UTF-16 文本/图片锚点 session 生产链；回归源码 NOT RUN。
 - 验证授权未包含在本次代码授权中；未运行 Gradle/JUnit/模拟器/API28/API35/APK/CI。未访问服务器、未修改 workflow、未修改原始 APK/DEX/用户数据。
@@ -549,4 +549,17 @@
 - 本轮未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、总完成清单、原版 APK/DEX/原始数据。
 - 仍未通过真实站点 fixture/设备验收证明所有 Host 的页面动态加载与 PPRule 命中；当前小说语义仍限于已恢复的单响应静态 pageRule。未恢复的 URL 转换/Referer 语义不得推断。
 - 下一条第五类专属编号：21。
+
+
+# 第五类专属编号 21｜WAP PPResponse helper 脚本字段映射纠错（2026-12-30）
+
+- 基线 main：`913b9f7f1c7b8a091d1983c383db01243e398687`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 按当前仓库的 `BadcatPpRuleProtoDecoder` 和 `BadcatPpRuleProtoDecoderTest` 复核原版 PPResponse 顶层 wire schema：field 7 = varint `ppRuleVer`；field 8 = `bookDetailScript`；field 9 = `jsLibScript`。现有 decoder test 已分别构造并断言 7/8/9 三个字段。
+- 之前把 2,379-byte `secondary-script.js` 标成 field 7 是元数据错误。其内容是 btoa/atob、base64、UTF-8、globalmatch helpers；本轮将其元数据归类改为 field 9 `jsLibScript`。保留现有文件名以避免无意义资源路径迁移。
+- field 8 `bookDetailScript` 与 field 9 `jsLibScript` 是不同字段；field 8 当前没有独立打包资产。不得将 field 9 polyfill 伪装成 bookDetailScript。
+- 尚未找到 field 9 helper 的原版生产消费者和调用顺序；因此不把该 helper 注入 WAP 搜索页或详情页，不推断 field 8/9 的执行时序。当前 field-4 bundle 的生产注入保持不变。
+- 修正 `search-bundle.properties`、第五类历史记录对应字段表述、原版证据文档、quick-start 和五类任务索引；第五类类别定义恢复为小说/漫画/视频全域，但本阶段按用户明确要求只执行小说，漫画/视频不接入。
+- 新增 `BadcatWapSecondaryScriptAssetTest`，检查字段元数据、asset byte count、SHA-256 与 helper 内容标记；现有 decoder test 覆盖 field7/8/9 wire mapping。新增测试源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：22。
 
