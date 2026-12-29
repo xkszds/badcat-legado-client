@@ -29,6 +29,8 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import app.badcat.engine.SourceSearchPlanner
+import io.legado.app.ui.browser.WebViewActivity
+import java.net.URLEncoder
 import app.badcat.engine.BoundedOperationQueue
 import app.badcat.engine.SourceSearchOperationKind
 import java.util.concurrent.ExecutorService
@@ -226,6 +228,19 @@ class SourceSearchActivity : Activity() {
                     }
                 }, LinearLayout.LayoutParams(dp(40), dp(configuredBarHeight)).apply { marginEnd = dp(5) })
                 addView(sharedBar, LinearLayout.LayoutParams(0, dp(configuredBarHeight), 1f))
+                addView(TextView(this@SourceSearchActivity).apply {
+                    text = "网页"
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.WHITE)
+                    background = GradientDrawable().apply {
+                        setColor(blue)
+                        cornerRadius = dp(9).toFloat()
+                    }
+                    contentDescription = "网页搜索"
+                    isFocusable = true
+                    setOnClickListener { openBadcatWapSearch() }
+                }, LinearLayout.LayoutParams(dp(48), dp(configuredBarHeight)).apply { marginStart = dp(6) })
             }
             val topRow = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(configuredBarHeight + 20), Gravity.TOP
@@ -406,6 +421,28 @@ class SourceSearchActivity : Activity() {
                     .show()
             }
         }
+    }
+
+    private fun openBadcatWapSearch() {
+        val query = keywordInput.text.toString().trim()
+        if (query.isEmpty()) {
+            status.text = "请输入小说名称后再进行网页搜索。"
+            status.visibility = View.VISIBLE
+            return
+        }
+        if (contentType != "小说") {
+            status.text = "网页净化搜索目前只接入小说，漫画/综合不会误走小说规则。"
+            status.visibility = View.VISIBLE
+            return
+        }
+        rememberSearch(query)
+        ActivityDiagnosticLog.record(this, "search_open_wap", "queryLength=${query.length}")
+        val url = "https://m.baidu.com/s?word=" + URLEncoder.encode(query, Charsets.UTF_8.name())
+        startActivity(Intent(this, WebViewActivity::class.java).apply {
+            putExtra("url", url)
+            putExtra("title", "网页搜索")
+            putExtra(WebViewActivity.EXTRA_BADCAT_WAP_SEARCH, true)
+        })
     }
 
     private fun search(resetPage: Boolean = true) {

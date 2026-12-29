@@ -60,6 +60,7 @@ import io.legado.app.help.webView.WebViewPool
 import io.legado.app.help.webView.WebViewPool.BLANK_HTML
 import org.json.JSONObject
 import app.badcat.engine.BadcatWapBridgeProtocol
+import app.badcat.engine.BadcatWapSearchPageMatcher
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
 import io.legado.app.help.webView.toWebViewRequestConfig
 import io.legado.app.model.Download
@@ -96,6 +97,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var wasScreenOff = false
     private var needClearHistory = true
     private var wapBridgeDocumentUrl: String? = null
+    private var wapSearchScriptDocumentUrl: String? = null
     private val isBadcatWapSearch: Boolean
         get() = intent.getBooleanExtra(EXTRA_BADCAT_WAP_SEARCH, false)
     private val badcatWapBridgeScript: String by lazy {
@@ -524,6 +526,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
             if (isBadcatWapSearch) {
                 wapBridgeDocumentUrl = null
+                wapSearchScriptDocumentUrl = null
                 url?.let(viewModel::observeBadcatWapNavigation)
             }
             hideCustomView()
@@ -544,6 +547,15 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 // Scoped to the explicitly launched WAP-search browser, before its page bundle runs.
                 wapBridgeDocumentUrl = url
                 view.evaluateJavascript(badcatWapBridgeScript, null)
+                if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url) &&
+                    wapSearchScriptDocumentUrl != url
+                ) {
+                    viewModel.badcatWapSearchScript?.let { script ->
+                        wapSearchScriptDocumentUrl = url
+                        // The original four-engine bundle runs only on its supported search pages.
+                        view.evaluateJavascript(script, null)
+                    }
+                }
                 viewModel.observeBadcatWapNavigation(url)
             }
             val cookieManager = CookieManager.getInstance()

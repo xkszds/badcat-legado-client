@@ -27,6 +27,8 @@ import java.util.Date
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.help.webView.WebJsExtensions.Companion.JS_INJECTION2
 import app.badcat.engine.BadcatWapBridgeProtocol
+import app.badcat.engine.EngineResult
+import app.badcat.client.runtime.BadcatWapSearchBundleStore
 
 class WebViewModel(application: Application) : BaseViewModel(application) {
     var source: BaseSource? = null
@@ -43,6 +45,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
     var sourceType = SourceType.book
 
     private var badcatWapNavigationTracker: BadcatWapNavigationContextTracker? = null
+    var badcatWapSearchScript: String? = null
+        private set
 
     val pendingBadcatWapBookInfo: BadcatWapBridgeProtocol.BookInfo?
         get() = badcatWapNavigationTracker?.pendingBookInfo
@@ -97,6 +101,16 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             source = SourceHelp.getSource(sourceOrigin, sourceType)
             val analyzeUrl = AnalyzeUrl(url, source = source, coroutineContext = coroutineContext)
             baseUrl = analyzeUrl.url
+            if (intent.getBooleanExtra(WebViewActivity.EXTRA_BADCAT_WAP_SEARCH, false)) {
+                when (val bundle = BadcatWapSearchBundleStore.load(context)) {
+                    is EngineResult.Success -> badcatWapSearchScript = bundle.value
+                    is EngineResult.Failure -> throw NoStackTraceException(
+                        "Badcat WAP search bundle could not be loaded: ${bundle.message}",
+                    )
+                }
+            } else {
+                badcatWapSearchScript = null
+            }
             headerMap.putAll(analyzeUrl.headerMap)
             if (analyzeUrl.isPost()) {
                 html = analyzeUrl.getStrResponseAwait(useWebView = false).body
