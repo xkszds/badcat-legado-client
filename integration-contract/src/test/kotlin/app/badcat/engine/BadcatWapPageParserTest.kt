@@ -156,6 +156,20 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun preservesIdAndNameOnTheSameAnchorInDocumentOrderAfterLeadingWhitespace() {
+        val parsed = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                "<a id='first' name='second'>   开始</a>",
+                "https://book.example/chapter/1",
+                "第一章",
+            ),
+        ).value
+        assertEquals("开始", parsed.text)
+        assertEquals(listOf("first", "second"), parsed.documentAnchors.map { it.id })
+        assertEquals(listOf(0, 0), parsed.documentAnchors.map { it.textOffsetUtf16 })
+    }
+
+    @Test
     fun projectsDocumentAnchorsAsEscapedStaticCanvasIdsAndRejectsSurrogateSplits() {
         val projected = assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(
             BadcatWapCanvasDocumentProjection.project(

@@ -513,25 +513,32 @@ class CssChapterContentParser {
             if (element.normalName() == "a") {
                 element.attr("name").trim().takeIf(String::isNotEmpty)?.let(identifiers::add)
             }
-            identifiers.forEach { id ->
+            val newIdentifiers = identifiers.filter { id ->
                 if (id.length > 4096 || rawDocumentAnchors.size >= 8192) {
                     documentAnchorsComplete = false
+                    false
                 } else if (seenDocumentAnchors.add(id)) {
                     rawDocumentAnchors += id
-                    val firstChild = element.childNodes().firstOrNull()
-                    if (firstChild is TextNode) {
-                        val raw = firstChild.getWholeText()
-                        val leading = raw.indexOfFirst { !it.isWhitespace() }
-                            .let { if (it < 0) raw.length else it }
-                        if (leading > 0) {
-                            firstChild.text(raw.substring(0, leading))
-                            firstChild.after(TextNode(documentAnchorMarker.toString() + raw.substring(leading)))
-                        } else {
-                            firstChild.before(TextNode(documentAnchorMarker.toString()))
-                        }
+                    true
+                } else {
+                    false
+                }
+            }
+            if (newIdentifiers.isNotEmpty()) {
+                val markers = documentAnchorMarker.toString().repeat(newIdentifiers.size)
+                val firstChild = element.childNodes().firstOrNull()
+                if (firstChild is TextNode) {
+                    val raw = firstChild.getWholeText()
+                    val leading = raw.indexOfFirst { !it.isWhitespace() }
+                        .let { if (it < 0) raw.length else it }
+                    if (leading > 0) {
+                        firstChild.text(raw.substring(0, leading))
+                        firstChild.after(TextNode(markers + raw.substring(leading)))
                     } else {
-                        element.prependChild(TextNode(documentAnchorMarker.toString()))
+                        firstChild.before(TextNode(markers))
                     }
+                } else {
+                    element.prependChild(TextNode(markers))
                 }
             }
         }
