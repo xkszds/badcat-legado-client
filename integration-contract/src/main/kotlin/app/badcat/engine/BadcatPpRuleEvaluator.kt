@@ -153,9 +153,9 @@ object BadcatPpRuleEvaluator {
     }
 
     /**
-     * Selects the first verified XPath content node as HTML so the downstream
-     * Legado formatter can retain supported image elements. Callers must reject
-     * interactive anchors until the Canvas link-anchor contract is available.
+     * Selects the first verified XPath content node as HTML. Callers that forward
+     * this fragment into a native reader must use extractSafeNovelContentHtml()
+     * so links, event attributes and embedded controls are validated first.
      */
     fun extractContentHtml(
         document: SourceDocument,

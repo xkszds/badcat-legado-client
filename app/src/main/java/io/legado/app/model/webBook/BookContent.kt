@@ -225,8 +225,8 @@ object BookContent {
     /**
      * Apply the local Badcat novel selector only to the actual raw response
      * for an ordinary Legado source. Unsupported structures are left to the
-     * existing Legado ContentRule path; notably, links are not discarded while
-     * the Canvas link-anchor model is still unavailable.
+     * existing Legado ContentRule path. Safe HTTP(S) links and id/name anchors
+     * are retained for the downstream native Canvas source-map parser.
      */
     private suspend fun resolveBadcatPpRuleContent(
         book: Book,
@@ -293,7 +293,7 @@ object BookContent {
             } else {
                 HtmlFormatter.formatKeepImg(content, rUrl)
             } //内置净化格式化
-            if (content.indexOf('&') > -1) {
+            if (badcatContent == null && content.indexOf('&') > -1) {
                 content = StringEscapeUtils.unescapeHtml4(content)
             }
             useHtmlMap.forEach { (placeholder, originalContent) ->

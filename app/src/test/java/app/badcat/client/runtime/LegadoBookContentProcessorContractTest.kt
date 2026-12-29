@@ -204,6 +204,7 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(content.contains("BadcatPpRuleEvaluator.extractSafeNovelContentHtml("))
         assertTrue(content.contains("HtmlFormatter.formatKeepImgAndSafeAnchors(content, rUrl)"))
         assertTrue(content.contains("badcatContent != null"))
+        assertTrue(content.contains("badcatContent == null && content.indexOf('&') > -1"))
         assertTrue(content.contains("badcatContent ?: analyzeRule.getString(contentRule.content, unescape = false)"))
     }
 
