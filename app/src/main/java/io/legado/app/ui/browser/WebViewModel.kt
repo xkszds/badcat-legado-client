@@ -103,7 +103,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value ?: throw NoStackTraceException("No exact Host PPRule entry for chapter Host")
             }
-            val fragment = when (val result = BadcatWapPageParser.extractSafeNovelContentHtml(SourceDocument(chapterUrl, html), config)) {
+            val fragment = when (val result = BadcatWapPageParser.extractSafeContentHtml(SourceDocument(chapterUrl, html), config)) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
