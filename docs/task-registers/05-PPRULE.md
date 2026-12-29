@@ -515,6 +515,7 @@
 - 普通 Legado 正文链仅在成功命中 PPRule 时使用 `HtmlFormatter.formatKeepImgAndSafeAnchors()`；普通 Legado `ContentRule` 路径继续使用原有 `formatKeepImg()`，不改变其格式化语义。已验证的 anchor 随正文进入既有 ChapterContent UTF-16 link/document-anchor parser 和 Canvas 消费链；没有创建第二套阅读器或请求/缓存 owner。
 - PPRule 片段跳过通用 `unescapeHtml4`，避免把已经安全校验的文本实体重新解释成 HTML 标签/属性；普通 Legado `ContentRule` 的既有实体解码行为保持不变。
 - 新增 evaluator 回归源码覆盖相对链接规范化、id/name 锚点保留、javascript URL 与事件属性拒绝；新增 HtmlFormatter 回归源码锁定 PPRule 安全 anchor 保留及普通 formatter 原行为；扩展 Legado BookContent 生产接线 contract。
+- `SourceChapterContentService` 现将 `parseRenderedContent()` 产生的 link/document anchors 与 image anchors 一起通过不可见 supplementary private-use markers 穿过 pinned `ContentProcessor` 的段落重排/替换，再按处理后的 UTF-16 位置恢复；任一 marker 丢失或重复时对应 anchor completeness=false 并清空该类不完整锚点。缓存快照同步保存原始 link/document anchor 数据。
 - Legado JS 书源仍保持 fail-closed：`JsSourceBook.getContentAwait()` 的 `getContent` 返回值是任意字符串，不保证是原始 HTML，也没有普遍可用的最终响应 URL/请求上下文。本条不伪造 HTML、不重复请求、不绕过 JS 生命周期；后续需先建立明确的类型化原始响应契约。
 - 验证状态：回归源码已新增/更新，NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK。未修改 workflow、未访问停用服务器、未操作原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：19。

@@ -121,10 +121,33 @@ class SourceChapterContentService(
                 val anchors = parsed.imageAnchors.ifEmpty { entry.rawImageAnchors }
                 val anchorsComplete = if (parsed.imageAnchors.isNotEmpty()) parsed.imageAnchorsComplete
                     else entry.rawImageAnchorsComplete
+                val links = if (parsed.linkAnchors.isNotEmpty() || !parsed.linkAnchorsComplete) {
+                    parsed.linkAnchors
+                } else {
+                    entry.rawLinkAnchors
+                }
+                val linksComplete = if (parsed.linkAnchors.isNotEmpty() || !parsed.linkAnchorsComplete) {
+                    parsed.linkAnchorsComplete
+                } else {
+                    entry.rawLinkAnchors.isEmpty() || entry.rawLinkAnchorsComplete
+                }
+                val documents = if (parsed.documentAnchors.isNotEmpty() || !parsed.documentAnchorsComplete) {
+                    parsed.documentAnchors
+                } else {
+                    entry.rawDocumentAnchors
+                }
+                val documentsComplete = if (parsed.documentAnchors.isNotEmpty() || !parsed.documentAnchorsComplete) {
+                    parsed.documentAnchorsComplete
+                } else {
+                    entry.rawDocumentAnchors.isEmpty() || entry.rawDocumentAnchorsComplete
+                }
                 processWithBookContentProcessor(
                     source = source, bookUrl = bookUrl, chapter = chapter, bookName = bookName,
                     rawContent = parsed.text, rawImageAnchors = anchors,
-                    rawImageAnchorsComplete = anchorsComplete, fallbackTitle = parsed.title,
+                    rawImageAnchorsComplete = anchorsComplete,
+                    rawLinkAnchors = links, rawLinkAnchorsComplete = linksComplete,
+                    rawDocumentAnchors = documents, rawDocumentAnchorsComplete = documentsComplete,
+                    fallbackTitle = parsed.title,
                 )
             } else {
                 EngineResult.Success(entry.content)
@@ -153,7 +176,11 @@ class SourceChapterContentService(
             val processed = when (val result = processWithBookContentProcessor(
                 source = source, bookUrl = bookUrl, chapter = chapter, bookName = bookName,
                 rawContent = parsed.text, rawImageAnchors = parsed.imageAnchors,
-                rawImageAnchorsComplete = parsed.imageAnchorsComplete, fallbackTitle = parsed.title,
+                rawImageAnchorsComplete = parsed.imageAnchorsComplete,
+                rawLinkAnchors = parsed.linkAnchors, rawLinkAnchorsComplete = parsed.linkAnchorsComplete,
+                rawDocumentAnchors = parsed.documentAnchors,
+                rawDocumentAnchorsComplete = parsed.documentAnchorsComplete,
+                fallbackTitle = parsed.title,
             )) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
@@ -168,6 +195,10 @@ class SourceChapterContentService(
         val pageTexts = ArrayList<String>()
         val pageImageAnchors = ArrayList<ChapterImageAnchor>()
         var imageAnchorsComplete = true
+        val pageLinkAnchors = ArrayList<ChapterLinkAnchor>()
+        var linkAnchorsComplete = true
+        val pageDocumentAnchors = ArrayList<ChapterDocumentAnchor>()
+        var documentAnchorsComplete = true
         var combinedTextOffset = 0
         var title = chapter.title
         var titleAssigned = false
@@ -186,6 +217,21 @@ class SourceChapterContentService(
                 )
             }
             imageAnchorsComplete = imageAnchorsComplete && parsed.imageAnchorsComplete
+            pageLinkAnchors += parsed.linkAnchors.map { anchor ->
+                anchor.copy(
+                    id = "page:$pageCount:${anchor.id}",
+                    startOffsetUtf16 = anchor.startOffsetUtf16 + combinedTextOffset,
+                    endOffsetUtf16 = anchor.endOffsetUtf16 + combinedTextOffset,
+                )
+            }
+            linkAnchorsComplete = linkAnchorsComplete && parsed.linkAnchorsComplete
+            pageDocumentAnchors += parsed.documentAnchors.map { anchor ->
+                anchor.copy(
+                    id = "page:$pageCount:${anchor.id}",
+                    textOffsetUtf16 = anchor.textOffsetUtf16 + combinedTextOffset,
+                )
+            }
+            documentAnchorsComplete = documentAnchorsComplete && parsed.documentAnchorsComplete
             combinedTextOffset += parsed.text.length
             pageTexts += parsed.text
         }
@@ -347,6 +393,10 @@ class SourceChapterContentService(
                 rawContent = combinedText,
                 rawImageAnchors = pageImageAnchors,
                 rawImageAnchorsComplete = imageAnchorsComplete,
+                rawLinkAnchors = pageLinkAnchors,
+                rawLinkAnchorsComplete = linkAnchorsComplete,
+                rawDocumentAnchors = pageDocumentAnchors,
+                rawDocumentAnchorsComplete = documentAnchorsComplete,
                 fallbackTitle = title,
             )) {
                 is EngineResult.Failure -> return processed
@@ -381,6 +431,10 @@ class SourceChapterContentService(
                     text = finalText,
                     imageAnchors = if (textPreserved) pageImageAnchors else emptyList(),
                     imageAnchorsComplete = imageAnchorsComplete && textPreserved,
+                    linkAnchors = if (textPreserved) pageLinkAnchors else emptyList(),
+                    linkAnchorsComplete = linkAnchorsComplete && textPreserved,
+                    documentAnchors = if (textPreserved) pageDocumentAnchors else emptyList(),
+                    documentAnchorsComplete = documentAnchorsComplete && textPreserved,
                 )
             } catch (error: Exception) {
                 if (error is java.util.concurrent.CancellationException) throw error
@@ -408,6 +462,10 @@ class SourceChapterContentService(
                     rawContent = combinedText,
                     rawImageAnchors = pageImageAnchors,
                     rawImageAnchorsComplete = imageAnchorsComplete,
+                    rawLinkAnchors = pageLinkAnchors,
+                    rawLinkAnchorsComplete = linkAnchorsComplete,
+                    rawDocumentAnchors = pageDocumentAnchors,
+                    rawDocumentAnchorsComplete = documentAnchorsComplete,
                 ),
             )
         } catch (cancelled: java.util.concurrent.CancellationException) {
@@ -426,13 +484,25 @@ class SourceChapterContentService(
         rawContent: String,
         rawImageAnchors: List<ChapterImageAnchor>,
         rawImageAnchorsComplete: Boolean,
+        rawLinkAnchors: List<ChapterLinkAnchor> = emptyList(),
+        rawLinkAnchorsComplete: Boolean = true,
+        rawDocumentAnchors: List<ChapterDocumentAnchor> = emptyList(),
+        rawDocumentAnchorsComplete: Boolean = true,
         fallbackTitle: String = chapter.title,
     ): EngineResult<ChapterContent> {
         val processor = bookContentProcessor ?: return EngineResult.Failure(
             EngineErrorCode.UNSUPPORTED_RULE,
             "BookContentProcessor is not installed",
         )
-        val markerBundle = insertImageMarkers(rawContent, rawImageAnchors, rawImageAnchorsComplete)
+        val markerBundle = insertContentMarkers(
+            rawContent = rawContent,
+            images = rawImageAnchors,
+            imagesComplete = rawImageAnchorsComplete,
+            links = rawLinkAnchors,
+            linksComplete = rawLinkAnchorsComplete,
+            documents = rawDocumentAnchors,
+            documentsComplete = rawDocumentAnchorsComplete,
+        )
         val processed = try {
             processor.process(source, bookUrl, chapter, bookName, markerBundle.text)
         } catch (cancelled: java.util.concurrent.CancellationException) {
@@ -448,7 +518,7 @@ class SourceChapterContentService(
             is EngineResult.Failure -> return processed
             is EngineResult.Success -> processed.value
         }
-        val restored = restoreImageMarkers(bookContent, markerBundle)
+        val restored = restoreContentMarkers(bookContent, markerBundle)
         val finalBookContent = bookContent.copy(
             textList = restored.paragraphs,
             titleLength = restored.titleLength,
@@ -457,74 +527,151 @@ class SourceChapterContentService(
             ChapterContent(
                 title = bookContent.displayTitle?.takeIf(String::isNotBlank) ?: fallbackTitle,
                 text = restored.paragraphs.joinToString("\n"),
-                imageAnchors = if (restored.complete) restored.anchors else emptyList(),
-                imageAnchorsComplete = restored.complete,
+                imageAnchors = if (restored.imagesComplete) restored.images else emptyList(),
+                imageAnchorsComplete = restored.imagesComplete,
+                linkAnchors = if (restored.linksComplete) restored.links else emptyList(),
+                linkAnchorsComplete = restored.linksComplete,
+                documentAnchors = if (restored.documentsComplete) restored.documents else emptyList(),
+                documentAnchorsComplete = restored.documentsComplete,
                 bookContent = finalBookContent,
             ),
         )
     }
 
-    private data class ImageMarkerBundle(
-        val text: String,
-        val anchorsByCodePoint: Map<Int, ChapterImageAnchor>,
-        val complete: Boolean,
+    private sealed class ContentAnchorMarker {
+        data class Image(val anchor: ChapterImageAnchor) : ContentAnchorMarker()
+        data class LinkStart(val anchor: ChapterLinkAnchor) : ContentAnchorMarker()
+        data class LinkEnd(val anchor: ChapterLinkAnchor) : ContentAnchorMarker()
+        data class Document(val anchor: ChapterDocumentAnchor) : ContentAnchorMarker()
+    }
+
+    private data class MarkerInsertion(
+        val offset: Int,
+        val sequence: Int,
+        val marker: ContentAnchorMarker,
     )
 
-    private data class RestoredImageContent(
+    private data class ContentMarkerBundle(
+        val text: String,
+        val markersByCodePoint: Map<Int, ContentAnchorMarker>,
+        val imagesComplete: Boolean,
+        val linksComplete: Boolean,
+        val documentsComplete: Boolean,
+    )
+
+    private data class RestoredContent(
         val paragraphs: List<String>,
-        val anchors: List<ChapterImageAnchor>,
+        val images: List<ChapterImageAnchor>,
+        val imagesComplete: Boolean,
+        val links: List<ChapterLinkAnchor>,
+        val linksComplete: Boolean,
+        val documents: List<ChapterDocumentAnchor>,
+        val documentsComplete: Boolean,
         val titleLength: Int,
-        val complete: Boolean,
     )
 
     /**
-     * Inserts invisible supplementary private-use markers at exact UTF-16 image
-     * offsets. ContentProcessor can reshape paragraphs; surviving markers let us
-     * recover the new offsets without estimating text lengths.
+     * Inserts invisible supplementary private-use markers at exact UTF-16
+     * positions. ContentProcessor may reshape paragraphs or apply replacements;
+     * surviving markers recover the new image, link-range and document-anchor
+     * positions without estimating offsets from changed text.
      */
-    private fun insertImageMarkers(
+    private fun insertContentMarkers(
         rawContent: String,
-        anchors: List<ChapterImageAnchor>,
-        sourceComplete: Boolean,
-    ): ImageMarkerBundle {
-        val builder = StringBuilder(rawContent)
-        val byCodePoint = LinkedHashMap<Int, ChapterImageAnchor>()
-        var complete = sourceComplete
-        anchors.withIndex()
-            .sortedWith(compareByDescending<IndexedValue<ChapterImageAnchor>> { it.value.textOffsetUtf16 }
-                .thenByDescending { it.index })
-            .forEach { indexed ->
-                val offset = indexed.value.textOffsetUtf16
-                if (offset !in 0..builder.length) {
-                    complete = false
-                    return@forEach
-                }
-                var codePoint = 0xF0000 + indexed.index
-                while (codePoint <= 0xFFFFD &&
-                    (rawContent.contains(String(Character.toChars(codePoint))) || byCodePoint.containsKey(codePoint))
-                ) {
-                    codePoint++
-                }
-                if (codePoint > 0xFFFFD) {
-                    complete = false
-                    return@forEach
-                }
-                builder.insert(offset, String(Character.toChars(codePoint)))
-                byCodePoint[codePoint] = indexed.value
+        images: List<ChapterImageAnchor>,
+        imagesComplete: Boolean,
+        links: List<ChapterLinkAnchor>,
+        linksComplete: Boolean,
+        documents: List<ChapterDocumentAnchor>,
+        documentsComplete: Boolean,
+    ): ContentMarkerBundle {
+        val pending = ArrayList<MarkerInsertion>()
+        var sequence = 0
+        var imageComplete = imagesComplete
+        var linkComplete = linksComplete
+        var documentComplete = documentsComplete
+
+        fun markIncomplete(marker: ContentAnchorMarker) {
+            when (marker) {
+                is ContentAnchorMarker.Image -> imageComplete = false
+                is ContentAnchorMarker.LinkStart, is ContentAnchorMarker.LinkEnd -> linkComplete = false
+                is ContentAnchorMarker.Document -> documentComplete = false
             }
-        return ImageMarkerBundle(builder.toString(), byCodePoint, complete)
+        }
+
+        fun enqueue(offset: Int, marker: ContentAnchorMarker) {
+            if (offset !in 0..rawContent.length) {
+                markIncomplete(marker)
+            } else {
+                pending += MarkerInsertion(offset, sequence++, marker)
+            }
+        }
+
+        images.forEach { enqueue(it.textOffsetUtf16, ContentAnchorMarker.Image(it)) }
+        links.forEach { anchor ->
+            if (anchor.startOffsetUtf16 < 0 ||
+                anchor.endOffsetUtf16 <= anchor.startOffsetUtf16 ||
+                anchor.endOffsetUtf16 > rawContent.length
+            ) {
+                linkComplete = false
+            } else {
+                enqueue(anchor.startOffsetUtf16, ContentAnchorMarker.LinkStart(anchor))
+                enqueue(anchor.endOffsetUtf16, ContentAnchorMarker.LinkEnd(anchor))
+            }
+        }
+        documents.forEach { enqueue(it.textOffsetUtf16, ContentAnchorMarker.Document(it)) }
+
+        val builder = StringBuilder(rawContent)
+        val byCodePoint = LinkedHashMap<Int, ContentAnchorMarker>()
+        var nextCodePoint = 0xF0000
+        pending.sortedWith(
+            compareByDescending<MarkerInsertion> { it.offset }.thenByDescending { it.sequence },
+        ).forEach { insertion ->
+            while (nextCodePoint <= 0xFFFFD &&
+                (rawContent.contains(String(Character.toChars(nextCodePoint))) || byCodePoint.containsKey(nextCodePoint))
+            ) {
+                nextCodePoint++
+            }
+            if (nextCodePoint > 0xFFFFD) {
+                markIncomplete(insertion.marker)
+            } else {
+                builder.insert(insertion.offset, String(Character.toChars(nextCodePoint)))
+                byCodePoint[nextCodePoint] = insertion.marker
+                nextCodePoint++
+            }
+        }
+        return ContentMarkerBundle(
+            text = builder.toString(),
+            markersByCodePoint = byCodePoint,
+            imagesComplete = imageComplete,
+            linksComplete = linkComplete,
+            documentsComplete = documentComplete,
+        )
     }
 
-    private fun restoreImageMarkers(
+    private fun restoreContentMarkers(
         processed: ProcessedBookContent,
-        markers: ImageMarkerBundle,
-    ): RestoredImageContent {
-        val remaining = markers.anchorsByCodePoint.toMutableMap()
-        val restored = ArrayList<ChapterImageAnchor>(remaining.size)
+        markers: ContentMarkerBundle,
+    ): RestoredContent {
+        val remaining = markers.markersByCodePoint.toMutableMap()
+        val images = ArrayList<ChapterImageAnchor>()
+        val links = ArrayList<ChapterLinkAnchor>()
+        val documents = ArrayList<ChapterDocumentAnchor>()
+        val linkStarts = HashMap<String, Int>()
         val paragraphs = ArrayList<String>(processed.textList.size)
-        var complete = markers.complete
+        var imagesComplete = markers.imagesComplete
+        var linksComplete = markers.linksComplete
+        var documentsComplete = markers.documentsComplete
         var outputOffset = 0
         var removedBeforeTitle = 0
+
+        fun markIncomplete(marker: ContentAnchorMarker) {
+            when (marker) {
+                is ContentAnchorMarker.Image -> imagesComplete = false
+                is ContentAnchorMarker.LinkStart, is ContentAnchorMarker.LinkEnd -> linksComplete = false
+                is ContentAnchorMarker.Document -> documentsComplete = false
+            }
+        }
 
         processed.textList.forEachIndexed { paragraphIndex, paragraph ->
             val cleaned = StringBuilder(paragraph.length)
@@ -532,15 +679,33 @@ class SourceChapterContentService(
             while (cursor < paragraph.length) {
                 val codePoint = paragraph.codePointAt(cursor)
                 val charCount = Character.charCount(codePoint)
-                if (codePoint in markers.anchorsByCodePoint.keys) {
-                    val anchor = remaining.remove(codePoint)
-                    if (anchor == null) {
-                        complete = false
+                val expected = markers.markersByCodePoint[codePoint]
+                if (expected != null) {
+                    val marker = remaining.remove(codePoint)
+                    if (marker == null) {
+                        markIncomplete(expected)
                     } else {
                         val offset = outputOffset + cleaned.length
                         val titleBoundary = (processed.titleLength - removedBeforeTitle).coerceAtLeast(0)
                         if (offset < titleBoundary) removedBeforeTitle += charCount
-                        restored += anchor.copy(textOffsetUtf16 = offset)
+                        when (marker) {
+                            is ContentAnchorMarker.Image -> images += marker.anchor.copy(textOffsetUtf16 = offset)
+                            is ContentAnchorMarker.LinkStart -> {
+                                if (linkStarts.put(marker.anchor.id, offset) != null) linksComplete = false
+                            }
+                            is ContentAnchorMarker.LinkEnd -> {
+                                val start = linkStarts.remove(marker.anchor.id)
+                                if (start == null || offset <= start) {
+                                    linksComplete = false
+                                } else {
+                                    links += marker.anchor.copy(
+                                        startOffsetUtf16 = start,
+                                        endOffsetUtf16 = offset,
+                                    )
+                                }
+                            }
+                            is ContentAnchorMarker.Document -> documents += marker.anchor.copy(textOffsetUtf16 = offset)
+                        }
                     }
                     cursor += charCount
                 } else {
@@ -553,12 +718,19 @@ class SourceChapterContentService(
             outputOffset += paragraphText.length
             if (paragraphIndex < processed.textList.lastIndex) outputOffset += 1
         }
-        if (remaining.isNotEmpty()) complete = false
-        return RestoredImageContent(
+        remaining.values.forEach(::markIncomplete)
+        if (linkStarts.isNotEmpty()) linksComplete = false
+
+        return RestoredContent(
             paragraphs = paragraphs,
-            anchors = if (complete) restored.sortedBy { it.textOffsetUtf16 } else emptyList(),
+            images = if (imagesComplete) images.sortedBy { it.textOffsetUtf16 } else emptyList(),
+            imagesComplete = imagesComplete,
+            links = if (linksComplete) links.sortedBy { it.startOffsetUtf16 } else emptyList(),
+            linksComplete = linksComplete,
+            documents = if (documentsComplete) documents.sortedBy { it.textOffsetUtf16 } else emptyList(),
+            documentsComplete = documentsComplete,
             titleLength = (processed.titleLength - removedBeforeTitle).coerceAtLeast(0),
-            complete = complete,
         )
     }
+
 }

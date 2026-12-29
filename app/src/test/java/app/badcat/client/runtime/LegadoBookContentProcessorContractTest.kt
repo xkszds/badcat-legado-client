@@ -142,6 +142,10 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(processor.contains(".singleOrNull()"))
         assertTrue(service.contains("nativeSingleChapterLoader.loadNativeSingleChapter("))
         assertTrue(service.contains("parser.parseRenderedContent("))
+        assertTrue(service.contains("rawLinkAnchors = parsed.linkAnchors"))
+        assertTrue(service.contains("rawDocumentAnchors = parsed.documentAnchors"))
+        assertTrue(service.contains("restoreContentMarkers(bookContent, markerBundle)"))
+        assertTrue(service.contains("linkAnchorsComplete = restored.linksComplete"))
         assertTrue(service.indexOf("nativeSingleChapterLoader.loadNativeSingleChapter(") <
             service.indexOf("var currentUrl = chapter.url"))
     }

@@ -51,6 +51,61 @@ class SourceChapterContentServiceTest {
         }
 
     @Test
+    fun nativeBookContentProcessorPreservesLinkAndDocumentAnchorsAcrossParagraphFormatting() =
+        kotlinx.coroutines.runBlocking {
+            val source = BookSource(
+                id = "https://reader.example/",
+                name = "Anchor preservation",
+                baseUrl = "https://reader.example/",
+            )
+            val bookUrl = "https://reader.example/book"
+            val chapter = BookChapter(
+                index = 11,
+                title = "Anchor chapter",
+                url = "https://reader.example/chapter/11",
+                bookUrl = bookUrl,
+                baseUrl = "https://reader.example/chapter/11",
+            )
+            val rawHtml = """<article>before <a id="bookmark" name="bookmark">jump</a> and <a href="/next">next</a></article>"""
+            val processor = object : BookContentProcessor {
+                override val supportsNativeSingleChapter = true
+                override suspend fun loadNativeSingleChapter(
+                    source: BookSource, bookUrl: String, chapter: BookChapter, bookName: String,
+                ): EngineResult<String> = EngineResult.Success(rawHtml)
+
+                override suspend fun process(
+                    source: BookSource, bookUrl: String, chapter: BookChapter, bookName: String, rawContent: String,
+                ): EngineResult<ProcessedBookContent> = EngineResult.Success(
+                    ProcessedBookContent(
+                        sameTitleRemoved = false,
+                        textList = listOf("Chapter heading", "  $rawContent"),
+                        effectiveReplaceRules = emptyList(),
+                        titleLength = "Chapter heading".length + 1,
+                        displayTitle = "Chapter heading",
+                    ),
+                )
+            }
+            val gateway = SourceHttpGateway(client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                    EngineResult.Failure(EngineErrorCode.NETWORK, "Native loader owns the request")
+            })
+
+            val result = assertIs<EngineResult.Success<ChapterContent>>(
+                SourceChapterContentService(http = gateway, bookContentProcessor = processor)
+                    .load(source, bookUrl, chapter, "Novel"),
+            ).value
+
+            assertEquals("Chapter heading\n  before jump and next", result.text)
+            val document = result.documentAnchors.single()
+            assertEquals("jump", result.text.substring(document.textOffsetUtf16, document.textOffsetUtf16 + 4))
+            val link = result.linkAnchors.single()
+            assertEquals("https://reader.example/next", link.targetUrl)
+            assertEquals("next", result.text.substring(link.startOffsetUtf16, link.endOffsetUtf16))
+            assertTrue(result.linkAnchorsComplete)
+            assertTrue(result.documentAnchorsComplete)
+        }
+
+    @Test
     fun nativeSingleChapterLoaderDoesNotReadOrWriteAuxiliaryChapterCache() =
         kotlinx.coroutines.runBlocking {
             val source = BookSource(
