@@ -22,6 +22,22 @@ class BadcatWapNavigationContextTrackerTest {
     }
 
     @Test
+    fun bindsLateOnBookInfoToTargetNavigationAlreadyStartedByWebView() {
+        val tracker = BadcatWapNavigationContextTracker("https://m.baidu.com/s?word=novel")
+        tracker.observe("https://m.baidu.com/s?word=novel")
+        tracker.observe("https://novel.example/book/123")
+
+        tracker.accept(BadcatWapBridgeProtocol.BookInfo("Novel", "Author"))
+
+        val context = tracker.observe("https://novel.example/book/123")
+        assertEquals("Novel", context?.bookName)
+        assertEquals("Author", context?.author)
+        assertEquals("novel.example", context?.targetHost)
+        assertEquals("https://novel.example/book/123", context?.targetUrl)
+        assertNull(tracker.pendingBookInfo)
+    }
+
+    @Test
     fun returningToSearchResultsDoesNotReplaceSelectedNovelHost() {
         val searchUrl = "https://m.baidu.com/s?word=novel"
         val tracker = BadcatWapNavigationContextTracker(searchUrl)
