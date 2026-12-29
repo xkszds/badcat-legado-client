@@ -176,22 +176,53 @@ object JsSourceConfig {
             )
         }
         source.mainJs = text
+        val hasLegacyBatchFunction =
+            ScriptableObject.getProperty(scope, "getContentBatch") is Function
+        val hasTypedBatchFunction =
+            ScriptableObject.getProperty(scope, "getContentBatchResponse") is Function
+        validateBatchFunctionPairing(
+            maxBatchSize = maxBatchSize,
+            hasLegacyBatchFunction = hasLegacyBatchFunction,
+            hasTypedBatchFunction = hasTypedBatchFunction,
+        )
         if (declaresReviewSummary) {
             JsSourceReview.rememberReviewCapability(source, enabled = true)
         }
         if (maxBatchSize != null) {
-            if (ScriptableObject.getProperty(scope, "getContentBatch") !is Function) {
-                throw NoStackTraceException("JS源声明了 maxBatchSize,缺少配对的 getContentBatch 函数")
-            }
-            //ruleContent 已被剥离,批量数量单独回填,供批量下载调度使用
+            // ruleContent 已被剥离,批量数量单独回填,供批量下载调度使用。
+            // getContentBatchResponse 是 Badcat 的显式原始 HTML 扩展入口；
+            // pinned Legado 的 getContentBatch/cacheContent(String) ABI 不变。
             source.ruleContent = ContentRule(maxBatchSize = maxBatchSize)
-        } else if (ScriptableObject.getProperty(scope, "getContentBatch") is Function) {
-            throw NoStackTraceException("JS源声明了 getContentBatch,缺少配对的 config.maxBatchSize")
         }
         if (declaresReviewReplies) {
             JsSourceReview.rememberReviewRepliesCapability(source, enabled = true)
         }
         return source
+    }
+
+    /**
+     * Validate the pinned legacy batch ABI and Badcat's opt-in raw-HTML extension
+     * against the same config.maxBatchSize setting.
+     *
+     * Legacy getContentBatch remains supported. The typed extension may be used
+     * alone or alongside the legacy function; JsSourceEngine gives it precedence.
+     */
+    internal fun validateBatchFunctionPairing(
+        maxBatchSize: Int?,
+        hasLegacyBatchFunction: Boolean,
+        hasTypedBatchFunction: Boolean,
+    ) {
+        val hasBatchFunction = hasLegacyBatchFunction || hasTypedBatchFunction
+        if (maxBatchSize != null && !hasBatchFunction) {
+            throw NoStackTraceException(
+                "JS源声明了 maxBatchSize,缺少配对的 getContentBatch 或 getContentBatchResponse 函数"
+            )
+        }
+        if (maxBatchSize == null && hasBatchFunction) {
+            throw NoStackTraceException(
+                "JS源声明了 getContentBatch/getContentBatchResponse,缺少配对的 config.maxBatchSize"
+            )
+        }
     }
 
     /**

@@ -44,6 +44,55 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun typedBatchEntryPointPairsWithMaxBatchSizeAndKeepsLegacyCompatibility() {
+        JsSourceConfig.validateBatchFunctionPairing(
+            maxBatchSize = 10,
+            hasLegacyBatchFunction = false,
+            hasTypedBatchFunction = true,
+        )
+        JsSourceConfig.validateBatchFunctionPairing(
+            maxBatchSize = 10,
+            hasLegacyBatchFunction = true,
+            hasTypedBatchFunction = false,
+        )
+        JsSourceConfig.validateBatchFunctionPairing(
+            maxBatchSize = 10,
+            hasLegacyBatchFunction = true,
+            hasTypedBatchFunction = true,
+        )
+
+        val configSource = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceConfig.kt").readText()
+        assertTrue(configSource.contains("getContentBatchResponse"))
+        assertTrue(configSource.contains("validateBatchFunctionPairing("))
+    }
+
+    @Test
+    fun typedBatchFunctionWithoutMaxBatchSizeIsRejected() {
+        val failure = runCatching {
+            JsSourceConfig.validateBatchFunctionPairing(
+                maxBatchSize = null,
+                hasLegacyBatchFunction = false,
+                hasTypedBatchFunction = true,
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is io.legado.app.exception.NoStackTraceException)
+        assertTrue(failure?.message.orEmpty().contains("config.maxBatchSize"))
+    }
+
+    @Test
+    fun maxBatchSizeWithoutEitherBatchFunctionIsRejected() {
+        val failure = runCatching {
+            JsSourceConfig.validateBatchFunctionPairing(
+                maxBatchSize = 10,
+                hasLegacyBatchFunction = false,
+                hasTypedBatchFunction = false,
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is io.legado.app.exception.NoStackTraceException)
+        assertTrue(failure?.message.orEmpty().contains("getContentBatchResponse"))
+    }
+
+    @Test
     fun acceptsTypedBatchRawHtmlOnlyWithUniqueExplicitChapterIdentities() {
         val parsed = parseBadcatJsRawNovelHtmlBatchResponse(
             """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":7,"bookUrl":"book://one","html":"<article>A</article>","url":"https://reader.example/a"},{"chapterIndex":8,"bookUrl":"book://one","html":"<article>B</article>","url":"https://reader.example/b"}]}"""

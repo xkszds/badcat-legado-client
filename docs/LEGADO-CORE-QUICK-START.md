@@ -17,3 +17,6 @@
 
 - 第五类编号26已新增 JS 批量 opt-in 原始 HTML 协议 `getContentBatchResponse(chapters, book)` / `badcat.pprule.raw-html-batch.v1`。逐项校验协议、最终 HTTP(S) URL、HTML 上限、整数/唯一章节 index 与 bookUrl，并预检整批章节身份；类型化执行期间禁止混用旧 `cacheContent` 即时写入，并以批次开始时的书籍/书源身份快照防止 JS 修改缓存 owner。先完成整批小说 Host PPRule 安全提取，再在 BatchContentContext token 生命周期内通过专用 typed save 执行原有 ReplaceRule/持久化。新入口与旧 `getContentBatch` 在同一 JS scope 选择，mainJs 不重复执行；协议无效时不回退重跑。旧 ABI 与 LegacyText 语义不变。回归源码 NOT RUN。
 - 下一条第五类专属编号：27。
+
+- 编号27修复 JS 类型化批量入口注册缺口：`JsSourceConfig.extract()` 现在允许 `config.maxBatchSize` 与旧 `getContentBatch` 或 Badcat opt-in `getContentBatchResponse` 配对；两者并存时沿用生产 dispatcher 的 typed 优先级。缺少 maxBatchSize 或声明 maxBatchSize 却无批量函数仍 fail closed。测试源码覆盖 legacy/typed/双入口及两种错配拒绝；NOT RUN。
+- 下一条第五类专属编号：28。

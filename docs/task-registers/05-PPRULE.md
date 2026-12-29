@@ -625,3 +625,14 @@
 - 新增协议解析、重复身份/危险 URL/非整数 index/超限拒绝及生产调用顺序回归源码；测试 NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
 - 下一条第五类专属编号：27。
+
+
+# 第五类专属编号 27｜JS 类型化批量入口与 maxBatchSize 配对注册（2026-12-30）
+
+- 基线 main：`65f3863e5672982035f68564f4678bcdf8c651c1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 编号26已把 `getContentBatchResponse(chapters, book)` 接入 `JsSourceEngine` 与 `JsSourceBook`，但继续沿 pinned Legado 的 `JsSourceConfig.extract()` 审计发现导入/保存配置校验仍只接受 `getContentBatch`。因此仅声明新类型化入口和 `config.maxBatchSize` 的书源会在配置抽取阶段被错误拒绝，生产调度无法到达编号26的类型化批量处理器。
+- 修复 `JsSourceConfig` 的批量函数配对检查：`config.maxBatchSize` 可与旧 `getContentBatch` 或 Badcat 扩展 `getContentBatchResponse` 任一配对；两者同时存在时类型化入口优先，保持旧入口 ABI 不变。任一批量入口未声明 `maxBatchSize` 时仍拒绝，声明了 `maxBatchSize` 却没有任一入口时仍拒绝。
+- 以独立纯校验函数覆盖四种边界：legacy only、typed only、两者并存、typed 缺少 maxBatchSize、maxBatchSize 缺少函数。实际生产配置抽取调用该校验函数，不仅是测试壳。
+- 继续保持旧 Legado `getContentBatch/cacheContent(String)` 兼容；不改变批量协议、PPRule 执行、缓存 token/save owner 或单章回退行为。
+- 新增回归源码；NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据或全项目完成清单。
+- 下一条第五类专属编号：28。
