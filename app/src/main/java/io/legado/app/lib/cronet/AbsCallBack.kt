@@ -3,8 +3,7 @@ package io.legado.app.lib.cronet
 import androidx.annotation.Keep
 import io.legado.app.help.coroutine.Coroutine
 import app.badcat.engine.LegadoCookieStoreJar
-import app.badcat.engine.LegadoCookieStoreKeyTag
-import app.badcat.engine.mergeLegadoCookieHeaders
+import app.badcat.engine.withLegadoCookieStore
 import io.legado.app.utils.DebugLog
 import io.legado.app.utils.asIOException
 import io.legado.app.utils.splitNotBlank
@@ -227,14 +226,8 @@ abstract class AbsCallBack(
         cookieJar.saveLegadoResponse(response.request.url, Cookie.parseAll(response.request.url, response.headers))
     }
 
-    private fun loadCookieStoreRequest(request: Request): Request {
-        val sourceCookie = request.tag(LegadoCookieStoreKeyTag::class.java)
-            ?.key
-            ?.let(cookieJar::loadCookieHeaderForKey)
-        val explicitAndSource = mergeLegadoCookieHeaders(sourceCookie, request.header("Cookie"))
-        val merged = mergeLegadoCookieHeaders(explicitAndSource, cookieJar.loadCookieHeader(request.url))
-        return if (merged.isNullOrBlank()) request else request.newBuilder().header("Cookie", merged).build()
-    }
+    private fun loadCookieStoreRequest(request: Request): Request =
+        request.withLegadoCookieStore(cookieJar)
 
     fun startCheckCancelJob(request: UrlRequest) {
         cancelJob = Coroutine.async {

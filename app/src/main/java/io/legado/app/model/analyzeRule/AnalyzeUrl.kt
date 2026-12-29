@@ -288,7 +288,7 @@ class AnalyzeUrl(
             headerMap = effectiveSourceHeaders,
             callTimeoutMillis = callTimeout,
         )) {
-            is EngineResult.Success -> result.value
+            is EngineResult.Success -> result.value.copy(useCookieStore = includeStoredCookies)
             is EngineResult.Failure -> throw result.cause ?: IllegalArgumentException(result.message)
         }
     }

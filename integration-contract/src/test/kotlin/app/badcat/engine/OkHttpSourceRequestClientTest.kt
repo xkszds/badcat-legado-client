@@ -299,6 +299,73 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun requestCanSkipSourceAndUrlDomainCookiesButKeepTheExplicitTargetCookie() = runBlocking {
+        val jar = object : LegadoCookieStoreJar {
+            override fun loadCookieHeader(url: okhttp3.HttpUrl): String = "url_domain=stored"
+            override fun loadCookieHeaderForKey(key: String): String = "source_key=stored"
+            override fun saveLegadoResponse(url: okhttp3.HttpUrl, cookies: List<Cookie>) = Unit
+        }
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val receivedHeaders = AtomicReference<Map<String, String>>(emptyMap())
+        val observedPolicy = AtomicReference<Boolean?>(null)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                socket.soTimeout = 5_000
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                reader.readLine()
+                val headers = linkedMapOf<String, String>()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    val separator = line.indexOf(':')
+                    if (separator > 0) {
+                        headers[line.substring(0, separator).lowercase()] =
+                            line.substring(separator + 1).trim()
+                    }
+                }
+                receivedHeaders.set(headers)
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().flush()
+            }
+        }
+
+        try {
+            val client = OkHttpSourceRequestClient(
+                cookieJarProvider = { jar },
+                cronetInterceptorProvider = { _, _ ->
+                    okhttp3.Interceptor { chain ->
+                        observedPolicy.set(
+                            chain.request().tag(LegadoCookieStorePolicyTag::class.java)?.enabled,
+                        )
+                        chain.proceed(chain.request())
+                    }
+                },
+            )
+            val result = client.execute(
+                SourceHttpRequest(
+                    sourceId = "wap-image-request",
+                    url = "http://127.0.0.1:${server.localPort}/image.png",
+                    headers = mapOf("Cookie" to "target_url=webview"),
+                    cookieStoreKey = "source-key-cookie",
+                    useCookieJar = false,
+                    useCookieStore = false,
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            serverThread.join(5_000)
+            assertEquals(false, observedPolicy.get())
+            assertEquals("target_url=webview", receivedHeaders.get()["cookie"])
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun jsoupPostBodyDoesNotInventContentTypeWhenHeaderIsAbsent() = runBlocking {
         val server = ServerSocket(0)
         server.soTimeout = 5_000

@@ -197,6 +197,8 @@ data class SourceHttpRequest(
     val isJsoupConnection: Boolean = false,
     /** Optional uncompressed response body cap; null or zero means unlimited. */
     val maxResponseBodyBytes: Int? = null,
+    /** Whether transport may merge source-key and URL-domain CookieStore values into this request. */
+    val useCookieStore: Boolean = true,
 )
 
 /** Apply the pinned Jsoup helper connection defaults without changing other source requests. */

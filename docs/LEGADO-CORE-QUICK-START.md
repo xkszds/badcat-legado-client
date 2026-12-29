@@ -1,3 +1,12 @@
+# 2026-12-30｜第五类编号 17 续：CookieStore opt-out 贯通共享传输与 Cronet
+
+- 复核发现：仅在 AnalyzeUrl.setCookie() 跳过 CookieStore 仍不够。共享 OkHttp network interceptor 和 Cronet 初始/重定向路径还会再次合并 source-key 与 URL-domain CookieStore，可能把同一注册域的 Legado Cookie 注入 WAP 请求。
+- 完整修复：`SourceHttpRequest.useCookieStore` 默认 true；WAP opt-out marker 被 AnalyzeUrl 消费后转为 request policy tag。统一 `Request.withLegadoCookieStore()` 在 OkHttp、Cronet 和 Cronet redirect callback 中执行策略；WAP 请求同时跳过 source-key/URL-domain CookieStore 合并，只保留显式 WebView URL-scoped Cookie。普通 Legado 请求默认不变，response Cookie 保存仍受既有 CookieJar marker 控制。
+- 新增 transport regression：fake CookieStore 同时返回 source-key 与 URL-domain Cookie，经实际本地 ServerSocket 请求验证 opt-out tag 传到 interceptor，网络端只收到显式目标 Cookie。AnalyzeUrl adapter regression 另验证 opt-out 状态向 SourceHttpRequest 传递。源码 NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未访问服务器、未修改原始 APK/DEX/数据、未修改 workflow 或总完成清单。
+
+---
+
 # 2026-12-30｜第五类编号 17 续：隔离 WAP 请求与 Legado 域级 CookieStore
 
 - 固定上游 AnalyzeUrl 的 `setCookie()` 即使在 `enabledCookieJar=false` 时仍会读取 domain-global `CookieStore.getCookie(cookieDomain)`；此前 WAP 临时 BookSource 仍可能把同一注册域名的 Legado 持久/会话 Cookie 与 WebView 按目标 URL 获取的 Cookie 合并。

@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
+import okhttp3.Request
 
 /**
  * CookieStore-style jar whose cookies are injected by the transport network
@@ -25,6 +26,24 @@ interface LegadoCookieStoreJar : CookieJar {
 
 /** Public request tag preserving the source-key CookieStore namespace across Cronet callbacks. */
 data class LegadoCookieStoreKeyTag(val key: String)
+
+/** Request-specific policy controlling both source-key and URL-domain CookieStore injection. */
+data class LegadoCookieStorePolicyTag(val enabled: Boolean)
+
+/**
+ * Merge the shared source-key and URL-domain CookieStore into a request unless
+ * its AnalyzeUrl transport policy explicitly opts out. The tag is retained over
+ * redirects so Cronet callbacks and OkHttp network exchanges share the same rule.
+ */
+fun Request.withLegadoCookieStore(jar: LegadoCookieStoreJar): Request {
+    if (tag(LegadoCookieStorePolicyTag::class.java)?.enabled == false) return this
+    val sourceCookie = tag(LegadoCookieStoreKeyTag::class.java)
+        ?.key
+        ?.let(jar::loadCookieHeaderForKey)
+    val explicitAndSource = mergeLegadoCookieHeaders(sourceCookie, header("Cookie"))
+    val merged = mergeLegadoCookieHeaders(explicitAndSource, jar.loadCookieHeader(url))
+    return if (merged.isNullOrBlank()) this else newBuilder().header("Cookie", merged).build()
+}
 
 /** Request-specific policy passed from AnalyzeUrl transport preparation to Cronet. */
 data class LegadoCronetRequestPolicyTag(

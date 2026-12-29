@@ -5,9 +5,8 @@ import android.os.Build
 import androidx.annotation.Keep
 import io.legado.app.help.config.AppConfig
 import app.badcat.engine.LegadoCookieStoreJar
-import app.badcat.engine.LegadoCookieStoreKeyTag
 import app.badcat.engine.LegadoCronetRequestPolicyTag
-import app.badcat.engine.mergeLegadoCookieHeaders
+import app.badcat.engine.withLegadoCookieStore
 import io.legado.app.utils.printOnDebug
 import okhttp3.Call
 import java.util.concurrent.ExecutorService
@@ -55,14 +54,7 @@ class CronetInterceptor(
 
             var newReq = builder.build()
 
-            val sourceCookie = newReq.tag(LegadoCookieStoreKeyTag::class.java)
-                ?.key
-                ?.let(cookieJar::loadCookieHeaderForKey)
-            val explicitAndSource = mergeLegadoCookieHeaders(sourceCookie, newReq.header("Cookie"))
-            val mergedCookie = mergeLegadoCookieHeaders(explicitAndSource, cookieJar.loadCookieHeader(newReq.url))
-            if (!mergedCookie.isNullOrBlank()) {
-                newReq = newReq.newBuilder().header("Cookie", mergedCookie).build()
-            }
+            newReq = newReq.withLegadoCookieStore(cookieJar)
             val activePolicy = newReq.tag(LegadoCronetRequestPolicyTag::class.java)
             return proceedWithCronet(newReq, chain.call(), chain.readTimeoutMillis(), activePolicy?.followRedirects ?: true)
                 ?: throw cronetUnavailableException("Cronet request could not be built")

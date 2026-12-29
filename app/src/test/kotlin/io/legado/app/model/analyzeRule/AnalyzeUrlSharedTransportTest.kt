@@ -129,6 +129,7 @@ class AnalyzeUrlSharedTransportTest {
             ),
         ).getByteArrayAwait()
 
+        assertEquals(false, captured.single().useCookieStore)
         val headers = captured.single().headers
         assertEquals("target_url_cookie=webview", headers["Cookie"])
         assertNull(headers[AnalyzeUrl.HEADER_SKIP_STORED_COOKIES])

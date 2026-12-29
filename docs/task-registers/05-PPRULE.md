@@ -424,3 +424,12 @@
 - 原版 DEX 证据补正：此前漏扫的非空 `classes3.dex` 已加入方法/code-item 扫描；六份非空 DEX（classes.dex 至 classes6.dex）均已覆盖，classes3.dex 未发现额外 TransEngine/PPRule 消费者；classes7.dex 仅含空兼容类。原版小说静态 pageRule 的结论保持不变。
 - 同步修正文档中已过时的“尚无原生链接锚点”注释；安全 HTTP(S) 链接已由 Canvas anchor path 支持，危险链接与嵌入控件仍 fail closed。
 - 仅完成源码静态审查与回归源码编写；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI。未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。
+
+
+# 第五类专属编号 17｜续：CookieStore opt-out 贯通共享传输与 Cronet
+
+- 再次追踪完整 transport：AnalyzeUrl adapter 的 `setCookie()` 之外，`OkHttpSourceRequestClient` network interceptor、CronetInterceptor 与 AbsCallBack 重定向回调也会独立读取/合并 CookieStore。只跳过 AnalyzeUrl 层仍可能在传输层重新注入 source-key 或 URL-domain Cookie。
+- 新增 `SourceHttpRequest.useCookieStore`（默认 true）与 `LegadoCookieStorePolicyTag`；WAP 的内部 marker 在 AnalyzeUrl 初始化时消费，`request()` 将 opt-out 传递为该请求字段。共享 `Request.withLegadoCookieStore()` 统一处理 source-key 与 URL-domain Cookie 合并，并在 OkHttp network interceptor、Cronet 初始请求及 AbsCallBack 重定向时遵循 policy tag。opt-out 时显式 Cookie 原样保留，CookieJar 保存仍只由原有 CookieJar marker 控制。
+- 新增 `OkHttpSourceRequestClientTest.requestCanSkipSourceAndUrlDomainCookiesButKeepTheExplicitTargetCookie`：fake jar 同时返回 source-key 与 URL-domain Cookie，实际本地 ServerSocket 请求验证 tag 已到达 interceptor，最终请求仅含显式目标 Cookie。扩展 AnalyzeUrl adapter 回归断言 `SourceHttpRequest.useCookieStore=false`。NOT RUN。
+- 本项修正上一轮“仅跳过 AnalyzeUrl CookieStore 已完成隔离”的不足；现已覆盖 AnalyzeUrl、OkHttp、Cronet 初始请求和 Cronet redirect 四层。仍需在获授权后运行相关 JVM/Robolectric/transport tests；当前不宣称运行通过。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/APK/CI；未修改 workflow、未访问服务器、未操作原始 APK/DEX/原始数据、未修改总完成清单。

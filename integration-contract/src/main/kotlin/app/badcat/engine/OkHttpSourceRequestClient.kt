@@ -300,6 +300,10 @@ class OkHttpSourceRequestClient(
             request.cookieStoreKey?.let(::LegadoCookieStoreKeyTag),
         )
         builder.tag(
+            LegadoCookieStorePolicyTag::class.java,
+            LegadoCookieStorePolicyTag(request.useCookieStore),
+        )
+        builder.tag(
             LegadoCronetRequestPolicyTag::class.java,
             LegadoCronetRequestPolicyTag(
                 useCronet = request.dnsIp.isNullOrBlank() && request.connectTimeoutMillis == null,
@@ -403,30 +407,13 @@ class OkHttpSourceRequestClient(
                 .addNetworkInterceptor { chain ->
                     val original = chain.request()
                     val saveCookies = original.header(COOKIE_JAR_HEADER) != null
-                    // AnalyzeUrl always loads the persistent/session CookieStore,
-                    // even when this source has disabled saving new CookieJar values.
-                    val syntheticSourceCookie = original.tag(LegadoCookieStoreKeyTag::class.java)
-                        ?.key
-                        ?.let(jar::loadCookieHeaderForKey)
-                    // The synthetic source namespace is injected once, just as AnalyzeUrl.setCookie()
-                    // does before OkHttp starts. Clearing the tag prevents re-injection after redirects;
-                    // URL-domain CookieStore values are still loaded on every network exchange.
-                    val requestBuilder = original.newBuilder()
+                    // Apply the request policy before clearing the source-key tag.
+                    // WAP opt-out keeps only the explicit URL-scoped WebView Cookie.
+                    val withCookies = original.withLegadoCookieStore(jar)
+                    val outgoing = withCookies.newBuilder()
                         .removeHeader(COOKIE_JAR_HEADER)
                         .tag(LegadoCookieStoreKeyTag::class.java, null)
-                    // AnalyzeUrl.setCookie merges source-key cookies first and explicit headers second.
-                    val explicitAndSource = mergeLegadoCookieHeaders(
-                        syntheticSourceCookie,
-                        original.header("Cookie"),
-                    )
-                    val mergedCookie = mergeLegadoCookieHeaders(
-                        explicitAndSource,
-                        jar.loadCookieHeader(original.url),
-                    )
-                    if (mergedCookie != null) {
-                        requestBuilder.header("Cookie", mergedCookie)
-                    }
-                    val outgoing = requestBuilder.build()
+                        .build()
                     val response = chain.proceed(outgoing)
                     if (saveCookies) {
                         // The pinned upstream network interceptor saves every
