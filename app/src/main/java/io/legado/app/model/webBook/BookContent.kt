@@ -24,7 +24,6 @@ import app.badcat.client.runtime.BadcatPpRuleCatalogStore
 import app.badcat.engine.BadcatPpRuleEvaluator
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceDocument
-import org.jsoup.Jsoup
 import io.legado.app.utils.HtmlFormatter
 import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.mapAsync
@@ -248,20 +247,13 @@ object BookContent {
         }
         if (item.dataTypeValue != 0) return null
         val rule = item.contentRule ?: return null
-        val selectedHtml = when (val extracted = BadcatPpRuleEvaluator.extractContentHtml(
+        return when (val extracted = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
             SourceDocument(redirectUrl, rawHtml),
             rule,
         )) {
-            is EngineResult.Failure -> return null
-            is EngineResult.Success -> extracted.value ?: return null
+            is EngineResult.Failure -> null
+            is EngineResult.Success -> extracted.value
         }
-        val fragment = Jsoup.parseBodyFragment(selectedHtml, redirectUrl)
-        if (fragment.select(
-                "a, area, button, input, select, textarea, iframe, object, embed, video, audio, [onclick]",
-            ).isNotEmpty()
-        ) return null
-        if (fragment.text().isBlank() && fragment.select("img").isEmpty()) return null
-        return selectedHtml
     }
 
     @Throws(Exception::class)
@@ -296,7 +288,11 @@ object BookContent {
                     placeholder
                 }
             }
-            content = HtmlFormatter.formatKeepImg(content, rUrl) //内置净化格式化
+            content = if (badcatContent != null) {
+                HtmlFormatter.formatKeepImgAndSafeAnchors(content, rUrl)
+            } else {
+                HtmlFormatter.formatKeepImg(content, rUrl)
+            } //内置净化格式化
             if (content.indexOf('&') > -1) {
                 content = StringEscapeUtils.unescapeHtml4(content)
             }

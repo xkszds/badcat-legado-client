@@ -183,6 +183,76 @@ object BadcatPpRuleEvaluator {
             }
         }
     }
+    /**
+     * Extracts and validates the static novel fragment before it enters the
+     * ordinary Legado formatter. Safe HTTP(S) anchors are canonicalized so the
+     * downstream native HTML parser can retain link and document-anchor offsets.
+     */
+    fun extractSafeNovelContentHtml(
+        document: SourceDocument,
+        rule: BadcatPpRule,
+    ): EngineResult<String?> {
+        val selected = when (val result = extractContentHtml(document, rule)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value ?: return EngineResult.Success(null)
+        }
+        return try {
+            val base = java.net.URI(document.url)
+            if (base.toSafeHttpUrl() == null) {
+                return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Badcat novel content base URL is not a safe HTTP(S) URL",
+                )
+            }
+            val root = Jsoup.parseBodyFragment(selected, document.url).body()
+            if (root.select(
+                    "area, form, input, button, select, textarea, video, audio, iframe, object, embed, script, style",
+                ).isNotEmpty()
+            ) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The novel fragment contains interactive or executable elements not represented by Canvas",
+                )
+            }
+            if (root.getAllElements().any { element ->
+                    element.attributes().asList().any { it.key.lowercase().startsWith("on") }
+                }
+            ) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The novel fragment contains event-handler attributes",
+                )
+            }
+            for (link in root.select("a[href]")) {
+                val href = link.attr("href").trim()
+                if (href.isBlank()) {
+                    return EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "The novel fragment contains an empty link target",
+                    )
+                }
+                val absolute = runCatching {
+                    base.resolve(href).normalize().toSafeHttpUrl()
+                }.getOrNull() ?: return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The novel fragment contains a non-HTTP(S) or credential-bearing link",
+                )
+                link.attr("href", absolute)
+            }
+            if (root.text().isBlank() && root.select("img").isEmpty()) {
+                EngineResult.Success(null)
+            } else {
+                EngineResult.Success(root.html().takeIf(String::isNotBlank))
+            }
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "Badcat novel content fragment could not be validated",
+                error,
+            )
+        }
+    }
+
     private fun appendTransUtilsText(node: Node, output: StringBuilder) {
         if (node is TextNode) {
             output.append(node.wholeText)

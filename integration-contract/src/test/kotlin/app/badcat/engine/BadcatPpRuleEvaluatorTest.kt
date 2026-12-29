@@ -107,6 +107,47 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun safeNovelContentHtmlPreservesResolvedLinksAndRejectsUnsafeMarkup() {
+        val document = SourceDocument(
+            url = "https://reader.example/chapter/1",
+            body = """<div id="content"><p>Text <a href="../next?x=1">next</a>
+                <a id="inside" name="inside-name">anchor</a></p></div>""",
+        )
+        val safe = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(safe).value.orEmpty()
+        assertEquals(true, html.contains("href=\"https://reader.example/next?x=1\""))
+        assertEquals(true, html.contains("id=\"inside\""))
+        assertEquals(true, html.contains("name=\"inside-name\""))
+
+        val unsafeHref = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument(
+                document.url,
+                """<div id="content"><a href="javascript:alert(1)">unsafe</a></div>""",
+            ),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(unsafeHref).code,
+        )
+
+        val eventAttribute = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument(
+                document.url,
+                """<div id="content"><img src="/cover.jpg" onerror="alert(1)"></div>""",
+            ),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(eventAttribute).code,
+        )
+    }
+
+    @Test
     fun contentHtmlExtractionFailsClosedForRegexRules() {
         val result = BadcatPpRuleEvaluator.extractContentHtml(
             SourceDocument("https://reader.example/chapter/1", "<div>text</div>"),

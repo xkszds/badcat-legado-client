@@ -201,8 +201,9 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(content.contains("SourceDocument(redirectUrl, rawHtml)"))
         assertTrue(content.contains("BadcatPpRuleCatalogStore.load(appCtx)"))
         assertTrue(content.contains("chapter.url == book.bookUrl"))
-        assertTrue(content.contains("fragment.select(\"img\").isEmpty()"))
-        assertTrue(content.contains("a, area, button, input, select, textarea"))
+        assertTrue(content.contains("BadcatPpRuleEvaluator.extractSafeNovelContentHtml("))
+        assertTrue(content.contains("HtmlFormatter.formatKeepImgAndSafeAnchors(content, rUrl)"))
+        assertTrue(content.contains("badcatContent != null"))
         assertTrue(content.contains("badcatContent ?: analyzeRule.getString(contentRule.content, unescape = false)"))
     }
 

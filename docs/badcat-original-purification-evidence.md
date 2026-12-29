@@ -334,3 +334,11 @@ WAP 章节页面完成 PPRule contentRule 与 pinned ChapterContent parser 后�
 - 在 WebViewJavascriptBridge.js 与 js.proto 原始字节中均未找到 getInfoFromJS、onDeleteAd、adMark、handleAdBlock 或 AD_BLOCK 字符串。js.proto 是独立 WAP 搜索结果 bundle，不能冒充 AdBlock 注入脚本。
 - 因此原版 DEX 中已确认的 getInfoFromJS / onDeleteAd 只证明 Native bridge 调用契约，不足以还原网站页面侧注册函数或 DOM 删除逻辑。adBlockJsInject 来自 issued response 的服务数据；在服务器停用且禁止访问的约束下，不从网络取回、不伪造替代。
 - 本次只读检查未修改原始 APK/DEX/原始数据，未访问服务器、未执行 APK。
+
+
+## Novel-only continuation (2026-12-30)
+
+- Ordinary Legado novel chapter responses now pass the selected PPRule fragment through a shared safety validator before the existing Legado formatter. Safe HTTP(S) links are resolved against the actual response URL; id/name document anchors remain available to the native Canvas parser.
+- The PPRule-specific formatter preserves validated `a` and `img` elements for downstream UTF-16 link/image/document-anchor extraction. The ordinary Legado ContentRule formatter remains unchanged. Unsafe schemes, credential-bearing links, event-handler attributes and embedded controls fail closed to the existing Legado selector path.
+- JS-source content remains intentionally outside this XPath hook: pinned `JsSourceBook.getContentAwait()` returns an arbitrary JS string without a universal raw-HTML/final-URL/request-context contract. No synthetic HTML wrapping or duplicate network request is introduced.
+- Regression sources were added/updated; NOT RUN. No Gradle/JUnit/Instrumentation/API28/API35/CI/APK validation was executed. No server, original APK/DEX, original data or workflow was touched.

@@ -12,6 +12,7 @@ object HtmlFormatter {
     private val wrapHtmlRegex = "</?(?:div|p|br|hr|h\\d|article|dd|dl)[^>]*>".toRegex()
     private val commentRegex = "<!--[^>]*-->".toRegex()
     private val notImgHtmlRegex = "</?(?!img)[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
+    private val notImgOrAnchorHtmlRegex = "</?(?!(?:img|a)(?:[\\s/>]))[a-zA-Z]+(?=[ >])[^<>]*>".toRegex(RegexOption.IGNORE_CASE)
     private val otherHtmlRegex = "</?[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
     private val formatImagePattern = Pattern.compile(
         "<img[^>]*\\ssrc\\s*=\\s*['\"]([^'\"{>]*\\{(?:[^{}]|\\{[^}>]+\\})+\\})['\"][^>]*>|<img[^>]*\\sdata-(?:src|original|srcset)\\s*=\\s*['\"]([^'\">]+)['\"][^>]*>|<img[^>]*\\ssrc\\s*=\\s*\"([^\">]+)\"[^>]*>|<img[^>]*\\s(?:data-[^=>]*|src)=\\s*['\"]([^'\">]*)['\"][^>]*>",
@@ -38,9 +39,19 @@ object HtmlFormatter {
             .replace(indent2Regex, paragraphIndent).replace(lastRegex, "")
     }
 
-    fun formatKeepImg(html: String?, redirectUrl: URL? = null): String {
+    fun formatKeepImg(html: String?, redirectUrl: URL? = null): String =
+        formatKeepMedia(html, redirectUrl, notImgHtmlRegex)
+
+    /**
+     * PPRule-selected fragments have already passed the safe-anchor validator.
+     * Keep those anchors intact for the native Canvas link/source-map parser.
+     */
+    fun formatKeepImgAndSafeAnchors(html: String?, redirectUrl: URL? = null): String =
+        formatKeepMedia(html, redirectUrl, notImgOrAnchorHtmlRegex)
+
+    private fun formatKeepMedia(html: String?, redirectUrl: URL?, stripTags: Regex): String {
         html ?: return ""
-        val source = format(html, notImgHtmlRegex)
+        val source = format(html, stripTags)
         val matcher = formatImagePattern.matcher(source)
         var appendPosition = 0
         val output = StringBuilder()
