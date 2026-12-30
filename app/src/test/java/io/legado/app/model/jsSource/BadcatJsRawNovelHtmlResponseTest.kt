@@ -722,6 +722,12 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl("reader.example..")))
         assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl("reader..example")))
 
+        // The batch parser shares the exact final-URL validator with single responses.
+        for (malformedHost in listOf("reader.example..", "reader..example")) {
+            val batch = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson("https://$malformedHost/chapter")}}]}"""
+            assertNull(parseBadcatJsRawNovelHtmlBatchResponse(batch))
+        }
+
         // IPv6 literals follow the catalog's separate literal-host path, not DNS limits.
         assertEquals(
             "https://[2001:db8::1]/chapter",
