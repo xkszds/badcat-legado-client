@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–51；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–52；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -870,4 +870,13 @@
 - 修复：目录增加只读 `itemCount` 元数据属性，直接返回内部不可变目录的条目数；`BadcatApplication` 启动日志改用该属性，不再为计数创建防御性快照。原 `items` getter 的深拷贝/只读契约保持不变。
 - 新增 contract 回归源码：使用两条合成 Host 断言 `itemCount` 与公开快照条目数一致。未运行测试、构建或 CI。
 - 本项只优化离线目录元数据读取，不改变 Host 匹配、规则内容、缓存生命周期或两条小说净化链路；不访问停用服务器，不接入漫画/视频。测试、构建、CI、API28/API35、APK/设备验收未运行；未修改 workflow、原版 APK/DEX/原始数据。
-- 下一条第五类专属编号：52。
+- 下一条第五类专属编号：53。
+
+# 第五类专属编号 52｜JS 类型化批量原始响应 JSON 流式限额（2026-12-31）
+
+- 基线 main：`691c20cd49b359a38c43d94c58753da98ad39ba2`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：JS 书源显式 JSON 字符串批量响应虽然限制 64 MiB envelope、256 项和 16 MiB HTML 总量，但旧实现先通过 Gson 构造完整 JsonObject/JsonArray，再检查章节数量。大量极小章节对象可在被 256 项门禁拒绝前造成高额对象树分配。
+- 修复：单章与批量 JSON 字符串协议改用取消感知 JsonReader 流式读取，只提取协议 allowlist 字段；未知字段通过 skipValue 跳过，不构建完整 JSON 对象树。批量章节逐项解析，遇到第257项时在读取该项对象前立即 fail closed；章节唯一性、bookUrl/HTML/最终 URL 校验及累计 HTML 上限均在逐项过程中执行。重复协议字段 fail closed。
+- 不改变 Rhino Scriptable typed 对象路径、64 MiB envelope、256 项、4 MiB 单章 HTML、16 MiB 批量 HTML、URL/Host 校验、PPRule/ReplaceRule/token-owned save 顺序、旧 getContentBatch/cacheContent(String) ABI 或独立 WAP 链。
+- 新增超 256 项回归源码，并更新单章/批量取消感知 reader、逐项资源边界及调用顺序 contract 断言。测试源码 NOT RUN；未运行构建、CI、API28/API35、APK 或设备验收。未访问停用服务器/外部网站，未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：53。

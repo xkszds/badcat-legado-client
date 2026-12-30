@@ -158,21 +158,45 @@ class BadcatJsRawNovelHtmlResponseTest {
 
         val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val batchStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")
-        val batchParser = parser.substring(batchStart)
+        val batchEnd = parser.indexOf("\n}\n", batchStart)
+        val batchParser = parser.substring(batchStart, batchEnd)
+        val itemStart = parser.indexOf("private fun readBadcatJsonBatchItem(")
+        val itemEnd = parser.indexOf("\n}\n", itemStart)
+        val itemParser = parser.substring(itemStart, itemEnd)
         assertTrue(batchStart >= 0)
-        assertTrue(batchParser.contains("createBadcatJsRawNovelHtmlResponse(html, url)"))
+        assertTrue(parser.contains("createBadcatJsRawNovelHtmlResponse(resolvedHtml, resolvedUrl, coroutineContext)"))
         assertTrue(!batchParser.contains("GSON.toJson(itemEnvelope)"))
-        val itemSizeGuard = batchParser.indexOf("html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS")
-        val itemBlankScan = batchParser.indexOf("html.isBlank()", itemSizeGuard)
+        val itemSizeGuard = itemParser.indexOf("resolvedHtml.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS")
+        val itemBlankScan = itemParser.indexOf("isBadcatResponseBlank(resolvedHtml, coroutineContext)", itemSizeGuard)
         assertTrue(itemSizeGuard >= 0)
         assertTrue(itemBlankScan > itemSizeGuard)
-        assertTrue(itemBlankScan < batchParser.indexOf("createBadcatJsRawNovelHtmlResponse(html, url)"))
         val sharedStart = parser.indexOf("private fun createBadcatJsRawNovelHtmlResponse(")
         val sharedEnd = parser.indexOf("\n}", sharedStart)
         val shared = parser.substring(sharedStart, sharedEnd)
-        assertTrue(shared.indexOf("html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS") < shared.indexOf("html.isBlank()"))
-        assertTrue(shared.indexOf("rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS") < shared.indexOf("rawUrl.isBlank()"))
-        assertTrue(batchParser.indexOf("it.length <= 4096") < batchParser.indexOf("it.isNotBlank()"))
+        assertTrue(shared.indexOf("html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS") < shared.indexOf("isBadcatResponseBlank(html, coroutineContext)"))
+        assertTrue(shared.indexOf("rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS") < shared.indexOf("isBadcatResponseBlank(rawUrl, coroutineContext)"))
+        assertTrue(itemParser.indexOf("it.length <= 4096") < itemParser.indexOf("it.isNotBlank()"))
+    }
+
+    @Test
+    fun batchJsonRejectsExcessEntriesBeforeMaterializingTheWholeArray() {
+        val item = """{"chapterIndex":1,"bookUrl":"book://one","html":"x","url":"https://reader.example/a"}"""
+        val entries = List(BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS + 1) { index ->
+            item.replace("\"chapterIndex\":1", "\"chapterIndex\":$index")
+        }
+        val json = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[${entries.joinToString(",")}]}"""
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(json))
+
+        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val batchStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")
+        val batchEnd = parser.indexOf("\n}\n", batchStart)
+        val batch = parser.substring(batchStart, batchEnd)
+        val countGuard = batch.indexOf("items.size >= BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS")
+        val itemParse = batch.indexOf("readBadcatJsonBatchItem(reader, coroutineContext)")
+        assertTrue(countGuard >= 0)
+        assertTrue(itemParse > countGuard)
+        assertTrue(!batch.contains("JsonArray"))
+        assertTrue(!batch.contains("parseBadcatJsonObject"))
     }
 
     @Test
@@ -407,7 +431,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         val typedStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(")
         val typedEnd = parser.indexOf("\n}\n", typedStart)
         val typedParser = parser.substring(typedStart, typedEnd)
-        val jsonLoop = jsonParser.indexOf("for (entry in entries)")
+        val jsonLoop = jsonParser.indexOf("while (reader.hasNext())")
         val typedLoop = typedParser.indexOf("for (indexInArray in 0 until entries.length.toInt())")
 
         assertTrue(typedParser.indexOf("coroutineContext?.ensureActive()") < typedParser.indexOf("val unwrapped"))
@@ -596,7 +620,7 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
-    fun singleAndBatchJsonParsingUseCancellationAwareReaderAndBlankScan() {
+    fun singleAndBatchJsonParsingUseCancellationAwareStreamingReader() {
         val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val singleStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlResponse(")
         val singleEnd = parser.indexOf("\n}", singleStart)
@@ -605,9 +629,10 @@ class BadcatJsRawNovelHtmlResponseTest {
         val single = parser.substring(singleStart, singleEnd)
         val batch = parser.substring(batchStart, batchEnd)
         assertTrue(single.contains("coroutineContext?.ensureActive()"))
-        assertTrue(single.contains("parseBadcatJsonObject(json, coroutineContext)"))
-        assertTrue(batch.contains("parseBadcatJsonObject(json, coroutineContext)"))
-        assertTrue(parser.contains("BadcatCancellationCheckingReader(StringReader(json), coroutineContext)"))
+        assertTrue(single.contains("parseBadcatJson(json, coroutineContext)"))
+        assertTrue(batch.contains("parseBadcatJson(json, coroutineContext)"))
+        assertTrue(parser.contains("JsonReader(BadcatCancellationCheckingReader(StringReader(json), coroutineContext))"))
+        assertTrue(parser.contains("reader.peek() != JsonToken.END_DOCUMENT"))
         assertTrue(parser.contains("if (index and 0xFFF == 0) coroutineContext?.ensureActive()"))
     }
 

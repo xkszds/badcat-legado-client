@@ -1,7 +1,7 @@
 package io.legado.app.model.jsSource
 
-import com.google.gson.JsonObject
-import io.legado.app.utils.GSON
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import java.io.FilterReader
 import java.io.Reader
 import java.io.StringReader
@@ -41,19 +41,37 @@ internal fun parseBadcatJsRawNovelHtmlResponse(
     coroutineContext: CoroutineContext? = null,
 ): BadcatJsRawNovelHtmlResponse? {
     coroutineContext?.ensureActive()
-    if (json == null || json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS ||
-        isBadcatResponseBlank(json, coroutineContext)
-    ) return null
-    val envelope = parseBadcatJsonObject(json, coroutineContext) ?: return null
-    val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-        ?.asString ?: return null
-    if (protocol != BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL) return null
-    val html = envelope.get("html")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-        ?.asString ?: return null
-    val rawUrl = envelope.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-        ?.asString ?: return null
+    if (json == null || json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS) return null
+    val fields = parseBadcatJson(json, coroutineContext) { reader ->
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) return@parseBadcatJson null
+        reader.beginObject()
+        val seen = HashSet<String>(3)
+        var protocol: String? = null
+        var html: String? = null
+        var rawUrl: String? = null
+        while (reader.hasNext()) {
+            coroutineContext?.ensureActive()
+            when (val name = reader.nextName()) {
+                "protocol", "html", "url" -> {
+                    if (!seen.add(name)) return@parseBadcatJson null
+                    val value = readBadcatJsonString(reader) ?: return@parseBadcatJson null
+                    when (name) {
+                        "protocol" -> protocol = value
+                        "html" -> html = value
+                        "url" -> rawUrl = value
+                    }
+                }
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+        if (protocol != BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL) return@parseBadcatJson null
+        val responseHtml = html ?: return@parseBadcatJson null
+        val responseUrl = rawUrl ?: return@parseBadcatJson null
+        responseHtml to responseUrl
+    } ?: return null
     coroutineContext?.ensureActive()
-    return createBadcatJsRawNovelHtmlResponse(html, rawUrl, coroutineContext)
+    return createBadcatJsRawNovelHtmlResponse(fields.first, fields.second, coroutineContext)
 }
 
 private fun createBadcatJsRawNovelHtmlResponse(
@@ -95,43 +113,52 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
     coroutineContext: CoroutineContext? = null,
 ): List<BadcatJsRawNovelHtmlBatchItem>? {
     coroutineContext?.ensureActive()
-    if (json == null || json.length > 64 * 1024 * 1024 ||
-        isBadcatResponseBlank(json, coroutineContext)
-    ) return null
-    val envelope = parseBadcatJsonObject(json, coroutineContext) ?: return null
-    val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
-        ?: return null
-    if (protocol != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) return null
-    val entries = envelope.get("chapters")?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
-    if (entries.size() > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS) return null
-
-    val seen = hashSetOf<Int>()
-    var totalChars = 0L
-    val result = ArrayList<BadcatJsRawNovelHtmlBatchItem>(entries.size())
-    for (entry in entries) {
-        coroutineContext?.ensureActive()
-        val item = entry.takeIf { it.isJsonObject }?.asJsonObject ?: return null
-        val indexText = item.get("chapterIndex")
-            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString ?: return null
-        if (!indexText.matches(Regex("-?(0|[1-9][0-9]*)"))) return null
-        val indexLong = indexText.toLongOrNull() ?: return null
-        if (indexLong !in 0L..Int.MAX_VALUE.toLong()) return null
-        val index = indexLong.toInt()
-        if (!seen.add(index)) return null
-
-        val bookUrl = item.get("bookUrl")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
-            ?.asString?.takeIf { it.length <= 4096 && it.isNotBlank() } ?: return null
-        val html = item.get("html")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
-            ?: return null
-        if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS || html.isBlank()) return null
-        totalChars += html.length.toLong()
-        if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS.toLong()) return null
-        val url = item.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
-            ?: return null
-        val response = createBadcatJsRawNovelHtmlResponse(html, url, coroutineContext) ?: return null
-        result += BadcatJsRawNovelHtmlBatchItem(index, bookUrl, response)
+    if (json == null || json.length > 64 * 1024 * 1024) return null
+    return parseBadcatJson(json, coroutineContext) { reader ->
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) return@parseBadcatJson null
+        reader.beginObject()
+        val seenFields = HashSet<String>(2)
+        var protocol: String? = null
+        var chapters: List<BadcatJsRawNovelHtmlBatchItem>? = null
+        while (reader.hasNext()) {
+            coroutineContext?.ensureActive()
+            when (val name = reader.nextName()) {
+                "protocol" -> {
+                    if (!seenFields.add(name)) return@parseBadcatJson null
+                    protocol = readBadcatJsonString(reader) ?: return@parseBadcatJson null
+                }
+                "chapters" -> {
+                    if (!seenFields.add(name) || reader.peek() != JsonToken.BEGIN_ARRAY) {
+                        return@parseBadcatJson null
+                    }
+                    reader.beginArray()
+                    val items = ArrayList<BadcatJsRawNovelHtmlBatchItem>()
+                    val seenIndexes = hashSetOf<Int>()
+                    var totalChars = 0L
+                    while (reader.hasNext()) {
+                        coroutineContext?.ensureActive()
+                        // Reject the 257th entry before parsing or allocating its object tree.
+                        if (items.size >= BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS) {
+                            return@parseBadcatJson null
+                        }
+                        val item = readBadcatJsonBatchItem(reader, coroutineContext) ?: return@parseBadcatJson null
+                        if (!seenIndexes.add(item.chapterIndex)) return@parseBadcatJson null
+                        totalChars += item.response.html.length.toLong()
+                        if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS.toLong()) {
+                            return@parseBadcatJson null
+                        }
+                        items += item
+                    }
+                    reader.endArray()
+                    chapters = items
+                }
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+        if (protocol != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) return@parseBadcatJson null
+        chapters
     }
-    return result
 }
 
 
@@ -319,17 +346,79 @@ internal class BadcatCancellationCheckingReader(
     }
 }
 
-private fun parseBadcatJsonObject(json: String, coroutineContext: CoroutineContext?): JsonObject? {
+private fun <T> parseBadcatJson(
+    json: String,
+    coroutineContext: CoroutineContext?,
+    parser: (JsonReader) -> T?,
+): T? {
     coroutineContext?.ensureActive()
     return try {
-        BadcatCancellationCheckingReader(StringReader(json), coroutineContext).use { reader ->
-            GSON.fromJson(reader, JsonObject::class.java)
-        }.also { coroutineContext?.ensureActive() }
+        JsonReader(BadcatCancellationCheckingReader(StringReader(json), coroutineContext)).use { reader ->
+            val parsed = parser(reader) ?: return null
+            if (reader.peek() != JsonToken.END_DOCUMENT) return null
+            coroutineContext?.ensureActive()
+            parsed
+        }
     } catch (cancelled: CancellationException) {
         throw cancelled
-    } catch (_: Throwable) {
+    } catch (_: Exception) {
         null
     }
+}
+
+private fun readBadcatJsonString(reader: JsonReader): String? {
+    if (reader.peek() != JsonToken.STRING) {
+        reader.skipValue()
+        return null
+    }
+    return reader.nextString()
+}
+
+private fun readBadcatJsonBatchItem(
+    reader: JsonReader,
+    coroutineContext: CoroutineContext?,
+): BadcatJsRawNovelHtmlBatchItem? {
+    if (reader.peek() != JsonToken.BEGIN_OBJECT) return null
+    reader.beginObject()
+    val seen = HashSet<String>(4)
+    var indexText: String? = null
+    var bookUrl: String? = null
+    var html: String? = null
+    var url: String? = null
+    while (reader.hasNext()) {
+        coroutineContext?.ensureActive()
+        when (val name = reader.nextName()) {
+            "chapterIndex" -> {
+                if (!seen.add(name) || reader.peek() != JsonToken.NUMBER) return null
+                indexText = reader.nextString()
+            }
+            "bookUrl", "html", "url" -> {
+                if (!seen.add(name)) return null
+                val value = readBadcatJsonString(reader) ?: return null
+                when (name) {
+                    "bookUrl" -> bookUrl = value
+                    "html" -> html = value
+                    "url" -> url = value
+                }
+            }
+            else -> reader.skipValue()
+        }
+    }
+    reader.endObject()
+
+    val rawIndex = indexText ?: return null
+    if (!rawIndex.matches(Regex("-?(0|[1-9][0-9]*)"))) return null
+    val index = rawIndex.toLongOrNull()?.takeIf { it in 0L..Int.MAX_VALUE.toLong() }?.toInt()
+        ?: return null
+    val resolvedBookUrl = bookUrl?.takeIf { it.length <= 4096 && it.isNotBlank() } ?: return null
+    val resolvedHtml = html ?: return null
+    if (resolvedHtml.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS ||
+        isBadcatResponseBlank(resolvedHtml, coroutineContext)
+    ) return null
+    val resolvedUrl = url ?: return null
+    val response = createBadcatJsRawNovelHtmlResponse(resolvedHtml, resolvedUrl, coroutineContext)
+        ?: return null
+    return BadcatJsRawNovelHtmlBatchItem(index, resolvedBookUrl, response)
 }
 
 private fun isBadcatResponseBlank(value: CharSequence, coroutineContext: CoroutineContext?): Boolean {
