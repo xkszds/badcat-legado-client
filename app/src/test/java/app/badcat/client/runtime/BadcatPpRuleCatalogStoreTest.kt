@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import app.badcat.engine.EngineResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +30,7 @@ class BadcatPpRuleCatalogStoreTest {
             assertTrue("Expected Host lookup to succeed for ${item.host}", selected is EngineResult.Success)
             val matched = (selected as EngineResult.Success).value
             assertNotNull("Expected exact Host rule for ${item.host}", matched)
-            assertSame("Host lookup returned a different catalog entry for ${item.host}", item, matched)
+            assertEquals("Host lookup returned a different catalog entry for ${item.host}", item.host, matched?.host)
         }
         assertEquals(1583, seenHosts.size)
         assertNotNull(BadcatPpRuleCatalogStore.current())

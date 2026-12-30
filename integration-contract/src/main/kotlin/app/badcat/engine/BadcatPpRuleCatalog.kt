@@ -16,8 +16,10 @@ class BadcatPpRuleCatalog private constructor(
     rawResponse: ByteArray,
 ) {
     private val wireBytes = rawResponse.copyOf()
+    // Keep private rule models isolated from mutable ByteArray fields exposed by
+    // protobuf unknown-field preservation. Public accessors always return copies.
     private val catalogItems: List<BadcatPpConfigItem> =
-        java.util.Collections.unmodifiableList(decoded.items.toList())
+        java.util.Collections.unmodifiableList(decoded.items.map(::copyConfigItem))
 
     /**
      * The bundled catalog is consulted on every detail/TOC/chapter response.
@@ -34,7 +36,9 @@ class BadcatPpRuleCatalog private constructor(
 
     val version: Int get() = decoded.version
     val ppRuleVersion: Int get() = decoded.ppRuleVersion
-    val items: List<BadcatPpConfigItem> get() = catalogItems
+    /** Returns a detached, read-only list with detached nested protobuf byte arrays. */
+    val items: List<BadcatPpConfigItem>
+        get() = java.util.Collections.unmodifiableList(catalogItems.map(::copyConfigItem))
 
     /** Returns a defensive copy of the complete original protobuf response. */
     fun originalWireBytes(): ByteArray = wireBytes.copyOf()
@@ -55,8 +59,23 @@ class BadcatPpRuleCatalog private constructor(
                 "Badcat PPRule catalog contains ambiguous duplicate host entries",
             )
         }
-        return EngineResult.Success(matches.singleOrNull())
+        return EngineResult.Success(matches.singleOrNull()?.let(::copyConfigItem))
     }
+
+    private fun copyConfigItem(item: BadcatPpConfigItem): BadcatPpConfigItem = item.copy(
+        listRule = item.listRule?.let(::copyRule),
+        contentRule = item.contentRule?.let(::copyRule),
+        bookNameRule = item.bookNameRule?.let(::copyRule),
+        authorRule = item.authorRule?.let(::copyRule),
+        unknownFields = copyByteArrays(item.unknownFields),
+    )
+
+    private fun copyRule(rule: BadcatPpRule): BadcatPpRule = rule.copy(
+        unknownFields = copyByteArrays(rule.unknownFields),
+    )
+
+    private fun copyByteArrays(values: List<ByteArray>): List<ByteArray> =
+        java.util.Collections.unmodifiableList(values.map { it.copyOf() })
 
     companion object {
         fun decode(rawResponse: ByteArray): EngineResult<BadcatPpRuleCatalog> =

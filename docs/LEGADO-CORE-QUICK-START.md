@@ -51,4 +51,5 @@
 - 第五类编号41：补齐共享 XPath collection adapter 的 CoroutineContext 传递与 CancellationException 显式重抛；PPRule 正文 HTML/目录元素提取均传递所属请求上下文。修复 Legado 书籍作者 PPRule 调用遗漏上下文的问题。新增 XPath 选择完成后取消、目录 XPath 选择取消两项回归源码，NOT RUN。
 - 第五类编号42：离线 PPRule 目录预先构建规范化 Host 索引，详情/目录/正文 Host 查询从每次全目录线性扫描改为 O(1)，重复规范化 Host 仍 fail closed；Robolectric 回归逐一验证打包资产全部 1,583 个 Host 均命中自身记录，测试 NOT RUN。
 - 第五类编号43：冻结 PPRule 目录公开条目列表快照，防止调用方强转 MutableList 后使公开目录与 Host 索引失同步；新增只读快照回归源码，测试 NOT RUN。
-- 下一条第五类专属编号：44。
+- 第五类编号44：PPRule 目录对外访问改为深拷贝隔离条目级/嵌套规则级未知字段 ByteArray；items 与 selectForUrl 不再泄露内部模型引用，新增字节数组篡改隔离回归源码，测试 NOT RUN。
+- 下一条第五类专属编号：45。

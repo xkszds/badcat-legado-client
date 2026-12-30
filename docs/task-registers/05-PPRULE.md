@@ -794,6 +794,14 @@
 - 修复：目录构造时复制条目列表并通过 Java `Collections.unmodifiableList` 暴露只读快照；Host 索引和 `items` 属性共同基于同一份冻结列表。原始 protobuf wire bytes 防御性复制和精确 Host/重复 Host fail-closed 语义保持不变。
 - 新增回归源码：尝试将公开条目强转 MutableList 并清空必须抛出 `UnsupportedOperationException`；随后目录数量和原 Host 查询结果仍保持一致。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；回归源码已补但结果 NOT RUN。未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。两条小说净化链路及漫画/视频范围不变。
-- 下一条第五类专属编号：44。
+# 第五类专属编号 44｜隔离 PPRule 目录模型中的嵌套可变未知字段（2026-12-31）
+
+- 基线 main：`57e0854f3813599275c703dbf48e735918e925b8`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号43只冻结 `items` 最外层 List。目录条目及其嵌套 `BadcatPpRule` 仍公开 `List<ByteArray>` 未知 protobuf 字段；调用方可改写数组内容，且 `selectForUrl` 直接返回内部模型引用，破坏“不可变离线快照”边界。
+- 修复：目录内部先深复制条目及各层未知字段 ByteArray；`items` 和 `selectForUrl` 对外均返回脱离内部状态的深拷贝，未知字段列表使用只读包装。调用方可以修改自己拿到的数组副本，但不会污染目录缓存、Host 索引或后续查询结果。原始 wire bytes 仍独立防御性复制。
+- 新增 contract 回归源码：分别修改条目级与嵌套规则级未知字段数组、尝试修改未知字段列表，并再次读取目录/Host 选择结果，验证原始未知字段字节保持不变。打包资产 Host 覆盖测试调整为比较精确 Host 内容而非跨快照对象引用身份。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；回归源码已补但结果 NOT RUN。未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。双小说链路边界及漫画/视频暂不接入范围不变。
+- 下一条第五类专属编号：45。
+
 
 

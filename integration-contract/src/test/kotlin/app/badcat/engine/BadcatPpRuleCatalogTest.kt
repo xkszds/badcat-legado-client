@@ -60,6 +60,43 @@ class BadcatPpRuleCatalogTest {
     }
 
     @Test
+    fun nestedUnknownFieldByteArraysCannotMutateTheCatalogSnapshot() {
+        val itemUnknown = byteArrayOf(1, 2, 3)
+        val ruleUnknown = byteArrayOf(4, 5, 6)
+        val encodedRule = bytesField(99, ruleUnknown)
+        val encodedItem = stringField(1, "reader.example") +
+            bytesField(2, encodedRule) +
+            bytesField(99, itemUnknown)
+        val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(encodedItem)),
+        ).value
+
+        val exposed = catalog.items.single()
+        exposed.unknownFields.single()[0] = 99
+        exposed.listRule!!.unknownFields.single()[0] = 98
+        val listMutation = runCatching {
+            @Suppress("UNCHECKED_CAST")
+            (exposed.unknownFields as MutableList<ByteArray>).clear()
+        }
+        assertIs<UnsupportedOperationException>(listMutation.exceptionOrNull())
+
+        val selected = assertIs<EngineResult.Success<BadcatPpConfigItem?>>(
+            catalog.selectForUrl("https://reader.example/chapter"),
+        ).value!!
+        selected.unknownFields.single()[1] = 97
+        selected.listRule!!.unknownFields.single()[1] = 96
+
+        val fresh = catalog.items.single()
+        assertContentEquals(itemUnknown, fresh.unknownFields.single())
+        assertContentEquals(ruleUnknown, fresh.listRule!!.unknownFields.single())
+        val selectedAgain = assertIs<EngineResult.Success<BadcatPpConfigItem?>>(
+            catalog.selectForUrl("https://reader.example/chapter"),
+        ).value!!
+        assertContentEquals(itemUnknown, selectedAgain.unknownFields.single())
+        assertContentEquals(ruleUnknown, selectedAgain.listRule!!.unknownFields.single())
+    }
+
+    @Test
     fun rejectsMalformedUrlsAndAmbiguousDuplicateHosts() {
         val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
             BadcatPpRuleCatalog.decode(response(config("reader.example"), config("READER.EXAMPLE"))),

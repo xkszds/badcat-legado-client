@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号44：PPRule 目录嵌套未知字段快照隔离
+
+- 目录内部复制条目与规则级未知 protobuf 字段 ByteArray；公开 items 与 Host 选择结果均返回深拷贝，避免调用方修改数组污染缓存快照。
+- 补充条目级/嵌套规则级未知字段篡改隔离回归源码；打包资产 Host 覆盖断言改为比较规则数据身份而非对象引用身份。
+
+---
+
 # 2026-12-31｜第五类专属编号39：小说 PPRule XPath/DOM 解析取消传播与遍历边界
 
 - PPRule 取消异常不再被泛型 Exception catch 转成 PARSE 失败；普通 Legado 详情/目录/正文、JS typed 正文、WAP 详情/章节分别传入各自 CoroutineContext。
