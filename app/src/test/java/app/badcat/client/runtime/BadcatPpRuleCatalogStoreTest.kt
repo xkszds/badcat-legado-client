@@ -3,6 +3,10 @@ package app.badcat.client.runtime
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.badcat.engine.EngineResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -17,10 +21,21 @@ class BadcatPpRuleCatalogStoreTest {
     fun loadsPinnedCatalogAndEveryBundledHostResolvesToItsExactEntry() = kotlinx.coroutines.runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
-        val loaded = BadcatPpRuleCatalogStore.load(context)
+        val concurrentLoads = coroutineScope {
+            List(12) {
+                async(Dispatchers.IO) { BadcatPpRuleCatalogStore.load(context) }
+            }.awaitAll()
+        }
 
-        assertTrue("Expected the packaged PPRule catalog to load", loaded is EngineResult.Success)
-        val catalog = (loaded as EngineResult.Success).value
+        assertTrue(
+            "Expected every concurrent caller to load the packaged PPRule catalog",
+            concurrentLoads.all { it is EngineResult.Success },
+        )
+        val catalog = (concurrentLoads.first() as EngineResult.Success).value
+        assertTrue(
+            "Concurrent callers must share the one process-wide immutable catalog snapshot",
+            concurrentLoads.all { (it as EngineResult.Success).value === catalog },
+        )
         assertEquals(1, catalog.version)
         assertEquals(1583, catalog.items.size)
         val seenHosts = HashSet<String>()

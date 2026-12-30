@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号46：并发目录加载改用可取消协程互斥
+
+- `BadcatPpRuleCatalogStore.load` 使用 `Mutex.withLock` 代替阻塞 monitor，保留 IO dispatcher、volatile 快速缓存、锁内二次检查和失败可重试语义。
+- 新增 12 路 IO 并发加载回归源码，检查所有调用共享同一进程级目录快照。
+
+---
+
 # 2026-12-31｜第五类专属编号45：关闭离线 PPRule 资产输入流
 
 - `BadcatPpRuleAssetDecoder.decodeBrotliAsset` 通过 `input.use` 统一关闭调用方传入的原始资产流，成功与失败路径均受资源释放保护。

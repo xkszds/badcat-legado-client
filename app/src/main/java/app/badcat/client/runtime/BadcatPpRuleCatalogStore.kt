@@ -7,6 +7,8 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -20,15 +22,15 @@ import kotlinx.coroutines.withContext
 object BadcatPpRuleCatalogStore {
     const val ASSET_PATH = "pprule/trans.proto.br"
 
-    private val lock = Any()
+    private val loadMutex = Mutex()
 
     @Volatile
     private var cachedCatalog: BadcatPpRuleCatalog? = null
 
     suspend fun load(context: Context): EngineResult<BadcatPpRuleCatalog> = withContext(Dispatchers.IO) {
         cachedCatalog?.let { return@withContext EngineResult.Success(it) }
-        synchronized(lock) {
-            cachedCatalog?.let { return@synchronized EngineResult.Success(it) }
+        loadMutex.withLock {
+            cachedCatalog?.let { return@withLock EngineResult.Success(it) }
             val appContext = context.applicationContext
             val result = try {
                 BadcatPpRuleAssetDecoder.decodeCatalogAsset(
