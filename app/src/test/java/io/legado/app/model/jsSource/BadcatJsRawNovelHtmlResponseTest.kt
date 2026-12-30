@@ -718,6 +718,9 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertEquals(254, overlongHost.length)
         assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl(overlongHost)))
         assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl("reader_badcat.example")))
+        // Empty DNS labels caused by multiple terminal dots or interior dots are invalid.
+        assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl("reader.example..")))
+        assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl("reader..example")))
 
         // IPv6 literals follow the catalog's separate literal-host path, not DNS limits.
         assertEquals(

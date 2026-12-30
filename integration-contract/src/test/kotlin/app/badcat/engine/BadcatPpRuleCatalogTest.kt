@@ -121,6 +121,39 @@ class BadcatPpRuleCatalogTest {
     }
 
     @Test
+    fun acceptsExactlyOneDnsRootDotAndRejectsEmptyTrailingLabels() {
+        val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(config("reader.example."))),
+        ).value
+
+        assertEquals(
+            "reader.example.",
+            assertIs<EngineResult.Success<BadcatPpConfigItem?>>(
+                catalog.selectForUrl("https://reader.example./chapter"),
+            ).value?.host,
+        )
+        for (malformed in listOf(
+            "https://reader.example../chapter",
+            "https://reader..example/chapter",
+        )) {
+            assertEquals(
+                EngineErrorCode.INVALID_SOURCE,
+                assertIs<EngineResult.Failure>(catalog.selectForUrl(malformed)).code,
+            )
+        }
+
+        val malformedCatalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(config("reader.example.."))),
+        ).value
+        assertEquals(
+            null,
+            assertIs<EngineResult.Success<BadcatPpConfigItem?>>(
+                malformedCatalog.selectForUrl("https://reader.example/chapter"),
+            ).value,
+        )
+    }
+
+    @Test
     fun hostSelectionRejectsOversizedLookupBeforeUriParsing() {
         val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
             BadcatPpRuleCatalog.decode(response(config("reader.example"))),

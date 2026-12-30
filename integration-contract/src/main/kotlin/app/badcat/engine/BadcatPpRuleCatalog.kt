@@ -164,7 +164,7 @@ class BadcatPpRuleCatalog private constructor(
             val authority = uri.rawAuthority ?: return null
             if (authority.isBlank() || authority.contains('@')) return null
 
-            val host = when {
+            val rawHost = when {
                 authority.startsWith("[") -> {
                     val end = authority.indexOf(']')
                     if (end <= 1) return null
@@ -185,9 +185,12 @@ class BadcatPpRuleCatalog private constructor(
                     parts[0]
                 }
                 else -> authority
-            }.trimEnd('.')
+            }
+            // A DNS root is represented by exactly one terminal dot. Do not use
+            // trimEnd('.'): it silently accepts empty labels such as "host..".
+            val host = if (rawHost.endsWith('.')) rawHost.dropLast(1) else rawHost
             coroutineContext.ensureActive()
-            if (host.isBlank() || host.contains('%')) return null
+            if (host.isBlank() || host.endsWith('.') || host.contains('%')) return null
             if (host.contains(':')) return host
             val asciiHost = runCatching {
                 IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES).lowercase()
