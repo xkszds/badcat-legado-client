@@ -1,6 +1,7 @@
 # 2026-12-31｜第五类小说 PPRule 当前状态
 
-- 最新编号55：JS typed raw-HTML 最终 URL 的 Unicode IDN Host 长度与离线 PPRule 目录保持一致；去掉可选根点后最多253字符，超长域名在 envelope 入口拒绝。回归源码已补，未运行测试。下一编号56。
+- 最新编号56：JS typed raw-HTML 最终 URL 对 ASCII 与 Unicode DNS Host 统一执行离线目录相同的 IDNA STD3、253字符上限和根点归一校验；IPv6 字面量独立处理并拒绝 zone id。新增单章/批量边界回归源码，未运行测试。下一编号57。
+- 编号55：JS typed raw-HTML 最终 URL 的 Unicode IDN Host 长度与离线 PPRule 目录保持一致；去掉可选根点后最多253字符，超长域名在 envelope 入口拒绝。回归源码已补，未运行测试。
 - 编号54：JS typed raw-HTML 单章/批量最终 URL 支持 Unicode IDN Host；统一转为 IDNA ASCII 后进入 Host PPRule 路由，保留端口/路径校验并传播取消。回归源码已补，未运行测试。
 - 编号53：统一 JS typed raw-HTML 单章/批量路径的 Host PPRule → Legado ReplaceRule 顺序；批量 typed saver 不再重复替换，legacy cacheContent(String) 路径保留原替换。回归源码已补，未运行测试。
 - 编号52：JS 类型化批量原始 HTML JSON 改为取消感知流式解析，逐项读取章节并在解析第257项前拒绝，避免先构造完整 Gson JsonArray/JsonObject；单章 JSON 也改为 allowlist 流式提取。保留64 MiB envelope、256项、4 MiB单项HTML、16 MiB累计HTML、最终URL约束和旧字符串 ABI。回归源码已补，未执行测试。

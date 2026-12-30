@@ -130,10 +130,6 @@ private fun normalizeBadcatRawResponseUrl(
         val asciiHost = runCatching {
             IDN.toASCII(hostPart, IDN.USE_STD3_ASCII_RULES)
         }.getOrNull() ?: return null
-        // Match the exact normalized DNS-name limit used by the offline PPRule catalog.
-        // Keep a trailing root dot in the response URL, but exclude it from the length check.
-        val canonicalHost = asciiHost.trimEnd('.')
-        if (canonicalHost.isBlank() || canonicalHost.length > 253) return null
         coroutineContext?.ensureActive()
 
         val schemeDelimiter = rawUrl.indexOf("://")
@@ -151,7 +147,21 @@ private fun normalizeBadcatRawResponseUrl(
         coroutineContext?.ensureActive()
     }
 
-    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null) return null
+    val finalHost = uri.host
+    if (finalHost.isNullOrBlank() || uri.rawUserInfo != null) return null
+    // Keep DNS-host validation identical to the offline PPRule catalog for both
+    // ASCII and IDN authorities. IPv6 literals are not DNS names and have no
+    // 253-character DNS-name limit; zone identifiers remain unsupported.
+    if (finalHost.contains('%')) return null
+    if (!finalHost.contains(':')) {
+        coroutineContext?.ensureActive()
+        val asciiHost = runCatching {
+            IDN.toASCII(finalHost, IDN.USE_STD3_ASCII_RULES)
+        }.getOrNull() ?: return null
+        val canonicalHost = asciiHost.trimEnd('.')
+        if (canonicalHost.isBlank() || canonicalHost.length > 253) return null
+        coroutineContext?.ensureActive()
+    }
     // A URI parser accepts numeric ports outside the TCP port range; those cannot
     // identify a usable HTTP(S) response endpoint and must not reach Host routing.
     if (uri.port != -1 && uri.port !in 1..65535) return null

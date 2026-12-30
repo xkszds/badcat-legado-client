@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号56：JS typed 最终 URL 对 ASCII 与 IDN DNS Host 统一执行目录边界校验
+
+- 修复 ASCII DNS Host 绕过 253 字符/IDNA STD3 门禁的问题；统一 typed 单章/批量入口与离线目录的 DNS Host 规范化边界，保留 IPv6 literal 独立处理。
+- 新增 ASCII 253/254 字符、根点、STD3、IPv6/zone id 与批量 envelope 回归源码，NOT RUN。未执行测试、构建、CI、API28/API35、APK或设备验收。
+
+---
+
 # 2026-12-31｜第五类专属编号55：JS 类型化原始响应 IDN Host 长度与离线目录限制一致
 
 - IDN Host 经 IDNA ASCII 转换后，按离线 PPRule 目录的 DNS Host 规则限制为最多253字符（末尾根点不计入）；保留响应 URL 的原始根点表示。

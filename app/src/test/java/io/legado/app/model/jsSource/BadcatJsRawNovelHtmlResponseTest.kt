@@ -695,6 +695,48 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun asciiDnsHostsUseTheSameNormalizedLengthAndStd3RulesAsOfflineCatalog() {
+        fun responseUrl(host: String) =
+            """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson("https://$host/chapter")}}"""
+
+        val maxLengthHost = listOf(
+            "a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(61),
+        ).joinToString(".")
+        assertEquals(253, maxLengthHost.length)
+        assertEquals(
+            "https://$maxLengthHost/chapter",
+            parseBadcatJsRawNovelHtmlResponse(responseUrl(maxLengthHost))?.url,
+        )
+        assertEquals(
+            "https://$maxLengthHost./chapter",
+            parseBadcatJsRawNovelHtmlResponse(responseUrl("$maxLengthHost."))?.url,
+        )
+
+        val overlongHost = listOf(
+            "a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(62),
+        ).joinToString(".")
+        assertEquals(254, overlongHost.length)
+        assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl(overlongHost)))
+        assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl("reader_badcat.example")))
+
+        // IPv6 literals follow the catalog's separate literal-host path, not DNS limits.
+        assertEquals(
+            "https://[2001:db8::1]/chapter",
+            parseBadcatJsRawNovelHtmlResponse(responseUrl("[2001:db8::1]"))?.url,
+        )
+        assertNull(parseBadcatJsRawNovelHtmlResponse(responseUrl("[fe80::1%25eth0]")))
+    }
+
+    @Test
+    fun asciiBatchDnsHostLengthIsCheckedBeforePpruleRouting() {
+        val overlongHost = listOf(
+            "a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(62),
+        ).joinToString(".")
+        val batch = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson("https://$overlongHost/chapter")}}]}"""
+        assertNull(parseBadcatJsRawNovelHtmlBatchResponse(batch))
+    }
+
+    @Test
     fun internationalizedHostLengthMatchesOfflineCatalogLimit() {
         val validHost = List(21) { "例子" }.joinToString(".")
         val validAsciiHost = java.net.IDN.toASCII(validHost)

@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–53；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–56；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -911,3 +911,13 @@
 - 新增回归源码：21 个合法 IDN 标签的 ASCII 结果长度在 253 字符以内时接受；22 个标签超过目录限制时拒绝。覆盖统一 parser 入口，适用于单章/批量 JSON 与 Rhino Scriptable。
 - 不改变 ASCII Host、端口、路径、查询、片段、旧 JS 字符串 ABI、PPRule 选择语义或 WAP 独立链。测试源码已补，NOT RUN；未运行构建、CI、API28/API35、APK 或设备验收。未访问停用服务器/外部网站，未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：56。
+
+
+# 第五类专属编号 56｜JS typed 最终 URL 对 ASCII 与 IDN DNS Host 统一执行目录边界校验（2026-12-31）
+
+- 基线 main：`9e305c6a878f35a57bd502a9435a50f27900bb84`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号55把 253 字符 DNS Host 上限放在 `uri.host == null` 的 IDN 分支内。ASCII DNS URL 的 `URI.host` 通常非空，因此即使 Host 超过离线目录的 253 字符上限，或含 STD3 禁止字符，也能通过 typed envelope；直到生产 `selectForUrl` 才被拒绝，单章/批量 typed 入口与离线目录的 Host 规范化契约仍不一致。
+- 修复：IDN authority 仍只在 URI 无法识别 Host 时转换为 IDNA ASCII 并重建完整 URL；随后对最终 URI Host 统一执行 IDNA STD3 校验、去根点后的非空检查及 253 字符 DNS 上限。ASCII 与 Unicode DNS Host 因而共享同一边界；IPv6 字面量继续走独立 literal-host 分支，不套用 DNS 长度限制，并拒绝 URI zone identifier（与离线目录一致）。端口、路径、查询、片段、路径规范化和取消传播保持不变。
+- 新增回归源码：ASCII DNS Host 253 字符接受、254 字符拒绝、末尾根点边界、STD3 下划线拒绝、IPv6 字面量接受及 zone id 拒绝；批量 typed envelope 的超长 ASCII Host 也在入口拒绝。已有 Unicode IDN 单章/批量/Scriptable 边界继续覆盖。
+- 测试源码已补，NOT RUN；未运行 Gradle/JUnit、构建、CI、API28/API35、APK 或设备验收。未访问停用服务器/外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：57。

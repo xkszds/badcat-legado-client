@@ -402,3 +402,10 @@ The older dated entries above are historical checkpoints. Their statements that 
 - The opt-in JS raw-HTML single/batch response parser accepts valid Unicode IDN authorities by converting only the authority host to IDNA ASCII and re-parsing the complete HTTP(S) URL. Path/query/fragment and port validation remain in place; cancellation propagates through the conversion boundary.
 - Regression source covers single JSON, batch JSON, Rhino Scriptable, invalid ports and pre-cancelled parsing; NOT RUN.
 
+
+
+## JS typed DNS Host parity for ASCII and IDN｜2026-12-31
+
+- The typed raw-HTML final-URL parser now applies the offline PPRule catalog's IDNA STD3 and 253-character normalized DNS-host checks to both ASCII and Unicode DNS names, not only the Unicode fallback branch. A trailing root dot is excluded from the length check and retained in the URL.
+- IPv6 literals remain outside the DNS length limit; zone identifiers are rejected consistently with the offline catalog. Single and batch typed envelopes share the same validator.
+- Regression sources cover the exact 253/254 ASCII boundary, root-dot handling, STD3-invalid ASCII host, IPv6 literal/zone ID, and batch rejection. NOT RUN.
