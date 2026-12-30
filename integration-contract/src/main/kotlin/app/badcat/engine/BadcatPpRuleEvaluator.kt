@@ -38,18 +38,18 @@ object BadcatPpRuleEvaluator {
                 val result = LegadoRegexElementEvaluator.evaluateScalar(document.body, rule.pageRule)
                 coroutineContext?.ensureActive()
                 when (result) {
-                is EngineResult.Failure -> result
-                is EngineResult.Success -> {
-                    if (result.value.size < 2) {
-                        EngineResult.Failure(
-                            EngineErrorCode.PARSE,
-                            "Badcat RE PPRule requires capture group 1",
-                        )
-                    } else {
-                        EngineResult.Success(result.value[1])
+                    is EngineResult.Failure -> result
+                    is EngineResult.Success -> {
+                        if (result.value.size < 2) {
+                            EngineResult.Failure(
+                                EngineErrorCode.PARSE,
+                                "Badcat RE PPRule requires capture group 1",
+                            )
+                        } else {
+                            EngineResult.Success(result.value[1])
+                        }
                     }
                 }
-            }
             }
             BadcatPpRuleType.XPATH -> try {
                 val context = JXDocument.create(Jsoup.parse(document.body, document.url))

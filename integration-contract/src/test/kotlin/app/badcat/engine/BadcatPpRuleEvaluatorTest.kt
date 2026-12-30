@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
+import kotlinx.coroutines.Job
+import java.util.concurrent.CancellationException
 
 class BadcatPpRuleEvaluatorTest {
 
