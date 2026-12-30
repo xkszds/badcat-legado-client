@@ -6,6 +6,9 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.seimicrawler.xpath.JXDocument
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.CoroutineContext
 
 data class BadcatVideoLink(val title: String, val url: String)
 
@@ -21,7 +24,9 @@ object BadcatPpRuleEvaluator {
     fun extractScalar(
         document: SourceDocument,
         rule: BadcatPpRule,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<String?> {
+        coroutineContext?.ensureActive()
         if (rule.pageRule.isBlank()) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -34,6 +39,7 @@ object BadcatPpRuleEvaluator {
             ) {
                 is EngineResult.Failure -> result
                 is EngineResult.Success -> {
+                    coroutineContext?.ensureActive()
                     if (result.value.size < 2) {
                         EngineResult.Failure(
                             EngineErrorCode.PARSE,
@@ -46,8 +52,10 @@ object BadcatPpRuleEvaluator {
             }
             BadcatPpRuleType.XPATH -> try {
                 val context = JXDocument.create(Jsoup.parse(document.body, document.url))
-                val node = context.selN(rule.pageRule).orEmpty().firstOrNull()
-                    ?: return EngineResult.Success(null)
+                coroutineContext?.ensureActive()
+                val nodes = context.selN(rule.pageRule).orEmpty()
+                coroutineContext?.ensureActive()
+                val node = nodes.firstOrNull() ?: return EngineResult.Success(null)
                 val value = if (node.isElement) {
                     val element = node.asElement()
                     if (element.tagName().equals("meta", ignoreCase = true)) {
@@ -58,7 +66,10 @@ object BadcatPpRuleEvaluator {
                 } else {
                     node.asString()
                 }
+                coroutineContext?.ensureActive()
                 EngineResult.Success(value)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 EngineResult.Failure(
                     EngineErrorCode.PARSE,
@@ -82,7 +93,9 @@ object BadcatPpRuleEvaluator {
     fun extractNovelListElements(
         document: SourceDocument,
         rule: BadcatPpRule,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<List<Element>> {
+        coroutineContext?.ensureActive()
         if (rule.pageRule.isBlank()) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -96,16 +109,24 @@ object BadcatPpRuleEvaluator {
             )
         }
         return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule)) {
-            is EngineResult.Failure -> selected
+            is EngineResult.Failure -> {
+                coroutineContext?.ensureActive()
+                selected
+            }
             is EngineResult.Success -> {
-                if (selected.value.any { !it.isElement }) {
-                    EngineResult.Failure(
-                        EngineErrorCode.UNSUPPORTED_RULE,
-                        "Badcat novel list XPath must select DOM elements",
-                    )
-                } else {
-                    EngineResult.Success(selected.value.map { it.asElement() })
+                val elements = ArrayList<Element>(selected.value.size)
+                selected.value.forEach { node ->
+                    coroutineContext?.ensureActive()
+                    if (!node.isElement) {
+                        return EngineResult.Failure(
+                            EngineErrorCode.UNSUPPORTED_RULE,
+                            "Badcat novel list XPath must select DOM elements",
+                        )
+                    }
+                    elements += node.asElement()
                 }
+                coroutineContext?.ensureActive()
+                EngineResult.Success(elements)
             }
         }
     }
@@ -120,7 +141,9 @@ object BadcatPpRuleEvaluator {
     fun extractContentText(
         document: SourceDocument,
         rule: BadcatPpRule,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<String?> {
+        coroutineContext?.ensureActive()
         if (rule.pageRule.isBlank()) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -135,14 +158,17 @@ object BadcatPpRuleEvaluator {
         }
         return try {
             val context = JXDocument.create(Jsoup.parse(document.body, document.url))
+            coroutineContext?.ensureActive()
             val selected = context.selN(rule.pageRule).orEmpty().firstOrNull()
-                ?: return EngineResult.Success(null)
-            if (!selected.isElement) {
-                return EngineResult.Success(selected.asString())
-            }
+            coroutineContext?.ensureActive()
+            if (selected == null) return EngineResult.Success(null)
+            if (!selected.isElement) return EngineResult.Success(selected.asString())
             val output = StringBuilder()
-            appendTransUtilsText(selected.asElement(), output)
+            appendTransUtilsText(selected.asElement(), output, coroutineContext)
+            coroutineContext?.ensureActive()
             EngineResult.Success(output.toString())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -160,7 +186,9 @@ object BadcatPpRuleEvaluator {
     fun extractContentHtml(
         document: SourceDocument,
         rule: BadcatPpRule,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<String?> {
+        coroutineContext?.ensureActive()
         if (rule.pageRule.isBlank()) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -174,11 +202,16 @@ object BadcatPpRuleEvaluator {
             )
         }
         return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule)) {
-            is EngineResult.Failure -> selected
+            is EngineResult.Failure -> {
+                coroutineContext?.ensureActive()
+                selected
+            }
             is EngineResult.Success -> {
+                coroutineContext?.ensureActive()
                 val first = selected.value.firstOrNull()
                     ?: return EngineResult.Success(null)
                 val html = if (first.isElement) first.asElement().outerHtml() else first.asString()
+                coroutineContext?.ensureActive()
                 EngineResult.Success(html.takeIf(String::isNotBlank))
             }
         }
@@ -191,8 +224,10 @@ object BadcatPpRuleEvaluator {
     fun extractSafeNovelContentHtml(
         document: SourceDocument,
         rule: BadcatPpRule,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<String?> {
-        val selected = when (val result = extractContentHtml(document, rule)) {
+        coroutineContext?.ensureActive()
+        val selected = when (val result = extractContentHtml(document, rule, coroutineContext)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value ?: return EngineResult.Success(null)
         }
@@ -205,25 +240,22 @@ object BadcatPpRuleEvaluator {
                 )
             }
             val root = Jsoup.parseBodyFragment(selected, document.url).body()
-            if (root.select(
-                    "area, form, input, button, select, textarea, video, audio, iframe, object, embed, script, style",
-                ).isNotEmpty()
-            ) {
-                return EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "The novel fragment contains interactive or executable elements not represented by Canvas",
-                )
-            }
-            if (root.getAllElements().any { element ->
-                    element.attributes().asList().any { it.key.lowercase().startsWith("on") }
+            coroutineContext?.ensureActive()
+            val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style")
+            for (element in root.getAllElements()) {
+                coroutineContext?.ensureActive()
+                if (element.normalName() in blockedTags) {
+                    return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "The novel fragment contains interactive or executable elements not represented by Canvas")
                 }
-            ) {
-                return EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "The novel fragment contains event-handler attributes",
-                )
+                for (attribute in element.attributes().asList()) {
+                    coroutineContext?.ensureActive()
+                    if (attribute.key.lowercase().startsWith("on")) {
+                        return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "The novel fragment contains event-handler attributes")
+                    }
+                }
             }
             for (link in root.select("a[href]")) {
+                coroutineContext?.ensureActive()
                 val href = link.attr("href").trim()
                 if (href.isBlank()) {
                     return EngineResult.Failure(
@@ -239,11 +271,15 @@ object BadcatPpRuleEvaluator {
                 )
                 link.attr("href", absolute)
             }
+            coroutineContext?.ensureActive()
             if (root.text().isBlank() && root.select("img").isEmpty()) {
                 EngineResult.Success(null)
             } else {
+                coroutineContext?.ensureActive()
                 EngineResult.Success(root.html().takeIf(String::isNotBlank))
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -253,7 +289,12 @@ object BadcatPpRuleEvaluator {
         }
     }
 
-    private fun appendTransUtilsText(node: Node, output: StringBuilder) {
+    private fun appendTransUtilsText(
+        node: Node,
+        output: StringBuilder,
+        coroutineContext: CoroutineContext?,
+    ) {
+        coroutineContext?.ensureActive()
         if (node is TextNode) {
             output.append(node.wholeText)
             return
@@ -266,7 +307,7 @@ object BadcatPpRuleEvaluator {
                 }
                 "p" -> {
                     appendLineBoundary(output)
-                    node.childNodes().forEach { appendTransUtilsText(it, output) }
+                    node.childNodes().forEach { appendTransUtilsText(it, output, coroutineContext) }
                     appendLineBoundary(output)
                     return
                 }

@@ -750,3 +750,14 @@
 - 不改变32 Mi单章/64 Mi批量 envelope、4 Mi HTML、16 Ki URL、256项/16 Mi累计 HTML、旧 Legado JS 字符串 ABI、JS scope/mainJs 次数、PPRule/ReplaceRule 顺序、BatchContentContext token/save owner、失败章节回退或 WAP 独立链。
 - 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：39。
+
+# 第五类专属编号 39｜小说 PPRule XPath/DOM 解析取消传播与遍历边界（2026-12-31）
+
+- 基线 main：`6dd57e80780990d0a50137d14961098bf7f92f97`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：小说 PPRule XPath 选择、TransUtils 文本递归、安全 fragment 节点/属性/链接扫描同步执行且未接收请求 CoroutineContext；更关键的是 `catch (Exception)` 会将 `CancellationException` 包装成普通 `EngineResult.PARSE`，使调用方误判为解析失败或 fallback。
+- 修复：小说标量、目录元素、正文 HTML/文本、安全 fragment API 增加可选 CoroutineContext；在解析/选择前后、节点/文本递归、属性与链接逐项遍历边界检查 `ensureActive()`。相关 catch 显式先重抛 CancellationException；其他解析异常分类不变。
+- WAP 详情身份、目录和正文保持独立 WAP 调用链并传递 WAP context；Legado 普通详情/目录/正文、JS typed raw-HTML 正文分别传入所属请求 context。没有共享 WAP session、Cookie、Legado cache/token owner。
+- 新增已取消 Job 传播与安全 fragment 属性遍历中途取消回归源码。
+- 边界：Jsoup HTML 构建与 JsoupXpath 单次底层 parse/select 为同步库调用，不能由适配器硬抢占；调用前后检查取消，后续遍历逐项响应，不宣称库内部硬中断。
+- 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：40。

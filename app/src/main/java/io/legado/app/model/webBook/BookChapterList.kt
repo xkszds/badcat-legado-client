@@ -374,6 +374,7 @@ object BookChapterList {
         val elements = when (val selected = BadcatPpRuleEvaluator.extractNovelListElements(
             SourceDocument(redirectUrl, body),
             rule,
+            currentCoroutineContext(),
         )) {
             is EngineResult.Failure -> return null
             is EngineResult.Success -> selected.value

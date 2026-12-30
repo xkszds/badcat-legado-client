@@ -1,6 +1,8 @@
 package app.badcat.engine
 
 import java.net.URI
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.CoroutineContext
 import org.jsoup.Jsoup
 
 data class BadcatWapBookIdentity(
@@ -38,7 +40,9 @@ object BadcatWapPageParser {
         document: SourceDocument,
         config: BadcatPpConfigItem,
         fallbackBookName: String? = null,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<BadcatWapBookIdentity> {
+        coroutineContext?.ensureActive()
         if (document.body.length > MAX_DOCUMENT_CHARS) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -52,7 +56,7 @@ object BadcatWapPageParser {
             )
         }
         val name = config.bookNameRule?.takeIf { it.pageRule.isNotBlank() }?.let { rule ->
-            when (val result = BadcatPpRuleEvaluator.extractScalar(document, rule)) {
+            when (val result = BadcatPpRuleEvaluator.extractScalar(document, rule, coroutineContext)) {
                 is EngineResult.Success -> result.value?.trim()?.takeIf(String::isNotEmpty)
                 is EngineResult.Failure -> return result
             }
@@ -81,7 +85,9 @@ object BadcatWapPageParser {
     fun parseNovelToc(
         document: SourceDocument,
         config: BadcatPpConfigItem,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<List<BadcatWapChapterLink>> {
+        coroutineContext?.ensureActive()
         if (document.body.length > MAX_DOCUMENT_CHARS) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -98,13 +104,14 @@ object BadcatWapPageParser {
             EngineErrorCode.UNSUPPORTED_RULE,
             "The selected Host has no Badcat novel listRule",
         )
-        val elements = when (val result = BadcatPpRuleEvaluator.extractNovelListElements(document, rule)) {
+        val elements = when (val result = BadcatPpRuleEvaluator.extractNovelListElements(document, rule, coroutineContext)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
         val seen = HashSet<String>()
         val chapters = ArrayList<BadcatWapChapterLink>()
         elements.forEach { element ->
+            coroutineContext?.ensureActive()
             val title = element.text().trim()
             val href = element.attr("href").trim()
             if (title.isBlank() || href.isBlank()) return@forEach
@@ -131,7 +138,9 @@ object BadcatWapPageParser {
     fun extractSafeNovelContentHtml(
         document: SourceDocument,
         config: BadcatPpConfigItem,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<String> {
+        coroutineContext?.ensureActive()
         if (document.body.length > MAX_DOCUMENT_CHARS) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -148,7 +157,7 @@ object BadcatWapPageParser {
             EngineErrorCode.UNSUPPORTED_RULE,
             "The selected Host has no Badcat novel contentRule",
         )
-        val html = when (val result = BadcatPpRuleEvaluator.extractContentHtml(document, rule)) {
+        val html = when (val result = BadcatPpRuleEvaluator.extractContentHtml(document, rule, coroutineContext)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         } ?: return EngineResult.Failure(
@@ -156,7 +165,9 @@ object BadcatWapPageParser {
             "The selected Host PPRule contentRule did not match this chapter",
         )
         val root = try {
-            Jsoup.parseBodyFragment(html, document.url).body()
+            Jsoup.parseBodyFragment(html, document.url).body().also { coroutineContext?.ensureActive() }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             return EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -164,14 +175,23 @@ object BadcatWapPageParser {
                 error,
             )
         }
-        val unsafeLink = root.select("a").any { link ->
-            (link.hasAttr("href") && (link.attr("href").isBlank() || resolveSafeHttpUrl(document.url, link.attr("href").trim()) == null)) ||
-                link.attributes().asList().any { it.key.lowercase().startsWith("on") }
+        var unsafeLink = false
+        val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed")
+        for (element in root.getAllElements()) {
+            coroutineContext?.ensureActive()
+            if (element.normalName() in blockedTags) { unsafeLink = true; break }
+            for (attribute in element.attributes().asList()) {
+                coroutineContext?.ensureActive()
+                if (attribute.key.lowercase().startsWith("on")) { unsafeLink = true; break }
+            }
+            if (unsafeLink) break
+            if (element.normalName() == "a" && element.hasAttr("href")) {
+                val href = element.attr("href").trim()
+                if (href.isBlank() || resolveSafeHttpUrl(document.url, href) == null) { unsafeLink = true; break }
+            }
         }
-        if (unsafeLink || root.select(
-                "area, form, input, button, select, textarea, video, audio, iframe, object, embed, [onclick]",
-            ).isNotEmpty()
-        ) {
+        coroutineContext?.ensureActive()
+        if (unsafeLink) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "The chapter contains unsafe links or embedded controls not yet represented by Canvas",
@@ -184,12 +204,15 @@ object BadcatWapPageParser {
         document: SourceDocument,
         config: BadcatPpConfigItem,
         fallbackBookName: String? = null,
+        coroutineContext: CoroutineContext? = null,
     ): EngineResult<BadcatWapPageSnapshot> {
-        val identity = when (val result = parseBookIdentity(document, config, fallbackBookName)) {
+        coroutineContext?.ensureActive()
+        val identity = when (val result = parseBookIdentity(document, config, fallbackBookName, coroutineContext)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        return when (val toc = parseNovelToc(document, config)) {
+        coroutineContext?.ensureActive()
+        return when (val toc = parseNovelToc(document, config, coroutineContext)) {
             is EngineResult.Success -> EngineResult.Success(
                 BadcatWapPageSnapshot(
                     detailUrl = document.url,

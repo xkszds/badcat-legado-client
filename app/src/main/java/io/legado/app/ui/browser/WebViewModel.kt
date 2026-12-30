@@ -36,6 +36,7 @@ import app.badcat.client.runtime.BadcatWapPageSessionRegistry
 import app.badcat.engine.BadcatWapPageParser
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.CssChapterContentParser
+import kotlinx.coroutines.currentCoroutineContext
 
 class WebViewModel(application: Application) : BaseViewModel(application) {
     var source: BaseSource? = null
@@ -75,7 +76,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Success -> result.value
                     ?: throw NoStackTraceException("No exact Host PPRule entry for $url")
             }
-            when (val parsed = BadcatWapPageParser.parsePage(SourceDocument(url, html), config, fallbackBookName)) {
+            when (val parsed = BadcatWapPageParser.parsePage(SourceDocument(url, html), config, fallbackBookName, currentCoroutineContext())) {
                 is EngineResult.Failure -> throw NoStackTraceException(parsed.message)
                 is EngineResult.Success -> parsed.value
             }
@@ -103,7 +104,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value ?: throw NoStackTraceException("No exact Host PPRule entry for chapter Host")
             }
-            val fragment = when (val result = BadcatWapPageParser.extractSafeNovelContentHtml(SourceDocument(chapterUrl, html), config)) {
+            val fragment = when (val result = BadcatWapPageParser.extractSafeNovelContentHtml(SourceDocument(chapterUrl, html), config, currentCoroutineContext())) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }

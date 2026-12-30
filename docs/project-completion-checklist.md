@@ -1,3 +1,11 @@
+# 2026-12-31｜第五类专属编号39：小说 PPRule XPath/DOM 解析取消传播与遍历边界
+
+- PPRule 取消异常不再被泛型 Exception catch 转成 PARSE 失败；普通 Legado 详情/目录/正文、JS typed 正文、WAP 详情/章节分别传入各自 CoroutineContext。
+- XPath/DOM 解析前后、文本递归、节点/属性/链接遍历边界检查取消；Jsoup/JsoupXpath 单次同步调用内部不能硬抢占。
+- 新增已取消 Job 和安全 fragment 属性遍历中途取消回归源码；NOT RUN。未运行测试、构建、CI、API28/API35、APK 或设备验收，未访问停用服务器，未修改 workflow/原版 APK/DEX/数据。
+
+---
+
 # 2026-12-31｜第五类专属编号38：修正 Rhino ConsString 分块复制仍触发全量 flatten 的取消漏洞
 
 - 固定 HtmlUnit Rhino fork 的 `ConsString.charAt()/subSequence()` 会同步 flatten 整棵 rope；编号37的索引分块方案仍存在不可取消的首次全量展开。

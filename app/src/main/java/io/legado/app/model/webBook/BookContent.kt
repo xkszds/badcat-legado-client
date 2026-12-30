@@ -254,6 +254,7 @@ object BookContent {
         val fragment = when (val extracted = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
             SourceDocument(response.url, response.html),
             rule,
+            currentCoroutineContext(),
         )) {
             is EngineResult.Failure -> throw NoStackTraceException(extracted.message)
             is EngineResult.Success -> extracted.value
@@ -289,6 +290,7 @@ object BookContent {
         return when (val extracted = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
             SourceDocument(redirectUrl, rawHtml),
             rule,
+            currentCoroutineContext(),
         )) {
             is EngineResult.Failure -> null
             is EngineResult.Success -> extracted.value

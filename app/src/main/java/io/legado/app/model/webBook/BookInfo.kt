@@ -214,7 +214,7 @@ object BookInfo {
         val document = SourceDocument(redirectUrl, body)
         item.bookNameRule?.let { rule ->
             if (canReName || book.name.isEmpty()) {
-                val value = (BadcatPpRuleEvaluator.extractScalar(document, rule) as? EngineResult.Success)
+                val value = (BadcatPpRuleEvaluator.extractScalar(document, rule, currentCoroutineContext()) as? EngineResult.Success)
                     ?.value?.takeIf(String::isNotBlank)
                 value?.let { BookHelp.formatBookName(it) }?.takeIf(String::isNotEmpty)?.let { book.name = it }
             }

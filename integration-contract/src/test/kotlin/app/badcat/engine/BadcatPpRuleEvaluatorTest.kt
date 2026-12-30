@@ -20,6 +20,49 @@ class BadcatPpRuleEvaluatorTest {
         assertEquals("Alpha", assertIs<EngineResult.Success<String?>>(result).value)
     }
 
+    private class CancellingJob(private val delegate: Job, private val cancelAtCheck: Int) : Job by delegate {
+        private var checks = 0
+        override val isActive: Boolean
+            get() {
+                checks++
+                if (checks == cancelAtCheck) delegate.cancel()
+                return delegate.isActive
+            }
+    }
+
+    @Test
+    fun cancelledPpRuleContextPropagatesInsteadOfBecomingParseFailure() {
+        val job = Job().also { it.cancel() }
+        val failure = runCatching {
+            BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+                SourceDocument("https://reader.example/chapter/1", "<div id='content'>正文</div>"),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+                job,
+            )
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+    }
+
+    @Test
+    fun cancellationDuringSafeFragmentAttributeWalkStopsThePpRulePass() {
+        val job = Job()
+        val context = CancellingJob(job, 11)
+        val body = buildString {
+            append("<div id='content'>")
+            repeat(500) { index -> append("<span data-index='").append(index).append("' title='x'>正文</span>") }
+            append("</div>")
+        }
+        val failure = runCatching {
+            BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+                SourceDocument("https://reader.example/chapter/1", body),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+                context,
+            )
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+        assertFalse(job.isActive)
+    }
+
     @Test
     fun xpathPpRuleReturnsMetaContentOrElementText() {
         val document = SourceDocument(

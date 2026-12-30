@@ -334,6 +334,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                 val fragment = when (val extracted = BadcatWapPageParser.extractSafeNovelContentHtml(
                     SourceDocument(response.url, response.body.orEmpty()),
                     config,
+                    currentCoroutineContext(),
                 )) {
                     is EngineResult.Failure -> throw IllegalStateException(extracted.message)
                     is EngineResult.Success -> extracted.value
