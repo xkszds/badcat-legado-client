@@ -1,6 +1,6 @@
 # 2026-12-31｜第五类小说 PPRule 当前状态
 
-- 最新编号46：PPRule 冷缓存并发加载由阻塞 synchronized 改为可取消的 Mutex.withLock；保留单次成功加载/失败可重试，新增12路 IO 并发共享同一目录快照回归源码。未执行测试。下一编号47。
+- 最新编号47：离线 PPRule Brotli 解码接收所属协程上下文，在压缩读取、解压分块及摘要边界响应取消；CancellationException 原样传播，Legado 目录与 WAP 资产加载均传递请求上下文。新增预取消/读取中取消及流关闭回归源码；未执行测试。下一编号48。
 
 - 当前范围：只推进小说净化；漫画和视频暂不接入。两条小说链路保持独立：Badcat 网页搜索/WAP 点击进入后的 Host PPRule 详情、目录、正文处理；Legado 书源链按其自身请求/JS 生命周期处理可验证的原始响应。
 - 离线规则资产：原版 `trans.proto` 的 Brotli 资源已入库并由 AssetManager 加载；有界解码、SHA-256 校验和 1,583 个唯一 Host 目录已接入。小说 dataType=0 的详情名/作者、目录 listRule 与正文 contentRule 已接入普通 Legado 原始 HTML 调用点。

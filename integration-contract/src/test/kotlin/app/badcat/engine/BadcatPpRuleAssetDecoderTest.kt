@@ -1,9 +1,12 @@
 package app.badcat.engine
 
 import java.io.ByteArrayInputStream
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -76,6 +79,55 @@ class BadcatPpRuleAssetDecoderTest {
         val oversized = ByteArray(BadcatPpRuleAssetDecoder.MAX_COMPRESSED_BYTES + 1)
         val result = BadcatPpRuleAssetDecoder.decodeBrotliAsset(ByteArrayInputStream(oversized))
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+    }
+
+
+    @Test
+    fun propagatesCancellationAndClosesInputBeforeReading() {
+        val job = Job().apply { cancel() }
+        val input = TrackingInputStream(byteArrayOf(0x3b))
+
+        assertFailsWith<CancellationException> {
+            BadcatPpRuleAssetDecoder.decodeBrotliAsset(
+                input,
+                expectedSha256 = EMPTY_SHA256,
+                coroutineContext = job,
+            )
+        }
+
+        assertTrue(input.closed)
+    }
+
+    @Test
+    fun propagatesCancellationDuringCompressedInputReadAndClosesInput() {
+        val job = Job()
+        val input = CancellingInputStream(byteArrayOf(0x3b)) { job.cancel() }
+
+        assertFailsWith<CancellationException> {
+            BadcatPpRuleAssetDecoder.decodeBrotliAsset(
+                input,
+                expectedSha256 = EMPTY_SHA256,
+                coroutineContext = job,
+            )
+        }
+
+        assertTrue(input.closed)
+    }
+
+    private class CancellingInputStream(
+        bytes: ByteArray,
+        private val onRead: () -> Unit,
+    ) : ByteArrayInputStream(bytes) {
+        var closed = false
+            private set
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            super.read(buffer, offset, length).also { onRead() }
+
+        override fun close() {
+            closed = true
+            super.close()
+        }
     }
 
     private class TrackingInputStream(bytes: ByteArray) : ByteArrayInputStream(bytes) {

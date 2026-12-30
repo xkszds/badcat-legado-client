@@ -825,3 +825,12 @@
 - 新增并发回归源码：12 个 IO 并发调用同时冷启动目录加载，要求全部成功且返回同一个进程级目录快照；原有 1,583 个 Host 精确命中覆盖断言保留。
 - 本项仅调整第五类离线目录加载同步方式，不改变两条小说净化链路、Host 匹配或资产解码语义；不访问停用服务器，不接入漫画/视频。未运行测试、构建、CI、API28/API35、APK 或设备验收；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：47。
+
+# 第五类专属编号 47｜离线 PPRule Brotli 解码传播协程取消（2026-12-31）
+
+- 基线 main：`479a9c19a31284c9051db8f20f46cc0819bec234`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号36/39已使上游响应解析、XPath/DOM 与 fragment 遍历支持请求取消，但离线 PPRule Brotli 资产解码仍是同步无上下文循环；其通用 `catch (Exception)` 会把 `CancellationException` 错误转换成普通 PARSE 失败。冷启动目录与 WAP bundle 加载因此无法在压缩读取/解压期间及时响应所属请求取消。
+- 修复：解码 API 增加可选 `CoroutineContext`（默认空上下文，保持既有同步调用兼容）；压缩输入分块读取、Brotli 分块解压和摘要边界检查所属 Job；取消异常显式重抛。目录 Store 与 WAP bundle Store 从各自 IO 请求上下文传入 Job，WAP 的后续校验前再次检查取消。输入流仍由解码器 `use` 统一关闭，尺寸限制、摘要校验和既有错误分类不变。
+- 新增 contract 回归源码：预先取消和输入读取期间触发取消两条路径均断言 `CancellationException` 原样传播，并断言输入流关闭。
+- 本项只修复离线资产加载的协程取消边界，不改变 Host 选择、PPRule 语义或两条小说净化链路；不访问停用服务器，不接入漫画/视频。未运行 Gradle/JUnit/CI、API28/API35、APK 或设备验收；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：48。

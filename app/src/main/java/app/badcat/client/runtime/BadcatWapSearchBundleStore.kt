@@ -9,7 +9,10 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -31,6 +34,8 @@ object BadcatWapSearchBundleStore {
     private var cachedScript: String? = null
 
     suspend fun load(context: Context): EngineResult<String> = withContext(Dispatchers.IO) {
+        val requestContext = currentCoroutineContext()
+        requestContext.ensureActive()
         cachedScript?.let { return@withContext EngineResult.Success(it) }
         synchronized(lock) {
             cachedScript?.let { return@synchronized EngineResult.Success(it) }
@@ -39,8 +44,10 @@ object BadcatWapSearchBundleStore {
                     BadcatPpRuleAssetDecoder.decodeBrotliAsset(
                         input = input,
                         expectedSha256 = SCRIPT_SHA256,
+                        coroutineContext = requestContext,
                     )
                 }
+                requestContext.ensureActive()
                 when (decoded) {
                     is EngineResult.Failure -> decoded
                     is EngineResult.Success -> {
@@ -62,6 +69,9 @@ object BadcatWapSearchBundleStore {
                                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                                     .decode(ByteBuffer.wrap(bytes))
                                     .toString()
+                                    .also { requestContext.ensureActive() }
+                            } catch (error: CancellationException) {
+                                throw error
                             } catch (error: Exception) {
                                 return@synchronized EngineResult.Failure(
                                     EngineErrorCode.PARSE,

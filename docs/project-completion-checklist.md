@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号47：离线 PPRule Brotli 解码传播协程取消
+
+- 解码器接受请求 CoroutineContext，在压缩输入/解压分块和摘要边界检查取消，并显式重抛 CancellationException。
+- Legado 目录与 WAP bundle Store 传递各自请求上下文；新增预取消、读取中取消及输入流关闭回归源码。未运行测试、构建或 CI。
+
+---
+
 # 2026-12-31｜第五类专属编号46：并发目录加载改用可取消协程互斥
 
 - `BadcatPpRuleCatalogStore.load` 使用 `Mutex.withLock` 代替阻塞 monitor，保留 IO dispatcher、volatile 快速缓存、锁内二次检查和失败可重试语义。

@@ -7,6 +7,8 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,13 +30,16 @@ object BadcatPpRuleCatalogStore {
     private var cachedCatalog: BadcatPpRuleCatalog? = null
 
     suspend fun load(context: Context): EngineResult<BadcatPpRuleCatalog> = withContext(Dispatchers.IO) {
+        val requestContext = currentCoroutineContext()
+        requestContext.ensureActive()
         cachedCatalog?.let { return@withContext EngineResult.Success(it) }
         loadMutex.withLock {
             cachedCatalog?.let { return@withLock EngineResult.Success(it) }
             val appContext = context.applicationContext
             val result = try {
                 BadcatPpRuleAssetDecoder.decodeCatalogAsset(
-                    appContext.assets.open(ASSET_PATH),
+                    input = appContext.assets.open(ASSET_PATH),
+                    coroutineContext = requestContext,
                 )
             } catch (error: IOException) {
                 EngineResult.Failure(
