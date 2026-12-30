@@ -37,6 +37,18 @@ internal fun sameTitleLineMatcher(
     "^(\\s|\\p{P}|$namePattern)*$titlePattern[\\t\\x0B\\f\\p{Zs}]*(?:(?:\\r\\n|\\r|\\n)\\s*|$)"
 ).matcher(content)
 
+/**
+ * A timed-out replacement rule is disabled, but its partial/error state must never
+ * become chapter text. The caller continues with the last successfully produced content.
+ */
+internal fun preserveContentAfterReplaceRuleTimeout(
+    content: String,
+    disableRule: () -> Unit,
+): String {
+    disableRule()
+    return content
+}
+
 internal data class ProcessedBookParagraphs(
     val textList: List<String>,
     val titleLength: Int,
@@ -197,9 +209,11 @@ class ContentProcessor private constructor(
                             mContent = tmp
                         }
                     } catch (error: LegadoRegexTimeoutException) {
-                        item.isEnabled = false
-                        appDb.replaceRuleDao.enable(item.id, false)
-                        mContent = item.name + error.stackTraceToString()
+                        mContent = preserveContentAfterReplaceRuleTimeout(mContent) {
+                            item.isEnabled = false
+                            appDb.replaceRuleDao.enable(item.id, false)
+                        }
+                        AppLog.put("替换净化: 规则 ${item.name} 超时，已禁用并保留原正文", error)
                     } catch (_: CancellationException) {
                     } catch (error: Exception) {
                         AppLog.put("替换净化: 规则 " + item.name + "替换出错.\n" + mContent, error)
