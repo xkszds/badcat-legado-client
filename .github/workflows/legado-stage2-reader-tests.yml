@@ -1,26 +1,7 @@
 name: Second-category native reader acceptance (API 28 + API 35)
 
+# Manual-only second-category acceptance. Never auto-run alongside first-layer pushes.
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - '.github/workflows/legado-stage2-reader-tests.yml'
-      - '02-READER-INDEX.md'
-      - 'docs/task-registers/02-READER*.md'
-      - 'app/src/androidTest/**'
-      - 'app/src/test/**'
-      - 'app/src/main/java/app/badcat/client/runtime/LegadoPage**'
-      - 'app/src/main/java/app/badcat/client/runtime/ReadAloud**'
-      - 'app/src/main/java/io/legado/app/help/config/ReadBookConfig.kt'
-      - 'app/src/main/java/io/legado/app/help/HighlightStyle.kt'
-      - 'app/src/main/java/io/legado/app/help/glide/**'
-      - 'app/src/main/java/io/legado/app/ui/book/read/**'
-      - 'app/src/main/java/io/legado/app/service/**'
-      - 'app/src/main/java/io/legado/app/data/entities/Bookmark.kt'
-      - 'app/build.gradle.kts'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle/libs.versions.toml'
   workflow_dispatch:
 
 permissions:

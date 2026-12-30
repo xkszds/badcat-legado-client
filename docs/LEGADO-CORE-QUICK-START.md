@@ -1,4 +1,4 @@
-- 最新编号67：验证审查发现 #65 将 findNewLines 词典参数改为 Set 后，生产 contract 仍错误要求旧 List 签名；已将陈旧正向断言改为禁止 List 签名的负向断言。该真实回归测试修复命中第一层 app/src/test/** 路径，随本次原子 main 提交自动触发第一层验证；等待当前 SHA 的结果。第二层未授权/未启动。下一编号68。
+- CI 触发隔离：第二类阅读器验收 `.github/workflows/legado-stage2-reader-tests.yml` 仅保留 `workflow_dispatch` 手动触发；禁止 push 等自动触发器，避免第一层/第三类提交连带启动第二类 API 28/35 验收。第一层仍由 `.github/workflows/legado-stage1-tests.yml` 自身路径过滤器独立触发。\n- 最新编号67：验证审查发现 #65 将 findNewLines 词典参数改为 Set 后，生产 contract 仍错误要求旧 List 签名；已将陈旧正向断言改为禁止 List 签名的负向断言。该真实回归测试修复命中第一层 app/src/test/** 路径，随本次原子 main 提交自动触发第一层验证；等待当前 SHA 的结果。第二层未授权/未启动。下一编号68。
 - 最新编号66：段落换行位置的两处 HashSet 去重/排序改为请求 Job 感知 helper，遍历、复制和排序比较期间均可取消；新增升序去重与中途取消单测、生产 contract，NOT RUN。输出位置保持升序且唯一。下一编号67。
 - 最新编号65：补齐段落对话识别 Regex 的字符级取消传播；重复词典构建/查询改为 HashSet/LinkedHashSet，避免长章节中的 List.contains 重复线性扫描。新增扫描中途取消单测与生产 contract，NOT RUN。输出语义保持与固定上游一致。提交意外自动触发第一层及两条第二层相关工作流，均待处理；未手动启动验证。下一编号66。
 - 最新编号64：将请求 Job 从 ContentProcessor 传入原版段落重排算法，并贯穿字典匹配、引号扫描、段落重建和句末索引 helper；长扫描可响应取消。新增预取消单元与生产 contract 回归源码，NOT RUN。固定上游算法不带 Job，本项不改变段落/随机切分语义。下一编号65。
