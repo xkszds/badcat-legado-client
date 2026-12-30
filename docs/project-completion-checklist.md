@@ -1,3 +1,11 @@
+# 2026-12-31｜第五类专属编号64：段落重排算法传播请求取消
+
+- `ContentProcessor.getContent()` 现在把当前请求 Job 传入 `ContentHelp.reSegment()`；请求取消贯穿字典匹配、引号扫描、段落重建、标点索引和对话切分等真实正文格式化路径。
+- 段落算法的预处理、二次分段、清理 Regex 与字典 Pattern matcher 使用共享取消感知字符序列；所有内部扫描循环均检查请求 Job。无 Job 的原有调用保留默认行为，未更改 Legado 的段落重排与随机切分算法。
+- 新增预取消单元回归源码并扩展生产 contract，锁定 ContentProcessor → ContentHelp 的 Job 传递、取消感知 Regex helper 和扫描 helper。
+
+---
+
 # 2026-12-31｜第五类专属编号63：重复标题第二次匹配传递请求取消
 
 - 修复 `ContentProcessor.getContent()` 的第二次重复标题正则匹配遗漏请求 Job：当首次标题匹配未命中并生成替换标题后，第二次 matcher 现在同样接收 parent Job，使用取消感知字符序列；避免请求在标题生成后取消时仍执行不可中断的长匹配。
