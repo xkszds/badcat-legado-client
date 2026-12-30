@@ -1,3 +1,12 @@
+# 2026-12-31｜第五类专属编号62：Legado 同步正文格式化全阶段传播请求取消
+
+- 修复同步 `ContentProcessor.getContent()` 在无替换规则、简繁转换异常、特殊 HTML、逐行清理及段落构建等路径中取消检查不完整的问题；简繁转换显式重抛 `CancellationException`，并在处理入口、阶段边界、规则循环、标题追加及返回前检查请求 Job。
+- 标题匹配、特殊 HTML 正则、逐行清理和段落处理改用取消感知字符序列；`BookChapter.getDisplayTitle()` 同步检查请求 Job。JS 超时预算计算及标题/正文超时分支在禁用规则前先检查父 Job，确保请求取消优先于超时副作用。
+- 新增预取消标题 matcher/段落处理单元测试及生产 contract 回归源码，覆盖取消检查点、取消重抛和段落调用链；测试源码 NOT RUN。固定上游同步格式化不携带请求 Job，本项只增强 Badcat 已有 Job 的生产调用。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-31｜第五类专属编号61：Legado 章节标题与正文 ReplaceRule 取消信号向上游传播
 
 - 修复 `ContentProcessor` 正文替换、去重标题异常边界及 `BookChapter.getDisplayTitle()` 标题替换吞掉 `CancellationException` 的问题；现在均原样重抛；原生阅读生产调用链将当前请求 Job 传入同步兼容替换桥接，使 Rhino suspend evaluator 和 deadline-aware regex 匹配均能响应父请求取消，取消不再被降级为旧标题或普通规则结果。
