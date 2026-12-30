@@ -1,3 +1,12 @@
+# 2026-12-31｜第五类专属编号57：拒绝 JS typed 最终 URL 的多重尾随点与空标签
+
+- 缺口：离线 PPRule 目录已在编号57修复为只移除一个可选 DNS 根点，但 JS typed 最终 URL 校验仍用 `trimEnd('.')`，会折叠连续尾随点，导致两条入口的 Host 边界不一致。
+- 修复：JS typed 单章/批量共用的最终 URL 校验仅剥离一个根点；若剥离后仍以点结尾则拒绝。单根点继续保留在规范化 URL 中，内部空标签仍由 IDNA STD3 拒绝；IPv6 literal 分支不变。
+- 回归源码：保留单章连续尾点/内部空标签拒绝断言；补充批量 typed 对连续尾点/内部空标签 fail closed 断言。测试源码已补，NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/构建/APK/设备验收；未修改 workflow；未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-31｜第五类专属编号56：JS typed 最终 URL 对 ASCII 与 IDN DNS Host 统一执行目录边界校验
 
 - 修复 ASCII DNS Host 绕过 253 字符/IDNA STD3 门禁的问题；统一 typed 单章/批量入口与离线目录的 DNS Host 规范化边界，保留 IPv6 literal 独立处理。
