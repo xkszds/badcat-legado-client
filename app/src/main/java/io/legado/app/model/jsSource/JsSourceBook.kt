@@ -203,7 +203,7 @@ object JsSourceBook {
                 val extracted = ArrayList<Pair<BookChapter, String>>(resolved.size)
                 for ((item, chapter) in resolved) {
                     coroutineContext.ensureActive()
-                    val content = BookContent.analyzeJsRawNovelContent(book, chapter, item.response)
+                    val content = BookContent.analyzeJsRawNovelContent(source, book, chapter, item.response)
                     extracted += chapter to content
                 }
                 // One synchronous commit boundary prevents cancellation between per-chapter writes.

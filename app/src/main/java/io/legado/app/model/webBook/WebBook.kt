@@ -428,7 +428,7 @@ object WebBook {
                 )
                 val content = when (chapterResult) {
                     is JsSourceBook.ChapterContentResult.RawNovelHtml ->
-                        BookContent.analyzeJsRawNovelContent(book, bookChapter, chapterResult.response)
+                        BookContent.analyzeJsRawNovelContent(bookSource, book, bookChapter, chapterResult.response)
                     is JsSourceBook.ChapterContentResult.LegacyText ->
                         chapterResult.content
                 }

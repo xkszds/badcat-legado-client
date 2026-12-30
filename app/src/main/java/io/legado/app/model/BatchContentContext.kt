@@ -199,7 +199,7 @@ class BatchContentContext(
      * points or per-item cancellation checks during the commit loop, so cancellation
      * cannot leave a prefix of this batch persisted. Individual rejected/failed writes
      * remain unsaved and are returned by missingChapters() for ordinary single-chapter
-     * fallback. All identities, tokens and replacements are prepared before any write.
+     * fallback. All identities, already-processed content and tokens are prepared before any write.
      */
     fun saveTypedRawResponseContents(contents: List<Pair<BookChapter, String>>) = synchronized(lock) {
         if (!typedRawResponseMode) {
@@ -242,7 +242,7 @@ class BatchContentContext(
             PreparedSave(
                 identity.index,
                 chapterForSave,
-                applyContentReplace(chapterForSave, rawContent),
+                rawContent,
                 token,
             )
         }

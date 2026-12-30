@@ -222,6 +222,8 @@ class BadcatJsRawNovelHtmlResponseTest {
         val jsSourceEngine = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
         val batchContext = File("app/src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
         val extensions = File("app/src/main/java/io/legado/app/help/JsExtensions.kt").readText()
+        val bookContent = File("app/src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()
+        val webBook = File("app/src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val start = jsSourceBook.indexOf("suspend fun getContentBatchAwait(")
         val end = jsSourceBook.indexOf("private inline fun logSummary", start)
         val batch = jsSourceBook.substring(start, end)
@@ -268,6 +270,16 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(!typedCommit.substring(typedCommit.indexOf("prepared.forEach")).contains("ensureActive()"))
         assertTrue(extensions.contains("fun cacheContent(chapter: Any?, content: String)"))
         assertTrue(extensions.contains("batchContext.saveContent(identifier, content)"))
+        val batchSaverStart = batchContext.indexOf("fun saveTypedRawResponseContents(")
+        val batchSaverEnd = batchContext.indexOf("\n    /** Legacy Legado cacheContent path", batchSaverStart)
+        val batchSaver = batchContext.substring(batchSaverStart, batchSaverEnd)
+        assertTrue(bookContent.contains("bookSource.getContentRule().replaceRegex"))
+        assertTrue(bookContent.contains("analyzeRule.setContent(response.html, response.url)"))
+        assertTrue(bookContent.contains("analyzeRule.getString(replaceRegex, content)"))
+        assertTrue(jsSourceBook.contains("BookContent.analyzeJsRawNovelContent(source, book, chapter, item.response)"))
+        assertTrue(webBook.contains("BookContent.analyzeJsRawNovelContent(bookSource, book, bookChapter, chapterResult.response)"))
+        assertTrue(!batchSaver.contains("applyContentReplace("))
+        assertTrue(batchContext.contains("val replaced = applyContentReplace(chapterForSave, content)"))
     }
 
     @Test

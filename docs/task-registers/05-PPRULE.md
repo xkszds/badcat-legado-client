@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–52；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–53；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -880,3 +880,14 @@
 - 不改变 Rhino Scriptable typed 对象路径、64 MiB envelope、256 项、4 MiB 单章 HTML、16 MiB 批量 HTML、URL/Host 校验、PPRule/ReplaceRule/token-owned save 顺序、旧 getContentBatch/cacheContent(String) ABI 或独立 WAP 链。
 - 新增超 256 项回归源码，并更新单章/批量取消感知 reader、逐项资源边界及调用顺序 contract 断言。测试源码 NOT RUN；未运行构建、CI、API28/API35、APK 或设备验收。未访问停用服务器/外部网站，未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：53。
+
+
+# 第五类专属编号 53｜统一 JS 原始 HTML 单章与批量正文替换语义（2026-12-31）
+
+- 基线 main：`64819e0a789890bb1afe6c07bbe5d760a9b197b0`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：JS 书源 opt-in typed raw-HTML 单章和批量路径都先执行 Host PPRule，但 `BookContent.analyzeJsRawNovelContent()` 只提取/格式化正文，没有执行书源 `ContentRule.replaceRegex`。批量 saver 又在 `saveTypedRawResponseContents()` 内额外执行 ReplaceRule，造成同一书源单章与批量结果不一致，且替换执行位置不统一。
+- 修复：将 `bookSource` 传入统一 analyzer；完成 Host PPRule 提取后，以原始响应 HTML/最终 URL、章节和请求 CoroutineContext 初始化 `AnalyzeRule`，再按 Legado 正文规则语义执行 ReplaceRule。JS 单章与批量 typed raw-HTML 现在都通过同一 analyzer 完成 PPRule → ReplaceRule。
+- 批量 typed saver 仅保存 analyzer 已处理内容，不再重复替换；保留其章节身份/token 预检与无挂起点同步提交。旧 `java.cacheContent(chapter, content: String)` / `saveContentLocked()` 路径仍调用 `applyContentReplace()`，不改变 Legacy ABI 与旧缓存保存语义。WAP 链路不变。
+- 新增生产链 contract 回归源码，锁定单章/批量共用 analyzer、ReplaceRule 顺序、typed saver 不重复替换，以及 legacy cache 路径继续替换。测试源码已写入但 NOT RUN；未执行 Gradle/JUnit、构建、CI、API28/API35、APK 或设备验收。
+- 不访问停用服务器或外部网页；不接入漫画/视频；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：54。
