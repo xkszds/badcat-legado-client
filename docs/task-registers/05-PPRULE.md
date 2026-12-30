@@ -902,3 +902,12 @@
 - 不访问停用服务器或外部网站；不接入漫画/视频；未修改 workflow、原版 APK/DEX/原始数据。未执行 Gradle/JUnit、构建、CI、API28/API35、APK 或设备验收。
 - 下一条第五类专属编号：55。
 
+
+# 第五类专属编号 55｜JS 类型化原始响应 IDN Host 长度与离线目录限制一致（2026-12-31）
+
+- 基线 main：`0129134b21a8296ba7605ba46284b4d1ba7cbd43`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号54为 JS typed raw-HTML 最终响应 URL 增加 Unicode IDN → ASCII 规范化，但只检查 IDN 结果非空。离线 PPRule 目录对 DNS Host 另有 253 字符上限；过长的 IDN Host 因此可能先通过 typed envelope 解析，再在实际 Host 选择时才被拒绝，两个边界不一致。
+- 修复：IDN 转换后按离线目录相同规则检查规范化 DNS Host 长度（去掉可选末尾根点后最多 253 字符）；保留 URL 中原有末尾根点，避免改变最终响应 URL 表示。无效/超长域名在 typed envelope 入口直接 fail closed。
+- 新增回归源码：21 个合法 IDN 标签的 ASCII 结果长度在 253 字符以内时接受；22 个标签超过目录限制时拒绝。覆盖统一 parser 入口，适用于单章/批量 JSON 与 Rhino Scriptable。
+- 不改变 ASCII Host、端口、路径、查询、片段、旧 JS 字符串 ABI、PPRule 选择语义或 WAP 独立链。测试源码已补，NOT RUN；未运行构建、CI、API28/API35、APK 或设备验收。未访问停用服务器/外部网站，未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：56。

@@ -694,4 +694,16 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(failure is CancellationException)
     }
 
+    @Test
+    fun internationalizedHostLengthMatchesOfflineCatalogLimit() {
+        val validHost = List(21) { "例子" }.joinToString(".")
+        val validAsciiHost = java.net.IDN.toASCII(validHost)
+        val validJson = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://$validHost/chapter"}"""
+        assertEquals("https://$validAsciiHost/chapter", parseBadcatJsRawNovelHtmlResponse(validJson)?.url)
+
+        val overlongHost = List(22) { "例子" }.joinToString(".")
+        val overlongJson = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://$overlongHost/chapter"}"""
+        assertNull(parseBadcatJsRawNovelHtmlResponse(overlongJson))
+    }
+
 }

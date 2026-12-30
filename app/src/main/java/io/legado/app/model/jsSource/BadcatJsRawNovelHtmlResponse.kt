@@ -129,7 +129,11 @@ private fun normalizeBadcatRawResponseUrl(
         coroutineContext?.ensureActive()
         val asciiHost = runCatching {
             IDN.toASCII(hostPart, IDN.USE_STD3_ASCII_RULES)
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        }.getOrNull() ?: return null
+        // Match the exact normalized DNS-name limit used by the offline PPRule catalog.
+        // Keep a trailing root dot in the response URL, but exclude it from the length check.
+        val canonicalHost = asciiHost.trimEnd('.')
+        if (canonicalHost.isBlank() || canonicalHost.length > 253) return null
         coroutineContext?.ensureActive()
 
         val schemeDelimiter = rawUrl.indexOf("://")

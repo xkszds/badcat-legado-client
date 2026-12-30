@@ -1,3 +1,24 @@
+# 2026-12-31｜第五类专属编号55：JS 类型化原始响应 IDN Host 长度与离线目录限制一致
+
+- IDN Host 经 IDNA ASCII 转换后，按离线 PPRule 目录的 DNS Host 规则限制为最多253字符（末尾根点不计入）；保留响应 URL 的原始根点表示。
+- 超长 IDN Host 在 typed 单章/批量响应共同入口拒绝；新增合法边界与超长域名回归源码，NOT RUN。未执行测试、构建、CI、API28/API35、APK或设备验收。
+
+---
+
+# 2026-12-31｜第五类专属编号54：JS 类型化原始响应支持国际化 Host 最终 URL
+
+- JS typed raw-HTML 单章/批量最终 URL 支持 Unicode IDN Host；使用 IDNA STD3 转为 ASCII 后重新解析完整 URL，保留路径/查询/片段并执行端口范围校验，传播请求取消。
+- 新增单章 JSON、批量 JSON、Rhino Scriptable、非法端口和预取消回归源码；NOT RUN。未执行测试、构建、CI、API28/API35、APK或设备验收。
+
+---
+
+# 2026-12-31｜第五类专属编号53：统一 JS 原始 HTML 单章与批量正文替换语义
+
+- JS typed raw-HTML 单章与批量路径统一通过 PPRule 后的 Legado ReplaceRule analyzer；typed saver 不重复替换，legacy `cacheContent(String)` 路径保留原替换语义。
+- 新增生产调用链 contract 回归源码；NOT RUN。未执行测试、构建、CI、API28/API35、APK或设备验收。
+
+---
+
 # 2026-12-31｜第五类专属编号52：JS 类型化批量原始响应 JSON 流式限额
 
 - JS 书源显式 JSON 字符串的单章/批量 raw-HTML envelope 改用取消感知 JsonReader 流式读取，按 allowlist 提取字段并跳过未知值，不再构造完整 Gson JsonObject/JsonArray。

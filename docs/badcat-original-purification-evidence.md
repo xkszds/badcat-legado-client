@@ -390,3 +390,15 @@ The older dated entries above are historical checkpoints. Their statements that 
 
 - Non-String `CharSequence` values returned by typed single/batch JS response functions, including Rhino `ConsString`, are now copied in 4,096-character chunks with the owning coroutine checked between chunks. The same bounded copier is used for Scriptable protocol/html/url/bookUrl fields.
 - Existing envelope/field limits and the legacy Legado string response/cache ABI remain unchanged. Regression sources cover cancellation during both envelope and Scriptable-field flattening; NOT RUN.
+
+## JS typed IDN Host length parity｜2026-12-31
+
+- The typed raw-HTML final-URL parser now applies the same 253-character normalized DNS-host ceiling as the offline PPRule catalog after IDNA STD3 conversion. A terminal root dot is excluded from the length check but retained in the returned URL.
+- The shared parser rejects overlong internationalized hosts before the response reaches Host selection. Regression source covers an accepted IDN hostname within the limit and an overlong hostname; NOT RUN.
+- This does not change ASCII URL handling, port/path/query/fragment behavior, the legacy JS string ABI, or the independent WAP chain.
+
+## JS typed IDN final response URL｜2026-12-31
+
+- The opt-in JS raw-HTML single/batch response parser accepts valid Unicode IDN authorities by converting only the authority host to IDNA ASCII and re-parsing the complete HTTP(S) URL. Path/query/fragment and port validation remain in place; cancellation propagates through the conversion boundary.
+- Regression source covers single JSON, batch JSON, Rhino Scriptable, invalid ports and pre-cancelled parsing; NOT RUN.
+
