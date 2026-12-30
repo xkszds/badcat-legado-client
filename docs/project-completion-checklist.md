@@ -1,7 +1,7 @@
 # 2026-12-31｜第五类专属编号58：ReplaceRule 正则超时后保留章节正文
 
 - 修复 Legado ContentProcessor 超时分支将规则名/异常堆栈写入章节正文的问题；超时规则仍禁用并持久化，保留当前规则执行前最后一次成功正文，错误仅写日志。
-- 新增超时恢复 helper 回归源码，断言正文不变且禁用回调执行一次。测试源码 NOT RUN；未执行 Gradle/JUnit、构建、CI、API28/API35、APK 或设备验收。
+- 新增超时恢复 helper 单元测试及生产 contract 回归源码，覆盖正文不变、禁用回调一次、生产分支确实使用 helper 且不把规则名/堆栈写入正文。测试源码 NOT RUN；未执行 Gradle/JUnit、构建、CI、API28/API35、APK 或设备验收。
 
 ---
 
