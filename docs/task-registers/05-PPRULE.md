@@ -1,3 +1,15 @@
+# 第五类专属编号 58｜ReplaceRule 正则超时后保留章节正文（2026-12-31）
+
+- 基线 main：`dc9fcf00bee6b22f5ea6ae1f575ae205add1f008`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：Legado `ContentProcessor` 的正则/JS 替换超时分支在禁用规则后，将 `规则名 + 异常堆栈` 写入 `mContent`。这会把章节正文污染为错误文本；后续规则和 Canvas 只能接收到被污染内容。固定上游同样存在此行为，但不应把该缺陷作为兼容目标继承。
+- 修复：超时仍禁用当前规则并持久化禁用状态；保留进入当前规则前最后一次成功处理的正文，记录错误日志而不将异常信息写入章节文本；后续规则继续按既定顺序处理。普通非超时错误及其他替换顺序不变。
+- 回归源码：新增可独立验证的超时恢复 helper 测试，断言章节正文原样保留且禁用回调只执行一次。测试源码已补，NOT RUN。
+- 主归属：第五类 PPRule 的正文交接安全；受影响依赖：第三类 Legado ContentProcessor/ReplaceRule。此修复不改变 PPRule 规则模型、Host 匹配、WAP 与 Legado 双路径边界。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/构建/APK/设备验收；未修改 workflow；未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：59。
+
+---
+
 # 第五类专属编号 57｜拒绝 PPRule Host 的多重尾随点与空标签（2026-12-31）
 
 - 基线 main：`da1fa34938382f2320da3ca4329a445e75ee0368`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -15,7 +27,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–56；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–58；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
