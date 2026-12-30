@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #65（2026-12-31）
+
+- 主归属为第五类小说 PPRule；本项对第三类 Legado `ContentHelp` 正文格式化做窄范围兼容增强：段落对话识别 Regex 接收取消感知字符序列，重复引号词典构建/查询改用 Set，减少长正文请求取消延迟。
+- 生产调用仍由 Legado `ContentProcessor.getContent()` → `ContentHelp.reSegment()` 传递请求 Job；未改变固定上游正常正文输出语义。详细原因与回归源码见 `docs/task-registers/05-PPRULE.md` 的编号65。
+- 回归源码已补，NOT RUN；未启动 CI/构建/设备验收。
+
+---
+
 ### 第三类专属编号 489｜闭合第一层日志中确认的阅读器/宿主契约夹具偏差
 
 - 日期：2026-12-23；承接记录 488；本轮静态修复基线 main：6936f3ead1ee0e67f3edff528d10fbfd723b0e58；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

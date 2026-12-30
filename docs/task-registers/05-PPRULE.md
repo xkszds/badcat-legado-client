@@ -1,3 +1,14 @@
+# 第五类专属编号 65｜段落对话识别取消传播与重复词典查找优化（2026-12-31）
+
+- 基线 main：`c2836b53df9bda6529f9d4a7086b5ff87a555806`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：#64 已把 Job 传入段落重排并覆盖扫描循环与主要 Regex，但 `reduceLength()` 对每个段落调用 `PARAGRAPH_DIAGLOG.matches()` 时仍传普通 String；超长单段的正则匹配无法在字符扫描期间响应请求取消。另外 `makeDict()` 通过 List.contains 对重复引号词条做线性去重，`findNewLines()` 又用 List.contains 查询词典，词条多时产生重复线性扫描，扩大长章节取消延迟。
+- 修复：段落对话识别 Regex 使用共享 `CancellationAwareCharSequence`，让 Matcher 每次字符访问都检查当前请求 Job；词典构建改为 HashSet 去重并以 LinkedHashSet 保留重复词条的插入顺序，`findNewLines` 使用 Set 成员查询。词典仍只收录至少出现两次的引号词条；不更改匹配规则、正文文本、分段算法或输出顺序。
+- 回归：新增字符扫描中途取消的确定性单元测试；扩展生产 contract，锁定 `reduceLength` 真实 Regex 调用使用取消感知字符序列，以及词典 Set 类型/去重逻辑，排除退回 List.contains。测试源码 NOT RUN。
+- 主归属：第五类小说 PPRule 正文处理；受影响依赖：第三类 Legado `ContentHelp` 正文格式化。两条小说净化链继续独立，WAP 链不变。
+- 上游差异：固定上游 `ContentHelp` 使用无 Job 的 Regex.matches 与 List.contains；本项只增强 Badcat 请求取消响应和内部词典查询复杂度，不改变上游可观察的正文结果。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：66。
+
 # 第五类专属编号 64｜段落重排算法传播请求取消（2026-12-31）
 
 - 基线 main：`4d527cfff19ee79a4102d42241e83663c1128759`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -94,7 +105,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–64；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–65；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 

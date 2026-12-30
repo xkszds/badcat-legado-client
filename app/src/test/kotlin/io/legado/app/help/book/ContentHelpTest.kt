@@ -31,6 +31,33 @@ class ContentHelpTest {
     }
 
     @Test
+    fun paragraphDialogueRegexScanStopsWhenRequestIsCancelled() {
+        val parentJob = kotlinx.coroutines.Job()
+        var reads = 0
+        val source = object : CharSequence {
+            private val chars = CharArray(4096) { if (it == 0) '“' else 'x' }
+            override val length: Int
+                get() = chars.size
+            override fun get(index: Int): Char {
+                reads++
+                if (reads == 128) parentJob.cancel()
+                return chars[index]
+            }
+            override fun subSequence(startIndex: Int, endIndex: Int): CharSequence =
+                String(chars, startIndex, endIndex - startIndex)
+            override fun toString(): String = String(chars)
+        }
+        try {
+            Regex("""^["”“][^"”“]+["”“]$""")
+                .matches(CancellationAwareCharSequence(source, parentJob))
+            throw AssertionError("A long paragraph matcher must stop when its request is cancelled")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            // Expected: the character-sequence boundary propagates request cancellation.
+        }
+        assertTrue("The matcher must stop before scanning the full paragraph", reads < source.length)
+    }
+
+    @Test
     fun bookContentJoinsRenderedParagraphsWithNewlines() {
         val content = BookContent(
             sameTitleRemoved = false,

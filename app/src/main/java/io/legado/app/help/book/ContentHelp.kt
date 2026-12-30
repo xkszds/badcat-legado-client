@@ -128,7 +128,9 @@ object ContentHelp {
         val b = BooleanArray(l)
         for (i in 0 until l) {
             parentJob?.ensureActive()
-            b[i] = p[i].matches(PARAGRAPH_DIAGLOG)
+            b[i] = PARAGRAPH_DIAGLOG.matches(
+                parentJob?.let { CancellationAwareCharSequence(p[i], it) } ?: p[i],
+            )
         }
         var dialogue = 0
         for (i in 0 until l) {
@@ -217,7 +219,7 @@ object ContentHelp {
     }
 
     // 对内容重新划分段落.输入参数str已经使用换行符预分割
-    private fun findNewLines(str: String, dict: List<String>, parentJob: Job?): String {
+    private fun findNewLines(str: String, dict: Set<String>, parentJob: Job?): String {
         parentJob?.ensureActive()
         val string = StringBuilder(str)
         // 标记string中每个引号的位置.特别的，用引号进行列举时视为只有一对引号。 如：“锅”、“碗”视为“锅、碗”，从而避免误断句。
@@ -539,7 +541,7 @@ object ContentHelp {
      * @param str
      * @return 词条列表
      */
-    private fun makeDict(str: String, parentJob: Job?): List<String> {
+    private fun makeDict(str: String, parentJob: Job?): Set<String> {
         parentJob?.ensureActive()
 
         // 引号中间不包含任何标点
@@ -551,14 +553,12 @@ object ContentHelp {
         )
         //Pattern patten = Pattern.compile("(?<=[\"'”“])([^\n\"'”“]{1,16})(?=[\"'”“])");
         val matcher = patten.matcher(parentJob?.let { CancellationAwareCharSequence(str, it) } ?: str)
-        val cache: MutableList<String> = ArrayList()
-        val dict: MutableList<String> = ArrayList()
+        val cache = HashSet<String>()
+        val dict = linkedSetOf<String>()
         while (matcher.find()) {
             parentJob?.ensureActive()
             val word = matcher.group()
-            if (cache.contains(word)) {
-                if (!dict.contains(word)) dict.add(word)
-            } else cache.add(word)
+            if (!cache.add(word)) dict.add(word)
         }
         parentJob?.ensureActive()
         return dict
