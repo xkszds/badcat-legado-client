@@ -697,3 +697,13 @@
 - 真实调用链不变：`JsSourceBook.getContentBatchAwait → parseBadcatJsRawNovelHtmlBatchResponse → BookContent.analyzeJsRawNovelContent → BatchContentContext.saveTypedRawResponseContents`。旧 `getContentBatch/cacheContent(String)` ABI、单章协议、缓存 token/save owner、WAP 链均不变。
 - 新增回归源码覆盖批量单项 HTML 超限拒绝，并静态锁定批量解析器直接调用共享校验入口、不再构造并二次解析临时 JSON。测试未运行；未启动 CI、构建/APK 或设备验收。未访问停用服务器/外部网站，未修改原版 APK/DEX/原始数据或 workflow。
 - 下一条第五类专属编号：34。
+
+# 第五类专属编号 34｜JS 类型化原始响应先做结构化限额，避免无界 JSON 往返（2026-12-31）
+
+- 基线 main：`928cca18b878176b0ae38a4f4042b0b28a8bf6a2`；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 生产缺口：编号31–33虽然已在 GSON 解析后约束最终 URL、envelope、逐项 HTML 和累计 HTML，但 JS 类型化入口在到达这些限制前，`JsSourceEngine.normalizeJsResult()` 已先对整个 Rhino NativeObject/NativeArray 执行 `JSON.stringify`。恶意/异常 JS 返回对象可在长度门禁前制造大 JSON 字符串及转义膨胀；随后 parser 又构建一棵 GSON JsonObject 树，造成重复峰值分配。
+- 修复：单章 `getContentResponse` 和批量 `getContentBatchResponse` 对 Rhino Scriptable 返回对象增加专用结构化解析：在 Rhino context 内只读取 allowlist 字段；先限制 batch 项数、每项 bookUrl/URL/HTML 长度及累计 HTML，再构建 Kotlin typed response。对象返回不再经过 JSON.stringify/GSON 二次解析；显式返回 JSON 字符串的兼容形式仍使用原 bounded JSON parser。
+- JS dispatcher 仅在 typed 函数分支保留原始 Rhino 值；旧 `getContent()` 与旧 `getContentBatch()` 仍按原 Legado 字符串归一化 ABI。没有改变 mainJs 单次执行、函数优先级、Host 选择、PPRule→ReplaceRule→token-owned save、失败章节回退或 WAP 独立链。
+- 回归源码新增 Rhino 对象单章/批量解析、超限 HTML 早拒绝及 dispatcher 原始值保留检查；NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：35。

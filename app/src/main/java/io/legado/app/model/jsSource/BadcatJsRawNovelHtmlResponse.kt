@@ -3,6 +3,16 @@ package io.legado.app.model.jsSource
 import com.google.gson.JsonObject
 import io.legado.app.utils.GSON
 import java.net.URI
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import org.htmlunit.corejs.javascript.Context
+import org.htmlunit.corejs.javascript.NativeArray
+import org.htmlunit.corejs.javascript.Scriptable
+import org.htmlunit.corejs.javascript.ScriptableObject
+import org.htmlunit.corejs.javascript.Wrapper
+import org.htmlunit.corejs.javascript.Undefined
+import com.script.rhino.RhinoContext
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Explicit opt-in response from a JS book source. Legacy getContent() strings
@@ -100,4 +110,118 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
         result += BadcatJsRawNovelHtmlBatchItem(index, bookUrl, response)
     }
     return result
+}
+
+
+/**
+ * Typed JS response objects are inspected in-place before any JSON serialization.
+ * This keeps the existing JSON-string form compatible while preventing an oversized
+ * Scriptable result from being expanded into a second, potentially much larger string.
+ */
+internal fun parseBadcatJsRawNovelHtmlResponseValue(
+    value: Any?,
+    coroutineContext: CoroutineContext?,
+): BadcatJsRawNovelHtmlResponse? {
+    val unwrapped = unwrapBadcatJsValue(value)
+    return when (unwrapped) {
+        is String -> parseBadcatJsRawNovelHtmlResponse(unwrapped)
+        is CharSequence -> parseBadcatJsRawNovelHtmlResponse(unwrapped.toString())
+        is Scriptable -> withBadcatJsValueContext(coroutineContext) {
+            if (unwrapped is NativeArray) return@withBadcatJsValueContext null
+            val protocol = scriptString(unwrapped, "protocol")
+            if (protocol != BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL) return@withBadcatJsValueContext null
+            val html = scriptString(unwrapped, "html") ?: return@withBadcatJsValueContext null
+            val url = scriptString(unwrapped, "url") ?: return@withBadcatJsValueContext null
+            createBadcatJsRawNovelHtmlResponse(html, url)
+        }
+        else -> null
+    }
+}
+
+internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
+    value: Any?,
+    coroutineContext: CoroutineContext?,
+): List<BadcatJsRawNovelHtmlBatchItem>? {
+    val unwrapped = unwrapBadcatJsValue(value)
+    if (unwrapped is String) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped)
+    if (unwrapped is CharSequence) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped.toString())
+    if (unwrapped !is Scriptable || unwrapped is NativeArray) return null
+    return withBadcatJsValueContext(coroutineContext) {
+        if (scriptString(unwrapped, "protocol") != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) {
+            return@withBadcatJsValueContext null
+        }
+        val entries = unwrapBadcatJsValue(ScriptableObject.getProperty(unwrapped, "chapters")) as? NativeArray
+            ?: return@withBadcatJsValueContext null
+        if (entries.length > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_ITEMS.toLong()) {
+            return@withBadcatJsValueContext null
+        }
+        val seen = hashSetOf<Int>()
+        var totalChars = 0L
+        val result = ArrayList<BadcatJsRawNovelHtmlBatchItem>(entries.length.toInt())
+        for (indexInArray in 0 until entries.length.toInt()) {
+            val item = unwrapBadcatJsValue(ScriptableObject.getProperty(entries, indexInArray)) as? Scriptable
+                ?: return@withBadcatJsValueContext null
+            if (item is NativeArray) return@withBadcatJsValueContext null
+            val chapterIndex = scriptInteger(item, "chapterIndex") ?: return@withBadcatJsValueContext null
+            if (!seen.add(chapterIndex)) return@withBadcatJsValueContext null
+            val bookUrl = scriptString(item, "bookUrl")
+                ?.takeIf { it.length <= 4096 && it.isNotBlank() }
+                ?: return@withBadcatJsValueContext null
+            val html = scriptString(item, "html") ?: return@withBadcatJsValueContext null
+            if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS || html.isBlank()) {
+                return@withBadcatJsValueContext null
+            }
+            totalChars += html.length.toLong()
+            if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS.toLong()) {
+                return@withBadcatJsValueContext null
+            }
+            val url = scriptString(item, "url") ?: return@withBadcatJsValueContext null
+            val response = createBadcatJsRawNovelHtmlResponse(html, url)
+                ?: return@withBadcatJsValueContext null
+            result += BadcatJsRawNovelHtmlBatchItem(chapterIndex, bookUrl, response)
+        }
+        result
+    }
+}
+
+private fun unwrapBadcatJsValue(value: Any?): Any? =
+    if (value is Wrapper) value.unwrap() else value
+
+private fun scriptString(value: Scriptable, key: String): String? =
+    when (val field = unwrapBadcatJsValue(ScriptableObject.getProperty(value, key))) {
+        is String -> field
+        is CharSequence -> field.toString()
+        else -> null
+    }
+
+private fun scriptInteger(value: Scriptable, key: String): Int? {
+    val number = unwrapBadcatJsValue(ScriptableObject.getProperty(value, key)) as? Number ?: return null
+    val numeric = number.toDouble()
+    if (!numeric.isFinite() || numeric < 0.0 || numeric > Int.MAX_VALUE.toDouble()) return null
+    if (numeric % 1.0 != 0.0) return null
+    return numeric.toInt()
+}
+
+private inline fun <T> withBadcatJsValueContext(
+    coroutineContext: CoroutineContext?,
+    block: () -> T,
+): T {
+    val cx = Context.enter() as RhinoContext
+    val previousCoroutineContext = cx.coroutineContext
+    val previousAllowScriptRun = cx.allowScriptRun
+    if (coroutineContext != null && coroutineContext[Job] != null) {
+        cx.coroutineContext = coroutineContext
+    }
+    cx.allowScriptRun = true
+    cx.recursiveCount++
+    try {
+        cx.checkRecursive()
+        coroutineContext?.ensureActive()
+        return block()
+    } finally {
+        cx.recursiveCount--
+        cx.allowScriptRun = previousAllowScriptRun
+        cx.coroutineContext = previousCoroutineContext
+        Context.exit()
+    }
 }

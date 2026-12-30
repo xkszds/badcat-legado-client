@@ -134,21 +134,29 @@ object JsSourceBook {
             return ChapterContentResult.LegacyText("")
         }
         val engine = JsSourceEngine(source, coroutineContext)
-        val result = engine.callOptionalFunctionOrFallback(
-            optionalName = if (allowRawResponse) "getContentResponse" else null,
+        val result = if (allowRawResponse) engine.callOptionalRawFunctionOrFallback(
+            optionalName = "getContentResponse",
             fallbackName = "getContent",
             args = listOf(
                 "chapter" to chapter,
                 "book" to book,
                 "nextChapterUrl" to nextChapterUrl,
             ),
-        )
+        ) else engine.callOptionalFunctionOrFallback(
+            optionalName = null,
+            fallbackName = "getContent",
+            args = listOf(
+                "chapter" to chapter,
+                "book" to book,
+                "nextChapterUrl" to nextChapterUrl,
+            ),
+        ).let { JsSourceEngine.RawOptionalCallResult(it.exists, null, it.value) }
         if (result.exists) {
-            val response = parseBadcatJsRawNovelHtmlResponse(result.value)
+            val response = parseBadcatJsRawNovelHtmlResponseValue(result.rawValue, coroutineContext)
                 ?: throw NoStackTraceException("JS源 getContentResponse 返回值不是有效的 Badcat 原始 HTML 响应")
             return ChapterContentResult.RawNovelHtml(response)
         }
-        val content = result.value.orEmpty()
+        val content = result.legacyValue.orEmpty()
         if (!chapter.isVolume && content.isBlank()) {
             throw ContentEmptyException("内容为空")
         }
@@ -182,7 +190,7 @@ object JsSourceBook {
             if (!call.exists) {
                 Debug.log(source.bookSourceUrl, "⇒JS源缺少 getContentBatchResponse/getContentBatch 函数,退回单章下载")
             } else if (call.rawResponse) {
-                val responses = parseBadcatJsRawNovelHtmlBatchResponse(call.value)
+                val responses = parseBadcatJsRawNovelHtmlBatchResponseValue(call.value, coroutineContext)
                     ?: throw NoStackTraceException("JS 批量原始 HTML 响应协议无效，拒绝回退或保存")
                 val resolved = responses.map { item ->
                     val chapter = batchContext.resolveChapter(item.chapterIndex, item.bookUrl)

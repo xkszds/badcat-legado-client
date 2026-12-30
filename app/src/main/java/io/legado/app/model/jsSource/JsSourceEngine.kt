@@ -108,7 +108,7 @@ class JsSourceEngine(
             val raw = compile(callExpr).eval(scope, coroutineContext)
             return BatchCallResult(
                 exists = true,
-                value = normalizeJsResult(raw, coroutineContext),
+                value = if (typedExists) raw else normalizeJsResult(raw, coroutineContext),
                 rawResponse = typedExists,
             )
         } finally {
@@ -173,6 +173,41 @@ class JsSourceEngine(
         )
     }
 
+    /**
+     * Opt-in raw-response dispatch. The selected raw function result remains a Rhino
+     * value so the bounded PPRule envelope parser can inspect only its declared fields.
+     * Legacy getContent() keeps the original string normalization path.
+     */
+    internal fun callOptionalRawFunctionOrFallback(
+        optionalName: String,
+        fallbackName: String,
+        args: List<Pair<String, Any?>>,
+    ): RawOptionalCallResult {
+        val scope = buildScope(args)
+        val optionalExists = ScriptableObject.getProperty(scope, optionalName) is JsFunction
+        val selectedName = if (optionalExists) optionalName else fallbackName
+        if (ScriptableObject.getProperty(scope, selectedName) !is JsFunction) {
+            throw NoStackTraceException("JS源缺少函数 $selectedName")
+        }
+        val callExpr = "$selectedName(${args.joinToString(", ") { it.first }})"
+        val raw = compile(callExpr).eval(scope, coroutineContext)
+        return if (optionalExists) {
+            RawOptionalCallResult(exists = true, rawValue = raw, legacyValue = null)
+        } else {
+            RawOptionalCallResult(
+                exists = false,
+                rawValue = null,
+                legacyValue = normalizeJsResult(raw, coroutineContext),
+            )
+        }
+    }
+
+    internal data class RawOptionalCallResult(
+        val exists: Boolean,
+        val rawValue: Any?,
+        val legacyValue: String?,
+    )
+
     internal data class OptionalCallResult(
         val exists: Boolean,
         val value: String?,
@@ -180,7 +215,7 @@ class JsSourceEngine(
 
     internal data class BatchCallResult(
         val exists: Boolean,
-        val value: String?,
+        val value: Any?,
         val rawResponse: Boolean,
     )
 

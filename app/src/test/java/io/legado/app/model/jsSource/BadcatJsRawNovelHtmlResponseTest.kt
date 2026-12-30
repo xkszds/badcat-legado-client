@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.htmlunit.corejs.javascript.Context
 import java.io.File
 
 class BadcatJsRawNovelHtmlResponseTest {
@@ -292,3 +293,68 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
 }
+    @Test
+    fun parsesTypedSingleResponseObjectWithoutJsonRoundTrip() {
+        val cx = Context.enter()
+        val value = try {
+            val scope = cx.initStandardObjects()
+            cx.evaluateString(
+                scope,
+                "({protocol:'badcat.pprule.raw-html.v1', html:'<article>正文</article>', url:'https://reader.example/chapter/1'})",
+                "typed-single-response-test",
+                1,
+                null,
+            )
+        } finally {
+            Context.exit()
+        }
+        val parsed = parseBadcatJsRawNovelHtmlResponseValue(value, null)
+        assertEquals("<article>正文</article>", parsed?.html)
+        assertEquals("https://reader.example/chapter/1", parsed?.url)
+    }
+
+    @Test
+    fun parsesTypedBatchObjectAndRejectsOversizedFieldsBeforeSerialization() {
+        val cx = Context.enter()
+        val values = try {
+            val scope = cx.initStandardObjects()
+            val valid = cx.evaluateString(
+                scope,
+                "({protocol:'badcat.pprule.raw-html-batch.v1', chapters:[" +
+                    "{chapterIndex:7, bookUrl:'book://one', html:'<p>A</p>', url:'https://reader.example/a'}," +
+                    "{chapterIndex:8, bookUrl:'book://one', html:'<p>B</p>', url:'https://reader.example/b'}]})",
+                "typed-batch-response-test",
+                1,
+                null,
+            )
+            val oversized = cx.evaluateString(
+                scope,
+                "({protocol:'badcat.pprule.raw-html.v1', html:'x'.repeat(" +
+                    "${BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS + 1}), url:'https://reader.example/a'})",
+                "typed-oversized-response-test",
+                1,
+                null,
+            )
+            valid to oversized
+        } finally {
+            Context.exit()
+        }
+        val parsed = parseBadcatJsRawNovelHtmlBatchResponseValue(values.first, null)
+        assertEquals(listOf(7, 8), parsed?.map { it.chapterIndex })
+        assertNull(parseBadcatJsRawNovelHtmlResponseValue(values.second, null))
+    }
+
+    @Test
+    fun typedJsDispatchPreservesRawObjectsUntilBoundedParser() {
+        val engine = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
+        val book = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val dispatchStart = engine.indexOf("internal fun callContentBatch(")
+        val dispatchEnd = engine.indexOf("    /** 调用顶层函数", dispatchStart)
+        val dispatch = engine.substring(dispatchStart, dispatchEnd)
+        assertTrue(dispatch.contains("if (typedExists) raw else normalizeJsResult(raw, coroutineContext)"))
+        assertTrue(engine.contains("callOptionalRawFunctionOrFallback"))
+        assertTrue(book.contains("parseBadcatJsRawNovelHtmlResponseValue(result.rawValue, coroutineContext)"))
+        assertTrue(book.contains("parseBadcatJsRawNovelHtmlBatchResponseValue(call.value, coroutineContext)"))
+    }
+
+
