@@ -32,11 +32,12 @@ These instructions are persistent requirements for all future work on this repos
 ## Fast-start / bounded reading (mandatory)
 - At the start of every task, read this file and `docs/LEGADO-CORE-QUICK-START.md`.
 - Read `docs/project-completion-checklist.md` only at its quick status summary and latest dated update; do not load the full historical document by default.
-- Read `docs/PROJECT-TASK-CATEGORIES.md` for authoritative five-category boundaries; read `02-READER-INDEX.md` for second-category reader work; read `03-LEGADO-RUNTIME-INDEX.md` for third-category Legado runtime work and `03-LEGADO-CI-SUMMARY.md` for its concise purpose/current status. Do not open old per-CI ledgers; they have been removed from the working tree. Use Git history or native Actions records only when a specific historical fact is necessary.
+- Read `docs/PROJECT-TASK-CATEGORIES.md` for authoritative five-category boundaries. For second-category reader work, resolve and read the latest numbered `docs/task-registers/02-READER-*.md` record; the referenced standalone `02-READER-INDEX.md` is not present in current main. For third-category runtime work, read `docs/task-registers/03-LEGADO-RUNTIME.md` and the latest relevant numbered `03-LEGADO-RUNTIME-*.md` record; the referenced standalone `03-LEGADO-RUNTIME-INDEX.md` is not present. For fifth-category PPRule work, read `docs/task-registers/05-PPRULE.md` and `docs/badcat-original-purification-evidence.md`.
 - For Legado nested AJAX/PoC-3 work, consult only the relevant sections (§21.4–§24) of `docs/audits/legado-runtime-poc3-service-contract-map.md` before touching related code.
 - For Phase 2 compatibility audits, read `docs/audits/legado-core-exclusions.md` and reopen an excluded area only when its recorded reopen condition is met; keep new exclusions in that index rather than duplicating audits.
 - Record each Phase 2 area excluded after upstream comparison in that index with the pinned scope, current implementation, evidence/tests, validation status, and reopen condition; do not repeat an exclusion audit without a recorded reopen trigger.
-- The quick-start document is the compact current-state source; after a task, update it and the full checklist's dated log. Keep only concise third-category scope/purpose/status in `03-LEGADO-CI-SUMMARY.md`; do not recreate verbose per-CI ledgers or duplicate run logs.
+- There is currently no `docs/03-LEGADO-CI-SUMMARY.md` in main. Do not treat that missing file as a prerequisite or recreate verbose per-CI ledgers; use native Actions records only when a specific historical fact or explicitly authorized validation requires them.
+- The quick-start document is the compact current-state source; after a task, update it and the full checklist's dated log.
 
 ## 五大类唯一归属规则
 
