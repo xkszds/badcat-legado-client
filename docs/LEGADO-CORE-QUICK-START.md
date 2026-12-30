@@ -1,10 +1,11 @@
+- 最新编号64：将请求 Job 从 ContentProcessor 传入原版段落重排算法，并贯穿字典匹配、引号扫描、段落重建和句末索引 helper；长扫描可响应取消。新增预取消单元与生产 contract 回归源码，NOT RUN。固定上游算法不带 Job，本项不改变段落/随机切分语义。下一编号65。
 - 最新编号63：修复重复标题回退匹配遗漏请求 Job 的调用点；首次与第二次 matcher 现在都使用取消感知字符序列，生产 contract 锁定两个调用均传递 parent Job。测试源码 NOT RUN；固定上游 matcher 不含请求 Job，此为应用请求生命周期增强。下一编号64。
 - 最新编号62：将请求 Job 贯穿 Legado 同步正文格式化各阶段，修复简繁转换吞取消、无规则路径取消后仍返回、标题匹配/HTML/逐行与段落遍历缺少取消检查，并确保取消优先于超时规则持久化禁用；新增预取消单元与生产 contract 回归源码，NOT RUN。固定上游同步格式化不带请求 Job，本项只增强 Badcat 有 Job 的生产调用。下一编号63。
 - 最新编号61：修复 Legado 章节标题与正文 ReplaceRule、去重标题异常边界吞掉 CancellationException；原生阅读请求 Job 已接入同步替换桥接，新增同步 JS/regex 父 Job 取消回归源码，NOT RUN。未运行测试/构建/CI/设备验收；下一编号62。
 - 最新编号60：只读 DEX 审计 PC/WAP URL 转换与 Referer 字段调用点。trans2PcList 只发现搜索 helper 调用，trans2WapContent 无静态调用点；PC2WAP 的其他已见调用位于漫画分支；小说 1,425 条规则均未启用 isNotUseReferer。当前小说双链不接入 URL 改写或改变 Referer。未运行测试/构建/CI/设备验收；下一编号61。
 # 2026-12-31｜第五类小说 PPRule 当前状态
 
-- 编号59：按原版小说静态 pageRule 证据关闭 WAP Canvas 原版兼容阻塞；小说调用点无 nextPageRule/pageJs/pageJsForSingleHtml 消费者，多响应分页列为未来扩展而非原版兼容门槛。生产链源码复核完成，测试/构建/CI/设备验收未运行；当时下一编号60，现已连续登记至编号62，当前下一编号64。
+- 编号59：按原版小说静态 pageRule 证据关闭 WAP Canvas 原版兼容阻塞；小说调用点无 nextPageRule/pageJs/pageJsForSingleHtml 消费者，多响应分页列为未来扩展而非原版兼容门槛。生产链源码复核完成，测试/构建/CI/设备验收未运行；当时下一编号60，现已连续登记至编号64，当前下一编号65。
 - 最新编号58：Legado ReplaceRule 正则/JS 超时后禁用规则但保留最后一次成功的章节正文，不再把规则名和异常堆栈写入正文；已补单元测试与生产 contract 回归源码，未运行测试。下一编号59。
 - 最新编号57：离线 PPRule Host 与 JS typed 单章/批量最终 URL 规范化均只允许单个 DNS 根点，拒绝连续尾点/内部空标签，避免 `trimEnd('.')` 将畸形域名折叠成有效 Host；回归源码已补，未运行测试。下一编号58。
 - 编号56：JS typed raw-HTML 最终 URL 对 ASCII 与 Unicode DNS Host 统一执行离线目录相同的 IDNA STD3、253字符上限和根点归一校验；IPv6 字面量独立处理并拒绝 zone id。新增单章/批量边界回归源码，未运行测试。

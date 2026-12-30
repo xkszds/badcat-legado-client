@@ -1,6 +1,8 @@
 package io.legado.app.help.book
 
 import java.util.regex.Pattern
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlin.math.max
 import kotlin.math.min
 
@@ -14,14 +16,18 @@ object ContentHelp {
      * @param chapterName 标题
      * @return
      */
-    fun reSegment(content: String, chapterName: String): String {
+    fun reSegment(content: String, chapterName: String, parentJob: Job? = null): String {
+        parentJob?.ensureActive()
+        parentJob?.ensureActive()
         var content1 = content
-        val dict = makeDict(content1)
+        val dict = makeDict(content1, parentJob)
+        parentJob?.ensureActive()
         var p = content1
             .replace("&quot;".toRegex(), "“")
             .replace("[:：]['\"‘”“]+".toRegex(), "：“")
             .replace("[\"”“]+\\s*[\"”“][\\s\"”“]*".toRegex(), "”\n“")
             .split("\n(\\s*)".toRegex()).toTypedArray()
+        parentJob?.ensureActive()
 
         //初始化StringBuilder的长度,在原content的长度基础上做冗余
         var buffer = StringBuilder((content1.length * 1.15).toInt())
@@ -34,6 +40,7 @@ object ContentHelp {
 
         //如果原文存在分段错误，需要把段落重新黏合
         for (i in 1 until p.size) {
+            parentJob?.ensureActive()
             if (match(MARK_SENTENCES_END, buffer.last())
                 || (match(MARK_QUOTATION_RIGHT, buffer.last())
                         && match(MARK_SENTENCES_END, buffer[buffer.lastIndex - 1]))
@@ -59,16 +66,20 @@ object ContentHelp {
             .split("\n".toRegex()).toTypedArray()
         buffer = StringBuilder((content1.length * 1.15).toInt())
         for (s in p) {
+            parentJob?.ensureActive()
             buffer.append("\n")
-            buffer.append(findNewLines(s, dict))
+            buffer.append(findNewLines(s, dict, parentJob))
         }
-        buffer = reduceLength(buffer)
+        parentJob?.ensureActive()
+        buffer = reduceLength(buffer, parentJob)
+        parentJob?.ensureActive()
         content1 = (buffer.toString() //         处理章节头部空格和换行
             .replaceFirst("^\\s+".toRegex(), "")
             .replace("\\s*[\"”“]+\\s*[\"”“][\\s\"”“]*".toRegex(), "”\n“")
             .replace("[:：][”“\"\\s]+".toRegex(), "：“")
             .replace("\n[\"“”]([^\n\"“”]+)([,:，：][\"”“])([^\n\"“”]+)".toRegex(), "\n$1：“$3")
             .replace("\n(\\s*)".toRegex(), "\n"))
+        parentJob?.ensureActive()
         return content1
     }
 
@@ -81,28 +92,32 @@ object ContentHelp {
      * @param str
      * @return
      */
-    private fun reduceLength(str: StringBuilder): StringBuilder {
+    private fun reduceLength(str: StringBuilder, parentJob: Job?): StringBuilder {
+        parentJob?.ensureActive()
         val p = str.toString().split("\n".toRegex()).toTypedArray()
         val l = p.size
         val b = BooleanArray(l)
         for (i in 0 until l) {
+            parentJob?.ensureActive()
             b[i] = p[i].matches(PARAGRAPH_DIAGLOG)
         }
         var dialogue = 0
         for (i in 0 until l) {
+            parentJob?.ensureActive()
             if (b[i]) {
                 if (dialogue < 0) dialogue = 1 else if (dialogue < 2) dialogue++
             } else {
                 if (dialogue > 1) {
-                    p[i] = splitQuote(p[i])
+                    p[i] = splitQuote(p[i], parentJob)
                     dialogue--
                 } else if (dialogue > 0 && i < l - 2) {
-                    if (b[i + 1]) p[i] = splitQuote(p[i])
+                    if (b[i + 1]) p[i] = splitQuote(p[i], parentJob)
                 }
             }
         }
         val string = StringBuilder()
         for (i in 0 until l) {
+            parentJob?.ensureActive()
             string.append('\n')
             string.append(p[i])
             //System.out.print(" "+b[i]);
@@ -112,16 +127,17 @@ object ContentHelp {
     }
 
     // 强制切分进入对话模式后，未构成 “xxx” 形式的段落
-    private fun splitQuote(str: String): String {
+    private fun splitQuote(str: String, parentJob: Job?): String {
+        parentJob?.ensureActive()
         val length = str.length
         if (length < 3) return str
         if (match(MARK_QUOTATION, str[0])) {
-            val i = seekIndex(str, MARK_QUOTATION, 1, length - 2, true) + 1
+            val i = seekIndex(str, MARK_QUOTATION, 1, length - 2, true, parentJob) + 1
             if (i > 1) if (!match(MARK_QUOTATION_BEFORE, str[i - 1])) {
                 return "${str.take(i)}\n${str.substring(i)}"
             }
         } else if (match(MARK_QUOTATION, str[length - 1])) {
-            val i = length - 1 - seekIndex(str, MARK_QUOTATION, 1, length - 2, false)
+            val i = length - 1 - seekIndex(str, MARK_QUOTATION, 1, length - 2, false, parentJob)
             if (i > 1) {
                 if (!match(MARK_QUOTATION_BEFORE, str[i - 1])) {
                     return "${str.take(i)}\n${str.substring(i)}"
@@ -144,17 +160,21 @@ object ContentHelp {
         offset: Int,
         min: Int,
         gain: Int,
-        tigger: Int
+        tigger: Int,
+        parentJob: Job?,
     ): ArrayList<Int> {
+        parentJob?.ensureActive()
         val result = ArrayList<Int>()
-        val arrayEnd = seekIndexes(str, MARK_SENTENCES_END_P, 0, str.length - 2, true)
-        val arrayMid = seekIndexes(str, MARK_SENTENCES_MID, 0, str.length - 2, true)
+        val arrayEnd = seekIndexes(str, MARK_SENTENCES_END_P, 0, str.length - 2, true, parentJob)
+        val arrayMid = seekIndexes(str, MARK_SENTENCES_MID, 0, str.length - 2, true, parentJob)
         if (arrayEnd.size < tigger && arrayMid.size < tigger * 3) return result
         var j = 0
         var i = min
         while (i < arrayEnd.size) {
+            parentJob?.ensureActive()
             var k = 0
             while (j < arrayMid.size) {
+                parentJob?.ensureActive()
                 if (arrayMid[j] < arrayEnd[i]) k++
                 j++
             }
@@ -168,7 +188,8 @@ object ContentHelp {
     }
 
     // 对内容重新划分段落.输入参数str已经使用换行符预分割
-    private fun findNewLines(str: String, dict: List<String>): String {
+    private fun findNewLines(str: String, dict: List<String>, parentJob: Job?): String {
+        parentJob?.ensureActive()
         val string = StringBuilder(str)
         // 标记string中每个引号的位置.特别的，用引号进行列举时视为只有一对引号。 如：“锅”、“碗”视为“锅、碗”，从而避免误断句。
         val arrayQuote: MutableList<Int> = ArrayList()
@@ -183,6 +204,7 @@ object ContentHelp {
         val mod = IntArray(str.length)
         var waitClose = false
         for (i in str.indices) {
+            parentJob?.ensureActive()
             val c = str[i]
             if (match(MARK_QUOTATION, c)) {
                 val size = arrayQuote.size
@@ -235,7 +257,7 @@ object ContentHelp {
                             if (match(MARK_SENTENCES_END_P, charB2)) {
                                 insN.add(p - 1)
                             } else if (!match("的", charB2)) {
-                                val lastEnd = seekLast(str, MARK_SENTENCES_END, i, lastQuote)
+                                val lastEnd = seekLast(str, MARK_SENTENCES_END, i, lastQuote, parentJob)
                                 if (lastEnd > 0) insN.add(lastEnd) else insN.add(lastQuote)
                             }
                         }
@@ -264,6 +286,7 @@ object ContentHelp {
         if (size > 0) {
             //第1次遍历array_quote，令其元素的值不为0
             for (i in 0 until size) {
+                parentJob?.ensureActive()
                 if (mod[i] > 0) {
                     opend = true
                 } else if (mod[i] < 0) {
@@ -300,6 +323,7 @@ object ContentHelp {
                 loop2Mod1 = 0
             }
             while (i < size) {
+                parentJob?.ensureActive()
                 j = arrayQuote[i] - 1
                 loop2Mod2 = mod[i]
                 if (loop2Mod1 < 0 && loop2Mod2 > 0) {
@@ -318,12 +342,14 @@ object ContentHelp {
         // 由于目前没有插入、的列表，无法解决 “xx”、“xx”“xx” 被插入换行的问题
         val insN1 = ArrayList<Int>()
         for (i in insN) {
+            parentJob?.ensureActive()
             if (match("\"'”“", string[i])) {
                 val start: Int = seekLast(
                     str,
                     "\"'”“",
                     i - 1,
-                    i - WORD_MAX_LENGTH
+                    i - WORD_MAX_LENGTH,
+                    parentJob,
                 )
                 if (start > 0) {
                     val word = str.substring(start + 1, i)
@@ -357,6 +383,7 @@ object ContentHelp {
             var min = 0
             var trigger = 2
             for (i in arrayQuote.indices) {
+                parentJob?.ensureActive()
                 val qutoe = arrayQuote[i]
                 if (qutoe > 0) {
                     gain = 4
@@ -370,35 +397,37 @@ object ContentHelp {
 
 //            把引号前的换行符与内容相间插入
                 while (j < insN.size) {
+                    parentJob?.ensureActive()
 
 //                如果下一个换行符在当前引号前，那么需要此次处理.如果紧挨当前引号，需要考虑插入引号的情况
                     if (nextLine >= qutoe) break
                     nextLine = insN[j]
                     if (progress < nextLine) {
                         subs = string.substring(progress, nextLine)
-                        insN.addAll(forceSplit(subs, progress, min, gain, trigger))
+                        insN.addAll(forceSplit(subs, progress, min, gain, trigger, parentJob))
                         progress = nextLine + 1
                     }
                     j++
                 }
                 if (progress < qutoe) {
                     subs = string.substring(progress, qutoe + 1)
-                    insN.addAll(forceSplit(subs, progress, min, gain, trigger))
+                    insN.addAll(forceSplit(subs, progress, min, gain, trigger, parentJob))
                     progress = qutoe + 1
                 }
             }
             while (j < insN.size) {
+                parentJob?.ensureActive()
                 nextLine = insN[j]
                 if (progress < nextLine) {
                     subs = string.substring(progress, nextLine)
-                    insN.addAll(forceSplit(subs, progress, min, gain, trigger))
+                    insN.addAll(forceSplit(subs, progress, min, gain, trigger, parentJob))
                     progress = nextLine + 1
                 }
                 j++
             }
             if (progress < string.length) {
                 subs = string.substring(progress, string.length)
-                insN.addAll(forceSplit(subs, progress, min, gain, trigger))
+                insN.addAll(forceSplit(subs, progress, min, gain, trigger, parentJob))
             }
         }
 
@@ -407,6 +436,7 @@ object ContentHelp {
         val insQuote = BooleanArray(size)
         opend = false
         for (i in 0 until size) {
+            parentJob?.ensureActive()
             val p = arrayQuote[i]
             if (mod[i] > 0) {
                 string.setCharAt(p, '“')
@@ -432,10 +462,12 @@ object ContentHelp {
         var nextLine = -1
         if (insN.isNotEmpty()) nextLine = insN[j]
         for (i in arrayQuote.indices) {
+            parentJob?.ensureActive()
             val quote = arrayQuote[i]
 
 //            把引号前的换行符与内容相间插入
             while (j < insN.size) {
+                parentJob?.ensureActive()
 
 //                如果下一个换行符在当前引号前，那么需要此次处理.如果紧挨当前引号，需要考虑插入引号的情况
                 if (nextLine >= quote) break
@@ -457,6 +489,7 @@ object ContentHelp {
             }
         }
         while (j < insN.size) {
+            parentJob?.ensureActive()
             nextLine = insN[j]
             if (progress <= nextLine) {
                 buffer.append(string, progress, nextLine + 1)
@@ -477,7 +510,8 @@ object ContentHelp {
      * @param str
      * @return 词条列表
      */
-    private fun makeDict(str: String): List<String> {
+    private fun makeDict(str: String, parentJob: Job?): List<String> {
+        parentJob?.ensureActive()
 
         // 引号中间不包含任何标点
         val patten = Pattern.compile(
@@ -487,15 +521,17 @@ object ContentHelp {
           """.trimIndent()
         )
         //Pattern patten = Pattern.compile("(?<=[\"'”“])([^\n\"'”“]{1,16})(?=[\"'”“])");
-        val matcher = patten.matcher(str)
+        val matcher = patten.matcher(parentJob?.let { CancellationAwareCharSequence(str, it) } ?: str)
         val cache: MutableList<String> = ArrayList()
         val dict: MutableList<String> = ArrayList()
         while (matcher.find()) {
+            parentJob?.ensureActive()
             val word = matcher.group()
             if (cache.contains(word)) {
                 if (!dict.contains(word)) dict.add(word)
             } else cache.add(word)
         }
+        parentJob?.ensureActive()
         return dict
     }
 
@@ -514,8 +550,10 @@ object ContentHelp {
         key: String,
         from: Int,
         to: Int,
-        inOrder: Boolean
+        inOrder: Boolean,
+        parentJob: Job?,
     ): ArrayList<Int> {
+        parentJob?.ensureActive()
         val list = ArrayList<Int>()
         if (str.length - from < 1) return list
         var i = 0
@@ -524,6 +562,7 @@ object ContentHelp {
         if (to > 0) t = min(t, to)
         var c: Char
         while (i < t) {
+            parentJob?.ensureActive()
             c = if (inOrder) str[i] else str[str.length - i - 1]
             if (key.indexOf(c) != -1) {
                 if (list.isNotEmpty() && i - list.last() == 1) {
@@ -546,7 +585,8 @@ object ContentHelp {
      * @param to   匹配到哪个字符（不包含此字符）默认0
      * @return 位置（正向计算)
      */
-    private fun seekLast(str: String, key: String, from: Int, to: Int): Int {
+    private fun seekLast(str: String, key: String, from: Int, to: Int, parentJob: Job?): Int {
+        parentJob?.ensureActive()
         if (str.length - from < 1) return -1
         var i = str.lastIndex
         if (from < i && i > 0) i = from
@@ -554,6 +594,7 @@ object ContentHelp {
         if (to > 0) t = to
         var c: Char
         while (i > t) {
+            parentJob?.ensureActive()
             c = str[i]
             if (key.indexOf(c) != -1) {
                 return i
@@ -573,7 +614,8 @@ object ContentHelp {
      * @param inOrder 是否从正向开始匹配
      * @return 返回最短距离, 注意不是str的char的下标
      */
-    private fun seekIndex(str: String, key: String, from: Int, to: Int, inOrder: Boolean): Int {
+    private fun seekIndex(str: String, key: String, from: Int, to: Int, inOrder: Boolean, parentJob: Job?): Int {
+        parentJob?.ensureActive()
         if (str.length - from < 1) return -1
         var i = 0
         if (from > 0) i = from
@@ -581,6 +623,7 @@ object ContentHelp {
         if (to > 0) t = min(t, to)
         var c: Char
         while (i < t) {
+            parentJob?.ensureActive()
             c = if (inOrder) str[i] else str[str.length - i - 1]
             if (key.indexOf(c) != -1) {
                 return i

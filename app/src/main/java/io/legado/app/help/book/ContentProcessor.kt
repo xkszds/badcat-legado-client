@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.regex.Pattern
 
-private class CancellationAwareCharSequence(
+internal class CancellationAwareCharSequence(
     private val delegate: CharSequence,
     private val parentJob: Job,
 ) : CharSequence {
@@ -225,7 +225,7 @@ class ContentProcessor private constructor(
             }
             parentJob?.ensureActive()
             if (reSegment && book.getReSegment()) {
-                mContent = ContentHelp.reSegment(mContent, chapter.title)
+                mContent = ContentHelp.reSegment(mContent, chapter.title, parentJob)
                 parentJob?.ensureActive()
             }
             if (chineseConvert) {

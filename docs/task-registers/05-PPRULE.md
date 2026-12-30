@@ -1,3 +1,13 @@
+# 第五类专属编号 64｜段落重排算法传播请求取消（2026-12-31）
+
+- 基线 main：`4d527cfff19ee79a4102d42241e83663c1128759`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：编号62/63已为 ContentProcessor 的阶段处理和重复标题 matcher 接入请求 Job，但固定上游 `ContentHelp.reSegment()` 的段落重排算法仍独立运行：字典正则扫描、引号/段落遍历、句末/句中标点索引、对话段落修正及换行位置计算均未检查请求取消。长章节被取消后仍可能继续占用 CPU，直到整篇重排结束才返回到外层检查。
+- 修复：为 `ContentHelp.reSegment` 增加可选 parent Job，并由生产 `ContentProcessor.getContent()` 传入当前请求 Job；将 Job 贯穿 makeDict、findNewLines、reduceLength、splitQuote、forceSplit、seekIndexes、seekLast、seekIndex。所有扫描循环及算法阶段检查取消；字典 Pattern matcher 使用共享 `CancellationAwareCharSequence`，字符访问时可中断。无 Job 的既有调用仍走原算法；不更改正则、段落文本、随机切分策略或输出语义。
+- 回归：新增预取消段落重排单元测试；生产 contract 锁定 ContentProcessor → ContentHelp 真实调用、Job 传递和内部扫描取消检查。测试源码已补，NOT RUN。
+- 上游差异：固定上游 `ContentHelp.reSegment(content, chapterName)` 没有 Job 参数；本项只为 Badcat 已有请求生命周期补充取消传播，不改动固定上游正常输入输出语义。只影响 Legado 书源正文格式化，不改变独立 WAP 搜索链。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：65。
+
 # 第五类专属编号 63｜重复标题第二次匹配传递请求取消（2026-12-31）
 
 - 基线 main：`73931d310bdd5768da6d4015b6a429c036389c95`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -84,7 +94,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–63；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–64；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
