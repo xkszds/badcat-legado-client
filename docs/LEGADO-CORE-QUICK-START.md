@@ -1,5 +1,6 @@
 # 2026-12-31｜第五类小说 PPRule 当前状态
 
+- 最新编号58：Legado ReplaceRule 正则/JS 超时后禁用规则但保留最后一次成功的章节正文，不再把规则名和异常堆栈写入正文；已补回归源码，未运行测试。下一编号59。
 - 最新编号57：离线 PPRule Host 与 JS typed 单章/批量最终 URL 规范化均只允许单个 DNS 根点，拒绝连续尾点/内部空标签，避免 `trimEnd('.')` 将畸形域名折叠成有效 Host；回归源码已补，未运行测试。下一编号58。
 - 编号56：JS typed raw-HTML 最终 URL 对 ASCII 与 Unicode DNS Host 统一执行离线目录相同的 IDNA STD3、253字符上限和根点归一校验；IPv6 字面量独立处理并拒绝 zone id。新增单章/批量边界回归源码，未运行测试。
 - 编号55：JS typed raw-HTML 最终 URL 的 Unicode IDN Host 长度与离线 PPRule 目录保持一致；去掉可选根点后最多253字符，超长域名在 envelope 入口拒绝。回归源码已补，未运行测试。
