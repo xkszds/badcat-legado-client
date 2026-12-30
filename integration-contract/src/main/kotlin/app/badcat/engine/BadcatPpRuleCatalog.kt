@@ -19,7 +19,7 @@ class BadcatPpRuleCatalog private constructor(
     rawResponse: ByteArray,
     coroutineContext: CoroutineContext,
 ) {
-    private val wireBytes = rawResponse.copyOf()
+    private val wireBytes = rawResponse.copyOf().also { coroutineContext.ensureActive() }
     // Keep private rule models isolated from mutable ByteArray fields exposed by
     // protobuf unknown-field preservation. Public accessors always return copies.
     private val catalogItems: List<BadcatPpConfigItem> =
@@ -58,7 +58,7 @@ class BadcatPpRuleCatalog private constructor(
                 "Badcat PPRule catalog contains ambiguous duplicate host entries",
             )
         }
-        return EngineResult.Success(matches.singleOrNull()?.let(::copyConfigItem))
+        return EngineResult.Success(matches.singleOrNull()?.let { copyConfigItem(it) })
     }
 
     private fun copyConfigItem(
@@ -67,7 +67,7 @@ class BadcatPpRuleCatalog private constructor(
     ): BadcatPpConfigItem {
         coroutineContext.ensureActive()
         return item.copy(
-        listRule = item.listRule?.let { copyRule(it, coroutineContext) },
+            listRule = item.listRule?.let { copyRule(it, coroutineContext) },
             contentRule = item.contentRule?.let { copyRule(it, coroutineContext) },
             bookNameRule = item.bookNameRule?.let { copyRule(it, coroutineContext) },
             authorRule = item.authorRule?.let { copyRule(it, coroutineContext) },
