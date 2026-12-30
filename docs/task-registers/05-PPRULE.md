@@ -1,3 +1,15 @@
+# 第五类专属编号 60｜原版 PC/WAP URL 转换与 Referer 字段调用点审计（2026-12-31）
+
+- 证据输入：只读 Library 文件 `com.hhm.verticalsearch.zip`，SHA-256 `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`；本地只读解包，覆盖 classes.dex 至 classes6.dex 六份业务 DEX（classes7.dex 仅为空兼容类）。
+- 方法级结果：`TransEngine.trans2PcList(String)` 读取 Host 的 `WAP2PC` 规则，并出现 Pattern/Matcher/find/group/replaceFirst 调用；六份业务 DEX 中唯一直接调用点位于 `com.search.verticalsearch.search.b.d.f.f(String)`。该包装方法被同类合成 lambda 引用。它不是 `TransEngine.transList/transContent` 小说目录/正文解析器的调用步骤。
+- `TransEngine.trans2WapContent(String)` 读取 `PC2WAP` 规则并委托独立 helper；在六份业务 DEX 的静态 invoke 扫描中未发现直接调用点。另有 `PC2WAP` getter 调用出现在 `transComicList/transComicContent`，不得据此把转换接入小说链。
+- `PPConfigItem.getIsNotUseReferer()` 的非生成类调用点只在 `com.reader.reader.control.j$1.getRules()` 的规则加载/Host 集合构建流程；未发现它被 `TransEngine.transList/transContent` 小说调用链直接消费。原版 `trans.proto` 的 1,425 条小说 dataType=0 记录中，该字段全部为 false。
+- 结论：字段号与原始值继续解码、保留；当前没有证据支持在 Badcat 网页小说详情/目录/正文链或 Legado raw-HTML PPRule 链中执行 PC/WAP URL 改写，亦没有小说 Host 需要通过该字段关闭 Referer。两条小说链继续使用各自已验证的最终响应 URL 与请求上下文；不新增 URL 改写、不改变 Referer、不推断漫画/搜索 UI 之外的行为。
+- 本条为只读 DEX 调用点审计与范围确认，不新增生产代码或回归源码；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收。未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据或 workflow。
+- 下一条第五类专属编号：61。
+
+---
+
 # 第五类专属编号 59｜按原版小说静态 pageRule 语义关闭 WAP Canvas 阅读链兼容性阻塞（2026-12-31）
 
 - 基线：本次从 main 读取；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -40,7 +52,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–59；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–60；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 

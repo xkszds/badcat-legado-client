@@ -409,3 +409,15 @@ The older dated entries above are historical checkpoints. Their statements that 
 - The typed raw-HTML final-URL parser now applies the offline PPRule catalog's IDNA STD3 and 253-character normalized DNS-host checks to both ASCII and Unicode DNS names, not only the Unicode fallback branch. A trailing root dot is excluded from the length check and retained in the URL.
 - IPv6 literals remain outside the DNS length limit; zone identifiers are rejected consistently with the offline catalog. Single and batch typed envelopes share the same validator.
 - Regression sources cover the exact 253/254 ASCII boundary, root-dot handling, STD3-invalid ASCII host, IPv6 literal/zone ID, and batch rejection. NOT RUN.
+
+
+## PC/WAP URL conversion and Referer call-site audit (2026-12-31, read-only DEX)
+
+The companion DEX ZIP was re-opened read-only and its SHA-256 was verified as `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`. Static method/code-item scanning covered the six non-empty business DEX files (`classes.dex` through `classes6.dex`); `classes7.dex` contains only the empty compatibility class.
+
+- `TransEngine.trans2PcList(String)` reads the host's `WAP2PC` rule and uses Java regex Pattern/Matcher operations, including find/group/replaceFirst. Its only direct invoke call-site found across the six business DEX files is `com.search.verticalsearch.search.b.d.f.f(String)`; that wrapper is referenced by a synthetic lambda in the same helper class. This is not a call from the novel `TransEngine.transList/transContent` page-rule extraction methods.
+- `TransEngine.trans2WapContent(String)` reads the `PC2WAP` rule and delegates to a separate helper, but no direct invoke call-site was found in the six business DEX files. Other observed `getPc2WapRule()` call-sites include `transComicList/transComicContent`; these do not establish novel URL-conversion behavior.
+- The only non-generated call-site for `PPConfigItem.getIsNotUseReferer()` is `com.reader.reader.control.j$1.getRules()`, while it loads the rule asset and builds a Host collection. It is not called from the novel `transList/transContent` methods. Independent original-asset statistics show all 1,425 novel dataType=0 records have `isNotUseReferer=false`.
+- Scope conclusion: preserve and decode the wire fields, but do not apply PC/WAP URL rewriting or suppress Referer in either current novel PPRule path based only on field names. The browser-search and Legado source paths retain their own verified final-URL/request-context behavior. No manga/video behavior is enabled by this audit.
+- This is static DEX evidence only; no production source/test change, Gradle/test/build/CI/APK/device acceptance, server access, or modification of the original APK/DEX/data.
+

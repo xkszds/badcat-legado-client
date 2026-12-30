@@ -1,3 +1,4 @@
+- 最新编号60：只读 DEX 审计 PC/WAP URL 转换与 Referer 字段调用点。trans2PcList 只发现搜索 helper 调用，trans2WapContent 无静态调用点；PC2WAP 的其他已见调用位于漫画分支；小说 1,425 条规则均未启用 isNotUseReferer。当前小说双链不接入 URL 改写或改变 Referer。未运行测试/构建/CI/设备验收；下一编号61。
 # 2026-12-31｜第五类小说 PPRule 当前状态
 
 - 最新编号59：按原版小说静态 pageRule 证据关闭 WAP Canvas 原版兼容阻塞；小说调用点无 nextPageRule/pageJs/pageJsForSingleHtml 消费者，多响应分页列为未来扩展而非原版兼容门槛。生产链源码复核完成，测试/构建/CI/设备验收未运行。下一编号60。

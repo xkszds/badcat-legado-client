@@ -1,3 +1,12 @@
+# 2026-12-31｜第五类专属编号60：原版 PC/WAP URL 转换与 Referer 字段调用点审计
+
+- 对用户 Library 中只读 DEX ZIP（SHA-256 `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`）进行六份业务 DEX 方法/调用点扫描。
+- `trans2PcList` 的唯一直接调用点是搜索包 helper；`trans2WapContent` 未发现静态调用点；小说 `transList/transContent` 不调用这些 URL 转换方法。PC2WAP 的已见其他调用位于漫画分支。
+- `getIsNotUseReferer` 仅见于原版 reader control 规则加载/Host 集合流程；原版 1,425 条小说规则全部为 false。当前 Badcat 网页小说链与 Legado raw-HTML PPRule 链均不应据字段名臆造 URL 改写或关闭 Referer。
+- 本条只读证据审计，无生产代码/测试改动；Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收均 NOT RUN。未访问停用服务器/外部网站，未修改原版 APK/DEX/原始数据或 workflow。
+
+---
+
 # 2026-12-31｜第五类专属编号59：按原版小说静态 pageRule 语义关闭 WAP Canvas 阅读链兼容性阻塞
 
 - 复核 WAP 搜索到 Canvas 的生产链：目标 Host 上下文、详情/目录 PPRule、章节 allowlist/原生请求、最终 Host 选择、静态正文提取、图片请求上下文、Canvas 投影、相邻章节导航、链接和文档锚点。
