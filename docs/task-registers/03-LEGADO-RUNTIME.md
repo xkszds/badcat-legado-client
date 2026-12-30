@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #66（2026-12-31）
+
+- 主归属为第五类小说 PPRule；第三类 Legado `ContentHelp.findNewLines()` 的两处换行位置去重/排序现使用请求 Job 感知 helper，在集合遍历、复制和比较器排序期间传播取消。
+- 保留唯一位置升序结果；详细实现与回归见 `docs/task-registers/05-PPRULE.md` 编号66。
+- 回归源码已补，NOT RUN；未手动启动验证。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #65（2026-12-31）
 
 - 主归属为第五类小说 PPRule；本项对第三类 Legado `ContentHelp` 正文格式化做窄范围兼容增强：段落对话识别 Regex 接收取消感知字符序列，重复引号词典构建/查询改用 Set，减少长正文请求取消延迟。

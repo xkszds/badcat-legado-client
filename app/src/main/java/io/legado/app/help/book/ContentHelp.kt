@@ -402,8 +402,7 @@ object ContentHelp {
         insN = insN1
 
 //        随机在句末插入换行符
-        insN = ArrayList(HashSet(insN))
-        insN.sort()
+        insN = uniqueSortedPositions(insN, parentJob)
         run {
             var subs: String
             var j = 0
@@ -481,8 +480,7 @@ object ContentHelp {
                 if (opend) string.setCharAt(p, '“') else string.setCharAt(p, '”')
             }
         }
-        insN = ArrayList(HashSet(insN))
-        insN.sort()
+        insN = uniqueSortedPositions(insN, parentJob)
 
 //     完成字符串拼接（从string复制、插入引号和换行
 //     ins_quote 在引号前插入一个引号。   ins_quote[i]!=0,则array_quote.get(i)的引号前需要前插入'”'
@@ -541,6 +539,26 @@ object ContentHelp {
      * @param str
      * @return 词条列表
      */
+    internal fun uniqueSortedPositions(values: List<Int>, parentJob: Job?): ArrayList<Int> {
+        parentJob?.ensureActive()
+        val unique = HashSet<Int>(values.size)
+        for (value in values) {
+            parentJob?.ensureActive()
+            unique.add(value)
+        }
+        val sorted = ArrayList<Int>(unique.size)
+        for (value in unique) {
+            parentJob?.ensureActive()
+            sorted.add(value)
+        }
+        sorted.sortWith { left, right ->
+            parentJob?.ensureActive()
+            left.compareTo(right)
+        }
+        parentJob?.ensureActive()
+        return sorted
+    }
+
     private fun makeDict(str: String, parentJob: Job?): Set<String> {
         parentJob?.ensureActive()
 

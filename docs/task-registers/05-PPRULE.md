@@ -1,3 +1,14 @@
+# 第五类专属编号 66｜段落换行位置去重与排序传播请求取消（2026-12-31）
+
+- 基线 main：`33a757ba5f2b91efc93279a3b3337cda1801c592`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：#64/#65 已覆盖段落扫描、正则与词典查找，但 `findNewLines()` 两处仍用 `ArrayList(HashSet(insN))` 和无请求上下文的 `sort()` 对所有插入换行位置做批量去重/排序。超长章节产生大量位置时，这些内部集合遍历和排序无法及时响应请求取消。
+- 修复：新增真实生产 helper `uniqueSortedPositions()`，在 HashSet 去重遍历、结果复制遍历、排序比较器及返回边界持续检查 parent Job；`findNewLines()` 的两处位置整理均接入该 helper。保留整数位置去重后升序排列的既有输出语义。
+- 回归：新增升序/去重语义单测，以及在集合收集过程中确定性取消的单测；生产 contract 断言两个真实调用点均使用该 helper，且排序比较器检查请求 Job。测试源码 NOT RUN。
+- 主归属：第五类小说 PPRule 正文处理；受影响依赖：第三类 Legado `ContentHelp`。不改变 WAP 搜索链、PPRule 规则选择或 Legado 正文的正常输出。
+- 上游差异：固定上游直接构造 HashSet 并执行无上下文 sort；本项仅为 Badcat 已有请求 Job 增加取消传播，不改排序结果。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：67。
+
 # 第五类专属编号 65｜段落对话识别取消传播与重复词典查找优化（2026-12-31）
 
 - 基线 main：`c2836b53df9bda6529f9d4a7086b5ff87a555806`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -105,7 +116,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–65；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–66；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 

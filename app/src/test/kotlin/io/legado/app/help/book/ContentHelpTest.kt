@@ -58,6 +58,35 @@ class ContentHelpTest {
     }
 
     @Test
+    fun uniqueSortedPositionsPreservesAscendingDistinctPositions() {
+        assertEquals(
+            listOf(1, 2, 3, 8),
+            ContentHelp.uniqueSortedPositions(listOf(8, 3, 1, 3, 2, 8), null),
+        )
+    }
+
+    @Test
+    fun uniqueSortedPositionsStopsWhenRequestIsCancelledDuringCollection() {
+        val parentJob = kotlinx.coroutines.Job()
+        var reads = 0
+        val source = object : AbstractList<Int>() {
+            override val size: Int = 4096
+            override fun get(index: Int): Int {
+                reads++
+                if (reads == 128) parentJob.cancel()
+                return size - index
+            }
+        }
+        try {
+            ContentHelp.uniqueSortedPositions(source, parentJob)
+            throw AssertionError("Position collection must stop when its request is cancelled")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            // Expected: cancellation is checked during de-duplication.
+        }
+        assertTrue("Position collection must stop before reading every item", reads < source.size)
+    }
+
+    @Test
     fun bookContentJoinsRenderedParagraphsWithNewlines() {
         val content = BookContent(
             sameTitleRemoved = false,
