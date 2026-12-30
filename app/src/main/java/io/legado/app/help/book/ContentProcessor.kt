@@ -241,6 +241,7 @@ class ContentProcessor private constructor(
                 titleRules,
                 useReplace = replaceEnabled,
                 replaceBook = replaceBook,
+                parentJob = parentJob,
             )
             titleLineCount = title.lineSequence().count()
             displayTitle = title
