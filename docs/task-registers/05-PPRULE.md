@@ -2,7 +2,7 @@
 
 - 基线 main：`5f49eb531073c575ba244ba67bef93a3c7b4d3d5`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：固定上游在 `ContentProcessor.getContent()` 正文替换循环中吞掉 `CancellationException`；项目的 `BookChapter.getDisplayTitle()` 也在标题 ReplaceRule 超时/取消处理分支中直接返回旧标题。另有 ContentProcessor 去重标题的通用异常捕获会吞掉其内部传播的取消。
-- 修复：正文替换分支原样重抛取消；标题 ReplaceRule 不再将取消降级为旧标题；去重标题的通用异常捕获前增加显式取消重抛。同步兼容替换 API 增加可选 parent Job，并由原生阅读器生产调用链传入当前请求 Job，使同步 runBlocking 桥接中的 Rhino suspend evaluator 也能响应父请求取消。取消不会禁用规则、污染章节正文或继续后续规则；Regex/JS 超时仍由独立分支禁用规则并保留最后一次成功正文。
+- 修复：正文替换分支原样重抛取消；标题 ReplaceRule 不再将取消降级为旧标题；去重标题的通用异常捕获前增加显式取消重抛。同步兼容替换 API 增加可选 parent Job，并由原生阅读器生产调用链传入当前请求 Job，使同步 runBlocking 桥接中的 Rhino suspend evaluator 与 deadline-aware regex 字符访问均能响应父请求取消；规则循环和 regex 字符访问边界检查当前 Job。取消不会禁用规则、污染章节正文或继续后续规则；Regex/JS 超时仍由独立分支禁用规则并保留最后一次成功正文。
 - 回归：新增取消异常对象身份单元测试，并在生产 contract 中锁定正文 ReplaceRule、标题 ReplaceRule 与去重标题调用路径均传播取消。测试源码已补，未运行。
 - 上游差异：固定上游仍保留原有吞取消行为；本项为应用请求生命周期补齐结构化取消，不改变正常替换结果、规则排序/作用域、JS helper、缓存 token 或 WAP 独立链。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据。
