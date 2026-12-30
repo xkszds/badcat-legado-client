@@ -47,4 +47,5 @@
 - 第五类编号36：单章 raw-HTML 响应 JSON 与 Rhino 对象解析现在接收请求 CoroutineContext；单章与批量 Gson JSON 解码使用取消感知 Reader 分块检查，长 envelope 空白扫描每4096字符检查取消；单章/批量 Rhino 字段读取和字符串展开也保留取消检查。旧 getContent 字符串 ABI 与 PPRule/cache owner 不变。回归源码已补，未运行。
 - 第五类编号37的复核修正（编号38）：固定 HtmlUnit Rhino ConsString 的 charAt()/subSequence() 会先全量 flatten，故单纯按字符分块并不能及时取消。现改为遍历固定 fork 的 left/right rope 字段，叶片 String 每4096字符复制并检查协程；独立限制 rope 节点数为1,000,000，R8 keep 规则保护字段名。真实 ConsString 顶层单章/批量 envelope 与 Scriptable html 字段回归源码已补，包含 regex 返回失败后取消传播与安全 fragment 序列化前后检查，NOT RUN。
 - 第五类编号39：小说 PPRule XPath/DOM 提取与安全 fragment 遍历接收调用方 CoroutineContext；CancellationException 不再被转成 EngineResult.PARSE，解析前后、节点/属性/链接遍历边界检查取消。普通 Legado 详情/目录/正文、JS typed 正文、WAP 详情/章节分别传递各自请求上下文。回归源码已补，NOT RUN。
-- 下一条第五类专属编号：40。
+- 第五类编号40：修正 PPRule TransUtils 文本递归漏传 CoroutineContext（原递归调用签名不匹配，存在编译阻塞）；WAP 书籍作者规则补传当前请求上下文，书籍身份与目录完成返回前增加最终取消检查。新增嵌套非段落递归、作者规则中途取消、目录最后一项完成后取消三组回归源码，NOT RUN。
+- 下一条第五类专属编号：41。

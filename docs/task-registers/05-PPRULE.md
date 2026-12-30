@@ -761,3 +761,13 @@
 - 边界：Jsoup HTML 构建与 JsoupXpath 单次底层 parse/select 为同步库调用，不能由适配器硬抢占；调用前后检查取消，后续遍历逐项响应，不宣称库内部硬中断。
 - 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：40。
+
+# 第五类专属编号 40｜修复 PPRule 递归上下文遗漏与 WAP 解析末端取消窗口（2026-12-31）
+
+- 基线 main：`0b47a373c143ba3a3f3d6d697f4553969b19d312`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号39将 TransUtils 文本递归 helper 改为三参数后，非 `p` 节点的普通递归分支仍调用旧双参数签名，导致 Kotlin 编译错误；WAP 作者规则调用遗漏 CoroutineContext，且书籍身份/目录在最后一个字段或元素完成后缺少最终取消检查。
+- 修复：所有 TransUtils 子节点递归均传递原 CoroutineContext；WAP authorRule 使用与 bookNameRule 相同的请求上下文；书籍身份、目录遍历结束及 WAP 页面快照构建前执行最终取消检查。WAP 与 Legado 书源仍保持独立请求上下文和数据所有权。
+- 新增回归源码：嵌套非段落节点文本递归中途取消；WAP 作者规则提取中途取消；目录最后一个选中章节处理后取消必须传播而不能返回成功。
+- 固定上游 AnalyzeByXPath 复核：其 parse/getElements/getString 为同步 JsoupXpath 调用，不接受 CoroutineContext；本实现仅在调用边界与递归/逐项遍历边界响应取消，不宣称底层单次同步 XPath 运算可抢占。
+- 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：41。

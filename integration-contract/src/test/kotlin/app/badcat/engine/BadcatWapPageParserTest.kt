@@ -5,8 +5,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Job
+import java.util.concurrent.CancellationException
 
 class BadcatWapPageParserTest {
+    private class CancellingJob(private val delegate: Job, private val cancelAtCheck: Int) : Job by delegate {
+        private var checks = 0
+        override val isActive: Boolean
+            get() {
+                checks++
+                if (checks == cancelAtCheck) delegate.cancel()
+                return delegate.isActive
+            }
+    }
+
     private fun config(
         dataType: Int = 0,
         listRule: BadcatPpRule? = BadcatPpRule(1, "//a[@class='chapter']"),
@@ -45,6 +57,20 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun cancellationDuringAuthorRulePropagatesFromBookIdentityParsing() {
+        val job = Job()
+        val context = CancellingJob(job, 9)
+        val document = SourceDocument(
+            "https://book.example/detail/1",
+            "<h1 class='book-title'>Novel</h1><span class='author'>Author</span>",
+        )
+        val failure = runCatching {
+            BadcatWapPageParser.parseBookIdentity(document, config(), coroutineContext = context)
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+    }
+
+    @Test
     fun extractsDirectHrefAndTextInXPathOrderAndDeduplicatesResolvedUrls() {
         val document = SourceDocument(
             "https://book.example/dir/index.html",
@@ -62,6 +88,20 @@ class BadcatWapPageParserTest {
         assertEquals("https://book.example/c/1", parsed.value[0].url)
         assertEquals("第二章", parsed.value[1].title)
         assertEquals(listOf(0, 1), parsed.value.map { it.index })
+    }
+
+    @Test
+    fun cancellationAfterLastSelectedChapterIsCheckedBeforeTocSuccess() {
+        val job = Job()
+        val context = CancellingJob(job, 4)
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<a class='chapter' href='/c/1'>第一章</a>",
+        )
+        val failure = runCatching {
+            BadcatWapPageParser.parseNovelToc(document, config(), context)
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
     }
 
     @Test

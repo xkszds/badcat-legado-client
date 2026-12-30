@@ -68,11 +68,12 @@ object BadcatWapPageParser {
             )
         }
         val author = config.authorRule?.takeIf { it.pageRule.isNotBlank() }?.let { rule ->
-            when (val result = BadcatPpRuleEvaluator.extractScalar(document, rule)) {
+            when (val result = BadcatPpRuleEvaluator.extractScalar(document, rule, coroutineContext)) {
                 is EngineResult.Success -> result.value?.trim()?.takeIf(String::isNotEmpty)
                 is EngineResult.Failure -> return result
             }
         }
+        coroutineContext?.ensureActive()
         return EngineResult.Success(BadcatWapBookIdentity(name, author))
     }
 
@@ -120,6 +121,7 @@ object BadcatWapPageParser {
                 chapters += BadcatWapChapterLink(chapters.size, title, absolute)
             }
         }
+        coroutineContext?.ensureActive()
         return if (chapters.isEmpty()) {
             EngineResult.Failure(
                 EngineErrorCode.NOT_FOUND,
@@ -213,7 +215,9 @@ object BadcatWapPageParser {
             is EngineResult.Success -> result.value
         }
         coroutineContext?.ensureActive()
-        return when (val toc = parseNovelToc(document, config, coroutineContext)) {
+        val toc = parseNovelToc(document, config, coroutineContext)
+        coroutineContext?.ensureActive()
+        return when (toc) {
             is EngineResult.Success -> EngineResult.Success(
                 BadcatWapPageSnapshot(
                     detailUrl = document.url,

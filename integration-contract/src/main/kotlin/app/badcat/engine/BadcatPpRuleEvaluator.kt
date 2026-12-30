@@ -319,7 +319,7 @@ object BadcatPpRuleEvaluator {
                 }
             }
         }
-        node.childNodes().forEach { appendTransUtilsText(it, output) }
+        node.childNodes().forEach { appendTransUtilsText(it, output, coroutineContext) }
     }
 
     private fun appendLineBoundary(output: StringBuilder) {

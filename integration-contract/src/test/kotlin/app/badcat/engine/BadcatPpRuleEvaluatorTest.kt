@@ -134,6 +134,25 @@ class BadcatPpRuleEvaluatorTest {
         )
     }
     @Test
+    fun cancellationDuringNestedNonParagraphTraversalStopsTextExtraction() {
+        val job = Job()
+        val context = CancellingJob(job, 7)
+        val document = SourceDocument(
+            "https://reader.example/chapter/1",
+            "<div id='content'><section><span>nested text</span></section></div>",
+        )
+        val failure = runCatching {
+            BadcatPpRuleEvaluator.extractContentText(
+                document,
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+                context,
+            )
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+        assertFalse(job.isActive)
+    }
+
+    @Test
     fun xpathContentExtractionPreservesNestedTextAndParagraphBreaks() {
         val document = SourceDocument(
             url = "https://reader.example/chapter/1",
