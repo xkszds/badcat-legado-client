@@ -1,3 +1,12 @@
+# 2026-12-31｜第五类专属编号59：按原版小说静态 pageRule 语义关闭 WAP Canvas 阅读链兼容性阻塞
+
+- 复核 WAP 搜索到 Canvas 的生产链：目标 Host 上下文、详情/目录 PPRule、章节 allowlist/原生请求、最终 Host 选择、静态正文提取、图片请求上下文、Canvas 投影、相邻章节导航、链接和文档锚点。
+- 原版 DEX 证据确认小说 `transList/transContent` 只处理当前响应的静态 `pageRule`；没有小说 `nextPageRule/pageJs/pageJsForSingleHtml` 消费者。故多响应分页是未来扩展，不是 Badcat 1.5.0.5 小说兼容门槛；不得臆造分页行为。
+- 修正第五类编号17的状态：已恢复的原版静态小说 WAP→Canvas 链不再因未证实的多页语义标为未闭合。漫画/视频仍不在本轮范围；Legado 书源路径仍独立。
+- 本条只修正证据与任务范围登记，不新增生产代码；回归源码、构建、CI、API28/API35、APK、设备及真实站点验收均 NOT RUN。
+
+---
+
 # 2026-12-31｜第五类专属编号58：ReplaceRule 正则超时后保留章节正文
 
 - 修复 Legado ContentProcessor 超时分支将规则名/异常堆栈写入章节正文的问题；超时规则仍禁用并持久化，保留当前规则执行前最后一次成功正文，错误仅写日志。
