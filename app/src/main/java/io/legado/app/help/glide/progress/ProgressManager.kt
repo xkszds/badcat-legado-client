@@ -1,0 +1,44 @@
+package io.legado.app.help.glide.progress
+
+import io.legado.app.model.analyzeRule.AnalyzeUrl
+import java.util.concurrent.ConcurrentHashMap
+
+/** Pinned per-URL Glide download progress listener registry. */
+object ProgressManager {
+    private val listenersMap = ConcurrentHashMap<String, OnProgressListener>()
+
+    val LISTENER = object : ProgressResponseBody.InternalProgressListener {
+        override fun onProgress(url: String, bytesRead: Long, totalBytes: Long) {
+            getProgressListener(url)?.let {
+                var percentage = (bytesRead * 1f / totalBytes * 100f).toInt()
+                var isComplete = percentage >= 100
+                if (percentage <= -100) {
+                    percentage = 0
+                    isComplete = true
+                }
+                it.invoke(isComplete, percentage, bytesRead, totalBytes)
+                if (isComplete) removeListener(url)
+            }
+        }
+    }
+
+    fun addListener(url: String, listener: OnProgressListener) {
+        if (url.isNotEmpty()) {
+            val normalized = getUrlNoOption(url)
+            listenersMap[normalized] = listener
+            listener.invoke(false, 1, 0, 0)
+        }
+    }
+
+    fun removeListener(url: String) {
+        if (url.isNotEmpty()) listenersMap.remove(getUrlNoOption(url))
+    }
+
+    fun getProgressListener(url: String): OnProgressListener? =
+        if (url.isEmpty() || listenersMap.isEmpty()) null else listenersMap[url]
+
+    private fun getUrlNoOption(url: String): String {
+        val matcher = AnalyzeUrl.paramPattern.matcher(url)
+        return if (matcher.find()) url.take(matcher.start()) else url
+    }
+}

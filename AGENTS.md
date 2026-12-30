@@ -1,0 +1,315 @@
+# Project working instructions
+
+## 工具调用次数的节省与执行安排（必读）
+
+为减少一次工具执行中因调用次数达到上限而中断的风险，执行仓库任务时必须：
+
+1. **先规划调用顺序**：阅读必读清单、任务记录和相关源码时，先确定本轮所需文件与信息，避免查完又重复查、反复探测相同接口。
+2. **减少重复读取**：同一文件在内容未变化时复用本轮已读取结果；需要复核时只读取相关范围，必要时再读取完整文件。
+3. **合并独立读取**：多个互不依赖的文件读取可在一次工具编排中并行完成；先收集完必要信息，再进入修改，不要读取一份就零散调用一次工具。
+4. **批量完成相关写入**：多个文件的同步修改应尽量集中准备，并通过一个原子 Git tree/commit 更新完成，避免逐文件提交和重复更新分支。
+5. **把关键核对留出调用空间**：写入前确认 main 基线 SHA；提交后重新读取 main、提交和变更文件，核实实际结果。不得为了节省调用次数而省略必读清单、基线检查、必要审查或提交后复核。
+6. **遇到工具上限如实收尾**：若工具执行中断，先在可用范围内核实已完成步骤与 main 是否变化；明确报告停止位置和未完成事项，不得把计划或部分操作说成成功，也不得猜测上限数值或重置时间。
+
+上述安排只用于提高工具调用效率，不改变代码操作、验证、构建、APK、CI、workflow、服务器及原始 APK/数据操作的既有授权边界。
+
+
+> **【任务分类与顺序澄清｜防止任务跑偏】** 项目始终按用户定义的五大类分类。本文列出的六项是**第三类（Legado 运行时）的六项既定任务顺序**，不是独立于五大类之外的“Legado 核心六阶段”，也不是另一套全项目阶段体系；不得把六项顺序误说成新的分类。第三类具体工作以这六项顺序、`03-LEGADO-RUNTIME-INDEX.md` 的第三类专属记录及当前任务指令共同确定。旧分支/历史审计中的 `Stage-0`、`Stage-1`、`Runtime-3.0 Stage 0/1`、`Task 026/027` 等，只是旧架构审计或旧验证工作流标签，**不是当前数字任务记录号**。不得因看到这些词就切换到旧门禁或要求先取得旧架构 GO/NO-GO。数字编号（例如 **1051**）是任务记录，不得改称 Stage-0。历史中的 `Stage 1 Run/workflow` 仅是旧 CI 名称，不等于“第一阶段”或“第一层验证”。历史条目只作证据，状态以 main 当前最新记录为准；旧条目的待办/阻断状态不得覆盖后续记录。若用户明确指定某个旧记录，则按该记录本身处理，不自行换成阶段门禁。
+
+These instructions are persistent requirements for all future work on this repository. Read this file before making changes.
+
+## <span style="color:red">【醒目必读｜第一层自动验证，不要让用户手动操作】</span>
+
+**默认自动路径：真实代码/回归测试改动 → 一次性原子提交并推送 main（命中 workflow 的 push.paths，提交信息不含 [skip ci]/[ci skip]）→ GitHub Actions 自动启动第一层验证 → 按该提交 SHA 自动查询并跟踪结果。** 用户已经明确授权本轮验证时，按此路径直接执行，不再要求用户手动点击 Actions、重复发送“开始验证”或再次授权同一轮验证。
+
+- 唯一第一层工作流：`.github/workflows/legado-stage1-tests.yml`（ID `448736911`）；当前 mainline workflow 的 push filter 是自动触发入口。优先使用可用的 workflow_dispatch；若没有 dispatch 写入能力，必须使用上述**真实且必要的代码/回归测试改动**作为自动 push 触发，不得把“没有 dispatch 工具”直接当成最终阻塞。
+- 提交前必须先读本文件、quick-start、对应类别索引、当前任务记录及固定上游；完成代码审查后，将必要代码/测试与同步文档放进**同一个原子 main 提交**。不要分文件连续提交。
+- 只有真实改动命中 `on.push.paths` 才会启动。文档单独修改、空提交、dummy 文件、无关改动都不会触发；严禁为触发 CI 人为制造改动。若当前没有真实必要代码/测试变更，且没有可用 dispatch，才报告客观阻塞，不得伪造运行。
+- 推送后立即按**精确提交 SHA + event=push**查询 Actions，核对 workflow ID/path；再持续跟踪 jobs、结论和报告 artifact。旧 SHA 的 run 不能代替当前 SHA。
+- 第一层运行的 App JVM 测试可能覆盖第二类阅读器测试；用户明确授权本轮包含第二类测试时，按授权范围执行现有第一层工作流，不要把第二类测试误记为第三类实现成果。第一层与第二层八大类完整验收仍然分开，不能顺带启动第二层。
+- 不得取消运行、不得重复触发；若发现额外 run，先查明触发来源并记录，不要自动取消。
+
+## Fast-start / bounded reading (mandatory)
+- At the start of every task, read this file and `docs/LEGADO-CORE-QUICK-START.md`.
+- Read `docs/project-completion-checklist.md` only at its quick status summary and latest dated update; do not load the full historical document by default.
+- Read `docs/PROJECT-TASK-CATEGORIES.md` for authoritative five-category boundaries; read `02-READER-INDEX.md` for second-category reader work; read `03-LEGADO-RUNTIME-INDEX.md` for third-category Legado runtime work and `03-LEGADO-CI-SUMMARY.md` for its concise purpose/current status. Do not open old per-CI ledgers; they have been removed from the working tree. Use Git history or native Actions records only when a specific historical fact is necessary.
+- For Legado nested AJAX/PoC-3 work, consult only the relevant sections (§21.4–§24) of `docs/audits/legado-runtime-poc3-service-contract-map.md` before touching related code.
+- For Phase 2 compatibility audits, read `docs/audits/legado-core-exclusions.md` and reopen an excluded area only when its recorded reopen condition is met; keep new exclusions in that index rather than duplicating audits.
+- Record each Phase 2 area excluded after upstream comparison in that index with the pinned scope, current implementation, evidence/tests, validation status, and reopen condition; do not repeat an exclusion audit without a recorded reopen trigger.
+- The quick-start document is the compact current-state source; after a task, update it and the full checklist's dated log. Keep only concise third-category scope/purpose/status in `03-LEGADO-CI-SUMMARY.md`; do not recreate verbose per-CI ledgers or duplicate run logs.
+
+## 五大类唯一归属规则
+
+- 项目分类权威定义见 `docs/PROJECT-TASK-CATEGORIES.md`；任何阶段清单、索引、架构图均不得覆盖该定义。
+- 第一类：Badcat UI 的非阅读器页面外观、导航和交互。
+- 第二类：原生阅读器、分页、Canvas、章节排版、阅读器图片/字体/高亮及阅读状态。
+- 第三类：Legado 运行时与书源/规则/请求/章节数据获取及引擎持久化。
+- 第四类：AdBlock / AdMark。
+- 第五类：PPRule（小说、漫画、视频）。
+- 第三类第 4 项中的分页是多页搜索/目录/正文数据抓取；第二类分页是正文屏幕分页。严禁混淆。
+
+## User requirements
+- Second-category native pagination renderer: the measured-page Canvas host consumes the immutable chapter/page model through a request-fenced live Activity pipeline. The reader-specific WebView renderer/fallback was physically retired in tasks 818–819 under the user's 2026-12-28 authorization. Do not restore it for unsupported content; report an explicit unsupported state and continue migrating capabilities to Canvas. Preserve non-reader WebViews and the separate fourth-category purification adapter.
+- **旧阅读器退役状态与后续路线（按用户最新明确要求）：** 基本阅读功能已迁入新 Canvas；任务818/819已物理删除正文 reader WebView renderer/fallback 与仅供其使用的 host/DOM 状态/HTML builder。用户接受特殊 HTML/CSS/动画资源、旧 DOM 书签/像素进度、reader-side DOM 朗读高亮和 reader-side AdBlock/AdMark callback 暂时缺失；不支持内容必须明确显示不可用原因，不得空白、静默跳过或自动回退。继续补齐 Canvas 原生高级 CSS/HTML、字体/SVG/特殊资源、朗读/高亮、无障碍、选择/手势与异常恢复；第四类非 reader WebView adapter 和历史数据保留。每一步追踪真实调用链、数据/生命周期与回归源码；验证、API28/35、CI、APK仍按独立授权执行。审计历史见 `docs/task-registers/02-READER-418.md`。
+- **2026-12-28 用户最新明确覆盖旧 fallback 默认保留条件：** 用户已接受删除坏坏猫阅读器正文专属 WebView renderer/fallback 后，暂时失去其独有的特殊 HTML/CSS/动画图片呈现、历史 DOM 书签/像素进度迁移、WebView 朗读高亮/清理和 reader-side AdBlock/AdMark WebView 回调能力。第二类退役任务不得仅为保留这些能力而继续保留正文 fallback；不支持的内容必须在 Canvas 阅读器中明确显示不支持原因，不得空白、静默跳过或自动回退。旧 preference/书签/进度数据不得清空；已有 Canvas source/page/可解析 viewport 锚点仍应保留。该授权仅针对正文阅读器 renderer/fallback，不授权删除书源规则运行时、应用内浏览器、CSS 编辑器预览或其他非 reader WebView，也不扩大服务器、原始 APK/数据、workflow、CI、构建/APK 验证权限。
+
+## 第二类必读路线｜先迁移旧阅读器，再建设多阅读器平台，最后做界面
+
+这是用户明确指定的第二类长期主路线，优先级高于任何先搭空壳架构、先做新阅读器 UI 或先删除旧实现的建议。每次第二类任务开始前必须先读本节，并以 `02-READER-INDEX.md` 与当前专属任务记录追踪执行。
+
+### 总目标
+把当前旧 Badcat 阅读器实际承担的能力完整迁移到新的 Canvas/统一原生阅读器管线，使新实现真正接替旧实现；随后建立可扩展的多阅读器平台，让不同阅读器外观、布局、操作和功能能够独立组合与定制；最终再开发各阅读器的界面和交互。番茄、起点仅是风格示例，不构成数量或类型上限。
+
+### 严格执行顺序
+
+1. **第一步：迁移旧阅读器基本功能。**
+   - 以旧 Badcat 阅读器真实行为、代码调用链、APK/界面证据和固定上游 Legado 契约为基准。
+   - 先闭合日常阅读必需的正文/章节显示、目录和上一章/下一章、分页/连续滚动/手势、进度保存恢复、书签与历史数据兼容、基础字体/字号/行距/主题、常用图片资源、阅读菜单和基本交互。
+   - 每项必须接入 Activity → Canvas 的生产调用链，处理数据身份、状态、生命周期、失败和回归；不允许只增加接口、辅助类或测试空壳。
+   - 本步骤只迁移基本阅读功能，不以高级 CSS/HTML 或特殊资源尚未完成为由阻止已闭合基本功能的退役准备。
+
+2. **第二步：基本功能闭环后，删除旧阅读器主体。**
+   - 先检查旧 WebView、HTML builder、DOM 状态/书签、净化适配器和跨类调用；将仍需支持的高级/兼容职责迁移或拆分为独立、按需的兼容适配器，明确输入、输出、生命周期和 owner。
+   - 删除旧阅读器主体及仅供旧主路径使用的入口/状态/代码；不允许仅重命名旧 renderer 后继续保留旧主路径。
+   - 不得删除仍被新阅读器或第四类 AdBlock/AdMark 依赖的必要兼容职责、历史数据迁移路径或安全 fallback。保留项必须是独立的兼容能力，不得伪装成新阅读器已完全原生支持。
+   - 删除前做调用点、依赖图、持久化 key、书签/进度迁移和资源生命周期审查；源码改动与回归源码同步提交。验证仍遵守独立授权边界。
+
+3. **第三步：删除旧阅读器主体后，补齐新阅读器剩余能力。**
+   - 继续迁移高级 CSS/HTML、字体/SVG/EPUB/MOBI/PDF 等特殊资源、DOM 注入/净化、朗读跟随/高亮、无障碍、选择/复杂手势、特殊书源和异常恢复。
+   - 对无法立即原生等价的能力，保留独立、按需、可观测的兼容适配器；逐项减少 fallback，不能空白失败或静默吞掉内容。
+   - 真实书源/章节 fixture、完整状态与交互回归、API 28/35 等适用验证用于证明高级能力闭环；未授权时不得启动验证。
+
+4. **第四步：旧阅读器主体退役且新阅读器能力边界稳定后，再建设多阅读器平台地基。**
+   - 第一款正式阅读器模块必须是迁移完成的原版 Badcat 阅读器；公共引擎/数据能力与阅读器表现层分离，避免把 Badcat 专属逻辑写死在公共层。
+   - 建立统一章节/正文/资源/分页/阅读位置/进度/书签/朗读/缓存等公共能力，以及稳定的 Reader API、适配器和扩展点；各阅读器模块可独立定义页面结构、布局、工具栏、菜单、手势、翻页方式/动画、主题和交互策略。
+   - 支持任意数量阅读器方案，以及创建、编辑、复制、组合、导入导出、版本升级和回滚。
+
+5. **第五步：平台地基稳定后，才开始各阅读器 UI/交互实现。**
+   - 先保持原版 Badcat 的视觉与操作体验，再逐个开发其它官方/自定义阅读器方案。
+   - 每个方案的布局、页面、按钮、菜单、手势、翻页动画、主题与功能均由其自身模块定义；用户可独立调整，不要求修改公共阅读内核。
+   - UI 工作不得倒置前述迁移/退役/平台顺序，也不得以某个示例风格限制未来阅读器数量和定制范围。
+
+### 阶段退出条件与禁止事项
+- 旧正文 reader WebView renderer/fallback 已在任务818/819退役，不得恢复。高级能力尚未全部迁移前，仍不得宣称新阅读器与旧阅读器完全等价；继续按 Canvas-only 补齐功能。
+- 平台地基阶段未完成前，不得把单一阅读器的专属 UI 直接固化为公共架构。
+- 不得跳过旧功能盘点、真实调用链、回归覆盖和兼容数据处理；不得只新增接口/空类/架构文档就称为迁移或平台完成。
+- 每个阶段均须有可追溯的任务记录、代码与回归证据；验证、构建、APK、CI 和完整验收仍遵守各自独立授权边界。
+- 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；唯一开发主线为 `main`。不访问服务器，不修改原始 APK/原始数据。
+
+---
+- Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.
+- **代码操作统一授权（用户明确授权，持久规则）：** 用户已统一授权本仓库全部代码相关操作，包括读取/检索源码与上游、差异分析、创建/修改/删除/重构代码及回归测试、同步必要的项目文档，以及按单主线规则在 `main` 上提交和推送；后续不得对这些代码操作逐项重复索取授权。该授权不自动扩大到验证/构建/打包 APK、启动或取消 CI、修改工作流、服务器访问、原始 APK/原始数据操作或第二层八大类完整验收；这些仍按各自既有边界执行。任何验证结果若要写入本总必读清单，必须先取得用户对该次清单写入的明确授权；未获授权时可在任务回复和允许更新的任务状态文档中如实记录，但不得改写本文件的验证记录。用户可随时收窄或撤销授权，以最新明确指令为准。
+- Prioritize fixing reported defects with code changes and regression tests. Do not stop at explanations or merely list likely causes.
+- **发现缺口/阻塞必须追到闭环（用户明确要求，强制执行）：** 后续工作中一旦发现缺口、失败或阻塞，必须继续追踪到实际源码、调用链、数据/状态流和对应上游契约；能在当前授权范围内修复的，直接完成最小完整修复并补回归测试、同步必要文档，再做针对性复查。不得把“发现问题”“列出待办”“说明原因”当作阶段成果或提前汇报；不得把可修问题留给用户催促或下一轮。若确有客观阻塞、缺少必要权限/外部条件或超出授权边界，先穷尽当前可执行的排查与替代路径，明确具体阻塞证据、已完成的闭环工作和唯一所需条件；不得越权执行 CI、构建/APK、工作流或服务器操作。只有完成当前可修范围并复核后，才汇报结果与仍无法消除的客观阻塞。
+- 第三类六项顺序是默认推进顺序；用户明确授权跨项修复时，不得仅因某个兼容性缺陷属于后续项就延后处理。 Fix the smallest complete cross-stage dependency using the pinned upstream contract and regression tests; document the phase boundary crossed and keep phase-completion claims separate. Existing CI/workflow/APK authorization limits remain unchanged.
+- Preserve the existing app UI and visual design unless the user explicitly requests UI changes.
+- Do not repeatedly ask for project background or information already present in issues, commits, chats, or repository files.
+- Be concise and action-oriented in user updates.
+- Never claim a fix, test, build, source, or APK is successful unless it has actually been verified. Clearly separate app-side defects from upstream website/network failures (403/404/429/5xx, TLS, timeouts).
+- After each meaningful change, run the narrowest relevant tests, then the full available test/build workflow when practical. Inspect CI results and artifacts before sharing them.
+- Keep source compatibility broad: implement Legado-compatible JavaScript bridge APIs and rule semantics with regression tests; do not patch one source with brittle special cases when a shared compatibility fix is appropriate.
+- Treat search, book detail, TOC extraction, chapter opening, and chapter content as one end-to-end reading flow. Verify each stage independently.
+- Keep this file updated when the user gives new durable project requirements.
+- Do not retain cancelled historical CI runs in any required-reading checklist or concise CI summary. Keep only important CI evidence that affects current decisions (meaningful pass/fail results, unresolved failures, or an active run); consult raw Actions history only when a specific cancelled run must be investigated.
+
+## Single-mainline and checklist synchronization guard (mandatory)
+
+- The current required-reading baseline declares `main` as the only development branch. Resolve the live `refs/heads/main` HEAD at task start and again immediately before writing. All work must be based on that exact SHA.
+- Treat `integration/legado-upstream-runtime` and other historical/work/audit branches as reference-only unless the current mainline checklist is deliberately revised first. Never switch to, merge wholesale from, or write implementation to a branch that the current checklist does not authorize. If branch and checklist disagree, stop; reconcile the checklist and branch policy before code changes.
+- Prepare production code, regression sources, third-category index entry, quick-start state, CI summary and affected audits together. Keep validation-result writes to `docs/project-completion-checklist.md` gated by the user's explicit authorization for that specific write; other synchronized project records may be updated as needed. Land one atomic fast-forward commit on `main` (Git tree/commit update, not sequential per-file Contents commits). Use `[skip ci]` for ordinary source/documentation synchronization when no validation run is intended. If the user has explicitly authorized the first-layer validation and this push is the required real-code fallback trigger, omit `[skip ci]` / `[ci skip]` as required by the first-layer startup procedure; never use a no-skip commit for documentation-only or artificial changes.
+- Move `refs/heads/main` only with the previously observed expected SHA. Afterward, re-fetch `main` and every changed required-reading file; verify the new HEAD, latest record number, pinned upstream SHA and branch declarations all agree before continuing. If the lease fails or any pointer differs, stop and re-read; never force-reset or silently reconcile.
+- This branch guard does not authorize CI, workflow edits, APK builds, server access, or changes to the original APK/data.
+
+## 第三类六项任务顺序（用户定义，权威）
+
+用户明确规定了第三类内部的以下六项顺序；它覆盖任何把 UI 重建或纵向切片集成提前的旧建议。每一项都应以固定上游版本的契约、夹具、回归测试和证据闭环后再推进；不能仅凭源码存在或编译通过就宣称完成。
+
+1. Official upstream models and lossless serialization: reproduce pinned upstream data models, defaults, nullable/unknown fields, enum/union behavior, nested objects, and import/export round-trip without dropping or rewriting source data.
+2. Full AnalyzeRule / AnalyzeUrl execution: implement upstream rule dispatch and semantics, selector engines, collection/scalar behavior, variables, URL construction/options, scripts and rule replacement.
+3. Rhino extension APIs, BaseSource and JS lifecycle: complete Java helper ABI and extension APIs, BaseSource-compatible source context, jsLib/mainJs, nested scopes, source isolation, lifecycle, cancellation and bounded execution.
+4. Unified search, detail, TOC and chapter-content execution chain: connect the same source/runtime/request context through search -> detail -> TOC -> content, including pagination and stage-specific errors.
+5. Batch chapter content, cache tokens and persistence: implement batch loading, cache identity/token semantics, invalidation, durable state, recovery and bounded storage.
+6. Legado runtime host integration and end-to-end engine acceptance only. This closes the engine-to-host contract; it does not include first-category Badcat UI reconstruction or second-category native reader/pagination work.
+
+不得为图方便调换这六项顺序。六项全部属于第三类任务顺序，不是独立的大类或另一套全项目阶段体系。第六项只验收 Legado 引擎在 Android 宿主中的接入和端到端数据链，不包含第一类 UI 重建，也不包含第二类原生阅读器分页。 Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
+
+
+## First-layer validation startup procedure (mandatory)
+
+- The first-layer workflow is `.github/workflows/legado-stage1-tests.yml` (workflow ID 448736911). Its supported triggers are `workflow_dispatch` and a **push to `main`** that changes at least one path listed under that workflow's `on.push.paths` filter.
+- When a direct workflow-dispatch action is available, prefer dispatching this workflow on the reviewed current `main` HEAD. Otherwise use the proven historical fallback: make one real, necessary code or regression-test change in a path matched by the first-layer workflow, include the required synchronized documentation in the same atomic mainline commit, and push `main` once. The commit message must not contain `[skip ci]` or `[ci skip]` when this push is intended to start validation.
+- Never create an empty commit, dummy file, unrelated edit, or artificial test solely to trigger CI. If no genuine change is needed and no dispatch action is available, report the exact blocker; do not claim a run started. A documentation-only commit does not satisfy the workflow path filter.
+- Confirm startup by querying workflow runs for the exact pushed commit SHA with event `push`, then verify the run's workflow ID/path is 448736911 / `.github/workflows/legado-stage1-tests.yml`. Track its jobs, conclusion and uploaded evidence. A historical run or a run for another SHA is not evidence for the current source.
+- Keep the first layer limited to `:integration-contract:test`, pinned Rhino artifact/source integrity checks and `:app:testDebugUnitTest`. Never trigger the separate second-layer workflow as part of this procedure. Do not modify workflow definitions, access servers, build APKs, or touch the original APK/data to obtain a run.
+
+- **用户确认的两层验证边界（2026-12-22）：** 第三类六项作为一个整体完成源码审查与修复后，只执行一次第一层验证。第一层仅包括 implemented-function/contract tests、固定版本 Rhino dependency verification、restricted Rhino host tests 和第三类 app unit tests（`:integration-contract:test`、Rhino artifact/source 校验、`:app:testDebugUnitTest`）。Room KSP/schema export、API 35 Room instrumentation 及其他额外验收全部归第二层，不得作为第一层阻塞条件。第一层与第二层必须使用分离的工作流；第二层不得随第一层自动启动。
+
+## 五大类边界与第三类六项顺序的强制消歧（优先级高于聊天上下文）
+
+- 用户说“第三类第三阶段”“第三类第 3 项”或“按第三类六项顺序的第三阶段”时，唯一含义是上方六项顺序中的**第 3 项：Rhino 扩展 API、BaseSource 与 JS 生命周期**。不得解释为分页迁移，不得因为最近聊天曾讨论阅读器/分页、索引中出现“第三阶段”字样或存在 1637+ 历史记录而改道。
+- 第三类六项顺序的编号是任务主序号：1 官方模型/无损序列化；2 AnalyzeRule/AnalyzeUrl；3 Rhino 扩展 API/BaseSource/JS 生命周期；4 搜索-详情-目录-正文统一执行链；5 批量正文/缓存 token/持久化；6 坏坏猫 UI 集成与完整验收。
+- 原生分页/Canvas 阅读器/阅读器排版是**第二类任务**，不是第三类内部的独立工作流，也不是第三类第 3 项。用户明确说“原生分页/阅读器分页”时，归入第二类并查阅 `02-READER-INDEX.md`。
+- 不得用“当前聊天上下文”“最近一次碰过的代码”“索引里最新的分页记录”推断用户的“第三类第三阶段”指分页。必须先映射到第三类六项顺序，再核对前置项状态、当前任务记录和固定上游。
+- 六项严格按顺序推进。若前置项未闭合，继续补齐前置项的未完成内容；不得以第三项的名称为由跳过第一、二项，也不得把分页迁移的工作量算作第三项完成。
+- 第三类索引不得继续登记第二类阅读器记录；已识别的历史分页/阅读器记录已按原编号迁入 `02-READER-INDEX.md`。不得把第二类记录计入第三类六项完成状态。
+
+## Compatibility workstreams (third-category runtime only)
+Track these as separate workstreams and verify each with fixtures and tests:
+1. Rhino/Legado JavaScript: `java.*` helpers, `java.ajax`, URL scripts, per-card scripts, `jsLib` and `mainJs`, source isolation and execution limits.
+2. Rule engine: CSS, XPath, JSONPath, regex, selector collection-vs-scalar semantics, combined selectors, variables and replacement rules.
+3. HTTP and URL: URI/fragment handling, encoding helpers, redirects, headers, cookies, TLS diagnostics, status codes, retries and timeouts.
+4. Search and discovery: GET/POST search, bookList extraction, field rules and pagination.
+5. Book detail: metadata extraction, detail scripts and TOC URL resolution.
+6. Table of contents: multi-page TOCs, chapter URL resolution, ordering, deduplication and incremental updates.
+7. Chapter content: body extraction, content scripts, next/previous navigation, decoding and replacement.
+8. Import and diagnostics: source import/export compatibility, stage-specific actionable errors and reusable regression fixtures.
+9. Android integration: end-to-end search -> detail -> TOC -> chapter content while preserving the existing UI.
+
+Do not mark a workstream complete based only on compilation. Require focused tests and, where possible, an end-to-end fixture. Keep upstream site failures (403/404/429/5xx, TLS validation, timeouts) separate from engine compatibility defects.
+## User-directed upstream parity rule
+- For Legado compatibility work, the user explicitly requires behavior to match the pinned upstream commit `330e606c4d57e08adc056ff8ab7a4132c784da9` even where upstream behavior is less restrictive or has weaker security/isolation. Do not silently substitute local hardening, source isolation, or safer defaults for upstream semantics. Implement the pinned upstream behavior, add focused regression coverage, and document the concrete security/privacy trade-off plainly. This applies to redirects, cookies, proxy behavior, TLS and request handling. It does not authorize changing unrelated project safety controls or the CI/APK/server authorization boundary.
+
+
+## Historical Task reconciliation and precedence
+- Current `main` source, tests, architecture, and the pinned upstream contract are authoritative for current behavior. Historical Task descriptions, branches, commits, and old plans are evidence/reference only; they do not override current implementation.
+- For every useful historical Task item, classify it as: **already covered by current main** (record as covered; no duplicate implementation), **partially covered** (retain only the precise missing edge), **not covered and still relevant** (keep as a candidate task), or **obsolete/conflicting/not required** (do not carry forward).
+- If current main covers or supersedes an old Task requirement, current main wins. Do not preserve an older implementation merely for parity with that Task, do not create a second path, and do not describe covered behavior as missing.
+- Historical implementation details are not automatically requirements. Promote a candidate gap into implementation only after checking current code/tests, fixed upstream semantics, current architecture, and the user's stated product goal. Keep useful rationale and regression cases, not stale implementation mechanics.
+- Report the result as a delta: what is already covered, what is partially covered, what is truly missing, and what is intentionally dropped. Avoid duplicating large historical Task inventories in active checklists.
+
+## User-directed single-mainline integration rule
+- Task 4.27.484 (chapter-cache owner/lifecycle fencing) and Third-category 0973+ (AnalyzeRule SourceRule execution) are one coordinated Legado-core completion workstream on `main`; do not alternate between competing implementations, branches, or execution entry points.
+- Keep one authoritative implementation on `main`. The historical `integration/legado-upstream-runtime` branch is not a development base and must not be merged wholesale: it has materially diverged from `main`. Port only individually reviewed changes that are still required, reconciling them with current `main` source and tests.
+- Task 4.27.484's historical source commit `e66a5414be44ba2020421e438d55af721caee651` is reference material, not a mandatory patch list or accepted completion; its recorded Android debug CI failed in the app unit-suite step, and later focused validation was not evidenced. Compare each useful behavior against current `main`: if current code already covers it, keep current `main` as authoritative and record it as covered (do not reimplement or preserve the old variant); retain only genuinely missing, still-relevant behavior as a candidate gap; discard obsolete, conflicting, duplicated, or unsupported historical details. Never downgrade current behavior to match an older Task implementation.
+- Preserve the authoritative third-category six-item order and the user's latest explicit task selection. The latest explicit selection is third-category item 6 (Legado Android host integration and end-to-end engine acceptance), following the user's explicit 2026-12-22 instruction to continue item 6; continue item 6 even though earlier-item regression evidence remains unverified, and do not revert solely because validation is absent. Keep earlier validation states honestly marked unverified, and reopen an earlier item only when a current-main source audit finds a concrete missing implementation dependency or the user explicitly reopens it. Continue reconciling Task 4.27.484's genuinely missing cache-token/persistence requirements into this single mainline; do not duplicate behavior already covered. This is sequencing within one workstream, not a switch to a second approach.
+- One public rule-execution entry point and one lifecycle invalidation coordinator are the target architecture. Runtime-type adapters may preserve pinned upstream NativeObject/LinkedTreeMap shortcut semantics, but must not create competing rule pipelines or duplicate parser/cache/error-handling logic.
+- Do not claim the two tasks are merged or accepted until the current `main` contains the reconciled implementation and the required focused tests and authorized validation have passed.
+
+# Project working instructions
+
+> **【任务分类与顺序澄清｜防止任务跑偏】** 项目始终按用户定义的五大类分类。本文列出的六项是**第三类（Legado 运行时）的六项既定任务顺序**，不是独立于五大类之外的“Legado 核心六阶段”，也不是另一套全项目阶段体系；不得把六项顺序误说成新的分类。第三类具体工作以这六项顺序、`03-LEGADO-RUNTIME-INDEX.md` 的第三类专属记录及当前任务指令共同确定。旧分支/历史审计中的 `Stage-0`、`Stage-1`、`Runtime-3.0 Stage 0/1`、`Task 026/027` 等，只是旧架构审计或旧验证工作流标签，**不是当前数字任务记录号**。不得因看到这些词就切换到旧门禁或要求先取得旧架构 GO/NO-GO。数字编号（例如 **1051**）是任务记录，不得改称 Stage-0。历史中的 `Stage 1 Run/workflow` 仅是旧 CI 名称，不等于“第一阶段”或“第一层验证”。历史条目只作证据，状态以 main 当前最新记录为准；旧条目的待办/阻断状态不得覆盖后续记录。若用户明确指定某个旧记录，则按该记录本身处理，不自行换成阶段门禁。
+
+These instructions are persistent requirements for all future work on this repository. Read this file before making changes.
+
+## <span style="color:red">【醒目必读｜第一层自动验证，不要让用户手动操作】</span>
+
+**默认自动路径：真实代码/回归测试改动 → 一次性原子提交并推送 main（命中 workflow 的 push.paths，提交信息不含 [skip ci]/[ci skip]）→ GitHub Actions 自动启动第一层验证 → 按该提交 SHA 自动查询并跟踪结果。** 用户已经明确授权本轮验证时，按此路径直接执行，不再要求用户手动点击 Actions、重复发送“开始验证”或再次授权同一轮验证。
+
+- 唯一第一层工作流：`.github/workflows/legado-stage1-tests.yml`（ID `448736911`）；当前 mainline workflow 的 push filter 是自动触发入口。优先使用可用的 workflow_dispatch；若没有 dispatch 写入能力，必须使用上述**真实且必要的代码/回归测试改动**作为自动 push 触发，不得把“没有 dispatch 工具”直接当成最终阻塞。
+- 提交前必须先读本文件、quick-start、对应类别索引、当前任务记录及固定上游；完成代码审查后，将必要代码/测试与同步文档放进**同一个原子 main 提交**。不要分文件连续提交。
+- 只有真实改动命中 `on.push.paths` 才会启动。文档单独修改、空提交、dummy 文件、无关改动都不会触发；严禁为触发 CI 人为制造改动。若当前没有真实必要代码/测试变更，且没有可用 dispatch，才报告客观阻塞，不得伪造运行。
+- 推送后立即按**精确提交 SHA + event=push**查询 Actions，核对 workflow ID/path；再持续跟踪 jobs、结论和报告 artifact。旧 SHA 的 run 不能代替当前 SHA。
+- 第一层运行的 App JVM 测试可能覆盖第二类阅读器测试；用户明确授权本轮包含第二类测试时，按授权范围执行现有第一层工作流，不要把第二类测试误记为第三类实现成果。第一层与第二层八大类完整验收仍然分开，不能顺带启动第二层。
+- 不得取消运行、不得重复触发；若发现额外 run，先查明触发来源并记录，不要自动取消。
+
+## Fast-start / bounded reading (mandatory)
+- At the start of every task, read this file and `docs/LEGADO-CORE-QUICK-START.md`.
+- Read `docs/project-completion-checklist.md` only at its quick status summary and latest dated update; do not load the full historical document by default.
+- Read `docs/PROJECT-TASK-CATEGORIES.md` for authoritative five-category boundaries; read `02-READER-INDEX.md` for second-category reader work; read `03-LEGADO-RUNTIME-INDEX.md` for third-category Legado runtime work and `03-LEGADO-CI-SUMMARY.md` for its concise purpose/current status. Do not open old per-CI ledgers; they have been removed from the working tree. Use Git history or native Actions records only when a specific historical fact is necessary.
+- For Legado nested AJAX/PoC-3 work, consult only the relevant sections (§21.4–§24) of `docs/audits/legado-runtime-poc3-service-contract-map.md` before touching related code.
+- For Phase 2 compatibility audits, read `docs/audits/legado-core-exclusions.md` and reopen an excluded area only when its recorded reopen condition is met; keep new exclusions in that index rather than duplicating audits.
+- Record each Phase 2 area excluded after upstream comparison in that index with the pinned scope, current implementation, evidence/tests, validation status, and reopen condition; do not repeat an exclusion audit without a recorded reopen trigger.
+- The quick-start document is the compact current-state source; after a task, update it and the full checklist's dated log. Keep only concise third-category scope/purpose/status in `03-LEGADO-CI-SUMMARY.md`; do not recreate verbose per-CI ledgers or duplicate run logs.
+
+## 五大类唯一归属规则
+
+- 项目分类权威定义见 `docs/PROJECT-TASK-CATEGORIES.md`；任何阶段清单、索引、架构图均不得覆盖该定义。
+- 第一类：Badcat UI 的非阅读器页面外观、导航和交互。
+- 第二类：原生阅读器、分页、Canvas、章节排版、阅读器图片/字体/高亮及阅读状态。
+- 第三类：Legado 运行时与书源/规则/请求/章节数据获取及引擎持久化。
+- 第四类：AdBlock / AdMark。
+- 第五类：PPRule（小说、漫画、视频）。
+- 第三类第 4 项中的分页是多页搜索/目录/正文数据抓取；第二类分页是正文屏幕分页。严禁混淆。
+
+## Current user requirements
+
+- The first `User requirements` section above is the single source of truth for second-category reader migration and retirement. This duplicate historical block is removed to prevent older fallback-retention wording from overriding the 2026-12-28 user authorization and current main task records.
+
+---
+- Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.
+- **代码操作统一授权（用户明确授权，持久规则）：** 用户已统一授权本仓库全部代码相关操作，包括读取/检索源码与上游、差异分析、创建/修改/删除/重构代码及回归测试、同步必要的项目文档，以及按单主线规则在 `main` 上提交和推送；后续不得对这些代码操作逐项重复索取授权。该授权不自动扩大到验证/构建/打包 APK、启动或取消 CI、修改工作流、服务器访问、原始 APK/原始数据操作或第二层八大类完整验收；这些仍按各自既有边界执行。任何验证结果若要写入本总必读清单，必须先取得用户对该次清单写入的明确授权；未获授权时可在任务回复和允许更新的任务状态文档中如实记录，但不得改写本文件的验证记录。用户可随时收窄或撤销授权，以最新明确指令为准。
+- Prioritize fixing reported defects with code changes and regression tests. Do not stop at explanations or merely list likely causes.
+- **发现缺口/阻塞必须追到闭环（用户明确要求，强制执行）：** 后续工作中一旦发现缺口、失败或阻塞，必须继续追踪到实际源码、调用链、数据/状态流和对应上游契约；能在当前授权范围内修复的，直接完成最小完整修复并补回归测试、同步必要文档，再做针对性复查。不得把“发现问题”“列出待办”“说明原因”当作阶段成果或提前汇报；不得把可修问题留给用户催促或下一轮。若确有客观阻塞、缺少必要权限/外部条件或超出授权边界，先穷尽当前可执行的排查与替代路径，明确具体阻塞证据、已完成的闭环工作和唯一所需条件；不得越权执行 CI、构建/APK、工作流或服务器操作。只有完成当前可修范围并复核后，才汇报结果与仍无法消除的客观阻塞。
+- 第三类六项顺序是默认推进顺序；用户明确授权跨项修复时，不得仅因某个兼容性缺陷属于后续项就延后处理。 Fix the smallest complete cross-stage dependency using the pinned upstream contract and regression tests; document the phase boundary crossed and keep phase-completion claims separate. Existing CI/workflow/APK authorization limits remain unchanged.
+- Preserve the existing app UI and visual design unless the user explicitly requests UI changes.
+- Do not repeatedly ask for project background or information already present in issues, commits, chats, or repository files.
+- Be concise and action-oriented in user updates.
+- Never claim a fix, test, build, source, or APK is successful unless it has actually been verified. Clearly separate app-side defects from upstream website/network failures (403/404/429/5xx, TLS, timeouts).
+- After each meaningful change, run the narrowest relevant tests, then the full available test/build workflow when practical. Inspect CI results and artifacts before sharing them.
+- Keep source compatibility broad: implement Legado-compatible JavaScript bridge APIs and rule semantics with regression tests; do not patch one source with brittle special cases when a shared compatibility fix is appropriate.
+- Treat search, book detail, TOC extraction, chapter opening, and chapter content as one end-to-end reading flow. Verify each stage independently.
+- Keep this file updated when the user gives new durable project requirements.
+- Do not retain cancelled historical CI runs in any required-reading checklist or concise CI summary. Keep only important CI evidence that affects current decisions (meaningful pass/fail results, unresolved failures, or an active run); consult raw Actions history only when a specific cancelled run must be investigated.
+
+## Single-mainline and checklist synchronization guard (mandatory)
+
+- The current required-reading baseline declares `main` as the only development branch. Resolve the live `refs/heads/main` HEAD at task start and again immediately before writing. All work must be based on that exact SHA.
+- Treat `integration/legado-upstream-runtime` and other historical/work/audit branches as reference-only unless the current mainline checklist is deliberately revised first. Never switch to, merge wholesale from, or write implementation to a branch that the current checklist does not authorize. If branch and checklist disagree, stop; reconcile the checklist and branch policy before code changes.
+- Prepare production code, regression sources, third-category index entry, quick-start state, CI summary and affected audits together. Keep validation-result writes to `docs/project-completion-checklist.md` gated by the user's explicit authorization for that specific write; other synchronized project records may be updated as needed. Land one atomic fast-forward commit on `main` (Git tree/commit update, not sequential per-file Contents commits). Use `[skip ci]` for ordinary source/documentation synchronization when no validation run is intended. If the user has explicitly authorized the first-layer validation and this push is the required real-code fallback trigger, omit `[skip ci]` / `[ci skip]` as required by the first-layer startup procedure; never use a no-skip commit for documentation-only or artificial changes.
+- Move `refs/heads/main` only with the previously observed expected SHA. Afterward, re-fetch `main` and every changed required-reading file; verify the new HEAD, latest record number, pinned upstream SHA and branch declarations all agree before continuing. If the lease fails or any pointer differs, stop and re-read; never force-reset or silently reconcile.
+- This branch guard does not authorize CI, workflow edits, APK builds, server access, or changes to the original APK/data.
+
+## 第三类六项任务顺序（用户定义，权威）
+
+用户明确规定了第三类内部的以下六项顺序；它覆盖任何把 UI 重建或纵向切片集成提前的旧建议。每一项都应以固定上游版本的契约、夹具、回归测试和证据闭环后再推进；不能仅凭源码存在或编译通过就宣称完成。
+
+1. Official upstream models and lossless serialization: reproduce pinned upstream data models, defaults, nullable/unknown fields, enum/union behavior, nested objects, and import/export round-trip without dropping or rewriting source data.
+2. Full AnalyzeRule / AnalyzeUrl execution: implement upstream rule dispatch and semantics, selector engines, collection/scalar behavior, variables, URL construction/options, scripts and rule replacement.
+3. Rhino extension APIs, BaseSource and JS lifecycle: complete Java helper ABI and extension APIs, BaseSource-compatible source context, jsLib/mainJs, nested scopes, source isolation, lifecycle, cancellation and bounded execution.
+4. Unified search, detail, TOC and chapter-content execution chain: connect the same source/runtime/request context through search -> detail -> TOC -> content, including pagination and stage-specific errors.
+5. Batch chapter content, cache tokens and persistence: implement batch loading, cache identity/token semantics, invalidation, durable state, recovery and bounded storage.
+6. Legado runtime host integration and end-to-end engine acceptance only. This closes the engine-to-host contract; it does not include first-category Badcat UI reconstruction or second-category native reader/pagination work.
+
+不得为图方便调换这六项顺序。六项全部属于第三类任务顺序，不是独立的大类或另一套全项目阶段体系。第六项只验收 Legado 引擎在 Android 宿主中的接入和端到端数据链，不包含第一类 UI 重建，也不包含第二类原生阅读器分页。 Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
+
+
+## First-layer validation startup procedure (mandatory)
+
+- The first-layer workflow is `.github/workflows/legado-stage1-tests.yml` (workflow ID 448736911). Its supported triggers are `workflow_dispatch` and a **push to `main`** that changes at least one path listed under that workflow's `on.push.paths` filter.
+- When a direct workflow-dispatch action is available, prefer dispatching this workflow on the reviewed current `main` HEAD. Otherwise use the proven historical fallback: make one real, necessary code or regression-test change in a path matched by the first-layer workflow, include the required synchronized documentation in the same atomic mainline commit, and push `main` once. The commit message must not contain `[skip ci]` or `[ci skip]` when this push is intended to start validation.
+- Never create an empty commit, dummy file, unrelated edit, or artificial test solely to trigger CI. If no genuine change is needed and no dispatch action is available, report the exact blocker; do not claim a run started. A documentation-only commit does not satisfy the workflow path filter.
+- Confirm startup by querying workflow runs for the exact pushed commit SHA with event `push`, then verify the run's workflow ID/path is 448736911 / `.github/workflows/legado-stage1-tests.yml`. Track its jobs, conclusion and uploaded evidence. A historical run or a run for another SHA is not evidence for the current source.
+- Keep the first layer limited to `:integration-contract:test`, pinned Rhino artifact/source integrity checks and `:app:testDebugUnitTest`. Never trigger the separate second-layer workflow as part of this procedure. Do not modify workflow definitions, access servers, build APKs, or touch the original APK/data to obtain a run.
+
+- **用户确认的两层验证边界（2026-12-22）：** 第三类六项作为一个整体完成源码审查与修复后，只执行一次第一层验证。第一层仅包括 implemented-function/contract tests、固定版本 Rhino dependency verification、restricted Rhino host tests 和第三类 app unit tests（`:integration-contract:test`、Rhino artifact/source 校验、`:app:testDebugUnitTest`）。Room KSP/schema export、API 35 Room instrumentation 及其他额外验收全部归第二层，不得作为第一层阻塞条件。第一层与第二层必须使用分离的工作流；第二层不得随第一层自动启动。
+
+## 五大类边界与第三类六项顺序的强制消歧（优先级高于聊天上下文）
+
+- 用户说“第三类第三阶段”“第三类第 3 项”或“按第三类六项顺序的第三阶段”时，唯一含义是上方六项顺序中的**第 3 项：Rhino 扩展 API、BaseSource 与 JS 生命周期**。不得解释为分页迁移，不得因为最近聊天曾讨论阅读器/分页、索引中出现“第三阶段”字样或存在 1637+ 历史记录而改道。
+- 第三类六项顺序的编号是任务主序号：1 官方模型/无损序列化；2 AnalyzeRule/AnalyzeUrl；3 Rhino 扩展 API/BaseSource/JS 生命周期；4 搜索-详情-目录-正文统一执行链；5 批量正文/缓存 token/持久化；6 坏坏猫 UI 集成与完整验收。
+- 原生分页/Canvas 阅读器/阅读器排版是**第二类任务**，不是第三类内部的独立工作流，也不是第三类第 3 项。用户明确说“原生分页/阅读器分页”时，归入第二类并查阅 `02-READER-INDEX.md`。
+- 不得用“当前聊天上下文”“最近一次碰过的代码”“索引里最新的分页记录”推断用户的“第三类第三阶段”指分页。必须先映射到第三类六项顺序，再核对前置项状态、当前任务记录和固定上游。
+- 六项严格按顺序推进。若前置项未闭合，继续补齐前置项的未完成内容；不得以第三项的名称为由跳过第一、二项，也不得把分页迁移的工作量算作第三项完成。
+- 第三类索引不得继续登记第二类阅读器记录；已识别的历史分页/阅读器记录已按原编号迁入 `02-READER-INDEX.md`。不得把第二类记录计入第三类六项完成状态。
+
+## Compatibility workstreams (third-category runtime only)
+Track these as separate workstreams and verify each with fixtures and tests:
+1. Rhino/Legado JavaScript: `java.*` helpers, `java.ajax`, URL scripts, per-card scripts, `jsLib` and `mainJs`, source isolation and execution limits.
+2. Rule engine: CSS, XPath, JSONPath, regex, selector collection-vs-scalar semantics, combined selectors, variables and replacement rules.
+3. HTTP and URL: URI/fragment handling, encoding helpers, redirects, headers, cookies, TLS diagnostics, status codes, retries and timeouts.
+4. Search and discovery: GET/POST search, bookList extraction, field rules and pagination.
+5. Book detail: metadata extraction, detail scripts and TOC URL resolution.
+6. Table of contents: multi-page TOCs, chapter URL resolution, ordering, deduplication and incremental updates.
+7. Chapter content: body extraction, content scripts, next/previous navigation, decoding and replacement.
+8. Import and diagnostics: source import/export compatibility, stage-specific actionable errors and reusable regression fixtures.
+9. Android integration: end-to-end search -> detail -> TOC -> chapter content while preserving the existing UI.
+
+Do not mark a workstream complete based only on compilation. Require focused tests and, where possible, an end-to-end fixture. Keep upstream site failures (403/404/429/5xx, TLS validation, timeouts) separate from engine compatibility defects.
+## User-directed upstream parity rule
+- For Legado compatibility work, the user explicitly requires behavior to match the pinned upstream commit `330e606c4d57e08adc056ff8ab7a4132c784da9` even where upstream behavior is less restrictive or has weaker security/isolation. Do not silently substitute local hardening, source isolation, or safer defaults for upstream semantics. Implement the pinned upstream behavior, add focused regression coverage, and document the concrete security/privacy trade-off plainly. This applies to redirects, cookies, proxy behavior, TLS and request handling. It does not authorize changing unrelated project safety controls or the CI/APK/server authorization boundary.
+
+
+## Historical Task reconciliation and precedence
+- Current `main` source, tests, architecture, and the pinned upstream contract are authoritative for current behavior. Historical Task descriptions, branches, commits, and old plans are evidence/reference only; they do not override current implementation.
+- For every useful historical Task item, classify it as: **already covered by current main** (record as covered; no duplicate implementation), **partially covered** (retain only the precise missing edge), **not covered and still relevant** (keep as a candidate task), or **obsolete/conflicting/not required** (do not carry forward).
+- If current main covers or supersedes an old Task requirement, current main wins. Do not preserve an older implementation merely for parity with that Task, do not create a second path, and do not describe covered behavior as missing.
+- Historical implementation details are not automatically requirements. Promote a candidate gap into implementation only after checking current code/tests, fixed upstream semantics, current architecture, and the user's stated product goal. Keep useful rationale and regression cases, not stale implementation mechanics.
+- Report the result as a delta: what is already covered, what is partially covered, what is truly missing, and what is intentionally dropped. Avoid duplicating large historical Task inventories in active checklists.
+
+## User-directed single-mainline integration rule
+- Task 4.27.484 (chapter-cache owner/lifecycle fencing) and Third-category 0973+ (AnalyzeRule SourceRule execution) are one coordinated Legado-core completion workstream on `main`; do not alternate between competing implementations, branches, or execution entry points.
+- Keep one authoritative implementation on `main`. The historical `integration/legado-upstream-runtime` branch is not a development base and must not be merged wholesale: it has materially diverged from `main`. Port only individually reviewed changes that are still required, reconciling them with current `main` source and tests.
+- Task 4.27.484's historical source commit `e66a5414be44ba2020421e438d55af721caee651` is reference material, not a mandatory patch list or accepted completion; its recorded Android debug CI failed in the app unit-suite step, and later focused validation was not evidenced. Compare each useful behavior against current `main`: if current code already covers it, keep current `main` as authoritative and record it as covered (do not reimplement or preserve the old variant); retain only genuinely missing, still-relevant behavior as a candidate gap; discard obsolete, conflicting, duplicated, or unsupported historical details. Never downgrade current behavior to match an older Task implementation.
+- Preserve the authoritative third-category six-item order and the user's latest explicit task selection. The latest explicit selection is third-category item 6 (Legado Android host integration and end-to-end engine acceptance), following the user's explicit 2026-12-22 instruction to continue item 6; continue item 6 even though earlier-item regression evidence remains unverified, and do not revert solely because validation is absent. Keep earlier validation states honestly marked unverified, and reopen an earlier item only when a current-main source audit finds a concrete missing implementation dependency or the user explicitly reopens it. Continue reconciling Task 4.27.484's genuinely missing cache-token/persistence requirements into this single mainline; do not duplicate behavior already covered. This is sequencing within one workstream, not a switch to a second approach.
+- One public rule-execution entry point and one lifecycle invalidation coordinator are the target architecture. Runtime-type adapters may preserve pinned upstream NativeObject/LinkedTreeMap shortcut semantics, but must not create competing rule pipelines or duplicate parser/cache/error-handling logic.
+- Do not claim the two tasks are merged or accepted until the current `main` contains the reconciled implementation and the required focused tests and authorized validation have passed.

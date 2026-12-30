@@ -1,0 +1,133 @@
+name: Second-category native reader acceptance (API 28 + API 35)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/legado-stage2-reader-tests.yml'
+      - '02-READER-INDEX.md'
+      - 'docs/task-registers/02-READER*.md'
+      - 'app/src/androidTest/**'
+      - 'app/src/test/**'
+      - 'app/src/main/java/app/badcat/client/runtime/LegadoPage**'
+      - 'app/src/main/java/app/badcat/client/runtime/ReadAloud**'
+      - 'app/src/main/java/io/legado/app/help/config/ReadBookConfig.kt'
+      - 'app/src/main/java/io/legado/app/help/HighlightStyle.kt'
+      - 'app/src/main/java/io/legado/app/help/glide/**'
+      - 'app/src/main/java/io/legado/app/ui/book/read/**'
+      - 'app/src/main/java/io/legado/app/service/**'
+      - 'app/src/main/java/io/legado/app/data/entities/Bookmark.kt'
+      - 'app/build.gradle.kts'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/libs.versions.toml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: badcat-legado-stage2-reader-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  reader-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK
+        run: |
+          : "${ANDROID_HOME:?GitHub runner Android SDK is not configured}"
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          if [ -z "$sdkmanager_path" ]; then
+            echo "::error::Android SDK command-line tools were not found"
+            exit 1
+          fi
+          echo "$(dirname "$sdkmanager_path")" >> "$GITHUB_PATH"
+          export PATH="$(dirname "$sdkmanager_path"):$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager --sdk_root="$ANDROID_HOME" --install \
+            "platforms;android-28" "platforms;android-35" "platforms;android-36" \
+            "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+
+      - name: Run second-category reader JVM regressions
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest \
+            --tests '*Reader*' \
+            --tests '*LegadoPage*' \
+            --tests '*Highlight*' \
+            --tests '*ReadAloud*' \
+            --tests '*ReadBookConfig*' \
+            --tests '*PageAnimTest' \
+            --tests '*PunctuationCompressRuleTest' \
+            --tests '*HangingLineWidthTest' \
+            --tests '*LineColumnLayoutTest' \
+            --tests '*ChapterTitleParserTest'
+
+      - name: Compile Android instrumentation sources
+        run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
+
+      - name: Run reader instrumentation on API 28
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          READER_TEST_CLASSES: "app.badcat.client.runtime.LegadoPageChapterBodyLayoutProducerTest,app.badcat.client.runtime.LegadoPageChapterTitleLayoutProducerTest,app.badcat.client.runtime.LegadoPageHighlightRendererTest,app.badcat.client.runtime.LegadoPageHighlightSpacingTest,app.badcat.client.runtime.LegadoPageHtmlCssNativeTest,app.badcat.client.runtime.LegadoPageHtmlLayoutProducerTest,app.badcat.client.runtime.LegadoPageHtmlSpannedParserTest,app.badcat.client.runtime.LegadoPageImageGeometryTest,app.badcat.client.runtime.LegadoPageParagraphLayoutProducerTest,app.badcat.client.runtime.LegadoPageReviewIconBitmapCacheTest,app.badcat.client.runtime.LegadoPageTitleTextLayoutProducerTest,app.badcat.client.SharedGlideUrlLoaderIntegrationTest,app.badcat.client.SourceCoverGlideIntegrationTest,app.badcat.client.LegadoDataUrlLoaderIntegrationTest,io.legado.app.help.GlideImageGetterIntegrationTest,io.legado.app.ui.book.read.page.provider.ParagraphTextMetricsTest,io.legado.app.utils.ReaderConfigUtilityContractTest,io.legado.app.help.config.ReadBookConfigDefaultsAndroidTest,io.legado.app.help.config.AppConfigBookSettingsTest,io.legado.app.help.book.ResourceThemeGenerationContractTest,io.legado.app.data.entities.BookmarkModelContractTest,io.legado.app.help.glide.AsyncRecycleBitmapPoolIntegrationTest,io.legado.app.help.book.BookHelpInstrumentedTest,io.legado.app.help.book.EpubRuntimeInstrumentedTest"
+        with:
+          api-level: 28
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb shell settings put global package_verifier_enable 0
+            adb shell settings put global verifier_verify_adb_installs 0
+            test "$(adb shell settings get global package_verifier_enable | tr -d '\r')" = "0"
+            test "$(adb shell settings get global verifier_verify_adb_installs | tr -d '\r')" = "0"
+            gradle --no-daemon :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class="$READER_TEST_CLASSES"
+
+      - name: Run reader instrumentation on API 35
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          READER_TEST_CLASSES: "app.badcat.client.runtime.LegadoPageChapterBodyLayoutProducerTest,app.badcat.client.runtime.LegadoPageChapterTitleLayoutProducerTest,app.badcat.client.runtime.LegadoPageHighlightRendererTest,app.badcat.client.runtime.LegadoPageHighlightSpacingTest,app.badcat.client.runtime.LegadoPageHtmlCssNativeTest,app.badcat.client.runtime.LegadoPageHtmlLayoutProducerTest,app.badcat.client.runtime.LegadoPageHtmlSpannedParserTest,app.badcat.client.runtime.LegadoPageImageGeometryTest,app.badcat.client.runtime.LegadoPageParagraphLayoutProducerTest,app.badcat.client.runtime.LegadoPageReviewIconBitmapCacheTest,app.badcat.client.runtime.LegadoPageTitleTextLayoutProducerTest,app.badcat.client.SharedGlideUrlLoaderIntegrationTest,app.badcat.client.SourceCoverGlideIntegrationTest,app.badcat.client.LegadoDataUrlLoaderIntegrationTest,io.legado.app.help.GlideImageGetterIntegrationTest,io.legado.app.ui.book.read.page.provider.ParagraphTextMetricsTest,io.legado.app.utils.ReaderConfigUtilityContractTest,io.legado.app.help.config.ReadBookConfigDefaultsAndroidTest,io.legado.app.help.config.AppConfigBookSettingsTest,io.legado.app.help.book.ResourceThemeGenerationContractTest,io.legado.app.data.entities.BookmarkModelContractTest,io.legado.app.help.glide.AsyncRecycleBitmapPoolIntegrationTest,io.legado.app.help.book.BookHelpInstrumentedTest,io.legado.app.help.book.EpubRuntimeInstrumentedTest"
+        with:
+          api-level: 35
+          emulator-boot-timeout: 900
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb shell settings put global package_verifier_enable 0
+            adb shell settings put global verifier_verify_adb_installs 0
+            test "$(adb shell settings get global package_verifier_enable | tr -d '\r')" = "0"
+            test "$(adb shell settings get global verifier_verify_adb_installs | tr -d '\r')" = "0"
+            gradle --no-daemon :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class="$READER_TEST_CLASSES"
+
+      - name: Upload second-category reader evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcat-legado-stage2-reader-evidence
+          path: |
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
+          retention-days: 14

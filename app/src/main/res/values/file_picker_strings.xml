@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_chooser">选择文件夹</string>
+    <string name="file_chooser">选择文件</string>
+    <string name="create_folder">新建文件夹</string>
+    <string name="ok">确定</string>
+    <string name="delete">删除</string>
+    <string name="back">返回</string>
+    <string name="upload_url">upload url</string>
+    <string name="export">Export</string>
+    <string name="select_folder">Select a folder</string>
+    <string name="select_image">Select a picture</string>
+    <string name="select_file">Select a file</string>
+    <string name="open_sys_dir_picker_error">Error opening system folder selector, automatically open application folder selector</string>
+    <string name="enter_directory_path">Enter directory path</string>
+    <string name="manual_input">Manual Input</string>
+    <string name="empty_directory_input">Directory path cannot be empty</string>
+    <string name="invalid_directory">Invalid directory path</string>
+    <string name="enter_img_src_path">请输入图片链接</string>
+    <string name="empty_img_src_input">图片链接不能为空</string>
+    <string name="invalid_file_path">文件路径无效</string>
+    <string name="sys_folder_picker">System folder picker</string>
+    <string name="app_folder_picker">App folder picker</string>
+    <string name="sys_file_picker">System file picker</string>
+    <string name="app_file_picker">App file picker</string>
+    <string name="sys_image_picker">系统图片选择器</string>
+    <string name="manual_input_img_src">手动输入图片链接</string>
+    <string name="tip_perm_request_storage">Legado needs storage access to find and read books. please go "App Settings" to allow "Storage permission".</string>
+</resources>

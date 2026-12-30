@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_show_null">暂无简介</string>
+    <string name="intro_show">简介</string>
+    <string name="clear_cache_success">清理缓存成功</string>
+</resources>

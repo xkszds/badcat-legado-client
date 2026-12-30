@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="draw">删除</string>
+    <string name="sure_del">确定删除？</string>
+    <string name="delete_source">删除书源</string>
+    <string name="disable_source">禁用书源</string>
+    <string name="input_verification_code">输入验证码</string>
+    <string name="verification_code">验证码</string>
+</resources>

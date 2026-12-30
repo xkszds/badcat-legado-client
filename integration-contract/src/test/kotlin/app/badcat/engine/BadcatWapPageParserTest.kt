@@ -1,0 +1,305 @@
+package app.badcat.engine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Job
+import java.util.concurrent.CancellationException
+
+class BadcatWapPageParserTest {
+    private class CancellingJob(private val delegate: Job, private val cancelAtCheck: Int) : Job by delegate {
+        private var checks = 0
+        override val isActive: Boolean
+            get() {
+                checks++
+                if (checks == cancelAtCheck) delegate.cancel()
+                return delegate.isActive
+            }
+    }
+
+    private fun config(
+        dataType: Int = 0,
+        listRule: BadcatPpRule? = BadcatPpRule(1, "//a[@class='chapter']"),
+        contentRule: BadcatPpRule? = BadcatPpRule(1, "//div[@id='content']"),
+        nextPageRule: String = "",
+    ) = BadcatPpConfigItem(
+        host = "book.example",
+        listRule = listRule?.copy(nextPageRule = nextPageRule),
+        contentRule = contentRule,
+        dataTypeValue = dataType,
+        bookNameRule = BadcatPpRule(1, "//h1[@class='book-title']"),
+        authorRule = BadcatPpRule(1, "//span[@class='author']"),
+    )
+
+    @Test
+    fun extractsBookIdentityFromTheExactHostRulesAndUsesBridgeNameFallback() {
+        val document = SourceDocument(
+            "https://book.example/detail/1",
+            "<h1 class='book-title'>Page Novel</h1><span class='author'>Page Author</span>",
+        )
+        val parsed = assertIs<EngineResult.Success<BadcatWapBookIdentity>>(
+            BadcatWapPageParser.parseBookIdentity(document, config(), "Bridge Novel"),
+        )
+        assertEquals("Page Novel", parsed.value.name)
+        assertEquals("Page Author", parsed.value.author)
+
+        val fallback = assertIs<EngineResult.Success<BadcatWapBookIdentity>>(
+            BadcatWapPageParser.parseBookIdentity(
+                document.copy(body = "<div>no identity fields</div>"),
+                config().copy(bookNameRule = null, authorRule = null),
+                "Bridge Novel",
+            ),
+        )
+        assertEquals("Bridge Novel", fallback.value.name)
+        assertEquals(null, fallback.value.author)
+    }
+
+    @Test
+    fun cancellationDuringAuthorRulePropagatesFromBookIdentityParsing() {
+        val job = Job()
+        val context = CancellingJob(job, 9)
+        val document = SourceDocument(
+            "https://book.example/detail/1",
+            "<h1 class='book-title'>Novel</h1><span class='author'>Author</span>",
+        )
+        val failure = runCatching {
+            BadcatWapPageParser.parseBookIdentity(document, config(), coroutineContext = context)
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+    }
+
+    @Test
+    fun extractsDirectHrefAndTextInXPathOrderAndDeduplicatesResolvedUrls() {
+        val document = SourceDocument(
+            "https://book.example/dir/index.html",
+            """
+            <a class='chapter' href='../c/1'>第一章</a>
+            <a class='chapter' href='../c/1'>重复第一章</a>
+            <a class='chapter' href='/c/2'>第二章</a>
+            """.trimIndent(),
+        )
+        val parsed = assertIs<EngineResult.Success<List<BadcatWapChapterLink>>>(
+            BadcatWapPageParser.parseNovelToc(document, config()),
+        )
+        assertEquals(2, parsed.value.size)
+        assertEquals("第一章", parsed.value[0].title)
+        assertEquals("https://book.example/c/1", parsed.value[0].url)
+        assertEquals("第二章", parsed.value[1].title)
+        assertEquals(listOf(0, 1), parsed.value.map { it.index })
+    }
+
+    @Test
+    fun cancellationAfterLastSelectedChapterIsCheckedBeforeTocSuccess() {
+        val job = Job()
+        val context = CancellingJob(job, 4)
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<a class='chapter' href='/c/1'>第一章</a>",
+        )
+        val failure = runCatching {
+            BadcatWapPageParser.parseNovelToc(document, config(), context)
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+    }
+
+    @Test
+    fun filtersUnsafeAndMalformedChapterLinksWithoutReorderingValidOnes() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            """
+            <a class='chapter' href='javascript:alert(1)'>恶意链接</a>
+            <a class='chapter' href='https://other.example/c/1'>第一章</a>
+            <a class='chapter' href='//book.example/c/2'>第二章</a>
+            """.trimIndent(),
+        )
+        val parsed = assertIs<EngineResult.Success<List<BadcatWapChapterLink>>>(
+            BadcatWapPageParser.parseNovelToc(document, config()),
+        )
+        assertEquals(
+            listOf("https://other.example/c/1", "https://book.example/c/2"),
+            parsed.value.map { it.url },
+        )
+    }
+
+    @Test
+    fun rejectsNonNovelCatalogsWithoutApplyingNovelPprule() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<a class='chapter' href='/c/1'>第一章</a>",
+        )
+        val comic = assertIs<EngineResult.Failure>(
+            BadcatWapPageParser.parseNovelToc(document, config(dataType = 1)),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, comic.code)
+    }
+
+    @Test
+    fun novelTocMatchesLegacyTransListAndIgnoresUnconsumedScriptAndPaginationFields() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<a class='chapter' href='/c/1'>第一章</a>",
+        )
+        val rule = config().listRule!!.copy(
+            nextPageRule = "//a[@rel='next']/@href",
+            pageJs = "return nextPage",
+            pageJsForSingleHtml = "return JSON.stringify([])",
+        )
+        val parsed = assertIs<EngineResult.Success<List<BadcatWapChapterLink>>>(
+            BadcatWapPageParser.parseNovelToc(document, config().copy(listRule = rule)),
+        )
+        assertEquals(listOf("https://book.example/c/1"), parsed.value.map { it.url })
+    }
+
+    @Test
+    fun novelContentMatchesLegacyTransContentAndIgnoresComicScriptMetadata() {
+        val chapter = SourceDocument(
+            "https://book.example/chapter/1",
+            "<div id='content'><p>正文</p></div>",
+        )
+        val rule = config().contentRule!!.copy(
+            nextPageRule = "//a[@rel='next']/@href",
+            pageJs = "return page + 1",
+            pageJsForSingleHtml = "return JSON.stringify([])",
+        )
+        val html = assertIs<EngineResult.Success<String>>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(
+                chapter,
+                config().copy(contentRule = rule),
+            ),
+        )
+        assertTrue(html.value.contains("正文"))
+    }
+
+    @Test
+    fun extractsSafeContentHtmlWithImagesAndAllowsOnlySafeHttpLinks() {
+        val safe = SourceDocument(
+            "https://book.example/chapter/1",
+            "<div id='content'><p>正文<img src='/cover.jpg' alt='图'></p></div>",
+        )
+        val html = assertIs<EngineResult.Success<String>>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(safe, config()),
+        )
+        assertTrue(html.value.contains("img"))
+        assertTrue(html.value.contains("/cover.jpg"))
+
+        val linked = safe.copy(
+            body = "<div id='content'><p id='start'>正文<a name='middle'></a><a href='/next'>下一页</a></p></div>",
+        )
+        val accepted = assertIs<EngineResult.Success<String>>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(linked, config()),
+        )
+        assertTrue(accepted.value.contains("href=\"/next\""))
+        assertTrue(accepted.value.contains("name=\"middle\""))
+        assertTrue(accepted.value.contains("id=\"start\""))
+
+        val emptyHref = safe.copy(
+            body = "<div id='content'><a href=''>空链接</a></div>",
+        )
+        assertIs<EngineResult.Failure>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(emptyHref, config()),
+        )
+
+        val unsafe = safe.copy(
+            body = "<div id='content'><a href='javascript:alert(1)'>危险</a></div>",
+        )
+        val rejected = assertIs<EngineResult.Failure>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(unsafe, config()),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, rejected.code)
+    }
+
+    @Test
+    fun parsesHtmlIdAndLegacyNameAnchorsIntoUtf16OffsetsForCanvas() {
+        val parsed = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                "<p id='start'>前<a name='middle'></a>😀<a href='/next'>下一章</a>后</p>",
+                "https://book.example/chapter/1",
+                "第一章",
+            ),
+        ).value
+        assertEquals("前😀下一章后", parsed.text)
+        assertEquals(mapOf("start" to 0, "middle" to 1),
+            parsed.documentAnchors.associate { it.id to it.textOffsetUtf16 })
+        assertTrue(parsed.documentAnchorsComplete)
+        assertEquals(1, parsed.linkAnchors.size)
+        assertEquals(3, parsed.linkAnchors.single().startOffsetUtf16)
+    }
+
+    @Test
+    fun preservesImageElementIdAtItsCanvasImageAnchorOffset() {
+        val parsed = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                "<p>前<img id='cover' src='/cover.png' alt='封面'/>后</p>",
+                "https://book.example/chapter/1",
+                "第一章",
+            ),
+        ).value
+        assertEquals("前后", parsed.text)
+        assertEquals(1, parsed.documentAnchors.single().textOffsetUtf16)
+        assertEquals(1, parsed.imageAnchors.single().textOffsetUtf16)
+        val projected = assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(
+            BadcatWapCanvasDocumentProjection.project(parsed),
+        ).value
+        assertTrue(
+            projected.html.contains(
+                """前<span id="cover"></span><img src="https://book.example/cover.png" alt="封面" />后""",
+            ),
+        )
+    }
+
+    @Test
+    fun preservesIdAndNameOnTheSameAnchorInDocumentOrderAfterLeadingWhitespace() {
+        val parsed = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                "<a id='first' name='second'>   开始</a>",
+                "https://book.example/chapter/1",
+                "第一章",
+            ),
+        ).value
+        assertEquals("开始", parsed.text)
+        assertEquals(listOf("first", "second"), parsed.documentAnchors.map { it.id })
+        assertEquals(listOf(0, 0), parsed.documentAnchors.map { it.textOffsetUtf16 })
+    }
+
+    @Test
+    fun projectsDocumentAnchorsAsEscapedStaticCanvasIdsAndRejectsSurrogateSplits() {
+        val projected = assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(
+            BadcatWapCanvasDocumentProjection.project(
+                ChapterContent(
+                    title = "Chapter",
+                    text = "前😀后",
+                    documentAnchors = listOf(
+                        ChapterDocumentAnchor("start & top", 1),
+                        ChapterDocumentAnchor("end", 4),
+                    ),
+                ),
+            ),
+        ).value
+        assertTrue(projected.html.contains("<span id=\"start &amp; top\"></span>"))
+        assertTrue(projected.html.contains("<span id=\"end\"></span>"))
+        assertTrue(projected.html.indexOf("start &amp; top") < projected.html.indexOf("😀"))
+        assertIs<EngineResult.Failure>(
+            BadcatWapCanvasDocumentProjection.project(
+                ChapterContent("Chapter", "😀", documentAnchors = listOf(ChapterDocumentAnchor("bad", 1))),
+            ),
+        )
+    }
+
+    @Test
+    fun pageSnapshotRetainsIdentityWhenTocRuleDoesNotMatchCurrentPage() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            "<h1 class='book-title'>Page Novel</h1><span class='author'>Author</span>",
+        )
+        val snapshot = assertIs<EngineResult.Success<BadcatWapPageSnapshot>>(
+            BadcatWapPageParser.parsePage(document, config(), "Bridge Novel"),
+        ).value
+        assertEquals("Page Novel", snapshot.bookName)
+        assertEquals("Author", snapshot.author)
+        assertTrue(snapshot.chapters.isEmpty())
+        assertEquals(EngineErrorCode.NOT_FOUND, snapshot.tocErrorCode)
+        assertNotNull(snapshot.tocErrorMessage)
+    }
+}

@@ -1,0 +1,284 @@
+package io.legado.app.ui.browser
+
+import android.app.Application
+import android.content.Intent
+import android.util.Base64
+import android.webkit.URLUtil
+import android.webkit.WebView
+import io.legado.app.base.BaseViewModel
+import io.legado.app.constant.AppConst
+import io.legado.app.constant.AppConst.imagePathKey
+import io.legado.app.constant.SourceType
+import io.legado.app.data.appDb
+import io.legado.app.exception.NoStackTraceException
+import io.legado.app.help.http.newCallResponseBody
+import io.legado.app.help.http.okHttpClient
+import io.legado.app.help.source.SourceHelp
+import io.legado.app.help.source.SourceVerificationHelp
+import io.legado.app.model.analyzeRule.AnalyzeUrl
+import io.legado.app.utils.ACache
+import io.legado.app.utils.FileDoc
+import io.legado.app.utils.createFileIfNotExist
+import io.legado.app.utils.openOutputStream
+import io.legado.app.utils.printOnDebug
+import io.legado.app.utils.toastOnUi
+import org.apache.commons.text.StringEscapeUtils
+import java.util.Date
+import io.legado.app.data.entities.BaseSource
+import io.legado.app.help.webView.WebJsExtensions.Companion.JS_INJECTION2
+import app.badcat.engine.BadcatWapBridgeProtocol
+import app.badcat.engine.BadcatWapNavigationContext
+import app.badcat.engine.BadcatWapNavigationContextTracker
+import app.badcat.engine.EngineResult
+import app.badcat.client.runtime.BadcatWapSearchBundleStore
+import app.badcat.client.runtime.BadcatPpRuleCatalogStore
+import app.badcat.client.runtime.BadcatWapPageSessionRegistry
+import app.badcat.engine.BadcatWapPageParser
+import app.badcat.engine.SourceDocument
+import app.badcat.engine.CssChapterContentParser
+import kotlinx.coroutines.currentCoroutineContext
+
+class WebViewModel(application: Application) : BaseViewModel(application) {
+    var source: BaseSource? = null
+    var intent: Intent? = null
+    var baseUrl: String = ""
+    var html: String? = null
+    var localHtml: Boolean = false
+    val headerMap: HashMap<String, String> = hashMapOf()
+    var sourceVerificationEnable: Boolean = false
+    var refetchAfterSuccess: Boolean = true
+    var verificationResultKey: String? = null
+    var sourceName: String = ""
+    var sourceOrigin: String = ""
+    var sourceType = SourceType.book
+
+    private var badcatWapNavigationTracker: BadcatWapNavigationContextTracker? = null
+    var badcatWapSearchScript: String? = null
+        private set
+
+    fun parseBadcatWapPage(
+        url: String,
+        html: String,
+        fallbackBookName: String,
+        onParsed: (app.badcat.engine.BadcatWapPageSnapshot) -> Unit,
+        onFailure: () -> Unit = {},
+    ) {
+        execute {
+            if (html.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) {
+                throw NoStackTraceException("Badcat WAP page exceeds the parser size limit")
+            }
+            val catalog = when (val result = BadcatPpRuleCatalogStore.load(context)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+            val config = when (val result = catalog.selectForUrl(url, currentCoroutineContext())) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+                    ?: throw NoStackTraceException("No exact Host PPRule entry for $url")
+            }
+            when (val parsed = BadcatWapPageParser.parsePage(SourceDocument(url, html), config, fallbackBookName, currentCoroutineContext())) {
+                is EngineResult.Failure -> throw NoStackTraceException(parsed.message)
+                is EngineResult.Success -> parsed.value
+            }
+        }.onSuccess { snapshot ->
+            BadcatWapPageSessionRegistry.put(snapshot)
+            onParsed(snapshot)
+        }.onError {
+            onFailure()
+            it.printOnDebug()
+        }
+    }
+
+
+    fun parseBadcatWapChapter(detailUrl: String, chapterUrl: String, html: String,
+        onParsed: (app.badcat.engine.ChapterContent) -> Unit, onFailure: () -> Unit = {}) {
+        execute {
+            if (html.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) throw NoStackTraceException("Badcat WAP chapter document exceeds the parser size limit")
+            val snapshot = BadcatWapPageSessionRegistry.get(detailUrl) ?: throw NoStackTraceException("Badcat WAP detail session expired")
+            val chapter = snapshot.chapters.singleOrNull { it.url == chapterUrl } ?: throw NoStackTraceException("Chapter URL is not present in the selected Badcat TOC")
+            val catalog = when (val result = BadcatPpRuleCatalogStore.load(context)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+            val config = when (val result = catalog.selectForUrl(chapterUrl, currentCoroutineContext())) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value ?: throw NoStackTraceException("No exact Host PPRule entry for chapter Host")
+            }
+            val fragment = when (val result = BadcatWapPageParser.extractSafeNovelContentHtml(SourceDocument(chapterUrl, html), config, currentCoroutineContext())) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+            when (val result = CssChapterContentParser().parseRenderedContent(fragment, chapterUrl, chapter.title)) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+        }.onSuccess { content ->
+            BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, content)
+            onParsed(content)
+        }.onError { onFailure(); it.printOnDebug() }
+    }
+
+    fun acceptBadcatWapChapterNavigation(url: String): Boolean {
+        val current = badcatWapNavigationTracker?.pageContext ?: return false
+        val snapshot = BadcatWapPageSessionRegistry.get(current.detailUrl) ?: return false
+        if (snapshot.chapters.none { it.url == url }) return false
+        return wapNavigationTracker().observeChapter(url) != null
+    }
+
+    val pendingBadcatWapBookInfo: BadcatWapBridgeProtocol.BookInfo?
+        get() = badcatWapNavigationTracker?.pendingBookInfo
+
+    val badcatWapPageContext: BadcatWapNavigationContext?
+        get() = badcatWapNavigationTracker?.pageContext
+
+    fun acceptBadcatWapBookInfo(info: BadcatWapBridgeProtocol.BookInfo) {
+        wapNavigationTracker().accept(info)
+    }
+
+    fun observeBadcatWapNavigation(url: String, isRedirect: Boolean = false) {
+        wapNavigationTracker().observe(url, isRedirect)
+    }
+
+    private fun wapNavigationTracker(): BadcatWapNavigationContextTracker {
+        return badcatWapNavigationTracker
+            ?: BadcatWapNavigationContextTracker(baseUrl).also {
+                badcatWapNavigationTracker = it
+            }
+    }
+
+    fun initData(
+        intent: Intent,
+        success: () -> Unit
+    ) {
+        execute {
+            this@WebViewModel.intent = intent
+            val url = intent.getStringExtra("url")
+                ?: throw NoStackTraceException("url不能为空")
+            sourceName = intent.getStringExtra("sourceName") ?: ""
+            sourceOrigin = intent.getStringExtra("sourceOrigin") ?: ""
+            sourceType = intent.getIntExtra("sourceType", SourceType.book)
+            sourceVerificationEnable = intent.getBooleanExtra("sourceVerificationEnable", false)
+            refetchAfterSuccess = intent.getBooleanExtra("refetchAfterSuccess", true)
+            verificationResultKey = intent.getStringExtra("verificationResultKey")
+            html = intent.getStringExtra("html")?.let{
+                localHtml = true
+                val headIndex = it.indexOf("<head", ignoreCase = true)
+                if (headIndex >= 0) {
+                    val closingHeadIndex = it.indexOf('>', startIndex = headIndex)
+                    if (closingHeadIndex >= 0) {
+                        val insertPos = closingHeadIndex + 1
+                        StringBuilder(it).insert(insertPos, "<script>$JS_INJECTION2</script>").toString()
+                    } else {
+                        "<head><script>$JS_INJECTION2</script></head>$it"
+                    }
+                } else {
+                    "<head><script>$JS_INJECTION2</script></head>$it"
+                }
+            }
+            source = SourceHelp.getSource(sourceOrigin, sourceType)
+            val analyzeUrl = AnalyzeUrl(url, source = source, coroutineContext = coroutineContext)
+            baseUrl = analyzeUrl.url
+            if (intent.getBooleanExtra(WebViewActivity.EXTRA_BADCAT_WAP_SEARCH, false)) {
+                when (val bundle = BadcatWapSearchBundleStore.load(context)) {
+                    is EngineResult.Success -> badcatWapSearchScript = bundle.value
+                    is EngineResult.Failure -> throw NoStackTraceException(
+                        "Badcat WAP search bundle could not be loaded: ${bundle.message}",
+                    )
+                }
+            } else {
+                badcatWapSearchScript = null
+            }
+            headerMap.putAll(analyzeUrl.headerMap)
+            if (analyzeUrl.isPost()) {
+                html = analyzeUrl.getStrResponseAwait(useWebView = false).body
+            }
+        }.onSuccess {
+            success.invoke()
+        }.onError {
+            context.toastOnUi("error\n${it.localizedMessage}")
+            it.printOnDebug()
+        }
+    }
+
+    fun saveImage(webPic: String?, path: String) {
+        webPic ?: return
+        execute {
+            val fileName = "${AppConst.fileNameFormat.format(Date(System.currentTimeMillis()))}.jpg"
+            webData2bitmap(webPic)?.let { byteArray ->
+                val fileDoc = FileDoc.fromDir(path)
+                val picFile = fileDoc.createFileIfNotExist(fileName)
+                picFile.openOutputStream().getOrThrow().use {
+                    it.write(byteArray)
+                }
+            } ?: throw Throwable("NULL")
+        }.onError {
+            ACache.get().remove(imagePathKey)
+            context.toastOnUi("保存图片失败:${it.localizedMessage}")
+        }.onSuccess {
+            context.toastOnUi("保存成功")
+        }
+    }
+
+    private suspend fun webData2bitmap(data: String): ByteArray? {
+        return if (URLUtil.isValidUrl(data)) {
+            okHttpClient.newCallResponseBody {
+                url(data)
+            }.bytes()
+        } else {
+            Base64.decode(data.split(",").toTypedArray()[1], Base64.DEFAULT)
+        }
+    }
+
+    fun saveVerificationResult(webView: WebView, success: () -> Unit) {
+        if (!sourceVerificationEnable) {
+            return success.invoke()
+        }
+        if (refetchAfterSuccess) {
+            execute {
+                val url = intent!!.getStringExtra("url")!!
+                val source = SourceHelp.getSource(sourceOrigin, SourceType.book)
+                if (html == null) {
+                    html = AnalyzeUrl(
+                        url,
+                        headerMapF = headerMap,
+                        source = source,
+                        coroutineContext = coroutineContext
+                    ).getStrResponseAwait(useWebView = false).body
+                }
+                SourceVerificationHelp.setResult(verificationResultKey, html ?: "", baseUrl)
+            }.onSuccess {
+                success.invoke()
+            }
+        } else {
+            webView.evaluateJavascript("document.documentElement.outerHTML") {
+                execute {
+                    html = StringEscapeUtils.unescapeJson(it).trim('"')
+                }.onSuccess {
+                    SourceVerificationHelp.setResult(
+                        verificationResultKey,
+                        html ?: "",
+                        webView.url ?: "",
+                    )
+                    success.invoke()
+                }
+            }
+        }
+    }
+
+    fun disableSource(block: () -> Unit) {
+        execute {
+            SourceHelp.enableSource(sourceOrigin, sourceType, false)
+        }.onSuccess {
+            block.invoke()
+        }
+    }
+
+    fun deleteSource(block: () -> Unit) {
+        execute {
+            SourceHelp.deleteSource(sourceOrigin, sourceType)
+        }.onSuccess {
+            block.invoke()
+        }
+    }
+
+}

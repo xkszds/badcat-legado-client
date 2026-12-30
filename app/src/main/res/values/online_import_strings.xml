@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="highlight_rule">高亮规则</string>
+    <string name="import_theme">导入主题</string>
+    <string name="wrong_format">文件格式不正确</string>
+    <string name="unknown_error">发生未知错误</string>
+    <string name="read_config_import_success">阅读配置导入成功</string>
+    <string name="import_status_new">新增</string>
+    <string name="import_status_update">更新</string>
+    <string name="import_status_exist">已存在</string>
+    <string name="select_all_count">全选（已选 %1$d / %2$d）</string>
+    <string name="select_cancel_count">取消全选（已选 %1$d / %2$d）</string>
+</resources>
