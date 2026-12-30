@@ -1,7 +1,9 @@
 package app.badcat.engine
 
 import java.util.regex.Pattern
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** The Legado replacement-rule target selected from DAO scope flags. */
 enum class LegadoReplaceRuleTarget { CONTENT, TITLE }
@@ -37,8 +39,11 @@ class LegadoLiteralReplacement(
     private val jsEvaluator: LegadoJsReplacementEvaluator? = null,
 ) : BookTextReplacement {
 
-    override fun replace(chapterText: String): String =
-        runBlocking { replaceSuspend(chapterText) }
+    override fun replace(chapterText: String): String = replace(chapterText, null)
+
+    /** Synchronous Legado callers can link replacement execution to their request Job. */
+    fun replace(chapterText: String, parentJob: Job?): String =
+        runBlocking(parentJob ?: EmptyCoroutineContext) { replaceSuspend(chapterText) }
 
     /** Suspendable path used by the reading pipeline so Rhino observes its parent Job. */
     suspend fun replaceSuspend(chapterText: String): String {

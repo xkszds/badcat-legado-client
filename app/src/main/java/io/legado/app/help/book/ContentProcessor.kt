@@ -23,6 +23,7 @@ import io.legado.app.utils.ChineseUtils
 import io.legado.app.utils.escapeRegex
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import splitties.init.appCtx
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
@@ -139,6 +140,7 @@ class ContentProcessor private constructor(
         replaceEnabledOverride: Boolean? = null,
         titleReplaceRulesOverride: List<ReplaceRule>? = null,
         contentReplaceRulesOverride: List<ReplaceRule>? = null,
+        parentJob: Job? = null,
     ): BookContent {
         var mContent = content
         var sameTitleRemoved = false
@@ -164,6 +166,7 @@ class ContentProcessor private constructor(
                             titleRules,
                             chineseConvert = false,
                             replaceBook = replaceBook,
+                            parentJob = parentJob,
                         ),
                     )
                     matcher = sameTitleLineMatcher(mContent, name, title)
@@ -205,7 +208,7 @@ class ContentProcessor private constructor(
                     if (item.pattern.isEmpty()) return@forEachIndexed
                     try {
                         val tmp = if (item.isRegex) {
-                            replaceContentRule(mContent, item, ruleIndex, book, chapter)
+                            replaceContentRule(mContent, item, ruleIndex, book, chapter, parentJob)
                         } else {
                             mContent.replace(item.pattern, item.replacement)
                         }
@@ -260,6 +263,7 @@ class ContentProcessor private constructor(
         ruleIndex: Int,
         book: Book,
         chapter: BookChapter,
+        parentJob: Job?,
     ): String {
         val rule = LegadoReplaceRule(
             scopeRule = LegadoReplaceRuleScope(
@@ -291,6 +295,6 @@ class ContentProcessor private constructor(
             target = LegadoReplaceRuleTarget.CONTENT,
             replacementContext = context,
             jsEvaluator = RhinoLegadoJsReplacementEvaluator(),
-        ).replace(input)
+        ).replace(input, parentJob)
     }
 }

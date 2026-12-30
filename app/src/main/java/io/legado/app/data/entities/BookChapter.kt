@@ -30,6 +30,7 @@ import io.legado.app.utils.fromJsonObject
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import splitties.init.appCtx
 
 /**
@@ -145,6 +146,7 @@ data class BookChapter(
         useReplace: Boolean = true,
         chineseConvert: Boolean = true,
         replaceBook: ReplaceBook? = null,
+        parentJob: Job? = null,
     ): String {
         var displayTitle = title.replace(AppPattern.rnRegex, "")
         if (chineseConvert) {
@@ -198,7 +200,7 @@ data class BookChapter(
                         target = LegadoReplaceRuleTarget.TITLE,
                         replacementContext = replacementContext,
                         jsEvaluator = jsEvaluator,
-                    ).replace(displayTitle)
+                    ).replace(displayTitle, parentJob)
                     if (replaced.isNotBlank()) displayTitle = replaced
                 } catch (_: LegadoRegexTimeoutException) {
                     item.isEnabled = false

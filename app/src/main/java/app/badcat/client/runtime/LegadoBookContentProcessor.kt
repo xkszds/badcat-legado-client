@@ -20,6 +20,7 @@ import io.legado.app.model.webBook.WebBook
 import io.legado.app.utils.GSON
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -231,6 +232,7 @@ class LegadoBookContentProcessor : BookContentProcessor {
             }
 
             val processor = ContentProcessor.get(book)
+            val parentJob = currentCoroutineContext()[Job]
             // ContentProcessor instances are cached by book identity. Serialize
             // rule refresh, display-title resolution and body processing so two
             // concurrent chapter loads cannot observe a half-refreshed rule list.
@@ -240,6 +242,7 @@ class LegadoBookContentProcessor : BookContentProcessor {
                     replaceRules = processor.getTitleReplaceRules(),
                     useReplace = book.getUseReplaceRule(),
                     replaceBook = book.toReplaceBook(),
+                    parentJob = parentJob,
                 )
                 // The Badcat reader renders the chapter heading separately from body
                 // text, so request the pinned BookContent with includeTitle=false.
@@ -248,6 +251,7 @@ class LegadoBookContentProcessor : BookContentProcessor {
                     chapter = storedChapter,
                     content = rawContent,
                     includeTitle = false,
+                    parentJob = parentJob,
                 )
                 title to content
             }

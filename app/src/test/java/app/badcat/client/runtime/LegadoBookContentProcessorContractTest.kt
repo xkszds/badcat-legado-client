@@ -213,6 +213,9 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(processor.contains("processor.upReplaceRules()"))
         assertTrue(processor.contains("includeTitle = false"))
         assertTrue(processor.contains("storedChapter.getDisplayTitle("))
+        assertTrue(processor.contains("val parentJob = currentCoroutineContext()[Job]"))
+        assertTrue(processor.contains("parentJob = parentJob"))
+
         assertTrue(processor.contains("JsSourceConfig.extract(mainJs, currentCoroutineContext())"))
         assertTrue(processor.contains("executionSource.getKey() != source.id"))
         assertTrue(processor.contains("WebBook.getContentBatchAwait(executionSource, book, batch)"))
