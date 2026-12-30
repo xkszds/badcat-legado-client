@@ -69,6 +69,22 @@ class LegadoBookContentProcessorContractTest {
     }
 
     @Test
+    fun timedOutContentReplacementDisablesRuleWithoutWritingErrorIntoChapterText() {
+        val processor = projectFile("src/main/java/io/legado/app/help/book/ContentProcessor.kt").readText()
+        val timeoutBranch = processor.indexOf("catch (error: LegadoRegexTimeoutException)")
+        val cancellationBranch = processor.indexOf("catch (_: CancellationException)", timeoutBranch)
+        assertTrue(timeoutBranch >= 0)
+        assertTrue(cancellationBranch > timeoutBranch)
+        val branch = processor.substring(timeoutBranch, cancellationBranch)
+
+        assertTrue(branch.contains("preserveContentAfterReplaceRuleTimeout(mContent)"))
+        assertTrue(branch.contains("appDb.replaceRuleDao.enable(item.id, false)"))
+        assertTrue(branch.contains("已禁用并保留原正文"))
+        assertFalse(branch.contains("mContent = item.name"))
+        assertFalse(branch.contains("stackTraceToString()"))
+    }
+
+    @Test
     fun publicBatchEntryRejectsBookSourceMismatchBeforeDispatch() {
         val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val batchMethod = webBook.indexOf("suspend fun getContentBatchAwait(")
