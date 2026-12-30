@@ -413,6 +413,8 @@ ContentProcessor now reproduces the pinned content pipeline: processor reuse per
 
 Regex and @js rules reuse the existing LegadoLiteralReplacement deadline matcher and RhinoLegadoJsReplacementEvaluator. Each rule is evaluated in caller order so timeout/error behavior and effective-rule accounting remain per-rule. BookContentProcessorFiles stores .nr marker files in a dedicated per-book files directory; it is not the parsed/offline FileChapterContentCache.
 
+Badcat hardening deliberately differs from the pinned upstream timeout catch: a timed-out rule is still disabled, but the last successfully produced chapter text is retained. The upstream implementation writes the rule name and stack trace into `mContent`, which corrupts the chapter body; the local runtime now logs the timeout instead. Regression source covers content preservation and one-time rule disable; NOT RUN.
+
 JVM tests cover paragraph title metrics, same-title matching, literal content replacement and marker persistence; tests remain unexecuted. Remaining BookHelp file/image services and ReadBook lifecycle integration are still open.
 
 
