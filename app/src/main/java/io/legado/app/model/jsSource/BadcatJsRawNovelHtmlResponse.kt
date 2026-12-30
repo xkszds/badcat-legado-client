@@ -146,6 +146,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
     value: Any?,
     coroutineContext: CoroutineContext?,
 ): List<BadcatJsRawNovelHtmlBatchItem>? {
+    coroutineContext?.ensureActive()
     val unwrapped = unwrapBadcatJsValue(value)
     if (unwrapped is String) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped, coroutineContext)
     if (unwrapped is CharSequence) {

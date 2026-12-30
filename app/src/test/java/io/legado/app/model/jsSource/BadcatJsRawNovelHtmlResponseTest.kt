@@ -407,6 +407,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         val jsonLoop = jsonParser.indexOf("for (entry in entries)")
         val typedLoop = typedParser.indexOf("for (indexInArray in 0 until entries.length.toInt())")
 
+        assertTrue(typedParser.indexOf("coroutineContext?.ensureActive()") < typedParser.indexOf("val unwrapped"))
         assertTrue(jsonParser.indexOf("coroutineContext?.ensureActive()") < jsonLoop)
         assertTrue(jsonParser.indexOf("coroutineContext?.ensureActive()", jsonLoop) > jsonLoop)
         assertTrue(typedParser.indexOf("coroutineContext?.ensureActive()", typedLoop) > typedLoop)
