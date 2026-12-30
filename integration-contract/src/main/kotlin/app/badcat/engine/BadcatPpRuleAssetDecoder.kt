@@ -9,6 +9,7 @@ import java.security.MessageDigest
 /**
  * Bounded decoder for the original offline Badcat trans.proto asset.
  * The decoded payload is accepted only when its SHA-256 matches the APK-extracted baseline.
+ * The decoder owns and closes the supplied input stream.
  */
 object BadcatPpRuleAssetDecoder {
     const val MAX_COMPRESSED_BYTES = 256 * 1024
@@ -27,27 +28,27 @@ object BadcatPpRuleAssetDecoder {
                     "Badcat PPRule asset requires a valid SHA-256 expectation",
                 )
                 val compressed = readCompressedBounded(source)
-            val decoded = ByteArrayOutputStream()
-            BrotliInputStream(ByteArrayInputStream(compressed)).use { brotli ->
-                val buffer = ByteArray(BUFFER_SIZE)
-                while (true) {
-                    val count = brotli.read(buffer)
-                    if (count < 0) break
-                    if (count == 0) continue
-                    if (decoded.size() > MAX_DECODED_BYTES - count) return EngineResult.Failure(
-                        EngineErrorCode.UNSUPPORTED_RULE,
-                        "Badcat PPRule asset exceeds the decoded size limit",
-                    )
-                    decoded.write(buffer, 0, count)
+                val decoded = ByteArrayOutputStream()
+                BrotliInputStream(ByteArrayInputStream(compressed)).use { brotli ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        val count = brotli.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        if (decoded.size() > MAX_DECODED_BYTES - count) return EngineResult.Failure(
+                            EngineErrorCode.UNSUPPORTED_RULE,
+                            "Badcat PPRule asset exceeds the decoded size limit",
+                        )
+                        decoded.write(buffer, 0, count)
+                    }
                 }
-            }
-            val bytes = decoded.toByteArray()
-            val actualSha256 = MessageDigest.getInstance("SHA-256").digest(bytes)
-                .joinToString("") { byte -> "%02x".format(byte) }
-            if (!actualSha256.equals(expectedSha256, ignoreCase = true)) return EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "Badcat PPRule asset SHA-256 does not match the pinned source",
-            )
+                val bytes = decoded.toByteArray()
+                val actualSha256 = MessageDigest.getInstance("SHA-256").digest(bytes)
+                    .joinToString("") { byte -> "%02x".format(byte) }
+                if (!actualSha256.equals(expectedSha256, ignoreCase = true)) return EngineResult.Failure(
+                    EngineErrorCode.PARSE,
+                    "Badcat PPRule asset SHA-256 does not match the pinned source",
+                )
                 EngineResult.Success(bytes)
             }
         } catch (error: CompressedAssetTooLarge) {
