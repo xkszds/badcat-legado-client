@@ -166,6 +166,16 @@ class BadcatPpRuleCatalogTest {
             }
     }
 
+    @Test
+    fun exposesItemCountWithoutCreatingPublicRuleSnapshots() {
+        val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(config("reader.example"), config("second.example"))),
+        ).value
+
+        assertEquals(2, catalog.itemCount)
+        assertEquals(2, catalog.items.size)
+    }
+
     private fun response(vararg configs: ByteArray): ByteArray =
         varintField(1, 0) + stringField(2, "OK") + varintField(3, 1) +
             configs.fold(ByteArray(0)) { accumulated, config ->

@@ -75,7 +75,7 @@ class BadcatApplication : Application() {
                 BadcatRuntimeBootstrap.ensure(applicationContext)
                 when (val catalog = BadcatPpRuleCatalogStore.load(applicationContext)) {
                     is EngineResult.Success -> AppLog.put(
-                        "Badcat offline PPRule catalog loaded: ${catalog.value.items.size} hosts",
+                        "Badcat offline PPRule catalog loaded: ${catalog.value.itemCount} hosts",
                     )
                     is EngineResult.Failure -> AppLog.put(
                         "Badcat offline PPRule catalog is unavailable",

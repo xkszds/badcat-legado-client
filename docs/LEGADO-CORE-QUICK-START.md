@@ -1,6 +1,6 @@
 # 2026-12-31｜第五类小说 PPRule 当前状态
 
-- 最新编号50：PPRule Host 选择接收请求 CoroutineContext；URL 归一化、精确匹配和规则/未知字段防御性深拷贝均响应取消，并限制查找 URL 长度为16 KiB。WAP 与 Legado 全部生产调用点传入各自请求上下文；新增中途取消与超长 URL 回归源码，未执行测试。下一编号51。
+- 最新编号51：离线 PPRule 目录增加 O(1) `itemCount` 元数据访问；应用启动日志不再读取 `items` 深拷贝 1,583 条规则对象只为统计 Host 数量。新增目录计数回归源码，未执行测试。下一编号52。
 
 - 当前范围：只推进小说净化；漫画和视频暂不接入。两条小说链路保持独立：Badcat 网页搜索/WAP 点击进入后的 Host PPRule 详情、目录、正文处理；Legado 书源链按其自身请求/JS 生命周期处理可验证的原始响应。
 - 离线规则资产：原版 `trans.proto` 的 Brotli 资源已入库并由 AssetManager 加载；有界解码、SHA-256 校验和 1,583 个唯一 Host 目录已接入。小说 dataType=0 的详情名/作者、目录 listRule 与正文 contentRule 已接入普通 Legado 原始 HTML 调用点。

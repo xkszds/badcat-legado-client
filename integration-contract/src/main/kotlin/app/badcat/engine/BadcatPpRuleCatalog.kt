@@ -35,6 +35,8 @@ class BadcatPpRuleCatalog private constructor(
 
     val version: Int get() = decoded.version
     val ppRuleVersion: Int get() = decoded.ppRuleVersion
+    /** Number of decoded Host records without materializing defensive rule copies. */
+    val itemCount: Int get() = catalogItems.size
     /** Returns a detached, read-only list with detached nested protobuf byte arrays. */
     val items: List<BadcatPpConfigItem>
         get() = immutableCopy(catalogItems, EmptyCoroutineContext)
