@@ -50,4 +50,5 @@
 - 第五类编号40：修正 PPRule TransUtils 文本递归漏传 CoroutineContext（原递归调用签名不匹配，存在编译阻塞）；WAP 书籍作者规则补传当前请求上下文，书籍身份与目录完成返回前增加最终取消检查。新增嵌套非段落递归、作者规则中途取消、目录最后一项完成后取消三组回归源码，NOT RUN。
 - 第五类编号41：补齐共享 XPath collection adapter 的 CoroutineContext 传递与 CancellationException 显式重抛；PPRule 正文 HTML/目录元素提取均传递所属请求上下文。修复 Legado 书籍作者 PPRule 调用遗漏上下文的问题。新增 XPath 选择完成后取消、目录 XPath 选择取消两项回归源码，NOT RUN。
 - 第五类编号42：离线 PPRule 目录预先构建规范化 Host 索引，详情/目录/正文 Host 查询从每次全目录线性扫描改为 O(1)，重复规范化 Host 仍 fail closed；Robolectric 回归逐一验证打包资产全部 1,583 个 Host 均命中自身记录，测试 NOT RUN。
-- 下一条第五类专属编号：43。
+- 第五类编号43：冻结 PPRule 目录公开条目列表快照，防止调用方强转 MutableList 后使公开目录与 Host 索引失同步；新增只读快照回归源码，测试 NOT RUN。
+- 下一条第五类专属编号：44。

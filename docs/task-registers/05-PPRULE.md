@@ -787,5 +787,13 @@
 - 修复：`BadcatPpRuleCatalog` 在解码后一次性建立规范化 Host 索引，查询改为 O(1)；保留所有规范化冲突项，重复 Host 仍按原逻辑 fail closed。仍只做精确 Host 匹配，不增加通配符、父域继承或协议/端口/路径匹配。
 - 扩展真实打包资产 Robolectric 回归：逐一遍历全部 1,583 条记录，通过实际 `selectForUrl(https://{host}/...)` 验证返回同一条目录记录，并检查 Host 原始条目唯一；既有合成重复规范化 Host 拒绝测试继续保留。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；回归源码已补但结果 NOT RUN。未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。两条小说净化链路、漫画/视频暂不接入的范围均不变。
-- 下一条第五类专属编号：43。
+# 第五类专属编号 43｜冻结 PPRule 目录公开条目快照，防止 Host 索引失同步（2026-12-31）
+
+- 基线 main：`e772f38b238703a0c3a4d55ecf81cad4c7319c24`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号42增加了独立 Host 索引，但 `BadcatPpRuleCatalog.items` 仍直接暴露解码器持有的 Kotlin `List` 实例。调用方可将其强转为 MutableList 并修改，导致公开目录内容与构造时建立的 Host 索引不一致，破坏目录不可变快照契约。
+- 修复：目录构造时复制条目列表并通过 Java `Collections.unmodifiableList` 暴露只读快照；Host 索引和 `items` 属性共同基于同一份冻结列表。原始 protobuf wire bytes 防御性复制和精确 Host/重复 Host fail-closed 语义保持不变。
+- 新增回归源码：尝试将公开条目强转 MutableList 并清空必须抛出 `UnsupportedOperationException`；随后目录数量和原 Host 查询结果仍保持一致。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；回归源码已补但结果 NOT RUN。未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。两条小说净化链路及漫画/视频范围不变。
+- 下一条第五类专属编号：44。
+
 

@@ -38,6 +38,28 @@ class BadcatPpRuleCatalogTest {
     }
 
     @Test
+    fun exposesCatalogItemsAsAnImmutableSnapshotWithoutDesynchronizingHostIndex() {
+        val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(config("reader.example"))),
+        ).value
+
+        val exposedItems = catalog.items
+        assertEquals("reader.example", exposedItems.single().host)
+        val mutation = runCatching {
+            @Suppress("UNCHECKED_CAST")
+            (exposedItems as MutableList<BadcatPpConfigItem>).clear()
+        }
+        assertIs<UnsupportedOperationException>(mutation.exceptionOrNull())
+        assertEquals(1, catalog.items.size)
+        assertEquals(
+            "reader.example",
+            assertIs<EngineResult.Success<BadcatPpConfigItem?>>(
+                catalog.selectForUrl("https://reader.example/chapter"),
+            ).value?.host,
+        )
+    }
+
+    @Test
     fun rejectsMalformedUrlsAndAmbiguousDuplicateHosts() {
         val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
             BadcatPpRuleCatalog.decode(response(config("reader.example"), config("READER.EXAMPLE"))),

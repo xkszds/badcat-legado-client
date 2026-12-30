@@ -16,6 +16,8 @@ class BadcatPpRuleCatalog private constructor(
     rawResponse: ByteArray,
 ) {
     private val wireBytes = rawResponse.copyOf()
+    private val catalogItems: List<BadcatPpConfigItem> =
+        java.util.Collections.unmodifiableList(decoded.items.toList())
 
     /**
      * The bundled catalog is consulted on every detail/TOC/chapter response.
@@ -23,7 +25,7 @@ class BadcatPpRuleCatalog private constructor(
      * retaining all colliding entries to preserve fail-closed ambiguity checks.
      */
     private val hostIndex: Map<String, List<BadcatPpConfigItem>> =
-        decoded.items.mapNotNull { item ->
+        catalogItems.mapNotNull { item ->
             normalizeHost(item.host)?.let { normalized -> normalized to item }
         }.groupBy(
             keySelector = { it.first },
@@ -32,7 +34,7 @@ class BadcatPpRuleCatalog private constructor(
 
     val version: Int get() = decoded.version
     val ppRuleVersion: Int get() = decoded.ppRuleVersion
-    val items: List<BadcatPpConfigItem> get() = decoded.items
+    val items: List<BadcatPpConfigItem> get() = catalogItems
 
     /** Returns a defensive copy of the complete original protobuf response. */
     fun originalWireBytes(): ByteArray = wireBytes.copyOf()
