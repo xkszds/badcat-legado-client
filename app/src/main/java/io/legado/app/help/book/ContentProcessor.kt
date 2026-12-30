@@ -172,6 +172,8 @@ class ContentProcessor private constructor(
                         sameTitleRemoved = true
                     }
                 }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 AppLog.put("去除重复标题出错\n" + error.localizedMessage, error)
             }

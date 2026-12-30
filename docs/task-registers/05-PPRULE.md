@@ -1,12 +1,13 @@
-# 第五类专属编号 61｜Legado 正文 ReplaceRule 取消信号向上游传播（2026-12-31）
+# 第五类专属编号 61｜Legado 章节标题与正文 ReplaceRule 取消信号向上游传播（2026-12-31）
 
 - 基线 main：`5f49eb531073c575ba244ba67bef93a3c7b4d3d5`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 根因：固定上游 `ContentProcessor.getContent()` 的 ReplaceRule 循环在 `catch (CancellationException)` 中留空。项目移植保留了该吞取消分支；当正文替换中的 JS/Rhino 或其他替换执行抛出取消时，取消会被当作普通规则结果继续执行，破坏请求协程的结构化取消。
-- 修复：生产 `ContentProcessor` 将捕获的 `CancellationException` 原样重新抛出，不禁用规则、不写入章节正文、不继续后续替换；Regex/JS 超时仍走独立超时分支，禁用超时规则并保留最后一次成功正文。
-- 回归：新增取消异常对象身份测试，并在生产 contract 测试中锁定真实 ReplaceRule catch 分支调用重新抛出路径。测试源码已补，未运行。
-- 上游差异：固定上游当前仍为空 catch；本项是为当前应用请求生命周期补齐取消传播，不改变 Legado 正常替换结果、规则排序/作用域、超时处理、JS helper、缓存 token 或 WAP 独立链。
+- 根因：固定上游在 `ContentProcessor.getContent()` 正文替换循环中吞掉 `CancellationException`；项目的 `BookChapter.getDisplayTitle()` 也在标题 ReplaceRule 超时/取消处理分支中直接返回旧标题。另有 ContentProcessor 去重标题的通用异常捕获会吞掉其内部传播的取消。
+- 修复：正文替换分支原样重抛取消；标题 ReplaceRule 不再将取消降级为旧标题；去重标题的通用异常捕获前增加显式取消重抛。取消不会禁用规则、污染章节正文或继续后续规则；Regex/JS 超时仍由独立分支禁用规则并保留最后一次成功正文。
+- 回归：新增取消异常对象身份单元测试，并在生产 contract 中锁定正文 ReplaceRule、标题 ReplaceRule 与去重标题调用路径均传播取消。测试源码已补，未运行。
+- 上游差异：固定上游仍保留原有吞取消行为；本项为应用请求生命周期补齐结构化取消，不改变正常替换结果、规则排序/作用域、JS helper、缓存 token 或 WAP 独立链。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器或外部网页，未修改原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：62。
+
 
 # 第五类专属编号 60｜原版 PC/WAP URL 转换与 Referer 字段调用点审计（2026-12-31）
 

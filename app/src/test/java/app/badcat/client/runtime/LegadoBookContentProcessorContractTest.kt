@@ -99,6 +99,26 @@ class LegadoBookContentProcessorContractTest {
     }
 
     @Test
+    fun chapterTitleAndDuplicateTitleHandlingDoNotSwallowCancellation() {
+        val chapter = projectFile("src/main/java/io/legado/app/data/entities/BookChapter.kt").readText()
+        val titleStart = chapter.indexOf("fun getDisplayTitle(")
+        val cancellationCatch = chapter.indexOf("catch (error: CancellationException)", titleStart)
+        val genericCatch = chapter.indexOf("catch (error: Exception)", cancellationCatch)
+        assertTrue(titleStart >= 0)
+        assertTrue(cancellationCatch > titleStart)
+        assertTrue(genericCatch > cancellationCatch)
+        assertTrue(chapter.substring(cancellationCatch, genericCatch).contains("throw error"))
+
+        val processor = projectFile("src/main/java/io/legado/app/help/book/ContentProcessor.kt").readText()
+        val titleMatcher = processor.indexOf("var sameTitleRemoved = false")
+        val cancellation = processor.indexOf("catch (error: CancellationException)", titleMatcher)
+        val generic = processor.indexOf("catch (error: Exception)", cancellation)
+        assertTrue(cancellation > titleMatcher)
+        assertTrue(generic > cancellation)
+        assertTrue(processor.substring(cancellation, generic).contains("throw error"))
+    }
+
+    @Test
     fun publicBatchEntryRejectsBookSourceMismatchBeforeDispatch() {
         val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val batchMethod = webBook.indexOf("suspend fun getContentBatchAwait(")
