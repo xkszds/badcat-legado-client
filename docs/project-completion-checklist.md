@@ -1,3 +1,11 @@
+# 2026-12-31｜第五类专属编号52：JS 类型化批量原始响应 JSON 流式限额
+
+- JS 书源显式 JSON 字符串的单章/批量 raw-HTML envelope 改用取消感知 JsonReader 流式读取，按 allowlist 提取字段并跳过未知值，不再构造完整 Gson JsonObject/JsonArray。
+- 批量响应逐项解析，在读取第257个章节对象前拒绝；章节唯一性、bookUrl、HTML 单项/累计长度及最终 URL 检查保持在原有边界。旧 getContentBatch/cacheContent(String) ABI、Rhino Scriptable typed 路径、WAP 独立链不变。
+- 新增超 256 项批量 JSON 回归源码；第五类登记簿和 quick-start 已同步至编号52、下一编号53。
+
+---
+
 # 2026-12-31｜第五类专属编号51：目录 Host 数量统计避免无用规则深拷贝
 
 - 缺口：应用启动日志通过 `catalog.items.size` 获取 Host 数量；`items` 为保护不可变快照会深拷贝全部目录条目、嵌套规则和未知字段 ByteArray。启动仅需计数，却额外分配整份规则快照。
