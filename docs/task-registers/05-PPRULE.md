@@ -711,10 +711,10 @@
 
 # 第五类专属编号 35｜批量原始响应解析期间响应协程取消（2026-12-31）
 
-- 基线 main：\`cdf5e177e0bafb757ec87ccfd3d777a0c35e45e2\`；固定上游仍为 \`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9\`。
-- 缺口：编号34的 Rhino 结构化批量解析仅在进入 \`withBadcatJsValueContext\` 时检查一次协程取消；JSON 字符串解析也没有把调用方协程状态传入逐项遍历。取消若在批量解析进行中到达，剩余项目仍会继续读取、转换和校验。
-- 修复：批量 JSON parser 增加可选 CoroutineContext，解析前与每项处理前调用 \`ensureActive()\`；typed String/CharSequence 路径传递原上下文；Rhino NativeArray 遍历也逐项检查。取消作为 CancellationException 传播，不会被转换成协议无效、空列表或普通章节回退。
-- 不改变 64 Mi envelope、256 项、4 Mi 单项 HTML、16 Mi 累计 HTML、最终 URL 限制；不改变单章响应、旧 \`getContentBatch/cacheContent(String)\` ABI、PPRule/ReplaceRule 顺序、BatchContentContext token/save owner 或 WAP 独立链。
+- 基线 main：`cdf5e177e0bafb757ec87ccfd3d777a0c35e45e2`；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号34的 Rhino 结构化批量解析仅在进入 `withBadcatJsValueContext` 时检查一次协程取消；JSON 字符串解析也没有把调用方协程状态传入逐项遍历。取消若在批量解析进行中到达，剩余项目仍会继续读取、转换和校验。
+- 修复：批量 JSON parser 增加可选 CoroutineContext，解析前与每项处理前调用 `ensureActive()`；typed String/CharSequence 路径传递原上下文；Rhino NativeArray 遍历也逐项检查。取消作为 CancellationException 传播，不会被转换成协议无效、空列表或普通章节回退。
+- 不改变 64 Mi envelope、256 项、4 Mi 单项 HTML、16 Mi 累计 HTML、最终 URL 限制；不改变单章响应、旧 `getContentBatch/cacheContent(String)` ABI、PPRule/ReplaceRule 顺序、BatchContentContext token/save owner 或 WAP 独立链。
 - 新增回归源码覆盖已取消 Job 对 JSON 与 Rhino typed 两种批量入口的传播，并静态锁定两种遍历的逐项取消检查。NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：36。
