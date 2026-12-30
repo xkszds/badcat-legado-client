@@ -158,8 +158,13 @@ private fun normalizeBadcatRawResponseUrl(
         val asciiHost = runCatching {
             IDN.toASCII(finalHost, IDN.USE_STD3_ASCII_RULES)
         }.getOrNull() ?: return null
-        val canonicalHost = asciiHost.trimEnd('.')
-        if (canonicalHost.isBlank() || canonicalHost.length > 253) return null
+        // A DNS root is represented by at most one terminal dot. Remove only
+        // that optional root marker for the length check; reject any remaining
+        // terminal dot instead of collapsing malformed empty labels.
+        val canonicalHost = if (asciiHost.endsWith('.')) asciiHost.dropLast(1) else asciiHost
+        if (canonicalHost.isBlank() || canonicalHost.endsWith('.') || canonicalHost.length > 253) {
+            return null
+        }
         coroutineContext?.ensureActive()
     }
     // A URI parser accepts numeric ports outside the TCP port range; those cannot
