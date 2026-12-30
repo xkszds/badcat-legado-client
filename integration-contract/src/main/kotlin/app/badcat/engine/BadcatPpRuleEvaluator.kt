@@ -34,12 +34,12 @@ object BadcatPpRuleEvaluator {
             )
         }
         return when (rule.ruleType) {
-            BadcatPpRuleType.RE -> when (
+            BadcatPpRuleType.RE -> {
                 val result = LegadoRegexElementEvaluator.evaluateScalar(document.body, rule.pageRule)
-            ) {
+                coroutineContext?.ensureActive()
+                when (result) {
                 is EngineResult.Failure -> result
                 is EngineResult.Success -> {
-                    coroutineContext?.ensureActive()
                     if (result.value.size < 2) {
                         EngineResult.Failure(
                             EngineErrorCode.PARSE,
@@ -49,6 +49,7 @@ object BadcatPpRuleEvaluator {
                         EngineResult.Success(result.value[1])
                     }
                 }
+            }
             }
             BadcatPpRuleType.XPATH -> try {
                 val context = JXDocument.create(Jsoup.parse(document.body, document.url))
@@ -272,11 +273,16 @@ object BadcatPpRuleEvaluator {
                 link.attr("href", absolute)
             }
             coroutineContext?.ensureActive()
-            if (root.text().isBlank() && root.select("img").isEmpty()) {
+            val hasText = root.text().isNotBlank()
+            coroutineContext?.ensureActive()
+            val hasImages = root.select("img").isNotEmpty()
+            coroutineContext?.ensureActive()
+            if (!hasText && !hasImages) {
                 EngineResult.Success(null)
             } else {
+                val html = root.html()
                 coroutineContext?.ensureActive()
-                EngineResult.Success(root.html().takeIf(String::isNotBlank))
+                EngineResult.Success(html.takeIf(String::isNotBlank))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

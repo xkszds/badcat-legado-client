@@ -31,6 +31,20 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun cancellationAfterRegexEvaluationIsNotReturnedAsAnOrdinaryRuleFailure() {
+        val job = Job()
+        val context = CancellingJob(job, 2)
+        val failure = runCatching {
+            BadcatPpRuleEvaluator.extractScalar(
+                SourceDocument("https://reader.example/", "text"),
+                BadcatPpRule(ruleTypeValue = 0, pageRule = "no-capture-group"),
+                context,
+            )
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+    }
+
+    @Test
     fun cancelledPpRuleContextPropagatesInsteadOfBecomingParseFailure() {
         val job = Job().also { it.cancel() }
         val failure = runCatching {

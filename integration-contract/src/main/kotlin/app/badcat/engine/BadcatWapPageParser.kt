@@ -197,6 +197,7 @@ object BadcatWapPageParser {
                 "The chapter contains unsafe links or embedded controls not yet represented by Canvas",
             )
         }
+        coroutineContext?.ensureActive()
         return EngineResult.Success(html)
     }
 
