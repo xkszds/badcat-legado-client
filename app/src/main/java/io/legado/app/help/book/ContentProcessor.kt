@@ -24,19 +24,51 @@ import io.legado.app.utils.escapeRegex
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import splitties.init.appCtx
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.regex.Pattern
 
+private class CancellationAwareCharSequence(
+    private val delegate: CharSequence,
+    private val parentJob: Job,
+) : CharSequence {
+    override val length: Int
+        get() {
+            parentJob.ensureActive()
+            return delegate.length
+        }
+
+    override fun get(index: Int): Char {
+        parentJob.ensureActive()
+        return delegate[index]
+    }
+
+    override fun subSequence(startIndex: Int, endIndex: Int): CharSequence {
+        parentJob.ensureActive()
+        return CancellationAwareCharSequence(delegate.subSequence(startIndex, endIndex), parentJob)
+    }
+
+    override fun toString(): String {
+        parentJob.ensureActive()
+        return delegate.toString()
+    }
+}
+
 internal fun sameTitleLineMatcher(
     content: String,
     namePattern: String,
     titlePattern: String,
-) = Pattern.compile(
-    "^(\\s|\\p{P}|$namePattern)*$titlePattern[\\t\\x0B\\f\\p{Zs}]*(?:(?:\\r\\n|\\r|\\n)\\s*|$)"
-).matcher(content)
+    parentJob: Job? = null,
+): java.util.regex.Matcher {
+    parentJob?.ensureActive()
+    val input = parentJob?.let { CancellationAwareCharSequence(content, it) } ?: content
+    return Pattern.compile(
+        "^(\\s|\\p{P}|$namePattern)*$titlePattern[\\t\\x0B\\f\\p{Zs}]*(?:(?:\\r\\n|\\r|\\n)\\s*|$)"
+    ).matcher(input)
+}
 
 /**
  * A timed-out replacement rule is disabled, but its partial/error state must never
@@ -63,10 +95,14 @@ internal fun processBookParagraphs(
     includeTitle: Boolean,
     titleLineCount: Int,
     paragraphIndent: String = ReadBookConfig.paragraphIndent,
+    parentJob: Job? = null,
 ): ProcessedBookParagraphs {
+    parentJob?.ensureActive()
     val contents = arrayListOf<String>()
     var titleLength = 0
-    content.lineSequence().forEachIndexed { index, str ->
+    val input = parentJob?.let { CancellationAwareCharSequence(content, it) } ?: content
+    input.lineSequence().forEachIndexed { index, str ->
+        parentJob?.ensureActive()
         val paragraph = str.trim { it.code <= 0x20 || it == '　' }
         if (paragraph.isNotEmpty()) {
             if (contents.isEmpty() && includeTitle) contents.add(paragraph)
@@ -74,7 +110,13 @@ internal fun processBookParagraphs(
             if (index < titleLineCount) titleLength += contents.last().length + 1
         }
     }
-    val length = contents.sumOf { it.length } + (contents.size - 1).coerceAtLeast(0)
+    var length = 0
+    contents.forEachIndexed { index, paragraph ->
+        parentJob?.ensureActive()
+        length += paragraph.length
+        if (index > 0) length++
+    }
+    parentJob?.ensureActive()
     return ProcessedBookParagraphs(contents, titleLength.coerceAtMost(length))
 }
 
@@ -142,6 +184,7 @@ class ContentProcessor private constructor(
         contentReplaceRulesOverride: List<ReplaceRule>? = null,
         parentJob: Job? = null,
     ): BookContent {
+        parentJob?.ensureActive()
         var mContent = content
         var sameTitleRemoved = false
         var effectiveReplaceRules: ArrayList<ReplaceRule>? = null
@@ -156,7 +199,7 @@ class ContentProcessor private constructor(
             if (!removeSameTitleCache.contains(fileName)) try {
                 val name = Pattern.quote(book.name)
                 var title = chapter.title.escapeRegex().replace(spaceRegex, "\\\\s*")
-                var matcher = sameTitleLineMatcher(mContent, name, title)
+                var matcher = sameTitleLineMatcher(mContent, name, title, parentJob)
                 if (matcher.find()) {
                     mContent = mContent.substring(matcher.end())
                     sameTitleRemoved = true
@@ -180,31 +223,46 @@ class ContentProcessor private constructor(
             } catch (error: Exception) {
                 AppLog.put("去除重复标题出错\n" + error.localizedMessage, error)
             }
+            parentJob?.ensureActive()
             if (reSegment && book.getReSegment()) {
                 mContent = ContentHelp.reSegment(mContent, chapter.title)
+                parentJob?.ensureActive()
             }
             if (chineseConvert) {
                 try {
+                    parentJob?.ensureActive()
                     when (AppConfig.chineseConverterType) {
                         1 -> mContent = ChineseUtils.t2s(mContent)
                         2 -> mContent = ChineseUtils.s2t(mContent)
                     }
+                    parentJob?.ensureActive()
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (_: Exception) {
                     appCtx.toastOnUi("简繁转换出错")
                 }
             }
             val useHtmlMap = mutableMapOf<String, String>()
             if (AppConfig.adaptSpecialStyle) {
-                mContent = AppPattern.useHtmlRegex.replace(mContent) { matchResult ->
+                parentJob?.ensureActive()
+                val htmlInput = parentJob?.let { CancellationAwareCharSequence(mContent, it) } ?: mContent
+                mContent = AppPattern.useHtmlRegex.replace(htmlInput) { matchResult ->
+                    parentJob?.ensureActive()
                     val placeholder = "特殊格式的占位不应该被看见" + useHtmlMap.size + "。"
                     useHtmlMap[placeholder] = "\n" + matchResult.value.replace("\n", "") + "\n"
                     placeholder
                 }
+                parentJob?.ensureActive()
             }
             if (contentReplaceEnabled) {
                 effectiveReplaceRules = arrayListOf()
-                mContent = mContent.lines().joinToString("\n") { it.trim() }
+                val lineInput = parentJob?.let { CancellationAwareCharSequence(mContent, it) } ?: mContent
+                mContent = lineInput.lineSequence().map {
+                    parentJob?.ensureActive()
+                    it.trim()
+                }.joinToString("\n")
                 contentRules.forEachIndexed { ruleIndex, item ->
+                    parentJob?.ensureActive()
                     if (item.pattern.isEmpty()) return@forEachIndexed
                     try {
                         val tmp = if (item.isRegex) {
@@ -216,6 +274,7 @@ class ContentProcessor private constructor(
                             effectiveReplaceRules.add(item)
                             mContent = tmp
                         }
+                        parentJob?.ensureActive()
                     } catch (error: LegadoRegexTimeoutException) {
                         mContent = preserveContentAfterReplaceRuleTimeout(mContent) {
                             item.isEnabled = false
@@ -231,11 +290,13 @@ class ContentProcessor private constructor(
                 }
             }
             useHtmlMap.forEach { (placeholder, originalContent) ->
+                parentJob?.ensureActive()
                 mContent = mContent.replace(placeholder, originalContent)
             }
         }
         var titleLineCount = 0
         var displayTitle: String? = null
+        parentJob?.ensureActive()
         if (includeTitle) {
             val title = chapter.getDisplayTitle(
                 titleRules,
@@ -247,8 +308,14 @@ class ContentProcessor private constructor(
             displayTitle = title
             mContent = title + "\n" + mContent
         }
-        if (isAndroid8) mContent = mContent.replace('\u00A0', ' ')
-        val paragraphs = processBookParagraphs(mContent, includeTitle, titleLineCount)
+        if (isAndroid8) {
+            parentJob?.ensureActive()
+            mContent = mContent.replace('\u00A0', ' ')
+            parentJob?.ensureActive()
+        }
+        val paragraphs = processBookParagraphs(mContent, includeTitle, titleLineCount, parentJob = parentJob)
+        parentJob?.ensureActive()
+        parentJob?.ensureActive()
         return BookContent(
             sameTitleRemoved = sameTitleRemoved,
             textList = paragraphs.textList,

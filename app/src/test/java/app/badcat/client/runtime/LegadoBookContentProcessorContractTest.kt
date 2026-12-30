@@ -99,6 +99,24 @@ class LegadoBookContentProcessorContractTest {
     }
 
     @Test
+    fun synchronousContentFormattingChecksRequestCancellationAcrossProcessingStages() {
+        val processor = projectFile("src/main/java/io/legado/app/help/book/ContentProcessor.kt").readText()
+        assertTrue(processor.contains("parentJob?.ensureActive()"))
+        assertTrue(processor.contains("CancellationAwareCharSequence(mContent, it)"))
+        assertTrue(processor.contains("catch (error: CancellationException)"))
+        assertTrue(processor.contains("processBookParagraphs(mContent, includeTitle, titleLineCount, parentJob = parentJob)"))
+        val paragraphStart = processor.indexOf("internal fun processBookParagraphs(")
+        val paragraphEnd = processor.indexOf("class ContentProcessor", paragraphStart)
+        val paragraphBody = processor.substring(paragraphStart, paragraphEnd)
+        assertTrue(paragraphBody.contains("input.lineSequence().forEachIndexed"))
+        assertTrue(paragraphBody.contains("parentJob?.ensureActive()"))
+        val chapter = projectFile("src/main/java/io/legado/app/data/entities/BookChapter.kt").readText()
+        val titleStart = chapter.indexOf("fun getDisplayTitle(")
+        val titleEnd = chapter.indexOf("fun getAbsoluteURL()", titleStart)
+        assertTrue(chapter.substring(titleStart, titleEnd).contains("parentJob?.ensureActive()"))
+    }
+
+    @Test
     fun chapterTitleAndDuplicateTitleHandlingDoNotSwallowCancellation() {
         val chapter = projectFile("src/main/java/io/legado/app/data/entities/BookChapter.kt").readText()
         val titleStart = chapter.indexOf("fun getDisplayTitle(")

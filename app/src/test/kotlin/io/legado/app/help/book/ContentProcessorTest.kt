@@ -10,6 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import org.junit.Test
 
 class ContentProcessorTest {
@@ -46,6 +47,38 @@ class ContentProcessorTest {
             throw AssertionError("Cancellation must not be swallowed")
         } catch (actual: CancellationException) {
             assertSame(cancellation, actual)
+        }
+    }
+
+    @Test
+    fun paragraphProcessingRejectsAnAlreadyCancelledRequest() {
+        val parentJob = Job().also { it.cancel() }
+        try {
+            processBookParagraphs(
+                content = "Title\\nBody",
+                includeTitle = true,
+                titleLineCount = 1,
+                parentJob = parentJob,
+            )
+            throw AssertionError("Cancelled paragraph processing must not return a result")
+        } catch (_: CancellationException) {
+            // Expected: cancellation remains control flow.
+        }
+    }
+
+    @Test
+    fun sameTitleMatcherRejectsAnAlreadyCancelledRequest() {
+        val parentJob = Job().also { it.cancel() }
+        try {
+            sameTitleLineMatcher(
+                content = "Novel: Chapter One\\nBody",
+                namePattern = java.util.regex.Pattern.quote("Novel"),
+                titlePattern = java.util.regex.Pattern.quote("Chapter One"),
+                parentJob = parentJob,
+            )
+            throw AssertionError("Cancelled title matching must not start")
+        } catch (_: CancellationException) {
+            // Expected: cancellation remains control flow.
         }
     }
 

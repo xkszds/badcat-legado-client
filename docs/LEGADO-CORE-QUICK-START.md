@@ -1,4 +1,5 @@
-- 最新编号61：修复 Legado 章节标题与正文 ReplaceRule、去重标题异常边界吞掉 CancellationException 的问题；生产分支原样重抛取消，并将原生阅读请求 Job 连接到同步兼容替换桥接，不禁用规则、不污染正文、不继续后续规则。新增单元（同步 JS/regex 父 Job 取消）与生产 contract 回归源码，NOT RUN；固定上游同处保留旧行为，本项补齐应用请求生命周期取消传播。未运行测试/构建/CI/设备验收；下一编号62。
+- 最新编号62：将请求 Job 贯穿 Legado 同步正文格式化各阶段，修复简繁转换吞取消、无规则路径取消后仍返回、标题匹配/HTML/逐行与段落遍历缺少取消检查；新增预取消单元与生产 contract 回归源码，NOT RUN。固定上游同步格式化不带请求 Job，本项只增强 Badcat 有 Job 的生产调用。下一编号63。
+- 最新编号61：修复 Legado 章节标题与正文 ReplaceRule、去重标题异常边界吞掉 CancellationException；原生阅读请求 Job 已接入同步替换桥接，新增同步 JS/regex 父 Job 取消回归源码，NOT RUN。未运行测试/构建/CI/设备验收；下一编号62。
 - 最新编号60：只读 DEX 审计 PC/WAP URL 转换与 Referer 字段调用点。trans2PcList 只发现搜索 helper 调用，trans2WapContent 无静态调用点；PC2WAP 的其他已见调用位于漫画分支；小说 1,425 条规则均未启用 isNotUseReferer。当前小说双链不接入 URL 改写或改变 Referer。未运行测试/构建/CI/设备验收；下一编号61。
 # 2026-12-31｜第五类小说 PPRule 当前状态
 

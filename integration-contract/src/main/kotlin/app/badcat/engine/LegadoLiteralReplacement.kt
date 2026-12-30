@@ -161,6 +161,7 @@ class LegadoLiteralReplacement(
         }
 
         fun remainingMilliseconds(): Long {
+            job?.ensureActive()
             val elapsedNanos = System.nanoTime() - startedAtNanos
             val remainingNanos = timeoutNanos - elapsedNanos
             if (remainingNanos <= 0L) {

@@ -31,6 +31,7 @@ import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import splitties.init.appCtx
 
 /**
@@ -148,12 +149,16 @@ data class BookChapter(
         replaceBook: ReplaceBook? = null,
         parentJob: Job? = null,
     ): String {
+        parentJob?.ensureActive()
         var displayTitle = title.replace(AppPattern.rnRegex, "")
+        parentJob?.ensureActive()
         if (chineseConvert) {
+            parentJob?.ensureActive()
             when (AppConfig.chineseConverterType) {
                 1 -> displayTitle = ChineseUtils.t2s(displayTitle)
                 2 -> displayTitle = ChineseUtils.s2t(displayTitle)
             }
+            parentJob?.ensureActive()
         }
         if (useReplace && replaceRules != null) {
             val jsEvaluator = RhinoLegadoJsReplacementEvaluator()
@@ -177,6 +182,7 @@ data class BookChapter(
                 jsBookIsNull = replaceBook == null,
             )
             for ((ruleOrder, item) in replaceRules.withIndex()) {
+                parentJob?.ensureActive()
                 if (item.pattern.isEmpty()) continue
                 try {
                     val rule = LegadoReplaceRule(
@@ -202,6 +208,7 @@ data class BookChapter(
                         jsEvaluator = jsEvaluator,
                     ).replace(displayTitle, parentJob)
                     if (replaced.isNotBlank()) displayTitle = replaced
+                    parentJob?.ensureActive()
                 } catch (_: LegadoRegexTimeoutException) {
                     item.isEnabled = false
                     appDb.replaceRuleDao.enable(item.id, false)
@@ -213,6 +220,7 @@ data class BookChapter(
                 }
             }
         }
+        parentJob?.ensureActive()
         return displayTitle
     }
 
