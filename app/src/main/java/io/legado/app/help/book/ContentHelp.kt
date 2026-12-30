@@ -18,15 +18,13 @@ object ContentHelp {
      */
     fun reSegment(content: String, chapterName: String, parentJob: Job? = null): String {
         parentJob?.ensureActive()
-        parentJob?.ensureActive()
         var content1 = content
         val dict = makeDict(content1, parentJob)
         parentJob?.ensureActive()
-        var p = content1
-            .replace("&quot;".toRegex(), "“")
-            .replace("[:：]['\"‘”“]+".toRegex(), "：“")
-            .replace("[\"”“]+\\s*[\"”“][\\s\"”“]*".toRegex(), "”\n“")
-            .split("\n(\\s*)".toRegex()).toTypedArray()
+        var normalizedContent = replaceWithCancellation(content1, "&quot;", "“", parentJob)
+        normalizedContent = replaceWithCancellation(normalizedContent, "[:：]['\"‘”“]+", "：“", parentJob)
+        normalizedContent = replaceWithCancellation(normalizedContent, "[\"”“]+\\s*[\"”“][\\s\"”“]*", "”\n“", parentJob)
+        var p = splitWithCancellation(normalizedContent, "\\n(\\s*)", parentJob)
         parentJob?.ensureActive()
 
         //初始化StringBuilder的长度,在原content的长度基础上做冗余
@@ -35,7 +33,7 @@ object ContentHelp {
         buffer.append("  ")
         if (chapterName.trim { it <= ' ' } != p[0].trim { it <= ' ' }) {
             // 去除段落内空格。unicode 3000 象形字间隔（中日韩符号和标点），不包含在\s内
-            buffer.append(p[0].replace("[\u3000\\s]+".toRegex(), ""))
+            buffer.append(replaceWithCancellation(p[0], "[\u3000\\s]+", "", parentJob))
         }
 
         //如果原文存在分段错误，需要把段落重新黏合
@@ -49,21 +47,37 @@ object ContentHelp {
             }
             // 段落开头以外的地方不应该有空格
             // 去除段落内空格。unicode 3000 象形字间隔（中日韩符号和标点），不包含在\s内
-            buffer.append(p[i].replace("[\u3000\\s]".toRegex(), ""))
+            buffer.append(replaceWithCancellation(p[i], "[\u3000\\s]", "", parentJob))
         }
         //     预分段预处理
         //         ”“处理为”\n“。
         //         ”。“处理为”。\n“。不考虑“？”  “！”的情况。
         // ”。xxx处理为 ”。\n xxx
-        p = buffer.toString()
-            .replace("[\"”“]+\\s*[\"”“]+".toRegex(), "”\n“")
-            .replace("[\"”“]+(？。！?!~)[\"”“]+".toRegex(), "”$1\n“")
-            .replace("[\"”“]+(？。！?!~)([^\"”“])".toRegex(), "”$1\n$2")
-            .replace(
-                "([问说喊唱叫骂道着答])[\\.。]".toRegex(),
-                "$1。\n"
-            )
-            .split("\n".toRegex()).toTypedArray()
+        p = splitWithCancellation(
+            replaceWithCancellation(
+                replaceWithCancellation(
+                    replaceWithCancellation(
+                        replaceWithCancellation(
+                            buffer.toString(),
+                            "[\"”“]+\\s*[\"”“]+",
+                            "”\n“",
+                            parentJob,
+                        ),
+                        "[\"”“]+(？。！?!~)[\"”“]+",
+                        "”$1\n“",
+                        parentJob,
+                    ),
+                    "[\"”“]+(？。！?!~)([^\"”“])",
+                    "”$1\n$2",
+                    parentJob,
+                ),
+                "([问说喊唱叫骂道着答])[\\.。]",
+                "$1。\n",
+                parentJob,
+            ),
+            "\\n",
+            parentJob,
+        )
         buffer = StringBuilder((content1.length * 1.15).toInt())
         for (s in p) {
             parentJob?.ensureActive()
@@ -73,12 +87,27 @@ object ContentHelp {
         parentJob?.ensureActive()
         buffer = reduceLength(buffer, parentJob)
         parentJob?.ensureActive()
-        content1 = (buffer.toString() //         处理章节头部空格和换行
-            .replaceFirst("^\\s+".toRegex(), "")
-            .replace("\\s*[\"”“]+\\s*[\"”“][\\s\"”“]*".toRegex(), "”\n“")
-            .replace("[:：][”“\"\\s]+".toRegex(), "：“")
-            .replace("\n[\"“”]([^\n\"“”]+)([,:，：][\"”“])([^\n\"“”]+)".toRegex(), "\n$1：“$3")
-            .replace("\n(\\s*)".toRegex(), "\n"))
+        content1 = replaceWithCancellation(
+            replaceWithCancellation(
+                replaceWithCancellation(
+                    replaceWithCancellation(
+                        replaceFirstWithCancellation(buffer.toString(), "^\\s+", "", parentJob),
+                        "\\\\s*[\"”“]+\\\\s*[\"”“][\\\\s\"”“]*",
+                        "”\n“",
+                        parentJob,
+                    ),
+                    "[:：][”“\"\\\\s]+",
+                    "：“",
+                    parentJob,
+                ),
+                "\\n[\"“”]([^\\n\"“”]+)([,:，：][\"”“])([^\\n\"“”]+)",
+                "\\n$1：“$3",
+                parentJob,
+            ),
+            "\\n(\\\\s*)",
+            "\\n",
+            parentJob,
+        )
         parentJob?.ensureActive()
         return content1
     }
@@ -94,7 +123,7 @@ object ContentHelp {
      */
     private fun reduceLength(str: StringBuilder, parentJob: Job?): StringBuilder {
         parentJob?.ensureActive()
-        val p = str.toString().split("\n".toRegex()).toTypedArray()
+        val p = splitWithCancellation(str.toString(), "\\n", parentJob)
         val l = p.size
         val b = BooleanArray(l)
         for (i in 0 until l) {
@@ -666,6 +695,44 @@ object ContentHelp {
 
     //  限制字典的长度
     private const val WORD_MAX_LENGTH = 16
+
+    private fun replaceWithCancellation(
+        content: String,
+        pattern: String,
+        replacement: String,
+        parentJob: Job?,
+    ): String {
+        parentJob?.ensureActive()
+        val input = parentJob?.let { CancellationAwareCharSequence(content, it) } ?: content
+        val result = Regex(pattern).replace(input, replacement)
+        parentJob?.ensureActive()
+        return result
+    }
+
+    private fun replaceFirstWithCancellation(
+        content: String,
+        pattern: String,
+        replacement: String,
+        parentJob: Job?,
+    ): String {
+        parentJob?.ensureActive()
+        val input = parentJob?.let { CancellationAwareCharSequence(content, it) } ?: content
+        val result = Regex(pattern).replaceFirst(input, replacement)
+        parentJob?.ensureActive()
+        return result
+    }
+
+    private fun splitWithCancellation(
+        content: String,
+        pattern: String,
+        parentJob: Job?,
+    ): Array<String> {
+        parentJob?.ensureActive()
+        val input = parentJob?.let { CancellationAwareCharSequence(content, it) } ?: content
+        val result = Regex(pattern).split(input).toTypedArray()
+        parentJob?.ensureActive()
+        return result
+    }
 
     private fun match(rule: String, chr: Char): Boolean {
         return rule.indexOf(chr) != -1
