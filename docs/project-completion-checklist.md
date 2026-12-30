@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号45：关闭离线 PPRule 资产输入流
+
+- `BadcatPpRuleAssetDecoder.decodeBrotliAsset` 通过 `input.use` 统一关闭调用方传入的原始资产流，成功与失败路径均受资源释放保护。
+- 新增成功解码、无效摘要参数和损坏 Brotli 输入三类流关闭回归源码。
+
+---
+
 # 2026-12-31｜第五类专属编号44：PPRule 目录嵌套未知字段快照隔离
 
 - 目录内部复制条目与规则级未知 protobuf 字段 ByteArray；公开 items 与 Host 选择结果均返回深拷贝，避免调用方修改数组污染缓存快照。

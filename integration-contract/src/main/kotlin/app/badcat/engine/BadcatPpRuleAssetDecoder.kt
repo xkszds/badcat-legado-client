@@ -20,12 +20,13 @@ object BadcatPpRuleAssetDecoder {
         input: InputStream,
         expectedSha256: String = TRANS_PROTO_SHA256,
     ): EngineResult<ByteArray> {
-        if (!expectedSha256.matches(SHA256_PATTERN)) return EngineResult.Failure(
-            EngineErrorCode.INVALID_SOURCE,
-            "Badcat PPRule asset requires a valid SHA-256 expectation",
-        )
         return try {
-            val compressed = readCompressedBounded(input)
+            input.use { source ->
+                if (!expectedSha256.matches(SHA256_PATTERN)) return@use EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Badcat PPRule asset requires a valid SHA-256 expectation",
+                )
+                val compressed = readCompressedBounded(source)
             val decoded = ByteArrayOutputStream()
             BrotliInputStream(ByteArrayInputStream(compressed)).use { brotli ->
                 val buffer = ByteArray(BUFFER_SIZE)
@@ -47,7 +48,8 @@ object BadcatPpRuleAssetDecoder {
                 EngineErrorCode.PARSE,
                 "Badcat PPRule asset SHA-256 does not match the pinned source",
             )
-            EngineResult.Success(bytes)
+                EngineResult.Success(bytes)
+            }
         } catch (error: CompressedAssetTooLarge) {
             EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
