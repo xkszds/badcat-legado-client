@@ -780,4 +780,12 @@
 - 新增回归源码：XPath collection 选择后取消必须传播；小说目录 XPath 选择期间取消必须传播。保留普通 XPath 调用方的默认无上下文 ABI。
 - 边界：固定 JsoupXpath 的单次同步 select 仍无法在其内部抢占；取消在选择调用返回后立即检查并传播，遍历组合分支之间也响应取消。
 - 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
-- 下一条第五类专属编号：42。
+# 第五类专属编号 42｜建立离线 PPRule Host 索引并覆盖全部真实 Host 命中（2026-12-31）
+
+- 基线 main：`72015e1133be65a26d2b73012c63163edb22d054`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。本项仅优化离线目录选择，不改变 Legado 规则执行契约。
+- 缺口：1,583 条真实 Host 资产此前只在加载测试中核对总数；没有逐条证明每个 Host 均可通过生产 `selectForUrl` 命中其自身记录。每次详情、目录和正文查询还会重新线性扫描并规范化整个目录。
+- 修复：`BadcatPpRuleCatalog` 在解码后一次性建立规范化 Host 索引，查询改为 O(1)；保留所有规范化冲突项，重复 Host 仍按原逻辑 fail closed。仍只做精确 Host 匹配，不增加通配符、父域继承或协议/端口/路径匹配。
+- 扩展真实打包资产 Robolectric 回归：逐一遍历全部 1,583 条记录，通过实际 `selectForUrl(https://{host}/...)` 验证返回同一条目录记录，并检查 Host 原始条目唯一；既有合成重复规范化 Host 拒绝测试继续保留。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；回归源码已补但结果 NOT RUN。未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。两条小说净化链路、漫画/视频暂不接入的范围均不变。
+- 下一条第五类专属编号：43。
+

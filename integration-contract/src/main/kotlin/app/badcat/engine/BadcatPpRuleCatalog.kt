@@ -17,6 +17,19 @@ class BadcatPpRuleCatalog private constructor(
 ) {
     private val wireBytes = rawResponse.copyOf()
 
+    /**
+     * The bundled catalog is consulted on every detail/TOC/chapter response.
+     * Normalize each source host once so request-time selection is O(1), while
+     * retaining all colliding entries to preserve fail-closed ambiguity checks.
+     */
+    private val hostIndex: Map<String, List<BadcatPpConfigItem>> =
+        decoded.items.mapNotNull { item ->
+            normalizeHost(item.host)?.let { normalized -> normalized to item }
+        }.groupBy(
+            keySelector = { it.first },
+            valueTransform = { it.second },
+        )
+
     val version: Int get() = decoded.version
     val ppRuleVersion: Int get() = decoded.ppRuleVersion
     val items: List<BadcatPpConfigItem> get() = decoded.items
@@ -33,7 +46,7 @@ class BadcatPpRuleCatalog private constructor(
             EngineErrorCode.INVALID_SOURCE,
             "Badcat PPRule lookup requires a valid HTTP(S) URL or host",
         )
-        val matches = decoded.items.filter { item -> normalizeHost(item.host) == host }
+        val matches = hostIndex[host].orEmpty()
         if (matches.size > 1) {
             return EngineResult.Failure(
                 EngineErrorCode.PARSE,
