@@ -2,7 +2,7 @@
 
 - 基线 main：`713acf3612d295b889ab2eca7a5a7232366f49fb`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 根因：编号61已把请求 Job 接入替换执行，但同步 `ContentProcessor.getContent()` 在无替换规则、仅字面替换、简繁转换异常、特殊 HTML 处理、重新分段及段落构建等路径仍可能在请求取消后继续执行或返回成功；简繁转换的通用 `catch (Exception)` 还会吞掉 CancellationException。章节标题生成和重复标题 matcher 同样缺少完整的请求检查点。
-- 修复：ContentProcessor 入口、阶段边界、规则循环、HTML 占位恢复、标题追加和返回前检查 parent Job；简繁转换显式重抛取消。标题匹配、特殊 HTML 正则、逐行清理与段落生成使用 cancellation-aware CharSequence，在字符/行遍历边界检查 Job；段落长度统计也改为可取消循环。BookChapter.getDisplayTitle 在转换、规则循环和返回边界检查 Job；JS timeout 剩余预算计算先检查父 Job，避免取消与超时竞态时错误禁用规则。
+- 修复：ContentProcessor 入口、阶段边界、规则循环、HTML 占位恢复、标题追加和返回前检查 parent Job；简繁转换显式重抛取消。标题匹配、特殊 HTML 正则、逐行清理与段落生成使用 cancellation-aware CharSequence，在字符/行遍历边界检查 Job；段落长度统计也改为可取消循环。BookChapter.getDisplayTitle 在转换、规则循环和返回边界检查 Job；JS timeout 剩余预算计算和标题/正文超时 catch 在持久化禁用规则前均先检查父 Job，避免取消与超时竞态时错误禁用规则。
 - 回归：新增预取消的标题 matcher/段落处理单元测试；生产 contract 锁定阶段检查、可取消字符序列、简繁转换取消分支和段落调用链。测试源码已补，NOT RUN。
 - 上游差异：固定上游的同步格式化仍无请求 Job 参数且保留吞取消行为；本项仅在 Badcat 生产桥接已有可选 Job 时启用取消感知，不改变无 Job 的原有 Legado 同步调用语义、段落输出、ReplaceRule 顺序/作用域或 WAP 独立链。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。

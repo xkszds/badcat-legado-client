@@ -210,6 +210,7 @@ data class BookChapter(
                     if (replaced.isNotBlank()) displayTitle = replaced
                     parentJob?.ensureActive()
                 } catch (_: LegadoRegexTimeoutException) {
+                    parentJob?.ensureActive()
                     item.isEnabled = false
                     appDb.replaceRuleDao.enable(item.id, false)
                 } catch (error: CancellationException) {

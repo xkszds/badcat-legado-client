@@ -276,6 +276,7 @@ class ContentProcessor private constructor(
                         }
                         parentJob?.ensureActive()
                     } catch (error: LegadoRegexTimeoutException) {
+                        parentJob?.ensureActive()
                         mContent = preserveContentAfterReplaceRuleTimeout(mContent) {
                             item.isEnabled = false
                             appDb.replaceRuleDao.enable(item.id, false)
