@@ -6,6 +6,7 @@ import java.io.FilterReader
 import java.io.Reader
 import java.io.StringReader
 import java.net.URI
+import java.net.IDN
 import java.util.ArrayDeque
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -86,16 +87,73 @@ private fun createBadcatJsRawNovelHtmlResponse(
     if (rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS ||
         isBadcatResponseBlank(rawUrl, coroutineContext)
     ) return null
-    val uri = runCatching { URI(rawUrl).normalize() }.getOrNull() ?: return null
+    val normalizedUrl = normalizeBadcatRawResponseUrl(rawUrl, coroutineContext) ?: return null
+    return BadcatJsRawNovelHtmlResponse(html = html, url = normalizedUrl)
+}
+
+
+/**
+ * java.net.URI leaves a valid internationalized authority with host == null.
+ * Canonicalize only that authority to IDNA ASCII, then re-parse the complete URL
+ * so path normalization, port checks and the existing Host selector see one URL form.
+ */
+private fun normalizeBadcatRawResponseUrl(
+    rawUrl: String,
+    coroutineContext: CoroutineContext?,
+): String? {
+    coroutineContext?.ensureActive()
+    var uri = runCatching { URI(rawUrl).normalize() }.getOrNull() ?: return null
+    coroutineContext?.ensureActive()
     val scheme = uri.scheme?.lowercase()
     if (scheme != "http" && scheme != "https") return null
+    if (uri.rawUserInfo != null) return null
+
+    if (uri.host.isNullOrBlank()) {
+        val authority = uri.rawAuthority ?: return null
+        if (authority.isBlank() || authority.contains('@')) return null
+        val colon = authority.lastIndexOf(':')
+        val hostPart: String
+        val portSuffix: String
+        if (colon >= 0) {
+            if (authority.indexOf(':') != colon) return null
+            val rawPort = authority.substring(colon + 1)
+            if (rawPort.isEmpty() || rawPort.any { !it.isDigit() }) return null
+            val port = rawPort.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+            hostPart = authority.substring(0, colon)
+            portSuffix = ":$port"
+        } else {
+            hostPart = authority
+            portSuffix = ""
+        }
+        if (hostPart.isBlank()) return null
+        coroutineContext?.ensureActive()
+        val asciiHost = runCatching {
+            IDN.toASCII(hostPart, IDN.USE_STD3_ASCII_RULES)
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        coroutineContext?.ensureActive()
+
+        val schemeDelimiter = rawUrl.indexOf("://")
+        if (schemeDelimiter < 0) return null
+        val authorityStart = schemeDelimiter + 3
+        val authorityEnd = sequenceOf(
+            rawUrl.indexOf('/', authorityStart),
+            rawUrl.indexOf('?', authorityStart),
+            rawUrl.indexOf('#', authorityStart),
+        ).filter { it >= 0 }.minOrNull() ?: rawUrl.length
+        if (rawUrl.substring(authorityStart, authorityEnd) != authority) return null
+        val asciiUrl = rawUrl.substring(0, authorityStart) +
+            asciiHost + portSuffix + rawUrl.substring(authorityEnd)
+        uri = runCatching { URI(asciiUrl).normalize() }.getOrNull() ?: return null
+        coroutineContext?.ensureActive()
+    }
+
     if (uri.host.isNullOrBlank() || uri.rawUserInfo != null) return null
     // A URI parser accepts numeric ports outside the TCP port range; those cannot
     // identify a usable HTTP(S) response endpoint and must not reach Host routing.
     if (uri.port != -1 && uri.port !in 1..65535) return null
-    return BadcatJsRawNovelHtmlResponse(html = html, url = uri.toASCIIString())
+    coroutineContext?.ensureActive()
+    return uri.toASCIIString()
 }
-
 
 /** Explicit batch response: raw HTML + final URL bound to an immutable chapter identity. */
 internal data class BadcatJsRawNovelHtmlBatchItem(

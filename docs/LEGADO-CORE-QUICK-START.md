@@ -1,6 +1,7 @@
 # 2026-12-31｜第五类小说 PPRule 当前状态
 
-- 最新编号53：统一 JS typed raw-HTML 单章/批量路径的 Host PPRule → Legado ReplaceRule 顺序；批量 typed saver 不再重复替换，legacy cacheContent(String) 路径保留原替换。回归源码已补，未运行测试。下一编号54。
+- 最新编号54：JS typed raw-HTML 单章/批量最终 URL 支持 Unicode IDN Host；统一转为 IDNA ASCII 后进入 Host PPRule 路由，保留端口/路径校验并传播取消。回归源码已补，未运行测试。下一编号55。
+- 编号53：统一 JS typed raw-HTML 单章/批量路径的 Host PPRule → Legado ReplaceRule 顺序；批量 typed saver 不再重复替换，legacy cacheContent(String) 路径保留原替换。回归源码已补，未运行测试。
 - 编号52：JS 类型化批量原始 HTML JSON 改为取消感知流式解析，逐项读取章节并在解析第257项前拒绝，避免先构造完整 Gson JsonArray/JsonObject；单章 JSON 也改为 allowlist 流式提取。保留64 MiB envelope、256项、4 MiB单项HTML、16 MiB累计HTML、最终URL约束和旧字符串 ABI。回归源码已补，未执行测试。
 
 - 当前范围：只推进小说净化；漫画和视频暂不接入。两条小说链路保持独立：Badcat 网页搜索/WAP 点击进入后的 Host PPRule 详情、目录、正文处理；Legado 书源链按其自身请求/JS 生命周期处理可验证的原始响应。

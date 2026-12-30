@@ -891,3 +891,14 @@
 - 新增生产链 contract 回归源码，锁定单章/批量共用 analyzer、ReplaceRule 顺序、typed saver 不重复替换，以及 legacy cache 路径继续替换。测试源码已写入但 NOT RUN；未执行 Gradle/JUnit、构建、CI、API28/API35、APK 或设备验收。
 - 不访问停用服务器或外部网页；不接入漫画/视频；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：54。
+
+
+# 第五类专属编号 54｜JS 类型化原始响应支持国际化 Host 最终 URL（2026-12-31）
+
+- 基线 main：`7b1964b75719147b8d4aba476a5d2d16ca84d0e2`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：类型化 JS 单章/批量原始 HTML 协议要求最终 HTTP(S) URL 用于离线 Host PPRule 路由，但 `java.net.URI.host` 对合法 Unicode 国际化域名返回 null，导致单章 JSON、批量 JSON 和 Rhino Scriptable 响应被错误拒绝；与离线 Host 目录已支持 IDN→ASCII 的能力不一致。
+- 修复：新增统一最终响应 URL 规范化入口。ASCII Host 保持原有语义；Unicode authority 在无 userinfo、合法域名及有效端口条件下通过 IDNA STD3 转成 ASCII，再重新解析完整 URL，保留路径/查询/片段并执行原有路径规范化和端口范围校验。规范化入口传播请求协程取消；单章 JSON、批量 JSON 与 Rhino Scriptable 单章响应共用该校验入口。旧 JS 字符串 ABI 与 WAP 链路不变。
+- 新增回归源码：覆盖国际化 Host 的单章 JSON、批量 JSON、Rhino Scriptable 三种协议形态、端口拒绝与预取消传播。测试源码已补，NOT RUN。
+- 不访问停用服务器或外部网站；不接入漫画/视频；未修改 workflow、原版 APK/DEX/原始数据。未执行 Gradle/JUnit、构建、CI、API28/API35、APK 或设备验收。
+- 下一条第五类专属编号：55。
+

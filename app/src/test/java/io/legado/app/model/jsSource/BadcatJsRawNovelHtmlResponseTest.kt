@@ -648,4 +648,50 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
 
+
+    @Test
+    fun acceptsInternationalizedFinalHostsForSingleBatchAndScriptableResponses() {
+        val unicodeHost = "例子.测试"
+        val asciiHost = java.net.IDN.toASCII(unicodeHost)
+        val unicodeUrl = "https://$unicodeHost:8443/a/../chapter/1"
+        val expectedUrl = "https://$asciiHost:8443/chapter/1"
+
+        val singleJson = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson(unicodeUrl)}}"""
+        assertEquals(expectedUrl, parseBadcatJsRawNovelHtmlResponse(singleJson)?.url)
+
+        val batchJson = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":"<p>x</p>","url":${io.legado.app.utils.GSON.toJson(unicodeUrl)}}]}"""
+        assertEquals(
+            expectedUrl,
+            parseBadcatJsRawNovelHtmlBatchResponse(batchJson)?.singleOrNull()?.response?.url,
+        )
+
+        val cx = Context.enter()
+        val typedValue = try {
+            val scope = cx.initStandardObjects()
+            cx.newObject(scope).also {
+                ScriptableObject.putProperty(it, "protocol", BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL)
+                ScriptableObject.putProperty(it, "html", "<p>x</p>")
+                ScriptableObject.putProperty(it, "url", unicodeUrl)
+            }
+        } finally {
+            Context.exit()
+        }
+        assertEquals(expectedUrl, parseBadcatJsRawNovelHtmlResponseValue(typedValue, null)?.url)
+    }
+
+    @Test
+    fun internationalizedHostStillRejectsInvalidPortsAndCancellationPropagates() {
+        val invalidPort = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://例子.测试:65536/chapter"}"""
+        assertNull(parseBadcatJsRawNovelHtmlResponse(invalidPort))
+
+        val cancelledJob = Job().also { it.cancel() }
+        val failure = runCatching {
+            parseBadcatJsRawNovelHtmlResponse(
+                """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://例子.测试/chapter"}""",
+                cancelledJob,
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is CancellationException)
+    }
+
 }
