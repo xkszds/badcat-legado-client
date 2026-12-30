@@ -718,3 +718,14 @@
 - 新增回归源码覆盖已取消 Job 对 JSON 与 Rhino typed 两种批量入口的传播，并静态锁定两种遍历的逐项取消检查。NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：36。
+
+
+# 第五类专属编号 36｜单章与批量 raw-HTML envelope 的可取消解码（2026-12-31）
+
+- 基线 main：`7799d1b8b51f4b58f7c41b7e2622fd0867cf176a`；固定上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号35为批量 JSON/Rhino 列表逐项遍历增加取消检查，但 Gson 仍先将最多64 Mi字符 JSON 一次性构造成完整 JsonObject；解析过程中没有协程检查。单章 parser 未接收 CoroutineContext，单章 Rhino 对象字段读取也缺少字段边界检查。取消可能在较大的单章/批量 envelope 解码或空白扫描期间延迟。
+- 修复：单章 JSON parser 增加可选 CoroutineContext；单章与批量 JSON 统一通过 `BadcatCancellationCheckingReader` 交给 Gson，每次 Reader buffer read 前检查 `ensureActive()`，解码结束后再次检查。取消异常原样传播，其他 JSON 解码错误仍 fail closed。受限 envelope 的空白扫描每4096字符检查一次取消。单章 Rhino String/CharSequence/Scriptable 路径在展开和字段读取边界检查取消；批量 Rhino 字段读取共用相同的上下文感知读取。
+- 不改变32 Mi单章/64 Mi批量 envelope、4 Mi HTML、16 Ki URL、256项/16 Mi累计 HTML上限；不改变旧 `getContent()/getContentBatch/cacheContent(String)` ABI、JS scope/mainJs次数、PPRule/ReplaceRule顺序、BatchContentContext token/save owner、失败章节回退或WAP独立链。
+- 新增回归源码：已取消 Job 的单章 JSON/Rhino typed 入口传播；Reader 首次读取后取消、后续 buffer read 立即传播；源码 contract 锁定单章/批量共用取消感知 Reader 和可取消空白扫描。NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：37。

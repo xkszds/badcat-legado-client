@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号36：单章与批量 raw-HTML envelope 的可取消解码
+
+- 单章 JSON/Rhino 类型化响应现在接收请求 CoroutineContext；单章与批量 Gson JSON 解码使用取消感知 Reader，空白扫描按块检查取消。
+- 保留旧 JS 字符串 ABI、PPRule/cache owner 和 WAP 独立链；回归源码已补，未运行。
+
+---
+
 # 2026-12-31｜第五类专属编号35：批量原始响应解析期间响应协程取消
 
 - 批量 raw-HTML JSON 字符串与 Rhino 对象解析均传递调用方 CoroutineContext，并在解析开始及逐项遍历前检查取消；CancellationException 保持传播。

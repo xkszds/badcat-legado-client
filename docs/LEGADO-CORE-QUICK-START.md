@@ -43,3 +43,6 @@
 
 - 第五类编号35：JS 类型化批量原始 HTML 的 JSON 字符串与 Rhino 对象解析均在开始解析及逐项处理前检查所属协程取消状态；取消立即传播，不进入后续字段转换。旧批量字符串 ABI、typed PPRule、token/save owner 与失败章节回退不变。回归源码已补，未运行。
 - 下一条第五类专属编号：36。
+
+- 第五类编号36：单章 raw-HTML 响应 JSON 与 Rhino 对象解析现在接收请求 CoroutineContext；单章与批量 Gson JSON 解码使用取消感知 Reader 分块检查，长 envelope 空白扫描每4096字符检查取消；单章/批量 Rhino 字段读取和字符串展开也保留取消检查。旧 getContent 字符串 ABI 与 PPRule/cache owner 不变。回归源码已补，未运行。
+- 下一条第五类专属编号：37。

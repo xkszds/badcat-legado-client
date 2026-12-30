@@ -2,7 +2,11 @@ package io.legado.app.model.jsSource
 
 import com.google.gson.JsonObject
 import io.legado.app.utils.GSON
+import java.io.FilterReader
+import java.io.Reader
+import java.io.StringReader
 import java.net.URI
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import org.htmlunit.corejs.javascript.Context
@@ -30,10 +34,15 @@ internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS = 16 * 1024
 // 4 MiB HTML may expand to 6x when JSON-escaped; leave bounded room for URL/metadata.
 internal const val BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS = 32 * 1024 * 1024
 
-internal fun parseBadcatJsRawNovelHtmlResponse(json: String?): BadcatJsRawNovelHtmlResponse? {
-    if (json == null || json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS || json.isBlank()) return null
-    val envelope = runCatching { GSON.fromJson(json, JsonObject::class.java) }.getOrNull()
-        ?: return null
+internal fun parseBadcatJsRawNovelHtmlResponse(
+    json: String?,
+    coroutineContext: CoroutineContext? = null,
+): BadcatJsRawNovelHtmlResponse? {
+    coroutineContext?.ensureActive()
+    if (json == null || json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS ||
+        isBadcatResponseBlank(json, coroutineContext)
+    ) return null
+    val envelope = parseBadcatJsonObject(json, coroutineContext) ?: return null
     val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
         ?.asString ?: return null
     if (protocol != BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL) return null
@@ -41,15 +50,22 @@ internal fun parseBadcatJsRawNovelHtmlResponse(json: String?): BadcatJsRawNovelH
         ?.asString ?: return null
     val rawUrl = envelope.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
         ?.asString ?: return null
-    return createBadcatJsRawNovelHtmlResponse(html, rawUrl)
+    coroutineContext?.ensureActive()
+    return createBadcatJsRawNovelHtmlResponse(html, rawUrl, coroutineContext)
 }
 
 private fun createBadcatJsRawNovelHtmlResponse(
     html: String,
     rawUrl: String,
+    coroutineContext: CoroutineContext? = null,
 ): BadcatJsRawNovelHtmlResponse? {
-    if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS || html.isBlank()) return null
-    if (rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS || rawUrl.isBlank()) return null
+    coroutineContext?.ensureActive()
+    if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS ||
+        isBadcatResponseBlank(html, coroutineContext)
+    ) return null
+    if (rawUrl.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS ||
+        isBadcatResponseBlank(rawUrl, coroutineContext)
+    ) return null
     val uri = runCatching { URI(rawUrl).normalize() }.getOrNull() ?: return null
     val scheme = uri.scheme?.lowercase()
     if (scheme != "http" && scheme != "https") return null
@@ -77,8 +93,10 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
     coroutineContext: CoroutineContext? = null,
 ): List<BadcatJsRawNovelHtmlBatchItem>? {
     coroutineContext?.ensureActive()
-    if (json == null || json.length > 64 * 1024 * 1024 || json.isBlank()) return null
-    val envelope = runCatching { GSON.fromJson(json, JsonObject::class.java) }.getOrNull() ?: return null
+    if (json == null || json.length > 64 * 1024 * 1024 ||
+        isBadcatResponseBlank(json, coroutineContext)
+    ) return null
+    val envelope = parseBadcatJsonObject(json, coroutineContext) ?: return null
     val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
         ?: return null
     if (protocol != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) return null
@@ -108,7 +126,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
         if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS.toLong()) return null
         val url = item.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
             ?: return null
-        val response = createBadcatJsRawNovelHtmlResponse(html, url) ?: return null
+        val response = createBadcatJsRawNovelHtmlResponse(html, url, coroutineContext) ?: return null
         result += BadcatJsRawNovelHtmlBatchItem(index, bookUrl, response)
     }
     return result
@@ -124,19 +142,22 @@ internal fun parseBadcatJsRawNovelHtmlResponseValue(
     value: Any?,
     coroutineContext: CoroutineContext?,
 ): BadcatJsRawNovelHtmlResponse? {
+    coroutineContext?.ensureActive()
     val unwrapped = unwrapBadcatJsValue(value)
     return when (unwrapped) {
-        is String -> parseBadcatJsRawNovelHtmlResponse(unwrapped)
+        is String -> parseBadcatJsRawNovelHtmlResponse(unwrapped, coroutineContext)
         is CharSequence -> if (unwrapped.length <= BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS) {
-            parseBadcatJsRawNovelHtmlResponse(unwrapped.toString())
+            coroutineContext?.ensureActive()
+            parseBadcatJsRawNovelHtmlResponse(unwrapped.toString(), coroutineContext)
         } else null
         is Scriptable -> withBadcatJsValueContext(coroutineContext) {
             if (unwrapped is NativeArray) return@withBadcatJsValueContext null
-            val protocol = scriptString(unwrapped, "protocol")
+            coroutineContext?.ensureActive()
+            val protocol = scriptString(unwrapped, "protocol", coroutineContext)
             if (protocol != BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL) return@withBadcatJsValueContext null
-            val html = scriptString(unwrapped, "html") ?: return@withBadcatJsValueContext null
-            val url = scriptString(unwrapped, "url") ?: return@withBadcatJsValueContext null
-            createBadcatJsRawNovelHtmlResponse(html, url)
+            val html = scriptString(unwrapped, "html", coroutineContext) ?: return@withBadcatJsValueContext null
+            val url = scriptString(unwrapped, "url", coroutineContext) ?: return@withBadcatJsValueContext null
+            createBadcatJsRawNovelHtmlResponse(html, url, coroutineContext)
         }
         else -> null
     }
@@ -156,7 +177,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
     }
     if (unwrapped !is Scriptable || unwrapped is NativeArray) return null
     return withBadcatJsValueContext(coroutineContext) {
-        if (scriptString(unwrapped, "protocol") != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) {
+        if (scriptString(unwrapped, "protocol", coroutineContext) != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) {
             return@withBadcatJsValueContext null
         }
         val entries = unwrapBadcatJsValue(ScriptableObject.getProperty(unwrapped, "chapters")) as? NativeArray
@@ -172,21 +193,24 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
             val item = unwrapBadcatJsValue(ScriptableObject.getProperty(entries, indexInArray)) as? Scriptable
                 ?: return@withBadcatJsValueContext null
             if (item is NativeArray) return@withBadcatJsValueContext null
-            val chapterIndex = scriptInteger(item, "chapterIndex") ?: return@withBadcatJsValueContext null
+            val chapterIndex = scriptInteger(item, "chapterIndex", coroutineContext)
+                ?: return@withBadcatJsValueContext null
             if (!seen.add(chapterIndex)) return@withBadcatJsValueContext null
-            val bookUrl = scriptString(item, "bookUrl")
+            val bookUrl = scriptString(item, "bookUrl", coroutineContext)
                 ?.takeIf { it.length <= 4096 && it.isNotBlank() }
                 ?: return@withBadcatJsValueContext null
-            val html = scriptString(item, "html") ?: return@withBadcatJsValueContext null
-            if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS || html.isBlank()) {
+            val html = scriptString(item, "html", coroutineContext) ?: return@withBadcatJsValueContext null
+            if (html.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS ||
+                isBadcatResponseBlank(html, coroutineContext)
+            ) {
                 return@withBadcatJsValueContext null
             }
             totalChars += html.length.toLong()
             if (totalChars > BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS.toLong()) {
                 return@withBadcatJsValueContext null
             }
-            val url = scriptString(item, "url") ?: return@withBadcatJsValueContext null
-            val response = createBadcatJsRawNovelHtmlResponse(html, url)
+            val url = scriptString(item, "url", coroutineContext) ?: return@withBadcatJsValueContext null
+            val response = createBadcatJsRawNovelHtmlResponse(html, url, coroutineContext)
                 ?: return@withBadcatJsValueContext null
             result += BadcatJsRawNovelHtmlBatchItem(chapterIndex, bookUrl, response)
         }
@@ -194,10 +218,54 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
     }
 }
 
+
+/** Checks cancellation between Gson's bounded input-buffer reads. */
+internal class BadcatCancellationCheckingReader(
+    reader: Reader,
+    private val coroutineContext: CoroutineContext?,
+) : FilterReader(reader) {
+    override fun read(): Int {
+        coroutineContext?.ensureActive()
+        return super.read()
+    }
+
+    override fun read(buffer: CharArray, offset: Int, length: Int): Int {
+        coroutineContext?.ensureActive()
+        return super.read(buffer, offset, length)
+    }
+}
+
+private fun parseBadcatJsonObject(json: String, coroutineContext: CoroutineContext?): JsonObject? {
+    coroutineContext?.ensureActive()
+    return try {
+        BadcatCancellationCheckingReader(StringReader(json), coroutineContext).use { reader ->
+            GSON.fromJson(reader, JsonObject::class.java)
+        }.also { coroutineContext?.ensureActive() }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Throwable) {
+        null
+    }
+}
+
+private fun isBadcatResponseBlank(value: CharSequence, coroutineContext: CoroutineContext?): Boolean {
+    for (index in value.indices) {
+        if (index and 0xFFF == 0) coroutineContext?.ensureActive()
+        if (!value[index].isWhitespace()) return false
+    }
+    coroutineContext?.ensureActive()
+    return true
+}
+
 private fun unwrapBadcatJsValue(value: Any?): Any? =
     if (value is Wrapper) value.unwrap() else value
 
-private fun scriptString(value: Scriptable, key: String): String? {
+private fun scriptString(
+    value: Scriptable,
+    key: String,
+    coroutineContext: CoroutineContext?,
+): String? {
+    coroutineContext?.ensureActive()
     val field = unwrapBadcatJsValue(ScriptableObject.getProperty(value, key)) as? CharSequence
         ?: return null
     val maxLength = when (key) {
@@ -209,10 +277,16 @@ private fun scriptString(value: Scriptable, key: String): String? {
     }
     // ConsString.length is available without flattening its potentially huge backing tree.
     if (field.length > maxLength) return null
+    coroutineContext?.ensureActive()
     return field.toString()
 }
 
-private fun scriptInteger(value: Scriptable, key: String): Int? {
+private fun scriptInteger(
+    value: Scriptable,
+    key: String,
+    coroutineContext: CoroutineContext?,
+): Int? {
+    coroutineContext?.ensureActive()
     val number = unwrapBadcatJsValue(ScriptableObject.getProperty(value, key)) as? Number ?: return null
     val numeric = number.toDouble()
     if (!numeric.isFinite() || numeric < 0.0 || numeric > Int.MAX_VALUE.toDouble()) return null
