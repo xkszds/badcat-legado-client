@@ -45,4 +45,5 @@
 - 下一条第五类专属编号：36。
 
 - 第五类编号36：单章 raw-HTML 响应 JSON 与 Rhino 对象解析现在接收请求 CoroutineContext；单章与批量 Gson JSON 解码使用取消感知 Reader 分块检查，长 envelope 空白扫描每4096字符检查取消；单章/批量 Rhino 字段读取和字符串展开也保留取消检查。旧 getContent 字符串 ABI 与 PPRule/cache owner 不变。回归源码已补，未运行。
-- 下一条第五类专属编号：37。
+- 第五类编号37：类型化 JS 单章/批量 raw-HTML 响应的非 String CharSequence（包括 Rhino ConsString）现在按4096字符分块展开并在块边界检查协程取消；保留单章/批量 envelope 限额、旧字符串 ABI、JS scope 与缓存 token/save owner。回归源码已补，NOT RUN。
+- 下一条第五类专属编号：38。

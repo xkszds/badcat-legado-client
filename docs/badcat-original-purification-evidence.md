@@ -385,3 +385,8 @@ The older dated entries above are historical checkpoints. Their statements that 
 - Both `getContentResponse` and `getContentBatchResponse` are parsed by the same final-response URL validator. The validator rejects URL strings longer than 16 KiB before constructing `java.net.URI`, and accepts only absent ports or numeric ports 1–65535.
 - This is an input/resource bound for the Badcat opt-in typed envelope. It does not alter pinned Legado's legacy string response/cache ABI, ordinary AnalyzeUrl redirect semantics, or the independent WAP request path.
 - Regression source covers single and batch envelopes for oversized URLs, port 0, port 65536, and the accepted port-65535 boundary. NOT RUN.
+
+## JS typed raw-response CharSequence cancellation｜2026-12-31
+
+- Non-String `CharSequence` values returned by typed single/batch JS response functions, including Rhino `ConsString`, are now copied in 4,096-character chunks with the owning coroutine checked between chunks. The same bounded copier is used for Scriptable protocol/html/url/bookUrl fields.
+- Existing envelope/field limits and the legacy Legado string response/cache ABI remain unchanged. Regression sources cover cancellation during both envelope and Scriptable-field flattening; NOT RUN.

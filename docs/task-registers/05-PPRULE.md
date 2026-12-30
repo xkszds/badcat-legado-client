@@ -729,3 +729,13 @@
 - 新增回归源码：已取消 Job 的单章 JSON/Rhino typed 入口传播；Reader 首次读取后取消、后续 buffer read 立即传播；源码 contract 锁定单章/批量共用取消感知 Reader 和可取消空白扫描。NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：37。
+
+# 第五类专属编号 37｜JS 类型化原始响应 CharSequence 展开期间响应协程取消（2026-12-31）
+
+- 基线 main：`5ca9b2e37b3e7e74138caf208eddfe061ce78d79`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号36已让 JSON Reader 解码与空白扫描响应协程取消，但类型化 JS 入口仍对非 String `CharSequence` 直接调用 `toString()`；Rhino `ConsString` 可能在单次不可取消的展开中处理最多32 Mi单章或64 Mi批量 envelope，Scriptable 字段的 html/url/bookUrl/protocol 也有相同问题。
+- 修复：新增统一的有界 CharSequence 展开器，先检查字段长度，再按4096字符分块读取，每块前检查调用方 CoroutineContext；String 保持零复制直通。单章/批量 envelope 与 Rhino Scriptable allowlist 字段共用该入口；超限仍 fail closed，取消异常原样传播。
+- 不改变单章32 Mi/批量64 Mi envelope、4 Mi HTML、16 Ki URL、批量256项/16 Mi累计 HTML边界；不改变旧 `getContent()/getContentBatch/cacheContent(String)` ABI、mainJs/scope次数、PPRule/ReplaceRule顺序、BatchContentContext token/save owner、失败章节回退或 WAP 独立链。
+- 新增回归源码：模拟 CharSequence 在展开中途取消，分别覆盖顶层 envelope 与 Rhino Scriptable 字段，并锁定分块展开入口；NOT RUN。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：38。

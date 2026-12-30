@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号37：JS 类型化原始响应 CharSequence 展开期间响应协程取消
+
+- 单章/批量 typed envelope 与 Rhino Scriptable 字段的非 String CharSequence 改为4096字符分块展开，每块检查所属协程；修复 ConsString 在 toString() 中一次性展开、无法及时响应取消的缺口。
+- 保留旧 JS 字符串 ABI、响应限额、PPRule/cache owner 和 WAP 独立链；回归源码已补，未运行。
+
+---
+
 # 2026-12-31｜第五类专属编号36：单章与批量 raw-HTML envelope 的可取消解码
 
 - 单章 JSON/Rhino 类型化响应现在接收请求 CoroutineContext；单章与批量 Gson JSON 解码使用取消感知 Reader，空白扫描按块检查取消。

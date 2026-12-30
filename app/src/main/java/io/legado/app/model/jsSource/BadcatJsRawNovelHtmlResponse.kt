@@ -146,10 +146,11 @@ internal fun parseBadcatJsRawNovelHtmlResponseValue(
     val unwrapped = unwrapBadcatJsValue(value)
     return when (unwrapped) {
         is String -> parseBadcatJsRawNovelHtmlResponse(unwrapped, coroutineContext)
-        is CharSequence -> if (unwrapped.length <= BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS) {
-            coroutineContext?.ensureActive()
-            parseBadcatJsRawNovelHtmlResponse(unwrapped.toString(), coroutineContext)
-        } else null
+        is CharSequence -> copyBadcatJsCharSequence(
+            unwrapped,
+            BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS,
+            coroutineContext,
+        )?.let { parseBadcatJsRawNovelHtmlResponse(it, coroutineContext) }
         is Scriptable -> withBadcatJsValueContext(coroutineContext) {
             if (unwrapped is NativeArray) return@withBadcatJsValueContext null
             coroutineContext?.ensureActive()
@@ -171,9 +172,8 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
     val unwrapped = unwrapBadcatJsValue(value)
     if (unwrapped is String) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped, coroutineContext)
     if (unwrapped is CharSequence) {
-        return if (unwrapped.length <= 64 * 1024 * 1024) {
-            parseBadcatJsRawNovelHtmlBatchResponse(unwrapped.toString(), coroutineContext)
-        } else null
+        return copyBadcatJsCharSequence(unwrapped, 64 * 1024 * 1024, coroutineContext)
+            ?.let { parseBadcatJsRawNovelHtmlBatchResponse(it, coroutineContext) }
     }
     if (unwrapped !is Scriptable || unwrapped is NativeArray) return null
     return withBadcatJsValueContext(coroutineContext) {
@@ -218,6 +218,31 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
     }
 }
 
+
+/** Flatten a bounded JS CharSequence without one long uncancellable ConsString conversion. */
+private fun copyBadcatJsCharSequence(
+    value: CharSequence,
+    maxLength: Int,
+    coroutineContext: CoroutineContext?,
+): String? {
+    coroutineContext?.ensureActive()
+    val length = value.length
+    if (length > maxLength) return null
+    if (value is String) return value
+
+    val result = StringBuilder(minOf(length, 64 * 1024))
+    var index = 0
+    while (index < length) {
+        coroutineContext?.ensureActive()
+        val end = minOf(index + 4096, length)
+        while (index < end) {
+            result.append(value[index])
+            index++
+        }
+    }
+    coroutineContext?.ensureActive()
+    return result.toString()
+}
 
 /** Checks cancellation between Gson's bounded input-buffer reads. */
 internal class BadcatCancellationCheckingReader(
@@ -275,10 +300,9 @@ private fun scriptString(
         "bookUrl" -> 4096
         else -> return null
     }
-    // ConsString.length is available without flattening its potentially huge backing tree.
-    if (field.length > maxLength) return null
-    coroutineContext?.ensureActive()
-    return field.toString()
+    // Check length before flattening, then copy in bounded chunks. Rhino ConsString
+    // can be multi-megabyte; toString() would flatten it in one uncancellable operation.
+    return copyBadcatJsCharSequence(field, maxLength, coroutineContext)
 }
 
 private fun scriptInteger(

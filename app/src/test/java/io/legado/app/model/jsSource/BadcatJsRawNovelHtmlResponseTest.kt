@@ -470,6 +470,57 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(failure is CancellationException)
     }
 
+    private class CancellingCharSequence(
+        private val value: String,
+        private val job: Job,
+        private val cancelAt: Int,
+    ) : CharSequence {
+        override val length: Int get() = value.length
+        override fun get(index: Int): Char {
+            if (index == cancelAt) job.cancel()
+            return value[index]
+        }
+        override fun subSequence(startIndex: Int, endIndex: Int): CharSequence =
+            value.subSequence(startIndex, endIndex)
+    }
+
+    @Test
+    fun typedCharSequenceFlatteningObservesCancellationDuringCopy() {
+        val envelopeJob = Job()
+        val envelope = CancellingCharSequence("x".repeat(8192), envelopeJob, 4096)
+        val envelopeFailure = runCatching {
+            parseBadcatJsRawNovelHtmlResponseValue(envelope, envelopeJob)
+        }.exceptionOrNull()
+        assertTrue(envelopeFailure is CancellationException)
+
+        val fieldJob = Job()
+        val cx = Context.enter()
+        val value = try {
+            val scope = cx.initStandardObjects()
+            val response = cx.newObject(scope)
+            ScriptableObject.putProperty(response, "protocol", BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL)
+            ScriptableObject.putProperty(
+                response,
+                "html",
+                CancellingCharSequence("x".repeat(8192), fieldJob, 4096),
+            )
+            ScriptableObject.putProperty(response, "url", "https://reader.example/chapter/1")
+            response
+        } finally {
+            Context.exit()
+        }
+        val fieldFailure = runCatching {
+            parseBadcatJsRawNovelHtmlResponseValue(value, fieldJob)
+        }.exceptionOrNull()
+        assertTrue(fieldFailure is CancellationException)
+
+        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        assertTrue(parser.contains("copyBadcatJsCharSequence(field, maxLength, coroutineContext)"))
+        assertTrue(parser.contains("val end = minOf(index + 4096, length)"))
+        assertTrue(!parser.contains("unwrapped.toString()"))
+        assertTrue(!parser.contains("return field.toString()"))
+    }
+
     @Test
     fun singleAndBatchJsonParsingUseCancellationAwareReaderAndBlankScan() {
         val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
