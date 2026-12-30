@@ -87,7 +87,7 @@ object BadcatPpRuleAssetDecoder {
         coroutineContext.ensureActive()
         return when (decoded) {
             is EngineResult.Failure -> decoded
-            is EngineResult.Success -> BadcatPpRuleCatalog.decode(decoded.value)
+            is EngineResult.Success -> BadcatPpRuleCatalog.decode(decoded.value, coroutineContext)
                 .also { coroutineContext.ensureActive() }
         }
     }

@@ -843,3 +843,12 @@
 - 新增 Robolectric 回归源码：锁定冷加载互斥后启动等待者并取消，要求取消等待在时限内结束；测试隔离并恢复单例缓存状态。
 - 本项仅统一第五类两个离线资产 Store 的可取消冷加载互斥，不改变 Host 选择、规则语义或两条小说净化链路；不访问停用服务器，不接入漫画/视频。测试、构建、CI、API28/API35、APK 和设备验收均未运行；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：49。
+
+# 第五类专属编号 49｜PPRule protobuf 解码与目录构建传播协程取消（2026-12-31）
+
+- 基线 main：9fc7c66ece5ee6cc1d8b781900c1a123114ea029；固定 Legado 上游仍为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 缺口：编号47使 Brotli 压缩读取/解压支持请求取消，但 protobuf decoder 的字段扫描、嵌套 group 遍历和 UTF-8 解码没有 CoroutineContext；通用异常捕获会将取消误分类为 PARSE。解码后的目录深拷贝和 Host 索引构建也缺少循环边界检查。
+- 修复：decodeResponse/decodeRule、response/config/rule 解析、字段扫描、嵌套 group 跳过和 UTF-8 字符串解码增加可选 CoroutineContext；CancellationException 显式重抛。BadcatPpRuleCatalog.decode 接收并传递请求上下文，目录条目深拷贝、未知字段字节数组复制和 Host 索引构建逐项检查取消；目录 Store 将所属请求上下文传入 catalog。
+- 新增 contract 回归源码：构造多字段 protobuf，在字段遍历过程中取消 Job，断言 CancellationException 原样传播。未运行测试。
+- 不改变原始 wire schema、未知字段保留、大小/字段预算、Host 精确匹配或双小说链路；不访问停用服务器，不接入漫画/视频。测试、构建、CI、API28/API35、APK/设备验收未运行；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：50。

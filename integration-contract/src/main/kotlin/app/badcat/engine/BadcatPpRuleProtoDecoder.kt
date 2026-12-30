@@ -2,6 +2,10 @@ package app.badcat.engine
 
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 
 /**
  * Wire-compatible, read-only decoder for the verified Badcat PPRule protobuf
@@ -75,7 +79,11 @@ object BadcatPpRuleProtoDecoder {
     const val MAX_ITEMS = 5_000
     const val MAX_STRING_BYTES = 256 * 1024
 
-    fun decodeResponse(bytes: ByteArray): EngineResult<BadcatPpResponse> {
+    fun decodeResponse(
+        bytes: ByteArray,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    ): EngineResult<BadcatPpResponse> {
+        coroutineContext.ensureActive()
         if (bytes.size > MAX_RESPONSE_BYTES) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -83,7 +91,9 @@ object BadcatPpRuleProtoDecoder {
             )
         }
         return try {
-            EngineResult.Success(parseResponse(bytes))
+            EngineResult.Success(parseResponse(bytes, coroutineContext))
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -93,7 +103,11 @@ object BadcatPpRuleProtoDecoder {
         }
     }
 
-    fun decodeRule(bytes: ByteArray): EngineResult<BadcatPpRule> {
+    fun decodeRule(
+        bytes: ByteArray,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    ): EngineResult<BadcatPpRule> {
+        coroutineContext.ensureActive()
         if (bytes.size > MAX_STRING_BYTES * 8) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -101,7 +115,9 @@ object BadcatPpRuleProtoDecoder {
             )
         }
         return try {
-            EngineResult.Success(parseRule(bytes))
+            EngineResult.Success(parseRule(bytes, coroutineContext))
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -111,7 +127,8 @@ object BadcatPpRuleProtoDecoder {
         }
     }
 
-    private fun parseResponse(bytes: ByteArray): BadcatPpResponse {
+    private fun parseResponse(bytes: ByteArray, coroutineContext: CoroutineContext): BadcatPpResponse {
+        coroutineContext.ensureActive()
         var code = 0
         var message = ""
         var version = 0
@@ -122,28 +139,29 @@ object BadcatPpRuleProtoDecoder {
         var scriptSignature = ""
         val items = mutableListOf<BadcatPpConfigItem>()
         val unknown = mutableListOf<ByteArray>()
-        for (field in readFields(bytes)) {
+        for (field in readFields(bytes, coroutineContext)) {
+            coroutineContext.ensureActive()
             when {
                 field.number == 1 && field.wireType == WIRE_VARINT ->
                     code = field.varintValue!!.toInt()
                 field.number == 2 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    message = field.stringValue()
+                    message = field.stringValue(coroutineContext)
                 field.number == 3 && field.wireType == WIRE_VARINT ->
                     version = field.varintValue!!.toInt()
                 field.number == 4 && field.wireType == WIRE_LENGTH_DELIMITED -> {
                     if (items.size >= MAX_ITEMS) error("Too many Badcat PPConfigItem records")
-                    items += parseConfigItem(field.bytesValue!!)
+                    items += parseConfigItem(field.bytesValue!!, coroutineContext)
                 }
                 field.number == 5 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    scriptCode = field.stringValue()
+                    scriptCode = field.stringValue(coroutineContext)
                 field.number == 6 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    scriptSignature = field.stringValue()
+                    scriptSignature = field.stringValue(coroutineContext)
                 field.number == 7 && field.wireType == WIRE_VARINT ->
                     ppRuleVersion = field.varintValue!!.toInt()
                 field.number == 8 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    bookDetailScript = field.stringValue()
+                    bookDetailScript = field.stringValue(coroutineContext)
                 field.number == 9 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    jsLibScript = field.stringValue()
+                    jsLibScript = field.stringValue(coroutineContext)
                 else -> unknown += field.raw
             }
         }
@@ -153,7 +171,8 @@ object BadcatPpRuleProtoDecoder {
         )
     }
 
-    private fun parseConfigItem(bytes: ByteArray): BadcatPpConfigItem {
+    private fun parseConfigItem(bytes: ByteArray, coroutineContext: CoroutineContext): BadcatPpConfigItem {
+        coroutineContext.ensureActive()
         var host = ""
         var listRule: BadcatPpRule? = null
         var contentRule: BadcatPpRule? = null
@@ -164,24 +183,25 @@ object BadcatPpRuleProtoDecoder {
         var authorRule: BadcatPpRule? = null
         var isNotUseReferer = false
         val unknown = mutableListOf<ByteArray>()
-        for (field in readFields(bytes)) {
+        for (field in readFields(bytes, coroutineContext)) {
+            coroutineContext.ensureActive()
             when {
                 field.number == 1 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    host = field.stringValue()
+                    host = field.stringValue(coroutineContext)
                 field.number == 2 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    listRule = parseRule(field.bytesValue!!)
+                    listRule = parseRule(field.bytesValue!!, coroutineContext)
                 field.number == 3 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    contentRule = parseRule(field.bytesValue!!)
+                    contentRule = parseRule(field.bytesValue!!, coroutineContext)
                 field.number == 4 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    pc2wapRule = field.stringValue()
+                    pc2wapRule = field.stringValue(coroutineContext)
                 field.number == 5 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    wap2pcRule = field.stringValue()
+                    wap2pcRule = field.stringValue(coroutineContext)
                 field.number == 6 && field.wireType == WIRE_VARINT ->
                     dataTypeValue = field.varintValue!!.toInt()
                 field.number == 7 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    bookNameRule = parseRule(field.bytesValue!!)
+                    bookNameRule = parseRule(field.bytesValue!!, coroutineContext)
                 field.number == 8 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    authorRule = parseRule(field.bytesValue!!)
+                    authorRule = parseRule(field.bytesValue!!, coroutineContext)
                 field.number == 9 && field.wireType == WIRE_VARINT ->
                     isNotUseReferer = field.varintValue != 0L
                 else -> unknown += field.raw
@@ -193,7 +213,8 @@ object BadcatPpRuleProtoDecoder {
         )
     }
 
-    private fun parseRule(bytes: ByteArray): BadcatPpRule {
+    private fun parseRule(bytes: ByteArray, coroutineContext: CoroutineContext): BadcatPpRule {
+        coroutineContext.ensureActive()
         var ruleTypeValue = 0
         var pageRule = ""
         var nextPageRule = ""
@@ -203,24 +224,25 @@ object BadcatPpRuleProtoDecoder {
         var videoEpisodeRule = ""
         var pageJsForSingleHtml = ""
         val unknown = mutableListOf<ByteArray>()
-        for (field in readFields(bytes)) {
+        for (field in readFields(bytes, coroutineContext)) {
+            coroutineContext.ensureActive()
             when {
                 field.number == 1 && field.wireType == WIRE_VARINT ->
                     ruleTypeValue = field.varintValue!!.toInt()
                 field.number == 2 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    pageRule = field.stringValue()
+                    pageRule = field.stringValue(coroutineContext)
                 field.number == 3 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    nextPageRule = field.stringValue()
+                    nextPageRule = field.stringValue(coroutineContext)
                 field.number == 4 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    pageJs = field.stringValue()
+                    pageJs = field.stringValue(coroutineContext)
                 field.number == 5 && field.wireType == WIRE_VARINT ->
                     chapterIsReverse = field.varintValue != 0L
                 field.number == 6 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    videoPathRule = field.stringValue()
+                    videoPathRule = field.stringValue(coroutineContext)
                 field.number == 7 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    videoEpisodeRule = field.stringValue()
+                    videoEpisodeRule = field.stringValue(coroutineContext)
                 field.number == 8 && field.wireType == WIRE_LENGTH_DELIMITED ->
-                    pageJsForSingleHtml = field.stringValue()
+                    pageJsForSingleHtml = field.stringValue(coroutineContext)
                 else -> unknown += field.raw
             }
         }
@@ -237,7 +259,8 @@ object BadcatPpRuleProtoDecoder {
         val bytesValue: ByteArray? = null,
         val raw: ByteArray,
     ) {
-        fun stringValue(): String {
+        fun stringValue(coroutineContext: CoroutineContext): String {
+            coroutineContext.ensureActive()
             val bytes = bytesValue ?: error("Expected a length-delimited protobuf string")
             require(bytes.size <= MAX_STRING_BYTES) { "Badcat protobuf string exceeds the size limit" }
             return Charsets.UTF_8.newDecoder()
@@ -245,6 +268,7 @@ object BadcatPpRuleProtoDecoder {
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes))
                 .toString()
+                .also { coroutineContext.ensureActive() }
         }
     }
 
@@ -257,11 +281,13 @@ object BadcatPpRuleProtoDecoder {
         }
     }
 
-    private fun readFields(bytes: ByteArray): List<WireField> {
+    private fun readFields(bytes: ByteArray, coroutineContext: CoroutineContext): List<WireField> {
+        coroutineContext.ensureActive()
         val fields = ArrayList<WireField>()
         val budget = FieldBudget()
         var offset = 0
         while (offset < bytes.size) {
+            coroutineContext.ensureActive()
             budget.consume()
             val start = offset
             val (tag, afterTag) = readVarint(bytes, offset)
@@ -298,12 +324,13 @@ object BadcatPpRuleProtoDecoder {
                     WireField(number, wireType, raw = bytes.copyOfRange(start, offset))
                 }
                 WIRE_START_GROUP -> {
-                    offset = skipGroup(bytes, offset, number, 1, budget)
+                    offset = skipGroup(bytes, offset, number, 1, budget, coroutineContext)
                     WireField(number, wireType, raw = bytes.copyOfRange(start, offset))
                 }
                 else -> error("Unsupported protobuf wire type $wireType")
             }
             fields += value
+            coroutineContext.ensureActive()
         }
         return fields
     }
@@ -318,10 +345,12 @@ object BadcatPpRuleProtoDecoder {
         groupNumber: Int,
         depth: Int,
         budget: FieldBudget,
+        coroutineContext: CoroutineContext,
     ): Int {
         require(depth <= MAX_GROUP_DEPTH) { "Protobuf group nesting exceeds the limit" }
         var offset = start
         while (offset < bytes.size) {
+            coroutineContext.ensureActive()
             budget.consume()
             val (tag, afterTag) = readVarint(bytes, offset)
             val numberValue = tag ushr 3
@@ -343,7 +372,7 @@ object BadcatPpRuleProtoDecoder {
                     }
                     offset += length.toInt()
                 }
-                WIRE_START_GROUP -> offset = skipGroup(bytes, offset, number, depth + 1, budget)
+                WIRE_START_GROUP -> offset = skipGroup(bytes, offset, number, depth + 1, budget, coroutineContext)
                 WIRE_END_GROUP -> {
                     require(number == groupNumber) { "Mismatched protobuf end-group field" }
                     return offset

@@ -1,3 +1,12 @@
+# 2026-12-31｜第五类专属编号49：PPRule protobuf 解码与目录构建传播协程取消
+
+- 缺口：编号47已让 Brotli 读取/解压响应取消，但 PPRule protobuf 字段扫描、嵌套 group 跳过、UTF-8 字符串解码仍是无上下文同步循环；通用异常捕获会把 CancellationException 转成 PARSE。其后的目录深拷贝和 Host 索引构建也没有取消边界。
+- 修复：为 response/rule decoder、嵌套字段读取、group 遍历和字符串解码增加可选 CoroutineContext（默认空上下文，兼容旧调用）；在字段扫描/解析和目录复制、索引构建处检查 Job，显式传播取消。目录 Store 将请求上下文传入 catalog decode；原有 wire 字段、未知字段保留、尺寸/字段预算、Host 匹配与错误分类保持不变。
+- 新增 contract 回归源码：在 protobuf 字段遍历期间触发取消，要求 CancellationException 原样传播；未运行测试。
+- 本项只补齐离线 PPRule 资产解码后的同步 CPU 遍历取消边界，不改变两条小说净化链路或原版规则语义；不访问停用服务器，不接入漫画/视频。未运行构建、CI、API28/API35、APK 或设备验收；未修改 workflow、原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-31｜第五类专属编号48：WAP 搜索 bundle 冷加载互斥支持协程取消
 
 - 缺口：PPRule 目录 Store 已在编号46改用可取消 `Mutex.withLock`，但 WAP 搜索 bundle Store 仍以 `synchronized` 等待冷缓存加载。多个请求并发首次加载时，等待者会阻塞 IO worker，且不能及时响应所属协程取消。

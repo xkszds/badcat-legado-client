@@ -3,8 +3,11 @@ package app.badcat.engine
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 
 class BadcatPpRuleProtoDecoderTest {
 
@@ -136,6 +139,34 @@ class BadcatPpRuleProtoDecoderTest {
                 BadcatPpRuleProtoDecoder.decodeResponse(oversized),
             ).code,
         )
+    }
+
+    @Test
+    fun propagatesCancellationWhileWalkingProtobufFields() {
+        val payload = ByteArrayOutputStream().apply {
+            repeat(128) { write(stringField(100, "unknown-$it")) }
+        }.toByteArray()
+        val job = CancellingJob(Job(), cancelOnCheck = 12)
+
+        assertFailsWith<CancellationException> {
+            BadcatPpRuleProtoDecoder.decodeResponse(payload, job)
+        }
+        assertTrue("Cancellation should happen during field traversal", job.checks >= 12)
+    }
+
+    private class CancellingJob(
+        private val delegate: Job,
+        private val cancelOnCheck: Int,
+    ) : Job by delegate {
+        var checks: Int = 0
+            private set
+
+        override val isActive: Boolean
+            get() {
+                checks++
+                if (checks == cancelOnCheck) delegate.cancel()
+                return delegate.isActive
+            }
     }
 
     private fun message(bytes: ByteArray): ByteArray = bytes
