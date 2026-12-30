@@ -2,8 +2,8 @@
 
 - 基线 main：`da1fa34938382f2320da3ca4329a445e75ee0368`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 缺口：离线目录 `normalizeHost()` 对 Host 使用 `trimEnd('.')`，会把 `reader.example..` 及其他连续尾随点折叠为合法 `reader.example`，也可能让目录中的畸形 Host 进入索引。JS typed URL 解析使用 IDNA STD3，已拒绝相同畸形 Host，造成目录选择与 typed envelope 的边界不一致。
-- 修复：目录规范化仅移除一个可选 DNS 根点；移除后若仍以点结尾则拒绝，内部空标签继续由 IDNA STD3 拒绝。IPv6 literal 分支不受影响。单个根点仍保留为合法等价 Host。
-- 新增回归源码：目录接受单根点 Host；目录查询拒绝多重尾点和内部空标签；畸形目录条目不进入可匹配索引；JS typed 单章 URL 对多重尾点/内部空标签 fail closed。批量 typed 复用同一 parser，因此共享该边界。
+- 修复：目录规范化仅移除一个可选 DNS 根点；移除后若仍以点结尾则拒绝，内部空标签继续由 IDNA STD3 拒绝。随后复核发现 JS typed 最终 URL 校验仍使用 `trimEnd('.')`，现同步改为仅移除一个可选根点，并在移除后仍有尾点时拒绝。IPv6 literal 分支不受影响。单个根点仍保留为合法等价 Host。
+- 新增回归源码：目录接受单根点 Host；目录查询拒绝多重尾点和内部空标签；畸形目录条目不进入可匹配索引；JS typed 单章及批量 URL 均对多重尾点/内部空标签 fail closed。
 - 测试源码已补，NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收。未修改 workflow；未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：58。
 
