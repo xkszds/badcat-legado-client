@@ -13,6 +13,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -28,7 +30,7 @@ object BadcatWapSearchBundleStore {
     const val SCRIPT_MD5 = "1e7d142a1aec84b48932c50c9e73111b"
     const val SCRIPT_SHA256 = "7dd26672e47a29c260d6b7cc5ca0aab8fac424824c298ea4a56e0eb93b411926"
 
-    private val lock = Any()
+    private val loadMutex = Mutex()
 
     @Volatile
     private var cachedScript: String? = null
@@ -37,8 +39,8 @@ object BadcatWapSearchBundleStore {
         val requestContext = currentCoroutineContext()
         requestContext.ensureActive()
         cachedScript?.let { return@withContext EngineResult.Success(it) }
-        synchronized(lock) {
-            cachedScript?.let { return@synchronized EngineResult.Success(it) }
+        loadMutex.withLock {
+            cachedScript?.let { return@withLock EngineResult.Success(it) }
             val result: EngineResult<String> = try {
                 val decoded = context.applicationContext.assets.open(ASSET_PATH).use { input ->
                     BadcatPpRuleAssetDecoder.decodeBrotliAsset(
@@ -73,7 +75,7 @@ object BadcatWapSearchBundleStore {
                             } catch (error: CancellationException) {
                                 throw error
                             } catch (error: Exception) {
-                                return@synchronized EngineResult.Failure(
+                                return@withLock EngineResult.Failure(
                                     EngineErrorCode.PARSE,
                                     "Badcat WAP search bundle is not valid UTF-8",
                                     error,

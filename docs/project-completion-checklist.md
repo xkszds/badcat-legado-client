@@ -1,3 +1,12 @@
+# 2026-12-31｜第五类专属编号48：WAP 搜索 bundle 冷加载互斥支持协程取消
+
+- 缺口：PPRule 目录 Store 已在编号46改用可取消 `Mutex.withLock`，但 WAP 搜索 bundle Store 仍以 `synchronized` 等待冷缓存加载。多个请求并发首次加载时，等待者会阻塞 IO worker，且不能及时响应所属协程取消。
+- 修复：WAP bundle Store 改用 `Mutex.withLock`；保留 `@Volatile` 缓存快速命中、锁内二次检查、仅成功结果缓存、失败后可重试，以及原有资产校验/错误分类。
+- 新增 Robolectric 回归源码：持有冷加载互斥锁后启动加载等待者并取消，要求取消等待在时限内结束；测试通过反射隔离并恢复单例缓存状态。未运行测试、构建或 CI。
+- 不改变网页搜索/WAP 与 Legado 书源两条小说净化链路，不访问停用服务器，不接入漫画/视频；未修改 workflow、原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-31｜第五类专属编号47：离线 PPRule Brotli 解码传播协程取消
 
 - 解码器接受请求 CoroutineContext，在压缩输入/解压分块和摘要边界检查取消，并显式重抛 CancellationException。

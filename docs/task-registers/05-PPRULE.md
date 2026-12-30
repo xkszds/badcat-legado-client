@@ -834,3 +834,12 @@
 - 新增 contract 回归源码：预先取消和输入读取期间触发取消两条路径均断言 `CancellationException` 原样传播，并断言输入流关闭。
 - 本项只修复离线资产加载的协程取消边界，不改变 Host 选择、PPRule 语义或两条小说净化链路；不访问停用服务器，不接入漫画/视频。未运行 Gradle/JUnit/CI、API28/API35、APK 或设备验收；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：48。
+
+# 第五类专属编号 48｜WAP 搜索 bundle 冷加载互斥支持协程取消（2026-12-31）
+
+- 基线 main：`d79fa38d8eee8d3ef8379b32d693748df04ec55d`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号46已将 PPRule 目录 Store 的冷加载等待从 JVM monitor 改为可取消协程 Mutex，但 WAP 搜索 bundle Store 仍使用 `synchronized`。并发首次加载时等待者会阻塞 IO worker，且无法及时响应请求取消。
+- 修复：WAP bundle Store 改用 `Mutex.withLock`，保留 volatile 缓存快速命中、锁内二次检查、成功后缓存、失败不缓存/可重试，以及现有 SHA-256、MD5、长度、UTF-8 和 injector marker 校验。
+- 新增 Robolectric 回归源码：锁定冷加载互斥后启动等待者并取消，要求取消等待在时限内结束；测试隔离并恢复单例缓存状态。
+- 本项仅统一第五类两个离线资产 Store 的可取消冷加载互斥，不改变 Host 选择、规则语义或两条小说净化链路；不访问停用服务器，不接入漫画/视频。测试、构建、CI、API28/API35、APK 和设备验收均未运行；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：49。
