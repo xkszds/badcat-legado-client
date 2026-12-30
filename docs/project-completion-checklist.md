@@ -1,3 +1,11 @@
+# 2026-12-31｜第五类专属编号63：重复标题第二次匹配传递请求取消
+
+- 修复 `ContentProcessor.getContent()` 的第二次重复标题正则匹配遗漏请求 Job：当首次标题匹配未命中并生成替换标题后，第二次 matcher 现在同样接收 parent Job，使用取消感知字符序列；避免请求在标题生成后取消时仍执行不可中断的长匹配。
+- 扩展生产 contract 回归源码，断言两处 `sameTitleLineMatcher(mContent, name, title)` 调用都传递 parent Job，且不存在未传 Job 的调用。测试源码 NOT RUN；固定 Legado 上游 matcher 无 Job 参数，本项仅增强 Badcat 请求生命周期，不改变匹配语义。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-31｜第五类专属编号62：Legado 同步正文格式化全阶段传播请求取消
 
 - 修复同步 `ContentProcessor.getContent()` 在无替换规则、简繁转换异常、特殊 HTML、逐行清理及段落构建等路径中取消检查不完整的问题；简繁转换显式重抛 `CancellationException`，并在处理入口、阶段边界、规则循环、标题追加及返回前检查请求 Job。

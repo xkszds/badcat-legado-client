@@ -1,3 +1,13 @@
+# 第五类专属编号 63｜重复标题第二次匹配传递请求取消（2026-12-31）
+
+- 基线 main：`73931d310bdd5768da6d4015b6a429c036389c95`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：编号62已让首次重复标题 matcher 接收请求 Job，但当首次匹配未命中、并通过 `BookChapter.getDisplayTitle()` 生成替换标题后，第二次 `sameTitleLineMatcher(mContent, name, title)` 调用遗漏 parent Job。该次正则匹配因此仍使用普通 String；请求若在标题生成完成后、匹配期间取消，无法在字符访问边界及时中止，只能等匹配结束后才到达后续取消检查。
+- 修复：第二次 matcher 调用同样传入 parent Job，使两条重复标题匹配路径统一使用 `CancellationAwareCharSequence`；不改变正则表达式、标题替换、匹配顺序或正文处理语义。
+- 回归：扩展生产 contract 测试，要求两处 `mContent` 标题 matcher 调用均传递 parent Job，并拒绝任何遗漏参数的调用。测试源码已更新，NOT RUN。
+- 上游差异：固定上游 `sameTitleLineMatcher` 不接收请求 Job；这是 Badcat 已有请求生命周期的取消增强，不改变无 Job 的上游匹配语义。仅影响 Legado 书源正文格式化，不改变独立 WAP 搜索链。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：64。
+
 # 第五类专属编号 62｜Legado 同步正文格式化全阶段传播请求取消（2026-12-31）
 
 - 基线 main：`713acf3612d295b889ab2eca7a5a7232366f49fb`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -74,7 +84,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–60；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–63；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 

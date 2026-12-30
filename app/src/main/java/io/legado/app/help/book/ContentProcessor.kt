@@ -212,7 +212,7 @@ class ContentProcessor private constructor(
                             parentJob = parentJob,
                         ),
                     )
-                    matcher = sameTitleLineMatcher(mContent, name, title)
+                    matcher = sameTitleLineMatcher(mContent, name, title, parentJob)
                     if (matcher.find()) {
                         mContent = mContent.substring(matcher.end())
                         sameTitleRemoved = true

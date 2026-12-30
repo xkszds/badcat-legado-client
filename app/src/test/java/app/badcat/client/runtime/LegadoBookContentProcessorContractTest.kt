@@ -140,6 +140,13 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(cancellation > titleMatcher)
         assertTrue(generic > cancellation)
         assertTrue(processor.substring(cancellation, generic).contains("throw error"))
+        assertEquals(
+            2,
+            Regex("sameTitleLineMatcher\\(mContent, name, title, parentJob\\)")
+                .findAll(processor)
+                .count(),
+        )
+        assertFalse(processor.contains("sameTitleLineMatcher(mContent, name, title)"))
     }
 
     @Test
