@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号34：JS 类型化原始响应结构化限额
+
+- JS 书源 `getContentResponse` / `getContentBatchResponse` 的 Rhino 对象返回值改为直接读取协议 allowlist 字段；在字符串 flatten/JSON.stringify 前限制 HTML、最终 URL、bookUrl、批量项目数与累计 HTML。
+- 原有显式 JSON 字符串 envelope 仍走既有长度受限解析器；旧 `getContent()` / `getContentBatch()` 的 Legado 字符串 ABI、单次 mainJs、PPRule/缓存 token owner 和 WAP 独立链保持不变。
+
+---
+
 # 2026-12-30｜第五类专属编号 33：批量响应逐项限额并移除 JSON 二次序列化/解析
 
 - JS 类型化批量响应现在在逐项 HTML 复制/序列化之前执行 4 Mi 单项限制，并通过共享入口直接验证 HTML 与最终 URL；移除临时 JSON envelope 构建及二次解析。
