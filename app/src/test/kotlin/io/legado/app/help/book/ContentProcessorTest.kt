@@ -24,6 +24,19 @@ class ContentProcessorTest {
     }
 
     @Test
+    fun timedOutReplaceRuleKeepsLastSuccessfulChapterContentAndDisablesOnlyThatRule() {
+        val originalContent = "正文第一段\n正文第二段"
+        var disableCount = 0
+
+        val actual = preserveContentAfterReplaceRuleTimeout(originalContent) {
+            disableCount++
+        }
+
+        assertEquals(originalContent, actual)
+        assertEquals(1, disableCount)
+    }
+
+    @Test
     fun sameTitleMatcherRecognizesBookAndChapterPrefix() {
         val matcher = sameTitleLineMatcher(
             content = "Novel: Chapter One\nBody text",
