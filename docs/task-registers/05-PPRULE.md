@@ -771,3 +771,13 @@
 - 固定上游 AnalyzeByXPath 复核：其 parse/getElements/getString 为同步 JsoupXpath 调用，不接受 CoroutineContext；本实现仅在调用边界与递归/逐项遍历边界响应取消，不宣称底层单次同步 XPath 运算可抢占。
 - 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：41。
+
+# 第五类专属编号 41｜补齐 XPath collection 取消传播与书籍作者请求上下文（2026-12-31）
+
+- 基线 main：`e7e2b9b6810693be4a08f80340bec72a0677a67a`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号39/40 已在 PPRule 外层添加取消检查，但正文 HTML 与目录元素最终调用的 `XPathRuleEvaluator.evaluateNodes()` 没有接收 CoroutineContext；其内部 `catch (Exception)` 会把 XPath 选择期间抛出的 CancellationException 包装为普通 PARSE 失败。Legado 详情作者 PPRule 调用也遗漏当前请求上下文。
+- 修复：XPath collection API 增加可选 CoroutineContext；在 payload 解析前后、每个组合 XPath 分支前后及结果返回前检查取消；内外 catch 均显式重抛 CancellationException。PPRule 正文 HTML 与目录元素调用传递各自请求上下文。BookInfo 作者提取现在与书名提取一致，使用同一详情请求上下文。
+- 新增回归源码：XPath collection 选择后取消必须传播；小说目录 XPath 选择期间取消必须传播。保留普通 XPath 调用方的默认无上下文 ABI。
+- 边界：固定 JsoupXpath 的单次同步 select 仍无法在其内部抢占；取消在选择调用返回后立即检查并传播，遍历组合分支之间也响应取消。
+- 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：42。

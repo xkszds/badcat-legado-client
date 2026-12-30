@@ -81,6 +81,36 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun cancellationAfterXPathCollectionSelectionPropagatesInsteadOfBecomingParseFailure() {
+        val job = Job()
+        val context = CancellingJob(job, 5)
+        val failure = runCatching {
+            BadcatPpRuleEvaluator.extractContentHtml(
+                SourceDocument("https://reader.example/chapter/1", "<div id='content'>正文</div>"),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+                context,
+            )
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+        assertFalse(job.isActive)
+    }
+
+    @Test
+    fun cancellationDuringNovelListXPathSelectionPropagates() {
+        val job = Job()
+        val context = CancellingJob(job, 5)
+        val failure = runCatching {
+            BadcatPpRuleEvaluator.extractNovelListElements(
+                SourceDocument("https://reader.example/toc", "<a class='chapter' href='/c/1'>第一章</a>"),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//a[@class='chapter']"),
+                context,
+            )
+        }.exceptionOrNull()
+        assertIs<CancellationException>(failure)
+        assertFalse(job.isActive)
+    }
+
+    @Test
     fun xpathPpRuleReturnsMetaContentOrElementText() {
         val document = SourceDocument(
             url = "https://reader.example/book",

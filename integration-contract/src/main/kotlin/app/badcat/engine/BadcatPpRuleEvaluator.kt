@@ -109,7 +109,7 @@ object BadcatPpRuleEvaluator {
                 "Badcat novel list extraction currently requires a verified XPath rule",
             )
         }
-        return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule)) {
+        return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule, coroutineContext)) {
             is EngineResult.Failure -> {
                 coroutineContext?.ensureActive()
                 selected
@@ -202,7 +202,7 @@ object BadcatPpRuleEvaluator {
                 "Badcat novel content HTML extraction currently requires a verified XPath rule",
             )
         }
-        return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule)) {
+        return when (val selected = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule, coroutineContext)) {
             is EngineResult.Failure -> {
                 coroutineContext?.ensureActive()
                 selected

@@ -221,7 +221,7 @@ object BookInfo {
         }
         item.authorRule?.let { rule ->
             if (canReName || book.author.isEmpty()) {
-                val value = (BadcatPpRuleEvaluator.extractScalar(document, rule) as? EngineResult.Success)
+                val value = (BadcatPpRuleEvaluator.extractScalar(document, rule, currentCoroutineContext()) as? EngineResult.Success)
                     ?.value?.takeIf(String::isNotBlank)
                 value?.let { BookHelp.formatBookAuthor(it) }?.takeIf(String::isNotEmpty)?.let { book.author = it }
             }

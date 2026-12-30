@@ -6,6 +6,9 @@ import org.jsoup.parser.Tag
 import org.jsoup.parser.TagSet
 import org.seimicrawler.xpath.JXDocument
 import org.seimicrawler.xpath.JXNode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.CoroutineContext
 
 /**
  * XPath extraction through the JsoupXpath version pinned by Legado.
@@ -65,31 +68,41 @@ object XPathRuleEvaluator {
      * should call asString(); consumers that need the original typed value
      * should use value()/the corresponding typed accessors.
      */
-    fun evaluateNodes(document: SourceDocument, expression: String): EngineResult<List<JXNode>> =
-        evaluateNodesFromPayload(document.body, expression)
+    fun evaluateNodes(
+        document: SourceDocument,
+        expression: String,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<JXNode>> =
+        evaluateNodesFromPayload(document.body, expression, coroutineContext)
 
     /**
      * Consume the previous stage's native value using AnalyzeByXPath's input
      * matrix: JXNode (Element nodes remain native), Document, Element, Elements,
      * or toString()-parsed fallback for every other object.
      */
-    fun evaluateNodesFromPayload(payload: Any?, expression: String): EngineResult<List<JXNode>> {
+    fun evaluateNodesFromPayload(
+        payload: Any?,
+        expression: String,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<JXNode>> {
+        coroutineContext?.ensureActive()
         val raw = expression
-        if (raw.isEmpty()) {
-            return EngineResult.Success(emptyList())
-        }
+        if (raw.isEmpty()) return EngineResult.Success(emptyList())
         return try {
             val context = parsePayloadContext(payload ?: "null")
-            RuleCombinationEvaluator.evaluateNestedResult(raw, failOnOrBranchError = true) { branch ->
-                // AnalyzeRule selects XPath mode once on the outer SourceRule.
-                // Inner &&/||/%% branches are raw XPath expressions, not new
-                // SourceRule declarations, so an inner @XPath: prefix is literal.
+            coroutineContext?.ensureActive()
+            val result = RuleCombinationEvaluator.evaluateNestedResult(raw, failOnOrBranchError = true) { branch ->
+                coroutineContext?.ensureActive()
                 val rule = branch
                 if (rule.isEmpty()) {
                     EngineResult.Success(emptyList())
                 } else {
                     try {
-                        EngineResult.Success(selectNodes(context, rule))
+                        val nodes = selectNodes(context, rule)
+                        coroutineContext?.ensureActive()
+                        EngineResult.Success(nodes)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (error: Exception) {
                         EngineResult.Failure(
                             EngineErrorCode.PARSE,
@@ -99,6 +112,10 @@ object XPathRuleEvaluator {
                     }
                 }
             }
+            coroutineContext?.ensureActive()
+            result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -173,8 +190,12 @@ object XPathRuleEvaluator {
      * the historical Element outer-HTML and scalar asString() output while
      * exposing evaluateNodes() for type-preserving collection consumers.
      */
-    fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> =
-        when (val nodes = evaluateNodes(document, expression)) {
+    fun evaluateElements(
+        document: SourceDocument,
+        expression: String,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<String>> =
+        when (val nodes = evaluateNodes(document, expression, coroutineContext)) {
             is EngineResult.Failure -> nodes
             is EngineResult.Success -> EngineResult.Success(nodes.value.map { node ->
                 if (node.isElement) node.asElement().outerHtml() else node.asString()
