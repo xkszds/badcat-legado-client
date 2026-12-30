@@ -1,3 +1,16 @@
+# 第五类专属编号 59｜按原版小说静态 pageRule 语义关闭 WAP Canvas 阅读链兼容性阻塞（2026-12-31）
+
+- 基线：本次从 main 读取；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核范围：WAP 搜索目标 Host 上下文、详情/目录 PPRule、章节 allowlist、章节原生请求、最终响应 Host 选择、静态 contentRule、ChapterContent 解析、图片请求上下文、Canvas 投影、相邻目录章节导航、链接点击与文档 fragment 定位。
+- 证据结论：原版 1.5.0.5 小说 `TransEngine.transList/transContent` 只消费当前响应的静态 `pageRule`；小说调用点没有执行 `nextPageRule`、`pageJs` 或 `pageJsForSingleHtml` 的证据。后两类 JS 字段的已恢复消费者属于漫画链。因而 WAP 小说链的多响应分页不是已证实的原版兼容能力，不能继续作为原版阅读链的必需闭合条件，也不能猜测分页 URL 或脚本语义。
+- 当前实现与证据一致：WAP 小说入口使用单响应静态规则；下一章仅请求已净化 TOC 中的精确相邻 URL；正文链接/fragment 由 Canvas 原生交互处理；跨 Host 图片请求使用目标资源自身的请求上下文。Legado 书源路径仍独立执行其自身请求/JS 生命周期。
+- 状态修正：第五类编号17此前“仍未闭合”的唯一保留项——原版小说 TOC/正文多页抓取——改列为**非原版兼容范围的未来扩展**；不阻塞已恢复的原版静态小说链。漫画/视频仍不接入本轮。
+- 本条为证据驱动的范围/状态纠偏，不新增生产代码，不代表真实站点 fixture、设备或完整验收已通过。相关回归源码仍 NOT RUN；未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收。
+- 未访问停用服务器或外部网站；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：60。
+
+---
+
 # 第五类专属编号 58｜ReplaceRule 正则超时后保留章节正文（2026-12-31）
 
 - 基线 main：`dc9fcf00bee6b22f5ea6ae1f575ae205add1f008`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
