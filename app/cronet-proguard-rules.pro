@@ -120,3 +120,9 @@
     public <init>(android.content.Context);
 }
 
+# Badcat typed raw-HTML parsing walks the pinned Rhino ConsString rope directly.
+# Keep the private fork fields stable; calling ConsString.charAt() would flatten it.
+-keepclassmembers class org.htmlunit.corejs.javascript.ConsString {
+    private java.lang.CharSequence left;
+    private java.lang.CharSequence right;
+}

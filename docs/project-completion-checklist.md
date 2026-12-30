@@ -1,3 +1,11 @@
+# 2026-12-31｜第五类专属编号38：修正 Rhino ConsString 分块复制仍触发全量 flatten 的取消漏洞
+
+- 固定 HtmlUnit Rhino fork 的 `ConsString.charAt()/subSequence()` 会同步 flatten 整棵 rope；编号37的索引分块方案仍存在不可取消的首次全量展开。
+- 改为遍历固定 fork `left/right` rope 字段，String 叶片按4096字符分块复制并检查取消；rope 节点独立限制1,000,000，R8 keep 字段名。
+- 真实 ConsString 单章/批量 envelope、Scriptable html 字段和中途取消回归源码已补；NOT RUN。未运行构建、测试、CI、APK或设备验收，未访问停用服务器，未修改 workflow/原版 APK/DEX/数据。
+
+---
+
 # 2026-12-31｜第五类专属编号37：JS 类型化原始响应 CharSequence 展开期间响应协程取消
 
 - 单章/批量 typed envelope 与 Rhino Scriptable 字段的非 String CharSequence 改为4096字符分块展开，每块检查所属协程；修复 ConsString 在 toString() 中一次性展开、无法及时响应取消的缺口。

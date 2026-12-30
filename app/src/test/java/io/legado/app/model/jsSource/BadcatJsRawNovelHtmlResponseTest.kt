@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import org.htmlunit.corejs.javascript.ConsString
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.ScriptableObject
 import java.io.File
@@ -516,9 +517,82 @@ class BadcatJsRawNovelHtmlResponseTest {
 
         val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         assertTrue(parser.contains("copyBadcatJsCharSequence(field, maxLength, coroutineContext)"))
-        assertTrue(parser.contains("val end = minOf(index + 4096, length)"))
+        assertTrue(parser.contains("copyBadcatConsString(value, result, coroutineContext)"))
+        assertTrue(parser.contains("badcatConsStringLeftField.get(part)"))
+        assertTrue(parser.contains("badcatConsStringRightField.get(part)"))
+        assertTrue(parser.contains("BADCAT_JS_RAW_NOVEL_HTML_MAX_CONSSTRING_NODES"))
         assertTrue(!parser.contains("unwrapped.toString()"))
         assertTrue(!parser.contains("return field.toString()"))
+    }
+
+    private fun consStringOf(vararg chunks: String): ConsString {
+        require(chunks.size >= 2)
+        var result: CharSequence = chunks.last()
+        for (index in chunks.lastIndex - 1 downTo 0) {
+            result = ConsString(chunks[index], result)
+        }
+        return result as ConsString
+    }
+
+    private fun isConsStringFlat(value: ConsString): Boolean =
+        ConsString::class.java.getDeclaredField("isFlat").apply { isAccessible = true }.getBoolean(value)
+
+    private class CancellingAfterActiveChecks(
+        private val delegate: Job,
+        private val cancelAtCheck: Int,
+    ) : Job by delegate {
+        private var activeChecks = 0
+        override val isActive: Boolean
+            get() {
+                activeChecks++
+                if (activeChecks == cancelAtCheck) delegate.cancel()
+                return delegate.isActive
+            }
+    }
+
+    @Test
+    fun rhinoConsStringRopesAreCopiedFromLeavesWithoutTriggeringFlatten() {
+        val json = """{"protocol":"badcat.pprule.raw-html.v1","html":"<article>正文</article>","url":"https://reader.example/chapter/1"}"""
+        val envelope = consStringOf(json.take(31), json.substring(31, 67), json.substring(67))
+        assertTrue(!isConsStringFlat(envelope))
+        val parsed = parseBadcatJsRawNovelHtmlResponseValue(envelope, null)
+        assertEquals("<article>正文</article>", parsed?.html)
+        assertTrue(!isConsStringFlat(envelope))
+
+        val fieldHtml = consStringOf("<article>", "分块正文", "</article>")
+        val cx = Context.enter()
+        val response = try {
+            val scope = cx.initStandardObjects()
+            cx.newObject(scope).also {
+                ScriptableObject.putProperty(it, "protocol", BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL)
+                ScriptableObject.putProperty(it, "html", fieldHtml)
+                ScriptableObject.putProperty(it, "url", "https://reader.example/chapter/2")
+            }
+        } finally {
+            Context.exit()
+        }
+        val fieldParsed = parseBadcatJsRawNovelHtmlResponseValue(response, null)
+        assertEquals("<article>分块正文</article>", fieldParsed?.html)
+        assertTrue(!isConsStringFlat(fieldHtml))
+
+        val batchJson = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":3,"bookUrl":"book://one","html":"<p>批量</p>","url":"https://reader.example/3"}]}"""
+        val batchEnvelope = consStringOf(batchJson.take(40), batchJson.substring(40, 95), batchJson.substring(95))
+        assertTrue(!isConsStringFlat(batchEnvelope))
+        val batchParsed = parseBadcatJsRawNovelHtmlBatchResponseValue(batchEnvelope, null)
+        assertEquals("<p>批量</p>", batchParsed?.singleOrNull()?.response?.html)
+        assertTrue(!isConsStringFlat(batchEnvelope))
+    }
+
+    @Test
+    fun rhinoConsStringRopeTraversalStopsWhenOwningCoroutineIsCancelled() {
+        val rope = consStringOf(*List(24) { "x".repeat(4096) }.toTypedArray())
+        val delegate = Job()
+        val cancellingContext = CancellingAfterActiveChecks(delegate, cancelAtCheck = 5)
+        val failure = runCatching {
+            parseBadcatJsRawNovelHtmlResponseValue(rope, cancellingContext)
+        }.exceptionOrNull()
+        assertTrue(failure is CancellationException)
+        assertTrue(!isConsStringFlat(rope))
     }
 
     @Test

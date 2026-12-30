@@ -6,9 +6,11 @@ import java.io.FilterReader
 import java.io.Reader
 import java.io.StringReader
 import java.net.URI
+import java.util.ArrayDeque
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import org.htmlunit.corejs.javascript.ConsString
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.NativeArray
 import org.htmlunit.corejs.javascript.Scriptable
@@ -219,7 +221,60 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
 }
 
 
-/** Flatten a bounded JS CharSequence without one long uncancellable ConsString conversion. */
+// The pinned HtmlUnit fork (5.3.0-legado.4) stores ConsString as a rope in
+// private CharSequence fields named left/right. Its charAt()/subSequence()/toString()
+// all call flatten(), so even one indexed read would synchronously flatten the whole tree.
+// Keep the field names through R8 and walk the rope ourselves in bounded String leaves.
+private val badcatConsStringLeftField by lazy {
+    ConsString::class.java.getDeclaredField("left").apply { isAccessible = true }
+}
+private val badcatConsStringRightField by lazy {
+    ConsString::class.java.getDeclaredField("right").apply { isAccessible = true }
+}
+
+// A malicious JS source can concatenate many empty strings into a large rope with a
+// small final length. Bound node visits independently from the final UTF-16 length.
+private const val BADCAT_JS_RAW_NOVEL_HTML_MAX_CONSSTRING_NODES = 1_000_000
+
+private fun copyBadcatConsString(
+    value: ConsString,
+    result: StringBuilder,
+    coroutineContext: CoroutineContext?,
+): Boolean {
+    val pending = ArrayDeque<CharSequence>()
+    pending.addLast(value)
+    val chunk = CharArray(4096)
+    var visitedNodes = 0
+    while (pending.isNotEmpty()) {
+        coroutineContext?.ensureActive()
+        if (++visitedNodes > BADCAT_JS_RAW_NOVEL_HTML_MAX_CONSSTRING_NODES) return false
+        when (val part = pending.removeLast()) {
+            is ConsString -> {
+                val left = runCatching { badcatConsStringLeftField.get(part) as? CharSequence }
+                    .getOrNull() ?: return false
+                val right = runCatching { badcatConsStringRightField.get(part) as? CharSequence }
+                    .getOrNull() ?: return false
+                // LIFO: append right first so left is visited before right.
+                pending.addLast(right)
+                pending.addLast(left)
+            }
+            is String -> {
+                var offset = 0
+                while (offset < part.length) {
+                    coroutineContext?.ensureActive()
+                    val count = minOf(chunk.size, part.length - offset)
+                    part.getChars(offset, offset + count, chunk, 0)
+                    result.append(chunk, 0, count)
+                    offset += count
+                }
+            }
+            else -> return false
+        }
+    }
+    return true
+}
+
+/** Flatten bounded JS strings without invoking Rhino ConsString's all-at-once flatten(). */
 private fun copyBadcatJsCharSequence(
     value: CharSequence,
     maxLength: Int,
@@ -231,13 +286,17 @@ private fun copyBadcatJsCharSequence(
     if (value is String) return value
 
     val result = StringBuilder(minOf(length, 64 * 1024))
-    var index = 0
-    while (index < length) {
-        coroutineContext?.ensureActive()
-        val end = minOf(index + 4096, length)
-        while (index < end) {
-            result.append(value[index])
-            index++
+    if (value is ConsString) {
+        if (!copyBadcatConsString(value, result, coroutineContext)) return null
+    } else {
+        var offset = 0
+        while (offset < length) {
+            coroutineContext?.ensureActive()
+            val end = minOf(offset + 4096, length)
+            while (offset < end) {
+                result.append(value[offset])
+                offset++
+            }
         }
     }
     coroutineContext?.ensureActive()

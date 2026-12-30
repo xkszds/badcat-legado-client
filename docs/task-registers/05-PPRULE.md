@@ -739,3 +739,14 @@
 - 新增回归源码：模拟 CharSequence 在展开中途取消，分别覆盖顶层 envelope 与 Rhino Scriptable 字段，并锁定分块展开入口；NOT RUN。
 - 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：38。
+
+# 第五类专属编号 38｜修正 Rhino ConsString 分块复制仍触发全量 flatten 的取消漏洞（2026-12-31）
+
+- 基线 main：`dcb09da96c3aa82705de219725dbba10cfe62d06`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；固定 Rhino fork：`mgz0227/htmlunit-rhino-fork@76460c0312bfd351df6f2bb11168102cdb54170a`，打包版本 `org.htmlunit:htmlunit-core-js:5.3.0-legado.4`。
+- 编号37复核发现其分块循环对 Rhino `ConsString` 仍不具备实际取消能力：固定 fork 的 `charAt()` 与 `subSequence()` 均先调用 `flatten()`，第一次索引访问便会同步展开整棵拼接树，取消检查无法介入。
+- 修复：对固定 fork 的 `ConsString` 不再调用 `charAt()/subSequence()/toString()`；通过其私有 `left/right` rope 字段显式深度优先遍历，叶片仅接受 String，并按4096 UTF-16字符分块复制、每块检查 CoroutineContext。独立限制 rope 节点访问最多1,000,000，异常结构/反射失败/超限均 fail closed；普通非 ConsString CharSequence 仍走有界索引读取，String 零复制。
+- 增加 R8 keepclassmembers 规则，固定 fork 字段名，避免 release shrinker 重命名反射读取字段。
+- 新增真实 Rhino `ConsString` 回归源码：顶层单章 JSON envelope、批量 JSON envelope、Scriptable html 字段解析后仍保持未 flatten；通过可取消 Job 代理模拟遍历中途取消，确认 CancellationException 传播且原 rope 未被 flatten。
+- 不改变32 Mi单章/64 Mi批量 envelope、4 Mi HTML、16 Ki URL、256项/16 Mi累计 HTML、旧 Legado JS 字符串 ABI、JS scope/mainJs 次数、PPRule/ReplaceRule 顺序、BatchContentContext token/save owner、失败章节回退或 WAP 独立链。
+- 回归源码已补，NOT RUN。未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/CI/APK/设备验收；未访问停用服务器或外部网页；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：39。
