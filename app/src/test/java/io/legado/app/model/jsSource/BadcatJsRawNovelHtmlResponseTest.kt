@@ -701,6 +701,15 @@ class BadcatJsRawNovelHtmlResponseTest {
         val validJson = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://$validHost/chapter"}"""
         assertEquals("https://$validAsciiHost/chapter", parseBadcatJsRawNovelHtmlResponse(validJson)?.url)
 
+        // The root dot is preserved in the URL but excluded from the 253-char DNS limit.
+        val rootDottedHost = List(21) { "例子" }.joinToString(".") + ".a."
+        val rootDottedAsciiHost = java.net.IDN.toASCII(rootDottedHost)
+        val rootDottedJson = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://$rootDottedHost/chapter"}"""
+        assertEquals(
+            "https://$rootDottedAsciiHost/chapter",
+            parseBadcatJsRawNovelHtmlResponse(rootDottedJson)?.url,
+        )
+
         val overlongHost = List(22) { "例子" }.joinToString(".")
         val overlongJson = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://$overlongHost/chapter"}"""
         assertNull(parseBadcatJsRawNovelHtmlResponse(overlongJson))
