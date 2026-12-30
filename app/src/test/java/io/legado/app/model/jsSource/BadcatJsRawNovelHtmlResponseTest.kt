@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.htmlunit.corejs.javascript.Context
+import org.htmlunit.corejs.javascript.ScriptableObject
 import java.io.File
 
 class BadcatJsRawNovelHtmlResponseTest {
@@ -292,7 +293,6 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(!batchContext.contains("parseBadcatJsRawNovelHtmlResponse"))
     }
 
-}
     @Test
     fun parsesTypedSingleResponseObjectWithoutJsonRoundTrip() {
         val cx = Context.enter()
@@ -329,12 +329,17 @@ class BadcatJsRawNovelHtmlResponseTest {
             )
             val oversized = cx.evaluateString(
                 scope,
-                "({protocol:'badcat.pprule.raw-html.v1', html:'x'.repeat(" +
-                    "${BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS + 1}), url:'https://reader.example/a'})",
+                "({protocol:'badcat.pprule.raw-html.v1', html:'x', url:'https://reader.example/a'})",
                 "typed-oversized-response-test",
                 1,
                 null,
-            )
+            ).also {
+                ScriptableObject.putProperty(
+                    it as org.htmlunit.corejs.javascript.Scriptable,
+                    "html",
+                    "x".repeat(BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS + 1),
+                )
+            }
             valid to oversized
         } finally {
             Context.exit()
@@ -356,5 +361,3 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(book.contains("parseBadcatJsRawNovelHtmlResponseValue(result.rawValue, coroutineContext)"))
         assertTrue(book.contains("parseBadcatJsRawNovelHtmlBatchResponseValue(call.value, coroutineContext)"))
     }
-
-

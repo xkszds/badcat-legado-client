@@ -10,7 +10,6 @@ import org.htmlunit.corejs.javascript.NativeArray
 import org.htmlunit.corejs.javascript.Scriptable
 import org.htmlunit.corejs.javascript.ScriptableObject
 import org.htmlunit.corejs.javascript.Wrapper
-import org.htmlunit.corejs.javascript.Undefined
 import com.script.rhino.RhinoContext
 import kotlin.coroutines.CoroutineContext
 
@@ -125,7 +124,9 @@ internal fun parseBadcatJsRawNovelHtmlResponseValue(
     val unwrapped = unwrapBadcatJsValue(value)
     return when (unwrapped) {
         is String -> parseBadcatJsRawNovelHtmlResponse(unwrapped)
-        is CharSequence -> parseBadcatJsRawNovelHtmlResponse(unwrapped.toString())
+        is CharSequence -> if (unwrapped.length <= BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS) {
+            parseBadcatJsRawNovelHtmlResponse(unwrapped.toString())
+        } else null
         is Scriptable -> withBadcatJsValueContext(coroutineContext) {
             if (unwrapped is NativeArray) return@withBadcatJsValueContext null
             val protocol = scriptString(unwrapped, "protocol")
@@ -144,7 +145,11 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
 ): List<BadcatJsRawNovelHtmlBatchItem>? {
     val unwrapped = unwrapBadcatJsValue(value)
     if (unwrapped is String) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped)
-    if (unwrapped is CharSequence) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped.toString())
+    if (unwrapped is CharSequence) {
+        return if (unwrapped.length <= 64 * 1024 * 1024) {
+            parseBadcatJsRawNovelHtmlBatchResponse(unwrapped.toString())
+        } else null
+    }
     if (unwrapped !is Scriptable || unwrapped is NativeArray) return null
     return withBadcatJsValueContext(coroutineContext) {
         if (scriptString(unwrapped, "protocol") != BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL) {
@@ -187,12 +192,20 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
 private fun unwrapBadcatJsValue(value: Any?): Any? =
     if (value is Wrapper) value.unwrap() else value
 
-private fun scriptString(value: Scriptable, key: String): String? =
-    when (val field = unwrapBadcatJsValue(ScriptableObject.getProperty(value, key))) {
-        is String -> field
-        is CharSequence -> field.toString()
-        else -> null
+private fun scriptString(value: Scriptable, key: String): String? {
+    val field = unwrapBadcatJsValue(ScriptableObject.getProperty(value, key)) as? CharSequence
+        ?: return null
+    val maxLength = when (key) {
+        "protocol" -> 128
+        "html" -> BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS
+        "url" -> BADCAT_JS_RAW_NOVEL_HTML_MAX_URL_CHARS
+        "bookUrl" -> 4096
+        else -> return null
     }
+    // ConsString.length is available without flattening its potentially huge backing tree.
+    if (field.length > maxLength) return null
+    return field.toString()
+}
 
 private fun scriptInteger(value: Scriptable, key: String): Int? {
     val number = unwrapBadcatJsValue(ScriptableObject.getProperty(value, key)) as? Number ?: return null
