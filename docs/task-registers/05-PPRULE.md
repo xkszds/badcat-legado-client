@@ -1,3 +1,13 @@
+# 第五类专属编号 67｜修正段落词典 Set 改造后遗留的过期生产 contract 断言（2026-12-31）
+
+- 基线 main：`498608873b0de9e2f2c98275112fe82af6a43402`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 验证审查发现：#65 已将 `ContentHelp.findNewLines` 的词典参数从 `List<String>` 改为 `Set<String>`，并由 #66 延续该实现；但 `LegadoBookContentProcessorContractTest.synchronousContentFormattingChecksRequestCancellationAcrossProcessingStages` 仍保留一条要求旧 `List<String>` 签名存在的正向断言。该断言与当前生产签名矛盾，会使第一层 App JVM 测试失败，即使生产实现正确。
+- 修复：将该过期断言改为 `assertFalse`，明确禁止旧 List 签名回归；保留相邻的 Set 签名正向断言和其余取消传播 contract。只修正错误测试契约，不改生产行为。
+- 该测试文件命中 `.github/workflows/legado-stage1-tests.yml` 的 `app/src/test/**` push path；本次原子提交将连同本登记和 quick-start 同步推送，以自动启动唯一第一层验证。提交信息不使用 `[skip ci]`。不修改 `integration-contract/src/main/**`，不触发 Room 的重叠路径。
+- 测试/Gradle 当前尚未运行；等待本次精确提交 SHA 对应的第一层 Actions 结果。不得将旧 SHA 的运行当成本次验证。第二层八大类验收不在本次授权范围。
+- 未修改 workflow、总完成清单、生产代码、原版 APK/DEX/原始数据；未访问停用服务器或外部网页，不接入漫画/视频。
+- 下一条第五类专属编号：68。
+
 # 第五类专属编号 66｜段落换行位置去重与排序传播请求取消（2026-12-31）
 
 - 基线 main：`33a757ba5f2b91efc93279a3b3337cda1801c592`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

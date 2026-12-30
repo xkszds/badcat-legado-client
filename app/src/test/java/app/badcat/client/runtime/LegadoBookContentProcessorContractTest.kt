@@ -128,7 +128,7 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(contentHelp.contains("replaceWithCancellation(content1"))
         assertTrue(contentHelp.contains("splitWithCancellation(normalizedContent"))
         assertTrue(contentHelp.contains("replaceFirstWithCancellation(buffer.toString()"))
-        assertTrue(contentHelp.contains("private fun findNewLines(str: String, dict: List<String>, parentJob: Job?)"))
+        assertFalse(contentHelp.contains("private fun findNewLines(str: String, dict: List<String>, parentJob: Job?)"))
         assertTrue(contentHelp.contains("private fun seekIndexes("))
         assertTrue(contentHelp.contains("private fun seekLast("))
         assertTrue(contentHelp.contains("private fun seekIndex("))
