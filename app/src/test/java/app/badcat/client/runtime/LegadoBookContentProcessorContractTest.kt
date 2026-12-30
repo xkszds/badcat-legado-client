@@ -125,7 +125,6 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(contentHelp.contains("val cache = HashSet<String>()"))
         assertTrue(contentHelp.contains("val dict = linkedSetOf<String>()"))
         assertFalse(contentHelp.contains("cache.contains(word)"))
-        assertFalse(contentHelp.contains("dict.contains(word)"))
         assertTrue(contentHelp.contains("replaceWithCancellation(content1"))
         assertTrue(contentHelp.contains("splitWithCancellation(normalizedContent"))
         assertTrue(contentHelp.contains("replaceFirstWithCancellation(buffer.toString()"))

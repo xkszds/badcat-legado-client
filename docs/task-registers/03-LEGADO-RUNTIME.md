@@ -2,7 +2,7 @@
 
 - 主归属为第五类小说 PPRule；本项对第三类 Legado `ContentHelp` 正文格式化做窄范围兼容增强：段落对话识别 Regex 接收取消感知字符序列，重复引号词典构建/查询改用 Set，减少长正文请求取消延迟。
 - 生产调用仍由 Legado `ContentProcessor.getContent()` → `ContentHelp.reSegment()` 传递请求 Job；未改变固定上游正常正文输出语义。详细原因与回归源码见 `docs/task-registers/05-PPRULE.md` 的编号65。
-- 回归源码已补，NOT RUN；未启动 CI/构建/设备验收。
+- 回归源码已补，NOT RUN；提交意外自动触发第一层及两条第二层相关工作流，均待处理；未手动启动验证。
 
 ---
 
