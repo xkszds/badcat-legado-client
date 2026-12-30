@@ -69,6 +69,7 @@ class LegadoLiteralReplacement(
             } else {
                 replaceRegexBounded(text, rule)
             }
+            currentCoroutineContext().ensureActive()
         }
         return text
     }
@@ -81,7 +82,9 @@ class LegadoLiteralReplacement(
         val timeoutNanos = timeout.coerceAtMost(Long.MAX_VALUE / 1_000_000L) * 1_000_000L
         val startedAtNanos = System.nanoTime()
         val boundedInput = DeadlineCharSequence(input, startedAtNanos, timeoutNanos, rule.scopeRule.id, timeout, job)
-        val matcher = Pattern.compile(rule.pattern).matcher(boundedInput)
+        val pattern = Pattern.compile(rule.pattern)
+        currentCoroutineContext().ensureActive()
+        val matcher = pattern.matcher(boundedInput)
         val output = StringBuffer()
         val isJs = rule.replacement.startsWith("@js:")
         val jsScript = if (isJs) rule.replacement.substring(4) else rule.replacement
