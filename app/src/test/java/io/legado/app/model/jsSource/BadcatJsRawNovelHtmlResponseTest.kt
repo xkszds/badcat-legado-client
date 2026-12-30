@@ -46,15 +46,14 @@ class BadcatJsRawNovelHtmlResponseTest {
 
         val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val lengthGuard = parser.indexOf("json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS")
-        val singleBlankScan = parser.indexOf("json.isBlank()", lengthGuard)
-        val jsonParse = parser.indexOf("GSON.fromJson(json, JsonObject::class.java)")
+        val singleStreamingParse = parser.indexOf("parseBadcatJson(json, coroutineContext)", lengthGuard)
         val batchLengthGuard = parser.indexOf("json.length > 64 * 1024 * 1024")
-        val batchBlankScan = parser.indexOf("json.isBlank()", batchLengthGuard)
+        val batchStreamingParse = parser.indexOf("return parseBadcatJson(json, coroutineContext)", batchLengthGuard)
         assertTrue(lengthGuard >= 0)
-        assertTrue(singleBlankScan > lengthGuard)
-        assertTrue(jsonParse > singleBlankScan)
+        assertTrue(singleStreamingParse > lengthGuard)
         assertTrue(batchLengthGuard >= 0)
-        assertTrue(batchBlankScan > batchLengthGuard)
+        assertTrue(batchStreamingParse > batchLengthGuard)
+        assertTrue(!parser.contains("GSON.fromJson(reader, JsonObject::class.java)"))
     }
 
     @Test
