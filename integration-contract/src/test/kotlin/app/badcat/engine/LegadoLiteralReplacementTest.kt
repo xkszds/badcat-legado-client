@@ -143,6 +143,33 @@ class LegadoLiteralReplacementTest {
     }
 
     @Test
+    fun propagatesParentJobCancellationDuringSynchronousRegexReplacement() {
+        val rules = listOf(
+            LegadoReplaceRule(
+                LegadoReplaceRuleScope(141),
+                """^(a+)+$""",
+                "x",
+                isRegex = true,
+                timeoutMillisecond = 5_000,
+            ),
+        )
+        val replacement = LegadoLiteralReplacement(rules, "Book", "source")
+        val parentJob = kotlinx.coroutines.Job()
+        val cancelThread = Thread {
+            Thread.sleep(50)
+            parentJob.cancel()
+        }
+        cancelThread.start()
+        try {
+            assertFailsWith<kotlinx.coroutines.CancellationException> {
+                replacement.replace("a".repeat(4096) + "!", parentJob)
+            }
+        } finally {
+            cancelThread.join()
+        }
+    }
+
+    @Test
     fun propagatesParentCancellationIntoJsReplacementSession() = runBlocking {
         val rules = listOf(
             LegadoReplaceRule(

@@ -2,6 +2,8 @@ package app.badcat.engine
 
 import java.util.regex.Pattern
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -47,6 +49,7 @@ class LegadoLiteralReplacement(
 
     /** Suspendable path used by the reading pipeline so Rhino observes its parent Job. */
     suspend fun replaceSuspend(chapterText: String): String {
+        currentCoroutineContext().ensureActive()
         val scopes = rules.map { it.scopeRule }
         val selectedScopes = when (target) {
             LegadoReplaceRuleTarget.CONTENT ->
@@ -60,6 +63,7 @@ class LegadoLiteralReplacement(
 
         var text = chapterText
         for (rule in selected) {
+            currentCoroutineContext().ensureActive()
             text = if (!rule.isRegex) {
                 text.replace(rule.pattern, rule.replacement)
             } else {
@@ -72,9 +76,11 @@ class LegadoLiteralReplacement(
     private suspend fun replaceRegexBounded(input: String, rule: LegadoReplaceRule): String {
         val timeout = rule.timeoutMillisecond.takeIf { it > 0 }
             ?: LegadoReplaceRuleCodec.DEFAULT_TIMEOUT_MILLISECOND
+        currentCoroutineContext().ensureActive()
+        val job = currentCoroutineContext()[Job]
         val timeoutNanos = timeout.coerceAtMost(Long.MAX_VALUE / 1_000_000L) * 1_000_000L
         val startedAtNanos = System.nanoTime()
-        val boundedInput = DeadlineCharSequence(input, startedAtNanos, timeoutNanos, rule.scopeRule.id, timeout)
+        val boundedInput = DeadlineCharSequence(input, startedAtNanos, timeoutNanos, rule.scopeRule.id, timeout, job)
         val matcher = Pattern.compile(rule.pattern).matcher(boundedInput)
         val output = StringBuffer()
         val isJs = rule.replacement.startsWith("@js:")
@@ -121,6 +127,7 @@ class LegadoLiteralReplacement(
         private val timeoutNanos: Long,
         private val ruleId: Long,
         private val timeoutMillisecond: Long,
+        private val job: Job?,
     ) : CharSequence {
         override val length: Int
             get() {
@@ -141,6 +148,7 @@ class LegadoLiteralReplacement(
                 timeoutNanos,
                 ruleId,
                 timeoutMillisecond,
+                job,
             )
         }
 
@@ -159,6 +167,7 @@ class LegadoLiteralReplacement(
         }
 
         private fun checkDeadline() {
+            job?.ensureActive()
             if (System.nanoTime() - startedAtNanos >= timeoutNanos) {
                 throw LegadoRegexTimeoutException(ruleId, timeoutMillisecond)
             }
