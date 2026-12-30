@@ -8,6 +8,8 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
+import kotlinx.coroutines.CancellationException
 import org.junit.Test
 
 class ContentProcessorTest {
@@ -34,6 +36,17 @@ class ContentProcessorTest {
 
         assertEquals(originalContent, actual)
         assertEquals(1, disableCount)
+    }
+
+    @Test
+    fun contentReplacementCancellationIsRethrownUnchanged() {
+        val cancellation = CancellationException("parent request cancelled")
+        try {
+            rethrowContentReplacementCancellation(cancellation)
+            throw AssertionError("Cancellation must not be swallowed")
+        } catch (actual: CancellationException) {
+            assertSame(cancellation, actual)
+        }
     }
 
     @Test

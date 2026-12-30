@@ -1,3 +1,12 @@
+# 2026-12-31｜第五类专属编号61：Legado 正文 ReplaceRule 取消信号向上游传播
+
+- 修复 `ContentProcessor` 正文替换循环吞掉 `CancellationException` 的问题；现在原样重抛，取消不再被当作普通规则结果吞掉，也不会继续执行后续规则。
+- Regex/JS 超时仍由独立分支处理：禁用超时规则并保留最后一次成功正文；不改变正常 ReplaceRule 顺序、作用域、JS helper 或缓存 token。
+- 新增异常对象身份单元测试和生产 contract 分支接线断言；测试源码 NOT RUN。固定 Legado 上游同处仍为空 catch，本项为应用层结构化取消修复。
+- 未运行 Gradle/JUnit/Robolectric/Instrumentation/API28/API35/构建/CI/APK/设备验收；未修改 workflow，未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-31｜第五类专属编号60：原版 PC/WAP URL 转换与 Referer 字段调用点审计
 
 - 对用户 Library 中只读 DEX ZIP（SHA-256 `f747fa1c684ef568e3da1d857dbebdcbb7687e2db4c58a4390282948f5681d10`）进行六份业务 DEX 方法/调用点扫描。

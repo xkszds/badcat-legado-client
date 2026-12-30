@@ -49,6 +49,9 @@ internal fun preserveContentAfterReplaceRuleTimeout(
     return content
 }
 
+/** Preserve structured coroutine cancellation across the synchronous Legado formatter. */
+internal fun rethrowContentReplacementCancellation(error: CancellationException): Nothing = throw error
+
 internal data class ProcessedBookParagraphs(
     val textList: List<String>,
     val titleLength: Int,
@@ -214,7 +217,8 @@ class ContentProcessor private constructor(
                             appDb.replaceRuleDao.enable(item.id, false)
                         }
                         AppLog.put("替换净化: 规则 ${item.name} 超时，已禁用并保留原正文", error)
-                    } catch (_: CancellationException) {
+                    } catch (error: CancellationException) {
+                        rethrowContentReplacementCancellation(error)
                     } catch (error: Exception) {
                         AppLog.put("替换净化: 规则 " + item.name + "替换出错.\n" + mContent, error)
                         appCtx.toastOnUi("替换净化: 规则 " + item.name + "替换出错")

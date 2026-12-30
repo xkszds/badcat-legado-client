@@ -85,6 +85,20 @@ class LegadoBookContentProcessorContractTest {
     }
 
     @Test
+    fun contentProcessorPropagatesReplacementCancellationInsteadOfSwallowingIt() {
+        val processor = projectFile("src/main/java/io/legado/app/help/book/ContentProcessor.kt").readText()
+        val timeoutBranch = processor.indexOf("catch (error: LegadoRegexTimeoutException)")
+        val cancellationBranch = processor.indexOf("catch (error: CancellationException)", timeoutBranch)
+        val nextBranch = processor.indexOf("catch (error: Exception)", cancellationBranch)
+        assertTrue(timeoutBranch >= 0)
+        assertTrue(cancellationBranch > timeoutBranch)
+        assertTrue(nextBranch > cancellationBranch)
+        val branch = processor.substring(cancellationBranch, nextBranch)
+        assertTrue(branch.contains("rethrowContentReplacementCancellation(error)"))
+        assertFalse(branch.contains("catch (_: CancellationException)"))
+    }
+
+    @Test
     fun publicBatchEntryRejectsBookSourceMismatchBeforeDispatch() {
         val webBook = projectFile("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val batchMethod = webBook.indexOf("suspend fun getContentBatchAwait(")
