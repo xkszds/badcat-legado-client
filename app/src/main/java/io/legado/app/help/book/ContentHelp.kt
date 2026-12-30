@@ -123,7 +123,7 @@ object ContentHelp {
      */
     private fun reduceLength(str: StringBuilder, parentJob: Job?): StringBuilder {
         parentJob?.ensureActive()
-        val p = splitWithCancellation(str.toString(), "\\n", parentJob)
+        val p = splitWithCancellation(str.toString(), """\n""", parentJob)
         val l = p.size
         val b = BooleanArray(l)
         for (i in 0 until l) {

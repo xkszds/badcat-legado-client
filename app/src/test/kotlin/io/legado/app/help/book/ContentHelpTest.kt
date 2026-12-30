@@ -23,7 +23,7 @@ class ContentHelpTest {
     fun reSegmentPropagatesRequestCancellation() {
         val parentJob = kotlinx.coroutines.Job().also { it.cancel() }
         try {
-            ContentHelp.reSegment("“一段对话。”\\n正文", "", parentJob)
+            ContentHelp.reSegment("“一段对话。”\n正文", "", parentJob)
             throw AssertionError("A cancelled paragraph request must not return content")
         } catch (_: kotlinx.coroutines.CancellationException) {
             // Expected: cancellation is preserved as control flow.
