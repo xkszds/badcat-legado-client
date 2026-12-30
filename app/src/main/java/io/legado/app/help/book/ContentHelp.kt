@@ -22,9 +22,9 @@ object ContentHelp {
         val dict = makeDict(content1, parentJob)
         parentJob?.ensureActive()
         var normalizedContent = replaceWithCancellation(content1, "&quot;", "“", parentJob)
-        normalizedContent = replaceWithCancellation(normalizedContent, "[:：]['\"‘”“]+", "：“", parentJob)
-        normalizedContent = replaceWithCancellation(normalizedContent, "[\"”“]+\\s*[\"”“][\\s\"”“]*", "”\n“", parentJob)
-        var p = splitWithCancellation(normalizedContent, "\\n(\\s*)", parentJob)
+        normalizedContent = replaceWithCancellation(normalizedContent, """[:：]['"‘”“]+""", "：“", parentJob)
+        normalizedContent = replaceWithCancellation(normalizedContent, """["”“]+\s*["”“][\s"”“]*""", "”\n“", parentJob)
+        var p = splitWithCancellation(normalizedContent, """\n(\s*)""", parentJob)
         parentJob?.ensureActive()
 
         //初始化StringBuilder的长度,在原content的长度基础上做冗余
@@ -59,23 +59,23 @@ object ContentHelp {
                     replaceWithCancellation(
                         replaceWithCancellation(
                             buffer.toString(),
-                            "[\"”“]+\\s*[\"”“]+",
+                            """["”“]+\s*["”“]+""",
                             "”\n“",
                             parentJob,
                         ),
-                        "[\"”“]+(？。！?!~)[\"”“]+",
+                        """["”“]+(？。！?!~)["”“]+""",
                         "”$1\n“",
                         parentJob,
                     ),
-                    "[\"”“]+(？。！?!~)([^\"”“])",
+                    """["”“]+(？。！?!~)([^"”“])""",
                     "”$1\n$2",
                     parentJob,
                 ),
-                "([问说喊唱叫骂道着答])[\\.。]",
+                """([问说喊唱叫骂道着答])[\.。]""",
                 "$1。\n",
                 parentJob,
             ),
-            "\\n",
+            """\n""",
             parentJob,
         )
         buffer = StringBuilder((content1.length * 1.15).toInt())
@@ -91,21 +91,21 @@ object ContentHelp {
             replaceWithCancellation(
                 replaceWithCancellation(
                     replaceWithCancellation(
-                        replaceFirstWithCancellation(buffer.toString(), "^\\s+", "", parentJob),
-                        "\\\\s*[\"”“]+\\\\s*[\"”“][\\\\s\"”“]*",
+                        replaceFirstWithCancellation(buffer.toString(), """^\s+""", "", parentJob),
+                        """\s*["”“]+\s*["”“][\s"”“]*""",
                         "”\n“",
                         parentJob,
                     ),
-                    "[:：][”“\"\\\\s]+",
+                    """[:：][”“"\s]+""",
                     "：“",
                     parentJob,
                 ),
-                "\\n[\"“”]([^\\n\"“”]+)([,:，：][\"”“])([^\\n\"“”]+)",
-                "\\n$1：“$3",
+                """\n["“”]([^\n"“”]+)([,:，：]["”“])([^\n"“”]+)""",
+                "\n$1：“$3",
                 parentJob,
             ),
-            "\\n(\\\\s*)",
-            "\\n",
+            """\n(\s*)""",
+            "\n",
             parentJob,
         )
         parentJob?.ensureActive()
