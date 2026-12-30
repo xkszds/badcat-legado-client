@@ -74,7 +74,9 @@ internal const val BADCAT_JS_RAW_NOVEL_HTML_BATCH_MAX_TOTAL_CHARS = 16 * 1024 * 
 
 internal fun parseBadcatJsRawNovelHtmlBatchResponse(
     json: String?,
+    coroutineContext: CoroutineContext? = null,
 ): List<BadcatJsRawNovelHtmlBatchItem>? {
+    coroutineContext?.ensureActive()
     if (json == null || json.length > 64 * 1024 * 1024 || json.isBlank()) return null
     val envelope = runCatching { GSON.fromJson(json, JsonObject::class.java) }.getOrNull() ?: return null
     val protocol = envelope.get("protocol")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
@@ -87,6 +89,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponse(
     var totalChars = 0L
     val result = ArrayList<BadcatJsRawNovelHtmlBatchItem>(entries.size())
     for (entry in entries) {
+        coroutineContext?.ensureActive()
         val item = entry.takeIf { it.isJsonObject }?.asJsonObject ?: return null
         val indexText = item.get("chapterIndex")
             ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString ?: return null
@@ -144,10 +147,10 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
     coroutineContext: CoroutineContext?,
 ): List<BadcatJsRawNovelHtmlBatchItem>? {
     val unwrapped = unwrapBadcatJsValue(value)
-    if (unwrapped is String) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped)
+    if (unwrapped is String) return parseBadcatJsRawNovelHtmlBatchResponse(unwrapped, coroutineContext)
     if (unwrapped is CharSequence) {
         return if (unwrapped.length <= 64 * 1024 * 1024) {
-            parseBadcatJsRawNovelHtmlBatchResponse(unwrapped.toString())
+            parseBadcatJsRawNovelHtmlBatchResponse(unwrapped.toString(), coroutineContext)
         } else null
     }
     if (unwrapped !is Scriptable || unwrapped is NativeArray) return null
@@ -164,6 +167,7 @@ internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(
         var totalChars = 0L
         val result = ArrayList<BadcatJsRawNovelHtmlBatchItem>(entries.length.toInt())
         for (indexInArray in 0 until entries.length.toInt()) {
+            coroutineContext?.ensureActive()
             val item = unwrapBadcatJsValue(ScriptableObject.getProperty(entries, indexInArray)) as? Scriptable
                 ?: return@withBadcatJsValueContext null
             if (item is NativeArray) return@withBadcatJsValueContext null

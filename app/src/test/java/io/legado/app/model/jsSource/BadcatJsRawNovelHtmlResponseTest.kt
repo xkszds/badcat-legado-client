@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.ScriptableObject
 import java.io.File
@@ -361,5 +363,54 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(book.contains("parseBadcatJsRawNovelHtmlResponseValue(result.rawValue, coroutineContext)"))
         assertTrue(book.contains("parseBadcatJsRawNovelHtmlBatchResponseValue(call.value, coroutineContext)"))
     }
+
+
+    @Test
+    fun batchResponseParsingStopsWhenOwningCoroutineIsCancelled() {
+        val json = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":"<p>A</p>","url":"https://reader.example/a"}]}"""
+        val cancelledJob = Job().also { it.cancel() }
+
+        val jsonFailure = runCatching {
+            parseBadcatJsRawNovelHtmlBatchResponse(json, cancelledJob)
+        }.exceptionOrNull()
+        assertTrue(jsonFailure is CancellationException)
+
+        val cx = Context.enter()
+        val typedValue = try {
+            val scope = cx.initStandardObjects()
+            cx.evaluateString(
+                scope,
+                "({protocol:'badcat.pprule.raw-html-batch.v1', chapters:[" +
+                    "{chapterIndex:1, bookUrl:'book://one', html:'<p>A</p>', url:'https://reader.example/a'}]})",
+                "typed-batch-cancel-test",
+                1,
+                null,
+            )
+        } finally {
+            Context.exit()
+        }
+        val typedFailure = runCatching {
+            parseBadcatJsRawNovelHtmlBatchResponseValue(typedValue, cancelledJob)
+        }.exceptionOrNull()
+        assertTrue(typedFailure is CancellationException)
+    }
+
+    @Test
+    fun batchParserChecksCancellationAtEachEntryBoundary() {
+        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val jsonStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")
+        val jsonEnd = parser.indexOf("\n}\n", jsonStart)
+        val jsonParser = parser.substring(jsonStart, jsonEnd)
+        val typedStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponseValue(")
+        val typedEnd = parser.indexOf("\n}\n", typedStart)
+        val typedParser = parser.substring(typedStart, typedEnd)
+        val jsonLoop = jsonParser.indexOf("for (entry in entries)")
+        val typedLoop = typedParser.indexOf("for (indexInArray in 0 until entries.length.toInt())")
+
+        assertTrue(jsonParser.indexOf("coroutineContext?.ensureActive()") < jsonLoop)
+        assertTrue(jsonParser.indexOf("coroutineContext?.ensureActive()", jsonLoop) > jsonLoop)
+        assertTrue(typedParser.indexOf("coroutineContext?.ensureActive()", typedLoop) > typedLoop)
+    }
+
 
 }

@@ -1,3 +1,10 @@
+# 2026-12-31｜第五类专属编号35：批量原始响应解析期间响应协程取消
+
+- 批量 raw-HTML JSON 字符串与 Rhino 对象解析均传递调用方 CoroutineContext，并在解析开始及逐项遍历前检查取消；CancellationException 保持传播。
+- 不改变批量协议限额、旧 Legado 字符串 ABI、PPRule/缓存 token owner 或 WAP 独立链；回归源码已补，未运行。
+
+---
+
 # 2026-12-31｜第五类专属编号34：JS 类型化原始响应结构化限额
 
 - JS 书源 `getContentResponse` / `getContentBatchResponse` 的 Rhino 对象返回值改为直接读取协议 allowlist 字段；在字符串 flatten/JSON.stringify 前限制 HTML、最终 URL、bookUrl、批量项目数与累计 HTML。

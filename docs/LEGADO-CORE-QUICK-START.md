@@ -40,3 +40,6 @@
 
 - 第五类编号34：JS 书源的类型化单章/批量原始 HTML 响应现在优先直接读取 Rhino 对象的协议字段；对 html、URL、bookUrl、章节数和累计 HTML 长度完成边界校验后才生成 Kotlin 响应模型，不再先把整个对象 JSON.stringify 成大字符串再 GSON 解析。原有显式 JSON 字符串 envelope 仍兼容；旧 getContent()/getContentBatch 字符串 ABI 不变。回归源码已补，未运行。
 - 下一条第五类专属编号：35。
+
+- 第五类编号35：JS 类型化批量原始 HTML 的 JSON 字符串与 Rhino 对象解析均在开始解析及逐项处理前检查所属协程取消状态；取消立即传播，不进入后续字段转换。旧批量字符串 ABI、typed PPRule、token/save owner 与失败章节回退不变。回归源码已补，未运行。
+- 下一条第五类专属编号：36。
