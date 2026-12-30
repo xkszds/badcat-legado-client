@@ -206,7 +206,7 @@ object BookInfo {
             is EngineResult.Failure -> return
             is EngineResult.Success -> loaded.value
         }
-        val item = when (val selected = catalog.selectForUrl(redirectUrl)) {
+        val item = when (val selected = catalog.selectForUrl(redirectUrl, currentCoroutineContext())) {
             is EngineResult.Failure -> return
             is EngineResult.Success -> selected.value ?: return
         }

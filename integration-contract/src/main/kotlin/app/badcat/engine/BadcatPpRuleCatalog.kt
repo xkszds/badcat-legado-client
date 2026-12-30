@@ -46,19 +46,28 @@ class BadcatPpRuleCatalog private constructor(
      * Selects one rule by exact normalized host. URL schemes, paths and ports do
      * not participate in matching. Ambiguous duplicate host records fail closed.
      */
-    fun selectForUrl(urlOrHost: String): EngineResult<BadcatPpConfigItem?> {
-        val host = normalizeHost(urlOrHost) ?: return EngineResult.Failure(
+    fun selectForUrl(
+        urlOrHost: String,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    ): EngineResult<BadcatPpConfigItem?> {
+        coroutineContext.ensureActive()
+        val host = normalizeHost(urlOrHost, coroutineContext)
+        coroutineContext.ensureActive()
+        if (host == null) return EngineResult.Failure(
             EngineErrorCode.INVALID_SOURCE,
             "Badcat PPRule lookup requires a valid HTTP(S) URL or host",
         )
         val matches = hostIndex[host].orEmpty()
         if (matches.size > 1) {
+            coroutineContext.ensureActive()
             return EngineResult.Failure(
                 EngineErrorCode.PARSE,
                 "Badcat PPRule catalog contains ambiguous duplicate host entries",
             )
         }
-        return EngineResult.Success(matches.singleOrNull()?.let { copyConfigItem(it) })
+        val selected = matches.singleOrNull()?.let { copyConfigItem(it, coroutineContext) }
+        coroutineContext.ensureActive()
+        return EngineResult.Success(selected)
     }
 
     private fun copyConfigItem(
@@ -111,7 +120,7 @@ class BadcatPpRuleCatalog private constructor(
         val mutableIndex = LinkedHashMap<String, MutableList<BadcatPpConfigItem>>()
         values.forEach { item ->
             coroutineContext.ensureActive()
-            normalizeHost(item.host)?.let { host -> mutableIndex.getOrPut(host) { ArrayList() }.add(item) }
+            normalizeHost(item.host, coroutineContext)?.let { host -> mutableIndex.getOrPut(host) { ArrayList() }.add(item) }
         }
         val immutableIndex = LinkedHashMap<String, List<BadcatPpConfigItem>>(mutableIndex.size)
         mutableIndex.forEach { (host, items) ->
@@ -122,6 +131,8 @@ class BadcatPpRuleCatalog private constructor(
     }
 
     companion object {
+        const val MAX_LOOKUP_URL_CHARS = 16 * 1024
+
         fun decode(
             rawResponse: ByteArray,
             coroutineContext: CoroutineContext = EmptyCoroutineContext,
@@ -135,11 +146,16 @@ class BadcatPpRuleCatalog private constructor(
             }.also { coroutineContext.ensureActive() }
         }
 
-        private fun normalizeHost(value: String): String? {
+        private fun normalizeHost(value: String, coroutineContext: CoroutineContext): String? {
+            coroutineContext.ensureActive()
+            if (value.length > MAX_LOOKUP_URL_CHARS) return null
             val candidate = value.trim()
             if (candidate.isEmpty() || candidate.any(Char::isWhitespace)) return null
+            coroutineContext.ensureActive()
             val withScheme = if (candidate.contains("://")) candidate else "https://$candidate"
-            val uri = runCatching { URI(withScheme) }.getOrNull() ?: return null
+            val uri = runCatching { URI(withScheme) }.getOrNull()
+            coroutineContext.ensureActive()
+            uri ?: return null
             val scheme = uri.scheme?.lowercase() ?: return null
             if (scheme != "http" && scheme != "https") return null
             if (uri.rawUserInfo != null) return null
@@ -168,11 +184,14 @@ class BadcatPpRuleCatalog private constructor(
                 }
                 else -> authority
             }.trimEnd('.')
+            coroutineContext.ensureActive()
             if (host.isBlank() || host.contains('%')) return null
             if (host.contains(':')) return host
-            return runCatching {
+            val asciiHost = runCatching {
                 IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES).lowercase()
-            }.getOrNull()?.takeIf { it.isNotBlank() && it.length <= 253 }
+            }.getOrNull()
+            coroutineContext.ensureActive()
+            return asciiHost?.takeIf { it.isNotBlank() && it.length <= 253 }
         }
     }
 }

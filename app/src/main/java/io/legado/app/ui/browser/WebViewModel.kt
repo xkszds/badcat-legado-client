@@ -71,7 +71,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
-            val config = when (val result = catalog.selectForUrl(url)) {
+            val config = when (val result = catalog.selectForUrl(url, currentCoroutineContext())) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
                     ?: throw NoStackTraceException("No exact Host PPRule entry for $url")
@@ -100,7 +100,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
-            val config = when (val result = catalog.selectForUrl(chapterUrl)) {
+            val config = when (val result = catalog.selectForUrl(chapterUrl, currentCoroutineContext())) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value ?: throw NoStackTraceException("No exact Host PPRule entry for chapter Host")
             }

@@ -326,7 +326,7 @@ class BadcatWapReaderActivity : ComponentActivity() {
                     is EngineResult.Failure -> throw IllegalStateException(loaded.message)
                     is EngineResult.Success -> loaded.value
                 }
-                val config = when (val selected = catalog.selectForUrl(response.url)) {
+                val config = when (val selected = catalog.selectForUrl(response.url, currentCoroutineContext())) {
                     is EngineResult.Failure -> throw IllegalStateException(selected.message)
                     is EngineResult.Success -> selected.value
                         ?: throw IllegalStateException("目标章节 Host 没有精确匹配的离线 PPRule")

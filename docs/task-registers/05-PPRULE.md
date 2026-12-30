@@ -4,7 +4,7 @@
 
 ## 已分类记录
 
-已建立并核对第五类专属编号 1–25；当前主线状态以各编号记录及最新 main 为准。
+已建立并核对第五类专属编号 1–50；当前主线状态以各编号记录及最新 main 为准。
 
 ## 待恢复/核对
 
@@ -852,3 +852,13 @@
 - 新增 contract 回归源码：构造多字段 protobuf，在字段遍历过程中取消 Job，断言 CancellationException 原样传播。未运行测试。
 - 不改变原始 wire schema、未知字段保留、大小/字段预算、Host 精确匹配或双小说链路；不访问停用服务器，不接入漫画/视频。测试、构建、CI、API28/API35、APK/设备验收未运行；未修改 workflow、原版 APK/DEX/原始数据。
 - 下一条第五类专属编号：50。
+
+# 第五类专属编号 50｜PPRule Host 选择与规则快照复制传播协程取消（2026-12-31）
+
+- 基线 main：`5dd34014e7a514a75dc8cb14afaa5be28aff1f33`；固定 Legado 上游仍为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缺口：编号49使 protobuf 解码、目录快照深拷贝和 Host 索引构建支持请求取消，但生产每次详情/目录/正文调用的 `selectForUrl()` 仍无请求上下文；其 IDN/URI 归一化和嵌套未知字段 ByteArray 防御性复制无法及时响应取消。
+- 修复：`selectForUrl` 增加可选 CoroutineContext（默认空上下文，兼容同步调用），在 URL 归一化、URI/IDN 处理、歧义结果和规则深拷贝边界检查取消；Host 查找输入限制为16 Ki字符，超限按 INVALID_SOURCE 拒绝。
+- 生产接线：普通 Legado 详情、目录、正文与 JS typed raw-HTML 正文，以及 WAP 详情、目录章节和 Canvas 章节加载均传递各自请求上下文；两条小说链路保持独立。同步更新生产调用链 contract 断言。
+- 新增 contract 回归源码：超长 URL 拒绝；嵌套未知字段防御性复制期间取消，断言 CancellationException 原样传播。未运行测试、构建或 CI。
+- 不改变精确 Host 匹配、重复 Host fail closed、未知字段保留或小说静态 pageRule 语义；不访问停用服务器，不接入漫画/视频。测试、构建、CI、API28/API35、APK/设备验收未运行；未修改 workflow、原版 APK/DEX/原始数据。
+- 下一条第五类专属编号：51。

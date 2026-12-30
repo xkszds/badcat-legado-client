@@ -241,7 +241,7 @@ object BookContent {
             is EngineResult.Failure -> throw NoStackTraceException(loaded.message)
             is EngineResult.Success -> loaded.value
         }
-        val item = when (val selected = catalog.selectForUrl(response.url)) {
+        val item = when (val selected = catalog.selectForUrl(response.url, currentCoroutineContext())) {
             is EngineResult.Failure -> throw NoStackTraceException(selected.message)
             is EngineResult.Success -> selected.value
                 ?: throw NoStackTraceException("JS 原始 HTML 响应 URL 没有精确匹配的小说 PPRule Host")
@@ -281,7 +281,7 @@ object BookContent {
             is EngineResult.Failure -> return null
             is EngineResult.Success -> loaded.value
         }
-        val item = when (val selected = catalog.selectForUrl(redirectUrl)) {
+        val item = when (val selected = catalog.selectForUrl(redirectUrl, currentCoroutineContext())) {
             is EngineResult.Failure -> return null
             is EngineResult.Success -> selected.value ?: return null
         }

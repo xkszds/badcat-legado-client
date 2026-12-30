@@ -1,3 +1,13 @@
+# 2026-12-31｜第五类专属编号50：PPRule Host 选择与规则快照复制传播协程取消
+
+- 缺口：编号49使 protobuf 解码、目录快照深拷贝和 Host 索引构建支持请求取消，但生产每次详情/目录/正文调用的 `selectForUrl()` 仍无请求上下文；其 IDN/URI 归一化和嵌套未知字段 ByteArray 防御性复制无法及时响应取消，可能在请求已失效后继续复制规则对象。
+- 修复：`selectForUrl` 增加可选 CoroutineContext（默认空上下文，兼容现有同步调用），在 URL 归一化、URI/IDN 处理、歧义结果和规则深拷贝边界检查取消；规则及未知字段复制使用所属请求上下文。Host 查找输入限制为16 Ki字符，超限按 INVALID_SOURCE 拒绝，避免超大字符串进入 URI/IDN 解析。
+- 生产接线：普通 Legado 详情、目录、正文和 JS typed raw-HTML 正文，以及 WAP 详情、目录章节和 Canvas 章节加载均传递各自 currentCoroutineContext；两条小说链路仍保持独立。同步更新生产调用链 contract 断言。
+- 新增 contract 回归源码：超长 URL 在 URI 解析前拒绝；构造嵌套未知字段并在规则防御性复制期间取消，断言 CancellationException 原样传播。未运行测试、构建或 CI。
+- 不改变精确 Host 匹配、重复 Host fail closed、原始规则字段/未知字段语义或小说静态 pageRule 语义；不访问停用服务器，不接入漫画/视频。未运行 API28/API35、APK 或设备验收；未修改 workflow、原版 APK/DEX/原始数据。
+
+---
+
 # 2026-12-31｜第五类专属编号49：PPRule protobuf 解码与目录构建传播协程取消
 
 - 缺口：编号47已让 Brotli 读取/解压响应取消，但 PPRule protobuf 字段扫描、嵌套 group 跳过、UTF-8 字符串解码仍是无上下文同步循环；通用异常捕获会把 CancellationException 转成 PARSE。其后的目录深拷贝和 Host 索引构建也没有取消边界。

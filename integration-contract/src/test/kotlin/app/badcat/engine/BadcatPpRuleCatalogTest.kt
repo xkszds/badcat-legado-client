@@ -5,6 +5,10 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 
 class BadcatPpRuleCatalogTest {
 
@@ -114,6 +118,52 @@ class BadcatPpRuleCatalogTest {
             EngineErrorCode.PARSE,
             assertIs<EngineResult.Failure>(catalog.selectForUrl("https://reader.example/")).code,
         )
+    }
+
+    @Test
+    fun hostSelectionRejectsOversizedLookupBeforeUriParsing() {
+        val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(config("reader.example"))),
+        ).value
+        val oversized = "https://" + "a".repeat(BadcatPpRuleCatalog.MAX_LOOKUP_URL_CHARS)
+
+        assertEquals(
+            EngineErrorCode.INVALID_SOURCE,
+            assertIs<EngineResult.Failure>(catalog.selectForUrl(oversized)).code,
+        )
+    }
+
+    @Test
+    fun hostSelectionPropagatesCancellationDuringDefensiveRuleCopy() {
+        val unknownRuleFields = ByteArrayOutputStream().apply {
+            repeat(32) { write(stringField(99, "unknown-rule-$it")) }
+        }.toByteArray()
+        val encodedRule = stringField(2, "//div") + unknownRuleFields
+        val encodedItem = stringField(1, "reader.example") + bytesField(2, encodedRule)
+        val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(encodedItem)),
+        ).value
+        val job = CancellingJob(Job(), cancelOnCheck = 14)
+
+        assertFailsWith<CancellationException> {
+            catalog.selectForUrl("https://reader.example/chapter", job)
+        }
+        assertTrue("Cancellation should interrupt the defensive rule copy", job.checks >= 14)
+    }
+
+    private class CancellingJob(
+        private val delegate: Job,
+        private val cancelOnCheck: Int,
+    ) : Job by delegate {
+        var checks: Int = 0
+            private set
+
+        override val isActive: Boolean
+            get() {
+                checks++
+                if (checks == cancelOnCheck) delegate.cancel()
+                return delegate.isActive
+            }
     }
 
     private fun response(vararg configs: ByteArray): ByteArray =
