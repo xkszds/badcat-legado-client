@@ -492,3 +492,11 @@ The Android runtime and source integration are implemented but have not yet been
 - #113 初版在 IO 工作块内直接调用 `onResult`，但 Activity 消费者会访问生命周期/WebView、更新标题栏并启动 Activity。现将纯 DOM 分析保留在 IO，将识别结果与失败兜底通过 Main completion callback 交回 Activity。
 - 生产链源码契约更新：验证书名优先级包含精确 breadcrumb 推断；验证成功/失败通知通过 Main completion callback，IO 工作块内没有 UI 回调。
 - 本轮只做源码与契约修复、文档同步和静态回读；Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 未运行。未触发 CI；未访问外部网站/停用服务器，未修改原版 APK/DEX/原始数据/workflow。未写入总项目完成清单验证记录。
+
+
+## 2027-01-01｜第五类 #115：直达章节正文质量门槛与作品级规则隔离
+
+- 正文跨页验证与候选发现统一为至少160字符；单段且文本不足双倍门槛的薄容器拒绝验证，保留链接密度和排除区域检查。
+- NovelStella 两段 slug 路由和日期型 WordPress 系列路由采用作品/系列级规则 key。standalone 样本必须两页都被识别且 key 相同，跨作品或混合普通/standalone 样本拒绝互验。
+- 增加分析器、Robolectric 存储和生产链契约回归源码；源码静态审查完成，Kotlin/JUnit、Robolectric、Gradle/Android 构建、真实 WebView→PPRule→Canvas 均未运行。
+- 未访问外部站点/停用服务器；未触发 CI；未修改原版 APK/DEX/原始数据/workflow；未写总项目完成清单验证状态。

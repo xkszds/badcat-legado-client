@@ -162,6 +162,16 @@ class BadcatWapProductionChainContractTest {
     }
 
     @Test
+    fun standaloneChapterRulesUseWorkScopedStorageAndStrongerBodyGate() {
+        val analyzer = projectFile("../integration-contract/src/main/kotlin/app/badcat/engine/BadcatWapRuleCandidateAnalyzer.kt").readText()
+        val store = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapGeneratedRuleStore.kt").readText()
+        assertTrue(analyzer.contains("fun contentRuleStorageKey(value: String): String?"))
+        assertTrue(analyzer.contains("standaloneFlags.any { !it }"))
+        assertTrue(analyzer.contains("scopes.distinct().size != 1"))
+        assertTrue(store.contains("contentRuleStorageKey(document.url)"))
+    }
+
+    @Test
     fun directChapterUrlsCanEnterCanvasWithoutAnEarlierDetailSession() {
         val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
         val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()

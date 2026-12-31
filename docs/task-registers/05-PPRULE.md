@@ -1,3 +1,13 @@
+# 第五类专属编号115｜直达章节正文质量门槛与作品级规则隔离（2027-01-01）
+
+- 基于 main `3c9108a560b84b4c4b95860f923c6032e4391e6d`，承接 #114。
+- 正文跨页验证门槛统一提高到候选发现门槛（至少160字符）；仅单段且文本不足双倍门槛的薄容器不通过，继续检查链接文本比例与导航/推荐/广告区域排除规则。
+- NovelStella 两段 slug 路由按作品 slug 隔离规则命名空间；日期型 WordPress 章节按去除末尾章节编号的系列 slug 隔离。standalone 页面参与跨页验证时，两个样本必须都通过 DOM 语义识别且规则 key 相同；跨作品或混合普通页/standalone 页拒绝互验。
+- 新增分析器跨作品/薄正文回归、Robolectric 存储隔离回归和生产链契约源码。源码静态检查完成；Kotlin/JUnit、Robolectric、Gradle/Android 构建和真实 WebView→PPRule→Canvas 均 NOT RUN。
+- Web/WAP 与 Legado JS/raw-response 两条链保持独立；只分析用户主动打开的当前 DOM，不访问外链或自动探索网站。未访问停用服务器/外部站点，未修改原版 APK/DEX/原始数据/workflow，未触发 CI。下一编号116。
+
+---
+
 # 第五类专属编号114｜独立章节 DOM 识别回调线程与回归契约修复（2027-01-01）
 
 - 基于 main `30f8affaf1e0f0daba6ef47b6fe65481b6b3be7a`，承接 #113。

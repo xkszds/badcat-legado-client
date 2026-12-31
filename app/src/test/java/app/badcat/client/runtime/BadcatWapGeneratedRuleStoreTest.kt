@@ -77,6 +77,25 @@ class BadcatWapGeneratedRuleStoreTest {
     }
 
     @Test
+    fun standaloneContentRulesAreStoredPerBookSlug() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE).edit().clear().commit()
+        BadcatWapGeneratedRuleStore.clearForTests()
+        fun page(book: String, chapterName: String) = SourceDocument("https://novelstella.com/$book/$chapterName",
+            "<html><body><nav class='breadcrumb'><a href='/novel/$book'>The $book Story</a></nav><h1>$chapterName</h1><main><article id='chapter-body'>" +
+            (1..8).joinToString("") { "<p>Long meaningful story paragraph $it continues the chapter.</p>" } + "</article></main></body></html>")
+        val first = page("the-inventor-and-the-machine", "chapter-one")
+        BadcatWapGeneratedRuleStore.observeChapterSample(context, first)
+        val other = page("another-book", "chapter-two")
+        BadcatWapGeneratedRuleStore.observeChapterSample(context, other)
+        assertNull((BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, first.url) as EngineResult.Success).value)
+        val second = page("the-inventor-and-the-machine", "chapter-two")
+        BadcatWapGeneratedRuleStore.observeChapterSample(context, second)
+        assertNotNull((BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.url) as EngineResult.Success).value)
+        assertNull((BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, other.url) as EngineResult.Success).value)
+    }
+
+    @Test
     fun activatesAndPersistsOnlyAfterTwoDistinctSameHostChapterPages() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)

@@ -45,7 +45,7 @@ object BadcatWapGeneratedRuleStore {
         loadVerifiedRule(context, url, toc = true)
 
     private fun loadVerifiedRule(context: Context, url: String, toc: Boolean): EngineResult<BadcatPpRule?> {
-        val host = BadcatWapRuleCandidateAnalyzer.normalizedHost(url)
+        val host = (if (toc) BadcatWapRuleCandidateAnalyzer.normalizedHost(url) else BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(url))
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Generated WAP rule lookup requires a safe HTTP(S) URL")
         return try {
             val raw = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -56,14 +56,14 @@ object BadcatWapGeneratedRuleStore {
             val sampleUrls = (0 until samples.length()).map { samples.optString(it) }
             if (record.optInt("version") != VERSION ||
                 !record.optBoolean("verified") ||
-                record.optString("host") != host ||
+                record.optString("host") != BadcatWapRuleCandidateAnalyzer.normalizedHost(url) ||
                 record.optString("xpath").isBlank() ||
                 record.optString("xpath").length > MAX_XPATH_CHARS ||
                 sampleUrls.size < 2 ||
                 sampleUrls.distinct().size < 2 ||
                 sampleUrls.any {
                     it.length > MAX_SAMPLE_URL_CHARS ||
-                        BadcatWapRuleCandidateAnalyzer.normalizedHost(it) != host
+                        BadcatWapRuleCandidateAnalyzer.normalizedHost(it) != BadcatWapRuleCandidateAnalyzer.normalizedHost(url)
                 }
             ) return EngineResult.Success(null)
             EngineResult.Success(BadcatPpRule(ruleTypeValue = 1, pageRule = record.getString("xpath")))
@@ -183,7 +183,7 @@ object BadcatWapGeneratedRuleStore {
         coroutineContext: CoroutineContext? = null,
     ): EngineResult<BadcatPpRule?> {
         coroutineContext?.ensureActive()
-        val host = safeSampleHost(document)
+        val host = BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(document.url)
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP rule learning requires a safe HTTP(S) chapter URL")
         val candidates = when (val discovered = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document, 5, coroutineContext)) {
             is EngineResult.Success -> discovered.value
@@ -225,7 +225,7 @@ object BadcatWapGeneratedRuleStore {
             persistVerifiedRule(
                 context = context,
                 host = host,
-                key = storageKey(host, toc = false),
+                key = host,
                 xpath = verifiedCandidate.xpath,
                 confidence = verifiedCandidate.confidence,
                 firstUrl = previous.document.url,
@@ -303,9 +303,10 @@ object BadcatWapGeneratedRuleStore {
         invalidateVerifiedRule(context, url, toc = true)
 
     private fun invalidateVerifiedRule(context: Context, url: String, toc: Boolean): Boolean {
-        val host = BadcatWapRuleCandidateAnalyzer.normalizedHost(url) ?: return false
+        val host = if (toc) BadcatWapRuleCandidateAnalyzer.normalizedHost(url) else BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(url)
+            ?: return false
         return context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit().remove(storageKey(host, toc)).commit()
+            .edit().remove(if (toc) storageKey(host, true) else host).commit()
     }
 
     private fun persistVerifiedRule(
@@ -325,7 +326,7 @@ object BadcatWapGeneratedRuleStore {
         }
         val record = JSONObject()
             .put("version", VERSION)
-            .put("host", host)
+            .put("host", BadcatWapRuleCandidateAnalyzer.normalizedHost(firstUrl).orEmpty())
             .put("xpath", xpath)
             .put("confidence", confidence)
             .put("sampleUrls", JSONArray().put(firstUrl).put(secondUrl))

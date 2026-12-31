@@ -15,7 +15,7 @@ object BadcatWapRuleCandidateAnalyzer {
     const val MAX_TOC_CANDIDATE_EVALUATIONS = 256
     const val MAX_STANDALONE_LINKS = 2_000
     const val MIN_CONTENT_TEXT_CHARS = 160
-    const val MIN_VERIFICATION_TEXT_CHARS = 120
+    const val MIN_VERIFICATION_TEXT_CHARS = MIN_CONTENT_TEXT_CHARS
     const val MAX_LINK_TEXT_RATIO = 0.35
 
     data class ContentCandidate(
@@ -89,11 +89,27 @@ object BadcatWapRuleCandidateAnalyzer {
             val datePath = segments.size == 4 && segments[0].matches(Regex("\\d{4}")) &&
                 month != null && month in 1..12 && day != null && day in 1..31
             val numberedChapterTitle = Regex("""(?:^|[\s;:–—-])\d{1,3}\.\d{1,3}$""").containsMatchIn(heading)
-            val nextChapterLink = datePath && numberedChapterTitle && anchors.any { anchor ->
-                val label = anchor.text().trim().lowercase()
-                (label == "next" || label.contains("next chapter") || label.contains("下一章")) &&
-                    safeTocTarget(base, anchor.attr("href"), host) != null
-            }
+            val currentSeriesSlug = segments.lastOrNull().orEmpty().lowercase()
+                .replace(Regex("""-\d{1,3}-\d{1,3}$"""), "")
+                .replace(Regex("""-\d{1,3}$"""), "")
+            val headingPrefix = Regex("""^(.*?)\s*[–—-]\s*\d{1,3}\.\d{1,3}$""")
+                .find(heading)?.groupValues?.getOrNull(1)?.lowercase()
+                ?.replace(Regex("[^a-z0-9]+"), "-")?.trim('-')
+            val titleMatchesSeries = headingPrefix?.let { prefix ->
+                currentSeriesSlug.replace("-", "").contains(prefix.replace("-", "").take(8))
+            } == true
+            val nextChapterLink = datePath && numberedChapterTitle && titleMatchesSeries &&
+                currentSeriesSlug.length >= 4 && anchors.any { anchor ->
+                    val label = anchor.text().trim().lowercase()
+                    if (!(label == "next" || label.contains("next chapter") || label.contains("下一章"))) {
+                        return@any false
+                    }
+                    val target = safeTocTarget(base, anchor.attr("href"), host) ?: return@any false
+                    val targetSlug = runCatching { URI(target).path.orEmpty().split('/').filter(String::isNotBlank).lastOrNull().orEmpty().lowercase() }.getOrDefault("")
+                    val targetSeries = targetSlug.replace(Regex("""-\d{1,3}-\d{1,3}$"""), "")
+                        .replace(Regex("""-\d{1,3}$"""), "")
+                    targetSeries == currentSeriesSlug
+                }
             (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
@@ -124,6 +140,23 @@ object BadcatWapRuleCandidateAnalyzer {
                     targetSegments[1].equals(segments[0], true) && it.length in 3..180
             }
         }
+    }
+
+    /** Isolate generated content rules by the work/series slug encoded in supported chapter routes. */
+    fun contentRuleStorageKey(value: String): String? {
+        val host = normalizedHost(value) ?: return null
+        val uri = runCatching { URI(value) }.getOrNull() ?: return null
+        val parts = uri.path.orEmpty().split('/').filter(String::isNotBlank)
+        if (parts.size == 2 && parts.all { it.matches(Regex("[a-z0-9-]+", RegexOption.IGNORE_CASE)) })
+            return "$host#content-work:${parts[0].lowercase()}"
+        val dated = parts.size == 4 && parts[0].matches(Regex("\\d{4}")) &&
+            parts[1].toIntOrNull() in 1..12 && parts[2].toIntOrNull() in 1..31
+        if (dated) {
+            val series = parts[3].lowercase().replace(Regex("-\\d{1,3}-\\d{1,3}$"), "")
+                .replace(Regex("-\\d{1,3}$"), "")
+            if (series.length >= 4) return "$host#content-series:$series"
+        }
+        return host
     }
 
     /** Discover same-host chapter links in a detail-page DOM; this candidate is not active yet. */
@@ -450,6 +483,12 @@ object BadcatWapRuleCandidateAnalyzer {
             EngineErrorCode.INVALID_SOURCE,
             "WAP content rule verification samples must share one exact host",
         )
+        val standaloneFlags = samples.map { isStandaloneChapterDocument(it, coroutineContext) }
+        if (standaloneFlags.any { it }) {
+            if (standaloneFlags.any { !it }) return EngineResult.Success(false)
+            val scopes = samples.map { contentRuleStorageKey(it.url) }
+            if (scopes.any { it == null } || scopes.distinct().size != 1) return EngineResult.Success(false)
+        }
         for (sample in samples) {
             coroutineContext?.ensureActive()
             if (sample.body.length > MAX_DOCUMENT_CHARS) return EngineResult.Failure(
@@ -463,7 +502,9 @@ object BadcatWapRuleCandidateAnalyzer {
             if (selected.size != 1 || !selected.single().isElement) return EngineResult.Success(false)
             val element = selected.single().asElement()
             val textLength = element.text().trim().length
-            if (textLength < MIN_VERIFICATION_TEXT_CHARS) return EngineResult.Success(false)
+            val paragraphs = element.select("p").size
+            if (textLength < MIN_VERIFICATION_TEXT_CHARS ||
+                (paragraphs < 2 && textLength < MIN_CONTENT_TEXT_CHARS * 2)) return EngineResult.Success(false)
             val linkChars = element.select("a").sumOf { it.text().length }
             if (linkChars.toDouble() / textLength > MAX_LINK_TEXT_RATIO || isExcluded(element)) {
                 return EngineResult.Success(false)

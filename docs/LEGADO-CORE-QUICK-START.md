@@ -1,11 +1,12 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 唯一开发主线：`main`；本轮基于 main `30f8affaf1e0f0daba6ef47b6fe65481b6b3be7a`，第五类专属任务推进至114。
+- 唯一开发主线：`main`；本轮基于 main `30f8affaf1e0f0daba6ef47b6fe65481b6b3be7a`，第五类专属任务推进至115。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。
 - #111 将 WAP 目录候选发现/双页验证的去重键统一为解析后的绝对章节 URL，与原版小说 TransList 及当前目录解析器的首次出现去重语义对齐；回归源码已补，尚未运行。
 - #112 对20个常见站点+5个小站进行手动外部结构预检；17站有可读页面文本、8站未取得可读正文。发现 NovelStella 与 Katalepsis 的直达章节路由不满足 URL-only 识别条件。
+- #115 收紧正文双页验证门槛，并按 NovelStella 作品 slug / 日期型 WordPress 系列 slug 隔离独立章节的验证样本与持久化规则，阻止同 Host 不同作品串用 XPath；新增分析器、存储和生产链契约回归源码，尚未运行。
 - #114 修复 #113 独立章节 DOM 识别回调线程：DOM 分析留在 Dispatchers.IO，结果通过 execute 的 onSuccess/onError（默认 Dispatchers.Main）回调 Activity，避免后台线程触碰 WebView/Activity UI；修正生产链契约中的旧作品名回退断言，并增加线程边界源码断言。源码已复核，测试未运行。
 - #113 增加有界 DOM 语义识别：NovelStella 两段 slug + 同 Host 作品 breadcrumb + 长正文；Katalepsis 日期路径 + 编号标题 + Next Chapter + 长正文。旧选书上下文不匹配时先在 ViewModel IO 上下文识别当前 DOM，只有识别成功才进入独立章节链；不识别时不串用旧身份。新增正负向回归源码，未运行。
 - Web/WAP 搜索净化链与 Legado JS/raw-response 书源净化链保持独立。小说范围内不接入漫画/视频。

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class BadcatWapRuleCandidateAnalyzerTest {
@@ -343,6 +344,20 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun standaloneChapterVerificationRejectsDifferentWorkScopes() {
+        val body = (1..8).joinToString("") { "<p>Long chapter paragraph $it contains meaningful prose for a real chapter body.</p>" }
+        fun page(book: String, part: String) = SourceDocument("https://novelstella.com/$book/$part",
+            "<html><body><nav class='breadcrumb'><a href='/novel/$book'>The $book Story</a></nav><h1>$part</h1><main><article id='chapter-body'>$body</article></main></body></html>")
+        val first = page("the-inventor-and-the-machine", "chapter-one")
+        val second = page("the-inventor-and-the-machine", "chapter-two")
+        val other = page("another-book", "chapter-two")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first)).value.first()
+        assertTrue((BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, second)) as EngineResult.Success).value)
+        assertFalse((BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, other)) as EngineResult.Success).value)
+        assertNotEquals(BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(first.url), BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(other.url))
+    }
+
+    @Test
     fun recognizesNovelStellaStyleChapterOnlyWithBookBreadcrumbAndLongBody() {
         val paragraphs = (1..8).joinToString("") { "<p>Long chapter paragraph $it describes the journey through the valley and the changing weather in considerable detail.</p>" }
         val document = SourceDocument("https://novelstella.com/the-inventor-and-the-machine/the-beginning-of-the-real-journey",
@@ -351,6 +366,23 @@ class BadcatWapRuleCandidateAnalyzerTest {
                 <h1>The Beginning of the Real Journey</h1><main><article id="chapter-body">$paragraphs</article></main></body></html>""")
         assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(document))
         assertEquals("The Inventor and the Machine", BadcatWapRuleCandidateAnalyzer.inferStandaloneBookName(document))
+    }
+
+    @Test
+    fun datedWordPressChapterVerificationRequiresMatchingSeriesAndNextChapterRoute() {
+        fun page(day: String, slug: String, number: String): SourceDocument {
+            val paragraphs = (1..8).joinToString("") { "<p>Meaningful chapter prose paragraph $it follows the story and characters.</p>" }
+            return SourceDocument("https://katalepsis.net/2019/02/$day/$slug/",
+                "<html><body><h1>mind; correlating – $number</h1><nav><a href='/2019/02/16/mind-correlating-1-3/'>Next Chapter</a></nav><article id='content'>$paragraphs</article></body></html>")
+        }
+        val first = page("02", "mind-correlating-1-1", "1.1")
+        val second = page("09", "mind-correlating-1-2", "1.2")
+        val other = SourceDocument("https://katalepsis.net/2019/03/01/other-series-1-3/",
+            "<html><body><h1>other series – 1.3</h1><nav><a href='/2019/03/08/other-series-1-4/'>Next Chapter</a></nav><article id='content'>" +
+                (1..8).joinToString("") { "<p>Meaningful chapter prose paragraph $it follows the story and characters.</p>" } + "</article></body></html>")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first)).value.first()
+        assertTrue((BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, second)) as EngineResult.Success).value)
+        assertFalse((BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, other)) as EngineResult.Success).value)
     }
 
     @Test
