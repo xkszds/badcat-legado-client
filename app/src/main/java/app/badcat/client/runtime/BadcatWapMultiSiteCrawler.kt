@@ -18,6 +18,7 @@ class BadcatWapMultiSiteCrawler(
     data class SiteTarget(
         val id: String,
         val entryUrl: String,
+        val allowedOrigins: Set<String> = BadcatWapSiteOriginPolicy.allowedOrigins(entryUrl),
     ) {
         init {
             require(id.isNotBlank() && id.length <= 128)
