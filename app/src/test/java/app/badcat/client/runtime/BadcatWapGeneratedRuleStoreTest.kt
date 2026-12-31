@@ -1,0 +1,108 @@
+package app.badcat.client.runtime
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceDocument
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BadcatWapGeneratedRuleStoreTest {
+    private fun chapter(url: String, title: String): SourceDocument {
+        val paragraphs = (1..8).joinToString("") {
+            "<p>$title 正文段落 $it，骑士穿过森林继续寻找命运的答案。用于验证稳定正文 XPath。</p>"
+        }
+        return SourceDocument(url, "<html><body><main><article id='chapter-body'><h1>$title</h1>$paragraphs</article></main></body></html>")
+    }
+
+
+    private fun detail(url: String): SourceDocument {
+        val links = (1..4).joinToString("") {
+            "<li><a href='/chapter/$it'>第$it章 正文入口</a></li>"
+        }
+        return SourceDocument(url, "<div class='chapter-list'><ul>$links</ul></div>")
+    }
+
+    @Test
+    fun activatesAndPersistsTocRuleOnlyAfterTwoDistinctDetailPages() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+            .edit().remove("book.example#toc").commit()
+        BadcatWapGeneratedRuleStore.clearForTests()
+
+        val first = detail("https://book.example/book/1")
+        val firstResult = BadcatWapGeneratedRuleStore.observeDetailSample(context, first)
+        assertTrue(firstResult is EngineResult.Success)
+        assertNull((firstResult as EngineResult.Success).value)
+        val beforeVerification = BadcatWapGeneratedRuleStore.loadVerifiedTocRule(context, first.url)
+        assertTrue(beforeVerification is EngineResult.Success)
+        assertNull((beforeVerification as EngineResult.Success).value)
+
+        val second = detail("https://book.example/book/2")
+        val secondResult = BadcatWapGeneratedRuleStore.observeDetailSample(context, second)
+        assertTrue(secondResult is EngineResult.Success)
+        val learned = (secondResult as EngineResult.Success).value
+        assertNotNull(learned)
+
+        val stored = BadcatWapGeneratedRuleStore.loadVerifiedTocRule(context, second.url)
+        assertTrue(stored is EngineResult.Success)
+        assertNotNull((stored as EngineResult.Success).value)
+        assertEquals(learned?.pageRule, stored.value?.pageRule)
+        val persisted = context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+            .getString("book.example#toc", "").orEmpty()
+        assertFalse(persisted.contains("第一章"))
+    }
+
+    @Test
+    fun invalidatesStaleVerifiedContentAndTocRules() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+        preferences.edit()
+            .putString("book.example", """{"version":1,"host":"book.example","xpath":"//article","verified":true,"sampleUrls":["https://book.example/a","https://book.example/b"]}""")
+            .putString("book.example#toc", """{"version":1,"host":"book.example","xpath":"//div//a","verified":true,"sampleUrls":["https://book.example/1","https://book.example/2"]}""")
+            .commit()
+
+        assertTrue(BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(context, "https://book.example/read/1"))
+        assertTrue(BadcatWapGeneratedRuleStore.invalidateVerifiedTocRule(context, "https://book.example/book/1"))
+        assertNull((BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, "https://book.example/read/1") as EngineResult.Success).value)
+        assertNull((BadcatWapGeneratedRuleStore.loadVerifiedTocRule(context, "https://book.example/book/1") as EngineResult.Success).value)
+    }
+
+    @Test
+    fun activatesAndPersistsOnlyAfterTwoDistinctSameHostChapterPages() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        BadcatWapGeneratedRuleStore.clearForTests()
+
+        val first = chapter("https://book.example/read/1", "第一章")
+        val firstResult = BadcatWapGeneratedRuleStore.observeChapterSample(context, first)
+        assertTrue(firstResult is EngineResult.Success)
+        assertNull((firstResult as EngineResult.Success).value)
+
+        val beforeVerification = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, first.url)
+        assertTrue(beforeVerification is EngineResult.Success)
+        assertNull((beforeVerification as EngineResult.Success).value)
+
+        val second = chapter("https://book.example/read/2", "第二章")
+        val secondResult = BadcatWapGeneratedRuleStore.observeChapterSample(context, second)
+        assertTrue(secondResult is EngineResult.Success)
+        val learned = (secondResult as EngineResult.Success).value
+        assertNotNull(learned)
+
+        val stored = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.url)
+        assertTrue(stored is EngineResult.Success)
+        assertNotNull((stored as EngineResult.Success).value)
+        assertEquals(learned?.pageRule, stored.value?.pageRule)
+        val persisted = context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+            .getString("book.example", "").orEmpty()
+        assertFalse(persisted.contains("正文段落"))
+    }
+}

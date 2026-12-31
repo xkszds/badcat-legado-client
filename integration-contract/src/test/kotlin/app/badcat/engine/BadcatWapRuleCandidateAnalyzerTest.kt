@@ -70,6 +70,91 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun refusesTheSameUrlAsTwoIndependentVerificationSamples() {
+        val first = chapter("https://book.example/read/1")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first),
+        ).value.first()
+        val duplicate = assertIs<EngineResult.Failure>(
+            BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, first)),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, duplicate.code)
+    }
+
+    @Test
+    fun discoversChapterLinksFromChapterListAndIgnoresNavigation() {
+        val detail = SourceDocument(
+            "https://book.example/book/1",
+            """
+            <html><body>
+              <div class="chapter-list"><ul>
+                <li><a href="/chapter/1">第一章 初入森林</a></li>
+                <li><a href="/chapter/2">第二章 命运转折</a></li>
+                <li><a href="/chapter/3">第三章 骑士誓言</a></li>
+                <li><a href="/chapter/4">第四章 远行</a></li>
+              </ul></div>
+              <nav><a href="/login">登录</a><a href="/rank">排行榜</a><a href="/about">关于本站</a></nav>
+            </body></html>
+            """.trimIndent(),
+        )
+        val candidates = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(detail),
+        ).value
+        assertTrue(candidates.first().chapterCount >= 3)
+        assertTrue(candidates.first().xpath.contains("//a[@href]"))
+    }
+
+    @Test
+    fun verifiesTocRuleAcrossTwoDistinctSameHostDetailPages() {
+        fun detail(url: String): SourceDocument {
+            val links = (1..4).joinToString("") { "<li><a href='/chapter/$it'>第$it章 正文入口</a></li>" }
+            return SourceDocument(url, "<div class='chapter-list'><ul>$links</ul></div>")
+        }
+        val first = detail("https://book.example/book/1")
+        val second = detail("https://book.example/book/2")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(first),
+        ).value.first()
+        val verified = assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, second)),
+        )
+        assertTrue(verified.value)
+    }
+
+    @Test
+    fun refusesTocVerificationWithOneUrlOrDifferentHosts() {
+        val first = SourceDocument("https://book.example/book/1", "<div class='chapters'><a href='/c1'>第一章</a><a href='/c2'>第二章</a><a href='/c3'>第三章</a></div>")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(first),
+        ).value.first()
+        assertIs<EngineResult.Failure>(BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, first)))
+        val other = SourceDocument("https://other.example/book/2", "<div class='chapters'><a href='/c1'>第一章</a><a href='/c2'>第二章</a><a href='/c3'>第三章</a></div>")
+        assertIs<EngineResult.Failure>(BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, other)))
+    }
+    @Test
+    fun doesNotTreatFragmentNavigationAsChapterLinks() {
+        val detail = SourceDocument(
+            "https://book.example/book/1",
+            """<div class="chapters"><a href="#top">第一章入口</a><a href="#middle">第二章入口</a><a href="#end">第三章入口</a></div>""",
+        )
+        assertIs<EngineResult.Failure>(BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(detail))
+    }
+
+    @Test
+    fun normalizesIdnHostsAndRejectsInvalidPortsOrCredentials() {
+        assertEquals(
+            "xn--fsqu00a.xn--0zwm56d",
+            BadcatWapRuleCandidateAnalyzer.normalizedHost("https://例子.测试/book/1"),
+        )
+        assertEquals(
+            "book.example",
+            BadcatWapRuleCandidateAnalyzer.normalizedHost("https://book.example:8443/book/1"),
+        )
+        assertEquals(null, BadcatWapRuleCandidateAnalyzer.normalizedHost("https://book.example:65536/book/1"))
+        assertEquals(null, BadcatWapRuleCandidateAnalyzer.normalizedHost("https://user:pass@book.example/book/1"))
+    }
+
+    @Test
     fun rejectsPagesWithoutASubstantialLowLinkDensityBody() {
         val navigation = SourceDocument(
             "https://book.example/read/1",

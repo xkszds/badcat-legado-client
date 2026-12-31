@@ -66,6 +66,34 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun usesBridgeAuthorWhenStaticAuthorRuleIsMissing() {
+        val document = SourceDocument(
+            "https://book.example/detail/1",
+            "<h1 class='book-title'>Page Novel</h1>",
+        )
+        val identity = assertIs<EngineResult.Success<BadcatWapBookIdentity>>(
+            BadcatWapPageParser.parseBookIdentity(
+                document,
+                config().copy(authorRule = null),
+                fallbackBookName = "Bridge Novel",
+                fallbackAuthor = "Bridge Author",
+            ),
+        )
+        assertEquals("Page Novel", identity.value.name)
+        assertEquals("Bridge Author", identity.value.author)
+
+        val snapshot = assertIs<EngineResult.Success<BadcatWapPageSnapshot>>(
+            BadcatWapPageParser.parsePage(
+                document,
+                config().copy(authorRule = null),
+                fallbackBookName = "Bridge Novel",
+                fallbackAuthor = "Bridge Author",
+            ),
+        )
+        assertEquals("Bridge Author", snapshot.value.author)
+    }
+
+    @Test
     fun cancellationDuringAuthorRulePropagatesFromBookIdentityParsing() {
         val job = Job()
         val context = CancellingJob(job, 9)

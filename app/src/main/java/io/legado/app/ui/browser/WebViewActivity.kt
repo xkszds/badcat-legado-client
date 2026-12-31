@@ -667,7 +667,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                             val count = snapshot.chapters.size
                             binding.titleBar.subtitle = "${snapshot.bookName} · ${if (count > 0) "$count 章" else snapshot.tocErrorMessage ?: "目录未识别"}"
                         }
-                    }, onFailure = { if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null })
+                    }, onFailure = { if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null },
+                        fallbackAuthor = selected.author)
                 } else wapPageCaptureInFlightUrl = null
             }
         }

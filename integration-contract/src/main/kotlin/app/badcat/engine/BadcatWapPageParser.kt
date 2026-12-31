@@ -41,6 +41,7 @@ object BadcatWapPageParser {
         config: BadcatPpConfigItem,
         fallbackBookName: String? = null,
         coroutineContext: CoroutineContext? = null,
+        fallbackAuthor: String? = null,
     ): EngineResult<BadcatWapBookIdentity> {
         coroutineContext?.ensureActive()
         if (document.body.length > MAX_DOCUMENT_CHARS) {
@@ -67,12 +68,13 @@ object BadcatWapPageParser {
                 "The selected Host PPRule did not identify a book name",
             )
         }
-        val author = config.authorRule?.takeIf { it.pageRule.isNotBlank() }?.let { rule ->
+        val ruleAuthor = config.authorRule?.takeIf { it.pageRule.isNotBlank() }?.let { rule ->
             when (val result = BadcatPpRuleEvaluator.extractScalar(document, rule, coroutineContext)) {
                 is EngineResult.Success -> result.value?.trim()?.takeIf(String::isNotEmpty)
                 is EngineResult.Failure -> return result
             }
         }
+        val author = ruleAuthor ?: fallbackAuthor?.trim()?.takeIf(String::isNotEmpty)
         coroutineContext?.ensureActive()
         return EngineResult.Success(BadcatWapBookIdentity(name, author))
     }
@@ -208,9 +210,10 @@ object BadcatWapPageParser {
         config: BadcatPpConfigItem,
         fallbackBookName: String? = null,
         coroutineContext: CoroutineContext? = null,
+        fallbackAuthor: String? = null,
     ): EngineResult<BadcatWapPageSnapshot> {
         coroutineContext?.ensureActive()
-        val identity = when (val result = parseBookIdentity(document, config, fallbackBookName, coroutineContext)) {
+        val identity = when (val result = parseBookIdentity(document, config, fallbackBookName, coroutineContext, fallbackAuthor)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }

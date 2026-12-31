@@ -10,6 +10,9 @@ import kotlin.coroutines.CoroutineContext
 object BadcatWapRuleCandidateAnalyzer {
     const val MAX_DOCUMENT_CHARS = 4 * 1024 * 1024
     const val MAX_ELEMENTS = 50_000
+    const val MAX_XPATH_CHARS = 16_384
+    const val MAX_CANDIDATE_EVALUATIONS = 512
+    const val MAX_TOC_CANDIDATE_EVALUATIONS = 256
     const val MIN_CONTENT_TEXT_CHARS = 160
     const val MIN_VERIFICATION_TEXT_CHARS = 120
     const val MAX_LINK_TEXT_RATIO = 0.35
@@ -23,6 +26,133 @@ object BadcatWapRuleCandidateAnalyzer {
         val xpath: String,
     )
 
+    data class TocCandidate(
+        val rule: BadcatPpRule,
+        val confidence: Double,
+        val chapterCount: Int,
+        val xpath: String,
+    )
+
+    /** Discover same-host chapter links in a detail-page DOM; this candidate is not active yet. */
+    fun discoverTocCandidates(
+        document: SourceDocument,
+        limit: Int = 5,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<TocCandidate>> {
+        coroutineContext?.ensureActive()
+        if (document.body.length > MAX_DOCUMENT_CHARS || limit !in 1..10) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "WAP TOC candidate analysis exceeds configured limits")
+        }
+        val base = runCatching { URI(document.url) }.getOrNull()
+            ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP TOC candidate analysis requires a valid detail URL")
+        val host = normalizedHost(document.url)
+            ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP TOC candidate analysis requires a safe HTTP(S) detail URL")
+        return try {
+            val parsed = Jsoup.parse(document.body, document.url)
+            val elements = parsed.getAllElements()
+            if (elements.size > MAX_ELEMENTS) return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE, "WAP TOC DOM contains too many elements",
+            )
+            val candidates = ArrayList<TocCandidate>()
+            var evaluatedContainers = 0
+            for (container in elements) {
+                coroutineContext?.ensureActive()
+                if (container.normalName() !in TOC_CONTAINER_TAGS || isExcluded(container, allowChapterList = true)) continue
+                evaluatedContainers++
+                if (evaluatedContainers > MAX_TOC_CANDIDATE_EVALUATIONS) break
+                val anchors = container.select("a[href]").filter { anchor ->
+                    val title = anchor.text().trim()
+                    if (title.length !in 2..100) return@filter false
+                    val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize() }.getOrNull()
+                        ?: return@filter false
+                    target.scheme?.lowercase() in setOf("http", "https") &&
+                        target.userInfo == null &&
+                        normalizedHost(target.toASCIIString()) == host &&
+                        target.toASCIIString() != base.normalize().toASCIIString() &&
+                        !(target.path == base.path && target.query == base.query && target.fragment != null)
+                }
+                val unique = anchors.distinctBy { it.attr("href") }
+                if (unique.size !in 3..20_000) continue
+                val containerPath = absoluteXPath(container) ?: continue
+                val xpath = "$containerPath//a[@href]"
+                val selected = when (val result = XPathRuleEvaluator.evaluateNodes(document, xpath, coroutineContext)) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                val selectedCount = selected.count { node ->
+                    if (!node.isElement || node.asElement().normalName() != "a") return@count false
+                    val anchor = node.asElement()
+                    val title = anchor.text().trim()
+                    val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize() }.getOrNull()
+                    title.length in 2..100 && target != null &&
+                        target.scheme?.lowercase() in setOf("http", "https") &&
+                        target.userInfo == null &&
+                        normalizedHost(target.toASCIIString()) == host
+                }
+                if (selectedCount != unique.size) continue
+                val confidence = (0.55 + unique.size.coerceAtMost(20) / 100.0 + 0.20)
+                    .coerceAtMost(0.95)
+                candidates += TocCandidate(
+                    rule = BadcatPpRule(ruleTypeValue = BadcatPpRuleType.XPATH.wireValue, pageRule = xpath),
+                    confidence = confidence,
+                    chapterCount = unique.size,
+                    xpath = xpath,
+                )
+            }
+            val ranked = candidates.distinctBy { it.xpath }.sortedByDescending { it.confidence }.take(limit)
+            if (ranked.isEmpty()) EngineResult.Failure(
+                EngineErrorCode.NOT_FOUND, "No stable same-host chapter-link container was found",
+            ) else EngineResult.Success(ranked)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE, "WAP TOC candidate analysis failed", error)
+        }
+    }
+
+    /** A TOC XPath must select at least three safe chapter links on two distinct detail pages. */
+    fun verifyTocCandidate(
+        candidate: TocCandidate,
+        samples: List<SourceDocument>,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<Boolean> {
+        coroutineContext?.ensureActive()
+        if (samples.size < 2 || samples.map { it.url }.distinct().size < 2) return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE, "A generated WAP TOC rule requires two distinct detail-page samples",
+        )
+        val hosts = samples.map { normalizedHost(it.url) ?: return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE, "WAP TOC verification requires safe HTTP(S) samples",
+        ) }.distinct()
+        if (hosts.size != 1) return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE, "WAP TOC verification samples must share one exact Host",
+        )
+        for (sample in samples) {
+            coroutineContext?.ensureActive()
+            if (sample.body.length > MAX_DOCUMENT_CHARS) return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE, "WAP TOC verification sample exceeds the configured document size limit",
+            )
+            val base = URI(sample.url)
+            val selected = when (val result = XPathRuleEvaluator.evaluateNodes(sample, candidate.xpath, coroutineContext)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            val valid = selected.filter { node ->
+                if (!node.isElement || node.asElement().normalName() != "a") return@filter false
+                val anchor = node.asElement()
+                val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize() }.getOrNull()
+                anchor.text().trim().length in 2..100 && target != null &&
+                    target.scheme?.lowercase() in setOf("http", "https") &&
+                    target.userInfo == null &&
+                    target.toASCIIString() != base.normalize().toASCIIString() &&
+                    !(target.path == base.path && target.query == base.query && target.fragment != null) &&
+                    normalizedHost(target.toASCIIString()) == hosts.single()
+            }.distinctBy { it.asElement().attr("href") }
+            if (valid.size < 3) return EngineResult.Success(false)
+        }
+        coroutineContext?.ensureActive()
+        return EngineResult.Success(true)
+    }
+
     fun discoverContentCandidates(
         document: SourceDocument,
         limit: Int = 5,
@@ -32,7 +162,7 @@ object BadcatWapRuleCandidateAnalyzer {
         if (document.body.length > MAX_DOCUMENT_CHARS || limit !in 1..10) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "WAP DOM candidate analysis exceeds configured limits")
         }
-        if (safeHost(document.url) == null) {
+        if (normalizedHost(document.url) == null) {
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP DOM candidate analysis requires a safe HTTP(S) page URL")
         }
         return try {
@@ -43,9 +173,12 @@ object BadcatWapRuleCandidateAnalyzer {
                 return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "WAP DOM contains too many elements for candidate analysis")
             }
             val candidates = ArrayList<ContentCandidate>()
+            var evaluatedElements = 0
             for (element in elements) {
                 coroutineContext?.ensureActive()
                 if (element.normalName() !in CONTENT_TAGS || isExcluded(element)) continue
+                evaluatedElements++
+                if (evaluatedElements > MAX_CANDIDATE_EVALUATIONS) break
                 val text = element.text().trim()
                 if (text.length < MIN_CONTENT_TEXT_CHARS) continue
                 val paragraphs = element.select("p").size
@@ -88,11 +221,11 @@ object BadcatWapRuleCandidateAnalyzer {
         coroutineContext: CoroutineContext? = null,
     ): EngineResult<Boolean> {
         coroutineContext?.ensureActive()
-        if (samples.size < 2) return EngineResult.Failure(
+        if (samples.size < 2 || samples.map { it.url }.distinct().size < 2) return EngineResult.Failure(
             EngineErrorCode.UNSUPPORTED_RULE,
             "A generated WAP content rule requires at least two page samples",
         )
-        val hosts = samples.map { safeHost(it.url) ?: return EngineResult.Failure(
+        val hosts = samples.map { normalizedHost(it.url) ?: return EngineResult.Failure(
             EngineErrorCode.INVALID_SOURCE,
             "WAP content rule verification requires safe HTTP(S) sample URLs",
         ) }.distinct()
@@ -136,12 +269,12 @@ object BadcatWapRuleCandidateAnalyzer {
         return (lengthScore + paragraphScore + linkScore + semanticScore).coerceIn(0.0, 1.0)
     }
 
-    private fun isExcluded(element: Element): Boolean {
+    private fun isExcluded(element: Element, allowChapterList: Boolean = false): Boolean {
         var current: Element? = element
         while (current != null) {
             if (current.normalName() in EXCLUDED_TAGS) return true
-            val marker = "\${current.id()} \${current.className()} \${current.attr("role")}".lowercase()
-            if (EXCLUDED_MARKERS.any(marker::contains)) return true
+            val marker = listOf(current.id(), current.className(), current.attr("role")).joinToString(" ").lowercase()
+            if (EXCLUDED_MARKERS.any { marker.contains(it) && !(allowChapterList && it == "chapter-list") }) return true
             current = current.parent()
         }
         return false
@@ -159,19 +292,50 @@ object BadcatWapRuleCandidateAnalyzer {
                 val siblings = parent.children().filter { it.normalName() == node.normalName() }
                 val index = siblings.indexOf(node) + 1
                 if (index <= 0) return null
-                segments += "/\${node.normalName()}[$index]"
+                segments += "/${node.normalName()}[$index]"
             }
         }
-        return segments.joinToString("").takeIf(String::isNotBlank)
+        return segments.joinToString("").takeIf { it.isNotBlank() && it.length <= MAX_XPATH_CHARS }
     }
 
-    private fun safeHost(value: String): String? = runCatching {
+    fun normalizedHost(value: String): String? = runCatching {
+        if (value.length > 16 * 1024) return null
         val uri = URI(value)
-        if (uri.scheme?.lowercase() !in setOf("http", "https") || uri.userInfo != null) return null
-        uri.host?.lowercase()?.takeIf(String::isNotBlank)
+        if (uri.scheme?.lowercase() !in setOf("http", "https") || uri.rawUserInfo != null) return null
+        val authority = uri.rawAuthority ?: return null
+        if (authority.isBlank() || authority.contains('@')) return null
+        val rawHost = when {
+            authority.startsWith("[") -> {
+                val closing = authority.indexOf(']')
+                if (closing <= 1) return null
+                val suffix = authority.substring(closing + 1)
+                if (suffix.isNotEmpty()) {
+                    if (!suffix.startsWith(":")) return null
+                    val port = suffix.drop(1).toIntOrNull() ?: return null
+                    if (port !in 1..65535) return null
+                }
+                authority.substring(1, closing).lowercase()
+            }
+            authority.count { it == ':' } > 1 -> return null
+            authority.contains(':') -> {
+                val parts = authority.split(':', limit = 2)
+                if (parts[1].isEmpty()) return null
+                val port = parts[1].toIntOrNull() ?: return null
+                if (port !in 1..65535) return null
+                parts[0]
+            }
+            else -> authority
+        }
+        val host = if (rawHost.endsWith('.')) rawHost.dropLast(1) else rawHost
+        if (host.isBlank() || host.endsWith('.') || host.contains('%')) return null
+        if (host.contains(':')) return host
+        java.net.IDN.toASCII(host, java.net.IDN.USE_STD3_ASCII_RULES)
+            .lowercase()
+            .takeIf { it.isNotBlank() && it.length <= 253 }
     }.getOrNull()
 
     private val CONTENT_TAGS = setOf("article", "main", "section", "div")
+    private val TOC_CONTAINER_TAGS = setOf("ul", "ol", "div", "section", "dl")
     private val EXCLUDED_TAGS = setOf("header", "footer", "nav", "aside", "form", "script", "style", "noscript")
     private val EXCLUDED_MARKERS = listOf(
         "nav", "menu", "header", "footer", "sidebar", "recommend", "related",
