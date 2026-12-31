@@ -70,6 +70,8 @@ class BadcatWapCrawlerWebViewPageLoader(
     }
 
     override suspend fun load(url: String): BadcatWapSiteCrawler.RenderedPage = mutex.withLock {
+        val requestedOrigin = originOf(url)
+            ?: throw IllegalArgumentException("Crawler URL must be a safe HTTP(S) origin")
         withTimeout(60_000L) {
             val view = obtainWebView()
             withContext(Dispatchers.Main.immediate) {
@@ -125,6 +127,25 @@ class BadcatWapCrawlerWebViewPageLoader(
                     }
 
                     view.webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(view: WebView, startedUrl: String, favicon: android.graphics.Bitmap?) {
+                            super.onPageStarted(view, startedUrl, favicon)
+                            if (originOf(startedUrl) != requestedOrigin) {
+                                view.stopLoading()
+                                finishFailure(IllegalStateException("Crawler navigation crossed the entry origin"))
+                            }
+                        }
+
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            request: WebResourceRequest,
+                        ): Boolean {
+                            if (request.isForMainFrame && originOf(request.url.toString()) != requestedOrigin) {
+                                finishFailure(IllegalStateException("Crawler main-frame navigation crossed the entry origin"))
+                                return true
+                            }
+                            return false
+                        }
+
                         override fun onPageFinished(view: WebView, finishedUrl: String) {
                             super.onPageFinished(view, finishedUrl)
                             attempts = 0
@@ -157,6 +178,20 @@ class BadcatWapCrawlerWebViewPageLoader(
                 }
             }
         }
+    }
+
+    private fun originOf(raw: String): String? = try {
+        val uri = URI(raw)
+        val scheme = uri.scheme?.lowercase()
+        val host = uri.host?.lowercase()
+        if (scheme !in listOf("http", "https") || host.isNullOrBlank() || uri.rawUserInfo != null) {
+            null
+        } else {
+            val port = if (uri.port >= 0) uri.port else if (scheme == "https") 443 else 80
+            "$scheme://$host:$port"
+        }
+    } catch (_: Exception) {
+        null
     }
 
     override fun close() {
