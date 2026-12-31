@@ -385,7 +385,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                                 val counts = crawl?.classified.orEmpty()
                                     .filterValues { it > 0 }
                                     .entries.joinToString("、") { "${pageTypeLabel(it.key)} ${it.value}" }
-                                "${result.target.entryUrl}：访问 ${crawl?.visited ?: 0} 页，发现 ${crawl?.discovered ?: 0} 个链接，分类：${counts.ifBlank { "未识别" }}"
+                                "${result.target.entryUrl}：${crawl?.let { crawlOutcomeLabel(it.outcome) } ?: "未知结果"}；访问 ${crawl?.visited ?: 0} 页，发现 ${crawl?.discovered ?: 0} 个链接，页面失败 ${crawl?.failures ?: 0} 次，分类：${counts.ifBlank { "未识别" }}"
                             }
                         }
                         AlertDialog.Builder(this)
@@ -407,6 +407,12 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 }
             }
             .show()
+    }
+
+    private fun crawlOutcomeLabel(outcome: BadcatWapSiteCrawler.Outcome): String = when (outcome) {
+        BadcatWapSiteCrawler.Outcome.COMPLETED -> "探索完成"
+        BadcatWapSiteCrawler.Outcome.PAGE_LIMIT_REACHED -> "达到页面上限"
+        BadcatWapSiteCrawler.Outcome.TIME_LIMIT_REACHED -> "达到时间上限"
     }
 
     private fun pageTypeLabel(type: BadcatWapSiteCrawler.PageType): String = when (type) {
