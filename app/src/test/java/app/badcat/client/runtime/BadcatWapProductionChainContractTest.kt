@@ -153,6 +153,66 @@ class BadcatWapProductionChainContractTest {
         assertTrue(runtime.contains("containsMatchIn(path)"))
     }
 
+
+    @Test
+    fun wapPaginationRequiresExplicitSameOriginNextEvidenceAndMergesOffsets() {
+        val toc = setOf("https://www.tingyuzw.com/info/61539/105.html")
+        val first = """<a href="/info/61539/105_1.html">下一页</a>"""
+        assertTrue(
+            BadcatWapChapterPagination.findNextPageUrl(
+                "https://www.tingyuzw.com/info/61539/105.html", first, toc,
+            ) == "https://www.tingyuzw.com/info/61539/105_1.html",
+        )
+        assertTrue(
+            BadcatWapChapterPagination.findNextPageUrl(
+                "https://www.tingyuzw.com/info/61539/105.html",
+                """<a href="/info/61540/106.html">下一章</a>""", toc,
+            ) == null,
+        )
+        assertTrue(
+            BadcatWapChapterPagination.findNextPageUrl(
+                "https://www.tingyuzw.com/info/61539/105.html",
+                """<a href="https://other.example/105_1.html" rel="next">下一页</a>""", toc,
+            ) == null,
+        )
+        val merged = BadcatWapChapterPagination.merge(
+            app.badcat.engine.ChapterContent("第106章", "第一段"),
+            app.badcat.engine.ChapterContent(
+                "第106章", "第二段",
+                linkAnchors = listOf(app.badcat.engine.ChapterLinkAnchor("l", "https://example.com", 0, 3)),
+                documentAnchors = listOf(app.badcat.engine.ChapterDocumentAnchor("anchor", 1)),
+            ),
+            2,
+        )!!
+        assertTrue(merged.text == "第一段\\n\\n第二段")
+        assertTrue(merged.linkAnchors.single().startOffsetUtf16 == "第一段\\n\\n".length)
+        assertTrue(merged.documentAnchors.single().textOffsetUtf16 == "第一段\\n\\n".length + 1)
+    }
+
+    @Test
+    fun literaryArticleWithSiteSearchFormIsClassifiedAsChapter() {
+        val crawler = BadcatWapSiteCrawler(
+            pageLoader = BadcatWapSiteCrawler.PageLoader { error("not used") },
+            robotsPolicy = BadcatWapSiteCrawler.RobotsPolicy { true },
+            observer = object : BadcatWapSiteCrawler.PageObserver {
+                override suspend fun onPage(url: String, html: String, type: BadcatWapSiteCrawler.PageType) = Unit
+            },
+        )
+        val paragraphs = (1..4).joinToString("") { "<p>正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容正文内容</p>" }
+        val article = """<form><input name="keyword"></form><article><h1>老同学</h1>$paragraphs</article>"""
+        assertTrue(crawler.classifyForTests(article, "https://www.xccwx.com/article/1.html") == BadcatWapSiteCrawler.PageType.CHAPTER)
+        val listing = """<form><input name="keyword"></form><div class="book-list"><a href="/book/1">作品</a></div>"""
+        assertTrue(crawler.classifyForTests(listing, "https://www.xccwx.com/") == BadcatWapSiteCrawler.PageType.SEARCH_OR_LIST)
+    }
+
+    @Test
+    fun zonghengReaderHostIsExplicitlyAllowlistedButUnrelatedSubdomainsAreNot() {
+        val allowed = BadcatWapSiteOriginPolicy.allowedOrigins("https://www.zongheng.com/detail/1")
+        assertTrue("https://read.zongheng.com:443" in allowed)
+        assertFalse("https://other.zongheng.com:443" in allowed)
+        assertTrue(BadcatWapSiteOriginPolicy.allowedOrigins("https://example.com/").size == 1)
+    }
+
     private fun projectFile(path: String): File {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")
