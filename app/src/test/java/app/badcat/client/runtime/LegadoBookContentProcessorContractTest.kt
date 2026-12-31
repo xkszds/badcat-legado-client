@@ -141,15 +141,15 @@ class LegadoBookContentProcessorContractTest {
         val paragraphBody = processor.substring(paragraphStart, paragraphEnd)
         assertTrue(paragraphBody.contains("input.lineSequence().forEachIndexed"))
         assertTrue(paragraphBody.contains("parentJob?.ensureActive()"))
-        val chapter = projectFile("src/main/java/io/legado/app/data/entities/BookChapter.kt").readText()
-        val titleStart = chapter.indexOf("fun getDisplayTitle(")
-        val titleEnd = chapter.indexOf("fun getAbsoluteURL()", titleStart)
+        val chapterForTitle = projectFile("src/main/java/io/legado/app/data/entities/BookChapter.kt").readText()
+        val titleStart = chapterForTitle.indexOf("fun getDisplayTitle(")
+        val titleEnd = chapterForTitle.indexOf("fun getAbsoluteURL()", titleStart)
         assertTrue(chapterForTitle.substring(titleStart, titleEnd).contains("parentJob?.ensureActive()"))
     }
 
     @Test
     fun chapterTitleAndDuplicateTitleHandlingDoNotSwallowCancellation() {
-        val chapterForTitle = projectFile("src/main/java/io/legado/app/data/entities/BookChapter.kt").readText()
+        val chapter = projectFile("src/main/java/io/legado/app/data/entities/BookChapter.kt").readText()
         val titleStart = chapter.indexOf("fun getDisplayTitle(")
         val cancellationCatch = chapter.indexOf("catch (error: CancellationException)", titleStart)
         val genericCatch = chapter.indexOf("catch (error: Exception)", cancellationCatch)

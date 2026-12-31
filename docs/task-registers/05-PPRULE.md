@@ -9,6 +9,8 @@
   4. 水平拖动测试调用真实 Euclidean slop helper `LegadoPageTouchSlop`，不再调用仅负责方向映射的 `LegadoPageHorizontalDragGesture`。
   5. 将包含双引号的源码 contract 从 Kotlin `Char` 字面量改为 `String`。
   6. 对 `positionKey`/`viewportKey` 与 `$it` 源码片段使用正确转义，避免测试代码发生插值。
+- 追加验证复核：第一层 Run #52914355150（run_number 631，workflow ID 448736911，event=push，SHA `3e4057a534fed2677db1fa5c2027f41c288a385f`）已完成但失败；integration-contract、固定 Rhino artifact 与 extension source 检查均通过，失败发生在 `:app:compileDebugUnitTestKotlin`，因此 App JVM 测试方法仍未执行。日志只报告 `LegadoBookContentProcessorContractTest.kt` 中局部变量错名：前一测试声明 `chapter` 却引用 `chapterForTitle`；后一测试声明 `chapterForTitle` 却引用 `chapter`，引发未解析引用。现已将前一测试统一命名为 `chapterForTitle`，后一测试统一命名为 `chapter`，不改变测试断言或生产行为。
+- CI 编号说明：#630 对应 SHA `476c3d74`，#631 对应 SHA `3e4057a5`；两者均为同一个第一层工作流对连续两次 main push 的自动运行，并非同一提交重复运行，也不是两个不同工作流。#630/#631 均失败；下一次应只在本次完整修复与文档同步完成后提交一次，并按新 SHA 跟踪唯一新 run。
 - 仅修复 App JVM 测试依赖/回归源码与任务登记；不改生产 PPRule/Legado/阅读器实现、不降低测试范围、不改 workflow 或总完成清单。
 - 新提交命中第一层 `app/**` 自动触发路径；需按新 SHA 确认 `compileDebugUnitTestKotlin`、全量 App JVM 测试与第一层最终结论。第二层 API28/35 与 Room API35 仍仅手动触发，本轮不启动。
 - 未访问停用服务器/外部网页；未触碰原版 APK/DEX/原始数据；未接入漫画/视频。
