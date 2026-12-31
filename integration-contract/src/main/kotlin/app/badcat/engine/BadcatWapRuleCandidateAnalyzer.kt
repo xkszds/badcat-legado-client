@@ -230,6 +230,22 @@ object BadcatWapRuleCandidateAnalyzer {
         }
     }
 
+    /** Reject generic page labels and malformed scalars before a learned identity rule can override bridge metadata. */
+    fun isPlausibleIdentityValue(field: IdentityField, rawValue: String?): Boolean {
+        val value = rawValue?.trim() ?: return false
+        val minLength = if (field == IdentityField.BOOK_NAME) 2 else 1
+        val maxLength = if (field == IdentityField.BOOK_NAME) 120 else 80
+        if (value.length !in minLength..maxLength || value.any { it.isISOControl() }) return false
+        val normalized = value.lowercase().trimEnd(':', '：').trim()
+        if (normalized in setOf(
+                "首页", "目录", "最新章节", "作者", "未知", "佚名", "排行榜",
+                "搜索", "登录", "注册", "书架", "全部分类", "热门小说",
+                "none", "null", "undefined",
+            )
+        ) return false
+        return true
+    }
+
     /** Identity XPath must produce a plausible scalar on two distinct detail pages of one Host. */
     fun verifyIdentityCandidate(
         candidate: IdentityCandidate,
@@ -255,12 +271,7 @@ object BadcatWapRuleCandidateAnalyzer {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value?.trim()
             }
-            val minLength = if (candidate.field == IdentityField.BOOK_NAME) 2 else 1
-            val maxLength = if (candidate.field == IdentityField.BOOK_NAME) 120 else 80
-            if (value.isNullOrBlank() || value.length !in minLength..maxLength ||
-                value.any { it == '\\n' || it == '\\r' } ||
-                value.lowercase() in setOf("首页", "目录", "最新章节", "作者", "未知", "佚名", "none", "null")
-            ) return EngineResult.Success(false)
+            if (!isPlausibleIdentityValue(candidate.field, value)) return EngineResult.Success(false)
         }
         coroutineContext?.ensureActive()
         return EngineResult.Success(true)

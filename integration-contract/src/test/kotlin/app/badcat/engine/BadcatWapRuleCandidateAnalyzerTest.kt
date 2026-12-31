@@ -208,4 +208,42 @@ class BadcatWapRuleCandidateAnalyzerTest {
         )
     }
 
+    @Test
+    fun rejectsGenericOrMalformedGeneratedIdentityScalars() {
+        val analyzer = BadcatWapRuleCandidateAnalyzer
+        assertTrue(analyzer.isPlausibleIdentityValue(
+            BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME, "第一本小说",
+        ))
+        assertTrue(analyzer.isPlausibleIdentityValue(
+            BadcatWapRuleCandidateAnalyzer.IdentityField.AUTHOR, "作者甲",
+        ))
+        assertTrue(!analyzer.isPlausibleIdentityValue(
+            BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME, "排行榜",
+        ))
+        assertTrue(!analyzer.isPlausibleIdentityValue(
+            BadcatWapRuleCandidateAnalyzer.IdentityField.AUTHOR, "未知",
+        ))
+        assertTrue(!analyzer.isPlausibleIdentityValue(
+            BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME, "书名\n导航",
+        ))
+        assertTrue(!analyzer.isPlausibleIdentityValue(
+            BadcatWapRuleCandidateAnalyzer.IdentityField.AUTHOR, "a".repeat(81),
+        ))
+    }
+
+    @Test
+    fun rejectsIdentityXPathThatBecomesAGenericLabelOnAnotherDetailPage() {
+        val first = SourceDocument("https://book.example/book/1", """<h1 class="book-title">第一本小说</h1>""")
+        val second = SourceDocument("https://book.example/book/2", """<h1 class="book-title">排行榜</h1>""")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.IdentityCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(
+                first, BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME,
+            ),
+        ).value.first()
+        val verified = assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(candidate, listOf(first, second)),
+        )
+        assertTrue(!verified.value)
+    }
+
 }

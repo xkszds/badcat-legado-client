@@ -59,6 +59,8 @@ class BadcatWapProductionChainContractTest {
         assertTrue(model.contains("BadcatWapGeneratedRuleStore.observeDetailSample"))
         assertTrue(model.contains("BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule"))
         assertTrue(model.contains("BadcatWapGeneratedRuleStore.observeIdentitySample"))
+        assertTrue(model.contains("isPlausibleIdentityValue("))
+        assertTrue(model.contains("invalidateVerifiedIdentityRule(context, url, field)"))
         assertTrue(model.contains("identityConfig.copy(bookNameRule = generatedRule)"))
         assertTrue(model.contains("identityConfig.copy(authorRule = generatedRule)"))
         assertTrue(model.contains("identityConfig.copy(bookNameRule = null)"))

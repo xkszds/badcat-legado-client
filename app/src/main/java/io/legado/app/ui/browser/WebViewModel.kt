@@ -116,7 +116,11 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     val generatedValue = BadcatPpRuleEvaluator.extractScalar(
                         document, generatedRule, currentCoroutineContext(),
                     )
-                    if (generatedValue !is EngineResult.Success || generatedValue.value.isNullOrBlank()) {
+                    if (generatedValue !is EngineResult.Success ||
+                        !app.badcat.engine.BadcatWapRuleCandidateAnalyzer.isPlausibleIdentityValue(
+                            field, generatedValue.value,
+                        )
+                    ) {
                         BadcatWapGeneratedRuleStore.invalidateVerifiedIdentityRule(context, url, field)
                         generatedRule = null
                     }
