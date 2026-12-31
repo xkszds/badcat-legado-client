@@ -1,3 +1,13 @@
+# 第五类专属编号 100｜WAP 目标页 DOM 延迟补齐的有界重试（2026-12-31）
+
+- 修复 WAP 目标详情页/章节页只在 onPageFinished 后抓取一次 DOM 的缺口：目录由异步脚本稍后填充或正文首次响应尚未完整时，原链路可能把空目录/失败正文当作最终结果，且没有自动再次采样。
+- WebViewActivity 现在按目标 URL 与文档 generation 维护独立抓取次数；DOM 为空、章节解析失败、详情页目录仍为空时，以递增短延迟重新抓取，最多5次。只有目录至少包含一章或正文成功解析后才标记该目标页捕获完成。
+- 每次重试都重新检查页面 URL、generation、Activity 生命周期及目标书籍上下文；页面导航后清零旧计数，旧页面回调不能污染新页面。达到上限后明确提示停止重试，不无限轮询。
+- 仅对 WAP 搜索→WebView DOM→PPRule→Canvas 链生效；不改变 Legado JS/raw-response 独立书源链，不引入推测性的目录多响应分页，不保存 DOM/正文。
+- 新增生产链源码契约回归，锁定重试次数上限、延迟调度、导航 generation/URL 门禁及空目录不提前标记完成。按先完善后验证要求，测试、Gradle、构建、CI 均 NOT RUN；没有 Android 设备 WebView 实测，因此不能据此声称真实站点异步加载已通过。
+- 未访问停用服务器或外部网站；未修改原版 APK/DEX/原始数据或 CI workflow。下一编号101。
+
+---
 # 第五类专属编号 99｜小说目录分页需求的原版语义边界与证据门槛（2026-12-31）
 
 - 复核当前 WAP 目录生产链：`BadcatWapPageParser.parseNovelToc()` 对当前 `SourceDocument` 执行小说 `listRule` XPath，按 XPath 顺序提取元素的直接 `href` 与文本，安全解析 URL 并去重；`BadcatWapPageSessionRegistry` 保存的是已解析章节 URL 快照，不会自动抓取目录下一页。

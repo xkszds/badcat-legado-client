@@ -76,6 +76,21 @@ class BadcatWapProductionChainContractTest {
     }
 
     @Test
+    fun delayedWapDetailAndChapterDomCaptureRetriesAreBoundedAndNavigationFenced() {
+        val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
+        assertTrue(browser.contains("MAX_BADCAT_WAP_PAGE_CAPTURE_ATTEMPTS = 5"))
+        assertTrue(browser.contains("wapPageCaptureAttempts >= MAX_BADCAT_WAP_PAGE_CAPTURE_ATTEMPTS"))
+        assertTrue(browser.contains("scheduleBadcatWapPageCaptureRetry(view, url, generation)"))
+        assertTrue(browser.contains("view.postDelayed({"))
+        assertTrue(browser.contains("generation != wapDocumentGeneration"))
+        assertTrue(browser.contains("view.url != url"))
+        assertTrue(browser.contains("if (count > 0)"))
+        assertTrue(browser.contains("return@parseBadcatWapChapter"))
+        assertTrue(browser.contains("generation != wapDocumentGeneration || view.url != url"))
+        assertTrue(browser.contains("onFailure = {"))
+    }
+
+    @Test
     fun tocAllowlistAndActualChapterHostGateBodyExtractionBeforeCanvasHandoff() {
         val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
         val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
