@@ -184,9 +184,9 @@ class BadcatWapProductionChainContractTest {
             ),
             2,
         )!!
-        assertTrue(merged.text == "第一段\\n\\n第二段")
-        assertTrue(merged.linkAnchors.single().startOffsetUtf16 == "第一段\\n\\n".length)
-        assertTrue(merged.documentAnchors.single().textOffsetUtf16 == "第一段\\n\\n".length + 1)
+        assertTrue(merged.text == "第一段\n\n第二段")
+        assertTrue(merged.linkAnchors.single().startOffsetUtf16 == "第一段\n\n".length)
+        assertTrue(merged.documentAnchors.single().textOffsetUtf16 == "第一段\n\n".length + 1)
     }
 
     @Test
