@@ -12,8 +12,9 @@ import org.jsoup.nodes.Document
 import kotlin.coroutines.coroutineContext
 
 /**
- * Bounded, same-origin WAP site exploration. A WebView-backed PageLoader supplies rendered DOM;
- * this coordinator never persists HTML/DOM and never activates a rule by itself.
+ * Bounded WAP site exploration. A WebView-backed PageLoader supplies rendered DOM;
+ * exact per-entry origin allowlists may include explicitly associated reading hosts. The
+ * coordinator never persists HTML/DOM and never activates a rule by itself.
  *
  * The caller must provide a robots-policy implementation. Unknown robots state must fail closed.
  */
@@ -22,6 +23,7 @@ class BadcatWapSiteCrawler(
     private val robotsPolicy: RobotsPolicy,
     private val observer: PageObserver,
     private val limits: Limits = Limits(),
+    private val allowedOriginsForEntry: (String) -> Set<String> = BadcatWapSiteOriginPolicy::allowedOrigins,
 ) {
     data class Limits(
         val maxPages: Int = 120,
@@ -74,6 +76,7 @@ class BadcatWapSiteCrawler(
 
     suspend fun crawl(entryUrl: String): CrawlReport {
         val origin = safeOrigin(entryUrl) ?: throw IllegalArgumentException("入口必须是无凭据的 HTTP(S) URL")
+        val allowedOrigins = allowedOriginsForEntry(entryUrl).mapNotNull(::normalizeOrigin).toSet() + origin
         val queue = ArrayDeque<FrontierItem>()
         val queued = LinkedHashSet<String>()
         val visited = LinkedHashSet<String>()
@@ -96,7 +99,7 @@ class BadcatWapSiteCrawler(
                     if (System.currentTimeMillis() >= deadline) break
                     val item = queue.removeFirst()
                     if (item.url in visited) continue
-                    if (safeOrigin(item.url) != origin || !isAllowedByRobots(item.url)) {
+                    if (safeOrigin(item.url) !in allowedOrigins || !isAllowedByRobots(item.url)) {
                         rejected++
                         continue
                     }
@@ -116,7 +119,7 @@ class BadcatWapSiteCrawler(
                     val finalUrl = canonicalize(rendered.finalUrl)
                     if (
                         finalUrl == null ||
-                        safeOrigin(finalUrl) != origin ||
+                        safeOrigin(finalUrl) !in allowedOrigins ||
                         rendered.html.length > limits.maxHtmlChars ||
                         (finalUrl != item.url && !isAllowedByRobots(finalUrl))
                     ) {
@@ -142,7 +145,7 @@ class BadcatWapSiteCrawler(
                     }
 
                     if (item.depth >= limits.maxDepth || type == PageType.BLOCKED) continue
-                    val links = extractLinks(document, origin, limits.maxLinksPerPage)
+                    val links = extractLinks(document, allowedOrigins, limits.maxLinksPerPage)
                     for (link in prioritize(links, type)) {
                         coroutineContext.ensureActive()
                         if (link in queued || link in visited) continue
@@ -204,25 +207,30 @@ class BadcatWapSiteCrawler(
             return PageType.BOOK_DETAIL
         }
 
-        val searchForm = doc.select("form input[type=search], form input[name*=keyword], form input[name*=search]").isNotEmpty()
         val listMarker = doc.select(".search-result, .book-list, .booklist, .result-list, .rank-list, .list-books").isNotEmpty()
-        if (searchForm || listMarker || title.contains("搜索") || lowerUrl.contains("search") || lowerUrl.contains("/category/")) {
-            return PageType.SEARCH_OR_LIST
-        }
+        if (listMarker) return PageType.SEARCH_OR_LIST
 
+        // A site-wide search form may coexist with a standalone literary article. Prefer
+        // strong long-form body evidence over the mere presence of a search input.
         val paragraphs = doc.select("article p, main p, .content p, #content p, .read-content p").count { it.text().trim().length >= 20 }
         val article = doc.select("article, main, #content, .content, .read-content, .chapter-content").maxByOrNull { it.text().length }
-        if (article != null && (article.text().length >= 500 || paragraphs >= 3)) return PageType.CHAPTER
+        val articleLength = article?.text()?.trim()?.length ?: 0
+        if (article != null && articleLength >= 500 && (paragraphs >= 2 || articleLength >= 900)) return PageType.CHAPTER
+
+        val searchForm = doc.select("form input[type=search], form input[name*=keyword], form input[name*=search]").isNotEmpty()
+        if (searchForm || title.contains("搜索") || lowerUrl.contains("search") || lowerUrl.contains("/category/")) {
+            return PageType.SEARCH_OR_LIST
+        }
         return PageType.UNKNOWN
     }
 
-    private fun extractLinks(doc: Document, origin: String, limit: Int): List<String> {
+    private fun extractLinks(doc: Document, allowedOrigins: Set<String>, limit: Int): List<String> {
         val result = LinkedHashSet<String>()
         for (anchor in doc.select("a[href]")) {
             if (result.size >= limit) break
             val raw = anchor.attr("abs:href")
             val normalized = canonicalize(raw) ?: continue
-            if (safeOrigin(normalized) != origin || isClearlyNonContentPath(normalized)) continue
+            if (safeOrigin(normalized) !in allowedOrigins || isClearlyNonContentPath(normalized)) continue
             result.add(normalized)
         }
         return result.toList()
@@ -265,6 +273,10 @@ class BadcatWapSiteCrawler(
         } catch (_: Exception) { null }
     }
 
+    internal fun classifyForTests(html: String, url: String): PageType = classify(Jsoup.parse(html, url), url)
+
+    private fun normalizeOrigin(origin: String): String? = safeOrigin(origin)
+
     private fun safeOrigin(raw: String): String? = try {
         val uri = URI(raw)
         if (uri.scheme?.lowercase(Locale.ROOT) !in setOf("http", "https") || uri.host.isNullOrBlank() || uri.rawUserInfo != null) null
@@ -272,4 +284,24 @@ class BadcatWapSiteCrawler(
     } catch (_: Exception) { null }
 
     private fun effectivePort(uri: URI): Int = if (uri.port >= 0) uri.port else if (uri.scheme.equals("https", true)) 443 else 80
+}
+
+
+/**
+ * Explicit, exact-origin aliases for known site-owned reading hosts. This is deliberately
+ * not a wildcard/subdomain rule: unrelated hosts and ports remain outside the crawl boundary.
+ */
+internal object BadcatWapSiteOriginPolicy {
+    fun allowedOrigins(entryUrl: String): Set<String> {
+        val entry = runCatching { URI(entryUrl) }.getOrNull() ?: return emptySet()
+        val scheme = entry.scheme?.lowercase(Locale.ROOT) ?: return emptySet()
+        val host = entry.host?.lowercase(Locale.ROOT) ?: return emptySet()
+        val port = if (entry.port >= 0) entry.port else if (scheme == "https") 443 else 80
+        val origin = "$scheme://$host:$port"
+        return when {
+            scheme == "https" && host == "www.zongheng.com" && port == 443 ->
+                setOf(origin, "https://read.zongheng.com:443")
+            else -> setOf(origin)
+        }
+    }
 }
