@@ -1,10 +1,21 @@
+# 第五类专属编号 76｜修复 Run #635 的 Rhino 测试对象类型编译错误（2026-12-31）
+
+- 基线 main：`271c0e3115b39a3fc019d80a0489731ac5dd621b`；第一层 Run #635（`52921663847`，workflow ID 448736911，event=push）已完成失败。
+- 结果：`:integration-contract:test`、固定 Legado Rhino artifact 校验、固定 Rhino extension source 校验全部通过；App JVM 在 `:app:compileDebugUnitTestKotlin` 失败，尚未执行 JUnit 用例。
+- 编译诊断共 8 条，全部位于 `BadcatJsRawNovelHtmlResponseTest.kt` 的测试辅助构造器：`Context.initStandardObjects()` 返回 Rhino `TopLevel`（其 API 的 scope 参数类型是 `VarScope`），`Context.newObject/newArray` 同样要求 `VarScope`，此前误将 helper 的 scope 声明为 `Scriptable`；批量数组重载需要 `Array<Any>`，此前传入 `Array<Scriptable>`。这属于测试夹具编译错误，不是生产解析器或 PPRule 运行时故障。
+- 修复：测试 helper 改用固定 Rhino API 的 `VarScope`；批量条目通过 `MutableList<Any>` 形成 `Array<Any>` 后传入 `Context.newArray`。仍直接构造 Rhino Scriptable 对象，不使用 `Context.evaluateString` 绕过受限 host；不修改生产代码、不放宽断言。
+- 本次仅同步测试与专属记录/quick-start/第三类交叉索引；不改 `docs/project-completion-checklist.md` 验证结果。提交后只跟踪该 SHA 自动触发的第一层工作流；第二层 API28/35 与 Room API35 不手动启动。
+- 未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据，未接入漫画/视频。下一编号77。
+
+---
+
 # 第五类专属编号 75｜修复第一层 Run #634 暴露的 App JVM 回归失败（2026-12-31）
 
 - 基线 main：`a9407f8f4bfe86b3fc2fd7dc6badad0c341a5af3`；第一层 Run #634（`52918914141`）已结束失败，App JVM 全量执行 1,795 项、60 项失败；integration-contract、固定 Rhino artifact 与 extension source 检查通过。失败不是编译阶段阻断。
 - 根因分组复核：一部分 reader/CSS/WAP/bookmark/图片/Review/Rhino 测试仍断言旧实现源码片段；Robolectric assetDir 和 Android Typeface/ContentProcessor 环境配置不完整；WAP session 返回不可变快照，旧测试错误地强制修改；PDF bitmap 上限与 MathML mroot 实现已迁移到独立 helper/when 分支；AnalyzeUrl 测试 fake 未实现 owned response 接口；JS raw-HTML 测试通过 `Context.evaluateString` 执行脚本，违反受限 Rhino host 的测试边界。
 - 本批修正：更新 reader Canvas 可访问性、点击、高亮、图片预览、原生搜索/书签/朗读、WAP 导航、PDF/MathML、Review ID、CSS 和替换规则编辑器等静态契约，使其检查当前实现；修正 WAP/PPRule assetDir 与 Robolectric SDK；修正书签元数据解码长度、双页 Review fixture 的 titleOffset、Review ID 的默认偏移；session 测试验证 immutable snapshot；JS 测试改用 Rhino Scriptable 对象构造，取消 Job wrapper 通过 `CoroutineContext.get(Job)` 返回自身；AnalyzeUrl recording client 增加 owned response。
 - 生产修复：`BadcatCancellationCheckingReader` 在底层 Reader 返回数据后再次检查请求 CoroutineContext，避免取消恰好发生在最后一次 buffer read 时被漏检；`ReaderCssDocument.renderNativeRules` 要求 decoration-style/color/thickness/underline-offset 与同一 CSS rule 中的 decoration shorthand/line 配对，孤立元数据 fail closed。其余本批为测试契约/夹具校正，不改变原生阅读器交互行为。
-- 已一次性准备本批代码、测试与记录，下一步创建单一原子提交并只跟踪其自动触发的第一层 CI；不手动启动第二层 API28/35 或 Room API35，不更新 `docs/project-completion-checklist.md` 的验证结果。新 CI 未完成前不宣称本批测试通过。
+- 已提交为 `271c0e3115b39a3fc019d80a0489731ac5dd621b`（单一原子提交）。第一层 Run #635（`52921663847`，workflow 448736911，event=push）中 integration-contract、固定 Rhino artifact 与扩展源码检查通过；App JVM 在 `:app:compileDebugUnitTestKotlin` 失败，8 条类型诊断集中于本记录新增的 Rhino Scriptable 测试 helper。具体编译修复登记于编号76；Run #635 没有执行 JUnit 测试方法。
 - 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；未接入漫画/视频。下一编号76。
 
 ---

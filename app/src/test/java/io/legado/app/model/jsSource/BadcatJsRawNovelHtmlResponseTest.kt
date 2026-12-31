@@ -10,6 +10,7 @@ import org.htmlunit.corejs.javascript.ConsString
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.ScriptableObject
 import org.htmlunit.corejs.javascript.Scriptable
+import org.htmlunit.corejs.javascript.VarScope
 import kotlin.coroutines.CoroutineContext
 import java.io.File
 import java.io.Reader
@@ -747,7 +748,7 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     private fun typedSingleResponseObject(
         cx: Context,
-        scope: Scriptable,
+        scope: VarScope,
         protocol: String,
         html: String,
         url: String,
@@ -759,15 +760,19 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     private fun typedBatchResponseObject(
         cx: Context,
-        scope: Scriptable,
+        scope: VarScope,
         chapters: List<Triple<Int, String, String>>,
     ): Scriptable {
-        val entries = chapters.map { (index, html, url) ->
-            cx.newObject(scope).also {
-                ScriptableObject.putProperty(it, "chapterIndex", index)
-                ScriptableObject.putProperty(it, "bookUrl", "book://one")
-                ScriptableObject.putProperty(it, "html", html)
-                ScriptableObject.putProperty(it, "url", url)
+        val entries = mutableListOf<Any>().apply {
+            chapters.forEach { (index, html, url) ->
+                add(
+                    cx.newObject(scope).also {
+                        ScriptableObject.putProperty(it, "chapterIndex", index)
+                        ScriptableObject.putProperty(it, "bookUrl", "book://one")
+                        ScriptableObject.putProperty(it, "html", html)
+                        ScriptableObject.putProperty(it, "url", url)
+                    },
+                )
             }
         }.toTypedArray()
         return cx.newObject(scope).also {

@@ -1,3 +1,10 @@
+### 跨类别依赖索引｜第五类 PPRule #76（2026-12-31）
+
+- 第一层 Run #635 在 App JVM 测试编译阶段发现 Rhino 测试 helper 将 `TopLevel/VarScope` 错误标注为 `Scriptable`，并传入错误的数组元素类型；修复仅影响第五类 raw-HTML 协议测试夹具，不改第三类生产 Rhino runtime。
+- 详见 `docs/task-registers/05-PPRULE.md` 编号76；Run #635 未执行 JUnit 测试用例，不作为第三类验收通过证据。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #75（2026-12-31）
 
 - 第一层 Run #634 的 App JVM 测试涉及第三类 Legado ContentProcessor、Rhino Scriptable/批量上下文及 AnalyzeUrl owned-response 测试适配器；其中仅修复 BadcatCancellationCheckingReader 的读后取消检查，其余为测试夹具/源码契约同步。
