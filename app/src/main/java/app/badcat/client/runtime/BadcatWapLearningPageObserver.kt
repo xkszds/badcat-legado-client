@@ -105,6 +105,12 @@ class BadcatWapLearningPageObserver(
                         when {
                             assembly == null -> {
                                 chapterAssemblies[key] = ChapterAssembly(pageContent, linkedSetOf(url))
+                                while (chapterAssemblies.size > MAX_CHAPTER_ASSEMBLIES) {
+                                    val oldest = chapterAssemblies.entries.iterator()
+                                    if (!oldest.hasNext()) break
+                                    oldest.next()
+                                    oldest.remove()
+                                }
                                 BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, pageContent)
                             }
                             url !in assembly.pages && assembly.pages.size < MAX_PAGES_PER_CHAPTER -> {
@@ -143,6 +149,7 @@ class BadcatWapLearningPageObserver(
         private const val MAX_KNOWN_DETAILS = 8
         private const val MAX_PAGINATION_ALIASES = 256
         private const val MAX_PAGES_PER_CHAPTER = 8
+        private const val MAX_CHAPTER_ASSEMBLIES = 16
         private val GENERIC_TITLES = setOf(
             "首页", "小说首页", "搜索", "搜索结果", "排行榜", "分类", "目录", "阅读",
             "Home", "Search", "Search Results", "Novel",
