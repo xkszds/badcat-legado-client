@@ -131,6 +131,33 @@ class BadcatWapProductionChainContractTest {
         assertFalse(reader.contains("android.webkit.WebView"))
     }
 
+    @Test
+    fun automaticCrawlerKeepsDiscoveringWhenOnePageLearningCallbackFails() {
+        val crawler = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapSiteCrawler.kt").readText()
+        val observerCall = crawler.substringAfter("try {\\n                        observer.onPage")
+            .substringBefore("\\n                    }\\n\\n                    if (item.depth")
+        assertTrue(observerCall.contains("catch (cancelled: CancellationException)"))
+        assertTrue(observerCall.contains("throw cancelled"))
+        assertTrue(observerCall.contains("catch (_: Throwable)"))
+        assertTrue(observerCall.contains("failures++"))
+        assertTrue(crawler.contains("if (link in queued || link in visited) continue"))
+    }
+
+    @Test
+    fun robotsPolicyIsCheckedAgainAfterSameOriginRedirect() {
+        val crawler = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapSiteCrawler.kt").readText()
+        val runtime = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapCrawlerRuntime.kt").readText()
+        assertTrue(crawler.contains("(finalUrl != item.url && !isAllowedByRobots(finalUrl))"))
+        assertTrue(crawler.contains("catch (_: Throwable) {\\n        false\\n    }"))
+        assertTrue(runtime.contains("if (terminal) append('
+        val primary = File(path)
+        return if (primary.isFile) primary else File("app/$path")
+    }
+}
+) else append(\".*\")"))
+        assertTrue(runtime.contains("return Regex(expression).containsMatchIn(path)"))
+    }
+
     private fun projectFile(path: String): File {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")
