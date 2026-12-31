@@ -1,3 +1,13 @@
+# 第五类专属编号 87｜IPv6/端口边界回归修复及第一层验收通过（2026-12-31）
+
+- 编号87修复提交：`a224324c8f49e33ed886e69dc47324267ed7a8e1`；第一层 Run #646（ID `52972147583`，workflow `legado-stage1-tests.yml`，event=`push`）已完成，结论 `success`，唯一 Job `stage1-tests` 及全部步骤成功。
+- 已下载并检查 Run #646 的 JUnit XML：integration-contract 共 86 个 suite、1,340 项测试，0 failures、0 errors、0 skipped；App JVM 共 303 个 suite、1,795 项测试，0 failures、0 errors、0 skipped；合计 3,135 项，全部通过。新增 `hostSelectionAcceptsBracketedIpv6AndRejectsInvalidAuthorityPorts` 在 `BadcatPpRuleCatalogTest` 中实际执行并通过。
+- Rhino 固定 artifact 恢复、SHA/blob 校验、extension sources 恢复及 App JVM 完整测试步骤均成功。编号86原提交 Run #645 的编译失败已由编号87修复并在新 SHA 上复验；不把 Run #645 记为成功。
+- 本次仅一条第一层 push CI（Run #646）；第二层 API28/35 与 Room API35 未启动，设备验收状态不变。生产 Host 匹配逻辑、PPRule 资产、WAP 链、Legado JS 链均未改动。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。下一编号88。
+
+---
+
 # 第五类专属编号 87｜修正 IPv6/端口回归测试编译错误并重新验证（2026-12-31）
 
 - 编号86提交 `944f9cb0e5a1de9be2c1ca81bda3238dc0c519f6` 的第一层 Run #645（`52971549865`）已失败；日志确认失败发生在 `:integration-contract:compileTestKotlin`，三个参数被错误传给 Kotlin 的 `assertEquals`，导致将说明字符串和错误码按 Double 参数重载解析。集成测试本身未执行，App JVM 阶段被跳过，且无测试报告 artifact。
