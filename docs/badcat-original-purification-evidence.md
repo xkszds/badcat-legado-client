@@ -484,3 +484,11 @@ The Android runtime and source integration are implemented but have not yet been
 - WebView 在旧 selected 上下文不匹配时不再提前丢弃 DOM；由 ViewModel IO 上下文识别当前 HTML。只有语义识别成功才允许独立章节解析，旧作品身份不继承；无 selected 上下文时，未识别页面仍可进入原详情页解析。
 - NovelStella 作品名只从与当前 slug 精确匹配的 breadcrumb 提取；无法确认时使用当前章节标题。
 - 本项只增加源码和回归源码；Kotlin/JUnit、Gradle/Android 构建、真实 WebView 与 Canvas 端到端均未运行。未访问外部网站/停用服务器，未修改原版 APK/DEX/原始数据/workflow，未触发 CI。
+
+
+## 2027-01-01｜第五类 #114：独立章节 DOM 识别回调线程修复
+
+- 对照 `BaseViewModel.execute` 与 `Coroutine.executeInternal`：工作块经 `withContext(context)` 执行（ViewModel 默认 `Dispatchers.IO`），`onSuccess/onError` 默认在 `executeContext=Dispatchers.Main` 分发。
+- #113 初版在 IO 工作块内直接调用 `onResult`，但 Activity 消费者会访问生命周期/WebView、更新标题栏并启动 Activity。现将纯 DOM 分析保留在 IO，将识别结果与失败兜底通过 Main completion callback 交回 Activity。
+- 生产链源码契约更新：验证书名优先级包含精确 breadcrumb 推断；验证成功/失败通知通过 Main completion callback，IO 工作块内没有 UI 回调。
+- 本轮只做源码与契约修复、文档同步和静态回读；Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 未运行。未触发 CI；未访问外部网站/停用服务器，未修改原版 APK/DEX/原始数据/workflow。未写入总项目完成清单验证记录。

@@ -198,7 +198,15 @@ class BadcatWapProductionChainContractTest {
         assertTrue(model.contains("import app.badcat.engine.BadcatWapRuleCandidateAnalyzer"))
         assertTrue(model.contains("fallbackBookName: String? = null"))
         assertTrue(model.contains("fallbackAuthor: String? = null"))
-        assertTrue(model.contains("bookName = fallbackBookName?.trim()?.takeIf(String::isNotEmpty) ?: chapter.title"))
+        assertTrue(model.contains("bookName = fallbackBookName?.trim()?.takeIf(String::isNotEmpty)"))
+        assertTrue(model.contains("BadcatWapRuleCandidateAnalyzer.inferStandaloneBookName(document)"))
+        val inspection = model.substringAfter("fun inspectBadcatWapStandaloneChapter(")
+            .substringBefore("fun parseBadcatWapChapter(")
+        assertTrue(inspection.contains("}.onSuccess { recognized ->"))
+        assertTrue(inspection.contains("onResult(recognized)"))
+        assertTrue(inspection.contains("}.onError {"))
+        assertTrue(inspection.contains("onResult(false)"))
+        assertFalse(inspection.substringBefore("}.onSuccess").contains("onResult("))
     }
 
 

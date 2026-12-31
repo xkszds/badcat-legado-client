@@ -207,9 +207,14 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
 
     fun inspectBadcatWapStandaloneChapter(url: String, html: String, onResult: (Boolean) -> Unit) {
         execute {
-            val recognized = html.length <= BadcatWapPageParser.MAX_DOCUMENT_CHARS &&
+            html.length <= BadcatWapPageParser.MAX_DOCUMENT_CHARS &&
                 BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(SourceDocument(url, html))
+        }.onSuccess { recognized ->
+            // execute { } runs on Dispatchers.IO; UI-facing WebView callbacks belong on Main.
             onResult(recognized)
+        }.onError {
+            onResult(false)
+            it.printOnDebug()
         }
     }
 

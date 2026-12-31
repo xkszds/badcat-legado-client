@@ -1,3 +1,14 @@
+# 第五类专属编号114｜独立章节 DOM 识别回调线程与回归契约修复（2027-01-01）
+
+- 基于 main `30f8affaf1e0f0daba6ef47b6fe65481b6b3be7a`，承接 #113。
+- 追踪 `BaseViewModel.execute` 与 `io.legado.app.help.coroutine.Coroutine`：execute 工作块在 `Dispatchers.IO` 执行，`onSuccess/onError` 默认经 `executeContext=Dispatchers.Main` 分发。
+- #113 的 `inspectBadcatWapStandaloneChapter` 曾在 IO 工作块内部直接调用 `onResult`；Activity 回调会读取 WebView/Activity 生命周期、更新标题栏并启动 Reader Activity，构成后台线程触碰 UI 的缺陷。
+- 修复：分析结果仍在 IO 线程计算；成功/失败通知改走 `onSuccess/onError` 的 Main 回调。分析异常按未识别处理；不改变 DOM 识别门槛、URL/Host 门禁或旧选书身份隔离。
+- 修复 #113 生产链契约测试中遗留的旧作品名回退断言；新增回归契约锁定识别回调不在 IO 工作块直接执行。
+- 只更新第五类任务记录、quick-start 和净化证据；未修改总项目完成清单的验证记录。Kotlin/JUnit、Gradle/Android 构建、真实 WebView→Canvas 未运行；未触发 CI，提交使用 `[skip ci]`。未访问外部网站/停用服务器，不修改原版 APK/DEX/原始数据/workflow。
+
+---
+
 # 第五类专属编号113｜特殊直达章节页的有界 DOM 语义识别（2027-01-01）
 
 - 基于 main `25bc5796561f37536cf2b36d25bb43ca1bf9dbf3`。只在用户主动打开的当前 HTTP(S) 页面 DOM 上识别；不自动搜索、遍历或请求页面链接。20个常见站点与5个小站仍只是开发/测试样本。
