@@ -1,3 +1,15 @@
+# 第五类专属编号107｜无详情会话的直达章节页识别与 Canvas 交接（2027-01-01）
+
+- 基于 main `46bbce1d0b03e48ae6b3eacd971ba6403ac7548c`。继续按第五类既定边界：用户主动打开网页后检查当前 DOM；不自动搜站、不遍历网站、不内置20站种子。Web 搜索/WAP 链与 Legado JS/raw-response 书源链保持独立。
+- 修复直达章节缺口：原流程只有在当前 URL 已存在于已解析详情页 TOC 会话时才调用 `parseBadcatWapChapter`；用户直接打开章节链接、没有此前详情页会话时，页面会被当成详情页解析，正文不会进入 Canvas。
+- 增加严格的显式章节 URL 信号（chapter/chapters/read/reader/episode/content 路径段、chapterId 等查询参数或带章节前缀的编号文件名）。仅有长文本不构成章节信号，避免把长简介/评论页直接当正文。
+- 对符合显式路由信号的无会话页面，复用当前 Host 小说 PPRule contentRule → 已验证生成正文规则 → 当前页候选试用/跨页验证链；安全 HTML 仍经 `extractSafeNovelContentHtml` 和 `CssChapterContentParser`，创建只含当前章节的临时会话后进入现有 Canvas Activity。单页候选仍不持久化；不扩展为任意网页正文抓取。
+- 新增 URL 路由、章节标题推断及 WebView→ViewModel→临时会话→Canvas 源码契约回归。测试、Gradle、Android 构建和真实 WebView 设备验收未运行；不能据此声称直达章节已在设备上通过。
+- 未访问停用服务器或外部网站；未修改原版 APK/DEX/原始数据、workflow 或 CI。没有触发 CI，提交使用 `[skip ci]`。
+- 仍有边界：不含强章节 URL 信号、Host 无可用静态/可学习正文候选、或 Canvas 不支持内容的页面会明确保持不可用；不做高风险的“长文本即正文”猜测。下一步应以用户提供的不同结构章节样本扩充路由信号并进行设备端到端验收。
+
+---
+
 # 第五类专属编号102｜第二次第一层 CI 编译阻塞修复记录（2027-01-01）
 
 - 第一层运行 #650（commit 8d83505）已通过 integration-contract 主源码编译，但在 compileTestKotlin 阶段失败，app JVM 测试仍未开始。

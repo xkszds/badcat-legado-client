@@ -212,6 +212,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
         onFailure: () -> Unit = {},
         pageUrl: String = chapterUrl,
         cancellationJob: Job? = null,
+        allowStandaloneChapter: Boolean = false,
+        fallbackChapterTitle: String? = null,
     ) {
         execute {
             val parseContext = currentCoroutineContext().let { activeContext ->
@@ -222,8 +224,16 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             if (!BadcatWapChapterPagination.isSameOriginPage(pageUrl, chapterUrl)) {
                 throw NoStackTraceException("WAP pagination page must remain on the chapter origin")
             }
-            val snapshot = BadcatWapPageSessionRegistry.get(detailUrl) ?: throw NoStackTraceException("Badcat WAP detail session expired")
-            val chapter = snapshot.chapters.singleOrNull { it.url == chapterUrl } ?: throw NoStackTraceException("Chapter URL is not present in the selected Badcat TOC")
+            val snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
+            val chapterFromToc = snapshot?.chapters?.singleOrNull { it.url == chapterUrl }
+            val standalone = chapterFromToc == null && allowStandaloneChapter &&
+                detailUrl == chapterUrl && BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(chapterUrl)
+            if (chapterFromToc == null && !standalone) {
+                throw NoStackTraceException(
+                    if (snapshot == null) "Badcat WAP detail session expired"
+                    else "Chapter URL is not present in the selected Badcat TOC"
+                )
+            }
             val catalog = when (val result = BadcatPpRuleCatalogStore.load(context)) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
@@ -282,12 +292,26 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     }
                 }
             }
-            when (val result = CssChapterContentParser().parseRenderedContent(fragment, pageUrl, chapter.title)) {
+            val chapter = chapterFromToc ?: app.badcat.engine.BadcatWapChapterLink(
+                index = 0,
+                title = BadcatWapPageParser.inferStandaloneChapterTitle(document, fallbackChapterTitle),
+                url = chapterUrl,
+            )
+            val content = when (val result = CssChapterContentParser().parseRenderedContent(fragment, pageUrl, chapter.title)) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
-        }.onSuccess { content ->
+            content to if (standalone) {
+                app.badcat.engine.BadcatWapPageSnapshot(
+                    detailUrl = detailUrl,
+                    bookName = chapter.title,
+                    author = null,
+                    chapters = listOf(chapter),
+                )
+            } else null
+        }.onSuccess { (content, standaloneSnapshot) ->
             if (cancellationJob?.isActive == false) return@onSuccess
+            if (standaloneSnapshot != null) BadcatWapPageSessionRegistry.put(standaloneSnapshot)
             BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, content)
             if (cancellationJob?.isActive != false) onParsed(content)
         }.onError {

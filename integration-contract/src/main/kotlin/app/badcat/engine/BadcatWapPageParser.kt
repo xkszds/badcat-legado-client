@@ -205,6 +205,28 @@ object BadcatWapPageParser {
         return EngineResult.Success(html)
     }
 
+    /**
+     * Infer a display title for a standalone chapter opened without a preceding TOC session.
+     * Prefer a visible heading; document title and browser title are bounded fallbacks.
+     */
+    fun inferStandaloneChapterTitle(
+        document: SourceDocument,
+        fallbackTitle: String? = null,
+    ): String {
+        val parsed = Jsoup.parse(document.body, document.url)
+        val candidates = listOfNotNull(
+            parsed.selectFirst("h1")?.text()?.trim(),
+            parsed.selectFirst("h2")?.text()?.trim(),
+            parsed.title()?.trim(),
+            fallbackTitle?.trim(),
+        )
+        return candidates.firstOrNull { candidate ->
+            candidate.length in 2..120 &&
+                candidate.any { it.isLetterOrDigit() } &&
+                candidate.lowercase() !in setOf("home", "index", "首页", "目录", "最新章节", "阅读器")
+        } ?: "网页章节"
+    }
+
     fun parsePage(
         document: SourceDocument,
         config: BadcatPpConfigItem,

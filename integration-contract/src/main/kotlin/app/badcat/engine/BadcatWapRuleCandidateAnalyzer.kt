@@ -33,6 +33,28 @@ object BadcatWapRuleCandidateAnalyzer {
         val xpath: String,
     )
 
+    /**
+     * Promote an unassociated page only when its URL carries an explicit chapter route signal.
+     * Text length alone is insufficient because detail pages can contain long descriptions.
+     */
+    fun isExplicitChapterUrl(value: String): Boolean {
+        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+        if (normalizedHost(value) == null) return false
+        val path = uri.path.orEmpty().lowercase()
+        val segments = path.split('/').filter(String::isNotBlank)
+        val hasNamedSegment = segments.any {
+            it in setOf("chapter", "chapters", "read", "reader", "episode", "episodes", "content")
+        }
+        val hasPrefixedChapterFile = Regex(
+            """(?:^|/)(?:chapter|chapters|ch|episode|ep)[-_]?\d+(?:\.[a-z0-9]+)?$""",
+        ).containsMatchIn(path)
+        val query = uri.rawQuery.orEmpty().lowercase()
+        val hasChapterQuery = Regex(
+            """(?:^|[&;])(?:chapterid|chapter_id|chapter|episodeid|episode_id|ep|cid)=([^&;]+)""",
+        ).containsMatchIn(query)
+        return hasNamedSegment || hasPrefixedChapterFile || hasChapterQuery
+    }
+
     /** Discover same-host chapter links in a detail-page DOM; this candidate is not active yet. */
     fun discoverTocCandidates(
         document: SourceDocument,

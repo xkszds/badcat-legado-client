@@ -161,6 +161,21 @@ class BadcatWapProductionChainContractTest {
         assertTrue(registry.contains("fun findDetailUrlForChapter(chapterUrl: String): String?"))
     }
 
+    @Test
+    fun directChapterUrlsCanEnterCanvasWithoutAnEarlierDetailSession() {
+        val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
+        val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
+        val parser = projectFile("../integration-contract/src/main/kotlin/app/badcat/engine/BadcatWapPageParser.kt").readText()
+        assertTrue(browser.contains("BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url)"))
+        assertTrue(browser.contains("allowStandaloneChapter = true"))
+        assertTrue(browser.contains("putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, url)"))
+        assertTrue(model.contains("allowStandaloneChapter: Boolean = false"))
+        assertTrue(model.contains("BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(chapterUrl)"))
+        assertTrue(model.contains("BadcatWapPageSessionRegistry.put(standaloneSnapshot)"))
+        assertTrue(parser.contains("fun inferStandaloneChapterTitle("))
+        assertTrue(model.contains("BadcatWapGeneratedRuleStore.observeChapterSample"))
+    }
+
     private fun projectFile(path: String): File {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")

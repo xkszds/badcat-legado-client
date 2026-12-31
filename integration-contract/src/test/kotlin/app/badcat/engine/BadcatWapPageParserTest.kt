@@ -248,6 +248,27 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun recognizesOnlyStrongStandaloneChapterUrlSignals() {
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/chapter/123"))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/read/ch-7.html"))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/reader?id=8&chapterId=123"))
+        assertTrue(!BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/book/detail/123"))
+        assertTrue(!BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("javascript:alert(1)"))
+    }
+
+    @Test
+    fun infersStandaloneChapterTitleFromHeadingBeforeBrowserFallback() {
+        val document = SourceDocument(
+            "https://book.example/chapter/123",
+            "<title>Site name</title><h1>第123章 夜雨</h1><div id='content'>正文</div>",
+        )
+        assertEquals(
+            "第123章 夜雨",
+            BadcatWapPageParser.inferStandaloneChapterTitle(document, "Browser fallback"),
+        )
+    }
+
+    @Test
     fun parsesHtmlIdAndLegacyNameAnchorsIntoUtf16OffsetsForCanvas() {
         val parsed = assertIs<EngineResult.Success<ChapterContent>>(
             CssChapterContentParser().parseRenderedContent(

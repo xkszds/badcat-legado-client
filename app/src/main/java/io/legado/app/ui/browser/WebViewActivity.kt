@@ -691,6 +691,37 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                         scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     })
+                } else if (
+                    chapterDetailUrl == null &&
+                    app.badcat.engine.BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url)
+                ) {
+                    viewModel.parseBadcatWapChapter(
+                        detailUrl = url,
+                        chapterUrl = url,
+                        html = html,
+                        onParsed = { content ->
+                            if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
+                                return@parseBadcatWapChapter
+                            }
+                            wapPageCaptureInFlightUrl = null
+                            wapPageCaptureDocumentUrl = url
+                            wapPageCaptureAttempts = 0
+                            binding.titleBar.subtitle = "${content.title} · 已识别独立章节"
+                            startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
+                                putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, url)
+                                putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, url)
+                            })
+                        },
+                        onFailure = {
+                            if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
+                                return@parseBadcatWapChapter
+                            }
+                            if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                            scheduleBadcatWapPageCaptureRetry(view, url, generation)
+                        },
+                        allowStandaloneChapter = true,
+                        fallbackChapterTitle = view.title,
+                    )
                 } else {
                     val fallbackBookName = selected
                         ?.takeIf { it.targetUrl == url || it.detailUrl == url }

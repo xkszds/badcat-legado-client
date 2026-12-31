@@ -1,12 +1,13 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 开发主线：main；本轮从 459b3cd94d4fa99b2cd43d6048c2a75902eac1cd 继续。用户在 App 内主动打开普通 HTTP(S) 网页后才自动检查当前 DOM；产品内不含自动搜站/遍历入口。
-- 跨站样本：原20站仍是外部验证样本；新增 Aluna、SweetNovel、LitArchive、NovelStella、Katalepsis 5个结构不同的小站，共25站。
-- 编号104/105补齐短目录、表格目录和 chapterId 等查询参数识别。
-- 编号106纠正绝对 XPath 祖先顺序：jsoup parents() 为最近祖先优先，恢复 asReversed()，使正文/目录/书名/作者候选生成以 /html[1]/ 开头的绝对路径；对应回归测试增加根路径断言。
-- 状态边界：Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 端到端仍未运行；本轮未获 CI 启动授权，提交使用 [skip ci]。不访问停用服务器，不修改原版 APK/DEX/原始数据。
+- 开发主线：`main`；最新基线 `46bbce1d0b03e48ae6b3eacd971ba6403ac7548c`，第五类专属编号推进至107。
+- 用户在 App 内主动打开普通 HTTP(S) 页面后自动检查当前 DOM；没有自动搜站/遍历入口。原20站+5小站只作为外部跨站测试样本，不是应用默认种子。
+- 编号104/105补齐短目录、表格目录和 chapterId 等查询参数识别；编号106修复 jsoup 祖先顺序，保证自动 XPath 绝对路径从 `/html[1]/` 起始。
+- 编号107补齐带明确章节路由信号的直达章节页：无详情会话时，符合安全 URL 信号的章节页面可复用 PPRule/生成规则提取并进入单章节 Canvas 会话；普通长简介不会仅凭文本长度被当成章节。
+- 验证边界：新增 Kotlin/JUnit 回归源码未运行；Gradle/Android 构建、真实 WebView→PPRule→Canvas 端到端未运行。未触发 CI，提交使用 `[skip ci]`。不访问停用服务器，不修改原版 APK/DEX/原始数据。
 
 ---
+
 
 # 第五类专属编号 101｜同 URL 重载时旧 DOM 回调不得清除新 generation 的抓取状态（2027-01-01）
 
