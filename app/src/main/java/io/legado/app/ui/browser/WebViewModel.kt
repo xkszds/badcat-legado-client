@@ -197,7 +197,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
 
 
     fun parseBadcatWapChapter(detailUrl: String, chapterUrl: String, html: String,
-        onParsed: (app.badcat.engine.ChapterContent) -> Unit, onFailure: () -> Unit = {}) {
+        onParsed: (app.badcat.engine.ChapterContent) -> Unit, onFailure: () -> Unit = {},
+        pageUrl: String = chapterUrl) {
         execute {
             if (html.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) throw NoStackTraceException("Badcat WAP chapter document exceeds the parser size limit")
             val snapshot = BadcatWapPageSessionRegistry.get(detailUrl) ?: throw NoStackTraceException("Badcat WAP detail session expired")
@@ -206,15 +207,15 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
-            val document = SourceDocument(chapterUrl, html)
-            val staticConfig = when (val result = catalog.selectForUrl(chapterUrl, currentCoroutineContext())) {
+            val document = SourceDocument(pageUrl, html)
+            val staticConfig = when (val result = catalog.selectForUrl(pageUrl, currentCoroutineContext())) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
             if (staticConfig != null && staticConfig.dataTypeValue != 0) {
                 throw NoStackTraceException("The selected Host rule is not a novel PPRule")
             }
-            val host = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.normalizedHost(chapterUrl)
+            val host = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.normalizedHost(pageUrl)
                 ?: throw NoStackTraceException("Chapter URL has no safe HTTP(S) Host")
             val baseConfig = staticConfig ?: app.badcat.engine.BadcatPpConfigItem(host = host)
             val staticRule = staticConfig?.contentRule
@@ -226,7 +227,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             val fragment = if (staticFragment is EngineResult.Success) {
                 staticFragment.value
             } else {
-                var storedRule = when (val result = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, chapterUrl)) {
+                var storedRule = when (val result = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, pageUrl)) {
                     is EngineResult.Failure -> throw NoStackTraceException(result.message)
                     is EngineResult.Success -> result.value
                 }
@@ -236,7 +237,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     )
                 }
                 if (storedFragment !is EngineResult.Success && storedRule != null) {
-                    BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(context, chapterUrl)
+                    BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(context, pageUrl)
                     storedRule = null
                     storedFragment = null
                 }
@@ -260,7 +261,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     }
                 }
             }
-            when (val result = CssChapterContentParser().parseRenderedContent(fragment, chapterUrl, chapter.title)) {
+            when (val result = CssChapterContentParser().parseRenderedContent(fragment, pageUrl, chapter.title)) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
