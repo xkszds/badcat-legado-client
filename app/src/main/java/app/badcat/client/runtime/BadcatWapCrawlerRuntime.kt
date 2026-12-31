@@ -77,8 +77,6 @@ class BadcatWapCrawlerWebViewPageLoader(
         val configuredOrigins = allowedOrigins.mapNotNull(::originOf).toSet()
         val permittedOrigins = if (configuredOrigins.isEmpty()) setOf(requestedOrigin) else configuredOrigins
         require(requestedOrigin in permittedOrigins) { "Crawler URL origin is outside the configured site allowlist" }
-        val permittedOrigins = (allowedOrigins.mapNotNull(::normalizeOrigin).toSet() + requestedOrigin)
-        require(requestedOrigin in permittedOrigins) { "Crawler URL origin is outside the configured site allowlist" }
         try {
             withTimeout(60_000L) {
                 val view = obtainWebView()
