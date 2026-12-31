@@ -38,16 +38,39 @@ class BadcatPpRuleCatalogStoreTest {
         )
         assertEquals(1, catalog.version)
         assertEquals(1583, catalog.items.size)
+        val items = catalog.items
         val seenHosts = HashSet<String>()
-        catalog.items.forEach { item ->
+        items.forEach { item ->
             assertTrue("Duplicate bundled Host entry: ${item.host}", seenHosts.add(item.host))
-            val selected = catalog.selectForUrl("https://${item.host}/__pprule_host_coverage__")
-            assertTrue("Expected Host lookup to succeed for ${item.host}", selected is EngineResult.Success)
-            val matched = (selected as EngineResult.Success).value
-            assertNotNull("Expected exact Host rule for ${item.host}", matched)
-            assertEquals("Host lookup returned a different catalog entry for ${item.host}", item.host, matched?.host)
         }
         assertEquals(1583, seenHosts.size)
+
+        // Port numbers are deliberately excluded from Host matching. Distinct
+        // catalog records that normalize to the same DNS host must therefore
+        // fail closed as ambiguous instead of selecting an arbitrary rule.
+        val normalizedHostGroups = items.groupBy { item ->
+            runCatching {
+                java.net.URI("https://${item.host}/").host?.lowercase()
+            }.getOrNull() ?: item.host.lowercase()
+        }
+        normalizedHostGroups.forEach { (normalizedHost, entries) ->
+            val selected = catalog.selectForUrl("https://$normalizedHost/__pprule_host_coverage__")
+            if (entries.size == 1) {
+                assertTrue("Expected unique Host lookup to succeed for ${entries.single().host}", selected is EngineResult.Success)
+                val matched = (selected as EngineResult.Success).value
+                assertNotNull("Expected exact Host rule for ${entries.single().host}", matched)
+                assertEquals(
+                    "Host lookup returned a different catalog entry for ${entries.single().host}",
+                    entries.single().host,
+                    matched?.host,
+                )
+            } else {
+                assertTrue(
+                    "Expected normalized duplicate Host entries to fail closed for $normalizedHost",
+                    selected is EngineResult.Failure && selected.code == app.badcat.engine.EngineErrorCode.PARSE,
+                )
+            }
+        }
         assertNotNull(BadcatPpRuleCatalogStore.current())
         assertTrue(BadcatPpRuleCatalogStore.current() === catalog)
     }

@@ -1,3 +1,13 @@
+# 第五类专属编号 84｜校正 PPRule 目录 Host 覆盖测试的端口归一化预期（2026-12-31）
+
+- 基线 main：`613f356b60b0aa7e6c32a87c7cfcdaacd2507c56`；第一层 Run #643（`52968375042`，workflow 448736911，event=push）已结束失败。integration-contract 测试 1,339 项全部通过；App JVM 测试 1,795 项中 1,794 项通过，仅 `BadcatPpRuleCatalogStoreTest` 1 项失败。
+- 失败位置：目录覆盖测试在 `www.qingdou.net:88` 处要求每条原始记录单独返回 Success。检查生产 `BadcatPpRuleCatalog.selectForUrl`：Host 匹配有意忽略 URL 端口；目录索引保留归一化后的所有冲突记录；当多个记录归一化为同一 Host 时返回 `EngineErrorCode.PARSE`，防止任意挑选规则。这是既定 fail-closed 语义，不应为了测试通过而改变生产匹配。
+- 修复：测试先按 URI 提取端口无关的 Host 分组。每个唯一归一化 Host 必须返回 Success 且精确匹配原条目；每个归一化重复组必须返回 PARSE 歧义失败。继续校验原始 Host 记录无重复且总数为 1,583。没有修改生产 PPRule 逻辑、原始资产、Host 归一化、端口处理或歧义保护。
+- 本批仅校正回归测试预期及任务登记/快速入口；保留 Robolectric 4.16.1、JVM SDK 35 与 AGP 合并资源配置。待新 SHA 唯一第一层 CI 复验；第二层 API28/35 与 Room API35 不启动，不更新总完成清单验收状态。
+- 未访问停用服务器；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。下一编号85。
+
+---
+
 # 第五类专属编号 83｜对齐 Robolectric 与应用 targetSdk，并固定 JVM 测试 SDK（2026-12-31）
 
 - 基线 main：`a1da13aeced43bc7e43e439ab912d8b6b057d402`；第一层 Run #642（`52966850117`，workflow 448736911，event=push）已完成失败。integration-contract、固定 Rhino artifact 与 extension source 检查全部通过；App JVM 共执行 3,077 项，5 个测试类初始化失败。

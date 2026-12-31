@@ -1,3 +1,4 @@
+- 最新编号84：Run #643 已通过 Robolectric SDK 初始化并加载全部 PPRule assets；App JVM 1,795 项仅余 1 项 Host 覆盖测试失败。失败源于测试把带端口 Host 视为独立匹配键，与生产“忽略端口、归一化重复 Host fail-closed”语义冲突。已调整覆盖测试：唯一归一化 Host 必须精确命中；归一化重复项必须返回 PARSE 歧义错误。未放宽生产规则，待第一层复验。下一编号85。
 - 最新编号83：Run #642 的 3,077 项 App JVM 测试中有 5 个 Robolectric 类初始化失败，根因是 app targetSdk 36 高于 Robolectric 4.14.1 的最高 SDK 35；已将 Robolectric 升至支持 SDK36 的稳定版 4.16.1，并新增 `app/src/test/resources/robolectric.properties` 固定 JVM 默认 SDK 35，保留 Android 合并资源/assets 配置与原测试断言。待新 SHA 第一层复验，第二层不启动。下一编号84。
 - 最新编号82：Run #641 App JVM 1,795 项中仅3项资产测试失败；确认 app/build.gradle.kts 未启用 Robolectric 所需的 AGP 合并资源。已启用 `testOptions { unitTests.isIncludeAndroidResources = true }`;保留默认 assetDir 与所有资产断言，不设置全局 workingDir；待新 SHA 第一层复验，第二层不启动。下一编号83。
 - 最新编号81：Run #640 App JVM 3,134 项中 196 项失败；193 项由编号80强制仓库根目录工作目录导致相对源码路径失效，另3项是显式 Robolectric assetDir 覆盖 Gradle 合并 assets。已撤销全局 workingDir，移除三个资产测试的显式 assetDir，让 Gradle 提供合并资产目录；待新 SHA 第一层验证，第二层不启动。下一编号82。
