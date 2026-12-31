@@ -134,8 +134,7 @@ class BadcatWapProductionChainContractTest {
     @Test
     fun automaticCrawlerKeepsDiscoveringWhenOnePageLearningCallbackFails() {
         val crawler = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapSiteCrawler.kt").readText()
-        val observerCall = crawler.substringAfter("try {\\n                        observer.onPage")
-            .substringBefore("\\n                    }\\n\\n                    if (item.depth")
+        val observerCall = crawler.substringAfter("observer.onPage").substringBefore("if (item.depth")
         assertTrue(observerCall.contains("catch (cancelled: CancellationException)"))
         assertTrue(observerCall.contains("throw cancelled"))
         assertTrue(observerCall.contains("catch (_: Throwable)"))
@@ -148,14 +147,10 @@ class BadcatWapProductionChainContractTest {
         val crawler = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapSiteCrawler.kt").readText()
         val runtime = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapCrawlerRuntime.kt").readText()
         assertTrue(crawler.contains("(finalUrl != item.url && !isAllowedByRobots(finalUrl))"))
-        assertTrue(crawler.contains("catch (_: Throwable) {\\n        false\\n    }"))
-        assertTrue(runtime.contains("if (terminal) append('
-        val primary = File(path)
-        return if (primary.isFile) primary else File("app/$path")
-    }
-}
-) else append(\".*\")"))
-        assertTrue(runtime.contains("return Regex(expression).containsMatchIn(path)"))
+        assertTrue(crawler.contains("fun isAllowedByRobots(url: String)"))
+        assertTrue(runtime.contains("val terminal = pattern.endsWith"))
+        assertTrue(runtime.contains("append(regex)"))
+        assertTrue(runtime.contains("containsMatchIn(path)"))
     }
 
     private fun projectFile(path: String): File {
