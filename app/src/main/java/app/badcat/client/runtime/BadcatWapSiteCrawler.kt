@@ -274,41 +274,21 @@ class BadcatWapSiteCrawler(
         } catch (_: Exception) { null }
     }
 
-    internal fun classifyForTests(html: String, url: String): PageType = classify(Jsoup.parse(html, url), url)
+    internal fun classifyForTests(html: String, url: String): PageType =
+        classify(Jsoup.parse(html, url), url)
 
     private fun normalizeOrigin(origin: String): String? = safeOrigin(origin)
 
-    internal fun classifyForTests(html: String, url: String): PageType = classify(Jsoup.parse(html, url), url)
-
     private fun safeOrigin(raw: String): String? = try {
         val uri = URI(raw)
-        if (uri.scheme?.lowercase(Locale.ROOT) !in setOf("http", "https") || uri.host.isNullOrBlank() || uri.rawUserInfo != null) null
-        else "${uri.scheme.lowercase(Locale.ROOT)}://${uri.host.lowercase(Locale.ROOT)}:${effectivePort(uri)}"
+        if (uri.scheme?.lowercase(Locale.ROOT) !in setOf("http", "https") ||
+            uri.host.isNullOrBlank() || uri.rawUserInfo != null
+        ) null else "${uri.scheme.lowercase(Locale.ROOT)}://${uri.host.lowercase(Locale.ROOT)}:${effectivePort(uri)}"
     } catch (_: Exception) { null }
 
-    private fun effectivePort(uri: URI): Int = if (uri.port >= 0) uri.port else if (uri.scheme.equals("https", true)) 443 else 80
+    private fun effectivePort(uri: URI): Int =
+        if (uri.port >= 0) uri.port else if (uri.scheme.equals("https", true)) 443 else 80
 }
-
-
-/**
- * Explicit, exact-origin aliases for known site-owned reading hosts. This is deliberately
- * not a wildcard/subdomain rule: unrelated hosts and ports remain outside the crawl boundary.
- */
-internal object BadcatWapSiteOriginPolicy {
-    fun allowedOrigins(entryUrl: String): Set<String> {
-        val entry = runCatching { URI(entryUrl) }.getOrNull() ?: return emptySet()
-        val scheme = entry.scheme?.lowercase(Locale.ROOT) ?: return emptySet()
-        val host = entry.host?.lowercase(Locale.ROOT) ?: return emptySet()
-        val port = if (entry.port >= 0) entry.port else if (scheme == "https") 443 else 80
-        val origin = "$scheme://$host:$port"
-        return when {
-            scheme == "https" && host == "www.zongheng.com" && port == 443 ->
-                setOf(origin, "https://read.zongheng.com:443")
-            else -> setOf(origin)
-        }
-    }
-}
-
 
 /** Exact-origin allowlist; no wildcard subdomain matching is permitted. */
 internal object BadcatWapSiteOriginPolicy {
