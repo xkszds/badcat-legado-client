@@ -1,3 +1,13 @@
+# 第五类专属编号 85｜记录 PPRule Host 归一化修正的第一层验收结果（2026-12-31）
+
+- 基线提交：`469a68391980930faa42e6dcd230249f4a2241eb`；第一层 Run #644（`52969195524`，workflow ID `448736911`，event=`push`）已完成，结论 `success`，Job `stage1-tests` 与全部步骤成功。
+- 已下载并检查 Run #644 的 JUnit XML 证据：`integration-contract` 共 86 个 suite、1,339 项测试，0 failures、0 errors、0 skipped；App JVM 共 303 个 suite、1,795 项测试，0 failures、0 errors、0 skipped。固定 Rhino artifact 大小/blob 校验、扩展源码恢复步骤亦成功。
+- 因此编号84的唯一失败项已由修正后的测试语义覆盖，并在当前 SHA 上通过完整第一层：唯一归一化 Host 精确命中；同一归一化 Host 的重复记录必须返回 `EngineErrorCode.PARSE`。生产 Host 端口忽略语义及重复项 fail-closed 未改变。
+- 本条仅补充已完成 CI 的客观证据，不新增生产代码、不改变总完成清单的设备/API28/API35/第二层验收状态。第二层 API28/35 与 Room API35 未启动；本次仅一个第一层 push run。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。下一编号86。
+
+---
+
 # 第五类专属编号 84｜校正 PPRule 目录 Host 覆盖测试的端口归一化预期（2026-12-31）
 
 - 基线 main：`613f356b60b0aa7e6c32a87c7cfcdaacd2507c56`；第一层 Run #643（`52968375042`，workflow 448736911，event=push）已结束失败。integration-contract 测试 1,339 项全部通过；App JVM 测试 1,795 项中 1,794 项通过，仅 `BadcatPpRuleCatalogStoreTest` 1 项失败。
