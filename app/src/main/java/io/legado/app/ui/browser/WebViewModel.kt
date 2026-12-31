@@ -37,6 +37,7 @@ import app.badcat.client.runtime.BadcatWapPageSessionRegistry
 import app.badcat.client.runtime.BadcatWapChapterPagination
 import app.badcat.engine.BadcatPpRuleEvaluator
 import app.badcat.engine.BadcatWapPageParser
+import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.CssChapterContentParser
 import kotlinx.coroutines.Job
@@ -214,6 +215,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
         cancellationJob: Job? = null,
         allowStandaloneChapter: Boolean = false,
         fallbackChapterTitle: String? = null,
+        fallbackBookName: String? = null,
+        fallbackAuthor: String? = null,
     ) {
         execute {
             val parseContext = currentCoroutineContext().let { activeContext ->
@@ -304,8 +307,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             content to if (standalone) {
                 app.badcat.engine.BadcatWapPageSnapshot(
                     detailUrl = detailUrl,
-                    bookName = chapter.title,
-                    author = null,
+                    bookName = fallbackBookName?.trim()?.takeIf(String::isNotEmpty) ?: chapter.title,
+                    author = fallbackAuthor?.trim()?.takeIf(String::isNotEmpty),
                     chapters = listOf(chapter),
                 )
             } else null

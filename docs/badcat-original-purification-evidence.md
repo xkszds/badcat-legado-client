@@ -423,6 +423,15 @@ The companion DEX ZIP was re-opened read-only and its SHA-256 was verified as `f
 
 
 
+
+## Direct WAP chapter entry and selected-book context fence｜2027-01-01
+
+- A standalone chapter page may be opened by the user without a preceding parsed TOC session. It is eligible only when the current HTTP(S) URL has an explicit chapter route marker; text length alone is not a chapter signal.
+- The WebView capture gate permits such explicit chapter URLs even when an earlier WAP search selection remains in memory. The selected detail URL is reused only when the current URL exactly matches that selected target/detail URL; a TOC-associated chapter still resolves through the exact bounded session allowlist.
+- A standalone page without an exact TOC association gets a one-chapter process-local session keyed by its own URL. Selected book identity is reused only when its normalized Host matches the current chapter Host; unrelated selection context is not inherited. The content still passes the exact offline Host novel PPRule/generated-rule path, safe fragment validator, and native Canvas parser.
+- This is source-level integration evidence, not runtime acceptance. Kotlin/JUnit, Gradle/Android build, and real WebView-to-Canvas tests remain NOT RUN. It does not authorize arbitrary page crawling, default website seeds, external website access, or the Legado JS/raw-response chain.
+
+
 ## Bounded automatic WAP website exploration (task 102, 2027-01-01)
 
 The current mainline now contains an entry-driven, bounded website exploration path for novel WAP pages. Twenty default site-root URLs are seeds only: the app discovers detail, TOC, and chapter links automatically; callers do not enumerate page samples or supply site-specific XPath rules.

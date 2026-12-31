@@ -1,3 +1,13 @@
+# 第五类专属编号108｜修复直达章节页被旧选书上下文拦截与误绑定（2027-01-01）
+
+- 基于 main `f931f8a1c278a36df62eb83b10e30d8860024801`。用户主动打开网页后才检查当前 DOM；20+5 网站仅为外部验证样本，不是 App 种子。Web/WAP 与 Legado JS/raw-response 链保持独立。
+- 编号107复核发现 ViewModel 缺少候选分析器 import；页面捕获无条件继承 selected.detailUrl，并在 selected 不匹配时阻止显式章节 URL，造成直达章节路径不可达/误绑定。
+- 现改为：仅精确匹配 selected target/detail URL 才复用其详情会话；已知目录章节按会话 URL 精确关联；显式章节 URL 可通过捕获门禁，其余情况使用章节 URL 自身作为独立会话 key。只有同 Host 时才使用所选作品名/作者作兜底，跨 Host 不继承旧选书身份。
+- 新增生产链源码契约，锁定上述门禁、独立会话及身份兜底。测试/Gradle/Android 构建/真实 WebView→PPRule→Canvas 未运行；不触发 CI、不访问停用服务器/外部网站、不修改原版 APK/DEX/原始数据/workflow。
+- 下一编号109：核对直达章节跨页候选学习和单章节 Canvas 生命周期，继续保持真实设备验收与源码检查分开。
+
+---
+
 # 第五类专属编号107｜无详情会话的直达章节页识别与 Canvas 交接（2027-01-01）
 
 - 基于 main `46bbce1d0b03e48ae6b3eacd971ba6403ac7548c`。继续按第五类既定边界：用户主动打开网页后检查当前 DOM；不自动搜站、不遍历网站、不内置20站种子。Web 搜索/WAP 链与 Legado JS/raw-response 书源链保持独立。

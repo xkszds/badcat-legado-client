@@ -644,7 +644,16 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             ) return
             val selected = viewModel.badcatWapPageContext
             val knownDetailUrl = BadcatWapPageSessionRegistry.findDetailUrlForChapter(url)
-            if (selected != null && selected.targetUrl != url && selected.detailUrl != url && knownDetailUrl == null) return
+            val explicitChapterUrl = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url)
+            val selectedContextMatchesUrl = selected?.let {
+                it.targetUrl == url || it.detailUrl == url
+            } == true
+            if (
+                selected != null &&
+                !selectedContextMatchesUrl &&
+                knownDetailUrl == null &&
+                !explicitChapterUrl
+            ) return
             if (wapPageCaptureAttemptUrl != url) {
                 wapPageCaptureAttemptUrl = url
                 wapPageCaptureAttempts = 0
@@ -669,9 +678,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     return@evaluateJavascript
                 }
-                val chapterDetailUrl = knownDetailUrl ?: selected?.detailUrl
+                val chapterDetailUrl = knownDetailUrl ?: selected?.takeIf { selectedContextMatchesUrl }?.detailUrl
                 val detailSnapshot = chapterDetailUrl?.let { BadcatWapPageSessionRegistry.get(it) }
-                if (detailSnapshot?.chapters?.any { it.url == url } == true && chapterDetailUrl != null) {
+                val chapterIsInKnownToc = detailSnapshot?.chapters?.any { it.url == url } == true
+                if (chapterIsInKnownToc && chapterDetailUrl != null) {
                     viewModel.parseBadcatWapChapter(chapterDetailUrl, url, html, onParsed = { content ->
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                             return@parseBadcatWapChapter
@@ -691,10 +701,11 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                         scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     })
-                } else if (
-                    chapterDetailUrl == null &&
-                    app.badcat.engine.BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url)
-                ) {
+                } else if (explicitChapterUrl) {
+                    val sameSelectedHost = selected?.targetHost?.equals(
+                        app.badcat.engine.BadcatWapRuleCandidateAnalyzer.normalizedHost(url),
+                        ignoreCase = true,
+                    ) == true
                     viewModel.parseBadcatWapChapter(
                         detailUrl = url,
                         chapterUrl = url,
@@ -721,6 +732,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         },
                         allowStandaloneChapter = true,
                         fallbackChapterTitle = view.title,
+                        fallbackBookName = selected?.takeIf { sameSelectedHost }?.bookName,
+                        fallbackAuthor = selected?.takeIf { sameSelectedHost }?.author,
                     )
                 } else {
                     val fallbackBookName = selected

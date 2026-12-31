@@ -176,6 +176,25 @@ class BadcatWapProductionChainContractTest {
         assertTrue(model.contains("BadcatWapGeneratedRuleStore.observeChapterSample"))
     }
 
+    @Test
+    fun explicitChapterPageBypassesStaleSelectionWithoutInheritingItsDetailSession() {
+        val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
+        val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
+        val capture = browser.substringAfter("private fun captureBadcatWapPage(view: WebView, url: String)")
+            .substringBefore("private fun scheduleBadcatWapPageCaptureRetry")
+        assertTrue(capture.contains("val explicitChapterUrl ="))
+        assertTrue(capture.contains("!selectedContextMatchesUrl"))
+        assertTrue(capture.contains("!explicitChapterUrl"))
+        assertTrue(capture.contains("selected?.takeIf { selectedContextMatchesUrl }?.detailUrl"))
+        assertTrue(capture.contains("} else if (explicitChapterUrl)"))
+        assertTrue(capture.contains("detailUrl = url"))
+        assertTrue(capture.contains("fallbackBookName = selected?.takeIf { sameSelectedHost }?.bookName"))
+        assertTrue(model.contains("import app.badcat.engine.BadcatWapRuleCandidateAnalyzer"))
+        assertTrue(model.contains("fallbackBookName: String? = null"))
+        assertTrue(model.contains("fallbackAuthor: String? = null"))
+        assertTrue(model.contains("bookName = fallbackBookName?.trim()?.takeIf(String::isNotEmpty) ?: chapter.title"))
+    }
+
     private fun projectFile(path: String): File {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")

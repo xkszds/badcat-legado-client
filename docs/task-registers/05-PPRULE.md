@@ -1,3 +1,15 @@
+# 第五类专属编号108｜修复直达章节页被旧选书上下文拦截与误绑定（2027-01-01）
+
+- 基于 main `f931f8a1c278a36df62eb83b10e30d8860024801`。按用户最新边界继续第五类小说净化：只在用户主动打开网页后检查当前 DOM；20+5 网站仅作外部结构验证样本，不作为应用种子；Web/WAP 搜索链与 Legado JS/raw-response 书源链独立。
+- 复核编号107生产调用链发现两个实际缺口：WebViewModel 使用 `BadcatWapRuleCandidateAnalyzer` 却缺少 import；WebViewActivity 无条件回退 `selected?.detailUrl`，并在 selected 上下文不匹配时直接拒绝页面捕获，导致用户从已选作品页面主动打开同 Host 章节页时，独立章节入口不可达或被旧作品上下文误绑定。
+- 修复捕获门禁：普通非章节页面仍受已选作品上下文限制；显式章节 URL 可通过捕获门禁。仅当当前 URL 精确匹配 selected target/detail URL 时才复用该选书详情 URL；已知目录章节仍优先按会话精确 URL 关联。其余显式章节 URL 使用当前章节 URL 自身作为独立会话 key，不继承旧详情会话。
+- 对同一 selected Host 的显式章节页，允许将已选择作品名/作者作为身份兜底；跨 Host 或无关页面不继承旧选书身份。章节标题仍优先从当前 DOM 的 h1/h2/title 推断。补齐 ViewModel analyzer import。
+- 新增生产链源码契约，锁定显式章节 URL 绕过旧选书阻断、独立会话 key、精确详情上下文绑定和同 Host 身份兜底。
+- Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 仍未运行；未触发 CI，提交使用 `[skip ci]`。不访问停用服务器或外部网站，不修改原版 APK/DEX/原始数据及 workflow。
+- 后续 #109 应继续检查生成规则学习对直达章节页的跨章节验证样本是否足够，并核对 Canvas 阅读器单章节会话行为；不以源码契约替代设备验收。
+
+---
+
 # 第五类专属编号107｜无详情会话的直达章节页识别与 Canvas 交接（2027-01-01）
 
 - 基于 main `46bbce1d0b03e48ae6b3eacd971ba6403ac7548c`。继续按第五类既定边界：用户主动打开网页后检查当前 DOM；不自动搜站、不遍历网站、不内置20站种子。Web 搜索/WAP 链与 Legado JS/raw-response 书源链保持独立。
