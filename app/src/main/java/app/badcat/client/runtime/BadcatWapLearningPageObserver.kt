@@ -3,7 +3,6 @@ package app.badcat.client.runtime
 import io.legado.app.ui.browser.WebViewModel
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jsoup.Jsoup
-import java.net.URI
 import kotlin.coroutines.resume
 
 /**
