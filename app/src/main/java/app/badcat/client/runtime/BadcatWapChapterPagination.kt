@@ -23,10 +23,11 @@ internal object BadcatWapChapterPagination {
         val base = safeUri(pageUrl) ?: return null
         val document = runCatching { Jsoup.parse(html, pageUrl) }.getOrNull() ?: return null
         for (anchor in document.select("a[href]")) {
-            val label = anchor.text().trim().lowercase()
+            val label = sequenceOf(anchor.text(), anchor.attr("aria-label"), anchor.attr("title"))
+                .map(String::trim).firstOrNull(String::isNotEmpty).orEmpty().lowercase()
             val relNext = anchor.attr("rel").split(Regex("\\s+")).any { it.equals("next", true) }
             val labelledNext = label in NEXT_LABELS
-            if (!relNext && !labelledNext) continue
+            if (label.contains("章") || label.contains("chapter") || (!relNext && !labelledNext)) continue
             val raw = anchor.attr("href").trim()
             if (raw.isEmpty() || raw.length > MAX_PAGE_URL_CHARS) continue
             val target = runCatching { base.resolve(URI(raw)).normalize() }.getOrNull() ?: continue
@@ -80,5 +81,5 @@ internal object BadcatWapChapterPagination {
             base.host.equals(target.host, true) && port(base) == port(target)
     }
 
-    private val NEXT_LABELS = setOf("下一页", "下页", "下一頁", "next", "next page", "older")
+    private val NEXT_LABELS = setOf("下一页", "下页", "下一頁", "next", "next page")
 }
