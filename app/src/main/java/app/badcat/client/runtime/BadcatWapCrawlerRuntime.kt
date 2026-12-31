@@ -37,7 +37,7 @@ class BadcatWapCrawlerWebViewPageLoader(
     context: Context,
     private val container: ViewGroup,
 ) : BadcatWapSiteCrawler.PageLoader, AutoCloseable {
-    private val appContext = context.applicationContext
+    private val webViewContext = context
     private val mutex = Mutex()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var webView: WebView? = null
@@ -46,7 +46,7 @@ class BadcatWapCrawlerWebViewPageLoader(
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun obtainWebView(): WebView = withContext(Dispatchers.Main.immediate) {
         check(!closed) { "WAP crawler WebView loader is closed" }
-        webView ?: WebView(appContext).also { view ->
+        webView ?: WebView(webViewContext).also { view ->
             view.settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -273,7 +273,7 @@ class BadcatWapRobotsTxtPolicy(
         val terminal = pattern.endsWith('$')
         val body = if (terminal) pattern.dropLast(1) else pattern
         val regex = body.split('*').joinToString(".*") { Regex.escape(it) }
-        return Regex("^$regex" + if (terminal) "$" else ".*").containsMatchIn(path)
+        return Regex("^$regex" + if (terminal) "\\$" else ".*").containsMatchIn(path)
     }
 
     private fun specificity(pattern: String): Int = pattern.count { it != '*' && it != '$' }
