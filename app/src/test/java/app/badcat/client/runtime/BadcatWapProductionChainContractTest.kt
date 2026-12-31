@@ -91,6 +91,32 @@ class BadcatWapProductionChainContractTest {
     }
 
     @Test
+    fun staleWapDomCallbacksCannotClearCaptureStateOwnedByANewerGeneration() {
+        val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
+        val capture = browser.substringAfter("private fun captureBadcatWapPageIfSelected(view: WebView, url: String)")
+            .substringBefore("private fun scheduleBadcatWapPageCaptureRetry")
+
+        val evaluateCallback = capture.substringAfter("view.evaluateJavascript(captureScript) { encodedHtml ->")
+            .substringBefore("val html =")
+        assertTrue(evaluateCallback.contains("generation != wapDocumentGeneration || view.url != url"))
+        assertFalse(evaluateCallback.contains("wapPageCaptureInFlightUrl = null"))
+
+        val detailCallback = capture.substringAfter(
+            "viewModel.parseBadcatWapPage(url, html, selected.bookName",
+        )
+        val detailSuccess = detailCallback.substringBefore("}, onFailure = {")
+        val successFence = detailSuccess.indexOf("generation != wapDocumentGeneration || view.url != url")
+        val successRelease = detailSuccess.indexOf("wapPageCaptureInFlightUrl = null")
+        assertTrue(successFence >= 0 && successRelease > successFence)
+
+        val detailFailure = detailCallback.substringAfter("}, onFailure = {")
+            .substringBefore("}, fallbackAuthor = selected.author)")
+        val failureFence = detailFailure.indexOf("generation != wapDocumentGeneration || view.url != url")
+        val failureRelease = detailFailure.indexOf("wapPageCaptureInFlightUrl = null")
+        assertTrue(failureFence >= 0 && failureRelease > failureFence)
+    }
+
+    @Test
     fun tocAllowlistAndActualChapterHostGateBodyExtractionBeforeCanvasHandoff() {
         val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
         val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()

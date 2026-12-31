@@ -647,7 +647,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             wapPageCaptureInFlightUrl = url
             view.evaluateJavascript(captureScript) { encodedHtml ->
                 if (generation != wapDocumentGeneration || view.url != url) {
-                    if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                    // The in-flight marker may already belong to a reload of this same URL.
+                    // A stale document callback must never clear state owned by a newer generation.
                     return@evaluateJavascript
                 }
                 val html = runCatching {
@@ -681,8 +682,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     })
                 } else if (url == selected.targetUrl) {
                     viewModel.parseBadcatWapPage(url, html, selected.bookName, onParsed = { snapshot ->
-                        wapPageCaptureInFlightUrl = null
-                        if (generation != wapDocumentGeneration || view.url != url) return@parseBadcatWapPage
+                        if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
+                            return@parseBadcatWapPage
+                        }
+                        if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                         val count = snapshot.chapters.size
                         binding.titleBar.subtitle = "${snapshot.bookName} · ${if (count > 0) "$count 章" else snapshot.tocErrorMessage ?: "目录未识别"}"
                         if (count > 0) {
@@ -692,6 +695,9 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                             scheduleBadcatWapPageCaptureRetry(view, url, generation)
                         }
                     }, onFailure = {
+                        if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
+                            return@parseBadcatWapPage
+                        }
                         if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                         scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     }, fallbackAuthor = selected.author)

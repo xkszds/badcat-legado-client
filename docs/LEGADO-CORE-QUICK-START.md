@@ -1,3 +1,12 @@
+# 第五类专属编号 101｜同 URL 重载时旧 DOM 回调不得清除新 generation 的抓取状态（2027-01-01）
+
+- 修复 WAP 目标页 DOM 捕获的同 URL 重载竞态：旧 generation 的 evaluateJavascript 回调此前会在发现 generation 过期后，仍按 URL 清除 `wapPageCaptureInFlightUrl`；若新文档恰好使用同一 URL，该标记已属于新文档，旧回调会错误释放新请求状态。
+- 详情页解析成功/失败回调也统一先检查 Activity 生命周期、文档 generation 与当前 WebView URL，再释放当前 URL 的 in-flight 标记或安排重试。过期回调不再改写新文档的捕获状态；当前 generation 的失败仍按既有最多5次退避重试。
+- 新增生产链源码契约回归，分别锁定 evaluateJavascript 过期回调不清标记、详情页成功/失败回调先执行 generation/URL 门禁再释放标记。小说目录仍只解析当前响应的静态 listRule；不添加未经原版证据支持的多响应分页。
+- 仅修复 WAP 搜索→DOM→PPRule→Canvas 捕获链；Legado JS/raw-response 书源链保持独立。未访问停用服务器或外部网站，未修改原版 APK/DEX/原始数据及 workflow。测试/Gradle/构建/CI 未运行；真实 Android WebView 重载竞态仍需后续端到端验收。下一编号102。
+
+---
+
 # 第五类专属编号 100｜WAP 目标页 DOM 延迟补齐的有界重试（2026-12-31）
 
 - 修复 WAP 目标详情页/章节页只在 onPageFinished 后抓取一次 DOM 的缺口：目录由异步脚本稍后填充或正文首次响应尚未完整时，原链路可能把空目录/失败正文当作最终结果，且没有自动再次采样。
