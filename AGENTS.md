@@ -23,7 +23,7 @@ These instructions are persistent requirements for all future work on this repos
 **默认自动路径：真实代码/回归测试改动 → 一次性原子提交并推送 main（命中 workflow 的 push.paths，提交信息不含 [skip ci]/[ci skip]）→ GitHub Actions 自动启动第一层验证 → 按该提交 SHA 自动查询并跟踪结果。** 用户已经明确授权本轮验证时，按此路径直接执行，不再要求用户手动点击 Actions、重复发送“开始验证”或再次授权同一轮验证。
 
 - 唯一第一层工作流：`.github/workflows/legado-stage1-tests.yml`（ID `448736911`）；当前 mainline workflow 的 push filter 是自动触发入口。优先使用可用的 workflow_dispatch；若没有 dispatch 写入能力，必须使用上述**真实且必要的代码/回归测试改动**作为自动 push 触发，不得把“没有 dispatch 工具”直接当成最终阻塞。
-- **第二类阅读器验收工作流必须保持手动触发：** `.github/workflows/legado-stage2-reader-tests.yml` 只允许 `workflow_dispatch`，不得配置 `push`、`pull_request` 或其他自动触发器；不得让第二类 CI 随第一层/第三类代码提交自动运行。第一层自动触发范围只由其自身 workflow 的 `push.paths` 决定。
+- **两条第二层验收工作流都必须保持手动触发：** `.github/workflows/legado-stage2-reader-tests.yml`（第二类 API 28/35）与 `.github/workflows/legado-stage2-room-tests.yml`（Room API 35）均只允许 `workflow_dispatch`；不得配置 `push`、`pull_request` 或其他自动触发器。第一层提交不得连带启动任一第二层验收。
 - 提交前必须先读本文件、quick-start、对应类别索引、当前任务记录及固定上游；完成代码审查后，将必要代码/测试与同步文档放进**同一个原子 main 提交**。不要分文件连续提交。
 - 只有真实改动命中 `on.push.paths` 才会启动。文档单独修改、空提交、dummy 文件、无关改动都不会触发；严禁为触发 CI 人为制造改动。若当前没有真实必要代码/测试变更，且没有可用 dispatch，才报告客观阻塞，不得伪造运行。
 - 推送后立即按**精确提交 SHA + event=push**查询 Actions，核对 workflow ID/path；再持续跟踪 jobs、结论和报告 artifact。旧 SHA 的 run 不能代替当前 SHA。
@@ -144,7 +144,7 @@ These instructions are persistent requirements for all future work on this repos
 - Confirm startup by querying workflow runs for the exact pushed commit SHA with event `push`, then verify the run's workflow ID/path is 448736911 / `.github/workflows/legado-stage1-tests.yml`. Track its jobs, conclusion and uploaded evidence. A historical run or a run for another SHA is not evidence for the current source.
 - Keep the first layer limited to `:integration-contract:test`, pinned Rhino artifact/source integrity checks and `:app:testDebugUnitTest`. Never trigger the separate second-layer workflow as part of this procedure. Do not modify workflow definitions, access servers, build APKs, or touch the original APK/data to obtain a run.
 
-- **用户确认的两层验证边界（2026-12-22）：** 第三类六项作为一个整体完成源码审查与修复后，只执行一次第一层验证。第一层仅包括 implemented-function/contract tests、固定版本 Rhino dependency verification、restricted Rhino host tests 和第三类 app unit tests（`:integration-contract:test`、Rhino artifact/source 校验、`:app:testDebugUnitTest`）。Room KSP/schema export、API 35 Room instrumentation 及其他额外验收全部归第二层，不得作为第一层阻塞条件。第一层与第二层必须使用分离的工作流；第二层不得随第一层自动启动。
+- **用户确认的两层验证边界（2026-12-22）：** 第三类六项作为一个整体完成源码审查与修复后，只执行一次第一层验证。第一层仅包括 implemented-function/contract tests、固定版本 Rhino dependency verification、restricted Rhino host tests 和第三类 app unit tests（`:integration-contract:test`、Rhino artifact/source 校验、`:app:testDebugUnitTest`）。Room KSP/schema export、API 35 Room instrumentation 及其他额外验收全部归第二层，不得作为第一层阻塞条件。第一层与第二层必须使用分离的工作流；第二层两条工作流均仅手动触发，不得随第一层自动启动。
 
 ## 五大类边界与第三类六项顺序的强制消歧（优先级高于聊天上下文）
 
