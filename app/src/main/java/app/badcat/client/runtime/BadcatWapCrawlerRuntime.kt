@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONTokener
@@ -72,8 +73,9 @@ class BadcatWapCrawlerWebViewPageLoader(
     override suspend fun load(url: String): BadcatWapSiteCrawler.RenderedPage = mutex.withLock {
         val requestedOrigin = originOf(url)
             ?: throw IllegalArgumentException("Crawler URL must be a safe HTTP(S) origin")
-        withTimeout(60_000L) {
-            val view = obtainWebView()
+        try {
+            withTimeout(60_000L) {
+                val view = obtainWebView()
             withContext(Dispatchers.Main.immediate) {
                 suspendCancellableCoroutine { continuation ->
                     var attempts = 0
@@ -177,6 +179,8 @@ class BadcatWapCrawlerWebViewPageLoader(
                     view.loadUrl(url)
                 }
             }
+        } catch (timeout: TimeoutCancellationException) {
+            throw IllegalStateException("Crawler page load timed out", timeout)
         }
     }
 
@@ -317,7 +321,17 @@ class BadcatWapRobotsTxtPolicy(
         val terminal = pattern.endsWith('$')
         val body = if (terminal) pattern.dropLast(1) else pattern
         val regex = body.split('*').joinToString(".*") { Regex.escape(it) }
-        return Regex("^$regex" + if (terminal) Regex.escape("$") else ".*").containsMatchIn(path)
+        val expression = buildString {
+            append('^')
+            append(regex)
+            if (terminal) append('
+    }
+
+    private fun specificity(pattern: String): Int = pattern.count { it != '*' && it != '$' }
+}
+) else append(".*")
+        }
+        return Regex(expression).containsMatchIn(path)
     }
 
     private fun specificity(pattern: String): Int = pattern.count { it != '*' && it != '$' }
