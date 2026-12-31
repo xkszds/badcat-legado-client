@@ -152,6 +152,7 @@ class BadcatWapProductionChainContractTest {
         val registry = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapPageSessionRegistry.kt").readText()
         assertTrue(browser.contains("if (view != null && !url.isNullOrBlank()) captureBadcatWapPage(view, url)"))
         assertTrue(browser.contains("private fun captureBadcatWapPage(view: WebView, url: String)"))
+        assertTrue(browser.contains("(isBadcatWapSearch && BadcatWapSearchPageMatcher.isSupportedSearchPage(url))"))
         assertTrue(browser.contains("BadcatWapPageSessionRegistry.findDetailUrlForChapter(url)"))
         assertTrue(browser.contains("viewModel.parseBadcatWapPage(url, html, fallbackBookName"))
         assertFalse(browser.contains("DEFAULT_WAP_CRAWL_ENTRY_URLS"))

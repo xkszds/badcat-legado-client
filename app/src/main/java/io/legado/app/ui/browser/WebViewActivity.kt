@@ -591,7 +591,6 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             view?.evaluateJavascript(basicJs, null)
             if (isBadcatWapSearch && view != null && !url.isNullOrBlank()) {
                 viewModel.observeBadcatWapNavigation(url)
-                captureBadcatWapPage(view, url)
                 if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url) && wapBridgeDocumentUrl != url) {
                     // A queued evaluateJavascript must never inject into a later document.
                     val generation = wapDocumentGeneration
@@ -640,6 +639,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
 
         private fun captureBadcatWapPage(view: WebView, url: String) {
             if ((!url.startsWith("https://") && !url.startsWith("http://")) ||
+                (isBadcatWapSearch && BadcatWapSearchPageMatcher.isSupportedSearchPage(url)) ||
                 wapPageCaptureDocumentUrl == url || wapPageCaptureInFlightUrl == url
             ) return
             val selected = viewModel.badcatWapPageContext
