@@ -205,7 +205,7 @@ object BadcatWapRuleCandidateAnalyzer {
                 val value = if (element.normalName() == "meta") element.attr("content").trim() else element.text().trim()
                 val minLength = if (field == IdentityField.BOOK_NAME) 2 else 1
                 val maxLength = if (field == IdentityField.BOOK_NAME) 120 else 80
-                if (value.length !in minLength..maxLength || value.any { it == '\\n' || it == '\\r' }) continue
+                if (value.length !in minLength..maxLength || value.any { it == '\n' || it == '\r' }) continue
                 if (value.lowercase() in setOf("首页", "目录", "最新章节", "作者", "未知", "佚名", "none", "null")) continue
                 val xpath = absoluteXPath(element) ?: continue
                 val rule = BadcatPpRule(ruleTypeValue = BadcatPpRuleType.XPATH.wireValue, pageRule = xpath)

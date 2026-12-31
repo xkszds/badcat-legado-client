@@ -1,3 +1,12 @@
+# 第五类专属编号102｜第一层 CI 编译阻塞修复记录（2027-01-01）
+
+- 首次第一层运行 #649（commit d2312a1）在 integration-contract 的 Kotlin 编译阶段失败，尚未运行 app JVM 单元测试。
+- 失败点是既有 BadcatWapRuleCandidateAnalyzer.kt 将换行/回车字符写成了双重转义字符字面量，Kotlin 报 Unsupported escape sequence；本次修正为合法的 '\\n' / '\\r' 字符转义。
+- 同步修正 WAP 生产链源码契约测试，使其检查可取消解析上下文 parseContext，以及章节分页实际页面 URL pageUrl；原测试仍断言旧参数，若不更新会在 app 测试阶段误报。
+- 本次只提交一次后续修正，触发第一层唯一 workflow 重新验证；不启动第二层，不访问小说网站或停用服务器。后续结果以新提交 SHA 的 workflow 为准。
+
+---
+
 # 第五类专属编号 102｜恢复并接入有界自动多网站小说探索（2027-01-01）
 
 - 以当前 main 的 569dcd4 为基线，重新审查历史分支的自动探索实现后，将缺失的功能适配回 main；没有把历史分支直接覆盖到当前源码。

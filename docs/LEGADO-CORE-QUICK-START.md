@@ -1,13 +1,13 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 开发主线：main；本轮基线：569dcd4c937919c461338c3253bf2c41001edb1b；第五类上一编号101，本轮登记102，下一编号103。
-- 本轮恢复并接入入口驱动的有界自动网站探索：20个默认小说站首页入口，独立 WebView 会话，站内自动发现详情/目录/章节，自动调用 WAP PPRule 学习链；不要求手工提供页面样本或逐站 XPath。
-- 每站默认120页、深度3、15分钟、至少2秒间隔、4 MiB DOM、300链接/页；robots 与 origin/redirect 门禁；批次最多50站；可停止，解析/学习收到取消信号。
-- WAP DOM 搜索链与 Legado JS/raw-response 书源链继续独立；目录仍按单响应静态 listRule；只允许显式同源章节下一页拼接。
-- 本地 Gradle/JUnit/Android 构建未运行；提交后只跟踪第一层唯一 workflow。API28/API35/Room API35、真实 Android WebView→Canvas 和20站实测未完成。
-- 不访问停用项目服务器，不修改原版 APK/DEX/原始数据。
+- 开发主线：main；本轮任务102自动探索实现提交 d2312a1308b36e75164fff804eac42e5132d845c；当前追加第一层 CI 编译修正。
+- 20个小说网站首页作为入口种子；应用自动发现详情、目录、章节，不要求人工提供页面样本或逐站 XPath。每站默认120页、深度3、15分钟、至少2秒间隔、4 MiB DOM、300链接/页；robots、origin/redirect 门禁和停止取消已接入。
+- WAP DOM 搜索链独立接入 PPRule 学习/跨页验证；Legado JS/raw-response 书源链保持独立；目录仍按单响应规则，不推测多响应分页。
+- 首次第一层 CI #649 在 integration-contract 编译阶段因既有字符转义错误失败，app 测试未运行；本次修复编译阻塞并同步更新旧源码契约断言，新的第一层结果待跟踪。
+- 真实 Android WebView→Canvas 和20站实测仍未完成；不访问停用项目服务器，不修改原版 APK/DEX/原始数据。
 
 ---
+
 
 # 第五类专属编号 101｜同 URL 重载时旧 DOM 回调不得清除新 generation 的抓取状态（2027-01-01）
 
