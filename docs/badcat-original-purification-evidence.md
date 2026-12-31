@@ -458,3 +458,11 @@ The Android runtime and source integration are implemented but have not yet been
 - The active same-origin check is retained as `BadcatWapChapterUrlPolicy`; it enforces HTTP(S), no URL credentials, same scheme/Host/effective port, and rejects target fragments. It does not discover or fetch continuation pages.
 - A standalone chapter uses a one-chapter in-memory session. Previous/next chapter controls remain disabled; expired/missing session, TOC mismatch, missing parsed content, unsupported projection/CSS/layout, and Canvas failure use visible unavailable states. No reader WebView fallback is restored.
 - No original novel `nextPageRule` / `pageJs` behavior or continuation request context is inferred. This is source-level review only; regression sources, Gradle/JUnit, Android build and real WebView-to-Canvas acceptance remain NOT RUN. No external site/server, original APK/DEX/data, workflow or CI was accessed/modified/triggered.
+
+
+## WAP TOC candidate URL de-duplication parity｜2027-01-01
+
+- The recovered novel `TransEngine.transList` path and current `BadcatWapPageParser.parseNovelToc` resolve hrefs against the current detail URL before first-occurrence de-duplication. Candidate discovery and verification previously de-duplicated by raw href spelling.
+- Repeated chapter anchors and relative/absolute href variants could therefore inflate a candidate's chapter count; exact repeated href nodes could also make the XPath selected-node count disagree with the raw-href unique count and reject an otherwise usable TOC container.
+- Candidate discovery, short-list checks, XPath hit counting and two-detail-page verification now share a bounded safe resolved-URL identity: HTTP(S), no credentials, same normalized Host, and existing self/fragment exclusions. This changes only the auto-generated TOC candidate analysis; static PPRule parsing semantics remain unchanged.
+- Regression source covers duplicate hrefs and relative/absolute URL variants while preserving first-occurrence title behavior in the production TOC parser. Source-only review; Kotlin/JUnit and Android/WebView acceptance NOT RUN. No external site/server, original APK/DEX/data, workflow or CI was accessed or modified.

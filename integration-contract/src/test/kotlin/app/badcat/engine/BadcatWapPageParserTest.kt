@@ -114,6 +114,7 @@ class BadcatWapPageParserTest {
             """
             <a class='chapter' href='../c/1'>第一章</a>
             <a class='chapter' href='../c/1'>重复第一章</a>
+            <a class='chapter' href='https://book.example/c/1'>绝对地址重复第一章</a>
             <a class='chapter' href='/c/2'>第二章</a>
             """.trimIndent(),
         )

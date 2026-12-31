@@ -128,6 +128,31 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun deduplicatesTocCandidateCountsByResolvedChapterUrl() {
+        fun detail(url: String): SourceDocument {
+            val links = """
+                <li><a href="/chapter/1">第一章</a></li>
+                <li><a href="/chapter/1">第一章重复入口</a></li>
+                <li><a href="https://book.example/chapter/1">第一章绝对地址重复入口</a></li>
+                <li><a href="/chapter/2">第二章</a></li>
+                <li><a href="/chapter/3">第三章</a></li>
+            """.trimIndent()
+            return SourceDocument(url, "<div class='chapter-list'><ul>$links</ul></div>")
+        }
+
+        val first = detail("https://book.example/book/1")
+        val second = detail("https://book.example/book/2")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(first),
+        ).value.first()
+
+        assertEquals(3, candidate.chapterCount)
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, second)),
+        ).value)
+    }
+
+    @Test
     fun refusesTocVerificationWithOneUrlOrDifferentHosts() {
         val first = SourceDocument("https://book.example/book/1", "<div class='chapters'><a href='/c1'>第一章</a><a href='/c2'>第二章</a><a href='/c3'>第三章</a></div>")
         val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(

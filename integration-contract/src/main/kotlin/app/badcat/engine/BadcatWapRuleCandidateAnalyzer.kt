@@ -84,22 +84,19 @@ object BadcatWapRuleCandidateAnalyzer {
                 if (evaluatedContainers > MAX_TOC_CANDIDATE_EVALUATIONS) break
                 val anchors = container.select("a[href]").filter { anchor ->
                     val title = anchor.text().trim()
-                    if (title.length !in 2..100) return@filter false
-                    val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize() }.getOrNull()
-                        ?: return@filter false
-                    target.scheme?.lowercase() in setOf("http", "https") &&
-                        target.userInfo == null &&
-                        normalizedHost(target.toASCIIString()) == host &&
-                        target.toASCIIString() != base.normalize().toASCIIString() &&
-                        !(target.path == base.path && target.query == base.query && target.fragment != null)
+                    title.length in 2..100 && safeTocTarget(base, anchor.attr("href"), host) != null
                 }
-                val unique = anchors.distinctBy { it.attr("href") }
+                // Match parseNovelToc: distinct chapter count is based on the resolved absolute URL,
+                // not the source href spelling (relative and absolute forms may point to one chapter).
+                val unique = anchors.distinctBy { anchor ->
+                    safeTocTarget(base, anchor.attr("href"), host)
+                }
                 if (unique.isEmpty() || unique.size > 20_000) continue
                 // A one- or two-chapter work may expose only a single explicit reading entry.
                 // Keep this narrow: generic one-link cards must not become a learned TOC.
                 if (unique.size < 3 && unique.any { anchor ->
                     val title = anchor.text().trim()
-                    val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize().toASCIIString() }.getOrNull()
+                    val target = safeTocTarget(base, anchor.attr("href"), host)
                     target == null || !isExplicitChapterEntry(title, target)
                 }) continue
                 val containerPath = absoluteXPath(container) ?: continue
@@ -108,16 +105,12 @@ object BadcatWapRuleCandidateAnalyzer {
                     is EngineResult.Failure -> return result
                     is EngineResult.Success -> result.value
                 }
-                val selectedCount = selected.count { node ->
-                    if (!node.isElement || node.asElement().normalName() != "a") return@count false
+                val selectedCount = selected.mapNotNull { node ->
+                    if (!node.isElement || node.asElement().normalName() != "a") return@mapNotNull null
                     val anchor = node.asElement()
-                    val title = anchor.text().trim()
-                    val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize() }.getOrNull()
-                    title.length in 2..100 && target != null &&
-                        target.scheme?.lowercase() in setOf("http", "https") &&
-                        target.userInfo == null &&
-                        normalizedHost(target.toASCIIString()) == host
-                }
+                    if (anchor.text().trim().length !in 2..100) return@mapNotNull null
+                    safeTocTarget(base, anchor.attr("href"), host)
+                }.distinct().size
                 if (selectedCount != unique.size) continue
                 val confidence = (0.55 + unique.size.coerceAtMost(20) / 100.0 + 0.20)
                     .coerceAtMost(0.95)
@@ -165,21 +158,16 @@ object BadcatWapRuleCandidateAnalyzer {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
-            val valid = selected.filter { node ->
-                if (!node.isElement || node.asElement().normalName() != "a") return@filter false
+            val valid = selected.mapNotNull { node ->
+                if (!node.isElement || node.asElement().normalName() != "a") return@mapNotNull null
                 val anchor = node.asElement()
-                val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize() }.getOrNull()
-                anchor.text().trim().length in 2..100 && target != null &&
-                    target.scheme?.lowercase() in setOf("http", "https") &&
-                    target.userInfo == null &&
-                    target.toASCIIString() != base.normalize().toASCIIString() &&
-                    !(target.path == base.path && target.query == base.query && target.fragment != null) &&
-                    normalizedHost(target.toASCIIString()) == hosts.single()
-            }.distinctBy { it.asElement().attr("href") }
+                if (anchor.text().trim().length !in 2..100) return@mapNotNull null
+                safeTocTarget(base, anchor.attr("href"), hosts.single())?.let { target -> anchor to target }
+            }.distinctBy { it.second }.map { it.first }
             val requiredCount = candidate.chapterCount.coerceAtMost(3)
             if (valid.size < requiredCount) return EngineResult.Success(false)
             if (candidate.chapterCount < 3 && valid.any { anchor ->
-                val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize().toASCIIString() }.getOrNull()
+                val target = safeTocTarget(base, anchor.attr("href"), hosts.single())
                 target == null || !isExplicitChapterEntry(anchor.text().trim(), target)
             }) return EngineResult.Success(false)
         }
@@ -413,6 +401,21 @@ object BadcatWapRuleCandidateAnalyzer {
         coroutineContext?.ensureActive()
         return EngineResult.Success(true)
     }
+
+    /**
+     * Resolve and validate a candidate TOC href using the same URL identity that the
+     * novel TransList adapter stores. The returned string is also the de-duplication key.
+     */
+    private fun safeTocTarget(base: URI, href: String, expectedHost: String): String? = runCatching {
+        val target = base.resolve(URI(href)).normalize()
+        val resolved = target.toASCIIString()
+        if (target.scheme?.lowercase() !in setOf("http", "https") ||
+            target.rawUserInfo != null ||
+            normalizedHost(resolved) != expectedHost ||
+            resolved == base.normalize().toASCIIString() ||
+            (target.path == base.path && target.query == base.query && target.fragment != null)
+        ) null else resolved
+    }.getOrNull()
 
     /**
      * Small works sometimes expose only one "Start reading" entry instead of a chapter list.
