@@ -1,3 +1,12 @@
+# 第五类专属编号 87｜修正 IPv6/端口回归测试编译错误并重新验证（2026-12-31）
+
+- 编号86提交 `944f9cb0e5a1de9be2c1ca81bda3238dc0c519f6` 的第一层 Run #645（`52971549865`）已失败；日志确认失败发生在 `:integration-contract:compileTestKotlin`，三个参数被错误传给 Kotlin 的 `assertEquals`，导致将说明字符串和错误码按 Double 参数重载解析。集成测试本身未执行，App JVM 阶段被跳过，且无测试报告 artifact。
+- 修复：非法 URL 断言改为与同文件既有测试一致的两参数形式，直接断言 `EngineErrorCode.INVALID_SOURCE` 与 `Failure.code`。不改生产 Host 解析、不改变预期错误分类，不删除 IPv6/zone ID/端口/scheme 用例。
+- 本编号只修复回归测试编译问题并同步登记；不修改 PPRule 资产、生产规则、WAP 链、Legado JS 链或 workflow。新 SHA 应只触发一条第一层 push CI；第二层 API28/35 与 Room API35 不启动。待新 SHA 第一层实际结果，不预先宣称通过。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。下一编号88。
+
+---
+
 # 第五类专属编号 86｜补齐 PPRule Host 选择的 IPv6 与端口边界回归（2026-12-31）
 
 - 基线 main：`b907cb87fce480c0d293f0835de736daa3d9ab76`；编号85已记录 Run #644 第一层 3,134 项测试全部通过。

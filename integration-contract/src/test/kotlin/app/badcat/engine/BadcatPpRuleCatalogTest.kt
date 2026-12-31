@@ -250,7 +250,6 @@ class BadcatPpRuleCatalogTest {
             "file://reader.example/chapter",
         )) {
             assertEquals(
-                "Expected invalid authority to be rejected: $invalid",
                 EngineErrorCode.INVALID_SOURCE,
                 assertIs<EngineResult.Failure>(catalog.selectForUrl(invalid)).code,
             )
