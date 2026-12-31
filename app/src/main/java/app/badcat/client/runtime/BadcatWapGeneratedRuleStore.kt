@@ -29,9 +29,14 @@ object BadcatWapGeneratedRuleStore {
         val document: SourceDocument,
         val candidate: BadcatWapRuleCandidateAnalyzer.TocCandidate,
     )
+    private data class PendingIdentity(
+        val document: SourceDocument,
+        val candidate: BadcatWapRuleCandidateAnalyzer.IdentityCandidate,
+    )
 
     private val pendingContent = LinkedHashMap<String, PendingContent>(MAX_PENDING_HOSTS, 0.75f, true)
     private val pendingToc = LinkedHashMap<String, PendingToc>(MAX_PENDING_HOSTS, 0.75f, true)
+    private val pendingIdentity = LinkedHashMap<String, PendingIdentity>(MAX_PENDING_HOSTS * 2, 0.75f, true)
 
     fun loadVerifiedContentRule(context: Context, url: String): EngineResult<BadcatPpRule?> =
         loadVerifiedRule(context, url, toc = false)
@@ -64,6 +69,94 @@ object BadcatWapGeneratedRuleStore {
             EngineResult.Success(BadcatPpRule(ruleTypeValue = 1, pageRule = record.getString("xpath")))
         } catch (error: Exception) {
             EngineResult.Failure(EngineErrorCode.PARSE, "Verified WAP rule overlay is malformed", error)
+        }
+    }
+
+    fun loadVerifiedIdentityRule(
+        context: Context,
+        url: String,
+        field: BadcatWapRuleCandidateAnalyzer.IdentityField,
+    ): EngineResult<BadcatPpRule?> {
+        val host = BadcatWapRuleCandidateAnalyzer.normalizedHost(url)
+            ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Generated WAP identity lookup requires a safe HTTP(S) URL")
+        return loadVerifiedRuleByKey(context, url, identityStorageKey(host, field))
+    }
+
+    /** Two distinct detail pages must confirm each generated identity selector before activation. */
+    fun observeIdentitySample(
+        context: Context,
+        document: SourceDocument,
+        field: BadcatWapRuleCandidateAnalyzer.IdentityField,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<BadcatPpRule?> {
+        coroutineContext?.ensureActive()
+        val host = safeSampleHost(document)
+            ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP identity learning requires a safe HTTP(S) detail URL")
+        val discovered = BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(document, field, 1, coroutineContext)
+        val candidate = (discovered as? EngineResult.Success)?.value?.firstOrNull()
+        val pendingKey = identityStorageKey(host, field)
+        synchronized(lock) {
+            coroutineContext?.ensureActive()
+            val previous = pendingIdentity[pendingKey]
+            if (previous == null || previous.document.url == document.url) {
+                if (candidate != null && previous?.document?.url != document.url) {
+                    pendingIdentity[pendingKey] = PendingIdentity(document, candidate)
+                    trimPending(pendingIdentity)
+                }
+                return EngineResult.Success(null)
+            }
+            val verified = BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(
+                previous.candidate, listOf(previous.document, document), coroutineContext,
+            )
+            if (verified !is EngineResult.Success || !verified.value) {
+                if (candidate != null) pendingIdentity[pendingKey] = PendingIdentity(document, candidate)
+                else pendingIdentity.remove(pendingKey)
+                return EngineResult.Success(null)
+            }
+            coroutineContext?.ensureActive()
+            persistVerifiedRule(
+                context = context,
+                host = host,
+                key = pendingKey,
+                xpath = previous.candidate.xpath,
+                confidence = previous.candidate.confidence,
+                firstUrl = previous.document.url,
+                secondUrl = document.url,
+            )?.let { return EngineResult.Failure(EngineErrorCode.PARSE, it) }
+            pendingIdentity.remove(pendingKey)
+            return EngineResult.Success(previous.candidate.rule)
+        }
+    }
+
+    fun invalidateVerifiedIdentityRule(
+        context: Context,
+        url: String,
+        field: BadcatWapRuleCandidateAnalyzer.IdentityField,
+    ): Boolean {
+        val host = BadcatWapRuleCandidateAnalyzer.normalizedHost(url) ?: return false
+        return context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .edit().remove(identityStorageKey(host, field)).commit()
+    }
+
+    private fun loadVerifiedRuleByKey(context: Context, url: String, key: String): EngineResult<BadcatPpRule?> {
+        return try {
+            val raw = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .getString(key, null) ?: return EngineResult.Success(null)
+            if (raw.length > MAX_RECORD_CHARS) return EngineResult.Success(null)
+            val record = JSONObject(raw)
+            val host = BadcatWapRuleCandidateAnalyzer.normalizedHost(url) ?: return EngineResult.Success(null)
+            val samples = record.optJSONArray("sampleUrls") ?: return EngineResult.Success(null)
+            val sampleUrls = (0 until samples.length()).map { samples.optString(it) }
+            if (record.optInt("version") != VERSION || !record.optBoolean("verified") ||
+                record.optString("host") != host || record.optString("xpath").isBlank() ||
+                record.optString("xpath").length > MAX_XPATH_CHARS || sampleUrls.size < 2 ||
+                sampleUrls.distinct().size < 2 || sampleUrls.any {
+                    it.length > MAX_SAMPLE_URL_CHARS || BadcatWapRuleCandidateAnalyzer.normalizedHost(it) != host
+                }
+            ) return EngineResult.Success(null)
+            EngineResult.Success(BadcatPpRule(ruleTypeValue = 1, pageRule = record.getString("xpath")))
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE, "Verified WAP identity overlay is malformed", error)
         }
     }
 
@@ -201,6 +294,9 @@ object BadcatWapGeneratedRuleStore {
 
     private fun storageKey(host: String, toc: Boolean): String = if (toc) "$host#toc" else host
 
+    private fun identityStorageKey(host: String, field: BadcatWapRuleCandidateAnalyzer.IdentityField): String =
+        "$host#identity-${if (field == BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME) "name" else "author"}"
+
     private fun <T> trimPending(values: LinkedHashMap<String, T>) {
         while (values.size > MAX_PENDING_HOSTS) {
             val iterator = values.entries.iterator()
@@ -214,6 +310,7 @@ object BadcatWapGeneratedRuleStore {
         synchronized(lock) {
             pendingContent.clear()
             pendingToc.clear()
+            pendingIdentity.clear()
         }
     }
 }

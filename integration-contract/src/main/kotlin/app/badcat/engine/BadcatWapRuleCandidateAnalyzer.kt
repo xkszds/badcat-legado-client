@@ -153,6 +153,119 @@ object BadcatWapRuleCandidateAnalyzer {
         return EngineResult.Success(true)
     }
 
+    enum class IdentityField { BOOK_NAME, AUTHOR }
+
+    data class IdentityCandidate(
+        val field: IdentityField,
+        val rule: BadcatPpRule,
+        val confidence: Double,
+        val value: String,
+        val xpath: String,
+    )
+
+    /** Discover conservative book-name/author scalar selectors from a detail DOM. */
+    fun discoverIdentityCandidates(
+        document: SourceDocument,
+        field: IdentityField,
+        limit: Int = 5,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<IdentityCandidate>> {
+        coroutineContext?.ensureActive()
+        if (document.body.length > MAX_DOCUMENT_CHARS || limit !in 1..10) return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE, "WAP identity candidate analysis exceeds configured limits",
+        )
+        if (normalizedHost(document.url) == null) return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE, "WAP identity analysis requires a safe HTTP(S) detail URL",
+        )
+        return try {
+            val parsed = Jsoup.parse(document.body, document.url)
+            val elements = parsed.getAllElements()
+            if (elements.size > MAX_ELEMENTS) return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE, "WAP identity DOM contains too many elements",
+            )
+            val candidates = ArrayList<IdentityCandidate>()
+            var evaluated = 0
+            for (element in elements) {
+                coroutineContext?.ensureActive()
+                if (element.normalName() !in setOf("h1", "h2", "title", "meta", "span", "div", "a", "strong", "p")) continue
+                if (isExcluded(element)) continue
+                val marker = listOf(element.id(), element.className(), element.attr("itemprop"),
+                    element.attr("property"), element.attr("name")).joinToString(" ").lowercase()
+                val semantic = when (field) {
+                    IdentityField.BOOK_NAME -> element.normalName() == "h1" ||
+                        (element.normalName() == "meta" && element.attr("property").equals("og:title", true)) ||
+                        marker.contains("book-title") || marker.contains("novel-title") || marker.contains("bookname")
+                    IdentityField.AUTHOR -> (element.normalName() == "meta" &&
+                        (element.attr("name").equals("author", true) || element.attr("property").equals("book:author", true))) ||
+                        marker.contains("author") || marker.contains("writer")
+                }
+                if (!semantic) continue
+                evaluated++
+                if (evaluated > 128) break
+                val value = if (element.normalName() == "meta") element.attr("content").trim() else element.text().trim()
+                val minLength = if (field == IdentityField.BOOK_NAME) 2 else 1
+                val maxLength = if (field == IdentityField.BOOK_NAME) 120 else 80
+                if (value.length !in minLength..maxLength || value.any { it == '\\n' || it == '\\r' }) continue
+                if (value.lowercase() in setOf("首页", "目录", "最新章节", "作者", "未知", "佚名", "none", "null")) continue
+                val xpath = absoluteXPath(element) ?: continue
+                val rule = BadcatPpRule(ruleTypeValue = BadcatPpRuleType.XPATH.wireValue, pageRule = xpath)
+                val extracted = BadcatPpRuleEvaluator.extractScalar(document, rule, coroutineContext)
+                if (extracted !is EngineResult.Success || extracted.value?.trim() != value) continue
+                val confidence = when {
+                    element.normalName() == "meta" && (element.attr("property") == "og:title" || element.attr("name") == "author") -> 0.98
+                    element.normalName() == "h1" && field == IdentityField.BOOK_NAME -> 0.95
+                    marker.contains("book-title") || marker.contains("author") -> 0.90
+                    else -> 0.75
+                }
+                candidates += IdentityCandidate(field, rule, confidence, value, xpath)
+            }
+            val ranked = candidates.distinctBy { it.xpath }.sortedByDescending { it.confidence }.take(limit)
+            if (ranked.isEmpty()) EngineResult.Failure(
+                EngineErrorCode.NOT_FOUND, "No semantic WAP ${field.name.lowercase()} selector was found",
+            ) else EngineResult.Success(ranked)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE, "WAP identity candidate analysis failed", error)
+        }
+    }
+
+    /** Identity XPath must produce a plausible scalar on two distinct detail pages of one Host. */
+    fun verifyIdentityCandidate(
+        candidate: IdentityCandidate,
+        samples: List<SourceDocument>,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<Boolean> {
+        coroutineContext?.ensureActive()
+        if (samples.size < 2 || samples.map { it.url }.distinct().size < 2) return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE, "A generated WAP identity rule requires two distinct detail-page samples",
+        )
+        val hosts = samples.map { normalizedHost(it.url) ?: return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE, "WAP identity verification requires safe HTTP(S) samples",
+        ) }.distinct()
+        if (hosts.size != 1) return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE, "WAP identity samples must share one exact Host",
+        )
+        for (sample in samples) {
+            coroutineContext?.ensureActive()
+            if (sample.body.length > MAX_DOCUMENT_CHARS) return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE, "WAP identity sample exceeds the configured document size limit",
+            )
+            val value = when (val result = BadcatPpRuleEvaluator.extractScalar(sample, candidate.rule, coroutineContext)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value?.trim()
+            }
+            val minLength = if (candidate.field == IdentityField.BOOK_NAME) 2 else 1
+            val maxLength = if (candidate.field == IdentityField.BOOK_NAME) 120 else 80
+            if (value.isNullOrBlank() || value.length !in minLength..maxLength ||
+                value.any { it == '\\n' || it == '\\r' } ||
+                value.lowercase() in setOf("首页", "目录", "最新章节", "作者", "未知", "佚名", "none", "null")
+            ) return EngineResult.Success(false)
+        }
+        coroutineContext?.ensureActive()
+        return EngineResult.Success(true)
+    }
+
     fun discoverContentCandidates(
         document: SourceDocument,
         limit: Int = 5,

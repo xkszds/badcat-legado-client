@@ -34,10 +34,12 @@ import app.badcat.client.runtime.BadcatWapSearchBundleStore
 import app.badcat.client.runtime.BadcatPpRuleCatalogStore
 import app.badcat.client.runtime.BadcatWapGeneratedRuleStore
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
+import app.badcat.engine.BadcatPpRuleEvaluator
 import app.badcat.engine.BadcatWapPageParser
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.CssChapterContentParser
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 class WebViewModel(application: Application) : BaseViewModel(application) {
     var source: BaseSource? = null
@@ -84,8 +86,49 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             val host = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.normalizedHost(url)
                 ?: throw NoStackTraceException("Detail URL has no safe HTTP(S) Host")
             val baseConfig = staticConfig ?: app.badcat.engine.BadcatPpConfigItem(host = host)
+            var identityConfig = baseConfig
+            val identityFields = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.values()
+            for (field in identityFields) {
+                currentCoroutineContext().ensureActive()
+                val configuredRule = if (field == app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME) {
+                    baseConfig.bookNameRule
+                } else baseConfig.authorRule
+                if (configuredRule != null) {
+                    val configuredValue = BadcatPpRuleEvaluator.extractScalar(
+                        document, configuredRule, currentCoroutineContext(),
+                    )
+                    if (configuredValue is EngineResult.Success && !configuredValue.value.isNullOrBlank()) continue
+                }
+                var generatedRule = when (val result = BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule(
+                    context, url, field,
+                )) {
+                    is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+                if (generatedRule == null) {
+                    generatedRule = when (val result = BadcatWapGeneratedRuleStore.observeIdentitySample(
+                        context, document, field, currentCoroutineContext(),
+                    )) {
+                        is EngineResult.Failure -> null
+                        is EngineResult.Success -> result.value
+                    }
+                } else {
+                    val generatedValue = BadcatPpRuleEvaluator.extractScalar(
+                        document, generatedRule, currentCoroutineContext(),
+                    )
+                    if (generatedValue !is EngineResult.Success || generatedValue.value.isNullOrBlank()) {
+                        BadcatWapGeneratedRuleStore.invalidateVerifiedIdentityRule(context, url, field)
+                        generatedRule = null
+                    }
+                }
+                if (generatedRule != null) {
+                    identityConfig = if (field == app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME) {
+                        identityConfig.copy(bookNameRule = generatedRule)
+                    } else identityConfig.copy(authorRule = generatedRule)
+                }
+            }
             val initial = when (val parsed = BadcatWapPageParser.parsePage(
-                document, baseConfig, fallbackBookName, currentCoroutineContext(), fallbackAuthor,
+                document, identityConfig, fallbackBookName, currentCoroutineContext(), fallbackAuthor,
             )) {
                 is EngineResult.Failure -> throw NoStackTraceException(parsed.message)
                 is EngineResult.Success -> parsed.value
@@ -101,7 +144,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 if (generatedTocRule != null) {
                     generatedSnapshot = when (val parsed = BadcatWapPageParser.parsePage(
                         document,
-                        baseConfig.copy(listRule = generatedTocRule),
+                        identityConfig.copy(listRule = generatedTocRule),
                         fallbackBookName,
                         currentCoroutineContext(),
                         fallbackAuthor,

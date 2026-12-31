@@ -105,4 +105,32 @@ class BadcatWapGeneratedRuleStoreTest {
             .getString("book.example", "").orEmpty()
         assertFalse(persisted.contains("正文段落"))
     }
+    @Test
+    fun persistsBookNameAndAuthorIdentityRulesOnlyAfterTwoDetailSamples() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+        preferences.edit().remove("identity.example#identity-name")
+            .remove("identity.example#identity-author").commit()
+        BadcatWapGeneratedRuleStore.clearForTests()
+        fun detail(url: String, name: String, author: String) = SourceDocument(
+            url,
+            """<html><body><h1 class="book-title">$name</h1><span class="author">$author</span></body></html>""",
+        )
+        val fieldName = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME
+        val fieldAuthor = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.AUTHOR
+        val first = detail("https://identity.example/book/1", "第一本小说", "作者甲")
+        assertNull((BadcatWapGeneratedRuleStore.observeIdentitySample(context, first, fieldName) as EngineResult.Success).value)
+        assertNull((BadcatWapGeneratedRuleStore.observeIdentitySample(context, first, fieldAuthor) as EngineResult.Success).value)
+        assertNull((BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule(context, first.url, fieldName) as EngineResult.Success).value)
+        val second = detail("https://identity.example/book/2", "第二本小说", "作者乙")
+        val learnedName = (BadcatWapGeneratedRuleStore.observeIdentitySample(context, second, fieldName) as EngineResult.Success).value
+        val learnedAuthor = (BadcatWapGeneratedRuleStore.observeIdentitySample(context, second, fieldAuthor) as EngineResult.Success).value
+        assertNotNull(learnedName)
+        assertNotNull(learnedAuthor)
+        assertEquals(learnedName?.pageRule,
+            (BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule(context, second.url, fieldName) as EngineResult.Success).value?.pageRule)
+        assertEquals(learnedAuthor?.pageRule,
+            (BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule(context, second.url, fieldAuthor) as EngineResult.Success).value?.pageRule)
+    }
+
 }

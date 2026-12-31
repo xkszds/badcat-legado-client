@@ -162,4 +162,50 @@ class BadcatWapRuleCandidateAnalyzerTest {
         )
         assertIs<EngineResult.Failure>(BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(navigation))
     }
+    @Test
+    fun discoversAndVerifiesBookNameAndAuthorSelectorsAcrossDetailPages() {
+        fun detail(url: String, name: String, author: String) = SourceDocument(
+            url,
+            """<html><body><h1 class="book-title">$name</h1><span class="author">$author</span></body></html>""",
+        )
+        val first = detail("https://book.example/book/1", "第一本小说", "作者甲")
+        val second = detail("https://book.example/book/2", "第二本小说", "作者乙")
+        val nameCandidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.IdentityCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(
+                first, BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME,
+            ),
+        ).value.first()
+        assertTrue(nameCandidate.xpath.contains("h1"))
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(nameCandidate, listOf(first, second)),
+        ).value)
+
+        val authorCandidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.IdentityCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(
+                first, BadcatWapRuleCandidateAnalyzer.IdentityField.AUTHOR,
+            ),
+        ).value.first()
+        assertTrue(authorCandidate.xpath.contains("span"))
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(authorCandidate, listOf(first, second)),
+        ).value)
+    }
+
+    @Test
+    fun rejectsIdentityVerificationAcrossHostsOrRepeatedDetailUrl() {
+        val first = SourceDocument("https://book.example/book/1", """<h1 class="book-title">第一本小说</h1>""")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.IdentityCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(
+                first, BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME,
+            ),
+        ).value.first()
+        assertIs<EngineResult.Failure>(
+            BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(candidate, listOf(first, first)),
+        )
+        val other = SourceDocument("https://other.example/book/2", """<h1 class="book-title">第二本小说</h1>""")
+        assertIs<EngineResult.Failure>(
+            BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(candidate, listOf(first, other)),
+        )
+    }
+
 }
