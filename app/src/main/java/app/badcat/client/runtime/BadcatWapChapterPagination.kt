@@ -12,6 +12,12 @@ internal object BadcatWapChapterPagination {
     private const val MAX_PAGE_URL_CHARS = 16 * 1024
     private const val MAX_MERGED_TEXT_CHARS = 4 * 1024 * 1024
 
+    fun isSameOriginPage(pageUrl: String, chapterUrl: String): Boolean {
+        val page = safeUri(pageUrl) ?: return false
+        val chapter = safeUri(chapterUrl) ?: return false
+        return isSafeSameOrigin(page, chapter)
+    }
+
     fun findNextPageUrl(pageUrl: String, html: String, chapterUrls: Set<String>): String? {
         if (html.length > MAX_MERGED_TEXT_CHARS) return null
         val base = safeUri(pageUrl) ?: return null
@@ -52,7 +58,7 @@ internal object BadcatWapChapterPagination {
             },
             linkAnchorsComplete = previous.linkAnchorsComplete && next.linkAnchorsComplete,
             documentAnchors = previous.documentAnchors + next.documentAnchors.map {
-                it.copy(textOffsetUtf16 = it.textOffsetUtf16 + offset)
+                it.copy(id = "page:$pageIndex:${it.id}", textOffsetUtf16 = it.textOffsetUtf16 + offset)
             },
             documentAnchorsComplete = previous.documentAnchorsComplete && next.documentAnchorsComplete,
         )
