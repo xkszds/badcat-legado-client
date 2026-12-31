@@ -74,7 +74,8 @@ class BadcatWapCrawlerWebViewPageLoader(
     override suspend fun load(url: String): BadcatWapSiteCrawler.RenderedPage = mutex.withLock {
         val requestedOrigin = originOf(url)
             ?: throw IllegalArgumentException("Crawler URL must be a safe HTTP(S) origin")
-        val permittedOrigins = allowedOrigins.mapNotNull(::originOf).toSet() + requestedOrigin
+        val configuredOrigins = allowedOrigins.mapNotNull(::originOf).toSet()
+        val permittedOrigins = if (configuredOrigins.isEmpty()) setOf(requestedOrigin) else configuredOrigins
         require(requestedOrigin in permittedOrigins) { "Crawler URL origin is outside the configured site allowlist" }
         val permittedOrigins = (allowedOrigins.mapNotNull(::normalizeOrigin).toSet() + requestedOrigin)
         require(requestedOrigin in permittedOrigins) { "Crawler URL origin is outside the configured site allowlist" }
