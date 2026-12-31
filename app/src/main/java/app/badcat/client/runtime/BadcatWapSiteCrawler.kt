@@ -131,7 +131,15 @@ class BadcatWapSiteCrawler(
                     }
                     val type = classify(document, finalUrl)
                     counts[type] = (counts[type] ?: 0) + 1
-                    observer.onPage(finalUrl, rendered.html, type)
+                    try {
+                        observer.onPage(finalUrl, rendered.html, type)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Throwable) {
+                        // A learning/parser failure must not stop link discovery for this site.
+                        // Count it, but continue crawling the already-rendered page.
+                        failures++
+                    }
 
                     if (item.depth >= limits.maxDepth || type == PageType.BLOCKED) continue
                     val links = extractLinks(document, origin, limits.maxLinksPerPage)
