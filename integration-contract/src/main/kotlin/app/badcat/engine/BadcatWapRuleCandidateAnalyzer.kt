@@ -1,0 +1,180 @@
+package app.badcat.engine
+
+import java.net.URI
+import kotlinx.coroutines.ensureActive
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import kotlin.coroutines.CoroutineContext
+
+/** Conservative WAP DOM candidate discovery. Candidates remain inactive until multi-page verification. */
+object BadcatWapRuleCandidateAnalyzer {
+    const val MAX_DOCUMENT_CHARS = 4 * 1024 * 1024
+    const val MAX_ELEMENTS = 50_000
+    const val MIN_CONTENT_TEXT_CHARS = 160
+    const val MIN_VERIFICATION_TEXT_CHARS = 120
+    const val MAX_LINK_TEXT_RATIO = 0.35
+
+    data class ContentCandidate(
+        val rule: BadcatPpRule,
+        val confidence: Double,
+        val textLength: Int,
+        val paragraphCount: Int,
+        val linkTextRatio: Double,
+        val xpath: String,
+    )
+
+    fun discoverContentCandidates(
+        document: SourceDocument,
+        limit: Int = 5,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<ContentCandidate>> {
+        coroutineContext?.ensureActive()
+        if (document.body.length > MAX_DOCUMENT_CHARS || limit !in 1..10) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "WAP DOM candidate analysis exceeds configured limits")
+        }
+        if (safeHost(document.url) == null) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP DOM candidate analysis requires a safe HTTP(S) page URL")
+        }
+        return try {
+            val parsed = Jsoup.parse(document.body, document.url)
+            coroutineContext?.ensureActive()
+            val elements = parsed.getAllElements()
+            if (elements.size > MAX_ELEMENTS) {
+                return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "WAP DOM contains too many elements for candidate analysis")
+            }
+            val candidates = ArrayList<ContentCandidate>()
+            for (element in elements) {
+                coroutineContext?.ensureActive()
+                if (element.normalName() !in CONTENT_TAGS || isExcluded(element)) continue
+                val text = element.text().trim()
+                if (text.length < MIN_CONTENT_TEXT_CHARS) continue
+                val paragraphs = element.select("p").size
+                val linkChars = element.select("a").sumOf { it.text().length }
+                val linkRatio = (linkChars.toDouble() / text.length).coerceIn(0.0, 1.0)
+                if (linkRatio > MAX_LINK_TEXT_RATIO) continue
+                val xpath = absoluteXPath(element) ?: continue
+                val selected = when (val result = XPathRuleEvaluator.evaluateNodes(document, xpath, coroutineContext)) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
+                }
+                if (selected.size != 1 || !selected.single().isElement) continue
+                if (selected.single().asElement().text().trim().length < MIN_CONTENT_TEXT_CHARS) continue
+                candidates += ContentCandidate(
+                    rule = BadcatPpRule(ruleTypeValue = BadcatPpRuleType.XPATH.wireValue, pageRule = xpath),
+                    confidence = score(element, text.length, paragraphs, linkRatio),
+                    textLength = text.length,
+                    paragraphCount = paragraphs,
+                    linkTextRatio = linkRatio,
+                    xpath = xpath,
+                )
+            }
+            coroutineContext?.ensureActive()
+            val ranked = candidates.distinctBy { it.xpath }.sortedByDescending { it.confidence }.take(limit)
+            if (ranked.isEmpty()) EngineResult.Failure(
+                EngineErrorCode.NOT_FOUND,
+                "No sufficiently strong novel content container candidate was found",
+            ) else EngineResult.Success(ranked)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            EngineResult.Failure(EngineErrorCode.PARSE, "WAP DOM content candidate analysis failed", error)
+        }
+    }
+
+    /** Verify one XPath on at least two distinct pages from one exact safe host. */
+    fun verifyContentCandidate(
+        candidate: ContentCandidate,
+        samples: List<SourceDocument>,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<Boolean> {
+        coroutineContext?.ensureActive()
+        if (samples.size < 2) return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "A generated WAP content rule requires at least two page samples",
+        )
+        val hosts = samples.map { safeHost(it.url) ?: return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE,
+            "WAP content rule verification requires safe HTTP(S) sample URLs",
+        ) }.distinct()
+        if (hosts.size != 1) return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE,
+            "WAP content rule verification samples must share one exact host",
+        )
+        for (sample in samples) {
+            coroutineContext?.ensureActive()
+            if (sample.body.length > MAX_DOCUMENT_CHARS) return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "WAP verification sample exceeds the configured document size limit",
+            )
+            val selected = when (val result = XPathRuleEvaluator.evaluateNodes(sample, candidate.xpath, coroutineContext)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            if (selected.size != 1 || !selected.single().isElement) return EngineResult.Success(false)
+            val element = selected.single().asElement()
+            val textLength = element.text().trim().length
+            if (textLength < MIN_VERIFICATION_TEXT_CHARS) return EngineResult.Success(false)
+            val linkChars = element.select("a").sumOf { it.text().length }
+            if (linkChars.toDouble() / textLength > MAX_LINK_TEXT_RATIO || isExcluded(element)) {
+                return EngineResult.Success(false)
+            }
+        }
+        coroutineContext?.ensureActive()
+        return EngineResult.Success(true)
+    }
+
+    private fun score(element: Element, textLength: Int, paragraphs: Int, linkRatio: Double): Double {
+        val lengthScore = (textLength.toDouble() / 2_000.0).coerceAtMost(1.0) * 0.45
+        val paragraphScore = (paragraphs.toDouble() / 12.0).coerceAtMost(1.0) * 0.25
+        val linkScore = (1.0 - linkRatio / MAX_LINK_TEXT_RATIO).coerceIn(0.0, 1.0) * 0.20
+        val semanticScore = when (element.normalName()) {
+            "article" -> 0.12
+            "main" -> 0.10
+            "section" -> 0.06
+            else -> 0.05
+        }
+        return (lengthScore + paragraphScore + linkScore + semanticScore).coerceIn(0.0, 1.0)
+    }
+
+    private fun isExcluded(element: Element): Boolean {
+        var current: Element? = element
+        while (current != null) {
+            if (current.normalName() in EXCLUDED_TAGS) return true
+            val marker = "\${current.id()} \${current.className()} \${current.attr("role")}".lowercase()
+            if (EXCLUDED_MARKERS.any(marker::contains)) return true
+            current = current.parent()
+        }
+        return false
+    }
+
+    private fun absoluteXPath(element: Element): String? {
+        val path = element.parents().asReversed().filter { it.normalName().isNotBlank() } + element
+        if (path.isEmpty() || path.first().normalName() != "html") return null
+        val segments = ArrayList<String>(path.size)
+        for (node in path) {
+            if (node.normalName() == "html") {
+                segments += "/html[1]"
+            } else {
+                val parent = node.parent() ?: return null
+                val siblings = parent.children().filter { it.normalName() == node.normalName() }
+                val index = siblings.indexOf(node) + 1
+                if (index <= 0) return null
+                segments += "/\${node.normalName()}[$index]"
+            }
+        }
+        return segments.joinToString("").takeIf(String::isNotBlank)
+    }
+
+    private fun safeHost(value: String): String? = runCatching {
+        val uri = URI(value)
+        if (uri.scheme?.lowercase() !in setOf("http", "https") || uri.userInfo != null) return null
+        uri.host?.lowercase()?.takeIf(String::isNotBlank)
+    }.getOrNull()
+
+    private val CONTENT_TAGS = setOf("article", "main", "section", "div")
+    private val EXCLUDED_TAGS = setOf("header", "footer", "nav", "aside", "form", "script", "style", "noscript")
+    private val EXCLUDED_MARKERS = listOf(
+        "nav", "menu", "header", "footer", "sidebar", "recommend", "related",
+        "comment", "advert", "ads", "toolbar", "pagination", "chapter-list",
+    )
+}
