@@ -3,6 +3,7 @@
 - 新增 `BadcatWapLearningPageObserver`：自动发现的详情页/目录页接入现有 `WebViewModel.parseBadcatWapPage`；正文页仅在已发现目录快照包含该精确 URL 时接入 `parseBadcatWapChapter`。继续复用现有静态规则优先、已验证 overlay 和跨页候选学习流程。
 - Observer 只保留当前会话最多8个解析后目录快照，不保留或持久化 HTML/DOM；通用网页标题不作为书名兜底。
 - 新增 `BadcatWapAndroidSiteSessionFactory`，将每站独立 WebView loader、robots policy 与生产学习 Observer 组装为多站调度器的 SiteSession。
+- 新增 `BadcatWapSiteCrawlController`，提供调用方生命周期 Scope 下的启动、停止、重复启动保护与取消传播；尚未由 Activity/UI 调用。
 - 尚未增加 Activity/UI 开始停止入口，也没有 Android 设备执行真实抓取；未验证用户此前列出的20站，不得声称网站自动验证或阅读时规则生效已通过。测试、构建、CI 均 NOT RUN。
 
 ---
