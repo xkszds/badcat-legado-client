@@ -318,7 +318,14 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        binding.root.addView(container, FrameLayout.LayoutParams(1, 1))
+        binding.root.addView(
+            container,
+            0,
+            FrameLayout.LayoutParams(
+                resources.displayMetrics.widthPixels,
+                resources.displayMetrics.heightPixels,
+            ),
+        )
         val factory = BadcatWapAndroidSiteSessionFactory(
             context = this,
             crawlerContainer = container,
