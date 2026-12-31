@@ -124,7 +124,7 @@ object BadcatPpRuleEvaluator {
                             "Badcat novel list XPath must select DOM elements",
                         )
                     }
-                    elements += node.asElement()
+                    elements.add(node.asElement())
                 }
                 coroutineContext?.ensureActive()
                 EngineResult.Success(elements)

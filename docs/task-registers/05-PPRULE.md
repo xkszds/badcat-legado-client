@@ -1,3 +1,13 @@
+# 第五类专属编号 68｜修复第一层验证暴露的 XPath 目录节点集合编译错误（2026-12-31）
+
+- 基线 main：6a4fd9bad59fa4ec7a28c8aad5f0ba5a0d359459；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第五类第一层 Run #624 / Attempt 2（旧提交 SHA 68a153b7f8e8bc1bb5503e19a2d729447dd35813）已由 GitHub Runner 实际执行；`:integration-contract:compileKotlin` 失败于 `BadcatPpRuleEvaluator.kt` 的目录 XPath 节点收集处：对声明为 `ArrayList<Element>` 的可变列表使用 `+=`，Kotlin 解析为不可变 `plus` 赋值，导致 val 重赋值及 `List<Element>` / `ArrayList<Element>` 类型不匹配。后续固定 Rhino 检查与 App JVM 测试因此跳过。
+- 修复：将 `elements += node.asElement()` 改为显式 `elements.add(node.asElement())`。固定上游 `AnalyzeByXPath.getElements()` 使用 `ArrayList<JXNode>.add/addAll` 累积 XPath 结果；本修复仅明确可变列表追加方式，不改变 XPath 选择、节点类型、文档顺序、取消检查或目录结果语义。
+- 现有 `BadcatPpRuleEvaluatorTest.novelListPpRuleReturnsSelectedElementsInDocumentOrder` 已覆盖多节点选择及文档顺序；`novelListPpRuleReturnsEmptyForNoMatchAndFailsClosedForRegex` 覆盖空结果与不支持规则。此次未放宽断言或改变测试范围。
+- 本修复命中第一层 `integration-contract/src/main/**` 路径；与本登记、quick-start 一次原子 main 提交，提交信息不含 CI skip 标记，自动触发唯一第一层验证。第二类 API 28/35 与第二层八大类验收保持手动且本轮未启动。
+- 本条代码修复尚待新提交 SHA 的第一层验证；不得将旧 SHA 的失败运行当作修复后验证结果。未修改 workflow、总完成清单、原版 APK/DEX/原始数据；未访问停用服务器或外部网页；未接入漫画/视频。
+
+---
 # 第五类专属编号 67｜修正段落词典 Set 改造后遗留的过期生产 contract 断言（2026-12-31）
 
 - 基线 main：`498608873b0de9e2f2c98275112fe82af6a43402`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
