@@ -2,7 +2,6 @@ package io.legado.app.ui.browser
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
-import android.text.InputType
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
@@ -14,7 +13,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
 import android.webkit.ConsoleMessage
@@ -26,7 +24,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.addCallback
 import androidx.activity.viewModels
-import androidx.lifecycle.lifecycleScope
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.size
 import io.legado.app.R
@@ -71,10 +68,6 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import app.badcat.client.BadcatWapReaderActivity
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
-import app.badcat.client.runtime.BadcatWapAndroidSiteSessionFactory
-import app.badcat.client.runtime.BadcatWapMultiSiteCrawler
-import app.badcat.client.runtime.BadcatWapSiteCrawlController
-import app.badcat.client.runtime.BadcatWapSiteCrawler
 import app.badcat.engine.BadcatWapBridgeQueueLease
 import app.badcat.engine.BadcatWapBridgeProtocol
 import app.badcat.engine.BadcatWapSearchPageMatcher
@@ -98,33 +91,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         const val EXTRA_BADCAT_WAP_SEARCH = "badcat_wap_search"
         private const val BADCAT_WAP_BRIDGE_ASSET = "badcat/wap/WebViewJavascriptBridge.js"
         private const val MAX_BADCAT_WAP_PAGE_CAPTURE_ATTEMPTS = 5
-        private val DEFAULT_WAP_CRAWL_ENTRY_URLS = listOf(
-            "https://www.qidian.com/",
-            "https://www.jjwxc.net/",
-            "https://www.zongheng.com/",
-            "https://fanqienovel.com/",
-            "https://www.qimao.com/",
-            "https://www.17k.com/",
-            "https://www.faloo.com/",
-            "https://book.sfacg.com/",
-            "https://www.ciweimao.com/",
-            "https://www.changpei.com/",
-            "https://www.shuqi.com/",
-            "https://www.qdmm.com/",
-            "https://www.xxsy.net/",
-            "https://www.zhulang.com/",
-            "https://www.laikan.com/",
-            "https://maodouwenxue.com/",
-            "https://www.biquge456.com/",
-            "https://www.xccwx.com/",
-            "https://www.goodmood.asia/novels",
-            "https://www.tingyuzw.com/",
-        )
     }
 
     private lateinit var pooledWebView: PooledWebView
     private lateinit var currentWebView: WebView
-    private var wapCrawlerController: BadcatWapSiteCrawlController? = null
 
     override val binding by viewBinding(ActivityWebViewBinding::inflate)
     override val viewModel by viewModels<WebViewModel>()
@@ -264,21 +234,12 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             menu.findItem(R.id.menu_delete_source)?.isVisible = true
         }
         menu.findItem(R.id.menu_show_web_log)?.isChecked = sessionShowWebLog
-        val crawling = wapCrawlerController?.isRunning() == true
-        menu.findItem(R.id.menu_badcat_wap_crawl)?.isVisible = !crawling
-        menu.findItem(R.id.menu_badcat_wap_crawl_stop)?.isVisible = crawling
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.menu_web_refresh -> refresh()
-            R.id.menu_badcat_wap_crawl -> showBadcatWapCrawlerDialog()
-            R.id.menu_badcat_wap_crawl_stop -> {
-                wapCrawlerController?.stop()
-                Toast.makeText(this, "已请求停止多网站探索", Toast.LENGTH_SHORT).show()
-                invalidateOptionsMenu()
-            }
             R.id.menu_open_in_browser -> openUrl(viewModel.baseUrl)
             R.id.menu_copy_url -> sendToClip(viewModel.baseUrl)
             R.id.menu_ok -> {
@@ -315,90 +276,6 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             }
         }
         return super.onCompatOptionsItemSelected(item)
-    }
-
-    private fun ensureBadcatWapCrawlerController(): BadcatWapSiteCrawlController {
-        wapCrawlerController?.let { return it }
-        val container = FrameLayout(this).apply {
-            alpha = 0.01f
-            isFocusable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        binding.root.addView(container, 0, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
-        ))
-        val factory = BadcatWapAndroidSiteSessionFactory(context = this, crawlerContainer = container, viewModel = viewModel)
-        return BadcatWapSiteCrawlController(
-            scope = lifecycleScope,
-            crawler = BadcatWapMultiSiteCrawler(factory),
-        ).also { wapCrawlerController = it }
-    }
-
-    private fun showBadcatWapCrawlerDialog() {
-        if (wapCrawlerController?.isRunning() == true) return
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            minLines = 8
-            maxLines = 14
-            setText(DEFAULT_WAP_CRAWL_ENTRY_URLS.joinToString("\n"))
-            setSelection(0)
-            hint = "每行填写一个网站入口 URL"
-        }
-        AlertDialog.Builder(this)
-            .setTitle("小说网站自动探索")
-            .setMessage("只填写网站入口；应用会自动发现详情、目录和正文页面，不要求手工提供页面样本。每站遵守 robots.txt、同源边界、访问间隔及页数/深度/时长限制。")
-            .setView(input)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("开始探索") { _, _ ->
-                val urls = input.text.toString().lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinct().toList()
-                if (urls.isEmpty() || urls.size > 50) {
-                    Toast.makeText(this, "请输入1至50个不同的网站入口 URL", Toast.LENGTH_LONG).show()
-                    return@setPositiveButton
-                }
-                val targets = urls.mapIndexed { index, url -> BadcatWapMultiSiteCrawler.SiteTarget("site-${index + 1}", url) }
-                val started = ensureBadcatWapCrawlerController().start(
-                    targets = targets,
-                    onCompleted = { report ->
-                        invalidateOptionsMenu()
-                        val details = report.results.joinToString("\n") { result ->
-                            val crawl = result.report
-                            if (result.failure != null) "${result.target.entryUrl}：失败 - ${result.failure}"
-                            else {
-                                val counts = crawl?.classified.orEmpty().filterValues { it > 0 }
-                                    .entries.joinToString("、") { "${pageTypeLabel(it.key)} ${it.value}" }
-                                "${result.target.entryUrl}：${crawl?.let { crawlOutcomeLabel(it.outcome) } ?: "未知结果"}；访问 ${crawl?.visited ?: 0} 页，发现 ${crawl?.discovered ?: 0} 个链接，页面失败 ${crawl?.failures ?: 0} 次，分类：${counts.ifBlank { "未识别" }}"
-                            }
-                        }
-                        AlertDialog.Builder(this).setTitle("多网站探索结果")
-                            .setMessage("站点数：${report.results.size}；访问：${report.visited} 页；发现：${report.discovered} 个链接；拒绝：${report.rejectedLinks}；失败：${report.failures}。\n\n${details}")
-                            .setPositiveButton("确定", null).show()
-                    },
-                    onFailed = { error ->
-                        invalidateOptionsMenu()
-                        Toast.makeText(this, "自动探索失败：${error.message ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
-                    },
-                )
-                if (!started) Toast.makeText(this, "已有一批网站正在探索", Toast.LENGTH_SHORT).show()
-                else {
-                    invalidateOptionsMenu()
-                    Toast.makeText(this, "已开始按顺序探索网站", Toast.LENGTH_SHORT).show()
-                }
-            }.show()
-    }
-
-    private fun crawlOutcomeLabel(outcome: BadcatWapSiteCrawler.Outcome): String = when (outcome) {
-        BadcatWapSiteCrawler.Outcome.COMPLETED -> "探索完成"
-        BadcatWapSiteCrawler.Outcome.PAGE_LIMIT_REACHED -> "达到页面上限"
-        BadcatWapSiteCrawler.Outcome.TIME_LIMIT_REACHED -> "达到时间上限"
-    }
-
-    private fun pageTypeLabel(type: BadcatWapSiteCrawler.PageType): String = when (type) {
-        BadcatWapSiteCrawler.PageType.SEARCH_OR_LIST -> "搜索/列表"
-        BadcatWapSiteCrawler.PageType.BOOK_DETAIL -> "详情"
-        BadcatWapSiteCrawler.PageType.TABLE_OF_CONTENTS -> "目录"
-        BadcatWapSiteCrawler.PageType.CHAPTER -> "正文"
-        BadcatWapSiteCrawler.PageType.BLOCKED -> "拦截"
-        BadcatWapSiteCrawler.PageType.UNKNOWN -> "未知"
     }
 
     //实现starBrowser调起页面全屏
@@ -685,14 +562,14 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
 
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            wapDocumentGeneration++
+            wapBridgeDocumentUrl = null
+            wapSearchScriptDocumentUrl = null
+            wapPageCaptureDocumentUrl = null
+            wapPageCaptureInFlightUrl = null
+            wapPageCaptureAttemptUrl = null
+            wapPageCaptureAttempts = 0
             if (isBadcatWapSearch) {
-                wapDocumentGeneration++
-                wapBridgeDocumentUrl = null
-                wapSearchScriptDocumentUrl = null
-                wapPageCaptureDocumentUrl = null
-                wapPageCaptureInFlightUrl = null
-                wapPageCaptureAttemptUrl = null
-                wapPageCaptureAttempts = 0
                 url?.let {
                     wapQueueLease.onMainFramePageStarted(it, wapDocumentGeneration)
                     viewModel.observeBadcatWapNavigation(it)
@@ -714,7 +591,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             view?.evaluateJavascript(basicJs, null)
             if (isBadcatWapSearch && view != null && !url.isNullOrBlank()) {
                 viewModel.observeBadcatWapNavigation(url)
-                captureBadcatWapPageIfSelected(view, url)
+                captureBadcatWapPage(view, url)
                 if (BadcatWapSearchPageMatcher.isSupportedSearchPage(url) && wapBridgeDocumentUrl != url) {
                     // A queued evaluateJavascript must never inject into a later document.
                     val generation = wapDocumentGeneration
@@ -738,6 +615,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     }
                 }
             }
+            if (view != null && !url.isNullOrBlank()) captureBadcatWapPage(view, url)
             val cookieManager = CookieManager.getInstance()
             url?.let {
                 CookieStore.setCookie(it, cookieManager.getCookie(it))
@@ -760,10 +638,13 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             }
         }
 
-        private fun captureBadcatWapPageIfSelected(view: WebView, url: String) {
-            if (!isBadcatWapSearch || wapPageCaptureDocumentUrl == url || wapPageCaptureInFlightUrl == url) return
-            val selected = viewModel.badcatWapPageContext ?: return
-            if (selected.targetUrl != url) return
+        private fun captureBadcatWapPage(view: WebView, url: String) {
+            if ((!url.startsWith("https://") && !url.startsWith("http://")) ||
+                wapPageCaptureDocumentUrl == url || wapPageCaptureInFlightUrl == url
+            ) return
+            val selected = viewModel.badcatWapPageContext
+            val knownDetailUrl = BadcatWapPageSessionRegistry.findDetailUrlForChapter(url)
+            if (selected != null && selected.targetUrl != url && selected.detailUrl != url && knownDetailUrl == null) return
             if (wapPageCaptureAttemptUrl != url) {
                 wapPageCaptureAttemptUrl = url
                 wapPageCaptureAttempts = 0
@@ -788,18 +669,19 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     return@evaluateJavascript
                 }
-                val detailSnapshot = BadcatWapPageSessionRegistry.get(selected.detailUrl)
-                if (detailSnapshot?.chapters?.any { it.url == url } == true) {
-                    viewModel.parseBadcatWapChapter(selected.detailUrl, url, html, onParsed = { content ->
+                val chapterDetailUrl = knownDetailUrl ?: selected?.detailUrl
+                val detailSnapshot = chapterDetailUrl?.let { BadcatWapPageSessionRegistry.get(it) }
+                if (detailSnapshot?.chapters?.any { it.url == url } == true && chapterDetailUrl != null) {
+                    viewModel.parseBadcatWapChapter(chapterDetailUrl, url, html, onParsed = { content ->
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                             return@parseBadcatWapChapter
                         }
                         wapPageCaptureInFlightUrl = null
                         wapPageCaptureDocumentUrl = url
                         wapPageCaptureAttempts = 0
-                        binding.titleBar.subtitle = "${selected.bookName} · ${content.title} · 已提取"
+                        binding.titleBar.subtitle = "${detailSnapshot.bookName} · ${content.title} · 已提取"
                         startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
-                            putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, selected.detailUrl)
+                            putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, chapterDetailUrl)
                             putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, url)
                         })
                     }, onFailure = {
@@ -809,8 +691,13 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                         scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     })
-                } else if (url == selected.targetUrl) {
-                    viewModel.parseBadcatWapPage(url, html, selected.bookName, onParsed = { snapshot ->
+                } else {
+                    val fallbackBookName = selected
+                        ?.takeIf { it.targetUrl == url || it.detailUrl == url }
+                        ?.bookName
+                        ?: view.title?.takeIf { it.isNotBlank() && it != url }
+                        ?: Uri.parse(url).host.orEmpty()
+                    viewModel.parseBadcatWapPage(url, html, fallbackBookName, onParsed = { snapshot ->
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                             return@parseBadcatWapPage
                         }
@@ -829,8 +716,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         }
                         if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                         scheduleBadcatWapPageCaptureRetry(view, url, generation)
-                    }, fallbackAuthor = selected.author)
-                } else wapPageCaptureInFlightUrl = null
+                    }, fallbackAuthor = selected?.author)
+                }
             }
         }
 
@@ -851,7 +738,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 if (isFinishing || isDestroyed || generation != wapDocumentGeneration ||
                     view.url != url || wapPageCaptureDocumentUrl == url
                 ) return@postDelayed
-                captureBadcatWapPageIfSelected(view, url)
+                captureBadcatWapPage(view, url)
             }, delayMs)
         }
 
@@ -912,7 +799,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                             bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)
                             currentWebView.post {
                                 currentWebView.url?.let { activeUrl ->
-                                    captureBadcatWapPageIfSelected(currentWebView, activeUrl)
+                                    captureBadcatWapPage(currentWebView, activeUrl)
                                 }
                             }
                         }

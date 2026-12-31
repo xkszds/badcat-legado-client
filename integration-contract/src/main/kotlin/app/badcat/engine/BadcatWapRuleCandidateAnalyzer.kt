@@ -405,7 +405,7 @@ object BadcatWapRuleCandidateAnalyzer {
     }
 
     private fun absoluteXPath(element: Element): String? {
-        val path = element.parents().asReversed().filter { it.normalName().isNotBlank() } + element
+        val path = element.parents().filter { it.normalName().isNotBlank() } + element
         if (path.isEmpty() || path.first().normalName() != "html") return null
         val segments = ArrayList<String>(path.size)
         for (node in path) {

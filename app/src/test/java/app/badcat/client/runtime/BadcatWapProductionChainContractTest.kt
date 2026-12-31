@@ -48,11 +48,11 @@ class BadcatWapProductionChainContractTest {
         val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
         val tracker = projectFile("../integration-contract/src/main/kotlin/app/badcat/engine/BadcatWapNavigationContextTracker.kt").readText()
         assertTrue(browser.contains("bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)"))
-        assertTrue(browser.contains("captureBadcatWapPageIfSelected(view, url)"))
-        assertTrue(browser.contains("if (selected.targetUrl != url) return"))
+        assertTrue(browser.contains("captureBadcatWapPage(view, url)"))
+        assertTrue(browser.contains("findDetailUrlForChapter(url)"))
         assertTrue(browser.contains("document.documentElement.outerHTML"))
-        assertTrue(browser.contains("viewModel.parseBadcatWapPage(url, html, selected.bookName"))
-        assertTrue(browser.contains("fallbackAuthor = selected.author"))
+        assertTrue(browser.contains("viewModel.parseBadcatWapPage(url, html, fallbackBookName"))
+        assertTrue(browser.contains("fallbackAuthor = selected?.author"))
         assertTrue(model.contains("fallbackAuthor: String? = null"))
         assertTrue(model.contains("catalog.selectForUrl(url, parseContext)"))
         assertTrue(model.contains("val document = SourceDocument(url, html)"))
@@ -94,27 +94,14 @@ class BadcatWapProductionChainContractTest {
     @Test
     fun staleWapDomCallbacksCannotClearCaptureStateOwnedByANewerGeneration() {
         val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
-        val capture = browser.substringAfter("private fun captureBadcatWapPageIfSelected(view: WebView, url: String)")
+        val capture = browser.substringAfter("private fun captureBadcatWapPage(view: WebView, url: String)")
             .substringBefore("private fun scheduleBadcatWapPageCaptureRetry")
-
         val evaluateCallback = capture.substringAfter("view.evaluateJavascript(captureScript) { encodedHtml ->")
             .substringBefore("val html =")
         assertTrue(evaluateCallback.contains("generation != wapDocumentGeneration || view.url != url"))
         assertFalse(evaluateCallback.contains("wapPageCaptureInFlightUrl = null"))
-
-        val detailCallback = capture.substringAfter(
-            "viewModel.parseBadcatWapPage(url, html, selected.bookName",
-        )
-        val detailSuccess = detailCallback.substringBefore("}, onFailure = {")
-        val successFence = detailSuccess.indexOf("generation != wapDocumentGeneration || view.url != url")
-        val successRelease = detailSuccess.indexOf("wapPageCaptureInFlightUrl = null")
-        assertTrue(successFence >= 0 && successRelease > successFence)
-
-        val detailFailure = detailCallback.substringAfter("}, onFailure = {")
-            .substringBefore("}, fallbackAuthor = selected.author)")
-        val failureFence = detailFailure.indexOf("generation != wapDocumentGeneration || view.url != url")
-        val failureRelease = detailFailure.indexOf("wapPageCaptureInFlightUrl = null")
-        assertTrue(failureFence >= 0 && failureRelease > failureFence)
+        assertTrue(capture.contains("isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url"))
+        assertTrue(capture.contains("wapPageCaptureInFlightUrl = null"))
     }
 
     @Test
@@ -123,7 +110,7 @@ class BadcatWapProductionChainContractTest {
         val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
         val reader = projectFile("src/main/java/app/badcat/client/BadcatWapReaderActivity.kt").readText()
         assertTrue(browser.contains("detailSnapshot?.chapters?.any { it.url == url } == true"))
-        assertTrue(browser.contains("viewModel.parseBadcatWapChapter(selected.detailUrl, url, html"))
+        assertTrue(browser.contains("viewModel.parseBadcatWapChapter(chapterDetailUrl, url, html"))
         assertTrue(browser.contains("startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java)"))
         assertTrue(model.contains("snapshot.chapters.singleOrNull { it.url == chapterUrl }"))
         assertTrue(model.contains("catalog.selectForUrl(pageUrl, parseContext)"))
@@ -159,40 +146,18 @@ class BadcatWapProductionChainContractTest {
     }
 
     @Test
-    fun boundedAutomaticSiteExplorationIsConnectedToTheWapRuleLearner() {
+    fun openedNovelPagesAreAutomaticallyCapturedWithoutAnInAppSiteCrawler() {
         val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
         val menu = projectFile("src/main/res/menu/web_view.xml").readText()
-        val crawler = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapSiteCrawler.kt").readText()
-        val runtime = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapCrawlerRuntime.kt").readText()
-        val multiSite = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapMultiSiteCrawler.kt").readText()
-        val observer = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapLearningPageObserver.kt").readText()
-        val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapAndroidSiteSessionFactory.kt").readText()
-        val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
-        val defaultsStart = browser.indexOf("private val DEFAULT_WAP_CRAWL_ENTRY_URLS = listOf(")
-        val defaults = browser.substring(defaultsStart).substringBefore("        )")
-        assertEquals(20, Regex("https://").findAll(defaults).count())
-        assertTrue(browser.contains("BadcatWapSiteCrawlController"))
-        assertTrue(browser.contains("BadcatWapMultiSiteCrawler.SiteTarget"))
-        assertTrue(browser.contains("wapCrawlerController?.stop()"))
-        assertTrue(menu.contains("menu_badcat_wap_crawl_stop"))
-        assertTrue(crawler.contains("maxPages: Int = 120"))
-        assertTrue(crawler.contains("maxDepth: Int = 3"))
-        assertTrue(crawler.contains("maxSessionMillis: Long = 15 * 60 * 1000L"))
-        assertTrue(crawler.contains("minRequestIntervalMillis: Long = 2_000L"))
-        assertTrue(crawler.contains("maxHtmlChars: Int = 4 * 1024 * 1024"))
-        assertTrue(crawler.contains("maxLinksPerPage: Int = 300"))
-        assertTrue(multiSite.contains("targets.size <= 50"))
-        assertTrue(runtime.contains("shouldInterceptRequest"))
-        assertTrue(runtime.contains("readBoundedRobotsBody"))
-        assertTrue(runtime.contains("handler.cancel()"))
-        assertEquals(1, Regex("allowedOriginsForEntry").findAll(factory).count())
-        assertTrue(observer.contains("viewModel.parseBadcatWapPage"))
-        assertTrue(observer.contains("viewModel.parseBadcatWapChapter"))
-        assertTrue(observer.contains("BadcatWapChapterPagination.findNextPageUrl"))
-        assertTrue(observer.contains("cancellationJob = coroutineContext[Job]"))
-        assertTrue(model.contains("pageUrl: String = chapterUrl"))
-        assertTrue(model.contains("cancellationJob: Job? = null"))
-        assertTrue(model.contains("BadcatWapChapterPagination.isSameOriginPage(pageUrl, chapterUrl)"))
+        val registry = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapPageSessionRegistry.kt").readText()
+        assertTrue(browser.contains("if (view != null && !url.isNullOrBlank()) captureBadcatWapPage(view, url)"))
+        assertTrue(browser.contains("private fun captureBadcatWapPage(view: WebView, url: String)"))
+        assertTrue(browser.contains("BadcatWapPageSessionRegistry.findDetailUrlForChapter(url)"))
+        assertTrue(browser.contains("viewModel.parseBadcatWapPage(url, html, fallbackBookName"))
+        assertFalse(browser.contains("DEFAULT_WAP_CRAWL_ENTRY_URLS"))
+        assertFalse(browser.contains("BadcatWapSiteCrawlController"))
+        assertFalse(menu.contains("menu_badcat_wap_crawl"))
+        assertTrue(registry.contains("fun findDetailUrlForChapter(chapterUrl: String): String?"))
     }
 
     private fun projectFile(path: String): File {

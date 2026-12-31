@@ -34,6 +34,11 @@ object BadcatWapPageSessionRegistry {
         sessions[detailUrl]?.let { it.copy(chapters = immutableList(it.chapters)) }
     }
 
+    /** Resolve a user-opened chapter URL to the bounded detail-page session that discovered it. */
+    fun findDetailUrlForChapter(chapterUrl: String): String? = synchronized(lock) {
+        sessions.values.firstOrNull { snapshot -> snapshot.chapters.any { it.url == chapterUrl } }?.detailUrl
+    }
+
     fun putChapterContent(detailUrl: String, chapterUrl: String, content: ChapterContent) {
         require(detailUrl.isNotBlank() && chapterUrl.isNotBlank())
         require(
