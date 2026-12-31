@@ -118,7 +118,6 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
 
     private lateinit var pooledWebView: PooledWebView
     private lateinit var currentWebView: WebView
-    private var wapCrawlerContainer: FrameLayout? = null
     private var wapCrawlerController: BadcatWapSiteCrawlController? = null
 
     override val binding by viewBinding(ActivityWebViewBinding::inflate)
@@ -320,9 +319,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         binding.root.addView(container, FrameLayout.LayoutParams(1, 1))
-        wapCrawlerContainer = container
         val factory = BadcatWapAndroidSiteSessionFactory(
-            context = applicationContext,
+            context = this,
             crawlerContainer = container,
             viewModel = viewModel,
         )
@@ -340,7 +338,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             minLines = 8
             maxLines = 14
-            setText(DEFAULT_WAP_CRAWL_ENTRY_URLS.joinToString("\\n"))
+            setText(DEFAULT_WAP_CRAWL_ENTRY_URLS.joinToString("\n"))
             setSelection(0)
             hint = "每行填写一个网站入口 URL"
         }
@@ -380,7 +378,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         }
                         AlertDialog.Builder(this)
                             .setTitle("多网站探索结果")
-                            .setMessage("站点数：${report.results.size}；访问：${report.visited} 页；发现：${report.discovered} 个链接；拒绝：${report.rejectedLinks}；失败：${report.failures}。\\n\\n${details}")
+                            .setMessage("站点数：${report.results.size}；访问：${report.visited} 页；发现：${report.discovered} 个链接；拒绝：${report.rejectedLinks}；失败：${report.failures}。\n\n${details}")
                             .setPositiveButton("确定", null)
                             .show()
                     },
