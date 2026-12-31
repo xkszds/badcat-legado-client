@@ -155,7 +155,7 @@ class BadcatWapCrawlerWebViewPageLoader(
 
     override fun close() {
         closed = true
-        mainHandler.post {
+        val release = Runnable {
             webView?.apply {
                 stopLoading()
                 webViewClient = WebViewClient()
@@ -163,6 +163,11 @@ class BadcatWapCrawlerWebViewPageLoader(
                 destroy()
             }
             webView = null
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            release.run()
+        } else {
+            mainHandler.post(release)
         }
     }
 }
