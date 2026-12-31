@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -26,8 +27,7 @@ class BadcatWapSiteCrawlController(
         onFailed: (Throwable) -> Unit,
     ): Boolean = synchronized(lock) {
         if (activeJob?.isActive == true) return@synchronized false
-        running.set(true)
-        activeJob = scope.launch {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 val report = crawler.crawl(targets)
                 if (kotlin.coroutines.coroutineContext[Job]?.isActive == true) {
@@ -37,11 +37,19 @@ class BadcatWapSiteCrawlController(
                 throw cancelled
             } catch (error: Throwable) {
                 onFailed(error)
-            } finally {
-                running.set(false)
-                synchronized(lock) { activeJob = null }
             }
         }
+        activeJob = job
+        running.set(true)
+        job.invokeOnCompletion {
+            synchronized(lock) {
+                if (activeJob === job) {
+                    activeJob = null
+                    running.set(false)
+                }
+            }
+        }
+        job.start()
         true
     }
 
