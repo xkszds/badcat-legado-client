@@ -27,6 +27,7 @@ class BadcatWapAndroidSiteSessionFactory(
             robotsPolicy = robots,
             observer = BadcatWapLearningPageObserver(viewModel),
             allowedOriginsForEntry = { target.allowedOrigins },
+            allowedOriginsForEntry = { target.allowedOrigins },
         )
         return object : BadcatWapMultiSiteCrawler.SiteSession {
             override suspend fun crawl(entryUrl: String): BadcatWapSiteCrawler.CrawlReport =
