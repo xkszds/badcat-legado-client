@@ -19,13 +19,14 @@ class BadcatWapAndroidSiteSessionFactory(
     override fun create(
         target: BadcatWapMultiSiteCrawler.SiteTarget,
     ): BadcatWapMultiSiteCrawler.SiteSession {
-        val loader = BadcatWapCrawlerWebViewPageLoader(context, crawlerContainer)
+        val loader = BadcatWapCrawlerWebViewPageLoader(context, crawlerContainer, target.allowedOrigins)
         val robots = robotsHttpClient?.let(::BadcatWapRobotsTxtPolicy)
             ?: BadcatWapRobotsTxtPolicy()
         val crawler = BadcatWapSiteCrawler(
             pageLoader = loader,
             robotsPolicy = robots,
             observer = BadcatWapLearningPageObserver(viewModel),
+            allowedOriginsForEntry = { target.allowedOrigins },
         )
         return object : BadcatWapMultiSiteCrawler.SiteSession {
             override suspend fun crawl(entryUrl: String): BadcatWapSiteCrawler.CrawlReport =
