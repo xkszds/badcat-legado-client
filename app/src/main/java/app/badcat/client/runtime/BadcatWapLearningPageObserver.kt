@@ -9,8 +9,9 @@ import app.badcat.engine.ChapterContent
 /**
  * Bridges discovered rendered WAP pages into the existing production PPRule parser/learner.
  *
- * Detail and TOC pages are parsed through WebViewModel.parseBadcatWapPage; chapter pages are
- * parsed only when their exact URL belongs to a TOC snapshot discovered earlier in this crawl.
+ * Detail and TOC pages are parsed through WebViewModel.parseBadcatWapPage. Chapter pages must
+ * either exactly match a TOC URL or be reached through an explicit same-origin next-page link
+ * from an already-associated page; pagination URLs are mapped back to the TOC chapter identity.
  * Raw HTML is passed through for the duration of the callback and is never retained here.
  *
  * This observer is deliberately WAP-only. Legado JS/raw-response source parsing is not invoked.
