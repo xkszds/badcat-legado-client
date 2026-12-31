@@ -55,9 +55,9 @@ class BadcatWapSiteCrawlController(
 
     fun stop() {
         synchronized(lock) {
+            // Keep the job registered until its finally/completion path has closed the current
+            // SiteSession; a new batch must not overlap teardown of the previous WebView.
             activeJob?.cancel()
-            activeJob = null
-            running.set(false)
         }
     }
 }
