@@ -4,7 +4,7 @@
 - 增加搜索/列表、书籍详情、目录、正文、拦截页、未知页面的初步分类；按页面类型对站内链接排序，排除登录、注册、用户、购物车、评论及 API 等明显非内容路径。
 - 加入默认单站最多120页、深度3、15分钟、至少2秒请求间隔、单页HTML 4MiB、每页最多300条链接等限制；限制入口与最终重定向必须保持同一 origin，支持协程取消。
 - RobotsPolicy 必须由调用方注入，且契约明确要求 robots 状态未知或读取失败时拒绝访问。页面 HTML 只在内存中交给 PageObserver；探索器不保存 DOM/正文、不激活规则。现有两页验证和静态 PPRule 优先级保持不变。
-- 本编号是独立协调器核心，不是已接入的完整功能：WebView-backed PageLoader、robots.txt 策略实现、PageObserver 到现有解析器/规则存储的生产接线、开始/停止入口和 Android 运行验收仍未完成。当前不会把该核心标记为真实网站抓取已通过。
+- 随后新增 `BadcatWapCrawlerRuntime.kt`：提供独立附着式 Android WebView PageLoader（JavaScript/DOM storage、DOM 延迟重试、TLS 错误拒绝）和 robots.txt 策略读取/缓存（网络异常、重定向及认证失败均拒绝；404/410 视为无规则）。协调器仍会校验最终重定向 origin。\n- 尚未完成 PageObserver 到 `WebViewModel.parseBadcatWapPage` / `parseBadcatWapChapter` 与现有规则存储的生产接线、Activity 开始/停止入口及真实 Android 运行验收。当前仍不能宣称真实网站抓取已通过。
 - 只覆盖 WAP DOM 探索链；Legado JS/raw-response 书源链继续独立；目录仅沿 DOM 中实际发现的同源链接探索，不根据字段名推断小说目录分页。未访问停用服务器、未改原版 APK/DEX/原始数据、未触发 CI。
 - 当前分支：`work/wap-site-crawler-phase1`。未运行 Gradle/JVM 测试、Android 构建或 CI。下一编号102。
 
