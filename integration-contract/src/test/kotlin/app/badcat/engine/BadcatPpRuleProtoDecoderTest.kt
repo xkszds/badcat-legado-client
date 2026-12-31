@@ -151,7 +151,7 @@ class BadcatPpRuleProtoDecoderTest {
         assertFailsWith<CancellationException> {
             BadcatPpRuleProtoDecoder.decodeResponse(payload, job)
         }
-        assertTrue("Cancellation should happen during field traversal", job.checks >= 12)
+        assertTrue(job.checks >= 12, "Cancellation should happen during field traversal")
     }
 
     private class CancellingJob(

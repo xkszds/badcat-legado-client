@@ -181,7 +181,7 @@ class BadcatPpRuleCatalogTest {
         assertFailsWith<CancellationException> {
             catalog.selectForUrl("https://reader.example/chapter", job)
         }
-        assertTrue("Cancellation should interrupt the defensive rule copy", job.checks >= 14)
+        assertTrue(job.checks >= 14, "Cancellation should interrupt the defensive rule copy")
     }
 
     private class CancellingJob(

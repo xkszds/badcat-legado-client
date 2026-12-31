@@ -1,3 +1,14 @@
+# 第五类专属编号 69｜修正 PPRule 取消回归测试的 Kotlin assertTrue 参数顺序（2026-12-31）
+
+- 基线 main：125653740230c088b31b64d7f196ad08979ef59f；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 验证证据：第五类第一层 Run #625（workflow ID 448736911，event=push，SHA `159194649ab0f3775caf5e18c2eb8c60b14142e4`）已完成，但在 `:integration-contract:compileTestKotlin` 失败。编译器定位 `BadcatPpRuleCatalogTest.kt:184` 与 `BadcatPpRuleProtoDecoderTest.kt:154`：两处均将 message 放在 Kotlin `kotlin.test.assertTrue` 的首参数位置，导致 String/Boolean 与断言重载不匹配；后续固定 Rhino artifact/source 检查和 App JVM 单测全部 skipped，未实际执行。
+- 修复：将两处调用改为 `assertTrue(condition, message)`，分别保留 `job.checks >= 14` 与 `job.checks >= 12` 的原始断言条件和提示文本。检查 integration-contract 搜索结果，未发现其他同类 message-first `assertTrue` 调用。
+- 仅修正回归测试编译错误，不改 PPRule 生产代码、取消语义、断言门槛或固定上游行为。
+- 本次修改命中第一层工作流 `integration-contract/src/test/**`，通过一次原子 main 提交启动第一层验证。未改 Room 第二层匹配的生产路径；两条第二层工作流均仅手动触发，不会随本提交启动。
+- 本次推送前未在本地执行 Gradle；必须以本次精确提交 SHA 的第一层 Actions 步骤和结果为准。不得将 Run #625 旧 SHA 失败当成本次修复后的结果。
+- 未修改 workflow、总完成清单、原版 APK/DEX/原始数据；未访问停用服务器或外部网页；未接入漫画/视频。
+
+---
 # 第五类专属编号 68｜修复第一层验证暴露的 XPath 目录节点集合编译错误（2026-12-31）
 
 - 基线 main：6a4fd9bad59fa4ec7a28c8aad5f0ba5a0d359459；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
