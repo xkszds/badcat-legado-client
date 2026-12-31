@@ -58,7 +58,13 @@ class BadcatWapCrawlerWebViewPageLoader(
             view.alpha = 0.01f
             view.isFocusable = false
             view.isFocusableInTouchMode = false
-            container.addView(view, FrameLayout.LayoutParams(1, 1))
+            container.addView(
+                view,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
             webView = view
         }
     }
