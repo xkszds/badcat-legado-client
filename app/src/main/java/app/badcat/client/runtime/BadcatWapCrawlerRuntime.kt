@@ -318,19 +318,16 @@ class BadcatWapRobotsTxtPolicy(
     }
 
     private fun matches(pattern: String, path: String): Boolean {
-        val terminal = pattern.endsWith('
-)
+        val terminal = pattern.endsWith('$')
         val body = if (terminal) pattern.dropLast(1) else pattern
         val regex = body.split('*').joinToString(".*") { Regex.escape(it) }
         val expression = buildString {
             append('^')
             append(regex)
-            if (terminal) append('
-) else append(".*")
+            if (terminal) append('$') else append(".*")
         }
         return Regex(expression).containsMatchIn(path)
     }
 
-    private fun specificity(pattern: String): Int = pattern.count { it != '*' && it != '
- }
+    private fun specificity(pattern: String): Int = pattern.count { it != '*' && it != '$' }
 }
