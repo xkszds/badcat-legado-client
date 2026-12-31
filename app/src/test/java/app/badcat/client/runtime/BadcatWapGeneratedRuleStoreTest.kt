@@ -148,7 +148,8 @@ class BadcatWapGeneratedRuleStoreTest {
         }
         return SourceDocument(
             url,
-            "<html><body>\${section("article", "primary", primaryParagraphs)}\${section("section", "secondary", secondaryParagraphs)}</body></html>",
+            "<html><body>" + section("article", "primary", primaryParagraphs) +
+                section("section", "secondary", secondaryParagraphs) + "</body></html>",
         )
     }
 
