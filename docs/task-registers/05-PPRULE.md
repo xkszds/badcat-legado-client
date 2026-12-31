@@ -1,3 +1,13 @@
+# 第五类专属编号 74｜第一层 JVM 测试首批语义与 CSS 回归修正（2026-12-31）
+
+- 基线：`bba32b76a171de375ec94ac9c27c379c60157ab3`；第一层 Run #633 已完成失败，App JVM 1,795 项中 90 项失败；integration-contract 与固定 Rhino 检查通过。
+- 本批只处理有明确证据的 CSS/选择菜单/WAP 会话测试契约：损坏 JSON 原先被 Gson 解析为 null 后错误生成空菜单，现回退到正式默认菜单；CSS 安全白名单补齐已经由 native 投影器支持且仅接受默认安全值的 `ruby-position`/`ruby-align`；CSS 文本装饰/阴影测试启用 Robolectric，避免 Android `Color.parseColor` 在 mock Android JAR 中造成伪失败；已处理内容的段落缩进测试改为核对当前 Activity 实际传递的 `paragraphIndentText`；HTML parser 正则合同测试改为核对当前源代码真实使用的 Kotlin raw-string 模式；`!important` 保留语义测试改为与 sanitizer 的 terminal priority contract 一致；WAP session 测试验证返回副本可被修改但不污染后续读取；选中文字高亮 HTML 测试匹配真实输出的 `font-weight:700` 与 `outline`。
+- 这些改动不删测试、不放宽安全边界；其余 reader 视图、书签、WAP/Rhino 与缓存图像失败仍需逐项追查，不在本批推断修复。
+- 一次性提交本批源代码/测试/记录，等待单条自动第一层 CI；不手动启动第二层 API28/35 或 Room API35 工作流，不改完成清单的验证状态。
+- 未访问停用服务器，未触碰原版 APK/DEX/原始数据，未接入漫画/视频。下一编号75。
+
+---
+
 # 第五类专属编号 73｜第一层 App JVM 全量测试首次执行与首批运行期故障修复（2026-12-31）
 
 - 基线 main：4513bd7868a78f28479409f5f763cad54a149150；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

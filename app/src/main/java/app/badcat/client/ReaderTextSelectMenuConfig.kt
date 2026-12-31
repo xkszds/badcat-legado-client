@@ -67,8 +67,8 @@ internal data class ReaderTextSelectMenuConfig(
             if (json.isNullOrBlank()) return default()
             val parsed = runCatching {
                 GSON.fromJson(json, ReaderTextSelectMenuConfig::class.java)
-            }.getOrNull()
-            return ReaderTextSelectMenuConfig(parsed?.bar.orEmpty(), parsed?.more.orEmpty())
+            }.getOrNull() ?: return default()
+            return ReaderTextSelectMenuConfig(parsed.bar.orEmpty(), parsed.more.orEmpty())
         }
 
         fun migrateFrom(expandTextMenu: Boolean): ReaderTextSelectMenuConfig {

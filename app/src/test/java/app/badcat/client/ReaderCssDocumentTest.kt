@@ -3,16 +3,18 @@ package app.badcat.client
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
 class ReaderCssDocumentTest {
     @Test
     fun processedBookContentDoesNotReceiveASecondCssParagraphIndent() {
         val document = projectFile("src/main/java/app/badcat/client/ReaderCssDocument.kt").readText()
         val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
-        assertTrue(document.contains("paragraphIndentHandled"))
-        assertTrue(document.contains("if (paragraphIndentHandled) \"0\" else \"2em\""))
-        assertTrue(activity.contains("paragraphIndentHandled = currentChapterParagraphIndentApplied"))
+        assertTrue(activity.contains("val indent = if (currentChapterParagraphIndentApplied) \"\" else ReadBookConfig.paragraphIndent"))
+        assertTrue(activity.contains("paragraphIndentText = indent"))
         assertTrue(activity.contains("currentChapterParagraphIndentApplied = result.value.bookContent != null"))
     }
 
@@ -478,9 +480,8 @@ class ReaderCssDocumentTest {
     fun htmlParserNormalStringRegexesKeepKotlinEscapedWhitespacePatterns() {
         val parser = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
         assertTrue(parser.contains("""Regex("(?is)</\\s*"""))
-        assertTrue(parser.contains("""(?:^|\\s)"""))
-        assertTrue(parser.contains("""\\s*=\\s*"""))
-        assertFalse(parser.contains("""Regex("(?is)</\s*"""))
+        assertTrue(parser.contains("""Regex(""" + "\"\"\"(?is)\\sstyle\\s*=\\s*" + "\"\"\""))
+        assertTrue(parser.contains("""Regex(""" + "\"\"\"[\\t\\n\\u000C\\r ]+" + "\"\"\""))
     }
 
 

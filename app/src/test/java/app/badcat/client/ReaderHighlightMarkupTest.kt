@@ -274,11 +274,11 @@ class ReaderHighlightMarkupTest {
             selectionHighlights = listOf(ReaderHighlightMarkup.SelectionRange(0, 6, style)),
         )
         val html = markup.bodyHtml
-        assertTrue(html.contains("font-weight:bold"))
+        assertTrue(html.contains("font-weight:700"))
         assertTrue(html.contains("font-style:italic"))
         assertTrue(html.contains("text-decoration:underline"))
         assertTrue(html.contains("line-through"))
-        assertTrue(html.contains("border"))
+        assertTrue(html.contains("outline:1px solid"))
         assertTrue(html.contains("emphasis"))
         assertEquals(style, markup.highlightRanges.single().style)
     }

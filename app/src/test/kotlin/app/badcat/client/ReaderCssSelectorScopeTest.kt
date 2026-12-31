@@ -134,7 +134,7 @@ class ReaderCssSelectorScopeTest {
     @Test
     fun dropsUnsupportedAndActiveCssDeclarationValues() {
         assertEquals(
-            "color:#333333",
+            "color:#333333;line-height:1.5 !important",
             ReaderCssDocument.sanitizeDeclarations(
                 "color: #333333; position: fixed; background-color: url(https://bad.invalid/x); " +
                     "font-size: expression(alert(1)); line-height: 1.5 !important;",

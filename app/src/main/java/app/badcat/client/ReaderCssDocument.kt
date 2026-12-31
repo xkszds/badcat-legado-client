@@ -26,7 +26,7 @@ internal object ReaderCssDocument {
         "gap", "row-gap", "column-gap", "border-collapse", "border-spacing",
         "outline", "outline-color", "outline-style", "outline-width", "text-shadow",
         "hyphens", "direction", "writing-mode", "text-orientation", "text-align-last", "text-emphasis-style", "unicode-bidi",
-        "white-space", "word-break", "overflow-wrap", "tab-size", "opacity",
+        "white-space", "word-break", "overflow-wrap", "tab-size", "opacity", "ruby-position", "ruby-align",
     )
 
     fun preview(context: Context, selectorRaw: String, declarationsRaw: String): String =
