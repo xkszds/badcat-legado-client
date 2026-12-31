@@ -76,7 +76,8 @@ class BadcatWapSiteCrawler(
 
     suspend fun crawl(entryUrl: String): CrawlReport {
         val origin = safeOrigin(entryUrl) ?: throw IllegalArgumentException("入口必须是无凭据的 HTTP(S) URL")
-        val allowedOrigins = allowedOriginsForEntry(entryUrl).mapNotNull(::normalizeOrigin).toSet() + origin
+        val allowedOrigins = allowedOriginsForEntry(entryUrl).mapNotNull(::normalizeOrigin).toSet()
+        require(origin in allowedOrigins) { "入口 origin 不在当前站点 allowlist 中" }
         val queue = ArrayDeque<FrontierItem>()
         val queued = LinkedHashSet<String>()
         val visited = LinkedHashSet<String>()
