@@ -188,6 +188,12 @@ class BadcatWapProductionChainContractTest {
         assertTrue(merged.text == "第一段\n\n第二段")
         assertTrue(merged.linkAnchors.single().startOffsetUtf16 == "第一段\n\n".length)
         assertTrue(merged.documentAnchors.single().textOffsetUtf16 == "第一段\n\n".length + 1)
+        val observer = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapLearningPageObserver.kt").readText()
+        val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
+        assertTrue(observer.contains("paginationAliases[nextPage] = candidate"))
+        assertTrue(observer.contains("pageUrl = url"))
+        assertTrue(model.contains("BadcatWapChapterPagination.isSameOriginPage(pageUrl, chapterUrl)"))
+        assertTrue(model.contains("SourceDocument(pageUrl, html)"))
     }
 
     @Test
