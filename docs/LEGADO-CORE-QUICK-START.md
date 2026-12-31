@@ -1,10 +1,10 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 开发主线：main；本轮从 e85318e0cf0b4981714da08f9281a88a8c8efdbb 继续。用户在 App 内主动打开普通 HTTP(S) 网页后才自动检查当前 DOM；产品内不含自动搜站/遍历入口。
+- 开发主线：main；本轮从 459b3cd94d4fa99b2cd43d6048c2a75902eac1cd 继续。用户在 App 内主动打开普通 HTTP(S) 网页后才自动检查当前 DOM；产品内不含自动搜站/遍历入口。
 - 跨站样本：原20站仍是外部验证样本；新增 Aluna、SweetNovel、LitArchive、NovelStella、Katalepsis 5个结构不同的小站，共25站。
-- 公开网页结构复核：Aluna 单入口且章节正文是 PDF 提取后的分页文本；SweetNovel 详情/章节页含音频控件；LitArchive 25章目录与独立章节 URL；NovelStella 表格目录和 chapterId/novelId 查询参数；Katalepsis WordPress 目录与独立文章章节。
-- 编号104已补短目录候选；编号105进一步补 table 容器和 chapterId 等查询参数识别，并新增两项回归测试。
-- 状态边界：网页结构预检不等于 App 净化验证。Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 端到端仍未运行；本轮不触发 CI、不访问停用服务器、不修改原版 APK/DEX/原始数据。
+- 编号104/105补齐短目录、表格目录和 chapterId 等查询参数识别。
+- 编号106纠正绝对 XPath 祖先顺序：jsoup parents() 为最近祖先优先，恢复 asReversed()，使正文/目录/书名/作者候选生成以 /html[1]/ 开头的绝对路径；对应回归测试增加根路径断言。
+- 状态边界：Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 端到端仍未运行；本轮未获 CI 启动授权，提交使用 [skip ci]。不访问停用服务器，不修改原版 APK/DEX/原始数据。
 
 ---
 

@@ -442,7 +442,8 @@ object BadcatWapRuleCandidateAnalyzer {
     }
 
     private fun absoluteXPath(element: Element): String? {
-        val path = element.parents().filter { it.normalName().isNotBlank() } + element
+        // jsoup Element.parents() is closest-ancestor first; reverse it to build root-to-leaf XPath.
+        val path = element.parents().asReversed().filter { it.normalName().isNotBlank() } + element
         if (path.isEmpty() || path.first().normalName() != "html") return null
         val segments = ArrayList<String>(path.size)
         for (node in path) {

@@ -24,12 +24,17 @@ class BadcatWapRuleCandidateAnalyzerTest {
         )
     }
 
+    private fun assertRootedXPath(xpath: String) {
+        assertTrue(xpath.startsWith("/html[1]/"), "Expected absolute XPath rooted at html, got: $xpath")
+    }
+
     @Test
     fun discoversAUniqueHighConfidenceArticleXPath() {
         val result = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
             BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(chapter("https://book.example/read/1")),
         )
         val best = result.value.first()
+        assertRootedXPath(best.xpath)
         assertTrue(best.xpath.endsWith("/article[1]"))
         assertEquals(BadcatPpRuleType.XPATH.wireValue, best.rule.ruleTypeValue)
         assertTrue(best.confidence > 0.5)
@@ -100,6 +105,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
         val candidates = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
             BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(detail),
         ).value
+        assertRootedXPath(candidates.first().xpath)
         assertTrue(candidates.first().chapterCount >= 3)
         assertTrue(candidates.first().xpath.contains("//a[@href]"))
     }
@@ -143,6 +149,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
         val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
             BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(first),
         ).value.first()
+        assertRootedXPath(candidate.xpath)
         assertEquals(1, candidate.chapterCount)
         assertTrue(assertIs<EngineResult.Success<Boolean>>(
             BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, second)),
@@ -171,6 +178,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
         val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
             BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(detail),
         ).value.first()
+        assertRootedXPath(candidate.xpath)
         assertEquals(3, candidate.chapterCount)
         assertTrue(candidate.xpath.contains("table"))
     }
@@ -235,6 +243,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
                 first, BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME,
             ),
         ).value.first()
+        assertRootedXPath(nameCandidate.xpath)
         assertTrue(nameCandidate.xpath.contains("h1"))
         assertTrue(assertIs<EngineResult.Success<Boolean>>(
             BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(nameCandidate, listOf(first, second)),
@@ -245,6 +254,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
                 first, BadcatWapRuleCandidateAnalyzer.IdentityField.AUTHOR,
             ),
         ).value.first()
+        assertRootedXPath(authorCandidate.xpath)
         assertTrue(authorCandidate.xpath.contains("span"))
         assertTrue(assertIs<EngineResult.Success<Boolean>>(
             BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(authorCandidate, listOf(first, second)),

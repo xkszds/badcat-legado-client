@@ -1,3 +1,15 @@
+# 第五类专属编号106｜恢复 jsoup 祖先顺序，修复所有自动 XPath 候选生成（2027-01-01）
+
+- 承接编号105，基于 main 459b3cd94d4fa99b2cd43d6048c2a75902eac1cd。按统一必读规则继续第五类，不触发 CI、不构建 APK、不访问停用服务器。
+- 追查上一轮 #103 的 XPath 修复：#103 将 element.parents().asReversed() 改成 element.parents()，理由是误判 jsoup 返回文档顺序。复核 jsoup 官方 API 文档确认恰好相反：Element.parents() 返回从最近父元素开始（closest first），见 https://jsoup.org/apidocs/org/jsoup/nodes/Element 。因此原改动会让 absoluteXPath 的第一个节点变成最近祖先，而非 html；紧接着 path.first().normalName() != html 就返回 null。该函数被正文、目录、书名、作者候选共同使用，故会使所有自动候选学习失效；这是对 #103 误修复的明确纠正。
+- 修复：恢复 element.parents().asReversed()，并在实现旁注明 jsoup closest-first 顺序，保证绝对 XPath 从 /html[1]/... 根到叶构造。
+- 回归加固：新增 assertRootedXPath；正文候选、目录候选（包括单章节入口和表格目录）、书名候选、作者候选测试均要求 XPath 以 /html[1]/ 开始。此前测试只检查 XPath 包含目标 tag/结尾，未发现错误根路径。
+- 静态复核调用面：discoverContentCandidates、discoverTocCandidates、discoverIdentityCandidates 均调用 absoluteXPath；生产链由对应学习器消费这些候选。修复不改变单页候选仅试用、双详情页验证后持久化、安全 Host、DOM/候选上限、Web/WAP 与 Legado 独立等边界。
+- 验证状态：源码和测试断言已更新并提交；未运行 Kotlin/JUnit（当前环境只有 Java，无 Gradle、无仓库工作树/Gradle wrapper）、未构建 Android、未进行 WebView 设备验收；本轮没有用户授权启动 CI，因此使用 [skip ci]，未启动/重跑 workflow。不得将源码静态复核描述为测试通过。
+- 未访问停用服务器、未访问或修改原版 APK/DEX/原始数据、未修改 workflow；未改写总必读清单中的验证记录。下一编号107。
+
+---
+
 # 第五类专属编号105｜补齐表格目录与查询参数章节路由识别（2027-01-01）
 
 - 承接编号104，基于 main e85318e0cf0b4981714da08f9281a88a8c8efdbb。重新读取总必读规则、五大类边界、quick-start、第五类登记和原版净化证据；本次只推进第五类 WAP PPRule DOM 学习器。
