@@ -35,6 +35,7 @@ import kotlin.coroutines.resumeWithException
 class BadcatWapCrawlerWebViewPageLoader(
     context: Context,
     private val container: ViewGroup,
+    private val allowedOrigins: Set<String> = emptySet(),
 ) : BadcatWapSiteCrawler.PageLoader, AutoCloseable {
     private val webViewContext = context
     private val mutex = Mutex()
@@ -73,6 +74,8 @@ class BadcatWapCrawlerWebViewPageLoader(
     override suspend fun load(url: String): BadcatWapSiteCrawler.RenderedPage = mutex.withLock {
         val requestedOrigin = originOf(url)
             ?: throw IllegalArgumentException("Crawler URL must be a safe HTTP(S) origin")
+        val permittedOrigins = (allowedOrigins.mapNotNull(::normalizeOrigin).toSet() + requestedOrigin)
+        require(requestedOrigin in permittedOrigins) { "Crawler URL origin is outside the configured site allowlist" }
         try {
             withTimeout(60_000L) {
                 val view = obtainWebView()
@@ -131,7 +134,7 @@ class BadcatWapCrawlerWebViewPageLoader(
                     view.webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView, startedUrl: String, favicon: android.graphics.Bitmap?) {
                             super.onPageStarted(view, startedUrl, favicon)
-                            if (originOf(startedUrl) != requestedOrigin) {
+                            if (originOf(startedUrl) !in permittedOrigins) {
                                 view.stopLoading()
                                 finishFailure(IllegalStateException("Crawler navigation crossed the entry origin"))
                             }
@@ -141,7 +144,7 @@ class BadcatWapCrawlerWebViewPageLoader(
                             view: WebView,
                             request: WebResourceRequest,
                         ): Boolean {
-                            if (request.isForMainFrame && originOf(request.url.toString()) != requestedOrigin) {
+                            if (request.isForMainFrame && originOf(request.url.toString()) !in permittedOrigins) {
                                 finishFailure(IllegalStateException("Crawler main-frame navigation crossed the entry origin"))
                                 return true
                             }
@@ -183,6 +186,8 @@ class BadcatWapCrawlerWebViewPageLoader(
             throw IllegalStateException("Crawler page load timed out", timeout)
         }
     }
+
+    private fun normalizeOrigin(raw: String): String? = originOf(raw)
 
     private fun originOf(raw: String): String? = try {
         val uri = URI(raw)
