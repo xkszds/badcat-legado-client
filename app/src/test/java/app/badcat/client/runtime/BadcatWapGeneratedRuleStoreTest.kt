@@ -7,6 +7,7 @@ import app.badcat.engine.SourceDocument
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -131,6 +132,43 @@ class BadcatWapGeneratedRuleStoreTest {
             (BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule(context, second.url, fieldName) as EngineResult.Success).value?.pageRule)
         assertEquals(learnedAuthor?.pageRule,
             (BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule(context, second.url, fieldAuthor) as EngineResult.Success).value?.pageRule)
+    }
+
+    private fun rankedChapter(
+        url: String,
+        title: String,
+        primaryParagraphs: Int,
+        secondaryParagraphs: Int,
+    ): SourceDocument {
+        fun section(tag: String, id: String, count: Int): String {
+            val paragraphs = (1..count).joinToString("") {
+                "<p>$title $id 正文段落 $it，骑士穿过森林寻找命运的答案。这段文字用于检验跨章节正文选择器是否稳定。</p>"
+            }
+            return "<$tag id='$id'>$paragraphs</$tag>"
+        }
+        return SourceDocument(
+            url,
+            "<html><body>\${section("article", "primary", primaryParagraphs)}\${section("section", "secondary", secondaryParagraphs)}</body></html>",
+        )
+    }
+
+    @Test
+    fun verifiesStableContentSelectorEvenWhenCandidateRankingChangesBetweenChapters() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+        preferences.edit().remove("rank.example").commit()
+        BadcatWapGeneratedRuleStore.clearForTests()
+        val first = rankedChapter("https://rank.example/read/1", "第一章", 4, 18)
+        val second = rankedChapter("https://rank.example/read/2", "第二章", 18, 4)
+        val firstCandidates = (app.badcat.engine.BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first, 5) as EngineResult.Success).value
+        val secondCandidates = (app.badcat.engine.BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(second, 5) as EngineResult.Success).value
+        assertNotEquals(firstCandidates.first().xpath, secondCandidates.first().xpath)
+
+        assertNull((BadcatWapGeneratedRuleStore.observeChapterSample(context, first) as EngineResult.Success).value)
+        val learned = (BadcatWapGeneratedRuleStore.observeChapterSample(context, second) as EngineResult.Success).value
+        assertNotNull(learned)
+        val stored = (BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.url) as EngineResult.Success).value
+        assertEquals(learned?.pageRule, stored?.pageRule)
     }
 
 }

@@ -23,15 +23,15 @@ object BadcatWapGeneratedRuleStore {
 
     private data class PendingContent(
         val document: SourceDocument,
-        val candidate: BadcatWapRuleCandidateAnalyzer.ContentCandidate,
+        val candidates: List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>,
     )
     private data class PendingToc(
         val document: SourceDocument,
-        val candidate: BadcatWapRuleCandidateAnalyzer.TocCandidate,
+        val candidates: List<BadcatWapRuleCandidateAnalyzer.TocCandidate>,
     )
     private data class PendingIdentity(
         val document: SourceDocument,
-        val candidate: BadcatWapRuleCandidateAnalyzer.IdentityCandidate,
+        val candidates: List<BadcatWapRuleCandidateAnalyzer.IdentityCandidate>,
     )
 
     private val pendingContent = LinkedHashMap<String, PendingContent>(MAX_PENDING_HOSTS, 0.75f, true)
@@ -92,24 +92,32 @@ object BadcatWapGeneratedRuleStore {
         coroutineContext?.ensureActive()
         val host = safeSampleHost(document)
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP identity learning requires a safe HTTP(S) detail URL")
-        val discovered = BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(document, field, 1, coroutineContext)
-        val candidate = (discovered as? EngineResult.Success)?.value?.firstOrNull()
+        val discovered = BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(document, field, 5, coroutineContext)
+        val candidates = (discovered as? EngineResult.Success)?.value.orEmpty()
         val pendingKey = identityStorageKey(host, field)
         synchronized(lock) {
             coroutineContext?.ensureActive()
             val previous = pendingIdentity[pendingKey]
             if (previous == null || previous.document.url == document.url) {
-                if (candidate != null && previous?.document?.url != document.url) {
-                    pendingIdentity[pendingKey] = PendingIdentity(document, candidate)
+                if (candidates.isNotEmpty() && previous?.document?.url != document.url) {
+                    pendingIdentity[pendingKey] = PendingIdentity(document, candidates)
                     trimPending(pendingIdentity)
                 }
                 return EngineResult.Success(null)
             }
-            val verified = BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(
-                previous.candidate, listOf(previous.document, document), coroutineContext,
-            )
-            if (verified !is EngineResult.Success || !verified.value) {
-                if (candidate != null) pendingIdentity[pendingKey] = PendingIdentity(document, candidate)
+            var verifiedCandidate: BadcatWapRuleCandidateAnalyzer.IdentityCandidate? = null
+            for (candidate in previous.candidates) {
+                coroutineContext?.ensureActive()
+                val verified = BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(
+                    candidate, listOf(previous.document, document), coroutineContext,
+                )
+                if (verified is EngineResult.Success && verified.value) {
+                    verifiedCandidate = candidate
+                    break
+                }
+            }
+            if (verifiedCandidate == null) {
+                if (candidates.isNotEmpty()) pendingIdentity[pendingKey] = PendingIdentity(document, candidates)
                 else pendingIdentity.remove(pendingKey)
                 return EngineResult.Success(null)
             }
@@ -118,13 +126,13 @@ object BadcatWapGeneratedRuleStore {
                 context = context,
                 host = host,
                 key = pendingKey,
-                xpath = previous.candidate.xpath,
-                confidence = previous.candidate.confidence,
+                xpath = verifiedCandidate.xpath,
+                confidence = verifiedCandidate.confidence,
                 firstUrl = previous.document.url,
                 secondUrl = document.url,
             )?.let { return EngineResult.Failure(EngineErrorCode.PARSE, it) }
             pendingIdentity.remove(pendingKey)
-            return EngineResult.Success(previous.candidate.rule)
+            return EngineResult.Success(verifiedCandidate.rule)
         }
     }
 
@@ -169,23 +177,31 @@ object BadcatWapGeneratedRuleStore {
         coroutineContext?.ensureActive()
         val host = safeSampleHost(document)
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP rule learning requires a safe HTTP(S) chapter URL")
-        val discovered = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document, 1, coroutineContext)
-        val candidate = (discovered as? EngineResult.Success)?.value?.firstOrNull()
+        val discovered = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document, 5, coroutineContext)
+        val candidates = (discovered as? EngineResult.Success)?.value.orEmpty()
         synchronized(lock) {
             coroutineContext?.ensureActive()
             val previous = pendingContent[host]
             if (previous == null || previous.document.url == document.url) {
-                if (candidate != null && previous?.document?.url != document.url) {
-                    pendingContent[host] = PendingContent(document, candidate)
+                if (candidates.isNotEmpty() && previous?.document?.url != document.url) {
+                    pendingContent[host] = PendingContent(document, candidates)
                     trimPending(pendingContent)
                 }
                 return EngineResult.Success(null)
             }
-            val verified = BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(
-                previous.candidate, listOf(previous.document, document), coroutineContext,
-            )
-            if (verified !is EngineResult.Success || !verified.value) {
-                if (candidate != null) pendingContent[host] = PendingContent(document, candidate)
+            var verifiedCandidate: BadcatWapRuleCandidateAnalyzer.ContentCandidate? = null
+            for (candidate in previous.candidates) {
+                coroutineContext?.ensureActive()
+                val verified = BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(
+                    candidate, listOf(previous.document, document), coroutineContext,
+                )
+                if (verified is EngineResult.Success && verified.value) {
+                    verifiedCandidate = candidate
+                    break
+                }
+            }
+            if (verifiedCandidate == null) {
+                if (candidates.isNotEmpty()) pendingContent[host] = PendingContent(document, candidates)
                 else pendingContent.remove(host)
                 return EngineResult.Success(null)
             }
@@ -194,13 +210,13 @@ object BadcatWapGeneratedRuleStore {
                 context = context,
                 host = host,
                 key = storageKey(host, toc = false),
-                xpath = previous.candidate.xpath,
-                confidence = previous.candidate.confidence,
+                xpath = verifiedCandidate.xpath,
+                confidence = verifiedCandidate.confidence,
                 firstUrl = previous.document.url,
                 secondUrl = document.url,
             )?.let { return EngineResult.Failure(EngineErrorCode.PARSE, it) }
             pendingContent.remove(host)
-            return EngineResult.Success(previous.candidate.rule)
+            return EngineResult.Success(verifiedCandidate.rule)
         }
     }
 
@@ -213,23 +229,31 @@ object BadcatWapGeneratedRuleStore {
         coroutineContext?.ensureActive()
         val host = safeSampleHost(document)
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP rule learning requires a safe HTTP(S) detail URL")
-        val discovered = BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(document, 1, coroutineContext)
-        val candidate = (discovered as? EngineResult.Success)?.value?.firstOrNull()
+        val discovered = BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(document, 5, coroutineContext)
+        val candidates = (discovered as? EngineResult.Success)?.value.orEmpty()
         synchronized(lock) {
             coroutineContext?.ensureActive()
             val previous = pendingToc[host]
             if (previous == null || previous.document.url == document.url) {
-                if (candidate != null && previous?.document?.url != document.url) {
-                    pendingToc[host] = PendingToc(document, candidate)
+                if (candidates.isNotEmpty() && previous?.document?.url != document.url) {
+                    pendingToc[host] = PendingToc(document, candidates)
                     trimPending(pendingToc)
                 }
                 return EngineResult.Success(null)
             }
-            val verified = BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(
-                previous.candidate, listOf(previous.document, document), coroutineContext,
-            )
-            if (verified !is EngineResult.Success || !verified.value) {
-                if (candidate != null) pendingToc[host] = PendingToc(document, candidate)
+            var verifiedCandidate: BadcatWapRuleCandidateAnalyzer.TocCandidate? = null
+            for (candidate in previous.candidates) {
+                coroutineContext?.ensureActive()
+                val verified = BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(
+                    candidate, listOf(previous.document, document), coroutineContext,
+                )
+                if (verified is EngineResult.Success && verified.value) {
+                    verifiedCandidate = candidate
+                    break
+                }
+            }
+            if (verifiedCandidate == null) {
+                if (candidates.isNotEmpty()) pendingToc[host] = PendingToc(document, candidates)
                 else pendingToc.remove(host)
                 return EngineResult.Success(null)
             }
@@ -238,13 +262,13 @@ object BadcatWapGeneratedRuleStore {
                 context = context,
                 host = host,
                 key = storageKey(host, toc = true),
-                xpath = previous.candidate.xpath,
-                confidence = previous.candidate.confidence,
+                xpath = verifiedCandidate.xpath,
+                confidence = verifiedCandidate.confidence,
                 firstUrl = previous.document.url,
                 secondUrl = document.url,
             )?.let { return EngineResult.Failure(EngineErrorCode.PARSE, it) }
             pendingToc.remove(host)
-            return EngineResult.Success(previous.candidate.rule)
+            return EngineResult.Success(verifiedCandidate.rule)
         }
     }
 
