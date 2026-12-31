@@ -277,6 +277,8 @@ class BadcatWapSiteCrawler(
 
     private fun normalizeOrigin(origin: String): String? = safeOrigin(origin)
 
+    internal fun classifyForTests(html: String, url: String): PageType = classify(Jsoup.parse(html, url), url)
+
     private fun safeOrigin(raw: String): String? = try {
         val uri = URI(raw)
         if (uri.scheme?.lowercase(Locale.ROOT) !in setOf("http", "https") || uri.host.isNullOrBlank() || uri.rawUserInfo != null) null
@@ -303,5 +305,20 @@ internal object BadcatWapSiteOriginPolicy {
                 setOf(origin, "https://read.zongheng.com:443")
             else -> setOf(origin)
         }
+    }
+}
+
+
+/** Exact-origin allowlist; no wildcard subdomain matching is permitted. */
+internal object BadcatWapSiteOriginPolicy {
+    fun allowedOrigins(entryUrl: String): Set<String> {
+        val uri = runCatching { URI(entryUrl) }.getOrNull() ?: return emptySet()
+        val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return emptySet()
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return emptySet()
+        val port = if (uri.port >= 0) uri.port else if (scheme == "https") 443 else 80
+        val entryOrigin = "$scheme://$host:$port"
+        return if (scheme == "https" && host == "www.zongheng.com" && port == 443) {
+            setOf(entryOrigin, "https://read.zongheng.com:443")
+        } else setOf(entryOrigin)
     }
 }
