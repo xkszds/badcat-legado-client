@@ -1,3 +1,13 @@
+# 第五类专属编号 99｜小说目录分页需求的原版语义边界与证据门槛（2026-12-31）
+
+- 复核当前 WAP 目录生产链：`BadcatWapPageParser.parseNovelToc()` 对当前 `SourceDocument` 执行小说 `listRule` XPath，按 XPath 顺序提取元素的直接 `href` 与文本，安全解析 URL 并去重；`BadcatWapPageSessionRegistry` 保存的是已解析章节 URL 快照，不会自动抓取目录下一页。
+- 原版 DEX/方法级证据登记确认：恢复的小说 `TransEngine.transList/transContent` 语义是当前响应的静态 `pageRule`。DEX 中出现 `nextPageRule`、`pageJs` 等字段名，不等于小说 `transList` 消费这些字段；目前没有足够证据将其解释为小说目录多响应分页。
+- 因此本编号不添加推测性的目录分页器，不把漫画/视频分页语义移植到小说，也不改变现有静态单响应解析。只有取得原版小说调用点/规则样本明确证明目录分页语义，才考虑新增独立适配。
+- 当前真实缺口改为证据与兼容验收：补充不同网站的详情页 DOM/目录链接样本、异步加载时序和设备 WebView→Canvas 记录；明确区分“单响应目录不完整”“动态脚本稍后补齐”“真实多响应目录分页”，分别判断，不以网页搜索工具抽取结果代替 Android WebView 原始 DOM。
+- 本编号仅更新第五类专属任务登记，不修改生产代码、原版 APK/DEX/原始数据或 CI workflow；未访问停用服务器或外部网站。测试、Gradle、构建、CI 均 NOT RUN。下一步按证据补齐后再决定是否实现目录分页。
+
+---
+
 # 第五类专属编号 98｜原生阅读器相邻章节复用自动生成正文规则（2026-12-31）
 
 - 修复 WAP 首章进入 Canvas 后，点击上一章/下一章会走 `BadcatWapReaderActivity.loadChapter()` 的独立原生请求路径；该路径此前只要求静态 PPRule，绕过已验证正文规则与候选学习，导致无静态规则的网站可能只能读首章。
