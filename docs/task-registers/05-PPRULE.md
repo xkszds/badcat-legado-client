@@ -1,3 +1,14 @@
+# 第五类专属编号 80｜固定 Robolectric JVM 工作目录以正确加载主资产（2026-12-31）
+
+- 基线 main：`87c00bd272f6b36b9715e1e6662f63a1ee3a0590`；第一层 Run #639（`52962930289`，workflow 448736911，event=push）已结束失败。integration-contract、固定 Rhino artifact 与 extension source 检查通过；App JVM 测试结果中 3 项失败，分别为 PPRule catalog、WAP search bundle 和 secondary-script 资产读取；Canvas reader restore contract 已通过。
+- 报告证据：`BadcatWapSecondaryScriptAssetTest` 抛出 `FileNotFoundException: badcat/wap/search-bundle.properties`；另两项存储器测试未加载到 APK 资产，返回非 Success。仓库资产实际位于 `app/src/main/assets/**`，不是测试目录下的 `assets/**`。
+- 根因修正：Robolectric 的 `assetDir` 是相对测试 JVM 工作目录解析；Gradle 子项目测试 JVM 默认工作目录并非仓库根目录。仅改注解相对路径会产生两次反向偏差。现在在 `app/build.gradle.kts` 为该项目 Test 任务显式固定 `workingDir = rootProject.projectDir`，三个测试统一声明 `@Config(assetDir = "app/src/main/assets")`，使配置指向仓库内真实打包资产目录。
+- 本批只调整测试执行工作目录和三个测试资源配置；不修改生产 AssetManager、资产字节、摘要校验、测试断言或工作流，不删测试。
+- 单一原子 main 提交后只检查该 SHA 的 push 工作流，确保第一层仅启动一条；第二层 API28/35 与 Room API35 保持手动触发、不启动。总完成清单验收状态不变。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。修复待第一层复验，不预先宣称通过。下一编号81。
+
+---
+
 # 第五类专属编号 79｜修复 Run #638 剩余 4 项 App JVM 测试失败（2026-12-31）
 
 - 基线 main：`9a7d72c2d9c532e37cb8a1781e89377d9bb6098a`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
