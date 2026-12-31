@@ -2,7 +2,7 @@
 
 - WebViewActivity 菜单新增“小说网站自动探索/停止网站探索”：用户一次输入多个网站入口 URL（最多50个），应用从入口自动跟随同源链接，识别搜索/列表、详情、目录、正文页面；不要求用户逐站提供详情/目录/章节样本，也不预写各站 XPath。
 - 默认填入此前明确列出的15个有域名站点入口，允许编辑、删减和追加。此前追加的5个小站目前没有已确认的入口 URL，因此没有猜测域名；需取得准确入口后再加入批次。
-- 生产组合使用独立附着式1×1 WebView容器，不复用前台浏览器/阅读 WebView；每站隔离 WebView/Cookie/robots 缓存/发现队列，按序执行，站点结束立即在主线程释放 WebView。Activity 销毁或用户停止会取消任务。
+- 生产组合使用独立附着式全尺寸 WebView 容器（置于前台浏览器 UI 后方），不复用前台浏览器/阅读 WebView；每站隔离 WebView/Cookie/robots 缓存/发现队列，按序执行，站点结束立即在主线程释放 WebView；停止后等当前会话完成清理再允许新批次启动。Activity 销毁或用户停止会取消任务。
 - 自动发现的详情/目录/正文仍通过 BadcatWapLearningPageObserver 调用现有 WebViewModel PPRule 解析/学习入口；跨不同页面验证仍由原有生成规则存储控制。页面被分类或解析回调被调用不等于规则已验证、已激活或阅读时生效。
 - 修复 BadcatWapSiteCrawlController 的 LAZY Job 注册/完成清理竞态；保留每站页数、深度、时长、访问间隔、robots.txt、同源边界等限制。
 - 目前只完成代码接线和文档登记；未运行 Gradle/JUnit/Robolectric/构建/CI，未在 Android 设备启动 WebView，未实际抓取网站，未验证15站或20站，也未证明生成规则在 Canvas 阅读时生效。Legado JS/raw-response 书源链保持独立。下一步是在可运行的 Android 环境中执行多站实际抓取，再依据每站结果修正自动发现/分类问题。
