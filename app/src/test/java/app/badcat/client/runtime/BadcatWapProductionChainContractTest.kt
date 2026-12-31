@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -155,6 +156,43 @@ class BadcatWapProductionChainContractTest {
         assertTrue(adjacentLoad.contains("BadcatWapGeneratedRuleStore.observeChapterSample"))
         assertTrue(adjacentLoad.contains("BadcatWapPageParser.extractSafeNovelContentHtml"))
         assertFalse(reader.contains("android.webkit.WebView"))
+    }
+
+    @Test
+    fun boundedAutomaticSiteExplorationIsConnectedToTheWapRuleLearner() {
+        val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
+        val menu = projectFile("src/main/res/menu/web_view.xml").readText()
+        val crawler = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapSiteCrawler.kt").readText()
+        val runtime = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapCrawlerRuntime.kt").readText()
+        val multiSite = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapMultiSiteCrawler.kt").readText()
+        val observer = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapLearningPageObserver.kt").readText()
+        val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapAndroidSiteSessionFactory.kt").readText()
+        val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
+        val defaultsStart = browser.indexOf("private val DEFAULT_WAP_CRAWL_ENTRY_URLS = listOf(")
+        val defaults = browser.substring(defaultsStart).substringBefore("        )")
+        assertEquals(20, Regex("https://").findAll(defaults).count())
+        assertTrue(browser.contains("BadcatWapSiteCrawlController"))
+        assertTrue(browser.contains("BadcatWapMultiSiteCrawler.SiteTarget"))
+        assertTrue(browser.contains("wapCrawlerController?.stop()"))
+        assertTrue(menu.contains("menu_badcat_wap_crawl_stop"))
+        assertTrue(crawler.contains("maxPages: Int = 120"))
+        assertTrue(crawler.contains("maxDepth: Int = 3"))
+        assertTrue(crawler.contains("maxSessionMillis: Long = 15 * 60 * 1000L"))
+        assertTrue(crawler.contains("minRequestIntervalMillis: Long = 2_000L"))
+        assertTrue(crawler.contains("maxHtmlChars: Int = 4 * 1024 * 1024"))
+        assertTrue(crawler.contains("maxLinksPerPage: Int = 300"))
+        assertTrue(multiSite.contains("targets.size <= 50"))
+        assertTrue(runtime.contains("shouldInterceptRequest"))
+        assertTrue(runtime.contains("readBoundedRobotsBody"))
+        assertTrue(runtime.contains("handler.cancel()"))
+        assertEquals(1, Regex("allowedOriginsForEntry").findAll(factory).count())
+        assertTrue(observer.contains("viewModel.parseBadcatWapPage"))
+        assertTrue(observer.contains("viewModel.parseBadcatWapChapter"))
+        assertTrue(observer.contains("BadcatWapChapterPagination.findNextPageUrl"))
+        assertTrue(observer.contains("cancellationJob = coroutineContext[Job]"))
+        assertTrue(model.contains("pageUrl: String = chapterUrl"))
+        assertTrue(model.contains("cancellationJob: Job? = null"))
+        assertTrue(model.contains("BadcatWapChapterPagination.isSameOriginPage(pageUrl, chapterUrl)"))
     }
 
     private fun projectFile(path: String): File {

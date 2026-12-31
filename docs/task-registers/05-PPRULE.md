@@ -1,3 +1,18 @@
+# 第五类专属编号 102｜恢复并接入有界自动多网站小说探索（2027-01-01）
+
+- 以当前 main 的 569dcd4 为基线，重新审查历史分支的自动探索实现后，将缺失的功能适配回 main；没有把历史分支直接覆盖到当前源码。
+- 新增入口驱动自动探索：默认提供20个小说网站首页作为种子；用户只需给网站入口，应用通过独立 WebView 自动发现站内链接、详情页、目录页和章节页，不要求人工枚举详情/目录/章节样本，也不按站点硬编码 XPath。
+- 每站使用独立会话并顺序运行；默认每站最多120页、深度3、15分钟、至少2秒请求间隔、单页 DOM 4 MiB、每页最多300个发现链接；批次最多50个入口。精确 origin allowlist、重定向门禁、robots.txt 策略、TLS 失败关闭、取消和资源释放均保留。
+- 自动发现的详情/目录/正文页接入现有 WAP WebViewModel → PPRule 静态规则/候选学习/双页验证 → Canvas 会话链；原始 DOM 只在当前回调内存中传递，不持久化。Legado JS/raw-response 书源链不调用该学习器。
+- 仅对明确的同源“下一页”章节链接做章节正文拼接；“下一章”不当作同章分页。没有增加小说目录多响应分页，也没有把漫画/视频分页语义混入小说。
+- 修复历史 Android session factory 的重复命名参数；robots 响应与 DOM 抓取增加大小上限；主框架跨 origin 请求在加载前拦截；爬虫 User-Agent 与 robots policy token 对齐。ViewModel 解析器接收爬虫 Job，停止批次时取消中的解析/学习不再继续交付结果。
+- 新增 BFS/页数上限、robots 失败关闭、跨 origin 重定向、页面分类、显式 Host allowlist、多站会话隔离/失败继续、章节下一页同源门禁与生产接线契约测试。
+- 本地 Gradle/JUnit/Android 构建未运行（当前执行环境没有完整工程工作树、Gradle/Android SDK/ADB）；本提交命中第一层唯一 workflow 的 app/src/main/** 与 app/src/test/** push 路径，提交后按精确 SHA 跟踪第一层结果。第二层 API28/API35/Room API35 未启动。
+- 本轮未访问任何小说网站或停用项目服务器；没有修改原版 APK/DEX/原始数据或 CI workflow。真实 Android WebView 自动探索与 Canvas 阅读生效仍未完成实测，不能将源码/CI 结果冒充20站通过。
+- 下一编号103。
+
+---
+
 # 第五类专属编号 101｜同 URL 重载时旧 DOM 回调不得清除新 generation 的抓取状态（2027-01-01）
 
 - 修复 WAP 目标页 DOM 捕获的同 URL 重载竞态：旧 generation 的 evaluateJavascript 回调此前会在发现 generation 过期后，仍按 URL 清除 `wapPageCaptureInFlightUrl`；若新文档恰好使用同一 URL，该标记已属于新文档，旧回调会错误释放新请求状态。

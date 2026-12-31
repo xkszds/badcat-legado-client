@@ -421,3 +421,14 @@ The companion DEX ZIP was re-opened read-only and its SHA-256 was verified as `f
 - Scope conclusion: preserve and decode the wire fields, but do not apply PC/WAP URL rewriting or suppress Referer in either current novel PPRule path based only on field names. The browser-search and Legado source paths retain their own verified final-URL/request-context behavior. No manga/video behavior is enabled by this audit.
 - This is static DEX evidence only; no production source/test change, Gradle/test/build/CI/APK/device acceptance, server access, or modification of the original APK/DEX/data.
 
+
+
+## Bounded automatic WAP website exploration (task 102, 2027-01-01)
+
+The current mainline now contains an entry-driven, bounded website exploration path for novel WAP pages. Twenty default site-root URLs are seeds only: the app discovers detail, TOC, and chapter links automatically; callers do not enumerate page samples or supply site-specific XPath rules.
+
+Each site uses a fresh crawler session and a dedicated attached WebView. The coordinator applies exact-origin allowlists (with only explicitly associated origins such as the verified Zongheng reading host), main-frame redirect/request gates, a robots.txt policy that fails closed on network/parse/oversize errors, TLS rejection, a minimum request interval, and per-site page/depth/time/DOM/link limits. HTML is held only for the synchronous observer callback and is not persisted.
+
+Discovered detail/TOC/chapter pages enter the existing WAP PPRule parser and generated-rule learner. Candidate rules still require the existing cross-page verification before persistence/activation. The Legado JS/raw-response source path remains independent. Only explicit same-origin chapter next-page labels are assembled; this does not infer novel TOC multi-response pagination from unrelated PPRule fields.
+
+The Android runtime and source integration are implemented but have not yet been exercised against live websites in the app. Unit/source-contract tests were added; local Gradle execution and real Android WebView-to-Canvas acceptance remain pending. This implementation must not be reported as a successful multi-site validation until those runs produce evidence.
