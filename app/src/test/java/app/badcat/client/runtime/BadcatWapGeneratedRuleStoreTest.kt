@@ -41,7 +41,7 @@ class BadcatWapGeneratedRuleStoreTest {
         val first = detail("https://book.example/book/1")
         val firstResult = BadcatWapGeneratedRuleStore.observeDetailSample(context, first)
         assertTrue(firstResult is EngineResult.Success)
-        assertNull((firstResult as EngineResult.Success).value)
+        assertNotNull((firstResult as EngineResult.Success).value)
         val beforeVerification = BadcatWapGeneratedRuleStore.loadVerifiedTocRule(context, first.url)
         assertTrue(beforeVerification is EngineResult.Success)
         assertNull((beforeVerification as EngineResult.Success).value)
@@ -86,7 +86,7 @@ class BadcatWapGeneratedRuleStoreTest {
         val first = chapter("https://book.example/read/1", "第一章")
         val firstResult = BadcatWapGeneratedRuleStore.observeChapterSample(context, first)
         assertTrue(firstResult is EngineResult.Success)
-        assertNull((firstResult as EngineResult.Success).value)
+        assertNotNull((firstResult as EngineResult.Success).value)
 
         val beforeVerification = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, first.url)
         assertTrue(beforeVerification is EngineResult.Success)
@@ -120,8 +120,8 @@ class BadcatWapGeneratedRuleStoreTest {
         val fieldName = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME
         val fieldAuthor = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.AUTHOR
         val first = detail("https://identity.example/book/1", "第一本小说", "作者甲")
-        assertNull((BadcatWapGeneratedRuleStore.observeIdentitySample(context, first, fieldName) as EngineResult.Success).value)
-        assertNull((BadcatWapGeneratedRuleStore.observeIdentitySample(context, first, fieldAuthor) as EngineResult.Success).value)
+        assertNotNull((BadcatWapGeneratedRuleStore.observeIdentitySample(context, first, fieldName) as EngineResult.Success).value)
+        assertNotNull((BadcatWapGeneratedRuleStore.observeIdentitySample(context, first, fieldAuthor) as EngineResult.Success).value)
         assertNull((BadcatWapGeneratedRuleStore.loadVerifiedIdentityRule(context, first.url, fieldName) as EngineResult.Success).value)
         val second = detail("https://identity.example/book/2", "第二本小说", "作者乙")
         val learnedName = (BadcatWapGeneratedRuleStore.observeIdentitySample(context, second, fieldName) as EngineResult.Success).value
@@ -165,7 +165,7 @@ class BadcatWapGeneratedRuleStoreTest {
         val secondCandidates = (app.badcat.engine.BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(second, 5) as EngineResult.Success).value
         assertNotEquals(firstCandidates.first().xpath, secondCandidates.first().xpath)
 
-        assertNull((BadcatWapGeneratedRuleStore.observeChapterSample(context, first) as EngineResult.Success).value)
+        assertNotNull((BadcatWapGeneratedRuleStore.observeChapterSample(context, first) as EngineResult.Success).value)
         val learned = (BadcatWapGeneratedRuleStore.observeChapterSample(context, second) as EngineResult.Success).value
         assertNotNull(learned)
         val stored = (BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.url) as EngineResult.Success).value

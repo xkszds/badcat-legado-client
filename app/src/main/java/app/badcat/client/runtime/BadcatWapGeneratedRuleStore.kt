@@ -101,11 +101,14 @@ object BadcatWapGeneratedRuleStore {
             coroutineContext?.ensureActive()
             val previous = pendingIdentity[pendingKey]
             if (previous == null || previous.document.url == document.url) {
-                if (candidates.isNotEmpty() && previous?.document?.url != document.url) {
+                if (candidates.isNotEmpty()) {
                     pendingIdentity[pendingKey] = PendingIdentity(document, candidates)
                     trimPending(pendingIdentity)
+                } else if (previous?.document?.url == document.url) {
+                    pendingIdentity.remove(pendingKey)
                 }
-                return EngineResult.Success(null)
+                // A first-page candidate may parse this page, but it is not activated or persisted.
+                return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
             var verifiedCandidate: BadcatWapRuleCandidateAnalyzer.IdentityCandidate? = null
             for (candidate in previous.candidates) {
@@ -124,7 +127,7 @@ object BadcatWapGeneratedRuleStore {
             if (verifiedCandidate == null) {
                 if (candidates.isNotEmpty()) pendingIdentity[pendingKey] = PendingIdentity(document, candidates)
                 else pendingIdentity.remove(pendingKey)
-                return EngineResult.Success(null)
+                return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
             coroutineContext?.ensureActive()
             persistVerifiedRule(
@@ -190,11 +193,14 @@ object BadcatWapGeneratedRuleStore {
             coroutineContext?.ensureActive()
             val previous = pendingContent[host]
             if (previous == null || previous.document.url == document.url) {
-                if (candidates.isNotEmpty() && previous?.document?.url != document.url) {
+                if (candidates.isNotEmpty()) {
                     pendingContent[host] = PendingContent(document, candidates)
                     trimPending(pendingContent)
+                } else if (previous?.document?.url == document.url) {
+                    pendingContent.remove(host)
                 }
-                return EngineResult.Success(null)
+                // A first-page candidate may parse this page, but it is not activated or persisted.
+                return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
             var verifiedCandidate: BadcatWapRuleCandidateAnalyzer.ContentCandidate? = null
             for (candidate in previous.candidates) {
@@ -213,7 +219,7 @@ object BadcatWapGeneratedRuleStore {
             if (verifiedCandidate == null) {
                 if (candidates.isNotEmpty()) pendingContent[host] = PendingContent(document, candidates)
                 else pendingContent.remove(host)
-                return EngineResult.Success(null)
+                return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
             coroutineContext?.ensureActive()
             persistVerifiedRule(
@@ -247,11 +253,14 @@ object BadcatWapGeneratedRuleStore {
             coroutineContext?.ensureActive()
             val previous = pendingToc[host]
             if (previous == null || previous.document.url == document.url) {
-                if (candidates.isNotEmpty() && previous?.document?.url != document.url) {
+                if (candidates.isNotEmpty()) {
                     pendingToc[host] = PendingToc(document, candidates)
                     trimPending(pendingToc)
+                } else if (previous?.document?.url == document.url) {
+                    pendingToc.remove(host)
                 }
-                return EngineResult.Success(null)
+                // A first-page candidate may parse this page, but it is not activated or persisted.
+                return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
             var verifiedCandidate: BadcatWapRuleCandidateAnalyzer.TocCandidate? = null
             for (candidate in previous.candidates) {
@@ -270,7 +279,7 @@ object BadcatWapGeneratedRuleStore {
             if (verifiedCandidate == null) {
                 if (candidates.isNotEmpty()) pendingToc[host] = PendingToc(document, candidates)
                 else pendingToc.remove(host)
-                return EngineResult.Success(null)
+                return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
             coroutineContext?.ensureActive()
             persistVerifiedRule(

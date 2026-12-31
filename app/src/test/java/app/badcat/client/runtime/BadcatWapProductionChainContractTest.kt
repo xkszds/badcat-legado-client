@@ -92,6 +92,8 @@ class BadcatWapProductionChainContractTest {
         assertTrue(store.contains("discoverTocCandidates(document, 5"))
         assertTrue(store.contains("discoverIdentityCandidates(document, field, 5"))
         assertTrue(store.contains("for (candidate in previous.candidates)"))
+        assertTrue(store.contains("return EngineResult.Success(candidates.firstOrNull()?.rule)"))
+        assertTrue(store.contains("A first-page candidate may parse this page, but it is not activated or persisted."))
         assertTrue(store.contains("discovered.code == EngineErrorCode.NOT_FOUND"))
         assertTrue(store.contains("is EngineResult.Failure -> return verified"))
         assertTrue(model.contains("observeIdentitySample(\n                        context, document, field, currentCoroutineContext(),\n                    )) {\n                        is EngineResult.Failure -> throw NoStackTraceException(result.message)"))
