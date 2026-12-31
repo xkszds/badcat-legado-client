@@ -205,6 +205,14 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
     }
 
 
+    fun inspectBadcatWapStandaloneChapter(url: String, html: String, onResult: (Boolean) -> Unit) {
+        execute {
+            val recognized = html.length <= BadcatWapPageParser.MAX_DOCUMENT_CHARS &&
+                BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(SourceDocument(url, html))
+            onResult(recognized)
+        }
+    }
+
     fun parseBadcatWapChapter(
         detailUrl: String,
         chapterUrl: String,
@@ -217,6 +225,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
         fallbackChapterTitle: String? = null,
         fallbackBookName: String? = null,
         fallbackAuthor: String? = null,
+        standaloneDocumentRecognized: Boolean = false,
     ) {
         execute {
             val parseContext = currentCoroutineContext().let { activeContext ->
@@ -227,10 +236,12 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             if (!BadcatWapChapterUrlPolicy.isSameOriginPage(pageUrl, chapterUrl)) {
                 throw NoStackTraceException("WAP chapter document must remain on the selected chapter origin")
             }
+            val document = SourceDocument(pageUrl, html)
             val snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
             val chapterFromToc = snapshot?.chapters?.singleOrNull { it.url == chapterUrl }
             val standalone = chapterFromToc == null && allowStandaloneChapter &&
-                detailUrl == chapterUrl && BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(chapterUrl)
+                detailUrl == chapterUrl &&
+                (BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(chapterUrl) || standaloneDocumentRecognized)
             if (chapterFromToc == null && !standalone) {
                 throw NoStackTraceException(
                     if (snapshot == null) "Badcat WAP detail session expired"
@@ -241,7 +252,6 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
-            val document = SourceDocument(pageUrl, html)
             val staticConfig = when (val result = catalog.selectForUrl(pageUrl, parseContext)) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
@@ -307,7 +317,9 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             content to if (standalone) {
                 app.badcat.engine.BadcatWapPageSnapshot(
                     detailUrl = detailUrl,
-                    bookName = fallbackBookName?.trim()?.takeIf(String::isNotEmpty) ?: chapter.title,
+                    bookName = fallbackBookName?.trim()?.takeIf(String::isNotEmpty)
+                        ?: BadcatWapRuleCandidateAnalyzer.inferStandaloneBookName(document)
+                        ?: chapter.title,
                     author = fallbackAuthor?.trim()?.takeIf(String::isNotEmpty),
                     chapters = listOf(chapter),
                 )

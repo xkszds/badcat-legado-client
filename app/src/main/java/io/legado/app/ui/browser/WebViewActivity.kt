@@ -648,12 +648,6 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             val selectedContextMatchesUrl = selected?.let {
                 it.targetUrl == url || it.detailUrl == url
             } == true
-            if (
-                selected != null &&
-                !selectedContextMatchesUrl &&
-                knownDetailUrl == null &&
-                !explicitChapterUrl
-            ) return
             if (wapPageCaptureAttemptUrl != url) {
                 wapPageCaptureAttemptUrl = url
                 wapPageCaptureAttempts = 0
@@ -681,6 +675,33 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 val chapterDetailUrl = knownDetailUrl ?: selected?.takeIf { selectedContextMatchesUrl }?.detailUrl
                 val detailSnapshot = chapterDetailUrl?.let { BadcatWapPageSessionRegistry.get(it) }
                 val chapterIsInKnownToc = detailSnapshot?.chapters?.any { it.url == url } == true
+            val parseAsDetailPage = {
+                val fallbackBookName = selected
+                ?.takeIf { it.targetUrl == url || it.detailUrl == url }
+                ?.bookName
+                ?: view.title?.takeIf { it.isNotBlank() && it != url }
+                ?: Uri.parse(url).host.orEmpty()
+                viewModel.parseBadcatWapPage(url, html, fallbackBookName, onParsed = { snapshot ->
+                if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
+                return@parseBadcatWapPage
+                }
+                if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                val count = snapshot.chapters.size
+                binding.titleBar.subtitle = "${snapshot.bookName} · ${if (count > 0) "$count 章" else snapshot.tocErrorMessage ?: "目录未识别"}"
+                if (count > 0) {
+                wapPageCaptureDocumentUrl = url
+                wapPageCaptureAttempts = 0
+                } else {
+                scheduleBadcatWapPageCaptureRetry(view, url, generation)
+                }
+                }, onFailure = {
+                if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
+                return@parseBadcatWapPage
+                }
+                if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                scheduleBadcatWapPageCaptureRetry(view, url, generation)
+                }, fallbackAuthor = selected?.author)
+            }
                 if (chapterIsInKnownToc && chapterDetailUrl != null) {
                     viewModel.parseBadcatWapChapter(chapterDetailUrl, url, html, onParsed = { content ->
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
@@ -731,32 +752,44 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         fallbackBookName = selected?.takeIf { selectedContextMatchesUrl }?.bookName,
                         fallbackAuthor = selected?.takeIf { selectedContextMatchesUrl }?.author,
                     )
-                } else {
-                    val fallbackBookName = selected
-                        ?.takeIf { it.targetUrl == url || it.detailUrl == url }
-                        ?.bookName
-                        ?: view.title?.takeIf { it.isNotBlank() && it != url }
-                        ?: Uri.parse(url).host.orEmpty()
-                    viewModel.parseBadcatWapPage(url, html, fallbackBookName, onParsed = { snapshot ->
+                } else if (!selectedContextMatchesUrl) {
+                    viewModel.inspectBadcatWapStandaloneChapter(url, html) { recognized ->
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
-                            return@parseBadcatWapPage
+                            return@inspectBadcatWapStandaloneChapter
                         }
-                        if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
-                        val count = snapshot.chapters.size
-                        binding.titleBar.subtitle = "${snapshot.bookName} · ${if (count > 0) "$count 章" else snapshot.tocErrorMessage ?: "目录未识别"}"
-                        if (count > 0) {
-                            wapPageCaptureDocumentUrl = url
-                            wapPageCaptureAttempts = 0
+                        if (recognized) {
+                            viewModel.parseBadcatWapChapter(
+                                detailUrl = url, chapterUrl = url, html = html,
+                                onParsed = { content ->
+                                    if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) return@parseBadcatWapChapter
+                                    wapPageCaptureInFlightUrl = null
+                                    wapPageCaptureDocumentUrl = url
+                                    wapPageCaptureAttempts = 0
+                                    binding.titleBar.subtitle = "${content.title} · 已识别独立章节"
+                                    startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
+                                        putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, url)
+                                        putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, url)
+                                    })
+                                },
+                                onFailure = {
+                                    if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) return@parseBadcatWapChapter
+                                    if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                                    scheduleBadcatWapPageCaptureRetry(view, url, generation)
+                                },
+                                allowStandaloneChapter = true,
+                                standaloneDocumentRecognized = true,
+                                fallbackChapterTitle = view.title,
+                            )
+                        } else if (selected == null) {
+                            parseAsDetailPage()
                         } else {
-                            scheduleBadcatWapPageCaptureRetry(view, url, generation)
+                            if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
+                            wapPageCaptureDocumentUrl = url
+                            binding.titleBar.subtitle = "当前页面未识别为小说章节，未沿用旧作品信息"
                         }
-                    }, onFailure = {
-                        if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
-                            return@parseBadcatWapPage
-                        }
-                        if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
-                        scheduleBadcatWapPageCaptureRetry(view, url, generation)
-                    }, fallbackAuthor = selected?.author)
+                    }
+                } else {
+                    parseAsDetailPage()
                 }
             }
         }

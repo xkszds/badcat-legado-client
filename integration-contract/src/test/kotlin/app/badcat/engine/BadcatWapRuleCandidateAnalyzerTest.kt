@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -339,6 +340,47 @@ class BadcatWapRuleCandidateAnalyzerTest {
             BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(candidate, listOf(first, second)),
         )
         assertTrue(!verified.value)
+    }
+
+    @Test
+    fun recognizesNovelStellaStyleChapterOnlyWithBookBreadcrumbAndLongBody() {
+        val paragraphs = (1..8).joinToString("") { "<p>Long chapter paragraph $it describes the journey through the valley and the changing weather in considerable detail.</p>" }
+        val document = SourceDocument("https://novelstella.com/the-inventor-and-the-machine/the-beginning-of-the-real-journey",
+            """<html><body><nav aria-label="breadcrumb" class="breadcrumb"><a href="/">Home</a>
+                <a href="/novel/the-inventor-and-the-machine">The Inventor and the Machine</a></nav>
+                <h1>The Beginning of the Real Journey</h1><main><article id="chapter-body">$paragraphs</article></main></body></html>""")
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(document))
+        assertEquals("The Inventor and the Machine", BadcatWapRuleCandidateAnalyzer.inferStandaloneBookName(document))
+    }
+
+    @Test
+    fun recognizesDatedWordPressChapterOnlyWithNumberedHeadingAndNextChapterLink() {
+        val paragraphs = (1..8).joinToString("") { "<p>Chapter paragraph $it follows the characters as they cross the city and discover another clue.</p>" }
+        val document = SourceDocument("https://katalepsis.net/2019/02/02/mind-correlating-1-1/",
+            """<html><body><h1>mind; correlating – 1.1</h1><nav>
+                <a href="/2019/02/09/mind-correlating-1-2/">Next Chapter</a></nav>
+                <article id="content">$paragraphs</article></body></html>""")
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(document))
+    }
+
+    @Test
+    fun rejectsOrdinaryBlogPostsAndSlugPagesWithoutNovelChapterSemantics() {
+        val paragraphs = (1..8).joinToString("") { "<p>This is a long ordinary article paragraph $it about a public event and its background.</p>" }
+        val datedPost = SourceDocument("https://blog.example/2019/02/02/community-news/",
+            """<html><body><h1>Community news and updates</h1><article>$paragraphs</article>
+                <nav><a href="/2019/02/03/another-post/">Next</a></nav></body></html>""")
+        val slugPage = SourceDocument("https://novelstella.com/the-inventor-and-the-machine/an-ordinary-information-page",
+            """<html><body><h1>Information page</h1><main><article>$paragraphs</article></main></body></html>""")
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(datedPost))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(slugPage))
+    }
+
+    @Test
+    fun rejectsNovelSlugPageWithBreadcrumbButNoSubstantialChapterBody() {
+        val document = SourceDocument("https://novelstella.com/the-inventor-and-the-machine/chapter-index",
+            """<html><body><nav class="breadcrumb"><a href="/novel/the-inventor-and-the-machine">The Inventor and the Machine</a></nav>
+                <h1>Chapter index</h1><p>Only a short index page.</p></body></html>""")
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(document))
     }
 
 }

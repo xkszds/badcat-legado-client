@@ -474,3 +474,13 @@ The Android runtime and source integration are implemented but have not yet been
 - Deeper detail/chapter samples included Qimao (chapter body text embedded on a work page), SFACG (work page with a VIP chapter preview), Maodou Literature (five-chapter detail page and a reader route), GoodMood (17-entry TOC and a separate chapter query route), Aluna (single-chapter work and reader route), SweetNovel (browse filters and separate chapter route), LitArchive (22-chapter work page and separate reader route), NovelStella (28-chapter table/list and slug-based chapter route), and Katalepsis (TOC and WordPress-style dated article chapter with Next Chapter navigation).
 - Two direct-route gaps are visible in the current URL-only classifier: NovelStella's chapter route is a two-slug path with a book breadcrumb, while Katalepsis uses a date-based post path and chapter-number title/navigation. Neither route carries the currently required chapter/read/reader/episode segment, recognized query key, or chapter-prefixed filename. Exact TOC session association still supports navigation from a previously parsed detail/TOC page; direct opening without that session is not covered.
 - These observations are based on publicly readable page text, not raw Android WebView DOM, runtime-generated PPRule activation, persisted-rule reuse, or Canvas rendering. Inaccessible pages and wrong-type targets remain unverified. No Android build, Kotlin/JUnit, external server, original APK/DEX/data, workflow or CI was used.
+
+
+## 2027-01-01｜第五类 #113：特殊直达章节页 DOM 语义识别
+
+- NovelStella 类型：两段 slug 路径 + 带 breadcrumb 语义的同 Host `/novel/{bookSlug}` 面包屑 + 有效 h1 + 通过现有正文候选质量门槛的正文容器。
+- Katalepsis 类型：年月日路径 + h1 末尾章节编号（如 `1.1`）+ 同 Host “Next Chapter/下一章”链接 + 合格正文。
+- 文档长度、元素数、链接数均有限制；只分析当前已打开页面的 DOM，不跟随链接、不访问其他页面、不按 Host 扫描。普通日期博客、无作品 breadcrumb 的 slug 页及无实质正文的目录页由负向回归样本覆盖。
+- WebView 在旧 selected 上下文不匹配时不再提前丢弃 DOM；由 ViewModel IO 上下文识别当前 HTML。只有语义识别成功才允许独立章节解析，旧作品身份不继承；无 selected 上下文时，未识别页面仍可进入原详情页解析。
+- NovelStella 作品名只从与当前 slug 精确匹配的 breadcrumb 提取；无法确认时使用当前章节标题。
+- 本项只增加源码和回归源码；Kotlin/JUnit、Gradle/Android 构建、真实 WebView 与 Canvas 端到端均未运行。未访问外部网站/停用服务器，未修改原版 APK/DEX/原始数据/workflow，未触发 CI。

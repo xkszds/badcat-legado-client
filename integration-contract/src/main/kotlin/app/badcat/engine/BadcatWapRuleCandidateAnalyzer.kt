@@ -13,6 +13,7 @@ object BadcatWapRuleCandidateAnalyzer {
     const val MAX_XPATH_CHARS = 16_384
     const val MAX_CANDIDATE_EVALUATIONS = 512
     const val MAX_TOC_CANDIDATE_EVALUATIONS = 256
+    const val MAX_STANDALONE_LINKS = 2_000
     const val MIN_CONTENT_TEXT_CHARS = 160
     const val MIN_VERIFICATION_TEXT_CHARS = 120
     const val MAX_LINK_TEXT_RATIO = 0.35
@@ -53,6 +54,76 @@ object BadcatWapRuleCandidateAnalyzer {
             """(?:^|[&;])(?:chapterid|chapter_id|chapter|episodeid|episode_id|ep|cid)=([^&;]+)""",
         ).containsMatchIn(query)
         return hasNamedSegment || hasPrefixedChapterFile || hasChapterQuery
+    }
+
+    /** Recognize only the two observed non-standard standalone chapter layouts from the opened DOM. */
+    fun isStandaloneChapterDocument(document: SourceDocument, coroutineContext: CoroutineContext? = null): Boolean {
+        coroutineContext?.ensureActive()
+        if (document.body.length > MAX_DOCUMENT_CHARS) return false
+        val host = normalizedHost(document.url) ?: return false
+        val base = runCatching { URI(document.url) }.getOrNull() ?: return false
+        return try {
+            val parsed = Jsoup.parse(document.body, document.url)
+            if (parsed.getAllElements().size > MAX_ELEMENTS) return false
+            val anchors = parsed.select("a[href]")
+            if (anchors.size > MAX_STANDALONE_LINKS) return false
+            val heading = parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 3..180 } ?: return false
+            val content = discoverContentCandidates(document, 1, coroutineContext)
+            if (content !is EngineResult.Success || content.value.isEmpty()) return false
+            val segments = base.path.orEmpty().split('/').filter(String::isNotBlank)
+            val novelSlugRoute = segments.size == 2 &&
+                segments.all { it.length in 2..120 && it.matches(Regex("[a-z0-9-]+", RegexOption.IGNORE_CASE)) }
+            val bookBreadcrumb = if (novelSlugRoute) anchors.firstOrNull { anchor ->
+                val target = safeTocTarget(base, anchor.attr("href"), host) ?: return@firstOrNull false
+                val targetUri = runCatching { URI(target) }.getOrNull() ?: return@firstOrNull false
+                val targetSegments = targetUri.path.orEmpty().split('/').filter(String::isNotBlank)
+                val breadcrumb = anchor.parents().any { parent ->
+                    val marker = (parent.id() + " " + parent.className() + " " + parent.attr("aria-label")).lowercase()
+                    parent.normalName() == "nav" || marker.contains("breadcrumb")
+                }
+                breadcrumb && targetSegments.size == 2 && targetSegments[0].equals("novel", true) &&
+                    targetSegments[1].equals(segments[0], true) && anchor.text().trim().length in 3..180
+            } else null
+            val month = segments.getOrNull(1)?.toIntOrNull()
+            val day = segments.getOrNull(2)?.toIntOrNull()
+            val datePath = segments.size == 4 && segments[0].matches(Regex("\\d{4}")) &&
+                month != null && month in 1..12 && day != null && day in 1..31
+            val numberedChapterTitle = Regex("""(?:^|[\s;:–—-])\d{1,3}\.\d{1,3}$""").containsMatchIn(heading)
+            val nextChapterLink = datePath && numberedChapterTitle && anchors.any { anchor ->
+                val label = anchor.text().trim().lowercase()
+                (label == "next" || label.contains("next chapter") || label.contains("下一章")) &&
+                    safeTocTarget(base, anchor.attr("href"), host) != null
+            }
+            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Extract a book label only from the exact NovelStella-style breadcrumb. */
+    fun inferStandaloneBookName(document: SourceDocument): String? {
+        if (document.body.length > MAX_DOCUMENT_CHARS) return null
+        val base = runCatching { URI(document.url) }.getOrNull() ?: return null
+        val host = normalizedHost(document.url) ?: return null
+        val segments = base.path.orEmpty().split('/').filter(String::isNotBlank)
+        if (segments.size != 2) return null
+        val parsed = runCatching { Jsoup.parse(document.body, document.url) }.getOrNull() ?: return null
+        if (parsed.getAllElements().size > MAX_ELEMENTS) return null
+        return parsed.select("a[href]").firstNotNullOfOrNull { anchor ->
+            val target = safeTocTarget(base, anchor.attr("href"), host) ?: return@firstNotNullOfOrNull null
+            val targetUri = runCatching { URI(target) }.getOrNull() ?: return@firstNotNullOfOrNull null
+            val targetSegments = targetUri.path.orEmpty().split('/').filter(String::isNotBlank)
+            val breadcrumb = anchor.parents().any { parent ->
+                val marker = (parent.id() + " " + parent.className() + " " + parent.attr("aria-label")).lowercase()
+                parent.normalName() == "nav" || marker.contains("breadcrumb")
+            }
+            anchor.text().trim().takeIf {
+                breadcrumb && targetSegments.size == 2 && targetSegments[0].equals("novel", true) &&
+                    targetSegments[1].equals(segments[0], true) && it.length in 3..180
+            }
+        }
     }
 
     /** Discover same-host chapter links in a detail-page DOM; this candidate is not active yet. */
