@@ -1,3 +1,10 @@
+# 第五类专属编号 102｜多网站入口隔离调度器（2027-01-01）
+
+- 已新增 `BadcatWapMultiSiteCrawler`：一批最多50个网站入口，顺序执行；每个入口创建独立 SiteSession，站点间不共享 WebView/Cookie/robots 缓存/发现队列。
+- 每站内部由编号101的 BFS 自动发现详情、目录、正文等页面；单站失败不阻断后续站点，批次汇总访问、发现、拒绝、分类和失败统计；取消会传播。
+- 当前仍是调度核心，尚未接入 Activity / WebViewModel / 规则学习生产回调，未运行 Android WebView，也未实际抓取任何站点。不能宣称20站验证通过。
+- WAP DOM 探索与 Legado JS/raw-response 独立；未访问停用服务器。测试、构建、CI 均 NOT RUN。
+
 # 第五类专属编号 101｜本地 WAP 站点自动探索器核心骨架（2027-01-01）
 
 - 已新增应用内有界 BFS 协调器 `BadcatWapSiteCrawler`，从网站入口开始自动跟随 DOM 中发现的同源链接，并初步分类搜索/列表、详情、目录、正文、拦截和未知页面。
