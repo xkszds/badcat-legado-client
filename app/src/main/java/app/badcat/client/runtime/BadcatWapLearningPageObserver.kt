@@ -4,6 +4,7 @@ import io.legado.app.ui.browser.WebViewModel
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jsoup.Jsoup
 import kotlin.coroutines.resume
+import app.badcat.engine.ChapterContent
 
 /**
  * Bridges discovered rendered WAP pages into the existing production PPRule parser/learner.
@@ -20,6 +21,9 @@ class BadcatWapLearningPageObserver(
     private val knownSnapshots = LinkedHashMap<String, app.badcat.engine.BadcatWapPageSnapshot>(
         MAX_KNOWN_DETAILS, 0.75f, true,
     )
+    private data class ChapterAssembly(var content: ChapterContent, val pages: MutableSet<String>)
+    private val paginationAliases = LinkedHashMap<String, Pair<String, String>>()
+    private val chapterAssemblies = LinkedHashMap<String, ChapterAssembly>()
 
     override suspend fun onPage(
         url: String,
@@ -56,25 +60,66 @@ class BadcatWapLearningPageObserver(
             while (knownSnapshots.size > MAX_KNOWN_DETAILS) {
                 val oldest = knownSnapshots.entries.iterator()
                 if (!oldest.hasNext()) break
-                oldest.next()
+                val evictedDetail = oldest.next().key
                 oldest.remove()
+                paginationAliases.entries.removeAll { it.value.first == evictedDetail }
+                chapterAssemblies.keys.removeAll { it.startsWith(evictedDetail + '\u0000') }
             }
         }
     }
 
     private suspend fun observeChapter(url: String, html: String) {
-        val detailUrl = synchronized(knownSnapshots) {
-            knownSnapshots.entries.lastOrNull { (_, snapshot) ->
+        val resolved = synchronized(knownSnapshots) {
+            val direct = knownSnapshots.entries.lastOrNull { (_, snapshot) ->
                 snapshot.chapters.any { chapter -> chapter.url == url }
-            }?.key
+            }?.let { (detail, snapshot) ->
+                detail to snapshot.chapters.singleOrNull { it.url == url }?.url
+            }
+            direct ?: paginationAliases[url]?.let { it.first to it.second }
         } ?: return
+        val detailUrl = resolved.first
+        val chapterUrl = resolved.second ?: return
+        val snapshot = synchronized(knownSnapshots) { knownSnapshots[detailUrl] } ?: return
+        val chapterUrls = snapshot.chapters.map { it.url }.toSet()
+        val nextPage = BadcatWapChapterPagination.findNextPageUrl(url, html, chapterUrls)
+        if (nextPage != null) {
+            synchronized(knownSnapshots) {
+                val existing = paginationAliases[nextPage]
+                val candidate = detailUrl to chapterUrl
+                if ((existing == null || existing == candidate) &&
+                    paginationAliases.size < MAX_PAGINATION_ALIASES
+                ) paginationAliases[nextPage] = candidate
+            }
+        }
 
         suspendCancellableCoroutine<Unit> { continuation ->
             viewModel.parseBadcatWapChapter(
                 detailUrl = detailUrl,
-                chapterUrl = url,
+                chapterUrl = chapterUrl,
                 html = html,
-                onParsed = {
+                pageUrl = url,
+                onParsed = { pageContent ->
+                    synchronized(knownSnapshots) {
+                        val key = detailUrl + '\u0000' + chapterUrl
+                        val assembly = chapterAssemblies[key]
+                        when {
+                            assembly == null -> {
+                                chapterAssemblies[key] = ChapterAssembly(pageContent, linkedSetOf(url))
+                                BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, pageContent)
+                            }
+                            url !in assembly.pages && assembly.pages.size < MAX_PAGES_PER_CHAPTER -> {
+                                val merged = BadcatWapChapterPagination.merge(assembly.content, pageContent, assembly.pages.size + 1)
+                                if (merged != null) {
+                                    assembly.pages += url
+                                    assembly.content = merged
+                                    BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, merged)
+                                } else {
+                                    BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, assembly.content)
+                                }
+                            }
+                            else -> BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, assembly.content)
+                        }
+                    }
                     if (continuation.isActive) continuation.resume(Unit)
                 },
                 onFailure = {
@@ -96,6 +141,8 @@ class BadcatWapLearningPageObserver(
 
     companion object {
         private const val MAX_KNOWN_DETAILS = 8
+        private const val MAX_PAGINATION_ALIASES = 256
+        private const val MAX_PAGES_PER_CHAPTER = 8
         private val GENERIC_TITLES = setOf(
             "首页", "小说首页", "搜索", "搜索结果", "排行榜", "分类", "目录", "阅读",
             "Home", "Search", "Search Results", "Novel",
