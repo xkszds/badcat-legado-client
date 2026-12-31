@@ -3825,7 +3825,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             .usePlugin(HtmlPlugin.create())
                             .usePlugin(TablePlugin.create(this@SourceChapterActivity))
                             .build()
-                        resultView.textClassifier = android.view.textclassifier.TextClassifier.NO_OP
                         resultView.text = markwon.toMarkdown(markdown)
                     }
                     return@onSuccess

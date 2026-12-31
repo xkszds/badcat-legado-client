@@ -1,3 +1,20 @@
+# 第五类专属编号 71｜修复第一层 App JVM 阶段暴露的 Kotlin 主源码编译阻塞（2026-12-31）
+
+- 基线 main：cc4b486bdee69e491be27c74f9f2c2ef51d56330；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 验证证据：第一层 Run #52911486055（workflow ID 448736911，event=push，SHA cc4b486bdee69e491be27c74f9f2c2ef51d56330）中，:integration-contract:test、固定 Rhino artifact 校验和扩展源码完整性检查全部成功；App JVM 阶段失败于 :app:compileDebugKotlin，13 条 Kotlin 编译诊断导致 App JVM 单测未执行。逐文件与父提交 23fc803b5990c603097bb7429ef28a06de33d67b 比较，相关生产源码 blob 完全相同，证明这些编译错误在 #70 修复前已存在，并非 #70 测试夹具改动引入。
+- 修复范围：
+  1. SourceBookActivity 删除不可写的 TextView textClassifier 属性赋值；Markdown 展示流程不依赖该赋值。
+  2. LegadoPageHtmlSpannedParser 将 ReplacementSpan 绘制基线转换为 Canvas API 要求的 Float；SVG root 先做 nullable 安全提取；CSS <pre> selector 失败时返回原始 html；块级 inset 从已计算的 styleValue 读取；HTML entity 使用 Jsoup Parser.unescapeEntities。
+  3. BadcatJsRawNovelHtmlResponse 使用 Kotlin String.toCharArray 的目标数组重载复制 bounded chunk，避免调用不可见的 Java getChars。
+  4. JsSourceBook.getContentOrRawResponseAwait 收窄为 internal，与其 internal ChapterContentResult 返回类型一致；唯一生产调用方 WebBook 位于同一 app module。
+  5. LocalBookWebDavRecovery 使用本文件已导入的 Android Uri.encode 对 WebDAV 文件名编码，替代当前 UrlUtil 中不存在的旧 helper。
+  6. PPRule JS 原始 HTML 路径把已验证的绝对响应 URL 转为 java.net.URL，匹配 HtmlFormatter.formatKeepImgAndSafeAnchors 的真实参数类型。
+- 不改 PPRule 选择/提取语义、书源 ABI、HTML 安全策略、CSS 支持范围、WebDAV 请求行为或固定上游；不改 workflow/总完成清单。
+- 本次生产源码命中第一层自动触发路径；下一步按新 SHA 检查 App 主源码编译、App JVM 测试和完整第一层结论。第二层 API28/35 与 Room API35 仍仅手动触发，本轮不启动。
+- 未访问停用服务器/外部网页；未触碰原版 APK/DEX/原始数据；未接入漫画/视频。
+
+---
+
 # 第五类专属编号 70｜修复 PPRule 第一层验证暴露的取消测试夹具与未知字段断言（2026-12-31）
 
 - 基线 main：23fc803b5990c603097bb7429ef28a06de33d67b；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

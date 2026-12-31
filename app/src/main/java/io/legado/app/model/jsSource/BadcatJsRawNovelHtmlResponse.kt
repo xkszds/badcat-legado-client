@@ -367,7 +367,7 @@ private fun copyBadcatConsString(
                 while (offset < part.length) {
                     coroutineContext?.ensureActive()
                     val count = minOf(chunk.size, part.length - offset)
-                    part.getChars(offset, offset + count, chunk, 0)
+                    part.toCharArray(chunk, 0, offset, offset + count)
                     result.append(chunk, 0, count)
                     offset += count
                 }

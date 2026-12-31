@@ -15,7 +15,6 @@ import io.legado.app.help.book.isArchive
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.GSON
-import io.legado.app.utils.UrlUtil
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.isJson
 import io.legado.app.utils.normalizeFileName
@@ -137,7 +136,7 @@ internal object LocalBookWebDavRecovery {
     private fun progressDirectoryUrl(): String = progressCollectionUrls().last()
 
     private fun progressFileName(name: String, author: String): String =
-        UrlUtil.replaceReservedChar("${name}_${author}".normalizeFileName()) + ".json"
+        Uri.encode("${name}_${author}".normalizeFileName()) + ".json"
 
     private fun ensureCollection(url: String) {
         val request = Request.Builder()

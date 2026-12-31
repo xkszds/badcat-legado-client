@@ -417,9 +417,9 @@ internal object LegadoPageHtmlSpannedParser {
             val width = getSize(paint, text, start, end, null).toFloat()
             val baseWidth = paint.measureText(baseText)
             val annotationWidth = rubyPaint.measureText(annotationText)
-            canvas.drawText(baseText, x + (width - baseWidth) / 2f, y, paint)
+            canvas.drawText(baseText, x + (width - baseWidth) / 2f, y.toFloat(), paint)
             canvas.drawText(annotationText, x + (width - annotationWidth) / 2f,
-                y + paint.fontMetricsInt.ascent - annotationGap(paint), rubyPaint)
+                y.toFloat() + paint.fontMetricsInt.ascent - annotationGap(paint), rubyPaint)
         }
     }
 
@@ -1287,7 +1287,9 @@ internal object LegadoPageHtmlSpannedParser {
         ) return false
         val document = runCatching { Parser.xmlParser().parseInput(svgText, "") }.getOrNull() ?: return false
         val roots = document.children()
-        if (roots.size != 1 || roots.first().normalName() != "svg") return false
+        if (roots.size != 1) return false
+        val root = roots.firstOrNull() ?: return false
+        if (root.normalName() != "svg") return false
         val allowedElements = setOf(
             "svg", "g", "defs", "path", "rect", "circle", "ellipse", "line",
             "polyline", "polygon", "lineargradient", "radialgradient", "stop",
@@ -1302,7 +1304,7 @@ internal object LegadoPageHtmlSpannedParser {
             "gradientunits", "gradienttransform", "spreadmethod", "clip-path", "clip-rule", "mask",
             "display", "visibility", "color", "shape-rendering", "vector-effect", "xml:space",
         )
-        val elements = roots.first().getAllElements()
+        val elements = root.getAllElements()
         if (elements.size > 2048) return false
         for (element in elements) {
             if (element.normalName() !in allowedElements || element.attributes().size() > 32) return false
@@ -1885,7 +1887,7 @@ internal object LegadoPageHtmlSpannedParser {
         // retain precedence through specificity, source order, importance and inline style.
         if (hasActivePreElement(html)) {
             val preSelector = parseCssSelector("pre")
-                ?: return NormalizedHtml(normalizedHtml, "html-css-pre-default-selector-unsupported",
+                ?: return NormalizedHtml(html, "html-css-pre-default-selector-unsupported",
                     inlineSvg.records, mathMl.spaceMetrics)
             rules += CssRule(
                 preSelector, listOf("white-space" to CssDeclaration("pre", important = false)), -1,
@@ -2188,7 +2190,7 @@ internal object LegadoPageHtmlSpannedParser {
                 element.computedFontStyle = computedFontStyle
                 val blockElement = name.lowercase() in CSS_BLOCK_TAGS
                 val hasBoxInsetDeclarations = declarationMap.keys.any { it in CSS_BLOCK_INSET_PROPERTIES }
-                val boxInsetSpec = if (hasBoxInsetDeclarations) parseCssSpanSpec(visualStyle, density) else null
+                val boxInsetSpec = if (hasBoxInsetDeclarations) parseCssSpanSpec(styleValue.orEmpty(), density) else null
                 val hasBlockInsetGeometry = boxInsetSpec?.let {
                     it.leftInsetPx != null || it.topInsetPx != null ||
                         it.bottomInsetPx != null || it.rightInsetPx != null
@@ -3821,7 +3823,7 @@ internal object LegadoPageHtmlSpannedParser {
         return CssAttribute(
             name = match.groupValues[1].lowercase(),
             operator = match.groups[2]?.value,
-            value = value?.let(::decodeEntities),
+            value = value?.let { Parser.unescapeEntities(it, false) },
         )
     }
 
@@ -4435,7 +4437,7 @@ internal object LegadoPageHtmlSpannedParser {
                 val semicolon = sourceHtml.indexOf(';', index + 1)
                 if (semicolon in (index + 2)..(index + 64) && semicolon < end) {
                     val entity = sourceHtml.substring(index, semicolon + 1)
-                    val value = decodeEntities(entity)
+                    val value = Parser.unescapeEntities(entity, false)
                     if (value != entity) {
                         rawLength = entity.length
                         decoded = value

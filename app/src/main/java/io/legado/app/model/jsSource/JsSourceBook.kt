@@ -122,7 +122,7 @@ object JsSourceBook {
      * entry point wins when enabled; otherwise the legacy getContent entry point
      * runs in the same scope without evaluating mainJs a second time.
      */
-    suspend fun getContentOrRawResponseAwait(
+    internal suspend fun getContentOrRawResponseAwait(
         source: BookSource,
         book: Book,
         chapter: BookChapter,

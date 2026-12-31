@@ -265,7 +265,7 @@ object BookContent {
         analyzeRule.setRedirectUrl(response.url)
         analyzeRule.setCoroutineContext(currentCoroutineContext())
         analyzeRule.setChapter(chapter)
-        var content = HtmlFormatter.formatKeepImgAndSafeAnchors(fragment, response.url)
+        var content = HtmlFormatter.formatKeepImgAndSafeAnchors(fragment, java.net.URL(response.url))
         val replaceRegex = bookSource.getContentRule().replaceRegex
         if (!replaceRegex.isNullOrEmpty()) {
             content = content.split(AppPattern.LFRegex).joinToString("\n") { it.trim() }
