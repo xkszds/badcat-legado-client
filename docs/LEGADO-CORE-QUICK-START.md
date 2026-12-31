@@ -3,6 +3,7 @@
 - 新增 `BadcatWapLearningPageObserver`：自动发现的详情/目录页走现有 `WebViewModel.parseBadcatWapPage`，正文页仅在已发现 TOC 快照包含该精确 URL 时走 `parseBadcatWapChapter`。
 - Observer 不保存 DOM/HTML，只在单次会话中保留最多8个解析后的目录快照；通用网页标题不会作为书名兜底。
 - 新增 `BadcatWapAndroidSiteSessionFactory`，组合每站独立 WebView、robots policy 和生产规则学习回调，供多站调度器创建隔离会话。
+- 新增 `BadcatWapSiteCrawlController`，提供生命周期 Scope 下的启动/停止和重复启动保护，但尚未接入 Activity/UI。
 - 这已将页面探索接到既有规则学习 API，但尚未接入 Activity 开始/停止入口，也未运行 Android WebView/真实网站。不可声称20站通过。Legado JS/raw-response 链保持独立。测试、构建、CI 均 NOT RUN。
 
 # 第五类专属编号 102｜多网站入口隔离调度器（2027-01-01）
