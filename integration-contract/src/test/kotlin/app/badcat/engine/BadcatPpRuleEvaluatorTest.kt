@@ -6,6 +6,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlinx.coroutines.Job
+import kotlin.coroutines.CoroutineContext
 import java.util.concurrent.CancellationException
 
 class BadcatPpRuleEvaluatorTest {
@@ -31,6 +32,14 @@ class BadcatPpRuleEvaluatorTest {
                 if (checks == cancelAtCheck) delegate.cancel()
                 return delegate.isActive
             }
+
+        override fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E? {
+            if (key == Job) {
+                @Suppress("UNCHECKED_CAST")
+                return this as E
+            }
+            return delegate[key]
+        }
     }
 
     @Test

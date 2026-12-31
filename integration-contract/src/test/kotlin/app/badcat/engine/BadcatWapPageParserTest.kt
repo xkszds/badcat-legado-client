@@ -6,6 +6,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Job
+import kotlin.coroutines.CoroutineContext
 import java.util.concurrent.CancellationException
 
 class BadcatWapPageParserTest {
@@ -17,6 +18,14 @@ class BadcatWapPageParserTest {
                 if (checks == cancelAtCheck) delegate.cancel()
                 return delegate.isActive
             }
+
+        override fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E? {
+            if (key == Job) {
+                @Suppress("UNCHECKED_CAST")
+                return this as E
+            }
+            return delegate[key]
+        }
     }
 
     private fun config(

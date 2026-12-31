@@ -9,6 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlin.coroutines.CoroutineContext
 
 class BadcatPpRuleCatalogTest {
 
@@ -65,12 +66,12 @@ class BadcatPpRuleCatalogTest {
 
     @Test
     fun nestedUnknownFieldByteArraysCannotMutateTheCatalogSnapshot() {
-        val itemUnknown = byteArrayOf(1, 2, 3)
-        val ruleUnknown = byteArrayOf(4, 5, 6)
-        val encodedRule = bytesField(99, ruleUnknown)
+        val itemUnknown = bytesField(99, byteArrayOf(1, 2, 3))
+        val ruleUnknown = bytesField(99, byteArrayOf(4, 5, 6))
+        val encodedRule = stringField(2, "//div") + ruleUnknown
         val encodedItem = stringField(1, "reader.example") +
             bytesField(2, encodedRule) +
-            bytesField(99, itemUnknown)
+            itemUnknown
         val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
             BadcatPpRuleCatalog.decode(response(encodedItem)),
         ).value
@@ -197,6 +198,14 @@ class BadcatPpRuleCatalogTest {
                 if (checks == cancelOnCheck) delegate.cancel()
                 return delegate.isActive
             }
+
+        override fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E? {
+            if (key == Job) {
+                @Suppress("UNCHECKED_CAST")
+                return this as E
+            }
+            return delegate[key]
+        }
     }
 
     @Test

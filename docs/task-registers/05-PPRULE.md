@@ -1,3 +1,15 @@
+# 第五类专属编号 70｜修复 PPRule 第一层验证暴露的取消测试夹具与未知字段断言（2026-12-31）
+
+- 基线 main：23fc803b5990c603097bb7429ef28a06de33d67b；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 验证证据：第一层 Run #52910935879（workflow ID 448736911，event=push，SHA `23fc803b5990c603097bb7429ef28a06de33d67b`）已完成，`:integration-contract:test` 实际执行 1,339 项测试，10 项失败。失败集中在 9 个 PPRule 取消回归和 1 个未知 protobuf 字段深拷贝回归；固定 Rhino artifact/source 检查与 App JVM 全量测试因 integration-contract 失败而 skipped。
+- 根因一：测试用 `CancellingJob : Job by delegate` 只覆盖 `isActive`，但继承的 `CoroutineContext.Element.get(Job)` 仍把查询委托给底层 Job。生产 `CoroutineContext.ensureActive()` 因此看不到测试包装 Job，取消触发器没有被调用；这属于测试夹具缺陷，不是生产取消传播失败。
+- 根因二：protobuf decoder 按既定未知字段保留契约保存完整 raw wire slice（tag + length + payload），原测试却只用 payload 字节作为预期，错误地把字段头也算成数据差异。
+- 修复：四组测试夹具（Catalog、PPRule Evaluator、Proto Decoder、WAP Page Parser）覆盖 `CoroutineContext.get(Job)`，确保上下文查询返回包装 Job，并将其他 Key 继续委托给底层 Job；未知字段隔离测试的预期值改为完整编码 wire field。未改生产代码、protobuf schema、取消行为或业务断言阈值。
+- 只改 integration-contract 回归测试及本登记/quick-start；本次命中第一层自动触发路径。两条第二层工作流仍保持仅 `workflow_dispatch`，本轮不启动 API28/35 或 Room 验收。
+- 下一步以本次新 SHA 第一层 Actions 为准；需确认 integration contract、固定 Rhino 资源检查及 App JVM 测试均实际执行。未更新总完成清单验证结果；未修改 workflow、原版 APK/DEX/原始数据；未访问停用服务器/外部网页；未接入漫画/视频。
+
+---
+
 # 第五类专属编号 69｜修正 PPRule 取消回归测试的 Kotlin assertTrue 参数顺序（2026-12-31）
 
 - 基线 main：125653740230c088b31b64d7f196ad08979ef59f；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -8,6 +8,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlin.coroutines.CoroutineContext
 
 class BadcatPpRuleProtoDecoderTest {
 
@@ -167,6 +168,14 @@ class BadcatPpRuleProtoDecoderTest {
                 if (checks == cancelOnCheck) delegate.cancel()
                 return delegate.isActive
             }
+
+        override fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E? {
+            if (key == Job) {
+                @Suppress("UNCHECKED_CAST")
+                return this as E
+            }
+            return delegate[key]
+        }
     }
 
     private fun message(bytes: ByteArray): ByteArray = bytes
