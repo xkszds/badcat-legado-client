@@ -172,7 +172,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 } else {
                     when (val parsed = BadcatWapPageParser.parsePage(
                         document,
-                        baseConfig.copy(listRule = generatedTocRule),
+                        identityConfig.copy(listRule = generatedTocRule),
                         fallbackBookName,
                         currentCoroutineContext(),
                         fallbackAuthor,

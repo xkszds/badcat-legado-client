@@ -339,4 +339,23 @@ class BadcatWapPageParserTest {
         assertEquals(EngineErrorCode.NOT_FOUND, snapshot.tocErrorCode)
         assertNotNull(snapshot.tocErrorMessage)
     }
+    @Test
+    fun fallsBackToBridgeIdentityWhenConfiguredStaticRulesDoNotMatch() {
+        val document = SourceDocument(
+            "https://book.example/detail/2",
+            "<div class='unrelated'>普通页面</div>",
+        )
+        val identity = assertIs<EngineResult.Success<BadcatWapBookIdentity>>(
+            BadcatWapPageParser.parseBookIdentity(
+                document,
+                config(),
+                fallbackBookName = "Bridge Novel",
+                fallbackAuthor = "Bridge Author",
+            ),
+        ).value
+        assertEquals("Bridge Novel", identity.name)
+        assertEquals("Bridge Author", identity.author)
+    }
+
+
 }

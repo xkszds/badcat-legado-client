@@ -59,7 +59,7 @@ object BadcatWapPageParser {
         val name = config.bookNameRule?.takeIf { it.pageRule.isNotBlank() }?.let { rule ->
             when (val result = BadcatPpRuleEvaluator.extractScalar(document, rule, coroutineContext)) {
                 is EngineResult.Success -> result.value?.trim()?.takeIf(String::isNotEmpty)
-                is EngineResult.Failure -> return result
+                is EngineResult.Failure -> null
             }
         } ?: fallbackBookName?.trim()?.takeIf(String::isNotEmpty)
         if (name.isNullOrBlank()) {
@@ -71,7 +71,7 @@ object BadcatWapPageParser {
         val ruleAuthor = config.authorRule?.takeIf { it.pageRule.isNotBlank() }?.let { rule ->
             when (val result = BadcatPpRuleEvaluator.extractScalar(document, rule, coroutineContext)) {
                 is EngineResult.Success -> result.value?.trim()?.takeIf(String::isNotEmpty)
-                is EngineResult.Failure -> return result
+                is EngineResult.Failure -> null
             }
         }
         val author = ruleAuthor ?: fallbackAuthor?.trim()?.takeIf(String::isNotEmpty)
