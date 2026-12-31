@@ -132,6 +132,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                         baseConfig.copy(listRule = generatedTocRule),
                         fallbackBookName,
                         currentCoroutineContext(),
+                        fallbackAuthor,
                     )) {
                         is EngineResult.Failure -> throw NoStackTraceException(parsed.message)
                         is EngineResult.Success -> parsed.value

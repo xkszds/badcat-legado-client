@@ -58,6 +58,8 @@ class BadcatWapProductionChainContractTest {
         assertTrue(model.contains("BadcatWapGeneratedRuleStore.loadVerifiedTocRule(context, url)"))
         assertTrue(model.contains("BadcatWapGeneratedRuleStore.observeDetailSample"))
         assertTrue(model.contains("BadcatWapPageParser.parsePage("))
+        val learnedTocBranch = model.substringAfter("} else {\n                    when (val parsed = BadcatWapPageParser.parsePage(")
+        assertTrue(learnedTocBranch.substringBefore(")) {").contains("fallbackAuthor"))
         assertTrue(model.contains("BadcatWapPageSessionRegistry.put(snapshot)"))
         assertTrue(tracker.contains("if (isRedirect)"))
         assertTrue(tracker.contains("targetHost = host"))
