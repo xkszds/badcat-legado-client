@@ -3,6 +3,7 @@
 - 新增 `BadcatWapLearningPageObserver`，把自动发现的详情页/目录页交给现有 `WebViewModel.parseBadcatWapPage`，把正文页交给 `parseBadcatWapChapter`；不另造第二套 XPath 学习逻辑。
 - Observer 仅保留最多8个当前爬取会话内的详情快照，用于确认正文 URL 确实属于已发现目录；HTML 只在回调期间传递，不缓存、不持久化。详情页/目录页使用页面标题作为受限 fallback，拒绝通用标题。
 - 新增 `BadcatWapAndroidSiteSessionFactory`，把独立 WebView loader、每站独立 robots policy、生产学习 Observer 组装成多站调度器可用的 SiteSession。每站关闭时释放专属 WebView。
+- 新增 `BadcatWapSiteCrawlController`，提供基于调用方生命周期 CoroutineScope 的 start/stop、重复启动保护和取消传播；Activity/UI 尚未调用该控制器。
 - WAP 页面仍使用原有静态 PPRule 优先、已验证规则复用、跨页候选验证和本地规则存储；Legado JS/raw-response 书源链完全不调用该 Observer。
 - 仍未完成 Activity/UI 的开始停止入口，也未在 Android 设备执行真实抓取；当前无法声称20站验证或阅读时自动规则生效已通过。测试、构建、CI 均 NOT RUN。下一编号104。
 
