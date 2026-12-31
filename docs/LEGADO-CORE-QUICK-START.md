@@ -1,3 +1,13 @@
+# 第五类专属编号 88｜校验 PPRule 正文图片资源 URL，阻断不安全协议（2026-12-31）
+
+- 发现缺口：编号87前，`extractSafeNovelContentHtml()` 已对锚点 href 执行 HTTP(S)/无凭据校验，但图片节点的 `src`、`data-original`、`data-src`、`data-srcset` 未进入同等校验；后续 `HtmlFormatter.formatKeepImgAndSafeAnchors()` 会保留并解析图片地址，可能把 file/ftp/带凭据或活动内容地址交给阅读器图片链。
+- 修复：PPRule 小说静态片段现在选择既有优先级图片源（data-original、data-src、data-srcset、src），统一解析为安全绝对 HTTP(S) URL；将所选结果写回 src 并清除备用 URL 属性。允许受限的 PNG/JPEG/GIF/WebP/AVIF Base64 data image（解码后不超过 2 MiB），拒绝 SVG data、无效 Base64、空地址、非 HTTP(S) 与带凭据地址。
+- 新增离线回归覆盖：相对 data-original 优先于占位 src 并规范化；有效 PNG data image 保留；javascript/file/ftp/凭据 URL/SVG data/无效 Base64 均 fail-closed。普通 Legado ContentRule 路径、漫画图片提取路径和视频链接路径不变。
+- 本编号只改 PPRule evaluator 与对应 integration-contract 测试及本登记/快速入口；不改规则资产、Host 选择、WAP 链、Legado JS 链、workflow。提交后只跟踪一条第一层 `.github/workflows/legado-stage1-tests.yml` push CI；第二层 API28/35 与 Room API35 不启动。待新 SHA 实际验收，不预先宣称通过。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。下一编号89。
+
+---
+
 # 第五类专属编号 87｜IPv6/端口边界回归修复及第一层验收通过（2026-12-31）
 
 - 编号87修复提交：`a224324c8f49e33ed886e69dc47324267ed7a8e1`；第一层 Run #646（ID `52972147583`，workflow `legado-stage1-tests.yml`，event=`push`）已完成，结论 `success`，唯一 Job `stage1-tests` 及全部步骤成功。

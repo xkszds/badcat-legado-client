@@ -266,6 +266,43 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun safeNovelContentHtmlResolvesAndRejectsUnsafeImageSources() {
+        val baseUrl = "https://reader.example/chapter/1"
+        fun extract(fragment: String): EngineResult<String?> =
+            BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+                SourceDocument(baseUrl, """<div id="content">$fragment</div>"""),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+            )
+
+        val relative = assertIs<EngineResult.Success<String?>>(
+            extract("""<p>Text<img data-original="../images/cover.jpg" src="/placeholder.gif"></p>"""),
+        ).value.orEmpty()
+        assertEquals(true, relative.contains("""src="https://reader.example/images/cover.jpg""""))
+        assertEquals(false, relative.contains("data-original"))
+        assertEquals(false, relative.contains("placeholder.gif"))
+
+        val inline = assertIs<EngineResult.Success<String?>>(
+            extract("""<img src="data:image/png;base64,aGVsbG8="/>"""),
+        ).value.orEmpty()
+        assertEquals(true, inline.contains("data:image/png;base64,aGVsbG8="))
+
+        for (unsafe in listOf(
+            """<img src="javascript:alert(1)">""",
+            """<img src="file:///etc/passwd">""",
+            """<img src="ftp://reader.example/cover.jpg">""",
+            """<img src="https://user:pass@cdn.example/cover.jpg">""",
+            """<img src="data:image/svg+xml;base64,PHN2Zz4=">""",
+            """<img src="data:image/png;base64,%%%"/>""",
+        )) {
+            assertEquals(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                assertIs<EngineResult.Failure>(extract(unsafe)).code,
+                unsafe,
+            )
+        }
+    }
+
+    @Test
     fun contentHtmlExtractionFailsClosedForRegexRules() {
         val result = BadcatPpRuleEvaluator.extractContentHtml(
             SourceDocument("https://reader.example/chapter/1", "<div>text</div>"),

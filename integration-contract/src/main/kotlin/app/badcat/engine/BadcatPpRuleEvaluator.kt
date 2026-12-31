@@ -255,6 +255,31 @@ object BadcatPpRuleEvaluator {
                     }
                 }
             }
+            for (image in root.select("img")) {
+                coroutineContext?.ensureActive()
+                val sourceAttribute = sequenceOf("data-original", "data-src", "data-srcset", "src")
+                    .firstOrNull { image.hasAttr(it) && image.attr(it).isNotBlank() }
+                if (sourceAttribute == null) {
+                    if (sequenceOf("data-original", "data-src", "data-srcset", "src").any(image::hasAttr)) {
+                        return EngineResult.Failure(
+                            EngineErrorCode.UNSUPPORTED_RULE,
+                            "The novel fragment contains an empty image source",
+                        )
+                    }
+                    continue
+                }
+                val safeSource = resolveSafeNovelImageUrl(base, image.attr(sourceAttribute))
+                    ?: return EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "The novel fragment contains a non-HTTP(S), credential-bearing, or unsupported image source",
+                    )
+                // HtmlFormatter consumes src and selected data-* fallbacks. Normalize the
+                // chosen safe source into src and discard alternate URL-bearing attributes.
+                image.attr("src", safeSource)
+                image.removeAttr("data-original")
+                image.removeAttr("data-src")
+                image.removeAttr("data-srcset")
+            }
             for (link in root.select("a[href]")) {
                 coroutineContext?.ensureActive()
                 val href = link.attr("href").trim()
@@ -534,6 +559,22 @@ object BadcatPpRuleEvaluator {
     }
 
 
+    private fun resolveSafeNovelImageUrl(base: java.net.URI, raw: String): String? {
+        val value = raw.trim()
+        if (value.isEmpty()) return null
+        if (value.startsWith("data:", ignoreCase = true)) {
+            val match = SAFE_INLINE_IMAGE_DATA_URL.matchEntire(value) ?: return null
+            if (value.length > MAX_INLINE_IMAGE_DATA_URL_CHARS) return null
+            val decoded = runCatching {
+                java.util.Base64.getDecoder().decode(match.groupValues[1])
+            }.getOrNull() ?: return null
+            return value.takeIf { decoded.isNotEmpty() && decoded.size <= MAX_INLINE_IMAGE_DATA_BYTES }
+        }
+        return runCatching {
+            base.resolve(value).normalize().toSafeHttpUrl()
+        }.getOrNull()
+    }
+
     /** Canonicalizes the case-insensitive URI scheme while rejecting unsafe authorities. */
     private fun java.net.URI.toSafeHttpUrl(): String? {
         val normalizedScheme = scheme?.lowercase() ?: return null
@@ -542,6 +583,11 @@ object BadcatPpRuleEvaluator {
         val serialized = toASCIIString()
         return "$normalizedScheme:${serialized.substringAfter(':')}"
     }
+
+    private val SAFE_INLINE_IMAGE_DATA_URL =
+        Regex("^data:image/(?:png|jpeg|gif|webp|avif);base64,([A-Za-z0-9+/]+={0,2})$", RegexOption.IGNORE_CASE)
+    private const val MAX_INLINE_IMAGE_DATA_BYTES = 2 * 1024 * 1024
+    private const val MAX_INLINE_IMAGE_DATA_URL_CHARS = 3 * MAX_INLINE_IMAGE_DATA_BYTES / 2
 
     const val MAX_SCRIPT_RESULT_CHARS = 2 * 1024 * 1024
 
