@@ -1,3 +1,14 @@
+# 第五类专属编号 83｜对齐 Robolectric 与应用 targetSdk，并固定 JVM 测试 SDK（2026-12-31）
+
+- 基线 main：`a1da13aeced43bc7e43e439ab912d8b6b057d402`；第一层 Run #642（`52966850117`，workflow 448736911，event=push）已完成失败。integration-contract、固定 Rhino artifact 与 extension source 检查全部通过；App JVM 共执行 3,077 项，5 个测试类初始化失败。
+- 失败类：`BadcatPpRuleCatalogStoreTest`、`BadcatWapSearchBundleStoreTest`、`BadcatWapSecondaryScriptAssetTest`、`ReaderCssDocumentTest`、`MobiFileChapterIdentityTest`。5 项错误均为 Robolectric 初始化阶段抛出 `Package targetSdkVersion=36 > maxSdkVersion=35`；并非 PPRule 资产内容、SHA、Host 目录或业务断言失败。
+- 根因：应用 compile/target SDK 已为 36，但测试依赖仍固定在 Robolectric 4.14.1（最高支持 Android SDK 35）。编号82启用 AGP 合并 Android resources/assets 后，测试终于使用应用合并 Manifest，暴露出此前被资产配置问题遮蔽的 targetSdk 与 Robolectric 支持范围不匹配。
+- 修复：将测试依赖升级至稳定版 Robolectric 4.16.1（支持 Android SDK 36）；新增 `app/src/test/resources/robolectric.properties`，明确将 App JVM Robolectric 默认运行 SDK 固定为 35，避免依赖升级后测试默认 SDK 随最高支持版本漂移。保留 `unitTests.isIncludeAndroidResources = true`，使 Robolectric 仍读取 AGP 合并 Manifest/resources/assets。
+- 本批不改生产代码、原版 PPRule/WAP 资产、任何测试断言或 CI workflow；不删测试、不降低覆盖。新配置待唯一第一层 CI 实际复验，第二层 API28/35 与 Room API35 不启动；不更新总完成清单的验收通过状态。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。下一编号84。
+
+---
+
 # 第五类专属编号 82｜启用 Robolectric 的 Android 合并资源与 assets（2026-12-31）
 
 - 基线 main：`1d55b0d19f95c429af5789210dda548b44fb0901`；第一层 Run #641（`52965644078`，workflow 448736911，event=push）已结束失败。integration-contract、固定 Rhino artifact 与 extension source 检查全部通过；App JVM 共执行 1,795 项，只有 3 项失败，均为 PPRule/WAP 的 AssetManager 资产读取。
