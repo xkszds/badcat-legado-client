@@ -1,3 +1,11 @@
+# 第五类专属编号102｜第二次第一层 CI 编译阻塞修复记录（2027-01-01）
+
+- 第一层运行 #650（commit 8d83505）已通过 integration-contract 主源码编译，但在 compileTestKotlin 阶段失败，app JVM 测试仍未开始。
+- 失败点为 BadcatWapRuleCandidateAnalyzerTest.kt 的字符串模板“第$"+"it章”：Kotlin 将其解析为未定义标识符 it章。本次改为显式模板表达式“第${it}章”。
+- 上一次修正的候选分析器换行/回车字符字面量已通过主源码编译；本次只修复测试源码中的模板歧义。提交后再运行一次第一层唯一 workflow，仍不启动第二层或网站外部访问。
+
+---
+
 # 第五类专属编号102｜第一层 CI 编译阻塞修复记录（2027-01-01）
 
 - 首次第一层运行 #649（commit d2312a1）在 integration-contract 的 Kotlin 编译阶段失败，尚未运行 app JVM 单元测试。

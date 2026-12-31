@@ -107,7 +107,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
     @Test
     fun verifiesTocRuleAcrossTwoDistinctSameHostDetailPages() {
         fun detail(url: String): SourceDocument {
-            val links = (1..4).joinToString("") { "<li><a href='/chapter/$it'>第$it章 正文入口</a></li>" }
+            val links = (1..4).joinToString("") { "<li><a href='/chapter/$it'>第${it}章 正文入口</a></li>" }
             return SourceDocument(url, "<div class='chapter-list'><ul>$links</ul></div>")
         }
         val first = detail("https://book.example/book/1")
