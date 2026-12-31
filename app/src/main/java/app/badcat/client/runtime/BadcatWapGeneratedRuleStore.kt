@@ -303,7 +303,7 @@ object BadcatWapGeneratedRuleStore {
         invalidateVerifiedRule(context, url, toc = true)
 
     private fun invalidateVerifiedRule(context: Context, url: String, toc: Boolean): Boolean {
-        val host = if (toc) BadcatWapRuleCandidateAnalyzer.normalizedHost(url) else BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(url)
+        val host = (if (toc) BadcatWapRuleCandidateAnalyzer.normalizedHost(url) else BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(url))
             ?: return false
         return context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .edit().remove(if (toc) storageKey(host, true) else host).commit()
