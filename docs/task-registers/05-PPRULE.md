@@ -1,3 +1,14 @@
+# 第五类专属编号 82｜启用 Robolectric 的 Android 合并资源与 assets（2026-12-31）
+
+- 基线 main：`1d55b0d19f95c429af5789210dda548b44fb0901`；第一层 Run #641（`52965644078`，workflow 448736911，event=push）已结束失败。integration-contract、固定 Rhino artifact 与 extension source 检查全部通过；App JVM 共执行 1,795 项，只有 3 项失败，均为 PPRule/WAP 的 AssetManager 资产读取。
+- 实际失败：`BadcatPpRuleCatalogStoreTest` 与 `BadcatWapSearchBundleStoreTest` 未能加载其打包资产；`BadcatWapSecondaryScriptAssetTest` 对 `badcat/wap/search-bundle.properties` 抛出 `FileNotFoundException`。检查仓库树确认所需文件确实存在于 `app/src/main/assets/pprule/**` 与 `app/src/main/assets/badcat/wap/**`；生产 AssetManager 路径正确。
+- 根因纠正：编号81移除显式 `assetDir` 后假设 Gradle 已向 Robolectric 提供 `android_merged_assets`，但 `app/build.gradle.kts` 的 `android {}` 从未启用 `testOptions.unitTests.isIncludeAndroidResources`。因此 JVM 测试未得到 AGP 合并后的 Android manifest/resources/assets；仅移除 `@Config(assetDir=...)` 不会自动生成这些资源输入。Run #641 以 1,792 项通过、3 项资产测试失败直接验证了这一点。
+- 修复：在 Android 配置中启用 `testOptions { unitTests.isIncludeAndroidResources = true }`，让 AGP 为 Robolectric 任务提供合并 manifest、resources 与 assets；继续保留三个测试的默认 Robolectric 资源解析，不再覆盖 assetDir，不设置全局 workingDir。所有资产摘要、1,583 Host 全量检查、WAP bundle 内容/签名和辅助脚本 SHA 断言保持不变。
+- 本次只改 JVM 测试资源配置与第五类登记/快速入口；不改生产代码、资产、CI workflow 或测试断言。未本地运行 Gradle；修复待下一次第一层 Run 实际验证。提交后只检查唯一第一层 push 工作流，第二层 API28/35 与 Room API35 不启动。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。下一编号83。
+
+---
+
 # 第五类专属编号 81｜恢复 App 测试模块工作目录并使用 Gradle 合并 assets（2026-12-31）
 
 - 基线 main：`229caec15fffa8f83e74fa71179aa0ea23a70793`；第一层 Run #640（`52964740468`，workflow 448736911，event=push）已结束失败。integration-contract、固定 Rhino artifact 与 extension source 检查全部通过；App JVM 报告共 3,134 项、196 项失败。

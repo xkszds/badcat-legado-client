@@ -39,6 +39,12 @@ android {
         }
     }
 
+    // Robolectric must receive the Android Gradle Plugin's merged manifest/resources/assets.
+    // Without this, ApplicationProvider contexts have no packaged app assets in JVM tests.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

@@ -1,3 +1,4 @@
+- 最新编号82：Run #641 App JVM 1,795 项中仅3项资产测试失败；确认 app/build.gradle.kts 未启用 Robolectric 所需的 AGP 合并资源。已启用 `testOptions { unitTests.isIncludeAndroidResources = true }`;保留默认 assetDir 与所有资产断言，不设置全局 workingDir；待新 SHA 第一层复验，第二层不启动。下一编号83。
 - 最新编号81：Run #640 App JVM 3,134 项中 196 项失败；193 项由编号80强制仓库根目录工作目录导致相对源码路径失效，另3项是显式 Robolectric assetDir 覆盖 Gradle 合并 assets。已撤销全局 workingDir，移除三个资产测试的显式 assetDir，让 Gradle 提供合并资产目录；待新 SHA 第一层验证，第二层不启动。下一编号82。
 - 最新编号79：第一层 Run #638（SHA 9a7d72c2）已完成失败；integration-contract、固定 Rhino artifact/source 检查通过，App JVM 执行 1,795 项、4 项失败。失败集中在三项 Robolectric assets 路径仍相对 AndroidManifest 配置错误，以及一条 Canvas reader restore contract 沿用旧变量/调用形式；已改为 manifest 同目录 `assetDir = "assets"`，并把断言限制到真实恢复代码块。仅测试/记录改动，待新 SHA 第一层复验；第二层 API28/35 与 Room API35 不启动。下一编号80。
 - 最新编号78：第一层 Run #637 的 8 项 App JVM 失败已逐项修正，形成单一原子提交；Run #638 证明其余 4 项仍未闭合，具体修复见编号79。
