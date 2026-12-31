@@ -365,7 +365,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     targets = targets,
                     onCompleted = { report ->
                         invalidateOptionsMenu()
-                        val details = report.results.joinToString("\\n") { result ->
+                        val details = report.results.joinToString("\n") { result ->
                             val crawl = result.report
                             if (result.failure != null) {
                                 "${result.target.entryUrl}：失败 - ${result.failure}"
