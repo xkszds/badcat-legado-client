@@ -197,7 +197,7 @@ class SourceBookActivityCatalogPersistenceContractTest {
         assertTrue(source.contains("storedIndex == Int.MIN_VALUE && uniqueLegacyUrl"))
         assertTrue(source.contains("chapterCatalogIdentityComplete = toc is EngineResult.Success && loadedCatalog.isNotEmpty()"))
         assertTrue(source.contains("val uniqueLegacyUrl = chapterCatalogIdentityComplete &&"))
-        assertTrue(manager.contains("decoded.size !in 3..4"))
+        assertTrue(manager.contains("decoded.size !in 3..7"))
         assertTrue(manager.contains("decoded.getOrNull(3)?.toIntOrNull()"))
     }
 }

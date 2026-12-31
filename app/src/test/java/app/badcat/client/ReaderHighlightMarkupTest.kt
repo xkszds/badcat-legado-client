@@ -276,7 +276,7 @@ class ReaderHighlightMarkupTest {
         val html = markup.bodyHtml
         assertTrue(html.contains("font-weight:700"))
         assertTrue(html.contains("font-style:italic"))
-        assertTrue(html.contains("text-decoration:underline"))
+        assertTrue(html.contains("text-decoration-line:underline"))
         assertTrue(html.contains("line-through"))
         assertTrue(html.contains("outline:1px solid"))
         assertTrue(html.contains("emphasis"))

@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #75（2026-12-31）
+
+- 第一层 Run #634 的 App JVM 测试涉及第三类 Legado ContentProcessor、Rhino Scriptable/批量上下文及 AnalyzeUrl owned-response 测试适配器；其中仅修复 BadcatCancellationCheckingReader 的读后取消检查，其余为测试夹具/源码契约同步。
+- 详细修复范围与精确 SHA 见 docs/task-registers/05-PPRULE.md 编号75；不将本次第一层测试修正扩大为第三类全量验收，也不代表全部 App JVM 测试已通过。
+- 第二层 API28/35 与 Room API35 继续仅手动触发；本次未启动。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #72（2026-12-31）
 
 - 第一层 App JVM 阶段发现本地单元测试依赖未声明及多处测试源码编译错误；修复 `kotlin.test`/AndroidX Test core 依赖与测试契约源码。

@@ -49,7 +49,10 @@ class SourceChapterReadAloudHostContractTest {
         val progress = activity.substringAfter("private fun updateReaderProgress()")
             .substringBefore("private fun saveCurrentScrollPosition()")
         assertTrue(progress.contains("LegadoPageReaderProgress.percent("))
-        assertFalse(progress.contains("scrollY"))
+        val nativeProgress = progress.substringAfter("if (nativePageReaderActive)").substringBefore("val percent =")
+        assertTrue(nativeProgress.contains("pageReaderView.currentPageIndex"))
+        assertTrue(nativeProgress.contains("LegadoPageReaderProgress.sourcePosition("))
+        assertFalse(nativeProgress.contains("scrollY"))
         assertFalse(progress.contains("contentHeight"))
     }
 

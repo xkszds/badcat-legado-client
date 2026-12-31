@@ -16,7 +16,7 @@ class ReaderImagePreviewContractTest {
         assertFalse(preview.contains("imageDescription?.trim()"))
         assertTrue(preview.contains("url.isEmpty()"))
         assertFalse(preview.contains("url.isBlank()"))
-        assertTrue(preview.contains("\"章节图片预览：\\\$it，点击关闭\""))
+        assertTrue(preview.contains("\"章节图片预览：\$it，点击关闭\""))
         assertTrue(preview.contains("?: \"章节图片预览，点击关闭\""))
         assertEquals(
             2,

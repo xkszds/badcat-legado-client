@@ -477,14 +477,11 @@ class ReaderCssDocumentTest {
 
 
     @Test
-    fun htmlParserNormalStringRegexesKeepKotlinEscapedWhitespacePatterns() {
+    fun htmlParserDecodesCssAttributeEntitiesBeforeMatching() {
         val parser = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
-        assertTrue(parser.contains("""Regex("(?is)</\\s*"""))
-        assertTrue(parser.contains("""Regex(""" + "\"\"\"(?is)\\sstyle\\s*=\\s*" + "\"\"\""))
-        assertTrue(parser.contains("""Regex(""" + "\"\"\"[\\t\\n\\u000C\\r ]+" + "\"\"\""))
+        assertTrue(parser.contains("Parser.unescapeEntities(it, false)"))
+        assertTrue(parser.contains("private fun parseCssCompound"))
     }
-
-
     @Test
     fun nativeCssProjectionAcceptsDoubleAndWavyDecorationStylesButRejectsUnknownValues() {
         val css = ReaderCssDocument.renderNativeRules(

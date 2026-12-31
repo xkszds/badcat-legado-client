@@ -23,7 +23,7 @@ class SourceChapterHighlightRuleContractTest {
         assertTrue(actions.contains("appDb.highlightRuleDao.delete(rule)"))
         assertTrue(actions.contains("refreshHighlightMarkup()"))
         assertTrue(actions.contains("if (!updated.isValid())"))
-        assertTrue(actions.contains("ReaderHighlightRuleStyleDialog.show(this@SourceBookActivity, editedStyle)"))
+        assertTrue(actions.contains("ReaderHighlightRuleStyleDialog.show(this@SourceChapterActivity, editedStyle)"))
         assertTrue(actions.contains("rule.styleObj()"))
         assertTrue(actions.contains("it.applyStyle(editedStyle)"))
         val styleEditor = File("src/main/java/app/badcat/client/ReaderHighlightRuleStyleDialog.kt").readText()

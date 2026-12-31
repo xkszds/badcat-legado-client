@@ -108,6 +108,22 @@ internal object ReaderCssDocument {
                 val declarations = sanitizeDeclarations(rawDeclarations)
                 if (declarations.isEmpty()) return null
                 val declarationParts = declarations.split(';').filter(String::isNotBlank)
+                val ruleProperties = declarationParts.map { declaration ->
+                    declaration.substringBefore(':').trim().lowercase()
+                }
+                val hasDecorationLine = ruleProperties.any {
+                    it == "text-decoration" || it == "text-decoration-line"
+                }
+                val hasDecorationMetadata = ruleProperties.any {
+                    it in setOf(
+                        "text-decoration-color", "text-decoration-style",
+                        "text-decoration-thickness", "text-underline-offset",
+                    )
+                }
+                // Decoration metadata without a line/shorthand in the same rule has no
+                // native paint target. Reject it rather than silently publishing a
+                // CSS declaration that the Canvas renderer cannot apply.
+                if (hasDecorationMetadata && !hasDecorationLine) return null
                 if (declarationParts.any { declaration ->
                     val property = declaration.substringBefore(':').trim().lowercase()
                     val priorityValue = parseImportantPriority(declaration.substringAfter(':', ""))

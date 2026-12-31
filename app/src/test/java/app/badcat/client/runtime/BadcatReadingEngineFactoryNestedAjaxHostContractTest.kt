@@ -119,7 +119,7 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
         assertTrue(bootstrap.contains("private var installedFactory: BadcatReadingEngineFactory? = null"))
         assertTrue(bootstrap.contains("fun factory(context: Context): BadcatReadingEngineFactory"))
         assertTrue(bootstrap.contains("fun engine(context: Context): app.badcat.engine.ReadingEngine"))
-        assertTrue(bootstrap.contains("installedFactory ?: run"))
+        assertTrue(bootstrap.contains("installedFactory?.also { it.create() } ?: run {"))
         val productionPaths = listOf(
             "src/main/java/app/badcat/client/SourceBookActivity.kt",
             "src/main/java/app/badcat/client/SourceSearchActivity.kt",

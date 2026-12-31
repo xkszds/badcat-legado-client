@@ -12,6 +12,7 @@ import app.badcat.engine.EngineErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BadcatWapPageSessionRegistryTest {
     @Test
@@ -92,7 +93,7 @@ class BadcatWapPageSessionRegistryTest {
             assertEquals(2, firstRead?.nextPageUrls?.size)
             assertEquals(2, firstRead?.bookContent?.textList?.size)
             assertEquals(1, firstRead?.bookContent?.effectiveReplaceRules?.size)
-            firstRead?.linkAnchors?.let { (it as MutableList).clear() }
+            assertTrue(runCatching { firstRead?.linkAnchors?.let { (it as MutableList).clear() } }.isFailure)
             firstRead?.documentAnchors?.let { (it as MutableList).clear() }
             firstRead?.bookContent?.textList?.let { (it as MutableList).clear() }
             firstRead?.bookContent?.effectiveReplaceRules?.let { (it as MutableList).clear() }

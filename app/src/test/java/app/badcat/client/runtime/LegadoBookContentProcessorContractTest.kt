@@ -72,7 +72,7 @@ class LegadoBookContentProcessorContractTest {
     fun timedOutContentReplacementDisablesRuleWithoutWritingErrorIntoChapterText() {
         val processor = projectFile("src/main/java/io/legado/app/help/book/ContentProcessor.kt").readText()
         val timeoutBranch = processor.indexOf("catch (error: LegadoRegexTimeoutException)")
-        val cancellationBranch = processor.indexOf("catch (_: CancellationException)", timeoutBranch)
+        val cancellationBranch = processor.indexOf("catch (error: CancellationException)", timeoutBranch)
         assertTrue(timeoutBranch >= 0)
         assertTrue(cancellationBranch > timeoutBranch)
         val branch = processor.substring(timeoutBranch, cancellationBranch)

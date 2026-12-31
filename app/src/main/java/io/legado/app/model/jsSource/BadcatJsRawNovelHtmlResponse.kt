@@ -414,12 +414,16 @@ internal class BadcatCancellationCheckingReader(
 ) : FilterReader(reader) {
     override fun read(): Int {
         coroutineContext?.ensureActive()
-        return super.read()
+        val value = super.read()
+        coroutineContext?.ensureActive()
+        return value
     }
 
     override fun read(buffer: CharArray, offset: Int, length: Int): Int {
         coroutineContext?.ensureActive()
-        return super.read(buffer, offset, length)
+        val count = super.read(buffer, offset, length)
+        coroutineContext?.ensureActive()
+        return count
     }
 }
 

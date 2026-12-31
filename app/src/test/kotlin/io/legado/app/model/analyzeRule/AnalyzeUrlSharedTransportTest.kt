@@ -332,6 +332,22 @@ class AnalyzeUrlSharedTransportTest {
                 ),
             )
         }
+
+        override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> {
+            captured += request
+            val rawRequest = Request.Builder()
+                .url(request.url)
+                .method(request.method, request.body?.toRequestBody())
+                .build()
+            val raw = Response.Builder()
+                .request(rawRequest)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(responseBody.toResponseBody("text/plain".toMediaType()))
+                .build()
+            return EngineResult.Success(SourceOwnedHttpResponse(OkHttpClient().newCall(rawRequest), raw))
+        }
     }
 
     @Test

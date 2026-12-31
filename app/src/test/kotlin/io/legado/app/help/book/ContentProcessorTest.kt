@@ -12,7 +12,12 @@ import org.junit.Assert.assertSame
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class ContentProcessorTest {
     @Test
     fun processBookParagraphsTracksTitleLengthAndIndent() {

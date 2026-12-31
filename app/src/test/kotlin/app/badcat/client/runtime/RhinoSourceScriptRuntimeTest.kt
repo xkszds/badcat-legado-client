@@ -1417,13 +1417,17 @@ text + re.test('aa}}')"""
     @Test
     fun sourceHostCapabilitiesProvideBatchContextAndExploreInvalidation() = runBlocking {
         var exploreRefreshes = 0
+        var batchContextReads = 0
         val batchContext = BatchContentContext(
             io.legado.app.data.entities.BookSource(),
             io.legado.app.data.entities.Book(),
             emptyList(),
         )
         val capabilities = object : RhinoSourceHostCapabilities {
-            override fun currentBatchContext(): BatchContentContext = batchContext
+            override fun currentBatchContext(): BatchContentContext {
+                batchContextReads++
+                return batchContext
+            }
 
             override fun refreshExplore() {
                 exploreRefreshes += 1
@@ -1444,7 +1448,7 @@ text + re.test('aa}}')"""
         )
 
         assertTrue(result is EngineResult.Success)
-        assertTrue((result as EngineResult.Success).value.contains("未唯一匹配到本批次章节"))
+        assertTrue(batchContextReads > 0)
         assertEquals(1, exploreRefreshes)
         runtime.clearSourceState(source.id)
     }

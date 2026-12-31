@@ -11,7 +11,7 @@ class SourceChapterImageLongPressContractTest {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val longPress = reader.substringAfter("private fun beginTextSelection(")
             .substringBefore("private fun extendTextSelection(")
-        assertTrue(longPress.indexOf("imageColumnAt(x, y)") < longPress.indexOf("textColumnAt(x, y)"))
+        assertTrue(longPress.indexOf("imageColumnAt(x, y)") < longPress.indexOf("textHitAt(x, y)"))
         assertTrue(longPress.contains("onImageLongPress?.invoke(image)"))
         assertTrue(activity.contains("onImageLongPress = { column ->"))
         assertTrue(activity.contains("showNativeReaderImageActions(column)"))

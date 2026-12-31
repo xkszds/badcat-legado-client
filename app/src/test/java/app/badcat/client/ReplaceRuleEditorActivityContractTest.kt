@@ -53,7 +53,7 @@ class ReplaceRuleEditorActivityContractTest {
     fun soraRuleEditorProvidesSearchReplaceSelectionAndUndoActions() {
         val editor = File("src/main/java/app/badcat/client/ReplaceRuleEditorActivity.kt").readText()
         listOf(
-            "createSearchPanel(editor)",
+            "nativeEditor?.let(::createSearchPanel)",
             "SearchOptions.TYPE_REGULAR_EXPRESSION",
             "RegexBackrefGrammar.DEFAULT",
             "searcher.gotoPrevious()",

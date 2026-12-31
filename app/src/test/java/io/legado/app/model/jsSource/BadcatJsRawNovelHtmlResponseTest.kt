@@ -9,6 +9,8 @@ import kotlinx.coroutines.Job
 import org.htmlunit.corejs.javascript.ConsString
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.ScriptableObject
+import org.htmlunit.corejs.javascript.Scriptable
+import kotlin.coroutines.CoroutineContext
 import java.io.File
 import java.io.Reader
 import java.io.StringReader
@@ -338,13 +340,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         val cx = Context.enter()
         val value = try {
             val scope = cx.initStandardObjects()
-            cx.evaluateString(
-                scope,
-                "({protocol:'badcat.pprule.raw-html.v1', html:'<article>正文</article>', url:'https://reader.example/chapter/1'})",
-                "typed-single-response-test",
-                1,
-                null,
-            )
+            typedSingleResponseObject(cx, scope, BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL, "<article>正文</article>", "https://reader.example/chapter/1")
         } finally {
             Context.exit()
         }
@@ -358,28 +354,14 @@ class BadcatJsRawNovelHtmlResponseTest {
         val cx = Context.enter()
         val values = try {
             val scope = cx.initStandardObjects()
-            val valid = cx.evaluateString(
-                scope,
-                "({protocol:'badcat.pprule.raw-html-batch.v1', chapters:[" +
-                    "{chapterIndex:7, bookUrl:'book://one', html:'<p>A</p>', url:'https://reader.example/a'}," +
-                    "{chapterIndex:8, bookUrl:'book://one', html:'<p>B</p>', url:'https://reader.example/b'}]})",
-                "typed-batch-response-test",
-                1,
-                null,
+            val valid = typedBatchResponseObject(cx, scope, listOf(
+                Triple(7, "<p>A</p>", "https://reader.example/a"),
+                Triple(8, "<p>B</p>", "https://reader.example/b"),
+            ))
+            val oversized = typedSingleResponseObject(
+                cx, scope, BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL,
+                "x".repeat(BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS + 1), "https://reader.example/a",
             )
-            val oversized = cx.evaluateString(
-                scope,
-                "({protocol:'badcat.pprule.raw-html.v1', html:'x', url:'https://reader.example/a'})",
-                "typed-oversized-response-test",
-                1,
-                null,
-            ).also {
-                ScriptableObject.putProperty(
-                    it as org.htmlunit.corejs.javascript.Scriptable,
-                    "html",
-                    "x".repeat(BADCAT_JS_RAW_NOVEL_HTML_MAX_CHARS + 1),
-                )
-            }
             valid to oversized
         } finally {
             Context.exit()
@@ -416,14 +398,9 @@ class BadcatJsRawNovelHtmlResponseTest {
         val cx = Context.enter()
         val typedValue = try {
             val scope = cx.initStandardObjects()
-            cx.evaluateString(
-                scope,
-                "({protocol:'badcat.pprule.raw-html-batch.v1', chapters:[" +
-                    "{chapterIndex:1, bookUrl:'book://one', html:'<p>A</p>', url:'https://reader.example/a'}]})",
-                "typed-batch-cancel-test",
-                1,
-                null,
-            )
+            typedBatchResponseObject(cx, scope, listOf(
+                Triple(1, "<p>A</p>", "https://reader.example/a"),
+            ))
         } finally {
             Context.exit()
         }
@@ -465,13 +442,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         val cx = Context.enter()
         val typedValue = try {
             val scope = cx.initStandardObjects()
-            cx.evaluateString(
-                scope,
-                "({protocol:'badcat.pprule.raw-html.v1', html:'<p>正文</p>', url:'https://reader.example/a'})",
-                "typed-single-cancel-test",
-                1,
-                null,
-            )
+            typedSingleResponseObject(cx, scope, BADCAT_JS_RAW_NOVEL_HTML_PROTOCOL, "<p>正文</p>", "https://reader.example/a")
         } finally {
             Context.exit()
         }
@@ -583,6 +554,14 @@ class BadcatJsRawNovelHtmlResponseTest {
                 if (activeChecks == cancelAtCheck) delegate.cancel()
                 return delegate.isActive
             }
+
+        override fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E? {
+            if (key == Job) {
+                @Suppress("UNCHECKED_CAST")
+                return this as E
+            }
+            return delegate[key]
+        }
     }
 
     @Test
@@ -764,6 +743,37 @@ class BadcatJsRawNovelHtmlResponseTest {
         val overlongHost = List(22) { "例子" }.joinToString(".")
         val overlongJson = """{"protocol":"badcat.pprule.raw-html.v1","html":"<p>x</p>","url":"https://$overlongHost/chapter"}"""
         assertNull(parseBadcatJsRawNovelHtmlResponse(overlongJson))
+    }
+
+    private fun typedSingleResponseObject(
+        cx: Context,
+        scope: Scriptable,
+        protocol: String,
+        html: String,
+        url: String,
+    ): Scriptable = cx.newObject(scope).also {
+        ScriptableObject.putProperty(it, "protocol", protocol)
+        ScriptableObject.putProperty(it, "html", html)
+        ScriptableObject.putProperty(it, "url", url)
+    }
+
+    private fun typedBatchResponseObject(
+        cx: Context,
+        scope: Scriptable,
+        chapters: List<Triple<Int, String, String>>,
+    ): Scriptable {
+        val entries = chapters.map { (index, html, url) ->
+            cx.newObject(scope).also {
+                ScriptableObject.putProperty(it, "chapterIndex", index)
+                ScriptableObject.putProperty(it, "bookUrl", "book://one")
+                ScriptableObject.putProperty(it, "html", html)
+                ScriptableObject.putProperty(it, "url", url)
+            }
+        }.toTypedArray()
+        return cx.newObject(scope).also {
+            ScriptableObject.putProperty(it, "protocol", BADCAT_JS_RAW_NOVEL_HTML_BATCH_PROTOCOL)
+            ScriptableObject.putProperty(it, "chapters", cx.newArray(scope, entries))
+        }
     }
 
 }

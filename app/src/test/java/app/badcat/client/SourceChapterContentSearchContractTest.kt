@@ -42,7 +42,7 @@ class SourceChapterContentSearchContractTest {
         val readerView = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(activity.contains("LegadoPageReaderProgress.layoutPosition("))
         assertTrue(activity.contains("pageReaderView.selectLayoutRange(layoutStart, layoutEnd)"))
-        assertTrue(activity.contains("body.findAllAsync(hit.query)"))
+        assertFalse(activity.contains("body.findAllAsync(hit.query)"))
         assertTrue(activity.contains("val scopeGroup = android.widget.RadioGroup(this).apply {\n            orientation = LinearLayout.VERTICAL"))
         assertTrue(activity.contains("val header = LinearLayout(this).apply {\n            orientation = LinearLayout.HORIZONTAL"))
         assertTrue(activity.contains("applyPendingContentSearchHit()"))

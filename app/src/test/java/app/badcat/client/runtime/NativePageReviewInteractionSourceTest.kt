@@ -31,6 +31,7 @@ class NativePageReviewInteractionSourceTest {
         assertTrue(loader.contains("isNativePageReviewContextCurrent(context)"))
         assertTrue(activity.contains("ChapterTitleParser.split"))
         assertTrue(activity.contains("reviewTitleOffset = reviewTitleOffset"))
-        assertTrue(loader.contains("LegadoPageReviewId.resolve"))
+        val composer = File("src/main/java/app/badcat/client/runtime/LegadoPageDoublePageComposer.kt").readText()
+        assertTrue(composer.contains("LegadoPageReviewId.resolve"))
     }
 }

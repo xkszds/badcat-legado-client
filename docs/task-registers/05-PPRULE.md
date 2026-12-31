@@ -1,7 +1,18 @@
+# 第五类专属编号 75｜修复第一层 Run #634 暴露的 App JVM 回归失败（2026-12-31）
+
+- 基线 main：`a9407f8f4bfe86b3fc2fd7dc6badad0c341a5af3`；第一层 Run #634（`52918914141`）已结束失败，App JVM 全量执行 1,795 项、60 项失败；integration-contract、固定 Rhino artifact 与 extension source 检查通过。失败不是编译阶段阻断。
+- 根因分组复核：一部分 reader/CSS/WAP/bookmark/图片/Review/Rhino 测试仍断言旧实现源码片段；Robolectric assetDir 和 Android Typeface/ContentProcessor 环境配置不完整；WAP session 返回不可变快照，旧测试错误地强制修改；PDF bitmap 上限与 MathML mroot 实现已迁移到独立 helper/when 分支；AnalyzeUrl 测试 fake 未实现 owned response 接口；JS raw-HTML 测试通过 `Context.evaluateString` 执行脚本，违反受限 Rhino host 的测试边界。
+- 本批修正：更新 reader Canvas 可访问性、点击、高亮、图片预览、原生搜索/书签/朗读、WAP 导航、PDF/MathML、Review ID、CSS 和替换规则编辑器等静态契约，使其检查当前实现；修正 WAP/PPRule assetDir 与 Robolectric SDK；修正书签元数据解码长度、双页 Review fixture 的 titleOffset、Review ID 的默认偏移；session 测试验证 immutable snapshot；JS 测试改用 Rhino Scriptable 对象构造，取消 Job wrapper 通过 `CoroutineContext.get(Job)` 返回自身；AnalyzeUrl recording client 增加 owned response。
+- 生产修复：`BadcatCancellationCheckingReader` 在底层 Reader 返回数据后再次检查请求 CoroutineContext，避免取消恰好发生在最后一次 buffer read 时被漏检；`ReaderCssDocument.renderNativeRules` 要求 decoration-style/color/thickness/underline-offset 与同一 CSS rule 中的 decoration shorthand/line 配对，孤立元数据 fail closed。其余本批为测试契约/夹具校正，不改变原生阅读器交互行为。
+- 已一次性准备本批代码、测试与记录，下一步创建单一原子提交并只跟踪其自动触发的第一层 CI；不手动启动第二层 API28/35 或 Room API35，不更新 `docs/project-completion-checklist.md` 的验证结果。新 CI 未完成前不宣称本批测试通过。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；未接入漫画/视频。下一编号76。
+
+---
+
 # 第五类专属编号 74｜第一层 JVM 测试首批语义与 CSS 回归修正（2026-12-31）
 
 - 基线：`bba32b76a171de375ec94ac9c27c379c60157ab3`；第一层 Run #633 已完成失败，App JVM 1,795 项中 90 项失败；integration-contract 与固定 Rhino 检查通过。
-- 本批只处理有明确证据的 CSS/选择菜单/WAP 会话测试契约：损坏 JSON 原先被 Gson 解析为 null 后错误生成空菜单，现回退到正式默认菜单；CSS 安全白名单补齐已经由 native 投影器支持且仅接受默认安全值的 `ruby-position`/`ruby-align`；CSS 文本装饰/阴影测试启用 Robolectric，避免 Android `Color.parseColor` 在 mock Android JAR 中造成伪失败；已处理内容的段落缩进测试改为核对当前 Activity 实际传递的 `paragraphIndentText`；HTML parser 正则合同测试改为核对当前源代码真实使用的 Kotlin raw-string 模式；`!important` 保留语义测试改为与 sanitizer 的 terminal priority contract 一致；WAP session 测试验证返回副本可被修改但不污染后续读取；选中文字高亮 HTML 测试匹配真实输出的 `font-weight:700` 与 `outline`。
+- 本批只处理有明确证据的 CSS/选择菜单/WAP 会话测试契约：损坏 JSON 原先被 Gson 解析为 null 后错误生成空菜单，现回退到正式默认菜单；CSS 安全白名单补齐已经由 native 投影器支持且仅接受默认安全值的 `ruby-position`/`ruby-align`；CSS 文本装饰/阴影测试启用 Robolectric，避免 Android `Color.parseColor` 在 mock Android JAR 中造成伪失败；已处理内容的段落缩进测试改为核对当前 Activity 实际传递的 `paragraphIndentText`；HTML parser 正则合同测试改为核对当前源代码真实使用的 Kotlin raw-string 模式；`!important` 保留语义测试改为与 sanitizer 的 terminal priority contract 一致；WAP session 测试验证返回的 immutableCopy 保持不可变，拒绝修改且不污染后续读取；选中文字高亮 HTML 测试匹配真实输出的 `font-weight:700` 与 `outline`。
 - 这些改动不删测试、不放宽安全边界；其余 reader 视图、书签、WAP/Rhino 与缓存图像失败仍需逐项追查，不在本批推断修复。
 - 一次性提交本批源代码/测试/记录，等待单条自动第一层 CI；不手动启动第二层 API28/35 或 Room API35 工作流，不改完成清单的验证状态。
 - 未访问停用服务器，未触碰原版 APK/DEX/原始数据，未接入漫画/视频。下一编号75。
