@@ -424,6 +424,14 @@ The companion DEX ZIP was re-opened read-only and its SHA-256 was verified as `f
 
 
 
+
+## Direct WAP chapter identity and route-signal refinement｜2027-01-01
+
+- A same-Host match alone is not sufficient to inherit a selected novel's name or author: multiple works can share one site. Standalone chapter pages reuse selected identity only when the current URL exactly matches the selected target/detail URL; otherwise they do not inherit stale selection metadata.
+- The bare `/content/` path segment is not treated as an explicit chapter signal because generic site content/help pages may use it. Chapter/read/reader/episode routes, chapter-specific query keys, and chapter-prefixed numbered filenames remain supported.
+- These are conservative source-level routing rules. They do not claim real-site compatibility or Android runtime acceptance; tests/build/device checks remain NOT RUN.
+
+
 ## Direct WAP chapter entry and selected-book context fence｜2027-01-01
 
 - A standalone chapter page may be opened by the user without a preceding parsed TOC session. It is eligible only when the current HTTP(S) URL has an explicit chapter route marker; text length alone is not a chapter signal.

@@ -702,10 +702,6 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     })
                 } else if (explicitChapterUrl) {
-                    val sameSelectedHost = selected?.targetHost?.equals(
-                        app.badcat.engine.BadcatWapRuleCandidateAnalyzer.normalizedHost(url),
-                        ignoreCase = true,
-                    ) == true
                     viewModel.parseBadcatWapChapter(
                         detailUrl = url,
                         chapterUrl = url,
@@ -732,8 +728,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         },
                         allowStandaloneChapter = true,
                         fallbackChapterTitle = view.title,
-                        fallbackBookName = selected?.takeIf { sameSelectedHost }?.bookName,
-                        fallbackAuthor = selected?.takeIf { sameSelectedHost }?.author,
+                        fallbackBookName = selected?.takeIf { selectedContextMatchesUrl }?.bookName,
+                        fallbackAuthor = selected?.takeIf { selectedContextMatchesUrl }?.author,
                     )
                 } else {
                     val fallbackBookName = selected

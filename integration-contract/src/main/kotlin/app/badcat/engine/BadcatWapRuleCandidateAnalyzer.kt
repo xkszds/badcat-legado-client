@@ -43,7 +43,7 @@ object BadcatWapRuleCandidateAnalyzer {
         val path = uri.path.orEmpty().lowercase()
         val segments = path.split('/').filter(String::isNotBlank)
         val hasNamedSegment = segments.any {
-            it in setOf("chapter", "chapters", "read", "reader", "episode", "episodes", "content")
+            it in setOf("chapter", "chapters", "read", "reader", "episode", "episodes")
         }
         val hasPrefixedChapterFile = Regex(
             """(?:^|/)(?:chapter|chapters|ch|episode|ep)[-_]?\d+(?:\.[a-z0-9]+)?$""",

@@ -1,3 +1,14 @@
+# 第五类专属编号109｜收紧直达章节 URL 信号并阻止同 Host 旧作品身份串用（2027-01-01）
+
+- 基于 main `f5fa0aba1e3a17f5e3ef1075f25729f63bfd6a9e`。继续遵守用户主动打开页面后才分析当前 DOM、20+5 网站仅外部测试样本、无自动网站探索入口、Web/WAP 与 Legado JS/raw-response 两链独立的边界。
+- 复核编号108发现：仅凭 Host 相同就把旧 selected 作品名/作者用作直达章节页身份兜底，仍可能把同一小说站内另一部作品的章节错误归入旧作品。Host 相同只证明站点相同，不证明作品身份相同。
+- 修复为只有当前 URL 精确匹配 selected targetUrl/detailUrl 时才允许复用该搜索选书的书名/作者；非精确关联的独立章节页不继承旧选书身份，使用当前章节页标题推断章节名。已知目录会话仍通过精确章节 URL 关联。
+- 同时移除过宽的裸 `/content/` 路径段章节信号，避免把网站帮助/条款等普通 content 页面仅凭路径误当章节；保留 chapter/read/reader/episode 路径和 chapterId 等明确查询参数/章节文件名信号，并新增负向回归样本。
+- 更新生产链契约和原版净化证据记录。Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 未运行；未触发 CI，提交使用 `[skip ci]`。不访问停用服务器或外部网站，不修改原版 APK/DEX/原始数据/workflow。
+- 下一步 #110：继续检查页面正文多页语义和单章节 Canvas 的可观测失败边界；不推测原版小说 PPRule 未证实的 nextPageRule/pageJs 行为。
+
+---
+
 # 第五类专属编号108｜修复直达章节页被旧选书上下文拦截与误绑定（2027-01-01）
 
 - 基于 main `f931f8a1c278a36df62eb83b10e30d8860024801`。用户主动打开网页后才检查当前 DOM；20+5 网站仅为外部验证样本，不是 App 种子。Web/WAP 与 Legado JS/raw-response 链保持独立。

@@ -253,6 +253,7 @@ class BadcatWapPageParserTest {
         assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/read/ch-7.html"))
         assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/reader?id=8&chapterId=123"))
         assertTrue(!BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/book/detail/123"))
+        assertTrue(!BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/content/about"))
         assertTrue(!BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("javascript:alert(1)"))
     }
 
