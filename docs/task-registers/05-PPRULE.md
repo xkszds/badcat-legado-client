@@ -1,3 +1,13 @@
+# 第五类专属编号 86｜补齐 PPRule Host 选择的 IPv6 与端口边界回归（2026-12-31）
+
+- 基线 main：`b907cb87fce480c0d293f0835de736daa3d9ab76`；编号85已记录 Run #644 第一层 3,134 项测试全部通过。
+- 审查现有 `BadcatPpRuleCatalogTest` 后发现：已有 IDN、DNS 根点、userinfo、超长 URL、重复 Host 覆盖，但没有直接锁定 bracketed IPv6、IPv6 zone identifier 和非法端口边界的成组回归。
+- 新增离线测试：验证 bracketed IPv6 在大小写与合法端口变化下仍按 Host 精确选择；拒绝 IPv6 zone ID、未加方括号的 IPv6 authority、端口 0/65536/空值/非数字、以及非 HTTP(S) scheme。测试只覆盖目录 Host 入口，不改变任何生产解析逻辑。
+- 本提交只修改 integration-contract 回归测试与本登记/快速入口；不修改 PPRule 资产、生产规则、WAP 链、Legado JS 链或 workflow。由于路径命中 `.github/workflows/legado-stage1-tests.yml` 的测试触发条件，只应产生一条第一层 push 验证；第二层 API28/35 与 Room API35 不启动。
+- 未访问停用服务器或外部网站；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。新测试须以新 SHA 的第一层实际结果为准，不预先宣称通过。下一编号87。
+
+---
+
 # 第五类专属编号 85｜记录 PPRule Host 归一化修正的第一层验收结果（2026-12-31）
 
 - 基线提交：`469a68391980930faa42e6dcd230249f4a2241eb`；第一层 Run #644（`52969195524`，workflow ID `448736911`，event=`push`）已完成，结论 `success`，Job `stage1-tests` 与全部步骤成功。

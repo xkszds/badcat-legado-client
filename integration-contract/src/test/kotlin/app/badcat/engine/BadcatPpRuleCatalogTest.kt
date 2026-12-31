@@ -218,6 +218,45 @@ class BadcatPpRuleCatalogTest {
         assertEquals(2, catalog.items.size)
     }
 
+    @Test
+    fun hostSelectionAcceptsBracketedIpv6AndRejectsInvalidAuthorityPorts() {
+        val catalog = assertIs<EngineResult.Success<BadcatPpRuleCatalog>>(
+            BadcatPpRuleCatalog.decode(response(config("[2001:DB8::1]"))),
+        ).value
+
+        for (url in listOf(
+            "https://[2001:db8::1]/chapter",
+            "HTTPS://[2001:DB8::1]:8443/chapter",
+        )) {
+            assertEquals(
+                "[2001:DB8::1]",
+                assertIs<EngineResult.Success<BadcatPpConfigItem?>>(
+                    catalog.selectForUrl(url),
+                ).value?.host,
+            )
+        }
+
+        for (invalid in listOf(
+            "https://[fe80::1%25eth0]/chapter",
+            "https://2001:db8::1/chapter",
+            "https://[2001:db8::1]:0/chapter",
+            "https://[2001:db8::1]:65536/chapter",
+            "https://[2001:db8::1]:/chapter",
+            "https://[2001:db8::1]:abc/chapter",
+            "https://reader.example:0/chapter",
+            "https://reader.example:65536/chapter",
+            "https://reader.example:/chapter",
+            "https://reader.example:abc/chapter",
+            "file://reader.example/chapter",
+        )) {
+            assertEquals(
+                "Expected invalid authority to be rejected: $invalid",
+                EngineErrorCode.INVALID_SOURCE,
+                assertIs<EngineResult.Failure>(catalog.selectForUrl(invalid)).code,
+            )
+        }
+    }
+
     private fun response(vararg configs: ByteArray): ByteArray =
         varintField(1, 0) + stringField(2, "OK") + varintField(3, 1) +
             configs.fold(ByteArray(0)) { accumulated, config ->
