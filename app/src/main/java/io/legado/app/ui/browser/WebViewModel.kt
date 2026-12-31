@@ -109,7 +109,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     generatedRule = when (val result = BadcatWapGeneratedRuleStore.observeIdentitySample(
                         context, document, field, currentCoroutineContext(),
                     )) {
-                        is EngineResult.Failure -> null
+                        is EngineResult.Failure -> throw NoStackTraceException(result.message)
                         is EngineResult.Success -> result.value
                     }
                 } else {
@@ -165,7 +165,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     generatedTocRule = when (val result = BadcatWapGeneratedRuleStore.observeDetailSample(
                         context, document, currentCoroutineContext(),
                     )) {
-                        is EngineResult.Failure -> null
+                        is EngineResult.Failure -> throw NoStackTraceException(result.message)
                         is EngineResult.Success -> result.value
                     }
                 }
@@ -244,7 +244,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     storedFragment.value
                 } else {
                     val learnedRule = when (val result = BadcatWapGeneratedRuleStore.observeChapterSample(context, document, currentCoroutineContext())) {
-                        is EngineResult.Failure -> null
+                        is EngineResult.Failure -> throw NoStackTraceException(result.message)
                         is EngineResult.Success -> result.value
                     }
                     val fallbackRule = learnedRule

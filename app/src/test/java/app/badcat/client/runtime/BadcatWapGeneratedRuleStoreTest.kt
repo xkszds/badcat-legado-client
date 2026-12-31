@@ -172,4 +172,33 @@ class BadcatWapGeneratedRuleStoreTest {
         assertEquals(learned?.pageRule, stored?.pageRule)
     }
 
+
+    @Test
+    fun propagatesCandidateAnalysisFailuresInsteadOfTreatingThemAsNoCandidates() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        BadcatWapGeneratedRuleStore.clearForTests()
+        val oversized = SourceDocument(
+            "https://errors.example/read/1",
+            "x".repeat(app.badcat.engine.BadcatWapRuleCandidateAnalyzer.MAX_DOCUMENT_CHARS + 1),
+        )
+        assertTrue(BadcatWapGeneratedRuleStore.observeChapterSample(context, oversized) is EngineResult.Failure)
+        assertTrue(BadcatWapGeneratedRuleStore.observeDetailSample(context, oversized) is EngineResult.Failure)
+        assertTrue(
+            BadcatWapGeneratedRuleStore.observeIdentitySample(
+                context,
+                oversized,
+                app.badcat.engine.BadcatWapRuleCandidateAnalyzer.IdentityField.BOOK_NAME,
+            ) is EngineResult.Failure,
+        )
+    }
+
+    @Test
+    fun treatsOnlyNoCandidateAsAnOrdinaryLearningMiss() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        BadcatWapGeneratedRuleStore.clearForTests()
+        val emptyPage = SourceDocument("https://empty.example/read/1", "<html><body><p>short</p></body></html>")
+        val result = BadcatWapGeneratedRuleStore.observeChapterSample(context, emptyPage)
+        assertTrue(result is EngineResult.Success)
+        assertNull((result as EngineResult.Success).value)
+    }
 }

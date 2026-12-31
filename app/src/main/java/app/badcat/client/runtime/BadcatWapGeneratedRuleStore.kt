@@ -92,8 +92,10 @@ object BadcatWapGeneratedRuleStore {
         coroutineContext?.ensureActive()
         val host = safeSampleHost(document)
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP identity learning requires a safe HTTP(S) detail URL")
-        val discovered = BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(document, field, 5, coroutineContext)
-        val candidates = (discovered as? EngineResult.Success)?.value.orEmpty()
+        val candidates = when (val discovered = BadcatWapRuleCandidateAnalyzer.discoverIdentityCandidates(document, field, 5, coroutineContext)) {
+            is EngineResult.Success -> discovered.value
+            is EngineResult.Failure -> if (discovered.code == EngineErrorCode.NOT_FOUND) emptyList() else return discovered
+        }
         val pendingKey = identityStorageKey(host, field)
         synchronized(lock) {
             coroutineContext?.ensureActive()
@@ -111,9 +113,12 @@ object BadcatWapGeneratedRuleStore {
                 val verified = BadcatWapRuleCandidateAnalyzer.verifyIdentityCandidate(
                     candidate, listOf(previous.document, document), coroutineContext,
                 )
-                if (verified is EngineResult.Success && verified.value) {
-                    verifiedCandidate = candidate
-                    break
+                when (verified) {
+                    is EngineResult.Success -> if (verified.value) {
+                        verifiedCandidate = candidate
+                        break
+                    }
+                    is EngineResult.Failure -> return verified
                 }
             }
             if (verifiedCandidate == null) {
@@ -177,8 +182,10 @@ object BadcatWapGeneratedRuleStore {
         coroutineContext?.ensureActive()
         val host = safeSampleHost(document)
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP rule learning requires a safe HTTP(S) chapter URL")
-        val discovered = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document, 5, coroutineContext)
-        val candidates = (discovered as? EngineResult.Success)?.value.orEmpty()
+        val candidates = when (val discovered = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document, 5, coroutineContext)) {
+            is EngineResult.Success -> discovered.value
+            is EngineResult.Failure -> if (discovered.code == EngineErrorCode.NOT_FOUND) emptyList() else return discovered
+        }
         synchronized(lock) {
             coroutineContext?.ensureActive()
             val previous = pendingContent[host]
@@ -195,9 +202,12 @@ object BadcatWapGeneratedRuleStore {
                 val verified = BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(
                     candidate, listOf(previous.document, document), coroutineContext,
                 )
-                if (verified is EngineResult.Success && verified.value) {
-                    verifiedCandidate = candidate
-                    break
+                when (verified) {
+                    is EngineResult.Success -> if (verified.value) {
+                        verifiedCandidate = candidate
+                        break
+                    }
+                    is EngineResult.Failure -> return verified
                 }
             }
             if (verifiedCandidate == null) {
@@ -229,8 +239,10 @@ object BadcatWapGeneratedRuleStore {
         coroutineContext?.ensureActive()
         val host = safeSampleHost(document)
             ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "WAP rule learning requires a safe HTTP(S) detail URL")
-        val discovered = BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(document, 5, coroutineContext)
-        val candidates = (discovered as? EngineResult.Success)?.value.orEmpty()
+        val candidates = when (val discovered = BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(document, 5, coroutineContext)) {
+            is EngineResult.Success -> discovered.value
+            is EngineResult.Failure -> if (discovered.code == EngineErrorCode.NOT_FOUND) emptyList() else return discovered
+        }
         synchronized(lock) {
             coroutineContext?.ensureActive()
             val previous = pendingToc[host]
@@ -247,9 +259,12 @@ object BadcatWapGeneratedRuleStore {
                 val verified = BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(
                     candidate, listOf(previous.document, document), coroutineContext,
                 )
-                if (verified is EngineResult.Success && verified.value) {
-                    verifiedCandidate = candidate
-                    break
+                when (verified) {
+                    is EngineResult.Success -> if (verified.value) {
+                        verifiedCandidate = candidate
+                        break
+                    }
+                    is EngineResult.Failure -> return verified
                 }
             }
             if (verifiedCandidate == null) {
