@@ -1,3 +1,19 @@
+# 第五类专属编号 79｜修复 Run #638 剩余 4 项 App JVM 测试失败（2026-12-31）
+
+- 基线 main：`9a7d72c2d9c532e37cb8a1781e89377d9bb6098a`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 验证证据：第一层 Run #638（`52961527964`，workflow ID 448736911，event=push，SHA `9a7d72c2d9c532e37cb8a1781e89377d9bb6098a`）已结束失败；integration-contract、固定 Rhino artifact 与 extension source 检查通过；App JVM 执行 1,795 项，剩余 4 项失败。
+- 失败归因：
+  1. PPRule catalog、WAP bundle、secondary-script 三项 Robolectric 资产读取仍失败。Run #638 的 secondary-script 报告明确为 `FileNotFoundException`；Robolectric 的 `assetDir` 路径相对 AndroidManifest 所在目录，而不是仓库根目录，因此此前填写 `app/src/main/assets` 仍然错误。
+  2. Canvas reader 一项静态契约仍引用旧变量 `savedScrollSourcePosition` 和旧 `showPage(savedPage)` 调用形式，且在整个 Activity 文件范围内比较索引；当前生产实现实际使用 `savedSourcePosition`、`safeSourcePosition`，并在同一 restore block 中调用 `pageReaderView.showPage(`。
+- 修复：
+  1. 三个 Robolectric 测试统一将 `@Config(assetDir = "assets")` 指向 manifest 同目录下的 assets 文件夹；生产 AssetManager 路径、资产内容、摘要校验均不变。
+  2. Canvas reader contract 将断言限制在 `viewportPositionKey` 到 `readerAnchorState.clearPendingViewport()` 的真实恢复代码块，核对当前 source position 变量、showPage 调用顺序及 source-to-layout 映射。
+- 本批仅修正测试配置和过期静态契约，不修改生产逻辑、不删除测试、不放宽断言。
+- 本次代码与登记/quick-start 通过一个原子 main 提交；只跟踪该提交自动触发的第一层 `.github/workflows/legado-stage1-tests.yml`。第二层 API28/35 与 Room API35 仍仅手动触发，不启动；不修改总完成清单的验收结论。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；未接入漫画/视频。当前修复待新 SHA 第一层验证，不宣称通过。下一编号80。
+
+---
+
 # 第五类专属编号 78｜修复 Run #637 剩余 8 项 App JVM 测试失败（2026-12-31）
 
 - 基线 main：`f84beea449cec4b381b5eba9a4955bcc0cf26e98`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
