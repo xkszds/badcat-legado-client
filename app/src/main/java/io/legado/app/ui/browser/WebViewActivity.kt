@@ -1,6 +1,7 @@
 package io.legado.app.ui.browser
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
@@ -8,9 +9,13 @@ import android.net.Uri
 import android.net.http.SslError
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.InputType
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.Toast
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
@@ -20,6 +25,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.addCallback
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.size
 import io.legado.app.R
@@ -64,6 +70,10 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import app.badcat.client.BadcatWapReaderActivity
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
+import app.badcat.client.runtime.BadcatWapAndroidSiteSessionFactory
+import app.badcat.client.runtime.BadcatWapMultiSiteCrawler
+import app.badcat.client.runtime.BadcatWapSiteCrawlController
+import app.badcat.client.runtime.BadcatWapSiteCrawler
 import app.badcat.engine.BadcatWapBridgeQueueLease
 import app.badcat.engine.BadcatWapBridgeProtocol
 import app.badcat.engine.BadcatWapSearchPageMatcher
@@ -87,10 +97,29 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         const val EXTRA_BADCAT_WAP_SEARCH = "badcat_wap_search"
         private const val BADCAT_WAP_BRIDGE_ASSET = "badcat/wap/WebViewJavascriptBridge.js"
         private const val MAX_BADCAT_WAP_PAGE_CAPTURE_ATTEMPTS = 5
+        private val DEFAULT_WAP_CRAWL_ENTRY_URLS = listOf(
+            "https://www.qidian.com/",
+            "https://www.jjwxc.net/",
+            "https://www.zongheng.com/",
+            "https://fanqienovel.com/",
+            "https://www.qimao.com/",
+            "https://www.17k.com/",
+            "https://www.faloo.com/",
+            "https://book.sfacg.com/",
+            "https://www.ciweimao.com/",
+            "https://www.changpei.com/",
+            "https://www.shuqi.com/",
+            "https://www.qdmm.com/",
+            "https://www.xxsy.net/",
+            "https://www.zhulang.com/",
+            "https://www.laikan.com/",
+        )
     }
 
     private lateinit var pooledWebView: PooledWebView
     private lateinit var currentWebView: WebView
+    private var wapCrawlerContainer: FrameLayout? = null
+    private var wapCrawlerController: BadcatWapSiteCrawlController? = null
 
     override val binding by viewBinding(ActivityWebViewBinding::inflate)
     override val viewModel by viewModels<WebViewModel>()
@@ -230,12 +259,21 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             menu.findItem(R.id.menu_delete_source)?.isVisible = true
         }
         menu.findItem(R.id.menu_show_web_log)?.isChecked = sessionShowWebLog
+        val crawling = wapCrawlerController?.isRunning() == true
+        menu.findItem(R.id.menu_badcat_wap_crawl)?.isVisible = !crawling
+        menu.findItem(R.id.menu_badcat_wap_crawl_stop)?.isVisible = crawling
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.menu_web_refresh -> refresh()
+            R.id.menu_badcat_wap_crawl -> showBadcatWapCrawlerDialog()
+            R.id.menu_badcat_wap_crawl_stop -> {
+                wapCrawlerController?.stop()
+                Toast.makeText(this, "已请求停止多网站探索", Toast.LENGTH_SHORT).show()
+                invalidateOptionsMenu()
+            }
             R.id.menu_open_in_browser -> openUrl(viewModel.baseUrl)
             R.id.menu_copy_url -> sendToClip(viewModel.baseUrl)
             R.id.menu_ok -> {
@@ -272,6 +310,102 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             }
         }
         return super.onCompatOptionsItemSelected(item)
+    }
+
+    private fun ensureBadcatWapCrawlerController(): BadcatWapSiteCrawlController {
+        wapCrawlerController?.let { return it }
+        val container = FrameLayout(this).apply {
+            alpha = 0.01f
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        binding.root.addView(container, FrameLayout.LayoutParams(1, 1))
+        wapCrawlerContainer = container
+        val factory = BadcatWapAndroidSiteSessionFactory(
+            context = applicationContext,
+            crawlerContainer = container,
+            viewModel = viewModel,
+        )
+        return BadcatWapSiteCrawlController(
+            scope = lifecycleScope,
+            crawler = BadcatWapMultiSiteCrawler(factory),
+        ).also { wapCrawlerController = it }
+    }
+
+    private fun showBadcatWapCrawlerDialog() {
+        if (wapCrawlerController?.isRunning() == true) return
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            minLines = 8
+            maxLines = 14
+            setText(DEFAULT_WAP_CRAWL_ENTRY_URLS.joinToString("\\n"))
+            setSelection(0)
+            hint = "每行填写一个网站入口 URL"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("小说网站自动探索")
+            .setMessage("只需填写网站入口；应用会在同源范围内自动发现详情、目录和正文页面。每站遵守 robots.txt、访问间隔及页数/深度/时长限制。")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("开始探索") { _, _ ->
+                val urls = input.text.toString().lineSequence()
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .toList()
+                if (urls.isEmpty() || urls.size > 50) {
+                    Toast.makeText(this, "请输入1至50个不同的网站入口 URL", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val targets = urls.mapIndexed { index, url ->
+                    BadcatWapMultiSiteCrawler.SiteTarget("site-${index + 1}", url)
+                }
+                val controller = ensureBadcatWapCrawlerController()
+                val started = controller.start(
+                    targets = targets,
+                    onCompleted = { report ->
+                        invalidateOptionsMenu()
+                        val details = report.results.joinToString("\\n") { result ->
+                            val crawl = result.report
+                            if (result.failure != null) {
+                                "${result.target.entryUrl}：失败 - ${result.failure}"
+                            } else {
+                                val counts = crawl?.classified.orEmpty()
+                                    .filterValues { it > 0 }
+                                    .entries.joinToString("、") { "${pageTypeLabel(it.key)} ${it.value}" }
+                                "${result.target.entryUrl}：访问 ${crawl?.visited ?: 0} 页，发现 ${crawl?.discovered ?: 0} 个链接，分类：${counts.ifBlank { "未识别" }}"
+                            }
+                        }
+                        AlertDialog.Builder(this)
+                            .setTitle("多网站探索结果")
+                            .setMessage("站点数：${report.results.size}；访问：${report.visited} 页；发现：${report.discovered} 个链接；拒绝：${report.rejectedLinks}；失败：${report.failures}。\\n\\n${details}")
+                            .setPositiveButton("确定", null)
+                            .show()
+                    },
+                    onFailed = { error ->
+                        invalidateOptionsMenu()
+                        Toast.makeText(this, "自动探索失败：${error.message ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                    },
+                )
+                if (!started) {
+                    Toast.makeText(this, "已有一批网站正在探索", Toast.LENGTH_SHORT).show()
+                } else {
+                    invalidateOptionsMenu()
+                    Toast.makeText(this, "已开始按顺序探索网站", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
+    }
+
+    private fun pageTypeLabel(type: BadcatWapSiteCrawler.PageType): String = when (type) {
+        BadcatWapSiteCrawler.PageType.SEARCH_OR_LIST -> "搜索/列表"
+        BadcatWapSiteCrawler.PageType.BOOK_DETAIL -> "详情"
+        BadcatWapSiteCrawler.PageType.TABLE_OF_CONTENTS -> "目录"
+        BadcatWapSiteCrawler.PageType.CHAPTER -> "正文"
+        BadcatWapSiteCrawler.PageType.BLOCKED -> "拦截"
+        BadcatWapSiteCrawler.PageType.UNKNOWN -> "未知"
     }
 
     //实现starBrowser调起页面全屏
@@ -397,6 +531,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     }
 
     override fun onDestroy() {
+        wapCrawlerController?.stop()
+        wapCrawlerController = null
         hideCustomView()
         WebViewPool.release(pooledWebView)
         super.onDestroy()
