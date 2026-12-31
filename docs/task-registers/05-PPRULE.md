@@ -1,3 +1,20 @@
+# 第五类专属编号 72｜修复第一层 App JVM 单元测试源码编译阻塞（2026-12-31）
+
+- 基线 main：ef01e063853ed6f723dc80f5bd7fed72e99af983；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 验证证据：第一层 Run #52912426758（workflow ID 448736911，event=push，SHA `ef01e063853ed6f723dc80f5bd7fed72e99af983`）中 integration-contract 与固定 Rhino artifact/extension source 检查成功；App JVM 步骤失败于 `:app:compileDebugUnitTestKotlin`。因此本次不是 JUnit 用例执行失败，App JVM 测试未开始。
+- 根因与修复：
+  1. `app` 模块仅配置 JUnit/Robolectric，缺少 `kotlin.test` 与本地 JVM 测试使用的 AndroidX Test core；增加 `testImplementation(kotlin("test"))` 与 `testImplementation("androidx.test:core:1.7.0")`，保留 Android instrumentation 原有依赖。
+  2. WAP image request context 测试补入真实 `AnalyzeUrl` import。
+  3. 修正 Legado 正文 contract 同一函数内重复声明 `chapter`。
+  4. 水平拖动测试调用真实 Euclidean slop helper `LegadoPageTouchSlop`，不再调用仅负责方向映射的 `LegadoPageHorizontalDragGesture`。
+  5. 将包含双引号的源码 contract 从 Kotlin `Char` 字面量改为 `String`。
+  6. 对 `positionKey`/`viewportKey` 与 `$it` 源码片段使用正确转义，避免测试代码发生插值。
+- 仅修复 App JVM 测试依赖/回归源码与任务登记；不改生产 PPRule/Legado/阅读器实现、不降低测试范围、不改 workflow 或总完成清单。
+- 新提交命中第一层 `app/**` 自动触发路径；需按新 SHA 确认 `compileDebugUnitTestKotlin`、全量 App JVM 测试与第一层最终结论。第二层 API28/35 与 Room API35 仍仅手动触发，本轮不启动。
+- 未访问停用服务器/外部网页；未触碰原版 APK/DEX/原始数据；未接入漫画/视频。
+
+---
+
 # 第五类专属编号 71｜修复第一层 App JVM 阶段暴露的 Kotlin 主源码编译阻塞（2026-12-31）
 
 - 基线 main：cc4b486bdee69e491be27c74f9f2c2ef51d56330；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

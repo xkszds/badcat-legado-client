@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #72（2026-12-31）
+
+- 第一层 App JVM 阶段发现本地单元测试依赖未声明及多处测试源码编译错误；修复 `kotlin.test`/AndroidX Test core 依赖与测试契约源码。
+- 详细修复范围与精确 SHA 见 `docs/task-registers/05-PPRULE.md` 编号72；本记录不将其扩大为第二类阅读器功能验收。
+- 当前修复待第一层重新验证，不代表 App JVM 测试已执行或通过。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #71（2026-12-31）
 
 - 第一层 App JVM 编译审查发现并修复若干此前未被主源码编译覆盖的 Kotlin API/类型错误；涉及 Canvas HTML parser、JS 原始 HTML 响应桥接、Legado JS source 可见性、WebDAV 文件名编码及 PPRule formatter URL 参数。

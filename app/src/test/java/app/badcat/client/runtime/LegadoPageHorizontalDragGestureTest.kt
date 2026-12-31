@@ -8,7 +8,7 @@ import org.junit.Test
 class LegadoPageHorizontalDragGestureTest {
     @Test
     fun dragStartUsesStrictEuclideanTouchSlopBoundary() {
-        assertFalse(LegadoPageHorizontalDragGesture.hasCrossedSlop(6f, 8f, 10))
+        assertFalse(LegadoPageTouchSlop.hasCrossedSlop(6f, 8f, 10))
         assertFalse(LegadoPageHorizontalDragGesture.hasCrossedSlop(5f, 5f, 10))
         assertTrue(LegadoPageHorizontalDragGesture.hasCrossedSlop(7f, 8f, 10))
         assertTrue(LegadoPageHorizontalDragGesture.hasCrossedSlop(0f, 11f, 10))

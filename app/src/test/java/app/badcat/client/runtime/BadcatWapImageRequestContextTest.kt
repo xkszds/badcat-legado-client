@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import io.legado.app.data.entities.BookSource
+import io.legado.app.model.analyzeRule.AnalyzeUrl
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull

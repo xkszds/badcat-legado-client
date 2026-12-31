@@ -1188,7 +1188,7 @@ class LegadoPageReaderViewContractTest {
         val column = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()
         val producer = File("src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
         assertTrue(column.contains("val isOverline: Boolean = false"))
-        assertTrue(column.contains('val decorationStyle: String = "solid"'))
+        assertTrue(column.contains("val decorationStyle: String = \"solid\""))
         assertTrue(column.contains("val decorationThicknessPx: Float? = null"))
         assertTrue(producer.contains("isOverline = measuredSpanned.getSpans"))
         assertTrue(view.contains("column.isUnderline || column.isStrikeThrough || column.isOverline"))

@@ -58,7 +58,7 @@ class SourceChapterReadAloudHostContractTest {
         val activity = source()
         val restore = activity.substringAfter("private fun restoreCurrentScrollPosition()")
             .substringBefore("private fun updateReaderProgress()")
-        assertTrue(restore.contains("${positionKey}_viewport_item"))
+        assertTrue(restore.contains("\${positionKey}_viewport_item"))
         assertTrue(restore.contains("ReadAloudTextMap.paragraphs(currentChapterText)"))
         assertTrue(restore.contains("readerAnchorState.pendingViewportItemId"))
         assertFalse(restore.contains("pendingScrollY"))
@@ -108,9 +108,9 @@ class SourceChapterReadAloudHostContractTest {
         val activity = source()
         val persist = activity.substringAfter("private fun persistNativePagePosition(")
             .substringBefore("private fun preserveReaderPositionForRerender(")
-        assertTrue(persist.contains("${viewportKey}_viewport_item"))
-        assertTrue(persist.contains("${viewportKey}_viewport_offset"))
-        assertTrue(persist.contains("${viewportKey}_viewport_position_utf16"))
+        assertTrue(persist.contains("\${viewportKey}_viewport_item"))
+        assertTrue(persist.contains("\${viewportKey}_viewport_offset"))
+        assertTrue(persist.contains("\${viewportKey}_viewport_position_utf16"))
         assertFalse(activity.contains("preferences.edit().remove(positionKey)"))
     }
     @Test

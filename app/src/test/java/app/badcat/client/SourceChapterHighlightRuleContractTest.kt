@@ -70,7 +70,7 @@ class SourceChapterHighlightRuleManagementContractTest {
         val activityResults = manager.substringAfter("override fun onActivityResult(")
         assertTrue(Regex("if \\(isFinishing \\|\\| isDestroyed\\) return@post").findAll(activityResults).count() == 2)
         assertTrue(manifest.contains("ReaderHighlightRuleManagementActivity"))
-        assertTrue(activity.contains('"高亮管理", "自动高亮规则"'))
+        assertTrue(activity.contains("\"高亮管理\", \"自动高亮规则\""))
         assertTrue(activity.contains("ReaderHighlightRuleManagementActivity::class.java"))
         val resume = activity.substringAfter("override fun onResume()")
             .substringBefore("override fun onPause()")
