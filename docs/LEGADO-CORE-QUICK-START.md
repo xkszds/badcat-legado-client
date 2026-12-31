@@ -2,7 +2,7 @@
 
 - 已新增应用内有界 BFS 协调器 `BadcatWapSiteCrawler`，从网站入口开始自动跟随 DOM 中发现的同源链接，并初步分类搜索/列表、详情、目录、正文、拦截和未知页面。
 - 访问默认限制：每站120页、深度3、15分钟、2秒间隔、单页HTML 4MiB、每页300链接；重定向必须保持同源；robots 状态未知或失败必须拒绝访问；DOM/正文不持久化。
-- 该类只负责探索协调，不负责加载网页。尚需接入 Android WebView 页面加载器、robots.txt 实现、规则学习回调和开始/停止入口。未接线前不宣称自动抓取已经可用。
+- 已新增 `BadcatWapCrawlerRuntime`：提供独立附着式 Android WebView 页面加载器和 robots.txt 策略读取/缓存；TLS 错误、robots 网络异常、重定向和认证失败均拒绝。\n- 仍需将 PageObserver 接入现有 `WebViewModel.parseBadcatWapPage` / `parseBadcatWapChapter` 和规则存储，并提供 Activity 开始/停止入口。尚未实际运行 Android WebView 或抓取真实站点。
 - WAP DOM 探索与 Legado JS/raw-response 解析仍完全独立；不臆造小说目录多响应分页。未运行测试、Gradle、构建、CI 或真实站点抓取。
 
 ---
