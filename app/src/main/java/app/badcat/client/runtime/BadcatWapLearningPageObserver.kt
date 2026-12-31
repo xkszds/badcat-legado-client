@@ -93,6 +93,13 @@ class BadcatWapLearningPageObserver(
             }
         }
 
+        val assemblyKey = detailUrl + '\u0000' + chapterUrl
+        val shouldParsePage = synchronized(knownSnapshots) {
+            val assembly = chapterAssemblies[assemblyKey]
+            assembly == null || (url !in assembly.pages && assembly.pages.size < MAX_PAGES_PER_CHAPTER)
+        }
+        if (!shouldParsePage) return
+
         suspendCancellableCoroutine<Unit> { continuation ->
             viewModel.parseBadcatWapChapter(
                 detailUrl = detailUrl,
