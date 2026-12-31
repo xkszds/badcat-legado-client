@@ -1,3 +1,17 @@
+# 第五类专属编号104｜20+5跨站网页样本预检与单章节目录候选兼容修复（2027-01-01）
+
+- 按用户要求，以历史20站样本为基准新增5个结构不同的小型/独立小说网站。历史20站列表从旧版 WebViewActivity.DEFAULT_WAP_CRAWL_ENTRY_URLS 的只读历史提交恢复；它们只作为外部测试样本，不回到 App 菜单/内置入口。
+- 原20站：起点 https://www.qidian.com/；晋江 https://www.jjwxc.net/；纵横 https://www.zongheng.com/；番茄 https://fanqienovel.com/；七猫 https://www.qimao.com/；17K https://www.17k.com/；飞卢 https://www.faloo.com/；SF轻小说 https://book.sfacg.com/；刺猬猫 https://www.ciweimao.com/；长佩 https://www.changpei.com/；书旗 https://www.shuqi.com/；起点女生网 https://www.qdmm.com/；潇湘书院 https://www.xxsy.net/；逐浪 https://www.zhulang.com/；来看 https://www.laikan.com/；毛豆文学 https://maodouwenxue.com/；笔趣阁456 https://www.biquge456.com/；新长城文学网 https://www.xccwx.com/；好心情原创文学 https://www.goodmood.asia/novels；听雨中文网 https://www.tingyuzw.com/。
+- 新增5站：Aluna https://aluna.ink/（作品正文以 PDF 提取分页文本呈现，目录仅1个阅读入口）；SweetNovel https://www.sweet-novel.net/（独立章节阅读页、音频/阅读控件，作品页显示50章但初始展示部分目录）；LitArchive https://www.litarchive.com/（书籍详情页列出22章，章节正文为常规段落）；NovelStella https://novelstella.com/（7章表格/列表式目录，章节路由携带 chapterId/novelId 查询参数）；Katalepsis https://katalepsis.net/（WordPress 长篇连载，独立目录页链接多个章节文章，章节页有前后章导航）。
+- 本轮对25个入口均进行了公开网页读取尝试。原20站中13站首页能返回可读文本；7站（起点、刺猬猫、长佩、书旗、起点女生、潇湘、来看）本次读取工具没有返回可用正文/报错，不能据此断言 Android WebView 也不可访问。晋江提示需启用 JavaScript，番茄返回需启用 JavaScript 的页面。对可读取站点继续抽查了详情/目录/章节结构：七猫、17K、SF轻小说、逐浪、毛豆、笔趣阁456、好心情、听雨、新长城等；其中 SF 章节受 VIP 限制，笔趣阁456当前呈目录聚合页，新长城抽到的是文学文章而非小说章节，飞卢详情页本次网页读取失败。以上均是公开网页结构预检，不是 App 运行结果。
+- 五个新增站均能读取到至少一个作品详情/章节样本：Aluna 单章节分页文本；SweetNovel 自定义章节阅读器；LitArchive 书籍详情+章节页；NovelStella 查询参数章节路由；Katalepsis WordPress 目录+文章章节。样本只用于结构观察，没有复制或保存正文内容。
+- 源码复核发现 Aluna 这类单章节作品无法进入原目录学习：discoverTocCandidates 与 verifyTocCandidate 原先均要求至少3个同 Host 章节链接；即使正文页面本身可读，也无法建立包含该章节 URL 的会话，后续章节页因此不能走 parseBadcatWapChapter。这是源码可证的兼容缺口，尚不是 Android 实机失败记录。
+- 已修复目录候选边界：1–2个链接的短目录仅在链接标题/目标路径包含明确阅读或章节信号时才可成为候选；跨页验证仍按两个不同详情 URL、同一 Host 执行，单页候选仍仅供当前页试用，不会提前持久化。增加“单章节阅读入口可发现并跨页验证”及“普通单链接不得误识别为目录”两项回归测试。
+- 验证状态严格区分：公开网页结构预检完成；Kotlin/JUnit 回归源码已补但未运行；真实 App WebView→PPRule 自动生成/应用→Canvas 端到端未运行。当前环境没有完整 Android/Gradle/ADB 工作树，本轮按用户要求不触发 CI；不得宣称25站或新增5站已在 App 中通过。
+- 未访问停用服务器，未修改原版 APK/DEX/原始数据，未启动或重跑 CI。下一编号105。
+
+---
+
 # 第五类专属编号103｜纠正为用户打开网页后的自动正文识别与净化（2027-01-01）
 
 - 纠正编号102的需求理解：应用不应主动寻找、遍历或探索小说网站。用户在应用内主动打开网站，脚本才检查当前网页；20个小说网站是开发阶段由测试方选择的跨站兼容样本，不是产品内置入口或爬虫种子。

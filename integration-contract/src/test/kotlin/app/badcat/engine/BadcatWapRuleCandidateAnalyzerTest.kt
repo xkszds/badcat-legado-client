@@ -132,6 +132,33 @@ class BadcatWapRuleCandidateAnalyzerTest {
         assertIs<EngineResult.Failure>(BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, other)))
     }
     @Test
+    fun discoversAndVerifiesAnExplicitSingleChapterReadingEntry() {
+        fun detail(url: String) = SourceDocument(
+            url,
+            """<html><body><div class="chapter-list"><a href="/read/000001">Start reading</a></div>
+                <nav><a href="/about">About this site</a></nav></body></html>""",
+        )
+        val first = detail("https://small.example/book/1")
+        val second = detail("https://small.example/book/2")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(first),
+        ).value.first()
+        assertEquals(1, candidate.chapterCount)
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, second)),
+        ).value)
+    }
+
+    @Test
+    fun refusesGenericSingleLinksAsChapterLists() {
+        val detail = SourceDocument(
+            "https://small.example/book/1",
+            """<div class="chapter-list"><a href="/about">About this book</a></div>""",
+        )
+        assertIs<EngineResult.Failure>(BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(detail))
+    }
+
+    @Test
     fun doesNotTreatFragmentNavigationAsChapterLinks() {
         val detail = SourceDocument(
             "https://book.example/book/1",

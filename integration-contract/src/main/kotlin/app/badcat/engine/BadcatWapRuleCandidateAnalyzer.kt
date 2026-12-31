@@ -72,7 +72,14 @@ object BadcatWapRuleCandidateAnalyzer {
                         !(target.path == base.path && target.query == base.query && target.fragment != null)
                 }
                 val unique = anchors.distinctBy { it.attr("href") }
-                if (unique.size !in 3..20_000) continue
+                if (unique.isEmpty() || unique.size > 20_000) continue
+                // A one- or two-chapter work may expose only a single explicit reading entry.
+                // Keep this narrow: generic one-link cards must not become a learned TOC.
+                if (unique.size < 3 && unique.any { anchor ->
+                    val title = anchor.text().trim()
+                    val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize().toASCIIString() }.getOrNull()
+                    target == null || !isExplicitChapterEntry(title, target)
+                }) continue
                 val containerPath = absoluteXPath(container) ?: continue
                 val xpath = "$containerPath//a[@href]"
                 val selected = when (val result = XPathRuleEvaluator.evaluateNodes(document, xpath, coroutineContext)) {
@@ -147,7 +154,12 @@ object BadcatWapRuleCandidateAnalyzer {
                     !(target.path == base.path && target.query == base.query && target.fragment != null) &&
                     normalizedHost(target.toASCIIString()) == hosts.single()
             }.distinctBy { it.asElement().attr("href") }
-            if (valid.size < 3) return EngineResult.Success(false)
+            val requiredCount = candidate.chapterCount.coerceAtMost(3)
+            if (valid.size < requiredCount) return EngineResult.Success(false)
+            if (candidate.chapterCount < 3 && valid.any { anchor ->
+                val target = runCatching { base.resolve(URI(anchor.attr("href"))).normalize().toASCIIString() }.getOrNull()
+                target == null || !isExplicitChapterEntry(anchor.text().trim(), target)
+            }) return EngineResult.Success(false)
         }
         coroutineContext?.ensureActive()
         return EngineResult.Success(true)
@@ -378,6 +390,27 @@ object BadcatWapRuleCandidateAnalyzer {
         }
         coroutineContext?.ensureActive()
         return EngineResult.Success(true)
+    }
+
+    /**
+     * Small works sometimes expose only one "Start reading" entry instead of a chapter list.
+     * Require an explicit chapter/read signal for those short lists to avoid learning generic
+     * navigation links as a table of contents.
+     */
+    private fun isExplicitChapterEntry(title: String, targetUrl: String): Boolean {
+        val normalizedTitle = title.lowercase()
+        val path = runCatching { URI(targetUrl).path.orEmpty().lowercase() }.getOrDefault("")
+        val numberedEnglish = Regex("""(?:^|\b)(?:chapter|ch\.?|episode|ep\.?|part)\s*[-:#]?\s*\d+(?:\b|$)""")
+            .containsMatchIn(normalizedTitle)
+        val numberedChinese = Regex("""第\s*[0-9一二三四五六七八九十百千零〇两]+\s*章""")
+            .containsMatchIn(title)
+        val readLabel = listOf(
+            "start reading", "read chapter", "read now", "read online",
+            "开始阅读", "点击阅读", "立即阅读", "阅读本章",
+        ).any(normalizedTitle::contains)
+        val chapterPath = listOf("/read/", "/reader/", "/chapter/", "/chapters/", "/novel/chapter/")
+            .any(path::contains)
+        return numberedEnglish || numberedChinese || readLabel || chapterPath
     }
 
     private fun score(element: Element, textLength: Int, paragraphs: Int, linkRatio: Double): Double {
