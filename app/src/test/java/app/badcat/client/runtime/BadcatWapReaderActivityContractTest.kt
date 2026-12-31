@@ -58,6 +58,31 @@ class BadcatWapReaderActivityContractTest {
         assertTrue(manifest.contains("app.badcat.client.BadcatWapReaderActivity"))
     }
 
+
+    @Test
+    fun singleChapterSessionAndCanvasFailuresAreExplicitWithoutWebViewFallback() {
+        val source = projectFile("src/main/java/app/badcat/client/BadcatWapReaderActivity.kt").readText()
+        val create = source.substringAfter("override fun onCreate(savedInstanceState: Bundle?)")
+            .substringBefore("private fun buildChrome()")
+        assertTrue(create.contains("BadcatWapPageSessionRegistry.get(detailUrl)"))
+        assertTrue(create.contains("snapshot!!.chapters.singleOrNull { it.url == chapterUrl }"))
+        assertTrue(create.contains("BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl)"))
+        assertTrue(create.contains("showUnavailable("))
+        val navigation = source.substringAfter("private fun updateChapterNavigation()")
+            .substringBefore("/** Fetch only the exact adjacent chapter URL")
+        assertTrue(navigation.contains("currentChapterIndex > 0"))
+        assertTrue(navigation.contains("currentChapterIndex < chapters.lastIndex"))
+        val unavailable = source.substringAfter("private fun showUnavailable(reason: String)")
+            .substringBefore("private fun dp(")
+        assertTrue(unavailable.contains("当前网页章节无法交给原生 Canvas 阅读器"))
+        assertTrue(unavailable.contains("未启用旧 WebView 阅读回退"))
+        assertTrue(unavailable.contains("pageReaderView.visibility = View.GONE"))
+        val layout = source.substringAfter("private fun scheduleCanvasLayout()")
+            .substringBefore("private fun navigateToFragment(")
+        assertTrue(layout.contains("showUnavailable("))
+        assertTrue(layout.contains("Canvas 分页失败："))
+    }
+
     private fun projectFile(path: String): File {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")

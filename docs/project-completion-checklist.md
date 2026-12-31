@@ -1,3 +1,15 @@
+# 第五类专属编号110｜厘清同章多页正文边界并清理未接线分页辅助代码（2027-01-01）
+
+- 基于 main `c6cb2a7ec909553a8cf83b497cfb5af7ddfe78ee`。按第五类小说净化范围执行；用户主动打开页面后才处理当前 DOM，20+5 站只作外部验证样本；不访问任何小说网站或停用服务器，不恢复自动探索器。Web/WAP 与 Legado JS/raw-response 两条链保持独立。
+- 追踪 `WebViewActivity.captureBadcatWapPage` → `WebViewModel.parseBadcatWapChapter` → `CssChapterContentParser.parseRenderedContent` → `BadcatWapPageSessionRegistry` → `BadcatWapReaderActivity` 的实际生产调用链：当前每个章节只把当前已捕获 HTML 解析成一份 `ChapterContent` 并交给 Canvas；相邻章节另由 Canvas 阅读器按 TOC 精确 URL 请求。没有生产调用方抓取同一章节的续页，也没有生产调用方调用分页合并器。
+- 发现旧 `BadcatWapChapterPagination` 虽注释声称识别 `rel=next`，实现实际上只看“下一页/next page”等可见标签，未读取 `rel` 属性；其 `findNextPageUrl` 与 `merge` 均未接入生产流程。不能将该测试辅助代码当成已经支持的分页能力。
+- 删除未接线的续页发现/正文合并实现及其测试；将仍在生产使用的同源 URL 校验提取为 `BadcatWapChapterUrlPolicy`，保留 HTTP(S)、无凭据、同 scheme/Host/有效端口约束。此项不增加网络请求、不改变章节内容、不把“下一章”拼进当前章节。
+- 单章节 Canvas 边界复核：直达章节只创建一个章节的临时会话；上一章/下一章因索引为0且也是最后一章而禁用。缺少/过期会话、章节不在允许列表、正文未解析、投影或 Canvas 布局不支持时，均走明确的不可用提示；旧 WebView 阅读回退仍不存在。
+- 原版小说 PPRule 的 `nextPageRule` / `pageJs` 语义与 URL/Referer/cookie 规则没有足够证据，故不猜测、不新增同章续页抓取。若以后取得明确的同章分页证据及可复用请求上下文，再单独实现有界、同源、循环检测的续页链。
+- 新增 URL origin policy 与生产链/单章节失败边界回归源码；这些源码测试尚未运行。未运行 Gradle/JUnit/Android 构建或真实 WebView→PPRule→Canvas；未访问外部网站/服务器，未修改原版 APK/DEX/原始数据/workflow，未触发 CI。提交使用 `[skip ci]`。
+
+---
+
 # 第五类专属编号109｜收紧直达章节 URL 信号并阻止同 Host 旧作品身份串用（2027-01-01）
 
 - 基于 main `f5fa0aba1e3a17f5e3ef1075f25729f63bfd6a9e`。继续遵守用户主动打开页面后才分析当前 DOM、20+5 网站仅外部测试样本、无自动网站探索入口、Web/WAP 与 Legado JS/raw-response 两链独立的边界。

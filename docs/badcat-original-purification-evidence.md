@@ -449,3 +449,12 @@ Each site uses a fresh crawler session and a dedicated attached WebView. The coo
 Discovered detail/TOC/chapter pages enter the existing WAP PPRule parser and generated-rule learner. Candidate rules still require the existing cross-page verification before persistence/activation. The Legado JS/raw-response source path remains independent. Only explicit same-origin chapter next-page labels are assembled; this does not infer novel TOC multi-response pagination from unrelated PPRule fields.
 
 The Android runtime and source integration are implemented but have not yet been exercised against live websites in the app. Unit/source-contract tests were added; local Gradle execution and real Android WebView-to-Canvas acceptance remain pending. This implementation must not be reported as a successful multi-site validation until those runs produce evidence.
+
+
+## WAP same-chapter pagination and single-chapter Canvas boundary｜2027-01-01
+
+- Production call-chain review confirms that each captured chapter response is parsed once into one `ChapterContent` and handed to the Canvas-only reader. Adjacent chapters are fetched separately by exact TOC URL; there is no production fetch/merge loop for continuation pages within the same chapter.
+- The former `BadcatWapChapterPagination` helper was not wired into production. Its comment claimed support for `rel=next`, but its implementation only inspected visible next-page labels and did not read the `rel` attribute. Its URL discovery and content merger had no production callers and are removed rather than represented as a working feature.
+- The active same-origin check is retained as `BadcatWapChapterUrlPolicy`; it enforces HTTP(S), no URL credentials, same scheme/Host/effective port, and rejects target fragments. It does not discover or fetch continuation pages.
+- A standalone chapter uses a one-chapter in-memory session. Previous/next chapter controls remain disabled; expired/missing session, TOC mismatch, missing parsed content, unsupported projection/CSS/layout, and Canvas failure use visible unavailable states. No reader WebView fallback is restored.
+- No original novel `nextPageRule` / `pageJs` behavior or continuation request context is inferred. This is source-level review only; regression sources, Gradle/JUnit, Android build and real WebView-to-Canvas acceptance remain NOT RUN. No external site/server, original APK/DEX/data, workflow or CI was accessed/modified/triggered.

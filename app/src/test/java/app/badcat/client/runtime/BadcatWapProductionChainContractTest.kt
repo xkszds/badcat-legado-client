@@ -196,6 +196,21 @@ class BadcatWapProductionChainContractTest {
         assertTrue(model.contains("bookName = fallbackBookName?.trim()?.takeIf(String::isNotEmpty) ?: chapter.title"))
     }
 
+
+    @Test
+    fun chapterBodyUsesOneResponseAndDoesNotClaimUnwiredContinuationPagination() {
+        val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
+        val policy = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapChapterUrlPolicy.kt").readText()
+        val reader = projectFile("src/main/java/app/badcat/client/BadcatWapReaderActivity.kt").readText()
+        assertTrue(model.contains("BadcatWapChapterUrlPolicy.isSameOriginPage(pageUrl, chapterUrl)"))
+        assertFalse(model.contains("findNextPageUrl("))
+        assertFalse(reader.contains("findNextPageUrl("))
+        assertFalse(reader.contains("BadcatWapChapterPagination"))
+        assertTrue(policy.contains("fun isSameOriginPage("))
+        assertFalse(policy.contains("fun findNextPageUrl("))
+        assertFalse(policy.contains("fun merge("))
+    }
+
     private fun projectFile(path: String): File {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")

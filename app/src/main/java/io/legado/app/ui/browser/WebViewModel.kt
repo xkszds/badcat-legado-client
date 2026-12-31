@@ -34,7 +34,7 @@ import app.badcat.client.runtime.BadcatWapSearchBundleStore
 import app.badcat.client.runtime.BadcatPpRuleCatalogStore
 import app.badcat.client.runtime.BadcatWapGeneratedRuleStore
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
-import app.badcat.client.runtime.BadcatWapChapterPagination
+import app.badcat.client.runtime.BadcatWapChapterUrlPolicy
 import app.badcat.engine.BadcatPpRuleEvaluator
 import app.badcat.engine.BadcatWapPageParser
 import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
@@ -224,8 +224,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             }
             parseContext.ensureActive()
             if (html.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) throw NoStackTraceException("Badcat WAP chapter document exceeds the parser size limit")
-            if (!BadcatWapChapterPagination.isSameOriginPage(pageUrl, chapterUrl)) {
-                throw NoStackTraceException("WAP pagination page must remain on the chapter origin")
+            if (!BadcatWapChapterUrlPolicy.isSameOriginPage(pageUrl, chapterUrl)) {
+                throw NoStackTraceException("WAP chapter document must remain on the selected chapter origin")
             }
             val snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
             val chapterFromToc = snapshot?.chapters?.singleOrNull { it.url == chapterUrl }
