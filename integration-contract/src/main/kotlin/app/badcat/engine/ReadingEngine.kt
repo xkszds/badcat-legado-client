@@ -319,8 +319,10 @@ data class ProcessedBookContent(
     val displayTitle: String? = null,
 ) {
     fun immutableCopy(): ProcessedBookContent = copy(
-        textList = textList.toList(),
-        effectiveReplaceRules = effectiveReplaceRules?.toList(),
+        textList = java.util.Collections.unmodifiableList(ArrayList(textList)),
+        effectiveReplaceRules = effectiveReplaceRules?.let {
+            java.util.Collections.unmodifiableList(ArrayList(it))
+        },
     )
 }
 

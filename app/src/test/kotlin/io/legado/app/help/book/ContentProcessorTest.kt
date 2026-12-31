@@ -63,6 +63,7 @@ class ContentProcessorTest {
                 content = "Title\\nBody",
                 includeTitle = true,
                 titleLineCount = 1,
+                paragraphIndent = "",
                 parentJob = parentJob,
             )
             throw AssertionError("Cancelled paragraph processing must not return a result")

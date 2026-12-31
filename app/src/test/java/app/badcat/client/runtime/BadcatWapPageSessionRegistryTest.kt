@@ -93,10 +93,12 @@ class BadcatWapPageSessionRegistryTest {
             assertEquals(2, firstRead?.nextPageUrls?.size)
             assertEquals(2, firstRead?.bookContent?.textList?.size)
             assertEquals(1, firstRead?.bookContent?.effectiveReplaceRules?.size)
+            assertTrue(runCatching { firstRead?.imageAnchors?.let { (it as MutableList).clear() } }.isFailure)
+            assertTrue(runCatching { firstRead?.nextPageUrls?.let { (it as MutableList).clear() } }.isFailure)
             assertTrue(runCatching { firstRead?.linkAnchors?.let { (it as MutableList).clear() } }.isFailure)
-            firstRead?.documentAnchors?.let { (it as MutableList).clear() }
-            firstRead?.bookContent?.textList?.let { (it as MutableList).clear() }
-            firstRead?.bookContent?.effectiveReplaceRules?.let { (it as MutableList).clear() }
+            assertTrue(runCatching { firstRead?.documentAnchors?.let { (it as MutableList).clear() } }.isFailure)
+            assertTrue(runCatching { firstRead?.bookContent?.textList?.let { (it as MutableList).clear() } }.isFailure)
+            assertTrue(runCatching { firstRead?.bookContent?.effectiveReplaceRules?.let { (it as MutableList).clear() } }.isFailure)
             val secondRead = BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)
             assertEquals(2, secondRead?.linkAnchors?.size)
             assertEquals(2, secondRead?.documentAnchors?.size)

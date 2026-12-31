@@ -128,12 +128,12 @@ class ReaderCssDocumentTest {
     fun nativeCssProjectionAcceptsBoundedTextUnderlineOffsetValues() {
         listOf("auto", "0", "2px", "-1.5pt", "0.25em", "10%").forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(
-                listOf(".reader-paragraph" to "text-underline-offset:$value;"),
+                listOf(".reader-paragraph" to "text-decoration-line:underline;text-underline-offset:$value;"),
             ) != null)
         }
         listOf("from-font", "1", "calc(2px)", "4097px", "17em", "1601%").forEach { value ->
             assertTrue(value, ReaderCssDocument.renderNativeRules(
-                listOf(".reader-paragraph" to "text-underline-offset:$value;"),
+                listOf(".reader-paragraph" to "text-decoration-line:underline;text-underline-offset:$value;"),
             ) == null)
         }
     }

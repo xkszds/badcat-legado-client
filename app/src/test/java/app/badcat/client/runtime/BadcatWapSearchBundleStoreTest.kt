@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 
 @RunWith(RobolectricTestRunner::class)
-@Config(assetDir = "app/src/main/assets")
+@Config(assetDir = "src/main/assets")
 class BadcatWapSearchBundleStoreTest {
     @Test
     fun loadsOriginalFourEngineBundleFromVerifiedPackagedAssetAndCachesIt() = kotlinx.coroutines.runBlocking {

@@ -240,6 +240,8 @@ internal object LegadoPageCssFontResolver {
         // can discard the face's own slant before Canvas draws it.
         val matchedOblique = selectedObliqueAngle != null
         val selectedIsItalic = selectedKey.substringAfterLast('|') == "italic"
+        val selectedFaceWeight = selectedKey.removePrefix(family.trim().lowercase() + "|")
+            .substringBefore('|').toIntOrNull()
         val resolved = if (matchedOblique) {
             // Preserve the font file's authored slant. If CSS selected the nearest
             // available face rather than an exact-angle face, apply only the remaining
@@ -249,9 +251,13 @@ internal object LegadoPageCssFontResolver {
                 weight.coerceIn(100, 900),
                 (selected.style and Typeface.ITALIC) != 0,
             )
+        } else if (
+            obliqueAngleDegrees != null && selectedIsItalic &&
+            selectedFaceWeight == weight.coerceIn(100, 900)
+        ) {
+            // Keep an exact-weight authored italic face intact as the oblique fallback.
+            selected
         } else {
-            // An oblique request may fall back to an italic @font-face only after
-            // the normal synthetic-slant face is unavailable. Preserve that face.
             Typeface.create(
                 selected,
                 weight.coerceIn(100, 900),

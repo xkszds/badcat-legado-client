@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #77（2026-12-31）
+
+- Run #636 的 ContentProcessor 预取消测试仅因未显式传入 paragraphIndent 而触发 ReadBookConfig/appCtx 默认初始化；本次显式传入空缩进，仅调整测试夹具，不改固定 Legado 正文段落算法。
+- 本次对第三类共享数据契约 `ProcessedBookContent.immutableCopy()` 的 textList/effectiveReplaceRules 增加真正不可变列表包装，配合第五类 WAP session handoff 防止调用方通过 MutableList cast 修改正文快照。
+- 详见 `docs/task-registers/05-PPRULE.md` 编号77。此项为跨边界防御性快照与测试修复，不代表第三类全量验收；新 SHA 第一层验证待执行。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #76（2026-12-31）
 
 - 第一层 Run #635 在 App JVM 测试编译阶段发现 Rhino 测试 helper 将 `TopLevel/VarScope` 错误标注为 `Scriptable`，并传入错误的数组元素类型；修复仅影响第五类 raw-HTML 协议测试夹具，不改第三类生产 Rhino runtime。

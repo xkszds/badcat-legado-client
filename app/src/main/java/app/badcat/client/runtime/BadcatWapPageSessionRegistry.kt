@@ -9,6 +9,8 @@ import app.badcat.engine.ChapterContent
  */
 object BadcatWapPageSessionRegistry {
     private const val MAX_SESSIONS = 8
+    private fun <T> immutableList(values: List<T>): List<T> =
+        java.util.Collections.unmodifiableList(ArrayList(values))
     private val lock = Any()
     private val sessions = LinkedHashMap<String, BadcatWapPageSnapshot>(MAX_SESSIONS, 0.75f, true)
     private const val MAX_CHAPTER_CONTENTS = 16
@@ -17,7 +19,7 @@ object BadcatWapPageSessionRegistry {
     fun put(snapshot: BadcatWapPageSnapshot) {
         synchronized(lock) {
             chapterContents.keys.removeAll { it.startsWith(chapterContentPrefix(snapshot.detailUrl)) }
-            sessions[snapshot.detailUrl] = snapshot.copy(chapters = snapshot.chapters.toList())
+            sessions[snapshot.detailUrl] = snapshot.copy(chapters = immutableList(snapshot.chapters))
             while (sessions.size > MAX_SESSIONS) {
                 val oldest = sessions.entries.iterator()
                 if (!oldest.hasNext()) break
@@ -29,7 +31,7 @@ object BadcatWapPageSessionRegistry {
     }
 
     fun get(detailUrl: String): BadcatWapPageSnapshot? = synchronized(lock) {
-        sessions[detailUrl]?.let { it.copy(chapters = it.chapters.toList()) }
+        sessions[detailUrl]?.let { it.copy(chapters = immutableList(it.chapters)) }
     }
 
     fun putChapterContent(detailUrl: String, chapterUrl: String, content: ChapterContent) {
@@ -66,10 +68,10 @@ object BadcatWapPageSessionRegistry {
     }
 
     private fun ChapterContent.toSessionSnapshot(): ChapterContent = copy(
-        imageAnchors = imageAnchors.toList(),
-        nextPageUrls = nextPageUrls.toList(),
-        linkAnchors = linkAnchors.toList(),
-        documentAnchors = documentAnchors.toList(),
+        imageAnchors = immutableList(imageAnchors),
+        nextPageUrls = immutableList(nextPageUrls),
+        linkAnchors = immutableList(linkAnchors),
+        documentAnchors = immutableList(documentAnchors),
         bookContent = bookContent?.immutableCopy(),
     )
 

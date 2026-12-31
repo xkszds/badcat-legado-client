@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(assetDir = "app/src/main/assets")
+@Config(assetDir = "src/main/assets")
 class BadcatPpRuleCatalogStoreTest {
 
     @Test

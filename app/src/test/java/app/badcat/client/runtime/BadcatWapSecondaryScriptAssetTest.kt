@@ -13,7 +13,7 @@ import java.security.MessageDigest
 import java.util.Properties
 
 @RunWith(RobolectricTestRunner::class)
-@Config(assetDir = "app/src/main/assets")
+@Config(assetDir = "src/main/assets")
 class BadcatWapSecondaryScriptAssetTest {
 
     @Test
