@@ -213,10 +213,11 @@ class BadcatWapSiteCrawler(
 
         // A site-wide search form may coexist with a standalone literary article. Prefer
         // strong long-form body evidence over the mere presence of a search input.
-        val paragraphs = doc.select("article p, main p, .content p, #content p, .read-content p").count { it.text().trim().length >= 20 }
-        val article = doc.select("article, main, #content, .content, .read-content, .chapter-content").maxByOrNull { it.text().length }
+        val paragraphs = doc.select("article p, .content p, #content p, .read-content p, .chapter-content p").count { it.text().trim().length >= 20 }
+        val article = doc.select("article, #content, .content, .read-content, .chapter-content").maxByOrNull { it.text().length }
         val articleLength = article?.text()?.trim()?.length ?: 0
-        if (article != null && articleLength >= 500 && (paragraphs >= 2 || articleLength >= 900)) return PageType.CHAPTER
+        val semanticArticle = article?.normalName() == "article"
+        if (article != null && articleLength >= 500 && (semanticArticle || paragraphs >= 2 || articleLength >= 900)) return PageType.CHAPTER
 
         val searchForm = doc.select("form input[type=search], form input[name*=keyword], form input[name*=search]").isNotEmpty()
         if (searchForm || title.contains("搜索") || lowerUrl.contains("search") || lowerUrl.contains("/category/")) {
