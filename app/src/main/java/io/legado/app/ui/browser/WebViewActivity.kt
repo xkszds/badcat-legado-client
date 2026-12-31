@@ -114,10 +114,10 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             "https://www.zhulang.com/",
             "https://www.laikan.com/",
             "https://maodouwenxue.com/",
-            "https://biquge456.com/",
+            "https://www.biquge456.com/",
             "https://www.xccwx.com/",
             "https://www.goodmood.asia/novels",
-            "https://m.tingyuzw.com/",
+            "https://www.tingyuzw.com/",
         )
     }
 
