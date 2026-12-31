@@ -50,7 +50,7 @@ class SourceBookActivityNativeBookmarkContractTest {
         assertTrue(mapping.contains("val sourceLayoutMap = layout.sourceLayoutMap ?: return null"))
         assertTrue(mapping.contains("pageIndexForPosition(layoutPositionUtf16)"))
         val progress = reader.substringAfter("private fun updateReaderProgress()")
-            .substringBefore("private fun saveCurrentScrollPosition(")
+            .substringBefore("private fun captureReaderProgressSnapshot(")
         assertTrue(!progress.contains("selectedLayoutPosition"))
         assertTrue(save.contains("_selected_text"))
         val manager = File("src/main/java/app/badcat/client/BookmarkActivity.kt").readText()
@@ -77,7 +77,7 @@ class SourceBookActivityNativeBookmarkContractTest {
         val markup = File("src/main/java/app/badcat/client/ReaderHighlightMarkup.kt").readText()
         assertTrue(markup.contains("bodyStart + selection.startUtf16"))
         assertTrue(markup.contains("bodyStart + selection.endUtf16"))
-        assertTrue(markup.contains("LegadoPageHighlightSourceRange(it.start, it.end, it.style)"))
+        assertTrue(markup.contains("LegadoPageHighlightSourceRange(it.start, it.end, it.style, it.isSelection, it.ruleId)"))
     }
 
     @Test

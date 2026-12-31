@@ -635,7 +635,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(parser.contains("appendGeneratedMathText(output, \"(\")"))
         assertTrue(parser.contains("while (true)"))
         assertTrue(parser.contains("element.textNodes().isEmpty()"))
-        assertTrue(parser.contains("children.none { it.text().isNotBlank() }"))
+        assertTrue(parser.contains("children.any { hasVisibleContent(it) }"))
     }
 
     @Test

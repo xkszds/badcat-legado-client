@@ -1,3 +1,19 @@
+# 第五类专属编号 78｜修复 Run #637 剩余 8 项 App JVM 测试失败（2026-12-31）
+
+- 基线 main：`f84beea449cec4b381b5eba9a4955bcc0cf26e98`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 验证证据：第一层 Run #637（`52960166255`，workflow ID 448736911，event=push）已结束失败；integration-contract、固定 Rhino artifact 与 extension source 检查通过；App JVM 执行 1,795 项，剩余 8 项失败。
+- 失败归因：3 项 Robolectric 测试因 assetDir 错误无法读取打包资源；2 项书签/高亮静态契约仍按旧方法边界和旧 SourceRange 构造器断言；2 项 Canvas reader 契约使用了过期的 dispatcher 提取范围与旧 source-position 恢复表达式；1 项 MathML 契约仍断言已移除的旧空白子节点判断。
+- 修复：
+  1. PPRule catalog、WAP search bundle、secondary script 的 Robolectric assetDir 统一设为 `app/src/main/assets`，与仓库根目录执行 Gradle 的实际路径一致。
+  2. 书签 progress 契约以 `captureReaderProgressSnapshot()` 作为 updateReaderProgress 方法边界，避免误把后续书签保存方法纳入断言；高亮 SourceRange 契约同步到当前五参数（含 selection 标记与 ruleId）结构。
+  3. Canvas reader 契约按实际 `dispatchAccessibilityTargetClick(target): Boolean` 声明提取函数，并断言当前 `sourceLayoutMap.sourceToLayout(safeSourcePosition)` 恢复路径。
+  4. MathML 契约检查当前 `children.any { hasVisibleContent(it) }` 可见内容门禁，不再要求已删除的旧文本节点表达式。
+- 本批仅修正测试夹具/静态契约，不修改生产逻辑、不删除测试、不放宽断言。编号77中的 WAP 深层不可变快照与 CSS italic fallback 生产修复保持不变。
+- 本次以一个原子提交更新上述测试与本登记；只允许该提交触发第一层 `.github/workflows/legado-stage1-tests.yml`。第二层 API28/35 与 Room API35 仍仅手动触发，不启动；不修改总必读清单的验收结论。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；未接入漫画/视频。当前修复待 Run #638 第一层验证，不宣称通过。下一编号79。
+
+---
+
 # 第五类专属编号 77｜修复 Run #636 的 22 项 App JVM 回归失败（2026-12-31）
 
 - 基线 main：`18a171dc7c51d41186186d4786bebacb4ff952a8`；固定 Legado 上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -6,7 +22,7 @@
   1. WAP session 的 `toList()` 仅复制集合，返回的列表仍可经 MutableList cast 修改。现对 WAP session chapters、image/link/document anchors、next-page URLs 使用独立 ArrayList + `Collections.unmodifiableList`；`ProcessedBookContent.immutableCopy()` 的 textList/effectiveReplaceRules 同样真正不可变。
   2. CSS oblique 请求仅有精确权重 italic @font-face 可回退时，重新调用 Typeface.create 会丢失该字体的 italic style。现在精确权重分支直接保留已匹配 Typeface；其它权重仍按 CSS weight 做合成。
 - 测试夹具/契约修复：
-  1. PPRule catalog、WAP bundle 与 secondary-script 的 Robolectric assetDir 从仓库根目录误写路径改为 app module 的 `src/main/assets`。
+  1. PPRule catalog、WAP bundle 与 secondary-script 的 Robolectric assetDir 曾误改为 `src/main/assets`；Run #637 证实该路径无法读取 APK assets，本次统一纠正为仓库根目录下的 `app/src/main/assets`。
   2. BitmapFactory data-image 测试启用 SDK 35 Robolectric，避免 mock Android framework 无法解码 PNG/JPEG 尺寸。
   3. ContentProcessor 预取消用例显式传入 paragraphIndent，避免无关默认参数触发未初始化的 appCtx；固定上游默认行为不变。
   4. raw-HTML cancellation 用例改为生产同款 Gson `JsonReader`，在后续 buffer read 取消，验证 `BadcatCancellationCheckingReader` 的读后取消传播。
