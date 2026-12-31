@@ -1,3 +1,11 @@
+# 第五类专属编号 107｜隔离页面学习失败并补充自动探索回归契约（2027-01-01）
+
+- 修复 `BadcatWapSiteCrawler` 中页面分类后的学习回调故障传播：此前 `PageObserver.onPage()` 抛出异常会直接退出当前站点 BFS，导致后续已可发现的同源页面不再探索。现在普通解析/学习异常计入该站 failures，并继续当前页面链接发现及后续队列；协程取消仍原样传播，不会被吞掉。
+- 保留并复核上一轮两项安全修复：最终重定向 URL 必须再次通过 robots 检查；robots 检查异常 fail closed；robots 拒绝的 URL 不进入 visited。恢复 robots `$` 结束锚点与 `*` 通配匹配的有效 Kotlin 源码。
+- 在 `BadcatWapProductionChainContractTest` 增加源码契约回归，覆盖 Observer 普通异常隔离、取消传播、重定向后 robots 门禁和 robots matcher 存在性。测试源码已写入，但本轮没有运行 Gradle/JUnit/Robolectric，也没有声称测试通过。
+- 仅修改 WAP DOM 自动探索链；Legado JS/raw-response 书源链保持独立。不访问任何服务器、不抓取外部网站、不改原版 APK/DEX/原始数据，不触发 CI。Android WebView 真实抓取、20站结构识别、双页规则激活及 Canvas 阅读生效仍未验证。下一编号108。
+
+---
 # 第五类专属编号 106｜补齐新增5个小站的规范入口域名（2027-01-01）
 
 - 根据网站可检索到的官方页面/站点页面，将 BiQuGe456 入口修正为 `https://www.biquge456.com/`，听雨中文网入口修正为 `https://www.tingyuzw.com/`；避免使用可能发生跨 Host 重定向的猜测入口。毛豆文学、新长城文学网、好心情原创文学入口保留现有已核实域名。
