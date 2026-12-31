@@ -27,8 +27,8 @@ internal class LegadoPageImageClickPolicy {
         val previous = lastClickAtMs
         val debounceClick = previous != null && nowMs - previous < CLICK_DEBOUNCE_MS
         lastClickAtMs = nowMs
-        doubleClick = if (debounceClick) !doubleClick else false
         if (!isImage) return Decision.IGNORE
+        doubleClick = if (debounceClick) !doubleClick else false
 
         return when (mode) {
             "1" -> Decision.PREVIEW

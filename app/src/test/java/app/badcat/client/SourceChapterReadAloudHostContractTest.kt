@@ -7,7 +7,7 @@ import java.io.File
 
 class SourceChapterReadAloudHostContractTest {
     private fun source(): String {
-        val primary = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt")
+        val primary = File("src/main/java/app/badcat/client/SourceBookActivity.kt")
         return (if (primary.isFile) primary else File("src/main/java/app/badcat/client/SourceBookActivity.kt")).readText()
     }
 
@@ -94,7 +94,7 @@ class SourceChapterReadAloudHostContractTest {
 
     @Test
     fun cssProfilesKeepNativeProjectionAndEditorPreviewButNoReaderHtmlBuilder() {
-        val css = File("app/src/main/java/app/badcat/client/ReaderCssDocument.kt").readText()
+        val css = File("src/main/java/app/badcat/client/ReaderCssDocument.kt").readText()
         assertTrue(css.contains("internal fun nativeCss(context: Context)"))
         assertTrue(css.contains("internal fun renderNativeRules("))
         assertTrue(css.contains("fun previewRules("))
@@ -115,7 +115,7 @@ class SourceChapterReadAloudHostContractTest {
     }
     @Test
     fun speechFollowStateHasNoRetiredProgrammaticWebViewScrollLease() {
-        val state = File("app/src/main/java/app/badcat/client/ReadAloudReaderScrollState.kt").readText()
+        val state = File("src/main/java/app/badcat/client/ReadAloudReaderScrollState.kt").readText()
         assertTrue(state.contains("fun requestSpeechFollow()"))
         assertTrue(state.contains("fun beginUserScroll()"))
         assertTrue(state.contains("fun isSpeechRequestCurrent("))

@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import io.legado.app.data.entities.BookSource
 import io.legado.app.model.analyzeRule.AnalyzeUrl
+import com.google.gson.JsonParser
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -26,10 +27,11 @@ class BadcatWapImageRequestContextTest {
         assertNotNull(imageSource)
         assertTrue(imageSource.bookSourceUrl == "https://cdn.example/image/cover.jpg?token=1")
         assertFalse(imageSource.enabledCookieJar == true)
-        assertTrue(imageSource.header.orEmpty().contains(AnalyzeUrl.HEADER_SKIP_STORED_COOKIES))
-        assertTrue(imageSource.header.orEmpty().contains("\"Referer\":\"https://book.example/chapter/2\""))
-        assertTrue(imageSource.header.orEmpty().contains("\"Cookie\":\"cdn_session=target-host-cookie\""))
-        assertTrue(imageSource.header.orEmpty().contains("\"User-Agent\":\"WAP-Test-Agent\""))
+        val headers = JsonParser.parseString(imageSource.header.orEmpty()).asJsonObject
+        assertTrue(headers.has(AnalyzeUrl.HEADER_SKIP_STORED_COOKIES))
+        assertTrue(headers.get("Referer").asString == "https://book.example/chapter/2")
+        assertTrue(headers.get("Cookie").asString == "cdn_session=target-host-cookie")
+        assertTrue(headers.get("User-Agent").asString == "WAP-Test-Agent")
         assertTrue(original.bookSourceUrl == "https://book.example/detail/123")
         assertTrue(original.header == null)
     }
@@ -63,8 +65,9 @@ class BadcatWapImageRequestContextTest {
             userAgent = "Agent",
         )
         assertNotNull(imageSource)
-        assertFalse(imageSource.header.orEmpty().contains("\"Cookie\""))
-        assertTrue(imageSource.header.orEmpty().contains("\"Referer\":\"https://book.example/chapter\""))
+        val headers = JsonParser.parseString(imageSource.header.orEmpty()).asJsonObject
+        assertFalse(headers.has("Cookie"))
+        assertTrue(headers.get("Referer").asString == "https://book.example/chapter")
     }
     @Test
     fun chapterRequestSourceUsesTargetChapterIdentityAndCurrentChapterReferer() {
@@ -79,9 +82,10 @@ class BadcatWapImageRequestContextTest {
         assertNotNull(request)
         assertTrue(request.bookSourceUrl == "https://book.example/chapter/3")
         assertFalse(request.enabledCookieJar == true)
-        assertTrue(request.header.orEmpty().contains(AnalyzeUrl.HEADER_SKIP_STORED_COOKIES))
-        assertTrue(request.header.orEmpty().contains("\"Referer\":\"https://book.example/chapter/2\""))
-        assertTrue(request.header.orEmpty().contains("\"Cookie\":\"chapter_session=target\""))
+        val headers = JsonParser.parseString(request.header.orEmpty()).asJsonObject
+        assertTrue(headers.has(AnalyzeUrl.HEADER_SKIP_STORED_COOKIES))
+        assertTrue(headers.get("Referer").asString == "https://book.example/chapter/2")
+        assertTrue(headers.get("Cookie").asString == "chapter_session=target")
         assertTrue(original.bookSourceUrl == "https://book.example/detail")
     }
 

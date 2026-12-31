@@ -1,14 +1,22 @@
 package io.legado.app.model.localBook
 
 import io.legado.app.data.entities.BookChapter
+import io.legado.app.help.RuleBigDataHelp
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class)
 class MobiFileChapterIdentityTest {
     @Test
     fun appendsUniqueChapterIndexesAndKeepsVolumeSkipAndNextUrlSemantics() {
+        RuleBigDataHelp.install(ApplicationProvider.getApplicationContext())
         val chapters = arrayListOf(
             BookChapter(bookUrl = "local-book", index = 0, url = "0:front-matter"),
         )

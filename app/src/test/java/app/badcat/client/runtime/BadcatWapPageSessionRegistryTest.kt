@@ -11,6 +11,7 @@ import app.badcat.engine.ProcessedBookContent
 import app.badcat.engine.EngineErrorCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class BadcatWapPageSessionRegistryTest {
@@ -94,8 +95,12 @@ class BadcatWapPageSessionRegistryTest {
             assertEquals(1, firstRead?.bookContent?.effectiveReplaceRules?.size)
             firstRead?.linkAnchors?.let { (it as MutableList).clear() }
             firstRead?.documentAnchors?.let { (it as MutableList).clear() }
-            firstRead?.bookContent?.textList?.let { (it as MutableList).clear() }
-            firstRead?.bookContent?.effectiveReplaceRules?.let { (it as MutableList).clear() }
+            firstRead?.bookContent?.textList?.let {
+                assertFailsWith<UnsupportedOperationException> { (it as MutableList).clear() }
+            }
+            firstRead?.bookContent?.effectiveReplaceRules?.let {
+                assertFailsWith<UnsupportedOperationException> { (it as MutableList).clear() }
+            }
             val secondRead = BadcatWapPageSessionRegistry.getChapterContent(detail, chapter)
             assertEquals(2, secondRead?.linkAnchors?.size)
             assertEquals(2, secondRead?.documentAnchors?.size)

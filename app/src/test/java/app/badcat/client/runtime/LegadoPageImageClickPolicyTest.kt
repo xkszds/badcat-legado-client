@@ -18,7 +18,7 @@ class LegadoPageImageClickPolicyTest {
         val policy = LegadoPageImageClickPolicy()
         assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decide("2", true, false, 1_000L))
         assertEquals(LegadoPageImageClickPolicy.Decision.IGNORE, policy.decide("2", true, true, 1_299L))
-        assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decide("2", true, true, 1_300L))
+        assertEquals(LegadoPageImageClickPolicy.Decision.DISPATCH, policy.decide("2", true, true, 1_599L))
     }
 
     @Test

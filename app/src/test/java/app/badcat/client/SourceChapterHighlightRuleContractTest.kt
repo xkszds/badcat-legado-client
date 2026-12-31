@@ -8,7 +8,7 @@ import org.junit.Test
 class SourceChapterHighlightRuleContractTest {
     @Test
     fun nativeRuleHighlightMenuLoadsEditsDisablesAndDeletesThroughRoomOwner() {
-        val source = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val callback = source.substringAfter("onHighlightRuleClick = { ruleId ->")
             .substringBefore("addOnLayoutChangeListener")
         assertTrue(callback.contains("showNativeHighlightRuleActions(ruleId)"))
@@ -26,7 +26,7 @@ class SourceChapterHighlightRuleContractTest {
         assertTrue(actions.contains("ReaderHighlightRuleStyleDialog.show(this@SourceBookActivity, editedStyle)"))
         assertTrue(actions.contains("rule.styleObj()"))
         assertTrue(actions.contains("it.applyStyle(editedStyle)"))
-        val styleEditor = File("app/src/main/java/app/badcat/client/ReaderHighlightRuleStyleDialog.kt").readText()
+        val styleEditor = File("src/main/java/app/badcat/client/ReaderHighlightRuleStyleDialog.kt").readText()
         listOf("fillShape", "textColor", "bold", "italic", "underline", "strike", "box", "emphasis", "shadow", "fontPath", "fontSize", "letterSpacing", "horizontalPadding", "pillPaddingScale", "reserveTextSpace")
             .forEach { field -> assertTrue("Missing style field: $field", styleEditor.contains(field)) }
     }
@@ -36,9 +36,9 @@ class SourceChapterHighlightRuleContractTest {
 class SourceChapterHighlightRuleManagementContractTest {
     @org.junit.Test
     fun globalRuleManagerUsesTheSingleRoomOwnerAndReturnsToCanvasRefreshPath() {
-        val manager = File("app/src/main/java/app/badcat/client/ReaderHighlightRuleManagementActivity.kt").readText()
-        val manifest = File("app/src/main/AndroidManifest.xml").readText()
-        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val manager = File("src/main/java/app/badcat/client/ReaderHighlightRuleManagementActivity.kt").readText()
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         listOf(
             "appDb.highlightRuleDao.all",
             "appDb.highlightRuleDao.insert(candidate.copy(order = nextOrder))",

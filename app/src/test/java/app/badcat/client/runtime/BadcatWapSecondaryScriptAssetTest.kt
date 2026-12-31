@@ -8,10 +8,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.security.MessageDigest
 import java.util.Properties
 
 @RunWith(RobolectricTestRunner::class)
+@Config(assetDir = "src/main/assets")
 class BadcatWapSecondaryScriptAssetTest {
 
     @Test

@@ -44,7 +44,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         assertTrue(padded.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS)
         assertNull(parseBadcatJsRawNovelHtmlResponse(padded))
 
-        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val parser = File("src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val lengthGuard = parser.indexOf("json.length > BADCAT_JS_RAW_NOVEL_HTML_MAX_ENVELOPE_CHARS")
         val singleStreamingParse = parser.indexOf("parseBadcatJson(json, coroutineContext)", lengthGuard)
         val batchLengthGuard = parser.indexOf("json.length > 64 * 1024 * 1024")
@@ -108,7 +108,7 @@ class BadcatJsRawNovelHtmlResponseTest {
             hasTypedBatchFunction = true,
         )
 
-        val configSource = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceConfig.kt").readText()
+        val configSource = File("src/main/java/io/legado/app/model/jsSource/JsSourceConfig.kt").readText()
         assertTrue(configSource.contains("getContentBatchResponse"))
         assertTrue(configSource.contains("validateBatchFunctionPairing("))
     }
@@ -155,7 +155,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         val batch = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":${io.legado.app.utils.GSON.toJson(oversizedHtml)},"url":"https://reader.example/chapter"}]}"""
         assertNull(parseBadcatJsRawNovelHtmlBatchResponse(batch))
 
-        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val parser = File("src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val batchStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")
         val batchEnd = parser.indexOf("\n}\n", batchStart)
         val batchParser = parser.substring(batchStart, batchEnd)
@@ -186,7 +186,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         val json = """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[${entries.joinToString(",")}]}"""
         assertNull(parseBadcatJsRawNovelHtmlBatchResponse(json))
 
-        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val parser = File("src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val batchStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")
         val batchEnd = parser.indexOf("\n}\n", batchStart)
         val batch = parser.substring(batchStart, batchEnd)
@@ -218,12 +218,12 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     @Test
     fun typedBatchResponseRunsPpruleBeforeTokenOwnedSaveAndLegacyAbiRemainsString() {
-        val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
-        val jsSourceEngine = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
-        val batchContext = File("app/src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
-        val extensions = File("app/src/main/java/io/legado/app/help/JsExtensions.kt").readText()
-        val bookContent = File("app/src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()
-        val webBook = File("app/src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        val jsSourceBook = File("src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val jsSourceEngine = File("src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
+        val batchContext = File("src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
+        val extensions = File("src/main/java/io/legado/app/help/JsExtensions.kt").readText()
+        val bookContent = File("src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()
+        val webBook = File("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val start = jsSourceBook.indexOf("suspend fun getContentBatchAwait(")
         val end = jsSourceBook.indexOf("private inline fun logSummary", start)
         val batch = jsSourceBook.substring(start, end)
@@ -284,9 +284,9 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     @Test
     fun webBookUsesOptionalRawResponseAndLegacyFallbackInOneSourceScope() {
-        val webBook = File("app/src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
-        val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
-        val jsSourceEngine = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
+        val webBook = File("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        val jsSourceBook = File("src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val jsSourceEngine = File("src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
         val branchStart = webBook.indexOf("if (bookSource.isJsSource())", webBook.indexOf("suspend fun getContentAwait"))
         val jsBranch = webBook.substring(branchStart)
         val hookStart = jsSourceBook.indexOf("suspend fun getContentOrRawResponseAwait")
@@ -317,9 +317,9 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     @Test
     fun legacyBatchCacheAbiRemainsStringAndTypedResponseIsSeparate() {
-        val jsSourceBook = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
-        val jsExtensions = File("app/src/main/java/io/legado/app/help/JsExtensions.kt").readText()
-        val batchContext = File("app/src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
+        val jsSourceBook = File("src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val jsExtensions = File("src/main/java/io/legado/app/help/JsExtensions.kt").readText()
+        val batchContext = File("src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
         val batchStart = jsSourceBook.indexOf("suspend fun getContentBatchAwait(")
         val batchEnd = jsSourceBook.indexOf("private inline fun logSummary", batchStart)
         val batch = jsSourceBook.substring(batchStart, batchEnd)
@@ -391,8 +391,8 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     @Test
     fun typedJsDispatchPreservesRawObjectsUntilBoundedParser() {
-        val engine = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
-        val book = File("app/src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+        val engine = File("src/main/java/io/legado/app/model/jsSource/JsSourceEngine.kt").readText()
+        val book = File("src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
         val dispatchStart = engine.indexOf("internal fun callContentBatch(")
         val dispatchEnd = engine.indexOf("    /** 调用顶层函数", dispatchStart)
         val dispatch = engine.substring(dispatchStart, dispatchEnd)
@@ -435,7 +435,7 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     @Test
     fun batchParserChecksCancellationAtEachEntryBoundary() {
-        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val parser = File("src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val jsonStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")
         val jsonEnd = parser.indexOf("\n}\n", jsonStart)
         val jsonParser = parser.substring(jsonStart, jsonEnd)
@@ -550,7 +550,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         }.exceptionOrNull()
         assertTrue(fieldFailure is CancellationException)
 
-        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val parser = File("src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         assertTrue(parser.contains("copyBadcatJsCharSequence(field, maxLength, coroutineContext)"))
         assertTrue(parser.contains("copyBadcatConsString(value, result, coroutineContext)"))
         assertTrue(parser.contains("badcatConsStringLeftField.get(part)"))
@@ -632,7 +632,7 @@ class BadcatJsRawNovelHtmlResponseTest {
 
     @Test
     fun singleAndBatchJsonParsingUseCancellationAwareStreamingReader() {
-        val parser = File("app/src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
+        val parser = File("src/main/java/io/legado/app/model/jsSource/BadcatJsRawNovelHtmlResponse.kt").readText()
         val singleStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlResponse(")
         val singleEnd = parser.indexOf("\n}", singleStart)
         val batchStart = parser.indexOf("internal fun parseBadcatJsRawNovelHtmlBatchResponse(")

@@ -1,3 +1,14 @@
+# 第五类专属编号 73｜第一层 App JVM 全量测试首次执行与首批运行期故障修复（2026-12-31）
+
+- 基线 main：4513bd7868a78f28479409f5f763cad54a149150；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 验证证据：第一层 Run #52915379415（run_number 632，event=push，SHA `4513bd7868a78f28479409f5f763cad54a149150`）已完成但失败。Integration-contract、固定 Rhino artifact 与 extension source 检查通过；App JVM 已执行 1,795 个测试，90 个失败。不是 Kotlin 测试源码编译失败。
+- 失败分组复核：源码/资源测试路径与 Robolectric asset 目录配置有误；3 个 Typeface 用例在未模拟 Android 框架的 JVM 环境调用 `Typeface.create`；MOBI 测试未安装 `RuleBigDataHelp`；一个 session 测试错误地对明确 immutableCopy 的集合执行 clear；其余失败还包括 reader/CSS/bookmark/WAP/Rhino 等断言和运行期行为，不能整体归咎于测试环境，也不能通过删除/放宽断言掩盖。
+- 首批修复：WAP 图片请求头测试改为解析 Gson JSON；资产测试指定 Robolectric main assetDir；Typeface 用例启用 Robolectric；MOBI nextUrl 用例显式安装 RuleBigDataHelp；修正模块根目录路径及 integration-contract tracker 的真实路径；Session 测试尊重 immutableCopy；图片点击状态机让非图片点击只推进全局时间戳而不翻转图片双击状态；修正 debounce、regex alternation 和 scroll viewport 测试向量。
+- 本批未调整 Reader/CSS/Bookmark/WAP/Rhino 其余断言，未降低覆盖率；剩余失败必须按具体生产行为或陈旧 contract 逐项核实。下一提交合并本批代码与登记后，只触发一条第一层 CI，再按该 SHA 检查实际剩余失败。
+- 第二层 API28/35 与 Room API35 工作流继续仅允许 workflow_dispatch；未手动启动。未修改 docs/project-completion-checklist.md 的验证结果；未访问停用服务器；未触碰原版 APK/DEX/原始数据；未接入漫画/视频。下一编号74。
+
+---
+
 # 第五类专属编号 72｜修复第一层 App JVM 单元测试源码编译阻塞（2026-12-31）
 
 - 基线 main：ef01e063853ed6f723dc80f5bd7fed72e99af983；固定 Legado 上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

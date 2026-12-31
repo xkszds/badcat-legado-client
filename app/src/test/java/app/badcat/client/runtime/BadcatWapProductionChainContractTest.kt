@@ -45,7 +45,7 @@ class BadcatWapProductionChainContractTest {
     fun selectedBookInfoIsBoundToTheTargetPageBeforeHostRuleSelection() {
         val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
         val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
-        val tracker = projectFile("src/main/java/app/badcat/engine/BadcatWapNavigationContextTracker.kt").readText()
+        val tracker = projectFile("../integration-contract/src/main/kotlin/app/badcat/engine/BadcatWapNavigationContextTracker.kt").readText()
         assertTrue(browser.contains("bridge.bookInfos.forEach(viewModel::acceptBadcatWapBookInfo)"))
         assertTrue(browser.contains("captureBadcatWapPageIfSelected(view, url)"))
         assertTrue(browser.contains("if (selected.targetUrl != url) return"))

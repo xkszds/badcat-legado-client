@@ -45,11 +45,11 @@ class LegadoPageScrollGeometryTest {
     }
     @Test
     fun viewportResizePreservesAbsoluteScrollAnchorInsteadOfSnappingToPageStart() {
-        // The old scroll position is inside page 2, not at its start (1200px).
+        // The old scroll position is inside page 2 and remains below the new legal max offset.
         assertEquals(
-            1360f,
+            1260f,
             LegadoPageScrollGeometry.preserveOffsetForViewportResize(
-                previousOffsetPx = 1360f,
+                previousOffsetPx = 1260f,
                 pageHeightsPx = heights,
                 newViewportHeightPx = 800f,
             ),

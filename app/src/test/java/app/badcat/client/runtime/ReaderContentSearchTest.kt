@@ -42,7 +42,7 @@ class ReaderContentSearchTest {
             chapterTitle = "第一章",
             content = content,
             titleLength = 6,
-            query = "needl(e|ed|ing)",
+            query = "needl(ed|e|ing)",
             isRegex = true,
         )
         assertEquals(listOf("needle", "needled", "needling"), hits.map { hit ->
