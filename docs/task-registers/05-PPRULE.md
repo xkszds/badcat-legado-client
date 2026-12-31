@@ -1,3 +1,13 @@
+# 第五类专属编号 81｜恢复 App 测试模块工作目录并使用 Gradle 合并 assets（2026-12-31）
+
+- 基线 main：`229caec15fffa8f83e74fa71179aa0ea23a70793`；第一层 Run #640（`52964740468`，workflow 448736911，event=push）已结束失败。integration-contract、固定 Rhino artifact 与 extension source 检查全部通过；App JVM 报告共 3,134 项、196 项失败。
+- 失败证据与根因：其中 193 项为测试通过相对路径读取 `src/main/java/**`、`build.gradle.kts` 或资源文件时 FileNotFound；这些契约测试依赖 Gradle App 子项目默认工作目录。编号80把所有 Test JVM 的 `workingDir` 强制改为仓库根目录，反而使相对路径基准错位。另有 3 项离线资产测试仍因显式 `@Config(assetDir=...)` 覆盖 Android Gradle Plugin 为 Robolectric 提供的合并资产目录而失败；Robolectric 的非默认 assetDir 相对 manifest 目录拼接，不能用仓库路径替代合并 assets。
+- 修复：撤销全局 Test `workingDir` 覆盖，恢复 App 模块默认工作目录；从 PPRule catalog、WAP bundle、secondary-script 三个资产测试移除显式 `@Config(assetDir=...)`，让 Robolectric 使用 Gradle test_config.properties 提供的 `android_merged_assets`。保留资产摘要、Host 全量校验、bundle 内容校验和所有断言，不修改生产代码或资产。
+- 本批仅修正测试环境配置及登记；不修改 CI workflow，不启动第二层 API28/35 或 Room API35，不更新总完成清单验收状态。提交后只跟踪该 SHA 自动触发的第一层唯一工作流。
+- 未访问停用服务器或外部网页；未修改原版 APK/DEX/原始数据；漫画/视频仍不接入。修复待第一层复验，不预先宣称通过。下一编号82。
+
+---
+
 # 第五类专属编号 80｜固定 Robolectric JVM 工作目录以正确加载主资产（2026-12-31）
 
 - 基线 main：`87c00bd272f6b36b9715e1e6662f63a1ee3a0590`；第一层 Run #639（`52962930289`，workflow 448736911，event=push）已结束失败。integration-contract、固定 Rhino artifact 与 extension source 检查通过；App JVM 测试结果中 3 项失败，分别为 PPRule catalog、WAP search bundle 和 secondary-script 资产读取；Canvas reader restore contract 已通过。

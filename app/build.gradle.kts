@@ -55,9 +55,6 @@ kotlin {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    // Robolectric assetDir paths are resolved from the test JVM working directory.
-    // Pin it to the repository root so app/src/main/assets is stable in CI and locally.
-    workingDir = rootProject.projectDir
     testLogging {
         events("started", "failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
