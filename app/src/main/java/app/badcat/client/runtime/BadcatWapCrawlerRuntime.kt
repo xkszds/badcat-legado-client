@@ -12,9 +12,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -273,7 +271,7 @@ class BadcatWapRobotsTxtPolicy(
         val terminal = pattern.endsWith('$')
         val body = if (terminal) pattern.dropLast(1) else pattern
         val regex = body.split('*').joinToString(".*") { Regex.escape(it) }
-        return Regex("^$regex" + if (terminal) "\\$" else ".*").containsMatchIn(path)
+        return Regex("^$regex" + if (terminal) Regex.escape("$") else ".*").containsMatchIn(path)
     }
 
     private fun specificity(pattern: String): Int = pattern.count { it != '*' && it != '$' }
