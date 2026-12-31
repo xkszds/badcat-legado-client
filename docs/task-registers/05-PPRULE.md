@@ -1,3 +1,15 @@
+# 第五类专属编号105｜补齐表格目录与查询参数章节路由识别（2027-01-01）
+
+- 承接编号104，基于 main e85318e0cf0b4981714da08f9281a88a8c8efdbb。重新读取总必读规则、五大类边界、quick-start、第五类登记和原版净化证据；本次只推进第五类 WAP PPRule DOM 学习器。
+- 对新增5个小站继续逐页核验：Aluna 的作品详情页只有一个 Start reading 入口，章节页说明正文从 PDF 抽取并以 Page 1…Page 24 组织；SweetNovel 的作品详情/章节页具有章节链接、音频控件与单章正文；LitArchive 详情页展示25章目录并有独立 /books/{slug}/{id}/1 章节路径；NovelStella 的作品详情页以表格目录展示章节，章节地址包含 chapterId、novelId 查询参数；Katalepsis 是 WordPress 目录页链接到独立文章章节，章节页通过 Next/Next Chapter 导航。以上均为公开网页结构检查，不是 Android WebView/App 运行结果。
+- 新增结构覆盖缺口：TOC_CONTAINER_TAGS 原先未枚举 table；NovelStella 类表格目录可能只能依赖祖先 div 的偶然包裹结构。短目录显式章节判断也只检查 path，未识别 NovelStella 的 chapterId 查询路由。
+- 修复：把 table 纳入有界 TOC 容器扫描；短目录的章节信号识别增加 chapterId/chapter_id/chapter/episodeId/episode_id/ep 查询参数；同步修正 verifyTocCandidate 的注释，使其不再声称所有目录至少3章。安全 Host、URL 规范化、DOM/候选上限、双详情页验证与单页不持久化边界不变。
+- 新增两项 JVM 回归源码：表格章节目录发现；基于 chapterId 查询参数的单入口章节识别及双详情页验证。
+- 验证边界：本轮公开网页结构检查完成；Kotlin/JUnit 源码未运行，Gradle/Android 构建及真实 WebView→PPRule→Canvas 端到端未运行。没有完整本地 Gradle/Android/ADB 工作树；本轮不触发 CI、不修改 workflow、不构建 APK。
+- 未访问停用服务器，未修改原版 APK/DEX/原始数据。下一编号106。
+
+---
+
 # 第五类专属编号104｜20+5跨站网页样本预检与单章节目录候选兼容修复（2027-01-01）
 
 - 按用户要求，以历史20站样本为基准新增5个结构不同的小型/独立小说网站。历史20站列表从旧版 WebViewActivity.DEFAULT_WAP_CRAWL_ENTRY_URLS 的只读历史提交恢复；它们只作为外部测试样本，不回到 App 菜单/内置入口。

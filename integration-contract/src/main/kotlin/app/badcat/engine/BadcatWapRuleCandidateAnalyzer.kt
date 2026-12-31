@@ -117,7 +117,7 @@ object BadcatWapRuleCandidateAnalyzer {
         }
     }
 
-    /** A TOC XPath must select at least three safe chapter links on two distinct detail pages. */
+    /** A TOC XPath must select its observed safe chapter links on two distinct detail pages. */
     fun verifyTocCandidate(
         candidate: TocCandidate,
         samples: List<SourceDocument>,
@@ -399,7 +399,11 @@ object BadcatWapRuleCandidateAnalyzer {
      */
     private fun isExplicitChapterEntry(title: String, targetUrl: String): Boolean {
         val normalizedTitle = title.lowercase()
-        val path = runCatching { URI(targetUrl).path.orEmpty().lowercase() }.getOrDefault("")
+        val targetUri = runCatching { URI(targetUrl) }.getOrNull()
+        val path = targetUri?.path.orEmpty().lowercase()
+        val query = targetUri?.rawQuery.orEmpty().lowercase()
+        val hasChapterQuery = Regex("""(?:^|[&;])(?:chapterid|chapter_id|chapter|episodeid|episode_id|ep)=([^&;]+)""")
+            .containsMatchIn(query)
         val numberedEnglish = Regex("""(?:^|\b)(?:chapter|ch\.?|episode|ep\.?|part)\s*[-:#]?\s*\d+(?:\b|$)""")
             .containsMatchIn(normalizedTitle)
         val numberedChinese = Regex("""第\s*[0-9一二三四五六七八九十百千零〇两]+\s*章""")
@@ -410,7 +414,7 @@ object BadcatWapRuleCandidateAnalyzer {
         ).any(normalizedTitle::contains)
         val chapterPath = listOf("/read/", "/reader/", "/chapter/", "/chapters/", "/novel/chapter/")
             .any(path::contains)
-        return numberedEnglish || numberedChinese || readLabel || chapterPath
+        return numberedEnglish || numberedChinese || readLabel || chapterPath || hasChapterQuery
     }
 
     private fun score(element: Element, textLength: Int, paragraphs: Int, linkRatio: Double): Double {
@@ -492,7 +496,7 @@ object BadcatWapRuleCandidateAnalyzer {
     }.getOrNull()
 
     private val CONTENT_TAGS = setOf("article", "main", "section", "div")
-    private val TOC_CONTAINER_TAGS = setOf("ul", "ol", "div", "section", "dl")
+    private val TOC_CONTAINER_TAGS = setOf("ul", "ol", "div", "section", "dl", "table")
     private val EXCLUDED_TAGS = setOf("header", "footer", "nav", "aside", "form", "script", "style", "noscript")
     private val EXCLUDED_MARKERS = listOf(
         "nav", "menu", "header", "footer", "sidebar", "recommend", "related",

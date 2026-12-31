@@ -159,6 +159,39 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun discoversTabularNovelStellaStyleChapterLists() {
+        val detail = SourceDocument(
+            "https://small.example/novel/example",
+            """<html><body><table><tbody>
+                <tr><td><a href="/novel/read?chapterId=1&novelId=9">Chapter 1</a></td></tr>
+                <tr><td><a href="/novel/read?chapterId=2&novelId=9">Chapter 2</a></td></tr>
+                <tr><td><a href="/novel/read?chapterId=3&novelId=9">Chapter 3</a></td></tr>
+            </tbody></table></body></html>""",
+        )
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(detail),
+        ).value.first()
+        assertEquals(3, candidate.chapterCount)
+        assertTrue(candidate.xpath.contains("table"))
+    }
+
+    @Test
+    fun acceptsSingleChapterRoutesIdentifiedByQueryParameters() {
+        fun detail(url: String) = SourceDocument(
+            url,
+            """<div class="chapter-list"><a href="/novel/read?chapterId=1&novelId=9">Read now</a></div>""",
+        )
+        val first = detail("https://small.example/novel/one")
+        val second = detail("https://small.example/novel/two")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.TocCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(first),
+        ).value.first()
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyTocCandidate(candidate, listOf(first, second)),
+        ).value)
+    }
+
+    @Test
     fun doesNotTreatFragmentNavigationAsChapterLinks() {
         val detail = SourceDocument(
             "https://book.example/book/1",

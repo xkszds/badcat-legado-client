@@ -1,10 +1,10 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 开发主线：main；最近 WAP 自动捕获修复提交为 617eaef53b8fe7fb3d8d55227beaba7fad511a28。用户主动在 App 内打开普通 HTTP(S) 页面后才自动检查当前 DOM；产品内不含自动搜站/遍历入口。
-- 跨站样本：恢复历史20站测试入口，并新增 Aluna、SweetNovel、LitArchive、NovelStella、Katalepsis 5个结构不同的小型/独立站点，共25个公开网页样本。原20站仅作开发验证样本，不是 App 内置网站列表。
-- 公开网页预检：已尝试读取25站入口；原20站中13站返回可读文本、7站本次网页读取工具未返回可用正文。5个新增站均读取到作品详情/章节样本，结构覆盖 PDF 提取分页、音频/自定义章节页、常规章节列表、查询参数路由、WordPress 连载文章。
-- 预检发现单章节目录候选原先要求至少3个链接，导致 Aluna 类单入口作品无法建立章节会话。编号104已把1–2链接候选收窄为必须含明确阅读/章节信号，并保留双详情页验证后持久化；新增两项分析器回归测试。
-- 当前状态：公开网页结构预检 ≠ App 运行验证。Kotlin/JUnit 尚未运行；Android WebView→PPRule→Canvas 端到端尚未运行。本轮不触发 CI、不访问停用服务器、不修改原版 APK/DEX/原始数据。
+- 开发主线：main；本轮从 e85318e0cf0b4981714da08f9281a88a8c8efdbb 继续。用户在 App 内主动打开普通 HTTP(S) 网页后才自动检查当前 DOM；产品内不含自动搜站/遍历入口。
+- 跨站样本：原20站仍是外部验证样本；新增 Aluna、SweetNovel、LitArchive、NovelStella、Katalepsis 5个结构不同的小站，共25站。
+- 公开网页结构复核：Aluna 单入口且章节正文是 PDF 提取后的分页文本；SweetNovel 详情/章节页含音频控件；LitArchive 25章目录与独立章节 URL；NovelStella 表格目录和 chapterId/novelId 查询参数；Katalepsis WordPress 目录与独立文章章节。
+- 编号104已补短目录候选；编号105进一步补 table 容器和 chapterId 等查询参数识别，并新增两项回归测试。
+- 状态边界：网页结构预检不等于 App 净化验证。Kotlin/JUnit、Gradle/Android 构建、真实 WebView→PPRule→Canvas 端到端仍未运行；本轮不触发 CI、不访问停用服务器、不修改原版 APK/DEX/原始数据。
 
 ---
 
