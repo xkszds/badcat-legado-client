@@ -500,3 +500,12 @@ The Android runtime and source integration are implemented but have not yet been
 - NovelStella 两段 slug 路由和日期型 WordPress 系列路由采用作品/系列级规则 key。standalone 样本必须两页都被识别且 key 相同，跨作品或混合普通/standalone 样本拒绝互验。
 - 增加分析器、Robolectric 存储和生产链契约回归源码；源码静态审查完成，Kotlin/JUnit、Robolectric、Gradle/Android 构建、真实 WebView→PPRule→Canvas 均未运行。
 - 未访问外部站点/停用服务器；未触发 CI；未修改原版 APK/DEX/原始数据/workflow；未写总项目完成清单验证状态。
+
+
+## 2027-01-01｜第五类 #116：中文小说网站25站公开页面结构预检
+
+- 样本统一为中文小说网站：20个主要平台（起点、纵横、晋江、17K、潇湘、黑岩、番茄、刺猬猫、创世、塔读、七猫中文、磨铁、69书吧、四月天、QQ阅读、七猫免费小说、网文欣阅、来看中文、逸云书院、锦文小说网）及5个小站（biquuge、biquche、jiubiquge、biquge1000、txt808）。
+- 逐站手动打开公开首页/详情/目录/章节页面。观察到PC/WAP双页面、独立章节路由、详情/正文混合、章节页内目录、目录独立分页、(1/n)正文分页、VIP截断、JS页面壳、连续加载说明和TXT下载元数据等结构。
+- 15个样本页面可见正文或正文片段；其余样本属于列表/详情、JS或页面读取受限、VIP提示、正文占位、下载元数据等，不计为正文提取通过。
+- 该轮只完成公开网页结构预检；没有获得App当前WebView实时DOM，没有验证BadcatWapRuleCandidateAnalyzer在App中识别当前页面，没有验证PPRule自动生成/持久化/阅读时生效。搜索摘要/网页文本视图不等同于原始HTML/实时DOM。
+- 未修改生产代码/测试代码；未运行Kotlin/JUnit、Gradle/Android、真实WebView→PPRule→Canvas；未访问停用服务器；未触发CI；未修改原版APK/DEX/原始数据/workflow；未改总项目完成清单验证状态。
