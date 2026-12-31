@@ -95,11 +95,12 @@ class BadcatWapSiteCrawler(
                     coroutineContext.ensureActive()
                     if (System.currentTimeMillis() >= deadline) break
                     val item = queue.removeFirst()
-                    if (!visited.add(item.url)) continue
-                    if (safeOrigin(item.url) != origin || !robotsPolicy.isAllowed(item.url)) {
+                    if (item.url in visited) continue
+                    if (safeOrigin(item.url) != origin || !isAllowedByRobots(item.url)) {
                         rejected++
                         continue
                     }
+                    visited.add(item.url)
                     val waitFor = limits.minRequestIntervalMillis - (System.currentTimeMillis() - lastRequestAt)
                     if (lastRequestAt > 0 && waitFor > 0) delay(waitFor)
                     lastRequestAt = System.currentTimeMillis()
@@ -113,7 +114,12 @@ class BadcatWapSiteCrawler(
                         continue
                     }
                     val finalUrl = canonicalize(rendered.finalUrl)
-                    if (finalUrl == null || safeOrigin(finalUrl) != origin || rendered.html.length > limits.maxHtmlChars) {
+                    if (
+                        finalUrl == null ||
+                        safeOrigin(finalUrl) != origin ||
+                        rendered.html.length > limits.maxHtmlChars ||
+                        (finalUrl != item.url && !isAllowedByRobots(finalUrl))
+                    ) {
                         rejected++
                         continue
                     }
@@ -150,6 +156,14 @@ class BadcatWapSiteCrawler(
             else -> Outcome.COMPLETED
         }
         return report(origin, outcome, visited.size, discovered, counts, rejected, failures)
+    }
+
+    private suspend fun isAllowedByRobots(url: String): Boolean = try {
+        robotsPolicy.isAllowed(url)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Throwable) {
+        false
     }
 
     private fun report(
