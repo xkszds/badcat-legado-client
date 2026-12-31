@@ -175,6 +175,7 @@ class BadcatWapProductionChainContractTest {
                 """<a href="https://other.example/105_1.html" rel="next">下一页</a>""", toc,
             ) == null,
         )
+        assertFalse(BadcatWapChapterPagination.isSameOriginPage("https://other.example/105_1.html", toc.single()))
         val merged = BadcatWapChapterPagination.merge(
             app.badcat.engine.ChapterContent("第106章", "第一段"),
             app.badcat.engine.ChapterContent(
@@ -211,6 +212,14 @@ class BadcatWapProductionChainContractTest {
         assertTrue("https://read.zongheng.com:443" in allowed)
         assertFalse("https://other.zongheng.com:443" in allowed)
         assertTrue(BadcatWapSiteOriginPolicy.allowedOrigins("https://example.com/").size == 1)
+        val crawler = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapSiteCrawler.kt").readText()
+        val runtime = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapCrawlerRuntime.kt").readText()
+        val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatWapAndroidSiteSessionFactory.kt").readText()
+        assertTrue(crawler.contains("safeOrigin(normalized) !in allowedOrigins"))
+        assertTrue(crawler.contains("safeOrigin(finalUrl) !in allowedOrigins"))
+        assertTrue(runtime.contains("originOf(startedUrl) !in permittedOrigins"))
+        assertTrue(runtime.contains("originOf(request.url.toString()) !in permittedOrigins"))
+        assertTrue(factory.contains("target.allowedOrigins"))
     }
 
     private fun projectFile(path: String): File {
