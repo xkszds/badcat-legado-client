@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import app.badcat.client.runtime.BadcatWapPageSessionRegistry
 import app.badcat.client.runtime.BadcatWapImageRequestContext
 import app.badcat.client.runtime.BadcatPpRuleCatalogStore
+import app.badcat.client.runtime.BadcatWapGeneratedRuleStore
 import app.badcat.client.runtime.LegadoPageDataImage
 import app.badcat.client.runtime.LegadoPageHtmlSpannedParser
 import app.badcat.client.runtime.LegadoPageLayoutFence
@@ -35,6 +36,8 @@ import app.badcat.engine.BadcatWapCanvasDocument
 import app.badcat.engine.BadcatWapCanvasDocumentProjection
 import app.badcat.engine.ChapterContent
 import app.badcat.engine.BadcatWapPageParser
+import app.badcat.engine.BadcatPpConfigItem
+import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ProcessedBookContent
@@ -326,18 +329,68 @@ class BadcatWapReaderActivity : ComponentActivity() {
                     is EngineResult.Failure -> throw IllegalStateException(loaded.message)
                     is EngineResult.Success -> loaded.value
                 }
-                val config = when (val selected = catalog.selectForUrl(response.url, currentCoroutineContext())) {
+                val staticConfig = when (val selected = catalog.selectForUrl(response.url, currentCoroutineContext())) {
                     is EngineResult.Failure -> throw IllegalStateException(selected.message)
                     is EngineResult.Success -> selected.value
-                        ?: throw IllegalStateException("目标章节 Host 没有精确匹配的离线 PPRule")
                 }
-                val fragment = when (val extracted = BadcatWapPageParser.extractSafeNovelContentHtml(
-                    SourceDocument(response.url, response.body.orEmpty()),
-                    config,
-                    currentCoroutineContext(),
-                )) {
-                    is EngineResult.Failure -> throw IllegalStateException(extracted.message)
-                    is EngineResult.Success -> extracted.value
+                if (staticConfig != null && staticConfig.dataTypeValue != 0) {
+                    throw IllegalStateException("目标 Host 匹配到的不是小说 PPRule")
+                }
+                val host = BadcatWapRuleCandidateAnalyzer.normalizedHost(response.url)
+                    ?: throw IllegalStateException("章节响应 URL 没有安全的 HTTP(S) Host")
+                val baseConfig = staticConfig ?: BadcatPpConfigItem(host = host)
+                val responseBody = response.body.orEmpty()
+                if (responseBody.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) {
+                    throw IllegalStateException("章节正文页面超过解析大小限制")
+                }
+                val document = SourceDocument(response.url, responseBody)
+                val staticFragment = staticConfig?.contentRule?.let { rule ->
+                    BadcatWapPageParser.extractSafeNovelContentHtml(
+                        document, baseConfig.copy(contentRule = rule), currentCoroutineContext(),
+                    )
+                }
+                val fragment = if (staticFragment is EngineResult.Success) {
+                    staticFragment.value
+                } else {
+                    var generatedRule = when (val loaded = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(
+                        this@BadcatWapReaderActivity, response.url,
+                    )) {
+                        is EngineResult.Failure -> throw IllegalStateException(loaded.message)
+                        is EngineResult.Success -> loaded.value
+                    }
+                    var generatedFragment = generatedRule?.let { rule ->
+                        BadcatWapPageParser.extractSafeNovelContentHtml(
+                            document, baseConfig.copy(contentRule = rule), currentCoroutineContext(),
+                        )
+                    }
+                    if (generatedRule != null && generatedFragment !is EngineResult.Success) {
+                        BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(
+                            this@BadcatWapReaderActivity, response.url,
+                        )
+                        generatedRule = null
+                        generatedFragment = null
+                    }
+                    if (generatedFragment is EngineResult.Success) {
+                        generatedFragment.value
+                    } else {
+                        val learnedRule = when (val learned = BadcatWapGeneratedRuleStore.observeChapterSample(
+                            this@BadcatWapReaderActivity, document, currentCoroutineContext(),
+                        )) {
+                            is EngineResult.Failure -> throw IllegalStateException(learned.message)
+                            is EngineResult.Success -> learned.value
+                        }
+                        val fallbackRule = learnedRule
+                            ?: throw IllegalStateException(
+                                (staticFragment as? EngineResult.Failure)?.message
+                                    ?: "当前章节没有可用的静态或自动生成正文规则",
+                            )
+                        when (val extracted = BadcatWapPageParser.extractSafeNovelContentHtml(
+                            document, baseConfig.copy(contentRule = fallbackRule), currentCoroutineContext(),
+                        )) {
+                            is EngineResult.Failure -> throw IllegalStateException(extracted.message)
+                            is EngineResult.Success -> extracted.value
+                        }
+                    }
                 }
                 val parsed = when (val converted = app.badcat.engine.CssChapterContentParser()
                     .parseRenderedContent(fragment, response.url, target.title)) {

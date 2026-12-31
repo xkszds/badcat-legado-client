@@ -108,6 +108,11 @@ class BadcatWapProductionChainContractTest {
         assertTrue(reader.contains("pageReaderView.submitChapter("))
         assertTrue(reader.contains("AnalyzeUrl("))
         assertTrue(reader.contains("BadcatWapImageRequestContext.forPage("))
+        val adjacentLoad = reader.substringAfter("private fun loadChapter(target:")
+            .substringBefore("private fun scheduleCanvasLayout()")
+        assertTrue(adjacentLoad.contains("BadcatWapGeneratedRuleStore.loadVerifiedContentRule"))
+        assertTrue(adjacentLoad.contains("BadcatWapGeneratedRuleStore.observeChapterSample"))
+        assertTrue(adjacentLoad.contains("BadcatWapPageParser.extractSafeNovelContentHtml"))
         assertFalse(reader.contains("android.webkit.WebView"))
     }
 
