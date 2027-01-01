@@ -84,6 +84,40 @@ class AnalyzeUrlSharedTransportTest {
     }
 
     @Test
+    fun binaryUrlOptionsReachTheOwnedSharedTransportBeforeBytesAreConsumed() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        val limiterCalls = java.util.concurrent.atomic.AtomicInteger()
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(
+            recordingClient(captured, responseBody = "binary-fixture"),
+            SourceRequestRateLimiter { _, _ -> limiterCalls.incrementAndGet() },
+        )
+
+        val bytes = AnalyzeUrl(
+            """https://reader.example/image.png, {"method":"POST","charset":"UTF-8","headers":{"X-Image-Rule":"option"},"body":"q=中文","timeout":7200,"followRedirects":false,"retry":3,"dnsIp":"127.0.0.1","js":"result + '/signed'","origin":"https://origin.example/book/7","serverID":42,"type":"image"}""",
+            source = BookSource(bookSourceUrl = "https://reader.example/"),
+            callTimeout = 9_000L,
+        ).getByteArrayAwait()
+
+        assertArrayEquals("binary-fixture".toByteArray(), bytes)
+        assertEquals(1, limiterCalls.get())
+        val request = captured.single()
+        assertEquals("https://reader.example/image.png/signed", request.url)
+        assertEquals("POST", request.method)
+        assertEquals("q=%E4%B8%AD%E6%96%87", request.body)
+        assertEquals("option", request.headers["X-Image-Rule"])
+        assertEquals("UTF-8", request.requestCharset)
+        assertEquals(7_200L, request.timeoutMillis)
+        assertEquals(9_000L, request.callTimeoutMillis)
+        assertEquals(false, request.followRedirects)
+        assertEquals(3, request.retryCount)
+        assertEquals("127.0.0.1", request.dnsIp)
+        assertEquals("https://origin.example/book/7", request.origin)
+        assertEquals(42L, request.serverId)
+        assertEquals("image", request.type)
+    }
+
+    @Test
     fun glideUrlCarriesResolvedUrlOptionHeadersAndSourceHeaders() {
         installEmptyCookieStore()
         val analyze = AnalyzeUrl(

@@ -1,3 +1,16 @@
+# 第五类专属编号144｜AnalyzeUrl 二进制请求选项的本地 transport 传递回归（2027-01-01）
+
+- 基于 main `a49dfd4afaa2767987834b982f91471cac532435`（#143）。主归属第五类图片 PPRule 的请求上下文依赖核对；AnalyzeUrl/共享 HTTP transport 属第三类，本条只记录跨类别调用契约，不重复计入第三类运行时完成成果。
+- 固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`：`getByteArrayAwait()` 先处理匹配的 base64 data URI，否则进行 source rate-limit admission，再按 POST-or-GET 调用共享 response/byte path；HEAD 与其他非 POST 方法在 binary path 映射为 GET。文本 `getStrResponseAwait` 的 HEAD 分支独立，不得混用。
+- 静态追踪本地真实链：`AnalyzeUrl.initUrl` 解析静态 UrlOption 并在请求构造前执行受支持的 URL-option `js`；`request()` 将解析结果和构造器 callTimeout 交给 `SourceRequestFactory`；工厂把 method/headers/encoded body/request charset/read timeout/call timeout/redirect/retry/type/dnsIp/origin/serverId 写入 `SourceHttpRequest`；`SharedHttpHelperAdapter.newCallByteArray` 使用 `executeOwned` 消费响应体并关闭 owner；`OkHttpSourceRequestClient.clientFor` 将 timeout/redirect/DNS 策略应用到按 proxy 缓存的 client。
+- DNS 不是仅保留字段：`dnsIp/resolveIp` 解析为 IP literal 列表，仅覆盖初始请求 Host，其他 Host 回退原 DNS；与 proxy 同时出现会拒绝。请求 `timeout` 是 read timeout，并按既有策略推导 call timeout；AnalyzeUrl 构造器显式 callTimeout 优先。redirect 同时控制普通与 HTTPS redirect；retry 由 owned-response transport 使用。charset 用于 query/form 编码，不冒充响应文本 charset。
+- `origin/serverID` 保留为 `SourceHttpRequest` 元数据，不转换成 HTTP header；`type` 保留二进制/十六进制响应语义并影响特定方法规范化。URL-option `js` 在进入 transport 前执行；PPRule 本身不执行脚本。bodyJs/webView/webJs 等文本/WebView后处理不属于 byte-array 请求执行阶段，图片入口的拒绝边界仍由 #143 的图片选项解析/预检负责。
+- 新增 App 层本地 fake `SourceRequestClient` 回归：通过 `AnalyzeUrl.getByteArrayAwait` 捕获完整 POST 请求，覆盖 URL-option js 改写后的 URL、UTF-8 form body、headers、read/call timeout、redirect、retry、dnsIp、origin/serverID/type 与 rate limiter admission；不建立外部连接。既有回归继续覆盖 GET/POST/HEAD binary 方法、resolver/factory 字段映射、DNS Host 范围和 transport redirect/retry 策略。
+- 仅源码静态审查与回归源码更新；未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 或真实 JS 书源端到端。没有访问停用服务器/外部小说网站，没有触发 CI/修改 workflow，没有修改原版 APK/DEX/原始数据或项目总完成清单。
+- 下一编号145：复核图片缓存重复并发请求的 sourceExpression 身份、缓存键与请求取消/换书生命周期，确认同 URL 不同 headers/body/method 不会共用错误缓存。
+
+---
+
 # 第五类专属编号143｜RawNovelHtml 图片选项、缓存回读与预览请求上下文（2027-01-01）
 
 - 基于 main \`4d5d2bfc4aad2ff9583bee66b5225e550677c988\`（#142）。本任务主归属第五类 PPRule；涉及第二类 Canvas 图片预览消费与第三类 AnalyzeUrl/章节缓存请求契约，只登记跨类别依赖，不重复计入其他类别成果。

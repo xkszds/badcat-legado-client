@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #144（2027-01-01）
+
+- 第五类 #144 在本地 fake SourceRequestClient 下经 `AnalyzeUrl.getByteArrayAwait` 捕获二进制请求，核对 URL-option js 前置执行、POST/GET、headers/body/charset、timeout/callTimeout、redirect/retry、dnsIp、type 与 origin/serverID 元数据透传。
+- 第三类既有 `SourceRequestFactory`、`SharedHttpHelperAdapter`、`OkHttpSourceRequestClient` 的真实实现负责请求构造、owned-response消费、Host-scoped DNS 与 transport policy；本条新增 App 层回归源码，不新增第三类独立任务编号。
+- 仅源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android 和真实网络/书源均 NOT RUN。详见 `docs/task-registers/05-PPRULE.md` #144。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #143（2027-01-01）
 
 - 第五类 #143 沿 raw-response、BookHelp 正文文件、FileChapterContentCache 与 SourceChapterContentService 缓存回读核对图片 \`sourceExpression/imageClickScript\`；文件缓存显式保存并恢复两字段，批量缓存保留安全 HTML 并在读取时重新解析锚点。
