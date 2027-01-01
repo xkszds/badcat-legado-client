@@ -620,4 +620,60 @@ class LegadoAppDatabaseFacadeTest {
         }
     }
 
+
+    @Test
+    fun localImportRejectsNameAuthorCollisionWithoutReplacingExistingBookOrToc() {
+        val suffix = System.nanoTime()
+        val existingUrl = "local-identity-existing-$suffix"
+        val candidateUrl = "local-identity-candidate-$suffix"
+        val existing = Book(
+            bookUrl = existingUrl,
+            name = "Same title $suffix",
+            author = "Same author",
+            origin = io.legado.app.constant.BookType.localTag,
+            originName = "existing.txt",
+            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+            totalChapterNum = 1,
+        )
+        val existingChapter = BookChapter(
+            url = "existing-chapter",
+            title = "Existing chapter",
+            bookUrl = existingUrl,
+            index = 0,
+        )
+        val candidate = Book(
+            bookUrl = candidateUrl,
+            name = existing.name,
+            author = existing.author,
+            origin = io.legado.app.constant.BookType.localTag,
+            originName = "candidate.txt",
+            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+        )
+        existing.save()
+        appDb.bookChapterDao.insert(existingChapter)
+        try {
+            var rejected = false
+            try {
+                commitLocalBookImport(
+                    candidate,
+                    null,
+                    listOf(BookChapter(url = "candidate-chapter", title = "Candidate", bookUrl = candidateUrl, index = 0)),
+                    Uri.parse("file:///private/candidate-$suffix.txt"),
+                )
+            } catch (error: IllegalStateException) {
+                rejected = error.message.orEmpty().contains("同名同作者")
+            }
+            assertTrue(rejected)
+            assertEquals(existingUrl, appDb.bookDao.getBook(existingUrl)?.bookUrl)
+            assertNull(appDb.bookDao.getBook(candidateUrl))
+            assertEquals(listOf("existing-chapter"), appDb.bookChapterDao.getChapterList(existingUrl).map { it.url })
+            assertTrue(appDb.bookChapterDao.getChapterList(candidateUrl).isEmpty())
+        } finally {
+            appDb.bookDao.delete(existing)
+            candidate.removeLocalUriCache()
+            candidate.clearPersistedLocalUri()
+        }
+    }
+
+
 }

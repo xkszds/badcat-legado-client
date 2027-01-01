@@ -185,4 +185,17 @@ class SourceChapterLocalBookContractTest {
 
 
 
+
+    @Test
+    fun localImportRejectsGlobalNameAuthorIdentityCollisionBeforeAnyBookOrTocWrite() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val helper = shelf.substringAfter("internal fun commitLocalBookImport(")
+            .substringBefore("class LocalBookShelfActivity")
+        assertTrue(helper.contains("appDb.bookDao.getBook(book.name, book.author)"))
+        assertTrue(helper.contains("sameIdentityBook.bookUrl == book.bookUrl"))
+        assertTrue(helper.contains("为保护原书目录和阅读进度，已拒绝覆盖"))
+        assertTrue(helper.indexOf("sameIdentityBook") < helper.indexOf("book.save()"))
+    }
+
+
 }

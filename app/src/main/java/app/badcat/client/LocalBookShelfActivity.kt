@@ -106,6 +106,10 @@ internal fun commitLocalBookImport(
     val previousArchiveUri = archiveUri?.let { book.getPersistedArchiveUri() }
     try {
         appDb.runInTransaction {
+            val sameIdentityBook = appDb.bookDao.getBook(book.name, book.author)
+            check(sameIdentityBook == null || sameIdentityBook.bookUrl == book.bookUrl) {
+                "同名同作者书籍已存在，为保护原书目录和阅读进度，已拒绝覆盖：${book.name} / ${book.author}"
+            }
             if (existing == null) {
                 book.save()
                 appDb.bookChapterDao.insert(*chapters.toTypedArray())
