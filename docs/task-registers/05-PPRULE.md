@@ -1,3 +1,13 @@
+## 第五类专属编号152｜缓存迁移与图片解码的同步及发布可见性审查（2027-01-01）
+
+- 基于 main `29595ab6acb1bd3fb2911a2b5c508b758099e8f0`（#151）。沿 `BookHelp.updateCacheFolder`、`BookHelp.cacheLocalImage`、网络 `saveImage`、`BookCacheDirectoryMerger` 与 `ImageProvider.getImage` 核对锁顺序、generation 捕获/复核和最终文件可见性。
+- 迁移持有 `contentSaveFence.exclusive` 与 BookHelp owner monitor，先推进源/目标 folder generation，再执行递归 merge；本地归档和网络图片均按最终绝对路径持有共享 image lock，并在 owner monitor 内复核 snapshot 后原子发布。ImageProvider 读取 bitmap identity 时也经过 BookHelp monitor。
+- 迁移前已开始的 bitmap decode 可能完成当前调用，但其 key 固定为旧 generation；迁移后下一次读取将采用新 identity，旧 bitmap 不会被后续请求命中。目录 merge 的 copy fallback 在同目录临时文件完成后才 rename 到最终路径，目标文件不会暴露半成品。未发现需要修改的生产同步缺陷。
+- 新增 JVM 回归锁定 fallback copy 期间最终 target 不可见、复制完成并 rename 后才出现完整文件。Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 WebView/Canvas 均 NOT RUN。
+- 未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据或项目总完成清单。下一编号153：继续检查缓存清理/迁移与章节内容 cache fence 的跨资源锁顺序；若无可复现缺陷则仅记录审查边界，不做无意义重构。
+
+---
+
 ## 第五类专属编号151｜缓存目录合并的部分失败恢复与类型冲突边界（2027-01-01）
 
 - 基于 main `ba78124e058431f4c65f903691321ad2f67c1a0d`（#150）。继续核对 `BookCacheDirectoryMerger` 的递归目录合并：子项逐个提交，任一子项失败会停止遍历并保留源目录及尚未处理的条目；已完成条目在目标侧完整存在，可在重试时按目标优先跳过。

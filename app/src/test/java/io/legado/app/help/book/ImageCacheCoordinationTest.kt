@@ -79,6 +79,32 @@ class ImageCacheCoordinationTest {
     }
 
     @Test
+    fun mergeDoesNotExposeFinalTargetDuringFallbackCopy() {
+        val root = File(System.getProperty("java.io.tmpdir"), "book-cache-publish-visibility-${System.nanoTime()}")
+        val source = File(root, "old/image.bin")
+        val target = File(root, "new/image.bin")
+        source.parentFile!!.mkdirs()
+        source.writeText("complete image payload")
+        try {
+            BookCacheDirectoryMerger.merge(
+                source,
+                target,
+                renameFile = { _, _ -> false },
+                copyFile = { from, temporary ->
+                    temporary.writeText("partial")
+                    assertFalse("final target must stay invisible during copy", target.exists())
+                    temporary.appendText("-complete")
+                    assertFalse("final target must remain absent until rename", target.exists())
+                },
+            )
+            assertEquals("partial-complete", target.readText())
+            assertFalse(source.exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun recursiveMergeCanResumeAfterOneChildCopyFails() {
         val root = File(System.getProperty("java.io.tmpdir"), "book-cache-partial-retry-${System.nanoTime()}")
         val source = File(root, "old")

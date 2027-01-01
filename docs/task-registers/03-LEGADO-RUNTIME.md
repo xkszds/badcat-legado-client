@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #152（2027-01-01）
+
+- #152 静态审查 BookHelp 缓存目录迁移、cacheLocalImage/网络图片发布与 ImageProvider bitmap 解码的锁顺序：迁移在 BookHelp owner monitor 内推进源/目标 generation 并执行目录合并；本地/网络图片按最终绝对路径持锁，并在 owner monitor 内复核 snapshot 后发布；ImageProvider 的 bitmap identity 读取也经过 BookHelp monitor。
+- 已在迁移开始前取得旧 generation 的图片解码，最多影响该次正在进行的调用；其缓存 key 绑定旧 generation，迁移后后续读取不会命中。最终文件通过同目录临时文件复制后 rename，消费者不会看到 fallback copy 的半成品目标路径。未发现额外生产缺陷。
+- 新增 JVM 回归断言 fallback copy 期间 final target 不可见、完整发布后才出现；源码静态审查与回归源码更新，测试未运行。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #151（2027-01-01）
 
 - #151 复核递归缓存目录合并的部分失败恢复与文件/目录类型冲突。递归子项现按文件名稳定排序，部分子项成功、后续子项失败时，重试顺序保持确定；已完整迁移的目标文件按既有目标优先规则保留。
