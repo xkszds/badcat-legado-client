@@ -236,4 +236,19 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archivePreflightAndReselectClearFormatAndContentCachesBeforeParsingReplacement() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val validator = shelf.substringAfter("internal fun validateLocalArchiveEntryCatalog(")
+            .substringBefore("internal fun commitLocalBookImport(")
+        assertTrue(validator.indexOf("BookHelp.clearCache(candidate)") < validator.indexOf("LocalBook.getChapterList(candidate)"))
+        assertTrue(validator.indexOf("ContentProcessor.clearRemoveSameTitleCache(candidate)") < validator.indexOf("LocalBook.getChapterList(candidate)"))
+        val reselect = shelf.substringAfter("private fun replaceLocalFile(")
+            .substringBefore("private fun importSelectedFile(")
+        assertTrue(reselect.indexOf("BookHelp.clearCache(book)") < reselect.indexOf("LocalBook.getChapterList(book)"))
+        assertTrue(reselect.indexOf("ContentProcessor.clearRemoveSameTitleCache(book)") < reselect.indexOf("LocalBook.getChapterList(book)"))
+    }
+
+
 }

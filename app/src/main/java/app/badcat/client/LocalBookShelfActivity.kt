@@ -122,6 +122,8 @@ internal fun validateLocalArchiveEntryCatalog(bookUrl: String, candidateFile: Fi
     if (oldChapters.isEmpty()) return
     val candidate = existing.copy()
     LocalBook.clear(bookUrl)
+    BookHelp.clearCache(candidate)
+    ContentProcessor.clearRemoveSameTitleCache(candidate)
     candidate.cacheLocalUri(Uri.fromFile(candidateFile))
     try {
         val parsed = LocalBook.getChapterList(candidate)
@@ -131,6 +133,8 @@ internal fun validateLocalArchiveEntryCatalog(bookUrl: String, candidateFile: Fi
         }
     } finally {
         LocalBook.clear(bookUrl)
+        BookHelp.clearCache(candidate)
+        ContentProcessor.clearRemoveSameTitleCache(candidate)
         candidate.removeLocalUriCache()
     }
 }
@@ -322,6 +326,8 @@ class LocalBookShelfActivity : Activity() {
             }
             val oldChapters = appDb.bookChapterDao.getChapterList(bookUrl)
             LocalBook.clear(bookUrl)
+            BookHelp.clearCache(book)
+            ContentProcessor.clearRemoveSameTitleCache(book)
             book.cacheLocalUri(uri)
             val parsed = LocalBook.getChapterList(book)
             require(parsed.isNotEmpty()) { "所选文件没有可读取的章节" }
