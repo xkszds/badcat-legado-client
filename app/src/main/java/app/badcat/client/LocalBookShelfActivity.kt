@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import io.legado.app.constant.AppPattern
 import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
@@ -18,8 +19,12 @@ import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.book.cacheLocalUri
 import io.legado.app.help.book.persistLocalUri
+import io.legado.app.help.book.persistArchiveUri
 import io.legado.app.help.book.removeLocalUriCache
 import io.legado.app.model.localBook.LocalBook
+import io.legado.app.utils.ArchiveUtils
+import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
@@ -101,8 +106,8 @@ class LocalBookShelfActivity : Activity() {
             val failures = mutableListOf<String>()
             var imported = 0
             uris.forEach { uri ->
-                runCatching { importOne(uri, data.flags) }
-                    .onSuccess { imported++ }
+                runCatching { importSelectedFile(uri, data.flags) }
+                    .onSuccess { imported += it }
                     .onFailure { failures += "${displayName(uri)}：${it.localizedMessage ?: it.javaClass.simpleName}" }
             }
             runOnUiThread {
@@ -172,10 +177,65 @@ class LocalBookShelfActivity : Activity() {
         }
     }
 
-    private fun importOne(uri: Uri, resultFlags: Int) {
+    private fun importSelectedFile(uri: Uri, resultFlags: Int): Int {
+        val fileName = displayName(uri)
+        return if (ArchiveUtils.isArchive(fileName)) {
+            importArchive(uri, resultFlags)
+        } else {
+            importOne(uri, resultFlags)
+            1
+        }
+    }
+
+    private fun importArchive(uri: Uri, resultFlags: Int): Int {
         val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        require(readFlag != 0) { "文件提供方未授予读取权限" }
+        require(readFlag != 0) { "压缩包提供方未授予读取权限" }
         contentResolver.takePersistableUriPermission(uri, readFlag)
+        val archiveName = displayName(uri)
+        val archiveKey = sha256(uri.toString())
+        val temporaryRoot = File(cacheDir, "badcat_archive_import/$archiveKey").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val extracted = ArchiveUtils.deCompress(
+            uri,
+            temporaryRoot.absolutePath,
+        ) { entry -> AppPattern.bookFileRegex.matches(entry) }
+        require(extracted.isNotEmpty()) { "压缩包中没有支持的小说文件" }
+        val duplicateNames = extracted.groupBy { it.name }.filterValues { it.size > 1 }.keys
+        require(duplicateNames.isEmpty()) {
+            "压缩包内存在同名小说文件，无法安全建立独立书籍身份：${duplicateNames.joinToString()}"
+        }
+        val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
+        var imported = 0
+        extracted.forEach { source ->
+            val target = File(persistentRoot, source.name)
+            source.copyTo(target, overwrite = true)
+            val book = importOne(Uri.fromFile(target), 0)
+            book.origin = "${BookType.localTag}::${archiveName}"
+            book.type = book.type or BookType.archive
+            book.persistArchiveUri(uri)
+            book.save()
+            imported++
+        }
+        return imported
+    }
+
+    private fun sha256(value: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun importOne(uri: Uri, resultFlags: Int) {
+        if (uri.scheme == "content") {
+            val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            require(readFlag != 0) { "文件提供方未授予读取权限" }
+            contentResolver.takePersistableUriPermission(uri, readFlag)
+        } else {
+            require(uri.scheme == "file" && uri.path?.let(::File)?.isFile == true) {
+                "本地文件 URI 无效"
+            }
+        }
         val fileName = displayName(uri)
         val extension = fileName.substringAfterLast('.', "").lowercase()
         require(extension in SUPPORTED_EXTENSIONS) { "暂不支持此文件格式：${extension.ifBlank { "未知" }}" }
@@ -219,10 +279,12 @@ class LocalBookShelfActivity : Activity() {
     }
 
     private fun displayName(uri: Uri): String {
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (index >= 0) cursor.getString(index)?.takeIf { it.isNotBlank() }?.let { return it }
+            }
             }
         }
         return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "未命名本地书籍"
