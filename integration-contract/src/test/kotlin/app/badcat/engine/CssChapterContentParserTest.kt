@@ -498,6 +498,7 @@ class CssChapterContentParserTest {
         ).value
         assertTrue(result.text.contains("Before vector."))
         assertTrue(result.text.contains("After math."))
+        assertTrue(!result.imageAnchorsComplete)
     }
 
 
