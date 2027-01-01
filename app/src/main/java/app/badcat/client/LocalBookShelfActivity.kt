@@ -332,7 +332,9 @@ class LocalBookShelfActivity : Activity() {
         try {
             val fileName = displayName(uri)
             val extension = fileName.substringAfterLast('.', "").lowercase()
-            require(extension in SUPPORTED_EXTENSIONS) { "暂不支持此文件格式：${extension.ifBlank { "未知" }}" }
+            require(extension in SUPPORTED_EXTENSIONS) {
+                "暂不支持此文件格式：${extension.ifBlank { "未知" }}"
+            }
             val existing = appDb.bookDao.getBook(uri.toString())
             val book = existing ?: Book(
                 bookUrl = uri.toString(),
@@ -364,15 +366,15 @@ class LocalBookShelfActivity : Activity() {
                 try {
                     appDb.bookChapterDao.insert(*chapters.toTypedArray())
                 } catch (error: Throwable) {
-                appDb.bookDao.delete(book)
-                throw error
+                    appDb.bookDao.delete(book)
+                    throw error
+                }
+            } else {
+                // Replace the existing book and its catalog atomically, preserving its bookUrl identity.
+                appDb.bookDao.replace(existing, book, chapters)
             }
-        } else {
-            // Replace the existing book and its catalog atomically, preserving its bookUrl identity.
-            appDb.bookDao.replace(existing, book, chapters)
-        }
-        grant?.retain()
-        return book
+            grant?.retain()
+            return book
         } catch (error: Throwable) {
             bookForCleanup?.removeLocalUriCache()
             throw error
