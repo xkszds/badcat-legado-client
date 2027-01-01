@@ -15,7 +15,7 @@
 - 本轮补充 reselect 提交顺序：先执行现有 Book DAO 的 `book.save()`，成功后才 `persistLocalUri(uri)`。此前顺序相反，若 DAO 更新抛错会出现 UI 报告失败但持久 URI 已切换的半提交状态；失败路径仍清除临时 runtime URI cache，旧持久映射保持不变。新增源码契约锁定 DAO-before-URI 顺序，NOT RUN。
 - 新缺口：普通重复导入已存在书籍时，`importOne()` 仅更新 runtime URI cache，没有更新 SHA-256(bookUrl) 持久映射；若此前“重新选择文件”已将映射指向另一文件，本次重导入原 URI 成功后重启仍会回到旧映射。修复为 Book/BookChapter DAO 写入成功后再 `book.persistLocalUri(uri)`，然后保留本轮 SAF grant；失败路径沿用 lease 回滚与 runtime cache 清理。新增源码契约锁定导入映射提交顺序，NOT RUN。
 - 本地章节目录/正文消费与 Canvas 接线归第二类 #1914：通过 `BookHelp.getContent` + Legado `ContentProcessor` 进入现有 Canvas 阅读/分页/进度/朗读路径。本地图片锚点、资源 URL、预览/刷新/保存与 PDF 原生 Bitmap resolver 归承接任务 #1916；第五类 #158 仅拥有本地导入、SAF 授权、文件 URI/归档恢复和 reselect 身份保护。
-- 本轮追加：复核发现此前实现只把解压后的书籍文件复制到私有目录，原始归档本体仍只保存 SAF URI，和“归档本体已私有备份”的记录不符。现改为先将 ZIP/RAR/7Z 原始归档以 `AtomicFile` 发布到 `filesDir/local_book_archives/<archive-uri-sha256>/`，再从私有副本解压，并将私有副本 URI 持久化到书籍映射；恢复不再依赖原始 SAF Provider 授权。新增中断替换不得破坏旧归档的 instrumentation 回归源码，NOT RUN。
+- 本轮追加：ZIP/RAR/7Z 原始归档先复制到 `filesDir/local_book_archive_staging/<archive-uri-sha256>/` 的 app-private AtomicFile 临时副本，再从该副本解压到 cache staging；对所有已存在书籍逐项预解析并校验目录身份后，才把原始归档原子发布到 `filesDir/local_book_archives/<archive-uri-sha256>/` 的持久恢复目录，之后逐条原子发布解压书籍并提交 Book/TOC/URI。SAF grant 在最终持久 archive 副本成功后释放；恢复不依赖原始 Provider。预检失败不覆盖旧归档备份。新增中断替换与顺序源码契约，NOT RUN。
 - #158 本地导入新增全局 name+author 唯一身份冲突保护：
 - #158 重复导入/归档重导入增加目录身份保护：
 - #158 归档重导入预检和 SAF 重新选择在解析候选文件前，先清除 LocalBook 格式解析器、BookHelp 内容/图片缓存与 ContentProcessor 同标题缓存，确保目录比对确实读取新候选 URI，而非复用旧格式/内容缓存；解析后再次清理预检缓存。新增源码契约，NOT RUN。

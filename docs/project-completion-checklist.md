@@ -6,6 +6,8 @@
 
 - 重复导入/归档重导入先验证原目录身份，比较章节数量、URL、标题、卷标及字节范围；归档重导入在临时副本解析并验证后才原子替换持久文件，避免旧目录绑定新内容。新增 instrumentation，未运行。
 
+- 压缩包重导入先从 app-private staging AtomicFile 解压，校验全部既有书籍目录后才替换持久 archive 副本；失败预检保留旧恢复备份，SAF grant 在最终持久副本发布后释放。多条目逐项报告成功数和失败原因。
+
 - 本地导入在 Room 事务内检查全局 name+author 唯一身份，若不同 bookUrl 已存在同名同作者书籍则拒绝导入，防止 DAO REPLACE 级联删除原目录/阅读进度；新增 Android instrumentation，未运行。
 
 - 压缩包导入将 Book origin/type、Book/BookChapter、持久本地 URI 与 archive URI 映射放在同一 Room 事务失败边界；映射失败回滚书籍/目录并恢复原本地 URI 与归档 URI。新增新书/既有书籍 Android instrumentation 与源码契约，均未运行；Room/SharedPreferences 跨介质崩溃原子性仍不保证。
@@ -13,7 +15,7 @@
 - EPUB 图片资源路径现通过统一解码函数保留字面 +，同时正确解码 %2B 与 %20；新增 JVM 单元回归源码，未运行。UMD getImage() 当前明确返回 null，UMD 数据模型仅暴露封面数据，不能宣称支持章节内嵌图片；MOBI KF6/KF8 有资源 href 读取实现，但仍需 Canvas 实际格式验证。#158 继续保持进行中。
 
 - 第二类专属编号 #1914：本地目录/正文复用现有 Canvas reader pipeline；不恢复正文 WebView fallback。源码调用链已接通，编译与设备验收未运行。详情见 `docs/task-registers/02-READER-1914.md`。
-- 第二类专属编号 #1916（承接 #1914）：本地图片锚点与资源读取进入 Canvas；PDF 页码直达原生 PdfRenderer Bitmap resolver；本地图片预览/刷新/保存统一解析资源 URL，不查询在线书源。新增源码契约，未运行。字体/特殊资源及格式端到端验收仍未闭合，详情见 `docs/task-registers/02-READER-1916.md`.
+- 第二类专属编号 #1916（承接 #1914）：本地图片锚点与资源读取进入 Canvas；PDF 页码直达原生 PdfRenderer Bitmap resolver；本地 EPUB/MOBI/AZW/AZW3/UMD 图片使用 book-scoped resolver；预览/刷新/保存统一解析资源 URL，不查询在线书源；图片安全 alt/title/尺寸/style 属性保留，事件和未知 data 属性剥离。inline SVG/MathML 按 #140 fail-closed。新增源码契约，未运行。字体/特殊资源及格式端到端验收仍未闭合，详情见 `docs/task-registers/02-READER-1916.md`.
 - 新增 `LocalBookShelfActivity`：通过 SAF `ACTION_OPEN_DOCUMENT` 支持多文件导入，支持 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD 及 ZIP/RAR/7Z 中的小说文件；请求并持久化 URI 读取授权，使用 content URI 作为稳定 `bookUrl`，解析章节后写入现有 `appDb.bookDao` 与 `bookChapterDao`。
 - `MyActivity` 增加“本地书籍”入口；本地书架列出已有 `Book.isLocal` 记录，并进入现有 `SourceBookActivity`。`SourceBookActivity` 增加 localTag 目录加载分支，优先复用已保存目录，缺失时调用 `LocalBook.getChapterList` 并保存。
 - 本轮已完成导入/书架/目录入口接线，并将本地目录与正文接入现有 `SourceChapterActivity` Canvas 阅读链，使用 `BookHelp.getContent` 与 `ContentProcessor`；书架支持重新选择同格式文件，严格校验章节身份、标题、序号、卷标及字节范围一致后，才写入 SHA-256(bookUrl) 键控的持久 URI 映射。`bookUrl`、已存目录、进度与书签身份不变；目录不一致时拒绝替换。压缩包导入会将归档和解压书籍复制到应用私有持久目录，按 bookUrl 记录归档 URI，缺失文件时可从归档唯一恢复；重复 basename 拒绝导入。图片/资源端到端仍未闭合。
