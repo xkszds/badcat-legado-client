@@ -11,8 +11,8 @@
 - #158 归档导入先将原始 ZIP/RAR/7Z 写入 app-private AtomicFile staging 并从 staging 解压；所有既有书籍目录预检通过后才发布持久 archive 副本，再逐条发布书籍文件和 Book/TOC/URI。恢复只依赖持久副本，不依赖原始 Provider；新增中断替换回归源码，NOT RUN。
 - #158 进一步保护重复导入同一归档：解压后的书籍文件也通过 AtomicFile 原子替换，避免覆盖既有 Book 正在引用的同一路径时因中断留下残缺正文；新增中断/成功替换 instrumentation 回归源码，NOT RUN。
 - #158 重新选择文件现在将 Book/BookChapter 与 URI 映射置于统一 Room 事务失败边界，映射失败时回滚目录并恢复旧 URI；授权仅在事务成功后保留，失效进度索引同步重置。新增源码契约，NOT RUN。
-- #158 修复重新选择文件的半提交风险：先完成现有 Book DAO 更新，再提交持久 URI 映射；DAO 失败时不提前切换旧映射，失败路径清除临时 URI cache。新增源码契约回归，NOT RUN。
-- #158 修复重复导入未更新持久 URI 映射：同一 bookUrl 的既有书籍重新导入时，成功完成 Book/BookChapter DAO 写入后再持久化本次解析 URI，避免重启后仍回到此前 reselect 映射。新增源码契约回归，NOT RUN。
+- #158 历史中间修复记录（已被上方统一事务实现取代）：曾先完成 Book DAO 更新再提交持久 URI 映射，以避免 DAO 失败时提前切换文件位置；当前重选以 `commitLocalBookImport` 事务失败边界为准。
+- #158 历史中间修复记录（现由统一事务覆盖）：重复导入曾在 Book/BookChapter DAO 写入成功后持久化本次 URI；当前普通导入和压缩包导入均由 `commitLocalBookImport` 统一协调 Book/TOC 与 URI 映射，并在映射失败时补偿恢复。
 - #158 修复归档恢复覆盖风险：恢复文件先经 AtomicFile 写入本地/文件系统目标；SAF 目标先写入同目录临时文档，再通过提供方重命名交换，失败时保留或恢复旧文件；不支持安全重命名的 Provider 明确失败，不直接截断原文件。新增中断恢复保留旧文件与成功替换 instrumentation 回归源码，NOT RUN。
 - 第二类 #1914（正文接入）将本地目录/正文接入既有 Canvas、分页、进度与朗读链；不恢复旧正文 WebView fallback。新增调用链源码契约，NOT RUN。
 - 第二类 #1916（承接 #1914 的图片资源任务）将本地 HTML 图片锚点映射到 Canvas；本地 EPUB/MOBI/AZW/AZW3 相对资源直接走 book-scoped ImageProvider resolver；UMD 分派明确走本地格式 API，但 `UmdFile.getImage()` 当前返回 null，正文内嵌图仍不支持，带显式 scheme 或 protocol-relative 的外部图片仍走 Glide；图片格式化保留安全 alt/title/尺寸/style 等元数据并剥离事件/未知属性；预览、刷新、保存均使用解析后的本地资源 URL，不查询在线书源；本地点击走预览而不调用 BookSource 脚本；PDF 页码图片直达 PdfRenderer Bitmap resolver。UMD 正文图仍受格式 API 限制；字体/其他特殊资源和真实格式端到端未闭合，源码契约 NOT RUN。
