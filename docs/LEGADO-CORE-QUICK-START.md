@@ -6,7 +6,7 @@
 - #158 压缩包多条目导入逐条隔离失败，准确汇总成功数量和失败文件名/原因，不再因一个坏条目隐藏前面已成功的导入；新增源码契约，NOT RUN。
 - #158 重复导入与归档重导入先验证章节目录身份（URL/标题/卷标/字节范围）；归档先预解析临时文件，验证后才原子替换持久文件，防止旧目录指向新内容。新增 instrumentation，NOT RUN。
 - #158 本地导入防止 name+author 唯一索引冲突时静默 REPLACE 原书：不同 bookUrl 的同名同作者导入会在事务内拒绝，保留原目录/进度；新增 instrumentation，NOT RUN。
-- #158 归档重导入先在临时目录解压并验证所有既有书籍目录，全部通过后才原子替换持久 archive 副本，防止失败预检覆盖旧恢复备份；SAF grant 在私有备份成功后才保留。新增源码契约，NOT RUN。
+- #158 归档重导入先在临时目录解压并验证所有既有书籍目录，全部通过后才原子替换持久 archive 副本，防止失败预检覆盖旧恢复备份；SAF grant 在 app-private staging AtomicFile 副本成功后立即释放，后续预检不再依赖 Provider。新增源码契约，NOT RUN。
 - #158 归档导入提交补齐：Book origin/type、Book/BookChapter、持久本地 URI 与 archive URI 映射现由同一 Room 事务失败边界提交；映射失败回滚书籍/目录并恢复两份旧 URI。新增新书/旧书 instrumentation，NOT RUN。
 - #158 归档导入补齐：ZIP/RAR/7Z 原始归档本体通过 AtomicFile 复制到应用私有持久目录，解压从私有副本读取，持久归档 URI 指向私有副本，不再依赖原始 SAF Provider 授权；新增中断替换保护 instrumentation 回归源码，NOT RUN。
 - #158 进一步保护重复导入同一归档：解压后的书籍文件也通过 AtomicFile 原子替换，避免覆盖既有 Book 正在引用的同一路径时因中断留下残缺正文；新增中断/成功替换 instrumentation 回归源码，NOT RUN。

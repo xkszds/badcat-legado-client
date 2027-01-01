@@ -378,20 +378,24 @@ class LocalBookShelfActivity : Activity() {
                 "压缩包文件名无效"
             }
             val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
+            val temporaryArchiveRoot = File(filesDir, "local_book_archive_staging/$archiveKey").apply {
+                deleteRecursively()
+                mkdirs()
+            }
             val temporaryRoot = File(cacheDir, "badcat_archive_import/$archiveKey").apply {
                 deleteRecursively()
                 mkdirs()
             }
-            val temporaryArchiveRoot = File(temporaryRoot, "archive").apply { mkdirs() }
             val extractionRoot = File(temporaryRoot, "entries").apply { mkdirs() }
 
-            // Stage and extract first. Never replace the durable recovery archive until
-            // every existing book entry has passed its catalog identity preflight.
+            // Stage the source in app-private AtomicFile storage, then release the SAF
+            // grant immediately. Preflight and final publication no longer need the provider.
             val temporaryArchiveUri = persistLocalFileCopy(
                 contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
                 temporaryArchiveRoot,
                 archiveName,
             )
+            grant.close()
             val extracted = ArchiveUtils.deCompress(
                 temporaryArchiveUri,
                 extractionRoot.absolutePath,
@@ -407,14 +411,14 @@ class LocalBookShelfActivity : Activity() {
                 validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)
             }
 
-            // The original SAF grant is retained only after the full archive has a
-            // durable private AtomicFile copy. Later work no longer needs the provider.
+            // Publish the durable recovery archive only after every old Book/TOC
+            // identity has passed preflight. The staging copy is private and can be
+            // discarded after this final AtomicFile publication.
             val archiveCopyUri = persistLocalFileCopy(
                 File(temporaryArchiveUri.path ?: error("临时压缩包路径为空")).inputStream(),
                 persistentRoot,
                 archiveName,
             )
-            grant.retain()
 
             var imported = 0
             val entryFailures = mutableListOf<String>()
@@ -442,6 +446,7 @@ class LocalBookShelfActivity : Activity() {
             return LocalBookImportResult(imported, entryFailures)
         } finally {
             grant.close()
+            File(filesDir, "local_book_archive_staging/$archiveKey").deleteRecursively()
         }
     }
 

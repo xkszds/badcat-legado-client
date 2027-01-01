@@ -282,4 +282,19 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archiveImportReleasesSafGrantAfterPrivateStagingAndBeforeExtraction() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val archive = shelf.substringAfter("private fun importArchive(")
+            .substringBefore("private fun sha256(")
+        val stagedCopy = archive.indexOf("val temporaryArchiveUri = persistLocalFileCopy(")
+        val release = archive.indexOf("grant.close()", stagedCopy)
+        val extraction = archive.indexOf("ArchiveUtils.deCompress(", release)
+        assertTrue(stagedCopy >= 0 && release > stagedCopy && extraction > release)
+        assertFalse(archive.contains("grant.retain()"))
+        assertTrue(archive.contains("local_book_archive_staging/$archiveKey"))
+    }
+
+
 }
