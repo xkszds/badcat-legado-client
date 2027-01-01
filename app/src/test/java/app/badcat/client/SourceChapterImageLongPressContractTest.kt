@@ -30,6 +30,8 @@ class SourceChapterImageLongPressContractTest {
     fun nativeImagePreviewUsesFullLegadoExpressionThroughBookScopedImageProvider() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val preview = File("src/main/java/app/badcat/client/ReaderImagePreview.kt").readText()
+        val imageProvider = File("src/main/java/io/legado/app/model/ImageProvider.kt").readText()
+        val bookHelp = File("src/main/java/io/legado/app/help/book/BookHelp.kt").readText()
         val helper = activity.substringAfter("private fun showNativeReaderImagePreview(")
             .substringBefore("private fun showNativeReaderImageActions(")
 
@@ -40,6 +42,11 @@ class SourceChapterImageLongPressContractTest {
         assertTrue(helper.contains("currentChapterUrl != expectedChapterUrl"))
         assertTrue(preview.contains("fun showFile("))
         assertTrue(preview.contains("Glide.with(activity).load(model)"))
+        assertTrue(imageProvider.contains("val vFile = BookHelp.getImage(book, src)"))
+        assertTrue(imageProvider.contains("BookHelp.saveImage(bookSource, book, src)"))
+        assertTrue(bookHelp.contains("AnalyzeUrl(src, source = bookSource, coroutineContext = context).getByteArrayAwait()"))
+        assertTrue(File("src/main/java/io/legado/app/utils/UrlUtil.kt").readText()
+            .contains("""value.replace(Regex(",\\s*\\{.*$"), "")"""))
     }
 
     @Test
