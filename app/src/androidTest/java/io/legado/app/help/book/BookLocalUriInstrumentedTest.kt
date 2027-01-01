@@ -9,6 +9,7 @@ import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
+import io.legado.app.model.localBook.LocalBook
 import io.legado.app.model.localBook.isMissingLocalBookFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -353,6 +354,38 @@ class BookLocalUriInstrumentedTest {
         } finally {
             AppConfig.defaultBookTreeUri = oldDefault
             root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun persistedArchiveUriSurvivesRuntimeCacheAndPrivateRestoreDoesNotRequireConfiguredTree() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val archive = File(context.cacheDir, "archive-map-" + System.nanoTime() + ".zip")
+            .apply { writeText("archive") }
+        val book = Book(
+            bookUrl = "archive-backed-" + System.nanoTime(),
+            name = "Archive backed",
+            author = "Author",
+            origin = "${BookType.localTag}::${archive.name}",
+            originName = "inside.txt",
+            type = BookType.local or BookType.archive or BookType.text,
+        )
+        val oldDefault = AppConfig.defaultBookTreeUri
+        var restored: Uri? = null
+        try {
+            book.persistArchiveUri(Uri.fromFile(archive))
+            assertEquals(Uri.fromFile(archive), book.getArchiveUri())
+            AppConfig.defaultBookTreeUri = null
+            restored = LocalBook.saveBookFile(
+                java.io.ByteArrayInputStream("restored".toByteArray()),
+                "restored-${System.nanoTime()}.txt",
+            )
+            assertTrue(File(restored!!.path!!).isFile)
+        } finally {
+            book.clearPersistedArchiveUri()
+            AppConfig.defaultBookTreeUri = oldDefault
+            restored?.path?.let(::File)?.delete()
+            archive.delete()
         }
     }
 
