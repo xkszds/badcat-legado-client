@@ -120,6 +120,32 @@ internal fun commitLocalBookImport(
     }
 }
 
+/**
+ * Commit archive ownership metadata with its external URI mapping as one failure unit.
+ * The archive URI is kept in SharedPreferences, so restore the previous mapping if
+ * either that write or the enclosing Room transaction fails.
+ */
+internal fun commitLocalBookArchiveMetadata(
+    book: Book,
+    archiveUri: Uri,
+    persistArchiveUri: (Book, Uri) -> Unit = { target, resolved -> target.persistArchiveUri(resolved) },
+) {
+    val previousUri = book.getPersistedArchiveUri()
+    try {
+        appDb.runInTransaction {
+            book.save()
+            persistArchiveUri(book, archiveUri)
+        }
+    } catch (error: Throwable) {
+        try {
+            book.restorePersistedArchiveUri(previousUri)
+        } catch (rollbackError: Throwable) {
+            if (rollbackError !== error) error.addSuppressed(rollbackError)
+        }
+        throw error
+    }
+}
+
 class LocalBookShelfActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var rows: LinearLayout
@@ -347,8 +373,7 @@ class LocalBookShelfActivity : Activity() {
             book.origin = "${BookType.localTag}::${archiveName}"
             book.type = book.type or BookType.archive
             LocalBook.clear(book.bookUrl)
-            book.persistArchiveUri(archiveCopyUri)
-            book.save()
+            commitLocalBookArchiveMetadata(book, archiveCopyUri)
             imported++
         }
         return imported

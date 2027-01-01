@@ -248,6 +248,16 @@ fun Book.persistLocalUri(uri: Uri) {
 fun Book.clearPersistedLocalUri() {
     localUriMappingPreferences.edit().remove(localUriMappingKey(bookUrl)).commit()
 }
+fun Book.getPersistedArchiveUri(): Uri? =
+    localUriMappingPreferences.getString("archive_" + localUriMappingKey(bookUrl), null)?.toUri()
+
+fun Book.restorePersistedArchiveUri(uri: Uri?) {
+    val editor = localUriMappingPreferences.edit()
+    val key = "archive_" + localUriMappingKey(bookUrl)
+    if (uri == null) editor.remove(key) else editor.putString(key, uri.toString())
+    check(editor.commit()) { "无法恢复本地书籍原压缩包位置" }
+}
+
 fun Book.persistArchiveUri(uri: Uri) {
     check(localUriMappingPreferences.edit()
         .putString("archive_" + localUriMappingKey(bookUrl), uri.toString())

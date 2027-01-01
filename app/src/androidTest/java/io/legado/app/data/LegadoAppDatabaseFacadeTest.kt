@@ -13,12 +13,16 @@ import io.legado.app.data.entities.saveWithCover
 import io.legado.app.utils.externalFiles
 import app.badcat.client.ReadRecordCoverCache
 import app.badcat.client.commitLocalBookImport
+import app.badcat.client.commitLocalBookArchiveMetadata
 import java.io.File
 import splitties.init.appCtx
 import io.legado.app.utils.GSON
 import app.badcat.client.storage.toRuntimeBook
 import io.legado.app.data.entities.Book
 import io.legado.app.help.book.getPersistedLocalUri
+import io.legado.app.help.book.getPersistedArchiveUri
+import io.legado.app.help.book.persistArchiveUri
+import io.legado.app.help.book.clearPersistedArchiveUri
 import io.legado.app.help.book.persistLocalUri
 import io.legado.app.help.book.clearPersistedLocalUri
 import io.legado.app.help.book.removeLocalUriCache
@@ -512,5 +516,79 @@ class LegadoAppDatabaseFacadeTest {
             original.clearPersistedLocalUri()
         }
     }
+
+
+    @Test
+    fun localArchiveMetadataAndUriMappingRollBackWhenArchiveMappingCommitFails() {
+        val suffix = System.nanoTime()
+        val bookUrl = "local-archive-metadata-rollback-$suffix"
+        val book = Book(
+            bookUrl = bookUrl,
+            name = "Archive import $suffix",
+            author = "Author",
+            origin = io.legado.app.constant.BookType.localTag,
+            originName = "novel.epub",
+            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+        )
+        val archiveUri = Uri.parse("file:///private/archive-$suffix.zip")
+        var failed = false
+        try {
+            book.origin = "${io.legado.app.constant.BookType.localTag}::archive-$suffix.zip"
+            book.type = book.type or io.legado.app.constant.BookType.archive
+            try {
+                commitLocalBookArchiveMetadata(book, archiveUri) { _, _ ->
+                    throw IllegalStateException("simulated archive URI mapping failure")
+                }
+            } catch (_: IllegalStateException) {
+                failed = true
+            }
+            assertTrue(failed)
+            assertNull(appDb.bookDao.getBook(bookUrl))
+            assertNull(book.getPersistedArchiveUri())
+        } finally {
+            appDb.bookDao.delete(book)
+            book.clearPersistedArchiveUri()
+        }
+    }
+
+    @Test
+    fun localArchiveMetadataRollbackRestoresExistingArchiveUriAndBookRow() {
+        val suffix = System.nanoTime()
+        val bookUrl = "local-archive-metadata-existing-$suffix"
+        val original = Book(
+            bookUrl = bookUrl,
+            name = "Original archive $suffix",
+            author = "Author",
+            origin = io.legado.app.constant.BookType.localTag,
+            originName = "novel.epub",
+            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+        )
+        val previousArchive = Uri.parse("file:///private/original-$suffix.zip")
+        val replacementArchive = Uri.parse("file:///private/replacement-$suffix.zip")
+        original.save()
+        original.persistArchiveUri(previousArchive)
+        try {
+            val replacement = original.copy(
+                origin = "${io.legado.app.constant.BookType.localTag}::replacement-$suffix.zip",
+                type = original.type or io.legado.app.constant.BookType.archive,
+            )
+            var failed = false
+            try {
+                commitLocalBookArchiveMetadata(replacement, replacementArchive) { _, _ ->
+                    throw IllegalStateException("simulated archive URI mapping failure")
+                }
+            } catch (_: IllegalStateException) {
+                failed = true
+            }
+            assertTrue(failed)
+            assertEquals(original.origin, appDb.bookDao.getBook(bookUrl)?.origin)
+            assertEquals(original.type, appDb.bookDao.getBook(bookUrl)?.type)
+            assertEquals(previousArchive, original.getPersistedArchiveUri())
+        } finally {
+            appDb.bookDao.delete(original)
+            original.clearPersistedArchiveUri()
+        }
+    }
+
 
 }

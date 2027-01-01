@@ -163,4 +163,19 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archiveImportCommitsBookMetadataAndArchiveUriThroughOneFailureBoundary() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val helper = shelf.substringAfter("internal fun commitLocalBookArchiveMetadata(")
+            .substringBefore("class LocalBookShelfActivity")
+        assertTrue(helper.contains("appDb.runInTransaction"))
+        assertTrue(helper.indexOf("book.save()") < helper.indexOf("persistArchiveUri(book, archiveUri)"))
+        val archive = shelf.substringAfter("private fun importArchive(")
+            .substringBefore("private fun sha256(")
+        assertTrue(archive.contains("commitLocalBookArchiveMetadata(book, archiveCopyUri)"))
+        assertFalse(archive.contains("book.persistArchiveUri(archiveCopyUri)"))
+    }
+
+
 }
