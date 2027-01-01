@@ -1,3 +1,14 @@
+# 第五类专属编号128｜必读清单与当前净化状态同步核对（2027-01-01）
+
+- 基于 main `f2e861ae3576e3a54b8fbae6963a45da454e83f4`。按 AGENTS 快速读取要求核对 AGENTS.md、quick-start、五大类边界、第五类任务登记、原版 PPRule/净化证据、PPRule evaluator 与回归源码。
+- 确认第五类仅为小说 PPRule 本轮范围；Web/WAP 当前 DOM 链与 Legado JS/raw-response 书源链独立；用户主动打开页面才分析，不恢复自动网站探索；不访问停用服务器/外部小说网站，不绕过 VIP/登录，不触碰原版 APK/DEX/原始数据。
+- 核对 #127 水印跨内联节点匹配现已按 HTML 块级边界切分，覆盖 section/article/blockquote、h1-h6、列表与表格单元格；回归源码覆盖跨 section/blockquote/table cell 的负向情况。没有发现足以证明应扩大删除范围的新 DOM 证据，因此不做语义猜测性删段。
+- 发现 quick-start 的主线基线仍写 #125/#126，且验证摘要只覆盖到 #126；已同步为 #127 / `f2e861ae3576e3a54b8fbae6963a45da454e83f4`，并将回归源码状态覆盖至 #127。项目总清单补充本次实现/审查记录，不改写验证结论。
+- 生产调用链仍通过 `BadcatWapPageParser.extractSafeNovelContentHtml` 进入静态 PPRule 安全提取；Legado raw-response 路径另走 `analyzeJsRawNovelContent`，未混用 WAP DOM 学习器。
+- 仅静态源码/文档复核；Kotlin/JUnit、Gradle、Android/WebView 未运行。没有触发 CI 或修改 workflow。下一编号129。
+
+---
+
 # 第五类专属编号127｜扩展水印匹配的 HTML 块级边界（2027-01-01）
 
 - 基于 main `2ad57f2dac487351ab83210be5c67da637851b1a`，承接 #126。复核发现文本 run 当前只把 p/h1-h3/li/div 视为块级边界；若水印字符分别落在两个 section、blockquote、table cell 或 h4-h6 中，遍历仍可能跨越这些结构拼接出虚假水印并误删正文。
