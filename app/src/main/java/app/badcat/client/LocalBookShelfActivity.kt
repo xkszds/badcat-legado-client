@@ -159,6 +159,7 @@ class LocalBookShelfActivity : Activity() {
                 appDb.bookDao.replace(book, book, parsed)
             }
             book.persistLocalUri(uri)
+            book.save()
         } catch (error: Throwable) {
             book.removeLocalUriCache()
             throw error

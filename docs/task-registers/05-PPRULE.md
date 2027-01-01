@@ -1,11 +1,13 @@
 ## 第五类专属编号158｜本地书籍失效恢复与错误呈现（进行中，2027-01-02）
 
-- 基于 main `604f62eab22894a148848c6ae4c6dd24ec49e964`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
+- 基于 main `959a6b6b17a2c42972f2d6f6ca62f8f1e30ee5ea`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
 - 已确认的生产缺口：TXT/UMD 通过 `LocalBook.getBookInputStream()` 恢复失效源文件；EPUB/MOBI 通过 `BookHelp.getBookPFD()`，PDF 自己打开 descriptor，绕过同一恢复策略。另 `LocalBook.getContent()` 把读取异常返回为普通字符串，EPUB `BookHelp.readContent()` 会将非空字符串写入正文缓存；取消异常也会被宽泛 catch 转换。压缩包恢复使用 `firstOrNull()`，多个候选时可能静默选错。
 - 本次已落源码改动：抽出 stream/PFD 共用的缺失文件恢复判定；`BookHelp.getBookPFD()` 委托 `LocalBook.getBookPFD()`，因此 EPUB/MOBI 与 PDF 共用同一恢复入口；失效 runtime URI 被清除后重新执行配置目录唯一定位，再尝试压缩包恢复；压缩包定位唯一 basename 匹配，包内成员精确 basename 并拒绝多个候选。读取异常记录后抛出（`CancellationException` 原样传播），不再作为正文返回。继续审查发现 `Book.getLocalUri()` 的快速探测把所有异常都 `.getOrNull()` 吞掉，SAF 权限撤销或 Provider 临时故障也会触发 basename 回退，可能把不同文件误认成原书；现改为仅对明确的缺失文件错误回退，权限/取消/其他 Provider 错误原样传播；未定位到文件时不缓存旧 URI，使后续调用可重新发现迟到/移动文件。`Uri.inputStream` / `toReadPfd` 的 null provider 返回显式转为 `FileNotFoundException`。新增 PFD 重新定位、重复压缩包、EPUB 失败不缓存、权限/取消分类和迟到文件重新发现 Android instrumentation 回归源码。
-- 本轮新增：`LocalBookShelfActivity` 提供 SAF 多文件导入和本地书架；导入时保留 content URI 为 `bookUrl`，持久化读取授权，调用现有 `LocalBook.upBookInfo/getChapterList` 并写入现有 `bookDao/bookChapterDao`；`MyActivity` 增加本地书籍入口，`SourceBookActivity` 增加 localTag 目录读取分支。仅覆盖 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；压缩包导入未接入。源码未编译/运行，不能视为导入功能已通过。\n- 本轮追加：`SourceChapterActivity` 的本地入口优先读取已持久化目录（缺失时重新解析并保存），本地章节通过 `BookHelp.getContent` 和 Legado `ContentProcessor` 处理后进入既有 Canvas/分页/朗读/进度路径；本地书籍跳过在线 ReadingEngine 与批量预取。替换导入同一 `bookUrl` 前先清理旧格式解析器/描述符缓存。\n- 尚未闭环：尚未实现用户主动 SAF 重新选择文件及跨进程持久 URI 映射；压缩包导入未接入；尚需逐格式确认失败状态提示、重新定位后缓存/解析器重置及阅读进度、章节/书签身份保持。不得将本编号标记完成。
+- 本轮新增：`LocalBookShelfActivity` 提供 SAF 多文件导入和本地书架；导入时保留 content URI 为 `bookUrl`，持久化读取授权，调用现有 `LocalBook.upBookInfo/getChapterList` 并写入现有 `bookDao/bookChapterDao`；`MyActivity` 增加本地书籍入口，`SourceBookActivity` 增加 localTag 目录读取分支。仅覆盖 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；压缩包导入未接入。源码未编译/运行，不能视为导入功能已通过。\n- 本轮追加：`SourceChapterActivity` 的本地入口优先读取已持久化目录（缺失时重新解析并保存），本地章节通过 `BookHelp.getContent` 和 Legado `ContentProcessor` 处理后进入既有 Canvas/分页/朗读/进度路径；本地书籍跳过在线 ReadingEngine 与批量预取。替换导入同一 `bookUrl` 前先清理旧格式解析器/描述符缓存。\n- 本轮追加：`BookLocalUriExtensions` 增加 SHA-256(bookUrl) 键控的 SharedPreferences 持久 URI 映射，`Book.getLocalUri()` 在原始 bookUrl 之前优先验证映射；映射明确缺失才清除，SAF 权限撤销/Provider 错误不误判。书架增加“重新选择文件”，仅允许同扩展名；清理旧解析器/描述符后重新解析，章节 URL、标题、序号、卷标及字节范围全部一致才保存映射，否则拒绝绑定。新增跨运行时缓存清空后的持久映射 instrumentation 回归源码，NOT RUN。
+- 本地章节已通过 `BookHelp.getContent` + Legado `ContentProcessor` 进入现有 Canvas 阅读/分页/进度/朗读路径；本地链跳过在线 ReadingEngine 与批量预取。
+- 尚未闭环：压缩包文件导入、EPUB/PDF/MOBI/UMD 图片/资源在 Canvas 中的完整呈现、文件权限丢失和替换的设备级 SAF 验收及所有格式端到端测试仍未完成。不得将本编号标记完成。
 - 验证：新增 instrumentation 源码未运行；Kotlin 编译、Gradle/JUnit、Android instrumentation/API28/API35、真实 SAF provider 均 NOT RUN。未访问服务器/外部网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据。
-- 下一步：当前本地正文已进入 Canvas，但 SAF 重新选择与持久 URI 映射仍缺失；通用 `HandleFileActivity` 只返回 URI，不更新 Book 身份。需先确认本地书籍实际 UI 入口，再接入 SAF 重新选择与 parser/cache reset，保留 bookUrl/章节/书签/阅读进度；补齐 TXT/EPUB/PDF/MOBI/压缩包恢复回归。
+- 下一步：补齐压缩包导入和本地格式图片/资源锚点映射，随后为 TXT/EPUB/PDF/MOBI/AZW/UMD/压缩包建立解析、Canvas 正文、进度/书签保持及 SAF 失效/重新选择的回归覆盖。
 
 ---
 ## 第五类专属编号157｜本地书籍 URI 回退查找的同名文件歧义保护（2027-01-02）
