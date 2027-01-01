@@ -12,10 +12,12 @@ import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isMobi
 import io.legado.app.help.book.isPdf
+import io.legado.app.help.book.isUmd
 import io.legado.app.help.config.AppConfig
 import io.legado.app.model.localBook.EpubFile
 import io.legado.app.model.localBook.MobiFile
 import io.legado.app.model.localBook.PdfFile
+import io.legado.app.model.localBook.UmdFile
 import io.legado.app.utils.BitmapUtils
 import io.legado.app.utils.SvgUtils
 import io.legado.app.utils.toastOnUi
@@ -164,11 +166,12 @@ object ImageProvider {
             val vFile = BookHelp.getImage(book, src)
             if (!BookHelp.isImageExist(book, src)) {
                 when {
-                    book.isEpub || book.isPdf || book.isMobi -> {
+                    book.isEpub || book.isPdf || book.isMobi || book.isUmd -> {
                         BookHelp.cacheLocalImage(book, src) {
                             when {
                                 book.isEpub -> EpubFile.getImage(book, src)
                                 book.isPdf -> PdfFile.getImage(book, src)
+                                book.isUmd -> UmdFile.getImage(book, src)
                                 else -> MobiFile.getImage(book, src)
                             }
                         }

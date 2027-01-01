@@ -65,4 +65,25 @@ class SourceChapterLocalBookContractTest {
         assertTrue(resolver.contains("MessageDigest.getInstance(\"SHA-256\")"))
         assertTrue(resolver.contains("localUriMappingPreferences.getString"))
     }
+    @Test
+    fun localCanvasPreservesImageAnchorsOnlyWhenBookContentKeepsExactTextIdentity() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
+        val chapterLoad = reader.substringAfter("private fun loadChapterAt(")
+            .substringBefore("private fun scheduleBatchPrefetch(")
+        assertTrue(chapterLoad.contains("CssChapterContentParser().parseRenderedContent"))
+        assertTrue(chapterLoad.contains("val imageAnchorsPreserved = processedText == parsedContent.text"))
+        assertTrue(chapterLoad.contains("imageAnchors = if (imageAnchorsPreserved) parsedContent.imageAnchors else emptyList()"))
+        assertTrue(chapterLoad.contains("imageAnchorsComplete = parsedContent.imageAnchorsComplete && imageAnchorsPreserved"))
+
+        val preview = source.substringAfter("private fun showNativeReaderImagePreview(")
+            .substringBefore("private fun showNativeReaderImageActions(")
+        assertTrue(preview.contains("ImageProvider.cacheImage(book, localImageUrl, null)"))
+        assertTrue(preview.contains("nativeReaderImageUrl(column)"))
+
+        val provider = File("src/main/java/io/legado/app/model/ImageProvider.kt").readText()
+        assertTrue(provider.contains("book.isEpub || book.isPdf || book.isMobi || book.isUmd"))
+        assertTrue(provider.contains("book.isUmd -> UmdFile.getImage(book, src)"))
+    }
+
 }

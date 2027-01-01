@@ -2424,12 +2424,27 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         ?: error("本地章节身份无法唯一匹配")
                     val rawContent = BookHelp.getContent(localBook, storedChapter)
                         ?: error("本地章节正文为空或无法读取")
+                    val parsedContent = when (
+                        val parsed = CssChapterContentParser().parseRenderedContent(
+                            rawContent, storedChapter.url, storedChapter.title,
+                        )
+                    ) {
+                        is EngineResult.Success -> parsed.value
+                        is EngineResult.Failure -> error(parsed.message)
+                    }
                     val processed = ContentProcessor.get(localBook).getContent(
                         localBook, storedChapter, rawContent,
                     )
+                    val processedText = processed.toString()
+                    // Image offsets are UTF-16 positions in the parser's text snapshot.
+                    // BookContent replacements can change that snapshot, so only publish
+                    // anchors when the exact text identity survives processing.
+                    val imageAnchorsPreserved = processedText == parsedContent.text
                     EngineResult.Success(app.badcat.engine.ChapterContent(
                         title = processed.displayTitle?.takeIf { it.isNotBlank() } ?: storedChapter.title,
-                        text = processed.toString(),
+                        text = processedText,
+                        imageAnchors = if (imageAnchorsPreserved) parsedContent.imageAnchors else emptyList(),
+                        imageAnchorsComplete = parsedContent.imageAnchorsComplete && imageAnchorsPreserved,
                         bookContent = ProcessedBookContent(
                             sameTitleRemoved = processed.sameTitleRemoved,
                             textList = processed.textList.toList(),
@@ -4945,12 +4960,20 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerImagePreviewJob = lifecycleScope.launch {
             try {
                 val cachedImage = withContext(Dispatchers.IO) {
-                    val source = SourceHelp.getSource(expectedSourceId) as? LegadoBookSource
-                        ?: error("未找到当前书源")
                     val book = appDb.bookDao.getBook(expectedBookUrl)
                         ?: error("未找到当前小说")
-                    if (book.origin != expectedSourceId) error("当前小说与书源不匹配")
-                    ImageProvider.cacheImage(book, sourceExpression, source)
+                    if (book.origin != expectedSourceId) error("当前小说与当前阅读来源不匹配")
+                    if (expectedSourceId == BookType.localTag ||
+                        expectedSourceId.startsWith("${BookType.localTag}::")
+                    ) {
+                        if (!book.isLocal) error("本地图片资源对应的书籍不是本地书籍")
+                        val localImageUrl = nativeReaderImageUrl(column)
+                        ImageProvider.cacheImage(book, localImageUrl, null)
+                    } else {
+                        val source = SourceHelp.getSource(expectedSourceId) as? LegadoBookSource
+                            ?: error("未找到当前书源")
+                        ImageProvider.cacheImage(book, sourceExpression, source)
+                    }
                 }
                 currentCoroutineContext().ensureActive()
                 if (generation != readerImagePreviewGeneration || isFinishing || isDestroyed ||
