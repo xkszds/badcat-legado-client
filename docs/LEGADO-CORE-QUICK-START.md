@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- 第五类 #138 修复 PPRule 注释在 Jsoup DOM 解析前未剥离的问题：注释中的伪块标签曾被解析为真实节点并污染 Canvas 文本分隔；复用既有注释规则先清理再构建 DOM。该修复仅覆盖 #661 的一个已确认失败，其他第一层失败继续逐项定位；新 SHA 自动触发的第一层与 WebView E2E 结果待核实。
 - 第五类 #137 修复第一层 #171 暴露的 PPRule 文本投影首段重复缩进/尾部全角空格与命名锚点 id 重复；WAP 章节 URL 门禁同时拒绝页面/章节 fragment。第五类 #8 已确认 API28 模拟器 boot 成功，但 instrumentation 因 workflow 多行 script 中的反斜杠被当作 Gradle task `\\` 而未执行；API28/35 Gradle 命令改为单行，待新 SHA 重新验收。其余第一层失败仍在定位。
 - 第三类 #379 修复 HTTP response body 读取期间的取消关闭竞态：对照 pinned `OkHttpUtils.Call.await()`，取消 handler 只调用 `Call.cancel()`，Response 由回调线程通过 `response.use` 关闭；增加回归捕获取消 handler 异常并验证 socket 断开。新 SHA 第一层待运行。
 - #170 补齐 #169 的最后一个 Kotlin test compile 字面量转义：`finallyBlock` 清理断言中第二处 `$archiveKey` 改为 `\$archiveKey`。已检查该文件所有 `$` 用法，源码文本匹配项均显式转义。#169 SHA 的第一层运行按原状态保留；#170 新 SHA 自动触发最新第一层验证。

@@ -74,7 +74,11 @@ object HtmlFormatter {
      */
     private fun preserveDocumentAnchors(html: String?): String? {
         html ?: return null
-        val body = org.jsoup.Jsoup.parseBodyFragment(html).body()
+        // Remove comments before Jsoup builds the fragment tree. Otherwise markup
+        // inside a comment (for example a fake <p>) is parsed as real structure
+        // and can introduce separators or named anchors into the Canvas projection.
+        val commentFreeHtml = safePpRuleCommentRegex.replace(html, "")
+        val body = org.jsoup.Jsoup.parseBodyFragment(commentFreeHtml).body()
         body.select("[id]").toList().forEach { element ->
             val id = element.attr("id").trim()
             if (id.isNotEmpty()) {

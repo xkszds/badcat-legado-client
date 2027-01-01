@@ -1,3 +1,12 @@
+# 第五类专属编号138｜PPRule 注释预清理，阻止注释标记污染 DOM 投影（2027-01-02）
+
+- 第一层 #661 的 HtmlFormatterTest.ppruleCommentsAreRemovedBeforeTheirMarkupCanCreateBlockSeparators 实际失败：注释中的伪段落标签在注释剥离前被 Jsoup.parseBodyFragment 解析，错误地产生正文块分隔符。
+- 修复：preserveDocumentAnchors 在建立 DOM 前先使用既有 PPRule 注释规则剥离闭合/未闭合注释；随后才解析并投影真实元素 id。保留后续 formatText 清理步骤，不改变真实正文块、链接、图片或锚点语义。
+- 复用现有失败回归覆盖注释中伪段落不生成 Canvas 分隔符；没有删除测试或放宽断言。
+- 本次只处理已由失败栈与生产调用顺序确认的根因。第一层 #661 其余失败仍需逐项审查，不能将本修复描述为 22 项失败全部解决。API28/35 WebView E2E 仍以精确 SHA 的运行结果为准。
+- 未访问停用服务器/外部网页，未修改原版 APK/DEX/原始数据或 CI workflow；未启动第二层验收。下一编号139。
+
+---
 # 第五类专属编号137｜PPRule 文本投影缩进、命名锚点与 WebView E2E 命令修复（2027-01-02）
 
 - 第一层 #171（SHA `2c7a27a`）的 `HtmlFormatterTest` 暴露 PPRule formatter 在先插入段落缩进后又执行首行缩进替换，导致首段重复缩进；尾部全角空格也未被清理。现调整归一化顺序，并将全角段落空格纳入尾部清理，保持连续换行/空白段落归一策略。
