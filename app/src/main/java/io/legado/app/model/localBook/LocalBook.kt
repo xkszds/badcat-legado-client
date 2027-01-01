@@ -21,6 +21,7 @@ import io.legado.app.exception.NoStackTraceException
 import androidx.documentfile.provider.DocumentFile
 import androidx.core.net.toUri
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -60,24 +61,53 @@ object LocalBook {
         result.getOrNull()?.let { return it }
         val readError = result.exceptionOrNull()
             ?: FileNotFoundException("${uri.path} 文件不存在")
+        if (recoverMissingLocalBookFile(book, uri, readError)) {
+            return getBookInputStream(book)
+        }
+        throw FileNotFoundException("${uri.path} 文件不存在").apply {
+            addSuppressed(readError)
+        }
+    }
+
+    /**
+     * Opens a random-access descriptor using the same missing-file recovery policy as streams.
+     * Permission revocation and cancellation are not treated as a missing file.
+     */
+    fun getBookPFD(book: Book): android.os.ParcelFileDescriptor {
+        val uri = book.getLocalUri()
+        try {
+            val descriptor = if (uri.isContentScheme()) {
+                appCtx.contentResolver.openFileDescriptor(uri, "r")
+            } else {
+                ParcelFileDescriptor.open(
+                    File(uri.path ?: throw FileNotFoundException("本地书籍文件路径为空")),
+                    ParcelFileDescriptor.MODE_READ_ONLY,
+                )
+            }
+            return descriptor ?: throw FileNotFoundException("无法打开本地书籍文件：${uri}")
+        } catch (error: Exception) {
+            if (recoverMissingLocalBookFile(book, uri, error)) return getBookPFD(book)
+            throw FileNotFoundException("${uri.path} 文件不存在").apply {
+                addSuppressed(error)
+            }
+        }
+    }
+
+    private fun recoverMissingLocalBookFile(book: Book, uri: Uri, error: Throwable): Boolean {
         if (!isMissingLocalBookFile(
                 isContentUri = uri.isContentScheme(),
                 localFileExists = uri.path?.let(::File)?.exists() == true,
-                error = readError,
+                error = error,
             )
-        ) {
-            throw readError
-        }
+        ) throw error
+
         book.removeLocalUriCache()
         val archiveUri = book.getArchiveUri()
         if (archiveUri != null) {
             restoreArchiveBookFile(book, archiveUri)
-            return getBookInputStream(book)
+            return true
         }
-        if (LocalBookWebDavRecovery.download(book)) return getBookInputStream(book)
-        throw FileNotFoundException("${uri.path} 文件不存在").apply {
-            addSuppressed(readError)
-        }
+        return LocalBookWebDavRecovery.download(book)
     }
 
     fun getLastModified(book: Book): Result<Long> = runCatching {
@@ -108,9 +138,13 @@ object LocalBook {
             book.isMobi -> MobiFile.getContent(book, chapter)
             else -> TextFile.getContent(book, chapter)
         }
+    } catch (error: CancellationException) {
+        throw error
     } catch (error: Exception) {
-        AppLog.put("获取本地书籍内容失败\n${error.localizedMessage}", error)
-        "获取本地书籍内容失败\n${error.localizedMessage}"
+        AppLog.put("获取本地书籍内容失败\\n${error.localizedMessage}", error)
+        throw NoStackTraceException("获取本地书籍内容失败：${error.localizedMessage}").also {
+            it.initCause(error)
+        }
     }
 
     fun getImage(book: Book, href: String): InputStream? = when {
@@ -145,10 +179,17 @@ object LocalBook {
     }
     internal fun restoreArchiveBookFile(book: Book, archiveUri: Uri) {
         val archiveFile = FileDoc.fromUri(archiveUri, false)
-        val extracted = ArchiveUtils.deCompress(
+        val matches = ArchiveUtils.deCompress(
             archiveFile,
             filter = { it.contains(book.originName) },
-        ).firstOrNull() ?: throw NoStackTraceException("压缩包中未找到书籍文件：${book.originName}")
+        ).toList()
+        val extracted = when (matches.size) {
+            0 -> throw NoStackTraceException("压缩包中未找到书籍文件：${book.originName}")
+            1 -> matches.single()
+            else -> throw NoStackTraceException(
+                "压缩包中存在多个匹配的书籍文件：${book.originName}，无法安全恢复，请重新选择文件"
+            )
+        }
         clear(book.bookUrl)
         val restoredUri = saveBookFile(FileInputStream(extracted), book.originName)
         book.cacheLocalUri(restoredUri)

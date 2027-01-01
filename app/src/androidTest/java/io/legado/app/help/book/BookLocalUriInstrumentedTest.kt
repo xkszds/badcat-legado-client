@@ -178,6 +178,37 @@ class BookLocalUriInstrumentedTest {
     }
 
     @Test
+    fun localContentReadFailureIsNotReturnedAsCacheableChapterText() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = File(context.cacheDir, "invalid-local-${System.nanoTime()}.epub")
+            .apply { writeText("not a valid EPUB archive") }
+        val book = localBook(file.absolutePath, file.name)
+        val chapter = BookChapter(
+            url = "invalid-chapter",
+            title = "第一章",
+            bookUrl = book.bookUrl,
+            index = 0,
+        )
+        try {
+            var failure: Throwable? = null
+            try {
+                BookHelp.getContent(book, chapter)
+            } catch (error: Throwable) {
+                failure = error
+            }
+            assertTrue("failed local reads must surface as failures, not body text",
+                failure is NoStackTraceException)
+            assertTrue(failure?.message?.contains("获取本地书籍内容失败") == true)
+            assertFalse("failed EPUB content must not enter the chapter cache",
+                BookHelp.hasContent(book, chapter))
+        } finally {
+            book.removeLocalUriCache()
+            BookHelp.clearCache(book)
+            file.delete()
+        }
+    }
+
+    @Test
     fun localFileTypePredicatesAndNonLocalGuardMatchPinnedIdentity() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val txt = File(context.cacheDir, "type-" + System.nanoTime() + ".txt")

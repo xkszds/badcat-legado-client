@@ -1,3 +1,13 @@
+## 第五类专属编号158｜本地书籍失效恢复与错误呈现（进行中，2027-01-02）
+
+- 基于 main `101fe8dba060e497664cd833eeebe134a8025bc7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
+- 已确认的生产缺口：TXT/UMD 通过 `LocalBook.getBookInputStream()` 恢复失效源文件；EPUB/MOBI 通过 `BookHelp.getBookPFD()`，PDF 自己打开 descriptor，绕过同一恢复策略。另 `LocalBook.getContent()` 把读取异常返回为普通字符串，EPUB `BookHelp.readContent()` 会将非空字符串写入正文缓存；取消异常也会被宽泛 catch 转换。压缩包恢复使用 `firstOrNull()`，多个候选时可能静默选错。
+- 本次已落源码改动：抽出 stream/PFD 共用的缺失文件恢复判定；新增 `LocalBook.getBookPFD()` 并让 PDF 使用统一入口；读取异常改为记录后抛出（`CancellationException` 原样传播），不再作为正文返回；压缩包候选多于一个时明确拒绝恢复。新增 EPUB 失败读取不得进入 BookHelp 正文缓存的 Android instrumentation 回归源码。
+- 尚未闭环：尚未找到并接入可让用户主动 SAF 重新选择源文件的生产 UI；尚需逐格式确认失败状态提示、重新定位后缓存/解析器重置及阅读进度、章节/书签身份保持。不得将本编号标记完成。
+- 验证：新增 instrumentation 源码未运行；Kotlin 编译、Gradle/JUnit、Android instrumentation/API28/API35、真实 SAF provider 均 NOT RUN。未访问服务器/外部网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据。
+- 下一步：追踪本地书籍导入/阅读 Activity 的 owner 与 SAF result 生命周期，接入显式重新定位，并补充 TXT/EPUB/PDF/MOBI/压缩包恢复回归。
+
+---
 ## 第五类专属编号157｜本地书籍 URI 回退查找的同名文件歧义保护（2027-01-02）
 
 - 基于 main `12238b922603c04e4eadbb6dd3c47e21ee5f215a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

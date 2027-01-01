@@ -11,14 +11,11 @@ import androidx.core.graphics.createBitmap
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
-import io.legado.app.help.book.getLocalUri
+import io.legado.app.help.book.BookHelp
 import io.legado.app.utils.BitmapUtils
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.SystemUtils
-import io.legado.app.utils.isContentScheme
 import io.legado.app.utils.printOnDebug
-import splitties.init.appCtx
-import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.ceil
@@ -144,12 +141,7 @@ class PdfFile(var book: Book) : AutoCloseable {
      */
     private fun readPdf(): PdfRenderer? {
         closePdf()
-        val uri = book.getLocalUri()
-        val descriptor = if (uri.isContentScheme()) {
-            appCtx.contentResolver.openFileDescriptor(uri, "r")
-        } else {
-            ParcelFileDescriptor.open(File(uri.path!!), ParcelFileDescriptor.MODE_READ_ONLY)
-        } ?: return null
+        val descriptor = BookHelp.getBookPFD(book)
         return try {
             PdfRenderer(descriptor).also {
                 fileDescriptor = descriptor

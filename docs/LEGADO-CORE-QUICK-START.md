@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #158 修复本地文件恢复链的首批缺口：EPUB/MOBI 随机访问描述符与 TXT/UMD 共用缺失文件恢复策略；PDF 改用统一描述符入口；读取异常不再伪装成正文，避免 EPUB read-through cache 污染；压缩包存在多个同名候选时 fail-closed。新增 Android instrumentation 回归源码，NOT RUN。用户主动重新选择文件的 UI/状态保留链仍在审查中，#158 未完成。
 - #157 修复本地书籍 URI 回退查找的同名误匹配：默认书籍目录/导入目录仍按原顺序优先，但每个被查询目录需在固定深度5、最多100个目录预算内确认唯一文件；出现两个同名文件或扫描不完整时明确拒绝，不再静默打开第一个错误文件。新增默认目录、导入目录重复 basename 拒绝及默认目录优先级 Android instrumentation 源码，NOT RUN。
 - #156 修复 EPUB 物化缓存身份碰撞：原 `downloadDir/epub/<originName>` 会让不同 SAF URI/本地书籍只因同名文件而共用 ZIP；书籍主键是 `bookUrl`，数据库只对 `name+author` 做唯一约束，并不保证 `originName` 唯一。现在以 `SHA-256(bookUrl)` 作为独立缓存文件名，清理保留集合也按同一身份键计算；旧 basename 缓存不做猜测式迁移，启动清理后由当前源文件重新物化。新增相同 basename、不同 URI 的缓存身份回归源码，NOT RUN。
 - #155 闭合 content-URI EPUB 归档缓存生命周期：`getEpubFile` 与失效清理共用进程级 owner 锁，替换通过 `AtomicFile` 完整发布；启动时依据当前书架 EPUB `originName` 清除孤儿归档。新增 Android instrumentation 回归覆盖失败替换保留旧文件、孤儿清理及 owner 锁互斥；未运行。固定上游 `clearInvalidCache` 会清理 epub 目录，当前 fork 原先缺少对应入口；本轮只补 EPUB 清理，不扩展到上游其他缓存/临时文件清理。
