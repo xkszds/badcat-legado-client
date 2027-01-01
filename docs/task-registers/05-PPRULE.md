@@ -1,3 +1,13 @@
+## 第五类专属编号156｜EPUB 同名文件缓存身份冲突与旧缓存兼容边界（2027-01-02）
+
+- 基于 main `ad40672b23b4fd8d976945cc75ae43616e3f3cfe`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 证据：`BookHelp.getEpubFile` 原以 `File(cacheDir, book.originName)` 为缓存键。`Book.bookUrl` 是本地书籍主键/持久身份；`originName` 是文件名/回退定位字段，不是唯一键。Room `books` 表仅有 `bookUrl` 主键和 `(name, author)` 唯一索引，没有 `originName` 唯一约束。测试夹具已明确使用 `Uri.fromFile(file).toString()` 作为 `bookUrl`、`file.name` 作为 `originName`；因此不同目录或 SAF provider 中 basename 相同、书名/作者不同的两本 EPUB 可以具有不同 `bookUrl`、相同 `originName`，缓存键会发生真实身份别名。`getLocalUri()` 的回退定位也按 `originName` 搜索目录树，属于单独的源文件恢复歧义，本条只修 EPUB 缓存键，不改变其既有上游定位策略。
+- 修复：新增 `EpubArchiveCache.cacheFileName(bookUrl)`，用 SHA-256 持久书籍身份生成确定性 `.epub` 缓存名；`getEpubFile` 和 `clearInvalidEpubCache` 的保留集合统一使用此键。不同 URI 即使 basename 相同也不再互相覆盖/读取；同一本书的 URI 运行时恢复不改变 `bookUrl`，因此缓存身份稳定。
+- 兼容性决策：不把旧 `<originName>` 缓存猜测迁移到新身份键。旧缓存无法证明属于哪一本同名 EPUB，迁移会把可能错误的 ZIP 固化到某本书名下；旧键由启动清理视为无效缓存删除，新缓存由当前 `getLocalUri()` 成功解析的源文件重新物化。EPUB 归档缓存属于可重建缓存，不改 Room schema、书籍主键、原始 SAF 授权或原版数据。
+- 回归源码：新增 Android instrumentation 覆盖相同 basename、不同 content URI 产生不同稳定缓存键；此前 #155 的原子写入、清理和锁互斥回归保留。测试未执行；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 SAF 双文件同名端到端均 NOT RUN。
+- 未访问服务器/外部小说网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据或项目总完成清单。下一编号157：单独审查 `getLocalUri()` 在多个配置目录中按 `originName` 回退查找时的同名歧义；不得把该问题与 EPUB 缓存键修复混为一谈。
+
+---
 ## 第五类专属编号155｜EPUB 归档物化缓存原子发布与失效清理生命周期（2027-01-02）
 
 - 基于 main `edd7e343f3b1c1dd4c7d66ab51eaba2c86f255ab`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -25,6 +25,21 @@ class EpubArchiveCacheInstrumentedTest {
     }
 
     @Test
+    fun differentLocalBookUrisWithTheSameOriginNameHaveDifferentCacheFiles() {
+        val firstBookUrl = "content://provider-a/document/42"
+        val secondBookUrl = "content://provider-b/document/42"
+        assertEquals(
+            EpubArchiveCache.cacheFileName(firstBookUrl),
+            EpubArchiveCache.cacheFileName(firstBookUrl),
+        )
+        assertFalse(
+            EpubArchiveCache.cacheFileName(firstBookUrl) ==
+                EpubArchiveCache.cacheFileName(secondBookUrl),
+        )
+        assertTrue(EpubArchiveCache.cacheFileName(firstBookUrl).endsWith(".epub"))
+    }
+
+    @Test
     fun failedReplacementRestoresThePreviouslyPublishedArchive() {
         val directory = newTempDirectory("epub-cache")
         val target = directory.resolve("sample.epub")

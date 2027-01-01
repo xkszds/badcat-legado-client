@@ -273,7 +273,7 @@ object BookHelp {
             return EpubArchiveCache.withLock {
                 val cacheDir = File(downloadDir, cacheEpubFolderName)
                 cacheDir.mkdirs()
-                val file = File(cacheDir, book.originName)
+                val file = File(cacheDir, EpubArchiveCache.cacheFileName(book.bookUrl))
                 val document = DocumentFile.fromSingleUri(appCtx, uri)
                     ?: throw IOException("文件不存在")
                 if (!file.exists() || document.lastModified() > book.latestChapterTime) {
@@ -290,15 +290,14 @@ object BookHelp {
     /** Remove materialized EPUB archives whose owning books have been deleted. */
     fun clearInvalidEpubCache() {
         EpubArchiveCache.withLock {
-            val retainedOriginNames = appDb.bookDao.all()
+            val retainedCacheNames = appDb.bookDao.all()
                 .asSequence()
-                .filter { it.isEpub }
-                .map { it.originName }
-                .filter { it.isNotBlank() }
+                .filter { it.isEpub && it.bookUrl.isNotBlank() }
+                .map { EpubArchiveCache.cacheFileName(it.bookUrl) }
                 .toSet()
             EpubArchiveCache.removeInvalid(
                 File(downloadDir, cacheEpubFolderName),
-                retainedOriginNames,
+                retainedCacheNames,
             )
         }
     }

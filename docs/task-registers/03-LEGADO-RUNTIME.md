@@ -1,3 +1,10 @@
+### 跨类别依赖索引｜第五类 PPRule #156（2027-01-02）
+
+- #156 将 content-URI EPUB 归档缓存键从非唯一 `originName` 改为 `SHA-256(bookUrl)`；同名但不同本地书籍身份不再共享缓存文件，失效清理也按相同身份键保留。
+- 不迁移旧 basename 缓存，因为无法证明同名文件缓存的来源归属；启动清理后按当前书籍源文件重建。新增 Android instrumentation 缓存键回归源码，未运行。
+- #157 另行审查 `getLocalUri()` 按 `originName` 的文件恢复搜索歧义；不属于本次缓存键变更范围。
+
+---
 ### 跨类别依赖索引｜第五类 PPRule #155（2027-01-02）
 
 - #155 将 content-URI EPUB 归档物化缓存从直接覆盖写入改为 `AtomicFile`，并用独立 `EpubArchiveCache` owner 锁串行化替换、`ZipFile` 打开与失效清理。
