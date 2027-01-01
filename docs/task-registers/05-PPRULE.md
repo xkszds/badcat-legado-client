@@ -1,6 +1,6 @@
 ## 第五类专属编号158｜本地书籍失效恢复与错误呈现（进行中，2027-01-02）
 
-- 基于 main `8c7242d43ff0c4c91365bee6d7952ba2480d3de8`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
+- 基于 main `c51ef8b41718593d2dca872064b9224c9bea5e65`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
 - 已确认的生产缺口：TXT/UMD 通过 `LocalBook.getBookInputStream()` 恢复失效源文件；EPUB/MOBI 通过 `BookHelp.getBookPFD()`，PDF 自己打开 descriptor，绕过同一恢复策略。另 `LocalBook.getContent()` 把读取异常返回为普通字符串，EPUB `BookHelp.readContent()` 会将非空字符串写入正文缓存；取消异常也会被宽泛 catch 转换。压缩包恢复使用 `firstOrNull()`，多个候选时可能静默选错。
 - 本次已落源码改动：抽出 stream/PFD 共用的缺失文件恢复判定；`BookHelp.getBookPFD()` 委托 `LocalBook.getBookPFD()`，因此 EPUB/MOBI 与 PDF 共用同一恢复入口；失效 runtime URI 被清除后重新执行配置目录唯一定位，再尝试压缩包恢复；压缩包定位唯一 basename 匹配，包内成员精确 basename 并拒绝多个候选。读取异常记录后抛出（`CancellationException` 原样传播），不再作为正文返回。继续审查发现 `Book.getLocalUri()` 的快速探测把所有异常都 `.getOrNull()` 吞掉，SAF 权限撤销或 Provider 临时故障也会触发 basename 回退，可能把不同文件误认成原书；现改为仅对明确的缺失文件错误回退，权限/取消/其他 Provider 错误原样传播；未定位到文件时不缓存旧 URI，使后续调用可重新发现迟到/移动文件。`Uri.inputStream` / `toReadPfd` 的 null provider 返回显式转为 `FileNotFoundException`。新增 PFD 重新定位、重复压缩包、EPUB 失败不缓存、权限/取消分类和迟到文件重新发现 Android instrumentation 回归源码。
 - 本轮新增：`LocalBookShelfActivity` 提供 SAF 多文件导入和本地书架；导入时保留 content URI 为 `bookUrl`，持久化读取授权，调用现有 `LocalBook.upBookInfo/getChapterList` 并写入现有 `bookDao/bookChapterDao`；`MyActivity` 增加本地书籍入口，`SourceBookActivity` 增加 localTag 目录读取分支。仅覆盖 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；压缩包导入未接入。源码未编译/运行，不能视为导入功能已通过。
