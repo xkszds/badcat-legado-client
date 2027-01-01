@@ -1,3 +1,13 @@
+# 第五类专属编号169｜第一层 app JVM 测试源码编译修复（2027-01-02）
+
+- 第一层 run #657 的 `:integration-contract:test` 与固定 Rhino artifact/source integrity 步骤均成功；随后 `:app:compileDebugUnitTestKotlin` 失败，日志给出 7 处 Kotlin 测试源码错误，尚未进入 app JVM unit tests。
+- `BadcatWapGeneratedRuleStoreTest.detail()` 中 `"第$it章"` 被 Kotlin 解析为变量 `it章`，改为 `"第${it}章"`，只修复字符串插值边界，不改变 fixture 章节标题。
+- `SourceChapterLocalBookContractTest` 补入实际使用的 `assertFalse` import；对源码契约中要匹配的生产字符串 `${source.name}` 与 `$archiveKey` 进行转义，避免测试文件把这些待检查的源码片段误当成自身变量插值。
+- 保留所有原有断言与测试类，不跳过/排除测试，不改变生产代码或行为。编译修复提交会命中第一层 app JVM 测试路径并自动重跑第一层；本轮只需追踪新 SHA，不触发第二层八类验收。
+- 日志另出现 OkHttp cancellation handler 的 `IllegalStateException: Unbalanced enter/exit`，但它不是此次编译失败的终止原因；若后续 JVM 测试运行阶段仍出现，将按独立失败堆栈追踪。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据。
+
+---
 # 第五类专属编号168｜修正 TCG 环境变量的 workflow YAML 层级（2027-01-02）
 
 - #167 提交后自动触发的 WebView workflow run #7 在 job 创建前即失败，GitHub Actions 未生成任何 job。复核 main 中的 YAML 发现 `env` 被放在 `with` 之后，导致 `api-level`、`target`、`script` 等原有 action inputs 错误嵌套在 `env` mapping 内，`with` 为空；因此 #7 没有验证 TCG 修复。

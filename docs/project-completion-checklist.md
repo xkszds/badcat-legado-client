@@ -1,3 +1,10 @@
+## 2027-01-02｜第五类 #169 修复第一层 app JVM 测试编译错误（实现记录，非验收结论）
+
+- 第一层 #657 的 integration-contract 与 Rhino 固定资产校验成功；app JVM test compile 报 7 处测试源码错误：`$it章` 字符串插值、`assertFalse` import 缺失、源码契约的 `${source.name}` / `$archiveKey` 被测试源码自身插值。
+- 已修正章节插值、补 import，并转义需匹配的生产源码字符串；保留全部测试与断言，不跳过/屏蔽测试。
+- 新提交触发第一层重跑；OkHttp cancellation handler `Unbalanced enter/exit` 仅作为日志中的潜在独立问题跟踪，不是本次 Kotlin 编译失败原因。
+- 本记录不是第一层通过结论。未访问停用服务器、未修改原版 APK/DEX/原始数据。
+
 ## 2027-01-02｜第五类 #168 修正 TCG workflow YAML 层级（实现记录，非验收结论）
 
 - #167 后的 run #7 在 job 创建前失败且无 jobs；原因是 `env` 插入在 `with` 后，导致 action inputs 错误嵌套。现 API28/35 step 均修正为 `uses` 后 `env`、再独立 `with`。

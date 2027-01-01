@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -227,7 +228,7 @@ class SourceChapterLocalBookContractTest {
         val archive = shelf.substringAfter("private fun importArchive(")
             .substringBefore("private fun sha256(")
         assertTrue(archive.contains("val entryFailures = mutableListOf<String>()"))
-        assertTrue(archive.contains("entryFailures += \"${source.name}："))
+        assertTrue(archive.contains("entryFailures += \"\${source.name}："))
         assertTrue(archive.contains("return LocalBookImportResult(imported, entryFailures)"))
         val outer = shelf.substringAfter("val failures = mutableListOf<String>()")
             .substringBefore("runOnUiThread")
@@ -297,7 +298,7 @@ class SourceChapterLocalBookContractTest {
         assertTrue(durableArchivePublish > extraction)
         assertTrue(release > durableArchivePublish)
         assertFalse(archive.contains("grant.retain()"))
-        assertTrue(archive.contains("local_book_archive_staging/$archiveKey"))
+        assertTrue(archive.contains("local_book_archive_staging/\$archiveKey"))
     }
 
 
@@ -325,7 +326,7 @@ class SourceChapterLocalBookContractTest {
             .substringBefore("private fun sha256(")
         val finallyBlock = archive.substringAfter("} finally {")
         assertTrue(finallyBlock.contains("local_book_archive_staging/$archiveKey"))
-        assertTrue(finallyBlock.contains("badcat_archive_import/$archiveKey"))
+        assertTrue(finallyBlock.contains("badcat_archive_import/\$archiveKey"))
         assertTrue(finallyBlock.contains("deleteRecursively()"))
     }
 
