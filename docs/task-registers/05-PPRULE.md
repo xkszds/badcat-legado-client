@@ -1,3 +1,13 @@
+# 第五类专属编号164｜XPath 失败诊断与水印块边界修复（2027-01-02）
+
+- 第一层 #654 的 1411 项 integration-contract 测试中，22 项 WAP analyzer 回归仍失败；补充诊断后确认 `XPathRuleEvaluator` 返回 `PARSE: XPath collection evaluation failed ... InputMismatchException: .`。当前错误消息未包含具体 XPath，故为 XPath collection/scalar 失败消息加入最多160字符的受限表达式片段，以定位 JsoupXpath 解析器实际收到的表达式；下一轮按日志中的表达式继续修复，不猜测根因。
+- 同轮发现 `watermarkMatchingDoesNotCrossSectionQuoteOrTableCellBoundaries` 失败：legacy suffix 正则在每个 block 独立 text run 内仍会删除以“载载...”开头的合法文本，导致把跨 section/blockquote/table-cell 的碎片误当作独立旧水印。现仅在 legacy suffix 前缀不是“载载...”时匹配；完整水印仍按同一 text run 匹配，且不跨 HTML block。已有用例同时覆盖同段 legacy suffix 清理和跨 block 正文保留。
+- 第五类 E2E push.paths 扩展监听 integration-contract 主源码，因为该模块是 WAP 规则运行时依赖；保留第一层触发和第二类手动触发边界。
+- 修复尚未提交/运行，不能宣称 22 项回归或水印边界已通过。此前第五类 #3 AndroidTest 全量编译通过，API28 正在执行；本次修复提交后会启动下一轮 API28/API35。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号163｜AndroidTest 编译错误与 WAP 诊断信息修复（2027-01-02）
 
 - #162 修复后，真实 Android instrumentation 编译继续暴露旧 AndroidTest 源码未随 API 变更同步的问题：CookieStoreBackendIsolationRule 内部类型被 public @Rule 暴露；HTML layout/spanned 测试将 nullable decoration/source-map offset 直接传给非空断言；MathML 测试存在同作用域重复 fractionParsed；图片 HTML fixture 缺少转义引号；ImageProvider 测试漏导入；archive copy 测试仍调用已统一命名的 persistLocalFileCopy 旧函数名。

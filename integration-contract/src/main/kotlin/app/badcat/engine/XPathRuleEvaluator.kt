@@ -106,7 +106,7 @@ object XPathRuleEvaluator {
                     } catch (error: Exception) {
                         EngineResult.Failure(
                             EngineErrorCode.PARSE,
-                            "XPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                            "XPath collection evaluation failed for '${rule.take(160).replace('\n', ' ')}': ${error.message ?: error::class.java.simpleName}",
                             error,
                         )
                     }
@@ -119,7 +119,7 @@ object XPathRuleEvaluator {
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
-                "XPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                "XPath collection evaluation failed for '${raw.take(160).replace('\n', ' ')}': ${error.message ?: error::class.java.simpleName}",
                 error,
             )
         }
@@ -147,7 +147,7 @@ object XPathRuleEvaluator {
     } catch (error: Exception) {
         EngineResult.Failure(
             EngineErrorCode.PARSE,
-            "XPath scalar string evaluation failed: ${error.message ?: error::class.java.simpleName}",
+            "XPath scalar string evaluation failed for '${expression.take(160).replace('\n', ' ')}': ${error.message ?: error::class.java.simpleName}",
             error,
         )
     }

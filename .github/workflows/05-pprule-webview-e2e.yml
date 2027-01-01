@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/05-pprule-webview-e2e.yml'
       - 'app/src/main/java/**'
+      - 'integration-contract/src/main/**'
+      - 'integration-contract/build.gradle.kts'
       - 'app/src/androidTest/**'
       - 'app/build.gradle.kts'
       - 'gradle/**'

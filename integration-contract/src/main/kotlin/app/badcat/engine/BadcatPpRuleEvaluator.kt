@@ -398,6 +398,7 @@ object BadcatPpRuleEvaluator {
     private fun sanitizeKnownNovelCopyNoise(root: Element, coroutineContext: CoroutineContext?) {
         val watermark = Regex("下{1,3}[\\s、，,·|丨]*载{2,}[\\s、，,·|丨]*纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
         val legacyWatermark = Regex("纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
+        val watermarkPrefixBeforeLegacySuffix = Regex("载{2,}[\\s、，,·|丨]*$")
         // HTML block-level elements split text runs so watermarks cannot be
         // synthesized across separate sections, quotations, cells, or containers.
         val blockNames = setOf(
@@ -455,9 +456,12 @@ object BadcatPpRuleEvaluator {
                     spans += Triple(textNode, spanStart, length)
                 }
             }
+            val legacyRanges = legacyWatermark.findAll(combined).filter { match ->
+                val prefix = combined.substring(0, match.range.first).takeLast(12)
+                !watermarkPrefixBeforeLegacySuffix.containsMatchIn(prefix)
+            }.map { it.range }
             val candidateRanges = (
-                watermark.findAll(combined).map { it.range } +
-                    legacyWatermark.findAll(combined).map { it.range }
+                watermark.findAll(combined).map { it.range } + legacyRanges
                 ).sortedBy { it.first }
             // The full watermark also contains the legacy suffix. Merge overlapping
             // matches before mutating nodes so no later removal uses stale offsets.
@@ -489,14 +493,9 @@ object BadcatPpRuleEvaluator {
                     }
                 }
             }
-            // Preserve exact legacy spellings as a conservative same-node fallback.
-            for (textNode in textNodes) {
-                coroutineContext?.ensureActive()
-                val cleaned = textNode.wholeText
-                    .replace("下载载载纵纵横横小小说说", "")
-                    .replace("纵纵横横小小说说", "")
-                if (cleaned != textNode.wholeText) textNode.text(cleaned)
-            }
+            // Exact full and legacy watermark spellings are handled by the run-scoped
+            // matches above. Do not strip a legacy suffix when it is preceded by the
+            // "载载..." tail of a watermark split across an HTML block boundary.
         }
     }
 
