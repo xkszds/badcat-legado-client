@@ -30,7 +30,22 @@ class SourceChapterLocalBookContractTest {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val prefetch = reader.substringAfter("private fun scheduleBatchPrefetch(")
-        assertTrue(prefetch.contains("if (sourceId == BookType.localTag) return"))
+        assertTrue(prefetch.contains("sourceId.startsWith(\"${BookType.localTag}::\")"))
+    }
+
+    @Test
+    fun archiveImportsPersistSourceAndCanRestoreIntoPrivateStorage() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        assertTrue(shelf.contains("ArchiveUtils.deCompress("))
+        assertTrue(shelf.contains("AppPattern.bookFileRegex.matches(entry)"))
+        assertTrue(shelf.contains("book.type = book.type or BookType.archive"))
+        assertTrue(shelf.contains("book.persistArchiveUri(uri)"))
+
+        val uriStore = File("src/main/java/io/legado/app/help/book/BookLocalUriExtensions.kt").readText()
+        assertTrue(uriStore.contains("localUriMappingPreferences.getString(\"archive_\""))
+        val localBook = File("src/main/java/io/legado/app/model/localBook/LocalBook.kt").readText()
+        assertTrue(localBook.contains("File(appCtx.filesDir, \"local_books\")"))
+        assertTrue(localBook.contains("book.persistLocalUri(restoredUri)"))
     }
 
     @Test
