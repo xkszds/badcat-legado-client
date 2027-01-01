@@ -1,3 +1,13 @@
+# 第五类专属编号137｜PPRule 文本投影缩进、命名锚点与 WebView E2E 命令修复（2027-01-02）
+
+- 第一层 #171（SHA `2c7a27a`）的 `HtmlFormatterTest` 暴露 PPRule formatter 在先插入段落缩进后又执行首行缩进替换，导致首段重复缩进；尾部全角空格也未被清理。现调整归一化顺序，并将全角段落空格纳入尾部清理，保持连续换行/空白段落归一策略。
+- PPRule 安全片段把普通元素 `id` 投影为紧邻元素前的命名锚点后，移除原元素的 `id` 属性，避免链接元素同时保留 id/name 两套目标而破坏标准 href 投影；已有同值 `a[name]` 不重复插入。
+- WAP 章节 URL 门禁现在同时拒绝页面 URL 和章节 URL 中的 fragment，修复原测试明确覆盖的带 fragment 页面 URL 被错误接受问题。
+- 第五类 #8 API 28 模拟器已成功 boot；instrumentation 未执行，失败根因为 emulator-runner 将多行 script 分行执行，Gradle 命令末尾的反斜杠被当作独立 task `\\`。API28/35 的 Gradle instrumentation 命令改为单行；保留原 task、class filter 和所有测试。
+- 本次修改不代表 PPRule/Canvas 或真实 WebView E2E 已通过；其他第一层失败继续逐项排查。未访问停用服务器/外部网站，未修改原版 APK/DEX/原始数据，未触发第二层八类验收。
+
+---
+
 # 第五类专属编号170｜补齐归档 staging 契约中的字面量转义（2027-01-02）
 
 - #169 提交后的复核发现 `SourceChapterLocalBookContractTest` 还有一处 `finallyBlock.contains("local_book_archive_staging/$archiveKey")` 未转义；此前同一文件的首处已修正，但 Kotlin `String.replace` 只替换首个匹配。该处会再次被 Kotlin 当成测试变量引用。

@@ -635,3 +635,11 @@ The Android runtime and source integration are implemented but have not yet been
 - 图片缓存文件身份继续由每本书缓存目录与完整 sourceExpression 派生；下载互斥锁现在也按该书籍图片绝对路径区分，避免不同书籍/不同请求表达式误共享锁。
 - 全量清理、单书清理、单图片删除、写入和缓存目录迁移均推进对应 generation；请求在等待锁前捕获 snapshot、获锁后复核、网络/解码完成后再次确认，旧请求不能在清理后重新开始或回写。
 - 以上是当前源码与回归源码审查，不是原版 DEX 证据，不代表 Kotlin/JUnit、Android 或真实图片请求已经运行通过。
+
+
+## 2027-01-02｜第五类 #137 PPRule formatter 与 WAP URL 边界回归
+
+- 第一层 #171 的 app JVM 报告确认 PPRule formatter 首段重复缩进、尾部全角空格残留，以及 id-bearing anchor 保留重复 id 导致输出不符合 Canvas 命名锚点契约。修复格式化顺序、尾空白字符集，并在生成 named-anchor marker 后移除原元素 id。
+- WAP chapter URL policy 的现有 fragment 拒绝测试失败；原因是安全 URI 解析只检查了 target fragment，页面 URL（base）fragment 未拒绝。现在两个 URI 都在 safeUri 阶段拒绝 fragment。
+- WebView E2E #8 API28 emulator boot 成功；随后 Gradle 把 script 末尾反斜杠解析为 task 名 `\\`，instrumentation 未执行。API28/35 改为单行 Gradle 命令，待重新运行验证。
+- 源码/测试契约修改本身不构成运行时验收；最新 SHA 的第一层和第五类 E2E 结果待查。

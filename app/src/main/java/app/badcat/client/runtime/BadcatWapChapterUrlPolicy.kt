@@ -18,6 +18,7 @@ internal object BadcatWapChapterUrlPolicy {
         URI(raw).also {
             require(it.scheme.equals("http", true) || it.scheme.equals("https", true))
             require(!it.host.isNullOrBlank() && it.rawUserInfo == null)
+            require(it.rawFragment == null)
         }
     }.getOrNull()
 

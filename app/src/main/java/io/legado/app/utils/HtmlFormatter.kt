@@ -27,7 +27,7 @@ object HtmlFormatter {
     private val optionPattern = Regex("\\s*,\\s*(?=\\{)")
     private val indent1Regex = "\\s*\\n+\\s*".toRegex()
     private val indent2Regex = "^[\\n\\s]+".toRegex()
-    private val lastRegex = "[\\n\\s]+$".toRegex()
+    private val lastRegex = "[\\n\\s　]+$".toRegex()
 
     private fun normalizeEscapedLineBreaks(text: String) = text
         .replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
@@ -47,8 +47,8 @@ object HtmlFormatter {
         html ?: return ""
         return normalizeEscapedLineBreaks(html).replace(nbspRegex, " ").replace(espRegex, " ")
             .replace(noPrintRegex, "").replace(commentStripRegex, "").replace(blockWrapRegex, "\n")
-            .replace(otherRegex, "").replace(indent1Regex, "\n$paragraphIndent")
-            .replace(indent2Regex, paragraphIndent).replace(lastRegex, "")
+            .replace(otherRegex, "").replace(indent2Regex, paragraphIndent)
+            .replace(indent1Regex, "\n$paragraphIndent").replace(lastRegex, "")
     }
 
     fun formatKeepImg(html: String?, redirectUrl: URL? = null): String =
@@ -77,10 +77,15 @@ object HtmlFormatter {
         val body = org.jsoup.Jsoup.parseBodyFragment(html).body()
         body.select("[id]").toList().forEach { element ->
             val id = element.attr("id").trim()
-            if (id.isNotEmpty() && !(element.normalName() == "a" && element.attr("name") == id)) {
-                val anchor = org.jsoup.nodes.Element(org.jsoup.parser.Tag.valueOf("a"), "")
-                    .attr("name", id)
-                element.before(anchor)
+            if (id.isNotEmpty()) {
+                if (!(element.normalName() == "a" && element.attr("name") == id)) {
+                    val anchor = org.jsoup.nodes.Element(org.jsoup.parser.Tag.valueOf("a"), "")
+                        .attr("name", id)
+                    element.before(anchor)
+                }
+                // The named marker is now the canonical target. Leaving id on an
+                // anchor element duplicates the target and changes the retained href markup.
+                element.removeAttr("id")
             }
         }
         return body.html()
