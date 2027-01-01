@@ -18,7 +18,7 @@ internal object LocalBookUriStore {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(key(bookUrl), null)
             ?.takeIf(String::isNotBlank)
-            ?.let(Uri::parse)
+            ?.let { Uri.parse(it) }
 
     fun put(context: Context, bookUrl: String, uri: Uri) {
         check(bookUrl.isNotBlank()) { "bookUrl identity must not be blank" }
