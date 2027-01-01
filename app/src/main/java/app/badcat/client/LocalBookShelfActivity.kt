@@ -15,6 +15,8 @@ import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.help.book.cacheLocalUri
+import io.legado.app.help.book.persistLocalUri
+import io.legado.app.help.book.removeLocalUriCache
 import io.legado.app.model.localBook.LocalBook
 import java.util.concurrent.Executors
 
@@ -25,6 +27,7 @@ import java.util.concurrent.Executors
 class LocalBookShelfActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var rows: LinearLayout
+    private var pendingReplacementBookUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +69,24 @@ class LocalBookShelfActivity : Activity() {
     @Deprecated("Uses the platform SAF result contract for compatibility with the current Activity host")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_RESELECT) {
+            val targetBookUrl = pendingReplacementBookUrl
+            pendingReplacementBookUrl = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || targetBookUrl.isNullOrBlank() || uri == null || data == null) return
+            worker.execute {
+                val result = runCatching { replaceLocalFile(targetBookUrl, uri, data.flags) }
+                runOnUiThread {
+                    refreshShelf()
+                    val message = result.fold(
+                        { "文件位置已更新，书籍身份与目录保持不变" },
+                        { "重新选择失败：${it.localizedMessage ?: it.javaClass.simpleName}" },
+                    )
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                }
+            }
+            return
+        }
         if (requestCode != REQUEST_IMPORT || resultCode != RESULT_OK || data == null) return
         val uris = buildList {
             data.clipData?.let { clip ->
@@ -90,6 +111,59 @@ class LocalBookShelfActivity : Activity() {
                 }
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    private fun pickReplacement(bookUrl: String) {
+        pendingReplacementBookUrl = bookUrl
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }, REQUEST_RESELECT)
+    }
+
+    private fun replaceLocalFile(bookUrl: String, uri: Uri, resultFlags: Int) {
+        val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+        require(readFlag != 0) { "文件提供方未授予读取权限" }
+        contentResolver.takePersistableUriPermission(uri, readFlag)
+        val book = appDb.bookDao.getBook(bookUrl)?.takeIf { it.isLocal }
+            ?: error("本地书籍记录不存在")
+        val selectedExtension = displayName(uri).substringAfterLast('.', "").lowercase()
+        val originalExtension = book.originName.substringAfterLast('.', "").lowercase()
+        require(selectedExtension == originalExtension) {
+            "所选文件格式与原书不一致，请选择 .${originalExtension} 文件"
+        }
+        val oldChapters = appDb.bookChapterDao.getChapterList(bookUrl)
+        LocalBook.clear(bookUrl)
+        book.cacheLocalUri(uri)
+        try {
+            val parsed = LocalBook.getChapterList(book)
+            require(parsed.isNotEmpty()) { "所选文件没有可读取的章节" }
+            parsed.forEach { it.bookUrl = bookUrl }
+            if (oldChapters.isNotEmpty()) {
+                val sameCatalog = oldChapters.size == parsed.size &&
+                    oldChapters.zip(parsed).all { (old, fresh) ->
+                        old.bookUrl == fresh.bookUrl &&
+                            old.index == fresh.index &&
+                            old.url == fresh.url &&
+                            old.title == fresh.title &&
+                            old.isVolume == fresh.isVolume &&
+                            old.start == fresh.start &&
+                            old.end == fresh.end
+                    }
+                require(sameCatalog) {
+                    "所选文件目录与原书不一致，为保护阅读进度和书签，未替换文件位置"
+                }
+            } else {
+                appDb.bookDao.replace(book, book, parsed)
+            }
+            book.persistLocalUri(uri)
+        } catch (error: Throwable) {
+            book.removeLocalUriCache()
+            throw error
+        } finally {
+            LocalBook.clear(bookUrl)
         }
     }
 
@@ -161,7 +235,8 @@ class LocalBookShelfActivity : Activity() {
             return
         }
         books.forEach { book ->
-            rows.addView(Button(this).apply {
+            val item = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            item.addView(Button(this).apply {
                 text = buildString {
                     append(book.name)
                     append("\n").append(book.author.ifBlank { book.originName })
@@ -175,7 +250,12 @@ class LocalBookShelfActivity : Activity() {
                         putExtra(SourceBookActivity.EXTRA_BOOK_NAME, book.name)
                     })
                 }
-            }, LinearLayout.LayoutParams(-1, dp(76)).apply { bottomMargin = dp(8) })
+            }, LinearLayout.LayoutParams(0, dp(76), 1f))
+            item.addView(Button(this).apply {
+                text = "重新选择文件"
+                setOnClickListener { pickReplacement(book.bookUrl) }
+            }, LinearLayout.LayoutParams(dp(116), dp(76)))
+            rows.addView(item, LinearLayout.LayoutParams(-1, dp(76)).apply { bottomMargin = dp(8) })
         }
     }
 
@@ -188,6 +268,7 @@ class LocalBookShelfActivity : Activity() {
 
     companion object {
         private const val REQUEST_IMPORT = 7601
+        private const val REQUEST_RESELECT = 7602
         private val SUPPORTED_EXTENSIONS = setOf("txt", "epub", "pdf", "mobi", "azw", "azw3", "umd")
     }
 }
