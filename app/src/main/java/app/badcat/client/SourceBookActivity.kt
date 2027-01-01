@@ -1105,9 +1105,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 )
                 val clickScript = column.click?.takeIf(String::isNotBlank)
                     ?: clickAnchor.imageClickScript
-                if (!clickScript.isNullOrBlank()) {
+                if (!isLocalReaderBookSource(sourceId) && !clickScript.isNullOrBlank()) {
                     executeImageClickScript(clickAnchor.copy(imageClickScript = clickScript))
                 } else {
+                    // Local books have no BookSource Rhino context. Treat a local image
+                    // click as an image preview instead of invoking a source-only script.
                     // Resolve through ImageProvider with the complete expression so URL
                     // headers/body/method options are not lost in a plain-URL Glide request.
                     showNativeReaderImagePreview(column)

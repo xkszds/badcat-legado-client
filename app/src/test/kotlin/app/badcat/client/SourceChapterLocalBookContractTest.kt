@@ -151,4 +151,16 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun localImageClickDoesNotInvokeBookSourceRhinoScript() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val click = source.substringAfter("onImageClick = { column ->")
+            .substringBefore("onImagePreview = { column ->")
+        assertTrue(click.contains("if (!isLocalReaderBookSource(sourceId) && !clickScript.isNullOrBlank())"))
+        assertTrue(click.contains("executeImageClickScript(clickAnchor.copy(imageClickScript = clickScript))"))
+        assertTrue(click.contains("showNativeReaderImagePreview(column)"))
+    }
+
+
 }
