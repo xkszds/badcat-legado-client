@@ -300,4 +300,20 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archiveEntryLoopPropagatesCancellationAndInterruptionInsteadOfTreatingThemAsBadFiles() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val archive = shelf.substringAfter("private fun importArchive(")
+            .substringBefore("private fun sha256(")
+        val catchBlock = archive.substringAfter("} catch (error: Exception) {")
+            .substringBefore("entryFailures +=")
+        assertTrue(catchBlock.contains("Thread.currentThread().isInterrupted"))
+        assertTrue(catchBlock.contains("InterruptedException"))
+        assertTrue(catchBlock.contains("InterruptedIOException"))
+        assertTrue(catchBlock.contains("android.os.OperationCanceledException"))
+        assertTrue(catchBlock.contains("java.util.concurrent.CancellationException"))
+    }
+
+
 }

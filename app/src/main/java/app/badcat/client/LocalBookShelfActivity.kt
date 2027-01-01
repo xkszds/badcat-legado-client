@@ -441,7 +441,12 @@ class LocalBookShelfActivity : Activity() {
                     )
                     imported++
                 } catch (error: Exception) {
-                    if (Thread.currentThread().isInterrupted) throw error
+                    if (Thread.currentThread().isInterrupted ||
+                        error is InterruptedException ||
+                        error is java.io.InterruptedIOException ||
+                        error is android.os.OperationCanceledException ||
+                        error is java.util.concurrent.CancellationException
+                    ) throw error
                     entryFailures += "${source.name}：${error.localizedMessage ?: error.javaClass.simpleName}"
                 }
             }

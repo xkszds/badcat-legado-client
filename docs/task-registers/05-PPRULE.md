@@ -19,7 +19,7 @@
 - #158 本地导入新增全局 name+author 唯一身份冲突保护：
 - #158 重复导入/归档重导入增加目录身份保护：
 - #158 归档重导入预检和 SAF 重新选择在解析候选文件前，先清除 LocalBook 格式解析器、BookHelp 内容/图片缓存与 ContentProcessor 同标题缓存，确保目录比对确实读取新候选 URI，而非复用旧格式/内容缓存；解析后再次清理预检缓存。新增源码契约，NOT RUN。
-- #158 压缩包多书导入改为逐条处理：单个条目失败不会吞掉前面已成功导入的数量或阻止后续独立条目；结果返回成功数与逐项失败原因，界面显示真实部分成功。线程中断仍立即传播。新增源码契约，NOT RUN。同一 bookUrl 已有 TOC 时，必须保持章节数量、bookUrl、index、url、title、volume flag、start/end 全部一致；归档重导入先从临时解压文件预解析目录，验证通过后才 AtomicFile 替换原持久文件，避免先覆盖正在被旧 Book 引用的文件。新增目录比较 instrumentation 与源码契约，NOT RUN。不同 bookUrl 的同名同作者记录不再触发 Legado DAO 的 REPLACE/cascade 删除；在 Room 事务内拒绝覆盖，保留原书、目录和进度。新增 Android instrumentation 与源码契约，NOT RUN。
+- #158 压缩包多书导入改为逐条处理：单个条目失败不会吞掉前面已成功导入的数量或阻止后续独立条目；结果返回成功数与逐项失败原因，界面显示真实部分成功。线程中断、InterruptedIOException、Provider OperationCanceledException 与 CancellationException 立即传播，不伪装成单条文件失败。新增源码契约，NOT RUN。同一 bookUrl 已有 TOC 时，必须保持章节数量、bookUrl、index、url、title、volume flag、start/end 全部一致；归档重导入先从临时解压文件预解析目录，验证通过后才 AtomicFile 替换原持久文件，避免先覆盖正在被旧 Book 引用的文件。新增目录比较 instrumentation 与源码契约，NOT RUN。不同 bookUrl 的同名同作者记录不再触发 Legado DAO 的 REPLACE/cascade 删除；在 Room 事务内拒绝覆盖，保留原书、目录和进度。新增 Android instrumentation 与源码契约，NOT RUN。
 - #158 SAF 重新选择文件也改用统一 `commitLocalBookImport`：Book/BookChapter 与新 URI 映射同一 Room 事务失败边界；映射写入失败回滚目录并恢复旧 URI，授权仅在事务成功后 retain。补齐失效目录时进度索引/标题/位置同步重置，正常同目录替换保持进度。新增源码契约，NOT RUN。
 - 本轮补齐压缩包导入事务边界：`importOne` 在解析前确定 archive origin/type，并将 Book/BookChapter、持久本地文件 URI 与 archive URI 映射放入同一 Room 事务；任一 URI 映射失败会回滚 Room 行并恢复两份旧映射，避免先提交普通本地书籍、再单独升级 archive 元数据造成部分导入。新增新书/既有书籍 instrumentation 与源码契约，NOT RUN。Room 与 SharedPreferences 跨介质进程崩溃原子性仍不保证。
 - 尚未闭环：EPUB/MOBI 图片/字体/特殊资源在 Canvas 中的完整呈现、UMD 正文内嵌图片（当前格式 API 不提供）、文件权限丢失和替换的设备级 SAF 验收及所有格式端到端测试仍未完成。PDF 页码 Bitmap 已接入原生 resolver，但真实 PDF/Canvas 设备验收仍未运行。不得将本编号标记完成。
