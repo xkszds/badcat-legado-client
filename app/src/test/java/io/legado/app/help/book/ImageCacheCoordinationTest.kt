@@ -2,6 +2,7 @@ package io.legado.app.help.book
 
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -38,6 +39,40 @@ class ImageCacheCoordinationTest {
             assertEquals("destination image", File(targetImages, "new-only.png").readText())
             assertEquals("chapter", File(target, "nested/deeper/chapter.txt").readText())
             assertEquals("other", File(target, "nested/deeper/other.txt").readText())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun failedCacheFileCopyDoesNotLeavePartialDestinationAndCanRetry() {
+        val root = File(System.getProperty("java.io.tmpdir"), "book-cache-copy-retry-${System.nanoTime()}")
+        val source = File(root, "old/images/chapter.bin")
+        val target = File(root, "new/images/chapter.bin")
+        val expected = "complete source resource"
+        source.parentFile!!.mkdirs()
+        source.writeText(expected)
+        try {
+            val failure = runCatching {
+                BookCacheDirectoryMerger.merge(
+                    source,
+                    target,
+                    renameFile = { _, _ -> false },
+                    copyFile = { _, temporary ->
+                        temporary.writeText("partial copy")
+                        throw IOException("simulated interrupted cache copy")
+                    },
+                )
+            }.exceptionOrNull()
+            assertTrue(failure is IOException)
+            assertTrue(source.isFile)
+            assertEquals(expected, source.readText())
+            assertFalse(target.exists())
+            assertTrue(target.parentFile!!.listFiles().orEmpty().none { it.name.endsWith(".merge") })
+
+            BookCacheDirectoryMerger.merge(source, target, renameFile = { _, _ -> false })
+            assertFalse(source.exists())
+            assertEquals(expected, target.readText())
         } finally {
             root.deleteRecursively()
         }

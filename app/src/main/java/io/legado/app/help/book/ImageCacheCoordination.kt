@@ -115,14 +115,19 @@ internal class ImageDownloadLockRegistry {
  */
 internal object BookCacheDirectoryMerger {
     @Throws(IOException::class)
-    fun merge(source: File, target: File) {
+    fun merge(
+        source: File,
+        target: File,
+        renameFile: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+        copyFile: (File, File) -> Unit = { from, to -> from.copyTo(to, overwrite = true) },
+    ) {
         if (!source.exists()) return
         target.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) {
                 throw IOException("Cannot create cache merge parent: ${parent.absolutePath}")
             }
         }
-        if (!target.exists() && source.renameTo(target)) return
+        if (!target.exists() && renameFile(source, target)) return
 
         if (source.isDirectory) {
             if (target.exists() && !target.isDirectory) {
@@ -134,7 +139,7 @@ internal object BookCacheDirectoryMerger {
             val children = source.listFiles()
                 ?: throw IOException("Cannot list cache merge directory: ${source.absolutePath}")
             children.forEach { child ->
-                merge(child, File(target, child.name))
+                merge(child, File(target, child.name), renameFile, copyFile)
             }
             if (!source.delete()) {
                 throw IOException("Cannot remove merged cache directory: ${source.absolutePath}")
@@ -145,7 +150,21 @@ internal object BookCacheDirectoryMerger {
         if (target.exists() && target.isDirectory) {
             throw IOException("Cache merge type conflict: ${source.name}")
         }
-        if (!target.exists()) source.copyTo(target, overwrite = false)
+        if (!target.exists()) {
+            val parent = target.parentFile
+                ?: throw IOException("Cache merge target has no parent: ${target.absolutePath}")
+            val temporary = File.createTempFile(".${target.name}.", ".merge", parent)
+            try {
+                // Never copy directly into the final path: an interrupted copy must not
+                // leave a partial target that a later retry mistakes for a valid collision.
+                copyFile(source, temporary)
+                if (!temporary.renameTo(target)) {
+                    throw IOException("Cannot publish merged cache file: ${target.absolutePath}")
+                }
+            } finally {
+                if (temporary.exists()) temporary.delete()
+            }
+        }
         if (!source.delete()) {
             throw IOException("Cannot remove merged cache file: ${source.absolutePath}")
         }

@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #150（2027-01-01）
+
+- #150 复核 #148 的递归目录合并失败恢复：rename 失败后的直接 copyTo 若中途异常，可能留下部分目标文件；重试时目标文件被视为冲突胜出，导致完整源文件被删除。
+- `BookCacheDirectoryMerger` 现在将文件复制到目标同目录临时文件，复制完整后再 rename 发布；失败时清理临时文件并保留源文件。递归子目录共用同一发布策略，目标已有有效文件仍按目标优先。
+- 新增 JVM 回归模拟复制中途异常、断言源文件完整保留/最终目标不存在/临时文件清理，并验证后续重试成功。测试未运行，不代表运行时验收通过。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #149（2027-01-01）
 
 - #149 将 EPUB/PDF/MOBI 归档图片缓存从 ImageProvider 的直接 FileOutputStream 写入改为 BookHelp.cacheLocalImage；与网络图片共享按绝对路径引用计数锁，捕获 book-folder/image generation，并在 BookHelp owner monitor 内通过 AtomicFile 发布。

@@ -1,3 +1,13 @@
+## 第五类专属编号150｜缓存目录递归合并的中断复制安全与重试（2027-01-01）
+
+- 基于 main `9da7a80f236c3691647e5d8268932a9074bddb3c`（#149）。继续审查 #148 的 `BookCacheDirectoryMerger` 文件系统回退路径，尤其是同卷 rename 不可用时的复制发布与失败恢复。
+- 缺陷：文件 merge 在目标不存在时先尝试 `renameTo`；失败后原先直接 `source.copyTo(target)`。复制中途异常会留下部分目标文件，同时完整源文件仍在；下一次重试看到目标已存在，会按“目标文件优先”跳过复制并删除源文件，最终保留损坏的部分目标。
+- 修复：复制回退先写入目标同目录的唯一临时文件，复制完整后再 rename 到最终目标；异常或发布失败时 finally 清理临时文件，源文件仅在最终目标已完整存在/成功发布后才删除。递归子目录传递同一 rename/copy 策略；已有目标文件优先和类型冲突 fail-closed 语义不变。
+- 新增 JVM 回归：注入 rename 失败和半途 copy 异常，验证完整源文件保留、最终目标不存在、临时文件清理；随后使用真实 fallback 重试，验证目标内容完整且源文件才被移除。
+- 本轮只做源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 WebView/Canvas 均 NOT RUN。未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据或项目总完成清单。下一编号151：继续审查文件/目录类型冲突与部分递归合并后的可恢复性，不扩大到自动清理未知缓存文件。
+
+---
+
 ## 第五类专属编号149｜本地归档图片写入与清理/迁移 generation 并发隔离（2027-01-01）
 
 - 沿 `ImageProvider.cacheImage` 追踪 EPUB/PDF/MOBI 图片路径：这三类本地资源此前由 `FileUtils.createFileIfNotExist + FileOutputStream` 直接写入缓存目录，绕过 BookHelp 的 AtomicFile、BookHelp owner monitor 和 ImageCacheFence。若提取 InputStream 期间发生整书清理或缓存目录迁移，迟到写入可能在删除/移动后重新创建旧目录；若目标目录正执行递归合并，也可能与目标文件冲突或暴露半写入文件。
