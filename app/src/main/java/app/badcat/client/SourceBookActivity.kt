@@ -5646,6 +5646,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                     PdfFile.renderPageBitmap(models.book, source, widthPx, heightPx)
                                 },
                                 transfersOwnership = true,
+                                preferBitmapResolver = true,
                             )
                         } else {
                             pageReaderView.setImageBitmapResolver(resolver = { source, widthPx, heightPx ->

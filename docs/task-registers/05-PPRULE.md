@@ -14,9 +14,9 @@
 - 本轮追加：`BookLocalUriExtensions` 增加 SHA-256(bookUrl) 键控的 SharedPreferences 持久 URI 映射，`Book.getLocalUri()` 在原始 bookUrl 之前优先验证映射；映射明确缺失才清除，SAF 权限撤销/Provider 错误不误判。书架增加“重新选择文件”，要求原文件名和扩展名一致；清理旧解析器/描述符后重新解析，章节 URL、标题、序号、卷标及字节范围全部一致才保存映射，否则拒绝绑定。新增跨运行时缓存清空后的持久映射 instrumentation 回归源码，NOT RUN。
 - 本轮补充 reselect 提交顺序：先执行现有 Book DAO 的 `book.save()`，成功后才 `persistLocalUri(uri)`。此前顺序相反，若 DAO 更新抛错会出现 UI 报告失败但持久 URI 已切换的半提交状态；失败路径仍清除临时 runtime URI cache，旧持久映射保持不变。新增源码契约锁定 DAO-before-URI 顺序，NOT RUN。
 - 新缺口：普通重复导入已存在书籍时，`importOne()` 仅更新 runtime URI cache，没有更新 SHA-256(bookUrl) 持久映射；若此前“重新选择文件”已将映射指向另一文件，本次重导入原 URI 成功后重启仍会回到旧映射。修复为 Book/BookChapter DAO 写入成功后再 `book.persistLocalUri(uri)`，然后保留本轮 SAF grant；失败路径沿用 lease 回滚与 runtime cache 清理。新增源码契约锁定导入映射提交顺序，NOT RUN。
-- 本地章节的 Canvas 呈现接线归第二类专属编号 #1914：通过 `BookHelp.getContent` + Legado `ContentProcessor` 进入现有 Canvas 阅读/分页/进度/朗读路径；本地链跳过在线 ReadingEngine 与批量预取。第五类 #158 仅拥有本地导入、文件 URI/归档恢复和 reselect 身份保护。
+- 本地章节的 Canvas 呈现接线归第二类专属编号 #1914：通过 `BookHelp.getContent` + Legado `ContentProcessor` 进入现有 Canvas 阅读/分页/进度/朗读路径；PDF 页码图片由 #1914 的 Canvas reader 直接调用 `PdfFile.renderPageBitmap`，绕过 Glide 对合成数字页码的通用加载，普通 EPUB/MOBI/网络图片路径不变。第五类 #158 仅拥有本地导入、文件 URI/归档恢复和 reselect 身份保护。
 - 本轮追加：复核发现此前实现只把解压后的书籍文件复制到私有目录，原始归档本体仍只保存 SAF URI，和“归档本体已私有备份”的记录不符。现改为先将 ZIP/RAR/7Z 原始归档以 `AtomicFile` 发布到 `filesDir/local_book_archives/<archive-uri-sha256>/`，再从私有副本解压，并将私有副本 URI 持久化到书籍映射；恢复不再依赖原始 SAF Provider 授权。新增中断替换不得破坏旧归档的 instrumentation 回归源码，NOT RUN。
-- 尚未闭环：EPUB/PDF/MOBI/UMD 图片/资源在 Canvas 中的完整呈现、文件权限丢失和替换的设备级 SAF 验收及所有格式端到端测试仍未完成。不得将本编号标记完成。
+- 尚未闭环：EPUB/MOBI 图片/字体/特殊资源在 Canvas 中的完整呈现、UMD 正文内嵌图片（当前格式 API 不提供）、文件权限丢失和替换的设备级 SAF 验收及所有格式端到端测试仍未完成。PDF 页码 Bitmap 已接入原生 resolver，但真实 PDF/Canvas 设备验收仍未运行。不得将本编号标记完成。
 - 验证：新增 instrumentation 源码未运行；Kotlin 编译、Gradle/JUnit、Android instrumentation/API28/API35、真实 SAF provider 均 NOT RUN。未访问服务器/外部网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据。
 - 下一步：补齐本地格式图片/资源锚点映射，随后为 TXT/EPUB/PDF/MOBI/AZW/UMD/压缩包建立解析、Canvas 正文、进度/书签保持及 SAF 失效/重新选择的回归覆盖。
 

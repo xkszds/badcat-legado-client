@@ -729,4 +729,27 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("chapterEnd = column.chapterStart + rubyBase.length"))
     }
 
+
+    @Test
+    fun pdfPagesUseTheNativeBitmapResolverBeforeAnyGlideNetworkAttempt() {
+        val pdf = File("src/main/java/io/legado/app/model/localBook/PdfFile.kt").readText()
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+
+        assertTrue(pdf.contains("append(\"<img src=\").append('\"').append(it).append('\"')"))
+        val pdfResolverStart = activity.indexOf("PdfFile.renderPageBitmap(models.book, source, widthPx, heightPx)")
+        assertTrue(pdfResolverStart >= 0)
+        val pdfSetupStart = activity.lastIndexOf("if (models.book.isPdf) {", pdfResolverStart)
+        val pdfSetupEnd = activity.indexOf("} else {", pdfResolverStart)
+        assertTrue(pdfSetupStart >= 0 && pdfSetupEnd > pdfSetupStart)
+        assertTrue(activity.substring(pdfSetupStart, pdfSetupEnd).contains("preferBitmapResolver = true"))
+
+        assertTrue(view.contains("preferBitmapResolver: Boolean = false"))
+        val directBranch = view.indexOf("(preferImageBitmapResolver && imageBitmapResolver != null)")
+        val directFallback = view.indexOf("target.onLoadFailed(null)", directBranch)
+        val glideRequest = view.indexOf("Glide.with(this)", directBranch)
+        assertTrue(directBranch >= 0 && directFallback > directBranch)
+        assertTrue(glideRequest > directFallback)
+    }
+
 }

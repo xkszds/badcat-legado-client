@@ -6,7 +6,7 @@
 
 - EPUB 图片资源路径现通过统一解码函数保留字面 +，同时正确解码 %2B 与 %20；新增 JVM 单元回归源码，未运行。UMD getImage() 当前明确返回 null，UMD 数据模型仅暴露封面数据，不能宣称支持章节内嵌图片；MOBI KF6/KF8 有资源 href 读取实现，但仍需 Canvas 实际格式验证。#158 继续保持进行中。
 
-- 第二类专属编号 #1914：本地目录/正文复用现有 Canvas reader pipeline，详情见 `docs/task-registers/02-READER-1914.md`；未恢复正文 WebView fallback，图片/特殊资源与设备验收仍未闭合。
+- 第二类专属编号 #1914：本地目录/正文复用现有 Canvas reader pipeline；PDF 页码图片由 Canvas 直接调用 PdfRenderer Bitmap resolver，绕过 Glide 对合成数字页码的无效加载；新增源码契约，未运行。详情见 `docs/task-registers/02-READER-1914.md`；未恢复正文 WebView fallback，EPUB/MOBI 特殊资源与设备验收仍未闭合。
 - 新增 `LocalBookShelfActivity`：通过 SAF `ACTION_OPEN_DOCUMENT` 支持多文件导入，支持 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD 及 ZIP/RAR/7Z 中的小说文件；请求并持久化 URI 读取授权，使用 content URI 作为稳定 `bookUrl`，解析章节后写入现有 `appDb.bookDao` 与 `bookChapterDao`。
 - `MyActivity` 增加“本地书籍”入口；本地书架列出已有 `Book.isLocal` 记录，并进入现有 `SourceBookActivity`。`SourceBookActivity` 增加 localTag 目录加载分支，优先复用已保存目录，缺失时调用 `LocalBook.getChapterList` 并保存。
 - 本轮已完成导入/书架/目录入口接线，并将本地目录与正文接入现有 `SourceChapterActivity` Canvas 阅读链，使用 `BookHelp.getContent` 与 `ContentProcessor`；书架支持重新选择同格式文件，严格校验章节身份、标题、序号、卷标及字节范围一致后，才写入 SHA-256(bookUrl) 键控的持久 URI 映射。`bookUrl`、已存目录、进度与书签身份不变；目录不一致时拒绝替换。压缩包导入会将归档和解压书籍复制到应用私有持久目录，按 bookUrl 记录归档 URI，缺失文件时可从归档唯一恢复；重复 basename 拒绝导入。图片/资源端到端仍未闭合。

@@ -110,6 +110,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     @Volatile private var imageFileResolver: ((String) -> File?)? = null
     @Volatile private var imageBitmapResolver: (suspend (String, Int, Int) -> Bitmap?)? = null
     @Volatile private var imageBitmapResolverTransfersOwnership: Boolean = false
+    @Volatile private var preferImageBitmapResolver: Boolean = false
     private var reviewPaintColor: Int = Color.DKGRAY
     private var pageIndex: Int = 0
     private var pageAnimMode: Int = PageAnim.noAnim
@@ -711,9 +712,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     fun setImageBitmapResolver(
         resolver: (suspend (String, Int, Int) -> Bitmap?)?,
         transfersOwnership: Boolean = false,
+        preferBitmapResolver: Boolean = false,
     ) {
         imageBitmapResolver = resolver
         imageBitmapResolverTransfersOwnership = resolver != null && transfersOwnership
+        preferImageBitmapResolver = resolver != null && preferBitmapResolver
     }
 
     val currentPageIndex: Int get() = pageIndex
@@ -858,6 +861,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageFileResolver = null
         imageBitmapResolver = null
         imageBitmapResolverTransfersOwnership = false
+        preferImageBitmapResolver = false
         invalidateSimulationBitmaps()
         pageIndex = 0
         scrollOffsetPx = 0f
@@ -2717,9 +2721,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
         }
         targets[url] = target
-        if (SvgUtils.isInlineSvgSource(url)) {
-            // Sanitized inline SVG is already in memory; bypass Glide/network loading
-            // and enter the existing generation-fenced bitmap fallback directly.
+        if (SvgUtils.isInlineSvgSource(url) ||
+            (preferImageBitmapResolver && imageBitmapResolver != null)
+        ) {
+            // Sanitized inline SVG and explicitly native-backed resources (such as PDF
+            // page indices) bypass Glide/network loading and use the generation-fenced
+            // bitmap resolver directly.
             target.onLoadFailed(null)
             return
         }
