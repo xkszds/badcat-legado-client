@@ -1,3 +1,10 @@
+### 跨类别依赖索引｜第五类 PPRule #154（2027-01-02）
+
+- #154 盘点 BookHelp per-book `book_cache` 文件写入：章节正文由 ContentSaveFence + AtomicFile 管理；图片由 ImageCacheFence、按路径锁及 AtomicFile 管理；重复标题 marker 已在 #153 纳入 fence；`.reversed` 仅有删除点、无生产写入者。目录合并对所有子项递归处理，未发现其他 per-book 辅助文件生产写入路径。
+- `getEpubFile` 的归档缓存位于同级 `downloadDir/epub`，不属于 `book_cache`；其独立清理/并发发布契约转第五类 #155 审查。#154 无生产代码改动，测试未运行。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #153（2027-01-01）
 
 - #153 将章节重复标题 marker 的文件读写、目录列表和 ContentProcessor 内存快照纳入 `contentSaveFence → BookHelp owner monitor` 顺序；clear/migration 不再与 marker 写入/扫描交错。

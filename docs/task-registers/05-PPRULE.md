@@ -1,3 +1,12 @@
+## 第五类专属编号154｜book_cache 非正文/图片辅助文件与清理/迁移 fence 覆盖审查（2027-01-02）
+
+- 基于 main `82de8139fcbfede8d8da4a8437a09683d039d649`（包含 #153 marker fence 修复）。按 per-book cache root 的实际生产读写路径逐项盘点：章节正文由私有 `writeText` 写入，调用均处于 `ContentSaveFence` 保护范围内并通过 `AtomicFile` 发布；`images/` 的本地归档与网络图片由 `cacheLocalImage/saveImage` 经按绝对路径锁、`ImageCacheFence` snapshot 复核和 `AtomicFile` 发布；`.nr` marker 的文件操作、目录扫描及 ContentProcessor 快照已由 #153 统一到 `contentSaveFence → BookHelp owner monitor`。
+- 辅助文件边界：`.reversed` 只在正文替换/删除时被删除，当前生产源码未找到创建或写入它的路径；`BookCacheDirectoryMerger` 递归处理目录内所有文件/子目录，不按后缀过滤，保留既有目标优先、类型冲突 fail-closed 和临时文件发布策略。检索 `book_cache`、`bookFolder`、`BookHelp.getImage`、`getFolderName()`、`.reversed` 和 marker 调用点后，未发现正文/图片/marker 之外的其他 per-book 辅助文件生产写入者。
+- 不发现本编号范围内需要修复的生产缺陷，因此不做无意义重构、不新增测试。注意 `BookHelp.getEpubFile` 将 content-URI EPUB 归档物化到同级 `downloadDir/epub`，不在 `book_cache` 内，也不由本轮 per-book 清理/迁移 fence 管理；固定上游另有 `clearInvalidCache` 清理 `epub` 与无效书籍缓存，当前 fork 未检索到对应 `clearInvalidCache` 入口。此为独立缓存生命周期，下一编号155单独审查，不混入本编号结论。
+- 本轮仅源码/上游静态审查与文档登记；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 WebView/Canvas 均 NOT RUN。未触发 CI、未修改 workflow、未访问停用服务器/外部小说网站、未修改原版 APK/DEX/原始数据或项目总完成清单。下一编号155：审查 `downloadDir/epub` 归档物化缓存的并发原子发布、失效/清理入口及固定上游 `clearInvalidCache` 生命周期契约。
+
+---
+
 ## 第五类专属编号153｜章节标题标记与正文缓存清理/迁移的锁顺序统一（2027-01-01）
 
 - 基于 main `b387e7f60cb415fe146fe5ba2b383f5dd8da2c1c`（#152）。继续审查 `ContentSaveFence` 与 BookHelp owner monitor 的跨资源锁顺序，发现章节重复标题 `.nr` marker 是同一 book_cache 目录中的独立写入路径：`setRemoveSameTitle` 直接 mkdir/create/delete，`removeSameTitle` 与 `getChapterFiles` 直接读取，均绕过 clear/migration 正在使用的 `contentSaveFence → BookHelp monitor` 顺序。

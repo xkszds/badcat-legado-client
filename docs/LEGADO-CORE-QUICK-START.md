@@ -1,4 +1,4 @@
-# 第五类当前执行摘要（2027-01-01）
+# 第五类当前执行摘要（2027-01-02）\n- #154 完成 book_cache 非正文/图片辅助文件清单与 fence 覆盖审查：正文文件仅由 BookHelp.writeText 经 ContentSaveFence + AtomicFile 发布；images 子目录仅由 BookHelp 的本地/网络图片入口经按路径锁、ImageCacheFence 与 AtomicFile 发布；.nr 重复标题 marker 已在 #153 纳入同一锁序；.reversed 仅见于删除路径，未找到生产写入者。BookCacheDirectoryMerger 对目录内所有条目递归迁移，不按扩展名跳过；未发现其他 per-book 辅助文件生产写入路径，故本编号不改生产代码、不新增测试。另确认 getEpubFile 使用同级 downloadDir/epub，不属于 book_cache；上游 clearInvalidCache 另行清理该目录，当前 fork 未发现该入口，转 #155 独立审查。源码静态审查；测试 NOT RUN、未触发 CI。\n
 - #153 修复章节重复标题 `.nr` marker 绕过正文缓存清理/迁移 fence：marker 读写、删除、目录扫描统一使用 `contentSaveFence → BookHelp owner monitor`；ContentProcessor marker set 改为并发集合，单书/global clear 清理内存状态，目录迁移（含部分失败）后按源/目标实际文件刷新缓存。新增 Android instrumentation 与 JVM 源码契约回归，NOT RUN；未触发 CI。
 - #152 复核缓存迁移与图片读取同步边界：BookHelp 迁移在同一 owner monitor 内先失效源/目标 folder generation，再递归合并；本地归档提取与网络图片写入均通过按绝对路径锁及 generation 复核，目标文件通过同目录临时文件完成后才 rename 暴露。ImageProvider 可能持有迁移前已打开的旧文件读取，但 bitmap key 属旧 generation，迁移后不会再次命中；未发现需改生产代码的同步缺陷。新增 JVM 回归锁定 fallback 复制期间最终目标路径始终不可见，完成后才出现完整文件。测试 NOT RUN；未触发 CI。
 
@@ -6,7 +6,7 @@
 
 
 - #150 修复缓存目录递归合并的复制回退可恢复性：当同卷 rename 失败时，原实现直接 copyTo 最终目标；若复制中断留下部分目标文件，下一次重试会把该残缺目标误认为有效冲突并删除完整源文件。现改为同目录临时文件复制，完整复制后再 rename 发布；失败清理临时文件并保留源文件，递归子项沿用同一策略。新增 JVM 回归模拟半途复制异常、确认目标不存在/源完整保留，并验证重试成功。测试 NOT RUN；未触发 CI。
-- 唯一开发主线：`main`；当前基线为 #153 章节标题 marker 与正文缓存清理/迁移锁顺序统一（基于 main `05a5b694400b434473ad9cae5e65ac68d584d8e1`）。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#153 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。
+- 唯一开发主线：`main`；当前基线为 #154 book_cache 辅助文件 fence 覆盖审查（基于 main `82de8139fcbfede8d8da4a8437a09683d039d649`；包含 #153 marker 锁序修复）。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#154 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。
