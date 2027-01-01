@@ -5,6 +5,7 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
+import io.legado.app.constant.BookType
 import io.legado.app.help.book.BookContent
 import io.legado.app.help.source.SourceHelp
 import kotlinx.coroutines.CancellationException
@@ -19,6 +20,40 @@ import kotlinx.coroutines.withContext
  * The layout implementation must consume this bundle without writing back to the
  * Room-owned entities or the global ReadBook/ChapterProvider cursor.
  */
+
+/**
+ * Local books have no persisted BookSource. Supply an ephemeral, disabled source model
+ * only to satisfy the shared immutable layout envelope; local resource resolution must
+ * use the book's format-specific archive/file APIs and must never issue source requests.
+ */
+internal fun isLocalPageLayoutBook(sourceId: String, book: Book): Boolean =
+    (sourceId == BookType.localTag || sourceId.startsWith("${BookType.localTag}::")) &&
+        book.isLocal && book.origin == sourceId
+
+internal fun resolvePageLayoutSource(
+    sourceId: String,
+    book: Book,
+    sourceLookup: (String) -> BookSource?,
+): BookSource {
+    if (sourceId == BookType.localTag || sourceId.startsWith("${BookType.localTag}::")) {
+        check(isLocalPageLayoutBook(sourceId, book)) {
+            "Local reader identity does not match the persisted book"
+        }
+        return BookSource(
+            bookSourceUrl = sourceId,
+            bookSourceName = "本地书籍",
+            enabled = false,
+            enabledExplore = false,
+        )
+    }
+    val source = sourceLookup(sourceId)
+        ?: error("Legado BookSource is unavailable for page layout")
+    check(source.bookSourceUrl == sourceId) {
+        "Resolved BookSource identity does not match the reader source"
+    }
+    return source
+}
+
 data class LegadoPageLayoutModels(
     val book: Book,
     val chapter: BookChapter,
@@ -42,16 +77,13 @@ data class LegadoPageLayoutModels(
                 ?: error("Processed BookContent is required for page layout")
 
             try {
-                val source = SourceHelp.getSource(sourceId) as? BookSource
-                    ?: error("Legado BookSource is unavailable for page layout")
-                check(source.bookSourceUrl == sourceId) {
-                    "Resolved BookSource identity does not match the reader source"
-                }
-
                 val book = appDb.bookDao.getBook(bookUrl)
                     ?: error("Persisted Legado Book is unavailable for page layout")
                 check(book.bookUrl == bookUrl && book.origin == sourceId) {
                     "Resolved Book does not belong to the requested source/book"
+                }
+                val source = resolvePageLayoutSource(sourceId, book) {
+                    SourceHelp.getSource(it) as? BookSource
                 }
 
                 val chapter = appDb.bookChapterDao.getChapterList(bookUrl)

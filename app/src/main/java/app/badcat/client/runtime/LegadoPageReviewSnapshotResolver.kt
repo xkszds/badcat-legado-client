@@ -30,6 +30,10 @@ internal object LegadoPageReviewSnapshotResolver {
             "Review snapshot identity does not match the resolved page-layout models"
         }
         if (!isRequestCurrent()) return null
+        // Local books have no BookSource review provider; never invoke source JS for them.
+        if (isLocalPageLayoutBook(fence.sourceId, models.book)) {
+            return LegadoPageReviewSnapshot.EMPTY
+        }
 
         val summary = JsSourceReview.getReviewSummaryAwait(
             source = models.source,

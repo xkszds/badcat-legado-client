@@ -24,6 +24,10 @@
 - 重复导入映射已补：`importOne()` 在 Book/BookChapter DAO 提交成功后持久化本次 URI，避免旧 reselect 映射在重启后覆盖本次成功导入；新增源码契约回归源码。
 - 新增持久 URI 映射、归档 URI、私有恢复及 SAF 授权 lease 回归源码；未运行 Kotlin/JUnit、Gradle、Android instrumentation、API 28/35 或真实 SAF provider；未触发 CI、未修改 workflow、未构建 APK；未访问服务器，未修改原版 APK/DEX/原始数据。
 
+## 2027-01-02｜第二类 #1917 本地书籍进入共享 Canvas 布局（实现记录）
+
+- 本地书籍没有持久 BookSource；布局模型现根据已校验的 `bookUrl + origin` 构造内存 disabled BookSource envelope，不查询在线书源目录。阅读评论不调用 source JS；本地 CSS 只接受 inline 安全子集，链接样式表、`@import` 和 `@font-face` 暂时 fail-closed，避免错误走网络 AnalyzeUrl。新增 JVM 回归源码，未运行。此项不代表 EPUB 外链 CSS/字体资源已支持。
+
 ## 2027-01-02｜第五类 #158 归档恢复解压目录隔离（实现记录）
 
 - 本地归档恢复不再复用按压缩包文件名共享的默认 `ArchiveTemp`。每次恢复使用独立 cache staging 目录，避免不同同名归档或并发恢复共用解压文件；成功、失败和取消路径均清理本次目录。固定上游 `ArchiveUtils` 的通用默认行为保持不变。

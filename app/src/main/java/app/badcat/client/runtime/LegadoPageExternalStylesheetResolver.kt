@@ -223,6 +223,9 @@ internal object LegadoPageExternalStylesheetResolver {
         isRequestCurrent: () -> Boolean,
     ): Map<String, String>? {
         val documents = htmlDocuments.toList()
+        if (isLocalPageLayoutBook(models.source.bookSourceUrl, models.book)) {
+            return resolveLocalInlineStylesheets(documents)
+        }
         val hrefs = extractStylesheetHrefs(documents) ?: return null
         if (!isRequestCurrent()) return null
         val chapterBaseUrl = models.chapter.baseUrl.ifBlank { models.chapter.url }
@@ -299,6 +302,43 @@ internal object LegadoPageExternalStylesheetResolver {
         }
         if (!isRequestCurrent()) return null
         return orderedStylesheets(documents, stylesheets)
+    }
+
+
+    /**
+     * Local archives are not HTTP book sources. Inline CSS can be consumed by the
+     * native parser, but linked stylesheets, @import and @font-face need the EPUB
+     * archive-resource bridge and must not fall through to AnalyzeUrl/network access.
+     */
+    internal fun resolveLocalInlineStylesheets(
+        htmlDocuments: Iterable<String>,
+    ): Map<String, String>? {
+        val resolved = LinkedHashMap<String, String>()
+        for (document in htmlDocuments) {
+            val resources = scanHtmlResourceTags(document) ?: return null
+            for (resource in resources) {
+                when (resource.name) {
+                    "link" -> if (isStylesheetLink(resource.openingTag)) return null
+                    "style" -> if (resource.isActiveDocumentResource) {
+                        val rawCss = resource.content ?: return null
+                        if (rawCss.length > MAX_STYLESHEET_CHARS) return null
+                        val media = parseAttributes(resource.openingTag)["media"]
+                        when (classifyScreenMedia(media)) {
+                            ScreenMediaApplicability.INACTIVE -> {
+                                resolved[inlineStylesheetKey(rawCss, media)] = ""
+                                continue
+                            }
+                            ScreenMediaApplicability.UNSUPPORTED -> return null
+                            ScreenMediaApplicability.ACTIVE -> Unit
+                        }
+                        if (findCssImports(rawCss)?.isNotEmpty() != false) return null
+                        if (findFontFaceBlocks(rawCss)?.isNotEmpty() != false) return null
+                        resolved[inlineStylesheetKey(rawCss, media)] = rawCss
+                    }
+                }
+            }
+        }
+        return orderedStylesheets(htmlDocuments, resolved)
     }
 
     internal fun inlineStylesheetKey(css: String, media: String? = null): String =
