@@ -106,6 +106,25 @@ class HtmlFormatterTest {
     }
 
     @Test
+    fun ppruleFormatterRemovesMultilineAndUnclosedCommentsWithoutLeakingCommentText() {
+        val closed = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            "<p>前文</p><!-- note > marker\nsecond line --><p>后文</p>",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertEquals("　　前文\n　　后文", closed)
+        assertFalse(closed.contains("note"))
+        assertFalse(closed.contains("second line"))
+
+        val unclosed = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            "<p>正文</p><!-- unfinished > marker\ncomment tail",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertEquals("　　正文", unclosed)
+        assertFalse(unclosed.contains("unfinished"))
+        assertFalse(unclosed.contains("comment tail"))
+    }
+
+    @Test
     fun ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned() {
         val projected = HtmlFormatter.formatKeepImgAndSafeAnchors(
             """<section id="chapter-start"><p>甲😀<a id="link-start" href="/next">下一章</a><img src="/cover.jpg"></p><pre>  code

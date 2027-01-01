@@ -224,3 +224,12 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - PPRule safe-fragment block wrapping and non-img/a tag stripping now recognize quoted attribute values before accepting a tag-closing `>`. Attribute values containing `>` no longer leak suffix fragments into visible text; tag names require a whitespace, slash, or closing-angle boundary.
 - Regression source covers mixed-case names, multiline attributes, single/double quoted greater-than characters, non-block tag stripping, and tag-name prefix collisions. Ordinary Legado formatter regexes remain unchanged.
 - Source only; Kotlin/JUnit, Gradle, Android and real WebView/Canvas remain NOT RUN.
+
+
+## 2027-01-01｜#138 WAP 可执行节点与安全片段注释边界
+
+- 两条生产路径边界已核实：Web/WAP `BadcatWapPageParser.extractSafeNovelContentHtml` 直接返回供 Canvas 解析；Legado JS/raw-response 单独调用 `BadcatPpRuleEvaluator.extractSafeNovelContentHtml`，后者原本已拒绝 script/style。WAP parser 的拒绝名单此前缺少 script/style，现已补齐，防止其被直接送入 Canvas。
+- WAP 回归源码覆盖完整与未闭合 script/style 均 fail-closed；普通未闭合段落由 Jsoup 修复后仍能保留正文，避免把安全的容错 HTML 与 raw-text 可执行节点混为一谈。
+- PPRule formatter 原注释正则无法跨行且会在注释内 `>` 提前终止。现仅对 PPRule 安全片段使用 DOT_MATCHES_ALL 注释规则，删除完整多行注释和未闭合注释的剩余片段；普通 Legado formatter 仍使用既有注释正则，兼容行为不变。
+- 新增 HtmlFormatter 回归源码覆盖多行注释、`>`、未闭合注释及正文保留。未修改图片、链接、文档锚点投影或 JS/raw-response 的安全门禁。
+- 本轮为源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas、JS 书源端到端均 NOT RUN。没有访问停用服务器/外部网站、没有触发 CI 或修改 workflow，没有修改原版 APK/DEX/原始数据。

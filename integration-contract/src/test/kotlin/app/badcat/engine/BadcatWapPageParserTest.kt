@@ -249,6 +249,38 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun rejectsExecutableRawTextElementsIncludingUnclosedScriptAndStyle() {
+        val fragments = listOf(
+            "<script>window.badcatInjected = true</script>",
+            "<style>body { display: none }</style>",
+            "<script>window.badcatInjected = true",
+            "<style>body { display: none }",
+        )
+        fragments.forEach { fragment ->
+            val document = SourceDocument(
+                "https://book.example/chapter/1",
+                "<div id='content'><p>正文</p>$fragment</div>",
+            )
+            val result = BadcatWapPageParser.extractSafeNovelContentHtml(document, config())
+            assertEquals(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                assertIs<EngineResult.Failure>(result).code,
+            )
+        }
+    }
+
+    @Test
+    fun jsoupRecoveryKeepsOrdinaryUnclosedParagraphMarkupReadable() {
+        val document = SourceDocument(
+            "https://book.example/chapter/1",
+            "<div id='content'><p>普通未闭合段落正文",
+        )
+        val result = BadcatWapPageParser.extractSafeNovelContentHtml(document, config())
+        val html = assertIs<EngineResult.Success<String>>(result).value
+        assertTrue(html.contains("普通未闭合段落正文"))
+    }
+
+    @Test
     fun recognizesOnlyStrongStandaloneChapterUrlSignals() {
         assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/chapter/123"))
         assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://book.example/read/ch-7.html"))

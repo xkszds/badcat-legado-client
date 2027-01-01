@@ -180,7 +180,7 @@ object BadcatWapPageParser {
             )
         }
         var unsafeLink = false
-        val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed")
+        val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style")
         for (element in root.getAllElements()) {
             coroutineContext?.ensureActive()
             if (element.normalName() in blockedTags) { unsafeLink = true; break }

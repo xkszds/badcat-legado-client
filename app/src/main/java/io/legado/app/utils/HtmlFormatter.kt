@@ -13,6 +13,7 @@ object HtmlFormatter {
     private val safePpRuleBlockWrapHtmlRegex =
         "</?(?:div|p|br|hr|h\\d|article|section|main|header|footer|nav|aside|figure|figcaption|blockquote|pre|address|form|fieldset|details|summary|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th)(?=[\\s/>])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>".toRegex(RegexOption.IGNORE_CASE)
     private val commentRegex = "<!--[^>]*-->".toRegex()
+    private val safePpRuleCommentRegex = "<!--.*?(?:-->|$)".toRegex(RegexOption.DOT_MATCHES_ALL)
     private val notImgHtmlRegex = "</?(?!img)[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
     private val notImgOrAnchorHtmlRegex = "</?(?!(?:img|a)(?:[\\s/>]))[a-zA-Z]+(?=[\\s/>])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>".toRegex(RegexOption.IGNORE_CASE)
     private val otherHtmlRegex = "</?[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
@@ -38,10 +39,11 @@ object HtmlFormatter {
         otherRegex: Regex,
         paragraphIndent: String,
         blockWrapRegex: Regex = wrapHtmlRegex,
+        commentStripRegex: Regex = commentRegex,
     ): String {
         html ?: return ""
         return normalizeEscapedLineBreaks(html).replace(nbspRegex, " ").replace(espRegex, " ")
-            .replace(noPrintRegex, "").replace(blockWrapRegex, "\n").replace(commentRegex, "")
+            .replace(noPrintRegex, "").replace(blockWrapRegex, "\n").replace(commentStripRegex, "")
             .replace(otherRegex, "").replace(indent1Regex, "\n$paragraphIndent")
             .replace(indent2Regex, paragraphIndent).replace(lastRegex, "")
     }
@@ -54,7 +56,7 @@ object HtmlFormatter {
      * Keep those anchors intact for the native Canvas link/source-map parser.
      */
     fun formatKeepImgAndSafeAnchors(html: String?, redirectUrl: URL? = null): String =
-        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex, safePpRuleBlockWrapHtmlRegex)
+        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex, safePpRuleBlockWrapHtmlRegex, safePpRuleCommentRegex)
 
     /**
      * Canvas reads HTML id/name targets before converting markup to text.
@@ -80,9 +82,10 @@ object HtmlFormatter {
         redirectUrl: URL?,
         stripTags: Regex,
         blockWrapRegex: Regex = wrapHtmlRegex,
+        commentStripRegex: Regex = commentRegex,
     ): String {
         html ?: return ""
-        val source = formatText(html, stripTags, "　　", blockWrapRegex)
+        val source = formatText(html, stripTags, "　　", blockWrapRegex, commentStripRegex)
         val matcher = formatImagePattern.matcher(source)
         var appendPosition = 0
         val output = StringBuilder()

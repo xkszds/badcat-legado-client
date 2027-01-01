@@ -1,3 +1,14 @@
+# 第五类专属编号138｜WAP 可执行节点与安全片段注释边界（2027-01-01）
+
+- 追踪两条小说 PPRule 安全路径：Web/WAP DOM 的 `BadcatWapPageParser.extractSafeNovelContentHtml` 直接交给 Canvas `CssChapterContentParser`；Legado JS/raw-response 单独经 `BadcatPpRuleEvaluator.extractSafeNovelContentHtml` 后再走 formatter。后者已拒绝 script/style，但 WAP parser 自己的 blockedTags 曾遗漏两者，形成门禁不一致。
+- 修复 WAP parser 的拒绝名单，补充完整及未闭合 script/style 回归；同时验证普通未闭合 p 由 Jsoup 安全修复后仍保留正文，不把所有格式不完整 HTML 一概误拒绝。
+- PPRule formatter 原注释正则只处理单行且遇到 `>` 会提前结束。新增仅用于 PPRule 安全 formatter 的 DOT_MATCHES_ALL 注释剥离规则，覆盖多行、注释内 `>` 与未闭合注释直到片段结尾；普通 Legado formatter 的旧正则行为不变。
+- 不改变图片/链接/锚点投影，不放宽事件属性、危险 URL 或交互节点门禁；不触碰 Legado JS/raw-response 的既有独立 evaluator 门禁。
+- 新增 WAP parser 与 HtmlFormatter 回归源码。仅静态源码审查；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 和 JS 书源端到端均 NOT RUN。未访问服务器/外部小说网站，未修改原版 APK/DEX/原始数据或 workflow，未触发 CI。
+- 下一编号139：继续审查 Jsoup 对不完整注释/嵌套 raw-text 元素与安全片段投影的规范化边界，确保 Canvas 只接收可表示的小说正文。
+
+---
+
 # 第五类专属编号137｜PPRule 安全 HTML 标签正则处理带引号的结束符（2027-01-01）
 
 - 基于 main `368a17ef1533aa613ee1cae5c80cd9edfd540d15`（#136），并对照固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9` 的 `HtmlFormatter`：普通 formatter 的旧正则/行为属于上游兼容面，本次只增强 PPRule 安全片段专用的标签识别与剥离正则。
