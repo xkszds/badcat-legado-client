@@ -1,3 +1,13 @@
+## 第五类专属编号149｜本地归档图片写入与清理/迁移 generation 并发隔离（2027-01-01）
+
+- 沿 `ImageProvider.cacheImage` 追踪 EPUB/PDF/MOBI 图片路径：这三类本地资源此前由 `FileUtils.createFileIfNotExist + FileOutputStream` 直接写入缓存目录，绕过 BookHelp 的 AtomicFile、BookHelp owner monitor 和 ImageCacheFence。若提取 InputStream 期间发生整书清理或缓存目录迁移，迟到写入可能在删除/移动后重新创建旧目录；若目标目录正执行递归合并，也可能与目标文件冲突或暴露半写入文件。
+- 修复：本地归档图片统一进入 `BookHelp.cacheLocalImage`，与网络图片共享按最终绝对缓存路径注册的引用计数锁；在锁内捕获 folder/image generation，允许本地 EPUB/PDF/MOBI producer 读取资源时挂起，最终发布前在 BookHelp owner monitor 内复核 generation 和目标文件状态，并通过 AtomicFile 完整发布。清理或迁移发生在提取期间时，旧 snapshot 失效，迟到输入流被丢弃。
+- `ImageProvider.replaceResources` 当前仅有定义、无生产调用点；真实本地归档资源落盘绕过 fence 的路径已收敛。网络图片仍使用既有 AnalyzeUrl 与相同锁/generation 机制；Web/WAP 与 Legado JS/raw-response 两条净化链不变。
+- 新增 Android instrumentation 回归源码：模拟归档资源提取挂起期间执行整书缓存清理，恢复提取后确认旧资源不会重新落盘。另沿用 #147/#148 的 generation、目录合并和 PNG 像素回归源码。测试源码未执行；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 WebView/Canvas 均 NOT RUN。
+- 未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据或项目总完成清单。
+
+---
+
 # 第五类专属编号148｜书籍缓存目录递归迁移与目标位图代际失效（2027-01-01）
 
 - 基于 main `18ffef8e0391793fa141beb8d66c403141f6ad52`（#147）。主归属第五类图片缓存资源；BookHelp 目录/正文文件 owner 属第三类，ImageProvider bitmap LRU 消费属第二类，只记录跨类别依赖。

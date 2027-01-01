@@ -16,10 +16,54 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.io.ByteArrayInputStream
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BookHelpInstrumentedTest {
+
+    @Test
+    fun localImageWriteIsRejectedWhenBookCacheIsClearedDuringExtraction() = runBlocking {
+        val suffix = System.nanoTime()
+        val book = Book(
+            bookUrl = "local-image-clear-race-$suffix",
+            name = "Local image clear race $suffix",
+            author = "Author",
+        )
+        val src = "archive-image-$suffix.png"
+        val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+        val bytes = try {
+            bitmap.eraseColor(Color.MAGENTA)
+            ByteArrayOutputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                output.toByteArray()
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        val extractionStarted = CompletableDeferred<Unit>()
+        val releaseExtraction = CompletableDeferred<Unit>()
+        try {
+            val write = async {
+                BookHelp.cacheLocalImage(book, src) {
+                    extractionStarted.complete(Unit)
+                    releaseExtraction.await()
+                    ByteArrayInputStream(bytes)
+                }
+            }
+            extractionStarted.await()
+            BookHelp.clearCache(book)
+            releaseExtraction.complete(Unit)
+            write.await()
+            assertFalse(BookHelp.isImageExist(book, src))
+        } finally {
+            releaseExtraction.complete(Unit)
+            BookHelp.clearCache(book)
+        }
+    }
 
     @Test
     fun updateCacheFolderRecursivelyMergesImagesAndInvalidatesDestinationBitmap() {

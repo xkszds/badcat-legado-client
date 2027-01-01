@@ -17,14 +17,12 @@ import io.legado.app.model.localBook.EpubFile
 import io.legado.app.model.localBook.MobiFile
 import io.legado.app.model.localBook.PdfFile
 import io.legado.app.utils.BitmapUtils
-import io.legado.app.utils.FileUtils
 import io.legado.app.utils.SvgUtils
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
 import splitties.init.appCtx
 import java.io.File
-import java.io.FileOutputStream
 import kotlin.math.min
 
 object ImageProvider {
@@ -165,20 +163,17 @@ object ImageProvider {
         return withContext(IO) {
             val vFile = BookHelp.getImage(book, src)
             if (!BookHelp.isImageExist(book, src)) {
-                val inputStream = when {
-                    book.isEpub -> EpubFile.getImage(book, src)
-                    book.isPdf -> PdfFile.getImage(book, src)
-                    book.isMobi -> MobiFile.getImage(book, src)
-                    else -> {
-                        BookHelp.saveImage(bookSource, book, src)
-                        null
+                when {
+                    book.isEpub || book.isPdf || book.isMobi -> {
+                        BookHelp.cacheLocalImage(book, src) {
+                            when {
+                                book.isEpub -> EpubFile.getImage(book, src)
+                                book.isPdf -> PdfFile.getImage(book, src)
+                                else -> MobiFile.getImage(book, src)
+                            }
+                        }
                     }
-                }
-                inputStream?.use { input ->
-                    val newFile = FileUtils.createFileIfNotExist(vFile.absolutePath)
-                    FileOutputStream(newFile).use { output ->
-                        input.copyTo(output)
-                    }
+                    else -> BookHelp.saveImage(bookSource, book, src)
                 }
             }
             return@withContext vFile

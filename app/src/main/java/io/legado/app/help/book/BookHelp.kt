@@ -21,6 +21,7 @@ import splitties.init.appCtx
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
@@ -534,6 +535,15 @@ object BookHelp {
     /** Publish a complete image using AtomicFile; readers never observe a partial write. */
     @Synchronized
     fun writeImage(book: Book, src: String, bytes: ByteArray) {
+        writeImageAtomically(book, src) { output -> output.write(bytes) }
+    }
+
+    /** Caller must hold this BookHelp monitor; publish only a complete AtomicFile. */
+    private fun writeImageAtomically(
+        book: Book,
+        src: String,
+        write: (FileOutputStream) -> Unit,
+    ) {
         val file = getImage(book, src)
         file.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) throw IOException("Cannot create image cache directory")
@@ -542,7 +552,7 @@ object BookHelp {
         var output: FileOutputStream? = null
         try {
             output = atomic.startWrite()
-            output.write(bytes)
+            write(output)
             atomic.finishWrite(output)
             output = null
         } catch (error: Throwable) {
@@ -551,6 +561,36 @@ object BookHelp {
         }
         imageCacheFence.markWritten(file.absolutePath)
         BitmapUtils.removeImageSizeCache(file.absolutePath)
+    }
+
+    /**
+     * Cache an archive-backed image under the same per-path lock and generation fence as
+     * network images. The producer may suspend while reading EPUB/PDF/MOBI resources; a
+     * clear or folder migration during that read invalidates the captured snapshot, so the
+     * late stream is discarded instead of recreating a deleted or moved cache directory.
+     */
+    internal suspend fun cacheLocalImage(
+        book: Book,
+        src: String,
+        load: suspend () -> InputStream?,
+    ) {
+        if (src.isBlank()) return
+        val imagePath = getImage(book, src).absolutePath
+        imageDownloadLocks.withLock(imagePath) {
+            val snapshot = synchronized(this) {
+                if (getImage(book, src).isFile) return@withLock
+                imageCacheFence.snapshot(book.getFolderName(), imagePath)
+            }
+            val input = load() ?: return@withLock
+            input.use { stream ->
+                synchronized(this) {
+                    if (!imageCacheFence.isCurrent(book.getFolderName(), imagePath, snapshot) ||
+                        getImage(book, src).isFile
+                    ) return@synchronized
+                    writeImageAtomically(book, src) { output -> stream.copyTo(output) }
+                }
+            }
+        }
     }
 
     /**
