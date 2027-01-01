@@ -263,13 +263,13 @@ class LocalBookShelfActivity : Activity() {
     }
 
     private fun importArchive(uri: Uri, resultFlags: Int): Int {
+        val archiveKey = sha256(uri.toString())
         val grant = takeReadGrant(uri, resultFlags)
         // Once the original archive is atomically copied into app-private storage, all
         // later extraction and recovery use that private copy rather than the SAF provider.
         val (archiveName, persistentRoot, archiveCopyUri) = try {
             val archiveName = File(displayName(uri)).name
             require(archiveName.isNotBlank() && archiveName != "." && archiveName != "..") { "压缩包文件名无效" }
-            val archiveKey = sha256(uri.toString())
             val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
             val archiveCopyUri = persistLocalFileCopy(
                 contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
