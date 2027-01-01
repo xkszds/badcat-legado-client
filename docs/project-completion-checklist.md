@@ -1,3 +1,10 @@
+## 2027-01-02｜第五类 #168 修正 TCG workflow YAML 层级（实现记录，非验收结论）
+
+- #167 后的 run #7 在 job 创建前失败且无 jobs；原因是 `env` 插入在 `with` 后，导致 action inputs 错误嵌套。现 API28/35 step 均修正为 `uses` 后 `env`、再独立 `with`。
+- `ANDROID_I_WANT_MY_TCG: "yes"` 已与 emulator action 的 `api-level`、`target`、`script` 等 inputs 分离；不改变 API矩阵、instrumentation 命令或断言。
+- 旧 #6 仍运行；第一层 #657 的 integration-contract 成功，app JVM unit test 仍运行中。此次提交只更新第五类 workflow 与文档，不触发第一层或第二类手动验收。
+- 新 run #8 的 job 创建、TCG emulator boot、API28/35 instrumentation 均待实际 Actions 证据，不计通过。未访问停用服务器、未修改原版 APK/DEX/原始数据。
+
 ## 2027-01-02｜第五类 #167 Android Emulator TCG 软件模拟启动修复（实现记录，非验收结论）
 
 - 第五类 WebView run #5 明确因 runner 以 `-accel off` 启动后未设置 `ANDROID_I_WANT_MY_TCG=yes` 而无法创建 emulator-5554，API35 因 API28 前置失败而跳过；不是 PPRule 断言失败。

@@ -1,6 +1,7 @@
 # 第五类当前执行摘要（2027-01-02）
-- #167 修复第五类 API28/35 Android Emulator 在 GitHub Runner 上的 TCG 启动配置：两步均设置 `ANDROID_I_WANT_MY_TCG: "yes"`，对应 run #5 的明确错误提示；保留 API28/35 真实 WebView instrumentation 与 artifact 上传。workflow push 将触发后续 run；旧 run #6 不取消，按 concurrency 规则排队状态待核实。
-- 同 SHA `e0e4ce1` 的第一层 #657：`:integration-contract:test` 已成功，`:app:testDebugUnitTest` 仍运行中；第五类 #6 的 instrumentation 编译成功，API28 正在运行/启动阶段，API35 pending。尚无第五类端到端通过结论。
+- #168 修正 #167 的 workflow YAML 层级错误：#167 的 `env` 曾被放入 `with` 参数映射，导致新 run #7 在 job 创建前失败（无 jobs），未验证 TCG。现 API28/35 两个 step 均按 `uses → env → with` 正确分层，`ANDROID_I_WANT_MY_TCG: "yes"` 与原有 emulator action inputs 同级；新 run #8 待按精确 SHA 核实。
+- #167 的目标仍是让 API28/35 在 GitHub Runner 上使用 TCG 软件模拟；不能将 YAML 解析成功等同 emulator boot 或真实 WebView instrumentation 通过。
+- 同 SHA `e0e4ce1` 的第一层 #657：`:integration-contract:test` 已成功，`:app:testDebugUnitTest` 仍运行中；旧第五类 #6 instrumentation 编译成功，API28 step 仍未结束，API35 pending。
 - #166 修复 WAP XPath 根上下文：JsoupXpath `JXDocument.create(Document)` 以 `Document.children()`（html 元素）作为上下文，生成路径必须从 `/body[1]/...` 或 `/head[1]/...` 开始，不能重复包含 `/html[1]`。新增 evaluator 与 analyzer 根路径回归；待第一层/第五类 E2E 按精确 SHA 验证。
 - #165 已修复同级 DOM 节点被误写成祖先的问题；#656 显示其后仍有独立根上下文错误，已在 #166 修正，不能把 #165 单独视为通过。
 - #163 首轮 AndroidTest 编译暴露测试源码自身的 nullable source-map/decoration 断言、损坏 HTML 字符串、重复局部变量、Cookie isolation rule 可见性、ImageProvider 导入及 archive-copy helper 旧名；已按当前 API 修正并增加 WAP 候选失败原因输出，供下一轮首层回归定位。第五类 API28/35 尚未启动。

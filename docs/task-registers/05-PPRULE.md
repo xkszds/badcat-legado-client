@@ -1,3 +1,13 @@
+# 第五类专属编号168｜修正 TCG 环境变量的 workflow YAML 层级（2027-01-02）
+
+- #167 提交后自动触发的 WebView workflow run #7 在 job 创建前即失败，GitHub Actions 未生成任何 job。复核 main 中的 YAML 发现 `env` 被放在 `with` 之后，导致 `api-level`、`target`、`script` 等原有 action inputs 错误嵌套在 `env` mapping 内，`with` 为空；因此 #7 没有验证 TCG 修复。
+- 修正 API28 与 API35 两个 step 的 YAML：`uses` 后先声明 step-level `env: ANDROID_I_WANT_MY_TCG: "yes"`，再声明独立的 `with:`，将原有全部 action inputs 保持在 `with` 下。TCG 环境变量现与 action inputs 同级，action 可将其传递给 emulator 子进程。
+- 保留 API28/35、x86_64 Google APIs、`-accel off`、真实 instrumentation 命令和 evidence artifact。没有更改测试断言、没有跳过 emulator、没有降低验收门槛。
+- 旧 WebView run #6（SHA `e0e4ce1`）仍在运行且不取消；第一层 #657 的 integration-contract step 已成功，app JVM unit test 仍运行中。此次只修改第五类 workflow 和同步记录，不触发第一层或第二类手动验收。
+- 本次 workflow push 将自动触发第五类 run #8；提交后按精确 SHA 确认其是否进入 queued/in_progress，并检查 GitHub Actions 是否成功解析 workflow/job。只有看到 emulator boot 和 instrumentation 结果后才能判断修复是否有效。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据，不修改第一层或第二类 workflow。
+
+---
 # 第五类专属编号167｜API 28/35 模拟器 TCG 软件加速启动修复（2027-01-02）
 
 - 第五类 WebView run #5 的 API 28 job 日志明确显示 runner 以 `-accel off` 启动 Android Emulator，紧接着报错：`Software CPU emulation (-accel off) is not supported ... (or set ANDROID_I_WANT_MY_TCG=yes to force TCG software emulation)`；随后 ADB 找不到 emulator-5554，API 35 被前置失败跳过。AndroidTest instrumentation 编译已成功，这次失败属于模拟器宿主启动配置，不是 PPRule 测试断言失败。

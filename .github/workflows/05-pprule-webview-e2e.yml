@@ -65,9 +65,9 @@ jobs:
         run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
       - name: Run real WebView PPRule E2E on API 28
         uses: reactivecircus/android-emulator-runner@v2
-        with:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+        with:
           api-level: 28
           emulator-boot-timeout: 900
           target: google_apis
@@ -81,9 +81,9 @@ jobs:
               -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.BadcatWapWebViewEndToEndTest
       - name: Run real WebView PPRule E2E on API 35
         uses: reactivecircus/android-emulator-runner@v2
-        with:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+        with:
           api-level: 35
           emulator-boot-timeout: 900
           target: google_apis
