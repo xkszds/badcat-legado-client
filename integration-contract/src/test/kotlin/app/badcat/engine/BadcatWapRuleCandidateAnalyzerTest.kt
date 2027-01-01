@@ -27,7 +27,10 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     private fun assertRootedXPath(xpath: String) {
-        assertTrue(xpath.startsWith("/html[1]/"), "Expected absolute XPath rooted at html, got: $xpath")
+        assertTrue(
+            xpath.startsWith("/head[1]/") || xpath.startsWith("/body[1]/"),
+            "Expected XPath rooted at a direct child of JsoupXpath's html context, got: $xpath",
+        )
     }
 
     @Test

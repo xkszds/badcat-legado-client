@@ -247,6 +247,23 @@ class XPathRuleEvaluatorTest {
 
 
     @Test
+    fun absolutePathStartsAtHtmlDocumentChildren() {
+        val source = SourceDocument(
+            url = "https://example.test/read/1",
+            body = """<html><head><title>Book</title></head><body><main><article>Chapter body</article></main></body></html>""",
+            contentType = "text/html",
+        )
+
+        val result = XPathRuleEvaluator.evaluateNodes(
+            source,
+            "/body[1]/main[1]/article[1]",
+        )
+        val selected = assertSuccessWithFailureDetails(result).value
+        assertEquals(1, selected.size)
+        assertEquals("Chapter body", selected.single().asElement().text())
+    }
+
+    @Test
     fun typedPayloadAcceptsNativeDocumentElementAndElementsInputs() {
         val document = org.jsoup.Jsoup.parse(
             """<section><p>One</p><p>Two</p></section>""",

@@ -1,3 +1,14 @@
+# 第五类专属编号166｜WAP 生成 XPath 根上下文修正（2027-01-02）
+
+- 第一层 #656 在 #165 提交 55856f4 上仍有 22 项 WAP analyzer 测试失败。日志明确显示最短失败表达式为 `/html[1]/body[1]/main[1]`，不再是同级段落拼接的伪祖先路径；这说明 #165 修复了祖先链，但暴露出独立的 XPath 根上下文错误。
+- 对照固定上游 Legado `AnalyzeByXPath.strToJXDocument()` 与 JsoupXpath `JXDocument.create(Document)`：后者将 `Document.children()`（即 html 元素）直接作为 `JXDocument` 的 XPath context。JsoupXpath 自身 `JXDocumentTest.absolutePathTest` 使用 `/body/...`，而不是 `/html/body/...`。因此在本项目 `XPathRuleEvaluator` 的同一上下文下，自动生成路径必须从 html 的直接子节点 `head`/`body` 开始；重复添加 `/html[1]` 会令候选 XPath 不符合执行器上下文。
+- 修复 `absoluteXPath()`：继续沿真实 `Element.parent()` 生成祖先链，但跳过 html 根节点，输出 `/body[1]/...` 或 `/head[1]/...`。补充 XPath evaluator 直接回归，锁定 `/body[1]/main[1]/article[1]` 可命中；更新 analyzer 所有候选类型的根路径断言，防止再次把 html 根节点写入表达式。
+- #165 的同级段落祖先链修复保留；本编号修复的是其后的根上下文错误，不降级正文唯一命中、目录/身份候选、多页验证、噪声排除或安全 Host 门槛。
+- 本次源码/测试变更尚未运行本地 Gradle；按仓库第一层自动 push 规则提交后，将按精确 SHA 跟踪第一层和第五类 WebView E2E。#656 仍记录为失败；第五类 #5 当前 API 28 运行中，不能将其状态提前记为通过。不得取消或重复启动现有 run。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据，不改 workflow 或第二层手动验收。
+
+---
+
 # 第五类专属编号165｜WAP 候选 XPath 祖先链修复（2027-01-02）
 
 - #164 的诊断输出确认 WAP 候选 XPath 不是有效祖先路径：对同一 article 内的多个段落生成了 `/html[1]/body[1]/main[1]/article[1]/h1[1]/p[1]/p[2]/...`，把同级前序段落误当成后续段落的父节点，导致 JsoupXpath `InputMismatchException: .`，并使正文、目录和身份候选链大量失败。

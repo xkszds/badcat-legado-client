@@ -654,18 +654,17 @@ object BadcatWapRuleCandidateAnalyzer {
                 current = current.parent()
             }
         }.asReversed()
-        if (path.isEmpty() || path.first().normalName() != "html") return null
-        val segments = ArrayList<String>(path.size)
-        for (node in path) {
-            if (node.normalName() == "html") {
-                segments += "/html[1]"
-            } else {
+        // JXDocument.create(Document) uses Document.children() (the html element) as
+        // its XPath context. Absolute paths therefore start at html's direct
+        // children (head/body), not at a second html element.
+        if (path.size < 2 || path.first().normalName() != "html") return null
+        val segments = ArrayList<String>(path.size - 1)
+        for (node in path.drop(1)) {
                 val parent = node.parent() ?: return null
                 val siblings = parent.children().filter { it.normalName() == node.normalName() }
                 val index = siblings.indexOf(node) + 1
                 if (index <= 0) return null
                 segments += "/${node.normalName()}[$index]"
-            }
         }
         return segments.joinToString("").takeIf { it.isNotBlank() && it.length <= MAX_XPATH_CHARS }
     }
