@@ -426,7 +426,7 @@ object BadcatWapRuleCandidateAnalyzer {
             var evaluatedElements = 0
             for (element in elements) {
                 coroutineContext?.ensureActive()
-                if (element.normalName() !in CONTENT_TAGS || isExcluded(element)) continue
+                if (element.normalName() !in CONTENT_TAGS || isExcluded(element) || hasExcludedDescendant(element)) continue
                 evaluatedElements++
                 if (evaluatedElements > MAX_CANDIDATE_EVALUATIONS) break
                 val text = element.text().trim()
@@ -506,7 +506,7 @@ object BadcatWapRuleCandidateAnalyzer {
             if (textLength < MIN_VERIFICATION_TEXT_CHARS ||
                 (paragraphs < 2 && textLength < MIN_CONTENT_TEXT_CHARS * 2)) return EngineResult.Success(false)
             val linkChars = element.select("a").sumOf { it.text().length }
-            if (linkChars.toDouble() / textLength > MAX_LINK_TEXT_RATIO || isExcluded(element)) {
+            if (linkChars.toDouble() / textLength > MAX_LINK_TEXT_RATIO || isExcluded(element) || hasExcludedDescendant(element)) {
                 return EngineResult.Success(false)
             }
         }
@@ -567,12 +567,27 @@ object BadcatWapRuleCandidateAnalyzer {
         return (lengthScore + paragraphScore + linkScore + semanticScore).coerceIn(0.0, 1.0)
     }
 
+    /**
+     * A broad reader wrapper must not be selected when it contains excluded content.
+     * Otherwise its generated XPath would include recommendation, comment or ad text.
+     */
+    private fun hasExcludedDescendant(element: Element): Boolean =
+        element.getAllElements().drop(1).any { descendant ->
+            descendant.normalName() in EXCLUDED_TAGS || hasExcludedMarker(descendant)
+        }
+
+    private fun hasExcludedMarker(element: Element, allowChapterList: Boolean = false): Boolean {
+        val marker = listOf(element.id(), element.className(), element.attr("role"))
+            .joinToString(" ").lowercase()
+        return EXCLUDED_MARKERS.any {
+            marker.contains(it) && !(allowChapterList && it == "chapter-list")
+        }
+    }
+
     private fun isExcluded(element: Element, allowChapterList: Boolean = false): Boolean {
         var current: Element? = element
         while (current != null) {
-            if (current.normalName() in EXCLUDED_TAGS) return true
-            val marker = listOf(current.id(), current.className(), current.attr("role")).joinToString(" ").lowercase()
-            if (EXCLUDED_MARKERS.any { marker.contains(it) && !(allowChapterList && it == "chapter-list") }) return true
+            if (current.normalName() in EXCLUDED_TAGS || hasExcludedMarker(current, allowChapterList)) return true
             current = current.parent()
         }
         return false
@@ -639,5 +654,9 @@ object BadcatWapRuleCandidateAnalyzer {
     private val EXCLUDED_MARKERS = listOf(
         "nav", "menu", "header", "footer", "sidebar", "recommend", "related",
         "comment", "advert", "ads", "toolbar", "pagination", "chapter-list",
+        "recommendation", "recommend-list", "related-books", "comment-list", "book-comment",
+        "ad-box", "ad_box", "ad-container", "guanggao", "tuijian", "pinglun", "shuyouquan",
+        "广告", "广告位", "广告区", "推荐", "猜你喜欢", "相关推荐",
+        "评论", "评论区", "书友圈", "热评", "打赏", "排行榜",
     )
 }

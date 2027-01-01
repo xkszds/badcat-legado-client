@@ -509,3 +509,12 @@ The Android runtime and source integration are implemented but have not yet been
 - 15个样本页面可见正文或正文片段；其余样本属于列表/详情、JS或页面读取受限、VIP提示、正文占位、下载元数据等，不计为正文提取通过。
 - 该轮只完成公开网页结构预检；没有获得App当前WebView实时DOM，没有验证BadcatWapRuleCandidateAnalyzer在App中识别当前页面，没有验证PPRule自动生成/持久化/阅读时生效。搜索摘要/网页文本视图不等同于原始HTML/实时DOM。
 - 未修改生产代码/测试代码；未运行Kotlin/JUnit、Gradle/Android、真实WebView→PPRule→Canvas；未访问停用服务器；未触发CI；未修改原版APK/DEX/原始数据/workflow；未改总项目完成清单验证状态。
+
+
+## 2027-01-01｜第五类 #117：正文候选与双页验证排除嵌套中文噪声区域
+
+- 旧正文候选分析器仅排除候选自身/祖先的广告、推荐、评论标记；较大的 main/article/div 若包含这些嵌套子区域，仍可能因文字/段落更多而成为候选。双页验证也没有复查候选容器内部的噪声后代。
+- 候选发现和双页验证现都拒绝包含排除标签/标记后代的容器。共享标记判断覆盖中文广告/广告位/广告区、推荐/猜你喜欢/相关推荐、评论/评论区/书友圈/热评/打赏/排行榜，以及常见拼音和英文 class 标记。
+- 新增三项 DOM 回归源码：外层容器的正文与推荐/评论/广告同级时只选择正文子容器；广告嵌套于唯一正文包装器时拒绝候选；双页验证的第二页混入噪声时拒绝规则。
+- 当前容器有 Java/Kotlin 编译器，但没有 Gradle、jsoup/coroutines 依赖缓存或本地仓库工作目录；Kotlin/JUnit 未编译/运行。Android 构建和真实 WebView→PPRule→Canvas 未运行，故不将源码回归计为通过。
+- 未访问外部小说网站/停用服务器；未触发 CI；未修改原版 APK/DEX/原始数据/workflow；未修改总项目完成清单验证状态。

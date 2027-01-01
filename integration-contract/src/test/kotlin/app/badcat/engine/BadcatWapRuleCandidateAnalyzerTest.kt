@@ -258,6 +258,84 @@ class BadcatWapRuleCandidateAnalyzerTest {
         assertIs<EngineResult.Failure>(BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(navigation))
     }
     @Test
+    fun doesNotSelectBroadReaderWrapperContainingChineseRecommendationCommentAndAdBlocks() {
+        val prose = (1..8).joinToString("") {
+            "<p>第${it}段正文：旅人穿过长街，继续追寻失落的线索。这段文字用于验证章节正文容器识别。</p>"
+        }
+        val recommendations = (1..8).joinToString("") {
+            "<p>推荐内容 ${it}，这部分不属于小说章节正文。</p>"
+        }
+        val comments = (1..8).joinToString("") {
+            "<p>读者评论 ${it}，这部分不属于小说章节正文。</p>"
+        }
+        val ads = (1..8).joinToString("") {
+            "<p>广告推广 ${it}，这部分不属于小说章节正文。</p>"
+        }
+        val document = SourceDocument(
+            "https://book.example/read/nested-noise",
+            """
+            <html><body>
+              <main id="reader-shell">
+                <article id="chapter-body">$prose</article>
+                <section class="相关推荐">$recommendations</section>
+                <section id="comment-area">$comments</section>
+                <div class="ad-box">$ads</div>
+              </main>
+            </body></html>
+            """.trimIndent(),
+        )
+
+        val candidates = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document),
+        ).value
+
+        assertTrue(candidates.isNotEmpty())
+        assertTrue(candidates.first().xpath.endsWith("/article[1]"))
+        assertFalse(candidates.any { it.xpath.endsWith("/main[1]") })
+    }
+
+    @Test
+    fun refusesMixedReaderWrapperWhenExcludedChineseAdContentIsNestedInsideIt() {
+        val prose = (1..8).joinToString("") {
+            "<p>第${it}段小说正文，人物沿着山路继续前进，寻找新的线索与答案。</p>"
+        }
+        val ads = (1..8).joinToString("") {
+            "<p>广告推广内容 ${it}，不应混入章节正文。</p>"
+        }
+        val document = SourceDocument(
+            "https://book.example/read/nested-ad-only",
+            """<div class="chapter-content">$prose<div class="广告区">$ads</div></div>""",
+        )
+
+        assertIs<EngineResult.Failure>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document),
+        )
+    }
+
+    @Test
+    fun rejectsTwoPageVerificationWhenSecondPageCandidateContainsNestedNoise() {
+        val first = chapter("https://book.example/read/clean")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first),
+        ).value.first()
+        val prose = (1..8).joinToString("") {
+            "<p>第二页第${it}段正文：骑士继续穿过森林，寻找故事的下一个线索。</p>"
+        }
+        val ads = (1..8).joinToString("") {
+            "<p>广告内容 ${it}，不得混入章节正文。</p>"
+        }
+        val second = SourceDocument(
+            "https://book.example/read/with-nested-ad",
+            """<html><body><main><article id="chapter-body">$prose<div class="相关推荐">$ads</div></article></main></body></html>""",
+        )
+
+        val verified = assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, second)),
+        )
+        assertFalse(verified.value)
+    }
+
+    @Test
     fun discoversAndVerifiesBookNameAndAuthorSelectorsAcrossDetailPages() {
         fun detail(url: String, name: String, author: String) = SourceDocument(
             url,
