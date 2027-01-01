@@ -293,21 +293,16 @@ object BookHelp {
             val newFolderName = newBook.getFolderName()
             if (oldFolderName == newFolderName) return@exclusive
             synchronized(this) {
-                imageCacheFence.invalidateBook(oldFolderName)
-                contentSaveFence.invalidateBook(oldBook.bookUrl)
                 val oldFolder = bookFolder(oldFolderName)
                 if (!oldFolder.exists()) return@synchronized
                 val newFolder = bookFolder(newFolderName)
-                newFolder.parentFile?.mkdirs()
-                if (newFolder.exists()) {
-                    oldFolder.listFiles()?.forEach { source ->
-                        val target = File(newFolder, source.name)
-                        if (!target.exists()) source.renameTo(target)
-                    }
-                    oldFolder.deleteRecursively()
-                } else if (!oldFolder.renameTo(newFolder)) {
-                    throw IOException("Cannot move book cache folder")
-                }
+                // Both identities may already have decoded bitmaps: old-path entries must
+                // become obsolete, and an existing destination must not reuse pixels from
+                // before its files were merged/replaced.
+                imageCacheFence.invalidateBook(oldFolderName)
+                imageCacheFence.invalidateBook(newFolderName)
+                contentSaveFence.invalidateBook(oldBook.bookUrl)
+                BookCacheDirectoryMerger.merge(oldFolder, newFolder)
             }
         }
     }

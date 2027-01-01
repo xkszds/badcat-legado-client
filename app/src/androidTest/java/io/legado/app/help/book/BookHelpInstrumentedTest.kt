@@ -20,6 +20,63 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BookHelpInstrumentedTest {
+
+    @Test
+    fun updateCacheFolderRecursivelyMergesImagesAndInvalidatesDestinationBitmap() {
+        val suffix = System.nanoTime()
+        val oldBook = Book(
+            bookUrl = "cache-migrate-old-$suffix",
+            name = "Cache migration $suffix",
+            author = "Author",
+        )
+        val newBook = Book(
+            bookUrl = "cache-migrate-new-$suffix",
+            name = oldBook.name,
+            author = oldBook.author,
+        )
+        val sharedSrc = "https://bitmap-cache.invalid/shared-$suffix.png"
+        val oldOnlySrc = "https://bitmap-cache.invalid/old-only-$suffix.png"
+
+        fun png(color: Int): ByteArray {
+            val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+            return try {
+                bitmap.eraseColor(color)
+                ByteArrayOutputStream().use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    output.toByteArray()
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        try {
+            // Destination wins an exact image-file collision; non-colliding source
+            // images from the same nested images directory must still be migrated.
+            BookHelp.writeImage(oldBook, sharedSrc, png(Color.RED))
+            BookHelp.writeImage(oldBook, oldOnlySrc, png(Color.GREEN))
+            BookHelp.writeImage(newBook, sharedSrc, png(Color.BLUE))
+            val destinationBeforeMove = ImageProvider.getImage(newBook, sharedSrc, 2, 2)
+            assertEquals(Color.BLUE, destinationBeforeMove.getPixel(0, 0))
+
+            BookHelp.updateCacheFolder(oldBook, newBook)
+
+            val destinationAfterMove = ImageProvider.getImage(newBook, sharedSrc, 2, 2)
+            assertNotSame(destinationBeforeMove, destinationAfterMove)
+            assertEquals(Color.BLUE, destinationAfterMove.getPixel(0, 0))
+            assertTrue(BookHelp.isImageExist(newBook, oldOnlySrc))
+            val migratedImage = ImageProvider.getImage(newBook, oldOnlySrc, 2, 2)
+            assertEquals(Color.GREEN, migratedImage.getPixel(0, 0))
+            assertFalse(BookHelp.getImage(oldBook, sharedSrc).parentFile!!.parentFile!!.exists())
+        } finally {
+            ImageProvider.clearImage(oldBook, sharedSrc)
+            ImageProvider.clearImage(newBook, sharedSrc)
+            ImageProvider.clearImage(newBook, oldOnlySrc)
+            BookHelp.clearCache(oldBook)
+            BookHelp.clearCache(newBook)
+        }
+    }
+
     @Test
     fun decodedBitmapCacheDoesNotReusePixelsAfterImageDeleteAndBookCacheClear() {
         val suffix = System.nanoTime()

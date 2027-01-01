@@ -1,6 +1,7 @@
 package io.legado.app.help.book
 
 import kotlinx.coroutines.CompletableDeferred
+import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -10,6 +11,54 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ImageCacheCoordinationTest {
+
+
+    @Test
+    fun cacheDirectoryMergePreservesNestedFilesAndDestinationWinsCollisions() {
+        val root = File(System.getProperty("java.io.tmpdir"), "book-cache-merge-${System.nanoTime()}")
+        val source = File(root, "old-book")
+        val target = File(root, "new-book")
+        try {
+            val sourceImages = File(source, "images").apply { mkdirs() }
+            val targetImages = File(target, "images").apply { mkdirs() }
+            File(sourceImages, "shared.png").writeText("old pixels")
+            File(sourceImages, "old-only.png").writeText("preserved pixels")
+            File(targetImages, "shared.png").writeText("destination pixels")
+            File(targetImages, "new-only.png").writeText("destination image")
+            File(source, "nested/deeper").mkdirs()
+            File(target, "nested/deeper").mkdirs()
+            File(source, "nested/deeper/chapter.txt").writeText("chapter")
+            File(target, "nested/deeper/other.txt").writeText("other")
+
+            BookCacheDirectoryMerger.merge(source, target)
+
+            assertFalse(source.exists())
+            assertEquals("preserved pixels", File(targetImages, "old-only.png").readText())
+            assertEquals("destination pixels", File(targetImages, "shared.png").readText())
+            assertEquals("destination image", File(targetImages, "new-only.png").readText())
+            assertEquals("chapter", File(target, "nested/deeper/chapter.txt").readText())
+            assertEquals("other", File(target, "nested/deeper/other.txt").readText())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun migratingCacheInvalidatesBothSourceAndDestinationBitmapIdentities() {
+        val fence = ImageCacheFence()
+        val oldFolder = "old-book-folder"
+        val newFolder = "new-book-folder"
+        val oldPath = "/cache/old-book-folder/images/a.png"
+        val destinationPath = "/cache/new-book-folder/images/a.png"
+        val oldIdentity = fence.bitmapCacheIdentity(oldFolder, oldPath)
+        val destinationIdentity = fence.bitmapCacheIdentity(newFolder, destinationPath)
+
+        fence.invalidateBook(oldFolder)
+        fence.invalidateBook(newFolder)
+
+        assertFalse(oldIdentity == fence.bitmapCacheIdentity(oldFolder, oldPath))
+        assertFalse(destinationIdentity == fence.bitmapCacheIdentity(newFolder, destinationPath))
+    }
 
     @Test
     fun invalidatingOneBookDoesNotInvalidateAnotherBooksImageRequest() {

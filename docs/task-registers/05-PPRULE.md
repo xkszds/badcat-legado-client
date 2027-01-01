@@ -1,3 +1,14 @@
+# 第五类专属编号148｜书籍缓存目录递归迁移与目标位图代际失效（2027-01-01）
+
+- 基于 main `18ffef8e0391793fa141beb8d66c403141f6ad52`（#147）。主归属第五类图片缓存资源；BookHelp 目录/正文文件 owner 属第三类，ImageProvider bitmap LRU 消费属第二类，只记录跨类别依赖。
+- 缺陷证据：`BookHelp.updateCacheFolder` 在目标书籍目录已存在时只遍历旧目录的顶层条目；旧、新目录同时含 `images/` 时，`renameTo` 因目标目录存在而失败，返回值被忽略，随后旧目录被递归删除，旧目录中目标尚不存在的图片和嵌套文件丢失。与此同时只推进旧书籍 folder generation，目标目录已有的 decoded bitmap 可能继续命中迁移/合并前的缓存。
+- 修复：新增纯文件系统 `BookCacheDirectoryMerger`，递归合并同名目录；目标已有同名普通文件时以目标文件为准；文件/目录类型冲突或无法完成移动/删除时抛出 IOException 并保留未完成的源条目，不静默清理。BookHelp 迁移前同时推进旧、新 folder generation，再执行递归合并；目标已有图片的 bitmap identity 随目标 generation 改变。
+- 回归源码：JVM 测试覆盖多层目录合并、目标文件冲突优先及旧/新 folder bitmap identity 双侧失效；Android instrumentation 源码覆盖目标图片缓存预热、冲突时保留目标像素、合并旧目录独有图片并重新解码。测试源码尚未执行。
+- 仅完成源码调用链审查与回归源码更新；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 WebView/Canvas 均 NOT RUN。未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据或项目总完成清单。
+- 下一步：继续审查资源替换与缓存目录迁移的并发边界；本次只推进了已证实的目录碰撞缺陷，不代表缓存/资源生命周期全量验收。
+
+---
+
 # 第五类专属编号147｜图片文件缓存 generation 与 BitmapLruCache 失效一致性（2027-01-01）
 
 - 基于 main `0859b22e5655a6f732d9a69acf4d8456e370f142`（#146）。主归属第五类 PPRule 图片资源；BookHelp 文件缓存 owner 属第三类，Canvas 图片 bitmap 消费属第二类，只记录跨类别依赖。

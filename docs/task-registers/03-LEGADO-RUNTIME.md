@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #148（2027-01-01）
+
+- #148 修复 BookHelp.updateCacheFolder 目标目录已存在时仅移动顶层条目、忽略嵌套目录 rename 失败并删除旧目录的问题；现在递归合并目录，目标同名文件优先，类型冲突/文件系统失败会抛错保留源数据。
+- 迁移前同时推进旧、新 book-folder image generation，避免目标目录已有 ImageProvider bitmap 在合并后继续命中；实现与回归详见 `docs/task-registers/05-PPRULE.md` #148。
+- 新增 JVM 递归合并/冲突/双侧 generation 回归及 Android 彩色 PNG 迁移回归源码；均未运行，不计运行时验收通过。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #147（2027-01-01）
 
 - #147 将 BookHelp 的全局/书籍/图片 generation fence 暴露为受 owner monitor 保护的 bitmap cache identity；ImageProvider 位图 LRU key 不再仅按磁盘路径复用，单图删除、整书清理或文件重写后会切换 generation，并在读取时清除同路径旧代 bitmap。

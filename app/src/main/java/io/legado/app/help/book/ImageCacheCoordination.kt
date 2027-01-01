@@ -1,6 +1,8 @@
 package io.legado.app.help.book
 
 import kotlinx.coroutines.sync.Mutex
+import java.io.File
+import java.io.IOException
 
 /**
  * A cache snapshot is valid only while the global, book-folder and image-path
@@ -104,3 +106,49 @@ internal class ImageDownloadLockRegistry {
     @Synchronized
     fun trackedKeyCount(): Int = entries.size
 }
+
+
+/**
+ * Merge a renamed book cache into an existing destination without dropping nested files.
+ * Existing destination files win on same-name file collisions; incompatible file/directory
+ * collisions fail closed and leave the source entry in place for manual recovery/retry.
+ */
+internal object BookCacheDirectoryMerger {
+    @Throws(IOException::class)
+    fun merge(source: File, target: File) {
+        if (!source.exists()) return
+        target.parentFile?.let { parent ->
+            if (!parent.exists() && !parent.mkdirs()) {
+                throw IOException("Cannot create cache merge parent: ${parent.absolutePath}")
+            }
+        }
+        if (!target.exists() && source.renameTo(target)) return
+
+        if (source.isDirectory) {
+            if (target.exists() && !target.isDirectory) {
+                throw IOException("Cache merge type conflict: ${source.name}")
+            }
+            if (!target.exists() && !target.mkdirs()) {
+                throw IOException("Cannot create cache merge directory: ${target.absolutePath}")
+            }
+            val children = source.listFiles()
+                ?: throw IOException("Cannot list cache merge directory: ${source.absolutePath}")
+            children.forEach { child ->
+                merge(child, File(target, child.name))
+            }
+            if (!source.delete()) {
+                throw IOException("Cannot remove merged cache directory: ${source.absolutePath}")
+            }
+            return
+        }
+
+        if (target.exists() && target.isDirectory) {
+            throw IOException("Cache merge type conflict: ${source.name}")
+        }
+        if (!target.exists()) source.copyTo(target, overwrite = false)
+        if (!source.delete()) {
+            throw IOException("Cannot remove merged cache file: ${source.absolutePath}")
+        }
+    }
+}
+
