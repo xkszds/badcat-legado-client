@@ -390,6 +390,30 @@ class BookLocalUriInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun reselectedFileWithDifferentFormatIsRejectedBeforeChangingMapping() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val file = File(context.cacheDir, "wrong-format-${System.nanoTime()}.pdf")
+            .apply { writeText("not a txt replacement") }
+        val original = File(context.cacheDir, "missing-${System.nanoTime()}.txt")
+        val book = localBook(original.absolutePath, "original.txt")
+        try {
+            var rejected = false
+            try {
+                book.persistLocalUri(Uri.fromFile(file))
+            } catch (error: NoStackTraceException) {
+                rejected = error.message?.contains("格式与原书不一致") == true
+            }
+            assertTrue("replacement format must match the original parser format", rejected)
+            assertEquals(null, LocalBookUriStore.get(context, book.bookUrl))
+        } finally {
+            LocalBookUriStore.remove(context, book.bookUrl)
+            book.removeLocalUriCache()
+            file.delete()
+        }
+    }
+
     private fun localBook(bookUrl: String, originName: String) = Book(
         bookUrl = bookUrl,
         name = "Local " + System.nanoTime(),

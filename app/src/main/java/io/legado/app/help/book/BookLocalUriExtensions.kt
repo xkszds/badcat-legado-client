@@ -3,6 +3,7 @@ package io.legado.app.help.book
 import io.legado.app.utils.list
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.documentfile.provider.DocumentFile
 import io.legado.app.constant.BookType
 import io.legado.app.data.entities.Book
 import io.legado.app.exception.NoStackTraceException
@@ -211,10 +212,17 @@ fun Book.cacheLocalUri(uri: Uri) {
 fun Book.persistLocalUri(uri: Uri) {
     if (!isLocal) throw NoStackTraceException("不是本地书籍")
     val expectedExtension = originName.substringAfterLast('.', "").lowercase()
-    val selectedName = Uri.decode(uri.lastPathSegment.orEmpty()).substringAfterLast('/')
+    val selectedName = DocumentFile.fromSingleUri(appCtx, uri)?.name
+        ?: Uri.decode(uri.lastPathSegment.orEmpty()).substringAfterLast('/')
     val selectedExtension = selectedName.substringAfterLast('.', "").lowercase()
     if (expectedExtension.isBlank() || selectedExtension != expectedExtension) {
         throw NoStackTraceException("所选文件格式与原书不一致，请选择 .$expectedExtension 文件")
+    }
+    if (uri.isContentScheme() && appCtx.contentResolver.persistedUriPermissions.none {
+            it.uri == uri && it.isReadPermission
+        }
+    ) {
+        throw SecurityException("所选 SAF 文件未取得持久读取权限，请重新选择文件")
     }
     val readable = uri.inputStream(appCtx).getOrThrow()
     readable.use { }
