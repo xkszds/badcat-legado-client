@@ -598,6 +598,7 @@ class CssChapterContentParser {
         var imageIndex = 0
         var linkIndex = 0
         var documentAnchorIndex = 0
+        val pendingDocumentAnchorIds = ArrayList<String>()
         var activeLinkStart: Int? = null
         var textLineCount = 0
         var complete = true
@@ -613,13 +614,28 @@ class CssChapterContentParser {
             if (trailing > leading) {
                 val segment = line.substring(leading, trailing)
                 val hasText = segment.any { it != '\uFFFC' && it != linkStartMarker && it != linkEndMarker && it != documentAnchorMarker }
+                val hasImage = segment.any { it == '\uFFFC' }
                 if (hasText && textLineCount > 0) output.append('\n')
+                // A named anchor can occupy a line by itself immediately before
+                // a block separator. Defer it until the next text/image position,
+                // after that separator has been appended, so its UTF-16 offset
+                // points at the actual following content rather than one unit early.
+                if ((hasText || hasImage) && pendingDocumentAnchorIds.isNotEmpty()) {
+                    pendingDocumentAnchorIds.forEach { id ->
+                        documentAnchors += ChapterDocumentAnchor(id, output.length)
+                    }
+                    pendingDocumentAnchorIds.clear()
+                }
                 segment.forEach { character ->
                     when (character) {
                         documentAnchorMarker -> {
                             val id = rawDocumentAnchors.getOrNull(documentAnchorIndex)
-                            if (id != null) documentAnchors += ChapterDocumentAnchor(id, output.length)
-                            else documentAnchorsComplete = false
+                            if (id != null) {
+                                if (hasText || hasImage) documentAnchors += ChapterDocumentAnchor(id, output.length)
+                                else pendingDocumentAnchorIds += id
+                            } else {
+                                documentAnchorsComplete = false
+                            }
                             documentAnchorIndex++
                         }
                         linkStartMarker -> activeLinkStart = output.length
@@ -651,6 +667,12 @@ class CssChapterContentParser {
                 }
                 if (hasText) textLineCount++
             }
+        }
+        if (pendingDocumentAnchorIds.isNotEmpty()) {
+            pendingDocumentAnchorIds.forEach { id ->
+                documentAnchors += ChapterDocumentAnchor(id, output.length)
+            }
+            pendingDocumentAnchorIds.clear()
         }
         if (imageIndex != rawImages.size) complete = false
         if (linkIndex != rawLinks.size || activeLinkStart != null) linksComplete = false

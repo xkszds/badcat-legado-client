@@ -1,3 +1,13 @@
+# 第五类专属编号150｜Canvas 命名锚点偏移与归档契约校准（2027-01-02）
+
+- 第一层 #671（SHA c896e0496d60eef2358be181097b09f0114b0bf9）执行 1883 项 App JVM 测试，2 项失败：`HtmlFormatterTest.ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned` 仍出现命名锚点偏移 1 UTF-16 unit；`SourceChapterLocalBookContractTest.archiveImportsPersistSourceAndCanRestoreIntoPrivateStorage` 的断言期待 `archiveCopyUri`，而生产代码实际将 `temporaryArchiveUri` 传给 `ArchiveUtils.deCompress`。
+- `CssChapterContentParser.htmlToReadableContent` 现暂存独占一行的 document-anchor marker，等下一段文本/图片确定位置并完成必要块分隔换行后再记录；连续标记保序，正文尾部锚点在最终输出长度处 flush。保留既有锚点/链接/图片偏移断言，不修改预期值。
+- 本地归档契约断言改为检查真实生产调用 `ArchiveUtils.deCompress(temporaryArchiveUri, ...)`，不降低归档私有副本、AtomicFile、恢复目录及 URI 持久化约束。
+- WebView E2E #19 的 instrumentation Kotlin 编译成功；API28 emulator 在安装 app APK 的 `adb install-multiple` 阶段超过 UTP 360 秒超时，未进入 instrumentation，API35 因 API28 前置失败跳过。Artifact 中 tests=0，不能将此结果记作 PPRule 通过或失败的功能断言。需继续处理 runner 安装阻塞/复测。
+- #149 的首段缩进与本地书籍契约其余断言已在 #671 通过；本条修复待新 SHA 第一层复测。未修改 CI workflow、未启动第二层验收、未访问停用服务器/外部站点、未修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号149｜修复 PPRule 首段缩进判断并校准本地书籍源码契约（2027-01-02）
 
 - 第一层 #670 的 1883 项 App JVM 测试中有 7 项失败。本记录处理两项已定位的独立原因：PPRule formatter 在清除标签后才判断首段标签类型，导致 `<sectional>` 这样的未知标签被误判为可缩进片段；本地书籍契约测试仍按旧实现的字段表达式/调用参数/清理变量名匹配源码。

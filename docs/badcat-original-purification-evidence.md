@@ -643,3 +643,10 @@ The Android runtime and source integration are implemented but have not yet been
 - WAP chapter URL policy 的现有 fragment 拒绝测试失败；原因是安全 URI 解析只检查了 target fragment，页面 URL（base）fragment 未拒绝。现在两个 URI 都在 safeUri 阶段拒绝 fragment。
 - WebView E2E #8 API28 emulator boot 成功；随后 Gradle 把 script 末尾反斜杠解析为 task 名 `\\`，instrumentation 未执行。API28/35 改为单行 Gradle 命令，待重新运行验证。
 - 源码/测试契约修改本身不构成运行时验收；最新 SHA 的第一层和第五类 E2E 结果待查。
+
+
+## 2027-01-02｜第五类 #150 Canvas 命名锚点投影修复（当前客户端实现证据，非原版 DEX 证据）
+
+- 第一层 #671 报告 Canvas 命名锚点相对块分隔正文偏移 1 UTF-16 unit。当前解析器在独占一行的 anchor marker 处提前记录 offset，而下一段文本加入时才追加块分隔换行。
+- 修复在当前解析器暂存该行的命名锚点，等下一段文本/图片与必要换行完成后记录 offset；连续锚点保序，尾部锚点映射到正文最终长度。现有回归断言保持不变。
+- 该结论来自当前客户端源码和 CI 回归，不构成原版 Badcat DEX 行为证据。WebView #19 只完成 instrumentation 编译，API28 APK 安装超时且 tests=0，API35 skipped；尚无真实 WebView PPRule 执行证据。

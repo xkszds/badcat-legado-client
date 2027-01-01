@@ -46,7 +46,7 @@ class SourceChapterLocalBookContractTest {
         assertTrue(shelf.contains("source.inputStream()"))
         assertTrue(shelf.contains("source.copyTo(target, overwrite = true)") == false)
         assertTrue(shelf.contains("AtomicFile(target)"))
-        assertTrue(shelf.contains("ArchiveUtils.deCompress(\n            archiveCopyUri,"))
+        assertTrue(shelf.contains("ArchiveUtils.deCompress(\n                temporaryArchiveUri,"))
         assertTrue(shelf.contains("book.persistArchiveUri(archiveCopyUri)"))
 
         val uriStore = File("src/main/java/io/legado/app/help/book/BookLocalUriExtensions.kt").readText()
