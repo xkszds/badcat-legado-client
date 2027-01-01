@@ -286,6 +286,32 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun typedRawResponseRetainsNextChapterContextForSingleAndBatchRules() {
+        val bookContent = File("src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()
+        val webBook = File("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
+        val jsSourceBook = File("src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()
+
+        val analyzerStart = bookContent.indexOf("internal suspend fun analyzeJsRawNovelContent(")
+        val analyzerEnd = bookContent.indexOf("\n    /**", analyzerStart)
+        val analyzer = bookContent.substring(analyzerStart, analyzerEnd)
+
+        assertTrue(analyzerStart >= 0)
+        assertTrue(analyzerEnd > analyzerStart)
+        assertTrue(analyzer.contains("nextChapterUrl: String? = null"))
+        assertTrue(analyzer.contains("appDb.bookChapterDao.getChapter(book.bookUrl, chapter.index + 1)?.url"))
+        assertTrue(analyzer.contains("?: appDb.bookChapterDao.getChapter(book.bookUrl, 0)?.url"))
+        assertTrue(analyzer.indexOf("analyzeRule.setChapter(chapter)") < analyzer.indexOf("analyzeRule.setNextChapterUrl(mNextChapterUrl)"))
+
+        val singleStart = webBook.indexOf("if (bookSource.isJsSource())", webBook.indexOf("suspend fun getContentAwait("))
+        val singleEnd = webBook.indexOf("\n            } else {", singleStart)
+        val singleBranch = webBook.substring(singleStart, singleEnd)
+        assertTrue(singleBranch.contains("response = chapterResult.response"))
+        assertTrue(singleBranch.contains("nextChapterUrl = nextChapterUrl"))
+
+        assertTrue(jsSourceBook.contains("BookContent.analyzeJsRawNovelContent(source, book, chapter, item.response)"))
+    }
+
+    @Test
     fun webBookUsesOptionalRawResponseAndLegacyFallbackInOneSourceScope() {
         val webBook = File("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val jsSourceBook = File("src/main/java/io/legado/app/model/jsSource/JsSourceBook.kt").readText()

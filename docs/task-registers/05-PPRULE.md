@@ -1,3 +1,12 @@
+# 第五类专属编号122｜恢复 JS 原始 HTML 正文的 nextChapterUrl 规则上下文（2027-01-01）
+
+- 基于 main `d3d6ccbdfb33c97edb60118779b641371b0ffb2d`，承接 #121。审查发现单章 JS `getContentResponse` 已收到 `nextChapterUrl`，但返回类型化原始 HTML 后，`WebBook.getContentAwait` 调用 `BookContent.analyzeJsRawNovelContent` 时丢弃了该值；新建的 `AnalyzeRule` 因而没有设置 `nextChapterUrl`，依赖该 JS 绑定的 `ContentRule.replaceRegex` / `ContentRule.title` 与普通 HTML 书源行为不一致。
+- 固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` 的普通正文路径会先将空 `nextChapterUrl` 回退到目录中的下一章 URL，再回退到目录第 0 章 URL，并通过 `AnalyzeRule.setNextChapterUrl` 写入 JS bindings。本次按该语义补齐类型化 raw HTML 路径。
+- 单章路径显式传递 `WebBook.getContentAwait` 收到的 `nextChapterUrl`；未提供时与普通正文路径一样从 Room 目录按 `chapter.index + 1` / `0` 回退。批量类型化 raw HTML 逐章复用同一解析函数，因此从已持久化目录取得该章的下一章上下文；legacy `getContent` 字符串 ABI、Web/WAP DOM 路径均不改变。
+- 扩展 `BadcatJsRawNovelHtmlResponseTest` 的生产源码契约回归，锁定上游 fallback 顺序、`setNextChapterUrl` 接线、单章显式参数传递及批量路径共用解析器。
+- 本轮仅完成源码/回归源码静态复核；Kotlin/JUnit、Gradle、Android 构建及真实 JS 书源→PPRule→Canvas 未运行。未触发 CI、未修改 workflow、未访问服务器/外部网站、未修改原版 APK/DEX/原始数据。提交使用 `[skip ci]`。下一编号123。
+
+---
 # 第五类专属编号121｜批量 JS 原始 HTML 与单章回退一致性审查（2027-01-01）
 
 - 基于 main `4bae132a23a8700c80953e1f29bcd4c990235021`，承接 #120。仅审查小说 Legado JS 类型化 raw-response 批量路径与普通单章路径的一致性；Web/WAP DOM 链、legacy JS getContent 字符串链保持独立。不访问服务器/外部网站，不自动探索站点。

@@ -1,3 +1,11 @@
+# 第五类专属编号122｜恢复 JS 原始 HTML 正文的 nextChapterUrl 规则上下文（2027-01-01）
+
+- 基于 main `d3d6ccbdfb33c97edb60118779b641371b0ffb2d`。单章 JS `getContentResponse` 虽收到 `nextChapterUrl`，类型化 raw HTML 分支交由 `BookContent.analyzeJsRawNovelContent` 后却未将该值写入 `AnalyzeRule`，使依赖 `nextChapterUrl` 的 `ContentRule.replaceRegex` / `title` JS 规则缺少普通 Legado HTML 正文路径提供的上下文。
+- 对照固定上游 `330e606c4d57e08adc056ff8ab7a4132c784da9`：普通正文路径在参数为空时按章节 index+1、再第0章回退，并调用 `setNextChapterUrl`。类型化 raw HTML 路径现采用相同回退语义；单章显式传递调用参数，批量逐章从 Room 目录回退。
+- 新增生产源码契约回归，覆盖参数传递、fallback 顺序和 AnalyzeRule binding。测试源码已更新但尚未编译/运行；Gradle/JUnit、Android/WebView 端到端均 NOT RUN。
+- 未触发 CI、未修改 workflow、未访问服务器/外部网站、未修改原版 APK/DEX/原始数据。提交使用 `[skip ci]`。本记录仅登记实现，不修改验证状态。
+
+---
 # 第五类专属编号110｜厘清同章多页正文边界并清理未接线分页辅助代码（2027-01-01）
 
 - 基于 main `c6cb2a7ec909553a8cf83b497cfb5af7ddfe78ee`。按第五类小说净化范围执行；用户主动打开页面后才处理当前 DOM，20+5 站只作外部验证样本；不访问任何小说网站或停用服务器，不恢复自动探索器。Web/WAP 与 Legado JS/raw-response 两条链保持独立。

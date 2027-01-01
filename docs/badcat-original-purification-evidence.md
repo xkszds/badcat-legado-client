@@ -550,3 +550,11 @@ The Android runtime and source integration are implemented but have not yet been
 - 单章与批量 raw-response 共用 `analyzeJsRawNovelContent`；批量路径保留 canonical 章节身份，只携带解析后的 title/imgUrl，持久化仍统一经过 BookHelp。批量上下文 close 后释放 token；回退单章重新申请 token，不复用已释放租约。
 - 部分未保存章节立即逐章回退；整批全部未保存时，阅读器停止当前会话的后续批量预取，保留前台单章加载。该策略由现有 SourceBookActivity 回归源码锁定，避免将“全部未保存”误解为“所有章节永久失败”。
 - 未发现需要修改生产代码的身份/元数据/缓存 fence 缺陷；本轮为静态源码审查与文档记录。Kotlin/JUnit、Gradle、Android、真实 JS 书源→PPRule→Canvas 未运行。未触发 CI、未访问外部网站/服务器、未修改原版 APK/DEX/原始数据/workflow。
+
+
+## Typed JS raw HTML next-chapter context (2027-01-01)
+
+- The optional JS `getContentResponse` entry receives the caller's `nextChapterUrl`, but that value must also reach the downstream Legado `AnalyzeRule` used for `ContentRule.replaceRegex` and `ContentRule.title` JavaScript bindings.
+- The typed raw-HTML analyzer now mirrors pinned upstream `BookContent.analyzeContent`: use the explicit next-chapter URL when present; otherwise resolve `chapter.index + 1` from the persisted TOC, then fall back to TOC index 0; set the result through `AnalyzeRule.setNextChapterUrl` before evaluating replacement/title rules.
+- Single-chapter dispatch passes its explicit argument. Typed batch responses use the same analyzer and therefore derive the next-chapter binding from the persisted TOC for each chapter. The legacy `getContent` string ABI and Web/WAP DOM purification path remain unchanged.
+- A source-contract regression was added for the fallback order and both dispatch modes. It is not yet compiled or executed; no Android/WebView end-to-end claim is made.

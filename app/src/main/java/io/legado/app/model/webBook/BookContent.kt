@@ -232,6 +232,7 @@ object BookContent {
         book: Book,
         chapter: BookChapter,
         response: io.legado.app.model.jsSource.BadcatJsRawNovelHtmlResponse,
+        nextChapterUrl: String? = null,
     ): String {
         if (book.isAudio || book.isVideo || book.isOnLineTxt || chapter.isVolume ||
             chapter.url == book.bookUrl
@@ -260,11 +261,20 @@ object BookContent {
             is EngineResult.Failure -> throw NoStackTraceException(extracted.message)
             is EngineResult.Success -> extracted.value
         }
+        // Match ordinary Legado HTML responses: replacement/title JS rules receive
+        // the next-chapter binding, falling back to the persisted TOC when absent.
+        val mNextChapterUrl = if (nextChapterUrl.isNullOrEmpty()) {
+            appDb.bookChapterDao.getChapter(book.bookUrl, chapter.index + 1)?.url
+                ?: appDb.bookChapterDao.getChapter(book.bookUrl, 0)?.url
+        } else {
+            nextChapterUrl
+        }
         val analyzeRule = AnalyzeRule(book, bookSource)
         analyzeRule.setContent(response.html, response.url)
         analyzeRule.setRedirectUrl(response.url)
         analyzeRule.setCoroutineContext(currentCoroutineContext())
         analyzeRule.setChapter(chapter)
+        analyzeRule.setNextChapterUrl(mNextChapterUrl)
         var content = HtmlFormatter.formatKeepImgAndSafeAnchors(fragment, java.net.URL(response.url))
         val replaceRegex = bookSource.getContentRule().replaceRegex
         if (!replaceRegex.isNullOrEmpty()) {

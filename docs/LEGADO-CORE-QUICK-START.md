@@ -15,6 +15,7 @@
 - #119 修复 Legado JS 类型化原始 HTML 正文分支遗漏 ContentRule.title 与章节元数据保存的问题；单章和批量路径均按 Legado 标题/标题图片语义更新章节元数据，回归源码尚未运行。
 - #120 修复批量 raw-response 的 detached chapter 元数据在 canonical 身份快照重建时丢失的问题；提交时仅合并解析后的 title/imgUrl，保留 canonical bookUrl/index 和其余目录字段；回归源码尚未运行。
 - #121 静态追完批量 JS raw-response→PPRule→BookHelp 缓存、missing chapters→单章重试全链；部分失败立即单章回退，全量未保存则停止本会话批量预取、留待前台单章加载。未发现需改生产代码的缺陷；本轮只记录调用链与预取策略边界。
+- #122 修复类型化 JS raw HTML 单章分支丢失 `nextChapterUrl` 的 Legado JS 上下文：单章优先使用调用方传值，否则按上游语义从 Room 目录取下一章/第0章；批量逐章解析复用同一回退。新增源码契约回归，尚未运行。
 - Web/WAP 搜索净化链与 Legado JS/raw-response 书源净化链保持独立。小说范围内不接入漫画/视频。
 - 验证边界：#120 新增 Kotlin/JUnit 回归源码未编译/运行（当前容器无 Gradle、jsoup/coroutines 依赖缓存）；#121 仅静态调用链审查，现有回归源码未编译/运行；Android 构建及真实 WebView/JS 书源→PPRule→Canvas 端到端未运行。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
 
