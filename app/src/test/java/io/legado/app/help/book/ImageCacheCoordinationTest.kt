@@ -79,6 +79,75 @@ class ImageCacheCoordinationTest {
     }
 
     @Test
+    fun recursiveMergeCanResumeAfterOneChildCopyFails() {
+        val root = File(System.getProperty("java.io.tmpdir"), "book-cache-partial-retry-${System.nanoTime()}")
+        val source = File(root, "old")
+        val target = File(root, "new")
+        val sourceDir = File(source, "images").apply { mkdirs() }
+        File(sourceDir, "a-complete.png").writeText("first complete image")
+        File(sourceDir, "b-retry.png").writeText("second complete image")
+        try {
+            val failure = runCatching {
+                BookCacheDirectoryMerger.merge(
+                    source,
+                    target,
+                    renameFile = { _, _ -> false },
+                    copyFile = { from, temporary ->
+                        if (from.name == "b-retry.png") {
+                            temporary.writeText("partial second image")
+                            throw IOException("simulated second-child failure")
+                        }
+                        from.copyTo(temporary, overwrite = true)
+                    },
+                )
+            }.exceptionOrNull()
+
+            assertTrue(failure is IOException)
+            assertEquals("first complete image", File(target, "images/a-complete.png").readText())
+            assertFalse(File(sourceDir, "a-complete.png").exists())
+            assertEquals("second complete image", File(sourceDir, "b-retry.png").readText())
+            assertFalse(File(target, "images/b-retry.png").exists())
+            assertTrue(target.walkTopDown().none { it.name.endsWith(".merge") })
+
+            BookCacheDirectoryMerger.merge(source, target, renameFile = { _, _ -> false })
+            assertFalse(source.exists())
+            assertEquals("first complete image", File(target, "images/a-complete.png").readText())
+            assertEquals("second complete image", File(target, "images/b-retry.png").readText())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun recursiveMergeFailsClosedOnFileDirectoryTypeConflicts() {
+        val root = File(System.getProperty("java.io.tmpdir"), "book-cache-type-conflict-${System.nanoTime()}")
+        val sourceFile = File(root, "source-file")
+        val targetDirectory = File(root, "target-directory").apply { mkdirs() }
+        val sourceDirectory = File(root, "source-directory").apply { mkdirs() }
+        val targetFile = File(root, "target-file")
+        sourceFile.writeText("source file remains")
+        File(sourceDirectory, "nested.txt").writeText("source child remains")
+        targetFile.writeText("target file remains")
+        try {
+            val fileToDirectory = runCatching {
+                BookCacheDirectoryMerger.merge(sourceFile, targetDirectory)
+            }.exceptionOrNull()
+            assertTrue(fileToDirectory is IOException)
+            assertEquals("source file remains", sourceFile.readText())
+            assertTrue(targetDirectory.isDirectory)
+
+            val directoryToFile = runCatching {
+                BookCacheDirectoryMerger.merge(sourceDirectory, targetFile)
+            }.exceptionOrNull()
+            assertTrue(directoryToFile is IOException)
+            assertEquals("source child remains", File(sourceDirectory, "nested.txt").readText())
+            assertEquals("target file remains", targetFile.readText())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun migratingCacheInvalidatesBothSourceAndDestinationBitmapIdentities() {
         val fence = ImageCacheFence()
         val oldFolder = "old-book-folder"

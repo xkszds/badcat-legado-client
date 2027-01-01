@@ -1,4 +1,6 @@
 # 第五类当前执行摘要（2027-01-01）
+- #151 完成缓存目录合并失败恢复边界复核：递归子项按名称稳定排序，保证部分合并失败后重试顺序可预测；新增 JVM 回归覆盖第一子项已完整迁移、第二子项复制中断后保留源文件、重试后全部完成，以及文件↔目录类型冲突时 fail-closed 且不删除源/目标。测试 NOT RUN；未触发 CI。
+
 
 - #150 修复缓存目录递归合并的复制回退可恢复性：当同卷 rename 失败时，原实现直接 copyTo 最终目标；若复制中断留下部分目标文件，下一次重试会把该残缺目标误认为有效冲突并删除完整源文件。现改为同目录临时文件复制，完整复制后再 rename 发布；失败清理临时文件并保留源文件，递归子项沿用同一策略。新增 JVM 回归模拟半途复制异常、确认目标不存在/源完整保留，并验证重试成功。测试 NOT RUN；未触发 CI。
 - 唯一开发主线：`main`；当前基线为 #149 本地归档图片写入与清理/迁移 generation 并发隔离（基于 main `11d2c868d9874b8f09477874427e12592f35957e`）。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#149 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。

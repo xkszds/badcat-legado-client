@@ -138,7 +138,8 @@ internal object BookCacheDirectoryMerger {
             }
             val children = source.listFiles()
                 ?: throw IOException("Cannot list cache merge directory: ${source.absolutePath}")
-            children.forEach { child ->
+            // Stable order makes partial progress deterministic and repeatable after failure.
+            children.sortedBy { it.name }.forEach { child ->
                 merge(child, File(target, child.name), renameFile, copyFile)
             }
             if (!source.delete()) {
