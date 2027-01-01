@@ -226,7 +226,7 @@ class LocalBookShelfActivity : Activity() {
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    private fun importOne(uri: Uri, resultFlags: Int) {
+    private fun importOne(uri: Uri, resultFlags: Int): Book {
         if (uri.scheme == "content") {
             val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
             require(readFlag != 0) { "文件提供方未授予读取权限" }
@@ -276,6 +276,7 @@ class LocalBookShelfActivity : Activity() {
             // Replace the existing book and its catalog atomically, preserving its bookUrl identity.
             appDb.bookDao.replace(existing, book, chapters)
         }
+        return book
     }
 
     private fun displayName(uri: Uri): String {
