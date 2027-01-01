@@ -1,3 +1,15 @@
+# 第五类专属编号142｜Legado 图片 URL 附加选项与 PPRule 安全规范化（2027-01-01）
+
+- 基于 main `251f5bc2fc39706048634df184dbd8f45c33e540`（#141）。沿 WAP DOM 与 Legado JS/raw-response 两条独立 PPRule 链追踪图片候选属性 → 安全 URL 规范化 → `CssChapterContentParser` → `ChapterImageAnchor` → Canvas/图片点击消费。
+- 缺陷：Legado 图片地址允许在资源 URL 后追加 `, {…}` UrlOption。章节解析器按固定上游分隔符拆出资源 URL 与 click 脚本，但 #141 的 PPRule 规范化器把整个属性值交给 URI resolver，导致合法 URL + 选项被误拒绝；若只简单截断后缀，又会丢失样式、尺寸、请求参数及点击元数据。
+- 修复：在 PPRule 图片规范化器内先识别 Legado 选项后缀，严格要求其为 JSON 对象，并验证 click 若存在必须为字符串/null；对纯 URL 部分执行原有 HTTP(S)/data 图片安全校验，再将规范化 URL 与原始完整 JSON 后缀重新组合写回 `src`。保留 style/width/reviewCount、headers/body、网络参数及其他上游 UrlOption 字段供后续消费；净化阶段只解析结构、不执行 `js/webJs/bodyJs/click` 等脚本。
+- 章节解析器仍独立拆分后缀：`sourceUrl` 只含规范化资源地址，`sourceExpression` 保留完整组合表达式，`imageClickScript` 提取 click 字符串。Legado 原生阅读路径继续把完整表达式交给现有图片布局/AnalyzeUrl 请求链；WAP Canvas 投影因当前只传递 sourceUrl、不能承载请求选项上下文，对任何附加选项 fail-closed，且仍拒绝 click 交互，不静默丢弃。
+- 新增回归源码覆盖懒加载候选中的多字段选项保留、URL 不污染、Canvas anchor URL/表达式/click 分离、WAP 选项拒绝，以及 malformed JSON、非对象、非字符串 click fail-closed。
+- 仅静态源码审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas、真实 JS 书源端到端均 NOT RUN。未访问停用服务器或外部小说网站，未触发 CI/修改 workflow，未修改原版 APK/DEX/原始数据或项目总完成清单。
+- 下一编号143：复核 Legado raw-response 解析、缓存往返与图片点击 sourceExpression 身份是否在规范化 URL + 选项后缀后保持一致；确认所有已保留 UrlOption 字段在请求与布局消费者中均有明确 owner，未支持字段应在对应链路 fail-closed。
+
+---
+
 # 第五类专属编号141｜懒加载图片候选与 Canvas 资源一致性（2027-01-01）
 
 - 复核 #140 的共享图片 URL 规范化器与 Canvas `htmlToReadableContent`：Canvas 图片锚点只保存一个 `sourceUrl`，并优先消费 `src`；PPRule 规范化器此前会把 `data-srcset` 当作单一 URL，可能把候选描述/多候选串整体解析成伪 URL。

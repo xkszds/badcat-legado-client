@@ -612,3 +612,11 @@ The Android runtime and source integration are implemented but have not yet been
 - Canvas 图片锚点仅保存单一 sourceUrl；PPRule 图片规范化器固定选择 data-original → data-src → data-url → src，并将安全规范化地址写入 src，移除懒加载属性，确保后续 Canvas parser 读取到同一资源。
 - 非空 srcset/data-srcset 被 fail-closed：当前 Canvas 没有按 viewport/media 选择响应式候选的模型，不能把候选串和尺寸描述当作一个 URL。
 - Added regression source for source priority, normalized-src to Canvas imageAnchor identity, and responsive candidate rejection in shared helper and WAP path. Tests remain unexecuted.
+
+
+## #142 Legado image URL option suffix boundary (2027-01-01)
+
+- Pinned upstream `AnalyzeUrl.paramPattern` splits an image URL at the first comma followed by a JSON object. The reader path uses the full source expression: native image layout consumes style/width/click/reviewCount, and ImageProvider passes the expression to `AnalyzeUrl` for the shared image request.
+- The PPRule safe-image normalizer now validates the URL portion independently, requires a JSON-object suffix, validates click's value shape, and preserves the entire option suffix verbatim after canonicalizing the URL. It does not evaluate any option script. This retains known layout and request fields instead of dropping them.
+- The downstream chapter parser separates canonical `sourceUrl`, complete `sourceExpression`, and `imageClickScript`. WAP Canvas projection carries only the canonical URL and no request-option context, so it now rejects option-bearing anchors rather than silently losing style/headers/body or click metadata. WAP click interaction remains unsupported.
+- Source review and regression-source changes only; Kotlin/JUnit, Gradle, Android, WebView, Canvas and real JS-source end-to-end remain NOT RUN.

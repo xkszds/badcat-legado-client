@@ -275,16 +275,45 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
-    fun safeImageNormalizerRejectsResponsiveSrcsetRatherThanTreatingItAsOneUrl() {
+    fun safeImageNormalizerPreservesLegadoUrlOptionsWithoutMixingThemIntoTheImageUrl() {
+        val root = org.jsoup.Jsoup.parseBodyFragment(
+            """<img data-original='/images/cover.jpg, {"click":"java.toast(imageTapped)","width":"80%","style":"text","reviewCount":"3","headers":{"Referer":"https://reader.example/"}}' src='/fallback.jpg'>""",
+            "https://reader.example/chapter/1",
+        ).body()
+        val normalized = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(
+            root,
+            "https://reader.example/chapter/1",
+        )
+        assertIs<EngineResult.Success<Unit>>(normalized)
+        val image = root.selectFirst("img")!!
+        val expectedExpression =
+            """https://reader.example/images/cover.jpg, {"click":"java.toast(imageTapped)","width":"80%","style":"text","reviewCount":"3","headers":{"Referer":"https://reader.example/"}}"""
+        assertEquals(expectedExpression, image.attr("src"))
+
+        val chapter = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                root.html(), "https://reader.example/chapter/1", "第一章",
+            ),
+        ).value
+        val anchor = chapter.imageAnchors.single()
+        assertEquals("https://reader.example/images/cover.jpg", anchor.sourceUrl)
+        assertEquals(expectedExpression, anchor.sourceExpression)
+        assertEquals("java.toast(imageTapped)", anchor.imageClickScript)
+        assertTrue(chapter.imageAnchorsComplete)
+        assertIs<EngineResult.Failure>(BadcatWapCanvasDocumentProjection.project(chapter))
+    }
+
+    @Test
+    fun safeImageNormalizerRejectsMalformedOrInvalidLegadoImageOptionObjects() {
         listOf(
-            """<img data-srcset="/small.jpg 1x, /large.jpg 2x">""",
-            """<img src="/fallback.jpg" srcset="/small.jpg 1x, /large.jpg 2x">""",
-            """<img data-srcset="/small.jpg 320w">""",
+            """<img src='/cover.jpg, {not-json}'>""",
+            """<img src='/cover.jpg, []'>""",
+            """<img src='/cover.jpg, {"click":42}'>""",
+            """<img src='/cover.jpg, {"click":"run()"} trailing'>""",
         ).forEach { markup ->
             val root = org.jsoup.Jsoup.parseBodyFragment(markup).body()
             val result = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(
-                root,
-                "https://reader.example/chapter/1",
+                root, "https://reader.example/chapter/1",
             )
             assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
         }

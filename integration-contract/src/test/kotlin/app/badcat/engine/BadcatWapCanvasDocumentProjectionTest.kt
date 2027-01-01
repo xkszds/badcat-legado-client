@@ -63,6 +63,46 @@ class BadcatWapCanvasDocumentProjectionTest {
     }
 
     @Test
+    fun ordinaryRelativeImageSourceExpressionDoesNotCountAsUrlOptions() {
+        val result = BadcatWapCanvasDocumentProjection.project(
+            ChapterContent(
+                title = "Chapter",
+                text = "body",
+                imageAnchors = listOf(
+                    ChapterImageAnchor(
+                        id = "image",
+                        sourceUrl = "https://reader.example/cover.jpg",
+                        altText = null,
+                        textOffsetUtf16 = 1,
+                        sourceExpression = "../cover.jpg",
+                    ),
+                ),
+            ),
+        )
+        assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(result)
+    }
+
+    @Test
+    fun imageUrlOptionsFailClosedInsteadOfBeingDroppedFromWapCanvasProjection() {
+        val result = BadcatWapCanvasDocumentProjection.project(
+            ChapterContent(
+                title = "Chapter",
+                text = "body",
+                imageAnchors = listOf(
+                    ChapterImageAnchor(
+                        id = "image",
+                        sourceUrl = "https://reader.example/cover.jpg",
+                        altText = null,
+                        textOffsetUtf16 = 1,
+                        sourceExpression = """https://reader.example/cover.jpg, {"width":"80%"}""",
+                    ),
+                ),
+            ),
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
     fun projectsLinkAnchorsWithEscapedTargetsAndPreservesUtf16Ranges() {
         val text = "前😀链接后"
         val document = assertIs<EngineResult.Success<BadcatWapCanvasDocument>>(

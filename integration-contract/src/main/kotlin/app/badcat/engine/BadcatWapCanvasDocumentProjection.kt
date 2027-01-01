@@ -63,6 +63,9 @@ object BadcatWapCanvasDocumentProjection {
             if (!anchor.imageClickScript.isNullOrBlank()) {
                 return unsupported("WAP image click scripts are not yet represented by Canvas interactions")
             }
+            if (LEGADO_IMAGE_URL_OPTION_PATTERN.containsMatchIn(anchor.sourceExpression.orEmpty())) {
+                return unsupported("WAP image URL options are not represented by the Canvas image request context")
+            }
             if (anchor.altText.orEmpty().length > MAX_ALT_CHARS) {
                 return unsupported("WAP image alternative text exceeds the projection limit")
             }
@@ -147,6 +150,8 @@ object BadcatWapCanvasDocumentProjection {
             unsupported("WAP Canvas HTML projection exceeds the output limit")
         }
     }
+
+    private val LEGADO_IMAGE_URL_OPTION_PATTERN = Regex("""\s*,\s*(?=\{)""")
 
     private fun splitsSurrogate(text: String, offset: Int): Boolean =
         offset in 1 until text.length && text[offset - 1].isHighSurrogate() && text[offset].isLowSurrogate()

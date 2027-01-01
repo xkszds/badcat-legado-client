@@ -258,3 +258,11 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Canvas image anchors store a single sourceUrl. PPRule image normalization now selects in the fixed order data-original → data-src → data-url → src, writes the validated canonical value to src, and removes lazy attributes so the downstream Canvas parser consumes the exact same URL.
 - Non-empty srcset/data-srcset now fail closed because the current Canvas model cannot select responsive candidates based on viewport/media conditions; candidate strings and descriptors are not treated as one URL.
 - Regression source covers priority, normalized src to Canvas imageAnchor identity, and responsive-candidate rejection in the shared helper and WAP path. A post-commit source review added the required `assertTrue` test import; tests remain unexecuted.
+
+
+## #142 Legado image URL options in PPRule projection (2027-01-01)
+
+- Pinned upstream `AnalyzeUrl.paramPattern` separates the URL from a comma + JSON-object suffix. The native reader keeps the full source expression for `LegadoPageImageOptionsParser` and `ImageProvider`/AnalyzeUrl; the chapter parser additionally extracts a string `click` value as metadata.
+- The shared PPRule image normalizer previously validated the entire attribute value as a URI. It now validates only the URL portion, requires a JSON object, checks the click value shape, and preserves the complete option suffix after URL canonicalization. No option script is evaluated during purification.
+- WAP Canvas projection only carries the canonical URL and cannot preserve the original request option context. It therefore rejects any option-bearing image anchor rather than silently dropping options; click-bearing anchors remain unsupported there. The independent Legado JS/raw-response path retains the complete expression for its downstream reader/request owner.
+- Regression source added for multi-field option retention, URL/click separation, WAP fail-closed projection, and malformed/non-object/invalid-click rejection. Kotlin/JUnit, Gradle, Android, real WebView/Canvas and JS-source end-to-end remain NOT RUN.

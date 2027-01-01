@@ -211,14 +211,20 @@ object BadcatPpRuleEvaluator {
                 }
                 continue
             }
-            val safeSource = resolveSafeNovelImageUrl(base, image.attr(sourceAttribute))
+            val parsedSource = splitSafeNovelImageUrlOptions(image.attr(sourceAttribute))
+                ?: return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The novel fragment contains malformed Legado image URL options",
+                )
+            val safeSource = resolveSafeNovelImageUrl(base, parsedSource.url)
                 ?: return EngineResult.Failure(
                     EngineErrorCode.UNSUPPORTED_RULE,
                     "The novel fragment contains a non-HTTP(S), credential-bearing, or unsupported image source",
                 )
-            // Normalize exactly one selected candidate to src, which is the
-            // first attribute consumed by CssChapterContentParser's Canvas path.
-            image.attr("src", safeSource)
+            // Validate only the URL portion. Preserve the complete JSON option
+            // suffix verbatim for the downstream Legado image request/layout path;
+            // this normalizer never evaluates option scripts.
+            image.attr("src", safeSource + parsedSource.optionSuffix)
             image.removeAttr("data-original")
             image.removeAttr("data-src")
             image.removeAttr("data-url")
@@ -822,6 +828,31 @@ object BadcatPpRuleEvaluator {
         }
     }
 
+
+    private data class SafeNovelImageUrlOptions(val url: String, val optionSuffix: String)
+
+    /**
+     * Legado appends a JSON UrlOption object after ", " on image URLs. Preserve
+     * the full object for downstream AnalyzeUrl/image-layout consumers, but reject
+     * malformed JSON and non-string click values before URL normalization.
+     */
+    private fun splitSafeNovelImageUrlOptions(raw: String): SafeNovelImageUrlOptions? {
+        val value = raw.trim()
+        val match = LEGADO_IMAGE_URL_OPTION_PATTERN.find(value)
+            ?: return SafeNovelImageUrlOptions(value, "")
+        val url = value.substring(0, match.range.first).trim()
+        val suffix = value.substring(match.range.last + 1)
+        if (url.isBlank()) return null
+        val options = runCatching { JsonParser.parseString(suffix.trim()) }.getOrNull()
+            ?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        val click = options.get("click")
+        if (click != null && !click.isJsonNull &&
+            (!click.isJsonPrimitive || !click.asJsonPrimitive.isString)
+        ) return null
+        return SafeNovelImageUrlOptions(url, value.substring(match.range.first))
+    }
+
+    private val LEGADO_IMAGE_URL_OPTION_PATTERN = Regex("""\s*,\s*(?=\{)""")
 
     private fun resolveSafeNovelImageUrl(base: java.net.URI, raw: String): String? {
         val value = raw.trim()
