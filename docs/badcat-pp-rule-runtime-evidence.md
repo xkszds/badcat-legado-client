@@ -1,5 +1,11 @@
 # Badcat PPRule runtime evidence
 
+## 2027-01-02｜第五类 #148 WebView E2E Android packaging 冲突
+
+- WebView run #11 在 API 28 模拟器启动及 instrumentation 编译后，`:app:mergeDebugJavaResource` 因 Hutool crypto/core 两个 JAR 都包含 `META-INF/INDEX.LIST` 失败；API 35 被前置失败跳过，未执行 PPRule instrumentation。
+- app Android packaging 仅排除重复的 `META-INF/INDEX.LIST` 元数据，保留其余 Java resources 与依赖。该修改需由新 SHA 的 API 28/35 WebView E2E 及第一层 Actions 实际验证；旧 run 不追认为通过。
+
+
 ## 2027-01-02｜#147 Kotlin Unicode 空白 API 编译修复
 
 - 第一层 #663 在 `integration-contract:compileKotlin` 阶段报告 `Char.isSpaceChar` unresolved reference；将 `CssChapterContentParser` 的两处调用改为 Java `Character.isSpaceChar(char)`，与 Kotlin `isWhitespace()` 联合判断。

@@ -1,3 +1,11 @@
+# 第五类专属编号148｜修复 WebView E2E Android Java resource 合并冲突（2027-01-02）
+
+- WebView E2E #11 的 API 28 emulator 已启动，instrumentation 编译成功；执行真实测试前，`:app:mergeDebugJavaResource` 因 `hutool-crypto:5.8.22` 与 `hutool-core:5.8.22` 同时携带 `META-INF/INDEX.LIST` 而失败，API 35 因 API 28 前置失败被跳过。该次 run 没有进入 PPRule instrumentation，因此不是 PPRule 断言失败，也不能记为设备测试通过。
+- 在 app Android packaging resources 中排除重复的 `META-INF/INDEX.LIST`。该文件是依赖 JAR 索引元数据，不是应用运行资源；只处理已由 Gradle 明确报告的重复路径，不排除其它资源、不改变 Hutool 依赖或测试断言。
+- 新提交命中第一层与第五类 WebView workflow 的 app/build.gradle.kts push path；新 SHA 将各自排队/自动验证。第一层 #664 当前仍运行 integration-contract 测试，不取消、不重复触发；旧 #11 保留失败记录。
+- 未修改 workflow、未启动第二层验收，未访问停用服务器/外部小说网站，未修改原版 APK/DEX/原始数据。
+
+---
 # 第五类专属编号147｜修复 Unicode 空白判断的 Kotlin 编译兼容性（2027-01-02）
 
 - 第一层 #663 在执行 integration-contract 编译时明确失败：`Char.isSpaceChar()` 不是当前 Kotlin `Char` 接收者可用的扩展函数，导致 `CssChapterContentParser.kt` 第582、584行 unresolved reference；因此 #663 没有运行 integration-contract 测试，更没有进入后续 Rhino 校验与完整 App JVM 测试。

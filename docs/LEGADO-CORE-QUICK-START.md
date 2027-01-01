@@ -1,3 +1,4 @@
+- 第五类 #148 修复 WebView E2E #11 在 API 28 构建阶段的 `:app:mergeDebugJavaResource` 冲突：Hutool crypto/core 同时携带 `META-INF/INDEX.LIST`，Android packaging 仅排除该重复索引元数据；旧 #11 未进入 PPRule instrumentation，API35 被跳过，新 SHA 的 API28/35 待实际验证。#147 修复 #663 的 Kotlin Unicode 空白 API 编译阻断；新 SHA 第一层仍需确认。#146 的 PPRule 首段缩进/Unicode 空白逻辑与 chapter-end 锚点偏移仍待测试报告验证。
 # 第五类当前执行摘要（2027-01-02）
 - 第五类 #147 修复 #663 的 integration-contract 编译阻断：Kotlin `Char` 不提供 `isSpaceChar()` 扩展，改用 `java.lang.Character.isSpaceChar(it)`，保留 U+3000 Unicode 空白识别。#663 因编译失败未运行测试、无报告 artifact；新 SHA 第一层待实际结果。#146 的 PPRule 首段缩进/Unicode 空白逻辑仍待新 SHA 测试验证，chapter-end 锚点偏移 1 UTF-16 unit 与其他失败仍待处理。
 - 第五类 #138 修复 PPRule 注释在 Jsoup DOM 解析前未剥离的问题：注释中的伪块标签曾被解析为真实节点并污染 Canvas 文本分隔；复用既有注释规则先清理再构建 DOM。该修复仅覆盖 #661 的一个已确认失败，其他第一层失败继续逐项定位；新 SHA 自动触发的第一层与 WebView E2E 结果待核实。

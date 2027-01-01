@@ -39,6 +39,14 @@ android {
         }
     }
 
+    // Hutool crypto/core both package META-INF/INDEX.LIST; exclude the duplicate
+    // Java resource so Android packaging can merge the app and instrumentation APK.
+    packaging {
+        resources {
+            excludes += "META-INF/INDEX.LIST"
+        }
+    }
+
     // Robolectric must receive the Android Gradle Plugin's merged manifest/resources/assets.
     // Without this, ApplicationProvider contexts have no packaged app assets in JVM tests.
     testOptions {
