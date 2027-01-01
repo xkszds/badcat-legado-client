@@ -1,6 +1,6 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 唯一开发主线：`main`；当前审查基线为本轮 #141（见最新任务记录）。#141 固定图片懒加载候选优先级为 data-original → data-src → data-url → src，规范化后只保留 Canvas 消费的 src；非空 srcset/data-srcset 因 Canvas 不支持响应式候选选择而 fail-closed，并新增资源 URL 与 Canvas imageAnchor 一致性回归源码。#140 拒绝 SVG/MathML 与 picture source，并补齐 data-url 安全校验；#139/#138 补齐特殊容器与注释边界。#135–#141 均只有源码审查与回归源码，测试/构建/真实 WebView 未运行。
+- 唯一开发主线：`main`；当前审查基线为本轮 #141 同任务测试导入修正（见最新任务记录）。#141 固定图片懒加载候选优先级为 data-original → data-src → data-url → src，规范化后只保留 Canvas 消费的 src；非空 srcset/data-srcset 因 Canvas 不支持响应式候选选择而 fail-closed，并新增资源 URL 与 Canvas imageAnchor 一致性回归源码。#140 拒绝 SVG/MathML 与 picture source，并补齐 data-url 安全校验；#139/#138 补齐特殊容器与注释边界。#135–#141 均只有源码审查与回归源码，测试/构建/真实 WebView 未运行。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。

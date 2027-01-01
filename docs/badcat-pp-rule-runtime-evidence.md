@@ -257,4 +257,4 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 
 - Canvas image anchors store a single sourceUrl. PPRule image normalization now selects in the fixed order data-original → data-src → data-url → src, writes the validated canonical value to src, and removes lazy attributes so the downstream Canvas parser consumes the exact same URL.
 - Non-empty srcset/data-srcset now fail closed because the current Canvas model cannot select responsive candidates based on viewport/media conditions; candidate strings and descriptors are not treated as one URL.
-- Regression source covers priority, normalized src to Canvas imageAnchor identity, and responsive-candidate rejection in the shared helper and WAP path. Tests remain unexecuted.
+- Regression source covers priority, normalized src to Canvas imageAnchor identity, and responsive-candidate rejection in the shared helper and WAP path. A post-commit source review added the required `assertTrue` test import; tests remain unexecuted.
