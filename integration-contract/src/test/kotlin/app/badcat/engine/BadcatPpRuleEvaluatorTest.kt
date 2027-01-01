@@ -364,6 +364,53 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun multipleStandaloneChapterHeadingsInH4AndH6FailClosed() {
+        val source = """<div id="content">
+            <h4>第一章 初入山门</h4><p>这是第一章的正文内容，应该与下一章隔离。</p>
+            <h6>第二章 风云再起</h6><p>这是第二章的正文内容，不能混入第一章。</p>
+        </div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+    }
+
+    @Test
+    fun aSingleH6ChapterHeadingDoesNotRejectAnOtherwiseValidChapter() {
+        val source = """<div id="content"><h6>第一章 初入山门</h6>
+            <p>这是足够长的章节正文，应该正常保留在阅读器里。</p></div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("第一章 初入山门"))
+    }
+
+    @Test
+    fun repeatedParagraphBlocksAreNotDeduplicatedAcrossContainersOrInterveningElements() {
+        val block = listOf(
+            "第一段正文内容足够长，包含一段完整叙述和必要的细节，不能被误认为普通重复短句。这段补充文字让重复块达到完整正文长度。",
+            "第二段正文内容足够长，继续描述人物行动和场景变化，确保连续正文块达到安全阈值。这段补充文字让重复块达到完整正文长度。",
+            "第三段正文内容足够长，补充情节发展和上下文信息，用于识别整块重复预览。这段补充文字让重复块达到完整正文长度。",
+        )
+        val paragraphs = block.joinToString("") { "<p>$it</p>" }
+        val source = """<div id="content">
+            <section>$paragraphs</section><section>$paragraphs</section>
+            <div>$paragraphs</div><aside>这里是独立说明结构，不应跨越它拼接段落。</aside><div>$paragraphs</div>
+        </div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(4, Regex("第一段正文内容足够长").findAll(html).count())
+        assertEquals(4, Regex("第二段正文内容足够长").findAll(html).count())
+        assertEquals(4, Regex("第三段正文内容足够长").findAll(html).count())
+    }
+
+    @Test
     fun aSingleStandaloneChapterHeadingDoesNotRejectAnOtherwiseValidChapter() {
         val source = """<div id="content"><p>第一章 初入山门</p>
             <p>这是足够长的章节正文，应该正常保留在阅读器里。</p></div>"""

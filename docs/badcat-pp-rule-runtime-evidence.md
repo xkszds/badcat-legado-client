@@ -2,6 +2,13 @@
 
 This note records read-only observations from the original Badcat 1.5.0.5 companion DEX ZIP. It separates confirmed consumers from assumptions; it is not a claim that the new client has implemented this legacy runtime.
 
+## 2027-01-01｜#129 高危险章节结构边界
+
+- #129 将显式多章节标题检测元素范围从 `p,h1-h3` 扩展到 `p,h1-h6`，避免章节标题使用 h4/h5/h6 时漏检；仍只根据完整“第X章/第X回”独立标题拒绝，不对任意文本做语义判断。
+- #129 将重复预览去重从全选中片段扁平化的所有 p 改为同父容器内连续直接子 p run；纯空白文本可跨越，其他 DOM 节点/非空文本即形成边界。原有字符阈值、重复长度和选择保留哪一份的策略不变。
+- 新增回归源码覆盖 h4+h6 多标题拒绝、单个 h6 允许、跨 section 重复段不删除、aside 分隔段不跨界去重。原有同容器连续重复预览用例仍保留。
+- 仅源码静态审查；Kotlin/JUnit/Gradle/Android/WebView 未运行。此记录不表示 PPRule 真实运行时验收通过。
+
 ## Confirmed model
 
 `sens.Pp.PPRule` is a protobuf message with these fields:

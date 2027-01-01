@@ -467,7 +467,7 @@ object BadcatPpRuleEvaluator {
     private fun containsMultipleChapterHeadingMarkers(root: Element, coroutineContext: CoroutineContext?): Boolean {
         val heading = Regex("^(?:第[零〇一二三四五六七八九十百千万\\d]+章(?:[：:、.．\\s-].*)?|第[零〇一二三四五六七八九十百千万\\d]+回(?:[：:、.．\\s-].*)?)$")
         var matches = 0
-        for (element in root.select("p, h1, h2, h3")) {
+        for (element in root.select("p, h1, h2, h3, h4, h5, h6")) {
             coroutineContext?.ensureActive()
             val text = element.text().replace(Regex("\\s+"), " ").trim()
             if (text.length in 2..64 && heading.matches(text)) {
@@ -485,7 +485,31 @@ object BadcatPpRuleEvaluator {
      * the earlier preview block is removed and the later complete sequence is retained.
      */
     private fun deduplicateRepeatedNovelParagraphBlock(root: Element, coroutineContext: CoroutineContext?) {
-        val paragraphs = root.select("p").toList()
+        // Only compare consecutive direct-child paragraphs. Flattening root.select("p")
+        // can make unrelated sections or paragraphs separated by an aside look adjacent.
+        for (parent in root.getAllElements()) {
+            coroutineContext?.ensureActive()
+            val run = ArrayList<Element>()
+            fun flushRun() {
+                deduplicateRepeatedNovelParagraphRun(run, coroutineContext)
+                run.clear()
+            }
+            for (child in parent.childNodes()) {
+                coroutineContext?.ensureActive()
+                when {
+                    child is Element && child.normalName() == "p" -> run.add(child)
+                    child is TextNode && child.wholeText.isBlank() -> Unit
+                    else -> flushRun()
+                }
+            }
+            flushRun()
+        }
+    }
+
+    private fun deduplicateRepeatedNovelParagraphRun(
+        paragraphs: List<Element>,
+        coroutineContext: CoroutineContext?,
+    ) {
         if (paragraphs.size !in 6..600) return
         val normalized = paragraphs.map { paragraph ->
             paragraph.text().replace(Regex("\\s+"), "").trim()
