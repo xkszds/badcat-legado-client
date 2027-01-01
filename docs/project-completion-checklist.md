@@ -1,3 +1,11 @@
+# 第五类专属编号123｜三类高风险章节结构 fail-closed 与去重净化（2027-01-01）
+
+- 基于 main `db3cd02b117ea7719d1c407dfe027d94882bef17`。黑岩重复预览/登录截断、笔趣阁同章分页/混杂片段、纵横反复制水印/VIP截断的共性风险已纳入安全提取器。
+- 长连续重复段落块按受限阈值去重；后一次块若有额外正文续段，则保留后一次并删除早期预览。登录/VIP/看全文截断和 `(1/n)` 同章分页拒绝交付，防止不完整章节进入 Canvas。已观察到的纵横水印文本在 HTML 投影前移除。
+- 同章分页目前 fail-closed，不发明网络请求、不抓下一章冒充续页；需另行恢复真实分页请求上下文后才能支持自动拼页。普通小说中的重复短语不全局删除。
+- 增加 evaluator 回归源码覆盖上述三类结构；测试未编译/运行，Gradle/Android/WebView 未验证。未触发 CI、未修改 workflow、未访问服务器/外部网站、未修改原版 APK/DEX/原始数据。提交使用 `[skip ci]`。本记录仅登记实现，不改变验证状态。
+
+---
 # 第五类专属编号122｜恢复 JS 原始 HTML 正文的 nextChapterUrl 规则上下文（2027-01-01）
 
 - 基于 main `d3d6ccbdfb33c97edb60118779b641371b0ffb2d`。单章 JS `getContentResponse` 虽收到 `nextChapterUrl`，类型化 raw HTML 分支交由 `BookContent.analyzeJsRawNovelContent` 后却未将该值写入 `AnalyzeRule`，使依赖 `nextChapterUrl` 的 `ContentRule.replaceRegex` / `title` JS 规则缺少普通 Legado HTML 正文路径提供的上下文。

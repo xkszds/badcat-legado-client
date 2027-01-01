@@ -558,3 +558,11 @@ The Android runtime and source integration are implemented but have not yet been
 - The typed raw-HTML analyzer now mirrors pinned upstream `BookContent.analyzeContent`: use the explicit next-chapter URL when present; otherwise resolve `chapter.index + 1` from the persisted TOC, then fall back to TOC index 0; set the result through `AnalyzeRule.setNextChapterUrl` before evaluating replacement/title rules.
 - Single-chapter dispatch passes its explicit argument. Typed batch responses use the same analyzer and therefore derive the next-chapter binding from the persisted TOC for each chapter. The legacy `getContent` string ABI and Web/WAP DOM purification path remain unchanged.
 - A source-contract regression was added for the fallback order and both dispatch modes. It is not yet compiled or executed; no Android/WebView end-to-end claim is made.
+
+
+## High-risk chapter structures (2027-01-01)
+
+- The safe novel-fragment boundary now collapses only long contiguous repeated paragraph blocks (minimum three substantial paragraphs and bounded share of body text), preferring the later occurrence when it continues into additional full-body paragraphs. This targets duplicated preview/full-body layouts without globally removing repeated sentences.
+- Explicit login/VIP truncation markers and numbered same-chapter pagination markers such as `第(1/3)页` fail closed; the incomplete chapter is not handed to Canvas. No paywall/login bypass and no speculative page fetch are performed because the captured DOM path has no verified same-chapter request context.
+- The observed Zongheng anti-copy watermark strings are stripped from text nodes before native projection. Explicit `看全文`/login/VIP continuation markers still fail closed.
+- Added regression source for duplicate blocks, watermark removal, login truncation and pagination rejection. Tests are not yet compiled or executed; no real WebView/site runtime pass is claimed.

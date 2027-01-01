@@ -225,6 +225,39 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun highRiskNovelFragmentsRemoveKnownAntiCopyNoiseAndCollapseRepeatedPreviewBlocks() {
+        val paragraphs = listOf("第一段正文内容足够长", "第二段正文内容足够长", "第三段正文内容足够长")
+        val repeated = (paragraphs + paragraphs + listOf("第四段正文内容足够长", "第五段正文内容足够长", "第六段正文内容足够长"))
+            .joinToString("") { "<p>$it</p>" }
+        val source = """<div id="content">$repeated<p>下载载载纵纵横横小小说说</p></div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(1, Regex("第一段正文内容足够长").findAll(html).count())
+        assertEquals(1, Regex("第二段正文内容足够长").findAll(html).count())
+        assertEquals(true, html.contains("第四段正文内容足够长"))
+        assertEquals(false, html.contains("下载载载纵纵横横小小说说"))
+    }
+
+    @Test
+    fun highRiskNovelFragmentsRejectLoginTruncationAndSameChapterPagination() {
+        val samples = listOf(
+            "<p>前面的正文内容</p><p>本章需要登录才能继续阅读</p>",
+            "<p>前面的正文内容</p><p>登录后继续阅读</p>",
+            "<p>正文第一页</p><div>第(1/3)页</div><a href='/chapter/1?page=2'>下一页</a>",
+        )
+        for (fragment in samples) {
+            val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+                SourceDocument("https://reader.example/chapter/1", "<div id='content'>$fragment</div>"),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
     fun safeNovelContentHtmlPreservesResolvedLinksAndRejectsUnsafeMarkup() {
         val document = SourceDocument(
             url = "https://reader.example/chapter/1",

@@ -242,6 +242,15 @@ object BadcatPpRuleEvaluator {
             }
             val root = Jsoup.parseBodyFragment(selected, document.url).body()
             coroutineContext?.ensureActive()
+            sanitizeKnownNovelCopyNoise(root, coroutineContext)
+            val visibleText = root.text()
+            if (containsIncompleteNovelPageMarker(visibleText)) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The selected novel fragment is paginated or explicitly truncated; refusing to save an incomplete chapter",
+                )
+            }
+            deduplicateRepeatedNovelParagraphBlock(root, coroutineContext)
             val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style")
             for (element in root.getAllElements()) {
                 coroutineContext?.ensureActive()
@@ -317,6 +326,84 @@ object BadcatPpRuleEvaluator {
                 "Badcat novel content fragment could not be validated",
                 error,
             )
+        }
+    }
+
+    /**
+     * High-risk page guards for the three observed chapter layouts:
+     * - repeated preview/full-body paragraphs are collapsed only as a long contiguous block;
+     * - explicit login/VIP truncation and numbered same-chapter pagination fail closed;
+     * - the known Zongheng anti-copy watermark is removed from text nodes before projection.
+     * No next-page request is made here: the captured DOM and its request context are the only inputs.
+     */
+    private fun containsIncompleteNovelPageMarker(text: String): Boolean {
+        val normalized = text.replace(Regex("\\\\s+"), " ").trim()
+        val truncationMarkers = listOf(
+            Regex("本章需要登录才能继续阅读|登录后(?:继续阅读|查看完整内容|阅读全文)|请登录后(?:继续阅读|阅读完整章节)"),
+            Regex("(?:VIP|付费)章节.{0,18}(?:解锁|订阅|登录|剩余)|(?:剩余|后续)章节.{0,12}(?:登录|订阅|解锁)"),
+            Regex("看全文|查看完整章节|继续阅读完整章节"),
+        )
+        if (truncationMarkers.any { it.containsMatchIn(normalized) }) return true
+        val pageCounter = Regex("第\\\\s*[（(]?\\\\s*\\\\d+\\\\s*/\\\\s*\\\\d+\\\\s*[）)]?\\\\s*页")
+        return pageCounter.containsMatchIn(normalized)
+    }
+
+    private fun sanitizeKnownNovelCopyNoise(node: Node, coroutineContext: CoroutineContext?) {
+        coroutineContext?.ensureActive()
+        if (node is TextNode) {
+            val cleaned = node.wholeText
+                .replace("下载载载纵纵横横小小说说", "")
+                .replace("纵纵横横小小说说", "")
+            if (cleaned != node.wholeText) node.text(cleaned)
+            return
+        }
+        node.childNodes().toList().forEach { sanitizeKnownNovelCopyNoise(it, coroutineContext) }
+    }
+
+    /**
+     * Removes only a repeated contiguous run of at least three substantial paragraphs.
+     * A short repeated sentence or isolated paragraph is left untouched. If the later
+     * occurrence continues into additional paragraphs (preview followed by full text),
+     * the earlier preview block is removed and the later complete sequence is retained.
+     */
+    private fun deduplicateRepeatedNovelParagraphBlock(root: Element, coroutineContext: CoroutineContext?) {
+        val paragraphs = root.select("p").toList()
+        if (paragraphs.size !in 6..600) return
+        val normalized = paragraphs.map { paragraph ->
+            paragraph.text().replace(Regex("\\\\s+"), "").trim()
+        }
+        val totalTextLength = normalized.sumOf(String::length).coerceAtLeast(1)
+        var bestStart = -1
+        var bestLength = 0
+        var bestCharacters = 0
+        var bestRemoveLater = true
+        for (first in 0 until normalized.size - 2) {
+            coroutineContext?.ensureActive()
+            if (normalized[first].length < 8) continue
+            for (second in first + 1 until normalized.size - 2) {
+                coroutineContext?.ensureActive()
+                if (normalized[first] != normalized[second]) continue
+                var run = 0
+                var characters = 0
+                while (first + run < second && second + run < normalized.size &&
+                    normalized[first + run].length >= 8 && normalized[first + run] == normalized[second + run]
+                ) {
+                    characters += normalized[first + run].length
+                    run++
+                }
+                if (run >= 3 && characters >= 120 && characters > bestCharacters) {
+                    bestStart = first
+                    bestLength = run
+                    bestCharacters = characters
+                    bestRemoveLater = second + run >= normalized.size || first + run >= normalized.size
+                }
+            }
+        }
+        if (bestStart < 0 || bestCharacters.toDouble() / totalTextLength < 0.25) return
+        val removeStart = if (bestRemoveLater) bestStart + bestLength else bestStart
+        for (index in removeStart + bestLength - 1 downTo removeStart) {
+            coroutineContext?.ensureActive()
+            paragraphs[index].remove()
         }
     }
 

@@ -117,3 +117,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - The existing blanket `UNSUPPORTED_RULE` gate for these three fields was too broad: it incorrectly rejected novel rules merely because comic-only or unused metadata was populated. The WAP novel parser now follows the observed original dispatch while keeping comic/video types fail-closed.
 - This resolves the original-novel semantic blocker for Task 17. Any future multi-page novel retrieval would be a separately designed extension, not a recovered Badcat 1.5.0.5 compatibility behavior.
 
+
+
+## High-risk Chinese novel chapter structures (2027-01-01)
+
+- The three observed risks are handled at the shared safe-fragment boundary: duplicate contiguous preview/body blocks are deduplicated conservatively; explicit login/VIP truncation and `(1/n)` same-chapter pagination are rejected rather than projected as complete content; known Zongheng anti-copy watermark strings are removed from text nodes.
+- Pagination remains fail-closed until a bounded same-origin request implementation can preserve the actual URL, referer, cookies and navigation identity. The app does not bypass VIP/login or fetch adjacent chapters as a substitute.
+- Regression source covers these boundaries; runtime test execution and real Android WebView verification remain outstanding.
