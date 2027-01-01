@@ -192,7 +192,7 @@ object BadcatPpRuleEvaluator {
             )
         for (image in root.select("img")) {
             coroutineContext?.ensureActive()
-            val candidates = sequenceOf("data-original", "data-src", "data-srcset", "src")
+            val candidates = sequenceOf("data-original", "data-src", "data-srcset", "data-url", "src")
             val sourceAttribute = candidates.firstOrNull { image.hasAttr(it) && image.attr(it).isNotBlank() }
             if (sourceAttribute == null) {
                 if (candidates.any(image::hasAttr)) {
@@ -212,6 +212,7 @@ object BadcatPpRuleEvaluator {
             image.removeAttr("data-original")
             image.removeAttr("data-src")
             image.removeAttr("data-srcset")
+            image.removeAttr("data-url")
         }
         return EngineResult.Success(Unit)
     }

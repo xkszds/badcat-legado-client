@@ -308,7 +308,7 @@ class BadcatWapPageParserTest {
     fun wapImageSourcesAreValidatedAndCanonicalizedForCanvas() {
         val safe = SourceDocument(
             "https://book.example/chapter/1",
-            "<div id='content'><img data-original='../images/cover.jpg' data-src='/placeholder.gif'></div>",
+            "<div id='content'><img data-original='../images/cover.jpg' data-src='/placeholder.gif'><img data-url='../images/inline.jpg'></div>",
         )
         val html = assertIs<EngineResult.Success<String>>(
             BadcatWapPageParser.extractSafeNovelContentHtml(safe, config()),
@@ -316,9 +316,12 @@ class BadcatWapPageParserTest {
         assertTrue(html.contains("src=\"https://book.example/images/cover.jpg\""))
         assertTrue(!html.contains("data-original"))
         assertTrue(!html.contains("data-src"))
+        assertTrue(html.contains("src=\"https://book.example/images/inline.jpg\""))
+        assertTrue(!html.contains("data-url"))
 
         listOf(
             "<img src='javascript:alert(1)'>",
+            "<img data-url='javascript:alert(1)'>",
             "<img src='file:///etc/passwd'>",
             "<img src='https://user:pass@cdn.example/cover.jpg'>",
             "<img src='data:image/svg+xml;base64,PHN2Zz4='>",

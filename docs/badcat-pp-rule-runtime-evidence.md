@@ -247,3 +247,8 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Picture/source responsive candidate selection is not represented; the PPRule gate rejects source nodes while ordinary img continues through the native image-anchor path.
 - WAP DOM image URLs previously bypassed the strict image-source policy applied to JS/raw-response PPRule. WAP now calls the same bounded resolver to canonicalize safe relative HTTP(S) URLs and reject javascript/file/credential-bearing and unsupported SVG data URLs before handing the fragment to Canvas.
 - Regression source added for both PPRule paths, direct Canvas HTML parsing, and WAP image URL validation/canonicalization. Kotlin/JUnit, Gradle, Android, real WebView/Canvas, and real-source end-to-end remain NOT RUN.
+
+### #140 post-commit resource-attribute correction
+
+- A final consumer-path review confirmed Canvas also reads `img[data-url]`; the shared PPRule image normalizer now validates and removes `data-url` alongside the other lazy-load attributes. WAP regression source covers both safe canonicalization and a javascript-valued data-url rejection.
+- This is a same-task correction; tests remain source-only and unexecuted.

@@ -2,8 +2,8 @@
 
 - 审查 WAP DOM、Legado JS/raw-response 与 Canvas HTML→文本入口：SVG/MathML 不是当前 Canvas 章节模型支持的资源类型，旧转换会把其标签剥除并把内部文字扁平化，可能造成图表/公式静默变形。两条 PPRule 安全门禁现在分别拒绝 svg/math；Canvas 通用 HTML 入口也返回 UNSUPPORTED_RULE，防止绕过 PPRule 的来源进入扁平化路径。
 - `<picture><source srcset>` 的资源选择语义不在 Canvas 图片锚点模型中；PPRule 门禁拒绝 source 元素，不将未实现的响应式候选当作普通图片。普通 `<img>` 继续由原生图片锚点承载。
-- WAP DOM 链此前只验证链接与事件属性，未验证 img 的 src/data-original/data-src 等资源 URL；现在复用 Legado JS/raw-response PPRule 已有的图片 URL 安全策略，对相对地址规范化为 HTTP(S) 绝对地址，拒绝 javascript/file/凭据 URL 及不支持的 SVG data URI，再交给 Canvas。两条链的职责仍独立。
-- 新增 WAP 与 JS PPRule 的 SVG/MathML/source 拒绝回归、WAP 图片资源安全/规范化回归，以及 Canvas 直接入口 SVG/MathML 不扁平化回归源码。
+- WAP DOM 链此前只验证链接与事件属性，未验证 img 的 src/data-original/data-src/data-url 等资源 URL；现在复用 Legado JS/raw-response PPRule 已有的图片 URL 安全策略，对相对地址规范化为 HTTP(S) 绝对地址，拒绝 javascript/file/凭据 URL 及不支持的 SVG data URI，再交给 Canvas。后续差异复查补齐 Canvas 同样会消费的 data-url 惰性属性，避免绕过规范化。两条链的职责仍独立。
+- 新增 WAP 与 JS PPRule 的 SVG/MathML/source 拒绝回归、WAP 图片资源安全/规范化回归，以及 Canvas 直接入口 SVG/MathML 不扁平化回归源码。提交后复查发现 Canvas 还消费 `data-url`，已同步纳入共享图片资源规范化并补测；此为 #140 同任务修正。
 - 仅源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas、真实书源端到端均 NOT RUN。未访问服务器/外部小说网站，未触发 CI 或修改 workflow，未修改原版 APK/DEX/原始数据。
 - 下一编号141：检查图片 data URI / lazy-load 候选优先级与 image anchor 完整性，确认安全校验后的规范化地址与 Canvas 实际消费的同一资源一致。
 

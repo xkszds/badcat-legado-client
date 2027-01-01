@@ -4,7 +4,6 @@ import java.net.URI
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.CoroutineContext
 import org.jsoup.Jsoup
-import org.jsoup.nodes.Element
 
 data class BadcatWapBookIdentity(
     val name: String,
