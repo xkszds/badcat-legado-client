@@ -199,8 +199,10 @@ class LocalBookShelfActivity : Activity() {
             }
             BookHelp.clearCache(book)
             ContentProcessor.clearRemoveSameTitleCache(book)
-            book.persistLocalUri(uri)
+            // Commit the Book row first. If DAO persistence fails, the previous durable
+            // URI mapping must remain authoritative and the new selection must not leak.
             book.save()
+            book.persistLocalUri(uri)
         } catch (error: Throwable) {
             book.removeLocalUriCache()
             throw error

@@ -61,6 +61,8 @@ class SourceChapterLocalBookContractTest {
         assertTrue(replacement.contains("old.start == fresh.start"))
         assertTrue(replacement.contains("old.end == fresh.end"))
         assertTrue(replacement.contains("book.persistLocalUri(uri)"))
+        assertTrue(replacement.indexOf("book.save()") < replacement.indexOf("book.persistLocalUri(uri)"))
+        assertTrue(replacement.contains("book.removeLocalUriCache()"))
         assertTrue(replacement.contains("BookHelp.clearCache(book)"))
         assertTrue(replacement.contains("ContentProcessor.clearRemoveSameTitleCache(book)"))
 
