@@ -28,7 +28,7 @@ These instructions are persistent requirements for all future work on this repos
 - 只有真实改动命中 `on.push.paths` 才会启动。文档单独修改、空提交、dummy 文件、无关改动都不会触发；严禁为触发 CI 人为制造改动。若当前没有真实必要代码/测试变更，且没有可用 dispatch，才报告客观阻塞，不得伪造运行。
 - 推送后立即按**精确提交 SHA + event=push**查询 Actions，核对 workflow ID/path；再持续跟踪 jobs、结论和报告 artifact。旧 SHA 的 run 不能代替当前 SHA。
 - 第一层运行的 App JVM 测试可能覆盖第二类阅读器测试；用户明确授权本轮包含第二类测试时，按授权范围执行现有第一层工作流，不要把第二类测试误记为第三类实现成果。第一层与第二层八大类完整验收仍然分开，不能顺带启动第二层。
-- 不得取消运行、不得重复触发；若发现额外 run，先查明触发来源并记录，不要自动取消。
+- 同一 workflow/ref 有更新 SHA 的 push run 启动时，必须由 `concurrency.cancel-in-progress: true` 自动取消较旧的 in-progress run，避免旧 SHA 占用 runner；不要手动取消最新 SHA 的 run，也不要重复触发相同 SHA。若发现额外 run，先查明触发来源并记录。
 
 ## Fast-start / bounded reading (mandatory)
 - At the start of every task, read this file and `docs/LEGADO-CORE-QUICK-START.md`.

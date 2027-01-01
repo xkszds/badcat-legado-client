@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: badcat-legado-stage1-tests-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   stage1-tests:

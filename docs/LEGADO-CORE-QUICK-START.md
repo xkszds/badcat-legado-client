@@ -193,3 +193,10 @@
 - 第一层 #664 与 WebView E2E #13 均在 `HtmlFormatter.kt:68` 因 `ensureLeadingParagraphIndent` 被放在 `formatKeepMedia(...)` 右括号外而 Kotlin 语法失败；两条任务均未进入测试执行。
 - 已将命名参数移入 `formatKeepMedia(...)` 参数列表，保留 PPRule 专用首段缩进逻辑；现有 `HtmlFormatterTest` 覆盖首段缩进、注释边界、块分隔和锚点偏移。
 - 新 SHA 的第一层及 WebView E2E 结果必须以 Actions 实际报告为准；源码修复不代表测试通过。未访问停用服务器/外站，未修改原版 APK/DEX/原始数据或 workflow。
+
+
+## 2027-01-02｜CI 最新 SHA 优先执行策略
+
+- 第一层 `legado-stage1-tests.yml` 与第五类 WebView E2E `05-pprule-webview-e2e.yml` 均使用各自独立的 concurrency group，并将 `cancel-in-progress` 设为 `true`。
+- 同一 workflow/ref 的较新 push run 启动时，GitHub Actions 自动取消仍在运行的旧 SHA run；两条 workflow 互不取消，避免第一层与 WebView E2E 相互抢占或误取消。
+- 该设置只对新 run 启动后生效，不能追溯取消修改前已启动的 run；不启动第二层八类手动验收。

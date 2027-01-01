@@ -29,7 +29,7 @@ permissions:
 
 concurrency:
   group: badcat-pprule-webview-e2e-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   webview-pprule-e2e:
