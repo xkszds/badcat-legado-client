@@ -2275,3 +2275,11 @@
 
 ## 阅读器迁移状态补记（2026-12-28）
 - 第二类任务 793：MathML `mfenced` 自定义开闭符号及分隔符已接入新 Canvas 生产链，Android 回归源码已补；Gradle/测试/设备/CI/APK 验证 NOT RUN。旧阅读器主体与 WebView fallback 继续保留，不能据此认定旧阅读器已完成等价迁移。
+
+
+## 2027-01-01｜第五类 #119 实现记录（非验收结论）
+
+- Legado JS 类型化原始 HTML 正文经 Host 小说 PPRule 提取后，补齐普通 Legado HTML 正文路径的 `ContentRule.title` 处理；标题、标题图片 URL 与 titleMD5 按既有语义更新。
+- 单章类型化 raw-response 保存与批量类型化 raw-response 默认保存器启用章节元数据持久化。
+- 回归源码已增加，但 Kotlin/JUnit、Gradle、Android 和真实书源→PPRule→Canvas 均未运行；此记录不改变任何验证状态或项目完成状态。
+- 本次未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据。
