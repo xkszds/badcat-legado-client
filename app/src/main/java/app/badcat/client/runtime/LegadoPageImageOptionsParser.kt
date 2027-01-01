@@ -1,8 +1,7 @@
 package app.badcat.client.runtime
 
 import io.legado.app.model.analyzeRule.AnalyzeUrl
-import io.legado.app.utils.GSON
-import io.legado.app.utils.fromJsonObject
+import com.google.gson.JsonParser
 
 /** Compatibility view for callers that consume only an inline placeholder. */
 internal data class LegadoPageInlineImage(
@@ -192,14 +191,21 @@ internal object LegadoPageImageOptionsParser {
     private fun parseOptions(source: String): Options {
         val matcher = AnalyzeUrl.paramPattern.matcher(source)
         if (!matcher.find()) return Options(null, null, null, null)
-        val optionMap = runCatching {
-            GSON.fromJsonObject<Map<String, String>>(source.substring(matcher.end())).getOrNull()
-        }.getOrNull()
+        val optionObject = runCatching { JsonParser.parseString(source.substring(matcher.end())) }
+            .getOrNull()
+            ?.takeIf { it.isJsonObject }
+            ?.asJsonObject
+        fun scalar(name: String): String? {
+            val value = optionObject?.get(name) ?: return null
+            if (!value.isJsonPrimitive) return null
+            val primitive = value.asJsonPrimitive
+            return if (primitive.isString || primitive.isNumber || primitive.isBoolean) primitive.asString else null
+        }
         return Options(
-            style = optionMap?.get("style"),
-            width = optionMap?.get("width"),
-            click = optionMap?.get("click"),
-            reviewCount = optionMap?.get("reviewCount"),
+            style = scalar("style"),
+            width = scalar("width"),
+            click = scalar("click")?.takeIf { optionObject?.get("click")?.asJsonPrimitive?.isString == true },
+            reviewCount = scalar("reviewCount"),
         )
     }
 

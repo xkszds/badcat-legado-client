@@ -41,6 +41,23 @@ class LegadoPageTitleImageOptionsResolverTest {
     }
 
     @Test
+    fun layoutOptionsSurviveNestedAnalyzeUrlHeadersAndBodyFields() {
+        val source = """cover.png, {"style":"TEXT","width":"50%","click":"open-image","reviewCount":"23","headers":{"Referer":"https://reader.example/"},"body":{"token":"abc","page":2},"method":"POST","timeout":5000}"""
+        val image = LegadoPageChapterContentPlan.ImageReference(source, 0, 1, "x")
+        val size = LegadoPageImageSize(480, 240)
+
+        val result = LegadoPageImageOptionsParser.resolve(
+            image, "FULL", mapOf(source to size), visibleWidthPx = 480,
+        )!!
+
+        assertTrue(result.isInline)
+        assertEquals("TEXT", result.style)
+        assertEquals("open-image", result.click)
+        assertEquals(LegadoPageImageSize(240, 120), result.imageSize)
+        assertEquals(23, result.reviewCount)
+    }
+
+    @Test
     fun titleDefaultStyleUsesCapturedSmallImageDimensionsBeforeGlobalStyle() {
         val small = "small.png"
         val large = "large.png"

@@ -899,6 +899,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var readerImageRefreshGeneration: Long = 0L
     private var readerImageSaveJob: Job? = null
     @Volatile private var readerImageSaveGeneration: Long = 0L
+    private var readerImagePreviewJob: Job? = null
+    @Volatile private var readerImagePreviewGeneration: Long = 0L
     private var pendingReaderImageSaveSource: String? = null
     private val readerImageFolderPicker = registerForActivityResult(HandleFileContract()) { result ->
         val uri = result.uri
@@ -1047,25 +1049,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     sourceExpression = column.source,
                     imageClickScript = column.click,
                 )
-                if (!column.click.isNullOrBlank()) {
-                    executeImageClickScript(clickAnchor.copy(imageClickScript = column.click))
+                val clickScript = column.click?.takeIf(String::isNotBlank)
+                    ?: clickAnchor.imageClickScript
+                if (!clickScript.isNullOrBlank()) {
+                    executeImageClickScript(clickAnchor.copy(imageClickScript = clickScript))
                 } else {
-                    // Compatibility mode may route an image without a click script here.
-                    ReaderImagePreview.show(
-                        this@SourceChapterActivity, imageUrl, sourceId, column.altText,
-                    )
+                    // Resolve through ImageProvider with the complete expression so URL
+                    // headers/body/method options are not lost in a plain-URL Glide request.
+                    showNativeReaderImagePreview(column)
                 }
             }
             onImagePreview = { column ->
-                val anchor = currentChapterImageAnchors.firstOrNull {
-                    it.sourceExpression == column.source || it.sourceUrl == column.source
-                }
-                val matcher = AnalyzeUrl.paramPattern.matcher(column.source)
-                val imageUrl = anchor?.sourceUrl
-                    ?: if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
-                ReaderImagePreview.show(
-                        this@SourceChapterActivity, imageUrl, sourceId, column.altText,
-                    )
+                showNativeReaderImagePreview(column)
             }
             onImageLongPress = { column ->
                 showNativeReaderImageActions(column)
@@ -2277,6 +2272,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 requestedChapter.index != pendingContentSearchHit?.chapterIndex)
         ) pendingContentSearchHit = null
         val chapterRequestGeneration = ++chapterLoadGeneration
+        readerImagePreviewGeneration++
+        readerImagePreviewJob?.cancel()
+        readerImagePreviewJob = null
         if (target == currentIndex && !forceReload) {
             onLoaded?.invoke(readAloudSnapshot())
             return
@@ -4788,6 +4786,46 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             ?: if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
     }
 
+    private fun showNativeReaderImagePreview(column: app.badcat.client.runtime.LegadoPageImageColumn) {
+        val sourceExpression = column.source
+        if (sourceExpression.isBlank() || isFinishing || isDestroyed) return
+        val expectedSourceId = sourceId
+        val expectedBookUrl = bookUrl
+        val expectedChapterUrl = currentChapterUrl
+        val expectedChapterIndex = currentIndex
+        val generation = ++readerImagePreviewGeneration
+        readerImagePreviewJob?.cancel()
+        readerImagePreviewJob = lifecycleScope.launch {
+            try {
+                val cachedImage = withContext(Dispatchers.IO) {
+                    val source = SourceHelp.getSource(expectedSourceId) as? LegadoBookSource
+                        ?: error("未找到当前书源")
+                    val book = appDb.bookDao.getBook(expectedBookUrl)
+                        ?: error("未找到当前小说")
+                    if (book.origin != expectedSourceId) error("当前小说与书源不匹配")
+                    ImageProvider.cacheImage(book, sourceExpression, source)
+                }
+                currentCoroutineContext().ensureActive()
+                if (generation != readerImagePreviewGeneration || isFinishing || isDestroyed ||
+                    bookUrl != expectedBookUrl || currentChapterUrl != expectedChapterUrl ||
+                    currentIndex != expectedChapterIndex
+                ) return@launch
+                if (!cachedImage.isFile || cachedImage.length() <= 0L) {
+                    error("图片资源为空或下载失败")
+                }
+                ReaderImagePreview.showFile(this@SourceChapterActivity, cachedImage, column.altText)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (generation == readerImagePreviewGeneration && !isFinishing && !isDestroyed &&
+                    currentChapterUrl == expectedChapterUrl && currentIndex == expectedChapterIndex
+                ) {
+                    status.text = "图片预览失败：${error.message.orEmpty()}"
+                }
+            }
+        }
+    }
+
     private fun showNativeReaderImageActions(column: app.badcat.client.runtime.LegadoPageImageColumn) {
         if (column.source.isBlank() || isFinishing || isDestroyed) return
         val actions = arrayOf("查看图片", "刷新图片", "保存图片", "阅读菜单", "选择保存目录")
@@ -4795,9 +4833,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             .setTitle(column.altText?.takeIf(String::isNotBlank) ?: "图片操作")
             .setItems(actions) { _, index ->
                 when (index) {
-                    0 -> ReaderImagePreview.show(
-                        this@SourceChapterActivity, nativeReaderImageUrl(column), sourceId, column.altText,
-                    )
+                    0 -> showNativeReaderImagePreview(column)
                     1 -> refreshNativeReaderImage(column.source)
                     2 -> saveNativeReaderImage(column.source)
                     3 -> showReaderTools()
@@ -6389,6 +6425,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerImageSaveGeneration++
         readerImageSaveJob?.cancel()
         readerImageSaveJob = null
+        readerImagePreviewGeneration++
+        readerImagePreviewJob?.cancel()
+        readerImagePreviewJob = null
         pendingReaderImageSaveSource = null
         buttonClickGeneration++
         buttonClickJob?.cancel()

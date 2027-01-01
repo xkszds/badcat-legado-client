@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #143（2027-01-01）
+
+- 第五类 #143 沿 raw-response、BookHelp 正文文件、FileChapterContentCache 与 SourceChapterContentService 缓存回读核对图片 \`sourceExpression/imageClickScript\`；文件缓存显式保存并恢复两字段，批量缓存保留安全 HTML 并在读取时重新解析锚点。
+- 第三类请求边界复核固定上游 AnalyzeUrl：图片资源由 \`ImageProvider.cacheImage → AnalyzeUrl.getByteArrayAwait → SourceRequestFactory/OkHttpSourceRequestClient\` 处理；请求选项与文本/WebView 选项分开，不能把 WebView 专属字段假定为图片字节请求能力。完整字段与 fail-closed 边界见 \`docs/task-registers/05-PPRULE.md\` #143。
+- 这是第五类任务的第三类依赖索引，不新增第三类独立任务编号，也不代表第三类整体或 AnalyzeUrl 全量验收；所有测试仍 NOT RUN。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #77（2026-12-31）
 
 - Run #636 的 ContentProcessor 预取消测试仅因未显式传入 paragraphIndent 而触发 ReadBookConfig/appCtx 默认初始化；本次显式传入空缩进，仅调整测试夹具，不改固定 Legado 正文段落算法。

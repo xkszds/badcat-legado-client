@@ -8,7 +8,7 @@ import android.view.ViewGroup
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import io.legado.app.help.glide.OkHttpModelLoader
-import io.legado.app.ui.widget.image.PhotoView
+import io.legado.app.ui.widget.image.PhotoView\nimport java.io.File
 
 /** Full-screen, source-aware preview for images in the optional paragraph list. */
 internal object ReaderImagePreview {
@@ -18,8 +18,27 @@ internal object ReaderImagePreview {
         sourceId: String,
         imageDescription: String? = null,
     ) {
-        if (activity.isFinishing || activity.isDestroyed || url.isEmpty()) return
+        if (url.isEmpty()) return
+        showModel(activity, url, sourceId, imageDescription)
+    }
 
+    /** Preview the exact book-scoped file fetched with the full Legado URL expression. */
+    fun showFile(
+        activity: Activity,
+        file: File,
+        imageDescription: String? = null,
+    ) {
+        if (!file.isFile || file.length() <= 0L) return
+        showModel(activity, file, null, imageDescription)
+    }
+
+    private fun showModel(
+        activity: Activity,
+        model: Any,
+        sourceId: String?,
+        imageDescription: String?,
+    ) {
+        if (activity.isFinishing || activity.isDestroyed) return
         val accessibleImageDescription = imageDescription?.takeIf(String::isNotEmpty)
         val photoView = PhotoView(activity).apply {
             setBackgroundColor(Color.BLACK)
@@ -52,9 +71,11 @@ internal object ReaderImagePreview {
             )
             setDimAmount(0f)
         }
-        Glide.with(activity)
-            .load(url)
-            .apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, sourceId))
+        var request = Glide.with(activity).load(model)
+        if (!sourceId.isNullOrBlank()) {
+            request = request.apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, sourceId))
+        }
+        request
             .placeholder(android.R.drawable.ic_menu_gallery)
             .error(android.R.drawable.ic_menu_report_image)
             .into(photoView)

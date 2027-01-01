@@ -15,6 +15,8 @@ class SourceChapterImageLongPressContractTest {
         assertTrue(longPress.contains("onImageLongPress?.invoke(image)"))
         assertTrue(activity.contains("onImageLongPress = { column ->"))
         assertTrue(activity.contains("showNativeReaderImageActions(column)"))
+        assertTrue(activity.contains("?: clickAnchor.imageClickScript"))
+        assertTrue(activity.contains("showNativeReaderImagePreview(column)"))
         val actions = activity.substringAfter("private fun showNativeReaderImageActions(")
             .substringBefore("private fun chooseNativeReaderImageFolder(")
         assertTrue(actions.contains("查看图片"))

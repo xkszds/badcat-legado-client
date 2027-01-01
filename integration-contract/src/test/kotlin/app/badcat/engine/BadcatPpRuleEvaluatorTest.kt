@@ -277,7 +277,7 @@ class BadcatPpRuleEvaluatorTest {
     @Test
     fun safeImageNormalizerPreservesLegadoUrlOptionsWithoutMixingThemIntoTheImageUrl() {
         val root = org.jsoup.Jsoup.parseBodyFragment(
-            """<img data-original='/images/cover.jpg, {"click":"java.toast(imageTapped)","width":"80%","style":"text","reviewCount":"3","headers":{"Referer":"https://reader.example/"}}' src='/fallback.jpg'>""",
+            """<img data-original='/images/cover.jpg, {"click":"java.toast(imageTapped)","width":"80%","style":"text","reviewCount":"3","headers":{"Referer":"https://reader.example/"},"body":{"token":"abc"},"method":"POST","charset":"UTF-8","timeout":5000,"followRedirects":false,"retry":1,"dnsIp":"127.0.0.1","js":"return url","origin":"https://reader.example/book","serverID":7,"type":"hex"}' src='/fallback.jpg'>""",
             "https://reader.example/chapter/1",
         ).body()
         val normalized = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(
@@ -287,7 +287,7 @@ class BadcatPpRuleEvaluatorTest {
         assertIs<EngineResult.Success<Unit>>(normalized)
         val image = root.selectFirst("img")!!
         val expectedExpression =
-            """https://reader.example/images/cover.jpg, {"click":"java.toast(imageTapped)","width":"80%","style":"text","reviewCount":"3","headers":{"Referer":"https://reader.example/"}}"""
+            """https://reader.example/images/cover.jpg, {"click":"java.toast(imageTapped)","width":"80%","style":"text","reviewCount":"3","headers":{"Referer":"https://reader.example/"},"body":{"token":"abc"},"method":"POST","charset":"UTF-8","timeout":5000,"followRedirects":false,"retry":1,"dnsIp":"127.0.0.1","js":"return url","origin":"https://reader.example/book","serverID":7,"type":"hex"}"""
         assertEquals(expectedExpression, image.attr("src"))
 
         val chapter = assertIs<EngineResult.Success<ChapterContent>>(
@@ -310,6 +310,26 @@ class BadcatPpRuleEvaluatorTest {
             """<img src='/cover.jpg, []'>""",
             """<img src='/cover.jpg, {"click":42}'>""",
             """<img src='/cover.jpg, {"click":"run()"} trailing'>""",
+        ).forEach { markup ->
+            val root = org.jsoup.Jsoup.parseBodyFragment(markup).body()
+            val result = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(
+                root, "https://reader.example/chapter/1",
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
+    fun safeImageNormalizerRejectsImageUrlOptionsWithoutABinaryImageConsumer() {
+        listOf(
+            """<img src='/cover.jpg, {"webView":true}'>""",
+            """<img src='/cover.jpg, {"webJs":"return document.title"}'>""",
+            """<img src='/cover.jpg, {"bodyJs":"return result"}'>""",
+            """<img src='/cover.jpg, {"webViewDelayTime":250}'>""",
+            """<img src='/cover.jpg, {"unknownFutureOption":"value"}'>""",
+            """<img src='/cover.jpg, {"body":{"token":"x"}}'>""",
+            """<img src='/cover.jpg, {"method":"HEAD"}'>""",
+            """<img src='/cover.jpg, {"style":{"mode":"text"}}'>""",
         ).forEach { markup ->
             val root = org.jsoup.Jsoup.parseBodyFragment(markup).body()
             val result = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(

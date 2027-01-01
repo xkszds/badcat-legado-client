@@ -1,6 +1,6 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 唯一开发主线：`main`；当前审查基线为本轮 #142 图片 URL Legado 附加选项修正（见最新任务记录）。#142 在 PPRule 图片 URL 安全校验前拆分 Legado `, {…}` 后缀，只校验资源 URL 与 JSON 对象形状，保留完整选项后缀供下游 AnalyzeUrl/原生图片布局解析；click 非字符串或畸形 JSON fail-closed，净化阶段不执行任何选项脚本。WAP Canvas 投影不具备完整图片请求选项上下文，遇到附加选项明确拒绝而不静默丢失。#141 固定图片懒加载候选优先级 data-original → data-src → data-url → src，规范化后只保留 Canvas 消费的 src；非空 srcset/data-srcset fail-closed。#140 拒绝 SVG/MathML 与 picture source，并补齐 data-url 安全校验；#139/#138 补齐特殊容器与注释边界。#135–#142 均只有源码审查与回归源码，测试/构建/真实 WebView 未运行。
+- 唯一开发主线：`main`；当前审查基线为本轮 #143 raw-response 图片选项/缓存/预览上下文修正（见第五类登记）。#143 确认单体/批量 RawNovelHtml 保留完整 HTML，文件缓存保存并恢复 sourceExpression/imageClickScript，批量缓存回读重新解析安全 HTML；布局选项解析支持嵌套 headers/body，不再连带丢失 style/width/click/reviewCount。图片预览改走 ImageProvider.cacheImage 的完整 Legado sourceExpression 与书籍缓存，不再用剥离参数的裸 URL；请求/布局字段按固定上游消费者分类，webView/webJs/bodyJs/webViewDelayTime 活动值、未知字段、GET body、HEAD 等不支持组合 fail-closed。WAP Canvas 对附加选项仍 fail-closed。#142 保留 Legado URL 后缀并校验纯 URL；#141 固定懒加载候选优先级并拒绝 srcset；#140 拒绝 SVG/MathML/picture source。#135–#143 只有源码审查与回归源码，Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均未运行。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。

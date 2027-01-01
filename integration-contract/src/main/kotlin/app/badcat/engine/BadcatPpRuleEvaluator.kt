@@ -849,7 +849,68 @@ object BadcatPpRuleEvaluator {
         if (click != null && !click.isJsonNull &&
             (!click.isJsonPrimitive || !click.asJsonPrimitive.isString)
         ) return null
+        for (name in listOf("style", "width", "reviewCount")) {
+            val option = options.get(name) ?: continue
+            if (!option.isJsonNull &&
+                (!option.isJsonPrimitive || (
+                    !option.asJsonPrimitive.isString &&
+                        !option.asJsonPrimitive.isNumber &&
+                        !option.asJsonPrimitive.isBoolean
+                    ))
+            ) return null
+        }
+        if (hasUnsupportedImageUrlOptions(options)) return null
         return SafeNovelImageUrlOptions(url, value.substring(match.range.first))
+    }
+
+    /**
+     * ImageProvider.cacheImage uses AnalyzeUrl.getByteArrayAwait, not the text/WebView
+     * response path. Keep only URL options with an actual byte-image owner. In
+     * particular, do not silently ignore webView/webJs/bodyJs or unknown future keys.
+     */
+    private fun hasUnsupportedImageUrlOptions(options: com.google.gson.JsonObject): Boolean {
+        val supported = setOf(
+            "style", "width", "click", "reviewCount",
+            "method", "charset", "headers", "body", "retry", "timeout",
+            "followRedirects", "dnsIp", "resolveIp", "js", "origin", "serverID", "type",
+        )
+        val textOnly = setOf("webView", "webJs", "bodyJs", "webViewDelayTime")
+        if (options.entrySet().any { it.key !in supported && it.key !in textOnly }) return true
+
+        fun hasNonBlankString(name: String): Boolean {
+            val value = options.get(name) ?: return false
+            if (value.isJsonNull) return false
+            return !value.isJsonPrimitive || !value.asJsonPrimitive.isString ||
+                value.asString.isNotBlank()
+        }
+        if (listOf("webJs", "bodyJs").any(::hasNonBlankString)) return true
+
+        val webView = options.get("webView")
+        val webViewEnabled = when {
+            webView == null || webView.isJsonNull -> false
+            webView.isJsonPrimitive && webView.asJsonPrimitive.isBoolean -> webView.asBoolean
+            webView.isJsonPrimitive && webView.asJsonPrimitive.isString ->
+                webView.asString.isNotEmpty() && webView.asString != "false"
+            else -> true
+        }
+        if (webViewEnabled) return true
+
+        val delay = options.get("webViewDelayTime")?.takeUnless { it.isJsonNull }
+        if (delay != null) {
+            val millis = runCatching { delay.asLong }.getOrNull() ?: return true
+            if (millis > 0L) return true
+        }
+
+        val methodValue = options.get("method")?.takeUnless { it.isJsonNull }
+        val method = methodValue?.takeIf { it.isJsonPrimitive }?.asString
+            ?.takeIf(String::isNotBlank)?.uppercase() ?: "GET"
+        if (method !in setOf("GET", "POST")) return true
+        val body = options.get("body")?.takeUnless { it.isJsonNull }
+        val hasBody = body != null && (!body.isJsonPrimitive ||
+            (body.asJsonPrimitive.isString && body.asString.isNotEmpty()) ||
+            !body.asJsonPrimitive.isString)
+        if (hasBody && method != "POST") return true
+        return false
     }
 
     private val LEGADO_IMAGE_URL_OPTION_PATTERN = Regex("""\s*,\s*(?=\{)""")

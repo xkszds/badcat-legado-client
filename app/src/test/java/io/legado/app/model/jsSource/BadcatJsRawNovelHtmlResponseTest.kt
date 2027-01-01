@@ -28,6 +28,21 @@ class BadcatJsRawNovelHtmlResponseTest {
     }
 
     @Test
+    fun singleAndBatchRawHtmlEnvelopesPreserveCompleteImageOptionExpressions() {
+        val html = """<article><img src='/cover.jpg, {"click":"open-image","headers":{"Referer":"https://reader.example/"}}'></article>"""
+        val encodedHtml = io.legado.app.utils.GSON.toJson(html)
+        val singleJson =
+            """{"protocol":"badcat.pprule.raw-html.v1","html":$encodedHtml,"url":"https://reader.example/chapter/1"}"""
+        val single = parseBadcatJsRawNovelHtmlResponse(singleJson)
+        assertEquals(html, single?.html)
+
+        val batchJson =
+            """{"protocol":"badcat.pprule.raw-html-batch.v1","chapters":[{"chapterIndex":1,"bookUrl":"book://one","html":$encodedHtml,"url":"https://reader.example/chapter/1"}]}"""
+        val batch = parseBadcatJsRawNovelHtmlBatchResponse(batchJson)
+        assertEquals(html, batch?.singleOrNull()?.response?.html)
+    }
+
+    @Test
     fun rejectsLegacyStringsUnknownProtocolAndUnsafeUrls() {
         assertNull(parseBadcatJsRawNovelHtmlResponse("普通正文"))
         assertNull(parseBadcatJsRawNovelHtmlResponse(

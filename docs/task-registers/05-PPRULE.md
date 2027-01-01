@@ -1,3 +1,17 @@
+# 第五类专属编号143｜RawNovelHtml 图片选项、缓存回读与预览请求上下文（2027-01-01）
+
+- 基于 main \`4d5d2bfc4aad2ff9583bee66b5225e550677c988\`（#142）。本任务主归属第五类 PPRule；涉及第二类 Canvas 图片预览消费与第三类 AnalyzeUrl/章节缓存请求契约，只登记跨类别依赖，不重复计入其他类别成果。
+- 沿 JS \`RawNovelHtml\` envelope → \`BookContent.analyzeJsRawNovelContent\` → 安全 PPRule HTML → \`BookHelp\` 正文文件 → \`FileChapterContentCache\` → \`SourceChapterContentService.cachedResult\` → \`CssChapterContentParser\` 追踪。raw envelope 保留完整 HTML 字符串；文件缓存序列化/恢复 \`sourceExpression\` 与 \`imageClickScript\`；批量缓存保存安全 HTML，并在读取时重新解析恢复图片锚点，不把缓存的 \`ChapterContent(text=rawContent)\` 当作最终锚点结果。
+- 发现布局选项解析器用 \`Map<String,String>\` 反序列化整个 UrlOption 对象；当 \`headers\`/\`body\` 是合法嵌套对象时，Gson 字符串适配器会使整张 Map 解析失败，导致同对象中的 \`style/width/click/reviewCount\` 一并丢失。现在改为解析 JSON 对象，只提取这些已知标量布局字段；嵌套请求对象保留给 AnalyzeUrl，不再阻断布局元数据。click 只接受字符串。
+- 图片预览原先将 \`sourceExpression\` 剥成纯 URL 后直接 Glide 请求，绕过 URL-option headers/body/method。现在预览通过 \`ImageProvider.cacheImage(book, sourceExpression, source)\` 走书源感知缓存与 AnalyzeUrl 二进制请求，再从书籍图片缓存文件加载；以 source/book/chapter/index/generation 栅栏拒绝过期结果，并在换章/销毁时取消任务。点击入口优先使用列解析的 click，缺失时回退到 \`ChapterImageAnchor.imageClickScript\`。
+- 固定上游 \`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9\` 的请求边界复核：布局 owner 为 \`style/width/click/reviewCount\`；二进制图片请求保留 \`method/charset/headers/body/retry/timeout/followRedirects/dnsIp/resolveIp/js/type\`，\`origin/serverID\` 保留在 AnalyzeUrl/SourceHttpRequest 元数据中。图片请求只允许 GET/POST；非 POST 却带 body、HEAD 等无法由 \`getByteArrayAwait\` 忠实表达的组合 fail-closed。仅文本/WebView 路径消费的 \`webView/webJs/bodyJs/webViewDelayTime\` 不在图片字节请求中执行，活动值 fail-closed；未知未来字段也 fail-closed。PPRule 阶段只解析和校验，不执行 \`js/click\`。
+- WAP Canvas 仍不能承载完整 UrlOption 请求上下文；带任何附加选项的图片锚点继续拒绝投影，不静默丢弃 headers/body/style/click。Web/WAP DOM 与 Legado JS/raw-response 两条净化链仍独立。
+- 新增/加强回归源码：单体与批量 raw HTML envelope 保留完整图片表达式；文件缓存序列化/反序列化字段及批量缓存回读重新解析契约；嵌套 headers/body 不影响布局 click/width/style；预览通过 ImageProvider 使用完整表达式；不支持的 WebView/bodyJs/未知选项、GET body、HEAD fail-closed。
+- 仅静态源码审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas、真实 JS 书源端到端均 NOT RUN。未访问停用服务器或外部小说网站，未触发 CI/修改 workflow，未修改原版 APK/DEX/原始数据或项目总完成清单。
+- 下一编号144：在纯本地 fake request client 下核实 \`AnalyzeUrl.getByteArrayAwait\` 的 GET/POST、headers/body、charset、timeout、redirect/retry、dnsIp 与 \`js\` 选项传递；不访问外部小说网站，不使用服务器，不触发 CI。
+
+---
+
 # 第五类专属编号142｜Legado 图片 URL 附加选项与 PPRule 安全规范化（2027-01-01）
 
 - 基于 main `251f5bc2fc39706048634df184dbd8f45c33e540`（#141）。沿 WAP DOM 与 Legado JS/raw-response 两条独立 PPRule 链追踪图片候选属性 → 安全 URL 规范化 → `CssChapterContentParser` → `ChapterImageAnchor` → Canvas/图片点击消费。

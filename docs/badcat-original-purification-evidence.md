@@ -620,3 +620,11 @@ The Android runtime and source integration are implemented but have not yet been
 - The PPRule safe-image normalizer now validates the URL portion independently, requires a JSON-object suffix, validates click's value shape, and preserves the entire option suffix verbatim after canonicalizing the URL. It does not evaluate any option script. This retains known layout and request fields instead of dropping them.
 - The downstream chapter parser separates canonical `sourceUrl`, complete `sourceExpression`, and `imageClickScript`. WAP Canvas projection carries only the canonical URL and no request-option context, so it now rejects option-bearing anchors rather than silently losing style/headers/body or click metadata. WAP click interaction remains unsupported.
 - Source review and regression-source changes only; Kotlin/JUnit, Gradle, Android, WebView, Canvas and real JS-source end-to-end remain NOT RUN.
+
+
+## 2027-01-01｜#143 PPRule 图片 UrlOption 与 Legado 缓存/预览边界
+
+- 本条不增加新的原版 Badcat DEX 结论；只记录固定上游 Legado 与新客户端调用链的交叉边界，不能把它误称为原版 DEX 证明。
+- #143 确认 raw HTML envelope、正文安全 HTML 与章节缓存之间保留图片完整表达式；文件缓存显式存储 \`sourceExpression\`/\`imageClickScript\`，批量缓存通过原始安全 HTML 回读并重新解析锚点。
+- 真实图片预览必须保留完整 Legado source expression 并通过书籍级 ImageProvider/AnalyzeUrl 请求缓存，不能把 URL 参数剥掉后用裸 URL 请求。
+- 该结论仅为当前 main 源码调用链和固定上游源码审查；未读取/修改原版 APK/DEX/数据，未运行测试或真实设备验证。
