@@ -1,3 +1,13 @@
+# 第五类专属编号163｜AndroidTest 编译错误与 WAP 诊断信息修复（2027-01-02）
+
+- #162 修复后，真实 Android instrumentation 编译继续暴露旧 AndroidTest 源码未随 API 变更同步的问题：CookieStoreBackendIsolationRule 内部类型被 public @Rule 暴露；HTML layout/spanned 测试将 nullable decoration/source-map offset 直接传给非空断言；MathML 测试存在同作用域重复 fractionParsed；图片 HTML fixture 缺少转义引号；ImageProvider 测试漏导入；archive copy 测试仍调用已统一命名的 persistLocalFileCopy 旧函数名。
+- 已按现有 API 修复上述测试源码：nullable 值显式 requireNotNull、MathML 局部变量重命名、HTML 字符串闭合、Rule helper 公开、补 ImageProvider import、统一 archive helper 名称。没有屏蔽/排除任何现有 AndroidTest 类。
+- 第一层 #653 另报告 integration-contract 1411 tests 中 23 项失败：22 项集中在 BadcatWapRuleCandidateAnalyzer 的 XPath 候选发现，另 1 项为 watermarkMatchingDoesNotCrossSectionQuoteOrTableCellBoundaries。已在首个 WAP 候选回归断言中补充 EngineResult failure message 输出；下一轮先读取根因，再修复生产逻辑和边界断言。
+- 当前第五类 #2 的 AndroidTest 编译因上述测试源码错误失败，API28/API35 均跳过；本编号修复尚待下一轮真实编译验证，不得记为通过。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号162｜真实 Android 编译阻塞修复（2027-01-02）
 
 - #161 自动触发后，首次 GitHub Actions 真实运行 #1（commit a822f8c69dc90e3763f656b0e67b8805d86bb47e）成功完成 runner/JDK/SDK/Gradle 配置，但 `:app:compileDebugAndroidTestKotlin` 在 app 主源码编译阶段失败，API28/API35 均因前置编译失败而跳过。

@@ -471,7 +471,7 @@ class BookLocalUriInstrumentedTest {
         val root = File(context.cacheDir, "private-archive-copy-" + System.nanoTime())
         val target = File(root, "source.zip")
         try {
-            val uri = app.badcat.client.persistLocalArchiveCopy(
+            val uri = app.badcat.client.persistLocalFileCopy(
                 java.io.ByteArrayInputStream("complete archive".toByteArray()), root, "source.zip",
             )
             assertEquals(Uri.fromFile(target), uri)
@@ -489,7 +489,7 @@ class BookLocalUriInstrumentedTest {
             }
             var failed = false
             try {
-                app.badcat.client.persistLocalArchiveCopy(brokenInput, root, "source.zip")
+                app.badcat.client.persistLocalFileCopy(brokenInput, root, "source.zip")
             } catch (_: java.io.IOException) {
                 failed = true
             }

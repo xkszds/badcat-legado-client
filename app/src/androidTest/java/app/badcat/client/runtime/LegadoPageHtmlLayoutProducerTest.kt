@@ -798,10 +798,10 @@ class LegadoPageHtmlLayoutProducerTest {
         val dots = columns.first { it.text == "D" }
         assertEquals("wavy", wave.decorationStyle)
         assertEquals(0xff123456.toInt(), wave.decorationColor)
-        assertEquals(2f, wave.decorationThicknessPx)
+        assertEquals(2f, requireNotNull(wave.decorationThicknessPx))
         assertEquals("dotted", dots.decorationStyle)
         assertEquals(0x80010203.toInt(), dots.decorationColor)
-        assertEquals(5f, dots.decorationThicknessPx, 0.01f)
+        assertEquals(5f, requireNotNull(dots.decorationThicknessPx), 0.01f)
         val noLine = columns.first { it.text == "N" }
         assertFalse(noLine.isUnderline || noLine.isStrikeThrough || noLine.isOverline)
         assertEquals("wavy", noLine.decorationStyle)
@@ -927,10 +927,10 @@ class LegadoPageHtmlLayoutProducerTest {
         )
         assertTrue(result.isComplete)
         val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
-        assertEquals(10f, columns.first { it.text == "P" }.decorationThicknessPx, 0.001f)
-        assertEquals(10f, columns.first { it.text == "B" }.decorationThicknessPx, 0.001f)
-        assertEquals(10f, columns.first { it.text == "S" }.decorationThicknessPx, 0.001f)
-        assertEquals(20f, columns.first { it.text == "O" }.decorationThicknessPx, 0.001f)
+        assertEquals(10f, requireNotNull(columns.first { it.text == "P" }.decorationThicknessPx), 0.001f)
+        assertEquals(10f, requireNotNull(columns.first { it.text == "B" }.decorationThicknessPx), 0.001f)
+        assertEquals(10f, requireNotNull(columns.first { it.text == "S" }.decorationThicknessPx), 0.001f)
+        assertEquals(20f, requireNotNull(columns.first { it.text == "O" }.decorationThicknessPx), 0.001f)
 
         val nestedOnlyHtml = """<div style="font-size:20px">
             <span style="text-decoration:underline;text-decoration-thickness:0.5em">
@@ -945,7 +945,7 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(nestedOnly.isComplete)
         val nestedColumns = nestedOnly.measuredLines.flatMap { it.columns }
             .filterIsInstance<LegadoPageHtmlColumn>()
-        assertEquals(10f, nestedColumns.first { it.text == "O" }.decorationThicknessPx, 0.001f)
+        assertEquals(10f, requireNotNull(nestedColumns.first { it.text == "O" }.decorationThicknessPx), 0.001f)
     }
 
     @Test
@@ -1148,7 +1148,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun htmlImageUrlNormalizationAndAltWhitespaceReachCanvasColumns() {
         val nbspSource = "\u00A0nbsp-cover.png\u00A0"
-        val html = "<img src=\" \tcovers&sol;/first.png\r\n \" alt=\"  Chapter diagram  ">" +
+        val html = "<img src=\" \tcovers&sol;/first.png\r\n \" alt=\"  Chapter diagram  \">" +
             "<img src=\"$nbspSource\" alt=\"   \">"
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = html,
@@ -1539,8 +1539,8 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals(16f, insetFirstColumn.startPx - plainFirstColumn.startPx, 1f)
         assertTrue(inset.nextTopPx > plain.nextTopPx)
         assertEquals(html.length, inset.sourceLayoutMap?.sourceLengthUtf16)
-        val insetThirdStart = requireNotNull(inset.sourceLayoutMap).sourceToLayout(html.indexOf(thirdText))
-        val plainThirdStart = requireNotNull(plain.sourceLayoutMap).sourceToLayout(plainHtml.indexOf(thirdText))
+        val insetThirdStart = requireNotNull(requireNotNull(inset.sourceLayoutMap).sourceToLayout(html.indexOf(thirdText)))
+        val plainThirdStart = requireNotNull(requireNotNull(plain.sourceLayoutMap).sourceToLayout(plainHtml.indexOf(thirdText)))
         val insetThirdLines = inset.measuredLines.filter { it.chapterPosition >= insetThirdStart }
         val plainThirdLines = plain.measuredLines.filter { it.chapterPosition >= plainThirdStart }
         assertEquals("unstyled paragraph must keep its original line count", plainThirdLines.size, insetThirdLines.size)

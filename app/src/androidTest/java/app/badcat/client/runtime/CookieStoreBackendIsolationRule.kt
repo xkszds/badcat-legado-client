@@ -17,7 +17,7 @@ import org.junit.runners.model.Statement
  * bootstrap before taking the snapshot. Always restore the initialized owner,
  * including when the test body fails.
  */
-internal class CookieStoreBackendIsolationRule : TestRule {
+class CookieStoreBackendIsolationRule : TestRule {
     override fun apply(base: Statement, description: Description): Statement =
         object : Statement() {
             override fun evaluate() {

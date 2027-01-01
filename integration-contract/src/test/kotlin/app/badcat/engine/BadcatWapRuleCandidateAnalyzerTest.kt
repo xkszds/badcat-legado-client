@@ -32,8 +32,10 @@ class BadcatWapRuleCandidateAnalyzerTest {
 
     @Test
     fun discoversAUniqueHighConfidenceArticleXPath() {
+        val discovery = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(chapter("https://book.example/read/1"))
         val result = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
-            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(chapter("https://book.example/read/1")),
+            discovery,
+            (discovery as? EngineResult.Failure)?.let { "discovery failed: ${it.code}: ${it.message}" } ?: "Expected WAP content candidates",
         )
         val best = result.value.first()
         assertRootedXPath(best.xpath)

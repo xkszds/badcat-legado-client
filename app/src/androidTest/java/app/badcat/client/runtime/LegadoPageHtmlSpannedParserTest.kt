@@ -235,7 +235,7 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, parsed.unsupportedReason)
         assertTrue(parsed.spanned.toString().contains("x+1"))
         val sourcePosition = math.indexOf("x</mi>")
-        val layoutPosition = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(sourcePosition)
+        val layoutPosition = requireNotNull(requireNotNull(parsed.sourceLayoutMap).sourceToLayout(sourcePosition))
         assertEquals('x', parsed.spanned[layoutPosition])
         assertTrue(
             parsed.spanned.getSpans(
@@ -251,10 +251,10 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, parsed.unsupportedReason)
         assertTrue(parsed.sourceLayoutMap != null)
 
-        val x = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("x</mi>"))
-        val two = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("2</mn>"))
-        val a = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("a</mi>"))
-        val i = requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("i</mi>", html.indexOf("<msub>")))
+        val x = requireNotNull(requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("x</mi>")))
+        val two = requireNotNull(requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("2</mn>")))
+        val a = requireNotNull(requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("a</mi>")))
+        val i = requireNotNull(requireNotNull(parsed.sourceLayoutMap).sourceToLayout(html.indexOf("i</mi>", html.indexOf("<msub>"))))
         assertTrue(parsed.spanned.getSpans(two, two + 1, android.text.style.SuperscriptSpan::class.java).isNotEmpty())
         assertTrue(parsed.spanned.getSpans(i, i + 1, android.text.style.SubscriptSpan::class.java).isNotEmpty())
         assertTrue(parsed.spanned.getSpans(x, x + 1, android.text.style.SuperscriptSpan::class.java).isEmpty())
@@ -312,9 +312,9 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals("(a+b,c)", groupedParsed.spanned.toString())
 
         val fractionOperand = """<math><mfenced><mfrac><mi>a</mi><mi>b</mi></mfrac><mi>c</mi></mfenced></math>"""
-        val fractionParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fractionOperand, density = 1f)
-        assertEquals(null, fractionParsed.unsupportedReason)
-        assertEquals("(a⁄b,c)", fractionParsed.spanned.toString())
+        val fractionOperandParsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(fractionOperand, density = 1f)
+        assertEquals(null, fractionOperandParsed.unsupportedReason)
+        assertEquals("(a⁄b,c)", fractionOperandParsed.spanned.toString())
 
         val nestedRowOperand = """<math><mfenced><mrow><mrow><mi>a</mi></mrow><mi>b</mi></mrow><mi>c</mi></mfenced></math>"""
         assertEquals(
@@ -622,8 +622,8 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, parsed.unsupportedReason)
         assertEquals("∑n∑i", parsed.spanned.toString())
         val map = requireNotNull(parsed.sourceLayoutMap)
-        val n = map.sourceToLayout(html.indexOf("n</mi>"))
-        val i = map.sourceToLayout(html.indexOf("i</mi>"))
+        val n = requireNotNull(map.sourceToLayout(html.indexOf("n</mi>")))
+        val i = requireNotNull(map.sourceToLayout(html.indexOf("i</mi>")))
         assertTrue(parsed.spanned.getSpans(n, n + 1, android.text.style.SuperscriptSpan::class.java).isNotEmpty())
         assertTrue(parsed.spanned.getSpans(i, i + 1, android.text.style.SubscriptSpan::class.java).isNotEmpty())
         assertEquals('n', parsed.spanned[n])
@@ -690,8 +690,8 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, fractionParsed.unsupportedReason)
         assertEquals("a⁄b", fractionParsed.spanned.toString())
         val fractionMap = requireNotNull(fractionParsed.sourceLayoutMap)
-        assertEquals('a', fractionParsed.spanned[fractionMap.sourceToLayout(fraction.indexOf("a</mi>"))])
-        assertEquals('b', fractionParsed.spanned[fractionMap.sourceToLayout(fraction.indexOf("b</mi>"))])
+        assertEquals('a', fractionParsed.spanned[requireNotNull(fractionMap.sourceToLayout(fraction.indexOf("a</mi>")))])
+        assertEquals('b', fractionParsed.spanned[requireNotNull(fractionMap.sourceToLayout(fraction.indexOf("b</mi>")))])
         val slashLayout = fractionParsed.spanned.indexOf("⁄")
         assertEquals(fraction.indexOf("</mi>") + "</mi>".length, fractionMap.layoutToSource(slashLayout))
 
@@ -700,8 +700,8 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(null, radicalParsed.unsupportedReason)
         assertEquals("√x2", radicalParsed.spanned.toString())
         val radicalMap = requireNotNull(radicalParsed.sourceLayoutMap)
-        assertEquals('x', radicalParsed.spanned[radicalMap.sourceToLayout(radical.indexOf("x</mi>"))])
-        assertEquals('2', radicalParsed.spanned[radicalMap.sourceToLayout(radical.indexOf("2</mn>"))])
+        assertEquals('x', radicalParsed.spanned[requireNotNull(radicalMap.sourceToLayout(radical.indexOf("x</mi>")))])
+        assertEquals('2', radicalParsed.spanned[requireNotNull(radicalMap.sourceToLayout(radical.indexOf("2</mn>")))])
         val radicalLayout = radicalParsed.spanned.indexOf("√")
         assertEquals(radical.indexOf("<msqrt>") + "<msqrt>".length, radicalMap.layoutToSource(radicalLayout))
     }
@@ -714,9 +714,9 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals("root(x+y,3)", parsed.spanned.toString())
 
         val map = requireNotNull(parsed.sourceLayoutMap)
-        val xLayout = map.sourceToLayout(html.indexOf("x</mi>"))
-        val yLayout = map.sourceToLayout(html.indexOf("y</mi>"))
-        val indexLayout = map.sourceToLayout(html.indexOf("3</mn>"))
+        val xLayout = requireNotNull(map.sourceToLayout(html.indexOf("x</mi>")))
+        val yLayout = requireNotNull(map.sourceToLayout(html.indexOf("y</mi>")))
+        val indexLayout = requireNotNull(map.sourceToLayout(html.indexOf("3</mn>")))
         assertEquals('x', parsed.spanned[xLayout])
         assertEquals('y', parsed.spanned[yLayout])
         assertEquals('3', parsed.spanned[indexLayout])
@@ -1181,7 +1181,7 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(0.25f, thicknessAt("Function").fraction)
         assertEquals("dashed", styleAt("Order"))
         assertEquals(0xffff0000.toInt(), colorAt("Order"))
-        assertEquals(2f, thicknessAt("Order").absolutePx, 0.01f)
+        assertEquals(2f, requireNotNull(thicknessAt("Order").absolutePx), 0.01f)
         assertEquals("solid", styleAt("Current"))
         assertEquals(null, colorAt("Current"))
         assertEquals(null, thicknessAt("Current").absolutePx)
@@ -1276,14 +1276,14 @@ class LegadoPageHtmlSpannedParserTest {
             LegadoPageHtmlSpannedParser.CssTextDecorationThicknessSpan::class.java,
         ).single()
         assertEquals(2f, thicknessAt("Px").absolutePx)
-        assertEquals(2f, thicknessAt("Pt").absolutePx, 0.01f)
+        assertEquals(2f, requireNotNull(thicknessAt("Pt").absolutePx), 0.01f)
         assertEquals(0.5f, thicknessAt("Em").fraction)
         assertEquals(0.25f, thicknessAt("Percent").fraction)
         assertEquals(null, thicknessAt("Auto").absolutePx)
         assertEquals(null, thicknessAt("Auto").fraction)
         assertEquals(0f, thicknessAt("Zero").absolutePx)
         assertEquals(text.length, requireNotNull(parsed.sourceLayoutMap).layoutLengthUtf16)
-        assertFalse(thicknessAt("Px") is android.text.style.MetricAffectingSpan)
+        assertFalse((thicknessAt("Px") as Any) is android.text.style.MetricAffectingSpan)
 
         val fromFont = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             "<span style=\"text-decoration:underline; text-decoration-thickness:from-font\">Font</span>", density = 1f,
