@@ -2413,7 +2413,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
         worker.execute {
-            val loadedResult = if (sourceId == BookType.localTag) {
+            val loadedResult = if (sourceId == BookType.localTag || sourceId.startsWith("${BookType.localTag}::")) {
                 runCatching {
                     val localBook = appDb.bookDao.getBook(bookUrl)
                         ?.takeIf { it.isLocal && it.origin == sourceId }
