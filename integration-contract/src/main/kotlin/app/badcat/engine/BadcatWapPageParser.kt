@@ -4,6 +4,7 @@ import java.net.URI
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.CoroutineContext
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
 
 data class BadcatWapBookIdentity(
     val name: String,
@@ -180,7 +181,7 @@ object BadcatWapPageParser {
             )
         }
         var unsafeLink = false
-        val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style", "noscript", "xmp", "noembed", "noframes", "plaintext", "template")
+        val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style", "noscript", "xmp", "noembed", "noframes", "plaintext", "template", "svg", "math", "source")
         for (element in root.getAllElements()) {
             coroutineContext?.ensureActive()
             if (element.normalName() in blockedTags) { unsafeLink = true; break }
@@ -202,7 +203,12 @@ object BadcatWapPageParser {
             )
         }
         coroutineContext?.ensureActive()
-        return EngineResult.Success(html)
+        when (val images = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(root, document.url, coroutineContext)) {
+            is EngineResult.Failure -> return images
+            is EngineResult.Success -> Unit
+        }
+        coroutineContext?.ensureActive()
+        return EngineResult.Success(root.html())
     }
 
     /**

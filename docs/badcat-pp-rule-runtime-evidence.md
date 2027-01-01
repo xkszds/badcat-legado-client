@@ -240,3 +240,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Both separate paths now have regression source for the unsupported containers and nested script/style-looking content. Comment fixtures containing literal <script> markup remain inert and retain ordinary novel text.
 - The PPRule-only formatter now strips comments before recognizing block tags. This prevents comment-contained fake <p>/<div> tags from injecting paragraph separators. Ordinary Legado formatter defaults remain unchanged.
 - Source review and regression-source changes only. Kotlin/JUnit, Gradle, Android, real WebView/Canvas, and JS-source end-to-end remain NOT RUN.
+
+## #140 SVG/MathML and image-resource projection boundary (2027-01-01)
+
+- The current Canvas chapter model does not represent SVG/MathML vector or formula trees. Web/WAP and Legado JS/raw-response PPRule gates independently reject svg/math; the generic Canvas HTML entry also returns UNSUPPORTED_RULE rather than flattening these nodes into plain text.
+- Picture/source responsive candidate selection is not represented; the PPRule gate rejects source nodes while ordinary img continues through the native image-anchor path.
+- WAP DOM image URLs previously bypassed the strict image-source policy applied to JS/raw-response PPRule. WAP now calls the same bounded resolver to canonicalize safe relative HTTP(S) URLs and reject javascript/file/credential-bearing and unsupported SVG data URLs before handing the fragment to Canvas.
+- Regression source added for both PPRule paths, direct Canvas HTML parsing, and WAP image URL validation/canonicalization. Kotlin/JUnit, Gradle, Android, real WebView/Canvas, and real-source end-to-end remain NOT RUN.

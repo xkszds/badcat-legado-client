@@ -269,6 +269,39 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun safeNovelPpRuleRejectsSvgMathMlAndPictureSourceMarkup() {
+        val fragments = listOf(
+            "<svg><text>vector chapter text</text></svg>",
+            "<svg><foreignObject><p>embedded html</p></foreignObject></svg>",
+            "<math><mi>x</mi><mo>=</mo><mn>1</mn></math>",
+            "<picture><source srcset='/cover.webp 1x'><img src='/cover.jpg'></picture>",
+        )
+        fragments.forEach { fragment ->
+            val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+                SourceDocument("https://reader.example/chapter/1", "<div id='content'><p>正文</p>$fragment</div>"),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
+    fun renderedCanvasContentRejectsSvgAndMathMlInsteadOfFlatteningTheirMarkup() {
+        listOf(
+            "<svg><text>vector text</text></svg>",
+            "<svg><foreignObject><p>embedded text</p></foreignObject></svg>",
+            "<math><mi>x</mi><mo>=</mo><mn>1</mn></math>",
+        ).forEach { fragment ->
+            val result = CssChapterContentParser().parseRenderedContent(
+                "<article><p>正文</p>$fragment</article>",
+                "https://reader.example/chapter/1",
+                "第一章",
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
     fun commentsContainingExecutableLookingMarkupRemainInertNovelComments() {
         val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
             SourceDocument("https://reader.example/chapter/1", "<div id='content'><p>正文</p><!-- <script>comment only</script> --></div>"),

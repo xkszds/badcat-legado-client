@@ -287,6 +287,49 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun rejectsSvgMathMlAndPictureSourceElementsBeforeCanvasProjection() {
+        val fragments = listOf(
+            "<svg><text>vector chapter text</text></svg>",
+            "<svg><foreignObject><p>embedded html</p></foreignObject></svg>",
+            "<math><mi>x</mi><mo>=</mo><mn>1</mn></math>",
+            "<picture><source srcset='/cover.webp 1x'><img src='/cover.jpg'></picture>",
+        )
+        fragments.forEach { fragment ->
+            val document = SourceDocument(
+                "https://book.example/chapter/1",
+                "<div id='content'><p>正文</p>$fragment</div>",
+            )
+            val result = BadcatWapPageParser.extractSafeNovelContentHtml(document, config())
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
+    fun wapImageSourcesAreValidatedAndCanonicalizedForCanvas() {
+        val safe = SourceDocument(
+            "https://book.example/chapter/1",
+            "<div id='content'><img data-original='../images/cover.jpg' data-src='/placeholder.gif'></div>",
+        )
+        val html = assertIs<EngineResult.Success<String>>(
+            BadcatWapPageParser.extractSafeNovelContentHtml(safe, config()),
+        ).value
+        assertTrue(html.contains("src=\"https://book.example/images/cover.jpg\""))
+        assertTrue(!html.contains("data-original"))
+        assertTrue(!html.contains("data-src"))
+
+        listOf(
+            "<img src='javascript:alert(1)'>",
+            "<img src='file:///etc/passwd'>",
+            "<img src='https://user:pass@cdn.example/cover.jpg'>",
+            "<img src='data:image/svg+xml;base64,PHN2Zz4='>",
+        ).forEach { unsafe ->
+            val document = safe.copy(body = "<div id='content'>$unsafe</div>")
+            val result = BadcatWapPageParser.extractSafeNovelContentHtml(document, config())
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
     fun commentMarkupDoesNotBecomeAnExecutableElementDuringWapProjection() {
         val document = SourceDocument("https://book.example/chapter/1", "<div id='content'><p>正文</p><!-- <script>comment only</script> --></div>")
         val html = assertIs<EngineResult.Success<String>>(BadcatWapPageParser.extractSafeNovelContentHtml(document, config())).value

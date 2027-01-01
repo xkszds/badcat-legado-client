@@ -179,6 +179,43 @@ object BadcatPpRuleEvaluator {
         }
     }
 
+    fun normalizeSafeNovelImageElements(
+        root: Element,
+        baseUrl: String,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<Unit> {
+        val base = runCatching { java.net.URI(baseUrl) }.getOrNull()
+            ?.takeIf { it.toSafeHttpUrl() != null }
+            ?: return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Badcat novel image base URL is not a safe HTTP(S) URL",
+            )
+        for (image in root.select("img")) {
+            coroutineContext?.ensureActive()
+            val candidates = sequenceOf("data-original", "data-src", "data-srcset", "src")
+            val sourceAttribute = candidates.firstOrNull { image.hasAttr(it) && image.attr(it).isNotBlank() }
+            if (sourceAttribute == null) {
+                if (candidates.any(image::hasAttr)) {
+                    return EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "The novel fragment contains an empty image source",
+                    )
+                }
+                continue
+            }
+            val safeSource = resolveSafeNovelImageUrl(base, image.attr(sourceAttribute))
+                ?: return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The novel fragment contains a non-HTTP(S), credential-bearing, or unsupported image source",
+                )
+            image.attr("src", safeSource)
+            image.removeAttr("data-original")
+            image.removeAttr("data-src")
+            image.removeAttr("data-srcset")
+        }
+        return EngineResult.Success(Unit)
+    }
+
     /**
      * Selects the first verified XPath content node as HTML. Callers that forward
      * this fragment into a native reader must use extractSafeNovelContentHtml()
@@ -264,7 +301,7 @@ object BadcatPpRuleEvaluator {
                 )
             }
             deduplicateRepeatedNovelParagraphBlock(root, coroutineContext)
-            val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style", "noscript", "xmp", "noembed", "noframes", "plaintext", "template")
+            val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style", "noscript", "xmp", "noembed", "noframes", "plaintext", "template", "svg", "math", "source")
             for (element in root.getAllElements()) {
                 coroutineContext?.ensureActive()
                 if (element.normalName() in blockedTags) {
@@ -277,30 +314,9 @@ object BadcatPpRuleEvaluator {
                     }
                 }
             }
-            for (image in root.select("img")) {
-                coroutineContext?.ensureActive()
-                val sourceAttribute = sequenceOf("data-original", "data-src", "data-srcset", "src")
-                    .firstOrNull { image.hasAttr(it) && image.attr(it).isNotBlank() }
-                if (sourceAttribute == null) {
-                    if (sequenceOf("data-original", "data-src", "data-srcset", "src").any(image::hasAttr)) {
-                        return EngineResult.Failure(
-                            EngineErrorCode.UNSUPPORTED_RULE,
-                            "The novel fragment contains an empty image source",
-                        )
-                    }
-                    continue
-                }
-                val safeSource = resolveSafeNovelImageUrl(base, image.attr(sourceAttribute))
-                    ?: return EngineResult.Failure(
-                        EngineErrorCode.UNSUPPORTED_RULE,
-                        "The novel fragment contains a non-HTTP(S), credential-bearing, or unsupported image source",
-                    )
-                // HtmlFormatter consumes src and selected data-* fallbacks. Normalize the
-                // chosen safe source into src and discard alternate URL-bearing attributes.
-                image.attr("src", safeSource)
-                image.removeAttr("data-original")
-                image.removeAttr("data-src")
-                image.removeAttr("data-srcset")
+            when (val images = normalizeSafeNovelImageElements(root, document.url, coroutineContext)) {
+                is EngineResult.Failure -> return images
+                is EngineResult.Success -> Unit
             }
             for (link in root.select("a[href]")) {
                 coroutineContext?.ensureActive()
