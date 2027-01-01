@@ -320,6 +320,22 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun safeImageNormalizerRejectsResponsiveSrcsetRatherThanTreatingItAsOneUrl() {
+        listOf(
+            """<img data-srcset="/small.jpg 1x, /large.jpg 2x">""",
+            """<img src="/fallback.jpg" srcset="/small.jpg 1x, /large.jpg 2x">""",
+            """<img data-srcset="/small.jpg 320w">""",
+        ).forEach { markup ->
+            val root = org.jsoup.Jsoup.parseBodyFragment(markup).body()
+            val result = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(
+                root,
+                "https://reader.example/chapter/1",
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
     fun safeNovelPpRuleRejectsUnsupportedRawTextAndInertTemplateContainers() {
         val fragments = listOf(
             "<noscript>备用正文</noscript>",
