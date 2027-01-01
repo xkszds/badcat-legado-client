@@ -1,4 +1,9 @@
 ## 第五类专属编号158｜本地书籍失效恢复与错误呈现（进行中，2027-01-02）
+
+- 本轮基于 main `50b401ae668340c62895c4e9b0efb4b0eb4c43c5` 继续审查 SAF 授权生命周期：原导入/重新选择在校验和解析前调用 `takePersistableUriPermission`，若文件名/目录/Provider/DAO 校验失败，新授权没有释放；ZIP/RAR/7Z 原始归档已复制到应用私有目录，后续恢复只使用私有副本，却仍永久保留原始 SAF 授权。
+- 新增 `LocalBookReadGrantLease`：先识别 URI 是否已有持久读取授权；失败时只释放本次新取得的 READ grant，原有授权不受影响；成功写入书籍记录及 URI 映射后保留授权。归档源授权在原始归档 AtomicFile 私有副本发布完成后立即释放，因为书籍记录只引用私有副本。
+- 新增 JVM 回归覆盖新授权失败释放、既有授权不释放、成功提交后保留；测试源码已添加，NOT RUN。未运行 Kotlin/JUnit、Gradle、Android instrumentation/API28/API35 或真实 SAF Provider 验收。
+
 - 复核重复导入同一 ZIP/RAR/7Z 时的持久书籍文件发布：原流程对 `persistentRoot/<entry.name>` 使用 `File.copyTo(overwrite = true)`，而相同归档 URI 会复用同一私有目录，旧 Book 记录也可能继续引用该路径；进程在覆盖复制中断时会留下截断文件。现将归档本体与每个解压书籍文件统一通过 `AtomicFile` 发布，失败时保留旧完整文件；增加 Android instrumentation 回归覆盖中断替换和成功替换。测试源码已添加，NOT RUN。
 
 - 基于 main `b3d41be7287a852ad98ddebe98fe6ec4d0c86a0e`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。

@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #158 SAF 授权生命周期：导入/重新选择失败时仅释放本次新取得的持久 READ grant，保留此前已存在的授权；ZIP/RAR/7Z 原始归档复制到应用私有 AtomicFile 后立即释放源 Provider 授权。新增 JVM lease 回归源码，NOT RUN。
 - #158 归档导入补齐：ZIP/RAR/7Z 原始归档本体通过 AtomicFile 复制到应用私有持久目录，解压从私有副本读取，持久归档 URI 指向私有副本，不再依赖原始 SAF Provider 授权；新增中断替换保护 instrumentation 回归源码，NOT RUN。
 - #158 进一步保护重复导入同一归档：解压后的书籍文件也通过 AtomicFile 原子替换，避免覆盖既有 Book 正在引用的同一路径时因中断留下残缺正文；新增中断/成功替换 instrumentation 回归源码，NOT RUN。
 - #158 修复重新选择文件的半提交风险：先完成现有 Book DAO 更新，再提交持久 URI 映射；DAO 失败时不提前切换旧映射，失败路径清除临时 URI cache。新增源码契约回归，NOT RUN。

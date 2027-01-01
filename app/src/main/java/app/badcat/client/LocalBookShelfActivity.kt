@@ -59,6 +59,30 @@ internal fun persistLocalFileCopy(input: InputStream, root: File, fileName: Stri
     return Uri.fromFile(target)
 }
 
+/** Tracks a SAF read grant acquired for one import/reselection attempt. */
+internal class LocalBookReadGrantLease(
+    private val acquiredByThisAttempt: Boolean,
+    private val release: () -> Unit,
+) {
+    private var retained = false
+    private var closed = false
+
+    fun retain() {
+        check(!closed) { "文件读取授权租约已关闭" }
+        retained = true
+    }
+
+    fun close() {
+        if (closed) return
+        closed = true
+        if (acquiredByThisAttempt && !retained) {
+            runCatching(release).onFailure {
+                android.util.Log.w("LocalBookShelf", "释放本次未提交的 SAF 读取授权失败", it)
+            }
+        }
+    }
+}
+
 class LocalBookShelfActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var rows: LinearLayout
@@ -158,25 +182,40 @@ class LocalBookShelfActivity : Activity() {
         }, REQUEST_RESELECT)
     }
 
-    private fun replaceLocalFile(bookUrl: String, uri: Uri, resultFlags: Int) {
+    private fun takeReadGrant(uri: Uri, resultFlags: Int): LocalBookReadGrantLease {
         val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         require(readFlag != 0) { "文件提供方未授予读取权限" }
+        val alreadyPersisted = contentResolver.persistedUriPermissions.any {
+            it.uri == uri && it.isReadPermission
+        }
         contentResolver.takePersistableUriPermission(uri, readFlag)
-        val book = appDb.bookDao.getBook(bookUrl)?.takeIf { it.isLocal }
-            ?: error("本地书籍记录不存在")
-        val selectedName = displayName(uri)
-        require(selectedName.equals(book.originName, ignoreCase = true)) {
-            "请选择原文件名为 ${book.originName} 的同一本书，避免误绑定其他文件"
+        return LocalBookReadGrantLease(acquiredByThisAttempt = !alreadyPersisted) {
+            contentResolver.releasePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
         }
-        val selectedExtension = selectedName.substringAfterLast('.', "").lowercase()
-        val originalExtension = book.originName.substringAfterLast('.', "").lowercase()
-        require(selectedExtension == originalExtension) {
-            "所选文件格式与原书不一致，请选择 .${originalExtension} 文件"
-        }
-        val oldChapters = appDb.bookChapterDao.getChapterList(bookUrl)
-        LocalBook.clear(bookUrl)
-        book.cacheLocalUri(uri)
+    }
+
+    private fun replaceLocalFile(bookUrl: String, uri: Uri, resultFlags: Int) {
+        val grant = takeReadGrant(uri, resultFlags)
+        var bookForCleanup: Book? = null
         try {
+            val book = appDb.bookDao.getBook(bookUrl)?.takeIf { it.isLocal }
+                ?: error("本地书籍记录不存在")
+            bookForCleanup = book
+            val selectedName = displayName(uri)
+            require(selectedName.equals(book.originName, ignoreCase = true)) {
+                "请选择原文件名为 ${book.originName} 的同一本书，避免误绑定其他文件"
+            }
+            val selectedExtension = selectedName.substringAfterLast('.', "").lowercase()
+            val originalExtension = book.originName.substringAfterLast('.', "").lowercase()
+            require(selectedExtension == originalExtension) {
+                "所选文件格式与原书不一致，请选择 .${originalExtension} 文件"
+            }
+            val oldChapters = appDb.bookChapterDao.getChapterList(bookUrl)
+            LocalBook.clear(bookUrl)
+            book.cacheLocalUri(uri)
             val parsed = LocalBook.getChapterList(book)
             require(parsed.isNotEmpty()) { "所选文件没有可读取的章节" }
             parsed.forEach { it.bookUrl = bookUrl }
@@ -203,10 +242,12 @@ class LocalBookShelfActivity : Activity() {
             // URI mapping must remain authoritative and the new selection must not leak.
             book.save()
             book.persistLocalUri(uri)
+            grant.retain()
         } catch (error: Throwable) {
-            book.removeLocalUriCache()
+            bookForCleanup?.removeLocalUriCache()
             throw error
         } finally {
+            grant.close()
             LocalBook.clear(bookUrl)
         }
     }
@@ -222,20 +263,23 @@ class LocalBookShelfActivity : Activity() {
     }
 
     private fun importArchive(uri: Uri, resultFlags: Int): Int {
-        val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        require(readFlag != 0) { "压缩包提供方未授予读取权限" }
-        contentResolver.takePersistableUriPermission(uri, readFlag)
-        val archiveName = File(displayName(uri)).name
-        require(archiveName.isNotBlank() && archiveName != "." && archiveName != "..") { "压缩包文件名无效" }
-        val archiveKey = sha256(uri.toString())
-        val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
-        // Keep the original archive inside app-private persistent storage. Recovery must
-        // not depend on the lifetime of the importer's SAF grant or source provider.
-        val archiveCopyUri = persistLocalFileCopy(
-            contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
-            persistentRoot,
-            archiveName,
-        )
+        val grant = takeReadGrant(uri, resultFlags)
+        // Once the original archive is atomically copied into app-private storage, all
+        // later extraction and recovery use that private copy rather than the SAF provider.
+        val (archiveName, persistentRoot, archiveCopyUri) = try {
+            val archiveName = File(displayName(uri)).name
+            require(archiveName.isNotBlank() && archiveName != "." && archiveName != "..") { "压缩包文件名无效" }
+            val archiveKey = sha256(uri.toString())
+            val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
+            val archiveCopyUri = persistLocalFileCopy(
+                contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
+                persistentRoot,
+                archiveName,
+            )
+            Triple(archiveName, persistentRoot, archiveCopyUri)
+        } finally {
+            grant.close()
+        }
         val temporaryRoot = File(cacheDir, "badcat_archive_import/$archiveKey").apply {
             deleteRecursively()
             mkdirs()
@@ -276,15 +320,16 @@ class LocalBookShelfActivity : Activity() {
     }
 
     private fun importOne(uri: Uri, resultFlags: Int): Book {
-        if (uri.scheme == "content") {
-            val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-            require(readFlag != 0) { "文件提供方未授予读取权限" }
-            contentResolver.takePersistableUriPermission(uri, readFlag)
+        val grant = if (uri.scheme == "content") {
+            takeReadGrant(uri, resultFlags)
         } else {
             require(uri.scheme == "file" && uri.path?.let(::File)?.isFile == true) {
                 "本地文件 URI 无效"
             }
+            null
         }
+        var bookForCleanup: Book? = null
+        try {
         val fileName = displayName(uri)
         val extension = fileName.substringAfterLast('.', "").lowercase()
         require(extension in SUPPORTED_EXTENSIONS) { "暂不支持此文件格式：${extension.ifBlank { "未知" }}" }
@@ -298,6 +343,7 @@ class LocalBookShelfActivity : Activity() {
             type = BookType.text or BookType.local,
             order = (appDb.bookDao.all().minOfOrNull { it.order } ?: 0) - 1,
         )
+        bookForCleanup = book
         book.origin = BookType.localTag
         book.originName = fileName
         book.type = BookType.text or BookType.local
@@ -325,7 +371,14 @@ class LocalBookShelfActivity : Activity() {
             // Replace the existing book and its catalog atomically, preserving its bookUrl identity.
             appDb.bookDao.replace(existing, book, chapters)
         }
+        grant?.retain()
         return book
+        } catch (error: Throwable) {
+            bookForCleanup?.removeLocalUriCache()
+            throw error
+        } finally {
+            grant?.close()
+        }
     }
 
     private fun displayName(uri: Uri): String {
