@@ -136,7 +136,11 @@ class LocalBookShelfActivity : Activity() {
         contentResolver.takePersistableUriPermission(uri, readFlag)
         val book = appDb.bookDao.getBook(bookUrl)?.takeIf { it.isLocal }
             ?: error("本地书籍记录不存在")
-        val selectedExtension = displayName(uri).substringAfterLast('.', "").lowercase()
+        val selectedName = displayName(uri)
+        require(selectedName.equals(book.originName, ignoreCase = true)) {
+            "请选择原文件名为 ${book.originName} 的同一本书，避免误绑定其他文件"
+        }
+        val selectedExtension = selectedName.substringAfterLast('.', "").lowercase()
         val originalExtension = book.originName.substringAfterLast('.', "").lowercase()
         require(selectedExtension == originalExtension) {
             "所选文件格式与原书不一致，请选择 .${originalExtension} 文件"
