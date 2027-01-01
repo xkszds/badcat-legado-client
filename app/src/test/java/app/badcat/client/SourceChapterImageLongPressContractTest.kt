@@ -27,6 +27,22 @@ class SourceChapterImageLongPressContractTest {
     }
 
     @Test
+    fun nativeImagePreviewUsesFullLegadoExpressionThroughBookScopedImageProvider() {
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val preview = File("src/main/java/app/badcat/client/ReaderImagePreview.kt").readText()
+        val helper = activity.substringAfter("private fun showNativeReaderImagePreview(")
+            .substringBefore("private fun showNativeReaderImageActions(")
+
+        assertTrue(activity.contains("showNativeReaderImagePreview(column)"))
+        assertTrue(helper.contains("ImageProvider.cacheImage(book, sourceExpression, source)"))
+        assertTrue(helper.contains("ReaderImagePreview.showFile"))
+        assertTrue(helper.contains("book.origin != expectedSourceId"))
+        assertTrue(helper.contains("currentChapterUrl != expectedChapterUrl"))
+        assertTrue(preview.contains("fun showFile("))
+        assertTrue(preview.contains("Glide.with(activity).load(model)"))
+    }
+
+    @Test
     fun nativeImageRefreshAndSaveUseBookScopedSourceAwareCachesAndFolderContract() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val save = activity.substringAfter("private fun saveNativeReaderImageToFolder(")
