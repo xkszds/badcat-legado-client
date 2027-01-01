@@ -330,40 +330,40 @@ class LocalBookShelfActivity : Activity() {
         }
         var bookForCleanup: Book? = null
         try {
-        val fileName = displayName(uri)
-        val extension = fileName.substringAfterLast('.', "").lowercase()
-        require(extension in SUPPORTED_EXTENSIONS) { "暂不支持此文件格式：${extension.ifBlank { "未知" }}" }
-        val existing = appDb.bookDao.getBook(uri.toString())
-        val book = existing ?: Book(
-            bookUrl = uri.toString(),
-            origin = BookType.localTag,
-            originName = fileName,
-            name = fileName.substringBeforeLast('.').ifBlank { fileName },
-            author = "",
-            type = BookType.text or BookType.local,
-            order = (appDb.bookDao.all().minOfOrNull { it.order } ?: 0) - 1,
-        )
-        bookForCleanup = book
-        book.origin = BookType.localTag
-        book.originName = fileName
-        book.type = BookType.text or BookType.local
-        LocalBook.clear(book.bookUrl)
-        BookHelp.clearCache(book)
-        ContentProcessor.clearRemoveSameTitleCache(book)
-        book.cacheLocalUri(uri)
-        LocalBook.upBookInfo(book)
-        val chapters = LocalBook.getChapterList(book)
-        require(chapters.isNotEmpty()) { "文件没有可读取的章节" }
-        chapters.forEach { it.bookUrl = book.bookUrl }
-        book.totalChapterNum = chapters.size
-        book.latestChapterTitle = chapters.lastOrNull { !it.isVolume }?.title
-        if (book.durChapterIndex !in chapters.indices) book.durChapterIndex = 0
-        // The existing Book/BookChapter adapters are the sole persistence owners.
-        if (existing == null) {
-            book.save()
-            try {
-                appDb.bookChapterDao.insert(*chapters.toTypedArray())
-            } catch (error: Throwable) {
+            val fileName = displayName(uri)
+            val extension = fileName.substringAfterLast('.', "").lowercase()
+            require(extension in SUPPORTED_EXTENSIONS) { "暂不支持此文件格式：${extension.ifBlank { "未知" }}" }
+            val existing = appDb.bookDao.getBook(uri.toString())
+            val book = existing ?: Book(
+                bookUrl = uri.toString(),
+                origin = BookType.localTag,
+                originName = fileName,
+                name = fileName.substringBeforeLast('.').ifBlank { fileName },
+                author = "",
+                type = BookType.text or BookType.local,
+                order = (appDb.bookDao.all().minOfOrNull { it.order } ?: 0) - 1,
+            )
+            bookForCleanup = book
+            book.origin = BookType.localTag
+            book.originName = fileName
+            book.type = BookType.text or BookType.local
+            LocalBook.clear(book.bookUrl)
+            BookHelp.clearCache(book)
+            ContentProcessor.clearRemoveSameTitleCache(book)
+            book.cacheLocalUri(uri)
+            LocalBook.upBookInfo(book)
+            val chapters = LocalBook.getChapterList(book)
+            require(chapters.isNotEmpty()) { "文件没有可读取的章节" }
+            chapters.forEach { it.bookUrl = book.bookUrl }
+            book.totalChapterNum = chapters.size
+            book.latestChapterTitle = chapters.lastOrNull { !it.isVolume }?.title
+            if (book.durChapterIndex !in chapters.indices) book.durChapterIndex = 0
+            // The existing Book/BookChapter adapters are the sole persistence owners.
+            if (existing == null) {
+                book.save()
+                try {
+                    appDb.bookChapterDao.insert(*chapters.toTypedArray())
+                } catch (error: Throwable) {
                 appDb.bookDao.delete(book)
                 throw error
             }
