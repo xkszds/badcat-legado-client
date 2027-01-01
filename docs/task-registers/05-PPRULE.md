@@ -1,3 +1,13 @@
+# 第五类专属编号139｜Jsoup 特殊文本容器与注释投影边界（2027-01-01）
+
+- 沿 WAP DOM 与 Legado JS/raw-response 两条独立路径追踪到 CssChapterContentParser.htmlToReadableContent。Canvas HTML 转换会移除 noscript，但两条 PPRule 安全门禁原先未拒绝它；xmp/noembed/noframes/plaintext/template 也未统一 fail-closed，可能造成隐藏/特殊容器内容被误投影或静默丢弃。
+- 两条门禁分别补齐 noscript/xmp/noembed/noframes/plaintext/template 拒绝集合；不把两个净化链合并。新增每条链对这些容器以及容器内嵌套 script/style 样式文本的回归源码。
+- #138 的 PPRule 专用注释规则虽可删除多行注释，但 formatter 顺序先把注释内部的 <p>/<div> 当作真实块标签转换为换行，再删除注释，导致注释里的伪标签可能制造正文段落分隔。现调整为先删除注释，再识别真实块标签；普通 Legado formatter 的旧注释和块标签行为不变。
+- 新增 WAP/JS 两条链的注释中脚本字样保持惰性回归，以及 formatter 注释伪段落不制造分隔的回归。
+- 仅源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 和 JS 书源端到端均 NOT RUN。未访问服务器/外部小说网站，未触发 CI 或修改 workflow，未修改原版 APK/DEX/原始数据。
+- 下一编号140：检查特殊 HTML 元素（SVG、MathML、template 内容及图片/资源引用）在安全片段与 Canvas 资源模型之间的可表示边界；保持无法安全映射的结构 fail-closed。
+
+---
 # 第五类专属编号138｜WAP 可执行节点与安全片段注释边界（2027-01-01）
 
 - 追踪两条小说 PPRule 安全路径：Web/WAP DOM 的 `BadcatWapPageParser.extractSafeNovelContentHtml` 直接交给 Canvas `CssChapterContentParser`；Legado JS/raw-response 单独经 `BadcatPpRuleEvaluator.extractSafeNovelContentHtml` 后再走 formatter。后者已拒绝 script/style，但 WAP parser 自己的 blockedTags 曾遗漏两者，形成门禁不一致。

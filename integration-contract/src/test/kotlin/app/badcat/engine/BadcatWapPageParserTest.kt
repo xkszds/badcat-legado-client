@@ -270,6 +270,32 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun rejectsUnsupportedRawTextAndInertTemplateContainersIncludingNestedMarkup() {
+        val fragments = listOf(
+            "<noscript>备用正文</noscript>",
+            "<xmp><script>not-an-active-child</script></xmp>",
+            "<noembed><style>not-an-active-child</style></noembed>",
+            "<noframes>备用内容</noframes>",
+            "<plaintext><script>not-an-active-child</script>",
+            "<template><p>隐藏模板内容</p></template>",
+        )
+        fragments.forEach { fragment ->
+            val document = SourceDocument("https://book.example/chapter/1", "<div id='content'><p>正文</p>$fragment</div>")
+            val result = BadcatWapPageParser.extractSafeNovelContentHtml(document, config())
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
+    fun commentMarkupDoesNotBecomeAnExecutableElementDuringWapProjection() {
+        val document = SourceDocument("https://book.example/chapter/1", "<div id='content'><p>正文</p><!-- <script>comment only</script> --></div>")
+        val html = assertIs<EngineResult.Success<String>>(BadcatWapPageParser.extractSafeNovelContentHtml(document, config())).value
+        val projected = org.jsoup.Jsoup.parseBodyFragment(html)
+        assertTrue(projected.select("script").isEmpty())
+        assertTrue(projected.body().text().contains("正文"))
+    }
+
+    @Test
     fun jsoupRecoveryKeepsOrdinaryUnclosedParagraphMarkupReadable() {
         val document = SourceDocument(
             "https://book.example/chapter/1",

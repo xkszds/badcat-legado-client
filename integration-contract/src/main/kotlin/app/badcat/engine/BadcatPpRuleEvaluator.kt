@@ -264,7 +264,7 @@ object BadcatPpRuleEvaluator {
                 )
             }
             deduplicateRepeatedNovelParagraphBlock(root, coroutineContext)
-            val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style")
+            val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style", "noscript", "xmp", "noembed", "noframes", "plaintext", "template")
             for (element in root.getAllElements()) {
                 coroutineContext?.ensureActive()
                 if (element.normalName() in blockedTags) {

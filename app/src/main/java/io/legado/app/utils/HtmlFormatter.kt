@@ -43,7 +43,7 @@ object HtmlFormatter {
     ): String {
         html ?: return ""
         return normalizeEscapedLineBreaks(html).replace(nbspRegex, " ").replace(espRegex, " ")
-            .replace(noPrintRegex, "").replace(blockWrapRegex, "\n").replace(commentStripRegex, "")
+            .replace(noPrintRegex, "").replace(commentStripRegex, "").replace(blockWrapRegex, "\n")
             .replace(otherRegex, "").replace(indent1Regex, "\n$paragraphIndent")
             .replace(indent2Regex, paragraphIndent).replace(lastRegex, "")
     }

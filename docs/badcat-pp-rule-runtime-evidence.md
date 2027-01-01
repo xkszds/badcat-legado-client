@@ -233,3 +233,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - PPRule formatter 原注释正则无法跨行且会在注释内 `>` 提前终止。现仅对 PPRule 安全片段使用 DOT_MATCHES_ALL 注释规则，删除完整多行注释和未闭合注释的剩余片段；普通 Legado formatter 仍使用既有注释正则，兼容行为不变。
 - 新增 HtmlFormatter 回归源码覆盖多行注释、`>`、未闭合注释及正文保留。未修改图片、链接、文档锚点投影或 JS/raw-response 的安全门禁。
 - 本轮为源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas、JS 书源端到端均 NOT RUN。没有访问停用服务器/外部网站、没有触发 CI 或修改 workflow，没有修改原版 APK/DEX/原始数据。
+
+## #139 Jsoup special-text containers and comment projection (2027-01-01)
+
+- Static call-chain review reached CssChapterContentParser.htmlToReadableContent. Canvas explicitly removes noscript while the Web/WAP and Legado JS/raw-response safe PPRule gates did not previously reject it. The gates now independently fail closed for noscript/xmp/noembed/noframes/plaintext/template rather than allowing content to be silently discarded or interpreted outside the supported Canvas model.
+- Both separate paths now have regression source for the unsupported containers and nested script/style-looking content. Comment fixtures containing literal <script> markup remain inert and retain ordinary novel text.
+- The PPRule-only formatter now strips comments before recognizing block tags. This prevents comment-contained fake <p>/<div> tags from injecting paragraph separators. Ordinary Legado formatter defaults remain unchanged.
+- Source review and regression-source changes only. Kotlin/JUnit, Gradle, Android, real WebView/Canvas, and JS-source end-to-end remain NOT RUN.

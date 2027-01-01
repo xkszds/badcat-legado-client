@@ -125,6 +125,16 @@ class HtmlFormatterTest {
     }
 
     @Test
+    fun ppruleCommentsAreRemovedBeforeTheirMarkupCanCreateBlockSeparators() {
+        val formatted = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            "<span>前文</span><!-- <p>注释里的伪段落</p> --><span>后文</span>",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertEquals("　　前文后文", formatted)
+        assertFalse(formatted.contains("注释里的伪段落"))
+    }
+
+    @Test
     fun ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned() {
         val projected = HtmlFormatter.formatKeepImgAndSafeAnchors(
             """<section id="chapter-start"><p>甲😀<a id="link-start" href="/next">下一章</a><img src="/cover.jpg"></p><pre>  code
