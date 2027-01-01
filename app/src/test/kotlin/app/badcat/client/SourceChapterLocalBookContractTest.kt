@@ -164,18 +164,25 @@ class SourceChapterLocalBookContractTest {
 
 
 
+
     @Test
-    fun archiveImportCommitsBookMetadataAndArchiveUriThroughOneFailureBoundary() {
+    fun archiveImportPersistsArchiveMetadataInsideTheBookAndTocTransaction() {
         val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
-        val helper = shelf.substringAfter("internal fun commitLocalBookArchiveMetadata(")
+        val helper = shelf.substringAfter("internal fun commitLocalBookImport(")
             .substringBefore("class LocalBookShelfActivity")
         assertTrue(helper.contains("appDb.runInTransaction"))
-        assertTrue(helper.indexOf("book.save()") < helper.indexOf("persistArchiveUri(book, archiveUri)"))
+        assertTrue(helper.indexOf("persistUri(book, uri)") < helper.indexOf("persistArchiveUri(book, it)"))
         val archive = shelf.substringAfter("private fun importArchive(")
             .substringBefore("private fun sha256(")
-        assertTrue(archive.contains("commitLocalBookArchiveMetadata(book, archiveCopyUri)"))
-        assertFalse(archive.contains("book.persistArchiveUri(archiveCopyUri)"))
+        assertTrue(archive.contains("archiveName = archiveName"))
+        assertTrue(archive.contains("archiveUri = archiveCopyUri"))
+        assertFalse(archive.contains("book.save()"))
+        val import = shelf.substringAfter("private fun importOne(")
+            .substringBefore("private fun displayName(")
+        assertTrue(import.contains("commitLocalBookImport(book, existing, chapters, uri, archiveUri = archiveUri)"))
+        assertTrue(import.contains("BookType.archive"))
     }
+
 
 
 }

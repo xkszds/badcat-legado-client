@@ -96,9 +96,12 @@ internal fun commitLocalBookImport(
     existing: Book?,
     chapters: List<BookChapter>,
     uri: Uri,
+    archiveUri: Uri? = null,
+    persistArchiveUri: (Book, Uri) -> Unit = { target, resolved -> target.persistArchiveUri(resolved) },
     persistUri: (Book, Uri) -> Unit = { target, resolved -> target.persistLocalUri(resolved) },
 ) {
     val previousUri = book.getPersistedLocalUri()
+    val previousArchiveUri = archiveUri?.let { book.getPersistedArchiveUri() }
     try {
         appDb.runInTransaction {
             if (existing == null) {
@@ -108,6 +111,7 @@ internal fun commitLocalBookImport(
                 appDb.bookDao.replace(existing, book, chapters)
             }
             persistUri(book, uri)
+            archiveUri?.let { persistArchiveUri(book, it) }
         }
     } catch (error: Throwable) {
         try {
@@ -116,31 +120,12 @@ internal fun commitLocalBookImport(
             book.removeLocalUriCache()
             if (rollbackError !== error) error.addSuppressed(rollbackError)
         }
-        throw error
-    }
-}
-
-/**
- * Commit archive ownership metadata with its external URI mapping as one failure unit.
- * The archive URI is kept in SharedPreferences, so restore the previous mapping if
- * either that write or the enclosing Room transaction fails.
- */
-internal fun commitLocalBookArchiveMetadata(
-    book: Book,
-    archiveUri: Uri,
-    persistArchiveUri: (Book, Uri) -> Unit = { target, resolved -> target.persistArchiveUri(resolved) },
-) {
-    val previousUri = book.getPersistedArchiveUri()
-    try {
-        appDb.runInTransaction {
-            book.save()
-            persistArchiveUri(book, archiveUri)
-        }
-    } catch (error: Throwable) {
-        try {
-            book.restorePersistedArchiveUri(previousUri)
-        } catch (rollbackError: Throwable) {
-            if (rollbackError !== error) error.addSuppressed(rollbackError)
+        if (archiveUri != null) {
+            try {
+                book.restorePersistedArchiveUri(previousArchiveUri)
+            } catch (rollbackError: Throwable) {
+                if (rollbackError !== error) error.addSuppressed(rollbackError)
+            }
         }
         throw error
     }
@@ -369,11 +354,12 @@ class LocalBookShelfActivity : Activity() {
                 persistentRoot,
                 source.name,
             )
-            val book = importOne(extractedBookUri, 0)
-            book.origin = "${BookType.localTag}::${archiveName}"
-            book.type = book.type or BookType.archive
-            LocalBook.clear(book.bookUrl)
-            commitLocalBookArchiveMetadata(book, archiveCopyUri)
+            importOne(
+                extractedBookUri,
+                0,
+                archiveName = archiveName,
+                archiveUri = archiveCopyUri,
+            )
             imported++
         }
         return imported
@@ -384,7 +370,12 @@ class LocalBookShelfActivity : Activity() {
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    private fun importOne(uri: Uri, resultFlags: Int): Book {
+    private fun importOne(
+        uri: Uri,
+        resultFlags: Int,
+        archiveName: String? = null,
+        archiveUri: Uri? = null,
+    ): Book {
         val grant = if (uri.scheme == "content") {
             takeReadGrant(uri, resultFlags)
         } else {
@@ -411,9 +402,13 @@ class LocalBookShelfActivity : Activity() {
                 order = (appDb.bookDao.all().minOfOrNull { it.order } ?: 0) - 1,
             )
             bookForCleanup = book
-            book.origin = BookType.localTag
+            require((archiveName == null) == (archiveUri == null)) {
+                "压缩包名称与归档 URI 必须同时提供"
+            }
+            book.origin = archiveName?.let { "${BookType.localTag}::${it}" } ?: BookType.localTag
             book.originName = fileName
-            book.type = BookType.text or BookType.local
+            book.type = BookType.text or BookType.local or
+                if (archiveUri != null) BookType.archive else 0
             LocalBook.clear(book.bookUrl)
             BookHelp.clearCache(book)
             ContentProcessor.clearRemoveSameTitleCache(book)
@@ -428,7 +423,7 @@ class LocalBookShelfActivity : Activity() {
             // Keep Book/TOC and the external URI mapping in one failure boundary.
             // If the mapping cannot be committed, roll back the Room rows and restore
             // the previous URI mapping before releasing this attempt's SAF grant.
-            commitLocalBookImport(book, existing, chapters, uri)
+            commitLocalBookImport(book, existing, chapters, uri, archiveUri = archiveUri)
             grant?.retain()
             return book
         } catch (error: Throwable) {

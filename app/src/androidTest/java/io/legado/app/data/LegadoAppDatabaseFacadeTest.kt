@@ -13,16 +13,12 @@ import io.legado.app.data.entities.saveWithCover
 import io.legado.app.utils.externalFiles
 import app.badcat.client.ReadRecordCoverCache
 import app.badcat.client.commitLocalBookImport
-import app.badcat.client.commitLocalBookArchiveMetadata
 import java.io.File
 import splitties.init.appCtx
 import io.legado.app.utils.GSON
 import app.badcat.client.storage.toRuntimeBook
 import io.legado.app.data.entities.Book
 import io.legado.app.help.book.getPersistedLocalUri
-import io.legado.app.help.book.getPersistedArchiveUri
-import io.legado.app.help.book.persistArchiveUri
-import io.legado.app.help.book.clearPersistedArchiveUri
 import io.legado.app.help.book.persistLocalUri
 import io.legado.app.help.book.clearPersistedLocalUri
 import io.legado.app.help.book.removeLocalUriCache
@@ -518,77 +514,104 @@ class LegadoAppDatabaseFacadeTest {
     }
 
 
+
     @Test
-    fun localArchiveMetadataAndUriMappingRollBackWhenArchiveMappingCommitFails() {
+    fun localArchiveImportRollsBackBookTocAndBothUriMappingsWhenArchiveMappingFails() {
         val suffix = System.nanoTime()
-        val bookUrl = "local-archive-metadata-rollback-$suffix"
+        val bookUrl = "local-archive-import-rollback-$suffix"
         val book = Book(
             bookUrl = bookUrl,
             name = "Archive import $suffix",
             author = "Author",
-            origin = io.legado.app.constant.BookType.localTag,
+            origin = "${io.legado.app.constant.BookType.localTag}::archive-$suffix.zip",
             originName = "novel.epub",
-            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+            type = io.legado.app.constant.BookType.text or
+                io.legado.app.constant.BookType.local or
+                io.legado.app.constant.BookType.archive,
         )
-        val archiveUri = Uri.parse("file:///private/archive-$suffix.zip")
+        val chapters = listOf(
+            BookChapter(url = "archive-chapter", title = "Archive chapter", bookUrl = bookUrl, index = 0)
+        )
         var failed = false
         try {
-            book.origin = "${io.legado.app.constant.BookType.localTag}::archive-$suffix.zip"
-            book.type = book.type or io.legado.app.constant.BookType.archive
-            try {
-                commitLocalBookArchiveMetadata(book, archiveUri) { _, _ ->
-                    throw IllegalStateException("simulated archive URI mapping failure")
-                }
-            } catch (_: IllegalStateException) {
-                failed = true
-            }
-            assertTrue(failed)
-            assertNull(appDb.bookDao.getBook(bookUrl))
-            assertNull(book.getPersistedArchiveUri())
-        } finally {
-            appDb.bookDao.delete(book)
-            book.clearPersistedArchiveUri()
+            commitLocalBookImport(
+                book,
+                null,
+                chapters,
+                Uri.parse("file:///private/extracted-$suffix.epub"),
+                archiveUri = Uri.parse("file:///private/archive-$suffix.zip"),
+                persistArchiveUri = { _, _ -> throw IllegalStateException("simulated archive URI mapping failure") },
+            )
+        } catch (_: IllegalStateException) {
+            failed = true
         }
+        assertTrue(failed)
+        assertNull(appDb.bookDao.getBook(bookUrl))
+        assertTrue(appDb.bookChapterDao.getChapterList(bookUrl).isEmpty())
+        assertNull(book.getPersistedLocalUri())
+        assertNull(book.getPersistedArchiveUri())
     }
 
     @Test
-    fun localArchiveMetadataRollbackRestoresExistingArchiveUriAndBookRow() {
+    fun localArchiveImportRollbackRestoresExistingBookTocAndBothUriMappings() {
         val suffix = System.nanoTime()
-        val bookUrl = "local-archive-metadata-existing-$suffix"
+        val bookUrl = "local-archive-import-existing-$suffix"
         val original = Book(
             bookUrl = bookUrl,
-            name = "Original archive $suffix",
+            name = "Original archive book $suffix",
             author = "Author",
-            origin = io.legado.app.constant.BookType.localTag,
+            origin = "${io.legado.app.constant.BookType.localTag}::original.zip",
             originName = "novel.epub",
-            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+            type = io.legado.app.constant.BookType.text or
+                io.legado.app.constant.BookType.local or
+                io.legado.app.constant.BookType.archive,
         )
-        val previousArchive = Uri.parse("file:///private/original-$suffix.zip")
-        val replacementArchive = Uri.parse("file:///private/replacement-$suffix.zip")
+        val originalChapter = BookChapter(
+            url = "original-archive-chapter",
+            title = "Original archive chapter",
+            bookUrl = bookUrl,
+            index = 0,
+        )
+        val oldLocalUri = Uri.parse("file:///private/original-book-$suffix.epub")
+        val oldArchiveUri = Uri.parse("file:///private/original-archive-$suffix.zip")
         original.save()
-        original.persistArchiveUri(previousArchive)
+        appDb.bookChapterDao.insert(originalChapter)
+        original.persistLocalUri(oldLocalUri)
+        original.persistArchiveUri(oldArchiveUri)
         try {
             val replacement = original.copy(
-                origin = "${io.legado.app.constant.BookType.localTag}::replacement-$suffix.zip",
-                type = original.type or io.legado.app.constant.BookType.archive,
+                origin = "${io.legado.app.constant.BookType.localTag}::replacement.zip",
+                type = original.type,
+                name = "Replacement archive book $suffix",
+            )
+            val replacementChapters = listOf(
+                BookChapter(url = "replacement-archive-chapter", title = "Replacement", bookUrl = bookUrl, index = 0)
             )
             var failed = false
             try {
-                commitLocalBookArchiveMetadata(replacement, replacementArchive) { _, _ ->
-                    throw IllegalStateException("simulated archive URI mapping failure")
-                }
+                commitLocalBookImport(
+                    replacement,
+                    original,
+                    replacementChapters,
+                    Uri.parse("file:///private/replacement-book-$suffix.epub"),
+                    archiveUri = Uri.parse("file:///private/replacement-archive-$suffix.zip"),
+                    persistArchiveUri = { _, _ -> throw IllegalStateException("simulated archive URI mapping failure") },
+                )
             } catch (_: IllegalStateException) {
                 failed = true
             }
             assertTrue(failed)
             assertEquals(original.origin, appDb.bookDao.getBook(bookUrl)?.origin)
             assertEquals(original.type, appDb.bookDao.getBook(bookUrl)?.type)
-            assertEquals(previousArchive, original.getPersistedArchiveUri())
+            assertEquals(listOf("original-archive-chapter"), appDb.bookChapterDao.getChapterList(bookUrl).map { it.url })
+            assertEquals(oldLocalUri, original.getPersistedLocalUri())
+            assertEquals(oldArchiveUri, original.getPersistedArchiveUri())
         } finally {
+            original.removeLocalUriCache()
             appDb.bookDao.delete(original)
+            original.clearPersistedLocalUri()
             original.clearPersistedArchiveUri()
         }
     }
-
 
 }
