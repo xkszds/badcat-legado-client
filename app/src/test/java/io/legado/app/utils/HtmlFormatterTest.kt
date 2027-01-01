@@ -9,6 +9,25 @@ import org.junit.Test
 import java.net.URL
 
 class HtmlFormatterTest {
+
+    @Test
+    fun imageFormatterPreservesSafeLayoutAndAlternativeTextAttributes() {
+        val formatted = HtmlFormatter.formatKeepImg(
+            """<img src="/diagram.png" alt="Diagram label" title="Figure" width="320" height="180" style="max-width:100%;margin:auto" class="epub-figure" align="center" onclick="alert(1)" data-private="discard">""",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertTrue(formatted.contains("""src="https://reader.example/diagram.png""""))
+        assertTrue(formatted.contains("""alt="Diagram label""""))
+        assertTrue(formatted.contains("""title="Figure""""))
+        assertTrue(formatted.contains("""width="320""""))
+        assertTrue(formatted.contains("""height="180""""))
+        assertTrue(formatted.contains("""style="max-width:100%;margin:auto""""))
+        assertTrue(formatted.contains("""class="epub-figure""""))
+        assertTrue(formatted.contains("""align="center""""))
+        assertFalse(formatted.contains("onclick"))
+        assertFalse(formatted.contains("data-private"))
+    }
+
     @Test
     fun ppruleFormatterPreservesValidatedAnchorsAndImages() {
         val formatted = HtmlFormatter.formatKeepImgAndSafeAnchors(

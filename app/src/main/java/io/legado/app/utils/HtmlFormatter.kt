@@ -95,7 +95,14 @@ object HtmlFormatter {
             val cleanUrl = option?.let { rawImageUrl.substring(0, it.range.first) } ?: rawImageUrl
             val optionSuffix = option?.let { rawImageUrl.substring(it.range.first).let { suffix -> "," + suffix.trimStart(',', ' ', '\t') } }.orEmpty()
             output.append(source.substring(appendPosition, matcher.start()))
-            output.append("<img src=\"").append(resolveImageUrl(redirectUrl, cleanUrl)).append(optionSuffix).append("\">")
+            val originalImage = org.jsoup.Jsoup.parseBodyFragment(matcher.group()).selectFirst("img")
+            val normalizedImage = org.jsoup.nodes.Element(org.jsoup.parser.Tag.valueOf("img"), "")
+                .attr("src", resolveImageUrl(redirectUrl, cleanUrl) + optionSuffix)
+            listOf("alt", "title", "width", "height", "style", "class", "dir", "lang", "align").forEach { attribute ->
+                val value = originalImage?.attr(attribute)?.trim().orEmpty()
+                if (value.isNotEmpty()) normalizedImage.attr(attribute, value)
+            }
+            output.append(normalizedImage.outerHtml())
             appendPosition = matcher.end()
         }
         if (appendPosition < source.length) output.append(source.substring(appendPosition))
