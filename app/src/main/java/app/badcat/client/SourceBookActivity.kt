@@ -111,6 +111,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookProgress
+import io.legado.app.model.localBook.LocalBook
 import io.legado.app.model.localBook.LocalBookWebDavRecovery
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.model.SourceCallBack
@@ -388,7 +389,59 @@ class SourceBookActivity : Activity() {
 
     private fun dpBook(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private fun loadLocalBook() {
+        if (bookLoading || isFinishing || isDestroyed) return
+        bookLoading = true
+        startReadingButton.isEnabled = false
+        startReadingButton.text = "正在读取本地目录…"
+        worker.execute {
+            val result = runCatching {
+                val book = appDb.bookDao.getBook(bookUrl)
+                    ?.takeIf { it.isLocal && it.origin == sourceId }
+                    ?: error("本地书籍记录不存在或身份不匹配")
+                val stored = appDb.bookChapterDao.getChapterList(bookUrl)
+                val chapters = if (stored.isNotEmpty()) {
+                    stored
+                } else {
+                    LocalBook.getChapterList(book).also { parsed ->
+                        parsed.forEach { it.bookUrl = book.bookUrl }
+                        book.totalChapterNum = parsed.size
+                        book.latestChapterTitle = parsed.lastOrNull { !it.isVolume }?.title
+                        book.save()
+                        appDb.bookChapterDao.insert(*parsed.toTypedArray())
+                    }
+                }
+                book to chapters
+            }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                bookLoading = false
+                result.onSuccess { (book, localChapters) ->
+                    detailTitle.text = book.name
+                    detailMetadata.text = buildString {
+                        append("作者：").append(book.author.ifBlank { "未知" })
+                        append("\\n本地文件：").append(book.originName)
+                        append("\\n章节：").append(localChapters.size)
+                    }
+                    status.text = book.intro?.takeIf { it.isNotBlank() } ?: "本地书籍"
+                    currentCoverUrl = book.getDisplayCover()
+                    showChapters(localChapters.map { it.toEngineBookChapter() })
+                }.onFailure { error ->
+                    status.text = "本地目录读取失败：${error.localizedMessage ?: error.javaClass.simpleName}"
+                    startReadingButton.text = "重试读取目录"
+                    startReadingButton.isEnabled = true
+                    startReadingButton.setOnClickListener { loadBook() }
+                }
+                BadcatTheme.applyTree(this@SourceBookActivity, window.decorView)
+            }
+        }
+    }
+
     private fun loadBook() {
+        if (sourceId == BookType.localTag || sourceId.startsWith("${BookType.localTag}::")) {
+            loadLocalBook()
+            return
+        }
         if (bookLoading || isFinishing || isDestroyed) return
         bookLoading = true
         // Keep the action tappable so beginReadingOrQueue() can start as soon

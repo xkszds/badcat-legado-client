@@ -110,6 +110,7 @@ class MyActivity : Activity() {
         // Only show destinations that have a real implementation.
         val entries = listOf(
             "我的消息" to "messages",
+            "本地书籍" to "local_books",
             "历史记录" to "history",
             "书签管理" to "bookmarks",
             "下载管理" to "downloads",
@@ -185,6 +186,7 @@ class MyActivity : Activity() {
 
     private fun openTool(key: String) {
         when (key) {
+            "local_books" -> startActivity(Intent(this, LocalBookShelfActivity::class.java))
             "history" -> startActivity(Intent(this, ReadingHistoryActivity::class.java))
             "bookmarks" -> startActivity(Intent(this, BookmarkActivity::class.java))
             "sources" -> startActivity(Intent(this, SourceCatalogActivity::class.java))
