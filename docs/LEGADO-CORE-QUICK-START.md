@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #158 本分支继续补入显式重选文件的持久 URI 映射：以稳定 bookUrl 的 SHA-256 键保存 URI，启动后验证映射可读，缺失文件才清除并回到唯一查找；SAF 权限/Provider/取消错误不降级。新增 persistLocalUri，格式校验后清理 parser 与 BookHelp 正文/图片缓存再保存，不修改 bookUrl/章节/书签/进度。Android instrumentation 回归源码 NOT RUN；重选 UI、本地导入/目录/Canvas 阅读链仍未接线，编号158仍未完成。
 - #158 修复本地文件恢复链首批缺口：EPUB/MOBI 的 BookHelp 描述符入口委托 LocalBook，PDF 复用该入口；stream/PFD 失效后重新按配置目录唯一定位，压缩包与包内成员唯一/精确匹配；读取失败不再伪装正文，避免 EPUB 正文缓存污染。追加修复 SAF 权限撤销/Provider 暂时故障被误判为文件丢失并按 basename 误匹配的问题：只有明确缺失才允许回退，取消/权限/其他 Provider 错误原样传播；未解决的旧 URI 不再缓存，后续调用可重新发现移动后的文件；URI helper 将空流/空 PFD 明确映射为 FileNotFoundException。新增 PFD 重新定位、重复压缩包、失败正文不缓存、权限/取消分类及迟到文件重新发现 instrumentation 源码，NOT RUN。用户主动 SAF 重新选择入口与阅读状态保留仍待闭环，#158 未完成。
 - #157 修复本地书籍 URI 回退查找的同名误匹配：默认书籍目录/导入目录仍按原顺序优先，但每个被查询目录需在固定深度5、最多100个目录预算内确认唯一文件；出现两个同名文件或扫描不完整时明确拒绝，不再静默打开第一个错误文件。新增默认目录、导入目录重复 basename 拒绝及默认目录优先级 Android instrumentation 源码，NOT RUN。
 - #156 修复 EPUB 物化缓存身份碰撞：原 `downloadDir/epub/<originName>` 会让不同 SAF URI/本地书籍只因同名文件而共用 ZIP；书籍主键是 `bookUrl`，数据库只对 `name+author` 做唯一约束，并不保证 `originName` 唯一。现在以 `SHA-256(bookUrl)` 作为独立缓存文件名，清理保留集合也按同一身份键计算；旧 basename 缓存不做猜测式迁移，启动清理后由当前源文件重新物化。新增相同 basename、不同 URI 的缓存身份回归源码，NOT RUN。

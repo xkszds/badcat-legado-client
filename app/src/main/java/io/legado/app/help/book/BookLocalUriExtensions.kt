@@ -16,6 +16,7 @@ import io.legado.app.utils.isUri
 import io.legado.app.utils.toastOnUi
 import splitties.init.appCtx
 import java.io.File
+import io.legado.app.model.localBook.LocalBook
 import java.util.concurrent.ConcurrentHashMap
 
 private val localUriCache = ConcurrentHashMap<String, Uri>()
@@ -104,6 +105,25 @@ fun Book.getLocalUri(): Uri {
     if (!isLocal) throw NoStackTraceException("不是本地书籍")
     localUriCache[bookUrl]?.let { return it }
 
+    // Explicit user-selected replacement survives process death independently of Book identity.
+    LocalBookUriStore.get(appCtx, bookUrl)?.let { mappedUri ->
+        val mappedRead = mappedUri.inputStream(appCtx)
+        mappedRead.getOrNull()?.let { stream ->
+            stream.use { }
+            cacheLocalUri(mappedUri)
+            return mappedUri
+        }
+        val mappedError = mappedRead.exceptionOrNull()
+            ?: NoStackTraceException("未获取到文件")
+        if (!isMissingLocalBookFile(
+                isContentUri = mappedUri.isContentScheme(),
+                localFileExists = mappedUri.path?.let(::File)?.exists() == true,
+                error = mappedError,
+            )
+        ) throw mappedError
+        LocalBookUriStore.remove(appCtx, bookUrl)
+    }
+
     val uri = if (bookUrl.isUri()) bookUrl.toUri() else Uri.fromFile(File(bookUrl))
     val originalRead = uri.inputStream(appCtx)
     val originalStream = originalRead.getOrNull()
@@ -184,6 +204,27 @@ fun Book.cacheLocalUri(uri: Uri) {
     localUriCache[bookUrl] = uri
 }
 
+/**
+ * Persist an explicit user-selected replacement without changing the stable bookUrl identity.
+ * The picker must obtain a persistable SAF read grant before this method is called.
+ */
+fun Book.persistLocalUri(uri: Uri) {
+    if (!isLocal) throw NoStackTraceException("不是本地书籍")
+    val expectedExtension = originName.substringAfterLast('.', "").lowercase()
+    val selectedName = Uri.decode(uri.lastPathSegment.orEmpty()).substringAfterLast('/')
+    val selectedExtension = selectedName.substringAfterLast('.', "").lowercase()
+    if (expectedExtension.isBlank() || selectedExtension != expectedExtension) {
+        throw NoStackTraceException("所选文件格式与原书不一致，请选择 .$expectedExtension 文件")
+    }
+    val readable = uri.inputStream(appCtx).getOrThrow()
+    readable.use { }
+    LocalBook.clear(bookUrl)
+    BookHelp.clearCache(this)
+    LocalBookUriStore.put(appCtx, bookUrl, uri)
+    cacheLocalUri(uri)
+}
+
+/** Clear only the process cache; the durable mapping has its own lifecycle. */
 fun Book.removeLocalUriCache() {
     localUriCache.remove(bookUrl)
 }

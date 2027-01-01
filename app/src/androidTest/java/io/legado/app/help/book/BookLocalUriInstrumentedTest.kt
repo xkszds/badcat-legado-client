@@ -366,6 +366,30 @@ class BookLocalUriInstrumentedTest {
         assertTrue(rejected)
     }
 
+
+    @Test
+    fun explicitlyReselectedUriSurvivesRuntimeCacheClearWithoutChangingBookIdentity() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val actual = File(context.cacheDir, "reselected-${System.nanoTime()}.txt")
+            .apply { writeText("replacement source body") }
+        val original = File(context.cacheDir, "missing-original-${System.nanoTime()}.txt")
+        val book = localBook(original.absolutePath, actual.name)
+        val stableBookUrl = book.bookUrl
+        try {
+            val selectedUri = Uri.fromFile(actual)
+            book.persistLocalUri(selectedUri)
+            book.removeLocalUriCache()
+
+            assertEquals(stableBookUrl, book.bookUrl)
+            assertEquals(selectedUri, book.getLocalUri())
+            assertEquals(selectedUri, LocalBookUriStore.get(context, stableBookUrl))
+        } finally {
+            book.removeLocalUriCache()
+            LocalBookUriStore.remove(context, stableBookUrl)
+            actual.delete()
+        }
+    }
+
     private fun localBook(bookUrl: String, originName: String) = Book(
         bookUrl = bookUrl,
         name = "Local " + System.nanoTime(),

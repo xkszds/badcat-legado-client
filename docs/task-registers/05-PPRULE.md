@@ -3,7 +3,9 @@
 - 基于 main `b4f57d4892820233f16c5ae6d2738e4a5593f591`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
 - 已确认的生产缺口：TXT/UMD 通过 `LocalBook.getBookInputStream()` 恢复失效源文件；EPUB/MOBI 通过 `BookHelp.getBookPFD()`，PDF 自己打开 descriptor，绕过同一恢复策略。另 `LocalBook.getContent()` 把读取异常返回为普通字符串，EPUB `BookHelp.readContent()` 会将非空字符串写入正文缓存；取消异常也会被宽泛 catch 转换。压缩包恢复使用 `firstOrNull()`，多个候选时可能静默选错。
 - 本次已落源码改动：抽出 stream/PFD 共用的缺失文件恢复判定；`BookHelp.getBookPFD()` 委托 `LocalBook.getBookPFD()`，因此 EPUB/MOBI 与 PDF 共用同一恢复入口；失效 runtime URI 被清除后重新执行配置目录唯一定位，再尝试压缩包恢复；压缩包定位唯一 basename 匹配，包内成员精确 basename 并拒绝多个候选。读取异常记录后抛出（`CancellationException` 原样传播），不再作为正文返回。继续审查发现 `Book.getLocalUri()` 的快速探测把所有异常都 `.getOrNull()` 吞掉，SAF 权限撤销或 Provider 临时故障也会触发 basename 回退，可能把不同文件误认成原书；现改为仅对明确的缺失文件错误回退，权限/取消/其他 Provider 错误原样传播；未定位到文件时不缓存旧 URI，使后续调用可重新发现迟到/移动文件。`Uri.inputStream` / `toReadPfd` 的 null provider 返回显式转为 `FileNotFoundException`。新增 PFD 重新定位、重复压缩包、EPUB 失败不缓存、权限/取消分类和迟到文件重新发现 Android instrumentation 回归源码。
-- 尚未闭环：尚未找到并接入可让用户主动 SAF 重新选择源文件的生产 UI；尚需逐格式确认失败状态提示、重新定位后缓存/解析器重置及阅读进度、章节/书签身份保持。不得将本编号标记完成。
+- 本分支新增持久 URI 映射基础：以 SHA-256(bookUrl) 为私有 SharedPreferences 键保存用户显式重选的 URI，启动后先验证映射可读性；明确文件缺失时清除映射并回到配置目录唯一查找，SAF 权限撤销/Provider 故障/取消仍原样报错。新增 `Book.persistLocalUri(uri)`，要求格式扩展名一致、文件可读，先清理 LocalBook parser 与 BookHelp 正文/图片缓存，再持久化新 URI；不改 bookUrl/originName/章节/书签/进度。现有 HandleFileActivity 的 OpenDocument 已尝试获取 persistable read grant，但实际重选 UI 尚未接线。
+- 尚未闭环：尚未接入本地书架/导入/目录/阅读 UI，也未将 SourceChapterActivity 的在线 ReadingEngine 加载链切换到本地 BookHelp 正文链；尚需逐格式确认 TXT/EPUB/PDF/MOBI/UMD/压缩包的正文、目录、错误呈现及阅读状态保持。不得将本编号标记完成.
+- 回归源码：新增 instrumentation 用例验证显式重选 URI 在清空进程内缓存后仍可重新读取、且 bookUrl 保持不变；尚未运行。
 - 验证：新增 instrumentation 源码未运行；Kotlin 编译、Gradle/JUnit、Android instrumentation/API28/API35、真实 SAF provider 均 NOT RUN。未访问服务器/外部网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据。
 - 下一步：当前 app 的自有 `SourceChapterActivity` 以 `sourceId + bookUrl` 走在线 `ReadingEngine`，尚无已接入的本地书籍读取/导入页面；通用 `HandleFileActivity` 只返回 URI，不更新 Book 身份。需先确认本地书籍实际 UI 入口，再接入 SAF 重新选择与 parser/cache reset，保留 bookUrl/章节/书签/阅读进度；补齐 TXT/EPUB/PDF/MOBI/压缩包恢复回归。
 
