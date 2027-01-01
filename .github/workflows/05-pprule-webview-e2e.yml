@@ -1,7 +1,19 @@
 name: Fifth-category real Android WebView PPRule acceptance
 
-# Manual-only: separate from the first-layer JVM suite and both second-layer workflows.
+# Fifth-category only: automatic on relevant mainline changes; manual dispatch remains available.
+# Does not overlap first-layer paths or either manual-only second-layer workflow.
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/05-pprule-webview-e2e.yml'
+      - 'app/src/androidTest/java/app/badcat/client/runtime/BadcatWapWebViewEndToEndTest.kt'
+      - 'app/src/main/java/io/legado/app/ui/browser/WebViewActivity.kt'
+      - 'app/src/main/java/io/legado/app/ui/browser/WebViewModel.kt'
+      - 'app/src/main/java/app/badcat/client/BadcatWapReaderActivity.kt'
+      - 'app/src/main/java/app/badcat/client/runtime/BadcatWap*.kt'
+      - 'app/src/main/java/app/badcat/engine/BadcatWap*.kt'
+      - 'app/src/main/java/app/badcat/engine/BadcatPpRule*.kt'
   workflow_dispatch:
 
 permissions:

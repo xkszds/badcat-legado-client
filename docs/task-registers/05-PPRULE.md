@@ -1,3 +1,13 @@
+# 第五类专属编号161｜真实 WebView E2E 工作流自动启动闭环（2027-01-02）
+
+- 修复 #160 验收入口仅支持 workflow_dispatch、当前 GitHub 连接没有 dispatch 写入操作导致无法由助手启动的问题。
+- 第五类专属工作流新增 push 触发器，仅监听 main 上与 WebView/PPRule 生产实现、#160 instrumentation 测试或该工作流本身直接相关的路径；保留 workflow_dispatch 作为手动入口。修改工作流文件本身即可触发本次首次运行，后续相关源码/测试改动也会自动验收。
+- 触发边界已核对：第一层工作流不监听该工作流路径；第二类 reader 与 Room 两条验收仍仅 workflow_dispatch，不会随本次提交启动。未修改第一层或第二类工作流。
+- 本编号只修复第五类验收的启动机制，不扩大测试结论。提交后须按精确 commit SHA 查询 workflow run、跟踪 API 28/API 35 jobs 和报告 artifact；只有真实成功结果才能更新为通过。若失败，按实际日志继续修复。
+- 不访问停用服务器，不使用小说站点私有 API，不修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号160｜真实 Android WebView → PPRule → Canvas 端到端验收入口（2027-01-02）
 
 - 承接 #159 的真实 DOM 验收缺口。新增 BadcatWapWebViewEndToEndTest Android instrumentation：通过正式 WebViewActivity 加载本地 HTML fixture（loadDataWithBaseURL，不访问外网），等待真实 Android WebView DOM capture，执行详情页解析、书名/作者与目录候选生成、两个不同详情页同 Host 验证和持久化；随后打开两个不同章节 URL，验证正文 XPath 双页持久化、章节正文 session 保存及 BadcatWapReaderActivity Canvas 阅读器启动。测试使用随机隔离 Host，并在 finally 清理生成规则与会话。
