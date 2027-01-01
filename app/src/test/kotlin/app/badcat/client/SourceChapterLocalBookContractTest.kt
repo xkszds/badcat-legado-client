@@ -127,4 +127,28 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun localImageRefreshAndSaveResolveAnchorsWithoutLookingUpAnOnlineBookSource() {
+        val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val helper = source.substringAfter("private fun nativeReaderImageUrl(sourceExpression: String)")
+            .substringBefore("private fun showNativeReaderImagePreview(")
+        assertTrue(helper.contains("it.sourceExpression == sourceExpression || it.sourceUrl == sourceExpression"))
+
+        val refresh = source.substringAfter("private fun refreshNativeReaderImage(")
+            .substringBefore("private fun executeImageClickScript(")
+        assertTrue(refresh.contains("isLocalReaderBookSource(expectedSourceId)"))
+        assertTrue(refresh.contains("nativeReaderImageUrl(sourceExpression)"))
+        assertTrue(refresh.contains("if (!localBookSource || !book.isPdf)"))
+        assertTrue(refresh.contains("ImageProvider.clearImage(book, imageUrl)"))
+
+        val save = source.substringAfter("private fun saveNativeReaderImageToFolder(")
+            .substringBefore("private fun refreshNativeReaderImage(")
+        assertTrue(save.contains("ImageProvider.cacheImage(book, nativeReaderImageUrl(sourceExpression), null)"))
+        assertTrue(save.contains("SourceHelp.getSource(expectedSourceId)"))
+        assertTrue(save.contains("if (generation != readerImageSaveGeneration"))
+        assertTrue(save.indexOf("if (localBookSource)") < save.indexOf("SourceHelp.getSource(expectedSourceId)"))
+    }
+
+
 }

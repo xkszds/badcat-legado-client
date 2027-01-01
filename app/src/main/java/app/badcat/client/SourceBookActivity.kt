@@ -4967,14 +4967,20 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         )
     }
 
-    private fun nativeReaderImageUrl(column: app.badcat.client.runtime.LegadoPageImageColumn): String {
+    private fun nativeReaderImageUrl(sourceExpression: String): String {
         val anchor = currentChapterImageAnchors.firstOrNull {
-            it.sourceExpression == column.source || it.sourceUrl == column.source
+            it.sourceExpression == sourceExpression || it.sourceUrl == sourceExpression
         }
-        val matcher = AnalyzeUrl.paramPattern.matcher(column.source)
+        val matcher = AnalyzeUrl.paramPattern.matcher(sourceExpression)
         return anchor?.sourceUrl
-            ?: if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
+            ?: if (matcher.find()) sourceExpression.substring(0, matcher.start()) else sourceExpression
     }
+
+    private fun nativeReaderImageUrl(column: app.badcat.client.runtime.LegadoPageImageColumn): String =
+        nativeReaderImageUrl(column.source)
+
+    private fun isLocalReaderBookSource(sourceId: String): Boolean =
+        sourceId == BookType.localTag || sourceId.startsWith("${BookType.localTag}::")
 
     private fun showNativeReaderImagePreview(column: app.badcat.client.runtime.LegadoPageImageColumn) {
         val sourceExpression = column.source
@@ -5077,15 +5083,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerImageSaveJob?.cancel()
         readerImageSaveJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val source = SourceHelp.getSource(expectedSourceId) as? LegadoBookSource
-                    ?: error("未找到当前书源")
                 val book = appDb.bookDao.getBook(expectedBookUrl) ?: error("未找到当前小说")
-                if (book.origin != expectedSourceId) error("当前小说与书源不匹配")
+                if (book.origin != expectedSourceId) error("当前小说与当前阅读来源不匹配")
                 val chapter = appDb.bookChapterDao.getChapter(expectedBookUrl, expectedChapterIndex)
                     ?: error("未找到当前章节")
                 if (chapter.url != expectedChapterUrl) return@launch
                 currentCoroutineContext().ensureActive()
-                val cachedImage = ImageProvider.cacheImage(book, sourceExpression, source)
+                val localBookSource = isLocalReaderBookSource(expectedSourceId)
+                val cachedImage = if (localBookSource) {
+                    if (!book.isLocal) error("本地图片资源对应的书籍不是本地书籍")
+                    ImageProvider.cacheImage(book, nativeReaderImageUrl(sourceExpression), null)
+                } else {
+                    val source = SourceHelp.getSource(expectedSourceId) as? LegadoBookSource
+                        ?: error("未找到当前书源")
+                    ImageProvider.cacheImage(book, sourceExpression, source)
+                }
+                if (generation != readerImageSaveGeneration || isFinishing || isDestroyed ||
+                    bookUrl != expectedBookUrl || currentChapterUrl != expectedChapterUrl ||
+                    currentIndex != expectedChapterIndex
+                ) return@launch
                 if (!cachedImage.isFile || cachedImage.length() <= 0L) error("图片资源为空或下载失败")
                 val extension = cachedImage.extension
                     .takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) }
@@ -5132,7 +5148,18 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 val chapter = appDb.bookChapterDao.getChapter(expectedBookUrl, expectedChapterIndex)
                     ?: error("未找到当前章节")
                 if (chapter.url != expectedChapterUrl) return@launch
-                ImageProvider.clearImage(book, sourceExpression)
+                val localBookSource = isLocalReaderBookSource(expectedSourceId)
+                val imageUrl = if (localBookSource) {
+                    if (!book.isLocal) error("本地图片资源对应的书籍不是本地书籍")
+                    nativeReaderImageUrl(sourceExpression)
+                } else {
+                    sourceExpression
+                }
+                // PDF pages are rendered directly by PdfRenderer and have no BookHelp
+                // image-cache entry; refreshing the visible reader image is sufficient.
+                if (!localBookSource || !book.isPdf) {
+                    ImageProvider.clearImage(book, imageUrl)
+                }
                 withContext(Dispatchers.Main) {
                     if (generation != readerImageRefreshGeneration || isFinishing || isDestroyed ||
                         currentChapterUrl != expectedChapterUrl || currentIndex != expectedChapterIndex
