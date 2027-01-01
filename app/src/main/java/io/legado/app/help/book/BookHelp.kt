@@ -25,7 +25,6 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CancellationException
@@ -220,8 +219,8 @@ object BookHelp {
     private const val cacheFolderName = "book_cache"
     private const val cacheEpubFolderName = "epub"
     private const val cacheImageFolderName = "images"
-    private val imageVersions = hashMapOf<String, Long>()
-    private val downloadImages = ConcurrentHashMap<String, Mutex>()
+    private val imageCacheFence = ImageCacheFence()
+    private val imageDownloadLocks = ImageDownloadLockRegistry()
     private val contentSaveFence = ContentSaveFence()
 
     @Volatile
@@ -238,15 +237,21 @@ object BookHelp {
 
     fun clearCache() {
         contentSaveFence.exclusive {
-            contentSaveFence.invalidateAll(clearFileNames = true)
-            File(downloadDir, cacheFolderName).deleteRecursively()
+            synchronized(this) {
+                imageCacheFence.invalidateAll()
+                contentSaveFence.invalidateAll(clearFileNames = true)
+                File(downloadDir, cacheFolderName).deleteRecursively()
+            }
         }
     }
 
     fun clearCache(book: Book) {
         contentSaveFence.exclusive {
-            contentSaveFence.invalidateBook(book.bookUrl, clearFileNames = true)
-            bookFolder(book.getFolderName()).deleteRecursively()
+            synchronized(this) {
+                imageCacheFence.invalidateBook(book.getFolderName())
+                contentSaveFence.invalidateBook(book.bookUrl, clearFileNames = true)
+                bookFolder(book.getFolderName()).deleteRecursively()
+            }
         }
     }
 
@@ -287,19 +292,22 @@ object BookHelp {
             val oldFolderName = oldBook.getFolderName()
             val newFolderName = newBook.getFolderName()
             if (oldFolderName == newFolderName) return@exclusive
-            contentSaveFence.invalidateBook(oldBook.bookUrl)
-            val oldFolder = bookFolder(oldFolderName)
-            if (!oldFolder.exists()) return@exclusive
-            val newFolder = bookFolder(newFolderName)
-            newFolder.parentFile?.mkdirs()
-            if (newFolder.exists()) {
-                oldFolder.listFiles()?.forEach { source ->
-                    val target = File(newFolder, source.name)
-                    if (!target.exists()) source.renameTo(target)
+            synchronized(this) {
+                imageCacheFence.invalidateBook(oldFolderName)
+                contentSaveFence.invalidateBook(oldBook.bookUrl)
+                val oldFolder = bookFolder(oldFolderName)
+                if (!oldFolder.exists()) return@synchronized
+                val newFolder = bookFolder(newFolderName)
+                newFolder.parentFile?.mkdirs()
+                if (newFolder.exists()) {
+                    oldFolder.listFiles()?.forEach { source ->
+                        val target = File(newFolder, source.name)
+                        if (!target.exists()) source.renameTo(target)
+                    }
+                    oldFolder.deleteRecursively()
+                } else if (!oldFolder.renameTo(newFolder)) {
+                    throw IOException("Cannot move book cache folder")
                 }
-                oldFolder.deleteRecursively()
-            } else if (!oldFolder.renameTo(newFolder)) {
-                throw IOException("Cannot move book cache folder")
             }
         }
     }
@@ -519,7 +527,7 @@ object BookHelp {
 
     @Synchronized
     internal fun imageSaveVersion(book: Book, src: String): Long =
-        imageVersions[getImage(book, src).absolutePath] ?: 0L
+        imageCacheFence.imageVersion(getImage(book, src).absolutePath)
 
     /** Publish a complete image using AtomicFile; readers never observe a partial write. */
     @Synchronized
@@ -539,7 +547,7 @@ object BookHelp {
             output?.let(atomic::failWrite)
             throw error
         }
-        imageVersions[file.absolutePath] = (imageVersions[file.absolutePath] ?: 0L) + 1L
+        imageCacheFence.markWritten(file.absolutePath)
         BitmapUtils.removeImageSizeCache(file.absolutePath)
     }
 
@@ -557,40 +565,43 @@ object BookHelp {
         val imagePath = getImage(book, src).absolutePath
         val version = synchronized(this) {
             if (isImageExist(book, src)) return
-            imageVersions[imagePath] ?: 0L
+            imageCacheFence.snapshot(book.getFolderName(), imagePath)
         }
-        val mutex = synchronized(this) { downloadImages.getOrPut(src) { Mutex() } }
-        mutex.lock()
-        try {
-            if (isImageExist(book, src)) return
-            val context = currentCoroutineContext()
-            val bytes = AnalyzeUrl(src, source = bookSource, coroutineContext = context).getByteArrayAwait()
-            val decoded = runScriptWithContext(context) {
-                ImageUtils.decode(src, bytes, isCover = false, bookSource, book)
+        imageDownloadLocks.withLock(imagePath) {
+            val requestStillCurrent = synchronized(this) {
+                !isImageExist(book, src) &&
+                    imageCacheFence.isCurrent(book.getFolderName(), imagePath, version)
             }
-            if (decoded != null) {
-                if (!checkImage(decoded)) {
-                    AppLog.put("${book.name} ${chapter?.title} 图片 $src 下载错误 数据异常")
+            if (!requestStillCurrent) return@withLock
+            try {
+                val context = currentCoroutineContext()
+                val bytes = AnalyzeUrl(src, source = bookSource, coroutineContext = context).getByteArrayAwait()
+                val decoded = runScriptWithContext(context) {
+                    ImageUtils.decode(src, bytes, isCover = false, bookSource, book)
                 }
-                synchronized(this) {
-                    if ((imageVersions[imagePath] ?: 0L) == version) writeImage(book, src, decoded)
+                if (decoded != null) {
+                    if (!checkImage(decoded)) {
+                        AppLog.put("${book.name} ${chapter?.title} 图片 $src 下载错误 数据异常")
+                    }
+                    synchronized(this) {
+                        if (imageCacheFence.isCurrent(book.getFolderName(), imagePath, version)) {
+                            writeImage(book, src, decoded)
+                        }
+                    }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                AppLog.put("${book.name} ${chapter?.title} 图片 $src 下载失败\n${error.localizedMessage}", error)
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            currentCoroutineContext().ensureActive()
-            AppLog.put("${book.name} ${chapter?.title} 图片 $src 下载失败\n${error.localizedMessage}", error)
-        } finally {
-            downloadImages.remove(src)
-            mutex.unlock()
         }
     }
 
     @Synchronized
     fun delImage(book: Book, src: String) {
         val file = getImage(book, src)
-        imageVersions[file.absolutePath] = (imageVersions[file.absolutePath] ?: 0L) + 1L
+        imageCacheFence.invalidateImage(file.absolutePath)
         BitmapUtils.removeImageSizeCache(file.absolutePath)
         if (file.exists() && !file.delete()) throw IOException("Cannot delete image cache: ${file.name}")
     }

@@ -628,3 +628,10 @@ The Android runtime and source integration are implemented but have not yet been
 - #143 确认 raw HTML envelope、正文安全 HTML 与章节缓存之间保留图片完整表达式；文件缓存显式存储 \`sourceExpression\`/\`imageClickScript\`，批量缓存通过原始安全 HTML 回读并重新解析锚点。
 - 真实图片预览必须保留完整 Legado source expression 并通过书籍级 ImageProvider/AnalyzeUrl 请求缓存，不能把 URL 参数剥掉后用裸 URL 请求。
 - 该结论仅为当前 main 源码调用链和固定上游源码审查；未读取/修改原版 APK/DEX/数据，未运行测试或真实设备验证。
+
+## 2027-01-01｜第五类 #145：图片请求缓存并发与清理生命周期（无新增原版 DEX 证据）
+
+- 本编号不读取或推导新的原版 Badcat DEX 行为；仅核对新客户端固定 Legado 上游请求、书籍图片缓存 owner 与 Canvas 图片预览调用链。
+- 图片缓存文件身份继续由每本书缓存目录与完整 sourceExpression 派生；下载互斥锁现在也按该书籍图片绝对路径区分，避免不同书籍/不同请求表达式误共享锁。
+- 全量清理、单书清理、单图片删除、写入和缓存目录迁移均推进对应 generation；请求在等待锁前捕获 snapshot、获锁后复核、网络/解码完成后再次确认，旧请求不能在清理后重新开始或回写。
+- 以上是当前源码与回归源码审查，不是原版 DEX 证据，不代表 Kotlin/JUnit、Android 或真实图片请求已经运行通过。

@@ -275,3 +275,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Image preview now calls ImageProvider with the complete source expression and loads the book-scoped cached file, rather than issuing a plain-URL Glide request that loses URL-option request context. Click script resolution falls back to the chapter anchor metadata when the layout column has no click field.
 - Image option owners: layout fields are consumed by LegadoPageImageOptionsParser; HTTP request fields are routed by AnalyzeUrl/SourceRequestFactory/OkHttpSourceRequestClient; origin/serverID remain in request metadata; text/WebView-only fields do not have a binary image consumer and are rejected when active. Unknown future fields, non-POST body, unsupported method and active WebView/bodyJs/webJs options fail closed. WAP Canvas still rejects option-bearing anchors because it cannot carry the full request context.
 - Regression sources cover raw envelope identity, file/batch cache anchor restoration contract, nested option parsing, preview cache route and unsupported option rejection. Kotlin/JUnit, Gradle, Android, WebView, Canvas and real JS-source end-to-end remain NOT RUN.
+
+## 2027-01-01｜#145 图片缓存请求身份与生命周期
+
+- `BookHelp.getImage(book, src)` 的路径包含书籍缓存目录及完整 `src` 表达式摘要；UrlOption 后缀不同（method/headers/body 等）会形成不同缓存文件身份。
+- 原下载锁注册表按 src 建键并在 owner 完成时无条件删除，等待者可能仍持有旧 Mutex，导致第三个请求创建第二把锁。现在 `ImageDownloadLockRegistry` 在锁获取前登记引用，最后一个 owner/waiter（包括取消的等待者）退出后才回收，并按书籍缓存绝对路径隔离。
+- `ImageCacheFence` 以全局、book-folder、image-path 三层版本在等待锁前捕获并在获锁后复核，拒绝清缓存、单书清理、单图删除或目录迁移之后的排队旧请求及迟到写入；写入仍使用 AtomicFile。更新目录、清理目录与版本推进在 BookHelp owner 锁内串行。
+- 新增 JVM 回归源码覆盖锁共享/回收、跨书籍并行、全局/单书/单图失效与旧 snapshot 拒绝；测试未运行。未新增原版 DEX 证据，未访问外站或服务器。

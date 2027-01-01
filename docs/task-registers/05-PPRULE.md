@@ -1,3 +1,15 @@
+# 第五类专属编号145｜图片请求缓存身份、并发锁与清理生命周期（2027-01-01）
+
+- 基于 main `aa13d74480608baa5b1351e902dc9d0808b440c3`（#144）。主归属第五类 PPRule 图片资源；BookHelp 图片字节请求/缓存 owner 属第三类，本条只登记跨类别依赖修复。
+- 沿 `ImageProvider.cacheImage → BookHelp.saveImage → AnalyzeUrl.getByteArrayAwait → BookHelp.writeImage` 核对完整资源表达式、书籍目录、请求锁、缓存版本和预览取消链。缓存文件路径继续以每本书目录 + 完整 `src` 表达式 MD5 派生；URL-option 中 method/headers/body 等不同表达式因此具有不同缓存身份，不再只按裸 URL 混用。
+- 修复原 `downloadImages[src]` 的并发释放竞态：等待者尚未取得 Mutex 时，先完成的 owner 会直接 `remove(src)`，使后续调用创建第二把 Mutex；现在使用 `ImageDownloadLockRegistry`，按最终书籍图片缓存绝对路径建键，获取锁前增加引用计数，持有者/等待者全部退出或取消后才移除条目。不同书籍路径互不阻塞，同一本书同一完整表达式严格串行。
+- 修复清缓存/换书目录时迟到图片请求回写：新增 `ImageCacheFence` 的全局、书籍目录、单图片三级 generation。全量清理、单书清理、单图删除、成功写入及缓存目录迁移分别推进对应版本；请求在等待互斥锁前先捕获三层 snapshot，获得锁后再次确认 snapshot 和文件状态；因此清理/目录迁移期间排队的旧请求不会在清理后以新版本重新发起下载。网络和解码后再次确认三层 snapshot 才通过 AtomicFile 发布。清理/迁移的版本推进与目录操作在 BookHelp owner 锁内串行，防止清理期间新请求以新版本抢先写入后又被目录删除。
+- 保持既有 `imageSaveVersion(book, src): Long` 内部契约，继续按单图版本观察写入递增；新增协调类的 JVM 回归源码覆盖同键等待者共享一把锁、等待者持锁期间注册项不被提前移除、不同书籍路径并行、单书/全局/单图失效及写入后旧 snapshot 失效。扩展 reader 生产链源码契约，锁定完整表达式缓存身份和清理/迁移 generation。
+- 仅源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas、真实书源/网络端到端均 NOT RUN。未访问停用服务器/外部小说网站，未触发 CI/修改 workflow，未修改原版 APK/DEX/原始数据或项目总完成清单。
+- 下一编号146：检查图片缓存读取/bitmap LruCache 与删除、刷新、目录替换之间的生命周期一致性，确认缓存文件被清理或替换后不会继续展示旧 bitmap；仅在现有 owner 和调用点能证明问题时修改。
+
+---
+
 # 第五类专属编号144｜AnalyzeUrl 二进制请求选项的本地 transport 传递回归（2027-01-01）
 
 - 基于 main `a49dfd4afaa2767987834b982f91471cac532435`（#143）。主归属第五类图片 PPRule 的请求上下文依赖核对；AnalyzeUrl/共享 HTTP transport 属第三类，本条只记录跨类别调用契约，不重复计入第三类运行时完成成果。

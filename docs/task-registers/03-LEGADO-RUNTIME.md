@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #145（2027-01-01）
+
+- 第五类 #145 修复 BookHelp 图片缓存的请求锁与清理 generation：按书籍图片缓存绝对路径（路径由完整 sourceExpression 派生）使用引用计数 Mutex registry；全局/单书/单图片版本 fence 在请求排队前捕获 snapshot，并在获得锁及发布前复核，阻止等待中的旧请求和迟到下载覆盖清理或目录迁移。
+- 第三类共享请求 owner 只记录跨类别依赖；完整实现与回归见 `docs/task-registers/05-PPRULE.md` #145。保留 `imageSaveVersion(book, src): Long` 兼容契约。
+- 新增 ImageCacheFence / ImageDownloadLockRegistry JVM 回归源码和 reader 生产链源码契约；测试未运行，不代表运行时验收通过。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #144（2027-01-01）
 
 - 第五类 #144 在本地 fake SourceRequestClient 下经 `AnalyzeUrl.getByteArrayAwait` 捕获二进制请求，核对 URL-option js 前置执行、POST/GET、headers/body/charset、timeout/callTimeout、redirect/retry、dnsIp、type 与 origin/serverID 元数据透传。

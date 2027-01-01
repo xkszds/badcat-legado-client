@@ -1,6 +1,6 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 唯一开发主线：`main`；当前审查基线为本轮 #144 AnalyzeUrl 二进制图片请求选项传递回归（见第五类登记）。#144 静态追踪 AnalyzeUrl.getByteArrayAwait → SourceRequestFactory → SharedHttpHelperAdapter → OkHttpSourceRequestClient，新增本地 fake SourceRequestClient 回归捕获 URL-option js 改写后的 POST URL、UTF-8 body、headers、read/call timeout、redirect/retry、dnsIp、type 与 origin/serverID 元数据；不建立外部连接。#143 确认单体/批量 RawNovelHtml 保留完整 HTML，文件缓存保存并恢复 sourceExpression/imageClickScript，批量缓存回读重新解析安全 HTML；布局选项解析支持嵌套 headers/body，不再连带丢失 style/width/click/reviewCount。图片预览改走 ImageProvider.cacheImage 的完整 Legado sourceExpression 与书籍缓存，不再用剥离参数的裸 URL；请求/布局字段按固定上游消费者分类，webView/webJs/bodyJs/webViewDelayTime 活动值、未知字段、GET body、HEAD 等不支持组合 fail-closed。WAP Canvas 对附加选项仍 fail-closed。#142 保留 Legado URL 后缀并校验纯 URL；#141 固定懒加载候选优先级并拒绝 srcset；#140 拒绝 SVG/MathML/picture source。#135–#144 只有源码审查与回归源码，Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均未运行。
+- 唯一开发主线：`main`；当前审查基线为本轮 #145 图片请求缓存身份、并发锁与清理生命周期修复（见第五类登记）。#145 将下载锁按书籍图片缓存绝对路径（完整 sourceExpression 派生）隔离，使用引用计数避免等待者仍持锁时注册项被提前删除；全局/单书/单图 generation 在等待锁前捕获、获得锁后复核并在写入前再次检查，阻止排队中的旧请求和迟到下载覆盖清缓存、删图或换书目录。保留 `imageSaveVersion(book, src): Long` 兼容契约。#144 静态追踪 AnalyzeUrl.getByteArrayAwait → SourceRequestFactory → SharedHttpHelperAdapter → OkHttpSourceRequestClient，并新增 fake SourceRequestClient 请求参数回归；#143 保证 RawNovelHtml、文件/批量缓存与图片预览保留完整 sourceExpression/imageClickScript。#135–#145 只有源码审查与回归源码，Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均未运行。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。
@@ -23,7 +23,7 @@
 - #127 扩展水印文本 run 的 HTML 块级边界，覆盖 section/article/blockquote、h1-h6、列表、表格单元格等，防止跨独立结构拼接误删。
 - #129 多章节标题检测覆盖 p/h1-h6；重复段落去重仅在同父容器的连续直接子 p run 内执行，跨 section/container 或 aside 等结构不再拼接。#130 审查嵌套 section 的父子遍历与倒序删除，增加每个嵌套容器独立去重且保留 aside/续段的回归源码。#131 核对 contentRule XPath 多节点消费路径；当前只取首节点，既有回归锁定该行为，但原版 DEX 证据尚不足以证明多节点消费语义，暂不擅自改变。
 - Web/WAP 搜索净化链与 Legado JS/raw-response 书源净化链保持独立。小说范围内不接入漫画/视频。
-- 验证边界：#120–#144 新增 Kotlin/JUnit 回归源码未编译/运行；#131–#141 包含静态语义/调用链审查；当前环境未运行 Gradle/Android 构建、真实 WebView 或 JS 书源→PPRule→Canvas 端到端。#121 为静态调用链审查。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
+- 验证边界：#120–#145 新增 Kotlin/JUnit 回归源码未编译/运行；#131–#141 包含静态语义/调用链审查；当前环境未运行 Gradle/Android 构建、真实 WebView 或 JS 书源→PPRule→Canvas 端到端。#121 为静态调用链审查。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
 
 ---
 

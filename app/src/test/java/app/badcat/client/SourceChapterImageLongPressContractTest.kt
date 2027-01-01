@@ -50,6 +50,27 @@ class SourceChapterImageLongPressContractTest {
     }
 
     @Test
+    fun imageCacheUsesFullExpressionIdentityAndFencedBookScopedDownloads() {
+        val bookHelp = File("src/main/java/io/legado/app/help/book/BookHelp.kt").readText()
+        val coordination = File("src/main/java/io/legado/app/help/book/ImageCacheCoordination.kt").readText()
+        assertTrue(bookHelp.contains("MD5Utils.md5Encode16(src)"))
+        assertTrue(bookHelp.contains("imageDownloadLocks.withLock(imagePath)"))
+        assertTrue(bookHelp.indexOf("imageCacheFence.snapshot(book.getFolderName(), imagePath)") <
+            bookHelp.indexOf("imageDownloadLocks.withLock(imagePath)"))
+        assertTrue(bookHelp.contains("val requestStillCurrent = synchronized(this)"))
+        assertTrue(bookHelp.contains("imageCacheFence.snapshot(book.getFolderName(), imagePath)"))
+        assertTrue(bookHelp.contains("imageCacheFence.isCurrent(book.getFolderName(), imagePath, version)"))
+        assertTrue(bookHelp.contains("imageCacheFence.invalidateAll()"))
+        assertTrue(bookHelp.contains("imageCacheFence.invalidateBook(book.getFolderName())"))
+        assertTrue(bookHelp.contains("imageCacheFence.invalidateImage(file.absolutePath)"))
+        assertTrue(bookHelp.contains("imageCacheFence.invalidateBook(oldFolderName)"))
+        assertTrue(coordination.contains("var references = 0"))
+        assertTrue(coordination.contains("current.references++"))
+        assertTrue(coordination.contains("entry.references--"))
+        assertTrue(coordination.contains("entries[key] === entry"))
+    }
+
+    @Test
     fun nativeImageRefreshAndSaveUseBookScopedSourceAwareCachesAndFolderContract() {
         val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val save = activity.substringAfter("private fun saveNativeReaderImageToFolder(")

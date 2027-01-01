@@ -1,0 +1,99 @@
+package io.legado.app.help.book
+
+import kotlinx.coroutines.sync.Mutex
+
+/**
+ * A cache snapshot is valid only while the global, book-folder and image-path
+ * generations all match. Clearing a book invalidates every in-flight image save
+ * for that book without affecting other books.
+ */
+internal data class ImageCacheSnapshot(
+    val globalEpoch: Long,
+    val bookEpoch: Long,
+    val imageVersion: Long,
+)
+
+internal class ImageCacheFence {
+    private var globalEpoch = 0L
+    private val bookEpochs = HashMap<String, Long>()
+    private val imageVersions = HashMap<String, Long>()
+
+    @Synchronized
+    fun snapshot(bookFolder: String, imagePath: String): ImageCacheSnapshot =
+        ImageCacheSnapshot(
+            globalEpoch = globalEpoch,
+            bookEpoch = bookEpochs[bookFolder] ?: 0L,
+            imageVersion = imageVersions[imagePath] ?: 0L,
+        )
+
+    @Synchronized
+    fun imageVersion(imagePath: String): Long = imageVersions[imagePath] ?: 0L
+
+    @Synchronized
+    fun isCurrent(
+        bookFolder: String,
+        imagePath: String,
+        snapshot: ImageCacheSnapshot,
+    ): Boolean =
+        snapshot.globalEpoch == globalEpoch &&
+            snapshot.bookEpoch == (bookEpochs[bookFolder] ?: 0L) &&
+            snapshot.imageVersion == (imageVersions[imagePath] ?: 0L)
+
+    @Synchronized
+    fun invalidateAll() {
+        globalEpoch++
+    }
+
+    @Synchronized
+    fun invalidateBook(bookFolder: String) {
+        bookEpochs[bookFolder] = (bookEpochs[bookFolder] ?: 0L) + 1L
+    }
+
+    @Synchronized
+    fun invalidateImage(imagePath: String) {
+        imageVersions[imagePath] = (imageVersions[imagePath] ?: 0L) + 1L
+    }
+
+    @Synchronized
+    fun markWritten(imagePath: String) {
+        invalidateImage(imagePath)
+    }
+}
+
+/**
+ * Reference-counted per-key mutex registry. A waiting coroutine owns a reference
+ * before suspending, so an earlier owner's completion cannot remove its mutex.
+ */
+internal class ImageDownloadLockRegistry {
+    private class Entry {
+        val mutex = Mutex()
+        var references = 0
+    }
+
+    private val entries = HashMap<String, Entry>()
+
+    suspend fun <T> withLock(key: String, block: suspend () -> T): T {
+        val entry = synchronized(this) {
+            val current = entries[key] ?: Entry().also { entries[key] = it }
+            current.references++
+            current
+        }
+        var locked = false
+        try {
+            entry.mutex.lock()
+            locked = true
+            return block()
+        } finally {
+            if (locked) entry.mutex.unlock()
+            synchronized(this) {
+                entry.references--
+                if (entry.references == 0 && entries[key] === entry) {
+                    entries.remove(key)
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    fun trackedKeyCount(): Int = entries.size
+}
