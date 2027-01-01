@@ -1,3 +1,13 @@
+# 第五类专属编号167｜API 28/35 模拟器 TCG 软件加速启动修复（2027-01-02）
+
+- 第五类 WebView run #5 的 API 28 job 日志明确显示 runner 以 `-accel off` 启动 Android Emulator，紧接着报错：`Software CPU emulation (-accel off) is not supported ... (or set ANDROID_I_WANT_MY_TCG=yes to force TCG software emulation)`；随后 ADB 找不到 emulator-5554，API 35 被前置失败跳过。AndroidTest instrumentation 编译已成功，这次失败属于模拟器宿主启动配置，不是 PPRule 测试断言失败。
+- 修复第五类 workflow 的 API 28 与 API 35 两个 emulator-runner step，分别显式设置 `ANDROID_I_WANT_MY_TCG: "yes"`，按 Android Emulator 自身错误提示启用 TCG 软件模拟。保留现有 `-accel off`、x86_64 Google APIs 镜像、API28/35 双矩阵、90 分钟 job timeout、instrumentation 命令和报告上传；不跳过真实 WebView 测试、不改变断言、不降级设备 API。
+- 当前旧 WebView run #6（SHA `e0e4ce1`）保持运行且不取消；它的 workflow 定义仍是旧配置。此次 workflow 文件 push 会按既有 push.paths 自动产生后续第五类 run；该 workflow 的 concurrency `cancel-in-progress: false` 应使新 run 等待旧 run 退出，而不是取消旧 run。提交后必须按精确 SHA 确认实际排队/启动状态。
+- 同一 SHA 的第一层 run #657：`:integration-contract:test` step 已成功；`:app:testDebugUnitTest` 仍运行中。workflow-only 变更不命中第一层源码路径，不触发第一层或第二类手动验收。
+- 此项修改仅处理 GitHub-hosted emulator 的 TCG 开关。即使 API28/35 模拟器成功启动，也仍须看真实 instrumentation 结果；不能将编译成功或 emulator boot 成功视为第五类通过。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据，不修改第一层或第二类 workflow。
+
+---
 # 第五类专属编号166｜WAP 生成 XPath 根上下文修正（2027-01-02）
 
 - 第一层 #656 在 #165 提交 55856f4 上仍有 22 项 WAP analyzer 测试失败。日志明确显示最短失败表达式为 `/html[1]/body[1]/main[1]`，不再是同级段落拼接的伪祖先路径；这说明 #165 修复了祖先链，但暴露出独立的 XPath 根上下文错误。

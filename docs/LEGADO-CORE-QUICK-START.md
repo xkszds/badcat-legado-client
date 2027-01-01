@@ -1,8 +1,8 @@
 # 第五类当前执行摘要（2027-01-02）
+- #167 修复第五类 API28/35 Android Emulator 在 GitHub Runner 上的 TCG 启动配置：两步均设置 `ANDROID_I_WANT_MY_TCG: "yes"`，对应 run #5 的明确错误提示；保留 API28/35 真实 WebView instrumentation 与 artifact 上传。workflow push 将触发后续 run；旧 run #6 不取消，按 concurrency 规则排队状态待核实。
+- 同 SHA `e0e4ce1` 的第一层 #657：`:integration-contract:test` 已成功，`:app:testDebugUnitTest` 仍运行中；第五类 #6 的 instrumentation 编译成功，API28 正在运行/启动阶段，API35 pending。尚无第五类端到端通过结论。
 - #166 修复 WAP XPath 根上下文：JsoupXpath `JXDocument.create(Document)` 以 `Document.children()`（html 元素）作为上下文，生成路径必须从 `/body[1]/...` 或 `/head[1]/...` 开始，不能重复包含 `/html[1]`。新增 evaluator 与 analyzer 根路径回归；待第一层/第五类 E2E 按精确 SHA 验证。
 - #165 已修复同级 DOM 节点被误写成祖先的问题；#656 显示其后仍有独立根上下文错误，已在 #166 修正，不能把 #165 单独视为通过。
-
-- #164 增加 XPath 失败表达式诊断，并修复跨 section/blockquote/table-cell 的水印误删；水印回归在 #655 失败列表中已消失。
 - #163 首轮 AndroidTest 编译暴露测试源码自身的 nullable source-map/decoration 断言、损坏 HTML 字符串、重复局部变量、Cookie isolation rule 可见性、ImageProvider 导入及 archive-copy helper 旧名；已按当前 API 修正并增加 WAP 候选失败原因输出，供下一轮首层回归定位。第五类 API28/35 尚未启动。
 - #162 首次真实 CI 编译发现并修复 Android instrumentation 编译前的主源码错误：ReaderImagePreview 损坏的 import、BookLocalUriExtensions 字符串插值、PdfFile 缺失 File import/未处理 nullable PFD、WebViewActivity 孤立的 wapCrawlerController 清理引用。第五类 E2E workflow 现在监听 app 主源码/AndroidTest/Gradle 配置变更，修复提交将自动重跑；API28/35 尚待本次重跑。
 - #161 修复第五类真实 WebView 验收无法自动启动：专属 05-pprule-webview-e2e.yml 现在在 main 的相关 WebView/PPRule 生产源码、instrumentation 或自身工作流变更时由 push.paths 自动运行，同时保留手动入口；不命中第一层路径，第二类两条工作流仍仅手动触发；同时从通用 Android APK 构建的 push 触发中排除该 workflow 文件，避免额外构建/在线探测并发。提交后需按精确 SHA 跟踪 Actions，未出结果前不记通过。详见 docs/task-registers/05-PPRULE.md #161。

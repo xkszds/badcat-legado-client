@@ -1,3 +1,10 @@
+## 2027-01-02｜第五类 #167 Android Emulator TCG 软件模拟启动修复（实现记录，非验收结论）
+
+- 第五类 WebView run #5 明确因 runner 以 `-accel off` 启动后未设置 `ANDROID_I_WANT_MY_TCG=yes` 而无法创建 emulator-5554，API35 因 API28 前置失败而跳过；不是 PPRule 断言失败。
+- 第五类 workflow 的 API28、API35 两个 emulator-runner step 均新增 `ANDROID_I_WANT_MY_TCG: "yes"`，不移除任何 instrumentation、断言、API矩阵或报告上传。
+- 同 SHA `e0e4ce1` 第一层 #657 的 `:integration-contract:test` 已成功，`:app:testDebugUnitTest` 仍运行中；第五类 #6 instrumentation 编译成功，API28 step 尚未结束，API35 pending。此次 workflow-only 提交不触发第一层或第二类手动验收；第五类新 run 的排队/启动状态须按新 SHA 核实。
+- 本记录不代表 API28/35 WebView instrumentation 或小说站点 App 净化验收通过。未访问停用服务器、未修改原版 APK/DEX/原始数据。
+
 ## 2027-01-02｜第二类 #1918 EPUB CSS 资源声明保留（实现记录，非验收结论）
 
 - `EpubFile.getBody()` 现在同时提取 XHTML head 中的 `base[href]`、`link`、`style`，按原顺序投影到正文资源扫描输入；脚本仍被删除。
