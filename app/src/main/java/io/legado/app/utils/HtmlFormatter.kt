@@ -65,7 +65,14 @@ object HtmlFormatter {
      * Keep those anchors intact for the native Canvas link/source-map parser.
      */
     fun formatKeepImgAndSafeAnchors(html: String?, redirectUrl: URL? = null): String =
-        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex, safePpRuleBlockWrapHtmlRegex, safePpRuleCommentRegex), ensureLeadingParagraphIndent = true
+        formatKeepMedia(
+            preserveDocumentAnchors(html),
+            redirectUrl,
+            notImgOrAnchorHtmlRegex,
+            safePpRuleBlockWrapHtmlRegex,
+            safePpRuleCommentRegex,
+            ensureLeadingParagraphIndent = true,
+        )
 
     /**
      * Canvas reads HTML id/name targets before converting markup to text.

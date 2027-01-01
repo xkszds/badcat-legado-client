@@ -1005,3 +1005,10 @@
 - 规则只有在同一安全 HTTP(S) Host 的至少两份页面样本上均唯一命中、正文足够且链接密度受限，才可通过候选验证；单页或跨 Host 样本不能通过。
 - 这是自动生成规则的离线核心第一步，尚未接入 WebView 自动触发、书名/作者/目录生成、持久化覆盖层或阅读时激活；不得标记完整自动生成闭环。Legado JS 书源链不调用此 WAP DOM 分析器。
 - 新增 integration-contract 单元测试，待第一层唯一 push CI 实际验收；第二层 API28/API35 与 Room API35 不启动。未访问停用服务器；未修改原版 APK/DEX/原始数据或 workflow。下一编号90。
+
+
+## 2027-01-02｜第五类 #149：修复 PPRule formatter Kotlin 调用语法
+
+- 第一层 #664 与 WebView E2E #13 均在 `HtmlFormatter.kt:68` 因 `ensureLeadingParagraphIndent` 被放在 `formatKeepMedia(...)` 右括号外而 Kotlin 语法失败；两条任务均未进入测试执行。
+- 已将命名参数移入 `formatKeepMedia(...)` 参数列表，保留 PPRule 专用首段缩进逻辑；现有 `HtmlFormatterTest` 覆盖首段缩进、注释边界、块分隔和锚点偏移。
+- 新 SHA 的第一层及 WebView E2E 结果必须以 Actions 实际报告为准；源码修复不代表测试通过。未访问停用服务器/外站，未修改原版 APK/DEX/原始数据或 workflow。

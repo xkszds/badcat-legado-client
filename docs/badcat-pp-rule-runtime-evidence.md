@@ -301,3 +301,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - PPRule 专用 formatter 现在确保首行具有既定段落缩进；通用 `formatKeepImg`/Legado 普通格式路径不改变。Canvas HTML text projection 同时识别 `isWhitespace()` 与 `isSpaceChar()`，将 Unicode 空格视为行边界空白。
 - 现有测试保留原断言。chapter-end document-anchor offset 的 1 UTF-16 unit 差异仍未修复，需下一轮单独分析；其余第一层失败仍按各自调用链处理。
 - 源码修改待第一层重新运行；未据此宣称 PPRule 或真实 WebView 已通过。
+
+
+## 2027-01-02｜第五类 #149：修复 PPRule formatter Kotlin 调用语法
+
+- 第一层 #664 与 WebView E2E #13 均在 `HtmlFormatter.kt:68` 因 `ensureLeadingParagraphIndent` 被放在 `formatKeepMedia(...)` 右括号外而 Kotlin 语法失败；两条任务均未进入测试执行。
+- 已将命名参数移入 `formatKeepMedia(...)` 参数列表，保留 PPRule 专用首段缩进逻辑；现有 `HtmlFormatterTest` 覆盖首段缩进、注释边界、块分隔和锚点偏移。
+- 新 SHA 的第一层及 WebView E2E 结果必须以 Actions 实际报告为准；源码修复不代表测试通过。未访问停用服务器/外站，未修改原版 APK/DEX/原始数据或 workflow。

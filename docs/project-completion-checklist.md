@@ -2491,3 +2491,10 @@
 - 本地文件系统目标改用 `AtomicFile` 完整发布；SAF 目标先写入同目录唯一临时文档，再将旧目标重命名为备份、将临时文档发布为正式文件，发布失败时尝试恢复旧目标。若 Provider 不支持安全重命名，失败关闭，不直接覆盖旧文件。
 - 新增 Android instrumentation 回归：模拟源流中途 IOException，断言旧文件内容完整保留；再验证完整恢复成功替换。此测试尚未运行；SAF Provider 重命名行为仍需真实设备/Provider 验收。
 - 本轮不改变 archive 唯一匹配、bookUrl、URI 映射、阅读进度/书签身份或恢复来源优先级。
+
+
+## 2027-01-02｜第五类 #149：修复 PPRule formatter Kotlin 调用语法
+
+- 第一层 #664 与 WebView E2E #13 均在 `HtmlFormatter.kt:68` 因 `ensureLeadingParagraphIndent` 被放在 `formatKeepMedia(...)` 右括号外而 Kotlin 语法失败；两条任务均未进入测试执行。
+- 已将命名参数移入 `formatKeepMedia(...)` 参数列表，保留 PPRule 专用首段缩进逻辑；现有 `HtmlFormatterTest` 覆盖首段缩进、注释边界、块分隔和锚点偏移。
+- 新 SHA 的第一层及 WebView E2E 结果必须以 Actions 实际报告为准；源码修复不代表测试通过。未访问停用服务器/外站，未修改原版 APK/DEX/原始数据或 workflow。

@@ -186,3 +186,10 @@
 - 匹配不会跨 p、标题或列表项边界；正常正文前后文本保留。新增源码回归覆盖内联拆分命中及跨段落不误删。
 - Biquge 无明确章节标记的语义混杂仍未解决；没有可靠正文身份基准/真实 DOM fixture 时不做语义猜测或删段。
 - Kotlin/JUnit、Gradle、Android/WebView 未运行；不触发 CI。
+
+
+## 2027-01-02｜第五类 #149：修复 PPRule formatter Kotlin 调用语法
+
+- 第一层 #664 与 WebView E2E #13 均在 `HtmlFormatter.kt:68` 因 `ensureLeadingParagraphIndent` 被放在 `formatKeepMedia(...)` 右括号外而 Kotlin 语法失败；两条任务均未进入测试执行。
+- 已将命名参数移入 `formatKeepMedia(...)` 参数列表，保留 PPRule 专用首段缩进逻辑；现有 `HtmlFormatterTest` 覆盖首段缩进、注释边界、块分隔和锚点偏移。
+- 新 SHA 的第一层及 WebView E2E 结果必须以 Actions 实际报告为准；源码修复不代表测试通过。未访问停用服务器/外站，未修改原版 APK/DEX/原始数据或 workflow。
