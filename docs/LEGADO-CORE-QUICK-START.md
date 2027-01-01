@@ -209,3 +209,5 @@
 - 新 SHA 需重新跑第一层并跟踪 WebView E2E；尚未验证通过，不把这轮改动记为 CI 通过。第二层八类验收未启动。
 
 - 追加修正回归夹具：跨书籍 image mutex 测试让两个不同路径的 owner 同时持锁；AnalyzeUrl 测试安装独立的 SharedJsScope runtime fixture；Rhino ajaxAll 计数改为线程安全集合；reader/local-book/PPRule 源码契约按当前生产实现验证，不以过期字符串格式误报缺陷。此批测试修订仍需新 SHA CI 实测。
+
+- #667 的 PPRule projection 根因已追到 parser 分支选择：安全 formatter 已剥除所有标签后，parseRenderedContent 进入 plain-text fallback，原 fallback 未按 Unicode 空白规范化。现已增加 plainTextToReadableContent，按 isWhitespace + Character.isSpaceChar 规范化全角缩进/空白行；pre 仍作为块边界，需新 SHA 第一层确认锚点偏移回归。

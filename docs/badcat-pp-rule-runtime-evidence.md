@@ -317,3 +317,6 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Unicode 空白投影仍由既有 isWhitespace + Character.isSpaceChar 处理；需在新 SHA 的单测结果中确认连续 br/空白段落是否仍失败。当前未宣称通过。
 
 - #147 回归断言校准：HtmlFormatter 图片 UrlOption 属性按 Jsoup 解码后的 src 值验证，避免把合法 HTML 属性转义（&quot;）误判为请求表达式丢失；原始请求表达式内容仍须完整保留。
+
+- #147 继续修复：当 PPRule formatter 已将 HTML 投影为纯文本时，Canvas parser 之前走仅替换 NBSP 的 fallback，绕过 HTML 分支的 Unicode 空白修剪。新增 plainTextToReadableContent，对纯文本投影按 Unicode 空白修剪并折叠空白行；目标是让 inline/块级段落都不把全角缩进写入正文。
+- WAP production-chain 的两个源码契约已按当前实现校准：身份规则失效后由 generatedRule=null/非空门禁阻止旧规则重新注入；章节目录门禁通过 snapshot?.chapters?.singleOrNull 精确确认 TOC 归属。没有放宽 Host/URL/TOC 安全条件。

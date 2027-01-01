@@ -462,7 +462,7 @@ class CssChapterContentParser {
             }
             htmlToReadableContent(content, baseUrl)
         } else {
-            ReadableChapterContent(content.replace('\u00a0', ' '), emptyList(), true, emptyList(), true, emptyList(), true)
+            plainTextToReadableContent(content)
         } ?: return EngineResult.Failure(
             EngineErrorCode.PARSE, "Pinned Legado chapter content could not be converted to readable text",
         )
@@ -480,6 +480,34 @@ class CssChapterContentParser {
             documentAnchors = readable.documentAnchors,
             documentAnchorsComplete = readable.documentAnchorsComplete,
         ))
+    }
+
+    /**
+     * PPRule's safe HTML formatter deliberately removes markup before this
+     * parser receives the projection. Normalize that plain-text projection by
+     * the same Unicode line-boundary rules as the HTML path; otherwise its
+     * full-width paragraph indents and whitespace-only break lines leak into
+     * the native chapter text.
+     */
+    private fun plainTextToReadableContent(content: String): ReadableChapterContent {
+        val output = StringBuilder()
+        var textLineCount = 0
+        content.replace('\u00a0', ' ').lineSequence().forEach { line ->
+            val leading = line.indexOfFirst {
+                !it.isWhitespace() && !java.lang.Character.isSpaceChar(it)
+            }.let { if (it < 0) line.length else it }
+            val trailing = line.indexOfLast {
+                !it.isWhitespace() && !java.lang.Character.isSpaceChar(it)
+            } + 1
+            if (trailing > leading) {
+                if (textLineCount > 0) output.append('\n')
+                output.append(line.substring(leading, trailing))
+                textLineCount++
+            }
+        }
+        return ReadableChapterContent(
+            output.toString(), emptyList(), true, emptyList(), true, emptyList(), true,
+        )
     }
 
     private fun htmlToReadableContent(html: String, baseUrl: String): ReadableChapterContent? = runCatching {

@@ -4017,3 +4017,5 @@ CSS profile / embedded stylesheet / inline style → native CSS gate → CSS cas
 - 本次改动需由新 SHA 的第一层 CI 复核；API28/API35 WebView E2E 仍独立跟踪。未触发第二层八类验收、未构建 APK、未访问停用服务器或修改原版 APK/原始数据。下一条第二类专属编号 467。
 
 - #466 后续回归契约校准：本地初始目录断言定位到 loadLocalInitial；重新选择/导入断言锁定 hasSameLocalBookCatalog 与 commitLocalBookImport 事务边界；归档预检必须早于最终 archiveCopyUri 发布，但允许先写私有 staging copy。图片缓存并发测试保持两个不同书籍 key 同时持锁，避免第二个协程在计数前结束而误测为共享锁。
+
+- #466 后续根因修正：PPRule formatter 已移除全部 HTML 标签时，Canvas parser 会进入 plain-text 分支；该分支此前只替换 NBSP，未剥除 formatter 加入的 U+3000 段首缩进和空白行。现 plain-text projection 与 HTML projection 共用等价的 Unicode 行边界规范化，折叠连续空白行并保留实际文本；现有 PPRule projection 回归覆盖该路径。
