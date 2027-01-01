@@ -1,3 +1,11 @@
+# 第五类专属编号160｜真实 Android WebView → PPRule → Canvas 端到端验收入口（2027-01-02）
+
+- 承接 #159 的真实 DOM 验收缺口。新增 BadcatWapWebViewEndToEndTest Android instrumentation：通过正式 WebViewActivity 加载本地 HTML fixture（loadDataWithBaseURL，不访问外网），等待真实 Android WebView DOM capture，执行详情页解析、书名/作者与目录候选生成、两个不同详情页同 Host 验证和持久化；随后打开两个不同章节 URL，验证正文 XPath 双页持久化、章节正文 session 保存及 BadcatWapReaderActivity Canvas 阅读器启动。测试使用随机隔离 Host，并在 finally 清理生成规则与会话。
+- 新增独立第五类手动验收工作流 .github/workflows/05-pprule-webview-e2e.yml，分别在 Android API 28 与 API 35 模拟器执行 instrumentation，并上传 Android test 报告。该工作流只允许 workflow_dispatch，不与第一层 JVM 或第二类两条手动验收工作流混跑。
+- 该测试是合成 DOM 的应用内 WebView 链路验收，不代表 #159 的25个公开小说网站已通过；真实站点逐站 fixture、延迟加载/分页/推荐污染等样本仍需在取得真实 DOM 后执行。
+- 本次提交只新增测试/独立手动 workflow/状态记录；未修改生产 PPRule 算法。当前 GitHub 工具没有 workflow_dispatch 写入操作，故本次不能启动该手动工作流；远程 Ubuntu 设备仍离线。instrumentation、Gradle、API28/35 尚未运行，状态 NOT RUN；不得记为通过。
+- 未访问停用服务器、未调用小说站点私有 API、未修改原版 APK/DEX/原始数据或第二类工作流。
+
 # 第五类专属编号159｜25个中文小说网站公开页面结构预检（2027-01-02）
 
 - 本轮按“20个主要中文小说站 + 5个小型/独立中文小说站”执行人工抽样；只手动打开所选站点首页、作品页、目录和少量章节，不做自动发现、BFS、批量外链遍历或站点爬虫。历史5个英文/葡语样本不再计入中文样本。
