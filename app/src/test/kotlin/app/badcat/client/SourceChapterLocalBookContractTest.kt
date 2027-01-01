@@ -198,4 +198,25 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun repeatedLocalImportsAndArchiveReplacementsCannotChangeAnExistingCatalog() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        assertTrue(shelf.contains("internal fun hasSameLocalBookCatalog("))
+        val import = shelf.substringAfter("private fun importOne(")
+            .substringBefore("private fun displayName(")
+        assertTrue(import.contains("if (existing != null)"))
+        assertTrue(import.contains("hasSameLocalBookCatalog(oldChapters, chapters)"))
+        val archive = shelf.substringAfter("private fun importArchive(")
+            .substringBefore("private fun sha256(")
+        assertTrue(archive.indexOf("validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)") <
+            archive.indexOf("persistLocalFileCopy("))
+        val validator = shelf.substringAfter("internal fun validateLocalArchiveEntryCatalog(")
+            .substringBefore("internal fun commitLocalBookImport(")
+        assertTrue(validator.contains("candidate.cacheLocalUri(Uri.fromFile(candidateFile))"))
+        assertTrue(validator.contains("hasSameLocalBookCatalog(oldChapters, parsed)"))
+        assertTrue(validator.contains("candidate.removeLocalUriCache()"))
+    }
+
+
 }

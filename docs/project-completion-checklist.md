@@ -4,6 +4,8 @@
 
 - 本地导入现将 Book/BookChapter 写入与持久 URI 映射置于同一 Room 事务失败边界；映射失败时回滚新书及目录或恢复既有书籍目录，并恢复此前持久 URI。新增新书/旧书两条 Android instrumentation 回归与源码契约，均未运行。Room 与 SharedPreferences 不是同一事务存储，不能宣称跨进程崩溃具备分布式原子性。
 
+- 重复导入/归档重导入先验证原目录身份，比较章节数量、URL、标题、卷标及字节范围；归档重导入在临时副本解析并验证后才原子替换持久文件，避免旧目录绑定新内容。新增 instrumentation，未运行。
+
 - 本地导入在 Room 事务内检查全局 name+author 唯一身份，若不同 bookUrl 已存在同名同作者书籍则拒绝导入，防止 DAO REPLACE 级联删除原目录/阅读进度；新增 Android instrumentation，未运行。
 
 - 压缩包导入将 Book origin/type、Book/BookChapter、持久本地 URI 与 archive URI 映射放在同一 Room 事务失败边界；映射失败回滚书籍/目录并恢复原本地 URI 与归档 URI。新增新书/既有书籍 Android instrumentation 与源码契约，均未运行；Room/SharedPreferences 跨介质崩溃原子性仍不保证。

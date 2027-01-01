@@ -3,6 +3,7 @@
 - #158 修复本地导入数据库/URI 映射半提交：Book/BookChapter DAO 与持久 URI 映射置于同一 Room 事务失败边界，映射失败回滚书籍/目录并恢复原 URI；新书、既有书籍回归 instrumentation 与源码契约已添加，NOT RUN。Room 与 SharedPreferences 跨介质断电/进程崩溃原子性仍不保证。
 - #158 EPUB 资源路径解码：章节图片相对路径与 getImage() 共用保留字面 + 的 URI 解码，避免 URLDecoder 将文件名加号误转为空格；新增加号、%2B 与 %20 单元回归源码，NOT RUN。UMD 当前只提供封面数据，章节图片资源接口返回 null，不宣称支持 UMD 正文内嵌图片；MOBI KF6/KF8 已通过 href 读取资源，但尚未完成 Canvas 端到端验证。
 - #158 SAF 授权生命周期：导入/重新选择失败时仅释放本次新取得的持久 READ grant，保留此前已存在的授权；ZIP/RAR/7Z 原始归档复制到应用私有 AtomicFile 后立即释放源 Provider 授权。新增 JVM lease 回归源码，NOT RUN。
+- #158 重复导入与归档重导入先验证章节目录身份（URL/标题/卷标/字节范围）；归档先预解析临时文件，验证后才原子替换持久文件，防止旧目录指向新内容。新增 instrumentation，NOT RUN。
 - #158 本地导入防止 name+author 唯一索引冲突时静默 REPLACE 原书：不同 bookUrl 的同名同作者导入会在事务内拒绝，保留原目录/进度；新增 instrumentation，NOT RUN。
 - #158 归档导入提交补齐：Book origin/type、Book/BookChapter、持久本地 URI 与 archive URI 映射现由同一 Room 事务失败边界提交；映射失败回滚书籍/目录并恢复两份旧 URI。新增新书/旧书 instrumentation，NOT RUN。
 - #158 归档导入补齐：ZIP/RAR/7Z 原始归档本体通过 AtomicFile 复制到应用私有持久目录，解压从私有副本读取，持久归档 URI 指向私有副本，不再依赖原始 SAF Provider 授权；新增中断替换保护 instrumentation 回归源码，NOT RUN。

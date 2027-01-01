@@ -13,6 +13,7 @@ import io.legado.app.data.entities.saveWithCover
 import io.legado.app.utils.externalFiles
 import app.badcat.client.ReadRecordCoverCache
 import app.badcat.client.commitLocalBookImport
+import app.badcat.client.hasSameLocalBookCatalog
 import java.io.File
 import splitties.init.appCtx
 import io.legado.app.utils.GSON
@@ -673,6 +674,34 @@ class LegadoAppDatabaseFacadeTest {
             candidate.removeLocalUriCache()
             candidate.clearPersistedLocalUri()
         }
+    }
+
+
+
+    @Test
+    fun localCatalogIdentityRequiresStableUrlsTitlesVolumesAndByteRanges() {
+        val bookUrl = "catalog-identity-" + System.nanoTime()
+        val original = listOf(
+            BookChapter(
+                url = "chapter-1", title = "Chapter 1", bookUrl = bookUrl, index = 0,
+                start = 10L, end = 100L,
+            ),
+            BookChapter(
+                url = "volume-1", title = "Volume 1", bookUrl = bookUrl, index = 1,
+                isVolume = true,
+            ),
+        )
+        assertTrue(hasSameLocalBookCatalog(original, original.map { it.copy() }))
+        assertTrue(!hasSameLocalBookCatalog(original, original.dropLast(1)))
+        assertTrue(!hasSameLocalBookCatalog(original, original.mapIndexed { index, chapter ->
+            if (index == 0) chapter.copy(url = "changed-url") else chapter
+        }))
+        assertTrue(!hasSameLocalBookCatalog(original, original.mapIndexed { index, chapter ->
+            if (index == 0) chapter.copy(end = 101L) else chapter
+        }))
+        assertTrue(!hasSameLocalBookCatalog(original, original.mapIndexed { index, chapter ->
+            if (index == 1) chapter.copy(isVolume = false) else chapter
+        }))
     }
 
 

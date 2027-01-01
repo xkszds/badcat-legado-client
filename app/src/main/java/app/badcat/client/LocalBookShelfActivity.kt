@@ -93,6 +93,43 @@ internal class LocalBookReadGrantLease(
  * The URI map is stored outside Room, so retain and restore its previous value if
  * either the map write or the enclosing Room transaction fails.
  */
+internal fun hasSameLocalBookCatalog(
+    oldChapters: List<BookChapter>,
+    freshChapters: List<BookChapter>,
+): Boolean = oldChapters.size == freshChapters.size &&
+    oldChapters.zip(freshChapters).all { (old, fresh) ->
+        old.bookUrl == fresh.bookUrl &&
+            old.index == fresh.index &&
+            old.url == fresh.url &&
+            old.title == fresh.title &&
+            old.isVolume == fresh.isVolume &&
+            old.start == fresh.start &&
+            old.end == fresh.end
+    }
+
+/**
+ * Validate a changed archive entry against the stored TOC before atomically replacing
+ * the persistent file path that an existing Book already references.
+ */
+internal fun validateLocalArchiveEntryCatalog(bookUrl: String, candidateFile: File) {
+    val existing = appDb.bookDao.getBook(bookUrl)?.takeIf { it.isLocal } ?: return
+    val oldChapters = appDb.bookChapterDao.getChapterList(bookUrl)
+    if (oldChapters.isEmpty()) return
+    val candidate = existing.copy()
+    LocalBook.clear(bookUrl)
+    candidate.cacheLocalUri(Uri.fromFile(candidateFile))
+    try {
+        val parsed = LocalBook.getChapterList(candidate)
+        parsed.forEach { it.bookUrl = bookUrl }
+        require(hasSameLocalBookCatalog(oldChapters, parsed)) {
+            "归档中的同一书籍目录已变化，为保护阅读进度和书签，未覆盖原文件"
+        }
+    } finally {
+        LocalBook.clear(bookUrl)
+        candidate.removeLocalUriCache()
+    }
+}
+
 internal fun commitLocalBookImport(
     book: Book,
     existing: Book?,
@@ -277,17 +314,7 @@ class LocalBookShelfActivity : Activity() {
             require(parsed.isNotEmpty()) { "所选文件没有可读取的章节" }
             parsed.forEach { it.bookUrl = bookUrl }
             if (oldChapters.isNotEmpty()) {
-                val sameCatalog = oldChapters.size == parsed.size &&
-                    oldChapters.zip(parsed).all { (old, fresh) ->
-                        old.bookUrl == fresh.bookUrl &&
-                            old.index == fresh.index &&
-                            old.url == fresh.url &&
-                            old.title == fresh.title &&
-                            old.isVolume == fresh.isVolume &&
-                            old.start == fresh.start &&
-                            old.end == fresh.end
-                    }
-                require(sameCatalog) {
+                require(hasSameLocalBookCatalog(oldChapters, parsed)) {
                     "所选文件目录与原书不一致，为保护阅读进度和书签，未替换文件位置"
                 }
             } else {
@@ -355,6 +382,8 @@ class LocalBookShelfActivity : Activity() {
             // Re-importing the same archive targets the same persistent book path.
             // Publish each extracted book atomically so an interrupted replacement
             // cannot truncate a file already referenced by an existing Book row.
+            val targetBookUri = Uri.fromFile(File(persistentRoot, source.name))
+            validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)
             val extractedBookUri = persistLocalFileCopy(
                 source.inputStream(),
                 persistentRoot,
@@ -423,6 +452,14 @@ class LocalBookShelfActivity : Activity() {
             val chapters = LocalBook.getChapterList(book)
             require(chapters.isNotEmpty()) { "文件没有可读取的章节" }
             chapters.forEach { it.bookUrl = book.bookUrl }
+            if (existing != null) {
+                val oldChapters = appDb.bookChapterDao.getChapterList(book.bookUrl)
+                if (oldChapters.isNotEmpty()) {
+                    require(hasSameLocalBookCatalog(oldChapters, chapters)) {
+                        "同一文件的目录已变化，为保护阅读进度和书签，未覆盖原目录"
+                    }
+                }
+            }
             book.totalChapterNum = chapters.size
             book.latestChapterTitle = chapters.lastOrNull { !it.isVolume }?.title
             if (book.durChapterIndex !in chapters.indices) book.durChapterIndex = 0
