@@ -5,6 +5,13 @@
 - 新增 formatter JVM 回归与 EPUB runtime instrumentation fixture 断言，均未运行。Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、CI、APK NOT RUN。
 - 外链 CSS 归档读取、递归 `@import`、`@font-face` 字体二进制加载仍未实现；不宣称 EPUB CSS/fonts 完整支持。未访问服务器/外部小说网站，未修改 workflow、原版 APK/DEX/原始数据。
 
+## 2027-01-02｜第五类 #159 25个中文小说网站公开页面结构预检（非App验收）
+
+- 人工抽样20个主要中文小说站与5个小型/独立中文站；仅手动打开页面，不运行自动探索器或批量爬虫。历史英文/葡语样本不再计入中文样本。
+- 主要站20个中13个首页文本可读、7个未取得可读首页文本；5个小站中4个首页/目录可读，有毒小说作品页不可访问。逐浪、毛豆、听雨、知途、浮光取得不同章节页面结构观察；溪马同篇分页、吾爱字书作者注记、七猫推荐混入、SFACG章节不可访问作为风险样本。
+- 外部网页文本视图不是应用 WebView 原始 DOM。未运行 BadcatWapRuleCandidateAnalyzer、未验证自动 PPRule 生成/持久化、阅读时净化或 Canvas 正文。App级站点通过数为0。
+- Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 Android WebView、CI、APK NOT RUN；未访问停用服务器、未修改生产代码或 workflow。
+
 # 第五类专属编号158｜本地书籍导入、Canvas 阅读与文件重定位（进行中，2027-01-02）
 
 - 本地目录或章节读取失败时，阅读器提供“重新选择文件”确认入口，并按原 bookUrl 打开 SAF 选择器；书架继续执行原文件名和目录身份校验，不自动将权限或解析错误归类为文件丢失。源码契约已添加，未运行。
