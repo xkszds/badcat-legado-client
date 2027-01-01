@@ -130,12 +130,51 @@ class ContentProcessor private constructor(
 
         fun get(book: Book) = get(book.name, book.origin)
 
+        @Synchronized
         fun get(bookName: String, bookOrigin: String): ContentProcessor {
             val key = bookName + bookOrigin
             processors[key]?.get()?.let { return it }
             val processor = ContentProcessor(bookName, bookOrigin)
+            // Publish before hydration so concurrent marker mutations can update this instance.
             processors[key] = WeakReference(processor)
+            processor.upRemoveSameTitle()
             return processor
+        }
+
+        private fun processorKey(book: Book): String = book.name + book.origin
+
+        fun clearRemoveSameTitleCache(book: Book) {
+            processors[processorKey(book)]?.get()?.removeSameTitleCache?.clear()
+        }
+
+        fun clearAllRemoveSameTitleCache() {
+            processors.values.forEach { it.get()?.removeSameTitleCache?.clear() }
+        }
+
+        fun replaceRemoveSameTitleCache(book: Book, fileNames: Collection<String>) {
+            processors[processorKey(book)]?.get()?.removeSameTitleCache?.apply {
+                clear()
+                addAll(fileNames)
+            }
+        }
+
+        /** Keep one shared processor correct when old/new book identities map to the same key. */
+        fun replaceRemoveSameTitleCaches(
+            oldBook: Book,
+            oldFileNames: Collection<String>,
+            newBook: Book,
+            newFileNames: Collection<String>,
+        ) {
+            val oldCache = processors[processorKey(oldBook)]?.get()?.removeSameTitleCache
+            val newCache = processors[processorKey(newBook)]?.get()?.removeSameTitleCache
+            if (oldCache != null && oldCache === newCache) {
+                oldCache.clear()
+                oldCache.addAll(oldFileNames)
+                oldCache.addAll(newFileNames)
+            } else {
+                oldCache?.apply { clear(); addAll(oldFileNames) }
+                newCache?.apply { clear(); addAll(newFileNames) }
+            }
         }
 
         fun upReplaceRules() {
@@ -145,11 +184,10 @@ class ContentProcessor private constructor(
 
     private val titleReplaceRules = CopyOnWriteArrayList<ReplaceRule>()
     private val contentReplaceRules = CopyOnWriteArrayList<ReplaceRule>()
-    val removeSameTitleCache = hashSetOf<String>()
+    val removeSameTitleCache = ConcurrentHashMap.newKeySet<String>()
 
     init {
         upReplaceRules()
-        upRemoveSameTitle()
     }
 
     fun upReplaceRules() {
@@ -161,10 +199,7 @@ class ContentProcessor private constructor(
 
     private fun upRemoveSameTitle() {
         val book = appDb.bookDao.getBookByOrigin(bookName, bookOrigin) ?: return
-        removeSameTitleCache.clear()
-        removeSameTitleCache.addAll(
-            BookHelp.getChapterFiles(book).filter { it.endsWith("nr") },
-        )
+        BookHelp.refreshRemoveSameTitleCache(book, removeSameTitleCache)
     }
 
     fun getTitleReplaceRules(): List<ReplaceRule> = titleReplaceRules

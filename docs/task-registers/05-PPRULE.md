@@ -1,3 +1,13 @@
+## 第五类专属编号153｜章节标题标记与正文缓存清理/迁移的锁顺序统一（2027-01-01）
+
+- 基于 main `b387e7f60cb415fe146fe5ba2b383f5dd8da2c1c`（#152）。继续审查 `ContentSaveFence` 与 BookHelp owner monitor 的跨资源锁顺序，发现章节重复标题 `.nr` marker 是同一 book_cache 目录中的独立写入路径：`setRemoveSameTitle` 直接 mkdir/create/delete，`removeSameTitle` 与 `getChapterFiles` 直接读取，均绕过 clear/migration 正在使用的 `contentSaveFence → BookHelp monitor` 顺序。
+- 风险：marker 写入可能在整书/全局 clear 或目录迁移后迟到重建旧目录；并发目录扫描可能把迁移前快照重新写入 ContentProcessor；clear 删除 marker 文件后，既有 `removeSameTitleCache` 仍保留旧 HashSet 项，继续影响正文去重。
+- 修复：marker 读/写/删除及章节文件列表统一走 `contentSaveFence.exclusive` 后进入 BookHelp owner monitor；marker 文件成功变更后同步更新已存在的 processor。ContentProcessor 改用并发 key set，并在实例发布后、通过同一锁顺序加载 marker 快照；避免构造期快照与并发 mutation 乱序。单书/global clear 更新内存 marker cache；迁移在成功或部分失败的 finally 中按源/目标实际文件刷新两侧 processor；同一 processor key 的旧/新书缓存使用两侧 marker union。
+- 新增 Android instrumentation 源码覆盖 marker 随目录迁移、单书清理及全局清理同步；新增 JVM 源码契约锁定 marker mutation、clear、migration 的锁顺序与快照刷新。测试未运行；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 WebView/Canvas 均 NOT RUN。
+- 未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据或项目总完成清单。下一编号154：继续审查 book_cache 目录内其他非正文/图片辅助文件写入与清理/迁移 fence 的覆盖情况。
+
+---
+
 ## 第五类专属编号152｜缓存迁移与图片解码的同步及发布可见性审查（2027-01-01）
 
 - 基于 main `29595ab6acb1bd3fb2911a2b5c508b758099e8f0`（#151）。沿 `BookHelp.updateCacheFolder`、`BookHelp.cacheLocalImage`、网络 `saveImage`、`BookCacheDirectoryMerger` 与 `ImageProvider.getImage` 核对锁顺序、generation 捕获/复核和最终文件可见性。

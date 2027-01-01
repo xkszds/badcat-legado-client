@@ -55,4 +55,76 @@ class ContentProcessorInstrumentedTest {
             BookHelp.clearCache(book)
         }
     }
+
+    @Test
+    fun sameTitleMarkerCacheFollowsFolderMigrationAndBookCacheClear() {
+        val suffix = System.nanoTime()
+        val oldBook = Book(
+            bookUrl = "marker-migration-old-$suffix",
+            name = "Old marker book $suffix",
+            author = "Author",
+            origin = "marker-source-$suffix",
+        )
+        val newBook = Book(
+            bookUrl = "marker-migration-new-$suffix",
+            name = "New marker book $suffix",
+            author = "Author",
+            origin = oldBook.origin,
+        )
+        val oldChapter = BookChapter(
+            url = "chapter-1",
+            title = "Chapter One",
+            bookUrl = oldBook.bookUrl,
+        )
+        val newChapter = oldChapter.copy(bookUrl = newBook.bookUrl)
+        val fileName = oldChapter.getFileName("nr")
+        val oldProcessor = ContentProcessor.get(oldBook)
+        val newProcessor = ContentProcessor.get(newBook)
+        try {
+            BookHelp.setRemoveSameTitle(oldBook, oldChapter, removeSameTitle = false)
+            assertTrue(oldProcessor.removeSameTitleCache.contains(fileName))
+
+            BookHelp.updateCacheFolder(oldBook, newBook)
+
+            assertFalse(BookHelp.removeSameTitle(newBook, newChapter))
+            assertTrue(newProcessor.removeSameTitleCache.contains(fileName))
+            assertFalse(oldProcessor.removeSameTitleCache.contains(fileName))
+
+            BookHelp.clearCache(newBook)
+            assertTrue(BookHelp.removeSameTitle(newBook, newChapter))
+            assertFalse(newProcessor.removeSameTitleCache.contains(fileName))
+        } finally {
+            BookHelp.clearCache(oldBook)
+            BookHelp.clearCache(newBook)
+        }
+    }
+
+    @Test
+    fun globalCacheClearDropsInMemoryDuplicateTitleMarkers() {
+        val suffix = System.nanoTime()
+        val book = Book(
+            bookUrl = "marker-global-clear-$suffix",
+            name = "Global marker $suffix",
+            author = "Author",
+            origin = "marker-source-$suffix",
+        )
+        val chapter = BookChapter(
+            url = "chapter-1",
+            title = "Chapter One",
+            bookUrl = book.bookUrl,
+        )
+        val processor = ContentProcessor.get(book)
+        val fileName = chapter.getFileName("nr")
+        try {
+            BookHelp.setRemoveSameTitle(book, chapter, removeSameTitle = false)
+            assertTrue(processor.removeSameTitleCache.contains(fileName))
+
+            BookHelp.clearCache()
+
+            assertTrue(BookHelp.removeSameTitle(book, chapter))
+            assertFalse(processor.removeSameTitleCache.contains(fileName))
+        } finally {
+            BookHelp.clearCache(book)
+        }
+    }
 }

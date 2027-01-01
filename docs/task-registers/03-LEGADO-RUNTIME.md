@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #153（2027-01-01）
+
+- #153 将章节重复标题 marker 的文件读写、目录列表和 ContentProcessor 内存快照纳入 `contentSaveFence → BookHelp owner monitor` 顺序；clear/migration 不再与 marker 写入/扫描交错。
+- ContentProcessor marker 集合改为并发 key set；单书/global clear 更新内存状态，目录迁移成功或部分失败后按源/目标实际 marker 文件刷新处理器缓存。
+- 新增 Android instrumentation 与 JVM 源码契约回归源码，均未运行；这是第三类 BookHelp cache owner 与第五类正文处理器之间的跨类别依赖修复。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #152（2027-01-01）
 
 - #152 静态审查 BookHelp 缓存目录迁移、cacheLocalImage/网络图片发布与 ImageProvider bitmap 解码的锁顺序：迁移在 BookHelp owner monitor 内推进源/目标 generation 并执行目录合并；本地/网络图片按最终绝对路径持锁，并在 owner monitor 内复核 snapshot 后发布；ImageProvider 的 bitmap identity 读取也经过 BookHelp monitor。

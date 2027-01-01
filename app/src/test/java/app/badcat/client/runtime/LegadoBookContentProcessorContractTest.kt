@@ -297,6 +297,34 @@ class LegadoBookContentProcessorContractTest {
         assertTrue(cache.contains("effectiveReplaceRules"))
     }
 
+    @Test
+    fun chapterMarkerFilesAndProcessorSnapshotsShareTheCacheFenceLockOrder() {
+        val bookHelp = projectFile("src/main/java/io/legado/app/help/book/BookHelp.kt").readText()
+        val setStart = bookHelp.indexOf("fun setRemoveSameTitle(")
+        val setEnd = bookHelp.indexOf("fun removeSameTitle(", setStart)
+        val markerMutation = bookHelp.substring(setStart, setEnd)
+        assertTrue(markerMutation.indexOf("contentSaveFence.exclusive") >= 0)
+        assertTrue(markerMutation.indexOf("contentSaveFence.exclusive") < markerMutation.indexOf("synchronized(this)"))
+        assertTrue(markerMutation.indexOf("ContentProcessor.get(book)") < markerMutation.indexOf("contentSaveFence.exclusive"))
+
+        val clearStart = bookHelp.indexOf("fun clearCache(book: Book)")
+        val clearEnd = bookHelp.indexOf("@Throws", clearStart)
+        val bookClear = bookHelp.substring(clearStart, clearEnd)
+        assertTrue(bookClear.contains("contentSaveFence.exclusive"))
+        assertTrue(bookClear.contains("ContentProcessor.replaceRemoveSameTitleCache"))
+
+        val migrationStart = bookHelp.indexOf("fun updateCacheFolder(")
+        val migrationEnd = bookHelp.indexOf("fun getChapterFiles(", migrationStart)
+        val migration = bookHelp.substring(migrationStart, migrationEnd)
+        assertTrue(migration.contains("contentSaveFence.exclusive"))
+        assertTrue(migration.contains("finally"))
+        assertTrue(migration.contains("ContentProcessor.replaceRemoveSameTitleCaches"))
+
+        val processor = projectFile("src/main/java/io/legado/app/help/book/ContentProcessor.kt").readText()
+        assertTrue(processor.contains("ConcurrentHashMap.newKeySet<String>()"))
+        assertTrue(processor.contains("BookHelp.refreshRemoveSameTitleCache(book, removeSameTitleCache)"))
+    }
+
     private fun projectFile(path: String): File {
         return listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
             ?: error("Missing project file: $path")

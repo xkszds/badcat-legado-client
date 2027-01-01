@@ -242,6 +242,7 @@ object BookHelp {
                 imageCacheFence.invalidateAll()
                 contentSaveFence.invalidateAll(clearFileNames = true)
                 File(downloadDir, cacheFolderName).deleteRecursively()
+                ContentProcessor.clearAllRemoveSameTitleCache()
             }
         }
     }
@@ -252,6 +253,10 @@ object BookHelp {
                 imageCacheFence.invalidateBook(book.getFolderName())
                 contentSaveFence.invalidateBook(book.bookUrl, clearFileNames = true)
                 bookFolder(book.getFolderName()).deleteRecursively()
+                ContentProcessor.replaceRemoveSameTitleCache(
+                    book,
+                    getChapterFilesLocked(book).filter { it.endsWith("nr") },
+                )
             }
         }
     }
@@ -303,14 +308,44 @@ object BookHelp {
                 imageCacheFence.invalidateBook(oldFolderName)
                 imageCacheFence.invalidateBook(newFolderName)
                 contentSaveFence.invalidateBook(oldBook.bookUrl)
-                BookCacheDirectoryMerger.merge(oldFolder, newFolder)
+                try {
+                    BookCacheDirectoryMerger.merge(oldFolder, newFolder)
+                } finally {
+                    // A failed recursive merge may have moved only some marker files.
+                    // Refresh both live processors from the actual source/target folders.
+                    val oldMarkers = getChapterFilesLocked(oldBook).filter { it.endsWith("nr") }
+                    val newMarkers = getChapterFilesLocked(newBook).filter { it.endsWith("nr") }
+                    ContentProcessor.replaceRemoveSameTitleCaches(
+                        oldBook,
+                        oldMarkers,
+                        newBook,
+                        newMarkers,
+                    )
+                }
             }
         }
     }
 
-    fun getChapterFiles(book: Book): HashSet<String> {
+    fun getChapterFiles(book: Book): HashSet<String> =
+        contentSaveFence.exclusive {
+            synchronized(this) {
+                getChapterFilesLocked(book)
+            }
+        }
+
+    private fun getChapterFilesLocked(book: Book): HashSet<String> {
         if (book.isLocalTxt) return hashSetOf()
         return bookFolder(book.getFolderName()).list()?.toHashSet() ?: hashSetOf()
+    }
+
+    /** Refresh a processor snapshot while serialized with cache clear, migration and marker writes. */
+    internal fun refreshRemoveSameTitleCache(book: Book, target: MutableSet<String>) {
+        contentSaveFence.exclusive {
+            synchronized(this) {
+                target.clear()
+                target.addAll(getChapterFilesLocked(book).filter { it.endsWith("nr") })
+            }
+        }
     }
 
     fun hasContent(book: Book, chapter: BookChapter): Boolean {
@@ -679,21 +714,40 @@ object BookHelp {
 
     fun setRemoveSameTitle(book: Book, chapter: BookChapter, removeSameTitle: Boolean) {
         if (!belongsToBook(book, chapter)) return
+        // Resolve/create the processor before taking BookHelp's locks: processor hydration
+        // itself reads the marker snapshot under the same content-fence -> owner-monitor order.
+        val processor = ContentProcessor.get(book)
         val fileName = chapter.getFileName("nr")
-        val marker = File(bookFolder(book.getFolderName()), fileName)
-        if (removeSameTitle) {
-            ContentProcessor.get(book).removeSameTitleCache.remove(fileName)
-            marker.delete()
-        } else {
-            marker.parentFile?.mkdirs()
-            if (!marker.exists()) marker.createNewFile()
-            ContentProcessor.get(book).removeSameTitleCache.add(fileName)
+        contentSaveFence.exclusive {
+            synchronized(this) {
+                val marker = File(bookFolder(book.getFolderName()), fileName)
+                if (removeSameTitle) {
+                    if (marker.exists() && !marker.delete()) {
+                        throw IOException("Cannot remove duplicate-title marker: " + marker.name)
+                    }
+                    processor.removeSameTitleCache.remove(fileName)
+                } else {
+                    val parent = marker.parentFile
+                    if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                        throw IOException("Cannot create duplicate-title marker directory")
+                    }
+                    if (!marker.exists() && !marker.createNewFile() && !marker.exists()) {
+                        throw IOException("Cannot create duplicate-title marker: " + marker.name)
+                    }
+                    processor.removeSameTitleCache.add(fileName)
+                }
+            }
         }
     }
 
-    fun removeSameTitle(book: Book, chapter: BookChapter): Boolean =
-        belongsToBook(book, chapter) &&
-            !File(bookFolder(book.getFolderName()), chapter.getFileName("nr")).exists()
+    fun removeSameTitle(book: Book, chapter: BookChapter): Boolean {
+        if (!belongsToBook(book, chapter)) return false
+        return contentSaveFence.exclusive {
+            synchronized(this) {
+                !File(bookFolder(book.getFolderName()), chapter.getFileName("nr")).exists()
+            }
+        }
+    }
 
     private fun belongsToBook(book: Book, chapter: BookChapter): Boolean =
         chapter.bookUrl == book.bookUrl
