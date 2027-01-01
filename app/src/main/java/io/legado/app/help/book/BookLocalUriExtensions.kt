@@ -1,6 +1,7 @@
 package io.legado.app.help.book
 
 import io.legado.app.utils.find
+import io.legado.app.utils.list
 import android.net.Uri
 import androidx.core.net.toUri
 import io.legado.app.constant.BookType
@@ -37,6 +38,59 @@ val Book.isMobi: Boolean
 val Book.isArchive: Boolean
     get() = type and BookType.archive > 0
 
+
+private data class LocalBookFileSearch(
+    val matches: List<FileDoc>,
+    val searchIncomplete: Boolean,
+)
+
+/**
+ * Search only within the same bounded depth/folder budget as the pinned Legado lookup,
+ * but retain enough results to distinguish a unique file from an ambiguous basename.
+ * A truncated traversal is not proof of uniqueness and therefore fails closed.
+ */
+private fun FileDoc.findUniqueLocalBookFile(name: String): Uri? {
+    val matches = ArrayList<FileDoc>(2)
+    var visitedFolders = 0
+    var searchIncomplete = false
+
+    fun visit(folder: FileDoc, remainingDepth: Int) {
+        if (matches.size >= 2 || searchIncomplete) return
+        if (visitedFolders >= 100) {
+            searchIncomplete = true
+            return
+        }
+        visitedFolders++
+
+        val children = folder.list() ?: run {
+            searchIncomplete = true
+            return
+        }
+        children.forEach { child ->
+            if (!child.isDir && child.name == name) {
+                matches += child
+                if (matches.size >= 2) return
+            }
+        }
+        if (remainingDepth > 0) {
+            children.filter { it.isDir }.forEach { child ->
+                visit(child, remainingDepth - 1)
+                if (matches.size >= 2 || searchIncomplete) return
+            }
+        }
+    }
+
+    visit(this, remainingDepth = 5)
+    val result = LocalBookFileSearch(matches, searchIncomplete)
+    if (result.matches.size > 1) {
+        throw NoStackTraceException("找到多个同名本地书籍文件，无法确定原文件，请重新选择书籍文件")
+    }
+    if (result.searchIncomplete) {
+        throw NoStackTraceException("本地书籍目录超出安全扫描范围，无法确认文件唯一性，请重新选择书籍文件")
+    }
+    return result.matches.singleOrNull()?.uri
+}
+
 /**
  * Resolve the current local-file URI without changing the persistent Book identity.
  * If the stored URI/path is stale, search the configured SAF storage and import roots
@@ -61,9 +115,9 @@ fun Book.getLocalUri(): Uri {
         if (!treeFileDoc.exists()) {
             appCtx.toastOnUi("书籍保存目录失效，请重新设置！")
         } else {
-            treeFileDoc.find(originName, 5, 100)?.let { fileDoc ->
-                cacheLocalUri(fileDoc.uri)
-                return fileDoc.uri
+            treeFileDoc.findUniqueLocalBookFile(originName)?.let { foundUri ->
+                cacheLocalUri(foundUri)
+                return foundUri
             }
         }
     }
@@ -75,9 +129,9 @@ fun Book.getLocalUri(): Uri {
             Uri.fromFile(File(importBookDir))
         }
         val treeFileDoc = FileDoc.fromUri(treeUri, true)
-        treeFileDoc.find(originName, 5, 100)?.let { fileDoc ->
-            cacheLocalUri(fileDoc.uri)
-            return fileDoc.uri
+        treeFileDoc.findUniqueLocalBookFile(originName)?.let { foundUri ->
+            cacheLocalUri(foundUri)
+            return foundUri
         }
     }
 

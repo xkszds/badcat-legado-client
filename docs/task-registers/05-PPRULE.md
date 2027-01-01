@@ -1,3 +1,13 @@
+## 第五类专属编号157｜本地书籍 URI 回退查找的同名文件歧义保护（2027-01-02）
+
+- 基于 main `12238b922603c04e4eadbb6dd3c47e21ee5f215a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 证据：`Book.getLocalUri()` 先验证持久 `bookUrl` URI/path；失效后依次在 `defaultBookTreeUri`、`importBookPath` 调用 `FileDoc.find(originName, depth=5, maxFinds=100)`。固定上游 `FileDoc.find` 在当前目录先比较 basename，随后深度优先递归并立即返回第一个匹配项；`Book.bookUrl` 才是书籍持久主键，`originName` 不是唯一键。多个子目录存在同名文件时，回退可能把书籍 A 静默解析为书籍 B，随后正文/EPUB/PDF 等读取链均会使用错误文件。
+- 修复：新增本地 URI 专用有界唯一匹配搜索，只匹配文件项，保留上游深度5与100个目录访问预算；收集到两个 basename 匹配即明确拒绝。若预算耗尽但尚未证明唯一，也 fail-closed，避免把部分扫描误当作唯一性证明。若唯一匹配则缓存运行时 URI；若无匹配则保留原有 default-root 优先、import-root 后备和最终原始 URI 行为。默认目录与导入目录的先后优先级不变；不把两根目录中的副本合并比较，以免改变上游 root 优先语义。
+- 回归源码：在 `BookLocalUriInstrumentedTest` 增加默认目录重复 basename 拒绝、导入目录重复 basename 拒绝、默认目录唯一命中仍优先于导入目录多个副本三个用例。测试未运行；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 SAF provider 同名双文件均 NOT RUN。
+- 边界：直接有效的持久 URI 仍优先返回，不触发回退扫描；不改变 `bookUrl`、Room schema、`originName`、章节/书签关联或固定上游 `FileDoc.find` 的其他调用（例如 archive lookup）。本轮仅保护 `Book.getLocalUri()` 本地书籍恢复链。若同名歧义发生，提示用户重新选择文件，不猜测文件大小/修改时间或书名作者来做不可靠匹配。
+- 未访问服务器/外部小说网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据或项目总完成清单。下一编号158：审查本地文件恢复失败/歧义异常在 TXT、EPUB、PDF、MOBI 与压缩书籍各入口的呈现和错误恢复路径，确保用户能重新定位文件且不会静默回退到错误内容。
+
+---
 ## 第五类专属编号156｜EPUB 同名文件缓存身份冲突与旧缓存兼容边界（2027-01-02）
 
 - 基于 main `ad40672b23b4fd8d976945cc75ae43616e3f3cfe`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

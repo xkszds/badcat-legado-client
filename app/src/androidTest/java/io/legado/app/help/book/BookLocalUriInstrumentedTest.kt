@@ -82,6 +82,102 @@ class BookLocalUriInstrumentedTest {
     }
 
     @Test
+    fun staleBookUrlWithDuplicateBasenamesInDefaultRootFailsClosed() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDefault = AppConfig.defaultBookTreeUri
+        val oldImport = AppConfig.importBookPath
+        val root = File(context.cacheDir, "ambiguous-default-" + System.nanoTime())
+        val first = File(root, "first").apply { mkdirs() }
+        val second = File(root, "second").apply { mkdirs() }
+        File(first, "duplicate.txt").writeText("first book")
+        File(second, "duplicate.txt").writeText("second book")
+        val stale = File(root, "missing/duplicate.txt")
+        val book = localBook(Uri.fromFile(stale).toString(), "duplicate.txt")
+        try {
+            AppConfig.defaultBookTreeUri = Uri.fromFile(root).toString()
+            AppConfig.importBookPath = null
+            var rejected = false
+            try {
+                book.getLocalUri()
+            } catch (error: NoStackTraceException) {
+                rejected = error.message?.contains("多个同名") == true
+            }
+            assertTrue("ambiguous default-root matches must not select an arbitrary file", rejected)
+        } finally {
+            book.removeLocalUriCache()
+            AppConfig.defaultBookTreeUri = oldDefault
+            AppConfig.importBookPath = oldImport
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun staleBookUrlWithDuplicateBasenamesInImportRootFailsClosed() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDefault = AppConfig.defaultBookTreeUri
+        val oldImport = AppConfig.importBookPath
+        val root = File(context.cacheDir, "ambiguous-import-" + System.nanoTime())
+        val first = File(root, "first").apply { mkdirs() }
+        val second = File(root, "second").apply { mkdirs() }
+        File(first, "duplicate.txt").writeText("first book")
+        File(second, "duplicate.txt").writeText("second book")
+        val stale = File(root, "missing/duplicate.txt")
+        val book = localBook(Uri.fromFile(stale).toString(), "duplicate.txt")
+        try {
+            AppConfig.defaultBookTreeUri = null
+            AppConfig.importBookPath = root.absolutePath
+            var rejected = false
+            try {
+                book.getLocalUri()
+            } catch (error: NoStackTraceException) {
+                rejected = error.message?.contains("多个同名") == true
+            }
+            assertTrue("ambiguous import-root matches must not select an arbitrary file", rejected)
+        } finally {
+            book.removeLocalUriCache()
+            AppConfig.defaultBookTreeUri = oldDefault
+            AppConfig.importBookPath = oldImport
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun uniqueDefaultRootMatchKeepsPrecedenceOverImportRoot() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDefault = AppConfig.defaultBookTreeUri
+        val oldImport = AppConfig.importBookPath
+        val defaultRoot = File(context.cacheDir, "default-priority-" + System.nanoTime())
+        val importRoot = File(context.cacheDir, "import-priority-" + System.nanoTime())
+        val defaultFile = File(defaultRoot, "nested/priority.txt").apply {
+            parentFile?.mkdirs()
+            writeText("default copy")
+        }
+        val importFileA = File(importRoot, "a/priority.txt").apply {
+            parentFile?.mkdirs()
+            writeText("import copy A")
+        }
+        val importFileB = File(importRoot, "b/priority.txt").apply {
+            parentFile?.mkdirs()
+            writeText("import copy B")
+        }
+        val book = localBook(
+            Uri.fromFile(File(context.cacheDir, "missing-priority.txt")).toString(),
+            "priority.txt",
+        )
+        try {
+            AppConfig.defaultBookTreeUri = Uri.fromFile(defaultRoot).toString()
+            AppConfig.importBookPath = importRoot.absolutePath
+            assertEquals(Uri.fromFile(defaultFile), book.getLocalUri())
+        } finally {
+            book.removeLocalUriCache()
+            AppConfig.defaultBookTreeUri = oldDefault
+            AppConfig.importBookPath = oldImport
+            defaultRoot.deleteRecursively()
+            importRoot.deleteRecursively()
+        }
+    }
+
+    @Test
     fun localFileTypePredicatesAndNonLocalGuardMatchPinnedIdentity() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val txt = File(context.cacheDir, "type-" + System.nanoTime() + ".txt")

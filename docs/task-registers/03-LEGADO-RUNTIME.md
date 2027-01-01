@@ -1,3 +1,10 @@
+### 跨类别依赖索引｜第五类 PPRule #157（2027-01-02）
+
+- #157 保护 `Book.getLocalUri()` 的本地源文件恢复：失效持久 URI 后，默认保存目录与导入目录的 basename 搜索改为有界唯一匹配；同根多匹配或搜索预算耗尽时 fail-closed，避免跨书籍误读。
+- 保留 default root 优先、import root 后备、深度5/最多100目录预算及运行时 URI 缓存；不修改固定上游 `FileDoc.find` 的其他调用。新增 Android instrumentation 源码，NOT RUN。
+- 此为第五类 EPUB 本地源链与第三类本地文件/Legado Book 模型服务的跨类别依赖保护。
+
+---
 ### 跨类别依赖索引｜第五类 PPRule #156（2027-01-02）
 
 - #156 将 content-URI EPUB 归档缓存键从非唯一 `originName` 改为 `SHA-256(bookUrl)`；同名但不同本地书籍身份不再共享缓存文件，失效清理也按相同身份键保留。
