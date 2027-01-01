@@ -5678,7 +5678,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 preferBitmapResolver = true,
                             )
                         } else {
-                            pageReaderView.setImageBitmapResolver(resolver = { source, widthPx, heightPx ->
+                            val localArchiveImageResources = models.book.isLocal &&
+                                models.book.originName.substringAfterLast('.', "").lowercase() in
+                                setOf("epub", "mobi", "azw", "azw3", "umd")
+                            pageReaderView.setImageBitmapResolver(
+                                resolver = { source, widthPx, heightPx ->
                                 if (LegadoPageDataImage.isDataImage(source)) {
                                     LegadoPageDataImage.decode(source, widthPx, heightPx)
                                 } else if (io.legado.app.utils.SvgUtils.isInlineSvgSource(source)) {
@@ -5697,7 +5701,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 }
                                 ImageProvider.getImage(models.book, source, widthPx, heightPx)
                                 }
-                            })
+                            },
+                                preferBitmapResolver = localArchiveImageResources,
+                            )
                         }
                     }
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(

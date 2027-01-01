@@ -752,4 +752,18 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(glideRequest > directFallback)
     }
 
+
+    @Test
+    fun localArchiveImagesPreferTheBookScopedResolverInsteadOfGlideNetworkLoading() {
+        val activity = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val setup = activity.substringAfter("val localArchiveImageResources = models.book.isLocal")
+            .substringBefore("if (nativePageAnimationSupported) pageReaderView.submitChapter")
+        assertTrue(setup.contains("models.book.originName.substringAfterLast('.', \"\").lowercase()"))
+        assertTrue(setup.contains("setOf(\"epub\", \"mobi\", \"azw\", \"azw3\", \"umd\")"))
+        assertTrue(setup.contains("preferBitmapResolver = localArchiveImageResources"))
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(view.contains("(preferImageBitmapResolver && imageBitmapResolver != null)"))
+    }
+
+
 }
