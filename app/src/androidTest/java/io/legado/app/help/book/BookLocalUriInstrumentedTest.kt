@@ -426,6 +426,46 @@ class BookLocalUriInstrumentedTest {
         charset = "UTF-8",
     )
     @Test
+    fun interruptedLocalBookRestoreKeepsPreviouslyReadableFileAndSuccessfulRestoreReplacesIt() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDefault = AppConfig.defaultBookTreeUri
+        val root = File(context.cacheDir, "atomic-book-restore-${System.nanoTime()}").apply { mkdirs() }
+        val target = File(root, "same-book.txt")
+        target.writeText("previous complete book")
+        try {
+            AppConfig.defaultBookTreeUri = Uri.fromFile(root).toString()
+            val brokenInput = object : java.io.InputStream() {
+                private var delivered = false
+                override fun read(): Int {
+                    if (!delivered) {
+                        delivered = true
+                        return 'x'.code
+                    }
+                    throw java.io.IOException("simulated interrupted restore")
+                }
+            }
+            var failed = false
+            try {
+                LocalBook.saveBookFile(brokenInput, target.name)
+            } catch (_: java.io.IOException) {
+                failed = true
+            }
+            assertTrue("interrupted restore must fail", failed)
+            assertEquals("previous complete book", target.readText())
+
+            val published = LocalBook.saveBookFile(
+                java.io.ByteArrayInputStream("replacement complete book".toByteArray()),
+                target.name,
+            )
+            assertEquals(Uri.fromFile(target), published)
+            assertEquals("replacement complete book", target.readText())
+        } finally {
+            AppConfig.defaultBookTreeUri = oldDefault
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun privateArchiveCopyIsAtomicAndCanReplaceAnEarlierCopy() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val root = File(context.cacheDir, "private-archive-copy-" + System.nanoTime())

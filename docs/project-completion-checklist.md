@@ -2413,3 +2413,11 @@
 - 静态追踪 WAP DOM 正文选择链：contentRule XPath 由 XPathRuleEvaluator 返回节点集合，BadcatPpRuleEvaluator 当前只消费首个节点；既有回归覆盖重复选择器时不拼接后续节点。
 - 原版 DEX 证据目前只确认 novel transContent 走独立 XPath evaluator，尚未证明多节点结果消费策略。保留现状，不将未证实的 first-match 解释为原版兼容，也不贸然合并/拒绝多节点。
 - quick-start 审查基线同步到 #130 SHA。仅静态审查和文档登记；Kotlin/JUnit、Gradle、Android/WebView 未运行；不改变运行时验收状态。
+
+
+## 2027-01-02｜第五类 #158 归档恢复写入原子性（实现记录，非验收结论）
+
+- 复核 `LocalBook.restoreArchiveBookFile → saveBookFile`，发现恢复写入原有私有/文件系统目标时直接使用 `FileOutputStream`，对 SAF content tree 则直接打开现有 DocumentFile 输出流；若复制中断，可能截断书架正在引用的唯一完整文件。
+- 本地文件系统目标改用 `AtomicFile` 完整发布；SAF 目标先写入同目录唯一临时文档，再将旧目标重命名为备份、将临时文档发布为正式文件，发布失败时尝试恢复旧目标。若 Provider 不支持安全重命名，失败关闭，不直接覆盖旧文件。
+- 新增 Android instrumentation 回归：模拟源流中途 IOException，断言旧文件内容完整保留；再验证完整恢复成功替换。此测试尚未运行；SAF Provider 重命名行为仍需真实设备/Provider 验收。
+- 本轮不改变 archive 唯一匹配、bookUrl、URI 映射、阅读进度/书签身份或恢复来源优先级。

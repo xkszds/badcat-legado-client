@@ -20,6 +20,7 @@ import io.legado.app.help.book.cacheLocalUri
 import io.legado.app.help.book.persistLocalUri
 import io.legado.app.exception.NoStackTraceException
 import androidx.documentfile.provider.DocumentFile
+import androidx.core.util.AtomicFile
 import androidx.core.net.toUri
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -206,30 +207,108 @@ object LocalBook {
     }
 
     internal fun saveBookFile(inputStream: InputStream, fileName: String): Uri {
+        require(fileName.isNotBlank() && fileName == File(fileName).name &&
+            fileName != "." && fileName != ".."
+        ) { "书籍文件名无效" }
         inputStream.use { source ->
             val rootValue = AppConfig.defaultBookTreeUri
             if (rootValue.isNullOrBlank()) {
                 val privateRoot = File(appCtx.filesDir, "local_books").apply { mkdirs() }
                 val target = prepareLocalBookOutputFile(privateRoot, fileName)
-                FileOutputStream(target).use { output -> source.copyTo(output) }
+                writeLocalBookFileAtomically(target, source)
                 return Uri.fromFile(target)
             }
             val rootUri = rootValue.toUri()
             if (rootUri.isContentScheme()) {
                 val tree = DocumentFile.fromTreeUri(appCtx, rootUri)
                     ?: throw SecurityException("无法访问书籍保存目录")
-                val target = tree.findFile(fileName)
-                    ?: tree.createFile(FileUtils.getMimeType(fileName), fileName)
-                    ?: throw SecurityException("请重新设置书籍保存位置\\nPermission Denial")
-                appCtx.contentResolver.openOutputStream(target.uri)?.use { output ->
-                    source.copyTo(output)
-                } ?: throw IOException("无法写入恢复的书籍文件")
-                return target.uri
+                return writeDocumentBookFileAtomically(tree, fileName, source)
             }
             val root = File(rootUri.path ?: throw FileNotFoundException("书籍保存目录路径为空"))
             val target = prepareLocalBookOutputFile(root, fileName)
-            FileOutputStream(target).use { output -> source.copyTo(output) }
+            writeLocalBookFileAtomically(target, source)
             return Uri.fromFile(target)
+        }
+    }
+
+    /**
+     * Publish a complete local replacement through AtomicFile. A failed restore must
+     * never truncate the only readable copy already referenced by a Book row.
+     */
+    private fun writeLocalBookFileAtomically(target: File, source: InputStream) {
+        val atomic = AtomicFile(target)
+        var output: FileOutputStream? = null
+        try {
+            output = atomic.startWrite()
+            source.copyTo(output!!)
+            atomic.finishWrite(output!!)
+            output = null
+        } catch (error: Throwable) {
+            output?.let(atomic::failWrite)
+            throw error
+        }
+    }
+
+    /**
+     * SAF providers do not expose AtomicFile. Stage a sibling document first, then use
+     * provider rename operations to swap it into place. If replacement is unsupported,
+     * leave the previous document untouched and report the limitation.
+     */
+    private fun writeDocumentBookFileAtomically(
+        tree: DocumentFile,
+        fileName: String,
+        source: InputStream,
+    ): Uri {
+        val suffix = System.nanoTime().toString(16)
+        val temporaryName = ".$fileName.restore-$suffix.tmp"
+        val backupName = ".$fileName.restore-$suffix.bak"
+        val temporary = tree.createFile("application/octet-stream", temporaryName)
+            ?: throw IOException("无法创建恢复临时文件")
+        var backupMoved = false
+        try {
+            appCtx.contentResolver.openOutputStream(temporary.uri, "w")?.use { output ->
+                source.copyTo(output)
+                output.flush()
+            } ?: throw IOException("无法写入恢复临时文件")
+
+            val existing = tree.findFile(fileName)
+            if (existing != null) {
+                if (!existing.isFile) throw IOException("恢复目标不是文件：$fileName")
+                if (!existing.renameTo(backupName)) {
+                    throw IOException("文件提供方不支持安全替换，原文件保持不变")
+                }
+                backupMoved = true
+            }
+
+            if (!temporary.renameTo(fileName)) {
+                if (backupMoved) {
+                    val backup = tree.findFile(backupName)
+                    if (backup == null || !backup.renameTo(fileName)) {
+                        throw IOException("新文件发布失败，旧文件仍保留在备份：$backupName")
+                    }
+                    backupMoved = false
+                }
+                throw IOException("文件提供方无法发布恢复文件，原文件已保留")
+            }
+
+            val published = tree.findFile(fileName)
+                ?: throw IOException("文件提供方已执行重命名，但无法重新定位恢复文件")
+            if (backupMoved) {
+                tree.findFile(backupName)?.delete()
+                backupMoved = false
+            }
+            return published.uri
+        } catch (error: Throwable) {
+            if (backupMoved) {
+                val backup = tree.findFile(backupName)
+                val current = tree.findFile(fileName)
+                if (current == null && backup?.renameTo(fileName) == true) {
+                    backupMoved = false
+                }
+            }
+            throw error
+        } finally {
+            tree.findFile(temporaryName)?.delete()
         }
     }
 
