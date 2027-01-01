@@ -1,3 +1,11 @@
+# 第五类专属编号170｜补齐归档 staging 契约中的字面量转义（2027-01-02）
+
+- #169 提交后的复核发现 `SourceChapterLocalBookContractTest` 还有一处 `finallyBlock.contains("local_book_archive_staging/$archiveKey")` 未转义；此前同一文件的首处已修正，但 Kotlin `String.replace` 只替换首个匹配。该处会再次被 Kotlin 当成测试变量引用。
+- 将 finally 清理断言中的 `$archiveKey` 转义为字面量 `\$archiveKey`，与生产源码文本匹配意图一致；再检查全文件 `$` 使用点，剩余的 `BookType.localTag`、`${source.name}` 及两个 `$archiveKey` 均为显式转义的待匹配源码片段。
+- #169 的其余修复保留。第一层 #169 对应 run 已排队/可能即将启动，仍不取消；本次额外修复会自动触发最新 SHA 的第一层，按各自 SHA 区分结果，不将旧 SHA 的失败误判为新代码结果。
+- 不删除或跳过测试、不降低断言；不修改生产代码、workflow、第二层验收或原版 APK/DEX/数据。
+
+---
 # 第五类专属编号169｜第一层 app JVM 测试源码编译修复（2027-01-02）
 
 - 第一层 run #657 的 `:integration-contract:test` 与固定 Rhino artifact/source integrity 步骤均成功；随后 `:app:compileDebugUnitTestKotlin` 失败，日志给出 7 处 Kotlin 测试源码错误，尚未进入 app JVM unit tests。

@@ -1,3 +1,9 @@
+## 2027-01-02｜第五类 #170 补齐第二处 archiveKey 字面量转义（实现记录，非验收结论）
+
+- #169 后复核发现 finally 清理断言中的第二处 `$archiveKey` 仍会被 Kotlin 解释为变量，现补转义；已检查该测试文件其余 `$` 用法。
+- #169 SHA 的第一层运行保留不取消；本提交产生的最新 SHA 将自动触发第一层，结果必须按 SHA 区分。
+- 保留全部测试和断言；不代表编译/测试已通过。未访问停用服务器、未修改原版 APK/DEX/原始数据。
+
 ## 2027-01-02｜第五类 #169 修复第一层 app JVM 测试编译错误（实现记录，非验收结论）
 
 - 第一层 #657 的 integration-contract 与 Rhino 固定资产校验成功；app JVM test compile 报 7 处测试源码错误：`$it章` 字符串插值、`assertFalse` import 缺失、源码契约的 `${source.name}` / `$archiveKey` 被测试源码自身插值。

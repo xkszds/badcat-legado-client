@@ -1,5 +1,6 @@
 # 第五类当前执行摘要（2027-01-02）
-- #169 修复第一层 #657 暴露的 app JVM 测试编译错误：章节 fixture 的 `$it章` 插值改为 `${it}章`；`SourceChapterLocalBookContractTest` 补 `assertFalse` import，并转义用于匹配生产源码的 `${source.name}`、`$archiveKey` 字面量。未删除或跳过任何测试；新提交将自动重跑第一层。
+- #170 补齐 #169 的最后一个 Kotlin test compile 字面量转义：`finallyBlock` 清理断言中第二处 `$archiveKey` 改为 `\$archiveKey`。已检查该文件所有 `$` 用法，源码文本匹配项均显式转义。#169 SHA 的第一层运行按原状态保留；#170 新 SHA 自动触发最新第一层验证。
+- #169 修复第一层 #657 暴露的 app JVM 测试编译错误：章节 fixture 的 `$it章` 插值改为 `${it}章`；`SourceChapterLocalBookContractTest` 补 `assertFalse` import，并转义用于匹配生产源码的 `${source.name}`、`$archiveKey` 字面量。未删除或跳过任何测试；#170 补齐遗漏的第二处转义。
 - #168 修正 #167 的 workflow YAML 层级错误：#167 的 `env` 曾被放入 `with` 参数映射，导致新 run #7 在 job 创建前失败（无 jobs），未验证 TCG。现 API28/35 两个 step 均按 `uses → env → with` 正确分层，`ANDROID_I_WANT_MY_TCG: "yes"` 与原有 emulator action inputs 同级；新 run #8 pending，等待旧 #6 退出。
 - #167 的目标仍是让 API28/35 在 GitHub Runner 上使用 TCG 软件模拟；不能将 YAML 解析成功等同 emulator boot 或真实 WebView instrumentation 通过。
 - 同 SHA `e0e4ce1` 的第一层 #657：`:integration-contract:test` 与固定 Rhino 校验成功，`:app:compileDebugUnitTestKotlin` 因本条修复的测试源码编译错误失败；未进入 app JVM unit tests。
