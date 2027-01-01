@@ -36,6 +36,7 @@ import io.legado.app.utils.inputStream
 import splitties.init.appCtx
 import java.io.File
 import java.io.InputStream
+import java.util.UUID
 
 /**
  * Local-book reader dispatch. The reader implementations are kept separate so each format
@@ -55,6 +56,30 @@ internal fun isMissingLocalBookFile(
             error.message?.contains(FileNotFoundException::class.java.name) == true
     } else {
         !localFileExists
+    }
+}
+
+
+/**
+ * Run one local-book archive restore in a private extraction directory.
+ *
+ * ArchiveUtils' pinned default cache is keyed only by archive filename. Different
+ * same-name archives can therefore share extraction paths, and the archive writer
+ * may reuse existing files. A per-call directory prevents cross-book races and stale
+ * trailing bytes; cleanup is unconditional.
+ */
+internal fun <T> withLocalArchiveRestoreStaging(
+    cacheDir: File,
+    restore: (File) -> T,
+): T {
+    val stagingRoot = File(cacheDir, "badcat_local_archive_restore/${UUID.randomUUID()}")
+    if (!stagingRoot.mkdirs()) {
+        throw IOException("无法创建本地归档恢复临时目录")
+    }
+    return try {
+        restore(stagingRoot)
+    } finally {
+        stagingRoot.deleteRecursively()
     }
 }
 
@@ -188,21 +213,24 @@ object LocalBook {
     }
     internal fun restoreArchiveBookFile(book: Book, archiveUri: Uri) {
         val archiveFile = FileDoc.fromUri(archiveUri, false)
-        val matches = ArchiveUtils.deCompress(
-            archiveFile,
-            filter = { entry ->
-                File(entry).name == book.originName
-            },
-        ).toList()
-        val extracted = when (matches.size) {
-            0 -> throw NoStackTraceException("压缩包中未找到书籍文件：${book.originName}")
-            1 -> matches.single()
-            else -> throw NoStackTraceException(
-                "压缩包中存在多个匹配的书籍文件：${book.originName}，无法安全恢复，请重新选择文件"
-            )
+        val restoredUri = withLocalArchiveRestoreStaging(appCtx.cacheDir) { stagingRoot ->
+            val matches = ArchiveUtils.deCompress(
+                archiveFile,
+                stagingRoot.absolutePath,
+                filter = { entry ->
+                    File(entry).name == book.originName
+                },
+            ).toList()
+            val extracted = when (matches.size) {
+                0 -> throw NoStackTraceException("压缩包中未找到书籍文件：${book.originName}")
+                1 -> matches.single()
+                else -> throw NoStackTraceException(
+                    "压缩包中存在多个匹配的书籍文件：${book.originName}，无法安全恢复，请重新选择文件"
+                )
+            }
+            clear(book.bookUrl)
+            saveBookFile(FileInputStream(extracted), book.originName)
         }
-        clear(book.bookUrl)
-        val restoredUri = saveBookFile(FileInputStream(extracted), book.originName)
         book.persistLocalUri(restoredUri)
     }
 

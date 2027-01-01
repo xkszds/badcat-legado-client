@@ -345,4 +345,20 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archiveRecoveryUsesPerCallExtractionDirectoryAndAlwaysCleansIt() {
+        val source = File("src/main/java/io/legado/app/model/localBook/LocalBook.kt").readText()
+        val restore = source.substringAfter("internal fun restoreArchiveBookFile(")
+            .substringBefore("internal fun saveBookFile(")
+        assertTrue(restore.contains("withLocalArchiveRestoreStaging(appCtx.cacheDir)"))
+        assertTrue(restore.contains("ArchiveUtils.deCompress("))
+        assertTrue(restore.contains("stagingRoot.absolutePath"))
+        val staging = source.substringAfter("internal fun <T> withLocalArchiveRestoreStaging(")
+            .substringBefore("object LocalBook")
+        assertTrue(staging.contains("UUID.randomUUID()"))
+        assertTrue(staging.contains("finally"))
+        assertTrue(staging.contains("stagingRoot.deleteRecursively()"))
+    }
+
 }

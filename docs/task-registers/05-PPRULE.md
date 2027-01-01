@@ -1,5 +1,8 @@
 ## 第五类专属编号158｜本地书籍失效恢复与错误呈现（进行中，2027-01-02）
 
+- 继续审查归档恢复链：固定上游 `ArchiveUtils.deCompress` 默认将解压目录按 archive filename 放入共享 `ArchiveTemp`；`LibArchiveUtils.unArchive` 对已存在目标文件复用路径写入，不能把共享目录视为每次恢复的干净输出。不同归档同名或并发恢复时可能互相覆盖/读取残留内容。修复仅作用于本地书籍恢复入口：每次调用创建 UUID 隔离 staging，显式传入 `ArchiveUtils.deCompress`，无论成功/异常都在 `finally` 删除；不修改固定上游通用 ArchiveUtils 行为。
+- 新增 JVM 回归覆盖相同归档文件名的嵌套并发恢复目录隔离与成功/失败清理，并新增生产链源码契约；测试源码 NOT RUN。
+
 - 本轮基于 main `50b401ae668340c62895c4e9b0efb4b0eb4c43c5` 继续审查 SAF 授权生命周期：原导入/重新选择在校验和解析前调用 `takePersistableUriPermission`，若文件名/目录/Provider/DAO 校验失败，新授权没有释放；ZIP/RAR/7Z 原始归档已复制到应用私有目录，后续恢复只使用私有副本，却仍永久保留原始 SAF 授权。
 - 新增 `LocalBookReadGrantLease`：先识别 URI 是否已有持久读取授权；失败时只释放本次新取得的 READ grant，原有授权不受影响；成功写入书籍记录及 URI 映射后保留授权。归档源授权在原始归档 AtomicFile 私有副本发布完成后立即释放，因为书籍记录只引用私有副本。
 - 新增 JVM 回归覆盖新授权失败释放、既有授权不释放、成功提交后保留；测试源码已添加，NOT RUN。未运行 Kotlin/JUnit、Gradle、Android instrumentation/API28/API35 或真实 SAF Provider 验收。

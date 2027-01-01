@@ -24,6 +24,10 @@
 - 重复导入映射已补：`importOne()` 在 Book/BookChapter DAO 提交成功后持久化本次 URI，避免旧 reselect 映射在重启后覆盖本次成功导入；新增源码契约回归源码。
 - 新增持久 URI 映射、归档 URI、私有恢复及 SAF 授权 lease 回归源码；未运行 Kotlin/JUnit、Gradle、Android instrumentation、API 28/35 或真实 SAF provider；未触发 CI、未修改 workflow、未构建 APK；未访问服务器，未修改原版 APK/DEX/原始数据。
 
+## 2027-01-02｜第五类 #158 归档恢复解压目录隔离（实现记录）
+
+- 本地归档恢复不再复用按压缩包文件名共享的默认 `ArchiveTemp`。每次恢复使用独立 cache staging 目录，避免不同同名归档或并发恢复共用解压文件；成功、失败和取消路径均清理本次目录。固定上游 `ArchiveUtils` 的通用默认行为保持不变。
+
 ## 2027-01-02｜第五类 #158 重复导入的持久 URI 映射提交（实现记录，非验收结论）
 
 - 复核普通重复导入路径发现：`importOne()` 会更新 Book/BookChapter DAO 和 runtime URI cache，但未更新 SHA-256(bookUrl) 持久映射。若同一书籍先经“重新选择文件”将映射指向替代文件，再重新导入原 content URI，当前会话使用原 URI，重启后却仍使用旧替代映射。
