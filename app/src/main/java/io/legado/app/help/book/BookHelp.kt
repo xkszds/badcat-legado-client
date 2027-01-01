@@ -303,17 +303,7 @@ object BookHelp {
     }
 
     @Throws(IOException::class, FileNotFoundException::class)
-    fun getBookPFD(book: Book): ParcelFileDescriptor? {
-        val uri = book.getLocalUri()
-        return if (uri.isContentScheme()) {
-            appCtx.contentResolver.openFileDescriptor(uri, "r")
-        } else {
-            ParcelFileDescriptor.open(
-                File(uri.path ?: throw FileNotFoundException("本地书籍文件路径为空")),
-                ParcelFileDescriptor.MODE_READ_ONLY,
-            )
-        }
-    }
+    fun getBookPFD(book: Book): ParcelFileDescriptor? = LocalBook.getBookPFD(book)
 
     fun updateCacheFolder(oldBook: Book, newBook: Book) {
         contentSaveFence.exclusive {
