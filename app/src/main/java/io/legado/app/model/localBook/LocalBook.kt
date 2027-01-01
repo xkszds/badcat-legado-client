@@ -17,6 +17,7 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.help.book.removeLocalUriCache
 import io.legado.app.help.book.getArchiveUri
 import io.legado.app.help.book.cacheLocalUri
+import io.legado.app.help.book.persistLocalUri
 import io.legado.app.exception.NoStackTraceException
 import androidx.documentfile.provider.DocumentFile
 import androidx.core.net.toUri
@@ -201,7 +202,7 @@ object LocalBook {
         }
         clear(book.bookUrl)
         val restoredUri = saveBookFile(FileInputStream(extracted), book.originName)
-        book.cacheLocalUri(restoredUri)
+        book.persistLocalUri(restoredUri)
     }
 
     internal fun saveBookFile(inputStream: InputStream, fileName: String): Uri {
