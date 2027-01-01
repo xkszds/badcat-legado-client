@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #156 修复 EPUB 物化缓存身份碰撞：原 `downloadDir/epub/<originName>` 会让不同 SAF URI/本地书籍只因同名文件而共用 ZIP；书籍主键是 `bookUrl`，数据库只对 `name+author` 做唯一约束，并不保证 `originName` 唯一。现在以 `SHA-256(bookUrl)` 作为独立缓存文件名，清理保留集合也按同一身份键计算；旧 basename 缓存不做猜测式迁移，启动清理后由当前源文件重新物化。新增相同 basename、不同 URI 的缓存身份回归源码，NOT RUN。
 - #155 闭合 content-URI EPUB 归档缓存生命周期：`getEpubFile` 与失效清理共用进程级 owner 锁，替换通过 `AtomicFile` 完整发布；启动时依据当前书架 EPUB `originName` 清除孤儿归档。新增 Android instrumentation 回归覆盖失败替换保留旧文件、孤儿清理及 owner 锁互斥；未运行。固定上游 `clearInvalidCache` 会清理 epub 目录，当前 fork 原先缺少对应入口；本轮只补 EPUB 清理，不扩展到上游其他缓存/临时文件清理。
 - #154 完成 `book_cache` 非正文/图片辅助文件与 fence 覆盖审查：正文由 `ContentSaveFence + AtomicFile` 管理，图片由 `ImageCacheFence`、按路径锁及 `AtomicFile` 管理，`.nr` marker 已在 #153 纳入 fence；`.reversed` 只有删除点，没有生产写入者；目录合并递归覆盖所有文件。未发现其他 per-book 辅助文件生产写入路径，因此无生产代码改动、无新增测试。确认同级 `downloadDir/epub` 属独立缓存，转 #155 审查。
 

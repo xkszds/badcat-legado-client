@@ -2,6 +2,7 @@ package io.legado.app.help.book
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.legado.app.data.entities.Book
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -26,17 +27,27 @@ class EpubArchiveCacheInstrumentedTest {
 
     @Test
     fun differentLocalBookUrisWithTheSameOriginNameHaveDifferentCacheFiles() {
-        val firstBookUrl = "content://provider-a/document/42"
-        val secondBookUrl = "content://provider-b/document/42"
+        val first = Book(
+            bookUrl = "content://provider-a/document/42",
+            originName = "shared.epub",
+            name = "First EPUB",
+            author = "Author A",
+        )
+        val second = Book(
+            bookUrl = "content://provider-b/document/42",
+            originName = "shared.epub",
+            name = "Second EPUB",
+            author = "Author B",
+        )
+        assertEquals(first.originName, second.originName)
         assertEquals(
-            EpubArchiveCache.cacheFileName(firstBookUrl),
-            EpubArchiveCache.cacheFileName(firstBookUrl),
+            EpubArchiveCache.cacheFileName(first.bookUrl),
+            EpubArchiveCache.cacheFileName(first.bookUrl),
         )
         assertFalse(
-            EpubArchiveCache.cacheFileName(firstBookUrl) ==
-                EpubArchiveCache.cacheFileName(secondBookUrl),
+            EpubArchiveCache.cacheFileName(first.bookUrl) ==
+                EpubArchiveCache.cacheFileName(second.bookUrl),
         )
-        assertTrue(EpubArchiveCache.cacheFileName(firstBookUrl).endsWith(".epub"))
     }
 
     @Test
