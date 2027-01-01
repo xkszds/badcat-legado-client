@@ -4,6 +4,8 @@
 
 - 本地导入现将 Book/BookChapter 写入与持久 URI 映射置于同一 Room 事务失败边界；映射失败时回滚新书及目录或恢复既有书籍目录，并恢复此前持久 URI。新增新书/旧书两条 Android instrumentation 回归与源码契约，均未运行。Room 与 SharedPreferences 不是同一事务存储，不能宣称跨进程崩溃具备分布式原子性。
 
+- 压缩包导入将 Book origin/type、Book/BookChapter、持久本地 URI 与 archive URI 映射放在同一 Room 事务失败边界；映射失败回滚书籍/目录并恢复原本地 URI 与归档 URI。新增新书/既有书籍 Android instrumentation 与源码契约，均未运行；Room/SharedPreferences 跨介质崩溃原子性仍不保证。
+
 - EPUB 图片资源路径现通过统一解码函数保留字面 +，同时正确解码 %2B 与 %20；新增 JVM 单元回归源码，未运行。UMD getImage() 当前明确返回 null，UMD 数据模型仅暴露封面数据，不能宣称支持章节内嵌图片；MOBI KF6/KF8 有资源 href 读取实现，但仍需 Canvas 实际格式验证。#158 继续保持进行中。
 
 - 第二类专属编号 #1914：本地目录/正文复用现有 Canvas reader pipeline；不恢复正文 WebView fallback。源码调用链已接通，编译与设备验收未运行。详情见 `docs/task-registers/02-READER-1914.md`。
