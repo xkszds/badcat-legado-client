@@ -203,3 +203,6 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Pinned upstream `HtmlFormatter` uses a narrow wrap-tag set (div/p/br/hr/hN/article/dd/dl). The ordinary formatter retains that exact behavior.
 - The Badcat PPRule-safe fragment path now uses a separate block-boundary set for list items, definition lists, table rows/cells, and common semantic block elements before stripping those tags. This prevents adjacent list/cell/blockquote/section text from collapsing together before Canvas text parsing.
 - Regression source covers list items, table cells, semantic blocks, and unchanged ordinary formatter list behavior. Kotlin/JUnit, Gradle, Android, and real WebView/Canvas remain NOT RUN.
+### #135 follow-up correction
+
+- The initial #135 implementation added the safe block-regex parameter but left the replacement expression bound to the legacy global regex. Follow-up correction switches the expression to the passed `blockWrapRegex`, making the PPRule-specific set effective. Regression source remains unexecuted.

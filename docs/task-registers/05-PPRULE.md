@@ -2,7 +2,7 @@
 
 - 基于 main `fb537fd3fc5c10664fa29e150f849a625b335ffa`（#134），并对照固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9` 的 HtmlFormatter。上游 wrapHtmlRegex 只为 div/p/br/hr/hN/article/dd/dl 添加换行；本项目原有普通 formatter 继承此行为。
 - 缺口：Badcat 安全 PPRule 片段在交给 Canvas `CssChapterContentParser` 前先经 `HtmlFormatter.formatKeepImgAndSafeAnchors`。此前列表 `li`、表格 `td/th`、blockquote、section 等标签随后被剥除，却未转换成换行，可能把相邻列表项/单元格/语义块正文粘连。下游 HTML→文本解析已无法识别这些原标签。
-- 修复：为 `formatKeepImgAndSafeAnchors` 增加独立的 PPRule 安全块边界集合，覆盖列表、定义列表、表格行/单元格、section/main/header/footer/nav/aside/figure/blockquote/pre 等常见块元素；只在此安全片段路径中把块标签投影为换行。普通 `format`、`formatIntro`、`formatKeepImg` 继续使用固定上游原始换行集合，不改变既有通用格式化语义。
+- 修复：为 `formatKeepImgAndSafeAnchors` 增加独立的 PPRule 安全块边界集合，覆盖列表、定义列表、表格行/单元格、section/main/header/footer/nav/aside/figure/blockquote/pre 等常见块元素；只在此安全片段路径中把块标签投影为换行。普通 `format`、`formatIntro`、`formatKeepImg` 继续使用固定上游原始换行集合，不改变既有通用格式化语义。提交后复核 diff 时发现 `formatText` 实际替换表达式仍误引用旧 `wrapHtmlRegex`，自定义集合未生效；随后的修正提交将该表达式改为传入的 `blockWrapRegex`，使新增回归断言真正覆盖生产路径。
 - 新增回归源码覆盖连续 li、td 单元格、blockquote/section 相邻块；另加普通 formatter 列表标签仍按原行为剥除且不新增换行的保护测试。
 - 本修复仅属于第五类 PPRule→Canvas 输入投影边界，不接管 Canvas 页面分页/排版职责；Web/WAP DOM 链与 Legado JS/raw-response 链仍独立。未新增站点探索、请求/同章分页、VIP/登录绕过；未访问服务器或外部小说网站。
 - 仅源码静态审查与回归源码新增；未执行 Kotlin/JUnit、Gradle、Android 构建或真实 WebView→PPRule→Canvas。不得登记为运行时通过。未触发 CI、未修改 workflow、未修改原版 APK/DEX/原始数据；未修改项目总完成清单验收状态。

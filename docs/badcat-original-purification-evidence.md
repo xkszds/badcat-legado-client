@@ -585,3 +585,6 @@ The Android runtime and source integration are implemented but have not yet been
 - 固定上游 Legado `HtmlFormatter` 的 wrap 集合只有 div/p/br/hr/hN/article/dd/dl；普通 formatter 保持这一兼容行为。PPRule 安全片段随后交给 Canvas HTML→文本解析，若 li/td/th/blockquote/section 等标签先被剥除且不插入分隔符，列表项、表格单元格或语义块内容可能直接粘连。
 - 仅对 `formatKeepImgAndSafeAnchors` 增加独立安全块标签集合，在移除标签前转换为换行；覆盖列表/定义列表/表格结构与常见语义块。普通 `format`、`formatIntro`、`formatKeepImg` 仍使用原上游 wrap 集合。
 - 回归源码覆盖列表项、表格单元格、blockquote/section 边界，并保护普通 formatter 的旧列表标签行为。未执行 Kotlin/JUnit、Gradle、Android 或真实 WebView/Canvas。
+### #135 follow-up correction
+
+- Post-commit diff review caught that `formatText` still referenced the legacy `wrapHtmlRegex` instead of its new `blockWrapRegex` parameter, so the new safe-only boundary set was not yet active despite the added tests. The follow-up correction changes the replacement to use the supplied parameter; the regression tests now exercise the effective path. This was corrected in source before reporting completion; runtime tests remain unrun.
