@@ -9,6 +9,7 @@ import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
+import io.legado.app.model.localBook.isMissingLocalBookFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,6 +19,74 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class BookLocalUriInstrumentedTest {
+
+    @Test
+    fun contentUriPermissionAndCancellationFailuresNeverTriggerBasenameRecovery() {
+        assertFalse(
+            isMissingLocalBookFile(
+                isContentUri = true,
+                localFileExists = false,
+                error = SecurityException("persisted SAF permission was revoked"),
+            )
+        )
+        assertFalse(
+            isMissingLocalBookFile(
+                isContentUri = true,
+                localFileExists = false,
+                error = java.util.concurrent.CancellationException("cancelled"),
+            )
+        )
+        assertFalse(
+            isMissingLocalBookFile(
+                isContentUri = true,
+                localFileExists = false,
+                error = java.io.IOException("provider temporarily unavailable"),
+            )
+        )
+        assertTrue(
+            isMissingLocalBookFile(
+                isContentUri = true,
+                localFileExists = false,
+                error = java.io.FileNotFoundException("document was deleted"),
+            )
+        )
+        assertTrue(
+            isMissingLocalBookFile(
+                isContentUri = true,
+                localFileExists = false,
+                error = NoStackTraceException("未获取到文件"),
+            )
+        )
+    }
+
+    @Test
+    fun unresolvedStaleUriIsNotCachedAndCanBeRediscoveredLater() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDefault = AppConfig.defaultBookTreeUri
+        val oldImport = AppConfig.importBookPath
+        val root = File(context.cacheDir, "late-relocation-${System.nanoTime()}")
+        val stale = File(root, "old/late-book.txt")
+        val actual = File(root, "new/late-book.txt")
+        val book = localBook(stale.absolutePath, actual.name)
+        try {
+            AppConfig.defaultBookTreeUri = Uri.fromFile(root).toString()
+            AppConfig.importBookPath = null
+            assertEquals(Uri.fromFile(stale), book.getLocalUri())
+
+            actual.parentFile?.mkdirs()
+            actual.writeText("book restored later")
+            assertEquals(
+                "a stale unresolved URI must not pin future lookups",
+                Uri.fromFile(actual),
+                book.getLocalUri(),
+            )
+        } finally {
+            book.removeLocalUriCache()
+            AppConfig.defaultBookTreeUri = oldDefault
+            AppConfig.importBookPath = oldImport
+            root.deleteRecursively()
+        }
+    }
 
     @Test
     fun directLocalFileUriAndRuntimeCacheKeepPersistentBookIdentity() {

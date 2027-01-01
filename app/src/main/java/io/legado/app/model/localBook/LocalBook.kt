@@ -47,6 +47,8 @@ internal fun isMissingLocalBookFile(
     if (error is SecurityException || error is CancellationException) return false
     return if (isContentUri) {
         error is FileNotFoundException ||
+            error is NoStackTraceException &&
+            error.message in setOf("未获取到文件", "文件不存在") ||
             error is IllegalArgumentException &&
             error.message?.contains(FileNotFoundException::class.java.name) == true
     } else {

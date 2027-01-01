@@ -1,3 +1,11 @@
+# 第五类专属编号158｜本地书籍 URI 失效分类与迟到文件重新发现补充（2027-01-02）
+
+- 继续审查 #158 的实际 URI 探测调用链，并对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` 的 `Book.getLocalUri`、`Uri.inputStream` 与 `LocalBook.getBookInputStream`。发现 fork 的 `getLocalUri` 快速探测直接使用 `.getOrNull()`，会把 SAF `SecurityException`、取消及 Provider 临时 I/O 故障一并当成 URI 不存在，随后按非唯一文件名回退；这可能把另一本同名书误关联。
+- 修复为仅在明确文件缺失时进入配置目录唯一匹配；权限撤销、取消和其他 Provider 故障原样传播。content URI 的空 InputStream / 空 PFD 显式转换为 `FileNotFoundException`，不再以 NPE 模糊表示缺失。未找到替代文件时不缓存旧 URI，后续调用仍可重新扫描并发现迟到/移动文件。
+- 增加 instrumentation 回归源码覆盖权限/取消/Provider 错误分类及旧 URI 未缓存后的迟到文件重新发现；与此前 #158 的 PFD 重新定位、压缩包歧义和失败正文缓存回归合并追踪。此条为实现记录，不是测试通过或运行时验收结论。
+
+---
+
 # 第五类专属编号132｜XPath 非元素结果 HTML 投影转义（2027-01-01）
 
 - 修复 WAP 正文 XPath 选中 text()/标量时，原始 asString() 被后续 Jsoup fragment parser 当作 HTML 再解析的注入/误呈现风险：非 Element 结果先以 TextNode 序列化转义；Element 仍输出 outerHtml。

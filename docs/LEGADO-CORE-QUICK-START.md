@@ -1,5 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
-- #158 修复本地文件恢复链的首批缺口：EPUB/MOBI 的 BookHelp 描述符入口委托 LocalBook 统一恢复；PDF 也复用该入口；stream/PFD 失效后清缓存并重新运行配置目录唯一定位，压缩包本身和包内成员均按唯一/精确 basename 匹配；读取异常不再伪装成正文，避免 EPUB read-through cache 污染。新增 PFD 重新定位、重复压缩包拒绝和 EPUB 失败不缓存 Android instrumentation 源码，NOT RUN。用户主动重新选择文件的 UI/状态保留链仍待闭环，#158 未完成。
+- #158 修复本地文件恢复链首批缺口：EPUB/MOBI 的 BookHelp 描述符入口委托 LocalBook，PDF 复用该入口；stream/PFD 失效后重新按配置目录唯一定位，压缩包与包内成员唯一/精确匹配；读取失败不再伪装正文，避免 EPUB 正文缓存污染。追加修复 SAF 权限撤销/Provider 暂时故障被误判为文件丢失并按 basename 误匹配的问题：只有明确缺失才允许回退，取消/权限/其他 Provider 错误原样传播；未解决的旧 URI 不再缓存，后续调用可重新发现移动后的文件；URI helper 将空流/空 PFD 明确映射为 FileNotFoundException。新增 PFD 重新定位、重复压缩包、失败正文不缓存、权限/取消分类及迟到文件重新发现 instrumentation 源码，NOT RUN。用户主动 SAF 重新选择入口与阅读状态保留仍待闭环，#158 未完成。
 - #157 修复本地书籍 URI 回退查找的同名误匹配：默认书籍目录/导入目录仍按原顺序优先，但每个被查询目录需在固定深度5、最多100个目录预算内确认唯一文件；出现两个同名文件或扫描不完整时明确拒绝，不再静默打开第一个错误文件。新增默认目录、导入目录重复 basename 拒绝及默认目录优先级 Android instrumentation 源码，NOT RUN。
 - #156 修复 EPUB 物化缓存身份碰撞：原 `downloadDir/epub/<originName>` 会让不同 SAF URI/本地书籍只因同名文件而共用 ZIP；书籍主键是 `bookUrl`，数据库只对 `name+author` 做唯一约束，并不保证 `originName` 唯一。现在以 `SHA-256(bookUrl)` 作为独立缓存文件名，清理保留集合也按同一身份键计算；旧 basename 缓存不做猜测式迁移，启动清理后由当前源文件重新物化。新增相同 basename、不同 URI 的缓存身份回归源码，NOT RUN。
 - #155 闭合 content-URI EPUB 归档缓存生命周期：`getEpubFile` 与失效清理共用进程级 owner 锁，替换通过 `AtomicFile` 完整发布；启动时依据当前书架 EPUB `originName` 清除孤儿归档。新增 Android instrumentation 回归覆盖失败替换保留旧文件、孤儿清理及 owner 锁互斥；未运行。固定上游 `clearInvalidCache` 会清理 epub 目录，当前 fork 原先缺少对应入口；本轮只补 EPUB 清理，不扩展到上游其他缓存/临时文件清理。
@@ -12,7 +12,7 @@
 
 
 - #150 修复缓存目录递归合并的复制回退可恢复性：当同卷 rename 失败时，原实现直接 copyTo 最终目标；若复制中断留下部分目标文件，下一次重试会把该残缺目标误认为有效冲突并删除完整源文件。现改为同目录临时文件复制，完整复制后再 rename 发布；失败清理临时文件并保留源文件，递归子项沿用同一策略。新增 JVM 回归模拟半途复制异常、确认目标不存在/源完整保留，并验证重试成功。测试 NOT RUN；未触发 CI。
-- 唯一开发主线：`main`；当前任务 #157 基于 main `12238b922603c04e4eadbb6dd3c47e21ee5f215a`。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#157 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。
+- 唯一开发主线：`main`；当前任务 #158 基于 main `b4f57d4892820233f16c5ae6d2738e4a5593f591`。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#157 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。

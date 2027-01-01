@@ -10,6 +10,8 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.FileDoc
 import io.legado.app.utils.exists
 import io.legado.app.utils.inputStream
+import io.legado.app.utils.isContentScheme
+import io.legado.app.model.localBook.isMissingLocalBookFile
 import io.legado.app.utils.isUri
 import io.legado.app.utils.toastOnUi
 import splitties.init.appCtx
@@ -103,10 +105,22 @@ fun Book.getLocalUri(): Uri {
     localUriCache[bookUrl]?.let { return it }
 
     val uri = if (bookUrl.isUri()) bookUrl.toUri() else Uri.fromFile(File(bookUrl))
-    uri.inputStream(appCtx).getOrNull()?.use {
+    val originalRead = uri.inputStream(appCtx)
+    val originalStream = originalRead.getOrNull()
+    if (originalStream != null) {
+        originalStream.use { }
         cacheLocalUri(uri)
-    }?.let {
         return uri
+    }
+    val originalReadError = originalRead.exceptionOrNull()
+        ?: NoStackTraceException("未获取到文件")
+    if (!isMissingLocalBookFile(
+            isContentUri = uri.isContentScheme(),
+            localFileExists = uri.path?.let(::File)?.exists() == true,
+            error = originalReadError,
+        )
+    ) {
+        throw originalReadError
     }
 
     val defaultBookDir = AppConfig.defaultBookTreeUri
@@ -137,7 +151,8 @@ fun Book.getLocalUri(): Uri {
         }
     }
 
-    cacheLocalUri(uri)
+    // Do not cache an unresolved stale URI: a later call must be able to discover
+    // a file that has since been restored or moved into a configured root.
     return uri
 }
 

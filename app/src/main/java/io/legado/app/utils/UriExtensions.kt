@@ -16,6 +16,7 @@ import splitties.init.appCtx
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.FileNotFoundException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.charset.Charset
@@ -96,8 +97,9 @@ fun Uri.inputStream(context: Context): Result<InputStream> {
         try {
             if (isContentScheme()) {
                 DocumentFile.fromSingleUri(context, uri)
-                    ?: throw NoStackTraceException("未获取到文件")
-                return@runCatching context.contentResolver.openInputStream(uri)!!
+                    ?: throw FileNotFoundException("文件不存在：$uri")
+                return@runCatching context.contentResolver.openInputStream(uri)
+                    ?: throw FileNotFoundException("文件不存在：$uri")
             } else {
                 val path = RealPathUtil.getPath(context, uri)
                     ?: throw NoStackTraceException("未获取到文件")
@@ -148,8 +150,9 @@ fun Uri.toReadPfd(context: Context): Result<ParcelFileDescriptor> {
         try {
             if (isContentScheme()) {
                 DocumentFile.fromSingleUri(context, uri)
-                    ?: throw NoStackTraceException("未获取到文件")
-                return@runCatching context.contentResolver.openFileDescriptor(uri, "r")!!
+                    ?: throw FileNotFoundException("文件不存在：$uri")
+                return@runCatching context.contentResolver.openFileDescriptor(uri, "r")
+                    ?: throw FileNotFoundException("文件不存在：$uri")
             } else {
                 val path = RealPathUtil.getPath(context, uri)
                     ?: throw NoStackTraceException("未获取到文件")

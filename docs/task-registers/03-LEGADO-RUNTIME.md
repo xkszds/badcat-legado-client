@@ -1,6 +1,6 @@
 ### 跨类别依赖索引｜第五类 PPRule #158（2027-01-02，进行中）
 
-- 本地文件恢复涉及第三类 `Book`/URI 运行时服务：#158 将 stream 与 PFD 失效恢复统一，`BookHelp.getBookPFD` 委托 LocalBook owner，EPUB/MOBI/PDF 均走同一恢复入口；失效 runtime URI 清除后重新按唯一 basename 搜索配置目录；取消异常不被吞掉，失败不再返回可缓存正文字符串。压缩包路径与包内成员也增加唯一/精确匹配保护。
+- 本地文件恢复涉及第三类 `Book`/URI 运行时服务：#158 将 stream 与 PFD 失效恢复统一，`BookHelp.getBookPFD` 委托 LocalBook owner，EPUB/MOBI/PDF 均走同一恢复入口；失效 runtime URI 清除后重新按唯一 basename 搜索配置目录；取消异常不被吞掉，失败不再返回可缓存正文字符串。另修复 `getLocalUri` 将 SAF 权限撤销/Provider 临时故障误当作文件缺失并执行 basename 回退；仅明确缺失可回退，未解决的 URI 不缓存，避免同名误关联并允许后续重新发现。压缩包路径与包内成员增加唯一/精确匹配保护。
 - 压缩包候选唯一性和第五类 EPUB/PDF/MOBI 读取错误呈现归第五类 #158 主登记；显式 SAF 重新选择入口与阅读状态保留尚未闭环。测试源码 NOT RUN。
 
 ---
