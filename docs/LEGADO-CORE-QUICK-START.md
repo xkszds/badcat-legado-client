@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- 第五类 #146 针对 #662 报告修复 PPRule inline-only 首段缺少全角缩进，以及 Canvas 文本投影未把 U+3000 作为 Unicode 空白清理的问题；普通 Legado `formatKeepImg` 路径不改。chapter-end 锚点偏移 1 UTF-16 unit 与其他第一层失败仍待处理；#146 新 SHA 的第一层及 WebView E2E 待实际结果。
 - 第五类 #138 修复 PPRule 注释在 Jsoup DOM 解析前未剥离的问题：注释中的伪块标签曾被解析为真实节点并污染 Canvas 文本分隔；复用既有注释规则先清理再构建 DOM。该修复仅覆盖 #661 的一个已确认失败，其他第一层失败继续逐项定位；新 SHA 自动触发的第一层与 WebView E2E 结果待核实。
 - 第五类 #137 修复第一层 #171 暴露的 PPRule 文本投影首段重复缩进/尾部全角空格与命名锚点 id 重复；WAP 章节 URL 门禁同时拒绝页面/章节 fragment。第五类 #8 已确认 API28 模拟器 boot 成功，但 instrumentation 因 workflow 多行 script 中的反斜杠被当作 Gradle task `\\` 而未执行；API28/35 Gradle 命令改为单行，待新 SHA 重新验收。其余第一层失败仍在定位。
 - 第三类 #379 修复 HTTP response body 读取期间的取消关闭竞态：对照 pinned `OkHttpUtils.Call.await()`，取消 handler 只调用 `Call.cancel()`，Response 由回调线程通过 `response.use` 关闭；增加回归捕获取消 handler 异常并验证 socket 断开。新 SHA 第一层待运行。

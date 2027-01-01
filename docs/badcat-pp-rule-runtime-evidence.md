@@ -282,3 +282,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - 原下载锁注册表按 src 建键并在 owner 完成时无条件删除，等待者可能仍持有旧 Mutex，导致第三个请求创建第二把锁。现在 `ImageDownloadLockRegistry` 在锁获取前登记引用，最后一个 owner/waiter（包括取消的等待者）退出后才回收，并按书籍缓存绝对路径隔离。
 - `ImageCacheFence` 以全局、book-folder、image-path 三层版本在等待锁前捕获并在获锁后复核，拒绝清缓存、单书清理、单图删除或目录迁移之后的排队旧请求及迟到写入；写入仍使用 AtomicFile。更新目录、清理目录与版本推进在 BookHelp owner 锁内串行。
 - 新增 JVM 回归源码覆盖锁共享/回收、跨书籍并行、全局/单书/单图失效与旧 snapshot 拒绝；测试未运行。未新增原版 DEX 证据，未访问外站或服务器。
+
+## 2027-01-02｜第五类 #146 PPRule 首段缩进与 Unicode 空白投影
+
+- 第一层 #662 的失败报告显示 PPRule inline-only 片段在剥除标签后没有 leading block separator，第一段缺少全角缩进；Canvas readable-content projection 仅按 `isWhitespace()` 修剪行首/行尾，U+3000 未被识别，导致全角缩进与空白段落进入正文。
+- PPRule 专用 formatter 现在确保首行具有既定段落缩进；通用 `formatKeepImg`/Legado 普通格式路径不改变。Canvas HTML text projection 同时识别 `isWhitespace()` 与 `isSpaceChar()`，将 Unicode 空格视为行边界空白。
+- 现有测试保留原断言。chapter-end document-anchor offset 的 1 UTF-16 unit 差异仍未修复，需下一轮单独分析；其余第一层失败仍按各自调用链处理。
+- 源码修改待第一层重新运行；未据此宣称 PPRule 或真实 WebView 已通过。

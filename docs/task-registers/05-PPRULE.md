@@ -1,3 +1,12 @@
+# 第五类专属编号146｜PPRule 首段缩进与 Unicode 空白投影修复（2027-01-02）
+
+- 第一层 #662 仍有 22 项 App JVM 测试失败；本记录只处理可由现有生产代码与回归直接定位的 PPRule 文本投影问题，不把其余失败归为同一根因。
+- `HtmlFormatter.formatKeepImgAndSafeAnchors` 对以 inline-only 标签开头的片段，剥除标签后首行没有 block separator，导致第一段缺少既定全角缩进。PPRule 专用 `formatKeepMedia` 现在在首行未带缩进时补齐；普通 Legado `formatKeepImg` 路径保持原样。
+- `CssChapterContentParser.htmlToReadableContent` 以前只用 `Char.isWhitespace()` 修剪行首/行尾；U+3000 全角空格不被该判断覆盖，导致 formatter 的段落缩进和纯空白段落进入正文。现在同时按 `isSpaceChar()` 识别 Unicode 空格，清除首尾缩进并跳过空白行。
+- 保留现有回归断言，不修改预期值、不删测试、不降低锚点/图片/链接断言。`ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned` 的 chapter-end 锚点偏移差 1 尚未在本次处理，需结合下一轮报告继续定位。
+- 下一轮第一层自动验证将同时复测上述两项；第五类 #11 API28/35 运行继续按精确 SHA 追踪。未访问停用服务器/小说站点私有 API，未修改原版 APK/DEX/原始数据，未启动第二层验收。
+
+---
 # 第五类专属编号138｜PPRule 注释预清理，阻止注释标记污染 DOM 投影（2027-01-02）
 
 - 第一层 #661 的 HtmlFormatterTest.ppruleCommentsAreRemovedBeforeTheirMarkupCanCreateBlockSeparators 实际失败：注释中的伪段落标签在注释剥离前被 Jsoup.parseBodyFragment 解析，错误地产生正文块分隔符。

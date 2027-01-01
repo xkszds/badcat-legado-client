@@ -575,9 +575,13 @@ class CssChapterContentParser {
         var complete = true
         var linksComplete = true
         body.wholeText().replace('\u00a0', ' ').lineSequence().forEach { line ->
-            val leading = line.indexOfFirst { !it.isWhitespace() }
+            // Ideographic spaces are used as paragraph indentation by the native
+            // formatter, but Char.isWhitespace() alone does not classify U+3000.
+            // Treat Unicode space characters as trim whitespace too, so indentation
+            // and whitespace-only paragraphs never leak into the chapter text.
+            val leading = line.indexOfFirst { !it.isWhitespace() && !it.isSpaceChar() }
                 .let { if (it < 0) line.length else it }
-            val trailing = line.indexOfLast { !it.isWhitespace() } + 1
+            val trailing = line.indexOfLast { !it.isWhitespace() && !it.isSpaceChar() } + 1
             if (trailing > leading) {
                 val segment = line.substring(leading, trailing)
                 val hasText = segment.any { it != '\uFFFC' && it != linkStartMarker && it != linkEndMarker && it != documentAnchorMarker }

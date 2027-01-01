@@ -65,7 +65,7 @@ object HtmlFormatter {
      * Keep those anchors intact for the native Canvas link/source-map parser.
      */
     fun formatKeepImgAndSafeAnchors(html: String?, redirectUrl: URL? = null): String =
-        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex, safePpRuleBlockWrapHtmlRegex, safePpRuleCommentRegex)
+        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex, safePpRuleBlockWrapHtmlRegex, safePpRuleCommentRegex), ensureLeadingParagraphIndent = true
 
     /**
      * Canvas reads HTML id/name targets before converting markup to text.
@@ -101,9 +101,15 @@ object HtmlFormatter {
         stripTags: Regex,
         blockWrapRegex: Regex = wrapHtmlRegex,
         commentStripRegex: Regex = commentRegex,
+        ensureLeadingParagraphIndent: Boolean = false,
     ): String {
         html ?: return ""
-        val source = formatText(html, stripTags, "　　", blockWrapRegex, commentStripRegex)
+        var source = formatText(html, stripTags, "　　", blockWrapRegex, commentStripRegex)
+        // Inline-only fragments have no leading block separator for formatText to
+        // replace. PPRule projection still needs the same first-paragraph indent.
+        if (ensureLeadingParagraphIndent && source.isNotEmpty() && !source.startsWith("　　")) {
+            source = "　　$source"
+        }
         val matcher = formatImagePattern.matcher(source)
         var appendPosition = 0
         val output = StringBuilder()
