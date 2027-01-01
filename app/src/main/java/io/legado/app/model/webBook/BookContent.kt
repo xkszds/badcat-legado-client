@@ -271,6 +271,26 @@ object BookContent {
             content = content.split(AppPattern.LFRegex).joinToString("\n") { it.trim() }
             content = analyzeRule.getString(replaceRegex, content)
         }
+        // Match the ordinary Legado HTML-response path: title extraction is evaluated
+        // against the original response DOM, not the already-extracted body fragment.
+        val titleRule = bookSource.getContentRule().title
+        if (!titleRule.isNullOrBlank()) {
+            var title = analyzeRule.runCatching {
+                getString(titleRule)
+            }.onFailure {
+                Debug.log(bookSource.bookSourceUrl, "获取标题出错, ${it.localizedMessage}")
+            }.getOrNull()
+            if (!title.isNullOrBlank()) {
+                val matchResult = AppPattern.imgRegex.find(title)
+                if (matchResult != null) {
+                    val (group1, group2) = matchResult.destructured
+                    title = if (group1 != "") group1 else chapter.title
+                    chapter.imgUrl = group2
+                }
+                chapter.title = title
+                chapter.titleMD5 = null
+            }
+        }
         return content
     }
 

@@ -1,3 +1,14 @@
+# 第五类专属编号119｜Legado JS 原始 HTML 正文保留章节标题与元数据（2027-01-01）
+
+- 基于 main `185d2a1aaf76e2947fcfe5a9b06b9d05d2bab0c8`，承接 #118。只处理小说 Legado JS/raw-response 链；与 Web/WAP 当前 DOM 学习链保持独立。不访问服务器/外部网站，不自动探索站点。
+- 根因：JS 源显式返回类型化原始 HTML 时，生产链先用响应最终 URL 选取小说 Host PPRule，再提取安全正文并应用 replaceRegex；但这条新分支没有执行普通 Legado HTML 正文链的 `ContentRule.title`，也没有在单章/批量缓存保存时启用章节元数据更新。结果是正文净化正确时，书名/章节标题可能仍停留在目录标题，标题图片 URL 和 titleMD5 也未按 Legado 语义更新。
+- 修复：PPRule 提取后仍以原始响应 HTML/最终 URL 建立 AnalyzeRule 上下文，执行 ContentRule.title；按上游逻辑解析标题图片、更新 chapter.title/imgUrl/titleMD5。单章类型化响应保存时启用 saveChapterMetadata；批量类型化 raw-response 的默认保存器也启用同一元数据持久化。
+- 新增生产链源码契约回归，覆盖 titleRule 执行、标题图片字段、titleMD5 清理及单章/批量元数据保存开关。测试源码尚未编译/运行。
+- 本任务不改变 legacy getContent 字符串契约、不把 WAP DOM 链并入 Legado JS 链、不扩展漫画/视频；PPRule Host 未命中/协议无效仍按原有失败边界处理。
+- 仅完成源码和回归源码静态复核；Kotlin/JUnit、Gradle、Android、真实 JS 书源→PPRule→Canvas 未运行。未触发 CI、未访问服务器/外部网站、未修改原版 APK/DEX/原始数据/workflow；未修改总完成清单验证状态。下一编号120。
+
+---
+
 # 第五类专属编号118｜生成正文规则运行时复核详情混合与 VIP 截断噪声（2027-01-01）
 
 - 基于 main `3a8607d805ba8a9d38025f3b7eb91528a53e217b`，承接 #117。只检查用户主动打开页面的当前 DOM；不自动搜索/遍历站点；25 个中文站仅作兼容样本。Web/WAP 与 Legado JS/raw-response 书源链保持独立。

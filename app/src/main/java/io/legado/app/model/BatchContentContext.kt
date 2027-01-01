@@ -38,7 +38,9 @@ class BatchContentContext(
     private val typedContentSaver: (
         BookSource, Book, BookChapter, String, ContentSaveToken
     ) -> Boolean = { source, ownerBook, chapter, content, token ->
-        BookHelp.saveContent(source, ownerBook, chapter, content, token)
+        BookHelp.saveContent(
+            source, ownerBook, chapter, content, token, saveChapterMetadata = true,
+        )
     },
 ) {
 

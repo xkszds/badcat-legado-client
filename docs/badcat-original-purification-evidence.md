@@ -526,3 +526,11 @@ The Android runtime and source integration are implemented but have not yet been
 - 新增分析器和生产链回归源码，覆盖规则漂移、XPath 多节点、详情简介混合及 VIP 截断提示。测试未运行。
 - 同章多页请求语义仍未获足够原版证据，不抓取续页、不绕过 VIP；页面完成后最多5次有界 DOM 重采样仍是现有限制。未触发 CI、未访问服务器/外部网站、未改原版 APK/DEX/数据/workflow；未改总完成清单验证状态。
 
+
+
+## 2027-01-01｜第五类 #119：Legado JS 原始 HTML 正文保留章节标题与元数据
+
+- 对照普通 Legado 正文解析路径发现：JS `getContentResponse` 类型化 HTML 分支完成 Host PPRule 正文提取与 replaceRegex 后直接返回，没有执行 `ContentRule.title`；单章保存和批量 typed raw-response saver 也未启用章节元数据更新。
+- 修复：使用原始 HTML/最终 URL 的 AnalyzeRule 上下文执行 titleRule；复用上游标题图片解析，更新 chapter.title、chapter.imgUrl、chapter.titleMD5。单章 typed raw-response 保存及批量 typed raw-response 默认 saver 均启用 saveChapterMetadata。
+- 新增生产链源码契约回归，覆盖 titleRule、标题图片、MD5 清理及单章/批量元数据保存。测试未运行。
+- Web/WAP DOM 净化链、legacy JS getContent 字符串链均未改动；未访问服务器/外部网站、未触发 CI、未修改原版 APK/DEX/原始数据/workflow；未修改总完成清单验证状态。
