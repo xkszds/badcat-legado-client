@@ -2,7 +2,7 @@
 
 - 修复 #160 验收入口仅支持 workflow_dispatch、当前 GitHub 连接没有 dispatch 写入操作导致无法由助手启动的问题。
 - 第五类专属工作流新增 push 触发器，仅监听 main 上与 WebView/PPRule 生产实现、#160 instrumentation 测试或该工作流本身直接相关的路径；保留 workflow_dispatch 作为手动入口。修改工作流文件本身即可触发本次首次运行，后续相关源码/测试改动也会自动验收。
-- 触发边界已核对：第一层工作流不监听该工作流路径；第二类 reader 与 Room 两条验收仍仅 workflow_dispatch，不会随本次提交启动。未修改第一层或第二类工作流。
+- 触发边界已核对：第一层工作流不监听该工作流路径；第二类 reader 与 Room 两条验收仍仅 workflow_dispatch，不会随本次提交启动。另发现通用 android-build.yml 未忽略第五类 workflow 文件，导致同一 push 额外启动 Android debug build（含历史 best-effort 公共书源探测步骤）；已将第五类 workflow 路径加入其 paths-ignore，避免后续重复 fan-out。该已启动的额外 run 不属于第五类验收，且当前连接没有取消 workflow run 的能力；不把它计入第五类验证。
 - 本编号只修复第五类验收的启动机制，不扩大测试结论。提交后须按精确 commit SHA 查询 workflow run、跟踪 API 28/API 35 jobs 和报告 artifact；只有真实成功结果才能更新为通过。若失败，按实际日志继续修复。
 - 不访问停用服务器，不使用小说站点私有 API，不修改原版 APK/DEX/原始数据。
 
