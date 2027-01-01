@@ -1,3 +1,15 @@
+# 第五类专属编号121｜批量 JS 原始 HTML 与单章回退一致性审查（2027-01-01）
+
+- 基于 main `4bae132a23a8700c80953e1f29bcd4c990235021`，承接 #120。仅审查小说 Legado JS 类型化 raw-response 批量路径与普通单章路径的一致性；Web/WAP DOM 链、legacy JS getContent 字符串链保持独立。不访问服务器/外部网站，不自动探索站点。
+- 实际链路：`SourceBookActivity.scheduleBatchPrefetch` → `ReadingEngine.batchChapterContent` → `SourceReadingEngine` → `SourceChapterContentService.loadBatch` → `LegadoBookContentProcessor.processBatch` → `WebBook.getContentBatchAwait` → `JsSourceBook.getContentBatchAwait` → 类型化批量协议解析 → 每章 `analyzeJsRawNovelContent` → `BatchContentContext.saveTypedRawResponseContents` → `BookHelp.saveContent`。
+- 单章回退链：批量未保存章节以稳定 `(bookUrl,index,url)` 身份返回；部分未保存时，阅读器预取器逐章调用 `engine.chapterContent`，生产处理器再进入 `WebBook.getContentAwait`，重新取得单章缓存令牌、先读缓存，未命中时重新执行 JS `getContentResponse`、相同 Host PPRule、安全正文提取、replaceRegex、ContentRule.title/标题图片解析和元数据保存。
+- 对照结果：单章与批量 raw-response 共用同一正文净化/标题解析函数；两者都由 BookHelp 持有唯一缓存写入权和版本 fence。批量提交使用 canonical 章节的身份/目录字段，只合并解析得到的 title/imgUrl；失败或过期令牌写入不会标记 saved。批量上下文先 close 并释放旧 token，再生成 detached missing chapter，单章回退重新申请 token，因此不会复用已释放的批量 token。
+- 预取策略边界：部分未保存章节会立即走单章回退；若整批全部未保存，当前阅读器将本次批量视为无可用批量结果，停用本阅读会话后续批量预取，不在后台对整批逐章重试；章节真正进入前台导航时仍走正常单章加载。该行为由现有 `SourceBookActivityBatchPrefetchContractTest` 明确锁定，是预取成本/避免重复请求策略，不是章节永久丢失，也不应误报为批量已成功。
+- 本轮未发现需要修改生产代码的身份、元数据、token fence 或单章回退缺陷；因此不为制造代码改动增加无意义补丁。新增本编号调用链与行为边界记录。现有回归源码仍未编译/运行；没有 Gradle/JUnit、Android/WebView 设备端验证证据，不能标记批量/回退端到端通过。
+- 未触发 CI、未修改 workflow、未访问服务器/外部网站、未修改原版 APK/DEX/原始数据。下一编号122。
+
+---
+
 # 第五类专属编号120｜批量 JS 原始 HTML 保存保留解析后的章节元数据（2027-01-01）
 
 - 基于 main `52454c9db6920a2d774abdd606a3a08854e0f75f`，承接 #119。仅处理小说 Legado JS 类型化 raw-response 批量保存；Web/WAP DOM 链与 legacy JS getContent 字符串链保持独立。不访问服务器/外部网站，不自动探索站点。

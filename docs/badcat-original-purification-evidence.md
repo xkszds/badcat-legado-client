@@ -542,3 +542,11 @@ The Android runtime and source integration are implemented but have not yet been
 - 修复为从 canonical 章节保留稳定身份和目录字段，只合并 detached 解析结果的 title/imgUrl；不把 detached bookUrl/index 当作可信身份，不改变 token/version fence 和同步批量提交。
 - 新增 BatchContentContext 回归源码，覆盖元数据保留、身份字段来自 canonical、原 canonical 对象不变及 saved 状态。测试未运行。
 - 未触发 CI、未修改 workflow、未访问服务器/外部网站、未修改原版 APK/DEX/原始数据。
+
+
+## 2027-01-01｜第五类 #121：批量 JS 原始 HTML 与单章回退一致性审查
+
+- 静态追踪批量预取、生产 BookContent processor、Legado JS typed raw-response、Host PPRule、安全正文提取、ContentRule.title、BookHelp 缓存版本 fence，以及 missing chapter 单章回退。
+- 单章与批量 raw-response 共用 `analyzeJsRawNovelContent`；批量路径保留 canonical 章节身份，只携带解析后的 title/imgUrl，持久化仍统一经过 BookHelp。批量上下文 close 后释放 token；回退单章重新申请 token，不复用已释放租约。
+- 部分未保存章节立即逐章回退；整批全部未保存时，阅读器停止当前会话的后续批量预取，保留前台单章加载。该策略由现有 SourceBookActivity 回归源码锁定，避免将“全部未保存”误解为“所有章节永久失败”。
+- 未发现需要修改生产代码的身份/元数据/缓存 fence 缺陷；本轮为静态源码审查与文档记录。Kotlin/JUnit、Gradle、Android、真实 JS 书源→PPRule→Canvas 未运行。未触发 CI、未访问外部网站/服务器、未修改原版 APK/DEX/原始数据/workflow。

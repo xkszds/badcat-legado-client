@@ -2290,3 +2290,10 @@
 - 批量类型化 JS raw-response 保存时，保留每章净化解析得到的 title/imgUrl 元数据，同时继续以 canonical 目录章节的 bookUrl/index 作为身份来源；不把 detached chapter 的可变身份字段带入持久化。
 - 新增批量上下文回归源码，尚未编译或运行。Kotlin/JUnit、Gradle、Android 和真实 JS 批量书源→PPRule→缓存→Canvas 均未运行；本记录不改变验证状态或项目完成状态。
 - 未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据。
+
+
+## 2027-01-01｜第五类 #121 实现审查记录（非验收结论）
+
+- 静态复核批量 JS raw-response 与单章回退链：共同使用 `analyzeJsRawNovelContent`，批量与单章缓存最终均由 BookHelp 及其 request-version fence 管理；批量上下文关闭释放令牌，未保存章节单章重试重新取得令牌。
+- 部分未保存章节执行立即单章回退；全量未保存时当前阅读会话停止批量预取，前台章节导航仍使用单章路径。该分支与现有回归契约一致。
+- 未发现生产代码缺陷，未改生产代码/测试代码；本记录仅说明静态审查范围和策略边界，不改变验证状态或项目完成状态。Kotlin/JUnit、Gradle、Android、真实 WebView/JS 书源→PPRule→Canvas 均未运行；未触发 CI、未修改 workflow、未访问服务器、未修改原版 APK/DEX/原始数据。

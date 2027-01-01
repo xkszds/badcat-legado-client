@@ -1,6 +1,6 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 唯一开发主线：`main`；#119 已提交于 `52454c9db6920a2d774abdd606a3a08854e0f75f`，本轮 #120 基于该 SHA 推进第五类专属任务至120。
+- 唯一开发主线：`main`；#120 已提交于 `4bae132a23a8700c80953e1f29bcd4c990235021`，本轮 #121 完成批量 JS raw-response 与单章回退的一致性审查。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。
@@ -14,8 +14,9 @@
 - #113 增加有界 DOM 语义识别：NovelStella 两段 slug + 同 Host 作品 breadcrumb + 长正文；Katalepsis 日期路径 + 编号标题 + Next Chapter + 长正文。旧选书上下文不匹配时先在 ViewModel IO 上下文识别当前 DOM，只有识别成功才进入独立章节链；不识别时不串用旧身份。新增正负向回归源码，未运行。
 - #119 修复 Legado JS 类型化原始 HTML 正文分支遗漏 ContentRule.title 与章节元数据保存的问题；单章和批量路径均按 Legado 标题/标题图片语义更新章节元数据，回归源码尚未运行。
 - #120 修复批量 raw-response 的 detached chapter 元数据在 canonical 身份快照重建时丢失的问题；提交时仅合并解析后的 title/imgUrl，保留 canonical bookUrl/index 和其余目录字段；回归源码尚未运行。
+- #121 静态追完批量 JS raw-response→PPRule→BookHelp 缓存、missing chapters→单章重试全链；部分失败立即单章回退，全量未保存则停止本会话批量预取、留待前台单章加载。未发现需改生产代码的缺陷；本轮只记录调用链与预取策略边界。
 - Web/WAP 搜索净化链与 Legado JS/raw-response 书源净化链保持独立。小说范围内不接入漫画/视频。
-- 验证边界：#120 新增 Kotlin/JUnit 回归源码未编译/运行（当前容器无 Gradle、jsoup/coroutines 依赖缓存）；Android 构建及真实 WebView→PPRule→Canvas 端到端未运行。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
+- 验证边界：#120 新增 Kotlin/JUnit 回归源码未编译/运行（当前容器无 Gradle、jsoup/coroutines 依赖缓存）；#121 仅静态调用链审查，现有回归源码未编译/运行；Android 构建及真实 WebView/JS 书源→PPRule→Canvas 端到端未运行。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
 
 ---
 
