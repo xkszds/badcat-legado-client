@@ -425,4 +425,39 @@ class BookLocalUriInstrumentedTest {
         type = BookType.local or BookType.text,
         charset = "UTF-8",
     )
+    @Test
+    fun privateArchiveCopyIsAtomicAndCanReplaceAnEarlierCopy() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val root = File(context.cacheDir, "private-archive-copy-" + System.nanoTime())
+        val target = File(root, "source.zip")
+        try {
+            val uri = app.badcat.client.persistLocalArchiveCopy(
+                java.io.ByteArrayInputStream("complete archive".toByteArray()), root, "source.zip",
+            )
+            assertEquals(Uri.fromFile(target), uri)
+            assertEquals("complete archive", target.readText())
+
+            val brokenInput = object : java.io.InputStream() {
+                private var delivered = false
+                override fun read(): Int {
+                    if (!delivered) {
+                        delivered = true
+                        return 'x'.code
+                    }
+                    throw java.io.IOException("simulated interrupted archive copy")
+                }
+            }
+            var failed = false
+            try {
+                app.badcat.client.persistLocalArchiveCopy(brokenInput, root, "source.zip")
+            } catch (_: java.io.IOException) {
+                failed = true
+            }
+            assertTrue("interrupted replacement must fail", failed)
+            assertEquals("complete archive", target.readText())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
 }

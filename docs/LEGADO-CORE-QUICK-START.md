@@ -1,3 +1,4 @@
+- #158 归档导入补齐：ZIP/RAR/7Z 原始归档本体通过 AtomicFile 复制到应用私有持久目录，解压从私有副本读取，持久归档 URI 指向私有副本，不再依赖原始 SAF Provider 授权；新增中断替换保护 instrumentation 回归源码，NOT RUN。
 # 第五类当前执行摘要（2027-01-02）
 - 第二类 #1916 补齐本地书籍图片进入 Canvas：章节原始 HTML 先经共享 CssChapterContentParser 提取图片锚点，仅当 Legado ContentProcessor 输出文本与锚点 UTF-16 坐标快照完全一致时才保留锚点；本地图片预览直接走 ImageProvider/BookHelp 本地归档缓存，不再尝试查找不存在的在线书源；ImageProvider 增加 UMD 图片资源分派。新增源码契约回归，NOT RUN；字体/其他特殊资源与真实格式端到端仍未闭合。
 - #158 本轮开始接入真实本地书架入口：新增 SAF 多文件导入、本地书籍列表及现有 Book/BookChapter DAO 持久化，支持 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；保留 content URI 作为 bookUrl 身份并请求持久读取授权。SourceBookActivity 已增加本地书籍目录加载分支；SourceChapterActivity 已将本地目录/正文接入既有 Canvas、分页、进度和朗读路径，并通过 BookHelp 与 Legado ContentProcessor 处理。书架已支持同格式 SAF 重新选择与 SHA-256(bookUrl) 键控的持久 URI 映射，重新解析目录不一致时拒绝替换；源码尚未编译/运行，图片资源和设备级恢复验证仍未闭合，#158 未完成。
@@ -14,7 +15,7 @@
 
 
 - #150 修复缓存目录递归合并的复制回退可恢复性：当同卷 rename 失败时，原实现直接 copyTo 最终目标；若复制中断留下部分目标文件，下一次重试会把该残缺目标误认为有效冲突并删除完整源文件。现改为同目录临时文件复制，完整复制后再 rename 发布；失败清理临时文件并保留源文件，递归子项沿用同一策略。新增 JVM 回归模拟半途复制异常、确认目标不存在/源完整保留，并验证重试成功。测试 NOT RUN；未触发 CI。
-- 唯一开发主线：`main`；当前任务 #158 基于 main `b4f57d4892820233f16c5ae6d2738e4a5593f591`。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#157 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。
+- 唯一开发主线：`main`；本轮执行基线 main `3ea493dd7935c4c31bcfcf27d7d8409b6c567500`。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#157 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。

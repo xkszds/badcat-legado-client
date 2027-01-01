@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.AtomicFile
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.widget.Button
@@ -24,6 +25,9 @@ import io.legado.app.help.book.removeLocalUriCache
 import io.legado.app.model.localBook.LocalBook
 import io.legado.app.utils.ArchiveUtils
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
@@ -31,6 +35,30 @@ import java.util.concurrent.Executors
  * Local bookshelf entry. SAF grants are persisted and the selected URI remains the
  * Book identity; parser-generated chapters are stored through the existing DAO owner.
  */
+
+/** Publish a complete private archive copy before parsing or registering archive-backed books. */
+internal fun persistLocalArchiveCopy(input: InputStream, root: File, fileName: String): Uri {
+    require(fileName.isNotBlank() && fileName == File(fileName).name && fileName != "." && fileName != "..") {
+        "压缩包文件名无效"
+    }
+    if (!root.exists() && !root.mkdirs()) throw IOException("无法创建本地归档目录")
+    val target = File(root, fileName)
+    val atomic = AtomicFile(target)
+    var output: FileOutputStream? = null
+    try {
+        input.use { source ->
+            output = atomic.startWrite()
+            source.copyTo(output!!)
+            atomic.finishWrite(output!!)
+            output = null
+        }
+    } catch (error: Throwable) {
+        output?.let(atomic::failWrite)
+        throw error
+    }
+    return Uri.fromFile(target)
+}
+
 class LocalBookShelfActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var rows: LinearLayout
@@ -195,14 +223,23 @@ class LocalBookShelfActivity : Activity() {
         val readFlag = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
         require(readFlag != 0) { "压缩包提供方未授予读取权限" }
         contentResolver.takePersistableUriPermission(uri, readFlag)
-        val archiveName = displayName(uri)
+        val archiveName = File(displayName(uri)).name
+        require(archiveName.isNotBlank() && archiveName != "." && archiveName != "..") { "压缩包文件名无效" }
         val archiveKey = sha256(uri.toString())
+        val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
+        // Keep the original archive inside app-private persistent storage. Recovery must
+        // not depend on the lifetime of the importer's SAF grant or source provider.
+        val archiveCopyUri = persistLocalArchiveCopy(
+            contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
+            persistentRoot,
+            archiveName,
+        )
         val temporaryRoot = File(cacheDir, "badcat_archive_import/$archiveKey").apply {
             deleteRecursively()
             mkdirs()
         }
         val extracted = ArchiveUtils.deCompress(
-            uri,
+            archiveCopyUri,
             temporaryRoot.absolutePath,
         ) { entry -> AppPattern.bookFileRegex.matches(entry) }
         require(extracted.isNotEmpty()) { "压缩包中没有支持的小说文件" }
@@ -210,7 +247,6 @@ class LocalBookShelfActivity : Activity() {
         require(duplicateNames.isEmpty()) {
             "压缩包内存在同名小说文件，无法安全建立独立书籍身份：${duplicateNames.joinToString()}"
         }
-        val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
         var imported = 0
         extracted.forEach { source ->
             val target = File(persistentRoot, source.name)
@@ -219,7 +255,7 @@ class LocalBookShelfActivity : Activity() {
             book.origin = "${BookType.localTag}::${archiveName}"
             book.type = book.type or BookType.archive
             LocalBook.clear(book.bookUrl)
-            book.persistArchiveUri(uri)
+            book.persistArchiveUri(archiveCopyUri)
             book.save()
             imported++
         }

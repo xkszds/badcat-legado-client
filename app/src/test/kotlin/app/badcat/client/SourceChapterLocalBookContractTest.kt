@@ -39,7 +39,10 @@ class SourceChapterLocalBookContractTest {
         assertTrue(shelf.contains("ArchiveUtils.deCompress("))
         assertTrue(shelf.contains("AppPattern.bookFileRegex.matches(entry)"))
         assertTrue(shelf.contains("book.type = book.type or BookType.archive"))
-        assertTrue(shelf.contains("book.persistArchiveUri(uri)"))
+        assertTrue(shelf.contains("persistLocalArchiveCopy("))
+        assertTrue(shelf.contains("AtomicFile(target)"))
+        assertTrue(shelf.contains("ArchiveUtils.deCompress(\n            archiveCopyUri,"))
+        assertTrue(shelf.contains("book.persistArchiveUri(archiveCopyUri)"))
 
         val uriStore = File("src/main/java/io/legado/app/help/book/BookLocalUriExtensions.kt").readText()
         assertTrue(uriStore.contains("localUriMappingPreferences.getString(\"archive_\""))
