@@ -1,3 +1,14 @@
+## 第五类专属编号155｜EPUB 归档物化缓存原子发布与失效清理生命周期（2027-01-02）
+
+- 基于 main `edd7e343f3b1c1dd4c7d66ab51eaba2c86f255ab`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 缓存边界：`BookHelp.getEpubFile` 仅在 content-URI 路径将源归档物化到 `downloadDir/epub/<originName>`；普通文件 URI 直接打开原路径。该目录与 `book_cache` 是同级独立缓存，不纳入 #150–#154 的正文/图片 fence。
+- 缺陷与修复：旧实现以 `FileOutputStream(file)` 直接覆盖目标，输入流复制失败可留下半成品；并发读取可能在写入中打开残缺 ZIP；清理也没有与物化写入共享的生命周期锁。新增 `EpubArchiveCache` 进程级 owner 锁，`getEpubFile` 在同一锁内完成 freshness 判断、必要的 `AtomicFile` 替换和 `ZipFile` 打开；失败调用 `failWrite` 回滚旧归档。失效清理使用同一锁，不能在归档写入/打开临界区中删除目标。
+- 清理入口：当前 fork 原先没有上游 `BookHelp.clearInvalidCache` 等效入口。新增仅针对 EPUB 归档的 `clearInvalidEpubCache`，以当前 `bookDao.all()` 中仍存在的 EPUB `originName` 为保留集合，删除 `downloadDir/epub` 中不再被书架引用的条目；在 `BadcatApplication` 完成运行时 bootstrap 后启动清理。上游同一固定 SHA 的 `BookHelp.clearInvalidCache` 同样按书架 EPUB `originName` 清理 `epub`，并由上游 App 初始化及 MainActivity 销毁生命周期调用；本轮不移植其漫画、book_cache、临时压缩包或分享 JSON 清理，避免扩大范围。
+- 回归源码：新增 Android instrumentation，覆盖 AtomicFile 替换中途失败后旧完整归档仍可读、清理保留有效文件并删除孤儿、发布/清理共用互斥 owner 锁。测试源码未执行；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 EPUB SAF 端到端均 NOT RUN。
+- 边界：保留固定上游以 `originName` 作为缓存文件名及 `document.lastModified() > book.latestChapterTime` 的 freshness 语义；本编号不改变书籍身份、源文件重定位、EPUB 解析或 #154 的 book_cache fence。相同 `originName` 的不同 content URI 仍沿用上游文件名身份契约，需独立数据证据才调整。
+- 未访问服务器/外部小说网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据或项目总完成清单。下一编号156：审查同名 EPUB 的缓存身份冲突是否在现有书籍导入/迁移模型中可复现，再决定是否需要兼容性迁移。
+
+---
 ## 第五类专属编号154｜book_cache 非正文/图片辅助文件与清理/迁移 fence 覆盖审查（2027-01-02）
 
 - 基于 main `82de8139fcbfede8d8da4a8437a09683d039d649`（包含 #153 marker fence 修复）。按 per-book cache root 的实际生产读写路径逐项盘点：章节正文由私有 `writeText` 写入，调用均处于 `ContentSaveFence` 保护范围内并通过 `AtomicFile` 发布；`images/` 的本地归档与网络图片由 `cacheLocalImage/saveImage` 经按绝对路径锁、`ImageCacheFence` snapshot 复核和 `AtomicFile` 发布；`.nr` marker 的文件操作、目录扫描及 ContentProcessor 快照已由 #153 统一到 `contentSaveFence → BookHelp owner monitor`。

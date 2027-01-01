@@ -137,6 +137,8 @@ class LegadoBookDaoAdapter internal constructor(
 ) {
     fun has(bookUrl: String): Boolean = store.bookBlocking(bookUrl) != null
 
+    fun all(): List<Book> = store.booksBlocking().map { it.toRuntimeBook() }
+
     fun getBook(bookUrl: String): Book? = store.bookBlocking(bookUrl)?.toRuntimeBook()
 
     fun getBook(name: String, author: String): Book? =

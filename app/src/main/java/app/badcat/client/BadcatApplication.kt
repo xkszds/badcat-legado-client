@@ -10,6 +10,7 @@ import app.badcat.client.runtime.BadcatPpRuleCatalogStore
 import app.badcat.engine.EngineResult
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
+import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.source.SourceVerificationUiHostLifecycle
 import io.legado.app.model.AutoTask
@@ -73,6 +74,8 @@ class BadcatApplication : Application() {
         startupScope.launch {
             runCatching {
                 BadcatRuntimeBootstrap.ensure(applicationContext)
+                runCatching { BookHelp.clearInvalidEpubCache() }
+                    .onFailure { AppLog.put("EPUB archive cache cleanup failed", it) }
                 when (val catalog = BadcatPpRuleCatalogStore.load(applicationContext)) {
                     is EngineResult.Success -> AppLog.put(
                         "Badcat offline PPRule catalog loaded: ${catalog.value.itemCount} hosts",

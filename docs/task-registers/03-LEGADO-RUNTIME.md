@@ -1,3 +1,10 @@
+### 跨类别依赖索引｜第五类 PPRule #155（2027-01-02）
+
+- #155 将 content-URI EPUB 归档物化缓存从直接覆盖写入改为 `AtomicFile`，并用独立 `EpubArchiveCache` owner 锁串行化替换、`ZipFile` 打开与失效清理。
+- 新增 `BookHelp.clearInvalidEpubCache`，按当前书架 EPUB `originName` 保留归档并删除孤儿文件；`BadcatApplication` 在运行时 bootstrap 后调用。固定上游也有 `clearInvalidCache` 清理该目录，当前 fork 原先没有等效入口。
+- Android instrumentation 回归源码覆盖失败回滚、孤儿清理和锁互斥；未运行。此为第三类 BookHelp 存储生命周期与第五类 EPUB 读取链的跨类别依赖修复。
+
+---
 ### 跨类别依赖索引｜第五类 PPRule #154（2027-01-02）
 
 - #154 盘点 BookHelp per-book `book_cache` 文件写入：章节正文由 ContentSaveFence + AtomicFile 管理；图片由 ImageCacheFence、按路径锁及 AtomicFile 管理；重复标题 marker 已在 #153 纳入 fence；`.reversed` 仅有删除点、无生产写入者。目录合并对所有子项递归处理，未发现其他 per-book 辅助文件生产写入路径。

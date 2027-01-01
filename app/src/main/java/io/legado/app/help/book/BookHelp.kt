@@ -261,23 +261,46 @@ object BookHelp {
         }
     }
 
+    /**
+     * Materialize content-URI EPUB archives under the shared archive-cache owner lock.
+     * AtomicFile keeps readers from observing a partial replacement; cleanup uses the
+     * same lock so an in-flight extraction cannot be deleted before ZipFile opens it.
+     */
     @Throws(IOException::class, FileNotFoundException::class)
     fun getEpubFile(book: Book): ZipFile {
         val uri = book.getLocalUri()
         if (uri.isContentScheme()) {
-            val cacheDir = File(downloadDir, cacheEpubFolderName)
-            cacheDir.mkdirs()
-            val file = File(cacheDir, book.originName)
-            val document = DocumentFile.fromSingleUri(appCtx, uri)
-                ?: throw IOException("文件不存在")
-            if (!file.exists() || document.lastModified() > book.latestChapterTime) {
-                LocalBook.getBookInputStream(book).use { input ->
-                    FileOutputStream(file).use { output -> input.copyTo(output) }
+            return EpubArchiveCache.withLock {
+                val cacheDir = File(downloadDir, cacheEpubFolderName)
+                cacheDir.mkdirs()
+                val file = File(cacheDir, book.originName)
+                val document = DocumentFile.fromSingleUri(appCtx, uri)
+                    ?: throw IOException("文件不存在")
+                if (!file.exists() || document.lastModified() > book.latestChapterTime) {
+                    EpubArchiveCache.writeAtomically(file) { output ->
+                        LocalBook.getBookInputStream(book).use { input -> input.copyTo(output) }
+                    }
                 }
+                ZipFile(file)
             }
-            return ZipFile(file)
         }
         return ZipFile(uri.path ?: throw FileNotFoundException("本地 EPUB 文件路径为空"))
+    }
+
+    /** Remove materialized EPUB archives whose owning books have been deleted. */
+    fun clearInvalidEpubCache() {
+        EpubArchiveCache.withLock {
+            val retainedOriginNames = appDb.bookDao.all()
+                .asSequence()
+                .filter { it.isEpub }
+                .map { it.originName }
+                .filter { it.isNotBlank() }
+                .toSet()
+            EpubArchiveCache.removeInvalid(
+                File(downloadDir, cacheEpubFolderName),
+                retainedOriginNames,
+            )
+        }
     }
 
     @Throws(IOException::class, FileNotFoundException::class)
