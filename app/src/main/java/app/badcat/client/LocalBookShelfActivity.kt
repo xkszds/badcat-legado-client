@@ -373,6 +373,9 @@ class LocalBookShelfActivity : Activity() {
                 // Replace the existing book and its catalog atomically, preserving its bookUrl identity.
                 appDb.bookDao.replace(existing, book, chapters)
             }
+            // Persist the resolved URI after the Book and chapter rows are committed.
+            // This also replaces any older reselect mapping for the same stable bookUrl.
+            book.persistLocalUri(uri)
             grant?.retain()
             return book
         } catch (error: Throwable) {

@@ -6,7 +6,14 @@
 - 本轮已完成导入/书架/目录入口接线，并将本地目录与正文接入现有 `SourceChapterActivity` Canvas 阅读链，使用 `BookHelp.getContent` 与 `ContentProcessor`；书架支持重新选择同格式文件，严格校验章节身份、标题、序号、卷标及字节范围一致后，才写入 SHA-256(bookUrl) 键控的持久 URI 映射。`bookUrl`、已存目录、进度与书签身份不变；目录不一致时拒绝替换。压缩包导入会将归档和解压书籍复制到应用私有持久目录，按 bookUrl 记录归档 URI，缺失文件时可从归档唯一恢复；重复 basename 拒绝导入。图片/资源端到端仍未闭合。
 - 重新选择文件的持久化顺序已调整：先成功更新现有 Book DAO，再提交 SHA-256(bookUrl) 键控的 URI 映射；DAO 更新失败时保留原持久映射，并清除本次临时 runtime URI cache，避免失败提示与实际文件位置切换不一致。
 - SAF 授权生命周期已补：失败的导入/重新选择只释放本次新取得的 READ grant，已有授权不释放；ZIP/RAR/7Z 源授权在归档私有副本原子发布后释放。新增 JVM lease 回归源码。
+- 重复导入映射已补：`importOne()` 在 Book/BookChapter DAO 提交成功后持久化本次 URI，避免旧 reselect 映射在重启后覆盖本次成功导入；新增源码契约回归源码。
 - 新增持久 URI 映射、归档 URI、私有恢复及 SAF 授权 lease 回归源码；未运行 Kotlin/JUnit、Gradle、Android instrumentation、API 28/35 或真实 SAF provider；未触发 CI、未修改 workflow、未构建 APK；未访问服务器，未修改原版 APK/DEX/原始数据。
+
+## 2027-01-02｜第五类 #158 重复导入的持久 URI 映射提交（实现记录，非验收结论）
+
+- 复核普通重复导入路径发现：`importOne()` 会更新 Book/BookChapter DAO 和 runtime URI cache，但未更新 SHA-256(bookUrl) 持久映射。若同一书籍先经“重新选择文件”将映射指向替代文件，再重新导入原 content URI，当前会话使用原 URI，重启后却仍使用旧替代映射。
+- 修复：`importOne()` 仅在 Book/BookChapter DAO 成功提交后调用 `book.persistLocalUri(uri)`，再保留本次 SAF READ grant；DAO 失败时不会切换持久映射，异常路径仍清除 runtime URI cache 并按 lease 释放本轮新授权。
+- 新增源码契约回归，锁定 URI 映射提交位于新增/替换 DAO 写入之后、grant retain 之前。测试未运行；不改变测试、构建或设备验收状态。
 
 ## 2027-01-02｜第五类 #158 SAF 持久授权失败回滚（实现记录，非验收结论）
 

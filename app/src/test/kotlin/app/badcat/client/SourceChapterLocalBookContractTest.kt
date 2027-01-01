@@ -73,6 +73,18 @@ class SourceChapterLocalBookContractTest {
         assertTrue(resolver.contains("localUriMappingPreferences.getString"))
     }
     @Test
+    fun successfulImportPersistsResolvedUriAfterBookAndChapterRowsCommit() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val importOne = shelf.substringAfter("private fun importOne(")
+            .substringBefore("private fun displayName(")
+        val persistUri = importOne.indexOf("book.persistLocalUri(uri)")
+        assertTrue(persistUri >= 0)
+        assertTrue(persistUri > importOne.indexOf("appDb.bookChapterDao.insert"))
+        assertTrue(persistUri > importOne.indexOf("appDb.bookDao.replace(existing, book, chapters)"))
+        assertTrue(persistUri < importOne.indexOf("grant?.retain()"))
+    }
+
+    @Test
     fun localCanvasPreservesImageAnchorsOnlyWhenBookContentKeepsExactTextIdentity() {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
