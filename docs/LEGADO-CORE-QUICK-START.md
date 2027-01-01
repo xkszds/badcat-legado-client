@@ -1,6 +1,5 @@
 # 第五类当前执行摘要（2027-01-01）
 - 唯一开发主线：`main`；当前基线为 #149 本地归档图片写入与清理/迁移 generation 并发隔离（基于 main `11d2c868d9874b8f09477874427e12592f35957e`）。EPUB/PDF/MOBI 图片此前直接创建文件并复制 InputStream，绕过 BookHelp owner 锁、AtomicFile 和 image generation；现统一经 `BookHelp.cacheLocalImage`，与网络图片共享按绝对缓存路径注册的锁，提取期间若清理/迁移则因 generation 变化拒绝迟到发布，并原子写入。新增清理竞态 Android instrumentation 回归源码，NOT RUN。#148 递归合并缓存目录并双侧失效目标 Bitmap；#147 将全局/单书/单图 generation 纳入 bitmap key。#135–#149 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas；#146 的25站结果只是网页文本结构观察，不是 App PPRule 通过。
-- 唯一开发主线：`main`；当前审查基线为本轮 #147 图片文件缓存 generation 与 BitmapLruCache 失效一致性修复（基于 #146 25站公开页面结构预检）。#147 将 BookHelp 全局/单书/单图 generation 纳入 ImageProvider bitmap key，删除重写/整书清理后不再复用旧像素或错误占位，并在读取时清除同路径旧代缓存；新增 JVM generation 与 Android 彩色 PNG instrumentation 回归源码，均 NOT RUN。#146 的25站结果只是网页文本结构观察，不是原始 WebView DOM 或 App PPRule 通过；应用侧自动规则生成/持久化/Canvas 通过数仍为0。#145 图片请求身份/并发锁/清理 generation、#144 AnalyzeUrl 二进制请求传递、#143 RawNovelHtml/图片预览请求上下文均已静态审查并补回归源码；#135–#147 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。

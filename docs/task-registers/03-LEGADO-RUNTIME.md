@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #149（2027-01-01）
+
+- #149 将 EPUB/PDF/MOBI 归档图片缓存从 ImageProvider 的直接 FileOutputStream 写入改为 BookHelp.cacheLocalImage；与网络图片共享按绝对路径引用计数锁，捕获 book-folder/image generation，并在 BookHelp owner monitor 内通过 AtomicFile 发布。
+- 本地归档 InputStream 提取期间若发生整书缓存清理或缓存目录迁移，generation 变化会使迟到写入被丢弃；详细实现与 Android instrumentation 回归源码见 `docs/task-registers/05-PPRULE.md` #149。
+- 这是第五类图片资源缓存与第三类 BookHelp 文件 owner 的跨类别依赖记录；测试源码未运行，不计运行时验收通过。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #148（2027-01-01）
 
 - #148 修复 BookHelp.updateCacheFolder 目标目录已存在时仅移动顶层条目、忽略嵌套目录 rename 失败并删除旧目录的问题；现在递归合并目录，目标同名文件优先，类型冲突/文件系统失败会抛错保留源数据。
