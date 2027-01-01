@@ -401,8 +401,6 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     }
 
     override fun onDestroy() {
-        wapCrawlerController?.stop()
-        wapCrawlerController = null
         hideCustomView()
         WebViewPool.release(pooledWebView)
         super.onDestroy()

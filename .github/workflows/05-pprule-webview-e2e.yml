@@ -7,6 +7,12 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/05-pprule-webview-e2e.yml'
+      - 'app/src/main/java/**'
+      - 'app/src/androidTest/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
       - 'app/src/androidTest/java/app/badcat/client/runtime/BadcatWapWebViewEndToEndTest.kt'
       - 'app/src/main/java/io/legado/app/ui/browser/WebViewActivity.kt'
       - 'app/src/main/java/io/legado/app/ui/browser/WebViewModel.kt'

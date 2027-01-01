@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #162 首次真实 CI 编译发现并修复 Android instrumentation 编译前的主源码错误：ReaderImagePreview 损坏的 import、BookLocalUriExtensions 字符串插值、PdfFile 缺失 File import/未处理 nullable PFD、WebViewActivity 孤立的 wapCrawlerController 清理引用。第五类 E2E workflow 现在监听 app 主源码/AndroidTest/Gradle 配置变更，修复提交将自动重跑；API28/35 尚待本次重跑。
 - #161 修复第五类真实 WebView 验收无法自动启动：专属 05-pprule-webview-e2e.yml 现在在 main 的相关 WebView/PPRule 生产源码、instrumentation 或自身工作流变更时由 push.paths 自动运行，同时保留手动入口；不命中第一层路径，第二类两条工作流仍仅手动触发；同时从通用 Android APK 构建的 push 触发中排除该 workflow 文件，避免额外构建/在线探测并发。提交后需按精确 SHA 跟踪 Actions，未出结果前不记通过。详见 docs/task-registers/05-PPRULE.md #161。
 - #160 已补真实 Android WebView E2E instrumentation 与独立 API28/35 验收工作流：覆盖双详情页身份/目录规则生成持久化、双章节正文规则持久化及 Canvas reader 启动。使用合成本地 DOM fixture，不代表25个公开站点通过；真实 instrumentation/API28/35 尚待本次自动运行验证。详见 docs/task-registers/05-PPRULE.md #160。
 - #159 完成25个中文小说网站公开页面结构预检：20个主要样本中13个首页返回可读文本、7个未得到可读首页文本；5个小型/独立中文样本中4个可读，有毒小说具体作品页不可访问。逐浪、毛豆、听雨、知途、浮光取得不同章节页面结构观察；溪马同篇分页、吾爱字书作者注记、七猫推荐混入、SFACG章节不可访问等列为风险/未通过样本。该轮不是App级通过：未取得真实Android WebView DOM，自动正文识别、规则生成/持久化及阅读时Canvas净化均未验证；站点App通过数0。未运行测试/Gradle/Android/CI/APK，未访问停用服务器。详见 docs/task-registers/05-PPRULE.md #159。

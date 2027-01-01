@@ -1,3 +1,13 @@
+# 第五类专属编号162｜真实 Android 编译阻塞修复（2027-01-02）
+
+- #161 自动触发后，首次 GitHub Actions 真实运行 #1（commit a822f8c69dc90e3763f656b0e67b8805d86bb47e）成功完成 runner/JDK/SDK/Gradle 配置，但 `:app:compileDebugAndroidTestKotlin` 在 app 主源码编译阶段失败，API28/API35 均因前置编译失败而跳过。
+- 按真实日志修复：`ReaderImagePreview.kt` 中字面 `\\n` 损坏的 import 分隔；`BookLocalUriExtensions.kt` 将中文后缀误并入 Kotlin `$fileDescription` 插值；`PdfFile.kt` 补 `java.io.File` import，并在 `getBookPFD()` 返回 null 时安全返回 null，避免把 nullable descriptor 传入 PdfRenderer；`WebViewActivity.kt` 删除全仓库无其他定义/引用的孤立 `wapCrawlerController` 销毁清理。
+- 扩大第五类 E2E 的 push.paths 至 app 主源码、AndroidTest 和 Gradle 构建配置，因为该任务编译整个 app，任何主源码编译错误都会阻断真实 WebView instrumentation；保留与第一层、第二类工作流的独立边界。
+- 本编号修复只由日志确认的 Kotlin 编译阻塞；尚未完成重跑，不能宣称编译、API28/API35 instrumentation 或 Canvas E2E 通过。修复提交将自动触发第五类 E2E，并按精确 SHA 追踪。
+- 未访问停用服务器/小说站点私有 API，未修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号161｜真实 WebView E2E 工作流自动启动闭环（2027-01-02）
 
 - 修复 #160 验收入口仅支持 workflow_dispatch、当前 GitHub 连接没有 dispatch 写入操作导致无法由助手启动的问题。

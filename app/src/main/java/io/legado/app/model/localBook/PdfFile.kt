@@ -16,6 +16,7 @@ import io.legado.app.utils.BitmapUtils
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.SystemUtils
 import io.legado.app.utils.printOnDebug
+import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.ceil
@@ -141,7 +142,7 @@ class PdfFile(var book: Book) : AutoCloseable {
      */
     private fun readPdf(): PdfRenderer? {
         closePdf()
-        val descriptor = BookHelp.getBookPFD(book)
+        val descriptor = BookHelp.getBookPFD(book) ?: return null
         return try {
             PdfRenderer(descriptor).also {
                 fileDescriptor = descriptor

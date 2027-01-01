@@ -95,10 +95,10 @@ internal fun FileDoc.findUniqueLocalBookFile(
     visit(this, remainingDepth = 5)
     val result = LocalBookFileSearch(matches, searchIncomplete)
     if (result.matches.size > 1) {
-        throw NoStackTraceException("找到多个同名$fileDescription，无法确定原文件，请重新选择文件")
+        throw NoStackTraceException("找到多个同名${fileDescription}，无法确定原文件，请重新选择文件")
     }
     if (result.searchIncomplete) {
-        throw NoStackTraceException("目录超出安全扫描范围，无法确认$fileDescription唯一性，请重新选择文件")
+        throw NoStackTraceException("目录超出安全扫描范围，无法确认${fileDescription}唯一性，请重新选择文件")
     }
     return result.matches.singleOrNull()?.uri
 }

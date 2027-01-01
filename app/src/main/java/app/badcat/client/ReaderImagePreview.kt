@@ -8,7 +8,8 @@ import android.view.ViewGroup
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import io.legado.app.help.glide.OkHttpModelLoader
-import io.legado.app.ui.widget.image.PhotoView\nimport java.io.File
+import io.legado.app.ui.widget.image.PhotoView
+import java.io.File
 
 /** Full-screen, source-aware preview for images in the optional paragraph list. */
 internal object ReaderImagePreview {
