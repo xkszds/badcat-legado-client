@@ -773,7 +773,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("val hasExplicitResourceScheme = android.net.Uri.parse(url).scheme != null"))
         assertTrue(view.contains("val isProtocolRelative = url.startsWith(\"//\")"))
         assertTrue(view.contains("LegadoPageDataImage.isDataImage(url)"))
-        assertTrue(view.contains("preferImageBitmapResolver && imageBitmapResolver != null && !isRemoteHttpImage"))
+        assertTrue(view.contains("preferImageBitmapResolver && imageBitmapResolver != null &&\n                !hasExplicitResourceScheme && !isProtocolRelative"))
     }
 
 
