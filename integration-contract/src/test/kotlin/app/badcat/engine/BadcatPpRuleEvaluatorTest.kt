@@ -308,6 +308,24 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun watermarkMatchingDoesNotCrossSectionQuoteOrTableCellBoundaries() {
+        val source = """<div id="content">
+            <section><span>下下下</span></section><section><span>载载载纵纵横横小小小说说</span></section>
+            <blockquote><span>下下下</span></blockquote><blockquote><span>载载载纵纵横横小小小说说</span></blockquote>
+            <table><tr><td><span>下下下</span></td><td><span>载载载纵纵横横小小小说说</span></td></tr></table>
+            <p>正常章节正文内容足够长，应该完整保留。</p>
+        </div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("下下下"))
+        assertEquals(true, html.contains("载载载纵纵横横小小小说说"))
+        assertEquals(true, html.contains("正常章节正文内容足够长"))
+    }
+
+    @Test
     fun splitWatermarkAcrossInlineNodesIsRemovedWithoutCrossingParagraphBoundaries() {
         val inlineSplit = """<div id="content"><p>正文内容<span>下下下</span><em>、载载载</em><b>、纵纵纵</b><i>、横横横</i><span>、小小小、说说说</span>仍然是正文。</p></div>"""
         val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(

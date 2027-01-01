@@ -357,7 +357,16 @@ object BadcatPpRuleEvaluator {
     private fun sanitizeKnownNovelCopyNoise(root: Element, coroutineContext: CoroutineContext?) {
         val watermark = Regex("下{1,3}[\\s、，,·|丨]*载{2,}[\\s、，,·|丨]*纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
         val legacyWatermark = Regex("纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
-        val blockNames = setOf("p", "h1", "h2", "h3", "li", "div")
+        // HTML block-level elements split text runs so watermarks cannot be
+        // synthesized across separate sections, quotations, cells, or containers.
+        val blockNames = setOf(
+            "address", "article", "aside", "blockquote", "body", "caption",
+            "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset",
+            "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4",
+            "h5", "h6", "header", "hgroup", "hr", "li", "main", "menu",
+            "nav", "ol", "p", "pre", "section", "table", "tbody", "td",
+            "tfoot", "th", "thead", "tr", "ul",
+        )
         val textRuns = mutableListOf<List<TextNode>>()
         var currentRun = mutableListOf<TextNode>()
 

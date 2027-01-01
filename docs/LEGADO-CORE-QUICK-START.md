@@ -20,6 +20,7 @@
 - #124 对纵横拆分水印增加重复字符/分隔符识别；对多处独立“第X章/第X回”标题 fail-closed，任意语义不连贯段落仍不靠猜测删除。
 - #125 将水印识别扩展到被 span/em/b/i 拆开的相邻 TextNode；只在最小正文块内匹配，保留段落/标题/列表边界。
 - #126 合并完整水印与 legacy 后缀的重叠命中区间，按倒序安全删除；文本 run 在 br 和块级元素处断开，并覆盖容器中段落外的 inline 文本。
+- #127 扩展水印文本 run 的 HTML 块级边界，覆盖 section/article/blockquote、h1-h6、列表、表格单元格等，防止跨独立结构拼接误删。
 - Web/WAP 搜索净化链与 Legado JS/raw-response 书源净化链保持独立。小说范围内不接入漫画/视频。
 - 验证边界：#120–#126 新增 Kotlin/JUnit 回归源码未编译/运行；当前环境未运行 Gradle/Android 构建、真实 WebView 或 JS 书源→PPRule→Canvas 端到端。#121 为静态调用链审查。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
 

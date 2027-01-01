@@ -2336,3 +2336,10 @@
 - 文本 run 在 br 和块级元素边界处切分，仍支持 span/em/b/i 内联节点拆分；补充根容器段落外 inline 文本与边界回归源码。
 - Biquge 任意语义混杂仍未取得可靠判定基准，未宣称解决。
 - Kotlin/JUnit、Gradle、Android/WebView 未运行；不触发 CI、未修改 workflow、未访问服务器、未修改原版 APK/DEX/原始数据。本记录不改变验证状态。
+
+
+## 2027-01-01｜第五类 #127 实现记录（非验收结论）
+
+- 扩展水印匹配文本 run 的 HTML 块级边界，覆盖 section/article/blockquote、h1-h6、列表、表格单元格、figure/header/footer/nav/main、pre/form/details/dialog/hr 等，防止跨独立结构拼接误删。
+- 新增 section/blockquote/table cell 边界回归源码。Kotlin/JUnit、Gradle、Android/WebView 未运行；本记录不改变验证状态。
+- 不触发 CI、不修改 workflow、不访问服务器、不修改原版 APK/DEX/原始数据。

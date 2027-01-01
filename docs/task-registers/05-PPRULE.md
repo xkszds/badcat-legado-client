@@ -1,3 +1,13 @@
+# 第五类专属编号127｜扩展水印匹配的 HTML 块级边界（2027-01-01）
+
+- 基于 main `2ad57f2dac487351ab83210be5c67da637851b1a`，承接 #126。复核发现文本 run 当前只把 p/h1-h3/li/div 视为块级边界；若水印字符分别落在两个 section、blockquote、table cell 或 h4-h6 中，遍历仍可能跨越这些结构拼接出虚假水印并误删正文。
+- 修复：将 HTML 常见块级结构纳入 run 边界，包括 section/article/blockquote/figure/header/footer/nav/main、h1-h6、dl/dt/dd、table/thead/tbody/tr/th/td、ol/ul/menu、pre/form/fieldset/details/dialog、hr 等。仍允许同一连续 inline run 内跨 span/em/b/i 匹配。
+- 新增回归源码：分置于相邻 section、blockquote、table cell 的水印字符不得跨结构拼接；普通章节正文保持。
+- 该修复仅处理结构边界，不判断无显式标记的语义错文；Biquge 语义混杂仍未解决，不做猜测性删段。
+- 仅静态源码检查；Kotlin/JUnit、Gradle、Android/WebView 未运行。Web/WAP 与 Legado JS/raw-response 链保持独立；不自动探索网站、不访问服务器、不绕过登录/VIP。未触发 CI、未修改 workflow、未动原版 APK/DEX/原始数据。下一编号128。
+
+---
+
 # 第五类专属编号126｜合并重叠水印命中并尊重换行边界（2027-01-01）
 
 - 基于 main `7883b10f71b92153539b889acfa9b1ae5cee9df2`，承接 #125。复核跨 TextNode 水印算法时发现：完整水印正则命中整个“下载载载纵纵横横小小说说”，legacy 正则又命中其“纵纵横横小小说说”后缀；若分别删除，第二次仍使用第一次删除前的偏移，可能越界或破坏后续正文。

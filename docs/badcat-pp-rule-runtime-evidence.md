@@ -152,3 +152,9 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Full watermark and legacy-suffix regex ranges are merged before any TextNode mutation, then removed from right to left to prevent overlapping-match stale offsets.
 - Inline text nodes are grouped only within a continuous text run; `<br>` and block elements split runs. Direct inline text outside paragraph nodes is also handled.
 - Regression source covers overlapping ranges, line/block boundaries, and root-level inline text. Tests remain unexecuted.
+
+
+## #127 HTML block-boundary protection (2027-01-01)
+
+- Expanded watermark text-run boundaries to common HTML block elements, including sections, articles, blockquotes, headings h1-h6, list/table structures, figure/header/footer/nav/main, pre/form/details/dialog, and horizontal rules.
+- Added regression source ensuring watermark fragments in separate sections, blockquotes, or table cells are never concatenated. Tests remain unexecuted.
