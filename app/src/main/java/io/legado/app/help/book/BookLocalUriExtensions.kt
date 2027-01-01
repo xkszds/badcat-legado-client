@@ -225,6 +225,20 @@ fun Book.getArchiveUri(): Uri? {
 fun Book.cacheLocalUri(uri: Uri) {
     localUriCache[bookUrl] = uri
 }
+fun Book.getPersistedLocalUri(): Uri? =
+    localUriMappingPreferences.getString(localUriMappingKey(bookUrl), null)?.toUri()
+
+fun Book.restorePersistedLocalUri(uri: Uri?) {
+    val editor = localUriMappingPreferences.edit()
+    if (uri == null) {
+        editor.remove(localUriMappingKey(bookUrl))
+    } else {
+        editor.putString(localUriMappingKey(bookUrl), uri.toString())
+    }
+    check(editor.commit()) { "无法恢复本地书籍原文件位置" }
+    if (uri == null) removeLocalUriCache() else cacheLocalUri(uri)
+}
+
 fun Book.persistLocalUri(uri: Uri) {
     check(localUriMappingPreferences.edit().putString(localUriMappingKey(bookUrl), uri.toString()).commit()) {
         "无法保存本地书籍文件位置"

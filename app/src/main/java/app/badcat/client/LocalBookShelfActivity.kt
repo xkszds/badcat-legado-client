@@ -16,10 +16,13 @@ import io.legado.app.constant.AppPattern
 import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.book.cacheLocalUri
 import io.legado.app.help.book.persistLocalUri
+import io.legado.app.help.book.getPersistedLocalUri
+import io.legado.app.help.book.restorePersistedLocalUri
 import io.legado.app.help.book.persistArchiveUri
 import io.legado.app.help.book.removeLocalUriCache
 import io.legado.app.model.localBook.LocalBook
@@ -80,6 +83,40 @@ internal class LocalBookReadGrantLease(
                 android.util.Log.w("LocalBookShelf", "释放本次未提交的 SAF 读取授权失败", it)
             }
         }
+    }
+}
+
+/**
+ * Commit the local Book, its TOC and its resolved URI mapping as one failure unit.
+ * The URI map is stored outside Room, so retain and restore its previous value if
+ * either the map write or the enclosing Room transaction fails.
+ */
+internal fun commitLocalBookImport(
+    book: Book,
+    existing: Book?,
+    chapters: List<BookChapter>,
+    uri: Uri,
+    persistUri: (Book, Uri) -> Unit = { target, resolved -> target.persistLocalUri(resolved) },
+) {
+    val previousUri = book.getPersistedLocalUri()
+    try {
+        appDb.runInTransaction {
+            if (existing == null) {
+                book.save()
+                appDb.bookChapterDao.insert(*chapters.toTypedArray())
+            } else {
+                appDb.bookDao.replace(existing, book, chapters)
+            }
+            persistUri(book, uri)
+        }
+    } catch (error: Throwable) {
+        try {
+            book.restorePersistedLocalUri(previousUri)
+        } catch (rollbackError: Throwable) {
+            book.removeLocalUriCache()
+            error.addSuppressed(rollbackError)
+        }
+        throw error
     }
 }
 
@@ -360,22 +397,10 @@ class LocalBookShelfActivity : Activity() {
             book.totalChapterNum = chapters.size
             book.latestChapterTitle = chapters.lastOrNull { !it.isVolume }?.title
             if (book.durChapterIndex !in chapters.indices) book.durChapterIndex = 0
-            // The existing Book/BookChapter adapters are the sole persistence owners.
-            if (existing == null) {
-                book.save()
-                try {
-                    appDb.bookChapterDao.insert(*chapters.toTypedArray())
-                } catch (error: Throwable) {
-                    appDb.bookDao.delete(book)
-                    throw error
-                }
-            } else {
-                // Replace the existing book and its catalog atomically, preserving its bookUrl identity.
-                appDb.bookDao.replace(existing, book, chapters)
-            }
-            // Persist the resolved URI after the Book and chapter rows are committed.
-            // This also replaces any older reselect mapping for the same stable bookUrl.
-            book.persistLocalUri(uri)
+            // Keep Book/TOC and the external URI mapping in one failure boundary.
+            // If the mapping cannot be committed, roll back the Room rows and restore
+            // the previous URI mapping before releasing this attempt's SAF grant.
+            commitLocalBookImport(book, existing, chapters, uri)
             grant?.retain()
             return book
         } catch (error: Throwable) {

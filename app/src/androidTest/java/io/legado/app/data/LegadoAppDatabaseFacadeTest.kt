@@ -1,6 +1,7 @@
 package io.legado.app.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.net.Uri
 import app.badcat.engine.LegadoUpstreamModelJson
 import app.badcat.client.storage.toLegadoBook
 import app.badcat.client.storage.toLegadoBookChapter
@@ -11,11 +12,16 @@ import io.legado.app.data.entities.ReadRecord
 import io.legado.app.data.entities.saveWithCover
 import io.legado.app.utils.externalFiles
 import app.badcat.client.ReadRecordCoverCache
+import app.badcat.client.commitLocalBookImport
 import java.io.File
 import splitties.init.appCtx
 import io.legado.app.utils.GSON
 import app.badcat.client.storage.toRuntimeBook
 import io.legado.app.data.entities.Book
+import io.legado.app.help.book.getPersistedLocalUri
+import io.legado.app.help.book.persistLocalUri
+import io.legado.app.help.book.clearPersistedLocalUri
+import io.legado.app.help.book.removeLocalUriCache
 import app.badcat.client.storage.toRuntimeBookChapter
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -425,4 +431,86 @@ class LegadoAppDatabaseFacadeTest {
             store.deleteBookBlocking(oldUrl)
         }
     }
+    @Test
+    fun localBookImportRollsBackNewBookAndTocWhenUriMappingFails() {
+        val suffix = System.nanoTime()
+        val bookUrl = "local-import-rollback-new-$suffix"
+        val book = Book(
+            bookUrl = bookUrl,
+            name = "New local import $suffix",
+            author = "Author",
+            origin = io.legado.app.constant.BookType.localTag,
+            originName = "new.txt",
+            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+        )
+        val chapters = listOf(
+            BookChapter(url = "new-chapter", title = "New chapter", bookUrl = bookUrl, index = 0)
+        )
+        var failed = false
+        try {
+            commitLocalBookImport(
+                book,
+                null,
+                chapters,
+                Uri.parse("content://test/new-local-book"),
+            ) { _, _ -> throw IllegalStateException("simulated URI mapping failure") }
+        } catch (_: IllegalStateException) {
+            failed = true
+        }
+        assertTrue(failed)
+        assertNull(appDb.bookDao.getBook(bookUrl))
+        assertTrue(appDb.bookChapterDao.getChapterList(bookUrl).isEmpty())
+        assertNull(book.getPersistedLocalUri())
+    }
+
+    @Test
+    fun localBookImportRestoresPreviousBookTocAndUriWhenMappingFails() {
+        val suffix = System.nanoTime()
+        val bookUrl = "local-import-rollback-existing-$suffix"
+        val original = Book(
+            bookUrl = bookUrl,
+            name = "Original local book $suffix",
+            author = "Author",
+            origin = io.legado.app.constant.BookType.localTag,
+            originName = "original.txt",
+            type = io.legado.app.constant.BookType.text or io.legado.app.constant.BookType.local,
+            totalChapterNum = 1,
+        )
+        val originalChapter = BookChapter(
+            url = "original-chapter",
+            title = "Original chapter",
+            bookUrl = bookUrl,
+            index = 0,
+        )
+        val previousUri = Uri.parse("content://test/original-local-book")
+        original.save()
+        appDb.bookChapterDao.insert(originalChapter)
+        original.persistLocalUri(previousUri)
+        try {
+            val replacement = original.copy(name = "Replacement local book $suffix", totalChapterNum = 2)
+            val replacementChapters = listOf(
+                BookChapter(url = "replacement-chapter", title = "Replacement chapter", bookUrl = bookUrl, index = 0)
+            )
+            var failed = false
+            try {
+                commitLocalBookImport(
+                    replacement,
+                    original,
+                    replacementChapters,
+                    Uri.parse("content://test/replacement-local-book"),
+                ) { _, _ -> throw IllegalStateException("simulated URI mapping failure") }
+            } catch (_: IllegalStateException) {
+                failed = true
+            }
+            assertTrue(failed)
+            assertEquals(original.name, appDb.bookDao.getBook(bookUrl)?.name)
+            assertEquals(listOf("original-chapter"), appDb.bookChapterDao.getChapterList(bookUrl).map { it.url })
+            assertEquals(previousUri, original.getPersistedLocalUri())
+        } finally {
+            original.removeLocalUriCache()
+            appDb.bookDao.delete(original)
+            original.clearPersistedLocalUri()
+        }
+    }
+
 }

@@ -1,5 +1,7 @@
 # 第五类专属编号158｜本地书籍导入、Canvas 阅读与文件重定位（进行中，2027-01-02）
 
+- 本地导入现将 Book/BookChapter 写入与持久 URI 映射置于同一 Room 事务失败边界；映射失败时回滚新书及目录或恢复既有书籍目录，并恢复此前持久 URI。新增新书/旧书两条 Android instrumentation 回归与源码契约，均未运行。Room 与 SharedPreferences 不是同一事务存储，不能宣称跨进程崩溃具备分布式原子性。
+
 - EPUB 图片资源路径现通过统一解码函数保留字面 +，同时正确解码 %2B 与 %20；新增 JVM 单元回归源码，未运行。UMD getImage() 当前明确返回 null，UMD 数据模型仅暴露封面数据，不能宣称支持章节内嵌图片；MOBI KF6/KF8 有资源 href 读取实现，但仍需 Canvas 实际格式验证。#158 继续保持进行中。
 
 - 第二类专属编号 #1914：本地目录/正文复用现有 Canvas reader pipeline，详情见 `docs/task-registers/02-READER-1914.md`；未恢复正文 WebView fallback，图片/特殊资源与设备验收仍未闭合。

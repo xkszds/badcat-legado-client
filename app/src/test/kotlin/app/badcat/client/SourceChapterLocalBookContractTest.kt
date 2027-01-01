@@ -73,15 +73,17 @@ class SourceChapterLocalBookContractTest {
         assertTrue(resolver.contains("localUriMappingPreferences.getString"))
     }
     @Test
-    fun successfulImportPersistsResolvedUriAfterBookAndChapterRowsCommit() {
+    fun successfulImportCommitsUriMappingInsideTheBookAndTocTransaction() {
         val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val helper = shelf.substringAfter("internal fun commitLocalBookImport(")
+            .substringBefore("class LocalBookShelfActivity")
+        assertTrue(helper.contains("appDb.runInTransaction"))
+        assertTrue(helper.indexOf("appDb.bookChapterDao.insert") < helper.indexOf("persistUri(book, uri)"))
+        assertTrue(helper.indexOf("appDb.bookDao.replace(existing, book, chapters)") < helper.indexOf("persistUri(book, uri)"))
         val importOne = shelf.substringAfter("private fun importOne(")
             .substringBefore("private fun displayName(")
-        val persistUri = importOne.indexOf("book.persistLocalUri(uri)")
-        assertTrue(persistUri >= 0)
-        assertTrue(persistUri > importOne.indexOf("appDb.bookChapterDao.insert"))
-        assertTrue(persistUri > importOne.indexOf("appDb.bookDao.replace(existing, book, chapters)"))
-        assertTrue(persistUri < importOne.indexOf("grant?.retain()"))
+        assertTrue(importOne.contains("commitLocalBookImport(book, existing, chapters, uri)"))
+        assertTrue(importOne.indexOf("commitLocalBookImport(book, existing, chapters, uri)") < importOne.indexOf("grant?.retain()"))
     }
 
     @Test

@@ -22,6 +22,7 @@
 
 - EPUB 图片资源 URI 解码修复：章节 HTML 相对资源解析与 getImage(href) 统一使用保留字面加号的 percent-decoder；+ 不再被表单 URL 解码规则误转为空格，%2B 仍还原为加号、%20 仍还原为空格。新增 JVM 单元回归源码，NOT RUN。
 - 格式资源边界核实：MOBI KF6/KF8 均通过 getResourceByHref(href) 读取资源，仍需真实 MOBI/Canvas 端到端验收；UMD UmdFile.getImage() 明确返回 null，UMD 模型当前只公开 coverData，没有章节图片资源访问 API，因此 UMD 正文内嵌图片不支持，不能以 ImageProvider 分派存在推断其已支持。后续若扩展 UMD 图片，需先取得格式/库级资源结构证据。
+- 本轮修复导入提交半完成：`commitLocalBookImport` 将 Book/BookChapter DAO 操作与持久 URI 映射写入置于同一个 Room 外层事务中；映射提交失败会回滚新书/目录或既有书籍/目录，并恢复原持久 URI 映射，只有事务成功返回后才保留本轮 SAF grant。新增 Android instrumentation 覆盖新书残留回滚、既有书籍目录/URI 恢复，以及源码契约；均 NOT RUN。Room 与 SharedPreferences 仍是不同持久化介质，不能据此宣称跨进程崩溃时具备真正的分布式原子性。
 - 本轮未运行 Kotlin/JUnit、Gradle、Android instrumentation、API28/API35 或真实 SAF Provider；未触发 CI、未修改 workflow、未构建 APK、未访问停用服务器或外部小说网站。
 
 ---
