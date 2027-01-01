@@ -1,3 +1,14 @@
+# 第五类专属编号147｜图片文件缓存 generation 与 BitmapLruCache 失效一致性（2027-01-01）
+
+- 基于 main `0859b22e5655a6f732d9a69acf4d8456e370f142`（#146）。主归属第五类 PPRule 图片资源；BookHelp 文件缓存 owner 属第三类，Canvas 图片 bitmap 消费属第二类，只记录跨类别依赖。
+- 缺陷：`BookHelp` 已有全局/单书/单图片 generation fence，但 `ImageProvider.bitmapLruCache` 仍只按图片文件绝对路径作为 key。单图删除、整书缓存清理或同路径重新发布后，旧 Bitmap（包括解码失败占位图）仍可能命中；`BookHelp.delImage`、`clearCache`、`writeImage` 不会统一同步清理该 LRU。
+- 修复：`ImageCacheFence.bitmapCacheIdentity(bookFolder,imagePath)` 将 global/book/image 三层 generation 编入位图缓存身份；`BookHelp.imageBitmapCacheIdentity` 在 BookHelp owner monitor 下读取快照，与文件删除/写入/目录清理串行。ImageProvider 以 `absolutePath + identity` 为缓存 key；每次读取先移除同一路径的过期 generation，防止删除后重建文件时复用旧像素/错误占位。显式单图刷新和资源替换则移除该路径的全部 bitmap generations。
+- 回归源码：ImageCacheCoordinationTest 覆盖单图/单书/全局 generation 变化；BookHelpInstrumentedTest 以不同颜色 PNG 验证单图删除重写和整书缓存清理重建后返回新 Bitmap，而不是旧缓存对象。旧 reader bitmap 所有权边界不变：Canvas reader 自己持有的副本仍由 reader LRU 管理，ImageProvider 只管理 provider Bitmap。
+- 仅静态源码审查与回归源码更新；Kotlin/JUnit、Gradle、Android instrumentation/API28/API35、真实 WebView/Canvas 均 NOT RUN。未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据或项目总完成清单。
+- 下一编号148：继续核对图片缓存目录迁移与资源替换路径，确认新旧书籍 folder 冲突/文件合并时位图 generation 与文件身份保持一致；仅在实际调用链证明问题时修改。
+
+---
+
 # 第五类专属编号146｜25个中文小说站点公开页面复核与正文污染风险登记（2027-01-01）
 
 - 基于 main `a9c438e80dba84c2b7eade013a51058fe5f2efb8`（#145）。按用户本轮明确要求，重新手动打开既定的20个主要中文小说平台与5个小站公开页面；只访问明确样本页，不登录、不绕过VIP/付费/验证码，不自动搜索站点、不遍历链接、不访问停用服务器。

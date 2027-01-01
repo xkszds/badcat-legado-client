@@ -29,6 +29,13 @@ internal class ImageCacheFence {
     @Synchronized
     fun imageVersion(imagePath: String): Long = imageVersions[imagePath] ?: 0L
 
+    /** Stable bitmap-cache identity that changes at every global/book/image invalidation. */
+    @Synchronized
+    fun bitmapCacheIdentity(bookFolder: String, imagePath: String): String {
+        val current = snapshot(bookFolder, imagePath)
+        return "${current.globalEpoch}:${current.bookEpoch}:${current.imageVersion}"
+    }
+
     @Synchronized
     fun isCurrent(
         bookFolder: String,

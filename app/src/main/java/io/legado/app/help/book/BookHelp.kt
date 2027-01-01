@@ -522,6 +522,13 @@ object BookHelp {
 
     fun getImageSuffix(src: String): String = UrlUtil.getSuffix(src, "jpg")
 
+    /** Generation identity for decoded bitmaps; synchronized with cache deletion and publication. */
+    @Synchronized
+    internal fun imageBitmapCacheIdentity(book: Book, src: String): String {
+        val file = getImage(book, src)
+        return imageCacheFence.bitmapCacheIdentity(book.getFolderName(), file.absolutePath)
+    }
+
     @Synchronized
     fun isImageExist(book: Book, src: String): Boolean = getImage(book, src).isFile
 

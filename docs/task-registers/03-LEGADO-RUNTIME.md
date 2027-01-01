@@ -1,3 +1,11 @@
+### 跨类别依赖索引｜第五类 PPRule #147（2027-01-01）
+
+- #147 将 BookHelp 的全局/书籍/图片 generation fence 暴露为受 owner monitor 保护的 bitmap cache identity；ImageProvider 位图 LRU key 不再仅按磁盘路径复用，单图删除、整书清理或文件重写后会切换 generation，并在读取时清除同路径旧代 bitmap。
+- 这是第五类图片净化资源缓存任务；BookHelp 文件缓存 owner 属第三类，Canvas 消费的 reader-owned Bitmap 生命周期属第二类。详细实现和回归见 `docs/task-registers/05-PPRULE.md` #147。
+- 新增 JVM generation identity 与 Android instrumentation 彩色 PNG 重写回归源码；未运行 Kotlin/JUnit、Gradle 或 Android instrumentation，不计运行时验收通过。
+
+---
+
 ### 跨类别依赖索引｜第五类 PPRule #145（2027-01-01）
 
 - 第五类 #145 修复 BookHelp 图片缓存的请求锁与清理 generation：按书籍图片缓存绝对路径（路径由完整 sourceExpression 派生）使用引用计数 Mutex registry；全局/单书/单图片版本 fence 在请求排队前捕获 snapshot，并在获得锁及发布前复核，阻止等待中的旧请求和迟到下载覆盖清理或目录迁移。

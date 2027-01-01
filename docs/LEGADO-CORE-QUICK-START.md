@@ -1,6 +1,6 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 唯一开发主线：`main`；当前审查基线为本轮 #146 25个中文小说站点公开页面复核（见第五类登记）。本轮25站全部尝试打开，18站页面文本可读、7站无可读行/工具无法打开；深入章节页发现纵横/17K受限截断、晋江与69书吧可见正文、七猫详情/正文混合，以及磨铁和三个笔趣阁类样本的跨作品片段污染异常。它们只是公开网页结构观察，不是原始 WebView DOM 或 App 净化通过；应用侧 PPRule 自动生成/持久化/Canvas 通过数仍为0。#145 图片缓存请求身份/并发锁/清理 generation 已静态复核并补回归源码；#144 核对 AnalyzeUrl 二进制请求选项传递；#143 保证 RawNovelHtml、文件/批量缓存与图片预览保留完整 sourceExpression/imageClickScript。#135–#145 只有源码审查与回归源码，Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均未运行。
+- 唯一开发主线：`main`；当前审查基线为本轮 #147 图片文件缓存 generation 与 BitmapLruCache 失效一致性修复（基于 #146 25站公开页面结构预检）。#147 将 BookHelp 全局/单书/单图 generation 纳入 ImageProvider bitmap key，删除重写/整书清理后不再复用旧像素或错误占位，并在读取时清除同路径旧代缓存；新增 JVM generation 与 Android 彩色 PNG instrumentation 回归源码，均 NOT RUN。#146 的25站结果只是网页文本结构观察，不是原始 WebView DOM 或 App PPRule 通过；应用侧自动规则生成/持久化/Canvas 通过数仍为0。#145 图片请求身份/并发锁/清理 generation、#144 AnalyzeUrl 二进制请求传递、#143 RawNovelHtml/图片预览请求上下文均已静态审查并补回归源码；#135–#147 未运行 Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。

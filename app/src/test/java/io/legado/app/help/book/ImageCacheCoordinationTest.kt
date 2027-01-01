@@ -44,6 +44,27 @@ class ImageCacheCoordinationTest {
     }
 
     @Test
+    fun bitmapCacheIdentityChangesForImageBookAndGlobalInvalidation() {
+        val fence = ImageCacheFence()
+        val bookFolder = "book-folder"
+        val imagePath = "/cache/book-folder/images/a.png"
+        val original = fence.bitmapCacheIdentity(bookFolder, imagePath)
+
+        assertEquals(original, fence.bitmapCacheIdentity(bookFolder, imagePath))
+        fence.invalidateImage(imagePath)
+        val afterImageDelete = fence.bitmapCacheIdentity(bookFolder, imagePath)
+        assertFalse(original == afterImageDelete)
+
+        fence.invalidateBook(bookFolder)
+        val afterBookClear = fence.bitmapCacheIdentity(bookFolder, imagePath)
+        assertFalse(afterImageDelete == afterBookClear)
+
+        fence.invalidateAll()
+        val afterGlobalClear = fence.bitmapCacheIdentity(bookFolder, imagePath)
+        assertFalse(afterBookClear == afterGlobalClear)
+    }
+
+    @Test
     fun sameImageKeyWaitersRetainOneMutexUntilEveryOwnerFinishes() = runBlocking {
         val registry = ImageDownloadLockRegistry()
         val firstEntered = CompletableDeferred<Unit>()

@@ -96,7 +96,7 @@ object ImageProvider {
     fun clearImage(book: Book, src: String) {
         val path = BookHelp.getImage(book, src).absolutePath
         BookHelp.delImage(book, src)
-        bitmapLruCache.remove(path)
+        removeBitmapEntries(path)
         BitmapUtils.removeImageSizeCache(path)
     }
 
@@ -105,7 +105,7 @@ object ImageProvider {
         replace()
         images.forEach { src ->
             val path = BookHelp.getImage(book, src).absolutePath
-            bitmapLruCache.remove(path)
+            removeBitmapEntries(path)
             BitmapUtils.removeImageSizeCache(path)
         }
     }
@@ -117,6 +117,25 @@ object ImageProvider {
             return null
         }
         return bitmap
+    }
+
+    private fun bitmapCacheKey(path: String, identity: String): String =
+        "$path::bitmap::$identity"
+
+    /** Drop obsolete generations for this file before consulting the current entry. */
+    private fun removeStaleBitmapEntries(path: String, currentKey: String) {
+        val prefix = "$path::bitmap::"
+        bitmapLruCache.snapshot().keys
+            .filter { it.startsWith(prefix) && it != currentKey }
+            .forEach(bitmapLruCache::remove)
+    }
+
+    /** Remove every decoded generation when a caller explicitly refreshes/replaces a file. */
+    private fun removeBitmapEntries(path: String) {
+        val prefix = "$path::bitmap::"
+        bitmapLruCache.snapshot().keys
+            .filter { it.startsWith(prefix) }
+            .forEach(bitmapLruCache::remove)
     }
 
     private fun ensureLruCacheSize(bitmap: Bitmap) {
@@ -203,20 +222,22 @@ object ImageProvider {
             appCtx.toastOnUi(R.string.error_image_url_empty)
         }
         val vFile = BookHelp.getImage(book, src)
+        val path = vFile.absolutePath
+        val cacheKey = bitmapCacheKey(path, BookHelp.imageBitmapCacheIdentity(book, src))
+        removeStaleBitmapEntries(path, cacheKey)
         if (!vFile.exists()) return errorBitmap
-        //epub文件提供图片链接是相对链接，同时阅读多个epub文件，缓存命中错误
-        //bitmapLruCache的key同一改成缓存文件的路径
-        val cacheBitmap = getNotRecycled(vFile.absolutePath)
+        // Include the BookHelp cache generation so deleted/replaced files cannot reuse old pixels.
+        val cacheBitmap = getNotRecycled(cacheKey)
         if (cacheBitmap != null) return cacheBitmap
         return kotlin.runCatching {
-            val bitmap = BitmapUtils.decodeBitmap(vFile.absolutePath, width, height)
-                ?: SvgUtils.createBitmap(vFile.absolutePath, width, height)
+            val bitmap = BitmapUtils.decodeBitmap(path, width, height)
+                ?: SvgUtils.createBitmap(path, width, height)
                 ?: throw NoStackTraceException(appCtx.getString(R.string.error_decode_bitmap))
-            put(vFile.absolutePath, bitmap)
+            put(cacheKey, bitmap)
             bitmap
         }.onFailure {
-            //错误图片占位,防止重复获取
-            put(vFile.absolutePath, errorBitmap)
+            //错误图片占位,防止一直重复获取图片
+            put(cacheKey, errorBitmap)
         }.getOrDefault(errorBitmap)
     }
 

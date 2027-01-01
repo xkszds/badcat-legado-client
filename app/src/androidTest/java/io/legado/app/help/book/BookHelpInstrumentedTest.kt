@@ -1,5 +1,7 @@
 package io.legado.app.help.book
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.constant.EventBus
 import androidx.test.platform.app.InstrumentationRegistry
@@ -10,12 +12,59 @@ import io.legado.app.model.BatchContentContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BookHelpInstrumentedTest {
+    @Test
+    fun decodedBitmapCacheDoesNotReusePixelsAfterImageDeleteAndBookCacheClear() {
+        val suffix = System.nanoTime()
+        val book = Book(
+            bookUrl = "bitmap-cache-generation-$suffix",
+            name = "Bitmap Cache $suffix",
+            author = "Author",
+        )
+        val src = "https://bitmap-cache.invalid/image.png"
+
+        fun png(color: Int): ByteArray {
+            val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+            return try {
+                bitmap.eraseColor(color)
+                ByteArrayOutputStream().use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    output.toByteArray()
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        try {
+            BookHelp.writeImage(book, src, png(Color.RED))
+            val first = ImageProvider.getImage(book, src, 2, 2)
+            assertEquals(Color.RED, first.getPixel(0, 0))
+
+            BookHelp.delImage(book, src)
+            BookHelp.writeImage(book, src, png(Color.BLUE))
+            val afterImageDelete = ImageProvider.getImage(book, src, 2, 2)
+            assertNotSame(first, afterImageDelete)
+            assertEquals(Color.BLUE, afterImageDelete.getPixel(0, 0))
+
+            BookHelp.clearCache(book)
+            BookHelp.writeImage(book, src, png(Color.GREEN))
+            val afterBookClear = ImageProvider.getImage(book, src, 2, 2)
+            assertNotSame(afterImageDelete, afterBookClear)
+            assertEquals(Color.GREEN, afterBookClear.getPixel(0, 0))
+        } finally {
+            ImageProvider.clearImage(book, src)
+            BookHelp.clearCache(book)
+        }
+    }
+
     @Test
     fun contentSaveTokenReadsCacheAndRejectsLateWriteAfterDelete() {
         val suffix = System.nanoTime()
