@@ -122,9 +122,18 @@ class LocalBookShelfActivity : Activity() {
         book.latestChapterTitle = chapters.lastOrNull { !it.isVolume }?.title
         if (book.durChapterIndex !in chapters.indices) book.durChapterIndex = 0
         // The existing Book/BookChapter adapters are the sole persistence owners.
-        book.save()
-        appDb.bookChapterDao.delByBook(book.bookUrl)
-        appDb.bookChapterDao.insert(*chapters.toTypedArray())
+        if (existing == null) {
+            book.save()
+            try {
+                appDb.bookChapterDao.insert(*chapters.toTypedArray())
+            } catch (error: Throwable) {
+                appDb.bookDao.delete(book)
+                throw error
+            }
+        } else {
+            // Replace the existing book and its catalog atomically, preserving its bookUrl identity.
+            appDb.bookDao.replace(existing, book, chapters)
+        }
     }
 
     private fun displayName(uri: Uri): String {
