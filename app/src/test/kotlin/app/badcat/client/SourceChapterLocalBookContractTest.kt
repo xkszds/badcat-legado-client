@@ -257,7 +257,8 @@ class SourceChapterLocalBookContractTest {
         val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
         val reselect = shelf.substringAfter("private fun replaceLocalFile(")
             .substringBefore("private fun importSelectedFile(")
-        assertTrue(reselect.contains("commitLocalBookImport(book, book, parsed, uri)"))
+        assertTrue(reselect.contains("val chaptersToCommit = if (oldChapters.isNotEmpty())"))
+        assertTrue(reselect.contains("commitLocalBookImport(book, book, chaptersToCommit, uri)"))
         assertFalse(reselect.contains("book.persistLocalUri(uri)"))
         assertFalse(reselect.contains("appDb.bookDao.replace(book, book, parsed)"))
         assertTrue(reselect.indexOf("commitLocalBookImport(book, book, parsed, uri)") <
@@ -326,6 +327,21 @@ class SourceChapterLocalBookContractTest {
         assertTrue(finallyBlock.contains("local_book_archive_staging/$archiveKey"))
         assertTrue(finallyBlock.contains("badcat_archive_import/$archiveKey"))
         assertTrue(finallyBlock.contains("deleteRecursively()"))
+    }
+
+
+
+    @Test
+    fun sameCatalogReimportsPreserveExistingChapterMetadataInsteadOfReplacingItWithParserDefaults() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val import = shelf.substringAfter("private fun importOne(")
+            .substringBefore("private fun displayName(")
+        assertTrue(import.contains("val chaptersToCommit = if (existing != null)"))
+        assertTrue(import.contains("oldChapters"))
+        assertTrue(import.contains("commitLocalBookImport(book, existing, chaptersToCommit, uri, archiveUri = archiveUri)"))
+        val reselect = shelf.substringAfter("private fun replaceLocalFile(")
+            .substringBefore("private fun importSelectedFile(")
+        assertTrue(reselect.contains("commitLocalBookImport(book, book, chaptersToCommit, uri)"))
     }
 
 

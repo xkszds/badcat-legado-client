@@ -332,10 +332,13 @@ class LocalBookShelfActivity : Activity() {
             val parsed = LocalBook.getChapterList(book)
             require(parsed.isNotEmpty()) { "所选文件没有可读取的章节" }
             parsed.forEach { it.bookUrl = bookUrl }
-            if (oldChapters.isNotEmpty()) {
+            val chaptersToCommit = if (oldChapters.isNotEmpty()) {
                 require(hasSameLocalBookCatalog(oldChapters, parsed)) {
                     "所选文件目录与原书不一致，为保护阅读进度和书签，未替换文件位置"
                 }
+                oldChapters
+            } else {
+                parsed
             }
             book.totalChapterNum = parsed.size
             book.latestChapterTitle = parsed.lastOrNull { !it.isVolume }?.title
@@ -346,7 +349,7 @@ class LocalBookShelfActivity : Activity() {
             }
             // Commit Book/TOC and the new URI mapping together. A failed mapping write
             // restores the previous mapping and rolls the Room snapshot back as well.
-            commitLocalBookImport(book, book, parsed, uri)
+            commitLocalBookImport(book, book, chaptersToCommit, uri)
             BookHelp.clearCache(book)
             ContentProcessor.clearRemoveSameTitleCache(book)
             grant.retain()
@@ -510,13 +513,18 @@ class LocalBookShelfActivity : Activity() {
             val chapters = LocalBook.getChapterList(book)
             require(chapters.isNotEmpty()) { "文件没有可读取的章节" }
             chapters.forEach { it.bookUrl = book.bookUrl }
-            if (existing != null) {
+            val chaptersToCommit = if (existing != null) {
                 val oldChapters = appDb.bookChapterDao.getChapterList(book.bookUrl)
                 if (oldChapters.isNotEmpty()) {
                     require(hasSameLocalBookCatalog(oldChapters, chapters)) {
                         "同一文件的目录已变化，为保护阅读进度和书签，未覆盖原目录"
                     }
+                    oldChapters
+                } else {
+                    chapters
                 }
+            } else {
+                chapters
             }
             book.totalChapterNum = chapters.size
             book.latestChapterTitle = chapters.lastOrNull { !it.isVolume }?.title
@@ -524,7 +532,7 @@ class LocalBookShelfActivity : Activity() {
             // Keep Book/TOC and the external URI mapping in one failure boundary.
             // If the mapping cannot be committed, roll back the Room rows and restore
             // the previous URI mapping before releasing this attempt's SAF grant.
-            commitLocalBookImport(book, existing, chapters, uri, archiveUri = archiveUri)
+            commitLocalBookImport(book, existing, chaptersToCommit, uri, archiveUri = archiveUri)
             grant?.retain()
             return book
         } catch (error: Throwable) {

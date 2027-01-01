@@ -17,7 +17,8 @@
 - 本地章节目录/正文消费与 Canvas 接线归第二类 #1914：通过 `BookHelp.getContent` + Legado `ContentProcessor` 进入现有 Canvas 阅读/分页/进度/朗读路径。本地图片锚点、资源 URL、预览/刷新/保存与 PDF 原生 Bitmap resolver 归承接任务 #1916；第五类 #158 仅拥有本地导入、SAF 授权、文件 URI/归档恢复和 reselect 身份保护。
 - 本轮追加：ZIP/RAR/7Z 原始归档先复制到 `filesDir/local_book_archive_staging/<archive-uri-sha256>/` 的 app-private AtomicFile 临时副本，再从该副本解压到 cache staging；对所有已存在书籍逐项预解析并校验目录身份后，才把原始归档原子发布到 `filesDir/local_book_archives/<archive-uri-sha256>/` 的持久恢复目录，之后逐条原子发布解压书籍并提交 Book/TOC/URI。SAF grant 在最终持久 archive 副本成功后释放；恢复不依赖原始 Provider。预检失败不覆盖旧归档备份。新增中断替换与顺序源码契约，NOT RUN。
 - #158 本地导入新增全局 name+author 唯一身份冲突保护：
-- #158 重复导入/归档重导入增加目录身份保护：
+- #158 重复导入/归档重导入增加目录身份保护：目录完全一致时复用原 BookChapter 行内容（含已存 wordCount/扩展字段），不以解析器默认值覆盖原章节元数据；只有旧目录为空才写入新解析目录。新增源码契约，NOT RUN。
+
 - #158 归档重导入预检和 SAF 重新选择在解析候选文件前，先清除 LocalBook 格式解析器、BookHelp 内容/图片缓存与 ContentProcessor 同标题缓存，确保目录比对确实读取新候选 URI，而非复用旧格式/内容缓存；解析后再次清理预检缓存。新增源码契约，NOT RUN。
 - #158 归档导入在成功、失败或中断的 finally 路径清理 app-private archive staging 与 cache 解压临时目录，不留下每次导入的完整副本；持久恢复 archive 与已导入书籍文件不受清理影响。新增源码契约，NOT RUN。
 - #158 压缩包多书导入改为逐条处理：单个条目失败不会吞掉前面已成功导入的数量或阻止后续独立条目；结果返回成功数与逐项失败原因，界面显示真实部分成功。线程中断、InterruptedIOException、Provider OperationCanceledException 与 CancellationException 立即传播，不伪装成单条文件失败。新增源码契约，NOT RUN。同一 bookUrl 已有 TOC 时，必须保持章节数量、bookUrl、index、url、title、volume flag、start/end 全部一致；归档重导入先从临时解压文件预解析目录，验证通过后才 AtomicFile 替换原持久文件，避免先覆盖正在被旧 Book 引用的文件。新增目录比较 instrumentation 与源码契约，NOT RUN。不同 bookUrl 的同名同作者记录不再触发 Legado DAO 的 REPLACE/cascade 删除；在 Room 事务内拒绝覆盖，保留原书、目录和进度。新增 Android instrumentation 与源码契约，NOT RUN。
