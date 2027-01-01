@@ -481,4 +481,24 @@ class CssChapterContentParserTest {
         assertEquals(result.nextPageUrls.first(), result.nextPageUrl)
     }
 
+
+    @Test
+    fun renderedContentKeepsSvgAndMathMlChaptersAvailableToTheNativeCanvasParser() {
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(
+                """
+                <p>Before vector.</p>
+                <svg viewBox="0 0 20 20"><text x="1" y="10">Vector label</text><path d="M0 0L20 20"/></svg>
+                <math><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math>
+                <p>After math.</p>
+                """.trimIndent(),
+                "OPS/Text/chapter.xhtml",
+                "Vector and math",
+            ),
+        ).value
+        assertTrue(result.text.contains("Before vector."))
+        assertTrue(result.text.contains("After math."))
+    }
+
+
 }
