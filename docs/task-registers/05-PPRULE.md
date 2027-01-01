@@ -20,6 +20,10 @@
 - 验证：新增 instrumentation 源码未运行；Kotlin 编译、Gradle/JUnit、Android instrumentation/API28/API35、真实 SAF provider 均 NOT RUN。未访问服务器/外部网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据。
 - 下一步：补齐本地格式图片/资源锚点映射，随后为 TXT/EPUB/PDF/MOBI/AZW/UMD/压缩包建立解析、Canvas 正文、进度/书签保持及 SAF 失效/重新选择的回归覆盖。
 
+- EPUB 图片资源 URI 解码修复：章节 HTML 相对资源解析与 getImage(href) 统一使用保留字面加号的 percent-decoder；+ 不再被表单 URL 解码规则误转为空格，%2B 仍还原为加号、%20 仍还原为空格。新增 JVM 单元回归源码，NOT RUN。
+- 格式资源边界核实：MOBI KF6/KF8 均通过 getResourceByHref(href) 读取资源，仍需真实 MOBI/Canvas 端到端验收；UMD UmdFile.getImage() 明确返回 null，UMD 模型当前只公开 coverData，没有章节图片资源访问 API，因此 UMD 正文内嵌图片不支持，不能以 ImageProvider 分派存在推断其已支持。后续若扩展 UMD 图片，需先取得格式/库级资源结构证据。
+- 本轮未运行 Kotlin/JUnit、Gradle、Android instrumentation、API28/API35 或真实 SAF Provider；未触发 CI、未修改 workflow、未构建 APK、未访问停用服务器或外部小说网站。
+
 ---
 ## 第五类专属编号157｜本地书籍 URI 回退查找的同名文件歧义保护（2027-01-02）
 

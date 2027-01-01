@@ -32,6 +32,9 @@ import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.Charset
 
+internal fun decodeEpubResourceReference(value: String): String =
+    URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
+
 class EpubFile(var book: Book) : AutoCloseable {
 
     companion object : BaseLocalBookParse {
@@ -285,7 +288,7 @@ class EpubFile(var book: Book) : AutoCloseable {
         bodyElement.select("img").forEach {
             val src = it.attr("src").trim().encodeURI()
             val href = res.href.encodeURI()
-            val resolvedHref = URLDecoder.decode(URI(href).resolve(src).toString(), "UTF-8")
+            val resolvedHref = decodeEpubResourceReference(URI(href).resolve(src).toString())
             it.attr("src", resolvedHref)
         }
         return bodyElement
@@ -293,7 +296,7 @@ class EpubFile(var book: Book) : AutoCloseable {
 
     private fun getImage(href: String): InputStream? {
         if (href == "cover.jpeg") return epubBook?.coverImage?.inputStream
-        val abHref = URLDecoder.decode(href, "UTF-8")
+        val abHref = decodeEpubResourceReference(href)
         return epubBook?.resources?.getByHref(abHref)?.inputStream
     }
 

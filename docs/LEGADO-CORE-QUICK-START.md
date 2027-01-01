@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #158 EPUB 资源路径解码：章节图片相对路径与 getImage() 共用保留字面 + 的 URI 解码，避免 URLDecoder 将文件名加号误转为空格；新增加号、%2B 与 %20 单元回归源码，NOT RUN。UMD 当前只提供封面数据，章节图片资源接口返回 null，不宣称支持 UMD 正文内嵌图片；MOBI KF6/KF8 已通过 href 读取资源，但尚未完成 Canvas 端到端验证。
 - #158 SAF 授权生命周期：导入/重新选择失败时仅释放本次新取得的持久 READ grant，保留此前已存在的授权；ZIP/RAR/7Z 原始归档复制到应用私有 AtomicFile 后立即释放源 Provider 授权。新增 JVM lease 回归源码，NOT RUN。
 - #158 归档导入补齐：ZIP/RAR/7Z 原始归档本体通过 AtomicFile 复制到应用私有持久目录，解压从私有副本读取，持久归档 URI 指向私有副本，不再依赖原始 SAF Provider 授权；新增中断替换保护 instrumentation 回归源码，NOT RUN。
 - #158 进一步保护重复导入同一归档：解压后的书籍文件也通过 AtomicFile 原子替换，避免覆盖既有 Book 正在引用的同一路径时因中断留下残缺正文；新增中断/成功替换 instrumentation 回归源码，NOT RUN。
