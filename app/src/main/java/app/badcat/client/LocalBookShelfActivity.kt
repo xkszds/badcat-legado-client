@@ -114,7 +114,7 @@ internal fun commitLocalBookImport(
             book.restorePersistedLocalUri(previousUri)
         } catch (rollbackError: Throwable) {
             book.removeLocalUriCache()
-            error.addSuppressed(rollbackError)
+            if (rollbackError !== error) error.addSuppressed(rollbackError)
         }
         throw error
     }
