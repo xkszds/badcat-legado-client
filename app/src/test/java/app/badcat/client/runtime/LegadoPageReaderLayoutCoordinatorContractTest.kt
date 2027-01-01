@@ -745,7 +745,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(activity.substring(pdfSetupStart, pdfSetupEnd).contains("preferBitmapResolver = true"))
 
         assertTrue(view.contains("preferBitmapResolver: Boolean = false"))
-        val directBranch = view.indexOf("(preferImageBitmapResolver && imageBitmapResolver != null)")
+        val directBranch = view.indexOf("(preferImageBitmapResolver && imageBitmapResolver != null && !isRemoteHttpImage)")
         val directFallback = view.indexOf("target.onLoadFailed(null)", directBranch)
         val glideRequest = view.indexOf("Glide.with(this)", directBranch)
         assertTrue(directBranch >= 0 && directFallback > directBranch)
@@ -762,7 +762,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(setup.contains("setOf(\"epub\", \"mobi\", \"azw\", \"azw3\", \"umd\")"))
         assertTrue(setup.contains("preferBitmapResolver = localArchiveImageResources"))
         val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
-        assertTrue(view.contains("(preferImageBitmapResolver && imageBitmapResolver != null)"))
+        assertTrue(view.contains("(preferImageBitmapResolver && imageBitmapResolver != null && !isRemoteHttpImage)"))
     }
 
 
