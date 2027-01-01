@@ -30,7 +30,7 @@ class SourceChapterLocalBookContractTest {
         val source = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val prefetch = reader.substringAfter("private fun scheduleBatchPrefetch(")
-        assertTrue(prefetch.contains("sourceId.startsWith(\"${BookType.localTag}::\")"))
+        assertTrue(prefetch.contains("sourceId.startsWith(\"\${BookType.localTag}::\")"))
     }
 
     @Test
