@@ -221,7 +221,7 @@ class EpubFile(var book: Book) : AutoCloseable {
             elements.select("rp, rt").remove()
         }
         val html = elements.outerHtml()
-        return HtmlFormatter.formatKeepImg(html)
+        return HtmlFormatter.formatKeepImgAndCssResources(html)
     }
 
     private fun getBody(res: Resource, startFragmentId: String?, endFragmentId: String?): Element {
@@ -236,12 +236,13 @@ class EpubFile(var book: Book) : AutoCloseable {
             return Jsoup.parseBodyFragment("<img src=\"cover.jpeg\" />")
         }
 
-        // Jsoup可能会修复不规范的xhtml文件 解析处理后再获取
-        var bodyElement = Jsoup.parse(String(res.data, mCharset)).body()
-        bodyElement.children().run {
-            select("script").remove()
-            select("style").remove()
+        // Keep head-level CSS declarations visible to the Canvas CSS resource scanner.
+        val document = Jsoup.parse(String(res.data, mCharset))
+        var bodyElement = document.body()
+        document.head().select("base[href], link, style").asReversed().forEach { resource ->
+            bodyElement.prependChild(resource.clone())
         }
+        bodyElement.select("script").remove()
         // 获取body对应的文本
         var bodyString = bodyElement.outerHtml()
         val originBodyString = bodyString

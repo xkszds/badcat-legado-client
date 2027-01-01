@@ -15,6 +15,9 @@ object HtmlFormatter {
     private val commentRegex = "<!--[^>]*-->".toRegex()
     private val safePpRuleCommentRegex = "<!--.*?(?:-->|$)".toRegex(RegexOption.DOT_MATCHES_ALL)
     private val notImgHtmlRegex = "</?(?!img)[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
+    // EPUB reader content carries head-level CSS resources into the Canvas CSS scanner.
+    private val notImgCssResourcesHtmlRegex =
+        "</?(?!(?:img|link|style|base)(?:[\\s/>]))[a-zA-Z]+(?=[\\s/>])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>".toRegex(RegexOption.IGNORE_CASE)
     private val notImgOrAnchorHtmlRegex = "</?(?!(?:img|a)(?:[\\s/>]))[a-zA-Z]+(?=[\\s/>])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>".toRegex(RegexOption.IGNORE_CASE)
     private val otherHtmlRegex = "</?[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
     private val formatImagePattern = Pattern.compile(
@@ -50,6 +53,12 @@ object HtmlFormatter {
 
     fun formatKeepImg(html: String?, redirectUrl: URL? = null): String =
         formatKeepMedia(html, redirectUrl, notImgHtmlRegex)
+
+    /**
+     * EPUB-only projection: preserve CSS resource declarations for native layout.
+     */
+    fun formatKeepImgAndCssResources(html: String?): String =
+        formatKeepMedia(html, null, notImgCssResourcesHtmlRegex)
 
     /**
      * PPRule-selected fragments have already passed the safe-anchor validator.

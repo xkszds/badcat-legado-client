@@ -51,7 +51,11 @@ class EpubRuntimeInstrumentedTest {
                       </navPoint></navMap>
                     </ncx>""".trimIndent())
                 entry("OEBPS/chapter.xhtml", """<?xml version="1.0" encoding="UTF-8"?>
-                    <html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter One</title></head>
+                    <html xmlns="http://www.w3.org/1999/xhtml"><head>
+                      <title>Chapter One</title>
+                      <link rel="stylesheet" href="../Styles/book.css">
+                      <style>p { color: red }</style>
+                    </head>
                     <body><h1>Chapter One</h1><p>Hello EPUB body.</p></body></html>""".trimIndent())
             }
             val book = Book(
@@ -66,6 +70,8 @@ class EpubRuntimeInstrumentedTest {
             assertEquals("Chapter One", chapters.first().title)
             val content = BookHelp.getContent(book, chapters.first()).orEmpty()
             assertTrue(content.contains("Hello EPUB body."))
+            assertTrue(content.contains("""<link rel="stylesheet" href="../Styles/book.css">"""))
+            assertTrue(content.contains("""<style>p { color: red }</style>"""))
             assertTrue(BookHelp.hasContent(book, chapters.first()))
             BookHelp.getEpubFile(book).use { zip ->
                 assertTrue(zip.getEntry("mimetype") != null)

@@ -11,6 +11,19 @@ import java.net.URL
 class HtmlFormatterTest {
 
     @Test
+    fun epubFormatterPreservesCssResourceDeclarationsAndStripsUnrelatedMarkup() {
+        val formatted = HtmlFormatter.formatKeepImgAndCssResources(
+            """<base href="Text/chapter.xhtml"><link rel="stylesheet" href="../Styles/book.css"><style>p { color: red }</style><script>alert(1)</script><p>正文</p>""",
+        )
+        assertTrue(formatted.contains("""<base href="Text/chapter.xhtml">"""))
+        assertTrue(formatted.contains("""<link rel="stylesheet" href="../Styles/book.css">"""))
+        assertTrue(formatted.contains("""<style>p { color: red }</style>"""))
+        assertFalse(formatted.contains("<script"))
+        assertTrue(formatted.contains("正文"))
+    }
+
+
+    @Test
     fun imageFormatterPreservesSafeLayoutAndAlternativeTextAttributes() {
         val formatted = HtmlFormatter.formatKeepImg(
             """<img src="/diagram.png" alt="Diagram label" title="Figure" width="320" height="180" style="max-width:100%;margin:auto" class="epub-figure" align="center" onclick="alert(1)" data-private="discard">""",
