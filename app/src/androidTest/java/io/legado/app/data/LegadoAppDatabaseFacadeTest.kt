@@ -21,6 +21,9 @@ import io.legado.app.data.entities.Book
 import io.legado.app.help.book.getPersistedLocalUri
 import io.legado.app.help.book.persistLocalUri
 import io.legado.app.help.book.clearPersistedLocalUri
+import io.legado.app.help.book.getPersistedArchiveUri
+import io.legado.app.help.book.persistArchiveUri
+import io.legado.app.help.book.clearPersistedArchiveUri
 import io.legado.app.help.book.removeLocalUriCache
 import app.badcat.client.storage.toRuntimeBookChapter
 import kotlinx.coroutines.runBlocking
@@ -550,6 +553,9 @@ class LegadoAppDatabaseFacadeTest {
         assertTrue(appDb.bookChapterDao.getChapterList(bookUrl).isEmpty())
         assertNull(book.getPersistedLocalUri())
         assertNull(book.getPersistedArchiveUri())
+        book.removeLocalUriCache()
+        book.clearPersistedLocalUri()
+        book.clearPersistedArchiveUri()
     }
 
     @Test

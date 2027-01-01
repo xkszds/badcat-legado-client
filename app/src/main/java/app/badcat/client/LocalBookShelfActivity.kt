@@ -24,6 +24,8 @@ import io.legado.app.help.book.persistLocalUri
 import io.legado.app.help.book.getPersistedLocalUri
 import io.legado.app.help.book.restorePersistedLocalUri
 import io.legado.app.help.book.persistArchiveUri
+import io.legado.app.help.book.getPersistedArchiveUri
+import io.legado.app.help.book.restorePersistedArchiveUri
 import io.legado.app.help.book.removeLocalUriCache
 import io.legado.app.model.localBook.LocalBook
 import io.legado.app.utils.ArchiveUtils
@@ -408,7 +410,7 @@ class LocalBookShelfActivity : Activity() {
             book.origin = archiveName?.let { "${BookType.localTag}::${it}" } ?: BookType.localTag
             book.originName = fileName
             book.type = BookType.text or BookType.local or
-                if (archiveUri != null) BookType.archive else 0
+                (if (archiveUri != null) BookType.archive else 0)
             LocalBook.clear(book.bookUrl)
             BookHelp.clearCache(book)
             ContentProcessor.clearRemoveSameTitleCache(book)
