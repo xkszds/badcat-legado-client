@@ -250,6 +250,12 @@ object BadcatPpRuleEvaluator {
                     "The selected novel fragment is paginated or explicitly truncated; refusing to save an incomplete chapter",
                 )
             }
+            if (containsMultipleChapterHeadingMarkers(root, coroutineContext)) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The selected novel fragment contains multiple standalone chapter headings; refusing a potentially mixed chapter body",
+                )
+            }
             deduplicateRepeatedNovelParagraphBlock(root, coroutineContext)
             val blockedTags = setOf("area", "form", "input", "button", "select", "textarea", "video", "audio", "iframe", "object", "embed", "script", "style")
             for (element in root.getAllElements()) {
@@ -351,13 +357,38 @@ object BadcatPpRuleEvaluator {
     private fun sanitizeKnownNovelCopyNoise(node: Node, coroutineContext: CoroutineContext?) {
         coroutineContext?.ensureActive()
         if (node is TextNode) {
+            // Match the distinctive repeated-character watermark, allowing separators
+            // between groups. Ordinary phrases such as “下载小说” remain untouched.
+            val watermark = Regex("下{1,3}[\\s、，,·|丨]*载{2,}[\\s、，,·|丨]*纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
+            val legacyWatermark = Regex("纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
             val cleaned = node.wholeText
                 .replace("下载载载纵纵横横小小说说", "")
                 .replace("纵纵横横小小说说", "")
+                .replace(watermark, "")
+                .replace(legacyWatermark, "")
             if (cleaned != node.wholeText) node.text(cleaned)
             return
         }
         node.childNodes().toList().forEach { sanitizeKnownNovelCopyNoise(it, coroutineContext) }
+    }
+
+    /**
+     * Reject fragments containing multiple explicit standalone chapter headings.
+     * This is narrower than semantic paragraph classification: short dialogue/prose
+     * is never judged by vocabulary or paragraph length.
+     */
+    private fun containsMultipleChapterHeadingMarkers(root: Element, coroutineContext: CoroutineContext?): Boolean {
+        val heading = Regex("^(?:第[零〇一二三四五六七八九十百千万\\d]+章(?:[：:、.．\\s-].*)?|第[零〇一二三四五六七八九十百千万\\d]+回(?:[：:、.．\\s-].*)?)$")
+        var matches = 0
+        for (element in root.select("p, h1, h2, h3")) {
+            coroutineContext?.ensureActive()
+            val text = element.text().replace(Regex("\\s+"), " ").trim()
+            if (text.length in 2..64 && heading.matches(text)) {
+                matches++
+                if (matches >= 2) return true
+            }
+        }
+        return false
     }
 
     /**

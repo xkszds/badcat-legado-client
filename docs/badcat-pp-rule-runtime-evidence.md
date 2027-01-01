@@ -124,3 +124,11 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - The three observed risks are handled at the shared safe-fragment boundary: duplicate contiguous preview/body blocks are deduplicated conservatively; explicit login/VIP truncation and `(1/n)` same-chapter pagination are rejected rather than projected as complete content; known Zongheng anti-copy watermark strings are removed from text nodes.
 - Pagination remains fail-closed until a bounded same-origin request implementation can preserve the actual URL, referer, cookies and navigation identity. The app does not bypass VIP/login or fetch adjacent chapters as a substitute.
 - Regression source covers these boundaries; runtime test execution and real Android WebView verification remain outstanding.
+
+
+## Novel mixed-fragment and split-watermark guard (2027-01-01)
+
+- The safe HTML projection strips the observed Zongheng watermark when repeated characters are separated by whitespace or common punctuation. Matching requires the complete distinctive character sequence; ordinary text such as “下载小说” is preserved.
+- A selected fragment with two or more standalone paragraph/heading nodes matching explicit Chinese chapter-heading forms (第X章 / 第X回) is rejected as potentially multi-chapter content. One standalone chapter heading is allowed.
+- This does not identify arbitrary semantically unrelated paragraphs without chapter identity evidence. The suspicious Biquge mixed-snippet case remains unresolved until a reproducible real DOM fixture or reliable chapter/source identity signal is available. No semantic deletion is claimed.
+- Regression source added; Kotlin/JUnit/Gradle and Android WebView runtime execution remain outstanding.

@@ -262,6 +262,46 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun splitRepeatedZonghengWatermarkIsRemovedButOrdinaryDownloadPhraseIsPreserved() {
+        val source = """<div id="content"><p>正常正文，下载小说后继续阅读。</p>
+            <p>下下下、载载载、纵纵纵、横横横、小小小、说说说</p></div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("下载小说"))
+        assertEquals(false, html.contains("下下下"))
+        assertEquals(false, html.contains("载载载"))
+        assertEquals(false, html.contains("纵纵纵"))
+    }
+
+    @Test
+    fun multipleStandaloneChapterHeadingsFailClosedInsteadOfMixingChapters() {
+        val source = """<div id="content">
+            <p>第一章 初入山门</p><p>这是第一段正文内容。</p>
+            <p>第二章 风云再起</p><p>这是另一章的正文内容。</p>
+        </div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+    }
+
+    @Test
+    fun aSingleStandaloneChapterHeadingDoesNotRejectAnOtherwiseValidChapter() {
+        val source = """<div id="content"><p>第一章 初入山门</p>
+            <p>这是足够长的章节正文，应该正常保留在阅读器里。</p></div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("第一章 初入山门"))
+    }
+
+    @Test
     fun safeNovelContentHtmlPreservesResolvedLinksAndRejectsUnsafeMarkup() {
         val document = SourceDocument(
             url = "https://reader.example/chapter/1",
