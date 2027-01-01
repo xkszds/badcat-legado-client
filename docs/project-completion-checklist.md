@@ -33,7 +33,7 @@
 ## 2027-01-02｜第五类 #158 SAF 持久授权失败回滚（实现记录，非验收结论）
 
 - SAF 读取授权由 lease 管理：操作失败只释放本轮新取得的 READ grant，不释放原先已存在的 grant；成功完成书籍 DAO 与 URI 映射提交后保留。
-- ZIP/RAR/7Z 原始归档先复制到应用私有 AtomicFile；私有副本发布后立即释放原始 SAF Provider grant，后续解压/恢复只依赖私有文件。
+- ZIP/RAR/7Z 原始归档先复制到 app-private AtomicFile staging 并从 staging 解压；所有既有书籍目录预检通过后发布最终持久 archive 副本，再释放原始 SAF Provider grant。后续恢复只依赖持久私有文件。
 - 新增 JVM lease 回归源码。Kotlin/JUnit、Gradle、Android instrumentation、API 28/35 与真实 SAF Provider 均未运行；不触发 CI、不修改 workflow、不构建 APK。
 
 # 第五类专属编号158｜本地书籍 URI 失效分类与迟到文件重新发现补充（2027-01-02）
