@@ -172,3 +172,11 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - #129 restricts repeated-block matching to consecutive direct-child paragraphs under one parent. Nested section/div elements terminate the outer parent's run and are visited independently; non-paragraph nodes such as aside terminate a run.
 - #130 reviewed the production path from XPath selection through safe-fragment parsing and deduplication. No additional production defect was found in nested-parent traversal or descending-index removal. Regression source now covers independently deduplicated repeated blocks inside two nested sections, preserved aside boundaries, and preserved trailing continuation paragraphs.
 - Kotlin/JUnit, Gradle, Android, and real WebView runtime remain NOT RUN. This is source review and test-source coverage only.
+
+
+## #131 contentRule XPath multi-node semantics (2027-01-01)
+
+- The current WAP DOM path evaluates the contentRule XPath to a node list and consumes only the first selected node before safe-fragment validation and Canvas parsing. Existing regression source locks this behavior for duplicate matching containers and ensures later matches are not concatenated.
+- Recovered original DEX evidence establishes that novel `TransEngine.transContent` uses a separate XPath evaluator, but the currently recorded instruction-level evidence does not establish how that evaluator consumes multiple matches. Do not claim first-match parity from the current evidence, and do not change behavior to merge or reject multiple nodes without a reproducible original-method fixture or further DEX proof.
+- WAP auto-learned content rules separately require a unique exact body container on the current DOM; that does not prove static Host PPRule cardinality semantics. Legado JS/raw-response remains a separate chain.
+- Static review only. Kotlin/JUnit, Gradle, Android, and real WebView runtime remain NOT RUN.

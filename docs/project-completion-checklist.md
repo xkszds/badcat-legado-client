@@ -2367,3 +2367,10 @@
 - 静态追踪安全正文提取与段落去重：嵌套 section/div 在父级遍历时切断父级 run，再由各自父节点处理直接子 p；没有跨容器合并或同一 p 重复处理的生产缺陷。
 - 新增回归源码覆盖两个独立 section 各自去重、aside 边界隔离及重复块后续正文保留；不改生产算法。
 - Kotlin/JUnit、Gradle、Android/WebView 未运行；不改变运行时验收状态。
+
+
+# 第五类专属编号131｜正文 XPath 多节点命中语义审查（2027-01-01）
+
+- 静态追踪 WAP DOM 正文选择链：contentRule XPath 由 XPathRuleEvaluator 返回节点集合，BadcatPpRuleEvaluator 当前只消费首个节点；既有回归覆盖重复选择器时不拼接后续节点。
+- 原版 DEX 证据目前只确认 novel transContent 走独立 XPath evaluator，尚未证明多节点结果消费策略。保留现状，不将未证实的 first-match 解释为原版兼容，也不贸然合并/拒绝多节点。
+- quick-start 审查基线同步到 #130 SHA。仅静态审查和文档登记；Kotlin/JUnit、Gradle、Android/WebView 未运行；不改变运行时验收状态。

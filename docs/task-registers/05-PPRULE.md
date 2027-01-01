@@ -1,3 +1,14 @@
+# 第五类专属编号131｜正文 XPath 多节点命中语义审查（2027-01-01）
+
+- 基于 main `91263fea8bbca447e7fd82abf0a02ec763ef3249`，承接 #130。沿 WAP 当前 DOM → Host contentRule → `XPathRuleEvaluator.evaluateNodes` → `BadcatPpRuleEvaluator.extractContentHtml` → `extractSafeNovelContentHtml` → `CssChapterContentParser` 调用链核对多节点选择行为；Legado JS/raw-response 书源链不经过此 WAP DOM 选择链。
+- 当前实现对 contentRule 的 XPath 结果只取首个节点，既有回归 `xpathContentHtmlExtractionRetainsImageAndAnchorMarkupFromFirstMatch` 已明确覆盖：重复匹配时保留首个节点的图片/链接，不把后续同选择器节点拼接进正文。
+- 原版静态 DEX 证据确认小说 `TransEngine.transContent` 使用独立 XPath evaluator，但现有记录没有足够的指令级证据证明其对多节点结果究竟取首个、合并全部或采用其他处理。因此不能把当前 first-match 行为写成已证实的原版兼容结论，也不能贸然改为合并或多命中拒绝，以免破坏未确认的兼容语义。
+- 结论：本轮不改生产选择逻辑；保留当前首节点行为及既有回归，明确将“原版 contentRule 多节点结果消费语义”登记为证据缺口。后续只有取得原版该方法的可复核指令/可复现行为证据，才调整选择策略。多节点规则在当前自动学习路径仍受“当前 DOM 精确命中单一正文容器”的门禁约束；此门禁不能替代对静态 Host 规则原版语义的证明。
+- 同步修正 quick-start 基线至 #130 提交 `91263fea8bbca447e7fd82abf0a02ec763ef3249`，此前仍误写 #129 SHA。
+- 仅静态源码、现有回归源码及原版既有证据文档审查；未运行 Kotlin/JUnit、Gradle、Android/WebView。没有外部小说网站或停用服务器访问，没有自动网站探索、VIP/登录绕过、原版 APK/DEX/原始数据修改、workflow 修改或 CI 触发。下一编号132。
+
+---
+
 # 第五类专属编号130｜重复段落去重与嵌套正文容器交互审查（2027-01-01）
 
 - 基于 main `3ac371a54f3b6fdd4a72b3a659afd617467aef68`，承接 #129。按要求复核 `extractContentHtml` → `extractSafeNovelContentHtml` → 段落去重的实际边界：静态 XPath 先取首个已验证节点的 HTML；安全投影在该片段内构造独立 Jsoup DOM；去重遍历该 DOM 的元素父节点，只把同一父节点的直接子 `p` 组成候选 run。
