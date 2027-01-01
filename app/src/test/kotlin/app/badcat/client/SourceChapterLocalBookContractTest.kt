@@ -316,4 +316,17 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archiveImportAlwaysCleansTemporaryArchiveAndExtractionStaging() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val archive = shelf.substringAfter("private fun importArchive(")
+            .substringBefore("private fun sha256(")
+        val finallyBlock = archive.substringAfter("} finally {")
+        assertTrue(finallyBlock.contains("local_book_archive_staging/$archiveKey"))
+        assertTrue(finallyBlock.contains("badcat_archive_import/$archiveKey"))
+        assertTrue(finallyBlock.contains("deleteRecursively()"))
+    }
+
+
 }

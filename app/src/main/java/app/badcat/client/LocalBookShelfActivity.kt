@@ -454,6 +454,7 @@ class LocalBookShelfActivity : Activity() {
         } finally {
             grant.close()
             File(filesDir, "local_book_archive_staging/$archiveKey").deleteRecursively()
+            File(cacheDir, "badcat_archive_import/$archiveKey").deleteRecursively()
         }
     }
 
