@@ -354,22 +354,62 @@ object BadcatPpRuleEvaluator {
         return pageCounter.containsMatchIn(normalized)
     }
 
-    private fun sanitizeKnownNovelCopyNoise(node: Node, coroutineContext: CoroutineContext?) {
-        coroutineContext?.ensureActive()
-        if (node is TextNode) {
-            // Match the distinctive repeated-character watermark, allowing separators
-            // between groups. Ordinary phrases such as “下载小说” remain untouched.
-            val watermark = Regex("下{1,3}[\\s、，,·|丨]*载{2,}[\\s、，,·|丨]*纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
-            val legacyWatermark = Regex("纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
-            val cleaned = node.wholeText
-                .replace("下载载载纵纵横横小小说说", "")
-                .replace("纵纵横横小小说说", "")
-                .replace(watermark, "")
-                .replace(legacyWatermark, "")
-            if (cleaned != node.wholeText) node.text(cleaned)
-            return
+    private fun sanitizeKnownNovelCopyNoise(root: Element, coroutineContext: CoroutineContext?) {
+        val watermark = Regex("下{1,3}[\\s、，,·|丨]*载{2,}[\\s、，,·|丨]*纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
+        val legacyWatermark = Regex("纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
+        val blockSelector = "p, h1, h2, h3, li, div"
+        val blocks = root.select(blockSelector)
+            .filter { it.select(blockSelector).isEmpty() }
+            .ifEmpty { listOf(root) }
+        for (block in blocks) {
+            coroutineContext?.ensureActive()
+            val textNodes = mutableListOf<TextNode>()
+            fun collect(node: Node) {
+                coroutineContext?.ensureActive()
+                if (node is TextNode) {
+                    textNodes += node
+                } else {
+                    node.childNodes().forEach(::collect)
+                }
+            }
+            collect(block)
+            val spans = mutableListOf<Triple<TextNode, Int, Int>>()
+            val combined = buildString {
+                for (textNode in textNodes) {
+                    coroutineContext?.ensureActive()
+                    val start = length
+                    append(textNode.wholeText)
+                    spans += Triple(textNode, start, length)
+                }
+            }
+            val matches = (watermark.findAll(combined) + legacyWatermark.findAll(combined))
+                .distinctBy { it.range }
+                .sortedByDescending { it.range.first }
+            for (match in matches) {
+                coroutineContext?.ensureActive()
+                val matchStart = match.range.first
+                val matchEnd = match.range.last + 1
+                for ((textNode, spanStart, spanEnd) in spans.asReversed()) {
+                    coroutineContext?.ensureActive()
+                    val overlapStart = maxOf(matchStart, spanStart)
+                    val overlapEnd = minOf(matchEnd, spanEnd)
+                    if (overlapStart < overlapEnd) {
+                        val localStart = overlapStart - spanStart
+                        val localEnd = overlapEnd - spanStart
+                        textNode.text(textNode.wholeText.removeRange(localStart, localEnd))
+                    }
+                }
+            }
+            // Preserve compatibility with the exact legacy spellings, including any
+            // occurrence that was not represented as a complete repeated-group pattern.
+            for (textNode in textNodes) {
+                coroutineContext?.ensureActive()
+                val cleaned = textNode.wholeText
+                    .replace("下载载载纵纵横横小小说说", "")
+                    .replace("纵纵横横小小说说", "")
+                if (cleaned != textNode.wholeText) textNode.text(cleaned)
+            }
         }
-        node.childNodes().toList().forEach { sanitizeKnownNovelCopyNoise(it, coroutineContext) }
     }
 
     /**

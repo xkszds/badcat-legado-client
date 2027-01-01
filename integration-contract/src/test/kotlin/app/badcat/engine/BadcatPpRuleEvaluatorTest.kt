@@ -277,6 +277,31 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun splitWatermarkAcrossInlineNodesIsRemovedWithoutCrossingParagraphBoundaries() {
+        val inlineSplit = """<div id="content"><p>正文内容<span>下下下</span><em>、载载载</em><b>、纵纵纵</b><i>、横横横</i><span>、小小小、说说说</span>仍然是正文。</p></div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", inlineSplit),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("正文内容"))
+        assertEquals(true, html.contains("仍然是正文"))
+        assertEquals(false, html.contains("下下下"))
+        assertEquals(false, html.contains("纵纵纵"))
+
+        val acrossParagraphs = """<div id="content"><p>下下下</p><p>载载载纵纵纵横横横小小小说说</p><p>正常章节正文内容足够长。</p></div>"""
+        val separate = assertIs<EngineResult.Success<String?>>(
+            BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+                SourceDocument("https://reader.example/chapter/1", acrossParagraphs),
+                BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+            ),
+        ).value.orEmpty()
+        assertEquals(true, separate.contains("下下下"))
+        assertEquals(true, separate.contains("载载载"))
+    }
+
+
+    @Test
     fun multipleStandaloneChapterHeadingsFailClosedInsteadOfMixingChapters() {
         val source = """<div id="content">
             <p>第一章 初入山门</p><p>这是第一段正文内容。</p>

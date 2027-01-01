@@ -132,3 +132,11 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - A selected fragment with two or more standalone paragraph/heading nodes matching explicit Chinese chapter-heading forms (第X章 / 第X回) is rejected as potentially multi-chapter content. One standalone chapter heading is allowed.
 - This does not identify arbitrary semantically unrelated paragraphs without chapter identity evidence. The suspicious Biquge mixed-snippet case remains unresolved until a reproducible real DOM fixture or reliable chapter/source identity signal is available. No semantic deletion is claimed.
 - Regression source added; Kotlin/JUnit/Gradle and Android WebView runtime execution remain outstanding.
+
+
+## Cross-inline-node watermark handling (2027-01-01)
+
+- Watermark detection now concatenates text nodes only within the smallest paragraph/heading/list/div block, matches the distinctive repeated-character sequence, and maps the removal range back to the original text nodes. It can therefore recognize a watermark split across inline span/em/b/i elements.
+- Matching does not cross paragraph, heading, or list-item boundaries. Ordinary text before/after the watermark is preserved.
+- Added regression source for inline-node splitting and paragraph-boundary non-matching. Tests remain unexecuted.
+- Arbitrary semantically unrelated Biquge paragraphs remain unresolved without a reliable chapter/content identity signal or reproducible DOM fixture.
