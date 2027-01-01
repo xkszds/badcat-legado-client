@@ -337,14 +337,14 @@ object BadcatPpRuleEvaluator {
      * No next-page request is made here: the captured DOM and its request context are the only inputs.
      */
     private fun containsIncompleteNovelPageMarker(text: String): Boolean {
-        val normalized = text.replace(Regex("\\\\s+"), " ").trim()
+        val normalized = text.replace(Regex("\\s+"), " ").trim()
         val truncationMarkers = listOf(
             Regex("本章需要登录才能继续阅读|登录后(?:继续阅读|查看完整内容|阅读全文)|请登录后(?:继续阅读|阅读完整章节)"),
             Regex("(?:VIP|付费)章节.{0,18}(?:解锁|订阅|登录|剩余)|(?:剩余|后续)章节.{0,12}(?:登录|订阅|解锁)"),
             Regex("看全文|查看完整章节|继续阅读完整章节"),
         )
         if (truncationMarkers.any { it.containsMatchIn(normalized) }) return true
-        val pageCounter = Regex("第\\\\s*[（(]?\\\\s*\\\\d+\\\\s*/\\\\s*\\\\d+\\\\s*[）)]?\\\\s*页")
+        val pageCounter = Regex("第\\s*[（(]?\\s*\\d+\\s*/\\s*\\d+\\s*[）)]?\\s*页")
         return pageCounter.containsMatchIn(normalized)
     }
 
@@ -370,7 +370,7 @@ object BadcatPpRuleEvaluator {
         val paragraphs = root.select("p").toList()
         if (paragraphs.size !in 6..600) return
         val normalized = paragraphs.map { paragraph ->
-            paragraph.text().replace(Regex("\\\\s+"), "").trim()
+            paragraph.text().replace(Regex("\\s+"), "").trim()
         }
         val totalTextLength = normalized.sumOf(String::length).coerceAtLeast(1)
         var bestStart = -1

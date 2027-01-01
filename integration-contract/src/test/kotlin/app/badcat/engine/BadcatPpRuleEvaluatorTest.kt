@@ -226,7 +226,11 @@ class BadcatPpRuleEvaluatorTest {
 
     @Test
     fun highRiskNovelFragmentsRemoveKnownAntiCopyNoiseAndCollapseRepeatedPreviewBlocks() {
-        val paragraphs = listOf("第一段正文内容足够长", "第二段正文内容足够长", "第三段正文内容足够长")
+        val paragraphs = listOf(
+            "第一段正文内容足够长，包含一段完整叙述和必要的细节，不能被误认为普通重复短句。",
+            "第二段正文内容足够长，继续描述人物行动和场景变化，确保连续正文块达到安全阈值。",
+            "第三段正文内容足够长，补充情节发展和上下文信息，用于识别整块重复预览。",
+        )
         val repeated = (paragraphs + paragraphs + listOf("第四段正文内容足够长", "第五段正文内容足够长", "第六段正文内容足够长"))
             .joinToString("") { "<p>$it</p>" }
         val source = """<div id="content">$repeated<p>下载载载纵纵横横小小说说</p></div>"""
