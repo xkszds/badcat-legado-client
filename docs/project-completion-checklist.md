@@ -2360,3 +2360,10 @@
 - 扩展水印匹配文本 run 的 HTML 块级边界，覆盖 section/article/blockquote、h1-h6、列表、表格单元格、figure/header/footer/nav/main、pre/form/details/dialog/hr 等，防止跨独立结构拼接误删。
 - 新增 section/blockquote/table cell 边界回归源码。Kotlin/JUnit、Gradle、Android/WebView 未运行；本记录不改变验证状态。
 - 不触发 CI、不修改 workflow、不访问服务器、不修改原版 APK/DEX/原始数据。
+
+
+# 第五类专属编号130｜嵌套正文容器去重交互审查（2027-01-01）
+
+- 静态追踪安全正文提取与段落去重：嵌套 section/div 在父级遍历时切断父级 run，再由各自父节点处理直接子 p；没有跨容器合并或同一 p 重复处理的生产缺陷。
+- 新增回归源码覆盖两个独立 section 各自去重、aside 边界隔离及重复块后续正文保留；不改生产算法。
+- Kotlin/JUnit、Gradle、Android/WebView 未运行；不改变运行时验收状态。

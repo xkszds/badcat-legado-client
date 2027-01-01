@@ -389,6 +389,32 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun nestedParagraphRunsAreDeduplicatedWithinTheirOwnContainersOnly() {
+        val block = listOf(
+            "第一段正文内容足够长，包含一段完整叙述和必要的细节，不能被误认为普通重复短句。这段补充文字让重复块达到完整正文长度。",
+            "第二段正文内容足够长，继续描述人物行动和场景变化，确保连续正文块达到安全阈值。这段补充文字让重复块达到完整正文长度。",
+            "第三段正文内容足够长，补充情节发展和上下文信息，用于识别整块重复预览。这段补充文字让重复块达到完整正文长度。",
+        )
+        val repeated = (block + block + "这是重复块之后仍应保留的章节正文。")
+            .joinToString("") { "<p>$it</p>" }
+        val source = """<div id="content">
+            <section id="first">$repeated</section>
+            <aside>这里是独立说明结构，不能与相邻 section 合并。</aside>
+            <section id="second">$repeated</section>
+        </div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(2, Regex("第一段正文内容足够长").findAll(html).count())
+        assertEquals(2, Regex("第二段正文内容足够长").findAll(html).count())
+        assertEquals(2, Regex("第三段正文内容足够长").findAll(html).count())
+        assertEquals(2, Regex("重复块之后仍应保留").findAll(html).count())
+        assertEquals(true, html.contains("这里是独立说明结构"))
+    }
+
+    @Test
     fun repeatedParagraphBlocksAreNotDeduplicatedAcrossContainersOrInterveningElements() {
         val block = listOf(
             "第一段正文内容足够长，包含一段完整叙述和必要的细节，不能被误认为普通重复短句。这段补充文字让重复块达到完整正文长度。",

@@ -165,3 +165,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 
 - Expanded watermark text-run boundaries to common HTML block elements, including sections, articles, blockquotes, headings h1-h6, list/table structures, figure/header/footer/nav/main, pre/form/details/dialog, and horizontal rules.
 - Added regression source ensuring watermark fragments in separate sections, blockquotes, or table cells are never concatenated. Tests remain unexecuted.
+
+
+## #129–#130 repeated paragraph structural boundaries (2027-01-01)
+
+- #129 restricts repeated-block matching to consecutive direct-child paragraphs under one parent. Nested section/div elements terminate the outer parent's run and are visited independently; non-paragraph nodes such as aside terminate a run.
+- #130 reviewed the production path from XPath selection through safe-fragment parsing and deduplication. No additional production defect was found in nested-parent traversal or descending-index removal. Regression source now covers independently deduplicated repeated blocks inside two nested sections, preserved aside boundaries, and preserved trailing continuation paragraphs.
+- Kotlin/JUnit, Gradle, Android, and real WebView runtime remain NOT RUN. This is source review and test-source coverage only.
