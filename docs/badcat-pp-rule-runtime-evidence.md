@@ -1,5 +1,11 @@
 # Badcat PPRule runtime evidence
 
+## 2027-01-02｜#147 Kotlin Unicode 空白 API 编译修复
+
+- 第一层 #663 在 `integration-contract:compileKotlin` 阶段报告 `Char.isSpaceChar` unresolved reference；将 `CssChapterContentParser` 的两处调用改为 Java `Character.isSpaceChar(char)`，与 Kotlin `isWhitespace()` 联合判断。
+- #663 因编译失败未产生测试报告 artifact；本条只记录编译根因与源码修复，不能记为 PPRule 行为测试通过。新 SHA 的第一层结果待 Actions 实际确认。
+
+
 This note records read-only observations from the original Badcat 1.5.0.5 companion DEX ZIP. It separates confirmed consumers from assumptions; it is not a claim that the new client has implemented this legacy runtime.
 
 ## 2027-01-01｜#129 高危险章节结构边界

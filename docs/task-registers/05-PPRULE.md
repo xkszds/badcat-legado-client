@@ -1,3 +1,11 @@
+# 第五类专属编号147｜修复 Unicode 空白判断的 Kotlin 编译兼容性（2027-01-02）
+
+- 第一层 #663 在执行 integration-contract 编译时明确失败：`Char.isSpaceChar()` 不是当前 Kotlin `Char` 接收者可用的扩展函数，导致 `CssChapterContentParser.kt` 第582、584行 unresolved reference；因此 #663 没有运行 integration-contract 测试，更没有进入后续 Rhino 校验与完整 App JVM 测试。
+- 将两处判断改为 Java 标准库 `java.lang.Character.isSpaceChar(it)`，与 `Char.isWhitespace()` 并用，保留识别 U+3000 及其他 Unicode space character 的意图；不改变测试预期、不删测试、不跳过验证。
+- #663 的报告 artifact 未生成，因为编译失败前没有测试结果文件。该修复提交将按第一层 push 路径自动触发新 SHA 验证；须先确认 integration-contract 编译与测试，再看后续完整 App JVM 报告。第五类 WebView #11/#12 按原 run 独立跟踪。
+- 未修改 workflow、未启动/取消第二层验收，未访问停用服务器或外部小说站点，未修改原版 APK/DEX/原始数据。
+
+---
 # 第五类专属编号146｜PPRule 首段缩进与 Unicode 空白投影修复（2027-01-02）
 
 - 第一层 #662 仍有 22 项 App JVM 测试失败；本记录只处理可由现有生产代码与回归直接定位的 PPRule 文本投影问题，不把其余失败归为同一根因。

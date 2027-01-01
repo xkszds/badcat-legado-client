@@ -579,9 +579,9 @@ class CssChapterContentParser {
             // formatter, but Char.isWhitespace() alone does not classify U+3000.
             // Treat Unicode space characters as trim whitespace too, so indentation
             // and whitespace-only paragraphs never leak into the chapter text.
-            val leading = line.indexOfFirst { !it.isWhitespace() && !it.isSpaceChar() }
+            val leading = line.indexOfFirst { !it.isWhitespace() && !java.lang.Character.isSpaceChar(it) }
                 .let { if (it < 0) line.length else it }
-            val trailing = line.indexOfLast { !it.isWhitespace() && !it.isSpaceChar() } + 1
+            val trailing = line.indexOfLast { !it.isWhitespace() && !java.lang.Character.isSpaceChar(it) } + 1
             if (trailing > leading) {
                 val segment = line.substring(leading, trailing)
                 val hasText = segment.any { it != '\uFFFC' && it != linkStartMarker && it != linkEndMarker && it != documentAnchorMarker }
