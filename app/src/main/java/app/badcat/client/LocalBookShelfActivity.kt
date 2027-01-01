@@ -214,6 +214,7 @@ class LocalBookShelfActivity : Activity() {
             val book = importOne(Uri.fromFile(target), 0)
             book.origin = "${BookType.localTag}::${archiveName}"
             book.type = book.type or BookType.archive
+            LocalBook.clear(book.bookUrl)
             book.persistArchiveUri(uri)
             book.save()
             imported++
