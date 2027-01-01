@@ -1,3 +1,15 @@
+# 第五类专属编号136｜PPRule 块分隔、pre 空白语义与 Canvas 锚点偏移审查（2027-01-01）
+
+- 基于 main `44ed0f993fdbe3f64e90e83937954c04832ccca8`（#135）。沿 `HtmlFormatter.formatKeepImgAndSafeAnchors` → `formatKeepMedia` → `formatText` → `CssChapterContentParser.parseRenderedContent` → `htmlToReadableContent` 核对安全片段投影与 Canvas 文本/锚点映射。
+- 确认 #135 的 `safePpRuleBlockWrapHtmlRegex` 只由 `formatKeepImgAndSafeAnchors` 传入；普通 `format`、`formatIntro`、`formatKeepImg` 仍使用固定上游 `wrapHtmlRegex`。新增的 `pre` 仅作为块边界，不能据此宣称保留代码块空白排版。
+- 空白语义：`formatText` 的 `indent1Regex` 会把显式连续换行及其周围空白归一为单个换行；下游 `htmlToReadableContent` 按行 trim，并丢弃空白行。因此 `pre` 内缩进、空白段落和连续 `br` 不会保留为原样排版。这是既有文本投影归一策略，并非 #135 新引入的偏移错误；本次明确记录其行为，不擅自扩大为代码块排版功能。
+- 偏移语义：Canvas 图片、链接和文档锚点均在最终 `StringBuilder` 输出位置生成；Kotlin `String.length` 与公开模型的 UTF-16 offset 定义一致。块换行先进入最终文本，随后再计算 marker 位置，因此不会沿用格式化前的旧偏移。新增集成回归覆盖 emoji（代理对）、链接范围、图片偏移、section/link/paragraph 命名锚点及 pre/空白行归一。
+- 另新增连续 `br` 与空白段落回归，锁定当前投影会折叠为相邻非空段落之间的单个换行。未发现需修改生产算法的偏移缺陷。
+- 仅新增 app 回归源码及任务/证据文档；未改生产代码。Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均 NOT RUN；不能登记为运行时通过。未触发 CI，未修改 workflow，未访问服务器/外部小说网站，未修改原版 APK/DEX/原始数据，也未修改总完成清单验收状态。
+- 下一编号137：审查安全块标签正则在大小写变化、跨行属性及带引号的 `>` 属性值下的边界；仅在可复现输入证明误匹配时调整。
+ 
+---
+
 # 第五类专属编号135｜PPRule 安全 HTML 投影保留列表与语义块分隔（2027-01-01）
 
 - 基于 main `fb537fd3fc5c10664fa29e150f849a625b335ffa`（#134），并对照固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9` 的 HtmlFormatter。上游 wrapHtmlRegex 只为 div/p/br/hr/hN/article/dd/dl 添加换行；本项目原有普通 formatter 继承此行为。

@@ -588,3 +588,9 @@ The Android runtime and source integration are implemented but have not yet been
 ### #135 follow-up correction
 
 - Post-commit diff review caught that `formatText` still referenced the legacy `wrapHtmlRegex` instead of its new `blockWrapRegex` parameter, so the new safe-only boundary set was not yet active despite the added tests. The follow-up correction changes the replacement to use the supplied parameter; the regression tests now exercise the effective path. This was corrected in source before reporting completion; runtime tests remain unrun.
+
+## 2027-01-01｜第五类 #136：安全块分隔与 Canvas 偏移审查
+
+- #135 的安全块标签集合只作用于 PPRule 安全片段 formatter；普通 Legado formatter 仍走固定上游块标签集合。
+- `pre` 被视为块边界，但其缩进与空白行仍由现有换行归一和 Canvas 行解析折叠；连续显式换行/空白段落同样不会保留为空行。此处不声称支持代码块原样排版。
+- 图片/链接/文档锚点 offset 在 Canvas 最终文本 StringBuilder 中生成，按 UTF-16 长度计数；新增回归覆盖 emoji、图片、链接及命名锚点与块分隔组合。未发现偏移映射生产缺陷；测试尚未运行。

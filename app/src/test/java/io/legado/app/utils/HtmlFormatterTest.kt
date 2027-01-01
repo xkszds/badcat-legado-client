@@ -1,5 +1,8 @@
 package io.legado.app.utils
 
+import app.badcat.engine.CssChapterContentParser
+import app.badcat.engine.EngineResult
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,5 +69,54 @@ class HtmlFormatterTest {
         assertTrue(formatted.contains("""<a name="paragraph-start"></a>"""))
         assertTrue(formatted.contains("""<a name="link-start"></a>"""))
         assertTrue(formatted.contains("""<a href="/next">下一章</a>"""))
+    }
+
+    @Test
+    fun ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned() {
+        val projected = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            """<section id="chapter-start"><p>甲😀<a id="link-start" href="/next">下一章</a><img src="/cover.jpg"></p><pre>  code
+    indented
+
+  end  </pre><p id="chapter-end">乙</p></section>""",
+            URL("https://reader.example/chapter/1"),
+        )
+        val result = CssChapterContentParser().parseRenderedContent(
+            projected,
+            "https://reader.example/chapter/1",
+            "第一章",
+        )
+        assertTrue(result is EngineResult.Success)
+        val chapter = (result as EngineResult.Success).value
+
+        // <pre> remains a block, but the existing novel text projection intentionally
+        // normalizes indentation and drops whitespace-only lines.
+        assertEquals("甲😀下一章\\ncode\\nindented\\nend\\n乙", chapter.text)
+        assertEquals(3, chapter.linkAnchors.single().startOffsetUtf16)
+        assertEquals(6, chapter.linkAnchors.single().endOffsetUtf16)
+        assertEquals(6, chapter.imageAnchors.single().textOffsetUtf16)
+        assertEquals("https://reader.example/cover.jpg", chapter.imageAnchors.single().sourceUrl)
+        assertEquals(0, chapter.documentAnchors.single { it.id == "chapter-start" }.textOffsetUtf16)
+        assertEquals(3, chapter.documentAnchors.single { it.id == "link-start" }.textOffsetUtf16)
+        assertEquals(
+            chapter.text.indexOf("乙"),
+            chapter.documentAnchors.single { it.id == "chapter-end" }.textOffsetUtf16,
+        )
+        assertTrue(chapter.linkAnchorsComplete)
+        assertTrue(chapter.imageAnchorsComplete)
+    }
+
+    @Test
+    fun ppruleProjectionCollapsesConsecutiveBreaksAndWhitespaceOnlyParagraphs() {
+        val projected = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            "<p>甲<br><br> \\n \\t </p><p>乙</p>",
+            URL("https://reader.example/chapter/1"),
+        )
+        val result = CssChapterContentParser().parseRenderedContent(
+            projected,
+            "https://reader.example/chapter/1",
+            "第一章",
+        )
+        assertTrue(result is EngineResult.Success)
+        assertEquals("甲\\n乙", (result as EngineResult.Success).value.text)
     }
 }

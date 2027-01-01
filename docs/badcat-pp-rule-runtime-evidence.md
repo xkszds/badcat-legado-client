@@ -206,3 +206,9 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 ### #135 follow-up correction
 
 - The initial #135 implementation added the safe block-regex parameter but left the replacement expression bound to the legacy global regex. Follow-up correction switches the expression to the passed `blockWrapRegex`, making the PPRule-specific set effective. Regression source remains unexecuted.
+
+## #136 safe-fragment whitespace and Canvas offset audit (2027-01-01)
+
+- The PPRule-only block-wrap regex is passed only through `formatKeepImgAndSafeAnchors`; ordinary formatter entry points retain the pinned upstream wrap set.
+- `pre` is recognized as a block boundary, not as a promise to preserve code formatting. The existing `formatText` newline normalization and Canvas line projection trim indentation and discard whitespace-only lines; repeated explicit breaks collapse. This behavior predates #135's added boundary and is now covered as an explicit projection contract.
+- Image, link, and named-document-anchor offsets are emitted while building the final Canvas text, after line separators are present. Kotlin string lengths provide the model's UTF-16 offsets. Added an app-level formatter-to-parser regression combining a supplementary Unicode character, link range, image anchor, named anchors, `pre`, and whitespace-only paragraphs. Source only; Kotlin/JUnit, Gradle, Android and real WebView/Canvas remain NOT RUN.
