@@ -644,8 +644,16 @@ object BadcatWapRuleCandidateAnalyzer {
     }
 
     private fun absoluteXPath(element: Element): String? {
-        // jsoup Element.parents() is closest-ancestor first; reverse it to build root-to-leaf XPath.
-        val path = element.parents().asReversed().filter { it.normalName().isNotBlank() } + element
+        // Walk parent pointers directly. The observed Element.parents() result on
+        // multi-paragraph documents included preceding siblings as path ancestors,
+        // producing invalid XPath such as article/h1/p[1]/p[2]/...
+        val path = buildList {
+            var current: Element? = element
+            while (current != null && current.normalName() != "#root") {
+                if (current.normalName().isNotBlank()) add(current)
+                current = current.parent()
+            }
+        }.asReversed()
         if (path.isEmpty() || path.first().normalName() != "html") return null
         val segments = ArrayList<String>(path.size)
         for (node in path) {

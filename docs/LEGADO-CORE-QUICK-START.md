@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #165 修复 WAP analyzer 生成无效 XPath 的根因：失败日志显示 `absoluteXPath()` 将同级段落拼成前一个段落的祖先（`.../h1[1]/p[1]/p[2]...`）；改为显式沿 DOM parent 指针从目标元素向上构造路径，避免把前序兄弟节点误写成路径段。待首层与第五类 CI 重跑验证。
 - #164 首层真实回归进一步定位 WAP 候选发现的 XPath 解析异常（`InputMismatchException: .`），已补充受限 XPath 表达式诊断；同时修正水印 legacy suffix 在跨 section/blockquote/table cell 边界时误删正文的问题。该修复需下一轮首层与第五类真实 E2E 重跑验证。
 - #163 首轮 AndroidTest 编译暴露测试源码自身的 nullable source-map/decoration 断言、损坏 HTML 字符串、重复局部变量、Cookie isolation rule 可见性、ImageProvider 导入及 archive-copy helper 旧名；已按当前 API 修正并增加 WAP 候选失败原因输出，供下一轮首层回归定位。第五类 API28/35 尚未启动。
 - #162 首次真实 CI 编译发现并修复 Android instrumentation 编译前的主源码错误：ReaderImagePreview 损坏的 import、BookLocalUriExtensions 字符串插值、PdfFile 缺失 File import/未处理 nullable PFD、WebViewActivity 孤立的 wapCrawlerController 清理引用。第五类 E2E workflow 现在监听 app 主源码/AndroidTest/Gradle 配置变更，修复提交将自动重跑；API28/35 尚待本次重跑。

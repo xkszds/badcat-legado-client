@@ -1,3 +1,13 @@
+# 第五类专属编号165｜WAP 候选 XPath 祖先链修复（2027-01-02）
+
+- #164 的诊断输出确认 WAP 候选 XPath 不是有效祖先路径：对同一 article 内的多个段落生成了 `/html[1]/body[1]/main[1]/article[1]/h1[1]/p[1]/p[2]/...`，把同级前序段落误当成后续段落的父节点，导致 JsoupXpath `InputMismatchException: .`，并使正文、目录和身份候选链大量失败。
+- `absoluteXPath()` 已改为显式沿 `Element.parent()` 指针逐级收集真实祖先，跳过 Jsoup `#root`，反转后构造从 html 到目标节点的路径；同标签兄弟序号仍由真实 parent.children() 计算。现有 `discoversAUniqueHighConfidenceArticleXPath` 等回归将验证输出只包含真实祖先。
+- #164 的水印边界回归在 #655 中已不再出现在失败列表，说明跨 section/blockquote/table-cell 的 legacy suffix 误删已由前一编号修复；当前仅剩 WAP XPath 候选发现待本次修复验证。
+- 修复尚未执行 CI，不得宣称通过。第五类 #4 正在排队；本次提交将按同一 concurrency group 排队第五类 #5，并触发第一层 #656。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号164｜XPath 失败诊断与水印块边界修复（2027-01-02）
 
 - 第一层 #654 的 1411 项 integration-contract 测试中，22 项 WAP analyzer 回归仍失败；补充诊断后确认 `XPathRuleEvaluator` 返回 `PARSE: XPath collection evaluation failed ... InputMismatchException: .`。当前错误消息未包含具体 XPath，故为 XPath collection/scalar 失败消息加入最多160字符的受限表达式片段，以定位 JsoupXpath 解析器实际收到的表达式；下一轮按日志中的表达式继续修复，不猜测根因。
