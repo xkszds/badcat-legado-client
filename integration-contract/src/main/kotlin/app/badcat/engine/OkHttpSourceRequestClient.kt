@@ -548,15 +548,13 @@ class OkHttpSourceRequestClient(
         responseBodyLimitBytes: Int?,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
         val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
-        // Keep the response reachable while its (possibly transparently decompressed)
-        // body is being read. Cancelling only the Call is not sufficient on every
-        // OkHttp body/decompressor path; closing the active response also unblocks it.
-        val activeResponse = java.util.concurrent.atomic.AtomicReference<Response?>()
         var retriesRemaining = retryCount.coerceAtLeast(0)
 
         continuation.invokeOnCancellation {
+            // The active Call owns socket cancellation. The onResponse callback owns
+            // the Response and closes it with use() after the body read unwinds.
+            // Closing Response here races that read against Okio's own close path.
             activeCall.get()?.cancel()
-            activeResponse.getAndSet(null)?.close()
         }
 
         fun enqueueAttempt() {
@@ -583,9 +581,7 @@ class OkHttpSourceRequestClient(
                         enqueueAttempt()
                         return
                     }
-                    activeResponse.set(response)
                     if (!continuation.isActive) {
-                        activeResponse.compareAndSet(response, null)
                         response.close()
                         return
                     }
@@ -600,10 +596,8 @@ class OkHttpSourceRequestClient(
                                 responseBodyLimitBytes,
                             )
                         }
-                        activeResponse.compareAndSet(response, null)
                         if (continuation.isActive) continuation.resume(parsed)
                     } catch (failure: Exception) {
-                        activeResponse.compareAndSet(response, null)
                         if (continuation.isActive) continuation.resumeWithException(failure)
                     }
                 }

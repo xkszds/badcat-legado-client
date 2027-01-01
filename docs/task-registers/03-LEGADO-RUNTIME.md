@@ -5192,3 +5192,13 @@
 - 回归：新增双向测试：原始跨站 URL 经模板变为同站目标仍不得获得登录头；原始同站 URL 经 URL-option js 改写为跨站目标仍保留上游构造时的登录头资格。该语义与 pinned 上游一致，不做事后目的地址重判。
 - 状态：SOURCE FIX + REGRESSION ADDED; NOT RUN。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED；生产 nested AJAX、nested URL-option JS/bodyJs 与 WebView 继续 fail-closed。未运行 Gradle/JUnit/编译/CI/APK/设备验证；未修改 workflow、未访问服务器、未触碰原始 APK/数据。
 
+
+---
+
+### 第三类专属编号 379｜HTTP response body 读取期间取消只关闭 Call，避免跨线程重复关闭 Response
+
+- 第一层 #657 日志在 `OkHttpSourceRequestClientTest.cancellationDuringResponseBodyReadCancelsUnderlyingCall` 中出现 `CompletionHandlerException`，根因堆栈落在 Okio `AsyncTimeout.enter` 的 `Unbalanced enter/exit`：协程取消 handler 在 body 正由 `response.use { readResponse(...) }` 消费时，从取消线程额外调用 `activeResponse.close()`；OkHttp/Okio 关闭流程与读取线程的 ResponseBody close 发生竞争。
+- 对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` 的 `OkHttpUtils.kt`：`Call.await()` 的 `invokeOnCancellation` 只调用 `cancel()`；Response 由成功回调交给消费者，消费完成后由 `use` 关闭。当前实现现恢复相同所有权边界：取消 handler 只调用 `activeCall.cancel()`，`onResponse` 回调独占 Response，并在读取正常结束/异常退出时通过 `response.use` 关闭；若回调在取消后才到达，则仍由回调线程关闭未交付的 Response。
+- 增强本地 ServerSocket 回归：body 已开始读取后取消请求，使用 CoroutineExceptionHandler 收集取消回调异常，断言没有 CompletionHandlerException，同时仍要求底层服务端在时限内观察到 socket 断开。没有放宽断言或缩短取消覆盖范围。
+- 本修复只改变本地 transport 的资源所有权/取消关闭顺序，不改变 pinned HTTP 方法、状态重试、响应体消费、超时或 Cookie 行为。待第一层按新 SHA 运行；不能因 integration-contract 步骤成功就宣称 app JVM suite 全通过。
+- 不访问停用服务器/小说站点私有 API，不修改原版 APK/DEX/原始数据，不修改 workflow。

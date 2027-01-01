@@ -1,3 +1,9 @@
+## 2027-01-02｜第三类 #379 HTTP body cancellation 所有权竞态修复（实现记录，非验收结论）
+
+- 第一层日志在 body 读取期间取消时出现 Okio `Unbalanced enter/exit`；根因是 cancellation handler 从另一个线程关闭 active Response，与 `response.use` 的读取/关闭竞争。
+- 按固定 Legado `OkHttpUtils.Call.await()` 的取消契约，取消时只调用 `Call.cancel()`；Response 仍由 onResponse callback 通过 `use` 关闭。增加异常处理器回归，要求取消时不产生 CompletionHandlerException，并保持底层 socket 断开断言。
+- 新增源码与回归后待第一层按精确 SHA 验证；本记录不是测试通过结论。未访问停用服务器、未修改原版 APK/DEX/原始数据。
+
 ## 2027-01-02｜第五类 #170 补齐第二处 archiveKey 字面量转义（实现记录，非验收结论）
 
 - #169 后复核发现 finally 清理断言中的第二处 `$archiveKey` 仍会被 Kotlin 解释为变量，现补转义；已检查该测试文件其余 `$` 用法。

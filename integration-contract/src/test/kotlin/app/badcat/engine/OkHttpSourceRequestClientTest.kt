@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 import okio.Buffer
 import kotlin.test.assertNotSame
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -28,6 +29,7 @@ import java.util.zip.GZIPOutputStream
 import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
 import java.io.DataInputStream
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -1370,11 +1372,20 @@ class OkHttpSourceRequestClientTest {
                 timeoutMillis = 10_000,
                 retryCount = 0,
             )
-            val pending = async(Dispatchers.IO) { client.execute(request) }
+            val cancellationHandlerFailures = CopyOnWriteArrayList<Throwable>()
+            val pending = async(
+                Dispatchers.IO + CoroutineExceptionHandler { _, failure ->
+                    cancellationHandlerFailures += failure
+                },
+            ) { client.execute(request) }
 
             assertTrue(firstChunkSent.await(2, TimeUnit.SECONDS))
             assertTrue(responseBodyReadStarted.await(2, TimeUnit.SECONDS))
             pending.cancelAndJoin()
+            assertTrue(
+                cancellationHandlerFailures.isEmpty(),
+                "Cancellation must not throw while the response body is being closed: $cancellationHandlerFailures",
+            )
             assertTrue(
                 clientDisconnected.await(2, TimeUnit.SECONDS),
                 "Cancelling during body consumption should close the active HTTP call",

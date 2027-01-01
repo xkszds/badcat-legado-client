@@ -1,11 +1,11 @@
 # 第五类当前执行摘要（2027-01-02）
+- 第三类 #379 修复 HTTP response body 读取期间的取消关闭竞态：对照 pinned `OkHttpUtils.Call.await()`，取消 handler 只调用 `Call.cancel()`，Response 由回调线程通过 `response.use` 关闭；增加回归捕获取消 handler 异常并验证 socket 断开。新 SHA 第一层待运行。
 - #170 补齐 #169 的最后一个 Kotlin test compile 字面量转义：`finallyBlock` 清理断言中第二处 `$archiveKey` 改为 `\$archiveKey`。已检查该文件所有 `$` 用法，源码文本匹配项均显式转义。#169 SHA 的第一层运行按原状态保留；#170 新 SHA 自动触发最新第一层验证。
 - #169 修复第一层 #657 暴露的 app JVM 测试编译错误：章节 fixture 的 `$it章` 插值改为 `${it}章`；`SourceChapterLocalBookContractTest` 补 `assertFalse` import，并转义用于匹配生产源码的 `${source.name}`、`$archiveKey` 字面量。未删除或跳过任何测试；#170 补齐遗漏的第二处转义。
-- #168 修正 #167 的 workflow YAML 层级错误：#167 的 `env` 曾被放入 `with` 参数映射，导致新 run #7 在 job 创建前失败（无 jobs），未验证 TCG。现 API28/35 两个 step 均按 `uses → env → with` 正确分层，`ANDROID_I_WANT_MY_TCG: "yes"` 与原有 emulator action inputs 同级；新 run #8 pending，等待旧 #6 退出。
+- #168 修正 #167 的 workflow YAML 层级错误：#167 的 `env` 曾被放入 `with` 参数映射，导致新 run #7 在 job 创建前失败（无 jobs），未验证 TCG。现 API28/35 两个 step 均按 `uses → env → with` 正确分层，`ANDROID_I_WANT_MY_TCG: "yes"` 与原有 emulator action inputs 同级；旧 #6 结束为 cancelled（非通过），新 run #8 已创建 job，正在编译 Android instrumentation，API28/35 尚未开始。
 - #167 的目标仍是让 API28/35 在 GitHub Runner 上使用 TCG 软件模拟；不能将 YAML 解析成功等同 emulator boot 或真实 WebView instrumentation 通过。
 - 同 SHA `e0e4ce1` 的第一层 #657：`:integration-contract:test` 与固定 Rhino 校验成功，`:app:compileDebugUnitTestKotlin` 因本条修复的测试源码编译错误失败；未进入 app JVM unit tests。
 - #166 修复 WAP XPath 根上下文：JsoupXpath `JXDocument.create(Document)` 以 `Document.children()`（html 元素）作为上下文，生成路径必须从 `/body[1]/...` 或 `/head[1]/...` 开始，不能重复包含 `/html[1]`。新增 evaluator 与 analyzer 根路径回归；待第一层/第五类 E2E 按精确 SHA 验证。
-- #165 已修复同级 DOM 节点被误写成祖先的问题；#656 显示其后仍有独立根上下文错误，已在 #166 修正，不能把 #165 单独视为通过。
 - #165 已修复同级 DOM 节点被误写成祖先的问题；#656 显示其后仍有独立根上下文错误，已在 #166 修正，不能把 #165 单独视为通过。
 - #163 首轮 AndroidTest 编译暴露测试源码自身的 nullable source-map/decoration 断言、损坏 HTML 字符串、重复局部变量、Cookie isolation rule 可见性、ImageProvider 导入及 archive-copy helper 旧名；已按当前 API 修正并增加 WAP 候选失败原因输出，供下一轮首层回归定位。第五类 API28/35 尚未启动。
 - #162 首次真实 CI 编译发现并修复 Android instrumentation 编译前的主源码错误：ReaderImagePreview 损坏的 import、BookLocalUriExtensions 字符串插值、PdfFile 缺失 File import/未处理 nullable PFD、WebViewActivity 孤立的 wapCrawlerController 清理引用。第五类 E2E workflow 现在监听 app 主源码/AndroidTest/Gradle 配置变更，修复提交将自动重跑；API28/35 尚待本次重跑。
