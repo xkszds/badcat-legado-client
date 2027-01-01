@@ -2721,8 +2721,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
         }
         targets[url] = target
+        val isRemoteHttpImage = url.startsWith("http://", ignoreCase = true) ||
+            url.startsWith("https://", ignoreCase = true)
         if (SvgUtils.isInlineSvgSource(url) ||
-            (preferImageBitmapResolver && imageBitmapResolver != null)
+            LegadoPageDataImage.isDataImage(url) ||
+            (preferImageBitmapResolver && imageBitmapResolver != null && !isRemoteHttpImage)
         ) {
             // Sanitized inline SVG and explicitly native-backed resources (such as PDF
             // page indices) bypass Glide/network loading and use the generation-fenced

@@ -766,4 +766,15 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
 
+
+    @Test
+    fun localArchiveResolverDoesNotInterceptAbsoluteHttpImageResources() {
+        val view = File("src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(view.contains("val isRemoteHttpImage = url.startsWith(\"http://\", ignoreCase = true)"))
+        assertTrue(view.contains("url.startsWith(\"https://\", ignoreCase = true)"))
+        assertTrue(view.contains("LegadoPageDataImage.isDataImage(url)"))
+        assertTrue(view.contains("preferImageBitmapResolver && imageBitmapResolver != null && !isRemoteHttpImage"))
+    }
+
+
 }
