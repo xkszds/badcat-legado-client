@@ -1041,3 +1041,11 @@
 - 第一层 #664 与 WebView E2E #13 均在 `HtmlFormatter.kt:68` 因 `ensureLeadingParagraphIndent` 被放在 `formatKeepMedia(...)` 右括号外而 Kotlin 语法失败；两条任务均未进入测试执行。
 - 已将命名参数移入 `formatKeepMedia(...)` 参数列表，保留 PPRule 专用首段缩进逻辑；现有 `HtmlFormatterTest` 覆盖首段缩进、注释边界、块分隔和锚点偏移。
 - 新 SHA 的第一层及 WebView E2E 结果必须以 Actions 实际报告为准；源码修复不代表测试通过。未访问停用服务器/外站，未修改原版 APK/DEX/原始数据或 workflow。
+
+
+## 2027-01-02｜第五类 #152：校准本地归档 URI 持久化源码契约
+
+- 第一层 Run #672（SHA `ab81dd102ce22274c09a8a23d14112b135880ad8`）的 1883 项 App JVM 测试中仅 1 项失败：`SourceChapterLocalBookContractTest.archiveImportsPersistSourceAndCanRestoreIntoPrivateStorage` 第 50 行仍断言旧的直接调用 `book.persistArchiveUri(archiveCopyUri)`。
+- 生产实现已将 archive URI 持久化作为 `commitLocalBookImport` 的 `persistArchiveUri` 回调注入，并在 Room 事务内通过 `archiveUri?.let { persistArchiveUri(book, it) }` 执行；原断言未跟随该事务抽象，属于测试契约过期，不是生产归档映射缺失。
+- 回归现检查默认回调确实调用 `target.persistArchiveUri(resolved)`，并检查事务内调用点；保留归档 staging、AtomicFile 发布、Book/TOC/URI 事务顺序及恢复路径断言。未删除/跳过测试，未改生产实现。
+- 新提交将自动触发第一层 CI；只有新 SHA 的完整 JUnit 报告可确认修复结果。未启动第二层八类验收、未修改 workflow、未访问停用服务器或原版 APK/DEX/原始数据。
