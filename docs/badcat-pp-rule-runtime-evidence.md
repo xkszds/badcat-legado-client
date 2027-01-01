@@ -140,3 +140,8 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Matching does not cross paragraph, heading, or list-item boundaries. Ordinary text before/after the watermark is preserved.
 - Added regression source for inline-node splitting and paragraph-boundary non-matching. Tests remain unexecuted.
 - Arbitrary semantically unrelated Biquge paragraphs remain unresolved without a reliable chapter/content identity signal or reproducible DOM fixture.
+
+
+## #125 implementation review correction (2027-01-01)
+
+- The smallest-block selector now uses explicit descendant traversal and excludes nested block containers, avoiding ambiguity about whether Jsoup Element.select() includes its receiver. This keeps paragraph/heading/list boundaries deterministic and avoids concatenating sibling paragraphs at the root.

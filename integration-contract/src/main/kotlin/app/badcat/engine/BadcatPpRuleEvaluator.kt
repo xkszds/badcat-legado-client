@@ -357,10 +357,11 @@ object BadcatPpRuleEvaluator {
     private fun sanitizeKnownNovelCopyNoise(root: Element, coroutineContext: CoroutineContext?) {
         val watermark = Regex("下{1,3}[\\s、，,·|丨]*载{2,}[\\s、，,·|丨]*纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
         val legacyWatermark = Regex("纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
-        val blockSelector = "p, h1, h2, h3, li, div"
-        val blocks = root.select(blockSelector)
-            .filter { it.select(blockSelector).isEmpty() }
-            .ifEmpty { listOf(root) }
+        val blockNames = setOf("p", "h1", "h2", "h3", "li", "div")
+        val blocks = root.getAllElements().filter { element ->
+            element.normalName() in blockNames &&
+                element.getAllElements().drop(1).none { descendant -> descendant.normalName() in blockNames }
+        }.ifEmpty { listOf(root) }
         for (block in blocks) {
             coroutineContext?.ensureActive()
             val textNodes = mutableListOf<TextNode>()
