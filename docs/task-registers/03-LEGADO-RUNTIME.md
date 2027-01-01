@@ -2,7 +2,7 @@
 
 - 本地文件导入、SAF 权限、稳定 `bookUrl`、同格式重新选择、SHA-256 键控 URI 映射及 ZIP/RAR/7Z 归档导入/恢复由第五类 #158 负责；Book/URI/BookHelp 是第三类运行时依赖 owner。
 - 本地书籍目录与正文进入现有 Canvas 的呈现接线单独登记为第二类 #1914：复用 `bookDao/bookChapterDao`、`LocalBook.getChapterList`、`BookHelp.getContent` 与 `ContentProcessor`；不另建数据库，不恢复已退役的正文 WebView fallback。
-- SAF 重选只有在章节 URL/标题/序号/卷标/字节范围全部一致时才保存新 URI 映射；权限/Provider 错误仍不误判为文件缺失。回归源码已补，均 NOT RUN；Canvas 图片/特殊资源和设备级端到端验收仍未闭环。
+- SAF 重选要求原文件名/扩展名一致，且章节 URL/标题/序号/卷标/字节范围全部一致时才保存新 URI 映射；权限/Provider 错误仍不误判为文件缺失。回归源码已补，均 NOT RUN；Canvas 图片/特殊资源和设备级端到端验收仍未闭环。
 ---
 
 ### 跨类别依赖索引｜第五类 PPRule #157（2027-01-02）

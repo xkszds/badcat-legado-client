@@ -53,6 +53,7 @@ class SourceChapterLocalBookContractTest {
         val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
         val replacement = shelf.substringAfter("private fun replaceLocalFile(")
             .substringBefore("private fun importOne(")
+        assertTrue(replacement.contains("selectedName.equals(book.originName, ignoreCase = true)"))
         assertTrue(replacement.contains("old.url == fresh.url"))
         assertTrue(replacement.contains("old.start == fresh.start"))
         assertTrue(replacement.contains("old.end == fresh.end"))
