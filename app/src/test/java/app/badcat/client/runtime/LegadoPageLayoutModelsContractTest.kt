@@ -14,7 +14,7 @@ class LegadoPageLayoutModelsContractTest {
     fun pageLayoutBridgeResolvesTheRealPinnedModelsAndFailsClosedOnIdentityMismatch() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoPageLayoutModels.kt").readText()
 
-        assertTrue(source.contains("SourceHelp.getSource(sourceId) as? BookSource"))
+        assertTrue(source.contains("SourceHelp.getSource(it) as? BookSource"))
         assertTrue(source.contains("appDb.bookDao.getBook(bookUrl)"))
         assertTrue(source.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
         assertTrue(source.contains("source.bookSourceUrl == sourceId"))

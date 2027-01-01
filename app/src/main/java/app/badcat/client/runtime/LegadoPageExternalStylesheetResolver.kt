@@ -223,6 +223,7 @@ internal object LegadoPageExternalStylesheetResolver {
         isRequestCurrent: () -> Boolean,
     ): Map<String, String>? {
         val documents = htmlDocuments.toList()
+        if (!isRequestCurrent()) return null
         if (isLocalPageLayoutBook(models.source.bookSourceUrl, models.book)) {
             return resolveLocalInlineStylesheets(documents)
         }
