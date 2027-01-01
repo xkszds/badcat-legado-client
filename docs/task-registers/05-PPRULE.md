@@ -1,3 +1,11 @@
+## 2027-01-02｜第五类 #151：API 28/35 WebView E2E 启用 KVM 硬件加速
+
+- 追查 E2E #19 原始日志，确认 /dev/kvm 存在但 runner 用户没有读写权限（ProbeKVM 明确报错，kvm 组没有 runner 成员）；emulator action 因此自动关闭 Linux 硬件加速并以 -accel off 启动。workflow 又显式设置 ANDROID_I_WANT_MY_TCG=yes，允许 TCG 软件 CPU 模拟。API28 冷启动耗时 327143ms，后续 ddmlib 出现 ShellCommandUnresponsiveException，最终 adb install-multiple 超过 UTP 360 秒；这是 CI 模拟器运行方式配置错误，不是 APK/PPRule 断言失败。
+- 最优修复：在 emulator action 前通过 udev 规则开放现有 /dev/kvm 给 runner 用户读写，并在 API28/API35 两个 emulator action 中强制启用硬件加速；通过 emulator 的 -accel-check 预启动检查确认 hypervisor 可用。移除 ANDROID_I_WANT_MY_TCG=yes，不再允许静默退回极慢的 TCG 软件 CPU 模拟。
+- 新 SHA 自动触发的 E2E 必须在日志中确认 KVM 检测成功、硬件加速启用、API28/API35 instrumentation 实际启动并产生非零测试结果后，才可判定验收。此配置修复本身不代表 E2E 已通过；未启动第二层八类验收，未访问停用服务器/外部站点，未修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号150｜Canvas 命名锚点偏移与归档契约校准（2027-01-02）
 
 - 第一层 #671（SHA c896e0496d60eef2358be181097b09f0114b0bf9）执行 1883 项 App JVM 测试，2 项失败：`HtmlFormatterTest.ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned` 仍出现命名锚点偏移 1 UTF-16 unit；`SourceChapterLocalBookContractTest.archiveImportsPersistSourceAndCanRestoreIntoPrivateStorage` 的断言期待 `archiveCopyUri`，而生产代码实际将 `temporaryArchiveUri` 传给 `ArchiveUtils.deCompress`。

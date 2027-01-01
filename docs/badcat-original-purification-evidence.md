@@ -650,3 +650,13 @@ The Android runtime and source integration are implemented but have not yet been
 - 第一层 #671 报告 Canvas 命名锚点相对块分隔正文偏移 1 UTF-16 unit。当前解析器在独占一行的 anchor marker 处提前记录 offset，而下一段文本加入时才追加块分隔换行。
 - 修复在当前解析器暂存该行的命名锚点，等下一段文本/图片与必要换行完成后记录 offset；连续锚点保序，尾部锚点映射到正文最终长度。现有回归断言保持不变。
 - 该结论来自当前客户端源码和 CI 回归，不构成原版 Badcat DEX 行为证据。WebView #19 只完成 instrumentation 编译，API28 APK 安装超时且 tests=0，API35 skipped；尚无真实 WebView PPRule 执行证据。
+
+
+## 2027-01-02｜第五类 #151：API 28/35 WebView E2E 启用 KVM 硬件加速
+
+- 追查 E2E #19 原始日志，确认 /dev/kvm 存在但 runner 用户没有读写权限（ProbeKVM 明确报错，kvm 组没有 runner 成员）；emulator action 因此自动关闭 Linux 硬件加速并以 -accel off 启动。workflow 又显式设置 ANDROID_I_WANT_MY_TCG=yes，允许 TCG 软件 CPU 模拟。API28 冷启动耗时 327143ms，后续 ddmlib 出现 ShellCommandUnresponsiveException，最终 adb install-multiple 超过 UTP 360 秒；这是 CI 模拟器运行方式配置错误，不是 APK/PPRule 断言失败。
+- 最优修复：在 emulator action 前通过 udev 规则开放现有 /dev/kvm 给 runner 用户读写，并在 API28/API35 两个 emulator action 中强制启用硬件加速；通过 emulator 的 -accel-check 预启动检查确认 hypervisor 可用。移除 ANDROID_I_WANT_MY_TCG=yes，不再允许静默退回极慢的 TCG 软件 CPU 模拟。
+- 新 SHA 自动触发的 E2E 必须在日志中确认 KVM 检测成功、硬件加速启用、API28/API35 instrumentation 实际启动并产生非零测试结果后，才可判定验收。此配置修复本身不代表 E2E 已通过；未启动第二层八类验收，未访问停用服务器/外部站点，未修改原版 APK/DEX/原始数据。
+
+---
+
