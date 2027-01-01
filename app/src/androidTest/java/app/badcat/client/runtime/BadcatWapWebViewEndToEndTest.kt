@@ -96,7 +96,6 @@ class BadcatWapWebViewEndToEndTest {
             preferences.edit().remove(tocKey).remove(nameKey).remove(authorKey).remove(contentKey).commit()
             BadcatWapPageSessionRegistry.clear(detailOne)
             BadcatWapPageSessionRegistry.clear(detailTwo)
-            BadcatWapGeneratedRuleStore.clearForTests()
         }
     }
 
