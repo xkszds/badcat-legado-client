@@ -1,6 +1,9 @@
 package io.legado.app.model.analyzeRule
 
 import app.badcat.engine.EngineResult
+import app.badcat.client.runtime.RhinoSharedJsScopeManager
+import app.badcat.client.runtime.RhinoSharedJsScopeRegistry
+import app.badcat.client.runtime.InMemorySourceScriptFileCacheStore
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
@@ -31,12 +34,22 @@ import org.junit.Test
 @org.robolectric.annotation.Config(sdk = [35], application = android.app.Application::class)
 class AnalyzeUrlSharedTransportTest {
     @Before
-    fun resetRuntimeBeforeTest() { AnalyzeUrlHttpRuntime.resetForTests() }
+    fun resetRuntimeBeforeTest() {
+        AnalyzeUrlHttpRuntime.resetForTests()
+        RhinoSharedJsScopeRegistry.resetForTests()
+        RhinoSharedJsScopeRegistry.install(
+            RhinoSharedJsScopeManager(
+                cryptoJsTextProvider = { null },
+                remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            ),
+        )
+    }
 
     @After
     fun resetCookieStore() {
         CookieStore.install(null)
         AnalyzeUrlHttpRuntime.resetForTests()
+        RhinoSharedJsScopeRegistry.resetForTests()
     }
 
     @Test

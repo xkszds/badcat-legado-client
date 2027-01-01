@@ -1150,7 +1150,9 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("onImagePreview?.let { callback -> { callback(column) } }"))
         assertTrue(source.contains("onScript = onImageClick?.let { callback -> { callback(column) } }"))
         assertTrue(activity.contains("onImagePreview = { column ->"))
-        assertTrue(activity.contains("executeImageClickScript(clickAnchor.copy(imageClickScript = column.click))"))
+        assertTrue(activity.contains("val clickScript = column.click?.takeIf(String::isNotBlank)"))
+        assertTrue(activity.contains("?: clickAnchor.imageClickScript"))
+        assertTrue(activity.contains("executeImageClickScript(clickAnchor.copy(imageClickScript = clickScript))"))
         assertTrue(config.contains("defaultPreferences().getString(PreferKey.clickImgWay, null)"))
     }
 

@@ -315,3 +315,5 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - 第一层 #667 中 ppruleBlockTagMatchingDoesNotConsumeTagNamePrefixes 证实首段缩进逻辑将未知自定义标签也当作 inline fragment；现在只对已知 inline 元素应用 PPRule 首段缩进，sectional 等未知标签不再被误缩进，真正的 span 等 inline-only 内容仍保留缩进。
 - ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned 暴露 pre 末尾与后续段落锚点间少一个 UTF-16 separator；Canvas parser 的块边界列表现已包含 pre。
 - Unicode 空白投影仍由既有 isWhitespace + Character.isSpaceChar 处理；需在新 SHA 的单测结果中确认连续 br/空白段落是否仍失败。当前未宣称通过。
+
+- #147 回归断言校准：HtmlFormatter 图片 UrlOption 属性按 Jsoup 解码后的 src 值验证，避免把合法 HTML 属性转义（&quot;）误判为请求表达式丢失；原始请求表达式内容仍须完整保留。

@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import io.legado.app.utils.HtmlFormatter
+import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

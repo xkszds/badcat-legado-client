@@ -50,7 +50,7 @@ class RhinoSourceHostCapabilitiesTest {
 
     @Test
     fun analyzeUrlOverloadsForwardSkipRateLimitAndCallTimeoutToTransport() {
-        val transportCalls = mutableListOf<String>()
+        val transportCalls = java.util.Collections.synchronizedList(mutableListOf<String>())
         val hostCalls = mutableListOf<String>()
         val capabilities = object : RhinoSourceHostCapabilities {
             override fun connect(

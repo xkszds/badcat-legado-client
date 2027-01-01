@@ -193,3 +193,5 @@
 - 已准备修复：BookHelp 图片缓存先捕获 fence 再排队锁；PPRule 首段缩进仅识别已知 inline 标签；Canvas parser 把 pre 纳入块分隔；同步更新与现行 production path 不一致的源码契约断言。此状态需由新 SHA 的第一层结果验证。
 - WebView E2E run 53211415808（run #16，SHA 同上）此前查询为 in_progress：instrumentation compile 成功，API28 执行中，API35 pending。未把它记为通过。后续必须重新查询准确状态。
 - 当前尚未通过的其余失败继续按实际调用链排查；不得通过删测试、降低断言、跳过任务或人工伪造 CI 结果转绿。第二层八类验收未启动。
+
+- Run #668（SHA 4ce314619b5453b80339d1b8b06101cbbd320b10）正在执行；第二轮测试夹具修订已基于 #667 XML 与当前 main 源码审查准备，需以随后新 SHA 的第一层报告复核。Run #667 的 23 项失败不得视为已全部解决。

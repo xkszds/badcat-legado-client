@@ -4015,3 +4015,5 @@ CSS profile / embedded stylesheet / inline style → native CSS gate → CSS cas
 - 同步修正回归契约与现行生产路径的差异：图片预览已使用 book-scoped cached file 并传递 altText；本地书籍导入/替换通过 catalog identity helper 和事务 helper 提交；批量缓存的 parser 调用为多行格式。没有删除断言或放宽功能门禁。
 - 第一层 #667 暴露的其余失败（WAP host/context、Rhino transport/shared-scope、JS raw-response、页面布局等）仍需继续逐项修复；本编号不代表全部 23 项已解决。
 - 本次改动需由新 SHA 的第一层 CI 复核；API28/API35 WebView E2E 仍独立跟踪。未触发第二层八类验收、未构建 APK、未访问停用服务器或修改原版 APK/原始数据。下一条第二类专属编号 467。
+
+- #466 后续回归契约校准：本地初始目录断言定位到 loadLocalInitial；重新选择/导入断言锁定 hasSameLocalBookCatalog 与 commitLocalBookImport 事务边界；归档预检必须早于最终 archiveCopyUri 发布，但允许先写私有 staging copy。图片缓存并发测试保持两个不同书籍 key 同时持锁，避免第二个协程在计数前结束而误测为共享锁。

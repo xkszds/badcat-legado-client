@@ -317,15 +317,18 @@ class ImageCacheCoordinationTest {
         }
         entered.await()
         val secondEntered = CompletableDeferred<Unit>()
+        val releaseSecond = CompletableDeferred<Unit>()
         val second = async {
             registry.withLock("/book-b/images/expression") {
                 secondEntered.complete(Unit)
+                releaseSecond.await()
             }
         }
 
         secondEntered.await()
         assertEquals(2, registry.trackedKeyCount())
         release.complete(Unit)
+        releaseSecond.complete(Unit)
         first.await()
         second.await()
         assertEquals(0, registry.trackedKeyCount())

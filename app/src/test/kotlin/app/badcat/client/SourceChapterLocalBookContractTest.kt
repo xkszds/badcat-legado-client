@@ -179,8 +179,8 @@ class SourceChapterLocalBookContractTest {
         assertFalse(archive.contains("book.save()"))
         val import = shelf.substringAfter("private fun importOne(")
             .substringBefore("private fun displayName(")
-        assertTrue(import.contains("commitLocalBookImport(book, existing, chapters, uri, archiveUri = archiveUri)"))
-        assertTrue(import.contains("BookType.archive"))
+        assertTrue(import.contains("commitLocalBookImport(book, existing, chaptersToCommit, uri, archiveUri = archiveUri)"))
+        assertTrue(import.contains("if (archiveUri != null) BookType.archive else 0"))
     }
 
 
@@ -210,7 +210,7 @@ class SourceChapterLocalBookContractTest {
         val archive = shelf.substringAfter("private fun importArchive(")
             .substringBefore("private fun sha256(")
         assertTrue(archive.indexOf("validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)") <
-            archive.indexOf("persistLocalFileCopy("))
+            archive.indexOf("val archiveCopyUri = persistLocalFileCopy("))
         val validator = shelf.substringAfter("internal fun validateLocalArchiveEntryCatalog(")
             .substringBefore("internal fun commitLocalBookImport(")
         assertTrue(validator.contains("candidate.cacheLocalUri(Uri.fromFile(candidateFile))"))
