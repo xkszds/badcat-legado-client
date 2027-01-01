@@ -18,7 +18,10 @@ class LegadoHtmlFormatterDependencyTest {
             """<img src="cover.jpg,{"headers":{"X-Test":"1"}}">""",
             java.net.URL("https://example.test/books/chapter.html"),
         )
-        assertTrue(optionOutput.contains("https://example.test/books/cover.jpg,{\"headers\":{\"X-Test\":\"1\"}}"))
+        assertEquals(
+            """https://example.test/books/cover.jpg,{"headers":{"X-Test":"1"}}""",
+            Jsoup.parseBodyFragment(optionOutput).selectFirst("img")?.attr("src"),
+        )
         val javascriptOutput = HtmlFormatter.formatKeepImg(
             """<img src="javascript:alert(1)">""",
             java.net.URL("https://example.test/books/chapter.html"),

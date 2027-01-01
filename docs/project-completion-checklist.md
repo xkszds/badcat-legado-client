@@ -1,3 +1,11 @@
+## 2027-01-02｜第五类 #149 PPRule 首段缩进与本地书籍源码契约校准（实现记录，非验收结论）
+
+- 第一层 #670 在 1883 项 App JVM 测试中有 7 项失败。本轮定位并修复 PPRule formatter 对未知自定义标签首段误缩进：现在基于标签剥除前的原始 HTML 决定是否需要 inline 首段缩进。
+- 4 项 SourceChapterLocalBookContractTest 失败源于契约断言未跟随当前生产实现：本地目录朗读更新的代码段、归档类型组合表达式、失败清理变量名以及带命名 archiveUri 参数的事务调用。按实际生产调用更新断言，保留事务顺序和安全行为检查。
+- 图片 JSON option 测试改为解析 HTML 后检查 src 属性，避免把 HTML 安全属性编码误当成数据丢失。
+- Canvas chapter-end document-anchor UTF-16 偏移仍为独立失败，尚未修复。新 SHA 第一层待自动运行；本轮没有本地运行 Gradle/JUnit。
+- WebView E2E #18 的 API28 instrumentation 编译成功，API28 step 仍运行，API35 pending；不代表真实 WebView 测试通过。未访问停用服务器/外部小说站点，未修改原版 APK/DEX/原始数据。
+
 ## 2027-01-02｜第三类 #379 HTTP body cancellation 所有权竞态修复（实现记录，非验收结论）
 
 - 第一层日志在 body 读取期间取消时出现 Okio `Unbalanced enter/exit`；根因是 cancellation handler 从另一个线程关闭 active Response，与 `response.use` 的读取/关闭竞争。

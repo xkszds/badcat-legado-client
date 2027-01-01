@@ -16,7 +16,7 @@ class SourceChapterLocalBookContractTest {
         assertTrue(initial.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
         val localInitial = reader.substringAfter("private fun loadLocalInitial(").substringBefore("private fun loadInitial(")
         assertTrue(localInitial.contains("LocalBook.getChapterList(book)"))
-        assertTrue(initial.contains("readAloudSession.updateChapters(catalog)"))
+        assertTrue(localInitial.contains("readAloudSession.updateChapters(catalog)"))
 
         val chapterLoad = reader.substringAfter("private fun loadChapterAt(")
             .substringBefore("private fun scheduleBatchPrefetch(")
@@ -40,7 +40,8 @@ class SourceChapterLocalBookContractTest {
         val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
         assertTrue(shelf.contains("ArchiveUtils.deCompress("))
         assertTrue(shelf.contains("AppPattern.bookFileRegex.matches(entry)"))
-        assertTrue(shelf.contains("book.type = book.type or BookType.archive"))
+        assertTrue(shelf.contains("book.type = BookType.text or BookType.local or"))
+        assertTrue(shelf.contains("(if (archiveUri != null) BookType.archive else 0)"))
         assertTrue(shelf.contains("persistLocalFileCopy("))
         assertTrue(shelf.contains("source.inputStream()"))
         assertTrue(shelf.contains("source.copyTo(target, overwrite = true)") == false)
@@ -64,7 +65,7 @@ class SourceChapterLocalBookContractTest {
         assertTrue(replacement.contains("hasSameLocalBookCatalog(oldChapters, parsed)"))
         assertTrue(replacement.contains("commitLocalBookImport(book, book, chaptersToCommit, uri)"))
         assertTrue(replacement.indexOf("commitLocalBookImport(book, book, chaptersToCommit, uri)") < replacement.indexOf("grant.retain()"))
-        assertTrue(replacement.contains("book.removeLocalUriCache()"))
+        assertTrue(replacement.contains("bookForCleanup?.removeLocalUriCache()"))
         assertTrue(replacement.contains("BookHelp.clearCache(book)"))
         assertTrue(replacement.contains("ContentProcessor.clearRemoveSameTitleCache(book)"))
 
@@ -82,8 +83,9 @@ class SourceChapterLocalBookContractTest {
         assertTrue(helper.indexOf("appDb.bookDao.replace(existing, book, chapters)") < helper.indexOf("persistUri(book, uri)"))
         val importOne = shelf.substringAfter("private fun importOne(")
             .substringBefore("private fun displayName(")
-        assertTrue(importOne.contains("commitLocalBookImport(book, existing, chaptersToCommit, uri)"))
-        assertTrue(importOne.indexOf("commitLocalBookImport(book, existing, chaptersToCommit, uri)") < importOne.indexOf("grant?.retain()"))
+        val commit = "commitLocalBookImport(book, existing, chaptersToCommit, uri, archiveUri = archiveUri)"
+        assertTrue(importOne.contains(commit))
+        assertTrue(importOne.indexOf(commit) < importOne.indexOf("grant?.retain()"))
     }
 
     @Test

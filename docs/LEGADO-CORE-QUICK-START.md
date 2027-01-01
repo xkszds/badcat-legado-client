@@ -1,3 +1,4 @@
+- 第五类 #149 修复 #670 中 PPRule 首段缩进对未知自定义标签的误判：缩进判断改在 HTML 标签剥除前读取原始片段；同步校准本地书籍源码契约以匹配当前生产调用（归档类型组合、事务命名参数、失败清理 owner 及本地朗读目录位置），并让图片 JSON option 回归通过 Jsoup 验证解码后的 src 属性。#670 的 7 项失败中本轮只处理已确认的 formatter 首段缩进与 4 项本地书籍契约/图片 option 断言；Canvas chapter-end 锚点偏移仍未修复。新 SHA 第一层待实际结果；WebView #18 仍在 API28，API35 pending。
 - 第五类 #148 修复 WebView E2E #11 在 API 28 构建阶段的 `:app:mergeDebugJavaResource` 冲突：Hutool crypto/core 同时携带 `META-INF/INDEX.LIST`，Android packaging 仅排除该重复索引元数据；旧 #11 未进入 PPRule instrumentation，API35 被跳过，新 SHA 的 API28/35 待实际验证。#147 修复 #663 的 Kotlin Unicode 空白 API 编译阻断；新 SHA 第一层仍需确认。#146 的 PPRule 首段缩进/Unicode 空白逻辑与 chapter-end 锚点偏移仍待测试报告验证。
 # 第五类当前执行摘要（2027-01-02）
 - 第五类 #147 修复 #663 的 integration-contract 编译阻断：Kotlin `Char` 不提供 `isSpaceChar()` 扩展，改用 `java.lang.Character.isSpaceChar(it)`，保留 U+3000 Unicode 空白识别。#663 因编译失败未运行测试、无报告 artifact；新 SHA 第一层待实际结果。#146 的 PPRule 首段缩进/Unicode 空白逻辑仍待新 SHA 测试验证，chapter-end 锚点偏移 1 UTF-16 unit 与其他失败仍待处理。

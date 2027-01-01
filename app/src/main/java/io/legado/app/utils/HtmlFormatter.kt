@@ -111,12 +111,12 @@ object HtmlFormatter {
         ensureLeadingParagraphIndent: Boolean = false,
     ): String {
         html ?: return ""
+        val indentLeadingFragment = ensureLeadingParagraphIndent && shouldIndentLeadingFragment(html)
         var source = formatText(html, stripTags, "　　", blockWrapRegex, commentStripRegex)
-        // Inline-only fragments have no leading block separator for formatText to
-        // replace. PPRule projection still needs the same first-paragraph indent.
-        if (ensureLeadingParagraphIndent && source.isNotEmpty() &&
-            !source.startsWith("　　") && shouldIndentLeadingFragment(source)
-        ) {
+        // Decide from the original fragment: formatText has already stripped
+        // unknown/custom tags, so inspecting its output cannot distinguish an
+        // inline paragraph from a custom element such as <sectional>.
+        if (indentLeadingFragment && source.isNotEmpty() && !source.startsWith("　　")) {
             source = "　　$source"
         }
         val matcher = formatImagePattern.matcher(source)

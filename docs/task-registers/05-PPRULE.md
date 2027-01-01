@@ -1,3 +1,14 @@
+# 第五类专属编号149｜修复 PPRule 首段缩进判断并校准本地书籍源码契约（2027-01-02）
+
+- 第一层 #670 的 1883 项 App JVM 测试中有 7 项失败。本记录处理两项已定位的独立原因：PPRule formatter 在清除标签后才判断首段标签类型，导致 `<sectional>` 这样的未知标签被误判为可缩进片段；本地书籍契约测试仍按旧实现的字段表达式/调用参数/清理变量名匹配源码。
+- `HtmlFormatter.formatKeepMedia` 现在在剥除标签前依据原始 HTML 计算是否需要首段缩进；未知自定义标签不再被剥除后的纯文本误判为 inline fragment。保留标准 inline 标签首段缩进和普通 Legado 图片 formatter 行为。
+- 更新本地书籍源码契约，使断言对应当前生产实现：本地朗读目录更新位于 `loadLocalInitial`；归档类型通过 `BookType.text | BookType.local | (archiveUri != null ? archive : 0)` 组合；失败清理使用 `bookForCleanup`；归档导入向事务 helper 传递命名参数 `archiveUri`。断言仍检查事务先后、目录身份、持久 URI 和授权保留顺序，不降低行为约束。
+- 图片 option 测试改为通过 Jsoup 读取规范化后的 `img[src]` 属性，验证 Legado JSON option 经 HTML 属性编码/解码后仍保留原始值；不要求序列化 HTML 中出现不安全的未转义引号。
+- 同轮剩余的 Canvas chapter-end document-anchor UTF-16 偏移问题仍单独跟踪；本记录不宣称 #670 全部失败已修复。Kotlin/JUnit 尚未在本地执行；新 SHA 第一层 CI 将自动复测。WebView E2E #18 仍需按原 SHA 跟踪，不能计为通过。
+- 未修改 workflow、未启动第二层验收，未访问停用服务器/外部小说站点，未修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号148｜修复 WebView E2E Android Java resource 合并冲突（2027-01-02）
 
 - WebView E2E #11 的 API 28 emulator 已启动，instrumentation 编译成功；执行真实测试前，`:app:mergeDebugJavaResource` 因 `hutool-crypto:5.8.22` 与 `hutool-core:5.8.22` 同时携带 `META-INF/INDEX.LIST` 而失败，API 35 因 API 28 前置失败被跳过。该次 run 没有进入 PPRule instrumentation，因此不是 PPRule 断言失败，也不能记为设备测试通过。
