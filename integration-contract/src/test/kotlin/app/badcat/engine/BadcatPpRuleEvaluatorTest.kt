@@ -225,6 +225,45 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun xpathTextNodeHtmlProjectionEscapesMarkupLookingNovelText() {
+        val document = SourceDocument(
+            url = "https://reader.example/chapter/1",
+            body = """<div id="content"><p>&lt;img src="/not-an-image.jpg" onerror="alert(1)"&gt;</p></div>""",
+        )
+        val extracted = BadcatPpRuleEvaluator.extractContentHtml(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']/p/text()"),
+        )
+        val rawHtml = assertIs<EngineResult.Success<String?>>(extracted).value.orEmpty()
+        assertEquals(true, rawHtml.contains("&lt;img"))
+        assertEquals(false, rawHtml.contains("<img"))
+
+        val safe = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']/p/text()"),
+        )
+        val safeHtml = assertIs<EngineResult.Success<String?>>(safe).value.orEmpty()
+        assertEquals(true, safeHtml.contains("&lt;img"))
+        assertEquals(false, safeHtml.contains("<img"))
+        val projectedDom = org.jsoup.Jsoup.parseBodyFragment(safeHtml)
+        assertEquals(true, projectedDom.select("img, script, [onerror]").isEmpty())
+    }
+
+    @Test
+    fun xpathScalarHtmlProjectionEscapesMarkupLookingValues() {
+        val document = SourceDocument(
+            url = "https://reader.example/chapter/1",
+            body = """<div id="content"><p>ordinary text</p></div>""",
+        )
+        val result = BadcatPpRuleEvaluator.extractContentHtml(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "'<script>alert(1)</script>'"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("&lt;script&gt;"))
+        assertEquals(false, html.contains("<script"))
+    }
+    @Test
     fun highRiskNovelFragmentsRemoveKnownAntiCopyNoiseAndCollapseRepeatedPreviewBlocks() {
         val paragraphs = listOf(
             "第一段正文内容足够长，包含一段完整叙述和必要的细节，不能被误认为普通重复短句。这段补充文字让重复块达到完整正文长度。",

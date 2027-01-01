@@ -180,3 +180,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Recovered original DEX evidence establishes that novel `TransEngine.transContent` uses a separate XPath evaluator, but the currently recorded instruction-level evidence does not establish how that evaluator consumes multiple matches. Do not claim first-match parity from the current evidence, and do not change behavior to merge or reject multiple nodes without a reproducible original-method fixture or further DEX proof.
 - WAP auto-learned content rules separately require a unique exact body container on the current DOM; that does not prove static Host PPRule cardinality semantics. Legado JS/raw-response remains a separate chain.
 - Static review only. Kotlin/JUnit, Gradle, Android, and real WebView runtime remain NOT RUN.
+
+## #132 XPath non-element values before safe HTML projection (2027-01-01)
+
+- `XPathRuleEvaluator.evaluateNodes` intentionally preserves native JXNode values, including Element, text/String, Number and Boolean. The WAP HTML projection previously serialized Elements with outerHtml but passed every non-Element value through asString without escaping.
+- The subsequent safe-fragment stage parses the returned value as HTML. A text node or XPath string whose literal novel text resembles `<img...>` or `<script...>` could therefore be reinterpreted as an actual element instead of remaining text.
+- Non-Element results are now serialized through Jsoup TextNode before entering the fragment parser. Element results retain outerHtml so existing element-based images/anchors are unchanged. The plain-text extraction API remains separate and unchanged.
+- Regression source covers a text() node containing escaped image-looking prose and a scalar XPath string containing script-looking text. Tests are not compiled or run; this is not runtime acceptance evidence.

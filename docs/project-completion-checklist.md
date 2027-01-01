@@ -1,3 +1,10 @@
+# 第五类专属编号132｜XPath 非元素结果 HTML 投影转义（2027-01-01）
+
+- 修复 WAP 正文 XPath 选中 text()/标量时，原始 asString() 被后续 Jsoup fragment parser 当作 HTML 再解析的注入/误呈现风险：非 Element 结果先以 TextNode 序列化转义；Element 仍输出 outerHtml。
+- 新增 text() 与 XPath 字符串标量回归源码，覆盖 HTML 外观正文不被转成真实 img/script 元素；不改变纯文本提取、身份标量提取、元素正文图片/链接路径及 Legado JS/raw-response 独立链。
+- 仅静态源码审查；Kotlin/JUnit、Gradle、Android/WebView 未运行，不改变运行时验收状态。未触发 CI、未修改 workflow、未访问服务器/外部站点、未修改原版 APK/DEX/原始数据。
+
+---
 # 第五类专属编号129｜高危险章节结构误判防护（2027-01-01）
 
 - 多章节标题检测已覆盖 p/h1-h6，h4/h6 混合标题触发拒绝，单个 h6 标题仍可保留。

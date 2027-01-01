@@ -211,7 +211,14 @@ object BadcatPpRuleEvaluator {
                 coroutineContext?.ensureActive()
                 val first = selected.value.firstOrNull()
                     ?: return EngineResult.Success(null)
-                val html = if (first.isElement) first.asElement().outerHtml() else first.asString()
+                val html = if (first.isElement) {
+                    first.asElement().outerHtml()
+                } else {
+                    // XPath text()/scalar results are data, not markup. Escape them before
+                    // the downstream fragment parser so literal HTML-looking prose cannot
+                    // become injected elements during the safe HTML projection.
+                    org.jsoup.nodes.TextNode(first.asString()).outerHtml()
+                }
                 coroutineContext?.ensureActive()
                 EngineResult.Success(html.takeIf(String::isNotBlank))
             }

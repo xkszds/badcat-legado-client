@@ -1,3 +1,12 @@
+# 第五类专属编号132｜XPath 非元素结果进入 HTML 投影前转义（2027-01-01）
+
+- 基于 main `b8abde250bc85469721272049c4f073d233cfe7a`，承接 #131。沿 WAP 当前 DOM 的 XPath → `extractContentHtml` → `extractSafeNovelContentHtml` → `CssChapterContentParser` 路径核对 XPath 返回节点类型。
+- `XPathRuleEvaluator` 保留 JsoupXpath 的原生 JXNode 类型，结果可能是 Element、Text/String、Number、Boolean 等。HTML 正文投影原先对 Element 使用 outerHtml，但对非 Element 直接使用 asString；随后安全投影会把该字符串再次作为 HTML fragment 解析。
+- 这使 XPath `text()` 或标量结果中本来只是小说文本的字面 `<img...>` / `<script...>` 形态可能被重新解释成真实 DOM 元素，形成数据与标记混淆。修复为非 Element 结果先通过 Jsoup TextNode 序列化转义；Element 仍保留原始 outerHtml，现有图片/链接保留路径不变。
+- 新增回归源码覆盖 text() 返回 HTML 外观文本及 XPath 字符串标量；断言安全投影保留转义文本、不产生 img/script 元素或事件属性。未改变 `extractContentText` 纯文本路径、标量身份提取或 Legado JS/raw-response 链。
+- 仅静态源码审查和回归源码新增；Kotlin/JUnit、Gradle、Android/WebView、真实站点运行未执行，不能登记为运行时通过。未触发 CI/修改 workflow；未访问停用服务器或外部小说网站；未修改原版 APK/DEX/原始数据。下一编号133：继续核对 Element/Document 等特殊 XPath 结果类型及原版投影证据。
+
+---
 # 第五类专属编号131｜正文 XPath 多节点命中语义审查（2027-01-01）
 
 - 基于 main `91263fea8bbca447e7fd82abf0a02ec763ef3249`，承接 #130。沿 WAP 当前 DOM → Host contentRule → `XPathRuleEvaluator.evaluateNodes` → `BadcatPpRuleEvaluator.extractContentHtml` → `extractSafeNovelContentHtml` → `CssChapterContentParser` 调用链核对多节点选择行为；Legado JS/raw-response 书源链不经过此 WAP DOM 选择链。
