@@ -276,6 +276,37 @@ class BadcatPpRuleEvaluatorTest {
         assertEquals(false, html.contains("纵纵纵"))
     }
 
+
+    @Test
+    fun overlappingFullAndLegacyWatermarkMatchesAreMergedBeforeTextNodesAreChanged() {
+        val source = """<div id="content"><p>前文下载载载纵纵横横小小说说后文。</p>
+            <p>另一段纵纵横横小小说说也应清理。</p></div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("前文后文"))
+        assertEquals(true, html.contains("另一段也应清理"))
+        assertEquals(false, html.contains("下载载载"))
+        assertEquals(false, html.contains("纵纵横横"))
+    }
+
+    @Test
+    fun watermarkMatchingDoesNotCrossLineBreakOrBlockBoundariesAndHandlesRootInlineText() {
+        val source = """<div id="content"><span>下下下</span><br/><em>载载载</em>
+            <p>独立段落：<span>纵纵纵</span></p><span>横横横</span></div>"""
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            SourceDocument("https://reader.example/chapter/1", source),
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        assertEquals(true, html.contains("下下下"))
+        assertEquals(true, html.contains("载载载"))
+        assertEquals(true, html.contains("纵纵纵"))
+        assertEquals(true, html.contains("横横横"))
+    }
+
     @Test
     fun splitWatermarkAcrossInlineNodesIsRemovedWithoutCrossingParagraphBoundaries() {
         val inlineSplit = """<div id="content"><p>正文内容<span>下下下</span><em>、载载载</em><b>、纵纵纵</b><i>、横横横</i><span>、小小小、说说说</span>仍然是正文。</p></div>"""

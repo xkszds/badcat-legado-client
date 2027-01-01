@@ -566,3 +566,11 @@ The Android runtime and source integration are implemented but have not yet been
 - Explicit login/VIP truncation markers and numbered same-chapter pagination markers such as `第(1/3)页` fail closed; the incomplete chapter is not handed to Canvas. No paywall/login bypass and no speculative page fetch are performed because the captured DOM path has no verified same-chapter request context.
 - The observed Zongheng anti-copy watermark strings are stripped from text nodes before native projection. Explicit `看全文`/login/VIP continuation markers still fail closed.
 - Added regression source for duplicate blocks, watermark removal, login truncation and pagination rejection. Tests are not yet compiled or executed; no real WebView/site runtime pass is claimed.
+
+
+## 2027-01-01｜第五类 #126 水印区间与文本边界保护
+
+- 完整纵横水印与 legacy 后缀的正则命中区间先合并，再按倒序映射回 TextNode 删除，避免重叠范围造成重复删除和偏移失效。
+- 连续 inline 文本允许跨 span/em/b 等节点识别；br 与块级元素强制断开；同时覆盖容器中段落外的 inline 文本。
+- 新增回归源码覆盖重叠匹配、br/段落边界和根容器 inline 文本。测试未编译/运行。
+- Biquge 任意语义混杂仍未解决，缺少真实 DOM fixture/章节身份信号时不做推测性删段。

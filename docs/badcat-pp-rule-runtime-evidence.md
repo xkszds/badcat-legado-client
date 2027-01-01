@@ -145,3 +145,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 ## #125 implementation review correction (2027-01-01)
 
 - The smallest-block selector now uses explicit descendant traversal and excludes nested block containers, avoiding ambiguity about whether Jsoup Element.select() includes its receiver. This keeps paragraph/heading/list boundaries deterministic and avoids concatenating sibling paragraphs at the root.
+
+
+## Watermark overlap and text-run boundaries (#126, 2027-01-01)
+
+- Full watermark and legacy-suffix regex ranges are merged before any TextNode mutation, then removed from right to left to prevent overlapping-match stale offsets.
+- Inline text nodes are grouped only within a continuous text run; `<br>` and block elements split runs. Direct inline text outside paragraph nodes is also handled.
+- Regression source covers overlapping ranges, line/block boundaries, and root-level inline text. Tests remain unexecuted.

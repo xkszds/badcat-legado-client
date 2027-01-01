@@ -358,38 +358,73 @@ object BadcatPpRuleEvaluator {
         val watermark = Regex("下{1,3}[\\s、，,·|丨]*载{2,}[\\s、，,·|丨]*纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
         val legacyWatermark = Regex("纵{2,}[\\s、，,·|丨]*横{2,}[\\s、，,·|丨]*小{2,}[\\s、，,·|丨]*说{2,}")
         val blockNames = setOf("p", "h1", "h2", "h3", "li", "div")
-        val blocks = root.getAllElements().filter { element ->
-            element.normalName() in blockNames &&
-                element.getAllElements().drop(1).none { descendant -> descendant.normalName() in blockNames }
-        }.ifEmpty { listOf(root) }
-        for (block in blocks) {
-            coroutineContext?.ensureActive()
-            val textNodes = mutableListOf<TextNode>()
-            fun collect(node: Node) {
-                coroutineContext?.ensureActive()
-                if (node is TextNode) {
-                    textNodes += node
-                } else {
-                    node.childNodes().forEach(::collect)
-                }
+        val textRuns = mutableListOf<List<TextNode>>()
+        var currentRun = mutableListOf<TextNode>()
+
+        fun flushRun() {
+            if (currentRun.isNotEmpty()) {
+                textRuns += currentRun.toList()
+                currentRun = mutableListOf()
             }
-            collect(block)
+        }
+
+        fun collectTextRuns(node: Node, isRoot: Boolean = false) {
+            coroutineContext?.ensureActive()
+            if (node is TextNode) {
+                currentRun += node
+                return
+            }
+            if (node is Element) {
+                val name = node.normalName()
+                if (name == "br") {
+                    flushRun()
+                    return
+                }
+                val isBlockBoundary = !isRoot && name in blockNames
+                if (isBlockBoundary) flushRun()
+                node.childNodes().forEach { collectTextRuns(it) }
+                if (isBlockBoundary) flushRun()
+                return
+            }
+            node.childNodes().forEach { collectTextRuns(it) }
+        }
+
+        // Inline elements may split a watermark into several TextNodes. Group only
+        // adjacent inline text; block elements and <br> are hard boundaries.
+        collectTextRuns(root, isRoot = true)
+        flushRun()
+
+        for (textNodes in textRuns) {
+            coroutineContext?.ensureActive()
             val spans = mutableListOf<Triple<TextNode, Int, Int>>()
             val combined = buildString {
                 for (textNode in textNodes) {
                     coroutineContext?.ensureActive()
-                    val start = length
+                    val spanStart = length
                     append(textNode.wholeText)
-                    spans += Triple(textNode, start, length)
+                    spans += Triple(textNode, spanStart, length)
                 }
             }
-            val matches = (watermark.findAll(combined) + legacyWatermark.findAll(combined))
-                .distinctBy { it.range }
-                .sortedByDescending { it.range.first }
-            for (match in matches) {
+            val candidateRanges = (
+                watermark.findAll(combined).map { it.range } +
+                    legacyWatermark.findAll(combined).map { it.range }
+                ).sortedBy { it.first }
+            // The full watermark also contains the legacy suffix. Merge overlapping
+            // matches before mutating nodes so no later removal uses stale offsets.
+            val mergedRanges = mutableListOf<Pair<Int, Int>>()
+            for (range in candidateRanges) {
                 coroutineContext?.ensureActive()
-                val matchStart = match.range.first
-                val matchEnd = match.range.last + 1
+                val rangeStart = range.first
+                val rangeEnd = range.last + 1
+                val previous = mergedRanges.lastOrNull()
+                if (previous != null && rangeStart < previous.second) {
+                    mergedRanges[mergedRanges.lastIndex] = previous.first to maxOf(previous.second, rangeEnd)
+                } else {
+                    mergedRanges += rangeStart to rangeEnd
+                }
+            }
+            for ((matchStart, matchEnd) in mergedRanges.asReversed()) {
+                coroutineContext?.ensureActive()
                 for ((textNode, spanStart, spanEnd) in spans.asReversed()) {
                     coroutineContext?.ensureActive()
                     val overlapStart = maxOf(matchStart, spanStart)
@@ -397,12 +432,14 @@ object BadcatPpRuleEvaluator {
                     if (overlapStart < overlapEnd) {
                         val localStart = overlapStart - spanStart
                         val localEnd = overlapEnd - spanStart
-                        textNode.text(textNode.wholeText.removeRange(localStart, localEnd))
+                        val currentText = textNode.wholeText
+                        if (localEnd <= currentText.length) {
+                            textNode.text(currentText.removeRange(localStart, localEnd))
+                        }
                     }
                 }
             }
-            // Preserve compatibility with the exact legacy spellings, including any
-            // occurrence that was not represented as a complete repeated-group pattern.
+            // Preserve exact legacy spellings as a conservative same-node fallback.
             for (textNode in textNodes) {
                 coroutineContext?.ensureActive()
                 val cleaned = textNode.wholeText
