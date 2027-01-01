@@ -250,6 +250,46 @@ class BadcatPpRuleEvaluatorTest {
     }
 
     @Test
+    fun safeImageNormalizerUsesOneDeterministicLazySourceAndMatchesCanvasSrcConsumption() {
+        val root = org.jsoup.Jsoup.parseBodyFragment(
+            """<img data-original="../original.jpg" data-src="../lazy.jpg" data-url="../url.jpg" src="../fallback.jpg">""",
+            "https://reader.example/chapter/1",
+        ).body()
+        val result = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(
+            root,
+            "https://reader.example/chapter/1",
+        )
+        assertIs<EngineResult.Success<Unit>>(result)
+        val image = root.selectFirst("img")!!
+        assertEquals("https://reader.example/original.jpg", image.attr("src"))
+        assertEquals(false, image.hasAttr("data-original"))
+        assertEquals(false, image.hasAttr("data-src"))
+        assertEquals(false, image.hasAttr("data-url"))
+        assertEquals(false, image.hasAttr("srcset"))
+        val chapter = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(root.html(), "https://reader.example/chapter/1", "第一章"),
+        ).value
+        assertEquals("https://reader.example/original.jpg", chapter.imageAnchors.single().sourceUrl)
+        assertTrue(chapter.imageAnchorsComplete)
+    }
+
+    @Test
+    fun safeImageNormalizerRejectsResponsiveSrcsetRatherThanTreatingItAsOneUrl() {
+        listOf(
+            """<img data-srcset="/small.jpg 1x, /large.jpg 2x">""",
+            """<img src="/fallback.jpg" srcset="/small.jpg 1x, /large.jpg 2x">""",
+            """<img data-srcset="/small.jpg 320w">""",
+        ).forEach { markup ->
+            val root = org.jsoup.Jsoup.parseBodyFragment(markup).body()
+            val result = BadcatPpRuleEvaluator.normalizeSafeNovelImageElements(
+                root,
+                "https://reader.example/chapter/1",
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
+    }
+
+    @Test
     fun safeNovelPpRuleRejectsUnsupportedRawTextAndInertTemplateContainers() {
         val fragments = listOf(
             "<noscript>备用正文</noscript>",

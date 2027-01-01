@@ -252,3 +252,9 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 
 - A final consumer-path review confirmed Canvas also reads `img[data-url]`; the shared PPRule image normalizer now validates and removes `data-url` alongside the other lazy-load attributes. WAP regression source covers both safe canonicalization and a javascript-valued data-url rejection.
 - This is a same-task correction; tests remain source-only and unexecuted.
+
+## #141 lazy image candidates and Canvas resource identity (2027-01-01)
+
+- Canvas image anchors store a single sourceUrl. PPRule image normalization now selects in the fixed order data-original → data-src → data-url → src, writes the validated canonical value to src, and removes lazy attributes so the downstream Canvas parser consumes the exact same URL.
+- Non-empty srcset/data-srcset now fail closed because the current Canvas model cannot select responsive candidates based on viewport/media conditions; candidate strings and descriptors are not treated as one URL.
+- Regression source covers priority, normalized src to Canvas imageAnchor identity, and responsive-candidate rejection in the shared helper and WAP path. Tests remain unexecuted.

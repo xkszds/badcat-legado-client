@@ -318,6 +318,23 @@ class BadcatWapPageParserTest {
         assertTrue(!html.contains("data-src"))
         assertTrue(html.contains("src=\"https://book.example/images/inline.jpg\""))
         assertTrue(!html.contains("data-url"))
+        val projected = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseRenderedContent(html, safe.url, "第一章"),
+        ).value
+        assertEquals(
+            listOf("https://book.example/images/cover.jpg", "https://book.example/images/inline.jpg"),
+            projected.imageAnchors.mapNotNull { it.sourceUrl },
+        )
+        assertTrue(projected.imageAnchorsComplete)
+
+        listOf(
+            "<img data-srcset='/small.jpg 1x, /large.jpg 2x'>",
+            "<img src='/fallback.jpg' srcset='/small.jpg 1x, /large.jpg 2x'>",
+        ).forEach { responsive ->
+            val document = safe.copy(body = "<div id='content'>$responsive</div>")
+            val result = BadcatWapPageParser.extractSafeNovelContentHtml(document, config())
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        }
 
         listOf(
             "<img src='javascript:alert(1)'>",

@@ -606,3 +606,9 @@ The Android runtime and source integration are implemented but have not yet been
 - PPRule 安全块标签识别与安全片段非 img/a 标签剥离现采用引号感知的结束匹配；属性值内部的 `>` 不再提前终止标签，标签名必须以空白、`/` 或 `>` 为边界。
 - 覆盖混合大小写、跨行属性、单双引号内 `>`、普通非块标签及标签名前缀冲突的回归源码。普通 Legado formatter 的上游正则与行为未改变。
 - 源码/回归覆盖已添加，测试未执行；不代表运行时通过。
+
+## 2027-01-01｜#141 懒加载图片候选与 Canvas 资源一致性
+
+- Canvas 图片锚点仅保存单一 sourceUrl；PPRule 图片规范化器固定选择 data-original → data-src → data-url → src，并将安全规范化地址写入 src，移除懒加载属性，确保后续 Canvas parser 读取到同一资源。
+- 非空 srcset/data-srcset 被 fail-closed：当前 Canvas 没有按 viewport/media 选择响应式候选的模型，不能把候选串和尺寸描述当作一个 URL。
+- Added regression source for source priority, normalized-src to Canvas imageAnchor identity, and responsive candidate rejection in shared helper and WAP path. Tests remain unexecuted.

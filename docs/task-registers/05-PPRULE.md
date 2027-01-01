@@ -1,3 +1,12 @@
+# 第五类专属编号141｜懒加载图片候选与 Canvas 资源一致性（2027-01-01）
+
+- 复核 #140 的共享图片 URL 规范化器与 Canvas `htmlToReadableContent`：Canvas 图片锚点只保存一个 `sourceUrl`，并优先消费 `src`；PPRule 规范化器此前会把 `data-srcset` 当作单一 URL，可能把候选描述/多候选串整体解析成伪 URL。
+- 现在 `srcset` 与 `data-srcset` 只要非空就 fail-closed，因为当前 Canvas 没有 viewport/media 条件下的响应式候选选择模型；不把多候选误当作一张图。单一懒加载 URL 的优先级固定为 `data-original` → `data-src` → `data-url` → `src`，规范化后只保留绝对安全地址 `src`，并删除其余懒加载/响应式属性。
+- 新增共享规范化器优先级回归，随后把规范化 HTML 交给 Canvas parser，断言 Canvas `imageAnchors.sourceUrl` 与规范化后的 `src` 完全一致；另覆盖 `srcset`/`data-srcset` 的拒绝，以及 WAP DOM 链的相同边界。
+- 仅源码静态审查与回归源码更新；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas、真实书源端到端均 NOT RUN。未访问服务器/外部小说网站，未触发 CI 或修改 workflow，未修改原版 APK/DEX/原始数据。
+- 下一编号142：继续核对图片 URL 中 Legado 图片点击选项/附加参数与 PPRule 规范化之间的兼容边界，确认不能执行或误拼 URL 的选项不会丢失/污染资源地址。
+
+---
 # 第五类专属编号140｜SVG/MathML 与小说图片资源投影边界（2027-01-01）
 
 - 审查 WAP DOM、Legado JS/raw-response 与 Canvas HTML→文本入口：SVG/MathML 不是当前 Canvas 章节模型支持的资源类型，旧转换会把其标签剥除并把内部文字扁平化，可能造成图表/公式静默变形。两条 PPRule 安全门禁现在分别拒绝 svg/math；Canvas 通用 HTML 入口也返回 UNSUPPORTED_RULE，防止绕过 PPRule 的来源进入扁平化路径。

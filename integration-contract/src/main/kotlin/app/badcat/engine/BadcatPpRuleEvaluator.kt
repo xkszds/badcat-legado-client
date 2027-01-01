@@ -192,7 +192,15 @@ object BadcatPpRuleEvaluator {
             )
         for (image in root.select("img")) {
             coroutineContext?.ensureActive()
-            val candidates = sequenceOf("data-original", "data-src", "data-srcset", "data-url", "src")
+            // Canvas stores one resolved image URL per anchor; it cannot choose a
+            // responsive candidate from srcset descriptors or viewport conditions.
+            if (sequenceOf("srcset", "data-srcset").any { image.hasAttr(it) && image.attr(it).isNotBlank() }) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "The novel fragment contains responsive srcset candidates not represented by Canvas",
+                )
+            }
+            val candidates = sequenceOf("data-original", "data-src", "data-url", "src")
             val sourceAttribute = candidates.firstOrNull { image.hasAttr(it) && image.attr(it).isNotBlank() }
             if (sourceAttribute == null) {
                 if (candidates.any(image::hasAttr)) {
@@ -208,11 +216,14 @@ object BadcatPpRuleEvaluator {
                     EngineErrorCode.UNSUPPORTED_RULE,
                     "The novel fragment contains a non-HTTP(S), credential-bearing, or unsupported image source",
                 )
+            // Normalize exactly one selected candidate to src, which is the
+            // first attribute consumed by CssChapterContentParser's Canvas path.
             image.attr("src", safeSource)
             image.removeAttr("data-original")
             image.removeAttr("data-src")
-            image.removeAttr("data-srcset")
             image.removeAttr("data-url")
+            image.removeAttr("srcset")
+            image.removeAttr("data-srcset")
         }
         return EngineResult.Success(Unit)
     }
