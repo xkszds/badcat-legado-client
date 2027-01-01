@@ -102,6 +102,11 @@ object LocalBook {
         ) throw error
 
         book.removeLocalUriCache()
+        // A previously cached URI may have become stale after the file was moved.
+        // Re-run the configured-root unique lookup before considering archive recovery.
+        val relocatedUri = book.getLocalUri()
+        if (relocatedUri != uri) return true
+
         val archiveUri = book.getArchiveUri()
         if (archiveUri != null) {
             restoreArchiveBookFile(book, archiveUri)
@@ -181,7 +186,9 @@ object LocalBook {
         val archiveFile = FileDoc.fromUri(archiveUri, false)
         val matches = ArchiveUtils.deCompress(
             archiveFile,
-            filter = { it.contains(book.originName) },
+            filter = { entry ->
+                File(entry).name == book.originName
+            },
         ).toList()
         val extracted = when (matches.size) {
             0 -> throw NoStackTraceException("压缩包中未找到书籍文件：${book.originName}")

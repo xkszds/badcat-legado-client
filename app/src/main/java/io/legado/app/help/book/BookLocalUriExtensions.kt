@@ -1,6 +1,5 @@
 package io.legado.app.help.book
 
-import io.legado.app.utils.find
 import io.legado.app.utils.list
 import android.net.Uri
 import androidx.core.net.toUri
@@ -49,7 +48,10 @@ private data class LocalBookFileSearch(
  * but retain enough results to distinguish a unique file from an ambiguous basename.
  * A truncated traversal is not proof of uniqueness and therefore fails closed.
  */
-private fun FileDoc.findUniqueLocalBookFile(name: String): Uri? {
+internal fun FileDoc.findUniqueLocalBookFile(
+    name: String,
+    fileDescription: String = "本地书籍文件",
+): Uri? {
     val matches = ArrayList<FileDoc>(2)
     var visitedFolders = 0
     var searchIncomplete = false
@@ -83,10 +85,10 @@ private fun FileDoc.findUniqueLocalBookFile(name: String): Uri? {
     visit(this, remainingDepth = 5)
     val result = LocalBookFileSearch(matches, searchIncomplete)
     if (result.matches.size > 1) {
-        throw NoStackTraceException("找到多个同名本地书籍文件，无法确定原文件，请重新选择书籍文件")
+        throw NoStackTraceException("找到多个同名$fileDescription，无法确定原文件，请重新选择文件")
     }
     if (result.searchIncomplete) {
-        throw NoStackTraceException("本地书籍目录超出安全扫描范围，无法确认文件唯一性，请重新选择书籍文件")
+        throw NoStackTraceException("目录超出安全扫描范围，无法确认$fileDescription唯一性，请重新选择文件")
     }
     return result.matches.singleOrNull()?.uri
 }
@@ -156,7 +158,8 @@ val Book.archiveName: String
 fun Book.getArchiveUri(): Uri? {
     val defaultBookDir = AppConfig.defaultBookTreeUri
     return if (isArchive && !defaultBookDir.isNullOrBlank()) {
-        FileDoc.fromUri(defaultBookDir.toUri(), true).find(archiveName)?.uri
+        val tree = FileDoc.fromUri(defaultBookDir.toUri(), true)
+        if (tree.exists()) tree.findUniqueLocalBookFile(archiveName, "压缩包") else null
     } else {
         null
     }

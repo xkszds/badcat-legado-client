@@ -209,6 +209,68 @@ class BookLocalUriInstrumentedTest {
     }
 
     @Test
+    fun pfdRecoveryRechecksConfiguredRootsAfterCachedUriBecomesStale() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDefault = AppConfig.defaultBookTreeUri
+        val oldImport = AppConfig.importBookPath
+        val root = File(context.cacheDir, "pfd-relocation-${System.nanoTime()}")
+        val actual = File(root, "nested/relocated.epub").apply {
+            parentFile?.mkdirs()
+            writeText("EPUB fixture bytes")
+        }
+        val stale = File(root, "old/relocated.epub")
+        val book = localBook(stale.absolutePath, actual.name)
+        try {
+            AppConfig.defaultBookTreeUri = Uri.fromFile(root).toString()
+            AppConfig.importBookPath = null
+            book.cacheLocalUri(Uri.fromFile(stale))
+
+            val descriptor = BookHelp.getBookPFD(book)
+                ?: throw AssertionError("recovered descriptor must be available")
+            val bytes = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use {
+                it.readBytes().toString(Charsets.UTF_8)
+            }
+            assertEquals("EPUB fixture bytes", bytes)
+            assertEquals(Uri.fromFile(actual), book.getLocalUri())
+        } finally {
+            book.removeLocalUriCache()
+            AppConfig.defaultBookTreeUri = oldDefault
+            AppConfig.importBookPath = oldImport
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun archiveLookupRejectsDuplicateArchiveBasenames() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDefault = AppConfig.defaultBookTreeUri
+        val root = File(context.cacheDir, "ambiguous-archive-${System.nanoTime()}")
+        File(root, "one/backup.zip").apply { parentFile?.mkdirs(); writeText("first") }
+        File(root, "two/backup.zip").apply { parentFile?.mkdirs(); writeText("second") }
+        val book = Book(
+            bookUrl = "archive-book-${System.nanoTime()}",
+            name = "Archive book",
+            author = "Author",
+            origin = "archive::backup.zip",
+            originName = "inside.txt",
+            type = BookType.local or BookType.archive or BookType.text,
+        )
+        try {
+            AppConfig.defaultBookTreeUri = Uri.fromFile(root).toString()
+            var rejected = false
+            try {
+                book.getArchiveUri()
+            } catch (error: NoStackTraceException) {
+                rejected = error.message?.contains("多个同名压缩包") == true
+            }
+            assertTrue("ambiguous archive matches must not choose the first archive", rejected)
+        } finally {
+            AppConfig.defaultBookTreeUri = oldDefault
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun localFileTypePredicatesAndNonLocalGuardMatchPinnedIdentity() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val txt = File(context.cacheDir, "type-" + System.nanoTime() + ".txt")
