@@ -37,7 +37,7 @@ import java.util.concurrent.Executors
  */
 
 /** Publish a complete private archive copy before parsing or registering archive-backed books. */
-internal fun persistLocalArchiveCopy(input: InputStream, root: File, fileName: String): Uri {
+internal fun persistLocalFileCopy(input: InputStream, root: File, fileName: String): Uri {
     require(fileName.isNotBlank() && fileName == File(fileName).name && fileName != "." && fileName != "..") {
         "压缩包文件名无效"
     }
@@ -231,7 +231,7 @@ class LocalBookShelfActivity : Activity() {
         val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
         // Keep the original archive inside app-private persistent storage. Recovery must
         // not depend on the lifetime of the importer's SAF grant or source provider.
-        val archiveCopyUri = persistLocalArchiveCopy(
+        val archiveCopyUri = persistLocalFileCopy(
             contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
             persistentRoot,
             archiveName,
@@ -251,9 +251,15 @@ class LocalBookShelfActivity : Activity() {
         }
         var imported = 0
         extracted.forEach { source ->
-            val target = File(persistentRoot, source.name)
-            source.copyTo(target, overwrite = true)
-            val book = importOne(Uri.fromFile(target), 0)
+            // Re-importing the same archive targets the same persistent book path.
+            // Publish each extracted book atomically so an interrupted replacement
+            // cannot truncate a file already referenced by an existing Book row.
+            val extractedBookUri = persistLocalFileCopy(
+                source.inputStream(),
+                persistentRoot,
+                source.name,
+            )
+            val book = importOne(extractedBookUri, 0)
             book.origin = "${BookType.localTag}::${archiveName}"
             book.type = book.type or BookType.archive
             LocalBook.clear(book.bookUrl)

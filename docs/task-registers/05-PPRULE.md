@@ -1,4 +1,5 @@
 ## 第五类专属编号158｜本地书籍失效恢复与错误呈现（进行中，2027-01-02）
+- 复核重复导入同一 ZIP/RAR/7Z 时的持久书籍文件发布：原流程对 `persistentRoot/<entry.name>` 使用 `File.copyTo(overwrite = true)`，而相同归档 URI 会复用同一私有目录，旧 Book 记录也可能继续引用该路径；进程在覆盖复制中断时会留下截断文件。现将归档本体与每个解压书籍文件统一通过 `AtomicFile` 发布，失败时保留旧完整文件；增加 Android instrumentation 回归覆盖中断替换和成功替换。测试源码已添加，NOT RUN。
 
 - 基于 main `b3d41be7287a852ad98ddebe98fe6ec4d0c86a0e`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
 - 已确认的生产缺口：TXT/UMD 通过 `LocalBook.getBookInputStream()` 恢复失效源文件；EPUB/MOBI 通过 `BookHelp.getBookPFD()`，PDF 自己打开 descriptor，绕过同一恢复策略。另 `LocalBook.getContent()` 把读取异常返回为普通字符串，EPUB `BookHelp.readContent()` 会将非空字符串写入正文缓存；取消异常也会被宽泛 catch 转换。压缩包恢复使用 `firstOrNull()`，多个候选时可能静默选错。

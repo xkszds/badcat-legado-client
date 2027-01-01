@@ -1,5 +1,6 @@
 # 第五类当前执行摘要（2027-01-02）
 - #158 归档导入补齐：ZIP/RAR/7Z 原始归档本体通过 AtomicFile 复制到应用私有持久目录，解压从私有副本读取，持久归档 URI 指向私有副本，不再依赖原始 SAF Provider 授权；新增中断替换保护 instrumentation 回归源码，NOT RUN。
+- #158 进一步保护重复导入同一归档：解压后的书籍文件也通过 AtomicFile 原子替换，避免覆盖既有 Book 正在引用的同一路径时因中断留下残缺正文；新增中断/成功替换 instrumentation 回归源码，NOT RUN。
 - #158 修复重新选择文件的半提交风险：先完成现有 Book DAO 更新，再提交持久 URI 映射；DAO 失败时不提前切换旧映射，失败路径清除临时 URI cache。新增源码契约回归，NOT RUN。
 - 第二类 #1916 补齐本地书籍图片进入 Canvas：章节原始 HTML 先经共享 CssChapterContentParser 提取图片锚点，仅当 Legado ContentProcessor 输出文本与锚点 UTF-16 坐标快照完全一致时才保留锚点；本地图片预览直接走 ImageProvider/BookHelp 本地归档缓存，不再尝试查找不存在的在线书源；ImageProvider 增加 UMD 图片资源分派。新增源码契约回归，NOT RUN；字体/其他特殊资源与真实格式端到端仍未闭合。
 - #158 本轮开始接入真实本地书架入口：新增 SAF 多文件导入、本地书籍列表及现有 Book/BookChapter DAO 持久化，支持 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；保留 content URI 作为 bookUrl 身份并请求持久读取授权。SourceBookActivity 已增加本地书籍目录加载分支；SourceChapterActivity 已将本地目录/正文接入既有 Canvas、分页、进度和朗读路径，并通过 BookHelp 与 Legado ContentProcessor 处理。书架已支持同格式 SAF 重新选择与 SHA-256(bookUrl) 键控的持久 URI 映射，重新解析目录不一致时拒绝替换；源码尚未编译/运行，图片资源和设备级恢复验证仍未闭合，#158 未完成。

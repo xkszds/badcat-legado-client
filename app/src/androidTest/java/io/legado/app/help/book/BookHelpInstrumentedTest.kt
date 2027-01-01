@@ -1,5 +1,7 @@
 package io.legado.app.help.book
 
+import app.badcat.client.persistLocalFileCopy
+
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -615,6 +617,41 @@ class BookHelpInstrumentedTest {
             BookHelp.releaseContentSaveToken(oldToken)
             BookHelp.releaseContentSaveToken(newToken)
             BookHelp.clearCache(book)
+        }
+    }
+
+
+    @Test
+    fun extractedArchiveBookReplacementPreservesPreviousFileWhenCopyIsInterrupted() {
+        val suffix = System.nanoTime()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = java.io.File(context.cacheDir, "local-archive-copy-$suffix").apply { mkdirs() }
+        val target = java.io.File(root, "novel.txt")
+        target.writeText("old-complete")
+        val interrupted = object : java.io.InputStream() {
+            private var emitted = false
+            override fun read(): Int {
+                if (!emitted) {
+                    emitted = true
+                    return 'n'.code
+                }
+                throw java.io.IOException("simulated interrupted archive extraction copy")
+            }
+        }
+        try {
+            runCatching { persistLocalFileCopy(interrupted, root, target.name) }
+            assertEquals("old-complete", target.readText())
+
+            val replacement = "new-complete".toByteArray(Charsets.UTF_8)
+            val published = persistLocalFileCopy(
+                java.io.ByteArrayInputStream(replacement),
+                root,
+                target.name,
+            )
+            assertEquals(android.net.Uri.fromFile(target), published)
+            assertEquals("new-complete", target.readText())
+        } finally {
+            root.deleteRecursively()
         }
     }
 
