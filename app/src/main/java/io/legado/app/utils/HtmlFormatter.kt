@@ -114,7 +114,9 @@ object HtmlFormatter {
         var source = formatText(html, stripTags, "　　", blockWrapRegex, commentStripRegex)
         // Inline-only fragments have no leading block separator for formatText to
         // replace. PPRule projection still needs the same first-paragraph indent.
-        if (ensureLeadingParagraphIndent && source.isNotEmpty() && !source.startsWith("　　")) {
+        if (ensureLeadingParagraphIndent && source.isNotEmpty() &&
+            !source.startsWith("　　") && shouldIndentLeadingFragment(source)
+        ) {
             source = "　　$source"
         }
         val matcher = formatImagePattern.matcher(source)
@@ -139,6 +141,25 @@ object HtmlFormatter {
         if (appendPosition < source.length) output.append(source.substring(appendPosition))
         return output.toString()
     }
+
+    /**
+     * Inline-only PPRule fragments need the first paragraph indent, but an
+     * unknown/custom element is not evidence of an inline paragraph. In
+     * particular, names such as <sectional> must not inherit <section>'s
+     * paragraph treatment merely because the formatter strips their tags.
+     */
+    private fun shouldIndentLeadingFragment(source: String): Boolean {
+        val firstTag = Regex("""^\s*<([a-zA-Z][a-zA-Z0-9:-]*)\b""").find(source)
+            ?.groupValues?.getOrNull(1)?.lowercase()
+            ?: return true
+        return firstTag in INLINE_FRAGMENT_TAGS
+    }
+
+    private val INLINE_FRAGMENT_TAGS = setOf(
+        "a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "del", "dfn",
+        "em", "i", "ins", "kbd", "label", "mark", "q", "ruby", "s", "samp",
+        "small", "span", "strong", "sub", "sup", "time", "u", "var",
+    )
 
     private fun resolveImageUrl(base: URL?, value: String): String =
         LegadoAnalyzeRuleUrl.getAbsoluteUrl(base, value)

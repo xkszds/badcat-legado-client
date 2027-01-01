@@ -14,7 +14,8 @@ class SourceChapterLocalBookContractTest {
         assertTrue(initial.contains("sourceId == BookType.localTag"))
         assertTrue(initial.contains("loadLocalInitial(fallbackTitle)"))
         assertTrue(initial.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
-        assertTrue(initial.contains("LocalBook.getChapterList(book)"))
+        val localInitial = reader.substringAfter("private fun loadLocalInitial(").substringBefore("private fun loadInitial(")
+        assertTrue(localInitial.contains("LocalBook.getChapterList(book)"))
         assertTrue(initial.contains("readAloudSession.updateChapters(catalog)"))
 
         val chapterLoad = reader.substringAfter("private fun loadChapterAt(")
@@ -60,11 +61,9 @@ class SourceChapterLocalBookContractTest {
         val replacement = shelf.substringAfter("private fun replaceLocalFile(")
             .substringBefore("private fun importOne(")
         assertTrue(replacement.contains("selectedName.equals(book.originName, ignoreCase = true)"))
-        assertTrue(replacement.contains("old.url == fresh.url"))
-        assertTrue(replacement.contains("old.start == fresh.start"))
-        assertTrue(replacement.contains("old.end == fresh.end"))
-        assertTrue(replacement.contains("book.persistLocalUri(uri)"))
-        assertTrue(replacement.indexOf("book.save()") < replacement.indexOf("book.persistLocalUri(uri)"))
+        assertTrue(replacement.contains("hasSameLocalBookCatalog(oldChapters, parsed)"))
+        assertTrue(replacement.contains("commitLocalBookImport(book, book, chaptersToCommit, uri)"))
+        assertTrue(replacement.indexOf("commitLocalBookImport(book, book, chaptersToCommit, uri)") < replacement.indexOf("grant.retain()"))
         assertTrue(replacement.contains("book.removeLocalUriCache()"))
         assertTrue(replacement.contains("BookHelp.clearCache(book)"))
         assertTrue(replacement.contains("ContentProcessor.clearRemoveSameTitleCache(book)"))
@@ -83,8 +82,8 @@ class SourceChapterLocalBookContractTest {
         assertTrue(helper.indexOf("appDb.bookDao.replace(existing, book, chapters)") < helper.indexOf("persistUri(book, uri)"))
         val importOne = shelf.substringAfter("private fun importOne(")
             .substringBefore("private fun displayName(")
-        assertTrue(importOne.contains("commitLocalBookImport(book, existing, chapters, uri)"))
-        assertTrue(importOne.indexOf("commitLocalBookImport(book, existing, chapters, uri)") < importOne.indexOf("grant?.retain()"))
+        assertTrue(importOne.contains("commitLocalBookImport(book, existing, chaptersToCommit, uri)"))
+        assertTrue(importOne.indexOf("commitLocalBookImport(book, existing, chaptersToCommit, uri)") < importOne.indexOf("grant?.retain()"))
     }
 
     @Test

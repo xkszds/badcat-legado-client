@@ -185,3 +185,11 @@
 - Next first-layer run must be verified against the exact SHA pushed for record 493. Run 511492 is evidence of production compile success only, not unit-test validation.
 - First-layer workflow: `.github/workflows/legado-stage1-tests.yml` (ID `448736911`), covering integration contract tests, pinned Rhino artifact/source checks and `:app:testDebugUnitTest`; includes the previously authorized second-category App JVM tests.
 - Second-layer eight-category acceptance remains NOT STARTED. No workflow edits, server access, APK build, original APK/data modification, or CI cancellation.
+
+
+## 2027-01-02｜Run #667 失败项持续修复中
+
+- 第一层 run 53211415879（workflow 448736911，push SHA fefd83cfba53a4f5149d335f5e8e84b9783ea7a9）失败；JUnit XML 实际统计 3,295 tests、23 failures、0 errors。失败分布包括 reader image/cache/local-book contracts、WAP production chain、batch cache contract、HtmlFormatter projection、Rhino source host overload、AnalyzeUrl shared-scope fixture、JS raw-response PPRule。
+- 已准备修复：BookHelp 图片缓存先捕获 fence 再排队锁；PPRule 首段缩进仅识别已知 inline 标签；Canvas parser 把 pre 纳入块分隔；同步更新与现行 production path 不一致的源码契约断言。此状态需由新 SHA 的第一层结果验证。
+- WebView E2E run 53211415808（run #16，SHA 同上）此前查询为 in_progress：instrumentation compile 成功，API28 执行中，API35 pending。未把它记为通过。后续必须重新查询准确状态。
+- 当前尚未通过的其余失败继续按实际调用链排查；不得通过删测试、降低断言、跳过任务或人工伪造 CI 结果转绿。第二层八类验收未启动。

@@ -308,3 +308,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - 第一层 #664 与 WebView E2E #13 均在 `HtmlFormatter.kt:68` 因 `ensureLeadingParagraphIndent` 被放在 `formatKeepMedia(...)` 右括号外而 Kotlin 语法失败；两条任务均未进入测试执行。
 - 已将命名参数移入 `formatKeepMedia(...)` 参数列表，保留 PPRule 专用首段缩进逻辑；现有 `HtmlFormatterTest` 覆盖首段缩进、注释边界、块分隔和锚点偏移。
 - 新 SHA 的第一层及 WebView E2E 结果必须以 Actions 实际报告为准；源码修复不代表测试通过。未访问停用服务器/外站，未修改原版 APK/DEX/原始数据或 workflow。
+
+
+## 2027-01-02｜#147 PPRule 首段缩进与 Canvas 块锚点偏移修正
+
+- 第一层 #667 中 ppruleBlockTagMatchingDoesNotConsumeTagNamePrefixes 证实首段缩进逻辑将未知自定义标签也当作 inline fragment；现在只对已知 inline 元素应用 PPRule 首段缩进，sectional 等未知标签不再被误缩进，真正的 span 等 inline-only 内容仍保留缩进。
+- ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned 暴露 pre 末尾与后续段落锚点间少一个 UTF-16 separator；Canvas parser 的块边界列表现已包含 pre。
+- Unicode 空白投影仍由既有 isWhitespace + Character.isSpaceChar 处理；需在新 SHA 的单测结果中确认连续 br/空白段落是否仍失败。当前未宣称通过。

@@ -486,7 +486,7 @@ class CssChapterContentParser {
         val body = Jsoup.parseBodyFragment(html).body()
         body.select("script,style,noscript,iframe").remove()
         body.select("br").forEach { it.replaceWith(TextNode("\n")) }
-        body.select("p,div,section,article,li,h1,h2,h3,h4,h5,h6,blockquote").forEach {
+        body.select("p,div,section,article,li,h1,h2,h3,h4,h5,h6,blockquote,pre").forEach {
             it.appendChild(TextNode("\n"))
         }
         val rawLinks = ArrayList<String?>()

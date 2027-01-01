@@ -19,8 +19,8 @@ class ReaderImagePreviewContractTest {
         assertTrue(preview.contains("\"章节图片预览：\$it，点击关闭\""))
         assertTrue(preview.contains("?: \"章节图片预览，点击关闭\""))
         assertEquals(
-            2,
-            Regex("""ReaderImagePreview\.show\(\s*this@SourceChapterActivity,\s*imageUrl,\s*sourceId,\s*column\.altText""")
+            1,
+            Regex("""ReaderImagePreview\.showFile\(\s*this@SourceChapterActivity,\s*cachedImage,\s*column\.altText""")
                 .findAll(activity).count(),
         )
     }

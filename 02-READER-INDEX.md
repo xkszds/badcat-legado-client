@@ -4006,3 +4006,12 @@ CSS profile / embedded stylesheet / inline style → native CSS gate → CSS cas
 # 第二类 cross-category update｜2026-12-29：第五类 WAP 章节 Canvas consumer
 
 第五类任务15新增独立 BadcatWapReaderActivity，作为第二类既有 LegadoPageReaderView / measured Canvas pipeline 的 consumer host。它只消费 WAP 解析完成的 ChapterContent 和临时内存 Legado models，不改变 Canvas renderer、分页/source-map 核心契约或书架书籍 Room owner；不恢复已退役的正文 WebView renderer。WAP PPRule/parser/HTML projection 仍归第五类，Canvas layout/绘制仍归第二类。WAP links、跨章请求与多页抓取不因本次接入而视为完成。
+
+
+# 第二类专属编号 466｜修复阅读器图片缓存竞态与 PPRule Canvas 投影边界（2027-01-02）
+
+- BookHelp.cacheLocalImage 在等待同一图片的下载锁之后才捕获 ImageCacheFence snapshot，清理/目录迁移发生在排队期间时，旧请求可能在获锁后重新捕获新版本并把已失效图片写回缓存。现在在等待锁前捕获版本，获锁后先复核版本和文件存在状态，再执行加载；迟到写入仍再次复核 fence。
+- PPRule formatter 的首段缩进只应用于已知 inline fragment；未知自定义标签（如 sectional）不再仅因标签被剥除就被当作 inline 段落缩进。Canvas parser 将 pre 纳入块边界投影，避免 pre 末尾与后续段落/文档锚点合并造成 UTF-16 offset 少 1。
+- 同步修正回归契约与现行生产路径的差异：图片预览已使用 book-scoped cached file 并传递 altText；本地书籍导入/替换通过 catalog identity helper 和事务 helper 提交；批量缓存的 parser 调用为多行格式。没有删除断言或放宽功能门禁。
+- 第一层 #667 暴露的其余失败（WAP host/context、Rhino transport/shared-scope、JS raw-response、页面布局等）仍需继续逐项修复；本编号不代表全部 23 项已解决。
+- 本次改动需由新 SHA 的第一层 CI 复核；API28/API35 WebView E2E 仍独立跟踪。未触发第二层八类验收、未构建 APK、未访问停用服务器或修改原版 APK/原始数据。下一条第二类专属编号 467。

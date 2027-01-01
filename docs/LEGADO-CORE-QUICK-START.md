@@ -200,3 +200,10 @@
 - 第一层 `legado-stage1-tests.yml` 与第五类 WebView E2E `05-pprule-webview-e2e.yml` 均使用各自独立的 concurrency group，并将 `cancel-in-progress` 设为 `true`。
 - 同一 workflow/ref 的较新 push run 启动时，GitHub Actions 自动取消仍在运行的旧 SHA run；两条 workflow 互不取消，避免第一层与 WebView E2E 相互抢占或误取消。
 - 该设置只对新 run 启动后生效，不能追溯取消修改前已启动的 run；不启动第二层八类手动验收。
+
+
+## 2027-01-02｜第一层 #667 失败项修复推进
+
+- #667（SHA fefd83cfba53a4f5149d335f5e8e84b9783ea7a9）实际执行 3,295 项测试，23 项失败、0 error；失败跨第二类 reader/PPRule、第三类 Rhino/AnalyzeUrl、第五类 WAP/JS raw-response，不按单一根因处理。
+- 已针对可确认的生产问题修复图片缓存排队请求的 fence snapshot 时序；修复 PPRule formatter 对未知自定义标签的首段误缩进；将 pre 纳入 Canvas 块边界，修正章节末锚点偏移。相关源代码契约改为验证当前真实生产调用（缓存文件预览、事务化本地书籍导入、parser 多行调用），没有删除断言。
+- 新 SHA 需重新跑第一层并跟踪 WebView E2E；尚未验证通过，不把这轮改动记为 CI 通过。第二层八类验收未启动。

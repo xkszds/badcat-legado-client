@@ -623,11 +623,20 @@ object BookHelp {
     ) {
         if (src.isBlank()) return
         val imagePath = getImage(book, src).absolutePath
+        // Capture the fence before waiting for the per-image mutex. A clear or
+        // folder migration that happens while this request is queued must make
+        // the queued request stale rather than letting it take a fresh snapshot
+        // and recreate the invalidated cache entry.
+        val snapshot = synchronized(this) {
+            if (getImage(book, src).isFile) return
+            imageCacheFence.snapshot(book.getFolderName(), imagePath)
+        }
         imageDownloadLocks.withLock(imagePath) {
-            val snapshot = synchronized(this) {
-                if (getImage(book, src).isFile) return@withLock
-                imageCacheFence.snapshot(book.getFolderName(), imagePath)
+            val requestStillCurrent = synchronized(this) {
+                !getImage(book, src).isFile &&
+                    imageCacheFence.isCurrent(book.getFolderName(), imagePath, snapshot)
             }
+            if (!requestStillCurrent) return@withLock
             val input = load() ?: return@withLock
             input.use { stream ->
                 synchronized(this) {
