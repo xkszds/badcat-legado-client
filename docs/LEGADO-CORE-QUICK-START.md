@@ -9,6 +9,7 @@
 - #158 归档导入提交补齐：Book origin/type、Book/BookChapter、持久本地 URI 与 archive URI 映射现由同一 Room 事务失败边界提交；映射失败回滚书籍/目录并恢复两份旧 URI。新增新书/旧书 instrumentation，NOT RUN。
 - #158 归档导入补齐：ZIP/RAR/7Z 原始归档本体通过 AtomicFile 复制到应用私有持久目录，解压从私有副本读取，持久归档 URI 指向私有副本，不再依赖原始 SAF Provider 授权；新增中断替换保护 instrumentation 回归源码，NOT RUN。
 - #158 进一步保护重复导入同一归档：解压后的书籍文件也通过 AtomicFile 原子替换，避免覆盖既有 Book 正在引用的同一路径时因中断留下残缺正文；新增中断/成功替换 instrumentation 回归源码，NOT RUN。
+- #158 重新选择文件现在将 Book/BookChapter 与 URI 映射置于统一 Room 事务失败边界，映射失败时回滚目录并恢复旧 URI；授权仅在事务成功后保留，失效进度索引同步重置。新增源码契约，NOT RUN。
 - #158 修复重新选择文件的半提交风险：先完成现有 Book DAO 更新，再提交持久 URI 映射；DAO 失败时不提前切换旧映射，失败路径清除临时 URI cache。新增源码契约回归，NOT RUN。
 - #158 修复重复导入未更新持久 URI 映射：同一 bookUrl 的既有书籍重新导入时，成功完成 Book/BookChapter DAO 写入后再持久化本次解析 URI，避免重启后仍回到此前 reselect 映射。新增源码契约回归，NOT RUN。
 - #158 修复归档恢复覆盖风险：恢复文件先经 AtomicFile 写入本地/文件系统目标；SAF 目标先写入同目录临时文档，再通过提供方重命名交换，失败时保留或恢复旧文件；不支持安全重命名的 Provider 明确失败，不直接截断原文件。新增中断恢复保留旧文件与成功替换 instrumentation 回归源码，NOT RUN。

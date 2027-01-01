@@ -336,15 +336,19 @@ class LocalBookShelfActivity : Activity() {
                 require(hasSameLocalBookCatalog(oldChapters, parsed)) {
                     "所选文件目录与原书不一致，为保护阅读进度和书签，未替换文件位置"
                 }
-            } else {
-                appDb.bookDao.replace(book, book, parsed)
             }
+            book.totalChapterNum = parsed.size
+            book.latestChapterTitle = parsed.lastOrNull { !it.isVolume }?.title
+            if (book.durChapterIndex !in parsed.indices) {
+                book.durChapterIndex = 0
+                book.durChapterTitle = parsed.firstOrNull { !it.isVolume }?.title
+                book.durChapterPos = 0
+            }
+            // Commit Book/TOC and the new URI mapping together. A failed mapping write
+            // restores the previous mapping and rolls the Room snapshot back as well.
+            commitLocalBookImport(book, book, parsed, uri)
             BookHelp.clearCache(book)
             ContentProcessor.clearRemoveSameTitleCache(book)
-            // Commit the Book row first. If DAO persistence fails, the previous durable
-            // URI mapping must remain authoritative and the new selection must not leak.
-            book.save()
-            book.persistLocalUri(uri)
             grant.retain()
         } catch (error: Throwable) {
             bookForCleanup?.removeLocalUriCache()

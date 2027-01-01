@@ -251,4 +251,18 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun localReselectCommitsBookTocAndUriMappingThroughTheSharedRollbackBoundary() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val reselect = shelf.substringAfter("private fun replaceLocalFile(")
+            .substringBefore("private fun importSelectedFile(")
+        assertTrue(reselect.contains("commitLocalBookImport(book, book, parsed, uri)"))
+        assertFalse(reselect.contains("book.persistLocalUri(uri)"))
+        assertFalse(reselect.contains("appDb.bookDao.replace(book, book, parsed)"))
+        assertTrue(reselect.indexOf("commitLocalBookImport(book, book, parsed, uri)") <
+            reselect.indexOf("grant.retain()"))
+    }
+
+
 }
