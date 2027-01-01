@@ -1,4 +1,5 @@
 # 第五类当前执行摘要（2027-01-02）
+- #160 已补真实 Android WebView E2E instrumentation 与独立 API28/35 手动验收工作流：覆盖双详情页身份/目录规则生成持久化、双章节正文规则持久化及 Canvas reader 启动。合成本地 DOM fixture，不代表25个公开站点通过；工作流尚未 dispatch，instrumentation/API28/35 NOT RUN。详见 docs/task-registers/05-PPRULE.md #160。
 - #159 完成25个中文小说网站公开页面结构预检：20个主要样本中13个首页返回可读文本、7个未得到可读首页文本；5个小型/独立中文样本中4个可读，有毒小说具体作品页不可访问。逐浪、毛豆、听雨、知途、浮光取得不同章节页面结构观察；溪马同篇分页、吾爱字书作者注记、七猫推荐混入、SFACG章节不可访问等列为风险/未通过样本。该轮不是App级通过：未取得真实Android WebView DOM，自动正文识别、规则生成/持久化及阅读时Canvas净化均未验证；站点App通过数0。未运行测试/Gradle/Android/CI/APK，未访问停用服务器。详见 docs/task-registers/05-PPRULE.md #159。
 - #158 本地文件读取失败增加直接恢复入口：阅读器目录/正文失败时提示用户，可跳转本地书架并自动为原 bookUrl 打开 SAF 重新选择；沿用原有文件身份校验，不将权限/Provider错误自动误判为文件丢失。源码契约已添加，NOT RUN。
 - #158 修复本地导入数据库/URI 映射半提交：Book/BookChapter DAO 与持久 URI 映射置于同一 Room 事务失败边界，映射失败回滚书籍/目录并恢复原 URI；新书、既有书籍回归 instrumentation 与源码契约已添加，NOT RUN。Room 与 SharedPreferences 跨介质断电/进程崩溃原子性仍不保证。
